@@ -1,9 +1,17 @@
-// Words for withdrawal eligibility (EligibilityReason, lib/pure/accounts).
+// Words for withdrawal eligibility (EligibilityReason, lib/pure/accounts) and the early-withdrawal
+// penalty.
 import type {
-  ConversionWaiting,
   EligibilityReason,
   EligibilityLockedGate,
 } from "@/lib/config/eligibility-reason";
+import { nonMedicalPenaltyRate } from "@/lib/config/account-types";
+import { earlyWithdrawalPenaltyRate } from "@/lib/config/early-withdrawal-penalty-rate";
+import { formatPercent } from "@/lib/utils/percent";
+
+/** The rules for reaching money before 59½ that Ledgr leaves out: a "not covered" line on the
+ *  Retirement page, and beside a penalty they could lower. */
+export const EARLY_ACCESS_NOT_COVERED =
+  "Roth conversion ladders, 72(t) payments and the five-year clocks: Ledgr counts money converted to a Roth account (a backdoor Roth included) as locked until 59½. If you plan to use one of these, the penalty shown can be too high.";
 
 /** What a locked account waits for, by gate. */
 const LOCKED_UNTIL: Record<EligibilityLockedGate, string> = {
@@ -14,18 +22,6 @@ const LOCKED_UNTIL: Record<EligibilityLockedGate, string> = {
   hsa_age_65:
     "Locked through the year of age 65 — non-medical withdrawal penalty",
 };
-
-/** How conversions in their clocks wait, in `money`'s dollars. */
-function describeWaiting(
-  waiting: ConversionWaiting,
-  money: (amount: number) => string,
-): string {
-  return `${money(waiting.amount)} converted in the last five years, the first frees in ${waiting.freeFromYear}`;
-}
-
-/** Why a Roth draw's growth is taxed or penalized: the engine does either
- *  only before 59½. */
-const UNDER_59_HALF = "(under 59½)";
 
 /** A Roth row's draw this year, in `money`'s dollars: its basis and growth,
  *  the growth flagged taxable when the engine counts it as income;
@@ -38,28 +34,23 @@ export function describeRothDraw(
   const flag = uncertain ? " (est.)" : "";
   const basis = `basis ${money(drawn.basis)}`;
   if (drawn.growth <= 0.01) return `${basis} drawn${flag}`;
-  const tax =
-    drawn.taxableGrowth > 0.01 ? `, growth taxable ${UNDER_59_HALF}` : "";
+  const tax = drawn.taxableGrowth > 0.01 ? ", growth taxable (under 59½)" : "";
   return `${basis} + growth ${money(drawn.growth)} drawn${tax}${flag}`;
 }
 
-/** A draw's penalized dollars and, as their own clause, the conversions in
- *  their five-year clocks it took, oldest first. */
+/** An account's penalized draw this year, in `money`'s dollars: its rate and age are its type's
+ *  (10% before 59½; an HSA's non-medical 20% through the year of 65). */
 export function describePenalizedDraw(
-  penalized: {
-    amount: number;
-    conversions: readonly { year: number; taken: number }[];
-  },
+  category: string,
+  penalized: { amount: number; cost: number },
   money: (amount: number) => string,
-): string[] {
-  const clauses = [`${money(penalized.amount)} penalized ${UNDER_59_HALF}`];
-  if (penalized.conversions.length > 0) {
-    const taken = penalized.conversions
-      .map((layer) => `${money(layer.taken)} (${layer.year})`)
-      .join(", ");
-    clauses.push(`drawn within five years of conversion: ${taken}`);
-  }
-  return clauses;
+): string {
+  const rate = formatPercent(earlyWithdrawalPenaltyRate(category));
+  const age =
+    nonMedicalPenaltyRate(category) === null
+      ? "before 59½"
+      : "through the year of age 65";
+  return `${money(penalized.amount)} drawn while locked: ${money(penalized.cost)} penalty (${rate} ${age})`;
 }
 
 /** The words for an account's withdrawal eligibility this year, its dollars
@@ -77,28 +68,16 @@ export function describeEligibility(
       return reason.gate === "hsa_age_65"
         ? "Eligible — past the year of age 65"
         : "Eligible — age 59½ or older";
-    case "age_59_half_this_year":
-      return `Eligible from age 59½ this year — ${reason.monthsCharged} of 12 months' draws penalized, through the month of 59½`;
     case "rule_of_55":
       return reason.separationYear != null
         ? `Eligible — Rule of 55 met (separated ${reason.separationYear})`
         : "Eligible — Rule of 55 met";
     case "basis_remaining":
-      return `Eligible — ${money(reason.basis)} basis remaining, always penalty-free`;
-    case "basis_partial": {
-      const waiting = reason.conversionWaiting;
-      const growth = `${money(reason.growthLocked)} growth locked until 59½`;
-      const locked = !waiting
-        ? growth
-        : reason.growthLocked > 0
-          ? `${growth}; ${describeWaiting(waiting, money)}`
-          : describeWaiting(waiting, money);
-      return `Partially eligible — ${money(reason.basis)} basis penalty-free, ${locked}`;
-    }
+      return `Eligible — ${money(reason.basis)} of its own contributions, always penalty-free`;
+    case "basis_partial":
+      return `Partially eligible — ${money(reason.basis)} of its own contributions penalty-free, ${money(reason.lockedAmount)} of growth and converted money locked until 59½`;
     case "no_basis":
-      return reason.conversionWaiting
-        ? `Locked — no penalty-free basis; ${describeWaiting(reason.conversionWaiting, money)}`
-        : "Locked until age 59½ — no basis remaining";
+      return "Locked until age 59½ — none of its own contributions left";
     case "locked":
       return `${LOCKED_UNTIL[reason.gate]} (currently ${reason.currentAge})`;
   }

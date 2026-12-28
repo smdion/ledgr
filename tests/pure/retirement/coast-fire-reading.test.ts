@@ -46,7 +46,7 @@ function baseline(
 function ran(
   status: CoastFireAnswer["status"],
   age: number | null,
-  extra: { retired?: boolean; shortfallRate?: number; shortfall?: number } = {},
+  extra: { retired?: boolean } = {},
 ): Peek {
   return {
     result: {
@@ -55,8 +55,6 @@ function ran(
       successRate: 0.93,
       stopNowSuccessRate: 0.8,
       confidenceThreshold: 0.9,
-      stopNowPenaltyAvoidedShortfallRate: extra.shortfallRate ?? 0,
-      stopNowMedianPenaltyAvoidedShortfallPV: extra.shortfall ?? 0,
     },
     computedAt: "2026-03-01T00:00:00.000Z",
   };
@@ -119,18 +117,13 @@ describe("coastFireReadingOf", () => {
   it("when the answers disagree, leads with stopping today failing and the Simulation's year", () => {
     const reading = coastFireReadingOf(
       baseline("already_coast", 46),
-      ran("found", 48, { shortfallRate: 0.3, shortfall: 12_000 }),
+      ran("found", 48),
     );
-    expect(reading.verdict).toEqual({
-      kind: "stopTodayFails",
-      age: 48,
-      shortfallToday: 12_000,
-    });
+    expect(reading.verdict).toEqual({ kind: "stopTodayFails", age: 48 });
     expect(reading.when).toMatchObject({ year: 2028 });
     expect(reading.sentence).toBe(
       "Stopping today fails in the Simulation; contributions could stop in 2028 (Alex 48, Sam 45)",
     );
-    expect(reading.stopTodayGap).toEqual({ rate: 0.3, shortfallToday: 12_000 });
     // Each run's own answer stays readable beside the headline.
     expect(reading.baselineAnswer).toBe("today");
     expect(reading.simulatedAnswer).toMatchObject({
@@ -188,18 +181,6 @@ describe("coastFireReadingOf", () => {
       why: "retiredPlanFails",
     });
     expect(reading.sentence).toBe("Already retired: the plan doesn't pass");
-  });
-
-  it("gives a retiree no reason why stopping today fails", () => {
-    const reading = coastFireReadingOf(
-      baseline("already_coast", 70, true),
-      ran("unreachable", null, {
-        retired: true,
-        shortfallRate: 0.3,
-        shortfall: 12_000,
-      }),
-    );
-    expect(reading.stopTodayGap).toBeNull();
   });
 
   it("says when the Simulation isn't set up", () => {

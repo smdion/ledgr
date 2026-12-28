@@ -50,9 +50,8 @@ export const performanceAccounts = sqliteTable(
      *  for Rule of 55 eligibility. Null = not separated / not applicable / not entered; the UI
      *  suggests one from linked jobs but never writes it. */
     separationDate: text("separation_date"),
-    /** The household accepts the early-withdrawal penalty on this account. False = left out while
-     *  penalty-free money exists anywhere; true = normal routing decides when it's drawn (not a
-     *  strict last resort). Set by the user, never inferred. */
+    /** Nothing reads or writes it: locked money is drawn last on every account. The column goes
+     *  in the bridge release. */
     allowPenalizedWithdrawals: integer("allow_penalized_withdrawals", {
       mode: "boolean",
     })
@@ -97,13 +96,13 @@ export const accountBasis = sqliteTable(
       .notNull()
       .references(() => people.id, { onDelete: "restrict" }),
     year: integer("year").notNull(),
-    /** Contributions — always penalty-free and tax-free, no seasoning clock. */
+    /** Contributions — always penalty-free and tax-free. */
     contributionBasis: decimalText("contribution_basis").notNull().default("0"),
-    /** Roth conversions — always tax-free, but penalty-free only once
-     *  seasoned (see latestConversionYear). */
+    /** Roth conversions — always tax-free, locked until 59½: the five-year
+     *  clocks aren't modelled. */
     conversionBasis: decimalText("conversion_basis").notNull().default("0"),
-    /** Latest tax year with a conversion (null if conversionBasis = 0). storedConversionLayers dates
-     *  this row's rise over its prior year's row here, so each year's conversion keeps its own clock. */
+    /** Latest tax year with a conversion (null if conversionBasis = 0): a record the household keeps;
+     *  no calculation reads it. */
     latestConversionYear: integer("latest_conversion_year"),
     isFinalized: integer("is_finalized", { mode: "boolean" })
       .notNull()

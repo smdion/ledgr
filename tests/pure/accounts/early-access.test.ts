@@ -14,37 +14,10 @@ import {
   computeEmployerPlanPreTaxAccess,
   computeEmployerPlanRothAccess,
   computeRothIraAccess,
-  basisByClockOf,
-  penaltyFreePrefixAmount,
+  openAmount,
   accountAccessSlices,
 } from "@/lib/pure/accounts/early-access";
 import type { RuleOf55Status } from "@/lib/pure/accounts/account-balances.types";
-
-describe("basisByClockOf", () => {
-  it("keeps the conversions oldest first, each marked by its clock", () => {
-    expect(
-      basisByClockOf(
-        {
-          contributionBasis: 1000,
-          conversionLayers: [
-            { year: 2019, amount: 300 },
-            { year: 2020, amount: 2000 },
-            { year: 2021, amount: -50 },
-            { year: 2024, amount: 500 },
-          ],
-        },
-        2026,
-      ),
-    ).toEqual({
-      contributionBasis: 1000,
-      layers: [
-        { year: 2019, amount: 300, seasoned: true },
-        { year: 2020, amount: 2000, seasoned: true },
-        { year: 2024, amount: 500, seasoned: false },
-      ],
-    });
-  });
-});
 
 describe("resolveSeparationYear", () => {
   it("prefers an explicit separation year over derived data", () => {
@@ -214,9 +187,7 @@ describe("computeTraditionalIraAccess", () => {
 
 describe("Tax Buckets' 59½ line, by attained age (IRC 72(t)(2)(A)(i))", () => {
   // "On or after the date on which the employee attains age 59½": a
-  // fractional age at the line. November's RT49 (penalty-free from 59)
-  // survived every test, which checked 56 and 60 only. A plan year judges
-  // 59½ by month (shareOfYearBeforeAge); Tax Buckets by its year age.
+  // fractional age at the line.
   it.each([
     [59, false],
     [59.49, false],
@@ -228,11 +199,10 @@ describe("Tax Buckets' 59½ line, by attained age (IRC 72(t)(2)(A)(i))", () => {
         {
           balance: 1000,
           currentAge: age,
-          currentYear: 2026,
           isRoth: false,
           ruleOf55Met: false,
           contributionBasis: 0,
-          conversionLayers: [],
+          conversionBasis: 0,
         },
         null,
       );
@@ -288,28 +258,32 @@ describe("computeEmployerPlanRothAccess", () => {
 });
 
 describe("computeRothIraAccess", () => {
-  it("a recent conversion is penalty-free once the owner is 59½ (the 5-year conversion penalty applies only under 59½)", () => {
-    const slices = (age: number) =>
+  it("converted money is tax-free, locked until 59½ and open from it", () => {
+    const slices = (age59HalfMet: boolean) =>
       computeRothIraAccess({
         balance: 100000,
-        age59HalfMet: age >= 59.5,
-        currentYear: 2050,
+        age59HalfMet,
         contributionBasis: 20000,
-        conversionLayers: [{ year: 2048, amount: 30000 }],
+        conversionBasis: 30000,
       });
-    const conv = (age: number) =>
-      slices(age).find((s) => s.label === "Conversion basis")!.penaltyFree;
-    expect(conv(55)).toBe(false);
-    expect(conv(60)).toBe(true);
+    const converted = (met: boolean) =>
+      slices(met).find((s) => s.label === "Conversion basis")!;
+    expect(converted(false)).toMatchObject({
+      amount: 30000,
+      penaltyFree: false,
+      taxFree: true,
+    });
+    expect(converted(true).penaltyFree).toBe(true);
+    expect(openAmount(slices(false))).toBe(20000);
+    expect(openAmount(slices(true))).toBe(100000);
   });
 
-  it("contribution basis is always penalty-free and tax-free, no clock", () => {
+  it("contribution basis is always penalty-free and tax-free", () => {
     const slices = computeRothIraAccess({
       balance: 150000,
       age59HalfMet: false,
-      currentYear: 2026,
       contributionBasis: 50000,
-      conversionLayers: [],
+      conversionBasis: 0,
     });
     const contribSlice = slices.find((s) => s.label === "Contribution basis")!;
     expect(contribSlice.amount).toBe(50000);
@@ -319,83 +293,12 @@ describe("computeRothIraAccess", () => {
     expect(slices.find((s) => s.label === "Conversion basis")).toBeUndefined();
   });
 
-  // Each conversion has its own clock (IRC 408A(d)(3)(F); Reg. 1.408A-6
-  // A-5(c)) and they come out first in, first out (A-8); answer-key
-  // ret/E19 (`answer-key-penalties.test.ts`) is the worked case (verdict
-  // K-E, which this replaced: one clock from the latest conversion).
-  it("each conversion runs its own 5-year clock: a seasoned 2020 conversion is free beside a 2025 one", () => {
-    const slices = computeRothIraAccess({
-      balance: 100000,
-      age59HalfMet: false,
-      currentYear: 2026,
-      contributionBasis: 0,
-      conversionLayers: [
-        { year: 2020, amount: 40000 },
-        { year: 2025, amount: 60000 },
-      ],
-    });
-    const conversions = slices.filter((s) => s.label === "Conversion basis");
-    expect(conversions.map((s) => [s.amount, s.penaltyFree])).toEqual([
-      [40000, true],
-      [60000, false],
-    ]);
-    expect(conversions.every((s) => s.taxFree)).toBe(true);
-    expect(penaltyFreePrefixAmount(slices)).toBe(40000);
-  });
-
-  it("stored basis (one pooled total) still reads its clock from the latest conversion year", () => {
-    // What `account_basis` can say: one total and one year, so a stored
-    // 2020 + 2025 ladder is one 2025 layer (understated, never overstated).
-    const slices = computeRothIraAccess({
-      balance: 100000,
-      age59HalfMet: false,
-      currentYear: 2026,
-      contributionBasis: 0,
-      conversionLayers: [{ year: 2025, amount: 100000 }],
-    });
-    const conversionSlice = slices.find((s) => s.label === "Conversion basis")!;
-    expect(conversionSlice.penaltyFree).toBe(false);
-    expect(conversionSlice.taxFree).toBe(true); // conversions are always tax-free
-  });
-
-  it("the balance cap keeps the oldest conversions", () => {
-    const slices = computeRothIraAccess({
-      balance: 50000,
-      age59HalfMet: false,
-      currentYear: 2026,
-      contributionBasis: 0,
-      conversionLayers: [
-        { year: 2020, amount: 40000 },
-        { year: 2025, amount: 60000 },
-      ],
-    });
-    expect(slices.map((s) => [s.label, s.amount, s.penaltyFree])).toEqual([
-      ["Contribution basis", 0, true],
-      ["Conversion basis", 40000, true],
-      ["Conversion basis", 10000, false],
-      ["Growth", 0, false],
-    ]);
-  });
-
-  it("conversion basis becomes penalty-free once 5 years have passed since the latest conversion", () => {
-    const slices = computeRothIraAccess({
-      balance: 100000,
-      age59HalfMet: false,
-      currentYear: 2030,
-      contributionBasis: 0,
-      conversionLayers: [{ year: 2025, amount: 100000 }],
-    });
-    const conversionSlice = slices.find((s) => s.label === "Conversion basis")!;
-    expect(conversionSlice.penaltyFree).toBe(true);
-  });
-
   it("growth needs age 59½ for both penalty-free and tax-free", () => {
     const under = computeRothIraAccess({
       balance: 100000,
       age59HalfMet: false,
-      currentYear: 2026,
       contributionBasis: 20000,
-      conversionLayers: [],
+      conversionBasis: 0,
     });
     const growthUnder = under.find((s) => s.label === "Growth")!;
     expect(growthUnder.amount).toBe(80000);
@@ -405,9 +308,8 @@ describe("computeRothIraAccess", () => {
     const over = computeRothIraAccess({
       balance: 100000,
       age59HalfMet: true,
-      currentYear: 2026,
       contributionBasis: 20000,
-      conversionLayers: [],
+      conversionBasis: 0,
     });
     const growthOver = over.find((s) => s.label === "Growth")!;
     expect(growthOver.penaltyFree).toBe(true);
@@ -418,9 +320,8 @@ describe("computeRothIraAccess", () => {
     const slices = computeRothIraAccess({
       balance: 1000,
       age59HalfMet: false,
-      currentYear: 2026,
       contributionBasis: 800,
-      conversionLayers: [{ year: 2020, amount: 800 }],
+      conversionBasis: 800,
     });
     const contrib = slices.find((s) => s.label === "Contribution basis")!;
     const conversion = slices.find((s) => s.label === "Conversion basis")!;

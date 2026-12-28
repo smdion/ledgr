@@ -78,11 +78,8 @@ function paidFromIncome(
   const unmetNeed = roundToCents(spendingUnmet + left - fromSocialSecurity);
   const unmetNeedMaterial = unmetNeed > floor;
   const paidBefore = expense.fromSocialSecurity + irmaaPayment.paid;
-  // Each part of the unmet need is at most the whole, and none is left in a funded year.
-  const partOf = (part: number | undefined) =>
-    unmetNeedMaterial && part !== undefined
-      ? Math.min(part, unmetNeed)
-      : undefined;
+  // The part of the unmet need is at most the whole, and none is left in a funded year.
+  const portfolioPart = y.nonRetirementShortfall;
   return {
     ...y,
     spending: roundToCents(
@@ -93,8 +90,10 @@ function paidFromIncome(
     unmetNeedMaterial,
     // As in any year short of its due: the strategy's amount itself was delivered.
     netUnmetNeed: undefined,
-    penaltyAvoidedShortfall: partOf(y.penaltyAvoidedShortfall),
-    nonRetirementShortfall: partOf(y.nonRetirementShortfall),
+    nonRetirementShortfall:
+      unmetNeedMaterial && portfolioPart !== undefined
+        ? Math.min(portfolioPart, unmetNeed)
+        : undefined,
     oneTimeExpense: {
       need,
       withdrawal,

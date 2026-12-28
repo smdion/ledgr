@@ -110,7 +110,6 @@ describe("an account part saved below $0", () => {
       contributionBasis: 3_000,
       conversionBasis: 1_000,
       latestConversionYear: null,
-      conversionLayers: [{ year: AS_OF_YEAR, amount: 1_000 }],
       isSeeded: true,
       updatedAt: "2026-03-07",
     };
@@ -125,7 +124,6 @@ describe("an account part saved below $0", () => {
     expect(raised!.rothBasisMeta).toMatchObject({
       contributionBasis: 0,
       conversionBasis: 0,
-      conversionLayers: [],
     });
   });
 

@@ -104,7 +104,7 @@ describe("gap-year draw", () => {
     expect(year(input, 2030).gapDraw).toBeUndefined();
   });
 
-  it("money locked until 59½ is left alone: an unmet need, not a penalty", () => {
+  it("money locked until 59½ pays what nothing else can, its 10% on top", () => {
     const input = couple({}, [
       {
         ...acct("Ann Roth 401k", "401k", 800000, 1, "taxFree"),
@@ -118,13 +118,14 @@ describe("gap-year draw", () => {
     ]);
     const { gapDraw } = year(input, 2031);
     assert(gapDraw);
-    // Ann separated at 54: under the Rule of 55 age nothing is reachable,
-    // so the year is unfunded, not quietly drawn at a penalty.
-    expect(gapDraw.withdrawal).toBe(0);
-    expect(gapDraw.unmetNeed).toBeGreaterThan(0);
+    // Ann separated at 54, under the Rule of 55 age, and holds only this
+    // plan: the draw covers the need, its income tax and at least 10%.
+    expect(gapDraw.unmetNeed).toBe(0);
+    expect(gapDraw.withdrawal - gapDraw.taxCost).toBeCloseTo(gapDraw.need, 0);
+    expect(gapDraw.taxCost).toBeGreaterThan(0.1 * gapDraw.withdrawal);
   });
 
-  it("money out of reach fails the plan rather than passing silently", () => {
+  it("a need no account can cover fails the plan rather than passing silently", () => {
     const broke = couple({}, [acct("Ann 401k", "401k", 100, 1)]);
     const outcome = assessPlan(calculateProjection(broke));
     expect(outcome.succeeded).toBe(false);

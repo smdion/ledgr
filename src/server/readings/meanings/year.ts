@@ -24,11 +24,6 @@ export const BAND = SIMULATION_BANDS[RETIREMENT_PAGE_BAND];
 const sim = (label: string) => `${label}, ${L.simMedian}`;
 const plan = (label: string) => `${label}, ${L.yourRate}`;
 const GAP = "A paycheck is gone";
-const unmetPart = (part: keyof typeof UNMET_PART_LABEL, why: string) =>
-  money(
-    `Unmet need: ${UNMET_PART_LABEL[part]} could cover`,
-    `The part of the unmet need the routing left out ${why}. It can overlap the other part, so never add the two.`,
-  );
 const exampleRun = (run: keyof typeof L.exampleRuns) =>
   money(
     L.exampleRuns[run],
@@ -171,13 +166,9 @@ export const YEAR_MEANINGS = {
     `Unmet need${unmetBasisNote("before_tax")}`,
     "The portfolio withdrawal this year couldn't make, before tax: a strategy sized the year's withdrawal from the balance.",
   ),
-  unmetNonRetirement: unmetPart(
-    "nonRetirement",
-    "because it is Portfolio money",
-  ),
-  unmetPenaltyAvoided: unmetPart(
-    "penaltyAvoided",
-    "to avoid an early-withdrawal penalty",
+  unmetNonRetirement: money(
+    `Unmet need: ${UNMET_PART_LABEL.nonRetirement} could cover`,
+    "The part of the unmet need the routing left out because it is Portfolio money.",
   ),
   strategyAction: {
     label: "Strategy",

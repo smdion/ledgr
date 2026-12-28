@@ -200,7 +200,6 @@ function makeMainHousehold(
             contributionBasis: 60000,
             conversionBasis: 0,
             latestConversionYear: null,
-            conversionLayers: [],
             isSeeded: false,
             updatedAt: new Date("2025-01-01"),
           },

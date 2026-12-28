@@ -131,17 +131,13 @@ function FlowLines(props: {
             label={`⚠ Unmet need${unmetBasisNote(f.unmetNeed.basis)}`}
             value={`-${formatCurrency(f.unmetNeed.amount)}`}
           />
-          {(["nonRetirement", "penaltyAvoided"] as const).map((part) => {
-            const amount = f.unmetNeed?.[part];
-            return amount != null && amount > 0 ? (
-              <Row
-                key={part}
-                className={`${caption} text-red-400/70`}
-                label={UNMET_PART_LINE[part]}
-                value={formatCurrency(amount)}
-              />
-            ) : null;
-          })}
+          {(f.unmetNeed.nonRetirement ?? 0) > 0 && (
+            <Row
+              className={`${caption} text-red-400/70`}
+              label={UNMET_PART_LINE.nonRetirement}
+              value={formatCurrency(f.unmetNeed.nonRetirement ?? 0)}
+            />
+          )}
         </>
       )}
       {f.socialSecurity > 0 && (

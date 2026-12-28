@@ -144,13 +144,6 @@ export type DecumulationDefaults = {
   >;
 
   /**
-   * Whether the engine may draw money that incurs the 10% early-withdrawal penalty (default true:
-   * avoid it). When avoided, the gap is `penaltyAvoidedShortfall`; the penalty on any penalized
-   * dollar drawn always applies.
-   */
-  avoidPenalizedWithdrawals?: boolean;
-
-  /**
    * RMD money beyond spending need after any QCD: "reinvest" (default) into brokerage, or
    * "spend" (consumed, so net worth ends lower).
    */
@@ -203,9 +196,6 @@ export type ResolvedDecumulationConfig = {
   rothBracketTarget?: number;
   /** The Roth bracket overlay, resolved: only `applyRothBracketOverlay` reads it. */
   rothBracketOverlay: boolean;
-  /** See DecumulationDefaults.avoidPenalizedWithdrawals. Always resolved
-   *  (never undefined) — `resolveDecumulationConfig` defaults it to `true`. */
-  avoidPenalizedWithdrawals: boolean;
   /** See DecumulationDefaults.rmdExcessHandling. Always resolved (never
    *  undefined) — defaults to `"reinvest"`. */
   rmdExcessHandling: "reinvest" | "spend";

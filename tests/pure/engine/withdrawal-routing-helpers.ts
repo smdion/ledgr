@@ -1,7 +1,6 @@
 /**
  * Shared inputs for the withdrawal-routing tests: the shipped LTCG brackets,
- * a slot lookup, and the two eligibility records the routeForMode cases
- * route against (a locked 401k, and a 401k whose penalty is allowed).
+ * a slot lookup, and the locked 401k the routeForMode cases route against.
  */
 import type { AccountBalances } from "@/lib/pure/accounts/account-balances.types";
 import type { EligibilityRecord } from "@/lib/pure/accounts/eligibility";
@@ -59,44 +58,6 @@ export function lockedBalances(overrides: Partial<AccountBalances> = {}): {
     penaltyExposedTrad,
     penaltyExposedRoth,
     penaltyExposedTotal,
-    // No account has the penalty-allowance override in this fixture, so "still excluded"
-    // is identical to the plain aggregates above.
-    penaltyExposedTradStillExcluded: penaltyExposedTrad,
-    penaltyExposedRothStillExcluded: penaltyExposedRoth,
-    penaltyExposedTotalStillExcluded: penaltyExposedTotal,
-    totalPenaltyExposedStillExcluded: 100000,
-    reachableByCategory: {}, // no reachability cap
   };
   return { balances, eligibility };
-}
-
-/** An eligibility record with 401k penalty-exposed but ALLOWED —
- *  `penaltyExposedTrad`/`Total` show the real exposure, but the
- *  `...StillExcluded` variant is zero, exactly like the real
- *  `computeWithdrawalEligibility` output for an account with
- *  `allowPenalizedWithdrawals: true`. */
-export function allowedAccountEligibility(): EligibilityRecord {
-  const penaltyExposedTrad = {
-    "401k": 100000,
-    "403b": 0,
-    ira: 0,
-    hsa: 0,
-    brokerage: 0,
-  };
-  const zero = { "401k": 0, "403b": 0, ira: 0, hsa: 0, brokerage: 0 };
-  return {
-    byKey: new Map(),
-    totalPenaltyExposed: 100000,
-    penaltyExposedTrad,
-    penaltyExposedRoth: { ...zero },
-    penaltyExposedTotal: { ...penaltyExposedTrad },
-    // With the allowance on, nothing is "still excluded" — the whole 401k exposure
-    // is allowed, so subtractExcluded (the OLD single-pass path) would
-    // never have held any of it back at all.
-    penaltyExposedTradStillExcluded: { ...zero },
-    penaltyExposedRothStillExcluded: { ...zero },
-    penaltyExposedTotalStillExcluded: { ...zero },
-    totalPenaltyExposedStillExcluded: 0,
-    reachableByCategory: {}, // no reachability cap
-  };
 }

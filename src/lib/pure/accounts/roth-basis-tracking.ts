@@ -1,27 +1,17 @@
 /**
  * Tracked Roth basis per account and projected year: seeded from `rothBasisMeta`, grown by
- * contributions and conversions (each its year's layer), drawn down by withdrawals (slicing a
- * flow, not a balance).
+ * contributions and conversions, drawn down by withdrawals (slicing a flow, not a balance).
  */
 import { roundToCents } from "@/lib/utils/math";
-import type {
-  ConversionTaken,
-  RothBasisMeta,
-} from "@/lib/pure/accounts/account-balances.types";
-import {
-  conversionBasisOf,
-  type BasisByClock,
-  type ConversionLayer,
-} from "@/lib/pure/accounts/early-access";
+import type { RothBasisMeta } from "@/lib/pure/accounts/account-balances.types";
 import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
 
 /** Running per-account Roth basis state for one projected year. */
 export type RothBasisState = {
   contributionBasis: number;
-  /** Conversion basis by conversion, oldest first (they come out first in,
-   *  first out: Reg. 1.408A-6 A-8); the only record of conversion basis
-   *  (`conversionBasisOf`). */
-  conversionLayers: readonly ConversionLayer[];
+  /** Everything converted into this account and still in it. Its years aren't kept: the
+   *  five-year clocks aren't modelled (docs/CALCULATIONS.md RET-21). */
+  conversionBasis: number;
   /** `account_basis.year` this state was seeded from; null when the
    *  household has no row for this account at all (basis starts at 0 and
    *  grows only from modeled contributions). */
@@ -57,24 +47,6 @@ const ZERO_DRAW: BasisDraw = {
   growthDrawn: 0,
 };
 
-/** Keeps `total` dollars of `layers`, from the front (the oldest) or from
- *  the back (the newest), in their order. */
-export function layersCappedTo(
-  layers: readonly ConversionLayer[],
-  keepFromFront: boolean,
-  total: number,
-): ConversionLayer[] {
-  const ordered = keepFromFront ? layers : [...layers].reverse();
-  let left = Math.max(0, total);
-  const kept: ConversionLayer[] = [];
-  for (const layer of ordered) {
-    const amount = roundToCents(Math.min(layer.amount, left));
-    left = roundToCents(left - amount);
-    if (amount > 0) kept.push({ year: layer.year, amount });
-  }
-  return keepFromFront ? kept : kept.reverse();
-}
-
 /** Seeds tracked basis from the "now" `rothBasisMeta`; `meta == null` (no
  *  `account_basis` row) seeds all zeros, grown by modeled contributions. */
 export function initRothBasisState(
@@ -84,7 +56,7 @@ export function initRothBasisState(
   if (!meta) {
     return {
       contributionBasis: 0,
-      conversionLayers: [],
+      conversionBasis: 0,
       sourceYear: null,
       isSeeded: false,
       stale: false,
@@ -92,7 +64,7 @@ export function initRothBasisState(
   }
   return {
     contributionBasis: meta.contributionBasis,
-    conversionLayers: meta.conversionLayers,
+    conversionBasis: meta.conversionBasis,
     sourceYear: meta.year,
     isSeeded: meta.isSeeded,
     stale: meta.year < projectionStartYear,
@@ -115,91 +87,21 @@ export function accrueContributionBasis(
   };
 }
 
-/** How `amount` of a Roth's basis comes out: contribution basis first, then
- *  conversions oldest first (Reg. 1.408A-6 A-8; Notice 2010-84 Q&A-13). */
-export function takeInOrder<L extends ConversionLayer>(
-  amount: number,
-  basis: { contributionBasis: number; layers: readonly L[] },
-): { contribution: number; layers: (L & { taken: number })[] } {
-  const contribution = Math.min(amount, basis.contributionBasis);
-  let left = amount - contribution;
-  const layers = basis.layers.map((layer) => {
-    const taken = Math.min(left, layer.amount);
-    left -= taken;
-    return { ...layer, taken };
-  });
-  return { contribution, layers };
-}
-
-/** The conversions in their clocks that `basisOut` dollars of a Roth's
- *  basis take (`takeInOrder`), oldest first, unrounded. */
-function inClockTaken(basisOut: number, basis: BasisByClock) {
-  return takeInOrder(basisOut, basis).layers.filter(
-    (layer) => !layer.seasoned && layer.taken > 0,
-  );
-}
-
-/** The part of a designated Roth draw's basis portion that comes from
- *  conversions in their clocks (`takeInOrder`). */
-export function recapturedConversions(
-  basisPortion: number,
-  basis: BasisByClock,
-): number {
-  return roundToCents(
-    inClockTaken(basisPortion, basis).reduce(
-      (sum, layer) => sum + layer.taken,
-      0,
-    ),
-  );
-}
-
-/** Each conversion in its clock that `basisOut` dollars of a Roth's basis
- *  take, with the dollars taken, oldest first. */
-export function conversionsInClockTaken(
-  basisOut: number,
-  basis: BasisByClock,
-): ConversionTaken[] {
-  return inClockTaken(basisOut, basis).map((layer) => ({
-    year: layer.year,
-    taken: roundToCents(layer.taken),
-  }));
-}
-
-/** `layers` with a conversion of `amount` in `year`: that year's layer, or a
- *  new one in year order (a second conversion that year joins it). */
-export function withConversionLayer(
-  layers: readonly ConversionLayer[],
-  year: number,
-  amount: number,
-): ConversionLayer[] {
-  if (!layers.some((layer) => layer.year === year))
-    return [...layers, { year, amount: roundToCents(amount) }].sort(
-      (a, b) => a.year - b.year,
-    );
-  return layers.map((layer) =>
-    layer.year === year
-      ? { year, amount: roundToCents(layer.amount + amount) }
-      : layer,
-  );
-}
-
-/** Adds one year's conversion to conversion basis as that year's layer
- *  (`withConversionLayer`). Never mutates `state`. */
+/** Adds a conversion to conversion basis. Never mutates `state`. */
 export function addConversionBasis(
   state: RothBasisState,
-  year: number,
   amount: number,
 ): RothBasisState {
   if (amount <= 0) return state;
   return {
     ...state,
-    conversionLayers: withConversionLayer(state.conversionLayers, year, amount),
+    conversionBasis: roundToCents(state.conversionBasis + amount),
   };
 }
 
 /** Contribution and conversion basis together. */
 export function trackedBasisOf(state: RothBasisState): number {
-  return state.contributionBasis + conversionBasisOf(state);
+  return state.contributionBasis + state.conversionBasis;
 }
 
 /** The share of a `pro_rata` Roth draw that returns basis: basis over the balance just before
@@ -211,7 +113,8 @@ export function proRataBasisShare(basis: number, balance: number): number {
 /**
  * Slices one withdrawal into contribution basis / conversion basis / growth by `rothOrderingRules`:
  * `basis_first` takes basis before growth, `pro_rata` its basis/balance ratio just before the
- * draw; basis comes out in `takeInOrder`'s order. Never mutates `input.state`.
+ * draw; contributions come out before conversions (IRC § 408A(d)(4)(B); Notice 2010-84
+ * Q&A-13). Never mutates `input.state`.
  */
 export function drawFromBasis(input: {
   state: RothBasisState;
@@ -226,13 +129,10 @@ export function drawFromBasis(input: {
       ? withdrawal
       : withdrawal *
         proRataBasisShare(trackedBasisOf(state), balanceBeforeWithdrawal);
-  const out = takeInOrder(basisOut, {
-    contributionBasis: state.contributionBasis,
-    layers: state.conversionLayers,
-  });
-  const contributionDrawn = roundToCents(out.contribution);
+  const contribution = Math.min(basisOut, state.contributionBasis);
+  const contributionDrawn = roundToCents(contribution);
   const conversionDrawn = roundToCents(
-    out.layers.reduce((sum, layer) => sum + layer.taken, 0),
+    Math.min(basisOut - contribution, state.conversionBasis),
   );
   const growthDrawn = roundToCents(
     withdrawal - contributionDrawn - conversionDrawn,
@@ -246,22 +146,12 @@ export function applyBasisDraw(
   state: RothBasisState,
   draw: BasisDraw,
 ): RothBasisState {
-  const conversionBasis = Math.max(
-    0,
-    roundToCents(conversionBasisOf(state) - draw.conversionDrawn),
-  );
+  const left = (basis: number, drawn: number) =>
+    Math.max(0, roundToCents(basis - drawn));
   return {
     ...state,
-    contributionBasis: Math.max(
-      0,
-      roundToCents(state.contributionBasis - draw.contributionDrawn),
-    ),
-    // Oldest conversions come out first: the layers left are the newest.
-    conversionLayers: layersCappedTo(
-      state.conversionLayers,
-      false,
-      conversionBasis,
-    ),
+    contributionBasis: left(state.contributionBasis, draw.contributionDrawn),
+    conversionBasis: left(state.conversionBasis, draw.conversionDrawn),
   };
 }
 
@@ -272,24 +162,16 @@ export function clampBasisToBalance(
   state: RothBasisState,
   balance: number,
 ): RothBasisState {
-  const conversionBasis = conversionBasisOf(state);
-  if (state.contributionBasis + conversionBasis <= balance) return state;
-  const cappedContribution = Math.max(
+  if (trackedBasisOf(state) <= balance) return state;
+  const contributionBasis = Math.max(
     0,
     Math.min(state.contributionBasis, balance),
   );
-  const cappedConversion = Math.max(
-    0,
-    Math.min(conversionBasis, balance - cappedContribution),
-  );
   return {
     ...state,
-    contributionBasis: roundToCents(cappedContribution),
-    // The cap keeps the oldest conversions, as `computeRothIraAccess` does.
-    conversionLayers: layersCappedTo(
-      state.conversionLayers,
-      true,
-      roundToCents(cappedConversion),
+    contributionBasis: roundToCents(contributionBasis),
+    conversionBasis: roundToCents(
+      Math.max(0, Math.min(state.conversionBasis, balance - contributionBasis)),
     ),
   };
 }

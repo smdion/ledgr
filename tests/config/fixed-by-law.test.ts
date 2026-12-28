@@ -11,7 +11,6 @@ import {
   HSA_NON_MEDICAL_PENALTY_RATE,
   PENALTY_FREE_AGE,
   RMD_EXCISE_TAX_RATE,
-  ROTH_CONVERSION_SEASONING_YEARS,
   RULE_OF_55_AGE,
 } from "@/lib/constants";
 import { AGE_RULES, MEDICARE_AGE } from "@/lib/config/age-rules";
@@ -58,7 +57,6 @@ describe("fixed by law", () => {
     expect(HSA_NON_MEDICAL_PENALTY_RATE).toBe(0.2);
     expect(RMD_EXCISE_TAX_RATE).toBe(0.25);
     expect(ESTIMATED_TAX_OWED_THRESHOLD).toBe(1_000);
-    expect(ROTH_CONVERSION_SEASONING_YEARS).toBe(5);
     expect([IRA_REDUCED_LIMIT_ROUNDING, IRA_REDUCED_LIMIT_FLOOR]).toEqual([
       10, 200,
     ]);

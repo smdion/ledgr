@@ -83,8 +83,8 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
-/** The 401(k) penalty-exposed but allowed: routing's last-resort pass. */
-function allowedExposure(): EligibilityRecord {
+/** The 401(k)'s money locked: routing's second pass. */
+function lockedExposure(): EligibilityRecord {
   const zero = { "401k": 0, "403b": 0, ira: 0, hsa: 0, brokerage: 0 };
   const exposed = { ...zero, "401k": 100_000 };
   return {
@@ -93,11 +93,6 @@ function allowedExposure(): EligibilityRecord {
     penaltyExposedTrad: exposed,
     penaltyExposedRoth: { ...zero },
     penaltyExposedTotal: { ...exposed },
-    penaltyExposedTradStillExcluded: { ...zero },
-    penaltyExposedRothStillExcluded: { ...zero },
-    penaltyExposedTotalStillExcluded: { ...zero },
-    totalPenaltyExposedStillExcluded: 0,
-    reachableByCategory: {},
   };
 }
 
@@ -120,22 +115,18 @@ const ROUTINGS: [string, Partial<ResolvedDecumulationConfig>, boolean][] = [
     { withdrawalRoutingMode: "waterfall", rothBracketTarget: 0.12 },
     false,
   ],
-  [
-    "the last-resort allowance",
-    { withdrawalRoutingMode: "waterfall", avoidPenalizedWithdrawals: true },
-    true,
-  ],
+  ["the locked-money pass", { withdrawalRoutingMode: "waterfall" }, true],
 ];
 
 describe("a solver year is only read", () => {
-  it.each(ROUTINGS)("%s: frozen, Maps unchanged", (name, mode, allow) => {
+  it.each(ROUTINGS)("%s: frozen, Maps unchanged", (name, mode, locked) => {
     const frozen = deepFreeze({
       ...input,
       accountBalance: makeAccountBalances(),
       balances: makeTaxBuckets(),
       config: makeDecumulationConfig(mode),
       rmdFloor: name.endsWith("no RMD") ? [] : [RMD],
-      ...(allow && { eligibility: allowedExposure() }),
+      ...(locked && { eligibility: lockedExposure() }),
     });
     const balanceBefore = [...frozen.indBalance];
     const basisBefore = [...frozen.indBasis];
@@ -154,8 +145,8 @@ describe("a solver year is only read", () => {
 });
 
 describe("a trial draws each RMD from its owner's account, as the real year", () => {
-  // Alex (75) owes a $20,000 RMD; Sam turns 59½ in September, so Sam's IRA is
-  // penalty-free for routing but a draw on it is priced at the months before.
+  // Alex (75) owes a $20,000 RMD; Sam (59) is before the year of 60, so all
+  // of Sam's IRA is locked.
   const ira = (name: string, ownerPersonId: number, year: number) => ({
     name,
     category: "ira" as const,
@@ -195,21 +186,26 @@ describe("a trial draws each RMD from its owner's account, as the real year", ()
     expect(e.penaltyCost).toBe(0);
   });
 
-  it("spread by balance with no pins, half lands on Sam's IRA and is priced", () => {
-    const e = evaluateAtOwnSS(20_000, SS * 0.85, prepareSolverYear(twoOwners));
-    expect(e.penaltyCost).toBeGreaterThan(0);
+  it("prices the same dollars at 10% when the pin names Sam's locked IRA", () => {
+    const [, sam] = parts;
+    const pinned = {
+      ...twoOwners,
+      rmdPins: new Map([[indKey(sam!), 20_000]]),
+    };
+    const e = evaluateAtOwnSS(20_000, SS * 0.85, prepareSolverYear(pinned));
+    expect(e.penaltyCost).toBe(2_000);
   });
 });
 
 describe("a routing start is only read", () => {
-  it.each(ROUTINGS)("%s: one frozen start, any round", (name, mode, allow) => {
+  it.each(ROUTINGS)("%s: one frozen start, any round", (name, mode, locked) => {
     const frozen = deepFreeze({
       ...input,
       accountBalance: makeAccountBalances(),
       balances: makeTaxBuckets(),
       config: makeDecumulationConfig(mode),
       rmdFloor: name.endsWith("no RMD") ? [] : [RMD],
-      ...(allow && { eligibility: allowedExposure() }),
+      ...(locked && { eligibility: lockedExposure() }),
     });
     const { bracket } = prepareSolverYear(frozen);
     const start = deepFreeze(rmdFirstStart(80_000, frozen));

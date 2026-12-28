@@ -122,7 +122,7 @@ export const scenarioHelpLines = (coastFireAvailable: boolean): string[] => [
   coastFireAvailable
     ? `As early as possible (Coast FIRE): you stop saving at the earliest age that still passes. Once the Simulation has run, the button names the Simulation's own age. The Coast FIRE card can show a later age, since it also weighs ${THE_FIXED_RETURN_PLAN}'s answer. This Simulation runs when you pick it, and runs each time you open Retirement only with Settings' "${RETIREMENT_AUTO_RUN_LABELS.coastFireSimulation.name}" on.`
     : "As early as possible (Coast FIRE): you stop saving at the earliest age that still passes. Not yet available.",
-  "Today: you stop saving now. It shows what breaks, and when, if you stopped today, often a shortfall before 59½. It is off when the Simulation says you can stop today, or you are retired.",
+  "Today: you stop saving now. It shows what breaks, and when, if you stopped today. It is off when the Simulation says you can stop today, or you are retired.",
   'At an age I pick: type the primary person\'s age and press "Check this age". The Simulation runs for that age when you press it.',
   "Each choice shows the fixed-return line and the Simulation once it has run.",
 ];

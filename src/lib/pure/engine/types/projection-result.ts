@@ -401,8 +401,8 @@ export type EngineDecumulationYear = YearRowBase & {
    *  untouched (`freeDrawCapacities`). bracket_filling only; undefined otherwise. */
   rothBasisCapacity?: number;
   brokerageZeroLtcgCapacity?: number;
-  /** Need less delivered plus unpaid IRMAA (`withYearFunding`: the due); counts penalty-avoided need,
-   *  never routing's gross shortfall. Basis: before tax if a withdrawal-sized draw fell short. */
+  /** Need less delivered plus unpaid IRMAA (`withYearFunding`: the due), never routing's gross
+   *  shortfall. Basis: before tax if a withdrawal-sized draw fell short. */
   unmetNeed?: number;
   unmetNeedBasis?: "before_tax" | "after_tax";
   /** The one material-shortfall verdict (`unmetNeed` can hold rounding residue); UI alerts on it. */
@@ -411,21 +411,15 @@ export type EngineDecumulationYear = YearRowBase & {
   netUnmetNeed?: number;
   /** The bar `unmetNeedMaterial` uses ($50 or 1% of the need, the larger), and `moneyGone`'s. */
   shortfallMaterialityFloor?: number;
-  /** Part of `unmetNeed` due to excluding penalty-exposed money: routing's share, in the unmet
-   *  need's dollars. Overlaps `nonRetirementShortfall`: each is ≤ `unmetNeed`, never summed. */
-  penaltyAvoidedShortfall?: number;
   /** Part of `unmetNeed` due to excluding Portfolio-parented money: routing's share, in the unmet
-   *  need's dollars. Overlaps `penaltyAvoidedShortfall`: each is ≤ `unmetNeed`, never summed. */
+   *  need's dollars, never more than `unmetNeed`. */
   nonRetirementShortfall?: number;
-  /** Early-withdrawal penalty charged this year; nonzero only when penalized money was drawn.
+  /** Early-withdrawal penalty charged this year; nonzero only when locked money was drawn.
    *  Not in `taxCost` (`ComputeTaxFromSlotsResult`). */
   penaltyCost?: number;
   /** What the withdrawals delivered to spend (totalWithdrawal − taxCost − penaltyCost, less what
    *  they paid of a one-time expense); compare with `afterTaxNeed`. */
   deliveredAfterTax?: number;
-  /** Retirement money (HSA aside) still locked by early-withdrawal rules and not opted into a
-   *  penalized draw. Undefined without per-account tracking. */
-  penaltyLockedStillExcluded?: number;
   /** Debug: pre-withdrawal per-account balances (what the router sees). */
   preWithdrawalAcctBal?: AccountBalances;
   /** Retirement money at end of year: every account minus the

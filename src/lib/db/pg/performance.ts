@@ -56,9 +56,8 @@ export const performanceAccounts = pgTable(
      *  for Rule of 55 eligibility. Null = not separated / not applicable / not entered; the UI
      *  suggests one from linked jobs but never writes it. */
     separationDate: date("separation_date"),
-    /** The household accepts the early-withdrawal penalty on this account. False = left out while
-     *  penalty-free money exists anywhere; true = normal routing decides when it's drawn (not a
-     *  strict last resort). Set by the user, never inferred. */
+    /** Nothing reads or writes it: locked money is drawn last on every account. The column goes
+     *  in the bridge release. */
     allowPenalizedWithdrawals: boolean("allow_penalized_withdrawals")
       .notNull()
       .default(false),
@@ -105,20 +104,20 @@ export const accountBasis = pgTable(
       .notNull()
       .references(() => people.id, { onDelete: "restrict" }),
     year: integer("year").notNull(),
-    /** Contributions — always penalty-free and tax-free, no seasoning clock. */
+    /** Contributions — always penalty-free and tax-free. */
     contributionBasis: decimal("contribution_basis", {
       precision: 14,
       scale: 2,
     })
       .notNull()
       .default("0"),
-    /** Roth conversions — always tax-free, but penalty-free only once
-     *  seasoned (see latestConversionYear). */
+    /** Roth conversions — always tax-free, locked until 59½: the five-year
+     *  clocks aren't modelled. */
     conversionBasis: decimal("conversion_basis", { precision: 14, scale: 2 })
       .notNull()
       .default("0"),
-    /** Latest tax year with a conversion (null if conversionBasis = 0). storedConversionLayers dates
-     *  this row's rise over its prior year's row here, so each year's conversion keeps its own clock. */
+    /** Latest tax year with a conversion (null if conversionBasis = 0): a record the household keeps;
+     *  no calculation reads it. */
     latestConversionYear: integer("latest_conversion_year"),
     isFinalized: boolean("is_finalized").notNull().default(false),
     /** True for a row finalizeRothBasisForYear carried forward unreviewed (it would understate

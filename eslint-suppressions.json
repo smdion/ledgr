@@ -531,9 +531,6 @@
     "ratchet/no-raw-button": {
       "count": 10
     },
-    "ratchet/no-raw-input": {
-      "count": 1
-    },
     "ratchet/no-string-closed-set-field": {
       "count": 6
     }
@@ -2489,9 +2486,6 @@
     },
     "ratchet/no-abbreviation": {
       "count": 3
-    },
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
     }
   },
   "src/lib/pure/accounts/tax-buckets/tax-buckets.ts": {
@@ -2860,7 +2854,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 4
+      "count": 3
     },
     "ratchet/no-unregistered-fallback": {
       "count": 4
@@ -3394,11 +3388,6 @@
       "count": 3
     }
   },
-  "src/lib/pure/retirement/plan-outcome.ts": {
-    "ratchet/no-unregistered-fallback": {
-      "count": 2
-    }
-  },
   "src/lib/pure/retirement/relocation-move.ts": {
     "ratchet/no-unregistered-fallback": {
       "count": 1
@@ -3414,7 +3403,7 @@
       "count": 1
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 9
+      "count": 8
     }
   },
   "src/lib/pure/retirement/rmd-excess-target.ts": {
@@ -3463,7 +3452,7 @@
   },
   "src/lib/pure/simulation/trial-run.ts": {
     "ratchet/no-unregistered-fallback": {
-      "count": 3
+      "count": 2
     }
   },
   "src/lib/pure/sync/budget-preview.ts": {
@@ -4103,7 +4092,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 4
+      "count": 3
     }
   },
   "src/server/services/projection/engine-payload/load.ts": {

@@ -124,12 +124,6 @@ export type MonteCarloResult = {
   successRate: number;
   /** % of trials whose delivered spending stayed ≥75% of the Retirement budget line in every retirement year that spends. */
   budgetStabilityRate: number;
-  /** % of trials that failed because `avoidPenalizedWithdrawals` left a year's need unfunded
-   *  (savings out of reach before 59½), as opposed to running out of money. */
-  penaltyAvoidedShortfallRate: number;
-  /** Median total shortfall (today's dollars) among only the penalty-avoided-shortfall trials:
-   *  roughly how much more penalty-free money would close the gap. 0 when the rate is 0. */
-  medianPenaltyAvoidedShortfallPV: number;
   /** 50th percentile terminal balance. */
   medianEndBalance: number;
   /** Average terminal balance. */

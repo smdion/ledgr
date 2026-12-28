@@ -15,8 +15,10 @@ import {
   makeIndividualAccount,
 } from "../fixtures/engine-fixtures";
 import { noteTexts } from "../../helpers/note-texts";
-import type { EligibilityRecord } from "@/lib/pure/accounts/eligibility";
-import { noAllowance } from "./individual-account-tracking-helpers";
+import type {
+  AccountEligibility,
+  EligibilityRecord,
+} from "@/lib/pure/accounts/eligibility";
 
 describe("distributeWithdrawals", () => {
   const indKey = makeIndKey();
@@ -196,8 +198,8 @@ describe("distributeWithdrawals", () => {
     indBal.set(indKey(eligible), 20000);
     indBal.set(indKey(locked), 100000);
 
-    const eligibility: EligibilityRecord = noAllowance({
-      byKey: new Map([
+    const eligibility: EligibilityRecord = {
+      byKey: new Map<string, AccountEligibility>([
         [
           indKey(eligible),
           {
@@ -208,7 +210,6 @@ describe("distributeWithdrawals", () => {
             penaltyExposedAmount: 0,
             locked: false,
             reason: { kind: "rule_of_55" },
-            allowPenalizedWithdrawals: false,
           },
         ],
         [
@@ -225,7 +226,6 @@ describe("distributeWithdrawals", () => {
               gate: "rule_of_55_or_age",
               currentAge: 40,
             },
-            allowPenalizedWithdrawals: false,
           },
         ],
       ]),
@@ -251,7 +251,7 @@ describe("distributeWithdrawals", () => {
         hsa: 0,
         brokerage: 0,
       },
-    });
+    };
 
     // Withdrawal need ($12k) fits entirely within the eligible account's
     // balance ($20k) — the locked account should supply nothing at all.
@@ -272,9 +272,8 @@ describe("distributeWithdrawals", () => {
     expect(resultWithin.get(indKey(locked)) ?? 0).toBe(0);
 
     // Withdrawal need ($30k) exceeds the eligible account's balance ($20k)
-    // — eligible money is drawn first and fully, the remainder ($10k) falls
-    // through to the locked account (soft/penalized-but-available model,
-    // not a hard block).
+    // — eligible money is drawn first and fully, the remainder ($10k) comes
+    // from the locked account.
     const exceedsEligible: DecumulationSlot[] = [
       makeDecumulationSlot("401k", {
         withdrawal: 30000,
@@ -292,22 +291,21 @@ describe("distributeWithdrawals", () => {
     expect(resultExceeds.get(indKey(locked))).toBe(10000);
   });
 
-  it("R41: a residual that must reach into penalty-exposed money draws from an allowed account before a disallowed sibling's", () => {
-    const allowed = makeIndividualAccount({
-      name: "Allowed 401k",
-      category: "401k",
-      taxType: "preTax",
-      ownerPersonId: 1,
-    });
-    const disallowed = makeIndividualAccount({
-      name: "Disallowed 401k",
-      category: "401k",
-      taxType: "preTax",
-      ownerPersonId: 2,
-    });
+  it("a draw on locked money splits across the locked accounts by balance, past what is open", () => {
+    const part = (name: string, ownerPersonId: number) =>
+      makeIndividualAccount({
+        name,
+        category: "401k",
+        taxType: "preTax",
+        ownerPersonId,
+      });
+    const open = part("Open 401k", 1);
+    const lockedA = part("Locked A", 2);
+    const lockedB = part("Locked B", 2);
     const indBal = new Map<string, number>();
-    indBal.set(indKey(allowed), 20000);
-    indBal.set(indKey(disallowed), 20000);
+    indBal.set(indKey(open), 5000);
+    indBal.set(indKey(lockedA), 30000); // 3x lockedB's balance
+    indBal.set(indKey(lockedB), 10000);
 
     const zeroByCat = (v = 0) => ({
       "401k": v,
@@ -316,137 +314,7 @@ describe("distributeWithdrawals", () => {
       hsa: 0,
       brokerage: 0,
     });
-    const eligibility: EligibilityRecord = {
-      byKey: new Map([
-        [
-          indKey(allowed),
-          {
-            indKey: indKey(allowed),
-            category: "401k",
-            taxType: "preTax",
-            penaltyFreeAmount: 0,
-            penaltyExposedAmount: 20000,
-            locked: true,
-            reason: {
-              kind: "locked",
-              gate: "rule_of_55_or_age",
-              currentAge: 40,
-            },
-            allowPenalizedWithdrawals: true,
-          },
-        ],
-        [
-          indKey(disallowed),
-          {
-            indKey: indKey(disallowed),
-            category: "401k",
-            taxType: "preTax",
-            penaltyFreeAmount: 0,
-            penaltyExposedAmount: 20000,
-            locked: true,
-            reason: {
-              kind: "locked",
-              gate: "rule_of_55_or_age",
-              currentAge: 40,
-            },
-            allowPenalizedWithdrawals: false,
-          },
-        ],
-      ]),
-      totalPenaltyExposed: 40000,
-      penaltyExposedTrad: zeroByCat(40000),
-      penaltyExposedRoth: zeroByCat(),
-      penaltyExposedTotal: zeroByCat(40000),
-      // Only the disallowed account's exposure remains "still excluded" —
-      // matches what subtractPenaltyExposed would have already pulled out
-      // of the category pool upstream in routeForMode.
-      penaltyExposedTradStillExcluded: zeroByCat(20000),
-      penaltyExposedRothStillExcluded: zeroByCat(),
-      penaltyExposedTotalStillExcluded: zeroByCat(20000),
-      totalPenaltyExposedStillExcluded: 20000,
-      reachableByCategory: {}, // no reachability cap
-    };
-
-    // routeForMode already decided the category needs $15k, which the
-    // (now partially-included) pool can supply — this call only tests the
-    // fan-out's account-level preference among the two individual accounts.
-    const slots: DecumulationSlot[] = [
-      makeDecumulationSlot("401k", {
-        withdrawal: 15000,
-        traditionalWithdrawal: 15000,
-      }),
-    ];
-    const { decumulationIndWithdrawal } = distributeWithdrawals(
-      slots,
-      [allowed, disallowed],
-      indKey,
-      new Map(indBal),
-      eligibility,
-    );
-    expect(decumulationIndWithdrawal.get(indKey(allowed))).toBe(15000);
-    expect(decumulationIndWithdrawal.get(indKey(disallowed)) ?? 0).toBe(0);
-
-    // Need exceeds the allowed account's entire balance ($20k) — the
-    // residual is reported as a shortfall rather than falling through to
-    // the disallowed sibling's exposed balance, which must stay fully
-    // unreachable regardless (see `distributeProportionallyPreferring
-    // PenaltyFree`'s docblock).
-    const bigSlots: DecumulationSlot[] = [
-      makeDecumulationSlot("401k", {
-        withdrawal: 30000,
-        traditionalWithdrawal: 30000,
-      }),
-    ];
-    const { decumulationIndWithdrawal: bigResult, warnings } =
-      distributeWithdrawals(
-        bigSlots,
-        [allowed, disallowed],
-        indKey,
-        new Map(indBal),
-        eligibility,
-      );
-    expect(bigResult.get(indKey(allowed))).toBe(20000);
-    expect(bigResult.get(indKey(disallowed)) ?? 0).toBe(0);
-    expect(warnings.length).toBeGreaterThan(0);
-    expect(noteTexts(warnings)[0]).toContain("$10000.00");
-  });
-
-  it("R41: a residual splits proportionally across MULTIPLE allowed accounts by exposed balance", () => {
-    const allowedA = makeIndividualAccount({
-      name: "Allowed A",
-      category: "401k",
-      taxType: "preTax",
-      ownerPersonId: 1,
-    });
-    const allowedB = makeIndividualAccount({
-      name: "Allowed B",
-      category: "401k",
-      taxType: "preTax",
-      ownerPersonId: 1,
-    });
-    const disallowed = makeIndividualAccount({
-      name: "Disallowed",
-      category: "401k",
-      taxType: "preTax",
-      ownerPersonId: 2,
-    });
-    const indBal = new Map<string, number>();
-    indBal.set(indKey(allowedA), 30000); // 3x allowedB's balance
-    indBal.set(indKey(allowedB), 10000);
-    indBal.set(indKey(disallowed), 50000);
-
-    const zeroByCat = (v = 0) => ({
-      "401k": v,
-      "403b": 0,
-      ira: 0,
-      hsa: 0,
-      brokerage: 0,
-    });
-    const acctEligibility = (
-      k: string,
-      penaltyExposedAmount: number,
-      allowPenalizedWithdrawals: boolean,
-    ) => ({
+    const lockedPart = (k: string, penaltyExposedAmount: number) => ({
       indKey: k,
       category: "401k" as const,
       taxType: "preTax",
@@ -458,45 +326,48 @@ describe("distributeWithdrawals", () => {
         gate: "rule_of_55_or_age" as const,
         currentAge: 40,
       },
-      allowPenalizedWithdrawals,
     });
     const eligibility: EligibilityRecord = {
-      byKey: new Map([
-        [indKey(allowedA), acctEligibility(indKey(allowedA), 30000, true)],
-        [indKey(allowedB), acctEligibility(indKey(allowedB), 10000, true)],
-        [indKey(disallowed), acctEligibility(indKey(disallowed), 50000, false)],
+      byKey: new Map<string, AccountEligibility>([
+        [
+          indKey(open),
+          {
+            indKey: indKey(open),
+            category: "401k",
+            taxType: "preTax",
+            penaltyFreeAmount: 5000,
+            penaltyExposedAmount: 0,
+            locked: false,
+            reason: { kind: "rule_of_55" },
+          },
+        ],
+        [indKey(lockedA), lockedPart(indKey(lockedA), 30000)],
+        [indKey(lockedB), lockedPart(indKey(lockedB), 10000)],
       ]),
-      totalPenaltyExposed: 90000,
-      penaltyExposedTrad: zeroByCat(90000),
+      totalPenaltyExposed: 40000,
+      penaltyExposedTrad: zeroByCat(40000),
       penaltyExposedRoth: zeroByCat(),
-      penaltyExposedTotal: zeroByCat(90000),
-      penaltyExposedTradStillExcluded: zeroByCat(50000),
-      penaltyExposedRothStillExcluded: zeroByCat(),
-      penaltyExposedTotalStillExcluded: zeroByCat(50000),
-      totalPenaltyExposedStillExcluded: 50000,
-      reachableByCategory: {}, // no reachability cap
+      penaltyExposedTotal: zeroByCat(40000),
     };
 
-    // routeForMode already decided the category needs $20k, entirely from
-    // penalty-exposed money (both allowed accounts are 100% exposed) —
-    // this only tests the proportional split ACROSS the two allowed
-    // accounts, by their exposed balance (30k : 10k, a 3:1 ratio).
+    // $25k: the $5k open, then $20k split 3:1.
     const slots: DecumulationSlot[] = [
       makeDecumulationSlot("401k", {
-        withdrawal: 20000,
-        traditionalWithdrawal: 20000,
+        withdrawal: 25000,
+        traditionalWithdrawal: 25000,
       }),
     ];
-    const { decumulationIndWithdrawal } = distributeWithdrawals(
+    const { decumulationIndWithdrawal, warnings } = distributeWithdrawals(
       slots,
-      [allowedA, allowedB, disallowed],
+      [open, lockedA, lockedB],
       indKey,
       new Map(indBal),
       eligibility,
     );
-    expect(decumulationIndWithdrawal.get(indKey(allowedA))).toBe(15000); // 3/4 of 20k
-    expect(decumulationIndWithdrawal.get(indKey(allowedB))).toBe(5000); // 1/4 of 20k
-    expect(decumulationIndWithdrawal.get(indKey(disallowed)) ?? 0).toBe(0);
+    expect(decumulationIndWithdrawal.get(indKey(open))).toBe(5000);
+    expect(decumulationIndWithdrawal.get(indKey(lockedA))).toBe(15000);
+    expect(decumulationIndWithdrawal.get(indKey(lockedB))).toBe(5000);
+    expect(warnings).toEqual([]);
   });
 
   it("falls through to plain proportional distribution when eligibility.totalPenaltyExposed is 0 (byte-identity no-op)", () => {
@@ -517,7 +388,7 @@ describe("distributeWithdrawals", () => {
     const indBal = new Map<string, number>();
     indBal.set(indKey(accounts[0]!), 60000);
     indBal.set(indKey(accounts[1]!), 40000);
-    const eligibility: EligibilityRecord = noAllowance({
+    const eligibility: EligibilityRecord = {
       byKey: new Map(),
       totalPenaltyExposed: 0,
       penaltyExposedTrad: {
@@ -541,7 +412,7 @@ describe("distributeWithdrawals", () => {
         hsa: 0,
         brokerage: 0,
       },
-    });
+    };
     const slots: DecumulationSlot[] = [
       makeDecumulationSlot("401k", {
         withdrawal: 10000,

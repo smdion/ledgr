@@ -13,7 +13,7 @@ import {
   BUCKET_META,
   type BucketKey,
 } from "@/lib/config/display-labels/tax-buckets";
-import { penaltyFreePrefixAmount } from "@/lib/pure/accounts/early-access";
+import { openAmount } from "@/lib/pure/accounts/early-access";
 import type { AccountAnalysisEntry } from "./tax-bucket-analysis";
 
 /** Groups every entry into the 5 buckets across both people ("Now" and "At
@@ -45,10 +45,8 @@ export function buildBuckets(entries: AccountAnalysisEntry[]) {
     b.balance += entry.balance;
     b.entries.push(entry);
     if (entry.slices.length > 0) {
-      // Accessible = the leading contiguous run of penalty-free slices, the
-      // engine's own penaltyFreePrefixAmount: an unseasoned conversion blocks
-      // penalty-free slices behind it.
-      const accessibleNow = penaltyFreePrefixAmount(entry.slices);
+      // The engine's own test of what is open.
+      const accessibleNow = openAmount(entry.slices);
       b.accessibleNow += accessibleNow;
       b.locked += entry.balance - accessibleNow;
     } else if (hasEarlyAccessRule(entry.category, "none")) {

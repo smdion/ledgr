@@ -439,7 +439,6 @@
     "src/lib/pure/debts/mortgage-balance.ts:getActiveMortgageLoan",
     "src/lib/pure/engine/balance-utils.ts:cloneAccountBalances",
     "src/lib/pure/engine/balance-utils.ts:subtractExcluded",
-    "src/lib/pure/engine/balance-utils.ts:subtractPenaltyExposed",
     "src/lib/pure/engine/bracket-growth.ts:growAmount",
     "src/lib/pure/engine/bracket-growth.ts:growLtcgBrackets",
     "src/lib/pure/engine/bracket-growth.ts:taxGrowthYears",

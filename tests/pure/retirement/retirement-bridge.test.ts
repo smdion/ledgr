@@ -16,11 +16,8 @@ type Acct = {
   withdrawal?: number;
   penaltyFreeAmount?: number;
   penaltyExposedAmount?: number;
-  allowPenalizedWithdrawals?: boolean;
   rothBasisUncertain?: boolean;
   reason?: EligibilityReason;
-  /** The draw's charged dollars. */
-  penalized?: number;
 };
 
 const acct = (
@@ -42,10 +39,8 @@ const asRow = ({
   withdrawal,
   penaltyFreeAmount,
   penaltyExposedAmount,
-  allowPenalizedWithdrawals,
   rothBasisUncertain,
   reason,
-  penalized,
   ...rest
 }: Acct) => ({
   ...rest,
@@ -53,9 +48,7 @@ const asRow = ({
     withdrawal: withdrawal ?? 0,
     penaltyFreeAmount,
     penaltyExposedAmount,
-    allowPenalizedWithdrawals,
     ...(reason ? { reason } : {}),
-    ...(penalized ? { penalized: { amount: penalized, conversions: [] } } : {}),
   },
   ...(rothBasisUncertain !== undefined
     ? { roth: { basisUncertain: rothBasisUncertain } }
@@ -76,17 +69,11 @@ const year = (
     ssIncome: 0,
     deliveredAfterTax: 60_000,
     unmetNeedMaterial: false,
-    penaltyAvoidedShortfall: 0,
     nonRetirementShortfall: 0,
     penaltyCost: 0,
     projectedExpenses: 60_000,
     budgetOnlyExpenses: 60_000,
     rothConversionAmount: 0,
-    penaltyLockedStillExcluded: accounts.some(
-      (a) => (a.penaltyExposedAmount ?? 0) > 0 && a.category !== "hsa",
-    )
-      ? 1
-      : 0,
     individualAccountBalances: accounts.map(asRow),
     ...o,
   }) as never;
@@ -99,12 +86,20 @@ const bridgeOf = (rows: readonly EngineYearProjection[]) =>
 
 describe("retirementBridge", () => {
   it("unknown without per-account eligibility (e.g. an older cached result)", () => {
-    expect(
-      bridgeOf([
-        accum,
-        year(2040, 55, [], { penaltyLockedStillExcluded: undefined }),
-      ]),
-    ).toEqual({ status: "unknown" });
+    const unjudged = acct({
+      name: "Taxable",
+      category: "brokerage",
+      taxType: "afterTax",
+      balance: 900_000,
+      penaltyFreeAmount: undefined,
+      penaltyExposedAmount: undefined,
+    });
+    expect(bridgeOf([accum, year(2040, 55, [unjudged])])).toEqual({
+      status: "unknown",
+    });
+    expect(bridgeOf([accum, year(2040, 55, [])])).toEqual({
+      status: "unknown",
+    });
   });
 
   it("nothing locked at the start: no bridge", () => {
@@ -202,6 +197,29 @@ describe("retirementBridge", () => {
       ]);
   });
 
+  it("only an HSA locked: no bridge, its money is set apart", () => {
+    expect(bridgeOf([year(2041, 60, [brokerage(200_000), hsa])])).toEqual({
+      status: "nothingLocked",
+      year: 2041,
+      age: 60,
+    });
+  });
+
+  it("each year carries its own penalty: covered from open money, then from locked money", () => {
+    const b = bridgeOf([
+      year(2040, 55, [brokerage(60_000, 60_000), ira(300_000)]),
+      year(2041, 56, [brokerage(0), ira(300_000)], { penaltyCost: 7_000 }),
+      year(2042, 57, [brokerage(0), ira(230_000)], { penaltyCost: 7_500 }),
+    ]);
+    if (b.status !== "bridge") throw new Error(b.status);
+    expect(b.years.map((y) => [y.short, y.cause, y.penalty])).toEqual([
+      [false, null, 0],
+      [false, null, 7_000],
+      [false, null, 7_500],
+    ]);
+    expect(b.penaltyCost).toBe(14_500);
+  });
+
   it("a short year says why; strategy cuts, penalties, conversions, unowned accounts are noted", () => {
     const b = bridgeOf([
       year(
@@ -222,7 +240,7 @@ describe("retirementBridge", () => {
         ],
         {
           unmetNeedMaterial: true,
-          penaltyAvoidedShortfall: 40_000,
+          nonRetirementShortfall: 40_000,
           deliveredAfterTax: 20_000,
           budgetOnlyExpenses: 70_000,
           penaltyCost: 1_000,
@@ -236,7 +254,7 @@ describe("retirementBridge", () => {
     ]);
     if (b.status !== "bridge") throw new Error(b.status);
     expect(b.years.map((y) => [y.cause, y.covered])).toEqual([
-      ["locked", 20_000],
+      ["portfolioExcluded", 20_000],
       ["outOfMoney", 0],
     ]);
     expect(b).toMatchObject({
@@ -266,75 +284,6 @@ describe("retirementBridge", () => {
     ]);
     if (b.status !== "bridge") throw new Error(b.status);
     expect(b.unownedAccounts).toEqual(["Gone owner's IRA"]);
-  });
-
-  it("an account opted into penalized draws doesn't keep the bridge open", () => {
-    const optedIn = acct({
-      name: "IRA",
-      category: "ira",
-      taxType: "preTax",
-      balance: 300_000,
-      penaltyExposedAmount: 300_000,
-      allowPenalizedWithdrawals: true,
-    });
-    const b = bridgeOf([
-      year(2040, 55, [brokerage(200_000), ira(100_000), optedIn]),
-      year(2041, 56, [brokerage(150_000), optedIn], {
-        penaltyLockedStillExcluded: 0,
-      }),
-    ]);
-    if (b.status !== "bridge") throw new Error(b.status);
-    expect(b.lastYear).toBe(2040);
-    expect(b.unlocks).toEqual([{ name: "Pat", year: 2041 }]);
-  });
-
-  it("the year 59½ falls in stays on the bridge, its months before 59½ charged", () => {
-    // Drawable that year, so nothing is locked, but the draws through the
-    // month of 59½ bear the 10%: the bridge ends after it, with its cost.
-    const ira59 = acct({
-      name: "IRA",
-      category: "ira",
-      taxType: "preTax",
-      balance: 300_000,
-      penaltyFreeAmount: 300_000,
-      withdrawal: 12_000,
-      penalized: 11_000,
-      reason: { kind: "age_59_half_this_year", monthsCharged: 11 },
-    });
-    const free = acct({
-      name: "IRA",
-      category: "ira",
-      taxType: "preTax",
-      balance: 290_000,
-      penaltyFreeAmount: 290_000,
-    });
-    const b = bridgeOf([
-      year(2040, 58, [brokerage(200_000), ira(300_000)]),
-      year(2041, 59, [brokerage(150_000), ira59], { penaltyCost: 1_100 }),
-      year(2042, 60, [brokerage(100_000), free]),
-    ]);
-    if (b.status !== "bridge") throw new Error(b.status);
-    expect(b.lastYear).toBe(2041);
-    expect(b.penaltyCost).toBe(1_100);
-  });
-
-  it("starting in the year 59½ falls in is a bridge when that year's draw is charged", () => {
-    const ira59 = (withdrawal: number, penalized?: number) =>
-      acct({
-        name: "IRA",
-        category: "ira",
-        taxType: "preTax",
-        balance: 300_000,
-        penaltyFreeAmount: 300_000,
-        withdrawal,
-        ...(penalized ? { penalized } : {}),
-        reason: { kind: "age_59_half_this_year", monthsCharged: 4 },
-      });
-    expect(bridgeOf([year(2041, 59, [ira59(6_000, 2_000)])]).status).toBe(
-      "bridge",
-    );
-    // Nothing drawn from it that year: nothing charged, no bridge.
-    expect(bridgeOf([year(2041, 59, [ira59(0)])]).status).toBe("nothingLocked");
   });
 
   it("every amount is in today's dollars, and a part under $1 shows as none", () => {
@@ -381,5 +330,6 @@ describe("retirementBridge", () => {
       // $0.605 of penalties reads $0.50: under $1, none.
       penaltyCost: 0,
     });
+    expect(b.years[0]!.penalty).toBe(0);
   });
 });

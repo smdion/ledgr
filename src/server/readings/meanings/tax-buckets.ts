@@ -3,7 +3,7 @@ import type { Meaning } from "@/server/tools/figures";
 
 const NOW = "in the latest snapshot";
 const ACCESS =
-  "with no early-withdrawal penalty today. Tax can still apply. A conversion still in its waiting period locks the money behind it";
+  "with no early-withdrawal penalty today. Tax can still apply. Money converted to a Roth IRA counts as locked until 59½";
 
 const amount = (label: string, means: string): Meaning => ({
   label,

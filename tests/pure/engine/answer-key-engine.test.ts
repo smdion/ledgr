@@ -366,12 +366,13 @@ describe("answer key: NIIT funded before RMD money is reinvested (verdict E6)", 
 });
 
 describe("answer key: the early-withdrawal penalty is paid before RMD money is reinvested (D1)", () => {
-  // MFJ: A born 1950 (76) holds a Traditional IRA of 1,000,000; B born 1975
-  // (51) holds an HSA of 1,000,000, first in the waterfall, penalized draws
-  // allowed; spending 60,000; no Social Security; 0% return and inflation.
-  // 2026: A's RMD (Table II, B is over 10 years younger: 1,000,000 / 35.7
-  // = 28,011.20, Reg. 1.401(a)(9)-9(d)) counts toward the need first (D1);
-  // B's HSA covers the rest, grossed up for its tax and the 20% additional
+  // MFJ: A born 1950 (76) holds a Traditional IRA of 40,000; B born 1975
+  // (51) holds an HSA of 1,000,000, first in the waterfall;
+  // spending 60,000; no Social Security; 0% return and inflation.
+  // 2026: A's RMD (Table II, B is over 10 years younger: 40,000 / 35.7
+  // = 1,120.45, Reg. 1.401(a)(9)-9(d)) counts toward the need first (D1),
+  // then the rest of A's IRA, which is open;
+  // B's HSA covers what is left, grossed up for its tax and the 20% additional
   // tax on a non-medical draw before 65 (IRC 223(f)(4)). Decided: spend the
   // full 60,000, unmet 0. (Before the penalty entered the excess test, part
   // of it was reinvested as RMD money and spending fell short: 56,638.65.)
@@ -397,17 +398,13 @@ describe("answer key: the early-withdrawal penalty is paid before RMD money is r
             parent: "Retirement",
             balance: 1_000_000,
           },
-          ira("A", 1_000_000),
+          ira("A", 40_000),
         ],
         spending: 60_000,
         endYear: 2028,
         routing,
       }),
       2026,
-      { allowPenalizedWithdrawals: true },
-      (input) => {
-        input.decumulationDefaults.avoidPenalizedWithdrawals = false;
-      },
     );
 
   it("engine/RX1-P [RET-06] an RMD year that pays an early-draw penalty spends the whole budget", () => {
@@ -417,7 +414,7 @@ describe("answer key: the early-withdrawal penalty is paid before RMD money is r
       // The path: a penalty paid beside the RMD drawn first.
       if (!((r.penaltyCost ?? 0) > 0 && r.rmdAmount > 0))
         throw new Error(`${mode}: not a penalty year with an RMD`);
-      cents(r.rmdAmount, 28_011.2);
+      cents(r.rmdAmount, 1_120.45);
       out[`${mode}.spending`] = r.spending;
       out[`${mode}.unmet`] = r.unmetNeed ?? 0;
     }
@@ -437,12 +434,10 @@ describe("answer key: the early-withdrawal penalty is paid before RMD money is r
     // The same household with B's 1,000,000 in a Traditional 401(k)
     // instead of the HSA: B's draws pay the 10% additional tax before 59½
     // (IRC 72(t)). D1 (DECISIONS § November review decisions; UD-04): A's
-    // RMD (28,011.20, as above) counts toward the need first, from A's IRA
+    // RMD (1,120.45, as above) counts toward the need first, from A's IRA
     // with no penalty; B's 401(k) covers only what's left, grossed up for
     // its tax and penalty. So the draw is sized for the penalty it pays, and
-    // spending is the need: 60,000, unmet 0. (Before D1, routing drew all
-    // from B's 401(k) and the RMD reshape moved 28,011.20 of it onto A's
-    // IRA, so 2,801.12 of the penalty sized for was spent: 62,801.12.)
+    // spending is the need: 60,000, unmet 0.
     it("engine/RX1-R [WDR-06] the RMD is drawn first, and B's penalized 401(k) covers the rest", () => {
       const out: Record<string, number> = {};
       for (const mode of ["waterfall", "bracket_filling"] as const) {
@@ -450,7 +445,7 @@ describe("answer key: the early-withdrawal penalty is paid before RMD money is r
         // The path: a penalized draw beside the RMD, nothing moved.
         if (!((r.penaltyCost ?? 0) > 0 && r.rmdAmount > 0))
           throw new Error(`${mode}: not a penalty year with an RMD`);
-        cents(r.rmdAmount, 28_011.2);
+        cents(r.rmdAmount, 1_120.45);
         out[`${mode}.spending`] = r.spending;
         out[`${mode}.unmet`] = r.unmetNeed ?? 0;
         out[`${mode}.moved`] = r.rmdReassignedAmount ?? 0;
@@ -468,6 +463,88 @@ describe("answer key: the early-withdrawal penalty is paid before RMD money is r
         GROSS_UP,
       );
     });
+  });
+});
+
+describe("answer key: open money pays first, locked money the rest (DESIGN § Retirement)", () => {
+  // 0% return and inflation, no Social Security, 2026. The locked account
+  // comes first in the household's own order. Expected in both modes.
+  const modes = ["waterfall", "bracket_filling"] as const;
+  const figures = (r: EngineDecumulationYear) => ({
+    withdrawal: r.totalWithdrawal,
+    tax: r.taxCost,
+    penalty: r.penaltyCost ?? 0,
+    unmet: r.unmetNeed ?? 0,
+  });
+  // MFJ, both born 1971 (55), retired from no plan the Rule of 55 opens.
+  // Traditional IRA 500,000; Retirement brokerage, all basis (no gain).
+  const couple55 = (openMoney: number, routing: (typeof modes)[number]) =>
+    household({
+      status: "MFJ",
+      people: [
+        { id: "A", birthYear: 1971 },
+        { id: "B", birthYear: 1971 },
+      ],
+      accounts: [ira("A", 500_000), brokerage(openMoney, openMoney)],
+      spending: 60_000,
+      endYear: 2028,
+      routing,
+    });
+
+  it("engine/L55-enough [WDR-01] a couple of 55 with 400,000 of brokerage draws 60,000 of it, no penalty", () => {
+    for (const mode of modes)
+      cents(
+        figures(retired(couple55(400_000, mode), 2026)),
+        { withdrawal: 60_000, tax: 0, penalty: 0, unmet: 0 },
+        GROSS_UP,
+      );
+  });
+
+  it("engine/L55-short [WDR-01] with 30,000 of brokerage, the IRA pays the rest with 10%", () => {
+    // Brokerage 30,000, no tax. IRA W: income W, deduction 32,200, the 10%
+    // band, 10% additional tax (72(t)(1)): W − 0.1(W − 32,200) − 0.1W =
+    // 30,000 → 0.8W = 26,780 → W = 33,475. Tax 127.50, penalty 3,347.50.
+    for (const mode of modes)
+      cents(
+        figures(retired(couple55(30_000, mode), 2026)),
+        { withdrawal: 63_475, tax: 127.5, penalty: 3_347.5, unmet: 0 },
+        GROSS_UP,
+      );
+  });
+
+  it("engine/L62-hsa [WDR-01] at 62 an HSA pays last, with 20%", () => {
+    // Single, born 1964: the IRA's 10,000 is open. HSA W, taxed and charged
+    // 20% (223(f)(2), (f)(4)(A)): income 10,000 + W, deduction 16,100. 10,000
+    // + W − 0.1(W − 6,100) − 0.2W = 22,000 → 0.7W = 11,390 → W = 16,271.43.
+    // Tax 1,017.14, penalty 3,254.29.
+    for (const mode of modes)
+      cents(
+        figures(
+          retired(
+            household({
+              status: "Single",
+              people: [{ id: "A", birthYear: 1964 }],
+              accounts: [
+                {
+                  id: "A-hsa",
+                  owner: "A",
+                  category: "hsa",
+                  tax: "hsa",
+                  parent: "Retirement",
+                  balance: 100_000,
+                },
+                ira("A", 10_000),
+              ],
+              spending: 22_000,
+              endYear: 2028,
+              routing: mode,
+            }),
+            2026,
+          ),
+        ),
+        { withdrawal: 26_271.43, tax: 1_017.14, penalty: 3_254.29, unmet: 0 },
+        GROSS_UP,
+      );
   });
 });
 

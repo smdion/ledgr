@@ -18,8 +18,8 @@
  *
  * This fixture combines all three ingredients needed to trigger both:
  * enableRothConversions + brokerage gains (the recompute-taxCost branch)
- * AND a pre-59½ Roth IRA growth draw (avoidPenalizedWithdrawals: false,
- * so growth is actually drawn and taxable).
+ * AND a pre-59½ Roth IRA growth draw. Growth is locked, so it is drawn only
+ * past the open money: a yearly cap on the brokerage brings the two together.
  */
 import { describe, it, expect } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
@@ -75,7 +75,6 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
           grossUpForTaxes: true,
           taxMultiplier: 1.0,
         },
-        avoidPenalizedWithdrawals: false,
       },
       accumulationOverrides: [],
       decumulationOverrides: [],
@@ -182,7 +181,6 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
             contributionBasis: 10000,
             conversionBasis: 0,
             latestConversionYear: null,
-            conversionLayers: [],
             isSeeded: false,
             updatedAt: new Date("2025-01-01"),
           },
@@ -195,27 +193,41 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
 
 describe("Roth growth income correctly reaches MAGI/taxCost in a Roth-conversion + brokerage-gains year (advisor review 2026-08-27)", () => {
   it("taxCost is meaningfully higher than an otherwise-identical household whose growth is untaxed — proves growth's tax isn't silently zeroed (Bug B)", () => {
-    // A same-year, same-everything-else comparison against a variant with
-    // no individual-account Roth tracking at all (so rothTaxableGrowth is
-    // always 0) isolates growth's OWN tax contribution. Under the bug,
-    // the post-conversion recompute branch taxed growth at taxRates.roth
-    // (0 by default) instead of actualTraditionalRate, so a fixed sibling
-    // test confirmed this comparison is a NO-OP under the old code (taxCost
-    // for both variants came out equal) -- it only discriminates correctly
-    // now that the fix is in. The 10% floor is well below this fixture's
-    // real marginal rate (ordinary income here is deep into the top
-    // bracket after the Roth conversion) but comfortably above the ~$0 the
-    // bug produced.
-    const withGrowthTaxed = calculateProjection(makeInput());
-    const withoutIndividualTracking = calculateProjection(
-      makeInput({ individualAccounts: undefined }),
-    );
+    // The other household's Roth IRA is all converted money past the same
+    // contributions: locked just the same, so drawn just the same, but not
+    // income. The difference is growth's OWN tax. The 10% floor is well below
+    // this fixture's real marginal rate but comfortably above the ~$0 that
+    // taxing growth at `taxRates.roth` gives.
+    const capped: Partial<FixtureInput> = {
+      decumulationOverrides: [
+        {
+          year: AS_OF.getFullYear(),
+          withdrawalAccountCaps: { brokerage: 60000 },
+        },
+      ],
+    };
+    const growth = makeInput(capped);
+    const converted = makeInput({
+      ...capped,
+      individualAccounts: growth.individualAccounts!.map((account) =>
+        account.rothBasisMeta
+          ? {
+              ...account,
+              rothBasisMeta: {
+                ...account.rothBasisMeta,
+                conversionBasis: 240000,
+                latestConversionYear: 2024,
+              },
+            }
+          : account,
+      ),
+    });
 
-    const decumA = withGrowthTaxed.projectionByYear.filter(
+    const decumA = calculateProjection(growth).projectionByYear.filter(
       (y): y is Extract<typeof y, { phase: "decumulation" }> =>
         y.phase === "decumulation",
     );
-    const decumB = withoutIndividualTracking.projectionByYear.filter(
+    const decumB = calculateProjection(converted).projectionByYear.filter(
       (y): y is Extract<typeof y, { phase: "decumulation" }> =>
         y.phase === "decumulation",
     );

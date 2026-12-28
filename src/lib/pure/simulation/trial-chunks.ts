@@ -56,17 +56,10 @@ export function mergeTrialRecords(
     ),
     terminalBalances: trials((part) => part.terminalBalances),
     terminalBalancesToday: trials((part) => part.terminalBalancesToday),
-    hadPenaltyAvoidedShortfall: trials(
-      (part) => part.hadPenaltyAvoidedShortfall,
-    ),
     trialSucceeded: trials((part) => part.trialSucceeded),
-    penaltyAvoidedShortfallAmountsPV: trials(
-      (part) => part.penaltyAvoidedShortfallAmountsPV,
-    ),
     failureAges: trials((part) => part.failureAges),
     failureReasonCounts: {
       depleted: sum((part) => part.failureReasonCounts.depleted),
-      penaltyGap: sum((part) => part.failureReasonCounts.penaltyGap),
       shortfall: sum((part) => part.failureReasonCounts.shortfall),
     },
     sustainableWithdrawals: trials((part) => part.sustainableWithdrawals),

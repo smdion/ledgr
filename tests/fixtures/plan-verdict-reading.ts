@@ -29,7 +29,6 @@ export function simulationRun(successRate: number): PlanVerdictRun {
     successRate,
     failureReasonRates: {
       depleted: fails ? 1 - successRate : 0,
-      penaltyGap: 0,
       shortfall: 0,
     },
     distributions: {

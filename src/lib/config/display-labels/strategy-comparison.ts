@@ -3,7 +3,6 @@
 /** Why a strategy falls short, as the comparison's Falls Short hover writes it. */
 export const FALLS_SHORT_REASONS = {
   depleted: "Retirement money runs out",
-  penaltyGap: "Money locked by early-withdrawal penalties",
   shortfall: "Spending can't be fully funded",
 } as const;
 

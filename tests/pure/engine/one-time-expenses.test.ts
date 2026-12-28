@@ -67,13 +67,27 @@ describe("a working year's one-time expense", () => {
     ).toBeUndefined();
   });
 
-  it("money locked until 59½ can't pay it: an unmet need that fails the plan", () => {
+  it("money locked until 59½ pays it when nothing else can, its tax and 10% on top", () => {
     const locked = couple({ oneTimeExpenses: house(2028) }, [
       acct("Ann 401k", "401k", 400000, 1),
     ]);
-    const row = working(locked, 2028);
-    expect(row.oneTimeExpense?.unmetNeed).toBeGreaterThan(0);
-    const outcome = assessPlan(calculateProjection(locked));
+    const { oneTimeExpense } = working(locked, 2028);
+    expect(oneTimeExpense?.unmetNeed).toBe(0);
+    expect(oneTimeExpense!.withdrawal - oneTimeExpense!.taxCost).toBeCloseTo(
+      25000,
+      0,
+    );
+    expect(oneTimeExpense!.taxCost).toBeGreaterThan(
+      0.1 * oneTimeExpense!.withdrawal,
+    );
+  });
+
+  it("an expense past every account is an unmet need that fails the plan", () => {
+    const short = couple({ oneTimeExpenses: house(2028) }, [
+      acct("Ann 401k", "401k", 1000, 1),
+    ]);
+    expect(working(short, 2028).oneTimeExpense?.unmetNeed).toBeGreaterThan(0);
+    const outcome = assessPlan(calculateProjection(short));
     expect(outcome.succeeded).toBe(false);
     expect(outcome.failureYear).toBe(2028);
     expect(outcome.failureReason).toBe("shortfall");

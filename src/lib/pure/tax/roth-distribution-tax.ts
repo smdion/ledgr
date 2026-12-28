@@ -1,10 +1,10 @@
 /**
  * Roth distribution taxability: how much of each account's already-drawn `growthDrawn` (from
- * roth-basis-tracking.ts) is taxable. "Qualified" is 59½ (`AGE_RULES.penaltyFree`, by month),
- * not the 5-year rule; Rule of 55 waives only the penalty, so it's not used.
+ * roth-basis-tracking.ts) is taxable. "Qualified" is 59½ (`AGE_RULES.penaltyFree`), the test
+ * the penalty uses, not the 5-year rule; Rule of 55 waives only the penalty, so it's not used.
  */
 import type { BasisDraw } from "@/lib/pure/accounts/roth-basis-tracking";
-import { shareOfYearBeforeAge, type Birth } from "@/lib/pure/household/age";
+import { reachesAgeRule, type Birth } from "@/lib/pure/household/age";
 import { roundToCents } from "@/lib/utils/math";
 
 type RothTaxSplit = {
@@ -18,21 +18,13 @@ type RothTaxSplit = {
   byKey: Map<string, { taxableGrowth: number; qualified: boolean }>;
 };
 
-/** The share of this owner's draws this year made before 59½, whose growth is
- *  not a qualified distribution; none for a joint account (no owner). */
-function shareBeforeQualified(
-  ownerBirth: Birth | undefined,
-  year: number,
-): number {
-  return ownerBirth ? shareOfYearBeforeAge(ownerBirth, "penaltyFree", year) : 0;
-}
-
-/** A Roth distribution's growth is tax-free for this owner all this year. */
+/** A Roth distribution's growth is tax-free for this owner this year: 59½ is met, or there is
+ *  no owner to gate on (a joint account). */
 export function isQualifiedRothOwner(
   ownerBirth: Birth | undefined,
   year: number,
 ): boolean {
-  return shareBeforeQualified(ownerBirth, year) === 0;
+  return !ownerBirth || reachesAgeRule(ownerBirth.year, "penaltyFree", year);
 }
 
 /**
@@ -55,10 +47,8 @@ export function splitRothWithdrawalForTax(input: {
   for (const account of accounts) {
     const draw = draws.get(account.indKey);
     if (!draw) continue;
-    // The year's draws are spread evenly over its months.
-    const share = shareBeforeQualified(account.ownerBirth, year);
-    const qualified = share === 0;
-    const accountTaxableGrowth = roundToCents(draw.growthDrawn * share);
+    const qualified = isQualifiedRothOwner(account.ownerBirth, year);
+    const accountTaxableGrowth = qualified ? 0 : roundToCents(draw.growthDrawn);
     const accountTaxFree =
       draw.contributionDrawn +
       draw.conversionDrawn +

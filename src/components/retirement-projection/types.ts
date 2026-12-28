@@ -71,11 +71,7 @@ export type TooltipData =
       shortfall?: {
         amount: number;
         basis?: "before_tax" | "after_tax";
-        /** What penalty-locked money could cover of `amount`; overlaps
-         *  `nonRetirementAmount` (each ≤ `amount`, never added). */
-        penaltyAvoidedAmount?: number;
-        /** What Portfolio money could cover of `amount`; overlaps
-         *  `penaltyAvoidedAmount` (each ≤ `amount`, never added). */
+        /** What Portfolio money could cover of `amount` (never more than it). */
         nonRetirementAmount?: number;
       };
       /** Guardrail/spending-strategy event for this year (e.g. Guyton-Klinger

@@ -81,7 +81,6 @@ export function routeYearDraw(
     slots,
     warnings: routeWarnings,
     unmetNeed: routedUnmetNeed,
-    penaltyAvoidedShortfall,
     nonRetirementShortfall,
   } = routeResult;
 
@@ -92,7 +91,6 @@ export function routeYearDraw(
     slots,
     routeWarnings,
     routedUnmetNeed,
-    penaltyAvoidedShortfall,
     nonRetirementShortfall,
   };
 }

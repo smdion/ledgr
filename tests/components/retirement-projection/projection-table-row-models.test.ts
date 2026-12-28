@@ -440,32 +440,6 @@ describe("decumulation row view model", () => {
       undefined,
     );
   });
-
-  it("totalWithdrawalTooltip keeps the penalty-locked shortfall, deflated", () => {
-    const yr = decum(2035);
-    const data = dataOf(
-      totalWithdrawalTooltip(
-        yr,
-        "all",
-        yr,
-        yr.config.lumpSums,
-        deflate,
-        () => ({}),
-        undefined,
-        undefined,
-        false,
-        renderTooltip,
-        false,
-        undefined,
-        undefined,
-      ),
-    ) as { shortfall?: { penaltyAvoidedAmount?: number } };
-    expect(yr.penaltyAvoidedShortfall).toBeGreaterThan(0);
-    expect(data.shortfall?.penaltyAvoidedAmount).toBeCloseTo(
-      yr.penaltyAvoidedShortfall! / 2,
-      6,
-    );
-  });
 });
 
 describe("the salary and savings rate a row shows", () => {

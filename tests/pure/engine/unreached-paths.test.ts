@@ -346,7 +346,6 @@ describe("the five eligibility reasons no household shows (B L3)", () => {
       contributionBasis: basis,
       conversionBasis: 0,
       latestConversionYear: null,
-      conversionLayers: [],
       isSeeded: false,
       updatedAt: new Date("2026-01-01"),
     },

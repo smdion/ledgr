@@ -1,26 +1,14 @@
 /**
- * Unit tests for computeEarlyWithdrawalPenalty (penalty-hard-exclusion
- * behavior).
- *
- * Acceptance criteria exercised here:
- *   6. Cost path is exercised — penaltyCost === rate × penalizedAmount,
- *      with the correct rate per account type (10% IRA/401k/403b vs 20%
- *      HSA — this codebase's deliberate deviation from the design doc's
- *      uniform-10% instruction; see early-withdrawal-penalty.ts's docblock).
- *   9. Conservation — penalized = max(0, withdrawn - penaltyFreeAmount),
- *      never negative, never double-counted.
+ * computeEarlyWithdrawalPenalty: the locked dollars a draw took, at each account type's rate
+ * (10%, IRC 72(t)(1); an HSA's 20%, IRC 223(f)(4)(A)).
  */
 import { describe, it, expect } from "vitest";
-import {
-  computeEarlyWithdrawalPenalty,
-  penalizedDraw,
-} from "@/lib/pure/accounts/early-withdrawal-penalty";
+import { computeEarlyWithdrawalPenalty } from "@/lib/pure/accounts/early-withdrawal-penalty";
 import {
   computeWithdrawalEligibility,
   type AccountEligibility,
   type EligibilityRecord,
 } from "@/lib/pure/accounts/eligibility";
-import type { RothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { AccountCategory } from "@/lib/config/account-types";
 import {
   EARLY_WITHDRAWAL_PENALTY_RATE,
@@ -48,7 +36,6 @@ function makeExposure(
         penaltyExposedAmount: e.penaltyExposedAmount,
         locked: e.penaltyFreeAmount <= 0 && e.penaltyExposedAmount > 0,
         reason: { kind: "always_available" },
-        allowPenalizedWithdrawals: false,
       },
     ]),
   );
@@ -58,12 +45,6 @@ function makeExposure(
     penaltyExposedTrad: {} as Record<AccountCategory, number>,
     penaltyExposedRoth: {} as Record<AccountCategory, number>,
     penaltyExposedTotal: {} as Record<AccountCategory, number>,
-    // No account allows a penalized draw.
-    penaltyExposedTradStillExcluded: {} as Record<AccountCategory, number>,
-    penaltyExposedRothStillExcluded: {} as Record<AccountCategory, number>,
-    penaltyExposedTotalStillExcluded: {} as Record<AccountCategory, number>,
-    totalPenaltyExposedStillExcluded: 0,
-    reachableByCategory: {},
   };
 }
 
@@ -133,7 +114,7 @@ describe("computeEarlyWithdrawalPenalty", () => {
     );
   });
 
-  it("charges zero when the withdrawal stays within penalty-free capacity (the default, avoidPenalizedWithdrawals: true, path)", () => {
+  it("charges zero when the withdrawal stays within penalty-free capacity", () => {
     const exposure = makeExposure({
       k1: {
         category: "ira",
@@ -211,14 +192,14 @@ describe("computeEarlyWithdrawalPenalty", () => {
   });
 });
 
-describe("a penalized Roth draw names the conversions in their clocks it takes", () => {
+describe("a Roth draw before 59½: contributions bear no penalty, converted money and growth do", () => {
   // Owner born 1976, so 50 in 2026: under 59½, no Rule of 55.
   const key = (a: { name: string }) => a.name;
   const priced = (opts: {
     category: AccountCategory;
     balance: number;
     contributionBasis: number;
-    conversionLayers: RothBasisState["conversionLayers"];
+    conversionBasis: number;
     take: number;
   }) => {
     const account = {
@@ -238,7 +219,7 @@ describe("a penalized Roth draw names the conversions in their clocks it takes",
           "roth",
           {
             contributionBasis: opts.contributionBasis,
-            conversionLayers: opts.conversionLayers,
+            conversionBasis: opts.conversionBasis,
             sourceYear: 2026,
             isSeeded: false,
             stale: false,
@@ -246,75 +227,38 @@ describe("a penalized Roth draw names the conversions in their clocks it takes",
         ],
       ]),
     });
-    return {
-      byKey: computeEarlyWithdrawalPenalty({
-        exposure,
-        withdrawnByKey: new Map([["roth", opts.take]]),
-      }).byKey.get("roth"),
-      draw: penalizedDraw(exposure.byKey.get("roth")!, opts.take),
-    };
+    return computeEarlyWithdrawalPenalty({
+      exposure,
+      withdrawnByKey: new Map([["roth", opts.take]]),
+    }).byKey.get("roth");
   };
-  const layers = [
-    { year: 2018, amount: 10_000 },
-    { year: 2024, amount: 20_000 },
-  ];
+  const rothIra = {
+    category: "ira" as const,
+    balance: 50_000,
+    contributionBasis: 5_000,
+    conversionBasis: 30_000,
+  };
 
-  it("a Roth IRA: contributions and 2018's seasoned conversion come out free; 10,000 of 2024's is penalized", () => {
-    // 50,000 held: contributions 5,000 and 2018's 10,000 are penalty-free.
-    // Taking 25,000 reaches 10,000 into 2024's conversion, still in its clock.
-    const { byKey, draw } = priced({
-      category: "ira",
-      balance: 50_000,
-      contributionBasis: 5_000,
-      conversionLayers: layers,
-      take: 25_000,
-    });
-    expect(draw).toEqual({
-      amount: 10_000,
-      conversions: [{ year: 2024, taken: 10_000 }],
-    });
-    expect(byKey).toMatchObject({
-      penalizedAmount: 10_000,
-      penaltyCost: 1_000,
+  it("a Roth IRA: 25,000 past 5,000 of contributions is 20,000 locked, 2,000 of penalty", () => {
+    expect(priced({ ...rothIra, take: 25_000 })).toEqual({
+      amount: 20_000,
+      cost: 2_000,
     });
   });
 
-  it("a Roth IRA past its conversions: all of 2024's and 5,000 of growth are penalized", () => {
-    const { draw } = priced({
-      category: "ira",
-      balance: 50_000,
-      contributionBasis: 5_000,
-      conversionLayers: layers,
-      take: 40_000,
-    });
-    expect(draw).toEqual({
-      amount: 25_000,
-      conversions: [{ year: 2024, taken: 20_000 }],
-    });
+  it("a Roth IRA draw inside its contributions bears none", () => {
+    expect(priced({ ...rothIra, take: 5_000 })).toBeUndefined();
   });
 
-  it("a Roth 401(k) (ret/W5's draw): its 2,000 basis portion all comes from 2024's conversion", () => {
-    const { draw } = priced({
-      category: "401k",
-      balance: 100_000,
-      contributionBasis: 0,
-      conversionLayers: [{ year: 2024, amount: 20_000 }],
-      take: 10_000,
-    });
-    expect(draw).toEqual({
-      amount: 10_000,
-      conversions: [{ year: 2024, taken: 2_000 }],
-    });
-  });
-
-  it("a draw inside the penalty-free basis has no penalized draw", () => {
-    const { draw } = priced({
-      category: "ira",
-      balance: 50_000,
-      contributionBasis: 5_000,
-      conversionLayers: layers,
-      take: 15_000,
-    });
-    expect(draw).toBeUndefined();
+  it("a Roth 401(k) that holds converted money and growth bears it on the whole draw", () => {
+    expect(
+      priced({
+        category: "401k",
+        balance: 100_000,
+        contributionBasis: 0,
+        conversionBasis: 20_000,
+        take: 10_000,
+      }),
+    ).toEqual({ amount: 10_000, cost: 1_000 });
   });
 });

@@ -1,25 +1,16 @@
 /**
- * "Both paths agree" check for the penalty-hard-exclusion behavior.
  * `estimateWithdrawalTaxCost`'s estimate and the real
  * decumulation-year.ts execution must produce the same `penaltyCost` for
- * identical inputs — same requirement Group 0's criterion 5 and
- * roth-tax-basis's criterion 4 impose on `taxCost`.
+ * identical inputs.
  *
- * Not asserted by white-boxing either function's internals (both paths
- * aren't separately inspectable from calculateProjection's output) — same
- * approach those two prior criteria use. Instead: `estimateWithdrawalTaxCost`
+ * The two paths aren't separately inspectable from calculateProjection's
+ * output. Instead: `estimateWithdrawalTaxCost`
  * sizes `targetWithdrawal` so after-tax proceeds cover `afterTaxNeed`
  * INCLUDING the penalty it predicts. If the real path's `penaltyCost`
  * (computed independently, from the REAL routed slots) diverged from what
  * the estimate assumed when sizing the withdrawal, the real after-tax
  * proceeds would fall short of `afterTaxNeed` by exactly that divergence.
  * Conservation holding is the observable proof the two agreed.
- *
- * Uses `avoidPenalizedWithdrawals: false` so a pre-59½ Roth owner's growth
- * is actually drawn and penalized (the default-on exclusion would prevent
- * this scenario from ever charging a penalty at all) -- this is also a
- * "cost path is exercised" fixture (criterion 6, full-pipeline variant of
- * the unit-level tests in early-withdrawal-penalty.test.ts).
  */
 import { describe, it, expect } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
@@ -65,7 +56,6 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
           hsa: 0,
           brokerage: 0.15,
         },
-        avoidPenalizedWithdrawals: false,
       },
       accumulationOverrides: [],
       decumulationOverrides: [],
@@ -168,7 +158,6 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
             contributionBasis: 10000,
             conversionBasis: 0,
             latestConversionYear: null,
-            conversionLayers: [],
             isSeeded: false,
             updatedAt: new Date("2025-01-01"),
           },
@@ -179,7 +168,7 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
   );
 }
 
-describe("penalty-hard-exclusion: both paths agree (criterion 7)", () => {
+describe("the solver's penalty and the year's agree", () => {
   it("real after-tax proceeds cover afterTaxNeed including the penalty, in every year the penalty was charged", () => {
     const input = makeInput();
     const result = calculateProjection(input);

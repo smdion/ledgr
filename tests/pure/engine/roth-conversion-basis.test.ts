@@ -1,6 +1,6 @@
 /** A projected Roth conversion enters the receiving Roth part's tracked
- *  basis as its year's layer, none does before retirement, and a Roth
- *  401(k) draw's 10% reads the projected layers' clocks. */
+ *  basis, none does before retirement, and a Roth 401(k) draw pays the 10%
+ *  on converted money. */
 import { describe, it, expect } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
 import type {
@@ -39,7 +39,7 @@ function convertingHousehold() {
 
 /** Single, born 1976, retired: a 401(k) of 900,000 Traditional and an empty
  *  Roth part (Rule of 55 off), 300,000 brokerage to pay conversion tax,
- *  Roth conversions on, Roth drawn first, penalized draws allowed. */
+ *  Roth conversions on, Roth drawn first. */
 function inPlanConverter(): ProjectionInput {
   const fixture = engineHouseholdFixture({
     status: "Single",
@@ -52,7 +52,6 @@ function inPlanConverter(): ProjectionInput {
       latestConversionYear: null,
     },
     brokerage: { balance: 300_000, basis: 300_000 },
-    allowPenalizedWithdrawals: true,
     spending: 60_000,
     endYear: 2034,
   });
@@ -91,8 +90,8 @@ function inPlanConverter(): ProjectionInput {
   return engineInput(fixture);
 }
 
-// Notice 2010-84 Q&A-13: a designated Roth draw's basis portion comes from
-// conversions oldest first; one in its clock is recaptured (10%).
+// Converted money is locked until 59½: the five-year clock that would free
+// it isn't modelled (docs/CALCULATIONS.md RET-21).
 describe("an in-plan conversion's basis and the 10% on a Roth 401(k) draw", () => {
   const years = calculateProjection(inPlanConverter()).projectionByYear.filter(
     (y): y is EngineDecumulationYear => y.phase === "decumulation",
@@ -104,9 +103,7 @@ describe("an in-plan conversion's basis and the 10% on a Roth 401(k) draw", () =
     const roth = parts.find((a) => a.roth != null)!;
     return {
       penalized: parts.reduce((s, a) => s + (a.draw?.withdrawal ?? 0), 0),
-      income:
-        parts.reduce((s, a) => s + (a.draw?.withdrawal ?? 0), 0) -
-        (roth.roth!.drawn?.basis ?? 0),
+      rothBasisDrawn: roth.roth!.drawn?.basis ?? 0,
       rothDrawn: roth.draw?.withdrawal ?? 0,
     };
   };
@@ -116,18 +113,14 @@ describe("an in-plan conversion's basis and the 10% on a Roth 401(k) draw", () =
     expect(years[0]!.rothConversionAmount).toBeGreaterThan(0);
   });
 
-  it("before any conversion seasons, every penalized dollar bears the 10%", () => {
-    const year = years.find((y) => y.year < 2031 && draws(y).rothDrawn > 0)!;
-    expect(year).toBeDefined();
-    expect(year.penaltyCost).toBeCloseTo(0.1 * draws(year).penalized, 2);
-  });
-
-  it("in 2031, under 59½, the seasoned 2026 conversion comes out free of the 10%", () => {
-    const year = years.find((y) => y.year === 2031)!;
-    const d = draws(year);
-    expect(d.rothDrawn).toBeGreaterThan(0);
-    expect(year.penaltyCost).toBeLessThan(0.1 * d.penalized - 1);
-    expect(year.penaltyCost).toBeGreaterThanOrEqual(0.1 * d.income - 0.01);
+  it("before 59½ every 401(k) dollar drawn bears the 10%, converted money included, however old", () => {
+    const drawing = years.filter((y) => draws(y).rothDrawn > 0);
+    expect(drawing.some((y) => y.year < 2031)).toBe(true);
+    expect(drawing.some((y) => y.year >= 2031)).toBe(true);
+    for (const y of drawing) {
+      expect(draws(y).rothBasisDrawn).toBeGreaterThan(0);
+      expect(y.penaltyCost).toBeCloseTo(0.1 * draws(y).penalized, 1);
+    }
   });
 });
 
@@ -140,8 +133,8 @@ describe("projected Roth conversions and tracked basis", () => {
     (y): y is EngineDecumulationYear => y.phase === "decumulation",
   );
 
-  // Tax Buckets reads its Roth layers at the last accumulation year; it
-  // reads no projected layers because no conversion runs before it.
+  // Tax Buckets reads its Roth basis at the last accumulation year; no
+  // conversion runs before it.
   it("the transition row's Roth parts hold no more conversion basis than was stored (none)", () => {
     const transition = accumulation.at(-1)!;
     const roth = transition.individualAccountBalances!.filter(
@@ -159,19 +152,5 @@ describe("projected Roth conversions and tracked basis", () => {
       .individualAccountBalances!.filter((a) => a.roth != null)
       .reduce((s, a) => s + (a.roth!.conversionBasisRemaining ?? 0), 0);
     expect(gained).toBeGreaterThan(0);
-  });
-
-  it("each Roth part's row carries its conversion basis as layers, the year's own among them", () => {
-    const converting = decumulation.find((y) => y.rothConversionAmount > 0)!;
-    const roth = converting
-      .individualAccountBalances!.map((a) => a.roth)
-      .filter((r) => (r?.conversionBasisRemaining ?? 0) > 0);
-    expect(roth.length).toBeGreaterThan(0);
-    for (const r of roth) {
-      const layers = r!.conversionLayers!;
-      const total = layers.reduce((s, l) => s + l.amount, 0);
-      expect(total).toBeCloseTo(r!.conversionBasisRemaining!, 2);
-      expect(layers.at(-1)!.year).toBe(converting.year);
-    }
   });
 });

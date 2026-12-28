@@ -1,9 +1,5 @@
-/**
- * `describeEligibility` words an account's eligibility exactly as
- * `computeWithdrawalEligibility` wrote it as prose before it returned a
- * structured reason (v0.10.3 plan commit 11): one case per string it
- * emitted, the expected text copied from that code.
- */
+/** `describeEligibility` words each reason an account's dollars are open or
+ *  locked: at least one case per kind, and one per locked gate. */
 import { describe, it, expect } from "vitest";
 import { describeEligibility } from "@/lib/config/eligibility-labels";
 import type { EligibilityReason } from "@/lib/config/eligibility-reason";
@@ -13,46 +9,20 @@ const CASES: [EligibilityReason, string][] = [
   [{ kind: "no_owner" }, "No individual eligibility rule (joint account)"],
   [{ kind: "age_reached", gate: "age_59_half" }, "Eligible — age 59½ or older"],
   [
-    { kind: "age_59_half_this_year", monthsCharged: 11 },
-    "Eligible from age 59½ this year — 11 of 12 months' draws penalized, through the month of 59½",
-  ],
-  [
     { kind: "basis_remaining", basis: 15000 },
-    "Eligible — $15,000.00 basis remaining, always penalty-free",
+    "Eligible — $15,000.00 of its own contributions, always penalty-free",
   ],
   [
     { kind: "basis_remaining", basis: 0 },
-    "Eligible — $0.00 basis remaining, always penalty-free",
+    "Eligible — $0.00 of its own contributions, always penalty-free",
   ],
   [
-    { kind: "basis_partial", basis: 15000, growthLocked: 2500.5 },
-    "Partially eligible — $15,000.00 basis penalty-free, $2,500.50 growth locked until 59½",
+    { kind: "basis_partial", basis: 15000, lockedAmount: 2500.5 },
+    "Partially eligible — $15,000.00 of its own contributions penalty-free, $2,500.50 of growth and converted money locked until 59½",
   ],
   [
-    {
-      kind: "basis_partial",
-      basis: 15000,
-      growthLocked: 2500,
-      conversionWaiting: { amount: 20000, freeFromYear: 2031 },
-    },
-    "Partially eligible — $15,000.00 basis penalty-free, $2,500.00 growth locked until 59½; $20,000.00 converted in the last five years, the first frees in 2031",
-  ],
-  [
-    {
-      kind: "basis_partial",
-      basis: 15000,
-      growthLocked: 0,
-      conversionWaiting: { amount: 20000, freeFromYear: 2031 },
-    },
-    "Partially eligible — $15,000.00 basis penalty-free, $20,000.00 converted in the last five years, the first frees in 2031",
-  ],
-  [{ kind: "no_basis" }, "Locked until age 59½ — no basis remaining"],
-  [
-    {
-      kind: "no_basis",
-      conversionWaiting: { amount: 20000, freeFromYear: 2031 },
-    },
-    "Locked — no penalty-free basis; $20,000.00 converted in the last five years, the first frees in 2031",
+    { kind: "no_basis" },
+    "Locked until age 59½ — none of its own contributions left",
   ],
   [
     { kind: "locked", gate: "age_59_half", currentAge: 52 },
@@ -95,14 +65,15 @@ describe("describeEligibility", () => {
       describeEligibility({ kind: "basis_remaining", basis: 15000 }, (v) =>
         formatCurrency(v / 2),
       ),
-    ).toBe("Eligible — $7,500.00 basis remaining, always penalty-free");
+    ).toBe(
+      "Eligible — $7,500.00 of its own contributions, always penalty-free",
+    );
   });
 
   it("covers every kind and every locked gate", () => {
     const kinds = new Set(CASES.map(([r]) => r.kind));
     expect([...kinds].sort()).toEqual(
       [
-        "age_59_half_this_year",
         "age_reached",
         "always_available",
         "basis_partial",

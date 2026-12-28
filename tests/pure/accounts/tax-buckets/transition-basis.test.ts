@@ -11,7 +11,6 @@ const meta = {
   contributionBasis: 20_000,
   conversionBasis: 10_000,
   latestConversionYear: 2025,
-  conversionLayers: [{ year: 2025, amount: 10_000 }],
   isSeeded: false,
   updatedAt: new Date("2026-03-01T12:00:00Z"),
 };
@@ -24,7 +23,6 @@ describe("transitionRothBasis", () => {
         {
           contributionBasisRemaining: 25_000,
           conversionBasisRemaining: 8_000,
-          conversionLayers: [{ year: 2025, amount: 8_000 }],
         },
         new Map([[2027, 5_000]]),
         2030,
@@ -32,7 +30,6 @@ describe("transitionRothBasis", () => {
     ).toEqual({
       contributionBasis: 25_000,
       conversionBasis: 8_000,
-      conversionLayers: [{ year: 2025, amount: 8_000 }],
     });
   });
 
@@ -46,48 +43,6 @@ describe("transitionRothBasis", () => {
     expect(transitionRothBasis(meta, {}, contributions, 2030)).toEqual({
       contributionBasis: 25_000,
       conversionBasis: 10_000,
-      conversionLayers: [{ year: 2025, amount: 10_000 }],
-    });
-  });
-
-  describe("conversion layers", () => {
-    const ladder = {
-      ...meta,
-      conversionBasis: 20_000,
-      conversionLayers: [
-        { year: 2022, amount: 10_000 },
-        { year: 2025, amount: 10_000 },
-      ],
-    };
-
-    it("as stored when the engine has no figure", () => {
-      expect(
-        transitionRothBasis(ladder, {}, undefined, 2030).conversionLayers,
-      ).toEqual(ladder.conversionLayers);
-    });
-
-    it("the engine's, each conversion in its own year, not the transition year's", () => {
-      const engineLayers = [
-        { year: 2025, amount: 4_000 },
-        { year: 2027, amount: 6_000 },
-        { year: 2028, amount: 8_000 },
-      ];
-      expect(
-        transitionRothBasis(
-          ladder,
-          {
-            contributionBasisRemaining: 0,
-            conversionBasisRemaining: 18_000,
-            conversionLayers: engineLayers,
-          },
-          undefined,
-          2030,
-        ),
-      ).toEqual({
-        contributionBasis: 0,
-        conversionBasis: 18_000,
-        conversionLayers: engineLayers,
-      });
     });
   });
 

@@ -171,16 +171,6 @@ export function trialOutcomes(records: TrialRecords, numTrials: number) {
     terminalBalancesToday,
     budgetStableCount,
   } = records;
-  // Median total shortfall (today's dollars) among only the trials that hit one: how much
-  // more penalty-free money would close the gap.
-  const shortfallAmountsAmongAffected = records.penaltyAvoidedShortfallAmountsPV
-    .filter((_, i) => records.hadPenaltyAvoidedShortfall[i])
-    .sort((a, b) => a - b);
-  const medianPenaltyAvoidedShortfallPV =
-    shortfallAmountsAmongAffected.length > 0
-      ? percentile(shortfallAmountsAmongAffected, 50)
-      : 0;
-
   // "vs budget": the share of trials whose every year delivered ≥75% of the Retirement budget
   const budgetStabilityRate = safeDivide(budgetStableCount, numTrials, 0);
 
@@ -204,12 +194,10 @@ export function trialOutcomes(records: TrialRecords, numTrials: number) {
     atFivePercent === undefined ? null : Math.floor(atFivePercent);
   const failureReasonRates = {
     depleted: safeDivide(failureReasonCounts.depleted, numTrials, 0),
-    penaltyGap: safeDivide(failureReasonCounts.penaltyGap, numTrials, 0),
     shortfall: safeDivide(failureReasonCounts.shortfall, numTrials, 0),
   };
 
   return {
-    medianPenaltyAvoidedShortfallPV,
     budgetStabilityRate,
     medianEndBalance,
     meanEndBalance,

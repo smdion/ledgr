@@ -524,17 +524,10 @@ describe("findCoastFireAge", () => {
   });
 });
 
-describe("findCoastFireAge — v0.7.8 penalty-hard-exclusion baseline honesty", () => {
-  // Same class of bug monte-carlo.ts's C3 fix addressed, but for the
-  // deterministic baseline's passes() function: neither
-  // retirementDepletionAge nor the aggregate sustainableWithdrawal rate
-  // notices a specific year going unfunded because penalty-exposed money
-  // was excluded. A household coasting too early (age 37, well before
-  // their real coast age) doesn't accumulate enough penalty-free
-  // (brokerage/basis) money to bridge the 55->59.5 gap -- Monte Carlo
-  // reports this correctly (see
-  // tests/pure/simulation/monte-carlo-penalty-honesty.test.ts), so the
-  // deterministic baseline must not say "already coast" for the same case.
+describe("findCoastFireAge — open money that runs out before 59½", () => {
+  // Retiring at 55 with little open (brokerage and Roth contributions) and
+  // plenty locked: the locked money pays the years open money can't, with
+  // the 10% penalty, so those years are funded.
   const AS_OF_2 = new Date("2025-03-07");
 
   function makeGapInput(
@@ -576,7 +569,6 @@ describe("findCoastFireAge — v0.7.8 penalty-hard-exclusion baseline honesty", 
             hsa: 0,
             brokerage: 0.15,
           },
-          avoidPenalizedWithdrawals: true,
         },
         accumulationOverrides: [],
         decumulationOverrides: [],
@@ -646,7 +638,7 @@ describe("findCoastFireAge — v0.7.8 penalty-hard-exclusion baseline honesty", 
         // Every account tracked, so the 401(k) (locked until 59½ — no Rule of
         // 55 separation) and the HSA (non-medical penalty until 65) are
         // penalty-exposed like the Roth growth: only the brokerage and the
-        // Roth basis are reachable before 59½ — the real gap.
+        // Roth basis are open before 59½.
         individualAccounts: [
           {
             name: "401k",
@@ -689,7 +681,6 @@ describe("findCoastFireAge — v0.7.8 penalty-hard-exclusion baseline honesty", 
               contributionBasis: 40000,
               conversionBasis: 0,
               latestConversionYear: null,
-              conversionLayers: [],
               isSeeded: false,
               updatedAt: new Date("2025-01-01"),
             },
@@ -700,18 +691,11 @@ describe("findCoastFireAge — v0.7.8 penalty-hard-exclusion baseline honesty", 
     );
   }
 
-  it("does not report already_coast (stopping today) for a plan with a real, unfunded 55->59½ penalty-free gap", () => {
-    const input = makeGapInput();
-    const result = findCoastFireAge(input);
-    // Confirmed (via a Monte Carlo probe on the same household shape) that
-    // stopping contributions at the current age leaves the 55->59½ window
-    // genuinely short on penalty-free money. Before this fix, passes()
-    // never looked at penaltyAvoidedShortfall and could say "already
-    // coast" here anyway.
-    expect(result.status).not.toBe("already_coast");
+  it("stopping today passes: locked money, with its penalty, pays the years before 59½", () => {
+    expect(findCoastFireAge(makeGapInput()).status).toBe("already_coast");
   });
 
-  it("ret/UN1 [ENG-24] contributions stopped at 40, the brokerage runs out at 58: unmet is the need less what was delivered", () => {
+  it("ret/UN1 [ENG-24] contributions stopped at 40, the brokerage runs out at 58: locked money pays the rest, with 10% on it", () => {
     const input = makeGapInput();
     const stopAt40 = calculateProjection({
       ...input,
@@ -722,80 +706,47 @@ describe("findCoastFireAge — v0.7.8 penalty-hard-exclusion baseline honesty", 
         (y): y is EngineDecumulationYear =>
           y.phase === "decumulation" && y.age === age,
       )!;
-    // By hand, at 58: delivered = the brokerage's last $170,460.84 drawn −
-    // $19,648.70 tax − $0 penalty = $150,812.14; unmet = $174,867.69 need −
-    // $150,812.14 = $24,055.55. At 59 the brokerage is empty, but 59½ falls
-    // in July (a January birth): the 401(k) is drawable that year, and the
-    // draws in January–July (7/12 of the year's) bear the 10% (IRC
-    // 72(t)(1)). So the whole $180,113.72 need is delivered, nothing is
-    // unmet or locked, and the penalty is 10% × 7/12 of the 401(k) draw.
+    // By hand, at 58: the brokerage's last $170,460.84 is the open money, and
+    // it can't deliver the $174,867.69 need after tax. The rest comes from
+    // locked money (the 401(k) and Roth growth; no Rule of 55, Roth basis
+    // spent), so the need is met and the penalty is 10% of what was drawn
+    // past the brokerage (IRC 72(t)(1)). At 59 nothing is open: the owner
+    // turns 60 the year after, so the penalty is 10% of the whole draw.
     const at58 = at(58);
     const at59 = at(59);
+    const brokerage58 = at58.individualAccountBalances.find(
+      (a) => a.category === "brokerage",
+    )!;
     cents(
       {
         need58: at58.afterTaxNeed,
-        drawn58: at58.totalWithdrawal,
-        tax58: at58.taxCost,
-        delivered58: at58.deliveredAfterTax!,
-        unmet58: at58.unmetNeed!,
+        open58: brokerage58.draw!.withdrawal,
+        penalty58: at58.penaltyCost!,
+        unmet58: at58.unmetNeed ?? 0,
         need59: at59.afterTaxNeed,
         unmet59: at59.unmetNeed ?? 0,
-        lockedPart59: at59.penaltyAvoidedShortfall ?? 0,
         penaltyShare59: at59.penaltyCost! / at59.totalWithdrawal,
+        penalty60: at(60).penaltyCost ?? 0,
       },
       {
         need58: 174867.69,
-        drawn58: 170460.84,
-        tax58: 19648.7,
-        delivered58: 150812.14,
-        unmet58: 24055.55,
+        open58: 170460.84,
+        penalty58: 0.1 * (at58.totalWithdrawal - 170460.84),
+        unmet58: 0,
         need59: 180113.72,
         unmet59: 0,
-        lockedPart59: 0,
-        penaltyShare59: 0.1 * (7 / 12),
+        penaltyShare59: 0.1,
+        penalty60: 0,
       },
     );
     // The gross-up meets the need to within its cent.
+    cents(at58.deliveredAfterTax!, 174867.69, 0.01);
     cents(at59.deliveredAfterTax!, 180113.72, 0.01);
-    expect(assessPlan(stopAt40).failureAge).toBe(58);
-  });
-
-  it("ret/UN2 [ENG-24] stopped at 40, brokerage gone at 58 and the rest locked: the whole unmet need is the locked part", () => {
-    const input = makeGapInput();
-    const stopAt40 = calculateProjection({
-      ...input,
-      profileSwitches: buildCoastFireProfileSwitches(input, 40),
-    });
-    const at58 = stopAt40.projectionByYear.find(
-      (y): y is EngineDecumulationYear =>
-        y.phase === "decumulation" && y.age === 58,
-    )!;
-    // ret/UN1 works the year's $24,055.55 unmet need by hand. Every dollar
-    // left is locked before 59½ (no Rule of 55, Roth basis spent, HSA before
-    // 65), so all of it is the locked part, and the plan fails for it.
-    cents(
-      { lockedPart: at58.penaltyAvoidedShortfall! },
-      { lockedPart: 24055.55 },
-    );
-    const outcome = assessPlan(stopAt40);
-    expect(outcome.failureReason).toBe("penaltyGap");
-    expect(outcome.failureAge).toBe(58);
-  });
-
-  it("without the exclusion (avoidPenalizedWithdrawals: false), the SAME household DOES pass stopping today -- isolates the fix to the exclusion's effect, not an unrelated change", () => {
-    const input = makeGapInput({
-      decumulationDefaults: {
-        ...makeGapInput().decumulationDefaults,
-        avoidPenalizedWithdrawals: false,
-      },
-    });
-    const result = findCoastFireAge(input);
-    expect(result.status).toBe("already_coast");
+    expect(assessPlan(stopAt40).succeeded).toBe(true);
   });
 });
 
-// Two more baseline-honesty gaps in passes(), same class of bug as the
-// penalty-exclusion block above.
+// A year that Portfolio money could have funded fails the plan too.
 describe("findCoastFireAge — non-retirement exclusion baseline honesty", () => {
   const AS_OF_3 = new Date("2025-03-07");
 

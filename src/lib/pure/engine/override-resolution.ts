@@ -146,7 +146,6 @@ function decumulationDefaultsFor(
     rothBracketOverlay: storedRothOverlay(
       defaults.distributionTaxRates.rothBracketOverlay,
     ),
-    avoidPenalizedWithdrawals: defaults.avoidPenalizedWithdrawals ?? true,
     rmdExcessHandling: defaults.rmdExcessHandling ?? "reinvest",
     qcdMaximize: defaults.qcdMaximize ?? false,
     rmdSmoothingEnabled: defaults.rmdSmoothingEnabled ?? false,
@@ -221,8 +220,6 @@ export function resolveDecumulationConfig(
       config.rothBracketTarget = o.rothBracketTarget;
     if (o.rmdSmoothingMaxBracketTarget !== undefined)
       config.rmdSmoothingMaxBracketTarget = o.rmdSmoothingMaxBracketTarget;
-    if (o.avoidPenalizedWithdrawals !== undefined)
-      config.avoidPenalizedWithdrawals = o.avoidPenalizedWithdrawals;
   }
 
   return {

@@ -146,16 +146,6 @@ export function renderTooltip(data: TooltipData): React.ReactNode {
               </span>
             </div>
           )}
-          {(d.shortfall.penaltyAvoidedAmount ?? 0) > 0 && (
-            <div
-              className={`flex justify-between gap-4 ${tipColorClass.red}/70 text-caption`}
-            >
-              <span>{UNMET_PART_LINE.penaltyAvoided}</span>
-              <span className="tabular-nums">
-                {formatCurrency(d.shortfall.penaltyAvoidedAmount!)}
-              </span>
-            </div>
-          )}
         </div>
       )}
       {/* 3b. RMD (table/chart parity — see types.ts docblock) */}

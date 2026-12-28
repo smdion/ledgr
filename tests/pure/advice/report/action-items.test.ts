@@ -46,8 +46,6 @@ function mcResult(overrides: Partial<MonteCarloResult> = {}): MonteCarloResult {
   return {
     successRate: 0.9,
     budgetStabilityRate: 0.95,
-    penaltyAvoidedShortfallRate: 0,
-    medianPenaltyAvoidedShortfallPV: 0,
     medianEndBalance: 500000,
     meanEndBalance: 520000,
     percentileBands: [],
@@ -91,23 +89,22 @@ describe("buildActionItems", () => {
     expect(result.items[0]?.detail).toMatch(/less than 90%/);
   });
 
-  it("recommends building penalty-free money when the shortfall rate is meaningful", () => {
-    const result = buildActionItems(
-      projectionResult(),
-      mcResult({ penaltyAvoidedShortfallRate: 0.15 }),
-      [],
-    );
-    expect(result.items.some((i) => /penalty-free money/i.test(i.title))).toBe(
-      true,
-    );
+  it("recommends building penalty-free money when a year pays the penalty, counting those years", () => {
+    const itemFor = (...penaltyCosts: (number | undefined)[]) =>
+      buildActionItems(
+        projectionResult(),
+        mcResult(),
+        penaltyCosts.map((penaltyCost) => decumYear({ penaltyCost })),
+      ).items.find((i) => /penalty-free money/i.test(i.title));
+    expect(itemFor(1200, 0, 800)?.detail).toMatch(/^In 2 years, /);
+    expect(itemFor(1200)?.detail).toMatch(/^In 1 year, /);
   });
 
-  it("does not recommend penalty-free money for a small, immaterial shortfall rate", () => {
-    const result = buildActionItems(
-      projectionResult(),
-      mcResult({ penaltyAvoidedShortfallRate: 0.01 }),
-      [],
-    );
+  it("does not recommend penalty-free money when no year pays the penalty", () => {
+    const result = buildActionItems(projectionResult(), mcResult(), [
+      decumYear({ penaltyCost: 0 }),
+      decumYear(),
+    ]);
     expect(result.items.some((i) => /penalty-free money/i.test(i.title))).toBe(
       false,
     );

@@ -45,8 +45,6 @@ const reading = coastFireReadingOf(baselineRun, {
     successRate: 0.91,
     stopNowSuccessRate: 0.65,
     confidenceThreshold: 0.9,
-    stopNowPenaltyAvoidedShortfallRate: 0,
-    stopNowMedianPenaltyAvoidedShortfallPV: 0,
   },
   computedAt: "2026-01-01T00:00:00.000Z",
 });
