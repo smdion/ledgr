@@ -21,7 +21,7 @@
 import { describe, it } from "vitest";
 import { capContributionsByLimitGroup } from "@/lib/pure/contributions/contribution-caps";
 import type { CapRow } from "@/lib/pure/contributions/contribution-caps.types";
-import { rothIraAllowed } from "@/lib/pure/contributions/roth-ira-judge";
+import { reducedIraLimit } from "@/lib/pure/contributions/ira-phase-out";
 import { afterTaxRoom } from "@/lib/pure/contributions/after-tax-room";
 import { computeGroupedEmployerMatch } from "@/lib/pure/contributions/employer-match";
 import { taxDataLimitMap } from "../../helpers/tax-data";
@@ -134,7 +134,7 @@ describe("limits: 2027", () => {
       start: limits.roth_ira_phaseout_start_single!,
       end: limits.roth_ira_phaseout_end_single!,
     };
-    cents(rothIraAllowed(165_500, range, base), 3_750);
+    cents(reducedIraLimit(165_500, range, base), 3_750);
   });
 
   it("limits/Y27-7 [LIM-09] HSA family with the catch-up (2027, 56): 10,000", () => {

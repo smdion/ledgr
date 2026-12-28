@@ -10,6 +10,7 @@ import {
 } from "../paycheck/additional-medicare";
 import { roundToCents, safeDivide, sumBy } from "../../utils/math";
 import { formatCurrency } from "../../utils/format";
+import type { IraDeductionOn } from "./ira-deduction";
 import { sumBracketTax } from "./tax-brackets";
 import {
   returnDeductions,
@@ -42,15 +43,19 @@ type HouseholdTaxInput = {
     over65: number;
     year: number;
   };
+  /** The year's Traditional IRA deduction (iraDeductionOf). */
+  iraDeductionOn: IraDeductionOn;
 };
 
 type HouseholdTaxResult = {
-  /** Line 11 for wage income: Σ federal wages less the above-the-line
-   *  adjustments (no investment income). */
+  /** Line 11 for wage income: Σ federal wages less HSA money paid in outside
+   *  payroll and the Traditional IRA deduction (no investment income). */
   wageAgi: number;
-  /** The above-the-line adjustments taken off wages: HSA money paid in
-   *  outside payroll (Schedule 1 line 13). */
-  aboveTheLineAdjustments: number;
+  /** The Traditional IRA deduction (Schedule 1 line 20). */
+  iraDeduction: number;
+  /** Wage AGI with the IRA deduction added back, as Roth IRA MAGI reads it
+   *  (Pub 590-A Worksheet 2-1 line 4). */
+  agiBeforeIraDeduction: number;
   taxableIncome: number;
   federalTax: number;
   marginalRate: number;
@@ -73,9 +78,12 @@ export function calculateHouseholdTax(
 
   // ── Federal: combined income, one return's deductions ──
   // Itemized deductions are not modelled.
-  const aboveTheLineAdjustments = sumBy(people, (p) => p.hsaOutsidePayroll);
-  const wageAgi =
-    sumBy(people, (p) => p.federalWages) - aboveTheLineAdjustments;
+  const agiBeforeIraDeduction = sumBy(
+    people,
+    (p) => p.federalWages - p.hsaOutsidePayroll,
+  );
+  const iraDeduction = input.iraDeductionOn(agiBeforeIraDeduction);
+  const wageAgi = agiBeforeIraDeduction - iraDeduction;
   const { ageDeductions } = input;
   const { standardDeduction, seniorDeduction } = returnDeductions({
     terms: { ...ageDeductions.terms, basic: taxBrackets.standardDeduction },
@@ -145,7 +153,8 @@ export function calculateHouseholdTax(
   const totalTax = roundToCents(federalTax + ficaSS + ficaMedicare);
   return {
     wageAgi: roundToCents(wageAgi),
-    aboveTheLineAdjustments: roundToCents(aboveTheLineAdjustments),
+    iraDeduction,
+    agiBeforeIraDeduction: roundToCents(agiBeforeIraDeduction),
     taxableIncome: roundToCents(taxableIncome),
     federalTax,
     marginalRate: bracketResult.marginalRate,

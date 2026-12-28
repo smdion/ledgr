@@ -18,12 +18,13 @@ import { cents } from "../../fixtures/answer-key";
 import { liabilityInput, limit } from "../fixtures/paycheck-answer-key";
 import { calculateHouseholdTax } from "@/lib/pure/tax/tax";
 import type { FilingStatusKey } from "@/lib/config/filing-status";
-import { NO_ONE_65 } from "./tax-helpers";
+import { NO_IRA, NO_ONE_65 } from "./tax-helpers";
 
 /** The 2026 household tax on each person's FICA (and federal) wages. */
 function household(status: FilingStatusKey, wages: number[]) {
   return calculateHouseholdTax({
     ageDeductions: NO_ONE_65,
+    iraDeductionOn: NO_IRA,
     people: wages.map((w) => ({
       federalWages: w,
       ficaWages: w,

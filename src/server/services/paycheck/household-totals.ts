@@ -8,6 +8,7 @@ import {
   type computeAnnualEarnings,
   sumHouseholdIncome,
 } from "@/lib/pure/household/household-income";
+import type { IraDeductionRow } from "@/lib/pure/tax/ira-deduction";
 import type { loadCapHousehold } from "@/server/services/contributions/caps";
 import type { ContribRowWithActiveFields } from "@/server/services/contributions/profile";
 import { householdReturnTax } from "@/server/services/paycheck/household-return";
@@ -19,6 +20,7 @@ export function householdTotals(
     rawContribs: (ContribRowWithActiveFields & CapPassed)[];
   }[],
   capHousehold: Awaited<ReturnType<typeof loadCapHousehold>>,
+  contributions: readonly IraDeductionRow[],
   allBrackets: (typeof schema.taxBrackets.$inferSelect)[],
   limitsMap: Map<string, number>,
   limitsRecord: Record<string, number>,
@@ -41,6 +43,7 @@ export function householdTotals(
       ? householdReturnTax(
           results,
           capHousehold,
+          contributions,
           allBrackets,
           limitsMap,
           limitsRecord,

@@ -44,7 +44,9 @@ export function RothIraSection({ summary }: { summary: PaycheckSummaryQuery }) {
             AGI from wages (est.)
             <HelpTip text={WAGE_AGI_TIP} maxWidth={280} />
           </span>
-          <span>{formatCurrency(household.householdTax.wageAgi)}</span>
+          <span>
+            {formatCurrency(household.householdTax.agiBeforeIraDeduction)}
+          </span>
         </div>
         {!available && (
           <p className="text-faint mt-2 text-xs">

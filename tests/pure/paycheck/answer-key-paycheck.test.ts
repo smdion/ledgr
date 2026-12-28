@@ -65,7 +65,7 @@ import type {
   PaycheckResult,
 } from "@/lib/pure/paycheck/paycheck.types";
 import type { FilingStatusKey } from "@/lib/config/filing-status";
-import { NO_ONE_65 } from "../tax/tax-helpers";
+import { NO_IRA, NO_ONE_65 } from "../tax/tax-helpers";
 
 const row = (r: PaycheckResult, check: number) => r.yearSchedule[check - 1]!;
 const sum = (xs: number[]) =>
@@ -516,6 +516,7 @@ function yearOf(
   });
   const tax = calculateHouseholdTax({
     ageDeductions: NO_ONE_65,
+    iraDeductionOn: NO_IRA,
     people: [earnings],
     taxBrackets: liabilityInput(status),
     medicareLiabilityThreshold: limit(
@@ -747,6 +748,7 @@ describe("paycheck/HW-H1–H4: the CPA hand worksheet", () => {
     const eb = yearOf(jobB, b, "Single").earnings;
     const tax = calculateHouseholdTax({
       ageDeductions: NO_ONE_65,
+      iraDeductionOn: NO_IRA,
       people: [
         {
           federalWages: ea.federalWages + eb.federalWages,

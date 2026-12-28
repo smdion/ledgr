@@ -82,7 +82,7 @@ async function summary(
 function rothView(s: Awaited<ReturnType<typeof summary>>) {
   return buildRothIraView({
     rothIra: s.rothIra!,
-    wageAgi: s.householdTax!.wageAgi,
+    wageAgi: s.householdTax!.agiBeforeIraDeduction,
     investmentIncome: 0,
     preTaxIraByPerson: [],
     otherIraByPerson: s.people.map((p) => ({

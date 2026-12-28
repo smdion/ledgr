@@ -9,6 +9,7 @@ import {
   isPreTaxTreatment,
   isHsaTreatment,
 } from "../../config/account-types";
+import { parseReturnFilingStatus } from "../../config/filing-status";
 import {
   capContributionsByLimitGroup,
   type CappedContribution,
@@ -18,6 +19,7 @@ import type {
   CapRow,
 } from "../contributions/contribution-caps.types";
 import { limitHolder } from "../contributions/joint-caps";
+import { iraDeductionOf, type IraDeductionOn } from "../tax/ira-deduction";
 
 /** What the IRS-limit caps run on for one projected year. */
 export type YearCapInput = {
@@ -59,6 +61,34 @@ export const skipsIncomeTax = ({ category, taxTreatment }: ContributionSpec) =>
   getAccountTypeConfig(category).isPayrollDeductible &&
   (isPreTaxTreatment(taxTreatment) || isHsaTreatment(taxTreatment));
 
+/** A spec's share of the year's employer money. */
+const employerMoneyOf = (spec: ContributionSpec, year: YearCapInput) =>
+  (year.employerWeight?.(spec) ?? spec.employerShare ?? 0) *
+  year.employerMatch[spec.category];
+
+/** The year's Traditional IRA deduction (iraDeductionOf) on each spec's money: `money` in spec
+ *  order, a whole tax year's, within the limits. */
+export const yearIraDeduction = (
+  specs: readonly ContributionSpec[],
+  money: readonly number[],
+  year: YearCapInput,
+): IraDeductionOn =>
+  iraDeductionOf(
+    specs.map((spec, i) => ({
+      personId: spec.personId ?? null,
+      accountType: spec.category,
+      preTax: isPreTaxTreatment(spec.taxTreatment),
+      leftOutOfWages: skipsIncomeTax(spec),
+      employee: money[i]!,
+      employer: employerMoneyOf(spec, year),
+    })),
+    {
+      ...year.ctx,
+      filingStatus: parseReturnFilingStatus(year.ctx.filingStatus),
+      people: year.people,
+    },
+  );
+
 /** A spec's cap-pass row with `money` of employee money and its share of the year's employer money. */
 const capRowOf = (
   spec: ContributionSpec,
@@ -72,9 +102,7 @@ const capRowOf = (
   accountType: spec.category,
   hsaCoverageType: spec.hsaCoverageType ?? null,
   employeeAnnual: roundToCents(money),
-  employerAnnual:
-    (year.employerWeight?.(spec) ?? spec.employerShare ?? 0) *
-    year.employerMatch[spec.category],
+  employerAnnual: employerMoneyOf(spec, year),
   reducesCompensation: skipsIncomeTax(spec),
 });
 

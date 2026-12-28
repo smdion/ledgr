@@ -22,6 +22,7 @@ export type OnePersonTaxInput = {
 export function taxForOnePerson(input: OnePersonTaxInput) {
   const r = calculateHouseholdTax({
     ageDeductions: NO_ONE_65,
+    iraDeductionOn: NO_IRA,
     people: [
       {
         federalWages: input.annualGross - input.preTaxDeductionsAnnual,
@@ -36,6 +37,9 @@ export function taxForOnePerson(input: OnePersonTaxInput) {
   });
   return { ...r, agi: r.wageAgi };
 }
+
+/** calculateHouseholdTax's IRA deduction for a return with no Traditional IRA money. */
+export const NO_IRA = () => 0;
 
 /** calculateHouseholdTax's age deductions for a return with no one 65+. */
 export const NO_ONE_65 = {

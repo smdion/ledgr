@@ -73,7 +73,7 @@ The Paycheck page calls `paycheck.computeSummary`. The work is in `computePayche
 
 The year's tax return is a second calculation on the same income. `computeAnnualEarnings` (`src/lib/pure/household/household-income.ts`) sums every job a person holds in the year. `calculateHouseholdTax` (`src/lib/pure/tax/tax.ts`) then works out federal income tax with one standard deduction, plus Social Security and Medicare per person. The Paycheck and Taxes pages show both: what is withheld and what is owed.
 
-Federal tax only. No state tax, no child tax credit and no Traditional IRA deduction are in either figure today. Twice-a-month pay has one schedule, the 1st and the 15th (`pay-periods-in-year.ts`). Both are in [Not true yet](#not-true-yet).
+Federal tax only. No state tax and no child tax credit are in either figure today. The return takes off a Traditional IRA contribution, less as income rises for someone whose spouse has a plan at work (`src/lib/pure/tax/ira-deduction.ts`). Someone with a plan at work deducts nothing until their income range is in the tax data. Withholding never reads it. Twice-a-month pay has one schedule, the 1st and the 15th (`pay-periods-in-year.ts`). Both are in [Not true yet](#not-true-yet).
 
 ### 3. How a job and its contributions become the Projection's input
 
@@ -472,10 +472,10 @@ Some rules come from no law. Ledgr chose them. This part states each one as the 
 
 - Paycheck and tax read one model of the year's income: `computeAnnualEarnings`. It gives salary with the resolved bonus and other cash pay, the pre-tax money, and the FICA wages. Net Worth and the year close read a second one, `yearGrossIncome`: the typed income for the year, else each person's one current job.
 - A job counts in a year when it is held on any day of it (`heldInYear` for the limits, `workedInYear` for a year close). It counts only the paychecks it pays inside the year.
-- Wage AGI is wages less pre-tax payroll money and HSA money paid outside payroll. It is wages only, by choice.
+- Wage AGI is wages less pre-tax payroll money, HSA money paid outside payroll and the Traditional IRA deduction. It is wages only, by choice.
 - The effective rate is federal income tax over wage AGI. Social Security and Medicare are their own line.
 - This year's filing status is the household setting, else the active Retirement Profile's. A W-4 never stands in (`src/server/services/tax/filing-status.ts`). With none known, a fixed fallback applies and Ledgr asks. **Changes.**
-- Roth IRA income is wage AGI plus taxable dividends and interest read from the bank feeds (`buildRothIraView`). The "contribute directly or backdoor" verdict keeps a margin, the setting `roth_ira_direct_margin`.
+- Roth IRA income is wage AGI, with the Traditional IRA deduction added back, plus taxable dividends and interest read from the bank feeds (`buildRothIraView`). The "contribute directly or backdoor" verdict keeps a margin, the setting `roth_ira_direct_margin`.
 
 ### One source for each shared figure
 
@@ -630,7 +630,7 @@ These changes are decided and not built. Until each lands, the sections above ar
 - **Every year before withdrawals start draws what pay and Social Security do not cover.** Locked money is drawn last, with the 10% penalty shown on the year. "Unmet" means nothing is left. The gap-year special case, its switch and each account's own penalty switch go.
 - A mortgage line in the Retirement budget stays flat until payoff. Today it rises with inflation.
 - The employer match is credited to the account whose contribution earns it.
-- A Traditional IRA contribution is deducted from the year's tax, with the law's phase-out.
+- Someone with a plan at work deducts a Traditional IRA contribution too. The code does it once their income range is in the tax data.
 - Mortgage payoff and refinance figures run from the linked lender balance.
 - Social Security is one amount per person at full retirement age. It is adjusted for the claiming age and feeds the spousal benefit.
 - Twice-a-month pay follows the "A known payday" setting.

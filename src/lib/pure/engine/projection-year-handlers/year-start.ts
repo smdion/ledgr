@@ -143,5 +143,6 @@ function workMonthsContributions(
     state.indBasis,
   );
   settle(ctx, state, "decumulation.workMonthsContributions");
-  return { saving: { slots, credits }, workPart };
+  const { iraDeductionOn } = sized;
+  return { saving: { slots, iraDeductionOn, credits }, workPart };
 }
