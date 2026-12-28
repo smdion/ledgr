@@ -160,9 +160,67 @@ describe("answer key: a Traditional IRA contribution comes off this year's tax",
   });
 });
 
+describe("answer key: a Traditional IRA contribution beside a 401(k) at work", () => {
+  /** One earner putting 10% in a 401(k) and 7,500 in a Traditional IRA. */
+  const saver = async (status: "Single" | "MFJ", salary: string) => {
+    const tax = await yearTax(status, [
+      {
+        jobs: [{ salary }],
+        accounts: [
+          {
+            accountType: "401k",
+            value: "10",
+            method: "percent_of_salary",
+            job: 0,
+            payroll: true,
+          },
+          OWN_IRA,
+        ],
+      },
+      ...(status === "MFJ" ? [{}] : []),
+    ]);
+    return { deduction: tax.iraDeduction, federalTax: tax.federalTax };
+  };
+
+  // 80,000 − 8,000 = 72,000, under 81,000: all 7,500. 72,000 − 7,500 − 16,100 = 48,400;
+  // 1,240 + 12% × 36,000 = 4,320: 5,560.
+  it("tax/IRA-4 [TAX-33] Single on 80,000, below the range: 5,560", async () => {
+    cents(await saver("Single", "80000"), {
+      deduction: 7_500,
+      federalTax: 5_560,
+    });
+  });
+
+  // 95,000 − 9,500 = 85,500: 7,500 × 4,500 / 10,000 = 3,375 off; 4,125 rounds up to 4,130.
+  // 85,500 − 4,130 − 16,100 = 65,270; 5,800 + 22% × 14,870 = 3,271.40: 9,071.40.
+  it("tax/IRA-5 [TAX-33] Single on 95,000, inside the range: 9,071.40", async () => {
+    cents(await saver("Single", "95000"), {
+      deduction: 4_130,
+      federalTax: 9_071.4,
+    });
+  });
+
+  // 110,000 − 11,000 = 99,000, over 91,000: none. 82,900; 5,800 + 22% × 32,500 = 7,150: 12,950.
+  it("tax/IRA-6 [TAX-33] Single on 110,000, above the range: 12,950", async () => {
+    cents(await saver("Single", "110000"), {
+      deduction: 0,
+      federalTax: 12_950,
+    });
+  });
+
+  // 155,000 − 15,500 = 139,500: 7,500 × 10,500 / 20,000 = 3,937.50 off; 3,562.50 rounds up to
+  // 3,570. 139,500 − 3,570 − 32,200 = 103,730; 11,600 + 22% × 2,930 = 644.60: 12,244.60.
+  it("tax/IRA-7 [TAX-33] a couple on 155,000, inside the range: 12,244.60", async () => {
+    cents(await saver("MFJ", "155000"), {
+      deduction: 3_570,
+      federalTax: 12_244.6,
+    });
+  });
+});
+
 describe("the IRA deduction and a plan at a job that ended this year", () => {
-  it("counts the ended job's 401(k): covered, and no range in the tax data yet, so nothing is deducted", async () => {
-    const jobs = [{ salary: "60000", end: "2026-04-30" }, { salary: "60000" }];
+  it("counts the ended job's 401(k): covered, and over the range, so nothing is deducted", async () => {
+    const jobs = [{ salary: "60000", end: "2026-04-30" }, { salary: "120000" }];
     const plan: Account = {
       accountType: "401k",
       value: "5",

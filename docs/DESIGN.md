@@ -73,7 +73,7 @@ The Paycheck page calls `paycheck.computeSummary`. The work is in `computePayche
 
 The year's tax return is a second calculation on the same income. `computeAnnualEarnings` (`src/lib/pure/household/household-income.ts`) sums every job a person holds in the year. `calculateHouseholdTax` (`src/lib/pure/tax/tax.ts`) then works out federal income tax with one standard deduction, plus Social Security and Medicare per person. The Paycheck and Taxes pages show both: what is withheld and what is owed.
 
-Federal tax only. No state tax and no child tax credit are in either figure today; see [Not true yet](#not-true-yet). The return takes off a Traditional IRA contribution, less as income rises for someone whose spouse has a plan at work (`src/lib/pure/tax/ira-deduction.ts`). Someone with a plan at work deducts nothing until their income range is in the tax data, also in [Not true yet](#not-true-yet). Withholding never reads it.
+Federal tax only. No state tax and no child tax credit are in either figure today; see [Not true yet](#not-true-yet). The return takes off a Traditional IRA contribution, less as income rises for someone who has a plan at work, or whose spouse has one (`src/lib/pure/tax/ira-deduction.ts`). Withholding never reads it.
 
 "A known payday" sets the days a job pays on (`pay-periods-in-year.ts`): the 15th and the last day when it is a month's last day. With none, weekly and biweekly pay counts from the start date, twice-a-month pay is on the 1st and the 15th, and monthly pay is on the 1st.
 
@@ -625,7 +625,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 - **Performance gets a doorway.** An account's year record exists once a snapshot or a typed figure names it. The current year is read from the calendar, not stored.
 - **Every year before withdrawals start draws what pay and Social Security do not cover.** Locked money is drawn last, with the 10% penalty shown on the year. "Unmet" means nothing is left. The gap-year special case, its switch and each account's own penalty switch go.
-- Someone with a plan at work deducts a Traditional IRA contribution too. The code does it once their income range is in the tax data.
 - Take-home pay in a year one spouse has retired comes from the year's tax, not from withholding.
 - A plan that starts retired charges a conversion's Medicare surcharge once. A year notes when conversions cannot run because no brokerage can pay the tax.
 - "Scales with salary" goes as a choice for a 401(k), IRA or HSA amount. It stays for brokerage.
