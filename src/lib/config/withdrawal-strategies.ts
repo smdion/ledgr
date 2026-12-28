@@ -103,7 +103,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     ...WITHDRAWAL_STRATEGY_NAMES.fixed,
     shortLabel: "Fixed",
     description:
-      "Inflation-adjusted constant withdrawal — the classic safe withdrawal rate approach",
+      "Constant withdrawal, raised by your Spending raise — the classic safe withdrawal rate approach",
     morningstarRef: "Base Case",
     spendingRule: { yearOne: "budget", laterYears: "raise" },
     reactsToVolatility: false,
@@ -130,13 +130,13 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     ...WITHDRAWAL_STRATEGY_NAMES.forgo_inflation_after_loss,
     shortLabel: "Forgo Infl.",
     description:
-      "Skip inflation adjustment in years following a portfolio loss — cumulative real cuts",
+      "Skip the Spending raise in years following a portfolio loss — cumulative real cuts",
     morningstarRef: "Method 1",
     spendingRule: { yearOne: "budget", laterYears: "raise" },
     reactsToVolatility: true,
     paramFields: [],
     guide: {
-      how: "Identical to Fixed, except: if the portfolio had a negative return last year, this year's spending stays flat (no inflation adjustment). This creates cumulative real spending cuts over time.",
+      how: "Identical to Fixed, except: if the portfolio had a negative return last year, this year's spending stays flat (no Spending raise). This creates cumulative real spending cuts over time.",
       strengths: [
         "Simple, conservative tweak to Fixed",
         "Automatically reduces spending pressure after bad years",
@@ -284,11 +284,11 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
         type: "boolean",
         default: true,
         tooltip:
-          "After a year the portfolio lost money, skip the inflation adjustment when the adjusted withdrawal rate would be above the anchor rate (Guyton and Klinger's withdrawal rule).",
+          "After a year the portfolio lost money, skip the Spending raise when the raised withdrawal rate would be above the anchor rate (Guyton and Klinger's withdrawal rule).",
       },
     ],
     guide: {
-      how: "Start with your Retirement budget, raised by your Spending raise each year. The rate it starts from is the anchor rate. The Upper Guardrail is {upperGuardrail} of the anchor rate by default. If your current withdrawal rate drops below it (the portfolio is doing well), raise spending by the Increase % ({increasePercent} by default). The Lower Guardrail is {lowerGuardrail} of the anchor rate by default. If your rate rises above it (the portfolio is struggling), cut spending by the Decrease % ({decreasePercent} by default). After a loss year, it also skips the inflation raise if the raised amount's rate would be above the anchor rate. This is Skip Inflation After Loss, {skipInflationAfterLoss} by default. The cut stops in the Projection's final 15 years; the raise doesn't. The withdrawal rate is spending less Social Security, with tax left out, over the portfolio's balance at the end of last year. Each raise or cut is that percentage of that amount. Social Security starting moves the anchor rate with it, so it's never read as a market gain.",
+      how: "Start with your Retirement budget, raised by your Spending raise each year. The rate it starts from is the anchor rate. The Upper Guardrail is {upperGuardrail} of the anchor rate by default. If your current withdrawal rate drops below it (the portfolio is doing well), raise spending by the Increase % ({increasePercent} by default). The Lower Guardrail is {lowerGuardrail} of the anchor rate by default. If your rate rises above it (the portfolio is struggling), cut spending by the Decrease % ({decreasePercent} by default). After a loss year, it also skips the Spending raise if the raised amount's rate would be above the anchor rate. This is Skip Inflation After Loss, {skipInflationAfterLoss} by default. The cut stops in the Projection's final 15 years; the raise doesn't. The withdrawal rate is spending less Social Security, with tax left out, over the portfolio's balance at the end of last year. Each raise or cut is that percentage of that amount. Social Security starting moves the anchor rate with it, so it's never read as a market gain.",
       strengths: [
         "Strong portfolio protection — the cuts slow withdrawals while the portfolio struggles",
         "Responds to both good and bad markets with clear, rule-based adjustments",

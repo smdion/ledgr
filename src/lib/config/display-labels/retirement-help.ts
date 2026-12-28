@@ -30,7 +30,7 @@ export const RETIREMENT_BUDGET_TIPS = {
 
 /** The Roth conversions control's tip. */
 export const ROTH_CONVERSIONS_TIP =
-  "Automatically convert Traditional balances to Roth each year to fill the target bracket. Most valuable during the 'golden window' between retirement and RMD age. Tax on conversions is paid from brokerage.";
+  "Automatically convert Traditional balances to Roth each year to fill the target bracket. Most valuable during the 'golden window' between retirement and RMD age. Tax on conversions is paid from brokerage; when brokerage can't pay it all, less is converted.";
 
 /** The withdrawal splits tip. */
 export const WITHDRAWAL_SPLITS_TIP =
@@ -42,7 +42,7 @@ export const GLIDE_PATH_TIP = `The yearly growth rate the fixed-return plan assu
 /** The Income section's tips. */
 export const INCOME_TIPS = {
   householdSalary:
-    "Combined annual salary from your jobs. This is your starting income — grows each year by the Pre-Retirement Raise rate until retirement.",
+    "Combined yearly pay from your jobs, salary and bonus. This is your starting income — grows each year by the Pre-Retirement Raise rate until retirement.",
   personRaise:
     "Annual salary raise % during working years, set per person. Affects future contributions and employer match.",
   raise:
@@ -64,7 +64,8 @@ export const SOCIAL_SECURITY_TIPS = {
   monthlyBenefit:
     "Estimated benefit in today's dollars (find yours at ssa.gov). It grows with your Inflation rate each year, as Social Security's cost-of-living adjustment.",
   pia: "Primary Insurance Amount — the benefit at Full Retirement Age, from your SSA statement. Entering it lets the app adjust for early/delayed claiming and compare claiming ages below. Leave blank to keep using the flat Monthly Benefit above unadjusted.",
-  startAge: "62 = earliest (reduced), 67 = full, 70 = max (+8%/yr for delay).",
+  startAge:
+    "62 is the earliest (reduced). Full retirement age is 66 to 67, by birth year. Each year you wait past it adds 8%, up to 70.",
   taxablePortion: `Federal tax counts up to ${SS_TOP_SHARE} of the benefit. The share depends on your other income, so the projection works it out each year.`,
 };
 

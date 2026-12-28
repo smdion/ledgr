@@ -157,6 +157,19 @@ beforeEach(() => {
 });
 
 describe("RetirementCard dashboard cache-peek features", () => {
+  it("says since when a retired household has been retired, not years to go", () => {
+    // Age 40 in 2026 with a retirement age of 35: retired since 2021.
+    setQuery("projection.computeProjection", {
+      ...engineData,
+      settings: { ...engineData.settings, retirementAge: 35 },
+    } as MockOutput<"projection.computeProjection">);
+    renderWithApp(<RetirementCard />, { role: "viewer" });
+    expect(screen.getByText("Retired since").parentElement).toHaveTextContent(
+      "2021",
+    );
+    expect(screen.queryByText("Years to retirement")).toBeNull();
+  });
+
   it("shows nothing extra when neither peek query has cached data", () => {
     nestEggIs();
     coastFireReadingIs();

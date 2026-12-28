@@ -230,7 +230,7 @@ export function PushPreviewModal({
           {staleItems.length} percentage-based goal
           {staleItems.length !== 1 ? "s" : ""} below{" "}
           {staleItems.length !== 1 ? "don't" : "doesn't"} match current income —
-          go to Savings and hit Recalculate first if you want the latest amount
+          go to Savings and use Pull In Pay first if you want the latest amount
           pushed.
         </Callout>
       )}

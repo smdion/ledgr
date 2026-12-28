@@ -27,7 +27,7 @@ export const PERMISSION_SCOPES: Record<Permission, string> = {
   budget:
     "Edit budget items, amounts, columns and Budget profiles. Link items to contributions, the mortgage or the budget app, and push or pull amounts with it.",
   savings:
-    "Edit savings goals, the emergency fund, allocations, transfers, planned transactions and extra-paycheck routing, and link goals or push contributions to the budget app.",
+    "Edit savings goals, the emergency fund, allocations, transfers, planned transactions and extra-paycheck routing, and link goals or push their targets to the budget app.",
   brokerage:
     "Edit brokerage goals and the Brokerage page's planned events, and the Retirement page's contribution and withdrawal Changes by year. Salary and Retirement budget changes need an admin.",
   version:

@@ -40,6 +40,7 @@ import {
   formatPercent,
 } from "@/lib/utils/format";
 import { SettingsLink } from "@/components/ui/settings-link";
+import { focusHref } from "@/lib/config/focus-topics";
 
 /** The benchmark you compare with, then the S&P 500 for context. */
 const PRIMARY_COLOR = CHART_COLORS.benchTotalUs;
@@ -87,10 +88,15 @@ function chartPoints(
 
 /** A year's gap to the primary index, in points. */
 function DiffCell({ diff }: { diff: number | null }) {
-  const tone = diff == null ? "text-faint" : gainLossTextColor(diff, "good");
+  // Sign and color follow the figure as printed, to the tenth of a percent: a gap
+  // too small to print is +0.0%, not a red -0.0%.
+  const shown = diff == null ? null : Math.round(diff * 1000) / 1000;
+  const tone = shown == null ? "text-faint" : gainLossTextColor(shown, "good");
   return (
     <td className={`py-1 text-right ${tone}`}>
-      {diff == null ? "—" : `${diff >= 0 ? "+" : ""}${formatPercent(diff, 1)}`}
+      {shown == null
+        ? "—"
+        : `${shown >= 0 ? "+" : ""}${formatPercent(shown, 1)}`}
     </td>
   );
 }
@@ -369,7 +375,14 @@ export function ComparisonSection() {
           <p className="text-caption text-faint mt-0.5">
             The same money in index funds matching what you held (e.g. 60% US,
             30% international, 10% bonds). Appears once Ledgr knows what you
-            held each year — confirm your holding periods below.
+            held each year — confirm your holding periods on Portfolio:{" "}
+            <Link
+              href={focusHref({ topic: "holdingHistory" })}
+              className="underline"
+            >
+              Holding History
+            </Link>
+            .
           </p>
         </div>
         <div className="border-subtle rounded border border-dashed p-3">

@@ -150,9 +150,9 @@ export function SavingsSection({
                     <Badge
                       color="purple"
                       case="normal"
-                      title="Balance pulled from API, monthly contribution pushed to API"
+                      title="Balance pulled from API, goal target pushed to API"
                     >
-                      ⇄ pull balance / push contribution
+                      ⇄ pull balance / push target
                     </Badge>
                     {m.nameDrifted && (
                       <>

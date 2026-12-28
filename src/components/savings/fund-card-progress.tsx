@@ -113,7 +113,7 @@ export function FundMonthlySaving({
         {rawGoal.isApiSyncEnabled && (
           <span
             className="text-micro text-blue-600/70"
-            title="Monthly contribution pushes to budget API for current + next month"
+            title="Push writes a goal target to the linked category in your budget app. It budgets no money."
           >
             → push
           </span>

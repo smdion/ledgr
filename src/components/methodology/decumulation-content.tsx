@@ -173,10 +173,10 @@ export function DecumulationMethodologyContent() {
           </li>
           <li>
             <strong>Forgo Inflation After Loss (SWR ~4.4%)</strong> — identical
-            to Fixed, except the annual inflation adjustment is skipped in any
-            year following a negative portfolio return. A minimal feedback
-            mechanism — spending doesn&apos;t increase after bad years, giving
-            the portfolio time to recover.
+            to Fixed, except the Spending raise is skipped in any year following
+            a negative portfolio return. A minimal feedback mechanism — spending
+            doesn&apos;t increase after bad years, giving the portfolio time to
+            recover.
             <br />
             <span className="text-faint text-label">
               Best for: retirees who want mostly stable income but are willing
@@ -206,7 +206,7 @@ export function DecumulationMethodologyContent() {
             spending increases. When it rises above the lower guardrail
             (portfolio shrank), spending decreases, until the Projection&apos;s
             last 15 years. After a loss year, the withdrawal rule skips the
-            inflation raise if the rate would top the anchor rate, the rate it
+            Spending raise if the rate would top the anchor rate, the rate it
             starts from. The withdrawal rate is spending less Social Security,
             with tax left out, over the portfolio&apos;s balance at the end of
             last year. A raise or cut is 10% of that amount. When Social
