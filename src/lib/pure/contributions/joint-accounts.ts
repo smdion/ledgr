@@ -18,7 +18,11 @@ import type { PayCalendarDay } from "@/lib/utils/date";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
 import { jointRowAmounts } from "@/lib/pure/contributions/row-amounts";
-import { nothingSoFar, type AccountMoney } from "./account-money-shares";
+import {
+  NOTHING,
+  nothingSoFar,
+  type AccountMoney,
+} from "./account-money-shares";
 
 /** The household's joint rows, one card per group (contributionGroup's
  *  groupKey, as a person's rows are grouped into their entries). */
@@ -28,6 +32,8 @@ export function jointAccountRows(
   perfLabelMap: Map<number, string>,
   asOfDate: PayCalendarDay,
   contributionActualMap: ReadonlyMap<number, AccountMoney>,
+  /** What each once-a-year amount still brings (yearlyAmountsLeft). */
+  yearlyLeft: ReadonlyMap<number, AccountMoney>,
   contributedThrough: Map<number, string>,
   limitsRecord: Record<string, number>,
   jointAccountTypes: AccountTypeSnapshot[],
@@ -79,9 +85,12 @@ export function jointAccountRows(
       ...rowYearLeft(undefined, asOfDate, periodsPerYear),
       monthsElapsed: monthsDoneYtd(asOfDate, contributedThrough.get(accountId)),
     });
+    const left = yearlyLeft.get(c.id) ?? NOTHING;
     addRowMoney(e, c, actual, {
-      contributions: actual.contributions + annual * remaining,
-      employerMatch: actual.employerMatch + matchAnnual * remaining,
+      contributions:
+        actual.contributions + annual * remaining + left.contributions,
+      employerMatch:
+        actual.employerMatch + matchAnnual * remaining + left.employerMatch,
     });
   }
   // The coverage the cap sizes the row's owner at (Family on a shared limit), else the row's own.

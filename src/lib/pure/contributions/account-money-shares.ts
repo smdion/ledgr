@@ -4,6 +4,8 @@ import type { RowCard } from "./row-pay";
 
 export type AccountMoney = { contributions: number; employerMatch: number };
 
+export const NOTHING: AccountMoney = { contributions: 0, employerMatch: 0 };
+
 /** Whether an account has any money in this year; one with none has no figures to share yet. */
 export function hasMoney({ contributions, employerMatch }: AccountMoney) {
   return roundToCents(contributions) !== 0 || roundToCents(employerMatch) !== 0;
@@ -26,7 +28,7 @@ export function addMoney(
 export function nothingSoFar(
   shares: ReadonlyMap<number, AccountMoney>,
 ): AccountMoney | null {
-  return shares.size > 0 ? { contributions: 0, employerMatch: 0 } : null;
+  return shares.size > 0 ? NOTHING : null;
 }
 
 /** A card that shows money: a person's or a joint one. */

@@ -20,6 +20,10 @@ import {
   monthsDoneYtd,
   checksPaidYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
+import {
+  yearlyAmountsLeft,
+  yearPlansByAccount,
+} from "@/lib/pure/contributions/yearly-amounts-left";
 import { jobChecksLeft } from "@/lib/pure/paycheck/job-last-check";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { accountDisplayName, shortAccountLabels } from "@/lib/utils/format";
@@ -82,6 +86,7 @@ import { addEndedJobLines } from "@/lib/pure/contributions/ended-job-lines";
 import {
   addMoney,
   hasMoney,
+  NOTHING,
   nothingSoFar,
 } from "@/lib/pure/contributions/account-money-shares";
 
@@ -250,6 +255,20 @@ export async function computeContributionSummary(
   const startsAt = nothingSoFar(contributionActualMap);
   const endedPay = endedPayByCard(jobPay, jobsOnCards);
   const activeJobs = filterActiveJobs(effectiveJobs, asOfDate); // the engine's job list
+  // Stored actuals run to the last Performance update, live ones to today.
+  const storedDay = dataDay?.getFullYear() === currentYear ? dataDay : asOfDate;
+  const plans = yearPlansByAccount(
+    effectiveContributions,
+    activeJobs,
+    yearMoney,
+    (accountId) => (liveThroughToday.has(accountId) ? asOfDate : storedDay),
+    contributedThrough,
+  );
+  const yearlyLeft = new Map(
+    [...plans].flatMap(([accountId, yearPlans]) => [
+      ...yearlyAmountsLeft(yearPlans, perfActualMap.get(accountId) ?? NOTHING),
+    ]),
+  );
   const results: PersonSnapshot[] = await Promise.all(
     people.map(async (person) => {
       const currentJob = findActiveJob(effectiveJobs, person.id, asOfDate);
@@ -395,6 +414,7 @@ export async function computeContributionSummary(
           const regularMatch =
             account.employerMatch - account.employerMatchOnBonus;
           const toCome = stalePeriods / left.periods + remaining;
+          const stillYearly = yearlyLeft.get(rawContribution.id) ?? NOTHING;
           const actualsThrough =
             rawContribution.performanceAccountId != null &&
             liveThroughToday.has(rawContribution.performanceAccountId)
@@ -408,10 +428,12 @@ export async function computeContributionSummary(
             contributions:
               contributionActual.contributions +
               account.annualContribution * toCome +
+              stillYearly.contributions +
               (bonusInActuals ? 0 : bonusEmp),
             employerMatch:
               contributionActual.employerMatch +
               regularMatch * toCome +
+              stillYearly.employerMatch +
               (bonusInActuals ? 0 : bonusMatch),
           };
         }
@@ -525,6 +547,7 @@ export async function computeContributionSummary(
     perfLabelMap,
     asOfDate,
     contributionActualMap,
+    yearlyLeft,
     contributedThrough,
     limitsRecord,
     jointAccountTypes,
