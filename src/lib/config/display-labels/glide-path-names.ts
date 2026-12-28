@@ -12,8 +12,12 @@ export const SIMULATION_PRESET_LABELS = {
   custom: "Custom",
 } as const satisfies Record<SimulationPresetKey, string>;
 
+/** The shipped rule's rates, as a sentence names them: they start from Money Guy's figures, but
+ *  the slide to the plan's retirement age is Ledgr's. */
+export const MONEY_GUY_BASED_RATES = "yearly rates based on Money Guy's";
+
 /** What the Money Guy pick grows at, as every glide-path tip says it. */
-export const MONEY_GUY_PICK_SENTENCE = `${SIMULATION_PRESET_LABELS.moneyGuy} grows at Money Guy's rates, with ${SIMULATION_PRESET_LABELS[GLIDE_PATH_PICKS.moneyGuy.mixFrom]}'s swings.`;
+export const MONEY_GUY_PICK_SENTENCE = `${SIMULATION_PRESET_LABELS.moneyGuy} grows at ${MONEY_GUY_BASED_RATES}, with ${SIMULATION_PRESET_LABELS[GLIDE_PATH_PICKS.moneyGuy.mixFrom]}'s swings.`;
 
 /** The pick grows at its own yearly rates (Money Guy's) and has no mix of its own to name or
  *  size, so a surface shows its name alone, no stock share and no "mix". */

@@ -28,8 +28,8 @@ export function GlidePathSourcesText() {
       <p>
         <strong>{presets.moneyGuy}</strong> is not a mix of its own. Money Guy
         publishes yearly growth rates, not shares of stocks and bonds. A typical
-        run grows at those rates, and its swings come from {presets.default}.
-        The rates are Money Guy&apos;s own, not Vanguard&apos;s forecasts.
+        run grows at rates based on those, and its swings come from{" "}
+        {presets.default}. The rates are not Vanguard&apos;s forecasts.
       </p>
     </>
   );

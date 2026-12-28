@@ -7,6 +7,7 @@ import {
   HISTORY_LAST_YEAR,
 } from "@/lib/config/class-history";
 import {
+  MONEY_GUY_BASED_RATES,
   MONEY_GUY_PICK_SENTENCE,
   SIMULATION_PRESET_LABELS,
   pickHasNoMixOfItsOwn,
@@ -50,7 +51,7 @@ export const RETURNS_PICK_LABELS = {
   },
   /** What the Simulation bar names instead while the run doesn't take the pick. */
   centredOn: {
-    ownRates: "Centred on Money Guy's yearly rates",
+    ownRates: `Centred on ${MONEY_GUY_BASED_RATES}`,
     centred: "Centred on your growth rates",
   },
 } as const;

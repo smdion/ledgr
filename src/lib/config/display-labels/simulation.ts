@@ -4,6 +4,7 @@ import type { DollarBasis } from "@/lib/config/enum-values";
 import { formatPercent } from "@/lib/utils/percent";
 import {
   glidePathMixName,
+  MONEY_GUY_BASED_RATES,
   MONEY_GUY_PICK_SENTENCE,
   pickHasNoMixOfItsOwn,
 } from "./glide-path-names";
@@ -27,7 +28,7 @@ const growsAtOwnRates = pickHasNoMixOfItsOwn;
 /** Why "Your rate" and the Simulation's return differ, said once in the Simulation panel. */
 export const yourRateNote = (preset: SimulationPresetKey) =>
   growsAtOwnRates(preset)
-    ? "Your rate is the growth rate table by age. A typical Simulation run grows at Money Guy's yearly rates, whatever that table holds."
+    ? `Your rate is the growth rate table by age. A typical Simulation run grows at ${MONEY_GUY_BASED_RATES}, whatever that table holds.`
     : "Your rate is the growth rate table by age. The Simulation draws each year's return from your investment mix, so its median can differ.";
 
 /** The blended growth rate the Simulation card, its Assumptions row and sentence, and the chat's
@@ -75,7 +76,7 @@ const centredText = (run: { preset: SimulationPresetKey; centred: boolean }) =>
     ? ""
     : ` Centred on ${
         growsAtOwnRates(run.preset)
-          ? "Money Guy's yearly rates, so a typical run compounds at them."
+          ? `${MONEY_GUY_BASED_RATES}, so a typical run compounds at them.`
           : "your growth rate table, so a typical run compounds at its rate, as the fixed-return plan does."
       } Every asset class moves by the same amount, which changes with age.`;
 

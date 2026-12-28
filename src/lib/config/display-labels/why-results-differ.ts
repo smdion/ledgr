@@ -5,6 +5,7 @@ import type {
   SimulationGrowth,
 } from "@/lib/constants/growth-choice";
 import { formatPercent } from "@/lib/utils/percent";
+import { MONEY_GUY_BASED_RATES } from "./glide-path-names";
 import { FIXED_RETURN_PLAN } from "./retirement-projection";
 
 /** The least gap the line is shown for, in tenths of a point: half a point. */
@@ -15,7 +16,7 @@ const percent = (rate: number) => formatPercent(tenths(rate) / 1000, 1);
 
 const FIXED_RATES: Record<GrowthRateSource, string> = {
   table: "your growth rates",
-  rule: "Money Guy's yearly rates",
+  rule: MONEY_GUY_BASED_RATES,
 };
 
 /** Whose returns a run on the mix draws from, by today's asset classes. */

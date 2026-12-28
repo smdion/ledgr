@@ -45,6 +45,20 @@ export function TimelineSection({
   const withdrawalsTitle = perPersonSettings
     ? planYear(settings.retirementYear, perPersonSettings).label
     : undefined;
+  const ruleOf55Toggle = (ps: NonNullable<PerPersonSettings>[number]) => (
+    <div className="mt-1">
+      <Toggle
+        isChecked={ps.ruleOf55Override}
+        onChange={(checked) =>
+          handlePerPersonRuleOf55Override(ps.personId, checked)
+        }
+        label="Rule of 55 eligible"
+        size="xs"
+        disabled={!isEditable}
+        title="Turn off to forecast what happens if this person won't qualify for Rule of 55 (e.g. not at a qualifying job when they retire)"
+      />
+    </div>
+  );
   return (
     <div>
       <div className="mb-2 flex items-center gap-2">
@@ -80,18 +94,7 @@ export function TimelineSection({
                     (now {currentYear - ps.birthYear})
                   </span>
                 </div>
-                <div className="mt-1">
-                  <Toggle
-                    isChecked={ps.ruleOf55Override}
-                    onChange={(checked) =>
-                      handlePerPersonRuleOf55Override(ps.personId, checked)
-                    }
-                    label="Rule of 55 eligible"
-                    size="xs"
-                    disabled={!isEditable}
-                    title="Turn off to forecast what happens if this person won't qualify for Rule of 55 (e.g. not at a qualifying job when they retire)"
-                  />
-                </div>
+                {ruleOf55Toggle(ps)}
               </div>
             ))}
             <div>
@@ -125,6 +128,7 @@ export function TimelineSection({
                 isEditable={isEditable}
               />
             </div>
+            {perPersonSettings?.[0] && ruleOf55Toggle(perPersonSettings[0])}
           </div>
         )}
         <div>

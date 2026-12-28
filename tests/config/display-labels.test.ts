@@ -271,13 +271,17 @@ describe("glidePathDescription", () => {
   it("Money Guy is named alone, and its description says whose swings it has", () => {
     expect(glidePathName("moneyGuy")).toBe("Money Guy");
     expect(glidePathDescription("moneyGuy")).toBe(
-      "Money Guy grows at Money Guy's rates, with Balanced's swings.",
+      "Money Guy grows at yearly rates based on Money Guy's, with Balanced's swings.",
     );
     const tip = (preset: "default" | "moneyGuy") =>
       blendedReturnRow({ preset, blendedMedianRate: 0.07, centred: true }).tip;
-    expect(tip("moneyGuy")).toContain("Centred on Money Guy's yearly rates");
+    expect(tip("moneyGuy")).toContain(
+      "Centred on yearly rates based on Money Guy's",
+    );
     expect(tip("default")).toContain("Centred on your growth rate table");
-    expect(yourRateNote("moneyGuy")).toContain("Money Guy's yearly rates");
+    expect(yourRateNote("moneyGuy")).toContain(
+      "yearly rates based on Money Guy's",
+    );
     expect(yourRateNote("default")).toContain("from your investment mix");
     for (const preset of ["moneyGuy", "default"] as const)
       expect(yourRateNote(preset)).toContain("the growth rate table by age");

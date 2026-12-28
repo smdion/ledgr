@@ -162,7 +162,10 @@ describe("recommendationsFromFunds", () => {
       ["harvest:1", { kind: "oneTime", amount: 750 }],
       ["cheaperFund:2:7", { kind: "perYear", amount: 60 }],
     ]);
-    expect(r[0]!.context).toMatch(/Wash-sale/);
+    // IRC § 1091: 30 days either side; the loss moves to the new shares'
+    // cost, except when an IRA buys them (Rev. Rul. 2008-5).
+    expect(r[0]!.context).toMatch(/30 days before or after/);
+    expect(r[0]!.context).toMatch(/delays the loss.*in an IRA it is lost/);
     expect(r[1]!.context).not.toMatch(/gain/);
   });
 

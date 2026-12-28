@@ -1,501 +1,501 @@
 {
- "savings_monthly": {
+ "budget_api_cache": {
+  "replacedOrRemoved": 0,
   "written": [
    {
+    "cacheKey": "accounts",
+    "data": [
+     {
+      "balance": 8450.25,
+      "clearedBalance": 8450.25,
+      "closed": false,
+      "id": "acct-checking",
+      "name": "Joint Checking",
+      "onBudget": true,
+      "transferPayeeId": "payee-acct-checking",
+      "type": "checking"
+     },
+     {
+      "balance": 22000,
+      "clearedBalance": 22000,
+      "closed": false,
+      "id": "acct-savings",
+      "name": "High-Yield Savings",
+      "onBudget": true,
+      "transferPayeeId": "payee-acct-savings",
+      "type": "savings"
+     },
+     {
+      "balance": -1234.56,
+      "clearedBalance": -1234.56,
+      "closed": false,
+      "id": "acct-visa",
+      "name": "Rewards Visa",
+      "onBudget": true,
+      "transferPayeeId": "payee-acct-visa",
+      "type": "creditCard"
+     },
+     {
+      "balance": -451683.88,
+      "clearedBalance": -451683.88,
+      "closed": false,
+      "id": "acct-mortgage",
+      "name": "Home Loan",
+      "onBudget": false,
+      "transferPayeeId": "payee-acct-mortgage",
+      "type": "mortgage"
+     },
+     {
+      "balance": 685000,
+      "clearedBalance": 685000,
+      "closed": false,
+      "id": "acct-home",
+      "name": "Home Value",
+      "onBudget": false,
+      "transferPayeeId": "payee-acct-home",
+      "type": "tracking"
+     },
+     {
+      "balance": -13580.4,
+      "clearedBalance": -13580.4,
+      "closed": false,
+      "id": "acct-carloan",
+      "name": "Car Loan",
+      "onBudget": false,
+      "transferPayeeId": "payee-acct-carloan",
+      "type": "tracking"
+     },
+     {
+      "balance": 21500,
+      "clearedBalance": 21500,
+      "closed": false,
+      "id": "acct-car",
+      "name": "Family Car",
+      "onBudget": false,
+      "transferPayeeId": "payee-acct-car",
+      "type": "tracking"
+     },
+     {
+      "balance": 141200,
+      "clearedBalance": 141200,
+      "closed": false,
+      "id": "acct-brokerage",
+      "name": "Joint Brokerage",
+      "onBudget": false,
+      "transferPayeeId": "payee-acct-brokerage",
+      "type": "tracking"
+     }
+    ],
     "id": 1,
-    "goalId": 1,
-    "monthDate": "2026-02-01",
-    "balance": "36500",
-    "depositOrWithdrawal": null,
-    "notes": null
+    "serverKnowledge": null,
+    "service": "ynab"
    },
    {
+    "cacheKey": "categories",
+    "data": [
+     {
+      "categories": [
+       {
+        "activity": 9125.2,
+        "balance": 0,
+        "budgeted": 0,
+        "groupId": "grp-internal",
+        "groupName": "Internal Master Category",
+        "hidden": false,
+        "id": "cat-rta",
+        "name": "Inflow: Ready to Assign",
+        "note": null
+       }
+      ],
+      "hidden": true,
+      "id": "grp-internal",
+      "isIncome": true,
+      "name": "Internal Master Category"
+     },
+     {
+      "categories": [
+       {
+        "activity": -96.4,
+        "balance": 261.42,
+        "budgeted": 350,
+        "groupId": "grp-bills",
+        "groupName": "Bills",
+        "hidden": false,
+        "id": "cat-utilities",
+        "name": "Utilities",
+        "note": null
+       },
+       {
+        "activity": -800,
+        "balance": 800,
+        "budgeted": 1600,
+        "groupId": "grp-bills",
+        "groupName": "Bills",
+        "hidden": false,
+        "id": "cat-childcare",
+        "name": "Childcare",
+        "note": null
+       }
+      ],
+      "hidden": false,
+      "id": "grp-bills",
+      "isIncome": false,
+      "name": "Bills"
+     },
+     {
+      "categories": [
+       {
+        "activity": -288.15,
+        "balance": 868.08,
+        "budgeted": 1100,
+        "groupId": "grp-everyday",
+        "groupName": "Everyday",
+        "hidden": false,
+        "id": "cat-groceries",
+        "name": "Grocery store",
+        "note": null
+       },
+       {
+        "activity": -61.25,
+        "balance": 338.75,
+        "budgeted": 400,
+        "groupId": "grp-everyday",
+        "groupName": "Everyday",
+        "hidden": false,
+        "id": "cat-dining",
+        "name": "Dining out",
+        "note": null
+       }
+      ],
+      "hidden": false,
+      "id": "grp-everyday",
+      "isIncome": false,
+      "name": "Everyday"
+     },
+     {
+      "categories": [
+       {
+        "activity": 0,
+        "balance": 38000,
+        "budgeted": 1500,
+        "groupId": "grp-goals",
+        "groupName": "Savings Goals",
+        "hidden": false,
+        "id": "cat-efund",
+        "name": "Emergency fund",
+        "note": null
+       },
+       {
+        "activity": -1250,
+        "balance": 3550,
+        "budgeted": 600,
+        "goalTarget": 18000,
+        "goalType": "TB",
+        "groupId": "grp-goals",
+        "groupName": "Savings Goals",
+        "hidden": false,
+        "id": "cat-roof",
+        "name": "New roof",
+        "note": null
+       }
+      ],
+      "hidden": false,
+      "id": "grp-goals",
+      "isIncome": false,
+      "name": "Savings Goals"
+     }
+    ],
     "id": 2,
-    "goalId": 2,
-    "monthDate": "2026-02-01",
-    "balance": "4200",
-    "depositOrWithdrawal": null,
-    "notes": null
+    "serverKnowledge": null,
+    "service": "ynab"
    },
    {
-    "id": 3,
-    "goalId": 1,
-    "monthDate": "2026-03-01",
-    "balance": "38000",
-    "depositOrWithdrawal": null,
-    "notes": null
-   },
-   {
+    "cacheKey": "transactions",
+    "data": [
+     {
+      "accountId": "acct-checking",
+      "accountName": "Joint Checking",
+      "amount": -1043.77,
+      "approved": true,
+      "categoryId": "cat-groceries",
+      "categoryName": "Grocery store",
+      "cleared": true,
+      "date": "2026-02-03",
+      "deleted": false,
+      "id": "tx-1",
+      "memo": null,
+      "payeeName": "Corner Market"
+     },
+     {
+      "accountId": "acct-checking",
+      "accountName": "Joint Checking",
+      "amount": 9125.2,
+      "approved": true,
+      "categoryId": "cat-paychecks",
+      "categoryName": "Paychecks",
+      "cleared": true,
+      "date": "2026-02-13",
+      "deleted": false,
+      "id": "tx-2",
+      "memo": null,
+      "payeeName": "Contoso Energy"
+     },
+     {
+      "accountId": "acct-visa",
+      "accountName": "Rewards Visa",
+      "amount": -455.1,
+      "approved": true,
+      "categoryId": "cat-dining",
+      "categoryName": "Dining out",
+      "cleared": true,
+      "date": "2026-02-20",
+      "deleted": false,
+      "id": "tx-3",
+      "memo": null,
+      "payeeName": "Bistro Nine"
+     },
+     {
+      "accountId": "acct-checking",
+      "accountName": "Joint Checking",
+      "amount": 9125.2,
+      "approved": true,
+      "categoryId": "cat-paychecks",
+      "categoryName": "Paychecks",
+      "cleared": true,
+      "date": "2026-02-27",
+      "deleted": false,
+      "id": "tx-4",
+      "memo": null,
+      "payeeName": "Contoso Energy"
+     },
+     {
+      "accountId": "acct-checking",
+      "accountName": "Joint Checking",
+      "amount": -288.15,
+      "approved": true,
+      "categoryId": "cat-groceries",
+      "categoryName": "Grocery store",
+      "cleared": true,
+      "date": "2026-03-02",
+      "deleted": false,
+      "id": "tx-5",
+      "memo": null,
+      "payeeName": "Corner Market"
+     },
+     {
+      "accountId": "acct-savings",
+      "accountName": "High-Yield Savings",
+      "amount": -1250,
+      "approved": true,
+      "categoryId": "cat-roof",
+      "categoryName": "New roof",
+      "cleared": true,
+      "date": "2026-03-04",
+      "deleted": false,
+      "id": "tx-6",
+      "memo": null,
+      "payeeName": "Ridge Roofing"
+     },
+     {
+      "accountId": "acct-checking",
+      "accountName": "Joint Checking",
+      "amount": 9125.2,
+      "approved": true,
+      "categoryId": "cat-paychecks",
+      "categoryName": "Paychecks",
+      "cleared": true,
+      "date": "2026-03-06",
+      "deleted": false,
+      "id": "tx-7",
+      "memo": null,
+      "payeeName": "Contoso Energy"
+     }
+    ],
     "id": 4,
-    "goalId": 2,
-    "monthDate": "2026-03-01",
-    "balance": "3550",
-    "depositOrWithdrawal": null,
-    "notes": null
+    "serverKnowledge": null,
+    "service": "ynab"
+   },
+   {
+    "cacheKey": "months/2026-03-01",
+    "data": {
+     "activity": -2495.8,
+     "budgeted": 5550,
+     "categories": [
+      {
+       "activity": -96.4,
+       "balance": 261.42,
+       "budgeted": 350,
+       "groupId": "grp-bills",
+       "groupName": "",
+       "hidden": false,
+       "id": "cat-utilities",
+       "name": "Utilities",
+       "note": null
+      },
+      {
+       "activity": -800,
+       "balance": 800,
+       "budgeted": 1600,
+       "groupId": "grp-bills",
+       "groupName": "",
+       "hidden": false,
+       "id": "cat-childcare",
+       "name": "Childcare",
+       "note": null
+      },
+      {
+       "activity": -288.15,
+       "balance": 868.08,
+       "budgeted": 1100,
+       "groupId": "grp-everyday",
+       "groupName": "",
+       "hidden": false,
+       "id": "cat-groceries",
+       "name": "Grocery store",
+       "note": null
+      },
+      {
+       "activity": -61.25,
+       "balance": 338.75,
+       "budgeted": 400,
+       "groupId": "grp-everyday",
+       "groupName": "",
+       "hidden": false,
+       "id": "cat-dining",
+       "name": "Dining out",
+       "note": null
+      },
+      {
+       "activity": 0,
+       "balance": 38000,
+       "budgeted": 1500,
+       "groupId": "grp-goals",
+       "groupName": "",
+       "hidden": false,
+       "id": "cat-efund",
+       "name": "Emergency fund",
+       "note": null
+      },
+      {
+       "activity": -1250,
+       "balance": 3550,
+       "budgeted": 600,
+       "goalTarget": 18000,
+       "goalType": "TB",
+       "groupId": "grp-goals",
+       "groupName": "",
+       "hidden": false,
+       "id": "cat-roof",
+       "name": "New roof",
+       "note": null
+      }
+     ],
+     "income": 9125.2,
+     "month": "2026-03-01",
+     "toBeBudgeted": 1250
+    },
+    "id": 7,
+    "serverKnowledge": null,
+    "service": "ynab"
    }
-  ],
-  "replacedOrRemoved": 0
+  ]
+ },
+ "debts": {
+  "replacedOrRemoved": 1,
+  "written": [
+   {
+    "apiBalance": "13580.4",
+    "apiBalanceDate": "2026-03-07",
+    "balance": "14000",
+    "balanceAsOf": "2026-01-31",
+    "id": 1,
+    "interestRate": "0.069",
+    "kind": "auto_loan",
+    "monthlyPayment": "435",
+    "name": "Car loan",
+    "notes": null,
+    "openedDate": null,
+    "originalAmount": null,
+    "ownerPersonId": null,
+    "paidOffDate": null,
+    "purchasePrice": null,
+    "sortOrder": 0,
+    "termMonths": null
+   }
+  ]
+ },
+ "mortgage_loans": {
+  "replacedOrRemoved": 1,
+  "written": [
+   {
+    "apiBalance": "451683.88",
+    "apiBalanceDate": "2026-03-07",
+    "firstPaymentDate": "2022-06-01",
+    "id": 1,
+    "insuranceAndTaxes": "0",
+    "interestRate": "0.0625",
+    "isActive": true,
+    "name": "Home loan",
+    "originalLoanAmount": "480000",
+    "paidOffDate": null,
+    "pmi": "0",
+    "principalAndInterest": "2955.44",
+    "propertyValueEstimated": "685000",
+    "propertyValuePurchase": "600000",
+    "refinancedFromId": null,
+    "termYears": 30,
+    "totalEscrow": "0",
+    "usePurchaseOrEstimated": "estimated"
+   }
+  ]
  },
  "other_asset_items": {
+  "replacedOrRemoved": 1,
   "written": [
    {
     "id": 1,
     "name": "Family Car",
-    "year": 2026,
+    "note": "Synced from YNAB",
     "value": "21500",
-    "note": "Synced from YNAB"
+    "year": 2026
    }
-  ],
-  "replacedOrRemoved": 1
+  ]
  },
- "mortgage_loans": {
+ "savings_monthly": {
+  "replacedOrRemoved": 0,
   "written": [
    {
+    "balance": "36500",
+    "depositOrWithdrawal": null,
+    "goalId": 1,
     "id": 1,
-    "name": "Home loan",
-    "isActive": true,
-    "refinancedFromId": null,
-    "paidOffDate": null,
-    "principalAndInterest": "2955.44",
-    "pmi": "0",
-    "insuranceAndTaxes": "0",
-    "totalEscrow": "0",
-    "interestRate": "0.0625",
-    "termYears": 30,
-    "originalLoanAmount": "480000",
-    "firstPaymentDate": "2022-06-01",
-    "propertyValuePurchase": "600000",
-    "propertyValueEstimated": "685000",
-    "usePurchaseOrEstimated": "estimated",
-    "apiBalance": "451683.88",
-    "apiBalanceDate": "2026-03-07"
-   }
-  ],
-  "replacedOrRemoved": 1
- },
- "debts": {
-  "written": [
-   {
-    "id": 1,
-    "name": "Car loan",
-    "kind": "auto_loan",
-    "ownerPersonId": null,
-    "balance": "14000",
-    "balanceAsOf": "2026-01-31",
-    "originalAmount": null,
-    "interestRate": "0.069",
-    "monthlyPayment": "435",
-    "openedDate": null,
-    "paidOffDate": null,
-    "notes": null,
-    "sortOrder": 0,
-    "purchasePrice": null,
-    "termMonths": null,
-    "apiBalance": "13580.4",
-    "apiBalanceDate": "2026-03-07"
-   }
-  ],
-  "replacedOrRemoved": 1
- },
- "budget_api_cache": {
-  "written": [
-   {
-    "id": 1,
-    "service": "ynab",
-    "cacheKey": "accounts",
-    "data": [
-     {
-      "id": "acct-checking",
-      "name": "Joint Checking",
-      "type": "checking",
-      "onBudget": true,
-      "closed": false,
-      "balance": 8450.25,
-      "clearedBalance": 8450.25,
-      "transferPayeeId": "payee-acct-checking"
-     },
-     {
-      "id": "acct-savings",
-      "name": "High-Yield Savings",
-      "type": "savings",
-      "onBudget": true,
-      "closed": false,
-      "balance": 22000,
-      "clearedBalance": 22000,
-      "transferPayeeId": "payee-acct-savings"
-     },
-     {
-      "id": "acct-visa",
-      "name": "Rewards Visa",
-      "type": "creditCard",
-      "onBudget": true,
-      "closed": false,
-      "balance": -1234.56,
-      "clearedBalance": -1234.56,
-      "transferPayeeId": "payee-acct-visa"
-     },
-     {
-      "id": "acct-mortgage",
-      "name": "Home Loan",
-      "type": "mortgage",
-      "onBudget": false,
-      "closed": false,
-      "balance": -451683.88,
-      "clearedBalance": -451683.88,
-      "transferPayeeId": "payee-acct-mortgage"
-     },
-     {
-      "id": "acct-home",
-      "name": "Home Value",
-      "type": "tracking",
-      "onBudget": false,
-      "closed": false,
-      "balance": 685000,
-      "clearedBalance": 685000,
-      "transferPayeeId": "payee-acct-home"
-     },
-     {
-      "id": "acct-carloan",
-      "name": "Car Loan",
-      "type": "tracking",
-      "onBudget": false,
-      "closed": false,
-      "balance": -13580.4,
-      "clearedBalance": -13580.4,
-      "transferPayeeId": "payee-acct-carloan"
-     },
-     {
-      "id": "acct-car",
-      "name": "Family Car",
-      "type": "tracking",
-      "onBudget": false,
-      "closed": false,
-      "balance": 21500,
-      "clearedBalance": 21500,
-      "transferPayeeId": "payee-acct-car"
-     },
-     {
-      "id": "acct-brokerage",
-      "name": "Joint Brokerage",
-      "type": "tracking",
-      "onBudget": false,
-      "closed": false,
-      "balance": 141200,
-      "clearedBalance": 141200,
-      "transferPayeeId": "payee-acct-brokerage"
-     }
-    ],
-    "serverKnowledge": null
+    "monthDate": "2026-02-01",
+    "notes": null
    },
    {
+    "balance": "4200",
+    "depositOrWithdrawal": null,
+    "goalId": 2,
     "id": 2,
-    "service": "ynab",
-    "cacheKey": "categories",
-    "data": [
-     {
-      "id": "grp-internal",
-      "name": "Internal Master Category",
-      "hidden": true,
-      "isIncome": true,
-      "categories": [
-       {
-        "id": "cat-rta",
-        "name": "Inflow: Ready to Assign",
-        "groupId": "grp-internal",
-        "groupName": "Internal Master Category",
-        "hidden": false,
-        "budgeted": 0,
-        "activity": 9125.2,
-        "balance": 0,
-        "note": null
-       }
-      ]
-     },
-     {
-      "id": "grp-bills",
-      "name": "Bills",
-      "hidden": false,
-      "isIncome": false,
-      "categories": [
-       {
-        "id": "cat-utilities",
-        "name": "Utilities",
-        "groupId": "grp-bills",
-        "groupName": "Bills",
-        "hidden": false,
-        "budgeted": 350,
-        "activity": -96.4,
-        "balance": 261.42,
-        "note": null
-       },
-       {
-        "id": "cat-childcare",
-        "name": "Childcare",
-        "groupId": "grp-bills",
-        "groupName": "Bills",
-        "hidden": false,
-        "budgeted": 1600,
-        "activity": -800,
-        "balance": 800,
-        "note": null
-       }
-      ]
-     },
-     {
-      "id": "grp-everyday",
-      "name": "Everyday",
-      "hidden": false,
-      "isIncome": false,
-      "categories": [
-       {
-        "id": "cat-groceries",
-        "name": "Grocery store",
-        "groupId": "grp-everyday",
-        "groupName": "Everyday",
-        "hidden": false,
-        "budgeted": 1100,
-        "activity": -288.15,
-        "balance": 868.08,
-        "note": null
-       },
-       {
-        "id": "cat-dining",
-        "name": "Dining out",
-        "groupId": "grp-everyday",
-        "groupName": "Everyday",
-        "hidden": false,
-        "budgeted": 400,
-        "activity": -61.25,
-        "balance": 338.75,
-        "note": null
-       }
-      ]
-     },
-     {
-      "id": "grp-goals",
-      "name": "Savings Goals",
-      "hidden": false,
-      "isIncome": false,
-      "categories": [
-       {
-        "id": "cat-efund",
-        "name": "Emergency fund",
-        "groupId": "grp-goals",
-        "groupName": "Savings Goals",
-        "hidden": false,
-        "budgeted": 1500,
-        "activity": 0,
-        "balance": 38000,
-        "note": null
-       },
-       {
-        "id": "cat-roof",
-        "name": "New roof",
-        "groupId": "grp-goals",
-        "groupName": "Savings Goals",
-        "hidden": false,
-        "budgeted": 600,
-        "activity": -1250,
-        "balance": 3550,
-        "goalTarget": 18000,
-        "goalType": "TB",
-        "note": null
-       }
-      ]
-     }
-    ],
-    "serverKnowledge": null
+    "monthDate": "2026-02-01",
+    "notes": null
    },
    {
+    "balance": "38000",
+    "depositOrWithdrawal": null,
+    "goalId": 1,
+    "id": 3,
+    "monthDate": "2026-03-01",
+    "notes": null
+   },
+   {
+    "balance": "3550",
+    "depositOrWithdrawal": null,
+    "goalId": 2,
     "id": 4,
-    "service": "ynab",
-    "cacheKey": "transactions",
-    "data": [
-     {
-      "id": "tx-1",
-      "accountId": "acct-checking",
-      "accountName": "Joint Checking",
-      "date": "2026-02-03",
-      "amount": -1043.77,
-      "payeeName": "Corner Market",
-      "categoryId": "cat-groceries",
-      "categoryName": "Grocery store",
-      "memo": null,
-      "cleared": true,
-      "approved": true,
-      "deleted": false
-     },
-     {
-      "id": "tx-2",
-      "accountId": "acct-checking",
-      "accountName": "Joint Checking",
-      "date": "2026-02-13",
-      "amount": 9125.2,
-      "payeeName": "Contoso Energy",
-      "categoryId": "cat-paychecks",
-      "categoryName": "Paychecks",
-      "memo": null,
-      "cleared": true,
-      "approved": true,
-      "deleted": false
-     },
-     {
-      "id": "tx-3",
-      "accountId": "acct-visa",
-      "accountName": "Rewards Visa",
-      "date": "2026-02-20",
-      "amount": -455.1,
-      "payeeName": "Bistro Nine",
-      "categoryId": "cat-dining",
-      "categoryName": "Dining out",
-      "memo": null,
-      "cleared": true,
-      "approved": true,
-      "deleted": false
-     },
-     {
-      "id": "tx-4",
-      "accountId": "acct-checking",
-      "accountName": "Joint Checking",
-      "date": "2026-02-27",
-      "amount": 9125.2,
-      "payeeName": "Contoso Energy",
-      "categoryId": "cat-paychecks",
-      "categoryName": "Paychecks",
-      "memo": null,
-      "cleared": true,
-      "approved": true,
-      "deleted": false
-     },
-     {
-      "id": "tx-5",
-      "accountId": "acct-checking",
-      "accountName": "Joint Checking",
-      "date": "2026-03-02",
-      "amount": -288.15,
-      "payeeName": "Corner Market",
-      "categoryId": "cat-groceries",
-      "categoryName": "Grocery store",
-      "memo": null,
-      "cleared": true,
-      "approved": true,
-      "deleted": false
-     },
-     {
-      "id": "tx-6",
-      "accountId": "acct-savings",
-      "accountName": "High-Yield Savings",
-      "date": "2026-03-04",
-      "amount": -1250,
-      "payeeName": "Ridge Roofing",
-      "categoryId": "cat-roof",
-      "categoryName": "New roof",
-      "memo": null,
-      "cleared": true,
-      "approved": true,
-      "deleted": false
-     },
-     {
-      "id": "tx-7",
-      "accountId": "acct-checking",
-      "accountName": "Joint Checking",
-      "date": "2026-03-06",
-      "amount": 9125.2,
-      "payeeName": "Contoso Energy",
-      "categoryId": "cat-paychecks",
-      "categoryName": "Paychecks",
-      "memo": null,
-      "cleared": true,
-      "approved": true,
-      "deleted": false
-     }
-    ],
-    "serverKnowledge": null
-   },
-   {
-    "id": 7,
-    "service": "ynab",
-    "cacheKey": "months/2026-03-01",
-    "data": {
-     "month": "2026-03-01",
-     "income": 9125.2,
-     "budgeted": 5550,
-     "activity": -2495.8,
-     "toBeBudgeted": 1250,
-     "categories": [
-      {
-       "id": "cat-utilities",
-       "name": "Utilities",
-       "groupId": "grp-bills",
-       "groupName": "",
-       "hidden": false,
-       "budgeted": 350,
-       "activity": -96.4,
-       "balance": 261.42,
-       "note": null
-      },
-      {
-       "id": "cat-childcare",
-       "name": "Childcare",
-       "groupId": "grp-bills",
-       "groupName": "",
-       "hidden": false,
-       "budgeted": 1600,
-       "activity": -800,
-       "balance": 800,
-       "note": null
-      },
-      {
-       "id": "cat-groceries",
-       "name": "Grocery store",
-       "groupId": "grp-everyday",
-       "groupName": "",
-       "hidden": false,
-       "budgeted": 1100,
-       "activity": -288.15,
-       "balance": 868.08,
-       "note": null
-      },
-      {
-       "id": "cat-dining",
-       "name": "Dining out",
-       "groupId": "grp-everyday",
-       "groupName": "",
-       "hidden": false,
-       "budgeted": 400,
-       "activity": -61.25,
-       "balance": 338.75,
-       "note": null
-      },
-      {
-       "id": "cat-efund",
-       "name": "Emergency fund",
-       "groupId": "grp-goals",
-       "groupName": "",
-       "hidden": false,
-       "budgeted": 1500,
-       "activity": 0,
-       "balance": 38000,
-       "note": null
-      },
-      {
-       "id": "cat-roof",
-       "name": "New roof",
-       "groupId": "grp-goals",
-       "groupName": "",
-       "hidden": false,
-       "budgeted": 600,
-       "activity": -1250,
-       "balance": 3550,
-       "goalTarget": 18000,
-       "goalType": "TB",
-       "note": null
-      }
-     ]
-    },
-    "serverKnowledge": null
+    "monthDate": "2026-03-01",
+    "notes": null
    }
-  ],
-  "replacedOrRemoved": 0
+  ]
  }
 }

@@ -18,8 +18,9 @@ export function ReturnSamplingText() {
         rate. When the Simulation is centred on the growth rate table, each
         year&apos;s blended return is scaled so that a typical run compounds at
         the table&apos;s rate, as the fixed-return plan does. On the Money Guy
-        mix it is always scaled this way, to Money Guy&apos;s own yearly rates.
-        The fixed-return plan always grows at the table.
+        mix it is always scaled this way, to yearly rates based on Money
+        Guy&apos;s. The fixed-return plan grows at the table. Until you type
+        one, the table holds those same rates.
       </p>
       <ClassCorrelationsText />
     </>

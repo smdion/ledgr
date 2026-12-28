@@ -22,7 +22,7 @@ describe("why the two results differ", () => {
 
   it("no typed growth rates: the plan grows at Money Guy's", () => {
     expect(line({ fixed: { rate: 0.08, source: "rule" } })).toBe(
-      "The Fixed-return plan grows at Money Guy's yearly rates, about 8.0% a year. A typical Simulation run grows at about 6.6%, from market history. Both include inflation.",
+      "The Fixed-return plan grows at yearly rates based on Money Guy's, about 8.0% a year. A typical Simulation run grows at about 6.6%, from market history. Both include inflation.",
     );
   });
 
@@ -37,7 +37,7 @@ describe("why the two results differ", () => {
 
   it("the Money Guy mix against typed growth rates", () => {
     expect(line({ simulated: { rate: 0.07, growth: "rule" } })).toBe(
-      "The Fixed-return plan grows at your growth rates, about 8.1% a year. A typical Simulation run grows at about 7.0%, on Money Guy's yearly rates. Both include inflation.",
+      "The Fixed-return plan grows at your growth rates, about 8.1% a year. A typical Simulation run grows at about 7.0%, on yearly rates based on Money Guy's. Both include inflation.",
     );
   });
 

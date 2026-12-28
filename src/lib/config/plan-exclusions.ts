@@ -41,7 +41,7 @@ export const PLAN_EXCLUSIONS: readonly string[] = [
   // LIM-06: no input for money put in at an employer that isn't a job.
   "Money you put in this year at an employer you haven't entered as a job: it isn't counted against this year's limit.",
   // CALCULATIONS § Rules Ledgr doesn't model: IRC 219(g).
-  "The traditional IRA deduction phase-out: the deduction is never cut for a workplace plan or for high income.",
+  "The traditional IRA deduction: none is taken, so the tax shown can be more than you'd owe.",
   // CALCULATIONS § Rules Ledgr doesn't model: IRC 414(v)(7).
   "The required Roth catch-up for high earners from 2026: catch-up money stays in the account type you chose.",
   // CALCULATIONS § Rules Ledgr doesn't model: IRC 402(g)(7).
