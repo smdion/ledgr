@@ -8,8 +8,9 @@
  * Ann earns $60,000. She puts nothing in her 401(k); her employer puts in
  * $1,800 a year. Bo earns $70,000, puts in 8% and is matched 100% on the
  * first 4% of pay. Each gets a 3% raise a year. The clock and the snapshot
- * are 2026-01-01 and the first check is January 9, so 2026 is a whole year. Employer money grows with its own
- * person's pay (the Projection's note: "Match grows with salary").
+ * are 2026-01-01 and the first check is January 9, so 2026 is a whole year.
+ * Employer money grows with its own person's pay (the Projection's note: "Match
+ * grows with salary").
  *
  * Worked by hand:
  * - 2026: Ann 1,800; Bo 4% × 70,000 = 2,800.
@@ -19,10 +20,11 @@
  * - Ann alone (single): the same 1,800 and 1,854. If she starts saving 10% of pay
  *   in 2028: 60,000 × 1.03^2 = 63,654, so 6,365.40 of her own, and 1,800 × 1.03^2 =
  *   1,909.62 from her employer.
- * - Their HSAs, family coverage: Ann puts in $0 and her employer $1,000; Bo asks
- *   for 8,750. One family limit covers both, employer money included (IRC
- *   § 223(b)(4)(B), (b)(5)). 2026: 8,750 (Rev. Proc. 2025-19) − 1,000 = 7,750 for
- *   Bo. 2027: 9,000 (Rev. Proc. 2026-24) − 1,000 × 1.03 = 7,970.
+ * - Their HSAs, family coverage: Ann puts in $0 and her employer $1,000. One
+ *   family limit covers both, employer money included (IRC § 223(b)(4)(B), (b)(5)).
+ *   2026: 8,750 (Rev. Proc. 2025-19) − 1,000 = 7,750, the most Bo can type. In 2027
+ *   Bo's amount grows with the limit to 7,750 × 9,000 ÷ 8,750 = 7,971.43, and the
+ *   room is 9,000 (Rev. Proc. 2026-24) − 1,000 × 1.03 = 7,970.
  */
 import "../../../../routers/setup-mocks";
 import { afterAll, beforeAll, describe, it, vi } from "vitest";
@@ -162,7 +164,7 @@ async function household({
       }),
     });
     entries[row] = {
-      contributionValue: p === ann ? "0" : "8750",
+      contributionValue: p === ann ? "0" : "7750",
       contributionMethod: "fixed_annual",
     };
     hsaOf.set(p.personId, account);
