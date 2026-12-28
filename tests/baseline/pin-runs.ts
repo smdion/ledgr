@@ -9,6 +9,7 @@ import * as path from "node:path";
 import { vi } from "vitest";
 import type { Db } from "@/lib/db";
 import {
+  seedHousehold,
   snapshotRows,
   type Caller,
   type Household,
@@ -206,8 +207,7 @@ export async function runSyncs(caller: Caller, service: Service) {
 
 /** An invented year for an account that ended it at `ending`, as Update
  *  Performance saves it. */
-function flows(ending: number) {
-  const beginning = Math.round((ending * 8) / 9);
+function flows(ending: number, beginning = Math.round((ending * 8) / 9)) {
   const contributions = Math.round(ending / 15);
   const employer = Math.round(ending / 90);
   return {
@@ -276,6 +276,31 @@ async function seedFirstYear(
     });
   }
   return saved;
+}
+
+/** The one household whose figures and screens are recorded with a year of
+ *  performance: 2025 typed and closed, 2026 typed so far. */
+const PERFORMANCE_HOUSEHOLD = "ws-h2";
+
+/** Seeds a household as its figures and screens are recorded. */
+export async function seedRecorded(
+  caller: Caller,
+  household: Household,
+): Promise<SeededIds> {
+  const ids = await seedHousehold(caller, household);
+  if (household.key !== PERFORMANCE_HOUSEHOLD) return ids;
+  await seedFirstYear(caller, household, ids);
+  await caller.performance.finalizeYear({ year: 2025 });
+  const { accountRows } = await caller.performance.computeSummary();
+  await caller.performance.batchUpdateAccounts({
+    accounts: accountRows
+      .filter((r) => r.year === 2026)
+      .map((r) => ({
+        id: r.id,
+        ...flows(r.endingBalance, r.beginningBalance),
+      })),
+  });
+  return ids;
 }
 
 /** One finalize: the rows it wrote, or `{ $threw }` when it threw. */

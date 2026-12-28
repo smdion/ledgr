@@ -13,7 +13,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { Caller, Household, SeededIds } from "./seed";
-import { seedHousehold } from "./seed";
+import { seedRecorded } from "./pin-runs";
 import { HOUSEHOLDS } from "./households";
 import {
   PROCEDURES,
@@ -108,7 +108,7 @@ export function defineRouterBaseline(opts: RouterBaselineOptions): void {
         const opened = await opts.open();
         caller = opened.caller;
         close = opened.close;
-        ids = await seedHousehold(caller, household);
+        ids = await seedRecorded(caller, household);
       }, timeout);
 
       afterAll(() => close());

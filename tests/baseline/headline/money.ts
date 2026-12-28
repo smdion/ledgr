@@ -218,11 +218,36 @@ export function portfolioFigures(read: Read) {
   });
 }
 
-/** No household here has a closed year, so the page's rows are empty; what
- *  closing one writes is saved in `__sync__/finalize`. */
+/** One household has a typed and closed year (pin-runs.ts seedRecorded); the
+ *  others have this year's two balances. What closing a year writes is saved
+ *  in `__sync__/finalize`. */
 export function performanceFigures(read: Read) {
+  const summary = read("performance.computeSummary");
   const close = read("performance.getYearCloseFigures");
+  const lifetime = summary?.lifetimeTotals;
   return page({
+    "Lifetime: gains": lifetime?.gains,
+    "Lifetime: contributions": lifetime?.contributions,
+    "Lifetime: match": lifetime?.match,
+    ...table(summary?.annualRows, (r) => `${r.year}, ${r.category}`, {
+      "By year: beginning": (r) => r.beginningBalance,
+      "By year: contributions": (r) => r.totalContributions,
+      "By year: match": (r) => r.employerContributions,
+      "By year: gain": (r) => r.yearlyGainLoss,
+      "By year: ending": (r) => r.endingBalance,
+      "By year: return": (r) => r.annualReturnPct,
+    }),
+    ...table(
+      summary?.accountRows,
+      (r) => `${r.year}, ${r.accountLabel}, ${r.parentCategory}`,
+      {
+        "Account: beginning": (r) => r.beginningBalance,
+        "Account: contributions": (r) => r.totalContributions,
+        "Account: gain": (r) => r.yearlyGainLoss,
+        "Account: ending": (r) => r.endingBalance,
+        "Account: return": (r) => r.annualReturnPct,
+      },
+    ),
     "Closing the year: cash": close?.cash,
     "Closing the year: home value": close?.houseValue,
     "Closing the year: mortgage balance": close?.mortgageBalance,

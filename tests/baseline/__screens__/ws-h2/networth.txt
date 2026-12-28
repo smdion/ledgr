@@ -1,5 +1,6 @@
 Trends
 Balance updated: 3/1/2026
+Performance updated: 3/7/2026
 Spreadsheet View
 Net Worth
 Market Value
@@ -7,6 +8,8 @@ $77,000.00
 X-Axis:
 Year
 Age
+Net Worth Over Time ?
+Journey to Abundance ?
 Net Worth Comparison ?
 Net Worth Location ?
 Portfolio
@@ -37,7 +40,7 @@ Other debts, not itemized?
 $0.00
 Total Liabilities$14,000.00
 Wealth Metrics ?
-Wealth Score107%
+Wealth Score53%
 AAW Score0.3x
 UAW — Under Accumulator
 FI Progress ?
@@ -47,6 +50,28 @@ Both Views ?
 Market Value$77,000.00
 Cost Basis$77,000.00
 Difference$0.00
+Year-over-Year ?
+Year
+Net Worth
+Portfolio
+Cash
+Liabilities
+$ Chg
+% Chg
+2026*
+$77,000.00
+$85,000.00
+$6,000.00
+$14,000.00
++$8,500.00
++12.4%
+2025
+$68,500.00
+$76,500.00
+$6,000.00
+$14,000.00
+—
+—
 Financial Independence ?
 FI target spending$43,800.00
 FI rate ?4%
