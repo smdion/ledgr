@@ -65,6 +65,7 @@
   "Federal wages": 181000,
   "Federal wages by person": {"Robin":104500,"Quinn":76500},
   "Social Security wages": 195000,
+  "Traditional IRA deduction": 0,
   "Adjusted gross income from wages": 181000,
   "Taxable income": 148800,
   "Federal tax": 22160,

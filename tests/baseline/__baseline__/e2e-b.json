@@ -65,6 +65,7 @@
   "Federal wages": 265020,
   "Federal wages by person": {"Jordan":199700,"Riley":65320},
   "Social Security wages": 285220.14,
+  "Traditional IRA deduction": 0,
   "Adjusted gross income from wages": 265020,
   "Taxable income": 232820,
   "Federal tax": 41072.8,
