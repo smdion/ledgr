@@ -23,6 +23,7 @@ import { cents } from "../../fixtures/answer-key";
 import { account, job } from "../fixtures/paycheck-answer-key";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
 import { bonusSpendingNet } from "@/lib/pure/household/household-income";
+import { paidBonus } from "@/lib/pure/paycheck/year-totals";
 
 describe("answer key: the bonus check's FICA", () => {
   it("paycheck/PAY16-1 [PAY-16] Social Security only on the room regular pay leaves", () => {
@@ -133,5 +134,24 @@ describe("answer key: the bonus's take-home", () => {
       },
       { net: 28_853, spending: 28_853 },
     );
+  });
+
+  it("paycheck/PAY18-3 [PAY-18] a March bonus pays Social Security in full, though the year passes the wage base", () => {
+    // Single 2026, $220,000 biweekly, $30,000 paid in mid-March. Paid by
+    // then: 6 checks of 8,461.54 and the bonus, about 81,000, under
+    // 184,500. Federal 22% = 6,600; Social Security 6.2% = 1,860; Medicare
+    // 1.45% = 435. Net 30,000 − 6,600 − 2,295 = 21,105.
+    const b = paidBonus(
+      calculatePaycheck(
+        job({
+          salary: 220_000,
+          period: "biweekly",
+          bonus: 30_000,
+          bonusMonth: 3,
+          bonusDay: 15,
+        }),
+      ),
+    )!;
+    cents(b, { gross: 30_000, federal: 6_600, fica: 2_295, net: 21_105 });
   });
 });

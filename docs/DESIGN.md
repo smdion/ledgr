@@ -621,7 +621,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 - With no budget at all, the plan shows no verdict and asks for one. Today it spends $0 and reads "on track".
 - The Retirement budget amount can be typed without a Budget profile.
-- The Paycheck page's bonus panel reads the year schedule, so one bonus has one take-home figure.
 
 **The joins between steps**
 

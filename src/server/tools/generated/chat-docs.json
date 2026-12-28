@@ -428,7 +428,7 @@
         "authority": "IRC § 3121(a)(1), § 3102(f); Pub 15 (2026)",
         "status": "Verified",
         "tests": "7 test cases worked out by hand pass.",
-        "gaps": "The bonus panel's estimate differs from its schedule row past the wage base"
+        "gaps": "none known"
       },
       {
         "id": "PAY-17",
@@ -443,10 +443,10 @@
         "id": "PAY-18",
         "section": "Paycheck",
         "computes": "Bonus take-home",
-        "authority": "Arithmetic",
+        "authority": "Arithmetic; on the check that pays it (PAY-19)",
         "status": "Arithmetic",
-        "tests": "2 test cases worked out by hand pass.",
-        "gaps": "See PAY-16"
+        "tests": "3 test cases worked out by hand pass.",
+        "gaps": "none known"
       },
       {
         "id": "PAY-19",
@@ -455,7 +455,7 @@
         "authority": "Pub 15 (2026); IRC § 3121(a)(1)",
         "status": "Verified",
         "tests": "8 test cases worked out by hand pass.",
-        "gaps": "Past the Social Security wage base, the Paycheck page's bonus panel shows another bonus take-home than this schedule"
+        "gaps": "none known"
       },
       {
         "id": "PAY-20",
@@ -3407,7 +3407,7 @@
       "text": [
         "- 152 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 43 more are plain arithmetic on the other figures, such as a total.",
-        "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 614 pass and 7 are known to fail today."
+        "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 615 pass and 7 are known to fail today."
       ]
     },
     {

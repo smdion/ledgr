@@ -6,7 +6,7 @@ import { Card, Metric } from "@/components/ui/card";
 import { currencyOrDash, formatCurrency } from "@/lib/utils/format";
 import { useScenario } from "@/lib/context/scenario-context";
 import { sumBy } from "@/lib/utils/math";
-import { bonusCheckNet, yearTotals } from "@/lib/pure/paycheck/year-totals";
+import { paidBonus, yearTotals } from "@/lib/pure/paycheck/year-totals";
 import type { PaycheckResult } from "@/lib/pure/paycheck/paycheck.types";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { CardQueryBoundary, queryPending } from "./utils";
@@ -28,24 +28,6 @@ function regularPay(
     1,
     ytd ? pc.periodsElapsedYtd : pc.periodsPerYear,
   );
-}
-
-/** The current job's bonus check this year (its year-schedule row): the gross, and the
- *  take-home after its own withholding, FICA and contributions. Zero when none is paid. */
-function bonusCheck(
-  pc: Pick<PaycheckResult, "yearSchedule" | "bonusEstimate">,
-): { gross: number; net: number } {
-  const row = pc.yearSchedule.find((r) => r.bonusGross > 0);
-  if (!row) return { gross: 0, net: 0 };
-  return {
-    gross: row.bonusGross,
-    net: bonusCheckNet({
-      gross: row.bonusGross,
-      federal: row.bonusWithholding,
-      fica: row.bonusFica,
-      contributions: pc.bonusEstimate.bonusContributions,
-    }),
-  };
 }
 
 function HouseholdIncomeCardImpl() {
@@ -74,8 +56,9 @@ function HouseholdIncomeCardImpl() {
   // Every view uses the current job's bonus check, like its regular pay beside it (none
   // outside start…last day). YTD counts only bonuses already paid.
   const bonusGrossFor = (d: (typeof people)[0]) =>
-    bonusCheck(d.paycheck!).gross;
-  const bonusNetFor = (d: (typeof people)[0]) => bonusCheck(d.paycheck!).net;
+    paidBonus(d.paycheck!)?.gross ?? 0;
+  const bonusNetFor = (d: (typeof people)[0]) =>
+    paidBonus(d.paycheck!)?.net ?? 0;
   /** The formula bonus, when a set bonus is in use and differs from it. */
   const formulaBonusIfDifferent = (d: (typeof people)[0]) => {
     if (!("fullFormulaBonusEstimate" in d)) return null;
