@@ -1,5 +1,5 @@
-// Investment labels: synced investment transaction kinds and a fund's
-// composition buckets.
+// Investment labels: synced investment transaction kinds, a fund's
+// composition buckets and its holding periods' sources.
 
 import type {
   CompositionBucket,
@@ -56,3 +56,10 @@ export function windowGapWarning(
 export function unsyncedWindowWarning(from: string, through: string): string {
   return `SimpleFIN can't send transactions from ${from} through ${through}: no sync stored them before they left its window. Check the next Performance and Roth basis fills: their suggestions leave out those days' money.`;
 }
+
+/** Where a fund's holding period came from, by its basis. */
+export const HOLDING_PERIOD_BASIS_LABELS = {
+  observed: "From daily holdings",
+  user: "Entered",
+  inferred: "Proposed",
+} as const;

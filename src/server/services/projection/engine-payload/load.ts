@@ -15,7 +15,7 @@ import { getRunSnapshot } from "@/server/data/run-snapshot";
 import { listTrackedAccounts } from "@/server/data/account-names";
 import { readsOf, type Reads } from "@/server/data/request-scope";
 import {
-  getActiveContributionAccountsByType,
+  listActiveContributionRowsByType,
   listJobAccountLinks,
 } from "@/server/data/contribution-accounts";
 import { applySalaryProfileRow } from "@/lib/pure/household/compensation";
@@ -42,7 +42,7 @@ export async function fetchRetirementData(
     retSettings: db.select().from(schema.retirementSettings),
     retProfiles: listRetirementProfiles(db),
     retProfilePeople: db.select().from(schema.retirementProfilePeople),
-    contributionAccounts: getActiveContributionAccountsByType(db),
+    contributionAccounts: listActiveContributionRowsByType(shared),
     // Unfiltered: resolveTaxParams picks the year, anchoring every slice on one.
     allLimits: db.select().from(schema.contributionLimits),
     snapshotData: getRunSnapshot(db, opts.snapshotId),
@@ -84,14 +84,13 @@ export async function fetchRetirementData(
   const read = Object.fromEntries(settled) as {
     [K in keyof typeof reads]: Awaited<(typeof reads)[K]>;
   };
-  // An account of an unknown type stays out (startingAccounts notes each).
-  const { known: allContribsRaw, unknown: unknownTypeContributions } =
-    read.contributionAccounts;
-  return { ...read, allContribsRaw, unknownTypeContributions, readUnder: opts };
+  // Every active row, closed accounts' too, until `contributionsOn` picks the day's.
+  return { ...read, readUnder: opts };
 }
 
 /** What fetchRetirementData returns: each read's result, by name. */
 export type RetirementData = Awaited<ReturnType<typeof fetchRetirementData>>;
+export { contributionsOn } from "./day-contributions";
 
 /**
  * Applies the Salary Profile, then the Contribution Profile (its jobs carry
@@ -99,12 +98,12 @@ export type RetirementData = Awaited<ReturnType<typeof fetchRetirementData>>;
  * contribution account; the Contribution Profile is the row `data` resolved.
  */
 export async function applyProfiles<O>(db: Db, data: RetirementData, opts: O) {
-  const { allContribsRaw: allContributionsRaw, allJobs } = data;
+  const { contributionAccounts, allJobs } = data;
   const salaryProfileActiveMap = applySalaryProfileRow(data.salaryProfileRow);
 
   const contributionProfileResult = applyContribProfileRow(
     data.contributionProfileRow,
-    allContributionsRaw,
+    contributionAccounts.known,
     allJobs,
     salaryProfileActiveMap,
   );

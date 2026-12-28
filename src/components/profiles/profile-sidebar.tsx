@@ -107,17 +107,22 @@ export function ProfileListRow({
             onClick={(e) => e.stopPropagation()}
           >
             {onActivate && !isActive && (
-              <TextAction tone="positive" onClick={onActivate}>
+              <TextAction tone="muted" onClick={onActivate}>
                 activate
               </TextAction>
             )}
             {onDuplicate && (
-              <TextAction tone="neutral" onClick={onDuplicate}>
+              <TextAction tone="muted" onClick={onDuplicate}>
                 duplicate
               </TextAction>
             )}
             {onDelete && (
-              <TextAction tone="danger" onClick={onDelete}>
+              <TextAction
+                tone="danger"
+                onClick={onDelete}
+                aria-label={`Delete ${name}`}
+                title={`Delete ${name}`}
+              >
                 ×
               </TextAction>
             )}

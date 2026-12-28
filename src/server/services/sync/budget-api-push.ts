@@ -7,7 +7,11 @@
 import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { roundToCents } from "@/lib/utils/math";
-import { getSnapshotRows } from "@/server/data/snapshot-rows";
+import { linkedByRemote, mappedAccounts } from "@/lib/utils/mapped-accounts";
+import {
+  loadPortfolioParts,
+  type PortfolioPart,
+} from "@/server/services/sync/portfolio-parts";
 import type { AccountMapping } from "@/lib/db/schema";
 import type { BudgetAPIClient } from "@/lib/budget-api";
 import type { NewBudgetTransaction } from "@/lib/budget-api/types";
@@ -15,7 +19,6 @@ import { BudgetApiError } from "@/lib/budget-api";
 import { WriteStopped, nothingChanged } from "@/lib/budget-api/errors";
 import { formatCurrency } from "@/lib/utils/format";
 import { log } from "@/lib/logger";
-import { toNumber } from "@/lib/utils/numbers";
 import type { Db } from "@/lib/db";
 
 export type PushSnapshotMode = "create" | "resync";
@@ -47,75 +50,58 @@ function buildMemo(snapshotId: number, contributorLabels: string[]): string {
 }
 
 /**
- * One entry per remoteAccountId, deduped by `(remoteAccountId, performanceAccountId)` so a perf
- * account behind several mappings in a group counts once. Mappings without a
- * `performanceAccountId` are skipped (re-link them in Settings → Integrations). Pure.
+ * One entry per budget account that has a linked part in this snapshot: those parts, each
+ * once. A mapping without a `performanceAccountId` is skipped (re-link it in Settings →
+ * Integrations). Refuses when it's unclear where a part goes. Pure.
  */
-function aggregateMappings(
+function linkedTotals(
   mappings: AccountMapping[],
-  balanceByPerformanceAccountId: Map<number, number>,
+  parts: PortfolioPart[],
 ): GroupAggregate[] {
-  const grouped = new Map<
-    string,
-    GroupAggregate & { seenPerformanceAccountIds: Set<number> }
-  >();
-  for (const mapping of mappings) {
-    if (mapping.syncDirection !== "push" && mapping.syncDirection !== "both") {
-      continue;
-    }
-    const performanceAccountId = mapping.performanceAccountId;
-    if (performanceAccountId == null) continue;
-    const localBalance =
-      balanceByPerformanceAccountId.get(performanceAccountId);
-    if (localBalance === undefined) continue;
-    const entry = grouped.get(mapping.remoteAccountId) ?? {
-      remoteAccountId: mapping.remoteAccountId,
-      total: 0,
-      contributorLabels: [],
-      seenPerformanceAccountIds: new Set<number>(),
-    };
-    // Use the mapping's own localName for the contributor label so each
-    // ledger-side mapping appears in the memo (e.g. "Alice IRA" + "Bob IRA"
-    // when both reference the same shared perf account).
-    if (!entry.contributorLabels.includes(mapping.localName)) {
-      entry.contributorLabels.push(mapping.localName);
-    }
-    if (entry.seenPerformanceAccountIds.has(performanceAccountId)) {
-      // Already counted this perf account in this group; balance is summed
-      // once even though we record the additional mapping as a contributor.
-      grouped.set(mapping.remoteAccountId, entry);
-      continue;
-    }
-    entry.seenPerformanceAccountIds.add(performanceAccountId);
-    entry.total += localBalance;
-    grouped.set(mapping.remoteAccountId, entry);
-  }
-  return Array.from(grouped.values()).map(
-    ({ remoteAccountId, total, contributorLabels }) => ({
-      remoteAccountId,
-      total,
-      contributorLabels,
-    }),
+  const pushed = mappings.filter(
+    (m) =>
+      (m.syncDirection === "push" || m.syncDirection === "both") &&
+      m.performanceAccountId != null,
   );
+  const byRemote = [...linkedByRemote(pushed, parts)];
+  const remotesOf = (part: PortfolioPart) =>
+    byRemote.filter(([, linked]) => linked.accounts.includes(part)).length;
+  const unclear = pushed.find((m) => isUnclearLink(m, parts, remotesOf));
+  if (unclear)
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message: `Nothing was sent. Ledgr can't tell which budget account gets the money in ${unclear.localName}. In Settings → Integrations, remove all of that account's links. Then link each owner's part again, to one budget account.`,
+    });
+  return byRemote
+    .filter(([, linked]) => linked.accounts.length > 0)
+    .map(([remoteAccountId, linked]) => ({
+      remoteAccountId,
+      total: linked.accounts.reduce((sum, part) => sum + part.balance, 0),
+      contributorLabels: [
+        ...new Set(
+          linked.mappings
+            .filter((m) => mappedAccounts(m, parts).length > 0)
+            .map((m) => m.localName),
+        ),
+      ],
+    }));
 }
 
-/** Sum snapshot account balances by performanceAccountId. */
-async function loadSnapshotBalancesByPerformanceAccountId(
-  db: Db,
-  snapshotId: number,
-): Promise<Map<number, number>> {
-  const snapshotAccounts = await getSnapshotRows(db, snapshotId);
-
-  const balanceByPerformanceAccountId = new Map<number, number>();
-  for (const account of snapshotAccounts) {
-    if (account.performanceAccountId == null) continue;
-    balanceByPerformanceAccountId.set(
-      account.performanceAccountId,
-      (balanceByPerformanceAccountId.get(account.performanceAccountId) ?? 0) +
-        toNumber(account.amount),
-    );
-  }
-  return balanceByPerformanceAccountId;
+/** Two budget accounts would both get this link's part, so it would count twice. Or its
+ *  owner has no part here while the account holds one that nothing links: that part can
+ *  be this link's, under a new owner. */
+function isUnclearLink(
+  m: AccountMapping,
+  parts: PortfolioPart[],
+  remotesOf: (part: PortfolioPart) => number,
+): boolean {
+  const linked = mappedAccounts(m, parts);
+  if (linked.length > 0) return linked.some((part) => remotesOf(part) > 1);
+  return parts.some(
+    (part) =>
+      part.performanceAccountId === m.performanceAccountId &&
+      remotesOf(part) === 0,
+  );
 }
 
 /**
@@ -132,10 +118,8 @@ export async function pushSnapshotToBudgetApi(input: {
 }): Promise<PushSnapshotResult> {
   const { db, snapshotId, snapshotDate, mappings, client, mode } = input;
 
-  const balanceByPerformanceAccountId =
-    await loadSnapshotBalancesByPerformanceAccountId(db, snapshotId);
-
-  const groups = aggregateMappings(mappings, balanceByPerformanceAccountId);
+  const parts = await loadPortfolioParts(db, snapshotId);
+  const groups = linkedTotals(mappings, parts);
 
   if (groups.length === 0) {
     return { groupsPosted: 0, groupsSkipped: 0, groupsCleaned: 0 };

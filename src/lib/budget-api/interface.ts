@@ -2,6 +2,7 @@
 // All amounts in the interface use dollars (number).
 
 import type { GoalShape } from "@/lib/config/budget-apps";
+import type { MonthBudget } from "@/lib/pure/budget/month-budget";
 import type {
   BudgetAccount,
   BudgetCategoryGroup,
@@ -42,6 +43,10 @@ export interface BudgetAPIClient {
    *  `YYYY-MM-01`; each client converts to its own wire format (Actual's
    *  wrapper wants `YYYY-MM`, see ActualClient's `toActualMonthId`). */
   getMonthDetail(month: string): Promise<BudgetMonthDetail>;
+
+  /** What each category was budgeted in `months` ("YYYY-MM"), read without goals. A month the
+   *  budget doesn't hold is left out, never sent as $0. */
+  getMonthBudgets(months: readonly string[]): Promise<MonthBudget[]>;
 
   /** Reads and checks a goal write: `"orphaned-link"` if the category is gone,
    *  `"conflict"` if its target has another shape. `apply()` only writes, so a

@@ -6,79 +6,126 @@ import {
   allowedDirectionsForLocalId,
   mappingsWithTypedIds,
 } from "@/lib/pure/sync/account-mapping";
+import {
+  linkedByRemote,
+  mappedAccounts,
+  mappedName,
+  mappingLocalId,
+  type LocalAccount,
+} from "@/lib/utils/mapped-accounts";
 import type { PreviewData, Service } from "../integrations-types";
 import type { IntegrationPortfolioMutations } from "./use-integration-portfolio-mutations";
 
-/** A mapping's Ledgr-side label: the debt's or mortgage's name, or its own. */
+type Portfolio = NonNullable<PreviewData["portfolio"]>;
+
+type LocalOption = LocalAccount & { fedBySimplefin?: boolean };
+
+/** The Ledgr accounts a mapping can name, in the pickers' groups. */
+function localOptionGroups(
+  portfolio: Portfolio,
+): { title: string; accounts: LocalOption[] }[] {
+  return [
+    {
+      title: "Portfolio Accounts",
+      accounts: portfolio.localAccounts.map((a) => ({
+        ...a,
+        localId: `performance:${a.performanceAccountId}`,
+      })),
+    },
+    {
+      title: "Assets / Liabilities",
+      accounts: portfolio.assetAccounts.map((a) => ({
+        ...a,
+        localId: `asset:${a.id}`,
+      })),
+    },
+    {
+      title: "Mortgage Properties",
+      accounts: portfolio.mortgageAccounts.map((m) => ({
+        label: m.label,
+        balance: m.value,
+        fedBySimplefin: m.fedBySimplefin,
+        localId: `mortgage:${m.id}:${m.type}`,
+      })),
+    },
+    {
+      title: "Debts",
+      accounts: portfolio.debtAccounts.map((d) => ({
+        label: d.label,
+        balance: d.value,
+        localId: `debt:${d.id}`,
+      })),
+    },
+  ];
+}
+
+const localOptions = (portfolio: Portfolio) =>
+  localOptionGroups(portfolio).flatMap((g) => g.accounts);
+
+/** The groups without the accounts a mapping already stands for. A mapping that holds
+ *  only a name is never synced, so its account stays on offer. */
+function unmappedOptionGroups(portfolio: Portfolio) {
+  const groups = localOptionGroups(portfolio);
+  const all = groups.flatMap((g) => g.accounts);
+  const mapped = new Set(
+    portfolio.existingMappings
+      .filter((m) => mappingLocalId(m) !== undefined)
+      .flatMap((m) => mappedAccounts(m, all)),
+  );
+  return groups.map((g) => ({
+    ...g,
+    accounts: g.accounts.filter((a) => !mapped.has(a)),
+  }));
+}
+
+/** A picker's value and key: two owners' parts share a `localId`, and can share a name. */
+const optionValue = (a: LocalOption) =>
+  [a.localId, a.label, ...(a.ownerPersonId ? [a.ownerPersonId] : [])].join("|");
+
+/** The Ledgr side of a new mapping to the picked option: a portfolio account's part
+ *  with its owner, null when it has none. */
+export function pickedAccount(value: string, portfolio: Portfolio) {
+  const picked = localOptions(portfolio).find((a) => optionValue(a) === value);
+  if (!picked) {
+    const [localId = "", localName = ""] = value.split("|"); // Cash, Credit Card
+    return { localId, localName };
+  }
+  const { localId, label: localName, ownerPersonId } = picked;
+  return {
+    localId,
+    localName,
+    ...(ownerPersonId !== undefined && { ownerPersonId }),
+  };
+}
+
+/** A mapping's Ledgr-side label: its account's name now, or the saved one. */
 export function mappedLocalLabel(
-  m: NonNullable<PreviewData["portfolio"]>["existingMappings"][number],
-  portfolio: NonNullable<PreviewData["portfolio"]>,
+  m: Portfolio["existingMappings"][number],
+  portfolio: Portfolio,
 ) {
-  const lid = m.localId ?? m.localName;
-  const dm = lid.match(/^debt:(\d+)$/);
-  if (dm) {
-    return (
-      portfolio.debtAccounts.find((d) => d.id === Number(dm[1]))?.label ??
-      m.localName
-    );
-  }
-  const mm = lid.match(/^mortgage:(\d+):(\w+)$/);
-  if (mm) {
-    return (
-      portfolio.mortgageAccounts.find(
-        (ma) => ma.id === Number(mm[1]) && ma.type === mm[2],
-      )?.label ?? m.localName
-    );
-  }
-  return m.localName;
+  return mappedName(m, localOptions(portfolio));
 }
 
 /** Which Ledgr accounts roll up into each tracking account. */
-export function renderRollupSummary(
-  portfolio: NonNullable<PreviewData["portfolio"]>,
-) {
-  const rollups = new Map<string, string[]>();
-  for (const m of portfolio.existingMappings) {
-    const list = rollups.get(m.remoteAccountId) ?? [];
-    list.push(m.localName); // Display name for rollup
-    rollups.set(m.remoteAccountId, list);
-  }
-  const multiRollups = Array.from(rollups.entries()).filter(
-    ([, names]) => names.length > 1,
-  );
+export function renderRollupSummary(portfolio: Portfolio) {
+  const all = localOptions(portfolio);
+  const multiRollups = [
+    ...linkedByRemote(portfolio.existingMappings, all),
+  ].filter(([, { mappings }]) => mappings.length > 1);
   if (multiRollups.length === 0) return null;
   return (
     <div className="text-caption text-faint space-y-0.5">
-      {multiRollups.map(([remoteId, names]) => {
+      {multiRollups.map(([remoteId, { mappings, accounts }]) => {
         const tracking = portfolio.trackingAccounts.find(
           (a) => a.id === remoteId,
         );
-        const localTotal = names.reduce((sum, n) => {
-          const localAccount = portfolio.localAccounts.find(
-            (a) => a.label === n,
-          );
-          if (localAccount) return sum + localAccount.balance;
-          const assetAccount = portfolio.assetAccounts.find(
-            (a) => a.label === n,
-          );
-          if (assetAccount) return sum + assetAccount.balance;
-          const mortgageAccount = portfolio.mortgageAccounts.find(
-            (a) => a.label === n,
-          );
-          if (mortgageAccount) return sum + mortgageAccount.value;
-          const debtAccount = portfolio.debtAccounts.find((a) => a.label === n);
-          if (debtAccount) return sum + debtAccount.value;
-          return sum;
-        }, 0);
+        const localTotal = accounts.reduce((sum, a) => sum + a.balance, 0);
         return (
           <div key={remoteId}>
-            {names.join(" + ")} = {formatCurrency(localTotal)} &rarr;{" "}
-            {tracking?.name ?? "Unknown"}
-            {names.some(
-              (n) =>
-                portfolio.mortgageAccounts.find((a) => a.label === n)
-                  ?.fedBySimplefin,
-            ) && " (paused: SimpleFIN reports this loan)"}
+            {mappings.map((m) => mappedName(m, all)).join(" + ")} ={" "}
+            {formatCurrency(localTotal)} &rarr; {tracking?.name ?? "Unknown"}
+            {accounts.some((a) => a.fedBySimplefin) &&
+              " (paused: SimpleFIN reports this loan)"}
           </div>
         );
       })}
@@ -99,36 +146,10 @@ export function renderUnmappedTracking(
   );
   if (unmappedTracking.length === 0) return null;
 
-  // Build available local options with { localId, localName } pairs
-  const allLocalOptions: { localId: string; localName: string }[] = [
-    ...portfolio.localAccounts
-      .filter((a) => a.performanceAccountId != null)
-      .map((a) => ({
-        localId: `performance:${a.performanceAccountId}`,
-        localName: a.label,
-      })),
-    ...portfolio.assetAccounts.map((a) => ({
-      localId: `asset:${a.id}`,
-      localName: a.label,
-    })),
-    // A loan SimpleFIN reports can't also be pulled from here.
-    ...portfolio.mortgageAccounts
-      .filter((m) => !m.fedBySimplefin)
-      .map((m) => ({
-        localId: `mortgage:${m.id}:${m.type}`,
-        localName: m.label,
-      })),
-    ...portfolio.debtAccounts.map((d) => ({
-      localId: `debt:${d.id}`,
-      localName: d.label,
-    })),
-  ];
-  const mappedLocalKeys = new Set(
-    portfolio.existingMappings.map((m) => `${m.localId ?? ""}|${m.localName}`),
-  );
-  const availableLocal = allLocalOptions.filter(
-    (l) => !mappedLocalKeys.has(`${l.localId}|${l.localName}`),
-  );
+  // A loan SimpleFIN reports can't also be pulled from here.
+  const availableLocal = unmappedOptionGroups(portfolio)
+    .flatMap((g) => g.accounts)
+    .filter((a) => !a.fedBySimplefin);
 
   return (
     <div className="border-subtle space-y-1 border-t pt-2">
@@ -174,20 +195,14 @@ export function renderUnmappedTracking(
                   defaultValue=""
                   onChange={(e) => {
                     if (!e.target.value) return;
-                    // Match localId+localName: localId alone is
-                    // shared by two owners of one performance account.
-                    const opt = availableLocal.find(
-                      (o) => `${o.localId}|${o.localName}` === e.target.value,
-                    );
-                    if (!opt) return;
+                    const picked = pickedAccount(e.target.value, portfolio);
                     const updated = [
                       ...portfolio.existingMappings,
                       {
-                        localId: opt.localId,
-                        localName: opt.localName,
+                        ...picked,
                         remoteAccountId: t.id,
                         syncDirection: allowedDirectionsForLocalId(
-                          opt.localId,
+                          picked.localId,
                         ).includes("pull")
                           ? ("pull" as const)
                           : ("push" as const),
@@ -202,11 +217,8 @@ export function renderUnmappedTracking(
                 >
                   <option value="">Link to existing...</option>
                   {availableLocal.map((l) => (
-                    <option
-                      key={`${l.localId}|${l.localName}`}
-                      value={`${l.localId}|${l.localName}`}
-                    >
-                      {l.localName}
+                    <option key={optionValue(l)} value={optionValue(l)}>
+                      {l.label}
                     </option>
                   ))}
                 </select>
@@ -220,79 +232,23 @@ export function renderUnmappedTracking(
 }
 
 /** The new mapping's Ledgr account options, without those already mapped. */
-export function renderLocalAccountOptions(
-  portfolio: NonNullable<PreviewData["portfolio"]>,
-) {
-  // Build set of mapped identities using "localId|localName" composite
-  // so two accounts sharing the same performanceAccountId (e.g. two IRAs
-  // at the same institution owned by different people) are distinguished.
-  const mappedKeys = new Set(
-    portfolio.existingMappings.map((m) => `${m.localId ?? ""}|${m.localName}`),
-  );
-  const unmappedPortfolio = portfolio.localAccounts.filter(
-    (a) =>
-      a.performanceAccountId != null &&
-      !mappedKeys.has(`performance:${a.performanceAccountId}|${a.label}`),
-  );
-  const unmappedAssets = portfolio.assetAccounts.filter(
-    (a) => !mappedKeys.has(`asset:${a.id}|${a.label}`),
-  );
-  const unmappedMortgages = portfolio.mortgageAccounts.filter(
-    (m) => !mappedKeys.has(`mortgage:${m.id}:${m.type}|${m.label}`),
-  );
-  const unmappedDebts = portfolio.debtAccounts.filter(
-    (d) => !mappedKeys.has(`debt:${d.id}|${d.label}`),
-  );
+export function renderLocalAccountOptions(portfolio: Portfolio) {
   return (
     <>
-      {unmappedPortfolio.length > 0 && (
-        <optgroup label="Portfolio Accounts">
-          {unmappedPortfolio.map((a) => (
-            <option
-              // Key on (performanceAccountId, ownerPersonId), the server's dedupe tuple;
-              // `value` stays label-based because AccountMapping has no ownerPersonId,
-              // so localName is what tells two owners' mappings apart.
-              key={`p:${a.performanceAccountId}:${a.ownerPersonId ?? ""}`}
-              value={`performance:${a.performanceAccountId}|${a.label}`}
-            >
-              {a.label} ({formatCurrency(a.balance)})
-            </option>
-          ))}
-        </optgroup>
-      )}
-      {unmappedAssets.length > 0 && (
-        <optgroup label="Assets / Liabilities">
-          {unmappedAssets.map((a) => (
-            <option key={`a:${a.id}`} value={`asset:${a.id}|${a.label}`}>
-              {a.label} ({formatCurrency(a.balance)})
-            </option>
-          ))}
-        </optgroup>
-      )}
-      {unmappedMortgages.length > 0 && (
-        <optgroup label="Mortgage Properties">
-          {unmappedMortgages.map((m) => (
-            <option
-              key={`m:${m.id}:${m.type}`}
-              value={`mortgage:${m.id}:${m.type}|${m.label}`}
-            >
-              {m.label} ({formatCurrency(m.value)})
-            </option>
-          ))}
-        </optgroup>
-      )}
-      {unmappedDebts.length > 0 && (
-        <optgroup label="Debts">
-          {unmappedDebts.map((d) => (
-            <option key={`d:${d.id}`} value={`debt:${d.id}|${d.label}`}>
-              {d.label} ({formatCurrency(d.value)})
-            </option>
-          ))}
-        </optgroup>
-      )}
+      {unmappedOptionGroups(portfolio)
+        .filter((g) => g.accounts.length > 0)
+        .map((g) => (
+          <optgroup key={g.title} label={g.title}>
+            {g.accounts.map((a) => (
+              <option key={optionValue(a)} value={optionValue(a)}>
+                {a.label} ({formatCurrency(a.balance)})
+              </option>
+            ))}
+          </optgroup>
+        ))}
       {/* Fixed pseudo-accounts many on-budget accounts can share (summed by
-       * getEffectiveCash/getEffectiveCreditCardDebt); never hidden by
-       * mappedKeys, since several mappings to one bucket are normal. */}
+       * getEffectiveCash/getEffectiveCreditCardDebt); never hidden once
+       * mapped, since several mappings to one bucket are normal. */}
       <optgroup label="Cash / Credit Card">
         <option value="cash|Cash">Cash (combine accounts)</option>
         <option value="creditCard|Credit Card">

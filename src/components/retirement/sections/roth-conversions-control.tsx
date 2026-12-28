@@ -5,6 +5,7 @@
 "use client";
 
 import { HelpTip } from "@/components/ui/help-tip";
+import { ROTH_CONVERSIONS_TIP } from "@/lib/config/display-labels/retirement-help";
 import type { Settings, UpsertSettingsMutation, IsEditable } from "./types";
 import { buildSettingsPatch } from "./settings-patch";
 import { rothTargetOf } from "./helpers";
@@ -25,7 +26,7 @@ export function RothConversionsControl({
     <div>
       <span className="text-muted">
         Roth Conversions
-        <HelpTip text="Automatically convert Traditional balances to Roth each year to fill the target bracket. Most valuable during the 'golden window' between retirement and RMD age. Tax on conversions is paid from brokerage." />
+        <HelpTip text={ROTH_CONVERSIONS_TIP} />
       </span>
       <div className="flex items-center gap-2">
         <button

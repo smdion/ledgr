@@ -60,7 +60,7 @@ function LockToggle({
       className={`text-caption inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 whitespace-nowrap transition-colors ${className} ${
         locked
           ? "text-faint hover:text-primary"
-          : "bg-amber-50 text-amber-700 hover:text-amber-900 dark:bg-amber-900/20 dark:text-amber-400"
+          : "bg-amber-50 text-amber-700 hover:text-amber-900"
       }`}
     >
       {locked ? (
@@ -88,6 +88,12 @@ export const EDIT_LOCK_KEYS = {
   /** Portfolio: fixing a balance in the latest snapshot. Separate from the profile lock, since it
    *  edits unrelated data. */
   portfolioSnapshotEditLocked: "ledgr:portfolio-snapshot:locked",
+  /** Performance: editing the year table's figures in place. */
+  performanceTableEditLocked: "ledgr:performance-table:locked",
+  /** House: the Property Taxes card's records. */
+  propertyTaxesEditLocked: "ledgr:property-taxes:locked",
+  /** Upkeep → Utilities: one utility's card, by its service id. */
+  utilityEditLocked: (serviceId: number) => `ledgr:utility:${serviceId}:locked`,
 } as const;
 
 /**

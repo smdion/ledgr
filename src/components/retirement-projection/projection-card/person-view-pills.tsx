@@ -1,5 +1,5 @@
 /** The toolbar's person view pills: Joint and each person. */
-import { PillBtn, LabeledPillGroup } from "../pill-btn";
+import { PillBtn, LabeledPillGroup } from "@/components/ui/pill-btn";
 import type { ProjectionState } from "../projection-table-types";
 import { NO_ACCOUNTS_NOTE } from "../no-rows-note";
 

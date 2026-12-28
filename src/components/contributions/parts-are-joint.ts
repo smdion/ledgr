@@ -1,6 +1,5 @@
 import { confirm } from "@/components/ui/confirm-dialog";
-import { nonMedicalPenaltyRate } from "@/lib/config/account-types";
-import { EARLY_WITHDRAWAL_PENALTY_RATE } from "@/lib/constants";
+import { earlyWithdrawalPenaltyRate } from "@/lib/config/early-withdrawal-penalty-rate";
 import { formatPercent } from "@/lib/utils/format";
 import { partOwnerIds } from "@/lib/utils/part-owners";
 import type { PortfolioSub } from "./contribution-accounts-types";
@@ -24,10 +23,7 @@ export async function penaltyAllowed(
   checked: boolean,
 ): Promise<boolean> {
   if (!checked) return true;
-  const rate = formatPercent(
-    nonMedicalPenaltyRate(accountType) ?? EARLY_WITHDRAWAL_PENALTY_RATE,
-    0,
-  );
+  const rate = formatPercent(earlyWithdrawalPenaltyRate(accountType), 0);
   return confirm(
     `Allow the retirement projection to draw from this account even when it's early-withdrawal penalty-exposed? The projection will pay the ${rate} penalty on any exposed dollars it draws here. The household still avoids the penalty on every other account.`,
   );

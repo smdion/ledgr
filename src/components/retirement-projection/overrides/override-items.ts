@@ -14,7 +14,7 @@ export function pushAccumOverrideItems(
     type: string;
     summary: string;
     color: string;
-    onDelete: () => void;
+    onDelete?: () => void;
     onEdit?: () => void;
   }[],
   setSelectedYear: Dispatch<SetStateAction<string>>,
@@ -45,7 +45,7 @@ export function pushAccumOverrideItems(
           )
           .join(", "),
       );
-    if (o.reset) parts.push("Reset to defaults");
+    if (o.reset) parts.push("Back to profile settings");
     if (o.notes) parts.push(`(${o.notes})`);
     const index = i;
     items.push({
@@ -104,7 +104,7 @@ export function pushDecumOverrideItems(
     type: string;
     summary: string;
     color: string;
-    onDelete: () => void;
+    onDelete?: () => void;
     onEdit?: () => void;
   }[],
   setSelectedYear: Dispatch<SetStateAction<string>>,
@@ -136,7 +136,7 @@ export function pushDecumOverrideItems(
           )
           .join(", "),
       );
-    if (o.reset) parts.push("Reset to defaults");
+    if (o.reset) parts.push("Back to profile settings");
     if (o.notes) parts.push(`(${o.notes})`);
     const index = i;
     items.push({

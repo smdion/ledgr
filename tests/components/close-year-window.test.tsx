@@ -1,24 +1,21 @@
 /** The "Close <year>" window: its four steps before and after Dec 31, and what each saves. */
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-} from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
 import {
   mutationCalls,
+  queryOptions,
   resetTrpcMock,
   setMutationState,
   setQuery,
 } from "./trpc-mock";
+import { planVerdictReadingFor } from "../fixtures/plan-verdict-reading";
+import { recordedVerdict } from "@/lib/pure/net-worth/year-close-record";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { UserProvider } from "@/lib/context/user-context";
 import { CloseYearWindow } from "@/components/performance/close-year-window";
 import type { AccountRow } from "@/components/performance/types";
 import type { Permission } from "@/lib/config/permissions";
@@ -43,6 +40,7 @@ const account: AccountRow = {
   id: 5,
   institution: "Example Funds",
   accountLabel: "Alex 401k (Example Funds)",
+  label: null,
   ownerName: "Alex",
   ownerPersonId: 1,
   partsOwner: null,
@@ -97,17 +95,16 @@ const show = ({
   permissions?: Permission[];
 } = {}) => {
   const onClose = vi.fn();
-  render(
+  renderWithApp(
     <TooltipProvider>
-      <UserProvider user={{ name: "Alex", role: "viewer", permissions }}>
-        <CloseYearWindow
-          year={year}
-          annualRows={[]}
-          accountRows={accounts}
-          onClose={onClose}
-        />
-      </UserProvider>
+      <CloseYearWindow
+        year={year}
+        annualRows={[]}
+        accountRows={accounts}
+        onClose={onClose}
+      />
     </TooltipProvider>,
+    { name: "Alex", role: "viewer", permissions },
   );
   return onClose;
 };
@@ -365,6 +362,104 @@ describe("steps 3 and 4", () => {
     expect(button("Back")).toBeDisabled();
     expect(button("Closing...")).toBeDisabled();
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe("step 4, the Simulation's run in the year's record", () => {
+  const PATH = "projection.readings.getPlanVerdict";
+  const LINE = "The Simulation hasn't run on these balances";
+  const answer = (successRate?: number) => ({
+    ...planVerdictReadingFor(undefined, successRate),
+    notes: [] as string[],
+    run: { status: "notRun" as const },
+    readAt: "2027-01-08T12:00:00Z",
+  });
+  const notRun = answer();
+  beforeEach(() => snapshotOn("2026-12-31"));
+  const toStep4 = async (year = 2026) => {
+    const onClose = show({
+      year,
+      accounts: [],
+      permissions: ["performance"],
+    });
+    // A year other than the snapshot's opens on step 1.
+    if (year !== 2026) await click("Continue");
+    await click("Continue");
+    await click("Continue");
+    expect(stepNow()).toBe("4 Review and close");
+    return onClose;
+  };
+
+  it("says the record will say not run, and links to the run in a new tab", async () => {
+    setQuery(PATH, notRun);
+    // The line shows exactly when the record would say not run.
+    expect(recordedVerdict(notRun, notRun.run)).toMatchObject({
+      simulation: { absent: "notRun" },
+    });
+    await toStep4();
+    expect(dialog()).toHaveTextContent(
+      `${LINE} and settings, so 2026's record will say it wasn't run.`,
+    );
+    const link = screen.getByRole("link", {
+      name: "Run it on the Retirement page (opens in a new tab)",
+    });
+    expect(link).toHaveAttribute("href", "/retirement");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(button("Close 2026")).toBeEnabled();
+  });
+
+  it("asks again on coming back to the tab", async () => {
+    setQuery(PATH, notRun);
+    await toStep4();
+    expect(queryOptions(PATH).at(-1)).toMatchObject({
+      enabled: true,
+      staleTime: 0,
+      refetchOnWindowFocus: "always",
+    });
+  });
+
+  it("says it for the year in progress too", async () => {
+    vi.setSystemTime(december);
+    setQuery(PATH, notRun);
+    show({ accounts: [] });
+    await click("Continue");
+    await click("Continue");
+    await click("Continue");
+    expect(dialog()).toHaveTextContent(LINE);
+  });
+
+  it.each([
+    ["it has run", answer(0.93)],
+    [
+      "the Simulation isn't set up",
+      {
+        ...notRun,
+        simulated: {
+          absent: "notConfigured" as const,
+          why: "no_glide_path" as const,
+        },
+      },
+    ],
+    [
+      "the plan isn't set up",
+      {
+        ...notRun,
+        baseline: { absent: "notConfigured" as const, why: null },
+      },
+    ],
+    ["there is no answer", null],
+  ])("says nothing when %s", async (_, reading) => {
+    setQuery(PATH, reading && { ...notRun, ...reading });
+    await toStep4();
+    expect(dialog()).not.toHaveTextContent(LINE);
+    expect(button("Close 2026")).toBeEnabled();
+  });
+
+  it("says nothing for a year that gets no record", async () => {
+    setQuery(PATH, notRun);
+    await toStep4(2025);
+    expect(dialog()).not.toHaveTextContent(LINE);
+    expect(queryOptions(PATH).at(-1)).toMatchObject({ enabled: false });
   });
 });
 

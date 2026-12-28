@@ -26,6 +26,8 @@ export type SplitYear = {
   year: number;
   lastDays: Record<number, string>;
   jobs: readonly ScheduledJob[];
+  /** `jobs` holds every job, so each one's checks stop at its own end when that comes first. */
+  ownEnds?: true;
 };
 
 /** A person's jobs held in `year`, speculative ones left out. */

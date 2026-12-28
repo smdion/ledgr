@@ -25,9 +25,9 @@ export const CLASS_HISTORY: Record<
   { compounded: number; volatility: number }
 > = {
   "US Equities": { compounded: 0.066, volatility: 0.167 },
-  "International Equities": { compounded: 0.024, volatility: 0.176 },
+  "International Equities": { compounded: 0.043, volatility: 0.204 },
   "US Bonds": { compounded: 0.024, volatility: 0.088 },
   "International Bonds": { compounded: 0.016, volatility: 0.055 },
-  TIPS: { compounded: 0.017, volatility: 0.079 },
+  TIPS: { compounded: 0.019, volatility: 0.082 },
   Cash: { compounded: 0.006, volatility: 0.025 },
 };

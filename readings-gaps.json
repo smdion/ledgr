@@ -7,11 +7,6 @@
       "headline": "Lifetime Stability"
     },
     {
-      "topic": "peakBalance",
-      "page": "Retirement",
-      "headline": "Peak Balance"
-    },
-    {
       "topic": "coastFireSimulatedTarget",
       "page": "Retirement",
       "headline": "Coast FIRE's Simulation target line"
@@ -20,21 +15,6 @@
       "topic": "coastFireScenario",
       "page": "Retirement",
       "headline": "The Coast FIRE Stop saving button"
-    },
-    {
-      "topic": "projectionHealth",
-      "page": "Retirement",
-      "headline": "Strategy recommendation, assumption flags, glide path, stress test and contribution order"
-    },
-    {
-      "topic": "strategyComparison",
-      "page": "Retirement",
-      "headline": "Strategy comparison"
-    },
-    {
-      "topic": "taxBucketsAtRetirement",
-      "page": "Retirement",
-      "headline": "Tax buckets at retirement"
     },
     {
       "topic": "retirementBenchmarks",
@@ -81,7 +61,7 @@
     {
       "topic": "milestones",
       "page": "Milestones",
-      "headline": "Where you stand"
+      "headline": "Where You Stand"
     },
     {
       "topic": "recommendations",
@@ -101,16 +81,6 @@
       "headline": "Tax figures"
     },
     {
-      "topic": "performance",
-      "page": "Performance",
-      "headline": "Annual Performance and Lifetime Contributions"
-    },
-    {
-      "topic": "portfolio",
-      "page": "Portfolio",
-      "headline": "Portfolio snapshots, account balances, account types and tax buckets"
-    },
-    {
       "topic": "brokerage",
       "page": "Brokerage",
       "headline": "The Brokerage projection, goal funding, long-term goals, planned events and cost basis"
@@ -124,11 +94,6 @@
       "topic": "utilities",
       "page": "Utilities",
       "headline": "Utility bills and usage"
-    },
-    {
-      "topic": "expensesComparison",
-      "page": "Expenses",
-      "headline": "The Year-over-Year Comparison"
     },
     {
       "topic": "relocation",

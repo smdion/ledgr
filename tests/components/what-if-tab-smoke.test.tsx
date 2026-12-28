@@ -15,7 +15,7 @@
  * for real on mocked tRPC.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { screen, fireEvent, waitFor, within } from "@testing-library/react";
 import type { PaycheckPersonView } from "@/lib/hooks/use-paycheck-person-views";
 import {
   SK_ACTIVE_CONTRIB_PROFILE_ID,
@@ -23,7 +23,14 @@ import {
   SK_ACTIVE_SALARY_PROFILE_ID,
 } from "@/lib/constants/settings-keys";
 import { formatCurrency } from "@/lib/utils/format";
-import { mutationCalls, resetTrpcMock, setQuery } from "./trpc-mock";
+import {
+  mutationCalledPaths,
+  mutationCalls,
+  resetTrpcMock,
+  setMutationError,
+  setMutationResult,
+  setQuery,
+} from "./trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -90,8 +97,9 @@ vi.mock("@/components/budget", async (importOriginal) => ({
   ),
 }));
 
+import { toast } from "@/lib/hooks/use-toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { UserProvider } from "@/lib/context/user-context";
+import { renderWithApp, type AppUser } from "../helpers/render-with-app";
 import { WhatIfTab } from "@/components/profiles/what-if/what-if-tab";
 
 beforeEach(() => {
@@ -126,19 +134,14 @@ beforeEach(() => {
   });
 });
 
-const renderTab = () =>
-  render(
-    <UserProvider
-      user={{ name: "Alex", role: "viewer", permissions: ["budget"] }}
-    >
-      <TooltipProvider>
-        <WhatIfTab
-          canDuplicateProfile
-          canCreatePlan
-          canManagePaycheck={false}
-        />
-      </TooltipProvider>
-    </UserProvider>,
+const renderTab = (
+  user: AppUser = { role: "viewer", permissions: ["budget"] },
+) =>
+  renderWithApp(
+    <TooltipProvider>
+      <WhatIfTab canDuplicateProfile canCreatePlan />
+    </TooltipProvider>,
+    user,
   );
 
 /** The salary input on a person's row in step 1. */
@@ -202,6 +205,195 @@ describe("WhatIfTab smoke", () => {
         retirementProfileId: 9,
       },
     ]);
+  });
+
+  /** Priya's added row under `add`, by its first control's name. */
+  const addRow = (add: string, control: string) => {
+    fireEvent.click(screen.getAllByRole("button", { name: add })[0]!);
+    return within(screen.getByLabelText(control).closest("tr")!);
+  };
+  const addDeduction = () => addRow("+ Add deduction", "New deduction name");
+  const addAccount = () =>
+    addRow("+ Add account", "New contribution account type");
+
+  describe("Make real, when the row is added but its amount isn't saved", () => {
+    const success = vi.spyOn(toast, "success");
+    const error = vi.spyOn(toast, "error");
+    beforeEach(() => {
+      success.mockClear();
+      error.mockClear();
+      setMutationResult("paycheck.deductions.create", {
+        id: 31,
+        deductionName: "Parking",
+      });
+      setMutationResult("contribution.accounts.create", {
+        id: 41,
+        displayName: "Priya's new 401(k)",
+      });
+    });
+    const amountOf = {
+      deduction: "contributionProfile.setDeductionActiveFields",
+      account: "contributionProfile.setAccountActiveFields",
+    } as const;
+    const rows = [
+      {
+        kind: "deduction",
+        name: "Parking",
+        create: "paycheck.deductions.create",
+        control: "New deduction name",
+        add: addDeduction,
+        confirm: () => {},
+      },
+      {
+        kind: "account",
+        name: "Priya's new 401(k)",
+        create: "contribution.accounts.create",
+        control: "New contribution account type",
+        add: addAccount,
+        confirm: () =>
+          fireEvent.click(
+            screen.getByRole("button", { name: "Create Account" }),
+          ),
+      },
+    ] as const;
+
+    it.each(rows)(
+      "a $kind: says so, keeps the draft, and a retry saves only the amount",
+      async ({ kind, name, create, control, add, confirm }) => {
+        setMutationError(amountOf[kind], new Error("refused"));
+        renderTab({ role: "admin" });
+        const row = add();
+        fireEvent.change(row.getByRole("spinbutton"), {
+          target: { value: "25" },
+        });
+        fireEvent.click(row.getByText("Make real"));
+        confirm();
+        await waitFor(() => expect(error).toHaveBeenCalledOnce());
+        expect(success).not.toHaveBeenCalled();
+        expect(error.mock.calls[0]![0]).toContain(
+          `"${name}" was added, but its amount wasn't saved`,
+        );
+        // What the stored row owns can't change in the draft; its amount can.
+        expect(screen.getByLabelText(control)).toBeDisabled();
+        const again = await screen.findByText("Save amount");
+        const draft = within(screen.getByLabelText(control).closest("tr")!);
+        fireEvent.change(draft.getByRole("spinbutton"), {
+          target: { value: "30" },
+        });
+
+        setMutationError(amountOf[kind], undefined);
+        fireEvent.click(again);
+        await waitFor(() => expect(success).toHaveBeenCalledOnce());
+        expect(mutationCalls(create)).toHaveLength(1);
+        const [first, second] = mutationCalls(amountOf[kind]);
+        expect(JSON.stringify(first)).toMatch(/"25(\.00)?"/);
+        expect(JSON.stringify(second)).toMatch(/"30(\.00)?"/);
+        expect(screen.queryByLabelText(control)).toBeNull();
+      },
+    );
+
+    it.each(rows)(
+      "a $kind with no Contribution Profile to hold its amount: names that",
+      async ({ kind, create, control, add, confirm }) => {
+        setQuery("settings.appSettings.list", []);
+        setQuery("contributionProfile.list", []);
+        renderTab({ role: "admin" });
+        fireEvent.click(add().getByText("Make real"));
+        confirm();
+        await waitFor(() => expect(error).toHaveBeenCalledOnce());
+        expect(error.mock.calls[0]![0]).toContain(
+          "no Contribution Profile is picked to save its amount in",
+        );
+        expect(mutationCalls(create)).toHaveLength(1);
+        expect(mutationCalls(amountOf[kind])).toEqual([]);
+        expect(success).not.toHaveBeenCalled();
+        expect(screen.getByLabelText(control)).toBeInTheDocument();
+      },
+    );
+
+    it.each(rows)(
+      "a $kind that isn't added: no word of an added row, and a retry adds it",
+      async ({ create, control, add, confirm }) => {
+        setMutationError(create, new Error("refused"));
+        renderTab({ role: "admin" });
+        fireEvent.click(add().getByText("Make real"));
+        confirm();
+        // Each control reads "Saving…" until the refusal is in.
+        await waitFor(() => expect(screen.queryByText("Saving…")).toBeNull());
+        expect(success).not.toHaveBeenCalled();
+        expect(error).not.toHaveBeenCalled();
+        expect(screen.getByLabelText(control)).toBeInTheDocument();
+        setMutationError(create, undefined);
+        const again = screen.queryByRole("button", { name: "Create Account" });
+        fireEvent.click(again ?? screen.getByText("Make real"));
+        await waitFor(() => expect(success).toHaveBeenCalledOnce());
+        expect(mutationCalls(create)).toHaveLength(2);
+      },
+    );
+
+    it("a deduction's save leaves an account's open form alone", async () => {
+      renderTab({ role: "admin" });
+      const deduction = addDeduction();
+      fireEvent.click(addAccount().getByText("Make real"));
+      fireEvent.click(deduction.getByText("Make real"));
+      await waitFor(() => expect(success).toHaveBeenCalledOnce());
+      expect(
+        screen.getByRole("button", { name: "Create Account" }),
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe("Make real shows to the access that can save the row", () => {
+    it("a viewer: on neither row", () => {
+      renderTab({ role: "viewer" });
+      expect(addDeduction().queryByText("Make real")).toBeNull();
+      expect(addAccount().queryByText("Make real")).toBeNull();
+    });
+
+    it.each<[string, AppUser]>([
+      [
+        "Contribution Profile access",
+        { role: "viewer", permissions: ["contributionProfile"] },
+      ],
+      ["an admin", { role: "admin" }],
+    ])("%s: a deduction and its amount are saved", async (_who, user) => {
+      setMutationResult("paycheck.deductions.create", {
+        id: 31,
+        deductionName: "New deduction",
+      });
+      renderTab(user);
+      const row = addDeduction();
+      fireEvent.change(row.getByRole("spinbutton"), {
+        target: { value: "25" },
+      });
+      fireEvent.click(row.getByText("Make real"));
+      expect(mutationCalls("paycheck.deductions.create")).toMatchObject([
+        { jobId: 10, deductionName: "New deduction" },
+      ]);
+      await waitFor(() =>
+        expect(screen.queryByLabelText("New deduction name")).toBeNull(),
+      );
+      expect(
+        mutationCalls("contributionProfile.setDeductionActiveFields"),
+      ).toEqual([
+        { profileId: 4, deductionId: 31, fields: { amountPerPeriod: "25.00" } },
+      ]);
+      expect(mutationCalledPaths()).toEqual([
+        "contributionProfile.setDeductionActiveFields",
+        "paycheck.deductions.create",
+      ]);
+    });
+
+    it("a contribution account: an admin only", () => {
+      const { unmount } = renderTab({
+        role: "viewer",
+        permissions: ["contributionProfile"],
+      });
+      expect(addAccount().queryByText("Make real")).toBeNull();
+      unmount();
+      renderTab({ role: "admin" });
+      expect(addAccount().getByText("Make real")).toBeInTheDocument();
+    });
   });
 
   /** One draft of each kind: Priya's salary, the groceries amount and a
@@ -326,6 +518,28 @@ describe("WhatIfTab smoke", () => {
         taxYearOverride?: number;
       };
       expect(last.taxYearOverride).toBeUndefined();
+    } finally {
+      paycheckViews.mockImplementation(() => ({ views, isLoading: false }));
+    }
+  });
+
+  it("drafts, profile picks, a tax year and Reset sandbox call no save", () => {
+    paycheckViews.mockImplementation(() => ({
+      views,
+      isLoading: false,
+      rawData: { taxYear: 2026, defaultTaxYear: 2026, taxYears: [2027, 2026] },
+    }));
+    try {
+      renderTab();
+      draftEverything();
+      pick("Salary", 8);
+      pick("Contribution", 5);
+      pick("Budget", 2);
+      fireEvent.click(screen.getByRole("radio", { name: "2027" }));
+      fireEvent.click(screen.getByRole("button", { name: /reset sandbox/i }));
+
+      expect(salaryInput("Priya")).toHaveValue(118000);
+      expect(mutationCalledPaths()).toEqual([]);
     } finally {
       paycheckViews.mockImplementation(() => ({ views, isLoading: false }));
     }

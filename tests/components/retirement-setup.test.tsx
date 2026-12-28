@@ -4,17 +4,14 @@
  * form for it.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { screen, fireEvent } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 import { mutationCalls, resetTrpcMock, setQuery } from "./trpc-mock";
 
 let role: "admin" | "viewer" = "admin";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
-}));
-vi.mock("@/lib/context/user-context", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
-  useUser: () => ({ name: "Alex", role, permissions: [] }),
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -61,7 +58,7 @@ beforeEach(() => {
 
 describe("Retirement page with no retirement settings", () => {
   it("links to the tab that sets them up", () => {
-    render(<RetirementContent />);
+    renderWithApp(<RetirementContent />, { role });
     expect(screen.queryByText(/in Settings/)).toBeNull();
     expect(
       screen.getByRole("link", { name: "Profiles → Retirement" }),
@@ -75,7 +72,7 @@ describe("Profiles Retirement tab with no retirement settings", () => {
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
   it("saves the primary person's first settings", () => {
-    render(ui());
+    renderWithApp(ui(), { role });
     expect(screen.queryByText(/in Settings to see/)).toBeNull();
     const create = screen.getByRole("button", {
       name: "Create retirement settings",
@@ -97,7 +94,7 @@ describe("Profiles Retirement tab with no retirement settings", () => {
   });
 
   it("saves the Social Security typed", () => {
-    render(ui());
+    renderWithApp(ui(), { role });
     fill(/Retirement age/, "62");
     fill(/Projection through age/, "93");
     fill(/Monthly Social Security/, "1500");
@@ -111,14 +108,14 @@ describe("Profiles Retirement tab with no retirement settings", () => {
 
   it("says an admin sets it up", () => {
     role = "viewer";
-    render(ui());
+    renderWithApp(ui(), { role });
     expect(screen.getByText(/An admin can set them up/)).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("asks for the household's people first", () => {
     setQuery("people.list", []);
-    render(ui());
+    renderWithApp(ui(), { role });
     expect(screen.getByRole("link", { name: /People/ })).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
   });

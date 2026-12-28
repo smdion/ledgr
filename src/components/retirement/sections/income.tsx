@@ -6,6 +6,7 @@
 
 import { useId } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
+import { INCOME_TIPS } from "@/lib/config/display-labels/retirement-help";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { Tooltip } from "@/components/ui/tooltip";
 import { formatCurrency } from "@/lib/utils/format";
@@ -44,6 +45,8 @@ type Props = {
   salaryProfiles: { id: number; name: string }[];
   salaryProfileId: number | null;
   setSalaryProfileId: (id: number | null) => void;
+  /** The two profile picks: their own permission (`contributionProfile`), behind the padlock. */
+  canPickProfiles: boolean;
   isEditable: IsEditable;
 };
 
@@ -62,6 +65,7 @@ export function IncomeSection({
   salaryProfiles,
   salaryProfileId,
   setSalaryProfileId,
+  canPickProfiles,
   isEditable,
 }: Props) {
   const id = useId();
@@ -77,7 +81,7 @@ export function IncomeSection({
         <div>
           <span className="text-muted">
             Household Salary
-            <HelpTip text="Combined annual salary from your jobs. This is your starting income — grows each year by the Pre-Retirement Raise rate until retirement." />
+            <HelpTip text={INCOME_TIPS.householdSalary} />
           </span>
           <div className="font-medium">
             {renderHouseholdSalary(combinedSalary, people, salaryByPerson)}
@@ -92,7 +96,7 @@ export function IncomeSection({
               <span className="text-muted">
                 {ps.name}&apos;s Pre-Retirement Raise
                 {ps.personId === perPersonSettings[0]!.personId && (
-                  <HelpTip text="Annual salary raise % during working years, set per person. Affects future contributions and employer match." />
+                  <HelpTip text={INCOME_TIPS.personRaise} />
                 )}
               </span>
               <div className="font-medium">
@@ -112,7 +116,7 @@ export function IncomeSection({
           <div>
             <span className="text-muted">
               Pre-Retirement Raise
-              <HelpTip text="Annual salary raise % during working years. Affects future contributions and employer match." />
+              <HelpTip text={INCOME_TIPS.raise} />
             </span>
             <div className="font-medium">
               <InlineEdit
@@ -132,7 +136,7 @@ export function IncomeSection({
         <div>
           <span className="text-muted">
             Salary Cap
-            <HelpTip text="Growth stops at this amount. Leave blank for no cap." />
+            <HelpTip text={INCOME_TIPS.salaryCap} />
           </span>
           <div className="font-medium">
             <InlineEdit
@@ -151,54 +155,69 @@ export function IncomeSection({
             />
           </div>
         </div>
-        <div>
-          <label htmlFor={`${id}-salary`} className="text-muted">
-            Salary Profile
-            <HelpTip text="Which Salary Profile the salaries in this projection come from. Each profile sets every person to either follow their job record or a fixed amount. Independent of the Contribution Profile beside it — the two are separate selections. This selection is saved as your active Salary Profile and applies on every page until you change it back; it is not a one-off preview." />
-          </label>
-          <div className="font-medium">
-            <select
-              id={`${id}-salary`}
-              className="bg-surface-primary w-full rounded border px-2 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-              value={salaryProfileId ?? ""}
-              onChange={(e) =>
-                setSalaryProfileId(
-                  e.target.value ? Number(e.target.value) : null,
-                )
-              }
-            >
-              {salaryProfiles.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-        <div>
-          <label htmlFor={`${id}-contrib`} className="text-muted">
-            Contribution Profile
-            <HelpTip text="Which Contribution Profile the contribution assumptions in this projection come from. Salary is a separate selection — see Salary Profile. This selection is saved as your active Contribution Profile and applies on every page until you change it back; it is not a one-off preview." />
-          </label>
-          <div className="font-medium">
-            <select
-              id={`${id}-contrib`}
-              className="bg-surface-primary w-full rounded border px-2 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-              value={contributionProfileId ?? ""}
-              onChange={(e) =>
-                setContributionProfileId(
-                  e.target.value ? Number(e.target.value) : null,
-                )
-              }
-            >
-              {contributionProfiles.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+        <ProfilePick
+          id={`${id}-salary`}
+          label="Salary Profile"
+          tip={INCOME_TIPS.salaryProfile}
+          profiles={salaryProfiles}
+          value={salaryProfileId}
+          onPick={setSalaryProfileId}
+          enabled={canPickProfiles}
+        />
+        <ProfilePick
+          id={`${id}-contrib`}
+          label="Contribution Profile"
+          tip={INCOME_TIPS.contributionProfile}
+          profiles={contributionProfiles}
+          value={contributionProfileId}
+          onPick={setContributionProfileId}
+          enabled={canPickProfiles}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** A pick of which Salary or Contribution profile is active. */
+function ProfilePick({
+  id,
+  label,
+  tip,
+  profiles,
+  value,
+  onPick,
+  enabled,
+}: {
+  id: string;
+  label: string;
+  tip: string;
+  profiles: { id: number; name: string }[];
+  value: number | null;
+  onPick: (id: number | null) => void;
+  enabled: boolean;
+}) {
+  return (
+    <div>
+      <label htmlFor={id} className="text-muted">
+        {label}
+        <HelpTip text={tip} />
+      </label>
+      <div className="font-medium">
+        <select
+          id={id}
+          disabled={!enabled}
+          className="bg-surface-primary w-full rounded border px-2 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+          value={value ?? ""}
+          onChange={(e) =>
+            onPick(e.target.value ? Number(e.target.value) : null)
+          }
+        >
+          {profiles.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
       </div>
     </div>
   );

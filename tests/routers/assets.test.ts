@@ -1,7 +1,7 @@
 /**
  * Assets router integration tests.
  *
- * Tests computeSummary shape, home improvement CRUD, other asset CRUD,
+ * Tests computeSummary on an empty database, home improvement CRUD, other asset CRUD,
  * upsertNote create/update/delete, and listPropertyTaxes.
  * Uses an isolated SQLite database per test suite.
  */
@@ -24,55 +24,18 @@ describe("assets router", () => {
 
   afterAll(() => cleanup());
 
-  // ── COMPUTE SUMMARY SHAPE ──
+  // ── COMPUTE SUMMARY (empty database) ──
 
   describe("computeSummary", () => {
-    it("returns required top-level keys", async () => {
-      const summary = await caller.assets.computeSummary();
-      expect(summary).toHaveProperty("current");
-      expect(summary).toHaveProperty("history");
-      expect(summary).toHaveProperty("homeImprovements");
-      expect(summary).toHaveProperty("notes");
-    });
-
-    it("current has expected numeric fields", async () => {
-      const { current } = await caller.assets.computeSummary();
-      expect(typeof current.cash).toBe("number");
-      expect(typeof current.houseValue).toBe("number");
-      expect(typeof current.mortgageBalance).toBe("number");
-      expect(typeof current.houseEquity).toBe("number");
-      expect(typeof current.homeImprovements).toBe("number");
-      expect(typeof current.otherAssetsTotal).toBe("number");
-      expect(typeof current.totalAssets).toBe("number");
-    });
-
-    it("current has boolean sync flags", async () => {
-      const { current } = await caller.assets.computeSummary();
-      expect(typeof current.houseValueSynced).toBe("boolean");
-      expect(typeof current.mortgageSynced).toBe("boolean");
-    });
-
-    it("current.otherAssetItems is an array", async () => {
-      const { current } = await caller.assets.computeSummary();
-      expect(Array.isArray(current.otherAssetItems)).toBe(true);
-    });
-
-    it("history is an array", async () => {
-      const { history } = await caller.assets.computeSummary();
-      expect(Array.isArray(history)).toBe(true);
-    });
-
     it("homeImprovements is an empty array when none exist", async () => {
       const { homeImprovements } = await caller.assets.computeSummary();
       expect(Array.isArray(homeImprovements)).toBe(true);
       expect(homeImprovements).toHaveLength(0);
     });
 
-    it("notes is an object (key-value map)", async () => {
+    it("notes is empty when none exist", async () => {
       const { notes } = await caller.assets.computeSummary();
-      expect(typeof notes).toBe("object");
-      expect(notes).not.toBeNull();
-      expect(Array.isArray(notes)).toBe(false);
+      expect(notes).toEqual({});
     });
   });
 
@@ -271,9 +234,9 @@ describe("assets router", () => {
   // ── PROPERTY TAXES ──
 
   describe("listPropertyTaxes", () => {
-    it("returns an array when no data exists", async () => {
+    it("returns an empty list when no data exists", async () => {
       const taxes = await caller.assets.listPropertyTaxes();
-      expect(Array.isArray(taxes)).toBe(true);
+      expect(taxes).toEqual([]);
     });
 
     it("a year-end history row carries no id, so it can't be deleted", async () => {

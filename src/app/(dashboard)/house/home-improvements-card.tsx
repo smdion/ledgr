@@ -3,9 +3,12 @@
 /** The House page's Home Improvements card: each item by year, its add form and its edit row. */
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { asButton } from "@/components/ui/as-button";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { formatCurrency } from "@/lib/utils/format";
-import { DeleteRowButton } from "./delete-row-button";
+import { AddToggle } from "@/components/ui/add-toggle";
+import { DeleteRowButton } from "@/components/ui/delete-row-button";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { useCardEdits } from "./use-card-edits";
 
 /** The card's form, edit row and saves. The page calls it, so they outlast a reload of its
@@ -15,6 +18,8 @@ export function useHomeImprovementEdits(
   invalidateAll: () => void,
 ) {
   const edits = useCardEdits({ year: thisYear, desc: "", cost: "" });
+  // Every save here is admin-only.
+  const canEdit = isAdmin(useUser());
   const add = trpc.assets.addHomeImprovement.useMutation({
     onSuccess: () => {
       invalidateAll();
@@ -31,7 +36,7 @@ export function useHomeImprovementEdits(
       edits.setEditing(null);
     },
   });
-  return { ...edits, add, remove, update };
+  return { ...edits, canEdit, add, remove, update };
 }
 
 type HomeImprovement =
@@ -43,7 +48,7 @@ export function HomeImprovementsCard({
   hiTotal,
   edits,
 }: EditsProps & { homeImprovements: HomeImprovement[]; hiTotal: number }) {
-  const { adding, setAdding } = edits;
+  const { adding, setAdding, canEdit } = edits;
 
   // Group home improvements by year
   const hiByYear = new Map<number, HomeImprovement[]>();
@@ -65,12 +70,7 @@ export function HomeImprovementsCard({
         </>
       }
       headerRight={
-        <button
-          onClick={() => setAdding((p) => !p)}
-          className="text-caption bg-surface-elevated text-muted hover:bg-surface-strong rounded px-2 py-1 font-medium transition-colors"
-        >
-          {adding ? "Cancel" : "+ Add"}
-        </button>
+        canEdit && <AddToggle adding={adding} setAdding={setAdding} />
       }
     >
       {adding && <AddHomeImprovementForm edits={edits} />}
@@ -149,10 +149,23 @@ function HomeImprovementRow({
   hi,
   edits,
 }: EditsProps & { hi: HomeImprovement }) {
-  const { editing, setEditing, drafts, setDraft, remove, update } = edits;
+  const { editing, setEditing, drafts, setDraft, remove, update, canEdit } =
+    edits;
+  const summary = (
+    <>
+      <div className="min-w-0 flex-1">
+        <span className="text-muted">{hi.description}</span>
+        {hi.note && (
+          <p className="text-caption text-faint truncate">{hi.note}</p>
+        )}
+      </div>
+      <span className="font-medium">{formatCurrency(hi.cost)}</span>
+    </>
+  );
   return editing === hi.id ? (
     <div className="border-subtle flex items-center gap-2 border-b bg-blue-50/30 py-1 pl-3">
       <input
+        aria-label="Description"
         type="text"
         value={drafts.desc ?? ""}
         onChange={(e) => setDraft("desc", e.target.value)}
@@ -160,6 +173,7 @@ function HomeImprovementRow({
         autoFocus
       />
       <input
+        aria-label="Cost"
         type="number"
         value={drafts.cost ?? ""}
         onChange={(e) => setDraft("cost", e.target.value)}
@@ -182,32 +196,34 @@ function HomeImprovementRow({
       >
         Save
       </Button>
-      <button
-        onClick={() => setEditing(null)}
-        className="text-caption bg-surface-elevated text-muted hover:bg-surface-strong rounded px-1.5 py-0.5 font-medium transition-colors"
-      >
+      <Button variant="secondary" size="xs" onClick={() => setEditing(null)}>
         Cancel
-      </button>
+      </Button>
     </div>
   ) : (
-    <div
-      className="group border-subtle flex cursor-pointer items-center justify-between border-b py-1 pl-3"
-      onClick={() => {
-        setEditing(hi.id);
-        setDraft("desc", hi.description);
-        setDraft("cost", String(hi.cost));
-      }}
-    >
-      <div className="min-w-0 flex-1">
-        <span className="text-muted">{hi.description}</span>
-        {hi.note && (
-          <p className="text-caption text-faint truncate">{hi.note}</p>
-        )}
-      </div>
-      <div className="flex items-center gap-1">
-        <span className="font-medium">{formatCurrency(hi.cost)}</span>
-        <DeleteRowButton onDelete={() => remove.mutate({ id: hi.id })} />
-      </div>
+    <div className="group border-subtle flex items-center gap-1 border-b py-1 pl-3">
+      {canEdit ? (
+        <div
+          className="flex min-w-0 flex-1 cursor-pointer items-center justify-between"
+          {...asButton(() => {
+            setEditing(hi.id);
+            setDraft("desc", hi.description);
+            setDraft("cost", String(hi.cost));
+          })}
+        >
+          {summary}
+        </div>
+      ) : (
+        <div className="flex min-w-0 flex-1 items-center justify-between">
+          {summary}
+        </div>
+      )}
+      {canEdit && (
+        <DeleteRowButton
+          label={`Delete ${hi.description}`}
+          onDelete={() => remove.mutate({ id: hi.id })}
+        />
+      )}
     </div>
   );
 }

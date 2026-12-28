@@ -9,3 +9,9 @@ export function specAccountOf(
     ? { kind: "performance", performanceAccountId }
     : { kind: "unlinked" };
 }
+
+/** A row's value in a map keyed by its performance account; none without one. */
+export const byAccount = <T>(
+  map: ReadonlyMap<number, T>,
+  row: { performanceAccountId: number | null },
+) => (row.performanceAccountId ? map.get(row.performanceAccountId) : undefined);

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 import type { ReactNode } from "react";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { screen, fireEvent, within } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 import {
   holdMutation,
   resetTrpcMock,
@@ -35,11 +36,6 @@ vi.mock("@/components/retirement/plan-health", () => ({
 
 vi.mock("@/components/retirement/strategy-guide-panel", () => ({
   StrategyGuideButton: () => null,
-}));
-
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "admin", name: "Test", permissions: [] }),
-  isAdmin: (u: { role: string }) => u.role === "admin",
 }));
 
 // The Profile settings band is stubbed like the other cards above: this
@@ -149,11 +145,7 @@ const mockProjectionData = {
   decumulationBudgetProfileId: null,
   decumulationBudgetColumn: 0,
   budgetProfileSummaries: [],
-  planHealth: {
-    currentAge: 40,
-    accumulationOrder: [],
-    currentStockAllocationPercent: null,
-  },
+  planHealth: { callouts: [] },
   result: { projectionByYear: [] },
 };
 
@@ -205,10 +197,8 @@ describe("RetirementContent smoke", () => {
     });
     const { RetirementContent } =
       await import("@/app/(dashboard)/retirement/retirement-content");
-    render(<RetirementContent />);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Strategy Comparison" }),
-    );
+    renderWithApp(<RetirementContent />, { role: "admin" });
+    fireEvent.click(screen.getByRole("tab", { name: "Strategy Comparison" }));
     expect(screen.getByText(/Set a growth rate first/)).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Set growth rates" }),
@@ -219,7 +209,7 @@ describe("RetirementContent smoke", () => {
   it("names a saved snapshot pick its run can't read", async () => {
     const { RetirementContent } =
       await import("@/app/(dashboard)/retirement/retirement-content");
-    render(<RetirementContent />);
+    renderWithApp(<RetirementContent />, { role: "admin" });
     const notes = screen.getAllByRole("note").map((n) => n.textContent);
     expect(notes).toEqual(
       expect.arrayContaining([
@@ -232,11 +222,13 @@ describe("RetirementContent smoke", () => {
     const { RetirementContent } =
       await import("@/app/(dashboard)/retirement/retirement-content");
     setQueryState("growthModel.get", { isLoading: true });
-    const { unmount } = render(<RetirementContent />);
+    const { unmount } = renderWithApp(<RetirementContent />, {
+      role: "admin",
+    });
     expect(screen.queryByTestId("projection-card")).toBeNull();
     unmount();
     setQueryState("growthModel.get", { isError: true, error: new Error("x") });
-    render(<RetirementContent />);
+    renderWithApp(<RetirementContent />, { role: "admin" });
     expect(screen.getByTestId("projection-card")).toBeInTheDocument();
     // The Profile panel sits inside the projection, under its headline cards.
     expect(
@@ -252,7 +244,9 @@ describe("RetirementContent smoke", () => {
     const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
     projection.throws = true;
     try {
-      const { rerender } = render(<RetirementContent />);
+      const { rerender } = renderWithApp(<RetirementContent />, {
+        role: "admin",
+      });
       expect(screen.queryByTestId("projection-card")).toBeNull();
       expect(
         screen.getByText("This card encountered an error"),
@@ -276,30 +270,41 @@ describe("RetirementContent smoke", () => {
     }
   });
 
-  it("renders the 3 main tabs", async () => {
+  it("renders the 3 main tabs as one tab strip, Projection chosen", async () => {
     const { RetirementContent } =
       await import("@/app/(dashboard)/retirement/retirement-content");
-    render(<RetirementContent />);
+    renderWithApp(<RetirementContent />, { role: "admin" });
+    const tabs = within(screen.getByRole("tablist")).getAllByRole("tab");
     expect(
-      screen.getByRole("button", { name: "Projection" }),
-    ).toBeInTheDocument();
+      tabs.map((t) => t.getAttribute("aria-label") ?? t.textContent),
+    ).toEqual(["Projection", "Strategy Comparison", "Projection Health"]);
+    expect(screen.getByRole("tab", { name: "Projection" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  it("moves to the next tab with the arrow key", async () => {
+    const { RetirementContent } =
+      await import("@/app/(dashboard)/retirement/retirement-content");
+    renderWithApp(<RetirementContent />, { role: "admin" });
+    fireEvent.keyDown(screen.getByRole("tab", { name: "Projection" }), {
+      key: "ArrowRight",
+    });
     expect(
-      screen.getByRole("button", { name: "Strategy Comparison" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Projection Health" }),
-    ).toBeInTheDocument();
+      screen.getByRole("tab", { name: "Strategy Comparison" }),
+    ).toHaveAttribute("aria-selected", "true");
   });
 
   it("switches between tabs", async () => {
     const { RetirementContent } =
       await import("@/app/(dashboard)/retirement/retirement-content");
-    render(<RetirementContent />);
+    renderWithApp(<RetirementContent />, { role: "admin" });
     // Default tab shows projection card
     expect(screen.getByTestId("projection-card")).toBeInTheDocument();
 
     // Switch to Projection Health tab
-    fireEvent.click(screen.getByRole("button", { name: "Projection Health" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Projection Health" }));
     expect(screen.getByTestId("plan-health")).toBeInTheDocument();
     expect(screen.queryByTestId("projection-card")).toBeNull();
   });
@@ -307,11 +312,11 @@ describe("RetirementContent smoke", () => {
   it("shows the shared disclaimer under the projection; Projection Health's card has its own", async () => {
     const { RetirementContent } =
       await import("@/app/(dashboard)/retirement/retirement-content");
-    render(<RetirementContent />);
+    renderWithApp(<RetirementContent />, { role: "admin" });
     const disclaimer =
       "Estimates from the figures and assumptions you entered. Not financial, tax or legal advice.";
     expect(screen.getByText(disclaimer)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Projection Health" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Projection Health" }));
     // The stubbed card stands in for the real one, which renders it.
     expect(screen.queryByText(disclaimer)).toBeNull();
   });

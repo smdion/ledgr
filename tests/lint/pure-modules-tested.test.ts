@@ -31,15 +31,12 @@ const UNTESTED_KNOWN = [
   "advice/milestones/milestones.types.ts",
   "advice/milestones/wealth.ts",
   "contributions/already-in.ts",
-  "contributions/annual-additions.ts",
   "contributions/ira-compensation.ts",
   "contributions/retirement-contributions.ts",
   "contributions/roth-ira-advice.ts",
   "contributions/spec-account.ts",
   "debts/debt-balance.ts",
   "engine/conversion-categories.ts",
-  "engine/conversion-room.ts",
-  "engine/gap-year-draw.ts",
   "engine/gap-year-need.ts",
   "engine/projection-year-handlers/accumulation-year.ts",
   "engine/projection-year-handlers/contribution-credits.ts",
@@ -51,7 +48,6 @@ const UNTESTED_KNOWN = [
   "engine/projection-year-handlers/goal-draws.ts",
   "engine/projection-year-handlers/rmd-step.ts",
   "engine/projection-year-handlers/stated-need.ts",
-  "engine/projection-year-handlers/tax-settlement.ts",
   "engine/projection-year-handlers/tax-year-settlement.ts",
   "engine/projection-year-handlers/working-year-flows.ts",
   "engine/projection-year-handlers/year-contributions.ts",
@@ -84,23 +80,29 @@ function* walk(
   }
 }
 
+const hasRuntimeExport = (text: string) => RUNTIME_EXPORT.test(text);
+
+/** The pure modules a test file's text imports, as `<path>.ts` (and as
+ *  `<path>/index.ts`, for a folder's index module). */
+const pureImports = (text: string) =>
+  [...text.matchAll(PURE_IMPORT)].flatMap(([, spec]) => [
+    `${spec}.ts`,
+    `${spec}/index.ts`,
+  ]);
+
 /** Each pure module with a runtime export, relative to src/lib/pure. */
 function pureModules(): string[] {
   return [...walk(PURE, (n) => n.endsWith(".ts") && !n.endsWith(".d.ts"))]
-    .filter((f) => RUNTIME_EXPORT.test(fs.readFileSync(f, "utf8")))
+    .filter((f) => hasRuntimeExport(fs.readFileSync(f, "utf8")))
     .map((f) => path.relative(PURE, f).split(path.sep).join("/"))
     .sort();
 }
 
-/** The pure modules the test files import, as `<path>.ts` (and as
- *  `<path>/index.ts`, for a folder's index module). */
+/** The pure modules the test files import. */
 function importedByTests(): Set<string> {
   const imported = new Set<string>();
   for (const f of walk(TESTS, (n) => /\.test\.tsx?$/.test(n))) {
-    for (const [, spec] of fs.readFileSync(f, "utf8").matchAll(PURE_IMPORT)) {
-      imported.add(`${spec}.ts`);
-      imported.add(`${spec}/index.ts`);
-    }
+    for (const m of pureImports(fs.readFileSync(f, "utf8"))) imported.add(m);
   }
   return imported;
 }
@@ -123,5 +125,18 @@ describe("pure modules have tests", () => {
       UNTESTED_KNOWN.filter((m) => !now.has(m)),
       "delete it from UNTESTED_KNOWN",
     ).toEqual([]);
+  });
+
+  it("the finder flags a planted runtime export and reads planted imports", () => {
+    expect(hasRuntimeExport("export function f() {}")).toBe(true);
+    expect(hasRuntimeExport("type A = 1;\nexport const a = 1;")).toBe(true);
+    expect(hasRuntimeExport("export { a } from './a';")).toBe(true);
+    expect(hasRuntimeExport("export type A = { a: number };")).toBe(false);
+    expect(hasRuntimeExport("export interface A {}")).toBe(false);
+    expect(
+      pureImports(
+        'import { f } from "@/lib/pure/a/b";\nawait import("@/lib/pure/c");\nimport { g } from "../d";',
+      ),
+    ).toEqual(["a/b.ts", "a/b/index.ts", "c.ts", "c/index.ts"]);
   });
 });

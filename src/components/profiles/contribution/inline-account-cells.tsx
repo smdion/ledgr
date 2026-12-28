@@ -2,6 +2,8 @@ import { isRothIraContribution } from "@/lib/pure/contributions/roth-ira";
 import { RothRouteSelect } from "@/components/contributions/roth-route-select";
 import type { RothIraRoute } from "@/lib/config/enum-values";
 import { Toggle } from "@/components/ui/toggle";
+import { Checkbox } from "@/components/ui/checkbox";
+import { TextAction } from "@/components/ui/text-action";
 import { CONTRIBUTION_METHOD_LABELS } from "@/lib/config/display-labels";
 import type { InlineRowProps } from "./account-row-types";
 import { LabelOptions } from "@/components/ui/label-options";
@@ -11,10 +13,14 @@ export function InlineEnabledCell({
   ad,
   patchAccount,
 }: InlineRowProps) {
+  const label = !ad.liveIsActive
+    ? "This account isn't a funding target — this checkbox has no effect until it's restored"
+    : isDisabled
+      ? "Disabled in this profile"
+      : "Enabled in this profile";
   return (
     <td className="py-1.5 pl-4 align-top">
-      <input
-        type="checkbox"
+      <Checkbox
         checked={!isDisabled}
         disabled={!ad.liveIsActive}
         onChange={(e) =>
@@ -22,21 +28,9 @@ export function InlineEnabledCell({
             isActive: e.target.checked ? undefined : false,
           })
         }
-        className="border-strong mt-0.5 rounded disabled:cursor-not-allowed disabled:opacity-40"
-        title={
-          !ad.liveIsActive
-            ? "This account isn't a funding target — this checkbox has no effect until it's restored"
-            : isDisabled
-              ? "Disabled in this profile"
-              : "Enabled in this profile"
-        }
-        aria-label={
-          !ad.liveIsActive
-            ? "This account isn't a funding target — this checkbox has no effect until it's restored"
-            : isDisabled
-              ? "Disabled in this profile"
-              : "Enabled in this profile"
-        }
+        className="mt-0.5 disabled:cursor-not-allowed"
+        title={label}
+        aria-label={label}
       />
     </td>
   );
@@ -66,18 +60,17 @@ export function InlineNameCell({
           >
             Not a funding target
           </span>
-          <button
-            onClick={() =>
-              setAccountActive.mutate({
-                id: ad.id,
-                isActive: true,
-              })
-            }
-            disabled={setAccountActive.isPending}
-            className="text-micro text-green-500 hover:text-green-700 disabled:opacity-50"
-          >
-            Restore as funding target
-          </button>
+          {setAccountActive && (
+            <TextAction
+              tone="link"
+              onClick={() =>
+                setAccountActive.mutate({ id: ad.id, isActive: true })
+              }
+              disabled={setAccountActive.isPending}
+            >
+              Restore as funding target
+            </TextAction>
+          )}
         </div>
       )}
       {!isDisabled && (

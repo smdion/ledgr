@@ -21,10 +21,10 @@ Projection:
 3yr
 5yr
 10yr
-?$0.00 allocated of $9,963.70 available·$9,963.70 left
+?$0.00 allocated of $9,963.74 available·$9,963.74 left
 Fund TrackerToggle columns
-Emergency fundOn track$0proj$0
-New roofOn track$0proj$0
+Emergency fundNot funded$0proj$0
+New roof$18,000.00 short by Jun 2028$0proj$0
 ✓$0,000= target reached-$0,000= balance negative
 [No history]
 ▸Show allocations
@@ -152,7 +152,7 @@ Allocated
 Default /mo
 —
 —
-$9,963.70
+$9,963.74
 Mar 1 '26
 $0.00
 $0.00

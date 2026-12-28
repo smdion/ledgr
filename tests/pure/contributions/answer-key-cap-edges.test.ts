@@ -22,6 +22,11 @@ import { payCalendarDayOf } from "@/lib/utils/date";
 import { cents } from "../../fixtures/answer-key";
 import { readTaxData } from "../../helpers/tax-data";
 import { capEffectiveContribs } from "@/lib/pure/contributions/cap-pass";
+import { computeViewAwareTotals } from "@/lib/pure/contributions/view-metrics";
+import {
+  personSavedIn,
+  personSavingsRate,
+} from "@/lib/pure/contributions/contributions-reading";
 import {
   computeSiblingTotal,
   resolvePriorYearLimit,
@@ -194,7 +199,7 @@ describe("answer key: prior-year amounts", () => {
 });
 
 describe("answer key: this year's pay on the contribution summary", () => {
-  it("limits/LIM22-C2 [LIM-22] a pinned bonus is this year's bonus in total compensation", () => {
+  it("limits/LIM22-C2 [LIM-22] a pinned bonus is this year's bonus in the contribution pay", () => {
     // Salary 100,000; bonus terms 10% × 1 × 12/12 = 10,000; this year's
     // bonus pinned at 15,000 (DESIGN § Household annual income and tax:
     // the set bonus if there is one). Total compensation 115,000; the
@@ -214,7 +219,7 @@ describe("answer key: this year's pay on the contribution summary", () => {
       2026,
     );
     cents(
-      { total: p.totalCompensation, bonus: p.pay.bonusGross },
+      { total: p.pay.salary + p.pay.bonusGross, bonus: p.pay.bonusGross },
       { total: 115_000, bonus: 15_000 },
     );
   });
@@ -278,15 +283,28 @@ describe("answer key: this year's pay on the contribution summary", () => {
       salary: 100_000,
       periodsPerYear: 26,
       limitsRecord: limits2026,
-      totalCompensation: 110_000,
       age: 40,
       priorYearLimitsRecord: limits2025,
     });
+    // The page's rate: the year's saved over the 110,000 it divides by.
+    const saved = {
+      retirementWithoutMatch: result.totalEmployeeOnly,
+      retirementWithMatch: result.totalAnnualContributions,
+      portfolioWithoutMatch: 0,
+      portfolioWithMatch: 0,
+    };
+    const views = computeViewAwareTotals({
+      projected: saved,
+      blended: saved,
+      ytdActuals: null,
+      pay: { projected: 110_000, blended: 110_000, ytd: 110_000 },
+    });
+    const rate = personSavingsRate(personSavedIn(views.projected), {
+      excludeMatch: true,
+      includePortfolio: true,
+    });
     cents(
-      {
-        employee: result.totalEmployeeOnly,
-        rate: result.groupRatesExMatch["total"]!,
-      },
+      { employee: result.totalEmployeeOnly, rate },
       { employee: 11_000, rate: 0.1 },
     );
   });
@@ -312,7 +330,6 @@ describe("answer key: this year's pay on the contribution summary", () => {
         salary: 100_000,
         periodsPerYear: 26,
         limitsRecord: limits2026,
-        totalCompensation: 110_000,
         age: 40,
         priorYearLimitsRecord: limits2025,
       })

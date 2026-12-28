@@ -2,12 +2,11 @@
 // panel don't bundle them.
 import type { DollarBasis } from "@/lib/config/enum-values";
 import { formatPercent } from "@/lib/utils/percent";
-import { glidePathMixName, pickHasNoMixOfItsOwn } from "./glide-path-names";
 import {
-  HISTORY_FIRST_YEAR,
-  HISTORY_LAST_YEAR,
-} from "@/lib/config/class-history";
-import type { ReturnSource } from "@/lib/constants/return-source";
+  glidePathMixName,
+  MONEY_GUY_PICK_SENTENCE,
+  pickHasNoMixOfItsOwn,
+} from "./glide-path-names";
 import type { SimulationPresetKey } from "@/lib/constants";
 import {
   FIXED_RETURN_PLAN,
@@ -35,8 +34,7 @@ export const yourRateNote = (preset: SimulationPresetKey) =>
  *  plan settings show: today's, at the current age, not a rate for the whole plan. */
 export const GROWTH_RATE_TODAY = {
   label: "Growth rate today",
-  means:
-    "Today's growth rate, not a rate for the whole plan. It is the average yearly growth of the mix at your current age. The asset classes' returns are weighted by the glide path, and moved to your growth rate table's level when the Simulation is centred on it. Money Guy grows at Money Guy's rates, with Balanced's swings. It changes as the glide path shifts with age. A typical run compounds below it, because yearly swings cost growth.",
+  means: `Today's growth rate, not a rate for the whole plan. It is the average yearly growth of the mix at your current age. The asset classes' returns are weighted by the glide path, and moved to your growth rate table's level when the Simulation is centred on it. ${MONEY_GUY_PICK_SENTENCE} It changes as the glide path shifts with age. A typical run compounds below it, because yearly swings cost growth.`,
 } as const;
 /** The same label inside a sentence or under a figure. */
 export const growthRateToday = () => GROWTH_RATE_TODAY.label.toLowerCase();
@@ -118,15 +116,6 @@ export const glidePathDescription = (preset: SimulationPresetKey) =>
     ? `${glidePathName(preset)}: a typical run grows at Money Guy's yearly rates, and the swings come from that mix.`
     : `${glidePathName(preset)}: a mix of asset classes by age.`;
 
-/** The Profile settings band's Mix chip: the profile's glide path with its stock share today,
- *  its tip and the link to Custom's rows. */
-export const MIX_CHIP_LABELS = {
-  mix: "Mix",
-  tip: "Your glide path: how your money is split among investments at each age. The Simulation draws each year's returns from it. Money Guy grows at Money Guy's rates, with Balanced's swings. The Fixed-return plan grows at your Growth rates.",
-  editCustom: "Edit Custom glide path",
-  builtInEditedInSettings: "Built-in mixes are edited in Settings",
-} as const;
-
 /** The asset class table's figure columns, after the class's name. */
 export const CLASS_TABLE_HEADERS = [
   "Return above inflation",
@@ -135,34 +124,28 @@ export const CLASS_TABLE_HEADERS = [
   "Alloc",
 ] as const;
 
-/** The profile's Returns pick, beside its Mix: where the Simulation takes each class's growth. */
-export const RETURNS_PICK_LABELS = {
-  returns: "Returns",
-  tip: "Where the Simulation gets each asset class's growth and swings, above inflation. Vanguard expects less from US stocks and more from international stocks, bonds and cash. The Fixed-return plan doesn't use this.",
-  sources: {
-    history: `Market history (${HISTORY_FIRST_YEAR}–${HISTORY_LAST_YEAR})`,
-    forecast: "Vanguard's forecast",
-  } satisfies Record<ReturnSource, string>,
-  unusedBecause: {
-    ownRates: "Not used: Money Guy grows at its own rates.",
-    centred:
-      "Not used: the Simulation is centred on your Growth rates (Settings → Growth and glide paths).",
-  },
-  /** What the Simulation bar names instead while the run doesn't take the pick. */
-  centredOn: {
-    ownRates: "Centred on Money Guy's yearly rates",
-    centred: "Centred on your growth rates",
-  },
-} as const;
-
 /** The Simulation bar: the mix's name, the trial count and each figure's name and note. */
 export const SIMULATION_BAR_LABELS = {
   mix: glidePathMixName,
   trials: (count: number) =>
     `${count.toLocaleString()} ${count === 1 ? "trial" : "trials"}`,
-  swings: { name: "Swings", note: "typical 8–19%" },
+  swings: {
+    name: "Swings",
+    note: "typical 8–19%",
+    tipHead:
+      "Blended annual volatility (standard deviation of returns) across your current glide-path allocation:",
+    tipTail:
+      "Higher volatility means a wider range of possible outcomes per trial — this is what actually creates the spread between a “bad luck” and “good luck” simulated future, same for every withdrawal strategy.",
+  },
   inflation: { name: "Inflation", note: "typical 2–3%" },
   balanceNote: "of your balance",
+  zone: { title: "Simulation", why: "what was run" },
+  trialsTip:
+    "Number of independent simulated lifetimes run, each with its own randomized sequence of yearly returns and inflation. Your strategy's success rate is simply the share of these trials that never run out of money — more trials means a more stable estimate of that share, at the cost of slower simulation.",
+  taxAwareTip:
+    "Advanced tax mode: every trial taxes each account by its own rules (Traditional, Roth, HSA, brokerage) as it draws. Simple mode, the other choice, holds retirement money as one untaxed pot. It leaves out Portfolio savings and the Brokerage page's annual increase.",
+  yourFiguresTip:
+    "One or more asset classes are using changed return/volatility figures instead of their stored ones — the return, volatility, and asset-mix figures below already reflect your numbers.",
 } as const;
 
 /** The panel's row under Guardrails: the range the runs anchored on (rates are fractions). */

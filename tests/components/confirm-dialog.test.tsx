@@ -17,6 +17,7 @@ import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import {
   ConfirmDialog,
   confirm,
+  confirmWithDiff,
   promptText,
 } from "@/components/ui/confirm-dialog";
 
@@ -69,6 +70,41 @@ describe("ConfirmDialog — confirm mode", () => {
     fireEvent.click(screen.getByText("Confirm"));
     await expect(promise).resolves.toBe(true);
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("names its action: a title line and the confirm button read the label", async () => {
+    render(<ConfirmDialog />);
+    let promise!: Promise<boolean>;
+    act(() => {
+      promise = confirm("Remove Tiingo connection?", "Remove connection");
+    });
+    expect(screen.getAllByText("Remove connection")).toHaveLength(2);
+    expect(screen.queryByText("Confirm")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Remove connection" }));
+    await expect(promise).resolves.toBe(true);
+  });
+
+  it("paints the confirm red by default, and primary for an action that loses nothing", () => {
+    render(<ConfirmDialog />);
+    void openConfirm("Delete this account?");
+    expect(screen.getByRole("button", { name: "Confirm" }).className).toContain(
+      "bg-solid-danger",
+    );
+    act(() => {
+      void confirm("Mark the loan paid off today?", "Mark paid off", "primary");
+    });
+    const button = screen.getByRole("button", { name: "Mark paid off" });
+    expect(button.className).toContain("bg-solid-accent");
+    expect(button.className).not.toContain("bg-solid-danger");
+  });
+
+  it("without a label has no title line and reads Confirm", () => {
+    render(<ConfirmDialog />);
+    void openConfirm("Delete this account?");
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("alertdialog").querySelectorAll("p.font-semibold"),
+    ).toHaveLength(0);
   });
 
   it("resolves false when Cancel is clicked", async () => {
@@ -182,6 +218,18 @@ describe("ConfirmDialog — unmount cleanup", () => {
         confirm("Anything?");
       });
     }).not.toThrow();
+  });
+});
+
+describe("confirmWithDiff()", () => {
+  it("titles the dialog with its action's words", () => {
+    render(<ConfirmDialog />);
+    act(() => {
+      void confirmWithDiff("Merge these?", ["One line"], "Merge");
+    });
+    expect(screen.getAllByText("Merge")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Merge" })).toBeInTheDocument();
+    expect(screen.getByText("One line")).toBeInTheDocument();
   });
 });
 

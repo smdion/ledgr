@@ -71,19 +71,18 @@ export function SalaryProfileManager({
 
   // The active-profile setting may name a gone row: useActiveSalaryProfile reads
   // it as none, and nothing writes another id. There is no sentinel id to fall back to.
-  const globalActiveSalaryId = activeSalaryId;
   const { profileId: effectiveSelectedId, source: effectiveSelectedSource } =
     useEffectiveProfileId("salary", {
       validIds: profiles?.map((p) => p.id),
       localSelection: selectedProfileId,
-      activeProfileId: globalActiveSalaryId,
+      activeProfileId: activeSalaryId,
     });
   const activeProfileName = profiles?.find(
-    (p) => p.id === globalActiveSalaryId,
+    (p) => p.id === activeSalaryId,
   )?.name;
   const isViewingNonActive =
     effectiveSelectedSource === "user-selection" &&
-    effectiveSelectedId !== globalActiveSalaryId;
+    effectiveSelectedId !== activeSalaryId;
 
   if (queryPending(profilesQuery))
     return <ProfileTabPending query={profilesQuery} what="Salary Profiles" />;
@@ -95,6 +94,7 @@ export function SalaryProfileManager({
   const handleDelete = async (id: number, name: string) => {
     const ok = await confirm(
       `Delete "${name}"? Pages previewing under it will fall back to the active Salary Profile.`,
+      "Delete profile",
     );
     if (ok) deleteMutation.mutate({ id });
   };
@@ -126,7 +126,7 @@ export function SalaryProfileManager({
           duplicate={duplicate}
           creatingNew={creatingNew}
           effectiveSelectedId={effectiveSelectedId}
-          globalActiveSalaryId={globalActiveSalaryId}
+          globalActiveSalaryId={activeSalaryId}
           handleActivate={setActiveSalaryId}
           handleDelete={handleDelete}
           profiles={profiles}
@@ -140,7 +140,7 @@ export function SalaryProfileManager({
         readOnly={readOnly}
         creatingNew={creatingNew}
         effectiveSelectedId={effectiveSelectedId}
-        globalActiveSalaryId={globalActiveSalaryId}
+        globalActiveSalaryId={activeSalaryId}
         invalidateProfileDeps={invalidateProfileDeps}
         setCreatingNew={setCreatingNew}
         setSelectedProfileId={setSelectedProfileId}

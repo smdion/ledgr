@@ -40,7 +40,7 @@ export function TaxesContent() {
         <div className="grid gap-4 lg:grid-cols-2">
           <TaxBreakdown data={data} />
           {!data.householdTax && (
-            <Card title="Filing status">
+            <Card title="Filing Status">
               <p className="text-faint mb-2 text-xs">
                 No one has a paycheck set up, so there&apos;s no tax for this
                 year to show. The filing status still sets the retirement

@@ -240,6 +240,18 @@ export function combineHoldings<
     .sort((x, y) => y.value - x.value);
 }
 
+/** A fund's mix: each bucket a share of the known part, `coverage` that part. */
+export type FundMix = Pick<
+  NonNullable<EffectiveFacts["composition"]>,
+  "buckets" | "coverage"
+>;
+
+/** A bucket's known share of the whole fund. */
+export const wholeFundShare = (
+  mix: FundMix,
+  bucket: CompositionBucket,
+): number => mix.coverage * mix.buckets[bucket];
+
 /**
  * Which funds make up one composition bucket, and how much of it each
  * holds (value × the fund's known share in that bucket), largest first.
@@ -254,7 +266,7 @@ export function fundsInBucket<H extends ValuedHolding & { securityId: number }>(
       const c = f.holding.facts.composition;
       return {
         holding: f.holding,
-        value: c ? f.value * c.coverage * c.buckets[bucket] : 0,
+        value: c ? f.value * wholeFundShare(c, bucket) : 0,
       };
     })
     .filter((r) => r.value > 0);

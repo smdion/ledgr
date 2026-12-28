@@ -26,21 +26,21 @@ export async function taxBucketBreakdown(db: DbOrTx, asOf: Date) {
 
 /** Tax Buckets' "now" view of one load. */
 export function taxBucketView({
-  breakdown,
   analysis,
   people,
   snapshotData,
 }: Awaited<ReturnType<typeof loadTaxBuckets>>) {
   return {
-    portfolioByTaxType: breakdown.portfolioByTaxType,
     accounts: analysis,
+    hasSnapshot: snapshotData !== null,
     // Left out of both views, each noted as the projection notes it.
     unknownTypeNotes: unknownTypeRows(snapshotData?.accounts ?? [], people).map(
       unknownTypeNote,
     ),
     // An owner not among the people counts as no owner in both views.
     ownerNotes: goneOwnerNotes(
-      analysis,
+      // An entry's displayName is its whole name, label included.
+      analysis.map((a) => ({ ...a, label: null })),
       new Map(people.map((p) => [p.id, p.name])),
     ),
     // A Roth part with no basis entered counts $0 basis in both views.

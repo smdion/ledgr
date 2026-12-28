@@ -6,26 +6,15 @@
  */
 import "./setup-mocks";
 import { describe, expect, it, vi } from "vitest";
-import { adminSession, createTestCallerFor } from "./setup";
+import { createTestCallerFor } from "./setup";
+import { withCaller } from "../helpers/with-caller";
 import { settingsRouter } from "@/server/routers/settings";
 
 const createTestCaller = createTestCallerFor({ settings: settingsRouter });
 
-vi.mock("@/lib/budget-api", () => ({
-  getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
-  cacheGet: vi.fn().mockResolvedValue(null),
-}));
+vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
 
 type Caller = Awaited<ReturnType<typeof createTestCaller>>["caller"];
-
-async function withCaller(run: (caller: Caller) => Promise<void>) {
-  const { caller, cleanup } = await createTestCaller(adminSession);
-  try {
-    await run(caller);
-  } finally {
-    cleanup();
-  }
-}
 
 const find = async (caller: Caller) =>
   (await caller.settings.irmaaBrackets.list()).find(
@@ -34,7 +23,7 @@ const find = async (caller: Caller) =>
 
 describe("settings.irmaaBrackets.update and the Part B/Part D split", () => {
   it("an unchanged save keeps the shipped origin and every split", () =>
-    withCaller(async (caller) => {
+    withCaller(createTestCaller, async ({ caller }) => {
       const row = await find(caller);
       expect(row.brackets[1]).toMatchObject({ partB: 2434.8, partD: 450 });
       await caller.settings.irmaaBrackets.update({
@@ -50,7 +39,7 @@ describe("settings.irmaaBrackets.update and the Part B/Part D split", () => {
     }));
 
   it("a threshold edit keeps the split; a surcharge edit drops that tier's", () =>
-    withCaller(async (caller) => {
+    withCaller(createTestCaller, async ({ caller }) => {
       const row = await find(caller);
       await caller.settings.irmaaBrackets.update({
         id: row.id,

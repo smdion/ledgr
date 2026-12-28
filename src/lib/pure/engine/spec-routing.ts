@@ -6,7 +6,11 @@ import type { ProjectionInput } from "./types/projection-result";
 import type { AccumulationSlot } from "./types/routing";
 import type { AccountCategory } from "../../config/account-types";
 import type { ProjectionReason } from "../../config/projection-notes";
-import { overflowByParent, type OverflowByParent } from "./overflow-by-parent";
+import {
+  noOverflow,
+  overflowByParent,
+  type OverflowByParent,
+} from "./overflow-by-parent";
 import { roundToCents, safeDivide, sumBy } from "../../utils/math";
 import {
   getRothFraction,
@@ -20,22 +24,53 @@ import {
   isTaxFree,
   getLimitGroup,
 } from "../../config/account-types";
-import type { CappedSpecs, YearCapInput } from "./spec-caps";
+import {
+  skipsIncomeTax,
+  type CappedSpecs,
+  type YearCapInput,
+} from "./spec-caps";
 import { capAtRoom } from "./maximize-rows";
 import { OVERFLOW_TOLERANCE } from "../../constants";
 import { yearIrsLimits } from "../tax/stored-tax-year";
 import { configuredMoney, projectSpecAmount } from "./contribution-projection";
 import { remainingRoom } from "./contribution-routing";
 
+type CapYearInput = Pick<ProjectionInput, "irsLimitCaps" | "limitGrowthRate">;
+type YearLimits = YearCapInput["ctx"]["limits"];
+
+/** Each year's grown limits, kept per caps object at its latest growth rate: every trial of a run
+ *  reads the same ones. Callers only read them. */
+const limitsOfCaps = new WeakMap<
+  ProjectionInput["irsLimitCaps"],
+  { rate: number; byYear: Map<number, YearLimits> }
+>();
+
+function grownLimits(
+  { irsLimitCaps, limitGrowthRate: rate }: CapYearInput,
+  year: number,
+): YearLimits {
+  let kept = limitsOfCaps.get(irsLimitCaps);
+  if (kept?.rate !== rate) {
+    kept = { rate, byYear: new Map() };
+    limitsOfCaps.set(irsLimitCaps, kept);
+  }
+  let limits = kept.byYear.get(year);
+  if (!limits) {
+    limits = yearIrsLimits(irsLimitCaps, year, rate).limits;
+    kept.byYear.set(year, limits);
+  }
+  return limits;
+}
+
 /** A projected year's cap context: its tax year, filing status and its own stored year's IRS
  *  limits (`yearIrsLimits`), grown at the limit growth rate from that year, never backward. */
 export const yearCapContext = (
-  input: Pick<ProjectionInput, "irsLimitCaps" | "limitGrowthRate">,
+  input: CapYearInput,
   year: number,
 ): YearCapInput["ctx"] => ({
   taxYear: year,
   filingStatus: input.irsLimitCaps.filingStatus,
-  limits: yearIrsLimits(input.irsLimitCaps, year, input.limitGrowthRate).limits,
+  limits: grownLimits(input, year),
 });
 
 /** What one year's `capSpecs` runs on: the specs' amounts and the year's caps. */
@@ -138,6 +173,35 @@ export function overLimitSpills(
     });
 }
 
+/** The share of each category's `money` (per spec in spec order) income tax skips. */
+export function untaxedShares(
+  specs: readonly ContributionSpec[],
+  money: readonly number[],
+) {
+  const all = buildCategoryRecord(() => 0);
+  const untaxed = buildCategoryRecord(() => 0);
+  specs.forEach((spec, i) => {
+    all[spec.category] += money[i]!;
+    if (skipsIncomeTax(spec)) untaxed[spec.category] += money[i]!;
+  });
+  return buildCategoryRecord((c) => safeDivide(untaxed[c], all[c]));
+}
+
+/** The part of the specs' money over their limits (`over`, per spec in spec order) no income tax has
+ *  been taken from (`skipsIncomeTax`), by parent. */
+export const untaxedOver = (
+  specs: readonly ContributionSpec[],
+  over: readonly number[],
+) =>
+  overflowByParent((parent) =>
+    specs.reduce((sum, spec, i) => {
+      if (over[i]! <= 0 || !skipsIncomeTax(spec)) return sum;
+      const own =
+        isRetirementMoney(spec.parentCategory) === isRetirementParent(parent);
+      return own ? sum + over[i]! : sum;
+    }, 0),
+  );
+
 /** Year 0 from the paycheck: the specs' money over their limits (`over`, the part's) as the
  *  overflow target's employee money, the overflow by parent, and warnings. */
 export function paycheckYearSpill(
@@ -163,6 +227,7 @@ export function paycheckYearSpill(
 /**
  * Routes a year's IRS-capped specs (capSpecs); money over the limits (`over`, the part's of
  * `proRate`, as its full-year rate) and the account caps overflows to brokerage, by parent.
+ * `capUntaxed` is the account caps' part no income tax has been taken from.
  */
 export function routeFromSpecs(
   specs: readonly ContributionSpec[],
@@ -178,10 +243,12 @@ export function routeFromSpecs(
   slots: AccumulationSlot[];
   warnings: ProjectionReason[];
   overflow: OverflowByParent;
+  capUntaxed: OverflowByParent;
 } {
   const warnings: ProjectionReason[] = [];
   const employee = buildCategoryRecord(() => 0);
   const roth = buildCategoryRecord(() => 0);
+  const untaxed = buildCategoryRecord(() => 0);
   const portfolio = buildCategoryRecord(() => 0);
   const portfolioRoth = buildCategoryRecord(() => 0);
 
@@ -189,6 +256,7 @@ export function routeFromSpecs(
     const c = capped.capped[i]!;
     employee[spec.category] += c.cappedAnnual;
     if (isTaxFree(spec.taxTreatment)) roth[spec.category] += c.cappedAnnual;
+    if (skipsIncomeTax(spec)) untaxed[spec.category] += c.cappedAnnual;
     if (!isRetirementMoney(spec.parentCategory)) {
       portfolio[spec.category] += c.cappedAnnual;
       if (isTaxFree(spec.taxTreatment))
@@ -220,6 +288,7 @@ export function routeFromSpecs(
 
   let retirementOverflow = 0;
   let portfolioOverflow = 0;
+  const capUntaxed = noOverflow();
   // Portfolio's spill stays Portfolio money in the brokerage slot too.
   const spill = (amount: number, portfolioPart: number) => {
     employee.brokerage += amount;
@@ -241,6 +310,8 @@ export function routeFromSpecs(
     if (accountCap === null || accountCap === undefined) continue;
     const excess = roundToCents(employee[cat] - accountCap);
     if (excess < OVERFLOW_TOLERANCE) continue;
+    // Of the Traditional part, what income tax skips (an after-tax row's is taxed already).
+    const untaxedShare = safeDivide(untaxed[cat], employee[cat] - roth[cat]);
     employee[cat] = accountCap;
     // Portfolio's excess is its money its tax parts don't keep under the cap.
     const kept = portfolioKept(cat);
@@ -248,6 +319,14 @@ export function routeFromSpecs(
       excess,
       roundToCents(Math.max(0, portfolio[cat] - kept.roth - kept.traditional)),
     );
+    const traditional = excess * (1 - rothFrac[cat]);
+    const portfolioTraditional = Math.min(
+      traditional,
+      Math.max(0, portfolio[cat] - portfolioRoth[cat] - kept.traditional),
+    );
+    capUntaxed.Portfolio += portfolioTraditional * untaxedShare;
+    capUntaxed.Retirement +=
+      (traditional - portfolioTraditional) * untaxedShare;
     warnings.push({
       kind: "contributions-over-account-cap",
       category: cat,
@@ -293,5 +372,6 @@ export function routeFromSpecs(
     overflow: overflowByParent((parent) =>
       isRetirementParent(parent) ? retirementOverflow : portfolioOverflow,
     ),
+    capUntaxed,
   };
 }

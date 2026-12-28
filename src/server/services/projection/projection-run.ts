@@ -42,6 +42,8 @@ import {
 import { buildStrategyParams } from "@/lib/pure/retirement/projection-settings";
 import { engineProfileOptions } from "@/lib/pure/household/profile-selection";
 import type { ProfileSelection } from "@/lib/pure/household/profile-selection.schema";
+import { payloadOptionsOf } from "@/lib/pure/retirement/what-if";
+import type { WhatIf } from "@/lib/pure/retirement/what-if.schema";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import type { Db } from "@/lib/db";
@@ -54,10 +56,19 @@ import type { Reads, RequestScope } from "@/server/data/request-scope";
  */
 export function prepareProjectionRun(
   { db, scope }: { db: Db; scope: RequestScope },
-  request: { selection?: ProfileSelection; snapshotId?: number },
+  request: {
+    selection?: ProfileSelection;
+    snapshotId?: number;
+    whatIf?: WhatIf;
+  },
 ) {
   const options = engineProfileOptions(request.selection);
-  const key = [scope.today, request.snapshotId ?? null, options];
+  const key = [
+    scope.today,
+    request.snapshotId ?? null,
+    options,
+    ...(request.whatIf ? [request.whatIf] : []),
+  ];
   // The first call's asOf builds the shared run: the run reads only its day.
   // Callers share one result, so none changes it (a frozen memo proves it).
   const build = (reads?: Reads) =>
@@ -72,7 +83,7 @@ async function buildProjectionRun(
   db: Db,
   asOf: Date,
   options: ReturnType<typeof engineProfileOptions>,
-  request: { snapshotId?: number },
+  request: { snapshotId?: number; whatIf?: WhatIf },
   reads: Reads | undefined,
 ) {
   // The profile ids go to the reads only; the payload reads them from `data`.
@@ -84,6 +95,7 @@ async function buildProjectionRun(
   );
   const payload = await buildEnginePayload(db, data, {
     ...profiles,
+    ...payloadOptionsOf(request.whatIf),
     asOf,
     reads,
   });

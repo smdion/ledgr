@@ -4,11 +4,6 @@
       "count": 1
     }
   },
-  "src/app/(dashboard)/savings/use-pool-inputs.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "src/app/login/first-admin-form.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
@@ -130,6 +125,11 @@
     }
   },
   "src/lib/hooks/use-paycheck-person-views.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    }
+  },
+  "src/lib/hooks/use-pool-inputs.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
     }

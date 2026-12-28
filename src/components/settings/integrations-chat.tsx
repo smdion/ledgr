@@ -12,6 +12,7 @@ import {
 import { errorText } from "@/lib/utils/mutation-error";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { confirm } from "@/components/ui/confirm-dialog";
 import { Toggle } from "@/components/ui/toggle";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { FormError } from "@/components/ui/form-error";
@@ -25,7 +26,7 @@ import {
   UnreadableNote,
 } from "./integrations/connection-card";
 
-function SettingRow({
+function ChatOptionRow({
   title,
   description,
   children,
@@ -117,7 +118,7 @@ function ModelSettings({
           ))}
         </div>
       </fieldset>
-      <SettingRow title="Model" description="The Claude model that answers.">
+      <ChatOptionRow title="Model" description="The Claude model that answers.">
         <select
           aria-label="Model"
           className={SELECT_CLASS}
@@ -131,8 +132,8 @@ function ModelSettings({
             </option>
           ))}
         </select>
-      </SettingRow>
-      <SettingRow
+      </ChatOptionRow>
+      <ChatOptionRow
         title="Effort"
         description="How hard the model works on an answer. Higher levels take longer and cost more."
       >
@@ -154,7 +155,7 @@ function ModelSettings({
             ))}
           </select>
         )}
-      </SettingRow>
+      </ChatOptionRow>
       <FormError
         error={setAllowed.error ?? setModel.error ?? setEffort.error}
       />
@@ -244,10 +245,10 @@ export function ChatCard() {
             <Button
               variant="danger"
               size="sm"
-              onClick={() => {
+              onClick={async () => {
                 const ask =
                   "Remove the Anthropic key? The chat goes away. Saved versions keep their copy, so revoke the key at Anthropic too.";
-                if (confirm(ask)) removeKey.mutate();
+                if (await confirm(ask, "Remove key")) removeKey.mutate();
               }}
               disabled={removeKey.isPending}
             >
@@ -258,7 +259,7 @@ export function ChatCard() {
 
         {settings && (
           <div className="border-subtle space-y-3 border-t pt-3">
-            <SettingRow
+            <ChatOptionRow
               title="Chat on"
               description="Shows the chat button when a key is saved."
             >
@@ -267,9 +268,9 @@ export function ChatCard() {
                 isChecked={settings.enabled}
                 onChange={(on) => save(SK_CHAT_ENABLED, on)}
               />
-            </SettingRow>
+            </ChatOptionRow>
             <ModelSettings settings={settings} keySet={keySet} />
-            <SettingRow
+            <ChatOptionRow
               title="Questions a day"
               description="Each person's limit, reset at midnight in the household's time zone."
             >
@@ -279,8 +280,8 @@ export function ChatCard() {
                 value={String(settings.dailyQuestionCap)}
                 onSave={saveCount(SK_CHAT_DAILY_QUESTION_CAP)}
               />
-            </SettingRow>
-            <SettingRow
+            </ChatOptionRow>
+            <ChatOptionRow
               title="Lookups a question"
               description="At this many, the chat answers with what it has."
             >
@@ -290,7 +291,7 @@ export function ChatCard() {
                 value={String(settings.toolCallCap)}
                 onSave={saveCount(SK_CHAT_TOOL_CALL_CAP)}
               />
-            </SettingRow>
+            </ChatOptionRow>
             <FormError error={upsert.error} />
           </div>
         )}

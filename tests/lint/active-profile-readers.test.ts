@@ -7,30 +7,42 @@
 import { describe, it, expect } from "vitest";
 import * as fs from "fs";
 import * as path from "path";
+import {
+  SK_ACTIVE_CONTRIB_PROFILE_ID,
+  SK_ACTIVE_RETIREMENT_PROFILE_ID,
+  SK_ACTIVE_SALARY_PROFILE_ID,
+} from "@/lib/constants/settings-keys";
 
 const ROOT = path.resolve(__dirname, "../..");
 const CLIENT_DIRS = ["src/components", "src/app", "src/lib"];
 const SKIPPED = ["src/lib/db/"];
 const DEFINED = "src/lib/constants/settings-keys.ts";
 
+/** A key read by its constant's name or by its value. */
+const readOf = (constant: string, value: string) =>
+  new RegExp(`\\b${constant}\\b|\\b${value}\\b`);
+
 /** Each key, by constant and by value, and the files allowed to read it. */
 const KEYS = [
   {
-    key: /\bSK_ACTIVE_CONTRIB_PROFILE_ID\b|\bactive_contrib_profile_id\b/,
+    constant: "SK_ACTIVE_CONTRIB_PROFILE_ID",
+    value: SK_ACTIVE_CONTRIB_PROFILE_ID,
     readers: ["src/lib/hooks/use-active-contrib-profile.ts"],
   },
   {
-    key: /\bSK_ACTIVE_SALARY_PROFILE_ID\b|\bactive_salary_profile_id\b/,
+    constant: "SK_ACTIVE_SALARY_PROFILE_ID",
+    value: SK_ACTIVE_SALARY_PROFILE_ID,
     readers: ["src/lib/hooks/use-active-salary-profile.ts"],
   },
   {
-    key: /\bSK_ACTIVE_RETIREMENT_PROFILE_ID\b|\bactive_retirement_profile_id\b/,
+    constant: "SK_ACTIVE_RETIREMENT_PROFILE_ID",
+    value: SK_ACTIVE_RETIREMENT_PROFILE_ID,
     readers: [
       "src/lib/hooks/use-active-retirement-profile.ts",
       "src/lib/pure/household/retirement-profile.ts",
     ],
   },
-];
+].map((k) => ({ ...k, key: readOf(k.constant, k.value) }));
 
 function* walk(dir: string): Generator<string> {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -54,6 +66,16 @@ describe("the active-profile settings", () => {
         key.test(fs.readFileSync(path.join(ROOT, file), "utf8")),
       );
       expect(found.sort()).toEqual(readers);
+    },
+  );
+
+  it.each(KEYS)(
+    "$constant: the finder flags a planted read by constant and by value",
+    ({ constant, value, key }) => {
+      expect(key.test(`settings[${constant}]`)).toBe(true);
+      expect(key.test(`settings["${value}"]`)).toBe(true);
+      expect(key.test(`settings[${constant}_OLD]`)).toBe(false);
+      expect(key.test('settings["active_profile_name"]')).toBe(false);
     },
   );
 });

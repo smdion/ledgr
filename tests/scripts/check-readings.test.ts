@@ -138,6 +138,7 @@ describe("registeredToolQueries", () => {
   it("reads the real registry", () => {
     expect(registeredToolQueries((f) => readFileSync(f, "utf8"))).toEqual([
       null,
+      "projection.readings.getPlanWhatIf",
     ]);
   });
 });

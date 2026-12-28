@@ -147,8 +147,8 @@ export type BrokerageFundingPanelProps = {
   updateCostBasis: ReturnType<
     typeof trpc.performance.updateCostBasis.useMutation
   >;
-  upsertSetting: ReturnType<
-    typeof trpc.settings.appSettings.upsert.useMutation
+  saveRamp: ReturnType<
+    typeof trpc.brokerage.setContributionIncrease.useMutation
   >;
 };
 
@@ -166,7 +166,7 @@ export function BrokerageFundingPanel({
   totalDirectContribution,
   totalOverflow,
   updateCostBasis,
-  upsertSetting,
+  saveRamp,
 }: BrokerageFundingPanelProps) {
   return (
     <>
@@ -203,12 +203,7 @@ export function BrokerageFundingPanel({
             overflow={totalOverflow}
             ramp={brokerageRamp}
             canEdit={canEdit}
-            onRampChange={(value) =>
-              upsertSetting.mutate({
-                key: "brokerage_contribution_increase",
-                value: String(value),
-              })
-            }
+            onRampChange={(amount) => saveRamp.mutate({ amount })}
           />
         </Card>
 

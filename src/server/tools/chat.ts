@@ -106,8 +106,6 @@ export type ChatModel<Block extends ReplyBlock = ReplyBlock> = {
 
 /** Room for a long reply at the higher effort levels, thinking included. */
 const MAX_TOKENS = 64000;
-/** explain_ledgr calls a question can make, outside the data cap. */
-const EXPLAIN_CAP = 2;
 
 /**
  * The system prompt. Tools, the instructions, the glossary and the pages are the
@@ -166,12 +164,12 @@ const capReached: ToolOutcome = {
   code: "TOO_MANY_REQUESTS",
   error: CAP_REACHED,
 };
-const explainCapReached: ToolOutcome = {
+/** A tool's own per-question limit, reached. */
+const ownCapReached = (tool: string): ToolOutcome => ({
   ok: false,
   code: "TOO_MANY_REQUESTS",
-  error:
-    "This question's explain_ledgr limit is reached. Use what it returned; the other tools still work.",
-};
+  error: `This question's ${tool} limit is reached. Use what it returned; the other tools still work.`,
+});
 
 /** The thread's last answer, masked, rendered and checked (`check` says how), or
  *  `declined` (a refusal or no text). `onText` gets text as it passes the check;
@@ -200,12 +198,15 @@ export async function answerQuestion<Block extends ReplyBlock>(input: {
   const explained: unknown[] = [];
   const check = questionCheck(() => citeContext(figures, asked, explained));
   let calls = 0;
-  let explains = 0;
-  /** Whether a call fits its cap, counting it if so; explain calls have
-   *  their own, so a "why" question leaves the data calls for the data. */
+  const ownCalls = new Map<string, number>();
+  /** Whether a call fits its cap, counting it if so. A tool with a limit of its own counts
+   *  against that one, so a "why" question leaves the data calls for the data. */
   const admit = (use: ToolUseBlock) => {
-    if (use.name !== explainLedgrTool.name) return calls++ < toolCallCap;
-    return calls < toolCallCap && explains++ < EXPLAIN_CAP;
+    const cap = chatTools.capOf(use.name);
+    if (cap === undefined) return calls++ < toolCallCap;
+    const made = ownCalls.get(use.name) ?? 0;
+    ownCalls.set(use.name, made + 1);
+    return calls < toolCallCap && made < cap;
   };
   /** Set once a round runs no call: the next request takes none. */
   let stalled = false;
@@ -255,8 +256,8 @@ export async function answerQuestion<Block extends ReplyBlock>(input: {
     const allowed = uses.filter((_, i) => admitted[i]);
     stalled = allowed.length === 0;
     const refusal = (use: ToolUseBlock) =>
-      use.name === explainLedgrTool.name && calls < toolCallCap
-        ? explainCapReached
+      chatTools.capOf(use.name) !== undefined && calls < toolCallCap
+        ? ownCapReached(use.name)
         : capReached;
     const outcomes = await chatTools.run(ctx, allowed, figures);
     for (const [i, outcome] of outcomes.entries())

@@ -15,6 +15,7 @@ import type {
   EngineYearProjection,
 } from "@/lib/pure/engine/types/index";
 import type { IndividualAccountYearBalance } from "@/lib/pure/accounts/account-balances.types";
+import type { Deflate } from "@/lib/pure/simulation/dollars";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 
 /** Where penalty-free money at the start of the bridge sits. */
@@ -120,8 +121,15 @@ const onBridge = (y: EngineDecumulationYear) =>
       a.draw.penalized !== undefined,
   );
 
+/** A part under a dollar shows as none: a few cents would print as "$1". */
+const LEAST_SHOWN_PART = 1;
+const shownPart = (amount: number) =>
+  amount < LEAST_SHOWN_PART ? 0 : roundToCents(amount);
+
+/** Every amount is in today's dollars, by `deflate` (the run's `runDeflator`, as the nest egg). */
 export function retirementBridge(
   projection: readonly EngineYearProjection[],
+  deflate: Deflate,
 ): RetirementBridge {
   const decum = projection.filter(isDecumulation);
   const first = decum[0];
@@ -144,11 +152,14 @@ export function retirementBridge(
     return {
       year: y.year,
       age: y.age,
-      need: y.afterTaxNeed,
-      ssIncome: y.ssIncome,
+      need: deflate(y.afterTaxNeed, y.year),
+      ssIncome: deflate(y.ssIncome, y.year),
       // Tax on Social Security can leave a small withdrawal delivering
       // nothing toward the need.
-      covered: Math.max(0, Math.min(y.afterTaxNeed, y.deliveredAfterTax ?? 0)),
+      covered: deflate(
+        Math.max(0, Math.min(y.afterTaxNeed, y.deliveredAfterTax ?? 0)),
+        y.year,
+      ),
       short,
       cause: !short
         ? null
@@ -181,7 +192,7 @@ export function retirementBridge(
     year: year + 1,
   })).sort((a, b) => a.year - b.year);
 
-  // The tightest year: penalty-free money left after that year's draws.
+  // The tightest year: penalty-free money left after its draws, deflated at its prices.
   let cushion: { amount: number; year: number } | null = null;
   for (const y of bridge) {
     const left = sumBy(
@@ -192,8 +203,9 @@ export function retirementBridge(
           (a.draw?.penaltyFreeAmount ?? 0) - (a.draw?.withdrawal ?? 0),
         ),
     );
-    if (!cushion || left < cushion.amount)
-      cushion = { amount: roundToCents(left), year: y.year };
+    const today = deflate(left, y.year);
+    if (!cushion || today < cushion.amount)
+      cushion = { amount: roundToCents(today), year: y.year };
   }
 
   return {
@@ -203,21 +215,33 @@ export function retirementBridge(
     startAge: first.age,
     endAge: last.age,
     years,
+    // Start-of-year money: the year before's closing prices, as a balance reads.
     sources: Array.from(bySource, ([kind, amount]) => ({
       kind,
-      amount: roundToCents(amount),
-    })).sort((a, b) => b.amount - a.amount),
-    hsa: roundToCents(
-      sumBy(startAccounts.filter(isMedicalOnly), (a) => a.balance),
+      amount: shownPart(deflate(amount, first.year - 1, "end")),
+    }))
+      .filter((s) => s.amount > 0)
+      .sort((a, b) => b.amount - a.amount),
+    hsa: shownPart(
+      deflate(
+        sumBy(startAccounts.filter(isMedicalOnly), (a) => a.balance),
+        first.year,
+        "end",
+      ),
     ),
     unlocks,
     cushion,
-    strategyCut: roundToCents(
+    strategyCut: shownPart(
       sumBy(bridge, (y) =>
-        Math.max(0, y.budgetOnlyExpenses - strategySpending(y)),
+        deflate(
+          Math.max(0, y.budgetOnlyExpenses - strategySpending(y)),
+          y.year,
+        ),
       ),
     ),
-    penaltyCost: roundToCents(sumBy(bridge, (y) => y.penaltyCost ?? 0)),
+    penaltyCost: shownPart(
+      sumBy(bridge, (y) => deflate(y.penaltyCost ?? 0, y.year)),
+    ),
     conversionsDuring: bridge.some((y) => y.rothConversionAmount > 0),
     rothBasisUncertain: counted.some(
       (a) => isTaxFreeBucket(a.taxType) && a.roth?.basisUncertain === true,

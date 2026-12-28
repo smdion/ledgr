@@ -1,7 +1,8 @@
 /** The Simulation bar's figures, its trial count and its run controls. */
-import type { ReactNode } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
+import { FigureTile } from "@/components/ui/figure-tile";
 import { Button } from "@/components/ui/button";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
@@ -26,11 +27,7 @@ import {
 } from "@/lib/config/display-labels/withdrawal";
 import { simulationSpendingRaise, simulationSpread } from "./simulation-raise";
 import { gkRailsOf } from "@/lib/pure/simulation/anchor-range";
-import {
-  formatCurrency,
-  formatPercent,
-  formatRelativeTime,
-} from "@/lib/utils/format";
+import { formatPercent, formatRelativeTime } from "@/lib/utils/format";
 
 type SimulationInputs = NonNullable<
   Extract<
@@ -38,32 +35,6 @@ type SimulationInputs = NonNullable<
     { simulationInputs: unknown }
   >["simulationInputs"]
 >;
-
-/** One figure of the bar: its name and "?" above, the figure, and one short note under it. */
-function SimulationFigure({
-  name,
-  tip,
-  note,
-  children,
-}: {
-  name: string;
-  tip: ReactNode;
-  note: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <div className="min-w-[7rem]">
-      <div className="text-caption text-faint flex items-center gap-0.5 font-medium tracking-wide uppercase">
-        {name}
-        {tip}
-      </div>
-      <div className="text-primary text-lg leading-7 font-semibold tabular-nums">
-        {children}
-      </div>
-      <div className="text-caption text-muted">{note}</div>
-    </div>
-  );
-}
 
 export type SimulationRateTilesProps = {
   si: SimulationInputs;
@@ -82,7 +53,7 @@ export function SimulationRateTiles({
     mixLines.length > 0 ? mixLines : ["(no asset-class weights available)"];
   return (
     <>
-      <SimulationFigure
+      <FigureTile
         name={BLENDED_RETURN_TILE.name}
         note={BLENDED_RETURN_TILE.note}
         tip={
@@ -97,8 +68,8 @@ export function SimulationRateTiles({
         }
       >
         {formatPercent(si.blendedMedianRate, 2)}
-      </SimulationFigure>
-      <SimulationFigure
+      </FigureTile>
+      <FigureTile
         name={LIFETIME_RETURN_TILE.name(lastYear?.year ?? null)}
         note={LIFETIME_RETURN_TILE.note}
         tip={
@@ -109,23 +80,23 @@ export function SimulationRateTiles({
         }
       >
         {formatPercent(si.lifetimeMedianRate, 2)}
-      </SimulationFigure>
-      <SimulationFigure
+      </FigureTile>
+      <FigureTile
         name={SIMULATION_BAR_LABELS.swings.name}
         note={SIMULATION_BAR_LABELS.swings.note}
         tip={
           <HelpTip
             maxWidth={280}
             lines={[
-              "Blended annual volatility (standard deviation of returns) across your current glide-path allocation:",
+              SIMULATION_BAR_LABELS.swings.tipHead,
               ...mix,
-              "Higher volatility means a wider range of possible outcomes per trial — this is what actually creates the spread between a “bad luck” and “good luck” simulated future, same for every withdrawal strategy.",
+              SIMULATION_BAR_LABELS.swings.tipTail,
             ]}
           />
         }
       >
         {formatPercent(si.blendedVol, 2)}
-      </SimulationFigure>
+      </FigureTile>
     </>
   );
 }
@@ -151,7 +122,7 @@ export function SimulationRunTiles({
 }: SimulationRunTilesProps) {
   return (
     <>
-      <SimulationFigure
+      <FigureTile
         name={SIMULATION_BAR_LABELS.inflation.name}
         note={SIMULATION_BAR_LABELS.inflation.note}
         tip={
@@ -175,9 +146,9 @@ export function SimulationRunTiles({
         }
       >
         {formatPercent(si.inflationRate, 2)}
-      </SimulationFigure>
+      </FigureTile>
       {firstDecumYear && (
-        <SimulationFigure
+        <FigureTile
           name={FIRST_YEAR_SPENDING_LABEL}
           // A unit label, not an amount.
           note={
@@ -191,17 +162,14 @@ export function SimulationRunTiles({
               text={`Your ${firstDecumYear.year} retirement year's actual spending, as computed by your ACTIVE withdrawal strategy (${runningStrategyConfig(si.withdrawalStrategy).label}) and any changes you set for that year -- not a flat rate applied to today's balance. Shown in ${dollarMode === "nominal" ? "future" : "today's"} dollars, matching the Dollars toggle above the chart.`}
             />
           }
-        >
-          {formatCurrency(
-            deflate(
-              yearlyRate(
-                strategySpending(firstDecumYear),
-                firstDecumYear.proRateFraction,
-              ),
-              firstDecumYear.year,
+          money={deflate(
+            yearlyRate(
+              strategySpending(firstDecumYear),
+              firstDecumYear.proRateFraction,
             ),
+            firstDecumYear.year,
           )}
-        </SimulationFigure>
+        />
       )}
       {rate != null && (
         <RateFigure rate={rate} anchors={anchors} band={si.guardrails} />
@@ -222,7 +190,7 @@ function RateFigure({
 }) {
   const worded = anchors && band ? anchorRateBand(gkRailsOf(rate, band)) : null;
   return (
-    <SimulationFigure
+    <FigureTile
       name={anchors ? ANCHOR_RATE_LABEL : FIRST_YEAR_RATE_LABEL}
       note={worded?.note ?? SIMULATION_BAR_LABELS.balanceNote}
       tip={
@@ -235,7 +203,7 @@ function RateFigure({
       }
     >
       {formatPercent(rate, 2)}
-    </SimulationFigure>
+    </FigureTile>
   );
 }
 
@@ -258,10 +226,7 @@ export function SimulationRunCount({
     <>
       <span className="inline-flex items-center gap-0.5">
         {SIMULATION_BAR_LABELS.trials(numTrials)}
-        <HelpTip
-          maxWidth={280}
-          text="Number of independent simulated lifetimes run, each with its own randomized sequence of yearly returns and inflation. Your strategy's success rate is simply the share of these trials that never run out of money — more trials means a more stable estimate of that share, at the cost of slower simulation."
-        />
+        <HelpTip maxWidth={280} text={SIMULATION_BAR_LABELS.trialsTip} />
       </span>
       {computedAt && (
         <>
@@ -290,6 +255,8 @@ export function SimulationRunControls({
   clearProjectionCacheMutation,
   setShowAssumptions,
 }: SimulationRunControlsProps) {
+  // Clearing the cache is admin-only.
+  const canClearCache = isAdmin(useUser());
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button
@@ -300,14 +267,16 @@ export function SimulationRunControls({
       >
         {isRerunning ? "Running…" : "Re-run"}
       </Button>
-      <Button
-        variant="secondary"
-        size="sm"
-        onClick={handleClearCache}
-        disabled={clearProjectionCacheMutation.isPending}
-      >
-        {clearProjectionCacheMutation.isPending ? "Clearing…" : "Clear Cache"}
-      </Button>
+      {canClearCache && (
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={handleClearCache}
+          disabled={clearProjectionCacheMutation.isPending}
+        >
+          {clearProjectionCacheMutation.isPending ? "Clearing…" : "Clear Cache"}
+        </Button>
+      )}
       <Button
         variant="secondary"
         size="sm"

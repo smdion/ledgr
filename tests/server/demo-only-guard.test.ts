@@ -1,8 +1,9 @@
 /**
  * A DEMO_ONLY server reads only a demo profile's data (src/server/trpc.ts's
  * demo-only guard): with no demo profile chosen, every procedure but demo.*
- * is refused, so nothing reads the database's own tables. `isDemoOnly` is
- * read at module load, so each case imports a fresh module.
+ * is refused, so nothing reads the database's own tables. Every mutation
+ * but demo.* is refused, whoever asks. `isDemoOnly` is read at module
+ * load, so each case imports a fresh module.
  */
 import "../routers/setup-mocks";
 import { describe, it, expect, vi, afterEach } from "vitest";
@@ -90,6 +91,60 @@ describe("the DEMO_ONLY guard", () => {
     const caller = await callerFor(CHOSEN);
     await expect(caller.household.read()).resolves.toBe("household data");
   });
+
+  it("refuses every mutation of the app router but demo.*, even for an admin with a demo profile chosen", async () => {
+    process.env.DEMO_ONLY = "true";
+    const { createCallerFactory } = await import("@/server/trpc");
+    const { appRouter } = await import("@/server/routers");
+    const admin = visitor(CHOSEN);
+    admin.session!.user.role = "admin";
+    const caller = createCallerFactory(appRouter)(admin);
+    const procedures: Record<string, unknown> = appRouter._def.procedures;
+    const writes = Object.entries(procedures)
+      .filter(
+        ([p, proc]) =>
+          (proc as { _def: { type: string } })._def.type === "mutation" &&
+          !p.startsWith("demo."),
+      )
+      .map(([p]) => p);
+    expect(writes.length).toBeGreaterThan(100);
+    const got: string[] = [];
+    for (const p of writes) {
+      const fn = p
+        .split(".")
+        .reduce<unknown>(
+          (node, key) => (node as Record<string, unknown>)[key],
+          caller,
+        ) as (input: unknown) => Promise<unknown>;
+      const refusal: unknown = await fn("not-an-input").then(
+        () => null,
+        (e: unknown) => e,
+      );
+      const { code, message } = (refusal ?? {}) as {
+        code?: string;
+        message?: string;
+      };
+      got.push(
+        `${p} ${code} ${/read-only demo/.test(message ?? "") ? "demo" : message}`,
+      );
+    }
+    expect(got).toEqual(writes.map((p) => `${p} FORBIDDEN demo`));
+    // A fresh import of the whole app router, every router's modules.
+  }, 60_000);
+
+  it("control: off DEMO_ONLY, the same admin call reaches the input check", async () => {
+    delete process.env.DEMO_ONLY;
+    const { createCallerFactory } = await import("@/server/trpc");
+    const { appRouter } = await import("@/server/routers");
+    const admin = visitor({ kind: "household" });
+    admin.session!.user.role = "admin";
+    const caller = createCallerFactory(appRouter)(admin);
+    const refusal = await caller.settings.appSettings
+      .upsert("not-an-input" as never)
+      .catch((e: unknown) => e);
+    expect(refusal).toMatchObject({ code: "BAD_REQUEST" });
+    // A fresh import of the whole app router, every router's modules.
+  }, 60_000);
 
   it("leaves a server that isn't DEMO_ONLY alone", async () => {
     delete process.env.DEMO_ONLY;

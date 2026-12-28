@@ -6,10 +6,14 @@ import { useState } from "react";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { Button } from "@/components/ui/button";
+import { AddToggle } from "@/components/ui/add-toggle";
+import { DeleteRowButton } from "@/components/ui/delete-row-button";
+import { FormInput } from "@/components/forms";
 import { useToday } from "@/lib/hooks/use-today";
 import { trpc } from "@/lib/trpc";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { Card, Metric } from "@/components/ui/card";
-import { InlineEdit } from "@/components/ui/inline-edit";
+import { AssetFigureEdit } from "./asset-figure-edit";
 import { formatCurrency } from "@/lib/utils/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -44,6 +48,8 @@ function ExternalLink({ href, label }: { href: string; label: string }) {
 }
 
 export function AssetsContent() {
+  // Every save on this page is admin-only.
+  const canEdit = isAdmin(useUser());
   const currentYear = useToday().getFullYear();
   const targeting = useYearEndTargetingInput();
   const summary = trpc.assets.computeSummary.useQuery(targeting);
@@ -116,7 +122,7 @@ export function AssetsContent() {
           title={
             <>
               Non-Portfolio Assets{" "}
-              <HelpTip text="Sum of cash, house equity, and other assets (excludes portfolio — see Net Worth)" />
+              <HelpTip text="Cash, home value and other assets, before the mortgage. Investment accounts are on Net Worth." />
             </>
           }
         >
@@ -197,18 +203,15 @@ export function AssetsContent() {
                 )}
               </span>
               {current.cashSource === "manual" ? (
-                <InlineEdit
-                  value={String(current.cash)}
-                  onSave={(v) =>
+                <AssetFigureEdit
+                  canEdit={canEdit}
+                  value={current.cash}
+                  onSave={(cash) =>
                     updateMutation.mutate({
                       year: currentYear,
-                      fields: { cash: Number(v) },
+                      fields: { cash },
                     })
                   }
-                  formatDisplay={(v) => formatCurrency(Number(v))}
-                  parseInput={(v) => v.replace(/[^0-9.-]/g, "")}
-                  type="number"
-                  className="font-medium"
                 />
               ) : (
                 <span className="font-medium">
@@ -231,18 +234,15 @@ export function AssetsContent() {
                   {current.houseValueSynced && <SyncBadge source={apiLabel} />}
                 </span>
                 {!current.houseValueSynced ? (
-                  <InlineEdit
-                    value={String(current.houseValue)}
-                    onSave={(v) =>
+                  <AssetFigureEdit
+                    canEdit={canEdit}
+                    value={current.houseValue}
+                    onSave={(houseValue) =>
                       updateMutation.mutate({
                         year: currentYear,
-                        fields: { houseValue: Number(v) },
+                        fields: { houseValue },
                       })
                     }
-                    formatDisplay={(v) => formatCurrency(Number(v))}
-                    parseInput={(v) => v.replace(/[^0-9.-]/g, "")}
-                    type="number"
-                    className="font-medium"
                   />
                 ) : (
                   <span className="font-medium">
@@ -267,10 +267,16 @@ export function AssetsContent() {
                   −{formatCurrency(current.mortgageBalance)}
                 </span>
               </div>
+              <div className="text-faint flex items-center justify-between py-1 text-xs">
+                <span>Equity</span>
+                <span className="text-secondary font-medium">
+                  {formatCurrency(current.houseEquity)}
+                </span>
+              </div>
               {current.homeImprovements > 0 && (
-                <div className="border-subtle flex items-center justify-between border-b py-1.5">
+                <div className="border-subtle flex items-center justify-between border-t py-1.5">
                   <span className="text-muted">
-                    Home Improvements
+                    Home Improvements (not in Equity)
                     <ExternalLink href="/house" label="Manage on House page" />
                   </span>
                   <span className="font-medium">
@@ -278,12 +284,6 @@ export function AssetsContent() {
                   </span>
                 </div>
               )}
-              <div className="text-faint flex items-center justify-between py-1 text-xs">
-                <span>Equity</span>
-                <span className="text-secondary font-medium">
-                  {formatCurrency(current.houseEquity)}
-                </span>
-              </div>
             </div>
           )}
 
@@ -293,18 +293,16 @@ export function AssetsContent() {
               <h4 className="text-faint text-xs font-semibold tracking-wide uppercase">
                 Other Assets
               </h4>
-              <button
-                onClick={() => setAddingAsset(!addingAsset)}
-                className="text-caption rounded border border-blue-200 bg-blue-50 px-2 py-0.5 font-medium text-blue-600 transition-colors hover:bg-blue-100"
-              >
-                {addingAsset ? "Cancel" : "+ Add"}
-              </button>
+              {canEdit && (
+                <AddToggle adding={addingAsset} setAdding={setAddingAsset} />
+              )}
             </div>
 
             {current.otherAssetItems.length === 0 && !addingAsset && (
               <p className="text-faint py-2 text-xs italic">
-                No other assets tracked. Click &quot;+ Add&quot; to track
-                vehicles, jewelry, or other valuables.
+                No other assets tracked.
+                {canEdit &&
+                  ' Click "+ Add" to track vehicles, jewelry, or other valuables.'}
               </p>
             )}
 
@@ -330,42 +328,23 @@ export function AssetsContent() {
                       {formatCurrency(item.value)}
                     </span>
                   ) : (
-                    <InlineEdit
-                      value={String(item.value)}
-                      onSave={(v) =>
+                    <AssetFigureEdit
+                      canEdit={canEdit}
+                      value={item.value}
+                      onSave={(value) =>
                         upsertOAMutation.mutate({
                           name: item.name,
                           year: currentYear,
-                          value: Number(v),
+                          value,
                         })
                       }
-                      formatDisplay={(v) => formatCurrency(Number(v))}
-                      parseInput={(v) => v.replace(/[^0-9.-]/g, "")}
-                      type="number"
-                      className="font-medium"
                     />
                   )}
-                  {!item.synced && (
-                    <button
-                      onClick={() => deleteOAMutation.mutate({ id: item.id })}
-                      className="text-faint p-0.5 transition-all hover:text-red-600 md:opacity-0 md:group-hover:opacity-100"
-                      title="Remove asset"
-                    >
-                      <svg
-                        aria-hidden="true"
-                        className="h-3.5 w-3.5"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M6 18L18 6M6 6l12 12"
-                        />
-                      </svg>
-                    </button>
+                  {canEdit && !item.synced && (
+                    <DeleteRowButton
+                      label={`Remove ${item.name}`}
+                      onDelete={() => deleteOAMutation.mutate({ id: item.id })}
+                    />
                   )}
                 </div>
               </div>
@@ -374,21 +353,25 @@ export function AssetsContent() {
             {/* Add form */}
             {addingAsset && (
               <div className="mt-1 flex items-center gap-2 border-t py-2">
-                <input
+                <FormInput
+                  aria-label="Asset name"
                   type="text"
                   value={newAssetName}
                   onChange={(e) => setNewAssetName(e.target.value)}
                   placeholder="Asset name"
-                  className="border-strong bg-surface-primary flex-1 rounded border px-2 py-1 text-xs focus:ring-1 focus:ring-blue-300 focus:outline-none"
+                  className="flex-1 text-xs"
                   autoFocus
                 />
-                <input
-                  type="number"
-                  value={newAssetValue}
-                  onChange={(e) => setNewAssetValue(e.target.value)}
-                  placeholder="Value"
-                  className="border-strong bg-surface-primary w-24 rounded border px-2 py-1 text-xs focus:ring-1 focus:ring-blue-300 focus:outline-none"
-                />
+                <div className="w-24 shrink-0">
+                  <FormInput
+                    aria-label="Asset value"
+                    type="number"
+                    value={newAssetValue}
+                    onChange={(e) => setNewAssetValue(e.target.value)}
+                    placeholder="Value"
+                    className="text-xs"
+                  />
+                </div>
                 <Button
                   size="xs"
                   onClick={() => {
@@ -419,7 +402,7 @@ export function AssetsContent() {
 
           {/* Grand total */}
           <div className="border-strong flex items-center justify-between border-t-2 py-2 font-semibold">
-            <span>Non-Portfolio Assets</span>
+            <span>Non-Portfolio Assets (before mortgage)</span>
             <span>{formatCurrency(current.totalAssets)}</span>
           </div>
         </div>

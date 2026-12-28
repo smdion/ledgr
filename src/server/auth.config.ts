@@ -71,10 +71,13 @@ export function capSessionAge<T extends Record<string, unknown>>(
   return { ...token, loginAt };
 }
 
+/** The sign-in page: the proxy sends a request with no session here. */
+export const SIGN_IN_PAGE = "/login";
+
 export const authConfig: NextAuthConfig = {
   providers,
   pages: {
-    signIn: "/login",
+    signIn: SIGN_IN_PAGE,
   },
   session: { strategy: "jwt", maxAge: SESSION_MAX_AGE_SECONDS },
   callbacks: {

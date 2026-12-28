@@ -14,7 +14,7 @@ export const CHAT_LOOKUPS_SEND = [
     lookup: "Retirement balances and withdrawals",
     tools: ["nest_egg", "retirement_withdrawal"],
     sends:
-      "the nest egg, the end balance and the first year's withdrawal, with the Simulation's median for each and its range for the balances.",
+      "the nest egg, the end balance and the first year's withdrawal, with the Simulation's median for each and its range for the balances. Also the peak balance and its year.",
   },
   {
     lookup: "A year of the plan",
@@ -33,6 +33,18 @@ export const CHAT_LOOKUPS_SEND = [
     tools: ["net_worth_history"],
     sends:
       "every year's net worth, its change and taxes paid, and the day of the latest snapshot. For the year asked about: total assets and liabilities, all accounts together, cash, home, mortgage, other assets and debts, and gross income.",
+  },
+  {
+    lookup: "Two years compared",
+    tools: ["compare_years"],
+    sends:
+      "each of the two years' net worth, what moved it (saving, investment gains, debt, home value and the rest), the mortgage balance and scheduled interest, and the changes between the years. For all investment accounts together: start, money in, growth, money out, transfers, fees, end and return, and what the household and its employers added. The name of anyone whose room under an IRS limit isn't known, or who added more than the limit. The estimated take-home pay, and the name of anyone whose pay it leaves out. For taxes: gross income, AGI, taxes paid, effective tax rate, and the balances by tax type. Each year's savings rate, FI target and FI progress. A note the page shows can name a loan or a job it leaves out, an account, a milestone reached (your own goals' names included), or the plan's verdict when a year was closed.",
+  },
+  {
+    lookup: "Two years' spending compared",
+    tools: ["compare_spending_years"],
+    sends:
+      "each budget category's name, what it spent in each of the two years and the change, and the totals. Also the budget app's name, the months compared, the day of the last sync and, when a year is partly covered, the day the app's transactions start.",
   },
   {
     lookup: "Pay and tax",
@@ -71,10 +83,64 @@ export const CHAT_LOOKUPS_SEND = [
       "for each calendar year searched, the total spent there and the number of transactions. If a year has a single transaction, the total is that transaction's amount. Also the budget app's name, the days searched and, when a year has no data, the day the app's history starts.",
   },
   {
+    lookup: "Spending by category",
+    tools: ["spending_by_category"],
+    sends:
+      "each budget category's name and what it spent this month, quarter or year to date and in the same months a year before, with the change, and the totals. Also the budget app's name and the days compared.",
+  },
+  {
     lookup: "Asset mix",
     tools: ["asset_mix"],
     sends:
       "the dollars and share in each fund category and asset class, its target and gap, and what to sell and buy, with how much of it is in tax-advantaged accounts. Also the names of the asset classes, glide path and Retirement Profile, and the days the holdings were valued. It names no fund or account.",
+  },
+  {
+    lookup: "Plan what-ifs",
+    tools: ["what_if"],
+    sends:
+      "for the saved plan and the what-if, whether the plan holds, the year it fails, the retirement year, the nest egg and the end balance. Also the change asked about and the saved plan's success rate.",
+  },
+  {
+    lookup: "Investment returns",
+    tools: ["investment_performance"],
+    sends:
+      "each recorded year's return, gain or loss, contributions, employer match, distributions, rollovers, fees and start and end balance, for all accounts or one category. Also the lifetime gains, contributions, match and fees, the portfolio's value and the day of the latest snapshot. When the Performance account totals and the snapshot's differ, both totals. A note the page shows about a record it can't read can name its account.",
+  },
+  {
+    lookup: "Account balances",
+    tools: ["portfolio_balances"],
+    sends:
+      "the latest portfolio snapshot's day and total, and its balances by account type, institution, person, person and tax type, and tax bucket. Also each active account's balance by its name, and a note the page shows about an owner no longer in People.",
+  },
+  {
+    lookup: "Tax buckets now",
+    tools: ["tax_buckets"],
+    sends:
+      "the latest snapshot's total, accessible and locked Retirement money, for the household and for each tax bucket, with any part no single person owns. Also the Tax Buckets page's notes, which can name an account.",
+  },
+  {
+    lookup: "Tax buckets at retirement",
+    tools: ["tax_buckets_at_retirement"],
+    sends:
+      "the retirement transition year with each person's name and age in it, and the total, accessible and locked amounts there, for the household and for each tax bucket, with any part no single person owns. Each is in today's dollars, and also in that year's own when that year is a later one. Also the Tax Buckets page's notes, which can name an account.",
+  },
+  {
+    lookup: "Stress test",
+    tools: ["stress_test"],
+    sends:
+      "for the plan as it runs and for its Weak markets and Strong markets rows: each row's lowest and highest growth rate, its first-year rate, and its nest egg at retirement in today's dollars. Also the notes on the plan's setup, which can name an account type.",
+  },
+  {
+    lookup: "Projection Health notes",
+    tools: ["projection_health"],
+    sends:
+      "each note the Projection Health card shows, under its heading: the contribution order, the glide path, the growth, inflation and salary growth assumptions, and a common starting point for the withdrawal strategy. A salary growth note names its person.",
+  },
+  {
+    lookup: "Strategy comparison",
+    tools: ["strategy_comparison"],
+    sends:
+      "each withdrawal strategy's row of the comparison the Retirement page last ran: whether and when it falls short, its Success and Stability, its spending, withdrawals and legacy in today's dollars, and the table's setup notes. It never runs the comparison.",
   },
   {
     lookup: "How Ledgr works",

@@ -1,11 +1,11 @@
 import { HelpTip } from "@/components/ui/help-tip";
-
+import { TABLE_FIXED_CARD } from "@/components/ui/table-frame";
 /** The year-by-year table's header row, each column with its help tip. */
 export function YearTableHead() {
   return (
     <thead className="bg-surface-primary sticky top-0 z-10">
       <tr className="text-caption text-faint border-b text-left uppercase">
-        <th className="py-2 pr-3">Year</th>
+        <th className={`py-2 pr-3 ${TABLE_FIXED_CARD}`}>Year</th>
         <th className="py-2 pr-3 text-right">
           Contribution
           <HelpTip text="Intentional brokerage contributions (employee + employer match). Hover for per-account breakdown." />

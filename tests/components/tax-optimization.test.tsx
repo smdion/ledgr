@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { resetTrpcMock, setQuery } from "./trpc-mock";
+import { formatCurrency } from "@/lib/utils/format";
 
 import {
   IrmaaCliffAlert,
@@ -119,7 +120,7 @@ describe("IrmaaCliffAlert", () => {
 });
 
 describe("RothExplorer", () => {
-  it("shows the engine's recommended conversion ceiling", () => {
+  it("names the Bracket Ceiling with the most after-tax value", () => {
     setQuery(ROTH, {
       mode: "optimize",
       result: {
@@ -128,11 +129,49 @@ describe("RothExplorer", () => {
         candidates: [],
       },
     });
-    render(<RothExplorer selection={{}} />);
+    render(<RothExplorer selection={{}} conversionsOn />);
+    expect(screen.getByText(/Most after-tax value/i)).toBeInTheDocument();
+    expect(screen.getByText(/Bracket Ceiling at 24%/)).toBeInTheDocument();
     expect(
-      screen.getByText(/Recommended conversion ceiling/i),
+      screen.getByText(/Roth conversions move with it/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/24% marginal rate/)).toBeInTheDocument();
+  });
+
+  it("with conversions off, says the schedule adds none and the ceiling moves alone", () => {
+    setQuery(ROTH, {
+      mode: "optimize",
+      result: { recommendedTarget: 0.24, currentTarget: 0.22, candidates: [] },
+    });
+    render(<RothExplorer selection={{}} conversionsOn={false} />);
+    expect(screen.queryByText(/Roth conversions move with it/)).toBeNull();
+    expect(
+      screen.getByText(/Roth conversions are off on this profile/),
+    ).toBeInTheDocument();
+  });
+
+  it("recommends nothing when every bracket runs out", () => {
+    setQuery(ROTH, {
+      mode: "optimize",
+      result: {
+        recommendedTarget: null,
+        currentTarget: 0.22,
+        candidates: [
+          {
+            target: 0.22,
+            afterTaxValue: 1,
+            lifetimeTax: 1,
+            traditionalEnd: 0,
+            shortfallScore: 5,
+            depleted: true,
+          },
+        ],
+      },
+    });
+    render(<RothExplorer selection={{}} conversionsOn />);
+    expect(
+      screen.getByText(/Every bracket below runs out of money/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/already scores best/)).toBeNull();
   });
 
   it("renders the bracket-ceiling comparison and marks best + current", () => {
@@ -144,7 +183,7 @@ describe("RothExplorer", () => {
         candidates: [
           {
             target: 0.24,
-            netCost: 500000,
+            afterTaxValue: 700000,
             lifetimeTax: 300000,
             traditionalEnd: 900000,
             shortfallScore: 0,
@@ -152,7 +191,7 @@ describe("RothExplorer", () => {
           },
           {
             target: 0.22,
-            netCost: 520000,
+            afterTaxValue: 680000,
             lifetimeTax: 280000,
             traditionalEnd: 1090000,
             shortfallScore: 0,
@@ -160,7 +199,7 @@ describe("RothExplorer", () => {
           },
           {
             target: 0.32,
-            netCost: 700000,
+            afterTaxValue: 500000,
             lifetimeTax: 500000,
             traditionalEnd: 100000,
             shortfallScore: 0,
@@ -169,7 +208,7 @@ describe("RothExplorer", () => {
         ],
       },
     });
-    render(<RothExplorer selection={{}} />);
+    render(<RothExplorer selection={{}} conversionsOn />);
     expect(screen.getByText("best")).toBeInTheDocument();
     expect(screen.getByText("your setting")).toBeInTheDocument();
     expect(screen.getByText("depletes")).toBeInTheDocument();
@@ -202,7 +241,7 @@ describe("WithdrawalComparison", () => {
     );
   });
 
-  it("renders the strategy matrix and marks the cheapest", () => {
+  it("renders the strategy matrix and marks the most after-tax value", () => {
     setQuery(COMPARE, {
       baselineLabel: "Tax-optimized",
       strategies: [
@@ -210,6 +249,7 @@ describe("WithdrawalComparison", () => {
           label: "Traditional first",
           mode: "waterfall",
           lifetimeTax: 120000,
+          afterTaxValue: 2_400_000,
           terminalByTaxType: {
             preTax: 1,
             taxFree: 2,
@@ -223,6 +263,7 @@ describe("WithdrawalComparison", () => {
           label: "Tax-optimized",
           mode: "bracket_filling",
           lifetimeTax: 90000,
+          afterTaxValue: 2_500_000,
           terminalByTaxType: {
             preTax: 1,
             taxFree: 2,
@@ -237,7 +278,9 @@ describe("WithdrawalComparison", () => {
     render(<WithdrawalComparison selection={{}} people={PEOPLE} />);
     expect(screen.getByText("Traditional first")).toBeInTheDocument();
     expect(screen.getByText("Tax-optimized")).toBeInTheDocument();
-    expect(screen.getByText("lowest")).toBeInTheDocument();
+    expect(screen.getByText("most value")).toBeInTheDocument();
+    expect(screen.getByText("After-tax value (today's $)")).toBeInTheDocument();
+    expect(screen.getByText(formatCurrency(2_500_000))).toBeInTheDocument();
   });
 
   it("annotates the preset that matches the household's real current settings", () => {

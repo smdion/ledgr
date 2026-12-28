@@ -397,7 +397,7 @@ function StandInPrompt({
         .join(", ")
     : null;
   return (
-    <div className="mt-1 space-y-1 rounded bg-amber-50 p-2 text-amber-900 dark:bg-amber-900/20 dark:text-amber-300">
+    <div className="mt-1 space-y-1 rounded bg-amber-50 p-2 text-amber-900">
       <p>
         SEC has no filings for this fund (plan-only funds don&apos;t file with
         SEC). By name it looks like{" "}

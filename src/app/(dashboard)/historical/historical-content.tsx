@@ -8,13 +8,18 @@ import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { YearBadge } from "@/components/historical/year-badge";
 import { trpc } from "@/lib/trpc";
+import { isAdmin, useUser } from "@/lib/context/user-context";
+import { ButtonLink } from "@/components/ui/button-link";
 import { Card, Metric } from "@/components/ui/card";
 import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { HelpTip } from "@/components/ui/help-tip";
+import {
+  HISTORICAL_COLUMN_GROUPS as COLUMN_GROUPS,
+  HISTORICAL_TIPS,
+} from "@/lib/config/display-labels/historical";
 import { Tooltip } from "@/components/ui/tooltip";
-// Code-split the recharts-heavy jobs settings panel.
 // JobsSettings renders salary trend charts so it carries the recharts payload;
 // loads on historical page mount instead of bundling into the page chunk.
 const JobsSettings = dynamic(
@@ -57,17 +62,6 @@ const ALL_portfolioBreakdownCols = getAllCategories().map((cat) => ({
   key: cat,
   label: ACCOUNT_TYPE_CONFIG[cat].displayLabel,
 }));
-
-// Column group definitions — controls which columns are visible
-const COLUMN_GROUPS = {
-  netWorth: "Net Worth",
-  performance: "Performance",
-  portfolio: "Portfolio Breakdown",
-  assets: "Assets",
-  liabilities: "Liabilities",
-  incomeTax: "Income & Tax",
-  salary: "Salary",
-} as const;
 
 type ColumnGroup = keyof typeof COLUMN_GROUPS;
 
@@ -161,6 +155,9 @@ export function HistoricalContent() {
   return (
     <div>
       <PageHeader title="Historical">
+        <ButtonLink href="/historical/compare" variant="secondary" size="sm">
+          Compare Years
+        </ButtonLink>
         <button
           onClick={() => setShowJobHistory(!showJobHistory)}
           className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
@@ -174,19 +171,18 @@ export function HistoricalContent() {
       </PageHeader>
       <StoredDataNotes notes={data.payNotes} />
       {showJobHistory && (
-        <Card title="Job History" className="mb-6">
+        <div className="mb-6">
           <JobsSettings />
-        </Card>
+        </div>
       )}
 
       <WarningBox warnings={data.warnings} className="mb-6" />
-      {/* Summary cards */}
       <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
         <Card
           title={
             <>
               Current Net Worth{" "}
-              <HelpTip text="Your most recent year-end or year-to-date net worth figure" />
+              <HelpTip text={HISTORICAL_TIPS.currentNetWorth} />
             </>
           }
         >
@@ -198,8 +194,7 @@ export function HistoricalContent() {
         <Card
           title={
             <>
-              Total Growth{" "}
-              <HelpTip text="The dollar change in net worth from the earliest year tracked to now" />
+              Total Growth <HelpTip text={HISTORICAL_TIPS.totalGrowth} />
             </>
           }
         >
@@ -215,16 +210,13 @@ export function HistoricalContent() {
         <Card
           title={
             <>
-              Years Tracked{" "}
-              <HelpTip text="Number of years in the table below, including the current year and a year not closed yet" />
+              Years Tracked <HelpTip text={HISTORICAL_TIPS.yearsTracked} />
             </>
           }
         >
           <Metric value={String(sorted.length)} label="Year-end snapshots" />
         </Card>
       </div>
-
-      {/* Historical data table */}
       <Card
         title="Year-End History"
         className="mb-6"
@@ -260,9 +252,7 @@ export function HistoricalContent() {
   );
 }
 
-// ---------------------------------------------------------------------------
 // Historical Table
-// ---------------------------------------------------------------------------
 
 type HistoricalRow = {
   year: number;
@@ -353,6 +343,7 @@ function HistoricalTable({
   const showLiab = !hiddenGroups.has("liabilities");
   const showIncome = !hiddenGroups.has("incomeTax");
   const showSalary = !hiddenGroups.has("salary") && peopleNames.length > 0;
+  const admin = isAdmin(useUser()); // every save here is admin-only
 
   // Only show portfolio breakdown columns that have data in at least one year
   const portfolioBreakdownCols = ALL_portfolioBreakdownCols.filter((col) =>
@@ -555,7 +546,7 @@ function HistoricalTable({
         <tbody>
           {rows.map((row) => {
             const { change: dollarChange, changePercent: percentChange } = row;
-            const readOnly = row.isCurrent || row.notClosed === true;
+            const readOnly = !admin || row.isCurrent || row.notClosed === true;
             return (
               <tr
                 key={row.year}
@@ -563,7 +554,6 @@ function HistoricalTable({
                   row.isCurrent ? "bg-blue-50/30" : ""
                 }`}
               >
-                {/* Year — sticky left */}
                 <StickyLeftCell offset={0} borderRight>
                   <span className="font-medium">{row.year}</span>
                   <YearBadge {...row} />

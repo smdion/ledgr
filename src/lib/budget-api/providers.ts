@@ -3,7 +3,10 @@
 
 import "server-only";
 import type { BudgetApiService } from "@/lib/config/budget-apps";
-import { YNAB_EXPENSE_EXCLUDED_CATEGORIES } from "@/lib/config/ynab";
+import {
+  YNAB_EXPENSE_EXCLUDED_CATEGORIES,
+  YNAB_EXPENSE_EXCLUDED_GROUPS,
+} from "@/lib/config/ynab";
 import type { CredentialConfig } from "@/lib/db/shapes/credentials";
 import type { BudgetAPIClient } from "./interface";
 import { YnabClient } from "./ynab-client";
@@ -14,6 +17,8 @@ interface BudgetProvider<S extends BudgetApiService> {
   createClient(config: CredentialConfig<S>): BudgetAPIClient;
   /** Category names the service keeps that are never household spending. */
   expenseExcludedCategories: ReadonlySet<string>;
+  /** Category groups the service keeps that are never household spending. */
+  expenseExcludedGroups: ReadonlySet<string>;
 }
 
 export const BUDGET_PROVIDERS: {
@@ -21,10 +26,12 @@ export const BUDGET_PROVIDERS: {
 } = {
   ynab: {
     expenseExcludedCategories: YNAB_EXPENSE_EXCLUDED_CATEGORIES,
+    expenseExcludedGroups: YNAB_EXPENSE_EXCLUDED_GROUPS,
     createClient: (c) => new YnabClient(c.accessToken, c.budgetId),
   },
   actual: {
     expenseExcludedCategories: new Set(),
+    expenseExcludedGroups: new Set(),
     createClient: (c) =>
       new ActualClient(c.serverUrl, c.apiKey, c.budgetSyncId),
   },

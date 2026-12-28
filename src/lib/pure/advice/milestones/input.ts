@@ -21,7 +21,11 @@ import {
   type SavingsTargetSource,
   type CheckpointSource,
 } from "@/lib/config/milestones";
-import type { CompositionBucket } from "@/lib/config/enum-values";
+import { wholeFundShare } from "@/lib/pure/investments/fund-facts";
+import {
+  COMPOSITION_BUCKET_VALUES,
+  type CompositionBucket,
+} from "@/lib/config/enum-values";
 import { safeDivide, sumBy } from "@/lib/utils/math";
 import { isLoanOwed } from "@/lib/pure/debts/loan-dates";
 import type { EFundResult } from "@/lib/pure/savings/efund.types";
@@ -34,6 +38,7 @@ import {
   isHighIncomeHousehold,
   type SavingsRatePerson,
 } from "@/lib/pure/contributions/savings-rate";
+import { yearEndMoney } from "./balance-milestones";
 import type {
   CustomGoal,
   MilestoneDebt,
@@ -101,8 +106,7 @@ export function milestoneYearFromHistory(row: {
     year: row.year,
     isCurrent: row.isCurrent,
     age: row.averageAge,
-    netWorth: row.netWorthMarket,
-    liquid: row.portfolioTotal + row.cash,
+    ...yearEndMoney(row),
     cash: row.cash,
     retirement,
     brokerage:
@@ -145,9 +149,9 @@ export function milestoneProjectionYears(
 type LimitAccount = {
   categoryKey: string;
   accountType: string;
-  /** The account's own parent category (Retirement / Portfolio). */
-  parentCategory: string;
+  parentCategory: string; // the account's own (Retirement / Portfolio)
   limit: number;
+  householdLimit?: number; // a joint account's: its limit group's household limit
   employeeContrib: number;
   totalContrib: number;
   /** A year's contributions through payroll (`bonusContrib` of it from bonus checks only), and outside it. */
@@ -204,12 +208,12 @@ export function milestoneLimits(
       ? a.totalContrib
       : a.employeeContrib;
     const retirement = isRetirementMoney(a.parentCategory);
+    const limit = a.householdLimit ?? a.limit;
     const existing = rows.get(key);
     if (existing) {
       existing.contributed += contributed;
       // A joint account (added last) brings the household's limit, whatever a person's reads.
-      if (joint.includes(a) || a.limit > existing.limit)
-        existing.limit = a.limit;
+      if (joint.includes(a) || limit > existing.limit) existing.limit = limit;
       existing.retirement ||= retirement;
       existing.payroll = existing.payroll ?? route(a);
     } else {
@@ -219,7 +223,7 @@ export function milestoneLimits(
         owner: who,
         label: config.displayLabel,
         contributed,
-        limit: a.limit,
+        limit,
         payroll: route(a),
         // A household-wide group has no one person's paychecks.
         checksLeft: who === owner ? (checks.checksLeft ?? null) : null,
@@ -281,7 +285,7 @@ export function milestoneHoldings(overview: {
       value?: number;
       facts: {
         expenseRatio: { value: number } | null;
-        composition: { buckets: Record<CompositionBucket, number> } | null;
+        composition: Parameters<typeof wholeFundShare>[0] | null;
       };
     }[];
   }[];
@@ -309,29 +313,25 @@ export function milestoneHoldings(overview: {
   for (const a of overview.accounts ?? []) {
     const taxable = a.accountType ? isTaxableCategory(a.accountType) : false;
     for (const h of a.holdings) {
-      const buckets = h.facts.composition?.buckets;
-      if (buckets && h.value)
-        for (const [b, share] of Object.entries(buckets) as [
-          CompositionBucket,
-          number,
-        ][]) {
+      const mix = h.facts.composition;
+      if (mix && h.value)
+        for (const b of COMPOSITION_BUCKET_VALUES) {
+          const share = wholeFundShare(mix, b);
           const cls = classOfBucket.get(b);
           if (!cls || share <= 0) continue;
           const w = where.get(cls) ?? { taxable: 0, sheltered: 0 };
-          if (taxable) w.taxable += h.value * share;
-          else w.sheltered += h.value * share;
+          w[taxable ? "taxable" : "sheltered"] += h.value * share;
           where.set(cls, w);
         }
       const er = h.facts.expenseRatio?.value;
-      if (er == null || !buckets) continue;
-      const main = (
-        Object.entries(buckets) as [CompositionBucket, number][]
-      ).find(([, share]) => share >= FUND_MAIN_BUCKET_SHARE);
-      if (!main) continue;
+      const main = COMPOSITION_BUCKET_VALUES.find(
+        (b) => mix && wholeFundShare(mix, b) >= FUND_MAIN_BUCKET_SHARE,
+      );
+      if (er == null || !main) continue;
       const key = String(h.securityId ?? h.symbol ?? h.name);
       funds.set(key, {
         name: h.symbol ?? h.name ?? "A fund",
-        bucket: main[0],
+        bucket: main,
         expenseRatio: er,
         switchable:
           (funds.get(key)?.switchable ?? false) ||

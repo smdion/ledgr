@@ -1,5 +1,4 @@
 "use client";
-
 /** Monte Carlo results — loading spinner, errors, warnings and compact summary bar. */
 import { useClearProjectionCache } from "./use-clear-projection-cache";
 import { EngineWarnings } from "../engine-warnings";
@@ -7,6 +6,7 @@ import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-con
 import type { ProjectionState } from "../projection-table-types";
 import { SimulationBar } from "./mc-simulation-bar";
 import { HELD_HEIGHT_PX, heldMarker } from "@/components/ui/held-heights";
+import { Callout } from "@/components/ui/callout";
 
 /** Errors, warnings and the summary bar; while the engine or the Simulation loads, a blank holds the bar's loaded height. */
 export function McResultsSection({ state }: { state: ProjectionState }) {
@@ -41,14 +41,14 @@ export function McResultsSection({ state }: { state: ProjectionState }) {
         <div style={{ height: HELD_HEIGHT_PX.retirementSimulationBar }} />
       )}
       {mcQuery.error && (
-        <div className="py-4 text-sm text-red-500">
+        <div className="py-4 text-sm text-red-700">
           Simulation failed: {mcQuery.error.message}
         </div>
       )}
       {notConfigured && !holding && (
-        <div className="rounded bg-amber-50 px-3 py-2 text-sm text-amber-600">
+        <Callout tone="warn">
           {SIMULATION_NOT_CONFIGURED_MESSAGE[notConfigured]}
-        </div>
+        </Callout>
       )}
       {mcQuery.data?.result && !holding && (
         <>

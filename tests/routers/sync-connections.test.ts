@@ -29,6 +29,7 @@ import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
 import { settingsRouter } from "@/server/routers/settings";
 import { syncRouter } from "@/server/routers/sync";
+import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
   settings: settingsRouter,
@@ -658,6 +659,7 @@ describe("sync.fetchYnabBudgets", () => {
 
 describe("connection management is admin-only", () => {
   const syncOnly = createViewerSessionWithPermissions(["sync"]);
+  const asSyncOnly = () => createTestCaller(syncOnly);
   const originalFetch = globalThis.fetch;
 
   beforeEach(() => {
@@ -686,23 +688,19 @@ describe("connection management is admin-only", () => {
   it.each([ynabSave, actualSave])(
     "a sync-only viewer can't save a $service connection, and nothing is written",
     async (input) => {
-      const { caller, db, cleanup } = await createTestCaller(syncOnly);
-      try {
+      await withCaller(asSyncOnly, async ({ caller, db }) => {
         await expect(caller.sync.saveConnection(input)).rejects.toMatchObject({
           code: "FORBIDDEN",
         });
         expect(db.select().from(schema.apiConnections).all()).toEqual([]);
-      } finally {
-        cleanup();
-      }
+      });
     },
   );
 
   it.each(["ynab", "actual"] as const)(
     "a sync-only viewer can't test or delete the %s connection",
     async (service) => {
-      const { caller, cleanup } = await createTestCaller(syncOnly);
-      try {
+      await withCaller(asSyncOnly, async ({ caller }) => {
         await expect(
           caller.sync.testConnection({ service }),
         ).rejects.toMatchObject({ code: "FORBIDDEN" });
@@ -711,54 +709,42 @@ describe("connection management is admin-only", () => {
         ).rejects.toMatchObject({ code: "FORBIDDEN" });
         expect(mockGetClientForService).not.toHaveBeenCalled();
         expect(mockCacheClear).not.toHaveBeenCalled();
-      } finally {
-        cleanup();
-      }
+      });
     },
   );
 
   it("a sync-only viewer can't change Actual's External URL", async () => {
-    const { caller, cleanup } = await createTestCaller(syncOnly);
-    try {
+    await withCaller(asSyncOnly, async ({ caller }) => {
       await expect(
         caller.sync.updateActualExternalUrl({
           externalUrl: "https://actual.example.com",
         }),
       ).rejects.toMatchObject({ code: "FORBIDDEN" });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a sync-only viewer can't list a YNAB token's budgets, and YNAB isn't asked", async () => {
     const fetchMock = vi.fn();
     globalThis.fetch = fetchMock as unknown as typeof fetch;
-    const { caller, cleanup } = await createTestCaller(syncOnly);
-    try {
+    await withCaller(asSyncOnly, async ({ caller }) => {
       await expect(
         caller.sync.fetchYnabBudgets({ accessToken: "t" }),
       ).rejects.toMatchObject({ code: "FORBIDDEN" });
       expect(fetchMock).not.toHaveBeenCalled();
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a sync-only viewer still reads the connection and sync status", async () => {
-    const { caller, cleanup } = await createTestCaller(syncOnly);
-    try {
+    await withCaller(asSyncOnly, async ({ caller }) => {
       expect((await caller.sync.getConnection()).activeApi).toBe("none");
       expect((await caller.sync.getSyncStatus()).credentials).toBe("none");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it.each([ynabSave, actualSave])(
     "an admin saves, tests and deletes a $service connection",
     async (input) => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         expect(await caller.sync.saveConnection(input)).toEqual({ ok: true });
         expect(
           db
@@ -778,9 +764,7 @@ describe("connection management is admin-only", () => {
           await caller.sync.deleteConnection({ service: input.service }),
         ).toEqual({ ok: true });
         expect(db.select().from(schema.apiConnections).all()).toEqual([]);
-      } finally {
-        cleanup();
-      }
+      });
     },
   );
 });

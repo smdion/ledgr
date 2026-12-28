@@ -1,5 +1,5 @@
 /** The toolbar's Compute zone: what gets run. */
-import { ControlZone, ZoneSecondaryRow } from "../pill-btn";
+import { ControlZone, ZoneSecondaryRow } from "@/components/ui/control-zone";
 import type { ProjectionState } from "../projection-table-types";
 import { coastFireScenario } from "@/lib/pure/retirement/coast-fire-headline";
 import { coastFireBaselineRetired } from "../simulation-line-view";

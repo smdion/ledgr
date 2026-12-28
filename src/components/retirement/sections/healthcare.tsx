@@ -7,6 +7,7 @@
 
 import { useId } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
+import { HEALTHCARE_TIPS } from "@/lib/config/display-labels/retirement-help";
 import { RunBadge } from "../run-badge";
 import type { Settings, UpsertSettingsMutation, IsEditable } from "./types";
 import { buildSettingsPatch } from "./settings-patch";
@@ -37,7 +38,7 @@ export function HealthcareSection({
         <div>
           <span className="text-muted">
             IRMAA (65+)
-            <HelpTip text="Medicare Part B+D surcharges triggered by MAGI cliffs. Crossing a cliff by $1 costs $1,000-$6,900+/year per person. The projection charges the surcharge for anyone 65+ whether this is on or off, except in Simple tax mode, which has no filing status and charges none. On: Roth conversions stop below the next cliff." />
+            <HelpTip text={HEALTHCARE_TIPS.irmaa} />
           </span>
           <div className="font-medium">
             <button
@@ -62,7 +63,7 @@ export function HealthcareSection({
         <div>
           <span className="text-muted">
             IRMAA surcharge
-            <HelpTip text="Covers only the income-based surcharge. Standard Part B and D premiums aren't modeled: put them in your budget. On top of your budget, the surcharge raises what the year needs from the portfolio; with a percentage-of-balance strategy it comes out of what the withdrawal delivers, and Guyton-Klinger's withdrawal rate doesn't count it." />
+            <HelpTip text={HEALTHCARE_TIPS.irmaaSurcharge} />
           </span>
           <div className="font-medium">
             <button
@@ -85,7 +86,7 @@ export function HealthcareSection({
         <div>
           <span className="text-muted">
             ACA Subsidy (Pre-65)
-            <HelpTip text="ACA health insurance subsidy cliff. Going $1 over 400% FPL costs $15,000-$25,000+ in lost subsidies. The engine reports how close MAGI is to the cliff and warns when a year crosses it; it never changes a withdrawal or conversion to stay under." />
+            <HelpTip text={HEALTHCARE_TIPS.acaSubsidy} />
           </span>
           <div className="font-medium">
             <button

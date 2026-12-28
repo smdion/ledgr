@@ -4,6 +4,11 @@
 import { SourceLinks } from "./source-links";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
+import { Card } from "@/components/ui/card";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { TextAction } from "@/components/ui/text-action";
+import { gainLossTextColor } from "@/lib/utils/colors";
 import { DeleteYearConfirm } from "./tax-year-actions";
 import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
@@ -156,42 +161,42 @@ export function ContributionLimitsSettings({ year }: { year: number }) {
   }
 
   return (
-    <div>
-      <h2 className="mb-4 text-lg font-semibold">Contribution & Tax Limits</h2>
-
+    <Card title="Contribution & Tax Limits" titleAs="h2">
       {/* Copy-from-year shortcut — only offered when the active year has no
           rows at all yet; once any row exists, each group's own "+ Set"
           fallback (below) covers filling in the rest one at a time. */}
       {admin && yearData.length === 0 && years.length > 0 && (
-        <div className="mb-4 flex items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 p-3">
-          <span className="text-secondary text-sm">
-            No limits configured for {activeYear} yet.
-          </span>
-          <label className="text-secondary text-sm">
-            Copy from:
-            <select
-              value={copyFrom ?? years[0] ?? ""}
-              onChange={(e) =>
-                setCopyFrom(e.target.value ? Number(e.target.value) : null)
-              }
-              className="ml-2 rounded border px-2 py-1 text-sm"
+        <Callout tone="info" className="mb-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-secondary text-sm">
+              No limits configured for {activeYear} yet.
+            </span>
+            <label className="text-secondary text-sm">
+              Copy from:
+              <select
+                value={copyFrom ?? years[0] ?? ""}
+                onChange={(e) =>
+                  setCopyFrom(e.target.value ? Number(e.target.value) : null)
+                }
+                className="ml-2 rounded border px-2 py-1 text-sm"
+              >
+                {years.map((yearRow) => (
+                  <option key={yearRow} value={yearRow}>
+                    {yearRow}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Button
+              size="sm"
+              onClick={handleCopyYear}
+              disabled={createMut.isPending}
+              className="!font-normal"
             >
-              {years.map((yearRow) => (
-                <option key={yearRow} value={yearRow}>
-                  {yearRow}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Button
-            size="sm"
-            onClick={handleCopyYear}
-            disabled={createMut.isPending}
-            className="!font-normal"
-          >
-            Copy
-          </Button>
-        </div>
+              Copy
+            </Button>
+          </div>
+        </Callout>
       )}
 
       {/* Delete year confirmation */}
@@ -207,7 +212,7 @@ export function ContributionLimitsSettings({ year }: { year: number }) {
         {limitGroups.map((group) => (
           <div key={group.label} className="overflow-hidden rounded-lg border">
             <div className="bg-surface-sunken border-b px-4 py-2">
-              <h3 className="text-primary font-medium">{group.label}</h3>
+              <SectionHeading as="h3">{group.label}</SectionHeading>
             </div>
             <div className="p-3">
               {group.keys.map((type, index) => {
@@ -242,20 +247,20 @@ export function ContributionLimitsSettings({ year }: { year: number }) {
                           </span>
                         )}
                       {admin && record?.shipped && record.origin === "user" && (
-                        <button
-                          type="button"
+                        <TextAction
+                          tone="link"
                           onClick={() => resetMut.mutate({ id: record.id })}
-                          className="text-caption ml-2 text-blue-600 hover:underline"
+                          className="ml-2"
                           title="You changed this figure — put back Ledgr's default"
                         >
                           Reset to default
-                        </button>
+                        </TextAction>
                       )}
                     </span>
                     <div className="flex items-center gap-1.5">
                       {changed && (
                         <span
-                          className={`text-micro ${currVal! > prevVal! ? "text-green-500" : "text-red-500"}`}
+                          className={`text-micro ${gainLossTextColor(currVal! - prevVal!)}`}
                           title={`${prevYear}: ${display(prevVal!, type.format)}`}
                         >
                           {currVal! > prevVal! ? "▲" : "▼"}
@@ -277,12 +282,12 @@ export function ContributionLimitsSettings({ year }: { year: number }) {
                           isEditable={admin}
                         />
                       ) : admin ? (
-                        <button
+                        <TextAction
+                          tone="link"
                           onClick={() => handleSave(type.key, "0", type.format)}
-                          className="text-xs text-blue-600 hover:text-blue-800"
                         >
                           + Set
-                        </button>
+                        </TextAction>
                       ) : (
                         <span className="text-faint text-xs">—</span>
                       )}
@@ -298,7 +303,7 @@ export function ContributionLimitsSettings({ year }: { year: number }) {
       {unusedLimits.length > 0 && (
         <div className="mt-4 overflow-hidden rounded-lg border">
           <div className="bg-surface-sunken border-b px-4 py-2">
-            <h3 className="text-primary font-medium">Not used by Ledgr</h3>
+            <SectionHeading as="h3">Not used by Ledgr</SectionHeading>
             <p className="text-faint text-xs">
               Figures saved from older versions that nothing reads any more.
             </p>
@@ -315,13 +320,12 @@ export function ContributionLimitsSettings({ year }: { year: number }) {
                     {Number(l.value).toLocaleString("en-US")}
                   </span>
                   {admin && (
-                    <button
-                      type="button"
+                    <TextAction
+                      tone="danger"
                       onClick={() => deleteMut.mutate({ id: l.id })}
-                      className="text-xs text-red-500 hover:text-red-700"
                     >
                       Delete
-                    </button>
+                    </TextAction>
                   )}
                 </span>
               </div>
@@ -338,14 +342,14 @@ export function ContributionLimitsSettings({ year }: { year: number }) {
           years.length > 1 &&
           !yearShipped &&
           confirmDeleteYear !== activeYear && (
-            <button
+            <TextAction
+              tone="danger"
               onClick={() => setConfirmDeleteYear(activeYear)}
-              className="text-xs text-red-500 hover:text-red-700"
             >
               Delete {activeYear}
-            </button>
+            </TextAction>
           )}
       </div>
-    </div>
+    </Card>
   );
 }

@@ -40,8 +40,8 @@
  *   - budget.ts `getEffectiveOtherAssetsDetailed` (otherAssetItems.value),
  *     `resolveLinkedBudgetItemAmounts` (contribution_limits.value) — db-select
  *     helpers; exercised by tests/routers/budget*.
- *   - budget-api-push.ts `loadSnapshotBalancesByPerformanceAccountId` — private,
- *     already uses toNumber(); exercised by tests/routers/sync*.
+ *   - portfolio-parts.ts `loadPortfolioParts` (portfolio_accounts.amount) — uses
+ *     toNumber(); exercised by tests/routers/sync-part-links.test.ts.
  */
 // Routes @/lib/db/schema → schema-sqlite and stubs the db/dialect/budget-api
 // modules the helpers import transitively. The parity fixtures below are all
@@ -51,7 +51,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { CapPassed } from "@/lib/pure/contributions/contribution-caps";
 import { getTableName } from "drizzle-orm";
 
-import { resolvePersonYearIncome } from "@/lib/pure/household/compensation";
+import { resolvePersonYearIncome } from "@/lib/pure/household/year-income";
 import type { SalaryProfileActiveMap } from "@/lib/pure/household/compensation";
 import { buildContribAccounts } from "@/lib/pure/contributions/paycheck-accounts";
 import type { ContribRowWithActiveFields } from "@/server/services/contributions/profile";
@@ -135,9 +135,14 @@ describe("salary.ts — PG string mode", () => {
       historicalRow,
       null,
       emptyMap,
+      [],
     );
 
-    expect(result).toEqual({ salary: 85000, bonus: 5000, recorded: true });
+    expect(result).toMatchObject({
+      salary: 85000,
+      bonus: 5000,
+      recorded: true,
+    });
   });
 
   it("resolvePersonYearIncome handles a null decimal without producing NaN", () => {
@@ -147,8 +152,9 @@ describe("salary.ts — PG string mode", () => {
       { salary: "72000.00", bonus: null },
       null,
       new Map(),
+      [],
     );
-    expect(result).toEqual({ salary: 72000, bonus: 0, recorded: true });
+    expect(result).toMatchObject({ salary: 72000, bonus: 0, recorded: true });
   });
 });
 

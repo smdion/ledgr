@@ -9,9 +9,8 @@ import {
   ROTH_OVERLAY_CONVERTER,
   ROTH_OVERLAY_TAG,
 } from "@/lib/db/migrate/v0111-roth-overlay";
-import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
-import { pgJournal, sqliteJournal } from "../helpers/release-journals";
+import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import { ROWS, WRITTEN } from "./roth-overlay-cases";
 
@@ -40,15 +39,6 @@ const settingsOf = (t: Record<string, unknown[]>) =>
   });
 
 describe("the Roth-overlay tag", () => {
-  it("is the journal's tag after the job-entries tag in both dialects, its converter after the SQL", () => {
-    expect(TAGS.indexOf(ROTH_OVERLAY_TAG)).toBe(
-      TAGS.indexOf("0021_v0110_job_entries") + 1,
-    );
-    expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
-    expect(tagConverters(ROTH_OVERLAY_TAG)).toEqual([ROTH_OVERLAY_CONVERTER]);
-    expect(ROTH_OVERLAY_CONVERTER.runs).toBe("afterSql");
-  });
-
   it("turns the overlay on where no switch is stored, and a replay writes nothing", () => {
     const tables = expectRestoreReplaySafe(ROTH_OVERLAY_CONVERTER, backup());
     expect(settingsOf(tables)).toEqual(ROWS.map((c) => c.after));

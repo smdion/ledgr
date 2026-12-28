@@ -15,7 +15,7 @@ For financial-logic / calculator validation, use the dedicated
 | -------------------------------------------------- | ------------------------------------------------------------------------ |
 | Routers (`src/server/routers/`)                    | §Pre-Merge Checklist + §RULES.md Compliance Sweep                        |
 | Calculators or engine (`src/lib/pure/`)            | §Pre-Merge Checklist + `review-financial-logic.md`                       |
-| DB schema (`src/lib/db/schema-pg.ts`)              | §Pre-Merge + §RULES.md Compliance + verify migration safety manually     |
+| DB schema (`src/lib/db/pg/*.ts`)                   | §Pre-Merge + §RULES.md Compliance + verify migration safety manually     |
 | Config (`src/lib/config/account-types.ts` etc.)    | §RULES.md Compliance Sweep (full) — config is the data-driven foundation |
 | UI components only (`src/components/`, `src/app/`) | §Pre-Merge Checklist alone is usually enough                             |
 | Whole-codebase audit (release time, biweekly)      | All sections + `review-financial-logic.md`                               |
@@ -44,7 +44,7 @@ item against the diff.
 - [ ] Financial amount mutations use `zDecimal`, not bare `z.string()`
 - [ ] Account type fields use `z.enum(accountCategoryEnum())`, not `z.string()`
 - [ ] No empty catch blocks (silent error swallowing)
-- [ ] No files over 1,000 lines
+- [ ] No file or recorded function grows past its size in `size-baseline.json`, or past 400 lines if unrecorded (`pnpm check:file-size`; RULES.md § Refactoring)
 - [ ] Naming follows conventions: full words (no `pct`/`amt`/`acct`/`yr`/`idx`/`mo`),
       `*Props` for component props, correct verb prefix (`get*` / `list*` / `compute*`)
 
@@ -76,8 +76,10 @@ item against the diff.
 
 ## RULES.md Compliance Sweep
 
-Audit the full codebase against `docs/RULES.md`. For each section, scan for
-violations and report `Rule Section | Violation | File:Line | Fix`.
+Audit the full codebase against `docs/RULES.md`, and against the
+`docs/DESIGN.md` sections (items 2, 4 and 6) and `CONTRIBUTING.md` sections
+(items 5 and 7) named below. For each section, scan for violations and report
+`Rule Section | Violation | File:Line | Fix`.
 
 1. **Data-Driven Architecture** — Find any `if`/`switch` on account category,
    budget category, or tax treatment that should be a config lookup. Check that
@@ -103,12 +105,15 @@ violations and report `Rule Section | Violation | File:Line | Fix`.
    tax bucket keys `preTax`/`taxFree`/`hsa`/`afterTax`).
 
 5. **Coding Conventions** — Check tRPC verb prefixes, type suffixes,
-   abbreviation usage, state layer compliance (server/form/UI), import
+   abbreviation usage, the two state layers (server state and local
+   component state, which also holds form state), import
    boundaries (components must not import from `server/`).
 
 6. **Settings Belong on Their Pages** — Find any settings that migrated to a
    centralized Settings page instead of living on their domain page. The only
-   acceptable centralized settings are People, IRS Limits, and Tax Brackets.
+   acceptable centralized settings are the cross-cutting ones that
+   `src/lib/config/settings-sections.ts` lists (people, reference data such
+   as IRS limits and tax brackets, integrations, access control).
 
 7. **Constants & Defaults** — Find numeric defaults (`0.04`, `0.07`, `200000`,
    etc.) inlined instead of imported from `src/lib/constants.ts`.
@@ -162,7 +167,7 @@ Best Practices Backlog).
 
 ### Performance
 
-- [ ] Files over 1,000 lines (list with line counts)
+- [ ] The largest files in `size-baseline.json` (list with line counts; the limit is 400 lines, and a recorded file never grows)
 - [ ] `Map`/`Set` created in render path and passed as props (not local-only lookups)
 - [ ] Missing memoization on expensive computations passed as props
 - [ ] N+1 query patterns in tRPC procedures (query inside a loop)

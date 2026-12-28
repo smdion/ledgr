@@ -8,7 +8,7 @@ const NONE: readonly string[] = [];
 
 /**
  * A persisted tab/section choice a link can open (`?tab=integrations&section=simplefin`). A valid
- * param wins for display only and is never saved (viewers may lack permission); choosing a
+ * param wins for display only and is never saved (opening a link isn't a choice); choosing a
  * tab/section clears the param and saves as usual.
  */
 export function useDeepLinkParam<T extends string>(

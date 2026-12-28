@@ -18,14 +18,12 @@ import {
 } from "./setup";
 import { eq } from "drizzle-orm";
 import { accountDisplayName } from "@/lib/utils/account-name";
+import { withCaller } from "../helpers/with-caller";
 import * as schema from "@/lib/db/schema-sqlite";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 
-vi.mock("@/lib/budget-api", () => ({
-  getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
-  cacheGet: vi.fn().mockResolvedValue(null),
-}));
+vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
 
 describe("performance router", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
@@ -189,19 +187,6 @@ describe("performance router", () => {
       expect(vanguard!.accountType).toBe("ira");
       expect(vanguard!.parentCategory).toBe("Retirement");
     });
-
-    it("masterAccounts entries have expected shape fields", async () => {
-      const summary = await caller.performance.computeSummary();
-      for (const a of summary.masterAccounts) {
-        expect(a).toHaveProperty("id");
-        expect(a).toHaveProperty("institution");
-        expect(a).toHaveProperty("accountLabel");
-        expect(a).toHaveProperty("accountType");
-        expect(a).toHaveProperty("parentCategory");
-        expect(a).toHaveProperty("isActive");
-        expect(a).toHaveProperty("partsOwner");
-      }
-    });
   });
 
   // ── history (empty accountRows / annualRows) ──
@@ -323,6 +308,12 @@ describe("performance router", () => {
       expect(row2024!.endingBalance).toBe(65000);
       expect(row2024!.employerContributions).toBe(3000);
       expect(row2024!.fees).toBe(100);
+      expect(row2024).toMatchObject({
+        accountLabel: "Main 401k",
+        parentCategory: "Retirement",
+        accountType: "401k",
+        isActive: true,
+      });
     });
 
     it("accountRows have computed annualReturnPct", async () => {
@@ -338,14 +329,6 @@ describe("performance router", () => {
       expect(row!.annualReturnPct).toBeCloseTo(expectedReturn, 4);
     });
 
-    it("accountRows include displayOrder from master", async () => {
-      const summary = await caller.performance.computeSummary();
-      for (const row of summary.accountRows) {
-        expect(row).toHaveProperty("displayOrder");
-        expect(typeof row.displayOrder).toBe("number");
-      }
-    });
-
     it("accountRows carry no owner for an account with none", async () => {
       const summary = await caller.performance.computeSummary();
       const row = summary.accountRows.find(
@@ -353,6 +336,31 @@ describe("performance router", () => {
       );
       expect(row).toBeDefined();
       expect(row!.partsOwner).toBeNull();
+    });
+
+    it("accountRows take their master account's displayOrder", async () => {
+      const [master] = db
+        .select()
+        .from(schema.performanceAccounts)
+        .all()
+        .filter((a) => a.institution === "Schwab");
+      const setOrder = (displayOrder: number) =>
+        db
+          .update(schema.performanceAccounts)
+          .set({ displayOrder })
+          .where(eq(schema.performanceAccounts.id, master!.id))
+          .run();
+      setOrder(5);
+      try {
+        const summary = await caller.performance.computeSummary();
+        const rows = summary.accountRows.filter(
+          (r) => r.performanceAccountId === master!.id,
+        );
+        expect(rows.length).toBeGreaterThan(0);
+        expect(rows.map((r) => r.displayOrder)).toEqual(rows.map(() => 5));
+      } finally {
+        setOrder(master!.displayOrder);
+      }
     });
 
     it("synthesizes annualRows from account data when no annual_performance exists", async () => {
@@ -773,45 +781,12 @@ describe("performance router", () => {
       expect(portfolio2024!.endingBalance).toBeGreaterThan(0);
     });
 
-    it("lifetime totals are computed when Portfolio rows exist", async () => {
-      const summary = await caller.performance.computeSummary();
-      // Since we have portfolio rows now, lifetimeTotals should be populated
-      if (summary.lifetimeTotals) {
-        expect(summary.lifetimeTotals).toHaveProperty("gains");
-        expect(summary.lifetimeTotals).toHaveProperty("contributions");
-        expect(summary.lifetimeTotals).toHaveProperty("match");
-        expect(summary.lifetimeTotals).toHaveProperty("fees");
-        expect(summary.lifetimeTotals).toHaveProperty("distributions");
-        expect(summary.lifetimeTotals).toHaveProperty("endingBalance");
-      }
-    });
-
     it("annualRows are sorted by year ascending", async () => {
       const summary = await caller.performance.computeSummary();
       for (let i = 1; i < summary.annualRows.length; i++) {
         expect(summary.annualRows[i]!.year).toBeGreaterThanOrEqual(
           summary.annualRows[i - 1]!.year,
         );
-      }
-    });
-
-    it("accountRows have enriched fields from master", async () => {
-      const summary = await caller.performance.computeSummary();
-      for (const row of summary.accountRows) {
-        expect(row).toHaveProperty("id");
-        expect(row).toHaveProperty("year");
-        expect(row).toHaveProperty("institution");
-        expect(row).toHaveProperty("accountLabel");
-        expect(row).toHaveProperty("partsOwner");
-        expect(row).toHaveProperty("parentCategory");
-        expect(row).toHaveProperty("accountType");
-        expect(row).toHaveProperty("isActive");
-        expect(row).toHaveProperty("performanceAccountId");
-        expect(row).toHaveProperty("displayOrder");
-        expect(row).toHaveProperty("annualReturnPct");
-        expect(row).toHaveProperty("fees");
-        expect(row).toHaveProperty("distributions");
-        expect(row).toHaveProperty("rollovers");
       }
     });
   });
@@ -951,7 +926,7 @@ describe("performance router", () => {
 
     it("reports lastSnapshotDate from portfolio snapshots", async () => {
       const summary = await caller.performance.computeSummary();
-      expect(summary.lastSnapshotDate).toBeTruthy();
+      expect(summary.lastSnapshotDate).toBe("2025-03-15");
     });
   });
 
@@ -1317,8 +1292,7 @@ describe("performance.performanceAccounts", () => {
     });
 
     it("names an account by the owners of its parts, not its stored joint owner", async () => {
-      const own = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async (own) => {
         const alex = await seedPerson(own.db, "Alex");
         const sam = await seedPerson(own.db, "Sam");
         const ira = seedPerformanceAccount(own.db, {
@@ -1334,9 +1308,7 @@ describe("performance.performanceAccounts", () => {
         const [row] = await own.caller.performance.performanceAccounts.list();
         expect(row!.partsOwner).toBe("Alex & Sam");
         expect(accountDisplayName(row!)).toBe("Alex & Sam IRA (Acme Invest)");
-      } finally {
-        own.cleanup();
-      }
+      });
     });
   });
 
@@ -1588,8 +1560,7 @@ describe("performance.performanceAccounts additional coverage", () => {
 
 describe("performance.performanceAccounts.create additional", () => {
   it("creates account with subType and displayName", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const personId = await seedPerson(ctx.db, "Frank", "1991-01-01");
       const result = await ctx.caller.performance.performanceAccounts.create({
         institution: "Fidelity",
@@ -1606,9 +1577,7 @@ describe("performance.performanceAccounts.create additional", () => {
       expect(result).toBeDefined();
       expect(result!.subType).toBe("Roth");
       expect(result!.label).toBe("Roth 401k");
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });
 
@@ -1618,8 +1587,7 @@ describe("performance.performanceAccounts.create additional", () => {
 
 describe("performanceAccounts.update", () => {
   it("a card save that leaves cost basis out keeps it", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const account = await ctx.caller.performance.performanceAccounts.create({
         institution: "Vanguard",
         accountType: "brokerage",
@@ -1639,14 +1607,11 @@ describe("performanceAccounts.update", () => {
         displayOrder: 0,
       });
       expect(Number(result?.costBasis)).toBe(5600);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("an explicit cost basis is still saved", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const id = seedPerformanceAccount(ctx.db, { institution: "Vanguard" });
       const result = await ctx.caller.performance.performanceAccounts.update({
         id,
@@ -1659,14 +1624,11 @@ describe("performanceAccounts.update", () => {
         costBasis: "1200",
       });
       expect(Number(result?.costBasis)).toBe(1200);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("updates the master record and cascades accountLabel/parentCategory", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const id = seedPerformanceAccount(ctx.db, { institution: "Fidelity" });
       const result = await ctx.caller.performance.performanceAccounts.update({
         id,
@@ -1679,9 +1641,7 @@ describe("performanceAccounts.update", () => {
       });
       expect(result?.institution).toBe("Vanguard");
       expect(result?.accountLabel).toContain("Vanguard");
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });
 
@@ -2290,24 +2250,6 @@ describe("performance.computeSummary — enriched accountRows", () => {
     // Return should be computed via Simple Dietz
     expect(row!.annualReturnPct).not.toBeNull();
     expect(typeof row!.annualReturnPct).toBe("number");
-  });
-
-  it("lifetimeTotals are populated when Portfolio annual row exists", async () => {
-    const summary = await caller.performance.computeSummary();
-    // Portfolio row was synthesized, so lifetimeTotals should be available
-    if (
-      summary.annualRows.some(
-        (r: { category: string }) => r.category === "Portfolio",
-      )
-    ) {
-      expect(summary.lifetimeTotals).not.toBeNull();
-      expect(summary.lifetimeTotals).toHaveProperty("gains");
-      expect(summary.lifetimeTotals).toHaveProperty("contributions");
-      expect(summary.lifetimeTotals).toHaveProperty("match");
-      expect(summary.lifetimeTotals).toHaveProperty("fees");
-      expect(summary.lifetimeTotals).toHaveProperty("distributions");
-      expect(summary.lifetimeTotals).toHaveProperty("endingBalance");
-    }
   });
 });
 

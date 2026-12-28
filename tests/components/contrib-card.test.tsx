@@ -60,6 +60,7 @@ const baseContrib: RawContrib = {
   accountType: "401k",
   subType: null,
   label: null,
+  trackedLabel: null,
   parentCategory: "Retirement",
   taxTreatment: "pre_tax",
   contributionMethod: "percent_of_salary",
@@ -238,7 +239,8 @@ describe("ContribCard", () => {
   });
 
   it("shows the money put in this year, not a whole year at the rate", () => {
-    // $20,000 already in; $60,000 of pay left (a unit of $600) leaves room for 7% = $4,200.
+    // $20,000 already in; $60,000 of pay left (a unit of $600) leaves room for 7% = $4,200,
+    // and 7.5% of room less 7% leaves $300 under the limit.
     render(
       <ContributionCard
         {...defaultProps}
@@ -246,7 +248,9 @@ describe("ContribCard", () => {
       />,
     );
     expect(screen.getByText("5% ($3,000 this year)")).toBeInTheDocument();
-    expect(screen.getByText("7% ($4,200 this year)")).toBeInTheDocument();
+    expect(
+      screen.getByText("7% ($4,200 this year), $300 under the limit"),
+    ).toBeInTheDocument();
   });
 
   it("calls onUpdateContrib when contribution value is changed via method dropdown", () => {

@@ -4,9 +4,6 @@ import { calendarYear } from "@/lib/utils/date";
 import { planStartOf } from "@/lib/pure/household/household-timeline";
 import { jobYearsNote } from "@/lib/pure/household/profiles";
 import { storedRothOverlay } from "@/lib/config/roth-bracket-overlay";
-import { buildAccumulationOrder } from "@/lib/pure/contributions/accumulation-order";
-import { growingPay } from "@/lib/pure/retirement/growing-pay";
-import { computeCurrentStockAllocationPercent } from "@/lib/pure/simulation/stock-share";
 import {
   accumulationAverageRate,
   returnRateAtAge,
@@ -26,8 +23,8 @@ import {
   type prepareProjectionRun,
 } from "@/server/services/projection/projection-run";
 import { projectionContributions } from "@/server/services/projection/projection-contributions";
+import { planHealthOf } from "@/server/services/projection/plan-health";
 import {
-  growthAboveShipped,
   growthRateSource,
   simulationGrowth,
 } from "@/server/services/simulation/growth-model";
@@ -153,7 +150,6 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
   const {
     primaryPerson,
     people,
-    activeContribs,
     age,
     planWithdrawalsStartAge,
     totalCompensation,
@@ -183,14 +179,6 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
     baseEngineInput,
     growthModel,
   } = payload;
-  // Projection health inputs — derived inputs
-  // the PlanHealthCard needs for contribution-order and glide-path
-  // warnings. Implementation lives in accumulation-order.ts and stock-share.ts.
-  const accumulationOrder = buildAccumulationOrder(activeContribs);
-  const currentStockAllocationPercent = computeCurrentStockAllocationPercent(
-    { mix: growthModel.mix, classBucketRows: data.classBucketRows },
-    age,
-  );
   // portfolioAccountLabel wants id → name, for the contributionSpecs
   // perf-account-label fallback below.
   const nameMap = new Map(people.map((p) => [p.id, p.name] as const));
@@ -202,17 +190,7 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
       baseEngineInput.workingYearsByPerson ?? {},
       (id) => nameMap.get(id) ?? "",
     ),
-    planHealth: {
-      currentAge: age,
-      accumulationOrder,
-      currentStockAllocationPercent,
-      growthAboveShipped: growthAboveShipped(growthModel, baseEngineInput),
-      growingPay: growingPay(
-        baseEngineInput,
-        salaryByPerson,
-        perPersonSettings,
-      ),
-    },
+    planHealth: planHealthOf(data, payload),
     combinedSalary: roundToCents(totalCompensation),
     /** Each limit group's household limit, shared limits counted once. */
     irsGroupLimits,

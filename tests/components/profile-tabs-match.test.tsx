@@ -6,17 +6,11 @@
  * Invented profiles on each tab: "Today" (active) and "Later".
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { screen, fireEvent, waitFor, within } from "@testing-library/react";
 import type { ComponentProps, ReactElement } from "react";
 import type { Permission } from "@/lib/config/permissions";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { UserProvider } from "@/lib/context/user-context";
+import { renderWithApp } from "../helpers/render-with-app";
 import {
   SK_ACTIVE_CONTRIB_PROFILE_ID,
   SK_ACTIVE_RETIREMENT_PROFILE_ID,
@@ -43,7 +37,7 @@ import { SalaryProfileManager } from "@/components/profiles/salary/salary-profil
 import { ContributionProfileManager } from "@/components/profiles/contribution/contribution-profile-manager";
 import { RetirementProfileManager } from "@/components/profiles/retirement/retirement-profile-manager";
 import { SavingsAllocationPanel } from "@/components/profiles/savings/savings-allocation-panel";
-import { promptText } from "@/components/ui/confirm-dialog";
+import { confirm, promptText } from "@/components/ui/confirm-dialog";
 
 const named = [
   { id: 1, name: "Today" },
@@ -87,11 +81,10 @@ beforeEach(() => {
 });
 
 const renderTab = (tab: ReactElement) =>
-  render(
-    <UserProvider user={{ name: "Alex", role: "admin", permissions: [] }}>
-      <TooltipProvider>{tab}</TooltipProvider>
-    </UserProvider>,
-  );
+  renderWithApp(<TooltipProvider>{tab}</TooltipProvider>, {
+    name: "Alex",
+    role: "admin",
+  });
 
 const TABS: [string, ReactElement][] = [
   ["Salary", <SalaryProfileManager key="s" canEdit locked={false} />],
@@ -103,6 +96,7 @@ const TABS: [string, ReactElement][] = [
     "Retirement",
     <RetirementProfileManager
       key="r"
+      locked={false}
       viewingProfileId={null}
       onViewingProfileChange={vi.fn()}
     >
@@ -149,6 +143,79 @@ describe.each([
   });
 });
 
+/** One savings goal, so the Savings tab shows its table. */
+const roofGoal = [
+  {
+    goalId: 5,
+    name: "Roof",
+    isEmergencyFund: false,
+    allocationPercent: null,
+    monthlyContribution: 100,
+  },
+];
+
+/** Every form control on the page that isn't disabled. */
+const openControls = () =>
+  ["combobox", "textbox", "spinbutton", "checkbox", "radio", "switch"]
+    .flatMap((role) => screen.queryAllByRole(role))
+    .filter((c) => !c.matches(":disabled"));
+
+describe("the profile tabs' padlock", () => {
+  it.each([
+    ["Salary", <SalaryProfileManager key="s" canEdit locked />],
+    ["Contributions", <ContributionProfileManager key="c" canEdit locked />],
+    [
+      "Retirement",
+      <RetirementProfileManager
+        key="r"
+        locked
+        viewingProfileId={null}
+        onViewingProfileChange={vi.fn()}
+      >
+        <p>The assumptions</p>
+      </RetirementProfileManager>,
+    ],
+    ["Savings", savingsTab({ locked: true })],
+  ] satisfies [string, ReactElement][])(
+    "locks every control on %s",
+    (_name, tab) => {
+      setQuery("savings.goalProfileAllocations.list", roofGoal);
+      renderTab(tab);
+      expect(openControls()).toEqual([]);
+    },
+  );
+});
+
+describe.each(TABS)("%s delete", (_name, tab) => {
+  it('asks in a dialog named "Delete profile" before it deletes', async () => {
+    renderTab(tab);
+    fireEvent.click(screen.getAllByRole("button", { name: /^Delete / })[0]!);
+    await waitFor(() =>
+      expect(confirm).toHaveBeenCalledWith(
+        expect.stringContaining('Delete "'),
+        "Delete profile",
+      ),
+    );
+  });
+});
+
+describe("Savings reset", () => {
+  it('asks in a dialog named "Reset to $0", then resets the profile', async () => {
+    setQuery("savings.goalProfileAllocations.list", roofGoal);
+    renderTab(savingsTab());
+    fireEvent.click(screen.getByRole("button", { name: "Reset all to zero" }));
+    await waitFor(() =>
+      expect(
+        mutationCalls("savings.goalProfileAllocations.resetAllToZero"),
+      ).toEqual([{ profileId: 1 }]),
+    );
+    expect(confirm).toHaveBeenCalledWith(
+      expect.stringContaining('"Today"'),
+      "Reset to $0",
+    );
+  });
+});
+
 describe.each(TABS)("%s create panel", (_name, tab) => {
   it('"+ New" opens the create panel in place of the profile', () => {
     renderTab(tab);
@@ -163,11 +230,11 @@ describe.each(TABS)("%s create panel", (_name, tab) => {
 
 describe("Savings, by permission", () => {
   const renderAs = (permissions: Permission[], tab: ReactElement) =>
-    render(
-      <UserProvider user={{ name: "Sam", role: "viewer", permissions }}>
-        <TooltipProvider>{tab}</TooltipProvider>
-      </UserProvider>,
-    );
+    renderWithApp(<TooltipProvider>{tab}</TooltipProvider>, {
+      name: "Sam",
+      role: "viewer",
+      permissions,
+    });
 
   it('"+ New" creates a Budget Profile and opens it', async () => {
     vi.mocked(promptText).mockResolvedValueOnce("Lean");

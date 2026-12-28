@@ -17,6 +17,8 @@ type CardProps = {
   isDefaultOpen?: boolean;
   /** The readings registry's key for what this card shows (check:readings). */
   reading?: string;
+  /** The title's heading level: h2 for a card right under the page's h1. */
+  titleAs?: "h2" | "h3";
 } & (
   | {
       /** Where the card goes: its title is the link, and a click anywhere
@@ -84,6 +86,7 @@ export function Card({
   isCollapsible = false,
   isDefaultOpen = true,
   reading,
+  titleAs: TitleTag = "h3",
 }: CardProps) {
   const [isOpen, setIsOpen] = useState(isDefaultOpen);
   const router = useRouter();
@@ -117,9 +120,9 @@ export function Card({
               </svg>
             )}
             <div>
-              <h3 className="text-muted text-sm font-medium tracking-wide">
+              <TitleTag className="text-muted text-sm font-medium tracking-wide">
                 {href ? <Link href={href}>{title}</Link> : title}
-              </h3>
+              </TitleTag>
               {subtitle && (
                 <p className="text-faint mt-0.5 text-xs">{subtitle}</p>
               )}

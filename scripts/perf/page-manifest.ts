@@ -172,17 +172,6 @@ const relocation = (ids: PageIds) => ({
   relocationContributionProfileId: ids.contributionProfile,
 });
 
-const firstOfMonth = (today: string, monthsBack: number) => {
-  const date = new Date(`${today.slice(0, 7)}-01T00:00:00Z`);
-  date.setUTCMonth(date.getUTCMonth() - monthsBack);
-  return date.toISOString().slice(0, 10);
-};
-const lastOfMonth = (today: string, monthsBack: number) => {
-  const date = new Date(`${firstOfMonth(today, monthsBack - 1)}T00:00:00Z`);
-  date.setUTCDate(0);
-  return date.toISOString().slice(0, 10);
-};
-
 const ON_DEMAND = "opens on demand (a button, tab or panel)";
 const NEEDS_A_PICK = "needs a chosen row or file first";
 
@@ -335,6 +324,7 @@ export const PAGES: ManifestPage[] = [
       "performance.performanceAccounts.list": ON_DEMAND,
       "netWorth.listSnapshotTotals": ON_DEMAND,
       "investments.listSnapshotSuggestions": ON_DEMAND,
+      "projection.readings.getPlanVerdict": ON_DEMAND,
     },
   },
   {
@@ -344,6 +334,18 @@ export const PAGES: ManifestPage[] = [
       call("historical.computeSummary", none),
       call("people.list"),
       call("jobs.list"),
+    ],
+  },
+  {
+    route: "/historical/compare",
+    file: "historical/compare/page.tsx",
+    calls: [
+      call("projection.readings.getYearCompare"),
+      call("projection.readings.getYearCompareSpending", ({ year }) => ({
+        yearA: year - 2,
+        yearB: year - 1,
+        withBudget: true,
+      })),
     ],
   },
   {
@@ -429,9 +431,11 @@ export const PAGES: ManifestPage[] = [
   {
     route: "/tax-buckets",
     file: "tax-buckets/page.tsx",
-    prefetch: [call("taxBuckets.computeBreakdown")],
-    calls: [call("taxBuckets.computeBreakdown")],
-    notOnLoad: { "projection.computeTaxBucketsAtRetirement": ON_DEMAND },
+    prefetch: [call("projection.readings.getTaxBuckets")],
+    calls: [call("projection.readings.getTaxBuckets")],
+    notOnLoad: {
+      "projection.readings.getTaxBucketsAtRetirement": ON_DEMAND,
+    },
   },
   {
     route: "/taxes",
@@ -487,11 +491,8 @@ export const PAGES: ManifestPage[] = [
       call("budget.listApiActuals", none),
       call("budget.computeActiveSummary", none),
       call("paycheck.computeSummary", active),
-      call("sync.computeExpenseComparison", ({ today }) => ({
-        currentStart: firstOfMonth(today, 0),
-        currentEnd: today,
-        priorStart: firstOfMonth(today, 1),
-        priorEnd: lastOfMonth(today, 1),
+      call("projection.readings.getExpensesComparison", () => ({
+        period: "month",
       })),
     ],
     notOnLoad: { "projection.readings.getMerchantSpending": ON_DEMAND },

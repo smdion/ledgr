@@ -22,9 +22,10 @@ import {
   TAX_DATA_DIR,
   readTaxDataDir,
 } from "../src/lib/db/migrate/reference-reconcile-core";
-import type {
-  FilingStatus,
-  PublishedYear,
+import {
+  TABLE_LIMIT_KEYS,
+  type FilingStatus,
+  type PublishedYear,
 } from "../tests/fixtures/irs-published/types";
 
 const FIXTURE_DIR = "tests/fixtures/irs-published";
@@ -142,6 +143,11 @@ function blankFixture(): PublishedYear {
       value: { 1: NaN, 2: NaN, 3: NaN, 4: NaN, 5: NaN, 6: NaN, 7: NaN, 8: NaN },
       cite: "",
     },
+    limits: Object.fromEntries(
+      Object.keys(from.limits)
+        .filter((k) => !TABLE_LIMIT_KEYS.includes(k))
+        .map((k) => [k, { ...one }]),
+    ),
   };
 }
 
@@ -154,10 +160,11 @@ const fixtureText = (f: PublishedYear) => `/**
  * Pub 15-T (${year}) § 1 annual percentage-method tables, both columns;
  * CMS's ${year} Medicare Parts A & B fact sheet (Part B and Part D IRMAA
  * tables); HHS's ${Number(year) - 1} poverty guidelines (${year} coverage uses
- * the ones published the year before). Cite each table (document,
- * section or table, page). Then add it to
- * PUBLISHED in tests/tax-data/irs-published.test.ts; that test lists any
- * blank left.
+ * the ones published the year before); and, for \`limits\`, the year's
+ * retirement-plan notice, the HSA Rev. Proc. and Pub 15. Cite each table
+ * and limit (document, section or table, page). Then add it to
+ * PUBLISHED in tests/fixtures/irs-published/index.ts;
+ * tests/tax-data/irs-published.test.ts lists any blank left.
  */
 import type { PublishedYear } from "./types";
 
@@ -196,7 +203,7 @@ async function main() {
     "Fill in each figure and its citation, add each citation's link to `sources`, raise dataVersion in index.json, then run pnpm tax-data:check.",
   );
   console.log(
-    `Then key ${fixture} by hand from the same notices (not from the JSON), add it to PUBLISHED in tests/tax-data/irs-published.test.ts, and run pnpm test tests/tax-data/irs-published.test.ts: CI fails for a shipped year without it.`,
+    `Then key ${fixture} by hand from the same notices (not from the JSON), add it to PUBLISHED in tests/fixtures/irs-published/index.ts, and run pnpm test tests/tax-data/irs-published.test.ts: CI fails for a shipped year without it.`,
   );
 }
 

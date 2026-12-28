@@ -13,6 +13,7 @@ import {
   NOT_RECORDED_LABEL,
 } from "@/lib/config/display-labels";
 import { Skeleton } from "@/components/ui/skeleton";
+import { gainLossTextColor } from "@/lib/utils/colors";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { ComparePoint, CompareRow } from "./net-worth-compare-parts";
 
@@ -226,13 +227,13 @@ export function NetWorthCompare({
               ) : (
                 <>
                   <p
-                    className={`text-xl font-bold ${data.absoluteChange >= 0 ? "text-green-600" : "text-red-600"}`}
+                    className={`text-xl font-bold ${gainLossTextColor(data.absoluteChange, "good")}`}
                   >
                     {data.absoluteChange >= 0 ? "+" : ""}
                     {formatCurrency(data.absoluteChange)}
                   </p>
                   <p
-                    className={`text-sm ${data.absoluteChange >= 0 ? "text-green-500" : "text-red-500"}`}
+                    className={`text-sm ${gainLossTextColor(data.absoluteChange, "good")}`}
                   >
                     {data.percentChange >= 0 ? "+" : ""}
                     {formatPercent(data.percentChange, 1)}

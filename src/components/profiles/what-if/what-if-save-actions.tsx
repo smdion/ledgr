@@ -1,5 +1,6 @@
 import type { useSandboxState } from "./use-what-if-sandbox";
 import { trpc } from "@/lib/trpc";
+import { Button } from "@/components/ui/button";
 import { HelpTip } from "@/components/ui/help-tip";
 import { FormError } from "@/components/ui/form-error";
 import type { Dispatch, SetStateAction } from "react";
@@ -63,8 +64,8 @@ export function WhatIfSaveActions({
                 className="bg-surface-primary w-56 rounded border px-2 py-1 text-xs"
                 aria-label="New budget profile name"
               />
-              <button
-                type="button"
+              <Button
+                size="xs"
                 disabled={
                   budgetId == null ||
                   !duplicateName.trim() ||
@@ -82,10 +83,9 @@ export function WhatIfSaveActions({
                       : {}),
                   })
                 }
-                className="rounded bg-blue-600 px-2.5 py-1 text-xs text-white hover:bg-blue-700 disabled:opacity-50"
               >
                 {duplicateLabel}
-              </button>
+              </Button>
               <span className="text-caption text-faint">
                 Copies modes, items and savings allocations.
                 <HelpTip text="The copy starts inactive, and API-sync links and contribution-account links are intentionally NOT copied — two profiles pushing to the same external category is a real-money hazard. Re-link them on the copy if you want them." />
@@ -103,8 +103,9 @@ export function WhatIfSaveActions({
                 className="bg-surface-primary w-56 rounded border px-2 py-1 text-xs"
                 aria-label="New Plan name"
               />
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="xs"
                 disabled={
                   !planName.trim() || !planProfiles || createPlan.isPending
                 }
@@ -115,10 +116,9 @@ export function WhatIfSaveActions({
                       ...planProfiles,
                     });
                 }}
-                className="hover:bg-surface-sunken rounded border px-2.5 py-1 text-xs"
               >
                 {planLabel}
-              </button>
+              </Button>
               <span className="text-caption text-faint">
                 Saves these profiles, plus your active Retirement profile, as a
                 Plan you can apply from the top bar.

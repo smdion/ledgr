@@ -2,25 +2,17 @@
 
 import React from "react";
 import { HelpTip } from "@/components/ui/help-tip";
-import { SegmentedControl } from "@/components/ui/segmented-control";
-import { RetirementUnsplitNote } from "./retirement-unsplit-note";
 import {
-  PERF_CATEGORY_DEFAULT,
-  PERF_CATEGORY_HSA,
-  PERF_CATEGORY_BROKERAGE,
-  PERF_CATEGORY_RETIREMENT,
-  PERF_CATEGORY_ALL,
-  PERFORMANCE_TAB_LABEL,
-} from "@/lib/config/display-labels";
-
-const CATEGORY_HELP: Record<string, string> = {
-  [PERF_CATEGORY_DEFAULT]: "401k, 403b, and IRA accounts",
-  [PERF_CATEGORY_HSA]: "Health Savings Accounts",
-  [PERF_CATEGORY_BROKERAGE]: "Taxable brokerage and ESPP accounts",
-  [PERF_CATEGORY_RETIREMENT]:
-    "All accounts with a retirement goal, each by its own category, whatever its type",
-  [PERF_CATEGORY_ALL]: "Grand total across all investment accounts",
-};
+  PERFORMANCE_CATEGORY_HELP as CATEGORY_HELP,
+  PERFORMANCE_TIPS,
+  type UnsplitYear,
+} from "@/lib/config/display-labels/performance-tips";
+import {
+  SegmentedControl,
+  segmentedClasses,
+} from "@/components/ui/segmented-control";
+import { RetirementUnsplitNote } from "./retirement-unsplit-note";
+import { PERFORMANCE_TAB_LABEL } from "@/lib/config/display-labels";
 
 type TabGroupProps = {
   label: string;
@@ -44,7 +36,7 @@ export function TabGroup({
         <HelpTip text={helpText} />
       </span>
       <SegmentedControl
-        look="tray-lg"
+        look="tray-md"
         ariaLabel={label}
         value={activeCategory}
         onChange={onCategoryChange}
@@ -79,18 +71,14 @@ function BasisToggleGroup({
   onToggleOnlyBasis,
 }: BasisToggleGroupProps) {
   const toggleBtn = (pressed: boolean) =>
-    `px-4 py-1.5 text-sm rounded-md transition-colors ${
-      pressed
-        ? "bg-surface-primary text-primary shadow-sm font-medium"
-        : "text-muted hover:text-primary"
-    }`;
+    segmentedClasses("tray-md", pressed).option;
   return (
     <div className="flex items-center gap-2">
       <span className="text-muted inline-flex items-center gap-1 text-xs font-medium tracking-wide uppercase">
         Basis
-        <HelpTip text="Show cost/Roth basis columns in the table below — hidden by default." />
+        <HelpTip text={PERFORMANCE_TIPS.basisToggle} />
       </span>
-      <div className="bg-surface-elevated flex gap-1 rounded-lg p-1">
+      <div className={segmentedClasses("tray-md", false).group}>
         <button
           onClick={onToggleBasis}
           aria-pressed={showBasis}
@@ -132,7 +120,7 @@ type CategoryTabsProps = {
   onlyBasis: boolean;
   onToggleOnlyBasis: () => void;
   /** Years the Retirement rollup can't split (named while its tab is open). */
-  retirementUnsplitYears: readonly number[];
+  retirementUnsplitYears: readonly UnsplitYear[];
 };
 
 export function CategoryTabs({

@@ -24,6 +24,7 @@ import {
   isEncryptedEnvelope,
   parseEncryptionKey,
 } from "@/lib/crypto-envelope";
+import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
   version: versionRouter,
@@ -97,15 +98,12 @@ describe("version.restore and the connections fence", () => {
   });
 
   it("an admin's restore brings the version's connection back", async () => {
-    const { caller, db, cleanup, versionId } =
-      await versionThenEdit(adminSession);
-    try {
+    const editedByAdmin = () => versionThenEdit(adminSession);
+    await withCaller(editedByAdmin, async ({ caller, db, versionId }) => {
       await caller.version.restore({ id: versionId });
       expect(serverUrls(db)).toEqual([saved]);
       expect(people(db)).toEqual(["Kept Person"]);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a viewer with only the sync permission can't restore", async () => {
@@ -170,8 +168,8 @@ describe("version.restore over a value Ledgr doesn't have", () => {
   }
 
   it("refuses with a BAD_REQUEST naming the value, and keeps today's data", async () => {
-    const ctx = await versionWith("solo401k");
-    try {
+    const unknownTypeVersion = () => versionWith("solo401k");
+    await withCaller(unknownTypeVersion, async (ctx) => {
       await expect(
         ctx.caller.version.restore({ id: ctx.versionId }),
       ).rejects.toMatchObject({
@@ -187,18 +185,14 @@ describe("version.restore over a value Ledgr doesn't have", () => {
           .all()
           .map((a) => [a.accountLabel, a.accountType]),
       ).toEqual([["Today", "401k"]]);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("restores a valid version with no notes", async () => {
-    const ctx = await versionWith("ira");
-    try {
+    const iraVersion = () => versionWith("ira");
+    await withCaller(iraVersion, async (ctx) => {
       const restored = await ctx.caller.version.restore({ id: ctx.versionId });
       expect(restored.valueNotes).toEqual([]);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });

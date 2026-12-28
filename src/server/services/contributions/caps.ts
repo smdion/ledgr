@@ -1,8 +1,10 @@
 import { capMessage } from "@/lib/pure/contributions/contribution-caps";
+import { limitHolder } from "@/lib/pure/contributions/joint-caps";
 import { TRPCError } from "@trpc/server";
-import { listContributionAccounts } from "@/server/data/contribution-accounts";
+import { listCountingContributionAccounts } from "@/server/data/contribution-accounts";
 import { getAllPeople, listJobs } from "@/server/data/people";
 import { listAppSettings } from "@/server/data/settings";
+import { listPaycheckEarnings } from "@/server/data/paycheck-earnings";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
 import { returnFilerSetting } from "@/lib/pure/tax/filing-status";
 import { accountDisplayName } from "@/lib/utils/account-name";
@@ -32,7 +34,7 @@ import {
 import { activeProfileId } from "@/server/data/active-profile";
 import { loadYearIrsLimits } from "./year-irs-limits";
 
-/** The household's cap context: birth years, spouses, limits, filing status; the one source for caps. */
+/** The household's cap context: birth years, spouses, limits, filing status, jobs' other-pay rows; the one source for caps. */
 export async function loadCapHousehold(
   db: Db,
   people: readonly {
@@ -46,10 +48,7 @@ export async function loadCapHousehold(
   taxYear = asOf.getFullYear(),
   reads: Reads = readsOf(db),
 ) {
-  const [appSettings, yearLimits] = await Promise.all([
-    reads.load(listAppSettings),
-    limits ?? loadYearIrsLimits(reads, taxYear),
-  ]);
+  const appSettings = await reads.load(listAppSettings);
   const settings = await loadActiveRetirementSettings(
     reads,
     appSettings,
@@ -63,7 +62,7 @@ export async function loadCapHousehold(
       spouseId: p.spousePersonId,
       birthYear: Number(p.dateOfBirth.slice(0, 4)),
     })),
-    limits: yearLimits,
+    limits: limits ?? (await loadYearIrsLimits(reads, taxYear, settings)),
     filingStatus: thisYear.status ?? "",
     filingStatusSource: thisYear.source,
     retirementProfileFilingStatus: settings?.filingStatus ?? null,
@@ -71,6 +70,7 @@ export async function loadCapHousehold(
     returnFilerId: returnFilerSetting(appSettings),
     taxYear,
     asOf,
+    earnings: await reads.load(listPaycheckEarnings),
   };
 }
 
@@ -98,8 +98,7 @@ export type ContribRowPatch = Partial<
 
 /** What a contribution save changes, before and after. */
 type ContribSaveCheck = {
-  /** The Contribution Profile the fields belong to; null = an account edit,
-   *  judged under the active profile. */
+  /** The Contribution Profile the fields belong to; null: an account edit, under the active one. */
   profileId: number | null;
   /** The profile's account fields before and after (absent: unchanged). */
   before?: AccountFields;
@@ -122,7 +121,7 @@ async function irsLimitJudge(
   asOf: Date,
 ): Promise<(agesAsOf: number) => string[]> {
   const [allContribs, allJobs, people, salaryMap] = await Promise.all([
-    listContributionAccounts(db),
+    listCountingContributionAccounts(readsOf(db), asOf),
     listJobs(db),
     getAllPeople(db),
     loadEffectiveSalaryProfile(db, null),
@@ -165,7 +164,7 @@ async function irsLimitJudge(
     const before = passFor(check.before ?? profileFields);
     const after = passFor(check.after ?? profileFields, check.rowsAfter);
     const keyOf = (c: (typeof after)[number]) =>
-      `${c.personId ?? "joint"}:${getLimitGroup(c.accountType)}`;
+      `${limitHolder(c)}:${getLimitGroup(c.accountType)}`;
     const overBy = (rows: typeof after) => {
       const m = new Map<string, number>();
       for (const c of rows)
@@ -180,12 +179,7 @@ async function irsLimitJudge(
         return [];
       const owner = resolveOwnerName(c.personId, nameOf) ?? undefined;
       const name = accountDisplayName(
-        {
-          accountType: c.accountType,
-          subType: c.subType,
-          label: c.label,
-          ownershipType: c.ownership,
-        },
+        { ...c, ownershipType: c.ownership },
         owner,
       );
       return [`${name}: ${capMessage(c)}`];

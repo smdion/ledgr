@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # pnpm gate: the mechanical checks over the staged change, run before the
 # fresh review (CLAUDE.md § The working loop). Lint, the type-aware lint and
-# format on the staged files, the type-check, tests/lint, and the tests
-# related to the staged files. It prints a report and exits non-zero on a
-# failure; no hook runs it, and nothing here blocks a commit.
+# format on the staged files, the type-check, tests/lint, the tests related
+# to the staged files and the tests scripts/gate-tests.json maps to them. It
+# prints a report and exits non-zero on a failure; no hook runs it, and
+# nothing here blocks a commit.
 set -uo pipefail
 
 mapfile -t staged < <(git diff --cached --name-only --diff-filter=ACMR)
-if [[ ${#staged[@]} -eq 0 ]]; then
+mapfile -t touched < <(git diff --cached --name-only --no-renames)
+if [[ ${#touched[@]} -eq 0 ]]; then
   echo "gate: nothing staged"
   exit 0
 fi
@@ -42,7 +44,9 @@ if [[ ${#typedlint[@]} -gt 0 ]]; then
   step "lint:typed (staged src files)" npx eslint -c eslint.typed.config.mjs --no-inline-config --no-warn-ignored \
     --suppressions-location eslint-suppressions-typed.json --max-warnings 0 "${typedlint[@]}"
 fi
-step "prettier (staged files)" npx prettier --check --ignore-unknown "${staged[@]}"
+if [[ ${#staged[@]} -gt 0 ]]; then
+  step "prettier (staged files)" npx prettier --check --ignore-unknown "${staged[@]}"
+fi
 step "type-check" npx tsc --noEmit -p tsconfig.json
 step "type-check tests" pnpm -s check:types-tests
 # scripts/ type-checks apart from src and tests: a src signature change breaks a script only here.
@@ -50,6 +54,16 @@ step "type-check scripts" pnpm -s check:types-scripts
 step "tests/lint" npx vitest run tests/lint
 if [[ ${#testable[@]} -gt 0 ]]; then
   step "tests related to the staged files" npx vitest related --run --project='!benchmarks' --passWithNoTests "${testable[@]}"
+fi
+# Docs, tax data, migrations, JSON and workflows pick their tests from scripts/gate-tests.json
+# (vitest related gets only .ts/.tsx files); a deleted or renamed-away path picks them too.
+if mapped_out=$(pnpm -s tsx scripts/gate-tests.ts "${touched[@]}"); then
+  mapfile -t mapped < <(printf '%s\n' "$mapped_out" | grep . | grep -v '^tests/lint/')
+  if [[ ${#mapped[@]} -gt 0 ]]; then
+    step "tests mapped to the staged files" npx vitest run --project='!benchmarks' --passWithNoTests "${mapped[@]}"
+  fi
+else
+  failed+=("gate-tests map")
 fi
 
 if [[ ${#failed[@]} -gt 0 ]]; then

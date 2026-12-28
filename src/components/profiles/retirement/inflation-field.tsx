@@ -3,6 +3,7 @@
 /** The plan's inflation rate on Profiles → Retirement: the stored rate, with the note when the
  *  plan is held to another. */
 import { HelpTip } from "@/components/ui/help-tip";
+import { INFLATION_TIP } from "@/lib/config/display-labels/retirement-help";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { storedInflationPercent } from "@/components/retirement/sections/helpers";
 import { InflationHeldNote } from "@/components/retirement/sections/inflation-chip";
@@ -22,7 +23,7 @@ export function InflationField({
     <div>
       <span className="text-muted">
         Inflation
-        <HelpTip text="How much prices rise each year in the projection. It raises your expenses and converts amounts to today's dollars. The Simulation varies inflation around this rate from year to year." />
+        <HelpTip text={INFLATION_TIP} />
       </span>
       <div className="font-medium">
         <InlineEdit

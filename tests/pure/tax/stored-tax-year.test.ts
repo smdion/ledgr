@@ -12,7 +12,7 @@ import {
 } from "@/lib/pure/tax/stored-tax-year";
 import { rowLimitGrowth } from "@/lib/pure/engine/contribution-projection";
 import {
-  IRS_LIMIT_GROWTH_RATE,
+  DEFAULT_INFLATION_RATE,
   IRS_LIMIT_GROWTH_RATE_MAX,
 } from "@/lib/constants";
 import { yearCapContext } from "@/lib/pure/engine/spec-routing";
@@ -185,27 +185,51 @@ describe("yearCapContext — limits grow from their own year", () => {
     expect(limit(2028)).toBe(26_010);
     expect(limit(2029)).toBe(26_530.2);
   });
+
+  it("the same limits at another growth rate are grown at that rate", () => {
+    expect(limit(2028)).toBe(26_010);
+    const faster = yearCapContext({ ...input, limitGrowthRate: 0.04 }, 2028);
+    expect(faster.limits["401k_employee_limit"]).toBe(26_520);
+    expect(limit(2028)).toBe(26_010);
+  });
 });
 
-describe("readIrsLimitGrowthRate: the stored setting, bounded", () => {
-  it("reads a stored rate, else the constant", () => {
-    expect(readIrsLimitGrowthRate("0.03")).toEqual({ rate: 0.03 });
-    expect(readIrsLimitGrowthRate(undefined)).toEqual({
-      rate: IRS_LIMIT_GROWTH_RATE,
-    });
-    expect(readIrsLimitGrowthRate("not a rate")).toEqual({
-      rate: IRS_LIMIT_GROWTH_RATE,
+describe("readIrsLimitGrowthRate: the stored setting, else the plan's inflation, bounded", () => {
+  it("reads a stored rate over the plan's inflation", () => {
+    expect(readIrsLimitGrowthRate("0.03", 0.025)).toEqual({ rate: 0.03 });
+    expect(readIrsLimitGrowthRate("0.02", 0.025)).toEqual({ rate: 0.02 });
+  });
+
+  it("follows the plan's inflation with no readable setting", () => {
+    expect(readIrsLimitGrowthRate(undefined, 0.025)).toEqual({ rate: 0.025 });
+    expect(readIrsLimitGrowthRate(null, 0.041)).toEqual({ rate: 0.041 });
+    expect(readIrsLimitGrowthRate("not a rate", 0.025)).toEqual({
+      rate: 0.025,
     });
   });
 
-  it("bounds a rate outside [0, MAX] and names the stored one", () => {
-    expect(readIrsLimitGrowthRate("-0.01")).toEqual({
+  it("follows the default inflation with no plan", () => {
+    expect(readIrsLimitGrowthRate(undefined, null)).toEqual({
+      rate: DEFAULT_INFLATION_RATE,
+    });
+  });
+
+  it("bounds a rate outside [0, MAX] and names the one it moved", () => {
+    expect(readIrsLimitGrowthRate("-0.01", 0.025)).toEqual({
       rate: 0,
       clampedFrom: -0.01,
     });
-    expect(readIrsLimitGrowthRate("5")).toEqual({
+    expect(readIrsLimitGrowthRate("5", 0.025)).toEqual({
       rate: IRS_LIMIT_GROWTH_RATE_MAX,
       clampedFrom: 5,
+    });
+    expect(readIrsLimitGrowthRate(undefined, -0.02)).toEqual({
+      rate: 0,
+      clampedFrom: -0.02,
+    });
+    expect(readIrsLimitGrowthRate(undefined, 0.15)).toEqual({
+      rate: IRS_LIMIT_GROWTH_RATE_MAX,
+      clampedFrom: 0.15,
     });
   });
 });

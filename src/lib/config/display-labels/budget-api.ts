@@ -12,6 +12,22 @@ export function budgetApiServiceLabel(
   return "the budget API";
 }
 
+/** The Budget page's Pull and Push tips: both move the linked column's goal targets
+ *  (`budget-sync-plan.ts`), whichever column the page shows. */
+export function syncTip(
+  direction: "pull" | "push",
+  service: string,
+  columns: readonly string[],
+  linkedColumn: number | null,
+): string {
+  const app = budgetApiServiceLabel(service);
+  const label = linkedColumn == null ? undefined : columns[linkedColumn];
+  const column = label === undefined ? "the linked column" : `"${label}"`;
+  return direction === "pull"
+    ? `Pull linked goal targets from ${app} into ${column}`
+    : `Push ${column} amounts to ${app} as goal targets`;
+}
+
 /** A synced category with no name in the budget app's list or its
  *  transactions. */
 export const UNNAMED_CATEGORY_LABEL = "Unnamed category";

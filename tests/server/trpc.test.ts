@@ -16,6 +16,9 @@ import {
 } from "../routers/setup";
 import { createTestCaller } from "../routers/setup-app";
 import type { Session } from "next-auth";
+import { withCaller } from "../helpers/with-caller";
+
+const asViewer = () => createTestCaller(viewerSession);
 
 // ---------------------------------------------------------------------------
 // getSessionUserLabel (pure)
@@ -61,24 +64,18 @@ describe("getSessionUserLabel", () => {
 
 describe("protectedProcedure guard", () => {
   it("allows admin to call protected procedures", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       // version.list is a protectedProcedure
       const result = await caller.version.list();
       expect(Array.isArray(result)).toBe(true);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("allows viewer to call protected procedures", async () => {
-    const { caller, cleanup } = await createTestCaller(viewerSession);
-    try {
+    await withCaller(asViewer, async ({ caller }) => {
       const result = await caller.version.list();
       expect(Array.isArray(result)).toBe(true);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("rejects unauthenticated calls to protected procedures", async () => {
@@ -101,24 +98,18 @@ describe("protectedProcedure guard", () => {
 
 describe("adminProcedure guard", () => {
   it("allows admin to call admin procedures", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       // version.delete is an admin procedure (via versionProcedure which passes for admin)
       // Using a non-existent ID — should succeed silently (no row to delete)
       const result = await caller.version.delete({ id: 99999 });
       expect(result).toEqual({ ok: true });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("rejects viewer from admin procedures", async () => {
-    const { caller, cleanup } = await createTestCaller(viewerSession);
-    try {
+    await withCaller(asViewer, async ({ caller }) => {
       await expect(caller.version.delete({ id: 99999 })).rejects.toThrow();
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -128,13 +119,10 @@ describe("adminProcedure guard", () => {
 
 describe("permission-gated procedure guard", () => {
   it("allows admin to call permission-gated procedures", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const result = await caller.version.getRetention();
       expect(result).toHaveProperty("retentionCount");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("allows viewer with correct permission", async () => {
@@ -162,11 +150,8 @@ describe("permission-gated procedure guard", () => {
   });
 
   it("rejects viewer with empty permissions", async () => {
-    const { caller, cleanup } = await createTestCaller(viewerSession);
-    try {
+    await withCaller(asViewer, async ({ caller }) => {
       await expect(caller.version.delete({ id: 99999 })).rejects.toThrow();
-    } finally {
-      cleanup();
-    }
+    });
   });
 });

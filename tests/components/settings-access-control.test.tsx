@@ -64,8 +64,8 @@ describe("AccessControlSettings smoke", () => {
   it("switches to RBAC Groups via the left nav", () => {
     render(<AccessControlSettings />);
     // "RBAC Groups" also appears inside AuthSettings' own intro text (a
-    // pointer to this section) — scope to the nav button specifically.
-    fireEvent.click(screen.getByRole("button", { name: "RBAC Groups" }));
+    // pointer to this section) — scope to the nav tab specifically.
+    fireEvent.click(screen.getByRole("tab", { name: "RBAC Groups" }));
     expect(screen.getByText("Authentik Group Mapping")).toBeInTheDocument();
     expect(screen.queryByText("Authentik (OIDC)")).toBeNull();
   });

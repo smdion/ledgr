@@ -3,7 +3,7 @@ import type { Permission } from "@/lib/config/permissions";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { HydrationBoundary } from "@tanstack/react-query";
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button-link";
 import { redirect } from "next/navigation";
 import { DashboardLayout as DashboardLayoutClient } from "@/components/layout/dashboard-layout";
 import { DashboardShell } from "./dashboard-shell";
@@ -78,12 +78,7 @@ export default async function DashboardLayout({
             Database Unavailable
           </h1>
           <p className="text-muted mb-6">{dbError}</p>
-          <Link
-            href="/"
-            className="inline-block rounded-lg bg-blue-600 px-6 py-2 font-medium text-white transition-colors hover:bg-blue-700"
-          >
-            Retry
-          </Link>
+          <ButtonLink href="/">Retry</ButtonLink>
         </div>
       </div>
     );

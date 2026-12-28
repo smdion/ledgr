@@ -40,7 +40,7 @@ const onTaxes =
     ...spec,
     shownOn: { page: "Taxes this year", card },
   });
-const filing = onTaxes("Filing status");
+const filing = onTaxes("Filing Status");
 const taxCard = onTaxes("Projected tax");
 const SPECS = {
   taxYear: taxCard(setting(P.taxYear)),

@@ -12,6 +12,7 @@ import {
   ProfileSidebarHeader,
 } from "@/components/profiles/profile-sidebar";
 import { confirm } from "@/components/ui/confirm-dialog";
+import { TextAction } from "@/components/ui/text-action";
 import type { useDuplicateProfile } from "@/components/budget/use-duplicate-profile";
 import { SlidePanel } from "@/components/ui/slide-panel";
 import { Tabs } from "@/components/ui/tabs";
@@ -25,13 +26,12 @@ import { ProfileInlineEditor } from "./profile-inline-editor";
 export function ProfileManagerTabs({
   viewMode,
   setViewMode,
-  canEdit,
-  setAddingAccount,
+  onAddAccount,
 }: {
   viewMode: "profiles" | "compare";
   setViewMode: Dispatch<SetStateAction<"profiles" | "compare">>;
-  canEdit: boolean;
-  setAddingAccount: Dispatch<SetStateAction<boolean>>;
+  /** Absent for a non-admin: adding an account is admin-only. */
+  onAddAccount?: () => void;
 }) {
   return (
     <div className="mb-4 flex items-center justify-between border-b">
@@ -44,14 +44,10 @@ export function ProfileManagerTabs({
           { value: "compare", label: "Compare" },
         ]}
       />
-      {canEdit && (
-        <button
-          type="button"
-          onClick={() => setAddingAccount(true)}
-          className="text-caption mb-1.5 font-medium text-blue-600 hover:text-blue-700"
-        >
+      {onAddAccount && (
+        <TextAction tone="link" onClick={onAddAccount}>
           + Add Account
-        </button>
+        </TextAction>
       )}
     </div>
   );
@@ -162,7 +158,7 @@ export function ProfileList({
   return (
     <div className="space-y-1.5">
       <ProfileSidebarHeader
-        help="A Contribution Profile sets what each person contributes and has deducted. Create more to compare contribution strategies, then use them in the Relocation tool. Each budget mode can link its own (see the mode's settings)."
+        help="A Contribution Profile sets what each person puts into each account, and what comes out of pay. Make more to compare them, here or in the Relocation tool."
         onCreate={
           canEdit
             ? () => {
@@ -197,9 +193,8 @@ export function ProfileList({
                     toast.error(planInUseMessage("contribution", usedBy));
                     return;
                   }
-                  if (await confirm(`Delete profile "${p.name}"?`)) {
+                  if (await confirm(`Delete "${p.name}"?`, "Delete profile"))
                     deleteMutation.mutate({ id: p.id });
-                  }
                 }
               : undefined
           }
@@ -219,8 +214,8 @@ export function ProfileList({
 
       {profiles.length <= 1 && (
         <p className="text-caption text-faint px-2 py-3 italic">
-          Only one profile so far. Create another to model a different
-          contribution strategy.
+          Only one profile so far. Make another to compare a different set of
+          contributions.
         </p>
       )}
       <FormError

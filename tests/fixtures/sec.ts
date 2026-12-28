@@ -89,6 +89,7 @@ export function nportXml(
     <genInfo>
       <regName>Example Funds</regName>
       <regCik>0001000001</regCik>
+      <regLei>LEI000000000000TRUST</regLei>
       <seriesName>EXAMPLE TOTAL BOND FUND</seriesName>
       <seriesId>S000000001</seriesId>
       <seriesLei>LEI0000000000000BOND</seriesLei>

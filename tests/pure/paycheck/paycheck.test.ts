@@ -57,61 +57,29 @@ describe("calculatePaycheck", () => {
   describe("Person A — biweekly paycheck", () => {
     const result = calculatePaycheck(PERSON_A_PAYCHECK_INPUT);
 
-    it("computes correct gross pay", () => {
-      // $120,000 / 26 periods = $4,615.38
-      expect(result.gross).toBeCloseTo(4615.38, 0);
-    });
-
-    // Federal withholding is held to the cent by Pub 15-T Worksheet 1A in
-    // answer-key-paycheck.test.ts (C16–C30, every period and status).
-    it("computes correct federal withholding", () => {
-      // Pub 15-T 1A, 2(c) table: $4,575.38 × 26 = $118,959.88; 0% to 16,100,
-      // 10% to 28,500 (1,240), 12% to 66,500 (4,560), 22% of 52,459.88
-      // (11,541.17) = $17,341.17 a year, $666.97 a check.
+    // Each part of a check is hand-worked to the cent in
+    // answer-key-paycheck.test.ts (C16–C37); this case reads one whole check.
+    it("one check: gross, withholding, FICA and net pay", () => {
+      // Gross 120,000 / 26 = 4,615.38. Pub 15-T 1A, 2(c) table: 4,575.38 ×
+      // 26 = 118,959.88, so 17,341.17 a year, 666.97 a check. FICA base
+      // 4,575.38 (STD 25 and LTD 15 out): SS 283.67, Medicare 66.34. Net
+      // 4,615.38 − 40 − 461.54 (Roth 401k) − 666.97 − 283.67 − 66.34.
+      expect(result.gross).toBeCloseTo(4615.38, 2);
       expect(result.federalWithholding).toBeCloseTo(666.97, 2);
-    });
-
-    it("computes correct FICA Social Security", () => {
-      // FICA base = gross - FICA-exempt (STD $25 + LTD $15) = $4,575.38
-      // SS = $4,575.38 × 0.062 = $283.67
       expect(result.ficaSS).toBeCloseTo(283.67, 2);
-    });
-
-    it("computes correct FICA Medicare", () => {
-      // $4,575.38 × 0.0145 = $66.34
       expect(result.ficaMedicare).toBeCloseTo(66.34, 2);
-    });
-
-    it("computes correct net pay", () => {
-      // 4,615.38 - 40 (STD, LTD) - 461.54 (Roth 401k) - 666.97 (federal)
-      // - 283.67 - 66.34 = $3,096.86
       expect(result.netPay).toBeCloseTo(3096.86, 1);
     });
 
-    it("separates pre-tax and post-tax deductions correctly", () => {
-      // Pre-tax: STD + LTD = 2 items
-      expect(result.preTaxDeductions).toHaveLength(2);
-      // Post-tax: Roth 401k (payroll-deducted) = 1 item
-      expect(result.postTaxDeductions).toHaveLength(1);
-      expect(result.postTaxDeductions[0]?.name).toBe("Roth 401k");
-    });
-
-    it("excludes non-payroll contributions from deductions", () => {
-      // Roth IRA and Brokerage are NOT payroll-deducted
-      const allDeductionNames = [
-        ...result.preTaxDeductions.map((d) => d.name),
-        ...result.postTaxDeductions.map((d) => d.name),
-      ];
-      expect(allDeductionNames).not.toContain("Roth IRA");
-      expect(allDeductionNames).not.toContain("LT Brokerage");
-    });
-
-    it("returns 26 periods per year for biweekly", () => {
-      expect(result.periodsPerYear).toBe(26);
-    });
-
-    it("generates full year schedule with 26 periods", () => {
-      expect(result.yearSchedule).toHaveLength(26);
+    it("only payroll contributions come off the check", () => {
+      // The Roth 401(k) is payroll-deducted; the Roth IRA and brokerage aren't.
+      expect(result.preTaxDeductions.map((d) => d.name)).toEqual([
+        "STD",
+        "LTD",
+      ]);
+      expect(result.postTaxDeductions.map((d) => d.name)).toEqual([
+        "Roth 401k",
+      ]);
     });
 
     it("computes bonus estimate with supplemental rate", () => {
@@ -125,41 +93,18 @@ describe("calculatePaycheck", () => {
   describe("Person B — biweekly paycheck", () => {
     const result = calculatePaycheck(PERSON_B_PAYCHECK_INPUT);
 
-    it("computes correct gross pay", () => {
-      // $110,000 / 26 = $4,230.77
-      expect(result.gross).toBeCloseTo(4230.77, 0);
-    });
-
-    it("computes correct federal withholding", () => {
-      // 4,230.77 - 198 - 507.69 (trad 401k) - 200 (HSA) = 3,325.08; × 26 =
-      // $86,452.08. Pub 15-T 1A, 2(c) table: 1,240 + 4,560 + 22% of
-      // 19,952.08 over 66,500 = $10,189.46 a year, $391.90 a check.
+    it("one check with an HSA and ESPP: gross, withholding, FICA and net pay", () => {
+      // Gross 110,000 / 26 = 4,230.77. Income-tax wages 4,230.77 − 198 −
+      // 507.69 (401k) − 200 (HSA) = 3,325.08: 391.90 a check. FICA base
+      // 4,032.77 (dental, medical, vision out; the HSA has no FICA-exempt
+      // cap, so it stays in): SS 250.03, Medicare 58.48. Net 4,230.77 −
+      // 198 − 507.69 − 200 − 253.85 (Roth 401k) − 338.46 (ESPP) − 391.90 −
+      // 250.03 − 58.48.
+      expect(result.gross).toBeCloseTo(4230.77, 2);
       expect(result.federalWithholding).toBeCloseTo(391.9, 2);
-    });
-
-    it("computes correct FICA Social Security", () => {
-      // FICA base = gross - FICA-exempt (dental $12 + medical $180 + vision $6) = $4,032.77
-      // (the HSA has no FICA-exempt cap, so it stays in FICA wages)
-      // SS = $4,032.77 × 0.062 = $250.03
       expect(result.ficaSS).toBeCloseTo(250.03, 2);
-    });
-
-    it("computes correct FICA Medicare", () => {
-      // $4,032.77 × 0.0145 = $58.48
       expect(result.ficaMedicare).toBeCloseTo(58.48, 2);
-    });
-
-    it("computes correct net pay", () => {
-      // 4,230.77 - 198 - 507.69 - 200 - 253.85 (Roth 401k) - 338.46 (ESPP)
-      // - 391.90 - 250.03 - 58.48 = $2,032.36
       expect(result.netPay).toBeCloseTo(2032.36, 1);
-    });
-
-    it("separates pre-tax and post-tax deductions correctly", () => {
-      // Pre-tax: dental, medical, vision, trad 401k, HSA = 5
-      expect(result.preTaxDeductions).toHaveLength(5);
-      // Post-tax: Roth 401k, ESPP = 2
-      expect(result.postTaxDeductions).toHaveLength(2);
     });
 
     it("does not deduct 401k from bonus when no account is taken from bonus checks", () => {

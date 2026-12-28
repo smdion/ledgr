@@ -20,7 +20,9 @@ import { formatCurrency } from "@/lib/utils/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { NoRetirementData } from "@/components/retirement/no-retirement-data";
 import { Disclaimer } from "@/components/ui/disclaimer";
+import { Callout } from "@/components/ui/callout";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
+import { useViewChoice } from "@/lib/hooks/use-view-choice";
 import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { usePlanEngineInput } from "@/lib/hooks/use-plan-engine-input";
@@ -44,7 +46,6 @@ const WithdrawalComparisonCard = dynamic(
 );
 import { CardBoundary } from "@/components/dashboard/utils";
 import { PlanHealthCard } from "@/components/retirement/plan-health";
-import { runningStrategyKey } from "@/lib/config/stored-withdrawal-strategy";
 import { PlanExclusions } from "@/components/retirement/plan-exclusions";
 import { ProfileGrowthChips } from "@/components/growth/profile-growth-chips";
 import { SK_RETIREMENT_COMPARISON_EXPANDED } from "@/lib/constants/settings-keys";
@@ -54,12 +55,9 @@ import { UNREADABLE_SNAPSHOT_NOTE } from "@/lib/config/display-labels/retirement
 function UnreadableSnapshotNote({ shown }: { shown: boolean }) {
   if (!shown) return null;
   return (
-    <p
-      role="note"
-      className="mb-2 rounded bg-amber-50 px-2 py-1.5 text-xs text-amber-600"
-    >
+    <Callout tone="warn" role="note" className="mb-2">
       {UNREADABLE_SNAPSHOT_NOTE}
-    </p>
+    </Callout>
   );
 }
 
@@ -122,8 +120,7 @@ function showsProfileBand(pageTab: FocusStateValue<"retirementTab">) {
 }
 
 export function RetirementContent() {
-  const user = useUser();
-  const admin = isAdmin(user);
+  const admin = isAdmin(useUser());
   const utils = trpc.useUtils();
   // Links to Projection Health or a projection year open their tab.
   const [pageTab, setPageTab] = useFocusedState("retirementTab", "projection");
@@ -175,8 +172,10 @@ export function RetirementContent() {
   // A disabled query reports isLoading false: waiting to run is loading too.
   const isLoading =
     projectionQuery.isLoading || (!queryEnabled && !projectionQuery.data);
-  const [comparisonExpanded, setComparisonExpanded] =
-    usePersistedSetting<boolean>(SK_RETIREMENT_COMPARISON_EXPANDED, false);
+  const [comparisonExpanded, setComparisonExpanded] = useViewChoice<boolean>(
+    SK_RETIREMENT_COMPARISON_EXPANDED,
+    false,
+  );
   const { data: comparisonData, isLoading: comparisonLoading } =
     trpc.projection.computeStrategyComparison.useQuery(baseInput, {
       enabled:
@@ -213,7 +212,6 @@ export function RetirementContent() {
   }
 
   const { settings, people: peopleLookup, perPersonSettings } = data;
-  // Resolve active budget column label for subtitle
   const accProfileSummary = data.budgetProfileSummaries.find(
     (p: { id: number; isActive: boolean }) =>
       data.accumulationBudgetProfileId
@@ -279,13 +277,8 @@ export function RetirementContent() {
       {pageTab === "planHealth" ? (
         /* Projection Health tab: callouts on the plan's state and assumptions. */
         <PlanHealthCard
-          runningStrategy={runningStrategyKey(settings.withdrawalStrategy)}
-          planHealth={data.planHealth}
+          callouts={data.planHealth.callouts}
           returnRates={data.returnRateSummary.schedule}
-          inflationRate={parseFloat(settings.annualInflation)}
-          retirementHorizonYears={settings.endAge - settings.retirementAge}
-          hasBudgetLink={!!data.accumulationBudgetProfileId}
-          hasSocialSecurity={Number(settings.socialSecurityMonthly) > 0}
           projectionInput={debouncedEngineInput}
         />
       ) : pageTab === "comparison" ? (

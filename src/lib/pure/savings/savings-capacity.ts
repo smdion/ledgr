@@ -2,6 +2,7 @@
  * Pure calculator for savings capacity (budget leftover available for savings goals).
  * Enables per-column cross-mode comparison.
  */
+import { netMonthlyTakeHome } from "@/lib/pure/paycheck/monthly-take-home";
 import { roundToCents, safeDivide, sumBy } from "@/lib/utils/math";
 import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
 
@@ -42,16 +43,8 @@ export function computeMaxMonthlyFunding(
   people: CapacityPerson[],
   budgetMonthlyTotal: number,
 ): number | null {
-  const activePeople = people.filter((d) => d.paycheck && d.job);
-  if (activePeople.length === 0) return null;
-
-  const monthlyNet = activePeople.reduce((sum, d) => {
-    const pc = d.paycheck!;
-    const perMonth = d.budgetPerMonth ?? pc.periodsPerYear / 12;
-    return sum + pc.netPay * perMonth;
-  }, 0);
-
-  return monthlyNet - budgetMonthlyTotal;
+  const monthlyNet = netMonthlyTakeHome({ people });
+  return monthlyNet === null ? null : monthlyNet - budgetMonthlyTotal;
 }
 
 /** One active goal's funding in a budget profile: a % goal when its percent is set. */

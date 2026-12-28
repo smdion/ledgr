@@ -8,7 +8,7 @@ import { useFocusMatch } from "@/lib/hooks/use-focus";
 import { HelpTip } from "@/components/ui/help-tip";
 import { useSavingsRateOptions } from "@/lib/hooks/use-savings-rate-options";
 import { Toggle } from "@/components/ui/toggle";
-import { PillBtn, LabeledPillGroup } from "../pill-btn";
+import { PillBtn, LabeledPillGroup } from "@/components/ui/pill-btn";
 import { accountTextColor, taxTypeTextColor } from "@/lib/utils/colors";
 import {
   getAccountSegments,

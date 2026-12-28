@@ -4,6 +4,7 @@ import type { Deflate } from "@/lib/pure/simulation/dollars";
 import React from "react";
 import { Tooltip } from "@/components/ui/tooltip";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { gainLossTextColor } from "@/lib/utils/colors";
 import { PERCENTILE_ROW_NAMES } from "@/lib/config/display-labels/simulation-runs";
 import type {
   EngineYearProjection,
@@ -49,7 +50,7 @@ export function renderSimulationCell(
   const simulationP50 = band.p50;
   const showDelta = !isPersonFiltered && !parentCategoryFilter;
   const delta = simulationP50 - detBalance;
-  const deltaColor = delta >= 0 ? "text-green-600" : "text-red-500";
+  const deltaColor = gainLossTextColor(delta, "good");
   // Proof: show MC's own deterministic year data to verify overrides are applied (diag mode only)
   const simulationDeterministicYear = diagMode
     ? simulationDetByYear?.get(yearRow.year)

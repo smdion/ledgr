@@ -1,22 +1,12 @@
 // Retirement projection labels: the projected brokerage, the table's notes (household
 // draw, pay left out, no raise rate, a budget typed too early), salary cell and unowned
-// contribution line, the bridge's sources, an unmatched lump sum and the Simulation's figures.
-import {
-  DEFAULT_SIMULATION_INFLATION_RISK,
-  SHORTFALL_MATERIALITY,
-  SIMULATION_DEFAULT_TRIALS,
-  type SimulationPresetKey,
-} from "@/lib/constants";
+// contribution line, the bridge's sources and an unmatched lump sum.
 import { STRESS_GROWTH_SHIFT } from "@/lib/config/rosy-assumptions";
 import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import { SS_CLAIMING_AGES } from "@/lib/config/social-security";
 import { WITHDRAWAL_STRATEGY_NAMES } from "@/lib/config/withdrawal-strategy-names";
 import { YEAR_WITHDRAWAL_LABEL } from "./withdrawal";
 import type { BudgetUse } from "@/lib/config/withdrawal-strategies";
-import {
-  SIMULATION_PRESET_LABELS,
-  pickHasNoMixOfItsOwn,
-} from "./glide-path-names";
 import { RAISE_WORDS } from "./spending-raise";
 import { NO_RAISE_WORDS } from "./strategy-spending";
 import { formatList } from "@/lib/utils/format-list";
@@ -24,20 +14,6 @@ import { formatPercent } from "@/lib/utils/percent";
 
 export { SIMULATION_PRESET_LABELS, glidePathName } from "./glide-path-names";
 export { RAISE_WORDS, spendingRaiseText } from "./spending-raise";
-
-/** A mix's stock share at the household's age, 0–100 from the mix's data. */
-export const stocksNowText = (stockPercent: number) =>
-  `${Math.round(stockPercent)}% stocks now`;
-
-/** A glide path's name with its stock share, e.g. "Balanced · 63% stocks now". A null share (no
- *  class mapped) gives the name alone, and so does a pick with no mix of its own (Money Guy). */
-export const glidePathStocksText = (
-  key: SimulationPresetKey,
-  stockPercent: number | null,
-) =>
-  stockPercent === null || pickHasNoMixOfItsOwn(key)
-    ? SIMULATION_PRESET_LABELS[key]
-    : `${SIMULATION_PRESET_LABELS[key]} · ${stocksNowText(stockPercent)}`;
 
 const STRESS_SHIFT_POINTS = Math.round(STRESS_GROWTH_SHIFT * 100);
 
@@ -54,13 +30,21 @@ export const STRESS_SCENARIO_DESCRIPTIONS = {
   strong: `Your growth rate ${STRESS_SHIFT_POINTS} points higher at every age. Asks: what if markets do better?`,
 } as const;
 
-/** The Simulation's figures the methodology pages state, read from the constants that set
- *  them. `shortfallFloor`: a year's shortfall counts as unmet need only above it. */
-export const SIMULATION_METHOD_FIGURES = {
-  presets: SIMULATION_PRESET_LABELS,
-  trials: String(SIMULATION_DEFAULT_TRIALS),
-  inflationSpread: `${Math.round(DEFAULT_SIMULATION_INFLATION_RISK.stdDev * 1000) / 10}%`,
-  shortfallFloor: `$${SHORTFALL_MATERIALITY.minimum} or ${Math.round(SHORTFALL_MATERIALITY.shareOfNeed * 100)}% of the year's need`,
+/** Each Projection Health callout's heading, by its kind, in the card's order. */
+export const PLAN_HEALTH_HEADINGS = {
+  contributionOrder: "Contribution order",
+  glidePath: "Glide path",
+  assumptions: "Assumptions",
+  startingPoint: "A common starting point",
+} as const;
+
+/** The stress test table's row for the plan as it is. */
+export const STRESS_PLAN_ROW_LABEL = "Your projection";
+
+/** The stress test table's note: what its figures are, then its hint. */
+export const STRESS_TEST_NOTE = {
+  says: "Each nest egg is at retirement, in today's dollars at your plan's inflation, as the Retirement page shows it. Each stress row moves only your growth rates, by the same points at every age. Inflation, pay and withdrawals stay yours.",
+  hint: "If your plan only works in the Strong markets row, consider lowering your growth rate.",
 } as const;
 
 /** The projection-only retirement brokerage the engine declares when the
@@ -276,6 +260,8 @@ export const YEAR_READING_NOT_RUN =
 export const CHART_LENSES = {
   fixedReturn: FIXED_RETURN_PLAN,
   runsHelp: `Draws three real Simulation runs: one ending ${RUN_ENDS.low} of runs, the one ending ${RUN_ENDS.middle} and one ${RUN_ENDS.high}. Each is one possible path, not a forecast. Point at a legend entry to pick one out.`,
+  incomeHelp:
+    "Shows the year's withdrawal from retirement accounts, before tax, and Social Security income for each retirement year. Both are on their own axis to the right, separate from the account balances the bars show. They are your strategy's real computed numbers, not estimates.",
 } as const;
 
 /** Names the share of Simulation runs whose return in a year was below zero. */

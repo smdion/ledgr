@@ -194,7 +194,7 @@ describe("chart summaries", () => {
         [{ key: "sp", label: "the S&P 500" }],
       ).text,
     ).toBe(
-      "How you did vs the market, 2024 to 2025 so far. 2025 so far: What you put in $12,000.00; You $14,000.00; Same money in the S&P 500 $14,400.00.",
+      "How You Did vs the Market, 2024 to 2025 so far. 2025 so far: What you put in $12,000.00; You $14,000.00; Same money in the S&P 500 $14,400.00.",
     );
   });
 

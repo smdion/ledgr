@@ -34,7 +34,7 @@ export const TAX_YEAR_SECTIONS = [
 export const TAX_DATA_SECTIONS = [
   ...TAX_YEAR_SECTIONS,
   { key: "returns", label: "Growth and glide paths" },
-  { key: "law", label: "Fixed by law" },
+  { key: "law", label: "Fixed by Law" },
 ] as const;
 
 export const INTEGRATIONS_SECTIONS = [
@@ -42,8 +42,8 @@ export const INTEGRATIONS_SECTIONS = [
   { key: "actual", label: "Actual Budget" },
   { key: "simplefin", label: "SimpleFIN" },
   { key: "tiingo", label: "Tiingo" },
-  { key: "sec", label: "SEC fund facts" },
-  { key: "taxData", label: "Tax data updates" },
+  { key: "sec", label: "SEC Fund Facts" },
+  { key: "taxData", label: "Tax Data Updates" },
   { key: "chat", label: "Chat" },
   { key: "syncBehavior", label: "Sync Behavior" },
 ] as const;

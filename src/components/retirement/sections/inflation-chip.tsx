@@ -8,7 +8,8 @@ import type {
   UpsertSettingsMutation,
 } from "@/components/retirement/sections/types";
 import { PROFILE_PANEL_LABELS } from "@/lib/config/display-labels/retirement-projection";
-import { ChipEdit, SettingChip } from "./setting-chip";
+import { ChipEdit, SettingChip } from "@/components/ui/setting-chip";
+import { STATUS_COLORS } from "@/lib/utils/colors";
 
 /** The Inflation chip: shows the rate and saves an edit. A negative rate is valid. */
 export function InflationChip({
@@ -41,7 +42,9 @@ export function InflationChip({
 export function InflationHeldNote({ settings }: { settings: Settings }) {
   if (!settings.inflationHeld) return null;
   return (
-    <span className="text-caption block basis-full text-amber-600">
+    <span
+      className={`text-caption block basis-full ${STATUS_COLORS.amber.text}`}
+    >
       {settings.inflationHeld.notes.join(" ")}
     </span>
   );

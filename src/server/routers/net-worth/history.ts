@@ -57,6 +57,7 @@ export const historyProcedures = {
         performanceByParentCategory: row.performanceByParentCategory,
         portfolioByTaxLocation: row.portfolioByTaxLocation,
         ytdRatio: row.ytdRatio,
+        paySoFar: row.paySoFar,
         // Pre-computed metrics (single computation path)
         wealthScoreMarket: row.wealthScoreMarket,
         wealthScoreCostBasis: row.wealthScoreCostBasis,

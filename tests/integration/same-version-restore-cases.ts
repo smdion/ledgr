@@ -20,7 +20,9 @@ const SEEDED_ON = new Date("2026-03-07T18:00:00.000Z");
 
 type Tables = Record<string, unknown[]>;
 
-async function app() {
+/** The backup and demo-seed functions, loaded once the database points at
+ *  its dialect. */
+export async function app() {
   const versions = await import("@/lib/db/backup/version-logic");
   const { transformFromSource } =
     await import("@/lib/db/backup/restore-source");
@@ -32,7 +34,7 @@ async function app() {
 }
 
 /** Each table's rows as sorted JSON text: equal text, byte-identical rows. */
-const sortedRows = (tables: Tables) =>
+export const sortedRows = (tables: Tables) =>
   Object.fromEntries(
     Object.entries(tables).map(([t, rows]) => [
       t,
@@ -41,7 +43,7 @@ const sortedRows = (tables: Tables) =>
   );
 
 /** The install's own backup, as a file carries it. */
-async function exported(db: FenceDb["db"]) {
+export async function exported(db: FenceDb["db"]) {
   const { exportBackup } = await app();
   const backup = await exportBackup(db, { asAdmin: true });
   return JSON.parse(JSON.stringify(backup)) as typeof backup;

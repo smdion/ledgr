@@ -24,11 +24,8 @@ import {
   compactCurrency,
   formatDate,
 } from "@/lib/utils/format";
-import {
-  CHART_COLORS,
-  chartLinePalette,
-  FUND_COLORS,
-} from "@/lib/utils/colors";
+import { FUND_COLORS, gainLossTextColor } from "@/lib/utils/colors";
+import { chartTheme } from "@/lib/utils/chart-theme";
 import { useToday } from "@/lib/hooks/use-today";
 import { useTheme } from "@/lib/hooks/use-theme";
 import { safeDivide } from "@/lib/utils/math";
@@ -91,10 +88,7 @@ export function PortfolioChart({
   /** Days after the latest snapshot (see investments.getLiveSinceSnapshot). */
   live?: LivePoint[];
 }) {
-  const c = {
-    ...CHART_COLORS,
-    ...chartLinePalette(useTheme().resolvedTheme === "dark"),
-  };
+  const c = chartTheme(useTheme().resolvedTheme === "dark");
   const [timeFrame, setTimeFrame] = useState<TimeFrame>("1Y");
   const [mode, setMode] = useState<ChartMode>("total");
   const canStack = snapshots.some((s) => (s.byAccount?.length ?? 0) > 0);
@@ -178,7 +172,7 @@ export function PortfolioChart({
       headerRight={
         <div className="flex items-center gap-3">
           <span
-            className={`text-sm font-medium ${isPositive ? "text-green-600" : "text-red-600"}`}
+            className={`text-sm font-medium ${gainLossTextColor(totalChange, "good")}`}
           >
             {isPositive ? "+" : ""}
             {formatCurrency(totalChange)}
@@ -189,7 +183,7 @@ export function PortfolioChart({
           </span>
           {canStack && (
             <SegmentedControl
-              look="tray-label"
+              look="tray-md"
               ariaLabel="Chart view"
               value={mode}
               onChange={setMode}
@@ -197,7 +191,7 @@ export function PortfolioChart({
             />
           )}
           <SegmentedControl
-            look="tray-label"
+            look="tray-md"
             ariaLabel="Time frame"
             value={timeFrame}
             onChange={setTimeFrame}
@@ -223,23 +217,23 @@ export function PortfolioChart({
                 x2="0"
                 y2="1"
               >
-                <stop offset="5%" stopColor={c.perfBalance} stopOpacity={0.3} />
+                <stop offset="5%" stopColor={c.balanceLine} stopOpacity={0.3} />
                 <stop
                   offset="95%"
-                  stopColor={c.perfBalance}
+                  stopColor={c.balanceLine}
                   stopOpacity={0.05}
                 />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.mcGrid} />
+            <CartesianGrid strokeDasharray="3 3" stroke={c.grid} />
             <XAxis
               dataKey="label"
-              tick={{ fontSize: CHART_FONT.tick, fill: CHART_COLORS.mcAxis }}
+              tick={{ fontSize: CHART_FONT.tick, fill: c.axis }}
               interval="preserveStartEnd"
               minTickGap={40}
             />
             <YAxis
-              tick={{ fontSize: CHART_FONT.tick, fill: CHART_COLORS.mcAxis }}
+              tick={{ fontSize: CHART_FONT.tick, fill: c.axis }}
               tickFormatter={compactCurrency}
               width={65}
               domain={["auto", "auto"]}
@@ -278,11 +272,7 @@ export function PortfolioChart({
                       </div>
                     )}
                     {p.change !== null && (
-                      <div
-                        className={
-                          p.change >= 0 ? "text-green-600" : "text-red-600"
-                        }
-                      >
+                      <div className={gainLossTextColor(p.change, "good")}>
                         {p.change >= 0 ? "+" : ""}
                         {formatCurrency(p.change)}
                         {p.changePercent !== null && (
@@ -300,14 +290,14 @@ export function PortfolioChart({
             {hoverValue !== null && (
               <ReferenceLine
                 y={hoverValue}
-                stroke={CHART_COLORS.mcAxis}
+                stroke={c.axis}
                 strokeDasharray="4 3"
                 strokeOpacity={0.6}
                 label={{
                   value: compactCurrency(hoverValue),
                   position: "right",
                   fontSize: CHART_FONT.label,
-                  fill: CHART_COLORS.mcAxis,
+                  fill: c.axis,
                 }}
               />
             )}
@@ -315,11 +305,11 @@ export function PortfolioChart({
               isAnimationActive={false}
               type="monotone"
               dataKey="total"
-              stroke={c.perfBalance}
+              stroke={c.balanceLine}
               strokeWidth={2}
               fill="url(#portfolioGradient)"
               dot={
-                chartData.length <= 52 ? { r: 2.5, fill: c.perfBalance } : false
+                chartData.length <= 52 ? { r: 2.5, fill: c.balanceLine } : false
               }
               activeDot={{ r: 4 }}
             />
@@ -328,7 +318,7 @@ export function PortfolioChart({
                 isAnimationActive={false}
                 type="monotone"
                 dataKey="live"
-                stroke={c.perfBalance}
+                stroke={c.balanceLine}
                 strokeWidth={2}
                 strokeDasharray="5 4"
                 fill="none"
@@ -350,6 +340,7 @@ function StackedByAccount({
 }: {
   stacked: ReturnType<typeof stackedSeries>;
 }) {
+  const c = chartTheme(useTheme().resolvedTheme === "dark");
   const colorOf = (i: number) => FUND_COLORS[i % FUND_COLORS.length]!;
   // The hovered account band: drawn stronger, picked out in tooltip and legend.
   const [hovered, setHovered] = useState<string | null>(null);
@@ -364,15 +355,15 @@ function StackedByAccount({
           data={rows}
           margin={{ top: 5, right: 20, left: 10, bottom: 5 }}
         >
-          <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.mcGrid} />
+          <CartesianGrid strokeDasharray="3 3" stroke={c.grid} />
           <XAxis
             dataKey="label"
-            tick={{ fontSize: CHART_FONT.tick, fill: CHART_COLORS.mcAxis }}
+            tick={{ fontSize: CHART_FONT.tick, fill: c.axis }}
             interval="preserveStartEnd"
             minTickGap={40}
           />
           <YAxis
-            tick={{ fontSize: CHART_FONT.tick, fill: CHART_COLORS.mcAxis }}
+            tick={{ fontSize: CHART_FONT.tick, fill: c.axis }}
             tickFormatter={compactCurrency}
             width={65}
           />

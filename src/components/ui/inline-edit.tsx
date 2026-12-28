@@ -136,7 +136,7 @@ export function InlineEdit({
         setDraft(value);
         setEditing(true);
       }}
-      className={`group -mx-1 inline-flex cursor-pointer items-center gap-1 rounded px-1 transition-colors hover:bg-blue-50 ${
+      className={`group tap-area relative -mx-1 inline-flex cursor-pointer items-center gap-1 rounded px-1 transition-colors hover:bg-blue-50 ${
         truncate ? "max-w-full min-w-0" : ""
       } ${className}`}
       title="Click to edit"

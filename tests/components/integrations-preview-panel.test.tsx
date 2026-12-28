@@ -6,7 +6,8 @@
  * can't change what is sent or refetched.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 import {
   mutationCalls,
   resetTrpcMock,
@@ -19,10 +20,6 @@ import type { PreviewData } from "@/components/settings/integrations-types";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
-}));
-vi.mock("@/lib/context/user-context", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
-  useUser: () => ({ name: "Alex", role: "admin", permissions: [] }),
 }));
 
 import { PreviewPanel } from "@/components/settings/integrations-preview-panel";
@@ -168,8 +165,9 @@ function makePreview(): PreviewData {
 }
 
 function renderPanel() {
-  render(
+  renderWithApp(
     <PreviewPanel preview={makePreview()} isActive={true} service="ynab" />,
+    { role: "admin" },
   );
 }
 
@@ -365,7 +363,7 @@ describe("PreviewPanel — portfolio section writes", () => {
       .getAllByDisplayValue("Link to existing...")
       .find((s) => s.textContent?.includes("Jordan IRA"))!;
     fireEvent.change(select, {
-      target: { value: "performance:5|Jordan IRA" },
+      target: { value: "performance:5|Jordan IRA|1" },
     });
     expect(mutationCalls("sync.updateAccountMappings")).toEqual([
       {
@@ -374,6 +372,7 @@ describe("PreviewPanel — portfolio section writes", () => {
           {
             localId: "performance:5",
             localName: "Jordan IRA",
+            ownerPersonId: 1,
             remoteAccountId: "remote-1",
             syncDirection: "push",
             performanceAccountId: 5,

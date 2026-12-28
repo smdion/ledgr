@@ -17,13 +17,11 @@ import {
   MONTH_NAMES_SHORT,
 } from "@/lib/utils/format";
 import { useTheme } from "@/lib/hooks/use-theme";
+import { PANEL_BOX } from "@/components/ui/panel-box";
 import { GoalProjection } from "./types";
 import { monthKey } from "@/lib/pure/savings/savings-projection";
-import {
-  FUND_COLORS,
-  CHART_COLORS,
-  trajectoryChartPalette,
-} from "@/lib/utils/colors";
+import { FUND_COLORS, CHART_COLORS } from "@/lib/utils/colors";
+import { chartTheme } from "@/lib/utils/chart-theme";
 import { CHART_FONT } from "@/components/charts/chart-defaults";
 import { ChartFrame } from "@/components/charts/chart-frame";
 import { trajectorySummary } from "./savings-trajectory-chart.summary";
@@ -44,7 +42,7 @@ function useChartPalette() {
     negBadgeBg: "bg-red-50",
     negBadgeBorder: "border-red-200",
     negBadgeText: "text-red-600",
-    ...trajectoryChartPalette(dark),
+    ...chartTheme(dark),
   };
 }
 
@@ -150,7 +148,7 @@ export function SavingsTrajectoryChart({
     .map((gp) => gp.name);
 
   return (
-    <div className={`${p.bg} rounded-lg border p-3 sm:p-4`}>
+    <div className={`${p.bg} ${PANEL_BOX}`}>
       <div className="mb-3 flex items-center justify-between">
         <div>
           <h2 className={`text-sm font-semibold ${p.title}`}>

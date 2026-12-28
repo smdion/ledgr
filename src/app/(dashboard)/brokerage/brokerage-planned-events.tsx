@@ -1,6 +1,7 @@
 /** The Brokerage page's planned events: the saved ones and the form to add one. */
 import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
+import { BROKERAGE_GOAL_TIPS } from "@/lib/config/display-labels/savings";
 import { investedAtStartOf } from "@/lib/pure/advice/goldilocks";
 import {
   LumpSumForm,
@@ -42,7 +43,7 @@ export function PlannedEventsCard({
       <p className="text-muted mb-2 text-xs">
         One-time injections or withdrawals that modify the projection (bonus,
         inheritance, down payment).
-        <HelpTip text="Unlike goals (which set a target and let the engine decide if it's funded), planned events directly add or remove dollars in a specific year." />
+        <HelpTip text={BROKERAGE_GOAL_TIPS.plannedEvents} />
       </p>
       <EngineWarnings warnings={notes} />
       {brokerageLumpSums.length > 0 && (

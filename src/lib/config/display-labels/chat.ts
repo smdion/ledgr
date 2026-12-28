@@ -13,15 +13,30 @@ export const CHAT_TOPICS = [
       "retirement_withdrawal",
       "year_detail",
       "coast_fire",
+      "tax_buckets",
+      "tax_buckets_at_retirement",
+      "stress_test",
+      "projection_health",
+      "strategy_comparison",
     ],
   },
+  { words: "what-ifs of your plan", tools: ["what_if"] },
   { words: "pay and savings", tools: ["paycheck", "savings_rate"] },
   {
     words: "budget and spending",
-    tools: ["budget", "merchant_spending", "emergency_fund"],
+    tools: [
+      "budget",
+      "merchant_spending",
+      "spending_by_category",
+      "compare_spending_years",
+      "emergency_fund",
+    ],
   },
-  { words: "net worth", tools: ["net_worth_history"] },
-  { words: "investments", tools: ["asset_mix"] },
+  { words: "net worth", tools: ["net_worth_history", "compare_years"] },
+  {
+    words: "investments",
+    tools: ["asset_mix", "investment_performance", "portfolio_balances"],
+  },
   { words: "how Ledgr works", tools: ["explain_ledgr"] },
 ] as const;
 

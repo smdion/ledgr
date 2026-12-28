@@ -1,5 +1,6 @@
 import { useOwnRateLimitBucket } from "./rate-limit-bucket";
 import { seedPrivacyHousehold } from "./privacy-household";
+import { DASHBOARD_ROUTES } from "./dashboard-routes";
 import { test, expect, type Page } from "@playwright/test";
 
 /**
@@ -20,37 +21,6 @@ import { test, expect, type Page } from "@playwright/test";
 
 const PRIVACY_COOKIE = "ledgr-privacy";
 const DOLLAR_AMOUNT = /\$\s?-?\d/;
-
-// Mirrors the sidebar. Help and the methodology pages are static prose with
-// dollar examples, and /demo is the profile picker.
-const ROUTES = [
-  "/",
-  "/paycheck",
-  "/budget",
-  "/savings",
-  "/expenses",
-  "/portfolio",
-  "/performance",
-  "/brokerage",
-  "/house",
-  "/assets",
-  "/liabilities",
-  "/networth",
-  "/historical",
-  "/upkeep/utilities",
-  "/recommendations",
-  "/milestones",
-  "/retirement",
-  "/contributions",
-  "/analytics",
-  "/tax-buckets",
-  "/tax-optimization",
-  "/tools",
-  "/budget?tab=whatif",
-  "/versions",
-  "/settings",
-  "/data-browser",
-];
 
 /** Visible text of the page, minus anything opted out of privacy masking. */
 async function visibleText(page: Page): Promise<string> {
@@ -174,7 +144,7 @@ test.describe("Privacy mode", () => {
     ]);
 
     const leaks: string[] = [];
-    for (const route of ROUTES) {
+    for (const route of DASHBOARD_ROUTES) {
       await page.goto(route);
       await waitForContent(page);
       const match = (await visibleText(page)).match(

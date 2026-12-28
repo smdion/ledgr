@@ -1,6 +1,6 @@
 /**
  * "Changes by year" to a Contribution Profile leaves out the contributions of a job that ended
- * before the switch year began; every other one counts. Fictional households.
+ * before the switch year began; every other one counts for its job's checks. Fictional households.
  */
 import "../../../../routers/setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
@@ -153,14 +153,31 @@ describe("buildEnginePayload: a profile switch and a job's end", () => {
   });
 
   it.each([
-    ["a second current job", "2025-03-01", undefined],
-    ["a job that ends after the switch year", "2025-03-01", "2032-06-30"],
-    ["a job that ends in the switch year", "2025-03-01", "2030-01-01"],
-    ["a job that starts later", "2032-10-01", undefined],
-  ])("counts %s for whole years", async (_, startDate, endDate) => {
+    ["a second current job", "2025-03-01", undefined, { 2030: 10800 }],
+    [
+      "a job that ends after the switch year, from its end",
+      "2025-03-01",
+      "2032-06-30",
+      { 2030: 10800, 2032: 9000, 2033: 7200 },
+    ],
+    // Its job ends January 1, before that year's first payday.
+    [
+      "a job that ends in the switch year",
+      "2025-03-01",
+      "2030-01-01",
+      { 2030: 7200 },
+    ],
+    // 7 of 26 two-week checks from October 1: $3,600 × 7 / 26.
+    [
+      "a job that starts later, from its start",
+      "2032-10-01",
+      undefined,
+      { 2030: 7200, 2032: 8169.23, 2033: 10800 },
+    ],
+  ])("counts %s for its checks", async (_, startDate, endDate, expected) => {
     const other = { startDate, endDate, monthly: ["300"] };
     const { yearly } = await switched([[CURRENT, other]], [2030]);
-    expect(yearly).toEqual({ 2030: 10800 });
+    expect(yearly).toEqual(expected);
   });
 
   it("leaves out a job that ended the day before the switch year", async () => {
@@ -180,7 +197,7 @@ describe("buildEnginePayload: a profile switch and a job's end", () => {
       monthly: ["300"],
     };
     const { yearly } = await switched([[CURRENT, other]], [2030, 2033]);
-    expect(yearly).toEqual({ 2030: 10800, 2033: 7200 });
+    expect(yearly).toEqual({ 2030: 10800, 2031: 9000, 2032: 7200, 2033: 7200 });
   });
 
   it("keeps the switch's accounts in the catch-up years it adds", async () => {
@@ -210,6 +227,13 @@ describe("buildEnginePayload: a profile switch and a job's end", () => {
   it("goes by each person's own jobs", async () => {
     const sams = [{ ...CURRENT, endDate: "2031-06-30" }];
     const { yearly } = await switched([[ENDED, CURRENT], sams], [2030, 2033]);
-    expect(yearly).toEqual({ 2030: 14400, 2033: 8400 });
+    // From 2050, retirement, each followed job's rows are back: those that go on are read then.
+    expect(yearly).toEqual({
+      2030: 14400,
+      2031: 11400,
+      2032: 8400,
+      2033: 8400,
+      2050: 14400,
+    });
   });
 });

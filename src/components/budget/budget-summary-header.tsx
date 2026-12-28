@@ -3,13 +3,15 @@
 
 import { Badge } from "@/components/ui/badge";
 import { CellButton } from "@/components/ui/cell-button";
+import { monthsNote } from "./budget-summary-looks";
 
 type BudgetSummaryHeaderProps = {
   nameColWidth: number | undefined;
   cols: string[];
   isWeighted: boolean;
   activeColumn: number;
-  onSetActiveColumn: (col: number) => void;
+  /** Absent for a viewer without Budget access: the headers aren't clickable. */
+  onSetActiveColumn?: (col: number) => void;
   columnMonths: number[] | null;
   apiService: string | null | undefined;
   apiLinkedColumnIndex: number | null | undefined;
@@ -25,6 +27,7 @@ export function BudgetSummaryHeader({
   apiService,
   apiLinkedColumnIndex,
 }: BudgetSummaryHeaderProps) {
+  const pick = isWeighted ? undefined : onSetActiveColumn;
   return (
     <thead>
       <tr className="border-strong border-b-2">
@@ -43,20 +46,24 @@ export function BudgetSummaryHeader({
               isWeighted
                 ? "text-primary"
                 : colIndex === activeColumn
-                  ? "cursor-pointer bg-blue-50 text-blue-700"
-                  : "text-primary cursor-pointer hover:text-blue-600"
+                  ? pick
+                    ? "cursor-pointer bg-blue-50 text-blue-700"
+                    : "bg-blue-50 text-blue-700"
+                  : pick
+                    ? "text-primary cursor-pointer hover:text-blue-600"
+                    : "text-primary"
             }`}
-            onClick={isWeighted ? undefined : () => onSetActiveColumn(colIndex)}
+            onClick={pick ? () => pick(colIndex) : undefined}
             title={
               isWeighted
-                ? `${label} — ${columnMonths?.[colIndex] ?? 0} month${(columnMonths?.[colIndex] ?? 0) !== 1 ? "s" : ""}`
+                ? `${label} — ${monthsNote(columnMonths?.[colIndex] ?? 0)}`
                 : colIndex === activeColumn
-                  ? `${label} is the active budget mode`
-                  : `Set ${label} as active mode`
+                  ? `${label} is the active budget column`
+                  : pick && `Set ${label} as the active column`
             }
           >
             <CellButton
-              enabled={!isWeighted}
+              enabled={pick !== undefined}
               pressed={colIndex === activeColumn}
             >
               {label}
@@ -76,7 +83,7 @@ export function BudgetSummaryHeader({
         {isWeighted && (
           <th
             className="text-primary bg-surface-sunken/60 min-w-[90px] px-2 py-1.5 text-right font-semibold"
-            title="Weighted average across modes — what a typical month looks like"
+            title="Weighted average across columns — what a typical month looks like"
           >
             Blended
           </th>

@@ -12,7 +12,11 @@ import {
   accountDisplayName,
 } from "@/lib/utils/format";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
-import { COMPOSITION_BUCKET_LABELS } from "@/lib/config/display-labels";
+import {
+  COMPOSITION_BUCKET_LABELS,
+  TAX_BUCKET_DESCRIPTIONS,
+} from "@/lib/config/display-labels";
+import { HelpTip } from "@/components/ui/help-tip";
 import { accountColor } from "@/lib/utils/colors";
 import { portfolioBreakdowns } from "@/lib/pure/net-worth/portfolio-breakdowns";
 import { SummaryTable } from "./summary-table";
@@ -54,7 +58,7 @@ export function AccountBalanceOverview() {
   } = overviewData;
 
   return (
-    <Card className="mt-6">
+    <Card className="mt-6" reading="portfolio">
       <div className="mb-4 flex items-baseline justify-between">
         <h3 className="text-secondary text-sm font-semibold">
           Account Balances
@@ -66,7 +70,7 @@ export function AccountBalanceOverview() {
 
       <StoredDataNotes notes={overviewData.ownerNotes} />
       {/* Summary panels grid */}
-      <div className="mb-6 grid grid-cols-2 gap-6 lg:grid-cols-4">
+      <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <SummaryTable
           title="By Account Type"
           rows={accountTypeRows}
@@ -87,6 +91,7 @@ export function AccountBalanceOverview() {
         />
         <SummaryTable
           title="Tax Bucket"
+          tip={<HelpTip lines={Object.values(TAX_BUCKET_DESCRIPTIONS)} />}
           rows={taxRows}
           total={portfolioTotal}
           showPercent

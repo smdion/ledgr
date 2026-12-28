@@ -12,7 +12,7 @@ If no change is provided, ask: "What schema change are you reviewing? Paste the 
 
 ## Step 0 — Consult the advisor
 
-Before committing, run the proposed change past `.claude/agents/advisor.md`. Per `CLAUDE.md`'s "When to consult the advisor" section, changes to `lib/db/pg/*.ts` are exactly the kind of change that should go through the advisor before committing. Frame it as "here's what I plan to do and why," with enough context for the advisor to disagree.
+Before committing, run the proposed change past `.claude/agents/advisor.md`: `CLAUDE.md`'s "When to consult the advisor" section lists `lib/db/pg/*.ts`. Frame it as "here's what I plan to do and why," with enough context for the advisor to disagree.
 
 ---
 
@@ -38,7 +38,7 @@ Check: does the new column have a `.default()` or `.$defaultFn()`? If NOT NULL w
 
 ### Adding a CHECK constraint
 
-Check that the constraint is valid for ALL existing rows, not just new ones. The v0.5 migration learned this the hard way — a `lifetime_gains >= 0` CHECK was added that aborted on real data because cumulative gains can legitimately be negative after a bad market year.
+Check that the constraint is valid for ALL existing rows, not just new ones. Example: a `lifetime_gains >= 0` CHECK aborts on real data, because cumulative gains can be negative after a bad market year.
 
 Ask: could any existing row in production violate this constraint? If yes, the constraint is wrong or needs a WHERE clause.
 
@@ -75,7 +75,7 @@ Every schema change must follow the project's established conventions.
 **Decimal precision:**
 
 - Dollar amounts: `decimal(14, 2)` — two decimal places; this is the project's
-  established width (46 such columns; zero `decimal(12, 2)`)
+  established width (the one `decimal(12, 2)` is `budget_income_adjustments.amount`)
 - Rates (percentages, return rates): `decimal(12, 6)` or `decimal(8, 6)` — six decimal places
 - Using `decimal(12, 2)`, `decimal(10, 2)`, or other widths for dollar amounts is a
   violation unless justified
@@ -141,7 +141,7 @@ Every structural change (add column, add table, add index, change type, add cons
 
 If the change adds a new column to an existing table, existing backup files (`.json` exports) won't have that column. `src/lib/db/backup/backup-transforms.ts` must be updated to handle the missing column with an appropriate default.
 
-Check the existing transform registry. The new transform must handle all prior versions that lack the new column.
+Check the existing transform registry. The new transform must handle every prior version.
 
 ### 4. Run docs:verify
 
@@ -170,7 +170,7 @@ Beyond conventions, check that the change aligns with DESIGN.md § Data Model Pr
 
 **Computed values are not stored — with documented exceptions:**
 
-- If the new column stores a value that can be computed from existing data at read time, it should not be stored (stale data risk)
+- Never store a value that can be computed from existing data at read time (stale data risk)
 - Exceptions that ARE stored: finalized year-end records (`net_worth_annual`), immutable post-finalization return rates, cumulative lifetime fields with a cascade rule
 - If storing a computed value, the PR must document the sync/cascade mechanism — what updates this column when its inputs change?
 

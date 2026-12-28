@@ -7,8 +7,8 @@
  * Invented household: Alex routes the extra paychecks to one savings goal.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
-import { UserProvider } from "@/lib/context/user-context";
+import { screen } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 import type { Permission } from "@/lib/config/permissions";
 import type { ExtraPaycheckRoutingData } from "@/lib/db/schema-pg";
 import { mutationCalls, resetTrpcMock } from "./trpc-mock";
@@ -44,14 +44,13 @@ beforeEach(() => {
 });
 
 const renderAs = (user: Person, disabled = false) =>
-  render(
-    <UserProvider user={user}>
-      <ExtraPaycheckDestinationToggle
-        jobId={10}
-        routing={routing}
-        disabled={disabled}
-      />
-    </UserProvider>,
+  renderWithApp(
+    <ExtraPaycheckDestinationToggle
+      jobId={10}
+      routing={routing}
+      disabled={disabled}
+    />,
+    user,
   );
 
 const people = [

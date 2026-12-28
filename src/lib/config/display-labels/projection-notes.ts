@@ -6,7 +6,9 @@ import type {
   ProjectionReason,
 } from "@/lib/config/projection-notes";
 import {
+  getAccountTypeConfig,
   getDisplayConfig,
+  isRothType,
   type AccountCategory,
 } from "@/lib/config/account-types";
 import { formatPercent } from "@/lib/utils/percent";
@@ -20,6 +22,12 @@ const splitPercent = (share: number) =>
 const plain = (amount: number) => `$${amount.toFixed(0)}`;
 const accountLabel = (category: AccountCategory) =>
   getDisplayConfig(category).displayLabel.toUpperCase();
+
+/** An account paid from pay: its pre-tax money over a limit is taxed before it is invested. */
+const lessPayTax = (category: AccountCategory) =>
+  getAccountTypeConfig(category).isPayrollDeductible
+    ? ", less any income tax on pre-tax pay in it"
+    : "";
 
 /** What an RMD shortfall costs and where `rest`, the money that would meet it, is held. */
 const rmdShortfallRest = (
@@ -57,10 +65,9 @@ function projectionReasonText(reason: ProjectionReason): string {
     case "account-order-missing":
       return "No account order configured — contributions cannot be routed. Configure account priority in contribution settings.";
     case "contribution-tax-type-cap": {
-      const [capped, other] =
-        reason.capped === "roth"
-          ? ["Roth", "Traditional"]
-          : ["Traditional", "Roth"];
+      const [capped, other] = isRothType(reason.capped)
+        ? ["Roth", "Traditional"]
+        : ["Traditional", "Roth"];
       return `${capped} cap (${dollars(reason.cap)}) hit — ${dollars(reason.shifted)} shifted to ${other} in ${reason.category}`;
     }
     case "contribution-capped":
@@ -68,9 +75,9 @@ function projectionReasonText(reason: ProjectionReason): string {
     case "contribution-split-over":
       return `${reason.category}: ${dollars(reason.over)} overflow (${reason.by === "account-cap" ? "account cap" : "IRS limit"} ${dollars(reason.limit)} exceeded)`;
     case "contributions-over-irs-limit":
-      return `${accountLabel(reason.category)} contributions over the IRS limit (${reason.owners.map((owner) => owner ?? "joint").join(", ")}) — ${dollars(reason.over)} overflow → brokerage`;
+      return `${accountLabel(reason.category)} contributions over the IRS limit (${reason.owners.map((owner) => owner ?? "joint").join(", ")}) — ${dollars(reason.over)} overflow → brokerage${lessPayTax(reason.category)}`;
     case "contributions-over-account-cap":
-      return `${accountLabel(reason.category)} contributions exceed account limit ${dollars(reason.cap)} — ${dollars(reason.over)} overflow → brokerage`;
+      return `${accountLabel(reason.category)} contributions exceed account limit ${dollars(reason.cap)} — ${dollars(reason.over)} overflow → brokerage${lessPayTax(reason.category)}`;
     case "paycheck-missing":
       return `${reason.year}: ${reason.person ? `${reason.person}'s pay` : "Pay"} has no paycheck to figure its take-home from, so it counts as $0 brought home. Its W-4 status has no withholding table, or there is no pay today. An admin can add the table in Settings → Reference Data. Or add the pay in Profiles → Salary.`;
     case "portfolio-saving-skipped":

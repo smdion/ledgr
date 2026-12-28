@@ -66,8 +66,8 @@ describe("categorySpend", () => {
         name: "Food",
         current: -30.3,
         prior: -60.6,
-        diff: 30.3,
-        percentChange: 50,
+        spentMore: -30.3,
+        spentMorePercent: -50,
       },
     ]);
   });
@@ -228,8 +228,8 @@ describe("categorySpend", () => {
         name: UNNAMED_CATEGORY_LABEL,
         current: -4,
         prior: 0,
-        diff: -4,
-        percentChange: null,
+        spentMore: 4,
+        spentMorePercent: null,
       },
     ]);
   });

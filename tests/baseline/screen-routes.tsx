@@ -1,10 +1,9 @@
 /**
  * The routes and households the screens baseline pins (screens.test.tsx).
  *
- * Routes: every page v0.10.4 touches (the ten client pages, the expenses
- * page, and retirement, contributions, portfolio, budget, brokerage and the
- * dashboard), each by the component its `page.tsx` renders. Loaded lazily,
- * so the test's mocks are in place first.
+ * Routes: each page by the component its `page.tsx` renders. Loaded lazily,
+ * so the test's mocks are in place first. Not here yet: tax-optimization,
+ * benchmarks, milestones, recommendations, profiles and data-browser.
  */
 import type { ComponentType } from "react";
 
@@ -22,6 +21,12 @@ export const SCREEN_ROUTES: ScreenRoute[] = [
     file: "dashboard",
     load: async () =>
       (await import("@/app/(dashboard)/dashboard-content")).DashboardContent,
+  },
+  {
+    route: "/assets",
+    file: "assets",
+    load: async () =>
+      (await import("@/app/(dashboard)/assets/assets-content")).AssetsContent,
   },
   {
     route: "/brokerage",
@@ -58,6 +63,13 @@ export const SCREEN_ROUTES: ScreenRoute[] = [
         .HistoricalContent,
   },
   {
+    route: "/historical/compare",
+    file: "historical-compare",
+    load: async () =>
+      (await import("@/app/(dashboard)/historical/compare/compare-content"))
+        .CompareContent,
+  },
+  {
     route: "/house",
     file: "house",
     load: async () =>
@@ -83,6 +95,13 @@ export const SCREEN_ROUTES: ScreenRoute[] = [
     load: async () =>
       (await import("@/app/(dashboard)/paycheck/paycheck-content"))
         .PaycheckContent,
+  },
+  {
+    route: "/performance",
+    file: "performance",
+    load: async () =>
+      (await import("@/app/(dashboard)/performance/performance-content"))
+        .PerformanceContent,
   },
   {
     route: "/portfolio",
@@ -111,6 +130,19 @@ export const SCREEN_ROUTES: ScreenRoute[] = [
     load: async () =>
       (await import("@/app/(dashboard)/settings/settings-content"))
         .SettingsContent,
+  },
+  {
+    route: "/tax-buckets",
+    file: "tax-buckets",
+    load: async () =>
+      (await import("@/app/(dashboard)/tax-buckets/tax-buckets-content"))
+        .TaxBucketsContent,
+  },
+  {
+    route: "/taxes",
+    file: "taxes",
+    load: async () =>
+      (await import("@/app/(dashboard)/taxes/taxes-content")).TaxesContent,
   },
   {
     route: "/tools",

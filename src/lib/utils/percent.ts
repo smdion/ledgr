@@ -5,6 +5,12 @@ export function formatPercent(value: number, decimals = 0): string {
   return `${(value * 100).toFixed(decimals)}%`;
 }
 
+/** A share as a percent with at most two decimals and no trailing zeros (0.0325 → "3.25%",
+ *  0.04 → "4%"): a typed rate or a case's rate, shown as written. */
+export function formatTrimmedPercent(value: number): string {
+  return `${Number((value * 100).toFixed(2))}%`;
+}
+
 /** A gap between two shares, in percentage points to one decimal ("30.0 pts", "+30.0 pts" signed):
  *  the one way every page and the chat write how far a share is from its target. */
 export function formatPoints(gap: number, signed = false): string {

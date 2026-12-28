@@ -263,6 +263,10 @@ describe("ProjectionHeroKpis", () => {
       simulated: ran ? { ranAt: RAN_AT } : { absent: "notRun" },
       atRetirement: point,
       atEnd: point,
+      peak: {
+        today: { year: 2050, balance: 1_700_000 },
+        nominal: { year: 2052, balance: 2_200_000 },
+      },
     });
   };
   const RAN_AT = "2026-12-13T11:48:00.000Z";
@@ -274,7 +278,14 @@ describe("ProjectionHeroKpis", () => {
     const s = baseMockState({ result: minResult });
     const { unmount } = render(<ProjectionHeroKpis state={s} />);
     expect(screen.getByText("$1,000,000.00")).toBeInTheDocument();
+    // The Peak Balance is the reading's too, in the shown dollars.
+    expect(screen.getByText("$1,700,000.00")).toBeInTheDocument();
     unmount();
+    const { unmount: nominal } = render(
+      <ProjectionHeroKpis state={{ ...s, dollarMode: "nominal" }} />,
+    );
+    expect(screen.getByText("$2,200,000.00")).toBeInTheDocument();
+    nominal();
     nestEgg(true);
     const run = {
       successRate: 0.9,
@@ -468,8 +479,8 @@ describe("ProjectionHeroKpis", () => {
     verdict({ successRate: 0.6, tone: "red" });
     render(<ProjectionHeroKpis state={s} />);
     // Below 0.75 is red, from 0.75 amber, from 0.90 green (simulationRateTone).
-    expect(screen.getByText("60%")).toHaveClass("text-red-500");
-    expect(screen.getByText("95%")).toHaveClass("text-green-500");
+    expect(screen.getByText("60%")).toHaveClass("text-red-700");
+    expect(screen.getByText("95%")).toHaveClass("text-green-700");
     // One stability ring, against the budget.
     expect(screen.getAllByText(/^vs /).map((e) => e.textContent)).toEqual([
       "vs budget",

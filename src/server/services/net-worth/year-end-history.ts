@@ -4,9 +4,9 @@ import { asc } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { toNumber } from "@/lib/utils/numbers";
 import { getAllPeople } from "@/server/data/people";
+import { readsOf } from "@/server/data/request-scope";
 import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
 import { getHomeImprovements } from "@/server/data/home-improvements";
-import { safeDivide } from "@/lib/utils/math";
 import {
   parseLocalDateOnly,
   localMidnight,
@@ -14,11 +14,9 @@ import {
 } from "@/lib/utils/date";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { computeHomeImpCumulative } from "@/lib/pure/net-worth/historical";
-import { jobScheduleDates } from "@/lib/pure/paycheck/paycheck-input";
 import {
   applySalaryProfileRow,
   mergeSalaryProfileJobFields,
-  thisYearJobPay,
 } from "@/lib/pure/household/compensation";
 import { fetchSalaryProfile } from "@/server/data/salaries";
 import { salaryProfileNotes } from "@/server/services/profiles/salary-profile-notes";
@@ -35,10 +33,9 @@ import {
 } from "@/lib/pure/debts/mortgage-balance";
 import { homeMarketValue } from "@/lib/pure/net-worth/home-value";
 import {
-  checksPaidYtd,
-  periodsBeforeStart,
-} from "@/lib/pure/paycheck/pay-periods-in-year";
-import { PAY_PERIOD_CONFIG } from "@/lib/config/pay-periods";
+  householdPaySoFar,
+  paidShareOfYear,
+} from "@/lib/pure/net-worth/pay-so-far";
 import {
   accountTypeToPerformanceCategory,
   PERF_CATEGORY_ALL,
@@ -107,6 +104,7 @@ async function computeYearEndHistory(
   asOfDate: Date,
   targeting?: YearEndHistoryTargeting,
 ) {
+  const reads = { db, ...readsOf(db) }; // shared with this year's gross
   const [
     nwRows,
     perfAccounts,
@@ -149,7 +147,7 @@ async function computeYearEndHistory(
       .select()
       .from(schema.propertyTaxes)
       .orderBy(asc(schema.propertyTaxes.id)),
-    getAllPeople(db),
+    reads.load(getAllPeople),
     getHomeImprovements(db),
   ]);
   const fiBasis = await loadFiBasis(db, asOfDate, settings, targeting);
@@ -159,9 +157,8 @@ async function computeYearEndHistory(
   const salaryProfile = await fetchSalaryProfile(db, salaryProfileId);
   const salaryProfileActiveMap = applySalaryProfileRow(salaryProfile);
   let payNotes: string[] = [];
+  let gross: Awaited<ReturnType<typeof loadYearGross>> | null = null;
   const currentYear = asOfDate.getFullYear();
-  const yearPay = (job: { id: number }) =>
-    thisYearJobPay(job, salaryProfileActiveMap, undefined, currentYear);
 
   // Cumulative home improvements by year from the items (the stored column is per-year).
   const { homeImprovementsCumulativeByYear, propTaxByYear } = homeFiguresByYear(
@@ -178,17 +175,15 @@ async function computeYearEndHistory(
     institution: string;
     accountLabel: string;
   }): (typeof perfAccounts)[number] {
-    if (account.performanceAccountId == null) {
+    if (account.performanceAccountId == null)
       throw new Error(
         `account_performance.id=${account.id} (${account.institution}:${account.accountLabel}) has null performanceAccountId`,
       );
-    }
     const master = perfAccountMap.get(account.performanceAccountId);
-    if (!master) {
+    if (!master)
       throw new Error(
         `account_performance.id=${account.id} references missing performance_account.id=${account.performanceAccountId}`,
       );
-    }
     return master;
   }
 
@@ -232,7 +227,6 @@ async function computeYearEndHistory(
     }
   }
 
-  // Performance by year and each account_performance row's own parentCategory.
   const { perfByParentCategoryByYear, perfSummaryByYear } =
     yearEndPerformanceSummary(
       accountPerfRows,
@@ -272,7 +266,6 @@ async function computeYearEndHistory(
 
     const perfStamp = findStoredStamp(settings, "performance_last_updated");
     const { cash } = await getEffectiveCash(db, settings);
-    const otherAssets = await getEffectiveOtherAssets(db, settings, asOfDate);
     // Typed figure, debts list and mapped cards; a finalized year stores its own.
     const otherLiabilities = (
       await getEffectiveOtherLiabilities(db, { asOf: asOfDate })
@@ -282,21 +275,22 @@ async function computeYearEndHistory(
       extraPayments,
       asOfDate,
     );
-    const houseValue = homeMarketValue(mortgageLoans);
 
     // Each person's one counted job (`findActiveJob`), as this year's gross counts it.
     const paidJobs = mergeSalaryProfileJobFields(
       countedJobs(jobs, asOfDate),
       salaryProfileActiveMap,
     );
-    const gross = await loadYearGross(db, salaryProfileActiveMap, asOfDate);
+    gross = await loadYearGross(reads, salaryProfileActiveMap, asOfDate);
+    // Pay so far: on the day performance data was recorded, not today.
+    const payDay = payCalendarDay(perfStamp ? new Date(perfStamp) : asOfDate);
     payNotes = salaryProfileNotes(salaryProfile, gross.unpaid, gross.unpaid);
 
     const balances = {
       portfolioTotal,
       cash,
-      houseValue,
-      otherAssets,
+      houseValue: homeMarketValue(mortgageLoans),
+      otherAssets: await getEffectiveOtherAssets(db, settings, asOfDate),
       mortgageBalance,
       otherLiabilities,
     };
@@ -330,7 +324,6 @@ async function computeYearEndHistory(
         ),
       };
     } else if (currentPortfolioRow) {
-      // Fallback to annual_performance row if no account data
       perfSummary = {
         beginningBalance: toNumber(currentPortfolioRow.beginningBalance),
         contributions: toNumber(currentPortfolioRow.totalContributions),
@@ -398,34 +391,8 @@ async function computeYearEndHistory(
       performanceByParentCategory:
         perfByParentCategoryByYear.get(currentYear) ?? {},
       portfolioByTaxLocation: portfolioByTaxLocationFrom(snapshotData.accounts),
-      // Salary-weighted across jobs, on the day performance data was recorded, not today.
-      ytdRatio: (() => {
-        const asOf = payCalendarDay(perfStamp ? new Date(perfStamp) : asOfDate);
-        let totalSalary = 0;
-        let weightedRatio = 0;
-        for (const job of paidJobs) {
-          // No pay recorded (or an unknown pay period): no schedule, so left out.
-          const pay = yearPay(job);
-          if (job.payPeriod == null || !pay) continue;
-          const ppy = PAY_PERIOD_CONFIG[job.payPeriod].periodsPerYear;
-          // Out of the checks this job pays this year, so YTD ÷ ratio is the year's total.
-          const anchor = jobScheduleDates(job).anchorPayDate;
-          const paid = checksPaidYtd(
-            asOf,
-            job.payPeriod,
-            anchor,
-            ppy,
-            job.startDate,
-          );
-          const thisYear =
-            ppy -
-            periodsBeforeStart(asOf, job.payPeriod, anchor, job.startDate);
-          const ratio = safeDivide(paid, thisYear, 0);
-          weightedRatio += ratio * pay.totalComp;
-          totalSalary += pay.totalComp;
-        }
-        return safeDivide(weightedRatio, totalSalary, 0);
-      })(),
+      ytdRatio: paidShareOfYear(paidJobs, gross.jobPay, payDay),
+      paySoFar: householdPaySoFar(gross.perPerson, paidJobs, payDay),
       // Placeholders — computed in final pass
       wealthScoreMarket: 0,
       wealthScoreCostBasis: 0,
@@ -447,7 +414,7 @@ async function computeYearEndHistory(
   }
 
   yearEndWealthMetrics(history, settings, people, mortgageLoans, fiBasis);
-  applyRecordedFiTargets(history, nwRows, asOfDate.getFullYear());
+  const fiCovers = applyRecordedFiTargets(history, nwRows, currentYear);
   return {
     rows: history,
     fi: fiFigures(fiBasis),
@@ -455,14 +422,17 @@ async function computeYearEndHistory(
     notes: leftOutMortgageNotes(mortgageLoans),
     /** Each job whose pay the live row's gross income leaves out. */
     payNotes,
-    /** What the rows were built from, for the year that just ended (`withYearJustEnded`). */
+    /** What the rows were built from (`withYearJustEnded` and Compare Years read it). */
     inputs: {
       stored,
       annualRows: annualPerfRows,
       settings,
       people,
+      gross, // the live row's; null with no live row
       mortgageLoans,
+      extraPayments,
       fiBasis,
+      fiCovers,
     },
   };
 }

@@ -1,6 +1,7 @@
 import { HelpTip } from "@/components/ui/help-tip";
 import type { DollarBasis } from "@/lib/config/enum-values";
-import { PillBtn, LabeledPillGroup, ControlZone } from "../pill-btn";
+import { PillBtn, LabeledPillGroup } from "@/components/ui/pill-btn";
+import { ControlZone } from "@/components/ui/control-zone";
 import type { ProjectionState } from "../projection-table-types";
 import { DollarsPills } from "./dollars-pills";
 import { DisplaySecondaryRow } from "./display-secondary-row";

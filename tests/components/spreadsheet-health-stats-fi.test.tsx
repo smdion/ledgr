@@ -25,6 +25,7 @@ const year = (
   otherAssets: 0,
   otherLiabilities: 0,
   grossIncome: 80000,
+  paySoFar: 80000,
   combinedAgi: 80000,
   isCurrent: false,
   perfLastUpdated: null,
@@ -52,7 +53,6 @@ const renderPair = (yearA: DetailedHistoryRow, yearB: DetailedHistoryRow) =>
     <SpreadsheetHealthStats
       yearA={yearA}
       yearB={yearB}
-      annualize={false}
       useMarketValue={true}
       showOutdated={false}
     />,

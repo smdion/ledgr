@@ -2,15 +2,15 @@
  *  page's inline edits send no priority or target mode. Create keeps its defaults. */
 import "./setup-mocks";
 import { describe, expect, it } from "vitest";
-import { adminSession, createTestCallerFor } from "./setup";
+import { createTestCallerFor } from "./setup";
 import { savingsRouter } from "@/server/routers/savings";
+import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({ savings: savingsRouter });
 
 describe("savings.savingsGoals.update keeps the fields it isn't sent", () => {
   it("an inline edit keeps an ongoing fund's priority and target mode", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const fund = await caller.savings.savingsGoals.create({
         name: "Car repairs",
         targetAmount: "2000",
@@ -30,14 +30,11 @@ describe("savings.savingsGoals.update keeps the fields it isn't sent", () => {
         priority: 4,
         targetMode: "ongoing",
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("moving a bucket under a parent keeps it a bucket, at its priority", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const parent = await caller.savings.savingsGoals.create({
         name: "Home",
         priority: 1,
@@ -59,14 +56,11 @@ describe("savings.savingsGoals.update keeps the fields it isn't sent", () => {
         priority: 2,
         targetMode: "bucket",
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("an edit that leaves out isActive keeps a deactivated emergency fund", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const fund = await caller.savings.savingsGoals.create({
         name: "Emergency Fund",
       });
@@ -85,14 +79,11 @@ describe("savings.savingsGoals.update keeps the fields it isn't sent", () => {
         isActive: false,
         isEmergencyFund: true,
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a field an edit sends still changes", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const fund = await caller.savings.savingsGoals.create({
         name: "Gifts",
         priority: 3,
@@ -105,14 +96,11 @@ describe("savings.savingsGoals.update keeps the fields it isn't sent", () => {
         targetMode: "fixed",
       });
       expect(updated).toMatchObject({ priority: 0, targetMode: "fixed" });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("create still takes its defaults", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const fund = await caller.savings.savingsGoals.create({ name: "New" });
       expect(fund).toMatchObject({
         priority: 0,
@@ -120,8 +108,6 @@ describe("savings.savingsGoals.update keeps the fields it isn't sent", () => {
         isEmergencyFund: false,
         targetMode: "fixed",
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 });

@@ -53,7 +53,21 @@ describe("autoMaxView", () => {
       currentThisYear: 10_000,
       target: 16,
       targetThisYear: 16_000,
+      underLimitThisYear: 500,
       wouldChange: true,
+    });
+  });
+
+  it("limits/L3 [LIM-29] 31% of $78,000 leaves $320 under $24,500 of room", () => {
+    // Room 24,500 ÷ 780 a percent = 31.41%; whole percents round down to
+    // 31% = 24,180, so 24,500 − 24,180 = 320 is left under the limit.
+    const view = autoMaxView(
+      withRow({ maxValue: 24_500 / 780, yearUnit: 780 }),
+    );
+    expect(view.target).toMatchObject({
+      target: 31,
+      targetThisYear: 24_180,
+      underLimitThisYear: 320,
     });
   });
 
@@ -80,6 +94,8 @@ describe("autoMaxView", () => {
       currentThisYear: 692.3 * 26,
       target: 692.3,
       targetThisYear: 692.3 * 26,
+      // 0.009 of a check under the limit, × 26 checks.
+      underLimitThisYear: 0.23,
       wouldChange: false,
     });
     expect(view.currentThisYear).toBe(692.3 * 26);

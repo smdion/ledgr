@@ -1,5 +1,6 @@
 /** Tax Buckets' grouping of Retirement money into its five buckets, with what is accessible
- *  now and locked: the page's hero and the emergency fund reading both call it. */
+ *  now and locked: the two Tax Buckets readings (through groupedBuckets) and the emergency
+ *  fund reading call it. */
 import {
   isTaxFreeBucket,
   isTripleTaxAdvantaged,
@@ -7,6 +8,11 @@ import {
   hasEarlyAccessRule,
   tracksCostBasis,
 } from "@/lib/config/account-types";
+import {
+  BUCKET_KEYS,
+  BUCKET_META,
+  type BucketKey,
+} from "@/lib/config/display-labels/tax-buckets";
 import { penaltyFreePrefixAmount } from "@/lib/pure/accounts/early-access";
 import type { AccountAnalysisEntry } from "./tax-bucket-analysis";
 
@@ -72,8 +78,40 @@ export function buildBuckets(entries: AccountAnalysisEntry[]) {
   };
 }
 
-export type BucketKey =
-  "traditional" | "rothIra" | "rothEmployer" | "brokerage" | "hsa";
+/** One group's balance, the part accessible, the locked part, and the part with no single
+ *  owner among the people that the split leaves out. */
+export type BucketAmounts = {
+  balance: number;
+  accessible: number;
+  locked: number;
+  excluded: number;
+};
+
+/** The household's amounts, then each bucket that holds an account, in the page's order. */
+export function groupedBuckets(entries: AccountAnalysisEntry[]) {
+  const grouped = buildBuckets(entries);
+  return {
+    household: {
+      balance: grouped.householdTotal,
+      accessible: grouped.householdAccessible,
+      locked: grouped.householdLocked,
+      excluded: grouped.householdExcluded,
+    } satisfies BucketAmounts,
+    buckets: BUCKET_KEYS.flatMap((key) => {
+      const b = grouped.buckets.get(key);
+      if (!b || b.entries.length === 0) return [];
+      const amounts: BucketAmounts = {
+        balance: b.balance,
+        accessible: b.accessibleNow,
+        locked: b.locked,
+        excluded: b.excluded,
+      };
+      return [
+        { key, label: BUCKET_META[key].label, amounts, entries: b.entries },
+      ];
+    }),
+  };
+}
 
 function bucketKeyFor(entry: AccountAnalysisEntry): BucketKey {
   if (tracksCostBasis(entry.category)) return "brokerage";

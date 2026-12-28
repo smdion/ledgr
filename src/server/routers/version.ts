@@ -18,6 +18,12 @@ import { loadHouseholdTimeZone } from "@/server/data/household-timezone";
 import { createVersion, restoreVersion } from "@/lib/db/backup/version-logic";
 import { renewAfterRestore } from "@/server/services/paycheck/net-pay-renewal";
 import { versionRetention } from "@/lib/db/backup/version-retention";
+import {
+  AUTO_VERSION_SCHEDULES,
+  cronLineInput,
+  readAutoVersionSchedule,
+} from "@/lib/db/backup/auto-version-schedule";
+import { getValidCronSecret } from "@/lib/auth/cron";
 import { tablesLostOnRestore } from "@/lib/db/backup/restore-data-loss";
 import { previewedRows } from "@/lib/db/backup/installation-rows";
 import { BackupRefusal } from "@/lib/db/backup/backup-refusal";
@@ -220,28 +226,22 @@ export const versionRouter = createTRPCRouter({
   /** Read auto-version schedule setting. */
   getSchedule: protectedProcedure.query(async ({ ctx }) => {
     const settings = await listAppSettings(ctx.db);
-    const scheduleSetting = settings.find(
-      (s) => s.key === "version_auto_schedule",
+    const stored = (key: string) => settings.find((s) => s.key === key)?.value;
+    const { schedule, cronExpression, notes } = readAutoVersionSchedule(
+      stored("version_auto_schedule"),
+      stored("version_auto_cron"),
     );
-    const cronSetting = settings.find((s) => s.key === "version_auto_cron");
-    return {
-      schedule:
-        typeof scheduleSetting?.value === "string"
-          ? scheduleSetting.value
-          : "daily",
-      cronExpression:
-        typeof cronSetting?.value === "string"
-          ? cronSetting.value
-          : "0 2 * * *",
-    };
+    // The server makes automatic versions only with a valid CRON_SECRET.
+    const automatic = getValidCronSecret() !== null;
+    return { schedule, cronExpression, notes, automatic };
   }),
 
   /** Update auto-version schedule. */
   setSchedule: versionProcedure
     .input(
       z.object({
-        schedule: z.enum(["off", "daily", "weekly", "monthly", "custom"]),
-        cronExpression: z.string().max(100).optional(),
+        schedule: z.enum(AUTO_VERSION_SCHEDULES),
+        cronExpression: cronLineInput.optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {

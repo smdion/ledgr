@@ -1,8 +1,8 @@
-// YNAB API client implementing BudgetAPIClient (https://api.ynab.com/v1,
-// Bearer token); amounts are milliunits (÷1000 for dollars).
+// YNAB's BudgetAPIClient (https://api.ynab.com/v1, Bearer token); amounts are milliunits (÷1000).
 
 import { otherTargetError, serviceError } from "./errors";
 import { LinkedCategories } from "./linked-categories";
+import { monthBudgetsBy } from "./month-budgets";
 import "server-only";
 import type { GoalShape } from "@/lib/config/budget-apps";
 import type { BudgetAPIClient, PreparedGoalWrite } from "./interface";
@@ -30,9 +30,8 @@ import { YNAB_DROPPED_GROUPS } from "@/lib/config/ynab";
 
 const YNAB_BASE = "https://api.ynab.com/v1";
 
-/** YNAB's `import_id` is its dedupe key (it has no Idempotency-Key header):
- *  the canonical fingerprint's hash, prefixed so it's recognizable as
- *  Ledgr's; YNAB allows 36 characters. */
+/** YNAB's `import_id` is its dedupe key (it has no Idempotency-Key header): the canonical
+ *  fingerprint's hash, prefixed so it's recognizable as Ledgr's; YNAB allows 36 characters. */
 function ynabImportId(tx: NewBudgetTransaction): string {
   const idempotencyKey = transactionIdempotencyKey({
     importKey: tx.importKey,
@@ -45,8 +44,7 @@ function ynabImportId(tx: NewBudgetTransaction): string {
   return `ledgr:${idempotencyKey.slice(0, 30)}`;
 }
 
-/** The budgets an access token can open (YNAB's `/budgets` list). Also
- *  used before a connection is saved, to pick the budget. */
+/** The budgets an access token can open; also read before a connection is saved, to pick one. */
 export async function listYnabBudgets(
   accessToken: string,
 ): Promise<Array<{ id: string; name: string; lastModified: string | null }>> {
@@ -151,8 +149,13 @@ export class YnabClient implements BudgetAPIClient {
     return mapMonthDetail(res.data.month);
   }
 
-  /** Checks the link against the category list before any write. A target of
-   *  another shape is left alone, as Actual's note-based write does. */
+  readonly getMonthBudgets = monthBudgetsBy(
+    async () =>
+      (await this.request(pathOf`/months`, ynabSchemas.months)).data.months,
+    (month) => this.getMonthDetail(month),
+  );
+
+  /** Checks the link in the category list before any write; a target of another shape is left. */
   async prepareGoalWrite(
     categoryId: string,
     shape: GoalShape,
@@ -218,9 +221,8 @@ export class YnabClient implements BudgetAPIClient {
 
   async createTransaction(tx: NewBudgetTransaction): Promise<string> {
     const importId = ynabImportId(tx);
-    // A duplicate import_id isn't posted: YNAB answers without `transaction`
-    // (in `duplicate_import_ids`). A live one with the id is returned; a
-    // deleted one still holds the id, so nothing can be posted.
+    // A duplicate import_id isn't posted: YNAB answers without `transaction`. A live one with
+    // the id is returned; a deleted one still holds the id, so nothing can be posted.
     const res = await this.request(pathOf`/transactions`, ynabSchemas.created, {
       method: "POST",
       body: JSON.stringify({
@@ -230,8 +232,7 @@ export class YnabClient implements BudgetAPIClient {
           amount: toMilliunits(tx.amount),
           payee_name: tx.payeeName,
           memo: tx.memo,
-          // "reconciled" implies cleared: YNAB has one 3-value enum, not a
-          // separate reconciled field (see NewBudgetTransaction.reconciled).
+          // One 3-value enum: "reconciled" implies cleared (NewBudgetTransaction.reconciled).
           cleared: tx.reconciled
             ? "reconciled"
             : tx.cleared
@@ -261,8 +262,7 @@ export class YnabClient implements BudgetAPIClient {
     return (await this.withImportId(tx)).find((t) => !t.deleted)?.id ?? null;
   }
 
-  /** Transactions on `tx.date` or later holding its import id (deleted
-   *  ones too, if YNAB lists them). */
+  /** Transactions on `tx.date` or later holding its import id, deleted ones YNAB lists too. */
   private async withImportId(
     tx: NewBudgetTransaction,
   ): Promise<YnabTransaction[]> {

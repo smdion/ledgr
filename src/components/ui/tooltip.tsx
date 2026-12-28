@@ -11,6 +11,16 @@ import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 export const TOOLTIP_SURFACE_CLASSES =
   "rounded-lg bg-slate-900 dark:bg-slate-700 px-3.5 py-2.5 text-label leading-relaxed text-slate-100 shadow-xl";
 
+/** A tip's width: at most `maxWidth`, and never wider than the screen less the 12px collision
+ *  padding each side. */
+export const tipWidth = (maxWidth: number): React.CSSProperties => ({
+  maxWidth: `min(${maxWidth}px, calc(100vw - 24px))`,
+});
+
+/** A tip's text box: no taller than the screen less the padding and the tip's own, else it
+ *  scrolls. Inside the tip, so the arrow isn't clipped. */
+export const TIP_BODY_CLASSES = "max-h-[calc(100vh-44px)] overflow-y-auto";
+
 /** Radix-based tooltip: `content` (text or rich JSX) or `lines` (one line per string). */
 export function Tooltip({
   children,
@@ -52,9 +62,9 @@ export function Tooltip({
           avoidCollisions
           collisionPadding={12}
           className={`z-[9999] ${TOOLTIP_SURFACE_CLASSES} animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95`}
-          style={{ maxWidth }}
+          style={tipWidth(maxWidth)}
         >
-          {resolvedContent}
+          <div className={TIP_BODY_CLASSES}>{resolvedContent}</div>
           <TooltipPrimitive.Arrow className="fill-slate-900 dark:fill-slate-700" />
         </TooltipPrimitive.Content>
       </TooltipPrimitive.Portal>

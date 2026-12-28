@@ -7,6 +7,7 @@ import { useUser, hasPermission } from "@/lib/context/user-context";
 import { Card, Metric } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
+import { BROKERAGE_GOAL_TIPS } from "@/lib/config/display-labels/savings";
 import { confirm } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -122,7 +123,7 @@ export function BrokerageGoalsSection() {
     <>
       <h2 className="text-primary mt-8 mb-3 text-lg font-semibold">
         Long-Term Goals
-        <HelpTip text="Goals funded by your brokerage (after-tax) investment account. Unlike sinking funds held in cash, these grow with the market and withdrawals are subject to capital gains tax on the gains portion." />
+        <HelpTip text={BROKERAGE_GOAL_TIPS.goals} />
       </h2>
 
       {/* Summary KPIs */}
@@ -131,7 +132,7 @@ export function BrokerageGoalsSection() {
           <Metric value={formatCurrency(totalCommitment)} />
           <p className="text-muted mt-1 text-sm">
             Total Commitments
-            <HelpTip text="Sum of all active goal target amounts — total brokerage funds earmarked for future withdrawals" />
+            <HelpTip text={BROKERAGE_GOAL_TIPS.totalCommitments} />
           </p>
         </Card>
         <Card>

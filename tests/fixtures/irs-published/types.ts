@@ -85,4 +85,21 @@ export interface PublishedYear {
   /** Poverty guidelines for the year's ACA coverage: the ones HHS
    *  published the year before (26 CFR § 1.36B-1(h)), 48 states and DC. */
   readonly fpl: Cited<Readonly<Record<HouseholdSize, number>>>;
+  /** Every other shipped `limits` key for the year (contribution limits,
+   *  payroll tax, supplemental withholding, senior deduction): the figure
+   *  as the notice, revenue procedure, publication or statute prints it.
+   *  The standard deduction and § 63(f) keys are not repeated here: they
+   *  are `standardDeduction` and `agedOrBlind` above
+   *  (`TABLE_LIMIT_KEYS`). */
+  readonly limits: Readonly<Record<string, Cited<number>>>;
 }
+
+/** The shipped `limits` keys checked through the tables above rather than
+ *  `PublishedYear.limits`. */
+export const TABLE_LIMIT_KEYS: readonly string[] = [
+  "standard_deduction_single",
+  "standard_deduction_mfj",
+  "standard_deduction_hoh",
+  "additional_std_deduction_65_married",
+  "additional_std_deduction_65_unmarried",
+];

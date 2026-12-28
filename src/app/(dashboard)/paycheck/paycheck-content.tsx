@@ -11,7 +11,7 @@ import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
 import { PageHeader } from "@/components/ui/page-header";
 import { useScenario } from "@/lib/context/scenario-context";
-import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
+import { usePaycheckTaxYear } from "@/lib/hooks/use-household-income-summary";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
 import { useUser, hasPermission, isAdmin } from "@/lib/context/user-context";
@@ -25,7 +25,6 @@ import {
 } from "@/lib/db/shapes/profile-fields";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
-import { confirm } from "@/components/ui/confirm-dialog";
 import { PersonPaycheck } from "@/components/paycheck/person-paycheck";
 import { ContributionSnapshot } from "@/components/contributions/contribution-snapshot";
 import type { RawDeduction, RawContrib } from "@/components/paycheck/types";
@@ -38,7 +37,6 @@ import {
 import { salaryEntryEdit } from "@/lib/db/shapes/salary-entry-edit";
 import type { SalaryEntryWrite } from "@/lib/db/shapes/salary-entry-write";
 import { toast } from "@/lib/hooks/use-toast";
-import { SK_PAYCHECK_TAX_YEAR } from "@/lib/constants/settings-keys";
 import { TaxYearChips } from "@/components/paycheck/tax-year-chips";
 
 export function PaycheckContent() {
@@ -49,9 +47,7 @@ export function PaycheckContent() {
   const [contributionExpanded, setContributionExpanded] = useFocusReveal(
     "contributionElections",
   );
-  const [taxYearSetting, setTaxYearSetting] = usePersistedSetting<
-    number | null
-  >(SK_PAYCHECK_TAX_YEAR, null);
+  const [taxYearSetting, setTaxYearSetting] = usePaycheckTaxYear();
   const taxYearOverride = taxYearSetting ?? undefined;
   const setTaxYearOverride = (year: number | undefined) =>
     setTaxYearSetting(year ?? null);
@@ -521,11 +517,7 @@ export function PaycheckContent() {
                           : (data) => createDeduction.mutate(data),
                         onDeleteDeduction: !setupEditable
                           ? undefined
-                          : async (id: number) => {
-                              if (await confirm("Remove this deduction?")) {
-                                deleteDeduction.mutate({ id });
-                              }
-                            },
+                          : (id: number) => deleteDeduction.mutate({ id }),
                         onToggleAutoMax: (
                           id: number,
                           value: boolean,

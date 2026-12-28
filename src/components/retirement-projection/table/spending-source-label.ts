@@ -3,8 +3,8 @@ import type { SpendingSourceFacts } from "@/lib/pure/engine/types";
 import type { ProjectionState } from "../projection-table-types";
 import { carriedSpendingSourceLabel } from "@/lib/config/display-labels/retirement-projection";
 
-/** The year a carried figure was typed for, the year's set figure (with its note when typed for
- *  this year), else the budget profile and column; none without a profile. */
+/** The year a carried figure was typed for, a figure typed for this year (with its note), the
+ *  phase's set yearly amount, else the budget profile and column; none without a profile. */
 export function spendingSourceLabel(
   source: SpendingSourceFacts,
   expenseOverride: number | undefined,
@@ -15,11 +15,12 @@ export function spendingSourceLabel(
 ): string | undefined {
   if (source.spendingSource === "carried")
     return carriedSpendingSourceLabel(source.carriedFromYear);
-  const note = source.spendingSource === "typed" && notes ? ` (${notes})` : "";
-  if (expenseOverride != null) return `Set for this year${note}`;
+  if (source.spendingSource === "typed")
+    return `Changed for this year${notes ? ` (${notes})` : ""}`;
+  if (expenseOverride != null) return "Your set yearly amount";
   const profile = budgetProfileSummaries?.find((p) => p.id === budgetProfileId);
   if (!profile) return undefined;
   const column =
     budgetColumn != null ? profile.columnLabels[budgetColumn] : undefined;
-  return `${profile.name}${column ? ` (${column})` : ""}${note}`;
+  return `${profile.name}${column ? ` (${column})` : ""}`;
 }

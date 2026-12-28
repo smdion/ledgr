@@ -65,3 +65,58 @@ describe("HelpTip inside another control", () => {
     expect(tip()).not.toBeNull();
   });
 });
+
+/** One tap or click, in the order a browser fires it: focus comes with the compat mousedown,
+ *  after pointerup on touch and before it with a mouse. */
+function press(target: HTMLElement, pointerType: "touch" | "mouse") {
+  fireEvent.pointerDown(target, { pointerType, button: 0 });
+  if (pointerType === "mouse") act(() => target.focus());
+  fireEvent.pointerUp(target, { pointerType, button: 0 });
+  if (pointerType === "touch") act(() => target.focus());
+  fireEvent.click(target);
+}
+
+describe("HelpTip on touch", () => {
+  it("one tap opens it, a tap again closes it, a third opens it", () => {
+    const trigger = mount();
+    press(trigger, "touch");
+    expect(tip()).not.toBeNull();
+    press(trigger, "touch");
+    expect(tip()).toBeNull();
+    press(trigger, "touch");
+    expect(tip()).not.toBeNull();
+  });
+
+  it("a tap outside closes it", async () => {
+    const trigger = mount();
+    press(trigger, "touch");
+    expect(tip()).not.toBeNull();
+    // The tip listens for a press outside from the tick after it opens.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    fireEvent.pointerDown(document.body, { pointerType: "touch", button: 0 });
+    expect(tip()).toBeNull();
+  });
+
+  it("a mouse click still opens it", () => {
+    const trigger = mount();
+    press(trigger, "mouse");
+    expect(tip()).not.toBeNull();
+  });
+});
+
+describe("HelpTip's size", () => {
+  it("is held to the screen's width and height, whatever width it asks for", () => {
+    render(
+      <TooltipProvider>
+        <HelpTip text="A wide tip." maxWidth={460} />
+      </TooltipProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "A wide tip." }));
+    const body = screen
+      .getAllByText("A wide tip.")
+      .find((el) => el.classList.contains("overflow-y-auto"))!;
+    expect(body).toHaveClass("max-h-[calc(100vh-44px)]");
+    const content = body.parentElement!;
+    expect(content.style.maxWidth).toBe("min(460px, calc(100vw - 24px))");
+  });
+});

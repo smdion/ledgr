@@ -639,10 +639,10 @@ export function isPreTaxType(taxType: string): boolean {
   return taxType === "preTax";
 }
 
-/** Check if an engine-internal taxType key is tax-free (Roth). */
-export function isRothType(taxType: string): boolean {
-  return taxType === "roth";
-}
+/** Whether a key names the Roth side: a routing tax type, a side, a column's sub-key or a draw source. */
+export const isRothType = (key: string | null) => key === "roth";
+/** Whether a key names the Traditional side: a routing tax type or a side (never a sub-key, "trad"). */
+export const isTraditionalType = (key: string | null) => key === "traditional";
 
 /** Check if an engine-internal taxType key is after-tax (Brokerage). */
 export function isAfterTaxType(taxType: string): boolean {

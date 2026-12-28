@@ -25,9 +25,9 @@ A version is deployed before it is released, so a deploy problem is fixed on the
 
 ## Backups
 
-- **On startup** the migrator writes a JSON backup before applying any migration (in the data volume).
+- **On startup** the migrator writes a JSON backup before applying any migration, in the data volume (`/app/data`, or `LEDGR_BACKUP_DIR`).
 - **On demand:** the Versions page exports and imports backups; `pnpm backup:export` / `pnpm backup:import` do the same headless (`--dry-run` to check an import first). They and `pnpm db:migrate` read `.env` from the working directory (a variable already set wins). An export fails, naming the table, when a table can't be read; backup files are written owner-only (`0600`).
-- **In a container:** the image has no `pnpm` or scripts, so export from the Versions page (or run `pnpm backup:export` from a checkout pointed at the same database). The migrator's pre-upgrade backups land in the data volume (`/app/data`, or `LEDGR_BACKUP_DIR`).
+- **In a container:** the image has no `pnpm` or scripts, so export from the Versions page (or run `pnpm backup:export` from a checkout pointed at the same database).
 - **Keep `ENCRYPTION_KEY` with the backups.** A backup holds the integration credentials encrypted under the key in use when it was made; restored under another key, they don't decrypt and each integration must be set up again.
 - **Off-site:** `scripts/encrypted-backup.sh` encrypts an export at rest and can copy it elsewhere; run it from the host's scheduler.
 - **Before a release with a migration:** a full database dump (`pg_dump -Fc` on PostgreSQL, a copy of the database file on SQLite), checked to list its tables. It is the primary rollback.
@@ -42,7 +42,7 @@ A version is deployed before it is released, so a deploy problem is fixed on the
 4. Set `ENCRYPTION_KEY` to the new key in `.env`.
 5. Start Ledgr and check an integration still connects.
 
-The image has no `pnpm` or scripts: on a Docker install, stop the container and run the tool from a checkout of the same version (`pnpm install` there) against the same database: `DATABASE_URL` for PostgreSQL, or `SQLITE_PATH` pointing at the database file in the data volume. Backup files made before the rotation still hold credentials under the old key: keep the old key with them (§ Backups).
+On a Docker install (§ Backups: the image has no `pnpm`), stop the container. Run the tool from a checkout of the same version (`pnpm install` there) against the same database: `DATABASE_URL` for PostgreSQL, or `SQLITE_PATH` pointing at the database file in the data volume. Backup files made before the rotation still hold credentials under the old key: keep the old key with them (§ Backups).
 
 ## Monitoring
 
@@ -66,7 +66,11 @@ The image has no `pnpm` or scripts: on a Docker install, stop the container and 
 2. Dump the database if a migration is pending (§ Backups), then `pnpm run deploy X.Y.Z` (§ Deploy gate).
 3. Push the branch and open a pull request into `main`; wait for CI.
 4. Merge only with the owner's explicit OK.
-5. On `main`, at the merged commit: `pnpm release X.Y.Z --dry-run`, then `pnpm release X.Y.Z` (`scripts/release.sh`): no soak wait (green CI on the merged commit is the gate); refuses unless `package.json` is already at X.Y.Z (the bump is a commit in the release PR, step 1), checks the CHANGELOG entry, that CI is green for the merged commit (`scripts/ci-gate.ts`, as `pnpm run deploy` does) and docs, tags `vX.Y.Z`, pushes the tag only (never a branch: `main` takes changes through a PR) and creates the GitHub release from the CHANGELOG section.
+5. On `main`, at the merged commit: `pnpm release X.Y.Z --dry-run`, then `pnpm release X.Y.Z` (`scripts/release.sh`). There is no soak wait: green CI on the merged commit is the gate. The script:
+   - refuses unless `package.json` is already at X.Y.Z (the bump is a commit in the release PR, step 1);
+   - checks the CHANGELOG entry, the docs and the CI gate (`scripts/ci-gate.ts`, as `pnpm run deploy` does);
+   - tags `vX.Y.Z` and pushes the tag only (never a branch: `main` takes changes through a PR);
+   - creates the GitHub release from the CHANGELOG section.
 
 ### Vanguard's return forecasts
 

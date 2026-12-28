@@ -39,7 +39,9 @@ export function UpdatePerformanceForm({
 }: UpdatePerformanceFormProps) {
   // The rows are filled once, so they wait for a refetch too, not only a first load.
   const { data: lastSnap, isFetching: loadingSnap } =
-    trpc.netWorth.portfolioSnapshots.getLatest.useQuery({ year: currentYear });
+    trpc.netWorth.portfolioSnapshots.getLatest.useQuery({
+      onOrBefore: `${currentYear}-12-31`,
+    });
   // An earlier year's snapshot isn't how this year ended.
   const snapshotYear = calendarYear(lastSnap?.snapshot.snapshotDate ?? "");
   const yearSnap = snapshotYear === currentYear ? lastSnap : null;
@@ -70,12 +72,9 @@ export function UpdatePerformanceForm({
   useEffect(() => {
     const map = new Map<number, number>();
     for (const a of yearSnap?.accounts ?? []) {
-      if (a.performanceAccountId) {
-        map.set(
-          a.performanceAccountId,
-          (map.get(a.performanceAccountId) ?? 0) + parseFloat(a.amount),
-        );
-      }
+      if (!a.performanceAccountId) continue;
+      const held = map.get(a.performanceAccountId) ?? 0;
+      map.set(a.performanceAccountId, held + parseFloat(a.amount));
     }
     snapshotByPerfAccount.current = map;
   }, [yearSnap]);
@@ -100,9 +99,7 @@ export function UpdatePerformanceForm({
         accountType: a.accountType,
         subType: a.subType,
         displayName: accountDisplayName({
-          institution: a.institution,
-          // lint-violation-ok: passing accountLabel into the blessed accountDisplayName helper, not rendering it directly
-          accountLabel: a.accountLabel,
+          ...a,
           accountType: a.accountType ?? undefined,
         }),
         institution: a.institution,

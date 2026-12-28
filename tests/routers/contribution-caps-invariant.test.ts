@@ -246,13 +246,33 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
         accountId,
         fields: { contributionValue, contributionMethod: "percent_of_salary" },
       });
+    /** The profile's stored row, and this account's entry in it. */
+    const stored = () => {
+      const profile = t.db
+        .select()
+        .from(schema.contributionProfiles)
+        .where(eq(schema.contributionProfiles.id, profileId))
+        .get()!;
+      const af = profile.contributionActiveFields as {
+        contributionAccounts: Record<string, Record<string, unknown>>;
+      };
+      return {
+        name: profile.name,
+        entry: af.contributionAccounts[String(accountId)],
+      };
+    };
 
     it("lowering an over-limit contribution saves, even while it's still over", async () => {
-      await expect(setValue("25")).resolves.toBeDefined();
+      await setValue("25");
+      expect(stored().entry).toMatchObject({
+        contributionValue: "25",
+        contributionMethod: "percent_of_salary",
+      });
     });
 
     it("the most it can be saves", async () => {
-      await expect(setValue("20.41")).resolves.toBeDefined();
+      await setValue("20.41");
+      expect(stored().entry).toMatchObject({ contributionValue: "20.41" });
     });
 
     it("raising it over the limit is refused, with the most it can be", async () => {
@@ -263,9 +283,14 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
     });
 
     it("an edit that doesn't set a value still saves (the row keeps showing its error)", async () => {
-      await expect(
-        t.caller.contributionProfile.update({ id: profileId, name: "Renamed" }),
-      ).resolves.toBeDefined();
+      await t.caller.contributionProfile.update({
+        id: profileId,
+        name: "Renamed",
+      });
+      expect(stored()).toMatchObject({
+        name: "Renamed",
+        entry: { contributionValue: "20.41" },
+      });
     });
 
     it("refuses a joint 401(k): IRS limits are per person", async () => {
@@ -397,6 +422,50 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
           isActive: true,
         }),
       ).rejects.toThrow(/over the IRS limit/);
+    });
+
+    // Two joint IRAs from an older version, one 1,000 over its 7,500: moving
+    // that 1,000 to the other leaves the same total over, and puts it over anew.
+    it("money over one joint account's limit can't move to another joint account", async () => {
+      const [aId, bId] = [1, 2].map(() =>
+        addAccount(
+          {
+            accountType: "ira",
+            personId: null,
+            jobId: null,
+            ownership: "joint",
+          },
+          { contributionValue: "0", contributionMethod: "fixed_annual" },
+        ),
+      ) as [number, number];
+      const amounts = (a: number, b: number) =>
+        Object.fromEntries(
+          [
+            [aId, a],
+            [bId, b],
+          ].map(([id, value]) => [
+            String(id),
+            {
+              contributionValue: String(value),
+              contributionMethod: "fixed_annual",
+            },
+          ]),
+        );
+      const save = (after: ReturnType<typeof amounts>) =>
+        assertWithinIrsLimits(
+          t.rawDb,
+          {
+            profileId,
+            before: amounts(8_500, 0),
+            after,
+            touched: [aId, bId],
+          },
+          new Date(),
+        );
+      await expect(save(amounts(0, 8_500))).rejects.toThrow(
+        /over the IRS limit/,
+      );
+      await expect(save(amounts(7_500, 0))).resolves.toBeUndefined();
     });
 
     it("the refusal names the account the way the app does (owner + display label)", async () => {

@@ -25,12 +25,17 @@ import {
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => ({ name: "Dana", role: "admin", permissions: [] }),
+}));
 vi.mock("@/components/ui/confirm-dialog", () => ({
   confirm: vi.fn(async () => true),
   confirmWithDiff: vi.fn(async () => true),
   promptText: vi.fn(async () => null),
 }));
 
+import { confirmWithDiff } from "@/components/ui/confirm-dialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ContributionProfileManager } from "@/components/profiles/contribution/contribution-profile-manager";
 
@@ -219,6 +224,66 @@ describe("ContributionProfileManager smoke", () => {
         { id: 2 },
       ]),
     );
+  });
+
+  describe("activating a profile that drops one of the active profile's values", () => {
+    const entry = (contributionMethod: string, contributionValue: string) => ({
+      contributionMethod,
+      contributionValue,
+    });
+    beforeEach(() =>
+      setQuery("contributionProfile.getComparisonData", {
+        accounts: [
+          { id: 11, accountName: "Dana 401(k)", isPayroll: true, live: {} },
+          { id: 13, accountName: "Dana Roth IRA", isPayroll: false, live: {} },
+        ],
+        profiles: [
+          {
+            id: 1,
+            name: "Current Jobs",
+            accountActiveFields: {
+              "11": entry("percent_of_salary", "8"),
+              "13": entry("fixed_annual", "7000"),
+            },
+          },
+          {
+            id: 2,
+            name: "Max Everything",
+            accountActiveFields: { "11": entry("percent_of_salary", "15") },
+          },
+        ],
+      }),
+    );
+    const asked = () => vi.mocked(confirmWithDiff);
+    const LINES = [
+      "Dana 401(k): 8% → 15%",
+      "Dana Roth IRA: $7,000.00 → not set",
+    ];
+
+    it.each([
+      ["from its row, the active profile on view", false],
+      ["from the bar, with the profile itself on view", true],
+    ])("asks first, %s", async (_where, viewIt) => {
+      asked().mockClear().mockResolvedValueOnce(false);
+      renderManager();
+      if (viewIt) fireEvent.click(screen.getByText("Max Everything"));
+      for (const button of screen.getAllByRole("button", { name: /activate/i }))
+        fireEvent.click(button);
+      await vi.waitFor(() => expect(asked()).toHaveBeenCalled());
+      expect(asked().mock.calls[0]).toEqual([
+        'Switching to "Max Everything" will change:',
+        LINES,
+      ]);
+    });
+
+    it("keeps the active profile when the answer is no", async () => {
+      asked().mockClear().mockResolvedValueOnce(false);
+      renderManager();
+      fireEvent.click(screen.getByRole("button", { name: "activate" }));
+      await vi.waitFor(() => expect(asked()).toHaveBeenCalled());
+      await Promise.resolve();
+      expect(mutationCalls("contributionProfile.setActive")).toEqual([]);
+    });
   });
 
   it("read-only panel: locked shows the values without inputs", () => {

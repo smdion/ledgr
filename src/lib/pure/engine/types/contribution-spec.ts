@@ -9,12 +9,9 @@ import type { RetirementContributionSlice } from "./retirement-contribution-slic
 /** One contribution row from the paycheck data, as the engine projects it per account for
  *  years 1+, under its method and IRS limits. */
 export type ContributionSpec = {
-  /** Waterfall category this account maps to. */
-  category: AccountCategory;
-  /** Human-readable account name (e.g. "401k", "ESPP", "HSA"). */
-  name: string;
-  /** How contributions are defined. */
-  method: ContributionMethod;
+  category: AccountCategory; // the waterfall category it maps to
+  name: string; // the account's readable name ("401k", "ESPP", "HSA")
+  method: ContributionMethod; // how contributions are defined
   /** A fraction of pay for percent_of_salary (0.16 = 16%), else dollars. */
   value: number;
   /** Share of total compensation this spec's job represents (0–1; 1.0 with one job).
@@ -31,6 +28,9 @@ export type ContributionSpec = {
   taxTreatment: "pre_tax" | "tax_free" | "after_tax" | "hsa";
   /** Person who owns this contribution (for per-person salary tracking). */
   personId?: number | null;
+  /** The job whose plan it pays into (absent: no job), and that job's pay as a share of the
+   *  person's pay (absent: not known): the year's 415(c) limit reads both. */
+  employer?: { jobId: number; payShare?: number };
   /** The owner's name: a label (the over-limit warning names its owners). */
   ownerName?: string;
   /** The spec's identity: its contribution account's id. */
@@ -70,7 +70,7 @@ export type ContributionSpec = {
   /** False for flat employer money (a set yearly amount, kept while contributions pause); absent = it depends on contributing. */
   matchNeedsContribution?: boolean;
   /** Auto Maximize: after year 0 the row takes its person's room left in its limit group, split
-   *  among such rows by `weight` (year-0 money), times `part` (1; a gap year's cut scales it). */
+   *  among such rows by `weight` (year-0 money), times `part` (1, or an HSA row's `yearShare`; a gap year's cut scales it). */
   maximize?: { weight: number; part: number };
 };
 

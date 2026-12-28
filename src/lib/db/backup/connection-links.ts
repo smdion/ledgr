@@ -15,6 +15,7 @@ const TARGETS = {
   loan: { table: "mortgage_loans", name: "name" },
   debt: { table: "debts", name: "name" },
   performance: { table: "performance_accounts", name: "account_label" },
+  person: { table: "people", name: "name" },
   profile: { table: "budget_profiles", name: "name" },
 } as const;
 type Target = keyof typeof TARGETS;
@@ -42,6 +43,7 @@ export async function targetRows(
     loan: await byId("loan"),
     debt: await byId("debt"),
     performance: await byId("performance"),
+    person: await byId("person"),
     profile: await byId("profile"),
   };
 }
@@ -66,11 +68,12 @@ function sameRow(
   return now != null && restored[target].get(id)?.[column] === now;
 }
 
-/** The local row a mapping names, one per part (a mortgage's property value
- *  and its balance apart); null for the Cash and Credit Card pseudo-accounts. */
+/** The local row a mapping names, a mortgage's property value and its balance apart; null
+ *  for the Cash and Credit Card pseudo-accounts. A shared account's parts have one `key`
+ *  (an older mapping doesn't say whose it is), each with its `ownerId`. */
 function targetOf(
   raw: unknown,
-): { target: Target; id: number; key: string } | null {
+): { target: Target; id: number; key: string; ownerId?: number } | null {
   const read = accountMappingSchema.safeParse(raw);
   if (!read.success) return null;
   const m: Mapping = mappingWithTypedIds(read.data);
@@ -89,6 +92,7 @@ function targetOf(
       target: "performance",
       id: m.performanceAccountId,
       key: `performance:${m.performanceAccountId}`,
+      ...(m.ownerPersonId != null && { ownerId: m.ownerPersonId }),
     };
   return null;
 }
@@ -101,7 +105,11 @@ function holds(raw: unknown, today: TargetRows, restored: TargetRows): boolean {
   const target = targetOf(raw);
   if (!target)
     return read.data.localId === "cash" || read.data.localId === "creditCard";
-  return sameRow(target.target, target.id, today, restored);
+  return (
+    sameRow(target.target, target.id, today, restored) &&
+    (target.ownerId === undefined ||
+      sameRow("person", target.ownerId, today, restored))
+  );
 }
 
 /** The remote account a mapping uses: one mapping each (a save refuses two

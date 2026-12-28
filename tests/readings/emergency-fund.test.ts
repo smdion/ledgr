@@ -84,7 +84,7 @@ describe("emergency_fund meets the reading contract", () => {
       efundEssentialMonthly: efund.essentialMonthlyExpenses,
     });
     const taxBuckets = buildBuckets(
-      (await caller.taxBuckets.computeBreakdown()).accounts,
+      (await caller.projection.readings.getTaxBuckets()).accounts,
     );
     const netWorth = await caller.netWorth.computeSummary();
 

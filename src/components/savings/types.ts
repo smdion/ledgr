@@ -66,11 +66,25 @@ export interface GoalProjection {
   current: number;
   target: number;
   targetMode: TargetMode;
+  targetDate: string | null;
+  /** What the emergency fund still needs after repay; null for any other goal, or $0 essentials. */
+  efundNeeded: number | null;
   monthlyAllocation: number;
   monthlyAllocations: number[];
   balances: number[];
   monthEvents: (MonthEvent[] | null)[];
   hasOverride: boolean[];
+}
+
+/** A goal's row in the Savings summary, as a fund card reads it. */
+export interface SavingsGoalSummary {
+  goalId: number;
+  name: string;
+  monthlyAllocation: number;
+  current: number;
+  target: number;
+  progress: number;
+  monthsToTarget: number | null;
 }
 
 /** The emergency fund figures a fund card reads (calculateEFund's result). */

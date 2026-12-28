@@ -6,6 +6,8 @@ import { formatCurrency } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import { FormError } from "@/components/ui/form-error";
+import { confirm } from "@/components/ui/confirm-dialog";
+import { TextAction } from "@/components/ui/text-action";
 import { queryPending } from "@/components/ui/query-boundary";
 import { promptNewBudgetProfile } from "@/components/budget/prompt-new-budget-profile";
 import { useBudgetProfileMutations } from "@/components/budget/use-budget-profile-mutations";
@@ -15,6 +17,9 @@ import { useDraftCommit } from "@/lib/hooks/use-draft-commit";
 import { ProfileListRow, ProfileSidebarHeader } from "../profile-sidebar";
 import { ProfileTabLayout, ProfileTabPending } from "../profile-tab-layout";
 import { ProfileTotals, renderStoredTotal } from "./savings-allocation-totals";
+
+/** The two stored fields of a goal's allocation a row edits. */
+type AllocationField = "allocationPercent" | "monthlyContribution";
 
 /**
  * Savings allocations owned per budget profile (no shared default), using the
@@ -57,7 +62,7 @@ export function SavingsAllocationPanel({
    *  effect when `sandbox` is also true. */
   onLocalChange?: (
     goalId: number,
-    field: "allocationPercent" | "monthlyContribution",
+    field: AllocationField,
     value: number | null,
   ) => void;
 }) {
@@ -95,7 +100,7 @@ export function SavingsAllocationPanel({
       list={
         <div className="space-y-1.5">
           <ProfileSidebarHeader
-            help="Savings allocations follow your Budget Profiles. Rename, duplicate or delete one on the Budget page. 'Unspent' is take-home pay minus that profile's own budgeted spending and its savings allocations. Take-home uses each budget mode's own Contribution and Salary Profiles (and the active Plan's, if any). A weighted profile blends pay and spending across its modes. For the one mode you're viewing, see the Live pool line."
+            help="Savings allocations follow your Budget Profiles. Rename, duplicate or delete one on the Budget page. 'Unspent' is take-home pay minus that profile's own budgeted spending and its savings allocations. Take-home comes from your active Salary and Contribution Profiles (and the active Plan's, if any). A weighted profile blends spending across its columns. For the one column you're viewing, see the Live pool line."
             onCreate={
               canEditProfiles
                 ? () => promptNewBudgetProfile(createAndView)
@@ -192,7 +197,7 @@ function SavingsAllocationTable({
   sandbox?: boolean;
   onLocalChange?: (
     goalId: number,
-    field: "allocationPercent" | "monthlyContribution",
+    field: AllocationField,
     value: number | null,
   ) => void;
 }) {
@@ -236,22 +241,14 @@ function SavingsAllocationTable({
 
   // Drafts are a flat Record, so each row's two fields key as
   // "{goalId}:{field}"; commit() reads/clears both for the one upsert.
-  const draftKey = (
-    goalId: number,
-    field: "allocationPercent" | "monthlyContribution",
-  ) => `${goalId}:${field}`;
+  const draftKey = (goalId: number, field: AllocationField) =>
+    `${goalId}:${field}`;
 
-  const draftFor = (
-    goalId: number,
-    field: "allocationPercent" | "monthlyContribution",
-    fallback: string,
-  ) => rawDrafts[draftKey(goalId, field)] ?? fallback;
+  const draftFor = (goalId: number, field: AllocationField, fallback: string) =>
+    rawDrafts[draftKey(goalId, field)] ?? fallback;
 
-  const setDraft = (
-    goalId: number,
-    field: "allocationPercent" | "monthlyContribution",
-    value: string,
-  ) => setRawDraft(draftKey(goalId, field), value);
+  const setDraft = (goalId: number, field: AllocationField, value: string) =>
+    setRawDraft(draftKey(goalId, field), value);
 
   const commit = (
     goalId: number,
@@ -306,25 +303,25 @@ function SavingsAllocationTable({
               </span>
             </span>
             {renderStoredTotal(livePoolEstimate, rows)}
-            <HelpTip text="Live pool is take-home pay minus budgeted expenses for the active mode, right now. The %/$ table below is what's stored per goal for this profile — 'Pull In New Pay' recomputes it from the live pool." />
+            <HelpTip text="Live pool is take-home pay minus budgeted expenses for the active column, right now. The %/$ table below is what's stored per goal for this profile. The Savings page's Pull In New Pay recalculates it." />
           </>
         )}
         {!sandbox && canEdit && !locked && (
-          <button
-            type="button"
-            onClick={() => {
+          <TextAction
+            tone="muted"
+            className="ml-auto"
+            onClick={async () => {
               if (
-                confirm(
+                await confirm(
                   `Reset every goal's allocation to $0 for "${profileName ?? "this profile"}"?`,
+                  "Reset to $0",
                 )
-              ) {
+              )
                 resetAllToZero.mutate({ profileId });
-              }
             }}
-            className="text-caption text-faint ml-auto hover:text-red-600"
           >
             Reset all to zero
-          </button>
+          </TextAction>
         )}
       </div>
 

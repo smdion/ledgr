@@ -216,7 +216,7 @@ export function ContributionsContent() {
             value={period}
             onChange={setPeriod}
             order="annualFirst"
-            look="pill"
+            look="tray-md"
           />
         </div>
       </PageHeader>
@@ -315,7 +315,7 @@ export function ContributionsContent() {
               period,
             )}
             pl={pl}
-            color="bg-purple-500"
+            color="bg-purple-600"
             note={includePortfolio ? undefined : "Not counted in the total"}
           />
         </>

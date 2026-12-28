@@ -3,6 +3,8 @@
  *  Payroll Deduction: an account save refuses one, over the stored fields. */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { eq } from "drizzle-orm";
+import * as schema from "@/lib/db/schema-sqlite";
 import {
   createTestCallerFor,
   seedContributionAccount,
@@ -176,17 +178,31 @@ describe("a joint account with no job takes no percent", () => {
   });
 
   it("a dollar amount and a dollar match still save", async () => {
-    await expect(
-      caller.contributionProfile.setAccountActiveFields({
-        profileId,
-        accountId: joint,
-        fields: {
-          contributionValue: "200",
-          employerMatchType: "dollar_match",
-          employerMatchValue: "500",
-        },
-      }),
-    ).resolves.toBeTruthy();
+    await caller.contributionProfile.setAccountActiveFields({
+      profileId,
+      accountId: joint,
+      fields: {
+        contributionValue: "200",
+        employerMatchType: "dollar_match",
+        employerMatchValue: "500",
+      },
+    });
+    const profile = db
+      .select()
+      .from(schema.contributionProfiles)
+      .where(eq(schema.contributionProfiles.id, profileId))
+      .get()!;
+    expect(
+      (
+        profile.contributionActiveFields as {
+          contributionAccounts: Record<string, unknown>;
+        }
+      ).contributionAccounts[String(joint)],
+    ).toMatchObject({
+      contributionValue: "200",
+      employerMatchType: "dollar_match",
+      employerMatchValue: "500",
+    });
   });
 
   it("an edit that leaves out the job reads the stored one", async () => {

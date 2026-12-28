@@ -4,9 +4,9 @@
  * settings.appSettings.upsert.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import * as trpcMock from "./trpc-mock";
-import { UserProvider } from "@/lib/context/user-context";
+import { renderWithApp } from "../helpers/render-with-app";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -50,11 +50,7 @@ beforeEach(() => {
 
 async function renderCard() {
   const { ChatCard } = await import("@/components/settings/integrations-chat");
-  render(
-    <UserProvider user={{ name: "Alex", role: "admin", permissions: [] }}>
-      <ChatCard />
-    </UserProvider>,
-  );
+  renderWithApp(<ChatCard />, { name: "Alex", role: "admin" });
 }
 
 const NO_KEY = { credentials: "none", available: false } as const;

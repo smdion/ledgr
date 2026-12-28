@@ -12,6 +12,7 @@ import { canTakeStep, useUser } from "@/lib/context/user-context";
 import type { PlanStart } from "@/lib/pure/household/household-timeline";
 import type { FiSpendingBasis } from "@/lib/pure/net-worth/fi-target";
 import { HelpTip } from "@/components/ui/help-tip";
+import { FINANCIAL_INDEPENDENCE_TIPS } from "@/lib/config/display-labels/net-worth";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { useProjectedFiYear } from "@/lib/hooks/use-dashboard-projection";
 import { NoSnapshotNote } from "@/components/net-worth/no-snapshot-note";
@@ -97,7 +98,7 @@ export function FinancialIndependenceCard({
         <div className="border-subtle flex justify-between border-b py-2">
           <span className="text-muted">
             Investments + cash{" "}
-            <HelpTip text="Liquid net worth: all your investments — retirement and other (Portfolio) — plus cash. FI is about everything you could live on; the Retirement page's projections count retirement accounts only." />
+            <HelpTip text={FINANCIAL_INDEPENDENCE_TIPS.liquidNetWorth} />
           </span>
           {!hasSnapshot ? (
             <NoSnapshotNote />
@@ -121,7 +122,7 @@ export function FinancialIndependenceCard({
           <div className="flex justify-between">
             <span>
               Projected FI Year{" "}
-              <HelpTip text="The year your liquid net worth — all your investments, retirement and other, plus cash — reaches the FI target in your projection. The target grows with inflation, since the projection is in future dollars." />
+              <HelpTip text={FINANCIAL_INDEPENDENCE_TIPS.fiYear} />
             </span>
             <span className="text-primary font-medium">
               {reached

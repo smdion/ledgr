@@ -7,6 +7,7 @@ import {
 import type { AccountCategory } from "@/lib/config/account-types";
 import type { ContributionMethod } from "@/lib/config/enum-values";
 import type { CapPassed } from "./contribution-caps";
+import { roundToCents } from "@/lib/utils/math";
 
 /** A row as the auto-max reads it: its value, and the cap pass's room for it this year. */
 export type AutoMaxRow = Pick<
@@ -31,6 +32,8 @@ export type AutoMaxTarget = {
   currentThisYear: number;
   target: number;
   targetThisYear: number;
+  /** The room this year the target leaves unfilled (whole percents round down). */
+  underLimitThisYear: number;
   wouldChange: boolean;
 };
 
@@ -64,6 +67,7 @@ function sizeTarget(input: AutoMaxInput, most: number): AutoMaxTarget | null {
     currentThisYear: current * yearUnit,
     target,
     targetThisYear: target * yearUnit,
+    underLimitThisYear: roundToCents((most - target) * yearUnit),
     wouldChange:
       method === "percent_of_salary"
         ? target !== current

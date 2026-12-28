@@ -8,6 +8,7 @@ import {
   PERF_CATEGORY_ALL,
   PERF_CATEGORY_RETIREMENT,
 } from "@/lib/config/display-labels";
+import type { UnsplitYear } from "@/lib/config/display-labels/performance-tips";
 import { getEffectiveCategory } from "./annual-rollups";
 import type { performanceAnnualRows } from "./performance-annual-rows";
 
@@ -35,16 +36,22 @@ const FLOWS: readonly (keyof Flows)[] = [
   "rollovers",
 ];
 
-/** Its account rows add up to the stored row, every flow to the cent. */
-function coveredBy(row: CategoryRow, own: Accounts): boolean {
-  const stored = sumAnnualRows([row]);
+/** The accounts add up to the stored rows together, every flow to the cent. */
+function coveredBy(rows: readonly CategoryRow[], own: Accounts): boolean {
+  const stored = sumAnnualRows([...rows]);
   const sums = sumAccounts(own);
   return FLOWS.every((k) => Math.abs(stored[k] - sums[k]) < 0.005);
 }
 
-/** The category rows plus one Retirement row per year. A category with every
- *  account on its type's side counts by its stored row, a mixed one by its
- *  Retirement accounts; a mixed row its accounts don't cover is unsplit, named. */
+/** The accounts' Retirement money, or no part when none is Retirement's. */
+function retirementPart(own: Accounts): Flows[] {
+  const inRollup = own.filter((a) => isRetirementMoney(a.parentCategory));
+  return inRollup.length > 0 ? [sumAccounts(inRollup)] : [];
+}
+
+/** The category rows plus one Retirement row per year. A year whose accounts add
+ *  up to its rows together counts by its Retirement accounts. In any other year a
+ *  category counts by its stored row, or by its accounts when it mixes parents. */
 export function withRetirementRollup(
   annualRows: readonly CategoryRow[],
   accounts: Accounts,
@@ -52,7 +59,7 @@ export function withRetirementRollup(
   currentYear: number | null,
 ): {
   annualRows: (CategoryRow | RetirementRollupRow)[];
-  unsplitYears: number[];
+  unsplitYears: UnsplitYear[];
 } {
   const categoryOf = (a: Accounts[number]) =>
     getEffectiveCategory(a, performanceLookups);
@@ -77,25 +84,35 @@ export function withRetirementRollup(
   const typeRows = categoryRows.filter((r) => r.category !== PERF_CATEGORY_ALL);
   const years = [...new Set(typeRows.map((r) => r.year))].sort((a, b) => a - b);
   const rollup: RetirementRollupRow[] = [];
-  const unsplitYears: number[] = [];
-  for (const year of years) {
+  const unsplitYears: UnsplitYear[] = [];
+  /** The year's Retirement money, or null when a mixed row can't be split. */
+  const partsOf = (
+    rows: readonly CategoryRow[],
+    own: Accounts,
+  ): Flows[] | null => {
+    if (own.length > 0 && coveredBy(rows, own)) return retirementPart(own);
     const parts: Flows[] = [];
-    let unsplit = false;
-    for (const row of typeRows.filter((r) => r.year === year)) {
+    for (const row of rows) {
       if (!mixed.has(row.category)) {
         if (retirementByType.includes(row.category))
           parts.push(sumAnnualRows([row]));
         continue;
       }
-      const own = accounts.filter(
-        (a) => a.year === year && categoryOf(a) === row.category,
-      );
-      const inRollup = own.filter((a) => isRetirementMoney(a.parentCategory));
-      if (!coveredBy(row, own)) unsplit = true;
-      else if (inRollup.length > 0) parts.push(sumAccounts(inRollup));
+      const ofRow = own.filter((a) => categoryOf(a) === row.category);
+      if (!coveredBy([row], ofRow)) return null;
+      parts.push(...retirementPart(ofRow));
     }
-    if (unsplit) {
-      unsplitYears.push(year);
+    return parts;
+  };
+  for (const year of years) {
+    const own = accounts.filter((a) => a.year === year);
+    const parts = partsOf(
+      typeRows.filter((r) => r.year === year),
+      own,
+    );
+    if (parts === null) {
+      const reason = own.length === 0 ? "noAccounts" : "accountsDiffer";
+      unsplitYears.push({ year, reason });
       continue;
     }
     if (parts.length === 0) continue;

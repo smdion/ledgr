@@ -12,6 +12,8 @@ import {
   type DeductionFormValues,
 } from "@/components/paycheck/deduction-form";
 import { groupSharedMatchAccounts } from "./match-groups";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { TextAction } from "@/components/ui/text-action";
 import type { DeductionRow } from "./account-row-types";
 import type { InlineRowProps, ProfileDetail } from "./account-row-types";
 import { ACCOUNT_FIELDS, type AccountFieldKey } from "./account-fields";
@@ -194,16 +196,10 @@ export function InlineDeductions({
   return (
     <div className="mb-5">
       <div className="mb-2 flex items-center justify-between">
-        <h4 className="text-label text-muted font-semibold tracking-wide uppercase">
-          Deductions
-        </h4>
-        <button
-          type="button"
-          onClick={() => setAddingDeduction(true)}
-          className="text-caption font-medium text-blue-600 hover:text-blue-700"
-        >
+        <SectionHeading>Deductions</SectionHeading>
+        <TextAction tone="link" onClick={() => setAddingDeduction(true)}>
           + Add Deduction
-        </button>
+        </TextAction>
       </div>
 
       <SlidePanel

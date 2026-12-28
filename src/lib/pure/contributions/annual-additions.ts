@@ -6,24 +6,28 @@ import {
 } from "@/lib/config/account-types";
 import { irsLimitOrNull } from "./irs-limits";
 import { ageInYear } from "@/lib/utils/date";
-import { sumBy } from "@/lib/utils/math";
+import { safeDivide, sumBy } from "@/lib/utils/math";
+import type { ContributionSpec } from "@/lib/pure/engine/types";
 import { isAlreadyIn } from "./already-in";
 import type {
   CapContext,
   CapRow,
   PlanEmployer,
 } from "./contribution-caps.types";
+import { largestFit } from "./largest-fit";
 
 type JobPay = {
   job: { id: number };
   salary: number;
   totalComp?: number;
+  limitPay?: number;
   /** The job ended before the date: its plan's money is already in. */
   ended?: true;
 };
 
-/** A job's gross pay for the year: salary + bonus when known, else salary. */
-export const jobPay = (js: JobPay) => js.totalComp ?? js.salary;
+/** A job's compensation for the year (IRC 219(f)(1), 415(c)(3)): its `limitPay` when known, else
+ *  salary + bonus, else salary. */
+export const jobPay = (js: JobPay) => js.limitPay ?? js.totalComp ?? js.salary;
 
 /** A row at `jobId`'s plan fields: its employer (none for a row with no job) with that job's pay,
  *  and `alreadyIn` when the job ended before the date. */
@@ -37,6 +41,18 @@ export function planFields(
     employer: { key: jobId, pay: js ? jobPay(js) : null },
     ...(js?.ended ? { alreadyIn: true as const } : {}),
   };
+}
+
+/** A projected row's job and its pay (`jobPay`) as a share of its person's followed pay
+ *  (`personPay`), so the pay grows with theirs; no share when either isn't known. */
+export function specEmployer(
+  jobId: number | null,
+  js: JobPay | undefined,
+  personPay: number,
+): Pick<ContributionSpec, "employer"> {
+  if (jobId === null) return {};
+  const payShare = js ? safeDivide(jobPay(js), personPay, null) : null;
+  return { employer: { jobId, ...(payShare !== null && { payShare }) } };
 }
 
 /** The 415(c) keys of a plan type (its annual-additions limit), or undefined when it has none. */
@@ -80,20 +96,6 @@ type PassState = {
   maxOf: (number | null)[];
 };
 
-const BISECT_STEPS = 60;
-
-/** Largest d in [0, hi] with fits(d), for fits true→false as d grows (fits(0) holds). */
-function largestFit(hi: number, fits: (d: number) => boolean): number {
-  if (fits(hi)) return hi;
-  let lo = 0;
-  for (let k = 0; k < BISECT_STEPS; k++) {
-    const mid = (lo + hi) / 2;
-    if (fits(mid)) lo = mid;
-    else hi = mid;
-  }
-  return lo;
-}
-
 /** Employer money counts toward the type's own limit (its 402(g)-style room moves with the cut). */
 const countsEmployerMoney = (type: string) =>
   categoriesWithIrsLimit().some(
@@ -129,7 +131,9 @@ export function holdToAnnualAdditions(
   );
   const afterDeferralCut = [...state.kept];
   let held = holdPlans(rows, ctx, state, endedFirst);
-  for (let round = 0; round < endedFirst.length; round++) {
+  // Only a row a ceiling cut frees room.
+  const isCut = state.kept.some((money, i) => money < afterDeferralCut[i]!);
+  for (let round = 0; isCut && round < endedFirst.length; round++) {
     if (!giveBack(rows, state, afterDeferralCut, held)) break;
     held = holdPlans(rows, ctx, state, endedFirst);
   }
@@ -173,7 +177,11 @@ function holdPlans(
       d - Math.min(d, Math.max(0, bound - employer(d)));
     const fits = (d: number) =>
       catchupAt(d) <= Math.min(catchup, (pay ?? Infinity) - (d - catchupAt(d)));
-    const fit = largestFit(bound + catchup, fits);
+    const near = Math.min(
+      Math.max(0, bound - employer(0)) + catchup,
+      pay ?? Infinity,
+    );
+    const fit = largestFit(bound + catchup, fits, near);
     const most = isAlreadyIn(first) ? Math.min(Math.max(kept, 0), fit) : fit;
     catchupLeft.set(
       pid,

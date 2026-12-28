@@ -152,10 +152,8 @@ export function runGapYearDraw(
         ssSurplus: 0,
         cost: settled,
       },
-      ctx.indAccounts,
-      state.indBalance,
-      ctx.indKey,
-      state.brokBasis,
+      ctx,
+      state,
     );
   floorParts(ctx, state);
 

@@ -338,6 +338,117 @@
     }
    ],
    "replacedOrRemoved": 0
+  },
+  "year_close_records": {
+   "written": [
+    {
+     "id": 1,
+     "year": 2025,
+     "recordedOn": "2026-03-07",
+     "record": {
+      "profiles": {
+       "retirement": "Current Retirement",
+       "salary": "Current",
+       "contribution": "Current",
+       "budget": "Household budget"
+      },
+      "verdict": {
+       "status": "recorded",
+       "kind": "waitsForSimulation",
+       "leads": "baseline",
+       "notes": [],
+       "projection": {
+        "firstYear": 2026,
+        "endYear": 2077,
+        "holds": true,
+        "failure": null
+       },
+       "simulation": {
+        "absent": "notRun"
+       }
+      },
+      "targetMix": {
+       "status": "recorded",
+       "glidePath": {
+        "key": "default",
+        "label": "Balanced",
+        "source": {
+         "publisher": "Vanguard",
+         "product": "Target Retirement Funds",
+         "document": "Vanguard Target Retirement Funds prospectus",
+         "date": "January 28, 2026",
+         "url": "https://personal.vanguard.com/pub/Pdf/p308.pdf",
+         "note": "These are Vanguard's standard funds, not its Growth trusts."
+        }
+       },
+       "age": 44,
+       "classes": [
+        {
+         "name": "US Equities",
+         "target": 0.477
+        },
+        {
+         "name": "International Equities",
+         "target": 0.318
+        },
+        {
+         "name": "US Bonds",
+         "target": 0.14350000000000002
+        },
+        {
+         "name": "International Bonds",
+         "target": 0.061500000000000006
+        },
+        {
+         "name": "TIPS",
+         "target": 0
+        },
+        {
+         "name": "Cash",
+         "target": 0
+        }
+       ]
+      },
+      "matchTerms": {
+       "status": "recorded",
+       "pricedFor": "2025-12-31",
+       "complete": true,
+       "accounts": [
+        {
+         "account": "Cameron HSA (HealthEquity)",
+         "person": "Cameron",
+         "accountType": "hsa",
+         "taxTreatment": "pre_tax",
+         "terms": {
+          "kind": "flat",
+          "perYear": 950
+         }
+        }
+       ]
+      },
+      "takeHome": {
+       "status": "recorded",
+       "pricedFor": "2025-12-31",
+       "estimate": true,
+       "taxes": "federal",
+       "taxYear": 2025,
+       "gross": 161000,
+       "regular": 93962.44,
+       "bonus": 14773.5,
+       "people": [
+        {
+         "person": "Cameron",
+         "regular": 93962.44,
+         "bonus": 14773.5
+        }
+       ],
+       "leftOut": [],
+       "notes": []
+      }
+     }
+    }
+   ],
+   "replacedOrRemoved": 0
   }
  },
  "2026": {
@@ -646,7 +757,7 @@
     {
      "id": 2,
      "yearEndDate": "2026-12-31",
-     "grossIncome": "161000",
+     "grossIncome": "166384.62",
      "combinedAgi": "0",
      "ssaEarnings": null,
      "effectiveTaxRate": null,
@@ -674,6 +785,117 @@
       },
       "portfolio": {
        "afterTax": 45000
+      }
+     }
+    }
+   ],
+   "replacedOrRemoved": 0
+  },
+  "year_close_records": {
+   "written": [
+    {
+     "id": 2,
+     "year": 2026,
+     "recordedOn": "2026-03-07",
+     "record": {
+      "profiles": {
+       "retirement": "Current Retirement",
+       "salary": "Current",
+       "contribution": "Current",
+       "budget": "Household budget"
+      },
+      "verdict": {
+       "status": "recorded",
+       "kind": "waitsForSimulation",
+       "leads": "baseline",
+       "notes": [],
+       "projection": {
+        "firstYear": 2026,
+        "endYear": 2077,
+        "holds": true,
+        "failure": null
+       },
+       "simulation": {
+        "absent": "notRun"
+       }
+      },
+      "targetMix": {
+       "status": "recorded",
+       "glidePath": {
+        "key": "default",
+        "label": "Balanced",
+        "source": {
+         "publisher": "Vanguard",
+         "product": "Target Retirement Funds",
+         "document": "Vanguard Target Retirement Funds prospectus",
+         "date": "January 28, 2026",
+         "url": "https://personal.vanguard.com/pub/Pdf/p308.pdf",
+         "note": "These are Vanguard's standard funds, not its Growth trusts."
+        }
+       },
+       "age": 44,
+       "classes": [
+        {
+         "name": "US Equities",
+         "target": 0.477
+        },
+        {
+         "name": "International Equities",
+         "target": 0.318
+        },
+        {
+         "name": "US Bonds",
+         "target": 0.14350000000000002
+        },
+        {
+         "name": "International Bonds",
+         "target": 0.061500000000000006
+        },
+        {
+         "name": "TIPS",
+         "target": 0
+        },
+        {
+         "name": "Cash",
+         "target": 0
+        }
+       ]
+      },
+      "matchTerms": {
+       "status": "recorded",
+       "pricedFor": "2026-03-07",
+       "complete": true,
+       "accounts": [
+        {
+         "account": "Cameron HSA (HealthEquity)",
+         "person": "Cameron",
+         "accountType": "hsa",
+         "taxTreatment": "pre_tax",
+         "terms": {
+          "kind": "flat",
+          "perYear": 950
+         }
+        }
+       ]
+      },
+      "takeHome": {
+       "status": "recorded",
+       "pricedFor": "2026-03-07",
+       "estimate": true,
+       "taxes": "federal",
+       "taxYear": 2026,
+       "gross": 166384.62,
+       "regular": 98410.98,
+       "bonus": 14773.5,
+       "people": [
+        {
+         "person": "Cameron",
+         "regular": 98410.98,
+         "bonus": 14773.5
+        }
+       ],
+       "leftOut": [],
+       "notes": []
       }
      }
     }

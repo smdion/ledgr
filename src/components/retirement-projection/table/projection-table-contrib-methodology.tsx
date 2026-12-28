@@ -5,7 +5,12 @@ import {
 } from "@/lib/pure/retirement/plan-outcome";
 import React from "react";
 import { HelpTip } from "@/components/ui/help-tip";
-import { accountColor, taxTypeTextColor } from "@/lib/utils/colors";
+import { METHODOLOGY_TIPS } from "@/lib/config/display-labels/projection-table-help";
+import {
+  STATUS_COLORS,
+  accountColor,
+  taxTypeTextColor,
+} from "@/lib/utils/colors";
 import {
   formatCurrency,
   formatPercent,
@@ -75,7 +80,7 @@ export function ContributionMethodologySection({
               <div className="rounded-lg border border-blue-100 bg-blue-50/50 p-3 text-xs">
                 <h5 className="text-secondary mb-1.5 font-medium uppercase">
                   Accumulation Engine
-                  <HelpTip text="How salary, contributions, IRS limits, employer matches, and routing work during working years." />
+                  <HelpTip text={METHODOLOGY_TIPS.accumulation} />
                 </h5>
                 <p className="text-muted mb-2">
                   Routes contributions across 401k, IRA, HSA, and brokerage
@@ -94,7 +99,7 @@ export function ContributionMethodologySection({
               <div className="rounded-lg border border-amber-100 bg-amber-50/50 p-3 text-xs">
                 <h5 className="text-secondary mb-1.5 font-medium uppercase">
                   Decumulation Engine
-                  <HelpTip text="How withdrawals, taxes, RMDs, Roth conversions, and dynamic spending work during retirement." />
+                  <HelpTip text={METHODOLOGY_TIPS.decumulation} />
                 </h5>
                 <p className="text-muted mb-2">
                   Computes annual need (budget × inflation &minus; Social
@@ -111,7 +116,7 @@ export function ContributionMethodologySection({
                 <button
                   type="button"
                   onClick={() => setShowDecumMethodology(true)}
-                  className="font-medium text-amber-600 underline hover:text-amber-700"
+                  className={`font-medium underline hover:text-amber-700 ${STATUS_COLORS.amber.text}`}
                 >
                   Full methodology &rarr;
                 </button>
@@ -120,7 +125,7 @@ export function ContributionMethodologySection({
               <div className="rounded-lg border border-green-100 bg-green-50/50 p-3 text-xs">
                 <h5 className="text-secondary mb-1.5 font-medium uppercase">
                   Why Trust These Numbers?
-                  <HelpTip text="How the engine is validated against published research, IRS tax law, and mathematical invariants." />
+                  <HelpTip text={METHODOLOGY_TIPS.validation} />
                 </h5>
                 <p className="text-muted mb-2">
                   Calibrated against the Trinity Study, cFIREsim backtesting,
@@ -131,7 +136,7 @@ export function ContributionMethodologySection({
                 <button
                   type="button"
                   onClick={() => setShowValidation(true)}
-                  className="font-medium text-green-600 underline hover:text-green-700"
+                  className={`font-medium underline hover:text-green-800 ${STATUS_COLORS.green.text}`}
                 >
                   Full validation evidence &rarr;
                 </button>
@@ -147,7 +152,7 @@ export function ContributionMethodologySection({
           {result.warnings.map((w) => (
             <div
               key={w}
-              className="rounded bg-amber-50 px-3 py-1.5 text-xs text-amber-600"
+              className={`rounded bg-amber-50 px-3 py-1.5 text-xs ${STATUS_COLORS.amber.text}`}
             >
               {maskAmountsInText(w)}
             </div>
@@ -185,8 +190,8 @@ function ContributionsCard({
         <HelpTip
           text={
             isPersonFiltered
-              ? `The paycheck/contributions settings that pay ${personFilterName}'s own accounts, whoever set them up; joint accounts show with no person chosen. Includes Retirement (401k, IRA, Retirement Brokerage) and HSA categories. Brokerage-category accounts (ESPP, Long Term Brokerage) are excluded.`
-              : "Based on your paycheck/contributions settings; active accounts with no contributions are listed too. Includes Retirement (401k, IRA, Retirement Brokerage) and HSA categories. Brokerage-category accounts (ESPP, Long Term Brokerage) are excluded."
+              ? `The contribution settings that pay ${personFilterName}'s own accounts, whoever set them up; joint accounts show with no person chosen. Only accounts that fund retirement are listed. Portfolio accounts are left out.`
+              : "Your contribution settings, for accounts that fund retirement. Active accounts with no contributions are listed too. Portfolio accounts are left out."
           }
         />
       </h5>
@@ -223,7 +228,7 @@ function ContributionsCard({
                     ? `${formatPercent(spec.value, 1)} of salary`
                     : `${formatCurrency(spec.baseAnnual)}/yr`}
                 </td>
-                <td className="py-1 text-right whitespace-nowrap text-emerald-600">
+                <td className="py-1 text-right whitespace-nowrap text-emerald-700">
                   {(spec.matchAnnual ?? 0) > 0 ? (
                     `+${formatCurrency(spec.matchAnnual!)}`
                   ) : (
@@ -261,7 +266,9 @@ function ContributionsCard({
       </table>
       {realDefaults && renderMatchNote(realDefaults)}
       {result.firstOverflowYear && (
-        <div className="mt-1.5 border-t border-blue-100 pt-1.5 font-medium text-amber-600">
+        <div
+          className={`mt-1.5 border-t border-blue-100 pt-1.5 font-medium ${STATUS_COLORS.amber.text}`}
+        >
           Contributions exceed IRS limits starting {result.firstOverflowYear} —{" "}
           {formatCurrency(
             deflate(result.firstOverflowAmount ?? 0, result.firstOverflowYear),
@@ -312,8 +319,8 @@ function renderMatchNote(
   return (
     <div className="text-caption text-faint mt-2 border-t border-blue-100 pt-1.5">
       Match grows with salary. Look for{" "}
-      <span className="font-bold text-green-600">+m</span> in the table and
-      hover for breakdown.
+      <span className={`font-bold ${STATUS_COLORS.green.text}`}>+m</span> in the
+      table and hover for breakdown.
     </div>
   );
 }
@@ -325,7 +332,9 @@ function renderPlanFailure(
 ) {
   const outcome = assessPlan(result);
   return outcome.succeeded ? null : (
-    <div className="mt-2 border-t border-amber-100 pt-1.5 font-medium text-red-600">
+    <div
+      className={`mt-2 border-t border-amber-100 pt-1.5 font-medium ${STATUS_COLORS.red.text}`}
+    >
       The projection {describePlanFailure(outcome, yearText)}
     </div>
   );

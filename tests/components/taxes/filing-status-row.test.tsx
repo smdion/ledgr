@@ -1,12 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { renderWithApp } from "../../helpers/render-with-app";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../trpc-mock")).trpc,
-}));
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "admin" }),
-  isAdmin: () => true,
 }));
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 import { resetTrpcMock, setQuery } from "../trpc-mock";
@@ -21,14 +18,18 @@ beforeEach(() => {
 
 describe("FilingStatusRow", () => {
   it("names a status the upgrade filled from a W-4 as unconfirmed", () => {
-    render(<FilingStatusRow status="MFJ" source="upgradeW4" />);
+    renderWithApp(<FilingStatusRow status="MFJ" source="upgradeW4" />, {
+      role: "admin",
+    });
     expect(screen.getByRole("combobox")).toHaveDisplayValue(
       "Married filing jointly (from the W-4 at the upgrade, unconfirmed)",
     );
   });
 
   it("shows the household's own status by its label alone", () => {
-    render(<FilingStatusRow status="MFJ" source="household" />);
+    renderWithApp(<FilingStatusRow status="MFJ" source="household" />, {
+      role: "admin",
+    });
     expect(screen.getByRole("combobox")).toHaveDisplayValue(
       "Married filing jointly",
     );

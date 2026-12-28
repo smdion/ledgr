@@ -45,7 +45,7 @@ import { resolvePhaseExpenses, typedBudgets } from "./budget-expenses";
 import { buildProfileSwitches, loadSwitchProfiles } from "./profile-switches";
 import { ageStepAt, capAgeSteps, profileSwitchFrom } from "./age-steps";
 import { retirementContributions } from "@/lib/pure/contributions/retirement-contributions";
-import { applyProfiles, type RetirementData } from "./load";
+import { applyProfiles, contributionsOn, type RetirementData } from "./load";
 import { earnerPaychecks, payloadPaycheckData } from "./paychecks";
 import { activeProfileRows, perPersonSettingsFor } from "./settings-for";
 import { budgetSummaries } from "./display";
@@ -60,6 +60,7 @@ import { simpleModeParts, splitsOf } from "./savings-defaults";
 import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
 import type { Db } from "@/lib/db";
 import type { Reads } from "@/server/data/request-scope";
+import type { WhatIfPayloadOptions } from "@/lib/pure/retirement/what-if";
 import { readStoredInflation } from "@/lib/db/stored-inflation-rate";
 
 /**
@@ -68,7 +69,7 @@ import { readStoredInflation } from "@/lib/db/stored-inflation-rate";
  */
 export async function buildEnginePayload(
   db: Db,
-  data: RetirementData,
+  loaded: RetirementData,
   opts: {
     asOf: Date;
     accumulationBudgetProfileId?: number;
@@ -77,12 +78,10 @@ export async function buildEnginePayload(
     /** View a non-active retirement profile, like the profile ids `data` was read under. An id
      *  that names no profile is ignored (the active-profile resolution applies). */
     retirementProfileId?: number;
-    /** What-if: everyone retires this many years later (negative: sooner). Applied before the
-     *  timeline, so every window built from it moves too; the saved settings are untouched. */
-    retirementAgeDelta?: number;
     reads?: Reads;
-  },
+  } & WhatIfPayloadOptions,
 ) {
+  const data = contributionsOn(loaded, opts.asOf);
   const {
     people,
     retSettings,
@@ -166,7 +165,6 @@ export async function buildEnginePayload(
     currentYear,
   );
 
-  // Per-person retirement settings from the active profile's rows.
   const { perPersonSettings, enginePeople, notes, householdPerson } =
     perPersonSettingsFor(people, profileRows, opts);
   const { budgetProfileSummaries } = await budgetSummaries(
@@ -231,8 +229,7 @@ export async function buildEnginePayload(
     allAppSettings.map((s) => [s.key, s.value] as const),
   );
   const returnFilerId = returnFilerSetting(allAppSettings);
-  const { brokerageContributionRamp, irsLimitGrowthRate } =
-    growthSettings(settingsMap);
+  const rises = growthSettings(settingsMap, settings);
 
   const {
     irsLimitPeople,
@@ -245,7 +242,7 @@ export async function buildEnginePayload(
     retirementContributionTotals,
   } = capContributions(
     irsLimitYears,
-    irsLimitGrowthRate,
+    rises.irsLimitGrowthRate,
     people,
     birthYearByPersonId,
     thisYearFiling,
@@ -355,7 +352,6 @@ export async function buildEnginePayload(
   );
   const contributionSpecs = contributionData.contributionSpecs;
 
-  const lastAccumulationYear = timeline.retirementYear - 1;
   const { profileSwitches, perPersonSalaryAdds, householdSalaryAdds } =
     buildProfileSwitches({
       profileSwitchOverrides,
@@ -363,16 +359,16 @@ export async function buildEnginePayload(
       switchSalaryProfileMap,
       data,
       activeJobs,
+      jobs: patchedJobs,
       salaryProfileActiveMap,
       perPersonSettings,
-      currentYear,
       hasMultiplePeople,
       profileContribCtx,
-      capHousehold,
-      lastAccumulationYear,
+      capHousehold: { ...capHousehold, asOf: asOfDate },
+      lastAccumulationYear: timeline.retirementYear - 1,
     });
-  // The active profile capped at each year's ages until the first switch: step 0
-  // is year 0; a later year whose ages cap it differently (50, 60–63, 64) switches.
+  // The active profile capped at each year's ages until the first switch: step 0 is year 0; a
+  // later year capping it differently (ages 50, 60–63, 64; a split year's parts) switches.
   const firstContribSwitchYear = Math.min(
     ...profileSwitchOverrides
       .filter(
@@ -386,7 +382,8 @@ export async function buildEnginePayload(
     activeContribs,
     { ...capHousehold, activeJobs, jobSalaries },
     currentYear,
-    Math.min(firstContribSwitchYear - 1, lastAccumulationYear),
+    Math.min(firstContribSwitchYear - 1, timeline.retirementYear),
+    years.splitYear,
   ).map((step) =>
     profileSwitchFrom(
       step.year,
@@ -495,14 +492,14 @@ export async function buildEnginePayload(
       filingStatus,
       accounts: irsLimitAccounts,
     },
-    limitGrowthRate: irsLimitGrowthRate,
+    limitGrowthRate: rises.irsLimitGrowthRate,
     employerMatchRateByCategory: contributionData.employerMatchRateByCategory,
     contributionSpecs,
     baseYearContributions: contributionData.baseYearContributions,
     baseYearEmployerMatch: contributionData.baseYearEmployerMatch,
     employerMatchByParentCat: contributionData.employerMatchByParentCat,
     profileSwitches: profileSwitches.length > 0 ? profileSwitches : undefined,
-    brokerageContributionRamp,
+    brokerageContributionRamp: rises.brokerageContributionRamp,
     brokerageGoals: brokerageGoalRows.map((g) => ({
       id: g.id,
       name: g.name,

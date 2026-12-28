@@ -4,9 +4,9 @@
  * logged and runs as the default, named in a note; it stays stored.
  */
 import {
-  DEFAULT_WITHDRAWAL_ROUTING_MODE,
   WITHDRAWAL_ROUTING_MODE_LABELS,
   knownRoutingMode,
+  runningRoutingMode,
   type WithdrawalRoutingMode,
 } from "@/lib/config/withdrawal-routing";
 import { logWarnOnce } from "@/lib/logger";
@@ -17,12 +17,12 @@ export function readStoredRoutingMode(stored: string): {
   value: WithdrawalRoutingMode;
   notes: string[];
 } {
-  const known = knownRoutingMode(stored);
-  if (known) return { value: known, notes: [] };
+  const value = runningRoutingMode(stored);
+  if (knownRoutingMode(stored)) return { value, notes: [] };
   logWarnOnce("withdrawal_routing_mode_unknown", stored, { stored });
-  const used = WITHDRAWAL_ROUTING_MODE_LABELS[DEFAULT_WITHDRAWAL_ROUTING_MODE];
+  const used = WITHDRAWAL_ROUTING_MODE_LABELS[value];
   return {
-    value: DEFAULT_WITHDRAWAL_ROUTING_MODE,
+    value,
     notes: [
       `The saved withdrawal routing "${stored}" isn't one this version knows, so the projection uses ${used}. Update Ledgr or pick a routing under Taxes.`,
     ],

@@ -47,4 +47,20 @@ describe("spec cap passes", () => {
     const room = capAfterHeld(specs, [2_000, 0], [0, 6_000], YEAR);
     expect(room[1]).toBeCloseTo(5_000, 2);
   });
+
+  it("a joint row's money in and wanted are one account's, tracked or not: 7,000 in leaves 0", () => {
+    const couple = {
+      ...YEAR,
+      people: [
+        { id: 1, birthYear: 1990 },
+        { id: 2, birthYear: 1990 },
+      ],
+    };
+    const joint = { ...row(1), personId: null };
+    const untracked = { ...joint, account: { kind: "unlinked" as const } };
+    for (const spec of [joint, untracked]) {
+      const [left] = capAfterHeld([spec], [7_000], [10_000], couple);
+      expect(left).toBeCloseTo(0, 2);
+    }
+  });
 });

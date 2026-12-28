@@ -26,7 +26,7 @@ describe("whether a monthly amount fits the budget", () => {
 
   it("fits under what is left", () => {
     expect(noteOf(500, left)).toBe(
-      "Fits your monthly budget, which leaves $1,500.00 before savings goals.",
+      "Fits your monthly budget, which leaves $1,500.00 before savings goals. A contribution you pay from the bank with no budget line isn't counted.",
     );
   });
 
@@ -49,7 +49,7 @@ describe("whether a monthly amount fits the budget", () => {
       4_500,
     );
     expect(noteOf(1_900, both)).toBe(
-      "Fits your monthly budget, which leaves $5,500.00 before savings goals.",
+      "Fits your monthly budget, which leaves $5,500.00 before savings goals. A contribution you pay from the bank with no budget line isn't counted.",
     );
   });
 

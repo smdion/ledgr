@@ -5,6 +5,10 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
+import { DEFAULT_AUTO_VERSION_SCHEDULE } from "@/lib/config/app-setting-defaults";
+
+const NO_CRON_SECRET =
+  "No automatic version is made: the server has no CRON_SECRET (32 characters or more).";
 
 /** `canEdit`: setSchedule's `version` permission; without it the schedule is shown, not changed. */
 export function ScheduleCard({ canEdit }: { canEdit: boolean }) {
@@ -20,7 +24,7 @@ export function ScheduleCard({ canEdit }: { canEdit: boolean }) {
         <select
           aria-label="Auto Schedule"
           disabled={!canEdit}
-          value={scheduleData?.schedule ?? "daily"}
+          value={scheduleData?.schedule ?? DEFAULT_AUTO_VERSION_SCHEDULE}
           onChange={(e) => {
             const val = e.target.value as
               "off" | "daily" | "weekly" | "monthly" | "custom";
@@ -74,10 +78,16 @@ export function ScheduleCard({ canEdit }: { canEdit: boolean }) {
         </div>
       )}
       <p className="text-faint mt-2 text-xs">
-        {scheduleData?.schedule === "custom"
-          ? "Configure the external cron job to call the version API endpoint on this schedule."
-          : "Automatic versions are created by a cron job on the configured schedule."}
+        Ledgr makes automatic versions itself, on the schedule chosen here.
       </p>
+      {[
+        ...(scheduleData?.notes ?? []),
+        ...(scheduleData?.automatic === false ? [NO_CRON_SECRET] : []),
+      ].map((text) => (
+        <p key={text} role="note" className="text-caption mt-2 text-amber-600">
+          {text}
+        </p>
+      ))}
     </Card>
   );
 }

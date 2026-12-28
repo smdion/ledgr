@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { screen, fireEvent } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 
 // Settings → People's Tax return section: shown, closed, for two or more people, and its read runs
 // only once it is opened. Inside, "Files the return" for a Single, HOH or QSS return, this year's
@@ -7,12 +8,6 @@ import { render, screen, fireEvent } from "@testing-library/react";
 // stores it.
 
 let currentRole: "admin" | "viewer" = "admin";
-
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: currentRole, name: "Test", permissions: [] }),
-  isAdmin: (u: { role: string }) => u.role === "admin",
-  canTakeStep: (u: { role: string }) => () => u.role === "admin",
-}));
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -50,7 +45,7 @@ function setup(
 
 /** Renders People and opens its Tax return section. */
 function renderOpen() {
-  const view = render(<PeopleSettings />);
+  const view = renderWithApp(<PeopleSettings />, { role: currentRole });
   fireEvent.click(screen.getByRole("button", { name: "Tax return" }));
   return view;
 }
@@ -66,7 +61,7 @@ describe("PeopleSettings: the Tax return section", () => {
 
   it("starts closed, and reads the return setup only once opened", async () => {
     setup("HOH");
-    render(<PeopleSettings />);
+    renderWithApp(<PeopleSettings />, { role: currentRole });
     const toggle = screen.getByRole("button", { name: "Tax return" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(queryCalls("people.getReturnSetup")).toHaveLength(0);
@@ -168,7 +163,7 @@ describe("PeopleSettings: the Tax return section", () => {
   it("no section for one person", () => {
     setQuery("people.list", [person(1, "Ann")]);
     setup("QSS", "Single");
-    render(<PeopleSettings />);
+    renderWithApp(<PeopleSettings />, { role: currentRole });
     expect(screen.queryByRole("button", { name: "Tax return" })).toBeNull();
     expect(queryCalls("people.getReturnSetup")).toHaveLength(0);
   });

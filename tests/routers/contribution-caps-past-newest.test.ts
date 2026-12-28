@@ -2,8 +2,9 @@
  * The clock past the newest stored tax year: the Contributions page and the
  * Contribution Profiles list cap at that year's limits grown from the newest
  * stored year, as the projection's year 0 does (`yearIrsLimits`), never at
- * no limit. Invented household; 2027's 401(k) limit 25,500 (IRS Notice
- * 2026-66) grown one year at the 2% default: 26,010.
+ * no limit. Invented household with no Retirement Profile and no limit growth
+ * set, so limits grow at the default 3% inflation: 2027's 401(k) limit 25,500
+ * (IRS Notice 2026-66) grown one year, 25,500 × 1.03 = 26,265.
  */
 import "./setup-mocks";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -63,23 +64,23 @@ describe("contribution caps with the clock past the newest stored tax year", () 
     vi.useRealTimers();
   });
 
-  it("the Contributions page caps the 401(k) at 26,010 and shows that limit", async () => {
+  it("the Contributions page caps the 401(k) at 26,265 and shows that limit", async () => {
     const summary = await t.caller.contribution.computeSummary({
       contributionProfileId: profileId,
     });
-    expect(summary.limits["401k_employee_limit"]).toBe(26_010);
+    expect(summary.limits["401k_employee_limit"]).toBe(26_265);
     const person = summary.people.find((p) => p.person.id === personId)!;
     const k = person.accountTypes.find((a) => a.categoryKey === "401k")!;
-    cents(k.employeeContrib, 26_010);
+    cents(k.employeeContrib, 26_265);
   });
 
   it("the Contribution Profiles list caps it the same", async () => {
     const list = await t.caller.contributionProfile.list();
     const row = list.find((p) => p.id === profileId)!;
-    cents(row.summary.annualContributions, 26_010);
+    cents(row.summary.annualContributions, 26_265);
   });
 
-  it("the Paycheck page caps it the same: 26,010 a year of pre-tax checks", async () => {
+  it("the Paycheck page caps it the same: 26,265 a year of pre-tax checks", async () => {
     const summary = await t.caller.paycheck.computeSummary();
     const paycheck = summary.people.find(
       (p) => p.person.id === personId,
@@ -89,6 +90,6 @@ describe("contribution caps with the clock past the newest stored tax year", () 
       0,
     );
     // Each check rounds to the cent: within half a dollar over the year.
-    expect(perCheck * paycheck.periodsPerYear).toBeCloseTo(26_010, 0);
+    expect(perCheck * paycheck.periodsPerYear).toBeCloseTo(26_265, 0);
   });
 });

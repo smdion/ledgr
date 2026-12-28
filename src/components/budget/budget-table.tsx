@@ -6,10 +6,22 @@
  */
 
 import React from "react";
-import { BudgetCategoryRow } from "./budget-category-row";
+import {
+  BudgetCategoryRow,
+  type BudgetRowActions,
+} from "./budget-category-row";
 import { useBudgetPageContext } from "./budget-page-context";
 import { Badge } from "@/components/ui/badge";
+import { ScrollEdges } from "@/components/ui/scroll-edges";
+import { TABLE_FIXED_CELL } from "@/components/ui/table-frame";
 import type { RawItem } from "./types";
+
+declare module "react" {
+  interface CSSProperties {
+    /** The name column's width, which the rows read from `md` up. */
+    "--name-col"?: string;
+  }
+}
 
 type ApiActualsMap = Map<
   number,
@@ -22,28 +34,11 @@ export type TableLayout = {
   sentinelRef: React.RefObject<HTMLTableRowElement | null>;
 };
 
-export type RowHandlers = {
-  getDraft: (id: number, colIndex: number, original: number) => number;
+// The adding-item state is here too, so the standalone add-item form
+// outside the table shares the same handler via rowHandlers.
+export type RowHandlers = BudgetRowActions & {
   setDraft: (id: number, colIndex: number, amount: number) => void;
-  onToggleItemEssential: (id: number, isEssential: boolean) => void;
-  onToggleCategoryEssential: (category: string, isEssential: boolean) => void;
-  onMoveItem: (id: number, newCategory: string) => void;
-  onDeleteItem: (id: number) => void;
-  onConvertToGoal: (id: number, name: string) => void;
-  onReorderItem: (id: number, direction: "up" | "down") => void;
-  onReorderCategory: (category: string, direction: "up" | "down") => void;
-  onAddItem: (
-    category: string,
-    subcategory: string,
-    isEssential: boolean,
-  ) => void;
-  addItemPending: boolean;
   addItemError: { message: string } | null;
-  matchContribution: (subcategory: string, colIndex?: number) => number | null;
-  // Adding-item state bundled here so the standalone add-item form
-  // outside the table can share the same handler via rowHandlers.
-  addingItemToCategory: string | null;
-  onSetAddingItemToCategory: (category: string | null) => void;
 };
 
 type Props = {
@@ -85,19 +80,18 @@ export function BudgetTable({
   const { effectiveNameColWidth, onResizeStart, sentinelRef } = layout;
   const { addingItemToCategory, onSetAddingItemToCategory } = rowHandlers;
   return (
-    <div className="relative overflow-x-auto">
+    <ScrollEdges>
       <table
-        className="w-full border-collapse text-xs"
-        style={{ tableLayout: "fixed" }}
+        className="border-collapse text-xs max-md:w-max max-md:min-w-full md:w-full md:table-fixed"
+        style={{ "--name-col": `${effectiveNameColWidth}px` }}
       >
         <thead>
           <tr className="border-strong border-b-2">
             <th
-              className="text-muted bg-surface-sunken sticky left-0 z-10 py-2 pr-3 text-left font-medium select-none"
-              // No fixed `width`: every other column has a pixel width under
-              // table-layout:fixed, so this one absorbs the leftover space at
-              // any mode count.
-              style={{ minWidth: effectiveNameColWidth, maxWidth: 400 }}
+              // From md up there is no fixed `width`: every other column has
+              // a pixel width under table-layout:fixed, so this one absorbs
+              // the leftover space at any mode count.
+              className={`text-muted bg-surface-sunken sticky left-0 z-10 py-2 pr-3 text-left font-medium select-none md:max-w-[400px] md:min-w-(--name-col) ${TABLE_FIXED_CELL}`}
             >
               <span className="flex items-center justify-between">
                 <span>Category / Item</span>
@@ -189,6 +183,6 @@ export function BudgetTable({
           )}
         </tbody>
       </table>
-    </div>
+    </ScrollEdges>
   );
 }

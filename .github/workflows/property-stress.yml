@@ -1,8 +1,9 @@
 name: Property tests, 1,000 runs
 
 # The engine's property tests (`pnpm test:stress`) at 1,000 runs each, every
-# night on main. CI runs them at 50 on seed 1; this run takes a new seed each
-# night (the run number), so it explores inputs CI never draws. A failure
+# night on main and the newest version branch (scripts/ci-branches.sh). CI
+# runs them at 50 on seed 1; this run takes a new seed each night (the run
+# number), so it explores inputs CI never draws. A failure
 # prints its seed and path: set FAST_CHECK_SEED to that seed to replay it. It
 # is outside ci.yml on purpose: scripts/ci-gate.ts reads only ci.yml.
 on:
@@ -14,13 +15,33 @@ permissions:
   contents: read
 
 jobs:
+  branches:
+    name: Branches to test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      list: ${{ steps.branches.outputs.list }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Main and the newest version branch
+        id: branches
+        run: git ls-remote --heads origin | bash scripts/ci-branches.sh
+
   stress:
-    name: Engine properties at 1,000 runs
+    name: Engine properties at 1,000 runs (${{ matrix.branch }})
+    needs: branches
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: ${{ fromJSON(needs.branches.outputs.list) }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.branch }}
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 

@@ -8,6 +8,7 @@ import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { HelpTip } from "@/components/ui/help-tip";
+import { CLAIMING_AGE_EXPLORER_TIP } from "@/lib/config/display-labels/retirement-help";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Disclaimer } from "@/components/ui/disclaimer";
 import { formatCurrency } from "@/lib/utils/format";
@@ -69,7 +70,7 @@ export function ClaimingAgeExplorer({
         {expanded ? "Hide" : "Compare"} claiming ages
         {personName ? ` for ${personName}` : ""} {expanded ? "▲" : "▼"}
       </button>
-      <HelpTip text="Runs your real projection at every claiming age from 62 to 70 and compares ending net worth. Excludes any age that would run out the portfolio entirely." />
+      <HelpTip text={CLAIMING_AGE_EXPLORER_TIP} />
 
       {expanded && (
         <div className="bg-surface-elevated mt-2 overflow-x-auto rounded border p-2">
@@ -88,7 +89,7 @@ export function ClaimingAgeExplorer({
                 <tr className="text-muted">
                   <th className="pr-3 font-medium">Age</th>
                   <th className="pr-3 font-medium">Annual Benefit</th>
-                  <th className="pr-3 font-medium">Ending Net Worth</th>
+                  <th className="pr-3 font-medium">Money left at the end</th>
                   <th className="font-medium" />
                 </tr>
               </thead>
@@ -123,10 +124,9 @@ export function ClaimingAgeExplorer({
             </table>
           )}
           <p className="text-caption text-faint mt-2">
-            Compares your real projection at each claiming age, holding
-            everything else (withdrawal strategy, budget) the same — it
-            doesn&apos;t weigh health, other income, or survivor needs, and
-            isn&apos;t a substitute for advice specific to your situation.
+            Compares your real projection at each claiming age, with everything
+            else the same. It doesn&apos;t weigh health, other income or
+            survivor needs. It isn&apos;t advice for your situation.
           </p>
           <Disclaimer className="mt-1" />
         </div>

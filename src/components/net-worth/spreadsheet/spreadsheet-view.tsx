@@ -8,6 +8,7 @@ import { useState, useMemo, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
 import { SpreadsheetControls } from "./spreadsheet-controls";
 import { useScenario } from "@/lib/context/scenario-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
 import { SpreadsheetYearOverYearTable } from "./spreadsheet-year-over-year-table";
 import { SpreadsheetHealthStats } from "./spreadsheet-health-stats";
@@ -69,7 +70,7 @@ export function SpreadsheetView({
     },
   });
 
-  // Salary averaging toggle
+  const canEdit = isAdmin(useUser()); // the averaging save is admin-only
   const useSalaryAverage = useMemo(() => {
     const setting = appSettings?.find(
       (s: { key: string }) => s.key === "use_salary_average_3_year",
@@ -139,7 +140,7 @@ export function SpreadsheetView({
         useMarketValue={useMarketValue}
         onToggleMarketValue={onToggleMarketValue}
         useSalaryAverage={useSalaryAverage}
-        onToggleSalaryAverage={handleToggleSalaryAverage}
+        onToggleSalaryAverage={canEdit ? handleToggleSalaryAverage : undefined}
         showOutdated={showOutdated}
         onToggleShowOutdated={() => setShowOutdated((v) => !v)}
       />
@@ -158,7 +159,6 @@ export function SpreadsheetView({
           <SpreadsheetHealthStats
             yearA={yearARow}
             yearB={yearBRow}
-            annualize={viewMode !== "ytd"}
             useMarketValue={useMarketValue}
             showOutdated={showOutdated}
           />

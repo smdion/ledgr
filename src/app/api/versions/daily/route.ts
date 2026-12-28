@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
-import { eq, and, like } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { stateVersions } from "@/lib/db/schema";
 import { createVersion } from "@/lib/db/backup/version-logic";
+import {
+  autoVersionTurn,
+  readAutoVersionSchedule,
+} from "@/lib/db/backup/auto-version-schedule";
 import { log } from "@/lib/logger";
 import { cronRoute } from "@/lib/auth/cron";
 import { dataWrite } from "@/server/data/data-write";
@@ -21,68 +25,27 @@ export async function GET(request: Request) {
 
 async function createDailyVersion(): Promise<Response> {
   try {
-    // Check if auto-versioning is enabled
     const settings = await listAppSettings(db);
-    const scheduleSetting = settings.find(
-      (s) => s.key === "version_auto_schedule",
+    const stored = (key: string) => settings.find((s) => s.key === key)?.value;
+    const { runs } = readAutoVersionSchedule(
+      stored("version_auto_schedule"),
+      stored("version_auto_cron"),
     );
-    const schedule =
-      typeof scheduleSetting?.value === "string"
-        ? scheduleSetting.value
-        : "daily";
-
-    if (schedule === "off") {
-      return NextResponse.json({
-        skipped: true,
-        reason: "Auto-versioning is disabled",
-      });
-    }
-
-    // For preset schedules, check if today matches.
-    // 'custom' always runs — the cron expression controls invocation externally.
-    const today = new Date();
-    if (schedule === "weekly" && today.getDay() !== 0) {
-      return NextResponse.json({ skipped: true, reason: "Weekly: not Sunday" });
-    }
-    if (schedule === "monthly" && today.getDate() !== 1) {
-      return NextResponse.json({
-        skipped: true,
-        reason: "Monthly: not 1st of month",
-      });
-    }
-
-    // Use local date (respects TZ env) — not UTC — so the version name
-    // matches the calendar day the user sees.
-    const dateStr = [
-      today.getFullYear(),
-      String(today.getMonth() + 1).padStart(2, "0"),
-      String(today.getDate()).padStart(2, "0"),
-    ].join("-");
-
-    // Skip if an auto version already exists with today's name (e.g. container restart).
-    // Match by name rather than timestamp — avoids PG/SQLite cast differences.
-    const existing = await db
-      .select({ id: stateVersions.id })
+    const [latest] = await db
+      .select({ name: stateVersions.name, createdAt: stateVersions.createdAt })
       .from(stateVersions)
-      .where(
-        and(
-          eq(stateVersions.versionType, "auto"),
-          like(stateVersions.name, `Auto ${dateStr}%`),
-        ),
-      )
+      .where(eq(stateVersions.versionType, "auto"))
+      .orderBy(desc(stateVersions.createdAt))
       .limit(1);
-
-    if (existing.length > 0) {
-      return NextResponse.json({
-        skipped: true,
-        reason: "Auto version already exists for today",
-      });
-    }
+    // Local time: the household's zone, which server date math runs in.
+    const turn = autoVersionTurn(runs, new Date(), latest ?? null);
+    if (!turn.due)
+      return NextResponse.json({ skipped: true, reason: turn.reason });
 
     const version = await createVersion(
       db as Parameters<typeof createVersion>[0],
       {
-        name: `Auto ${dateStr}`,
+        name: turn.name,
         type: "auto",
         createdBy: "system (cron)",
       },

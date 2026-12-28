@@ -203,6 +203,13 @@ export function independentlyTested(cells: RegisterRow["cells"]): boolean {
   );
 }
 
+/** The Tested column counts a passing answer-key case or a table check:
+ *  a tagged test, not the Test column's own word. */
+export function answerKeyTested(cells: RegisterRow["cells"]): boolean {
+  const tested = cells.Tested ?? "";
+  return PASSING_ANSWER_KEY.test(tested) || /\btable check\b/.test(tested);
+}
+
 /** The answer-key cases a row's Tested cell counts, across its files. */
 export function caseCounts(cells: RegisterRow["cells"]) {
   const sum = (label: RegExp) =>

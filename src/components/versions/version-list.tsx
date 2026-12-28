@@ -2,9 +2,16 @@
 
 /** Every saved version, newest first, with its size and its Preview, Restore and Delete. */
 
-import type { RouterOutputs } from "@/lib/trpc";
+import { trpc } from "@/lib/trpc";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ScrollEdges } from "@/components/ui/scroll-edges";
+import {
+  TABLE_FIXED_CARD,
+  TABLE_FIXED_NAME,
+} from "@/components/ui/table-frame";
+import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { formatDate } from "@/lib/utils/format";
 
 function formatBytes(bytes: number | null): string {
@@ -17,8 +24,6 @@ function formatBytes(bytes: number | null): string {
 type VersionListProps = {
   /** The `version` permission: Preview, Restore and Delete are versionProcedures. */
   canManage: boolean;
-  versions: RouterOutputs["version"]["list"] | undefined;
-  isLoading: boolean;
   /** The version whose preview is open. */
   previewVersionId: number | null;
   setPreviewVersionId: (id: number | null) => void;
@@ -28,19 +33,25 @@ type VersionListProps = {
 
 export function VersionList({
   canManage,
-  versions,
-  isLoading,
   previewVersionId,
   setPreviewVersionId,
   setRestoreTarget,
   setDeleteTarget,
 }: VersionListProps) {
+  const versionsQuery = trpc.version.list.useQuery();
+  const { data: versions } = versionsQuery;
   return (
     <Card title="All Versions">
-      {isLoading ? (
-        <div className="text-muted animate-pulse py-8 text-center text-sm">
-          Loading versions...
-        </div>
+      {queryPending(versionsQuery) ? (
+        <QueryBoundary
+          query={versionsQuery}
+          what="the versions"
+          fallback={
+            <div className="text-muted animate-pulse py-8 text-center text-sm">
+              Loading versions...
+            </div>
+          }
+        />
       ) : !versions || versions.length === 0 ? (
         <EmptyState
           message="No versions yet"
@@ -51,11 +62,15 @@ export function VersionList({
           }
         />
       ) : (
-        <div className="-mx-3 overflow-x-auto sm:-mx-4">
+        <ScrollEdges className="-mx-3 sm:-mx-4">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b text-left">
-                <th className="text-muted px-3 py-2 font-medium">Name</th>
+                <th
+                  className={`text-muted px-3 py-2 font-medium ${TABLE_FIXED_CARD}`}
+                >
+                  Name
+                </th>
                 <th className="text-muted px-3 py-2 font-medium">Type</th>
                 <th className="text-muted px-3 py-2 text-right font-medium">
                   Tables
@@ -81,8 +96,10 @@ export function VersionList({
                   key={v.id}
                   className="border-subtle hover:bg-surface-sunken border-b"
                 >
-                  <td className="text-primary px-3 py-2">
-                    <div className="font-medium">{v.name}</div>
+                  <td className={`text-primary px-3 py-2 ${TABLE_FIXED_CARD}`}>
+                    <div className={`font-medium ${TABLE_FIXED_NAME}`}>
+                      {v.name}
+                    </div>
                     {v.description && (
                       <div className="text-faint mt-0.5 max-w-[200px] truncate text-xs">
                         {v.description}
@@ -134,12 +151,13 @@ export function VersionList({
                         >
                           Restore
                         </button>
-                        <button
+                        <Button
+                          variant="danger-ghost"
+                          size="xs"
                           onClick={() => setDeleteTarget(v.id)}
-                          className="rounded px-1.5 py-0.5 text-xs text-red-600 hover:bg-red-50 hover:text-red-700"
                         >
                           Delete
-                        </button>
+                        </Button>
                       </div>
                     </td>
                   )}
@@ -147,7 +165,7 @@ export function VersionList({
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollEdges>
       )}
     </Card>
   );

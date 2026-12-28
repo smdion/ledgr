@@ -6,18 +6,22 @@ import { useUser, isAdmin } from "@/lib/context/user-context";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { confirm } from "@/components/ui/confirm-dialog";
 import { Button } from "@/components/ui/button";
+import { TextAction } from "@/components/ui/text-action";
+import { Checkbox } from "@/components/ui/checkbox";
+import { FormInput, FormSelect } from "@/components/forms";
 import { emptyLoan, LoanFormFields, type LoanForm } from "./loan-form-fields";
 
-type ExtraPaymentForm = {
-  loanId: number;
-  paymentDate: string;
-  startDate: string;
-  endDate: string;
-  amount: string;
-  isActual: boolean;
-  notes: string;
-  isRange: boolean;
-};
+/** An empty extra-payment form for one loan. */
+const blankExtra = (loanId: number) => ({
+  loanId,
+  paymentDate: "",
+  startDate: "",
+  endDate: "",
+  amount: "",
+  isActual: false,
+  notes: "",
+  isRange: false,
+});
 
 export function MortgageSettings() {
   const extraId = useId();
@@ -61,16 +65,7 @@ export function MortgageSettings() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<LoanForm>(emptyLoan);
   const [addingExtra, setAddingExtra] = useState(false);
-  const [extraForm, setExtraForm] = useState<ExtraPaymentForm>({
-    loanId: 0,
-    paymentDate: "",
-    startDate: "",
-    endDate: "",
-    amount: "",
-    isActual: false,
-    notes: "",
-    isRange: false,
-  });
+  const [extraForm, setExtraForm] = useState(() => blankExtra(0));
 
   if (isLoading)
     return <div className="text-muted">Loading mortgage loans...</div>;
@@ -218,15 +213,16 @@ export function MortgageSettings() {
             >
               {editingId ? "Save" : "Create"}
             </Button>
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => {
                 setAdding(false);
                 setEditingId(null);
               }}
-              className="hover:bg-surface-sunken rounded border px-3 py-1 text-sm"
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -255,22 +251,24 @@ export function MortgageSettings() {
                     )}
                   </h3>
                   {admin && (
-                    <div className="flex gap-1">
-                      <button
-                        onClick={() => startEdit(loan)}
-                        className="text-xs text-blue-600 hover:text-blue-800"
-                      >
+                    <div className="flex gap-2">
+                      <TextAction tone="link" onClick={() => startEdit(loan)}>
                         Edit
-                      </button>
-                      <button
+                      </TextAction>
+                      <TextAction
+                        tone="danger"
                         onClick={async () => {
-                          if (await confirm(`Delete "${loan.name}"?`))
+                          if (
+                            await confirm(
+                              `Delete "${loan.name}"?`,
+                              "Delete loan",
+                            )
+                          )
                             deleteLoan.mutate({ id: loan.id });
                         }}
-                        className="text-xs text-red-400 hover:text-red-600"
                       >
                         Delete
-                      </button>
+                      </TextAction>
                     </div>
                   )}
                 </div>
@@ -316,16 +314,7 @@ export function MortgageSettings() {
               size="sm"
               onClick={() => {
                 setAddingExtra(true);
-                setExtraForm({
-                  loanId: loans[0]?.id ?? 0,
-                  paymentDate: "",
-                  startDate: "",
-                  endDate: "",
-                  amount: "",
-                  isActual: false,
-                  notes: "",
-                  isRange: false,
-                });
+                setExtraForm(blankExtra(loans[0]?.id ?? 0));
               }}
             >
               + Add Extra Payment
@@ -343,7 +332,7 @@ export function MortgageSettings() {
                 >
                   Loan
                 </label>
-                <select
+                <FormSelect
                   id={`${extraId}-loan`}
                   value={extraForm.loanId}
                   onChange={(e) =>
@@ -352,14 +341,13 @@ export function MortgageSettings() {
                       loanId: Number(e.target.value),
                     })
                   }
-                  className="w-full rounded border px-2 py-1"
                 >
                   {loans.map((l) => (
                     <option key={l.id} value={l.id}>
                       {l.name}
                     </option>
                   ))}
-                </select>
+                </FormSelect>
               </div>
               <div>
                 <label
@@ -368,7 +356,7 @@ export function MortgageSettings() {
                 >
                   Amount
                 </label>
-                <input
+                <FormInput
                   id={`${extraId}-amount`}
                   type="number"
                   value={extraForm.amount}
@@ -376,24 +364,21 @@ export function MortgageSettings() {
                     setExtraForm({ ...extraForm, amount: e.target.value })
                   }
                   placeholder="500"
-                  className="w-full rounded border px-2 py-1"
                 />
               </div>
               <div>
                 <label className="text-muted mb-1 flex items-center gap-2 text-xs">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={extraForm.isRange}
                     onChange={(e) =>
                       setExtraForm({ ...extraForm, isRange: e.target.checked })
                     }
-                    className="rounded"
                   />
                   Recurring (date range)
                 </label>
                 {extraForm.isRange ? (
                   <div className="flex gap-1">
-                    <input
+                    <FormInput
                       aria-label="Extra payment start date"
                       type="date"
                       value={extraForm.startDate}
@@ -403,20 +388,20 @@ export function MortgageSettings() {
                           startDate: e.target.value,
                         })
                       }
-                      className="flex-1 rounded border px-2 py-1 text-xs"
+                      className="flex-1 text-xs"
                     />
-                    <input
+                    <FormInput
                       aria-label="Extra payment end date"
                       type="date"
                       value={extraForm.endDate}
                       onChange={(e) =>
                         setExtraForm({ ...extraForm, endDate: e.target.value })
                       }
-                      className="flex-1 rounded border px-2 py-1 text-xs"
+                      className="flex-1 text-xs"
                     />
                   </div>
                 ) : (
-                  <input
+                  <FormInput
                     aria-label="Extra payment date"
                     type="date"
                     value={extraForm.paymentDate}
@@ -426,7 +411,6 @@ export function MortgageSettings() {
                         paymentDate: e.target.value,
                       })
                     }
-                    className="w-full rounded border px-2 py-1"
                   />
                 )}
               </div>
@@ -437,23 +421,20 @@ export function MortgageSettings() {
                 >
                   Notes
                 </label>
-                <input
+                <FormInput
                   id={`${extraId}-notes`}
                   type="text"
                   value={extraForm.notes}
                   onChange={(e) =>
                     setExtraForm({ ...extraForm, notes: e.target.value })
                   }
-                  className="w-full rounded border px-2 py-1"
                 />
                 <label className="text-muted mt-1 flex items-center gap-1.5 text-xs">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={extraForm.isActual}
                     onChange={(e) =>
                       setExtraForm({ ...extraForm, isActual: e.target.checked })
                     }
-                    className="rounded"
                   />
                   Historical (already paid)
                 </label>
@@ -467,12 +448,13 @@ export function MortgageSettings() {
               >
                 Add
               </Button>
-              <button
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => setAddingExtra(false)}
-                className="hover:bg-surface-sunken rounded border px-3 py-1 text-sm"
               >
                 Cancel
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -520,15 +502,21 @@ export function MortgageSettings() {
                     </td>
                     <td className="py-1">
                       {admin && (
-                        <button
+                        <TextAction
+                          tone="danger"
                           onClick={async () => {
-                            if (await confirm("Delete this extra payment?"))
+                            if (
+                              await confirm(
+                                "Delete this extra payment?",
+                                "Delete payment",
+                              )
+                            )
                               deleteExtra.mutate({ id: ep.id });
                           }}
-                          className="text-xs text-red-400 transition-opacity hover:text-red-600 md:opacity-0 md:group-hover:opacity-100"
+                          className="transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
                         >
                           Delete
-                        </button>
+                        </TextAction>
                       )}
                     </td>
                   </tr>

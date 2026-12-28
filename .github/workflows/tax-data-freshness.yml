@@ -2,7 +2,7 @@ name: Tax data freshness
 
 # CI's tax-params step blocks only a change to the tax data or its tables,
 # so this weekly run on main is what fails while a published year is
-# missing (TAX-PARAMETER-RUNBOOK.md). It is outside ci.yml on purpose:
+# missing (tax-data/README.md § Adding a year). It is outside ci.yml on purpose:
 # scripts/ci-gate.ts reads only ci.yml, so a stale year never blocks a deploy.
 on:
   schedule:

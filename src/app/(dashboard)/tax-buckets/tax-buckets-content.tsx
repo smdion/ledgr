@@ -12,11 +12,11 @@ import { formatCurrency } from "@/lib/utils/format";
 import { viewDeflator } from "@/lib/pure/simulation/dollars";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import { BulkRothBasisForm } from "./tax-buckets-bulk-basis";
-import { TaxBucketKpis, TaxBucketSummary } from "./tax-buckets-sections";
-import { TaxBucketsRetirementNotes } from "./tax-buckets-sections";
-import { TaxBucketsHeader } from "./tax-buckets-sections";
+import { TaxBucketKpis } from "./tax-buckets-kpis";
+import { TaxBucketSummary, TaxBucketsHeader } from "./tax-buckets-sections";
+import { TaxBucketsRetirementNotes } from "./tax-buckets-retirement-notes";
+import { atRetirementSentence, viewGroups } from "./tax-buckets-groups";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
-import { buildBuckets } from "@/lib/pure/accounts/tax-buckets/accessible-buckets";
 import { useTaxBucketsProjection } from "./use-tax-buckets-projection";
 
 export function TaxBucketsContent() {
@@ -29,26 +29,28 @@ export function TaxBucketsContent() {
   // "At Retirement" only: "Now" is already in today's dollars.
   const [dollarMode, setDollarMode] = useState<DollarBasis>("real");
 
-  const breakdown = trpc.taxBuckets.computeBreakdown.useQuery();
+  const breakdown = trpc.projection.readings.getTaxBuckets.useQuery();
   const { data } = breakdown;
   // Profiles resolve as on every engine-backed page (the Plan's, else the active ones). With none,
   // the server reads every contribution account as $0 and overflows the target to brokerage.
   const {
-    projectionQuery,
+    atRetirementQuery,
     updateRothBasis,
     updateSeparationDate,
     batchUpdateRothBasis,
-    projection,
   } = useTaxBucketsProjection(view, setShowBulkBasis);
+  const atRetirement = atRetirementQuery.data;
+  const reached =
+    view === "atRetirement" && atRetirement?.leads === "baseline"
+      ? atRetirement
+      : null;
 
-  // The last working year's closing balances; today's when retirement starts this year.
-  const deflate = viewDeflator(dollarMode, projectionQuery.data?.prices);
-  const fmt = (amount: number) =>
+  // An account's entry is in its own dollars; the groups' amounts come in the toggle's basis.
+  const deflate = viewDeflator(dollarMode, reached?.prices);
+  const fmtEntry = (amount: number) =>
     formatCurrency(
-      view === "atRetirement" &&
-        projection?.transitionYear &&
-        !projection.retirementStartsThisYear
-        ? deflate(amount, projection.transitionYear, "end")
+      reached?.verdict.kind === "projected"
+        ? deflate(amount, reached.transition.year, "end")
         : amount,
     );
 
@@ -68,47 +70,41 @@ export function TaxBucketsContent() {
     );
   }
 
-  // Never merge the two views' entries: "At Retirement" renders only once its
-  // own projection resolves, so a stale "now" number never passes as projected.
-  const activeEntries =
-    view === "now" ? data.accounts : (projection?.entries ?? null);
-  const { buckets, householdTotal, householdAccessible, householdLocked } =
-    buildBuckets(activeEntries ?? []);
+  // Never merge the two views: "At Retirement" renders only once its own
+  // reading resolves, so a stale "now" number never passes as projected.
+  const groups = viewGroups(view, data, atRetirement, dollarMode);
+  const sentence =
+    view === "now" ? data.sentence : atRetirementSentence(atRetirement);
+  const fmt = (amount: number) => formatCurrency(amount);
+  const kpis = { fmt, household: groups?.household, view, now: data };
 
   return (
     <div className="space-y-6 p-4 sm:p-6">
       <TaxBucketsHeader
         canEdit={canEdit}
         dollarMode={dollarMode}
-        projection={projection}
+        sentence={sentence}
         setDollarMode={setDollarMode}
         setShowBulkBasis={setShowBulkBasis}
         setView={setView}
         view={view}
       />
-      <TaxBucketsRetirementNotes
-        projection={projection}
-        projectionQuery={projectionQuery}
-        view={view}
-      />
-      <StoredDataNotes notes={data.unknownTypeNotes} />
-      <StoredDataNotes notes={data.ownerNotes} />
-      <StoredDataNotes notes={data.basisNotes} />
+      <TaxBucketsRetirementNotes query={atRetirementQuery} view={view} />
+      <StoredDataNotes notes={data.notes.unknownType} />
+      <StoredDataNotes notes={data.notes.owner} />
+      <StoredDataNotes notes={data.notes.basis} />
 
-      <TaxBucketKpis
-        activeEntries={activeEntries}
-        fmt={fmt}
-        householdAccessible={householdAccessible}
-        householdLocked={householdLocked}
-        householdTotal={householdTotal}
-        view={view}
-      />
+      {view === "now" ? (
+        <TaxBucketKpis reading="taxBuckets" {...kpis} />
+      ) : (
+        <TaxBucketKpis reading="taxBucketsAtRetirement" {...kpis} />
+      )}
 
       <TaxBucketSummary
-        activeEntries={activeEntries}
-        buckets={buckets}
+        groups={groups}
         canEdit={canEdit}
         fmt={fmt}
+        fmtEntry={fmtEntry}
         updateRothBasis={updateRothBasis}
         updateSeparationDate={updateSeparationDate}
         view={view}

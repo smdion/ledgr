@@ -35,7 +35,7 @@ function Section({
 }
 
 const SECTIONS = [
-  ["same-money", "Same money, same dates"],
+  ["same-money", "Same money, spread by month"],
   ["your-return", "Your return"],
   ["rough-or-verdict", "Rough comparison or verdict"],
   ["yearly-records", "Years with yearly records only"],
@@ -74,7 +74,7 @@ export default function MethodologyPage() {
 
       <Section
         id="same-money"
-        title="Same money, same dates"
+        title="Same money, spread by month"
         example={
           <>
             You started 2023 with $10,000 and added $100 every month. The
@@ -129,7 +129,7 @@ export default function MethodologyPage() {
           <>
             &ldquo;You beat the S&amp;P 500&rdquo; only means something if Ledgr
             knows what you actually held. Until then it says &ldquo;Rough
-            comparison&rdquo;: same money, same dates, but no judgement.
+            comparison&rdquo;: same money, spread by month, no judgement.
           </>
         }
       >

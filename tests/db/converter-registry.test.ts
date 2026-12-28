@@ -3,25 +3,28 @@
  * head over older-shaped rows, then again, writes nothing the second time
  * (expectRegistryReplaySafe); and 0016 then 0017 give the same rows
  * through the restore step and through SQLite (expectRestoreMatchesSqlite).
+ * Its list holds every exported converter, by tag in journal order.
  */
-import { describe, it, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import Database from "better-sqlite3";
-import * as fs from "node:fs";
 import * as path from "node:path";
-import { tmpdir } from "node:os";
 import { runSQLite } from "../../db-migrate";
 import { MATCH_RATE_CONVERTER } from "@/lib/db/migrate/v0102-match-rate";
 import { MATCH_VALUE_CONVERTER } from "@/lib/db/migrate/v0102-match-value";
 import { ACTIVE_FIELDS_CONVERTER } from "@/lib/db/migrate/v0106-active-fields";
-import { convertBackup } from "@/lib/db/migrate/migration-converters";
+import {
+  MIGRATION_CONVERTERS,
+  convertBackup,
+  tagConverters,
+} from "@/lib/db/migrate/migration-converters";
+import { pgJournal, sqliteJournal } from "../helpers/release-journals";
 import { MigrationRefusal } from "@/lib/db/migrate/converter-refusal";
 import { ACCOUNT_CASES, PROFILE_CASES } from "./match-rate-cases";
 import {
   expectRegistryReplaySafe,
   expectRestoreMatchesSqlite,
 } from "./converter-replay";
-
-const REPO = process.cwd();
+import { openMigratorDir, type MigratorDir } from "../helpers/migrator-dir";
 
 /** Rows as 0015 left them: a match type and value, no rate (profiles
  *  with a stored entry; the column is NOT NULL). */
@@ -65,28 +68,13 @@ function takenByEveryTag() {
 }
 
 describe("the converter registry at the journal head", () => {
-  let dir: string;
-  const env = { ...process.env };
+  let migrator: MigratorDir;
 
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(tmpdir(), "ledgr-converter-registry-"));
-    fs.cpSync(
-      path.join(REPO, "drizzle-sqlite"),
-      path.join(dir, "drizzle-sqlite"),
-      { recursive: true },
-    );
-    for (const data of ["tax-data", "reference-data"])
-      fs.symlinkSync(path.join(REPO, data), path.join(dir, data));
-    process.env.SQLITE_PATH = path.join(dir, "ledgr.db");
-    process.env.LEDGR_BACKUP_DIR = path.join(dir, "backups");
-    process.chdir(dir);
+    migrator = openMigratorDir("ledgr-converter-registry-", "shipped");
     runSQLite();
   });
-  afterEach(() => {
-    process.chdir(REPO);
-    process.env = { ...env };
-    fs.rmSync(dir, { recursive: true, force: true });
-  });
+  afterEach(() => migrator.close());
 
   it("run twice over older-shaped rows, writes nothing the second time", () => {
     const db = new Database(process.env.SQLITE_PATH!);
@@ -113,5 +101,42 @@ describe("the converter registry at the journal head", () => {
       fixture(),
     );
     db.close();
+  });
+});
+
+/** Every converter a migrate module exports, named by its file and export. */
+const EXPORTED = Object.entries(
+  import.meta.glob<Record<string, unknown>>("../../src/lib/db/migrate/*.ts", {
+    eager: true,
+  }),
+).flatMap(([file, exports]) =>
+  Object.entries(exports)
+    .filter(([, value]) => typeof Object(value).convert === "function")
+    .map(([name, value]) => ({
+      name: `${path.basename(file)} ${name}`,
+      value,
+    })),
+);
+
+describe("the registry's list", () => {
+  it("holds every converter a migrate module exports, so a restore runs each one", () => {
+    const registered = new Set<unknown>(
+      Object.keys(MIGRATION_CONVERTERS).flatMap((tag) => tagConverters(tag)),
+    );
+    expect(EXPORTED.length).toBeGreaterThan(30);
+    expect(
+      EXPORTED.filter((c) => !registered.has(c.value)).map((c) => c.name),
+    ).toEqual([]);
+  });
+
+  it("lists its tags in the order both journals hold, the order installs ran them", () => {
+    const journal = pgJournal.entries.map((e) => e.tag);
+    expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(journal);
+    const tags = Object.keys(MIGRATION_CONVERTERS).map((tag) => ({
+      tag,
+      at: journal.indexOf(tag),
+    }));
+    expect(tags.filter((t) => t.at === -1)).toEqual([]);
+    expect(tags).toEqual([...tags].sort((a, b) => a.at - b.at));
   });
 });

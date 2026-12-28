@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import * as staticTrpcMock from "./trpc-mock";
 import type { MockOutput } from "./trpc-mock";
+import { renderWithApp } from "../helpers/render-with-app";
 
 // Mock tRPC before importing the component
 // Mock tRPC before importing the component
@@ -57,12 +58,6 @@ function defaults(m: TrpcMock) {
     m.holdMutation(path);
 }
 
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "admin" }),
-  isAdmin: () => true,
-  canTakeStep: () => () => true,
-}));
-
 vi.mock("@/components/ui/card", () => ({
   Card: ({
     children,
@@ -90,7 +85,7 @@ describe("IntegrationsSettings", () => {
     defaults(staticTrpcMock);
     const { IntegrationsSettings } =
       await import("@/components/settings/integrations");
-    render(<IntegrationsSettings />);
+    renderWithApp(<IntegrationsSettings />, { role: "admin" });
     // "YNAB" appears twice — the left-nav item and the ServiceCard's own
     // title — both connection cards stay mounted at all times (only
     // visibility toggles) so their local state survives switching nav
@@ -109,7 +104,7 @@ describe("IntegrationsSettings", () => {
       await import("@/components/settings/integrations");
     const { unreadableCredentialsNote } =
       await import("@/lib/config/display-labels");
-    render(<IntegrationsSettings />);
+    renderWithApp(<IntegrationsSettings />, { role: "admin" });
     for (const app of ["ynab", "actual"] as const)
       expect(
         screen.getByText(unreadableCredentialsNote(app, () => true)),
@@ -117,46 +112,10 @@ describe("IntegrationsSettings", () => {
   });
 
   it("shows not-admin message for non-admin users", async () => {
-    // Override mock to return non-admin
-    vi.doMock("@/lib/context/user-context", () => ({
-      useUser: () => ({ role: "viewer" }),
-      isAdmin: () => false,
-      canTakeStep: () => () => false,
-    }));
-
-    // Clear module cache to pick up new mock
-    vi.resetModules();
-
-    // Re-mock dependencies that will be re-imported
-    vi.doMock("@/lib/trpc", async () => ({
-      trpc: (await import("./trpc-mock")).trpc,
-    }));
-    // After resetModules: the instance the re-imported component gets.
-    const trpcMock = await import("./trpc-mock");
-    defaults(trpcMock);
-
-    vi.doMock("@/components/ui/card", () => ({
-      Card: ({
-        children,
-        title,
-      }: {
-        children: React.ReactNode;
-        title?: string;
-      }) => (
-        <div data-testid="card">
-          {title && <h3>{title}</h3>}
-          {children}
-        </div>
-      ),
-    }));
-
-    vi.doMock("@/components/settings/integrations-preview-panel", () => ({
-      PreviewPanel: () => <div data-testid="preview-panel">Preview</div>,
-    }));
-
+    defaults(staticTrpcMock);
     const { IntegrationsSettings } =
       await import("@/components/settings/integrations");
-    render(<IntegrationsSettings />);
+    renderWithApp(<IntegrationsSettings />, { role: "viewer" });
     expect(
       screen.getByText(/can only be configured by an admin/i),
     ).toBeInTheDocument();
@@ -169,33 +128,20 @@ describe("IntegrationsSettings", () => {
   // until a sync has run at least once, with zero explanation for why
   // the button was missing.
   it("shows a 'Sync Now to enable activation' hint instead of silently hiding Activate when connected-but-never-synced", async () => {
-    vi.resetModules();
-
-    vi.doMock("@/lib/context/user-context", () => ({
-      useUser: () => ({ role: "admin" }),
-      isAdmin: () => true,
-      canTakeStep: () => () => true,
-    }));
-
-    vi.doMock("@/lib/trpc", async () => ({
-      trpc: (await import("./trpc-mock")).trpc,
-    }));
-    // After resetModules: the instance the re-imported component gets.
-    const trpcMock = await import("./trpc-mock");
-    defaults(trpcMock);
+    defaults(staticTrpcMock);
     // Active provider is YNAB; Actual has a real saved connection
     // (matches the live-DB finding: config present, last_synced_at
     // NULL) but was never synced.
     // lastSyncedAt is the ISO string the procedure returns (the card wraps it
     // in new Date(), so this renders as the Date the test had before).
-    trpcMock.setQuery("sync.getConnection", {
+    staticTrpcMock.setQuery("sync.getConnection", {
       activeApi: "ynab",
       ynab: { credentials: "ok", lastSyncedAt: new Date().toISOString() },
       actual: { credentials: "ok", lastSyncedAt: null },
     });
     // Only the "actual" service's preview is relevant here -- never
     // synced, so getPreview's real server behavior is `{ synced: false }`.
-    trpcMock.setQuery(
+    staticTrpcMock.setQuery(
       "sync.getPreview",
       ({ service }: { service: string }) =>
         (service === "actual"
@@ -203,28 +149,9 @@ describe("IntegrationsSettings", () => {
           : { synced: true, accounts: [] }) as MockOutput<"sync.getPreview">,
     );
 
-    vi.doMock("@/components/ui/card", () => ({
-      Card: ({
-        children,
-        title,
-      }: {
-        children: React.ReactNode;
-        title?: string;
-      }) => (
-        <div data-testid="card">
-          {title && <h3>{title}</h3>}
-          {children}
-        </div>
-      ),
-    }));
-
-    vi.doMock("@/components/settings/integrations-preview-panel", () => ({
-      PreviewPanel: () => <div data-testid="preview-panel">Preview</div>,
-    }));
-
     const { IntegrationsSettings } =
       await import("@/components/settings/integrations");
-    render(<IntegrationsSettings />);
+    renderWithApp(<IntegrationsSettings />, { role: "admin" });
 
     // The Actual Budget card: connected, not active, never synced.
     expect(
@@ -237,56 +164,23 @@ describe("IntegrationsSettings", () => {
   });
 
   it("nav switches the visible section while keeping connection cards mounted, and shows status dots", async () => {
-    vi.resetModules();
-
-    vi.doMock("@/lib/context/user-context", () => ({
-      useUser: () => ({ role: "admin" }),
-      isAdmin: () => true,
-      canTakeStep: () => () => true,
-    }));
-
-    vi.doMock("@/lib/trpc", async () => ({
-      trpc: (await import("./trpc-mock")).trpc,
-    }));
-    // After resetModules: the instance the re-imported component gets.
-    const trpcMock = await import("./trpc-mock");
-    defaults(trpcMock);
+    defaults(staticTrpcMock);
     // lastSyncedAt is the ISO string the procedure returns (the card wraps it
     // in new Date(), so this renders as the Date the test had before).
-    trpcMock.setQuery("sync.getConnection", {
+    staticTrpcMock.setQuery("sync.getConnection", {
       activeApi: "ynab",
       ynab: { credentials: "ok", lastSyncedAt: new Date().toISOString() },
       actual: { credentials: "none", lastSyncedAt: null },
     });
 
-    trpcMock.setQuery("simplefin.getStatus", {
+    staticTrpcMock.setQuery("simplefin.getStatus", {
       credentials: "ok",
       lastSyncedAt: null,
     });
 
-    vi.doMock("@/components/ui/card", () => ({
-      Card: ({
-        children,
-        title,
-      }: {
-        children: React.ReactNode;
-        title?: string;
-      }) => (
-        <div data-testid="card">
-          {title && <h3>{title}</h3>}
-          {children}
-        </div>
-      ),
-    }));
-
-    vi.doMock("@/components/settings/integrations-preview-panel", () => ({
-      PreviewPanel: () => <div data-testid="preview-panel">Preview</div>,
-    }));
-
-    const { fireEvent } = await import("@testing-library/react");
     const { IntegrationsSettings } =
       await import("@/components/settings/integrations");
-    render(<IntegrationsSettings />);
+    renderWithApp(<IntegrationsSettings />, { role: "admin" });
 
     // Default section is YNAB.
     const ynabCardTitle = screen

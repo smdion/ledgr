@@ -17,7 +17,7 @@
 # Actions variables GITHUB_EVENT_NAME, GITHUB_REF and GITHUB_REPOSITORY.
 set -euo pipefail
 
-IMAGE_PATHS='^(Dockerfile|\.dockerignore|docker-compose[^/]*\.yml|docker-entrypoint\.sh|package\.json|pnpm-lock\.yaml|\.nvmrc|next\.config\.mjs|db-migrate\.ts|drizzle/|drizzle-sqlite/|reference-data/|tax-data/|scripts/ci-image-boot\.sh|src/instrumentation[^/]*\.ts|src/lib/env\.ts|src/lib/db/|playwright\.config\.ts|tests/e2e/(first-run\.spec|boot-admin|auth-flow\.spec|sync-integration-flow\.spec)\.ts)'
+IMAGE_PATHS='^(Dockerfile|\.dockerignore|docker-compose[^/]*\.yml|docker-entrypoint\.sh|package\.json|pnpm-lock\.yaml|\.nvmrc|next\.config\.mjs|db-migrate\.ts|drizzle/|drizzle-sqlite/|reference-data/|tax-data/|scripts/ci-image-boot\.sh|src/instrumentation[^/]*\.ts|src/lib/env\.ts|src/lib/db/|src/proxy\.ts|src/server/auth\.config\.ts|playwright\.config\.ts|tests/e2e/(first-run\.spec|boot-admin|auth-flow\.spec|sync-integration-flow\.spec|content-security-policy)\.ts)'
 DOCS_PATHS='^docs/|\.md$'
 
 out() {

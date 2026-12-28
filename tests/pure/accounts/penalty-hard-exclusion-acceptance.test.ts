@@ -2,7 +2,7 @@
  * Acceptance-criteria tests for the penalty-hard-exclusion behavior —
  * works through a numbered list of criteria.
  * Criteria requiring real routing (10 — per-mode unmetNeed/shortfall
- * typing) live in withdrawal-routing.test.ts; the dedicated Monte Carlo
+ * typing) live in withdrawal-routing-eligibility.test.ts; the dedicated Monte Carlo
  * honesty test (11) lives in
  * tests/pure/simulation/monte-carlo-penalty-honesty.test.ts; the penalty-cost
  * pricing math (6) lives in tests/pure/accounts/early-withdrawal-penalty.test.ts.
@@ -96,7 +96,7 @@ describe("penalty-hard-exclusion acceptance criteria", () => {
     // larger need -- the $10k of a hypothetical $50k need beyond that must
     // come from elsewhere or become penaltyAvoidedShortfall, never this
     // account's growth. That routing behavior itself is asserted in
-    // withdrawal-routing.test.ts; this test locks in the exposure
+    // withdrawal-routing-eligibility.test.ts; this test locks in the exposure
     // partition the routing math depends on.
   });
 

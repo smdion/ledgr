@@ -34,8 +34,10 @@
  * at ±$1").
  */
 import { describe, it } from "vitest";
-import { cents, xfail } from "../../fixtures/answer-key";
+import { cents, runOneYear, xfail } from "../../fixtures/answer-key";
+import type { ProjectionInput } from "@/lib/pure/engine/types";
 import {
+  engineHousehold,
   gapYear,
   retiredYear,
   type KeyHousehold,
@@ -436,6 +438,26 @@ describe("answer key: whose deductions an engine year counts", () => {
       today: { withdrawal: 42_977.27, tax: 2_977.27, deductions: 16_100 },
       tolerance: GROSS_UP,
     });
+  });
+
+  it("tax/TAX15-FLAT [TAX-15] no filing status: taxable benefits are 85% of them, 17,000 of 20,000", () => {
+    // Born 1956 (no RMD before 2029), 20,000 of Social Security, spending
+    // 30,000 from a Traditional IRA, and no filing status. With no status
+    // the year has no Pub 915 base, so the share stays flat at the IRC
+    // 86(a)(2) ceiling: 0.85 × 20,000 = 17,000. As a Single return the
+    // worksheet gives 0: the draw is about 10,000, so provisional income
+    // is about 10,000 + 10,000 = 20,000, under the 25,000 base.
+    const input: ProjectionInput = engineHousehold({
+      status: "Single",
+      people: [{ birthYear: 1956, socialSecurity: 20_000 }],
+      traditionalIra: 1_000_000,
+      spending: 30_000,
+      endYear: 2026,
+    });
+    delete input.filingStatus;
+    const r = runOneYear(input, 2026);
+    if (r.phase !== "decumulation") throw new Error("2026 isn't retired");
+    cents({ taxableSS: r.taxableSS }, { taxableSS: 17_000 });
   });
 
   it("tax/D7 [TAX-21] January 2 birthday isn't 65 in 2026: 16,100", () => {

@@ -1,6 +1,7 @@
 /** The bridge to penalty-free money — read from the engine's projection. */
 import { describe, it, expect } from "vitest";
 import { retirementBridge } from "@/lib/pure/retirement/retirement-bridge";
+import { runDeflator } from "@/lib/pure/simulation/dollars";
 import type { EngineYearProjection } from "@/lib/pure/engine/types/index";
 import type { EligibilityReason } from "@/lib/config/eligibility-reason";
 
@@ -92,10 +93,14 @@ const year = (
 
 const accum = { year: 2039, age: 54, phase: "accumulation" } as never;
 
+/** The bridge with no inflation: every amount as the engine gives it. */
+const bridgeOf = (rows: readonly EngineYearProjection[]) =>
+  retirementBridge(rows, runDeflator(null));
+
 describe("retirementBridge", () => {
   it("unknown without per-account eligibility (e.g. an older cached result)", () => {
     expect(
-      retirementBridge([
+      bridgeOf([
         accum,
         year(2040, 55, [], { penaltyLockedStillExcluded: undefined }),
       ]),
@@ -104,7 +109,7 @@ describe("retirementBridge", () => {
 
   it("nothing locked at the start: no bridge", () => {
     expect(
-      retirementBridge([
+      bridgeOf([
         accum,
         year(2040, 55, [
           acct({
@@ -154,7 +159,7 @@ describe("retirementBridge", () => {
   });
 
   it("the bridge: years while money is locked, sources at the start, unlock year, tightest cushion", () => {
-    const b = retirementBridge([
+    const b = bridgeOf([
       accum,
       year(2040, 55, [
         brokerage(200_000, 60_000),
@@ -198,7 +203,7 @@ describe("retirementBridge", () => {
   });
 
   it("a short year says why; strategy cuts, penalties, conversions, unowned accounts are noted", () => {
-    const b = retirementBridge([
+    const b = bridgeOf([
       year(
         2040,
         55,
@@ -243,7 +248,7 @@ describe("retirementBridge", () => {
   });
 
   it("an account whose owner isn't among the people is noted as unowned, as the engine runs it", () => {
-    const b = retirementBridge([
+    const b = bridgeOf([
       year(2040, 55, [
         brokerage(10_000),
         ira(300_000),
@@ -272,7 +277,7 @@ describe("retirementBridge", () => {
       penaltyExposedAmount: 300_000,
       allowPenalizedWithdrawals: true,
     });
-    const b = retirementBridge([
+    const b = bridgeOf([
       year(2040, 55, [brokerage(200_000), ira(100_000), optedIn]),
       year(2041, 56, [brokerage(150_000), optedIn], {
         penaltyLockedStillExcluded: 0,
@@ -303,7 +308,7 @@ describe("retirementBridge", () => {
       balance: 290_000,
       penaltyFreeAmount: 290_000,
     });
-    const b = retirementBridge([
+    const b = bridgeOf([
       year(2040, 58, [brokerage(200_000), ira(300_000)]),
       year(2041, 59, [brokerage(150_000), ira59], { penaltyCost: 1_100 }),
       year(2042, 60, [brokerage(100_000), free]),
@@ -325,12 +330,56 @@ describe("retirementBridge", () => {
         ...(penalized ? { penalized } : {}),
         reason: { kind: "age_59_half_this_year", monthsCharged: 4 },
       });
-    expect(
-      retirementBridge([year(2041, 59, [ira59(6_000, 2_000)])]).status,
-    ).toBe("bridge");
-    // Nothing drawn from it that year: nothing charged, no bridge.
-    expect(retirementBridge([year(2041, 59, [ira59(0)])]).status).toBe(
-      "nothingLocked",
+    expect(bridgeOf([year(2041, 59, [ira59(6_000, 2_000)])]).status).toBe(
+      "bridge",
     );
+    // Nothing drawn from it that year: nothing charged, no bridge.
+    expect(bridgeOf([year(2041, 59, [ira59(0)])]).status).toBe("nothingLocked");
+  });
+
+  it("every amount is in today's dollars, and a part under $1 shows as none", () => {
+    // 10% a year from a plan starting at the start of 2038: 2040's flows ÷ 1.21.
+    const deflate = runDeflator({
+      planStart: { year: 2038, yearShareLeft: 0 },
+      annualInflation: 0.1,
+    });
+    const b = retirementBridge(
+      [
+        year(
+          2040,
+          55,
+          [
+            brokerage(121_000, 60_500),
+            ira(300_000, 1),
+            { ...hsa, balance: 60_500 },
+          ],
+          {
+            afterTaxNeed: 121_000,
+            deliveredAfterTax: 121_000,
+            ssIncome: 12_100,
+            budgetOnlyExpenses: 72_600,
+            projectedExpenses: 60_500,
+            penaltyCost: 0.605,
+          },
+        ),
+      ],
+      deflate,
+    );
+    if (b.status !== "bridge") throw new Error(b.status);
+    expect(b.years[0]).toMatchObject({ year: 2040 });
+    expect(b.years[0]!.need).toBeCloseTo(100_000, 6);
+    expect(b.years[0]!.covered).toBeCloseTo(100_000, 6);
+    expect(b.years[0]!.ssIncome).toBeCloseTo(10_000, 6);
+    expect(b).toMatchObject({
+      // Start-of-year money at the year before's closing prices: ÷ 1.1. The Roth's $1 reads $0.91.
+      sources: [{ kind: "brokerage", amount: 110_000 }],
+      // The HSA's closing balance in 2040: ÷ 1.21.
+      hsa: 50_000,
+      // $60,500 of brokerage and the Roth's $1 left after the draws: ÷ 1.21.
+      cushion: { amount: 50_000.83, year: 2040 },
+      strategyCut: 10_000,
+      // $0.605 of penalties reads $0.50: under $1, none.
+      penaltyCost: 0,
+    });
   });
 });

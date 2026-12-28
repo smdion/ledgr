@@ -4,7 +4,7 @@ import {
   scenarioHelpLines,
   type CoastFireScenarioRun,
 } from "@/lib/config/display-labels/coast-fire-run";
-import { PillBtn, LabeledPillGroup } from "../pill-btn";
+import { PillBtn, LabeledPillGroup } from "@/components/ui/pill-btn";
 import type { ProjectionState } from "../projection-table-types";
 
 const PILL = { size: "lg", tone: "compute" } as const;

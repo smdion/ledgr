@@ -1,6 +1,6 @@
 /** A relocation's large purchases' money in the FI projection, a year at a time: each purchase
- *  year's net cash, as the analysis card nets it (`purchasePortfolioImpactForYear`), and once
- *  retired their loan payments and upkeep, which a working year's budget holds. */
+ *  year's net cash (`purchasePortfolioImpactForYear`), and once retired their loan payments and
+ *  upkeep, which a working year's budget holds. */
 import { overflowTargetCategory } from "@/lib/config/account-types";
 import type { RelocationReason } from "@/lib/config/relocation-reasons";
 import { MONTHS_PER_YEAR } from "@/lib/constants";

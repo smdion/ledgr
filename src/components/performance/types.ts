@@ -3,7 +3,10 @@ import type {
   PERF_CATEGORY_RETIREMENT,
   PerfCategory,
 } from "@/lib/config/display-labels";
-import type { PerfCheck } from "@/lib/pure/investments/performance-checks";
+import type {
+  GainsBehind,
+  PerfCheck,
+} from "@/lib/pure/investments/performance-checks";
 import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
 import type {
   AcceptedChecks,
@@ -55,6 +58,8 @@ export type AccountRow = {
   id: number;
   institution: string;
   accountLabel: string;
+  label: string | null;
+  displayName?: string | null;
   ownerName: string | null;
   ownerPersonId: number | null;
   /** The account's owner from its parts (ownerFromParts). */
@@ -96,6 +101,8 @@ export type AccountRow = {
   }[];
   /** Reconciliation checks (lib/pure/investments/performance-checks.ts). */
   checks?: PerfCheck[];
+  /** The days its gain and balances are from, where that explains its difference. */
+  gainsBehind?: GainsBehind | null;
   /** The household's note, still-estimated figures, accepted gaps. */
   note?: string | null;
   estimatedFields?: PerfField[];
@@ -106,6 +113,8 @@ export type MasterAccount = {
   id: number;
   institution: string;
   accountLabel: string;
+  label: string | null;
+  displayName?: string | null;
   ownerPersonId: number | null;
   partsOwner: string | null;
   parentCategory: string;

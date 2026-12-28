@@ -1,0 +1,24 @@
+Taxes this year
+This year's tax on salary and bonus, and whether you can contribute to a Roth IRA directly
+Confirm your filing status: this year's taxes use Head of household, taken from the Retirement Profile. You can change it on the Taxes page.
+Confirm
+Projected tax
+Tax year 2026
+Salary + bonus?$72,000.00
+Pre-tax money?−$6,480.00
+AGI (wages)$65,520.00
+Filing status?
+[Head of household (the Retirement Profile's)]
+Taxable income$41,370.00
+Federal income tax$4,610.40
+Social Security$4,285.44
+Medicare$1,002.24
+Total$9,898.08
+Effective · marginal?7.0% · 12.0%
+Withheld so far (federal + FICA)$2,062.10
+Roth IRA
+Roth IRA MAGI (est.)?$65,520.00
+Phase-out $153,000–$168,000 (head of household)$87,480 below
+Direct Roth IRA contribution OK.
+Safety margin below the phase-out
+$15,000 (range width)

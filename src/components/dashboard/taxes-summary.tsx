@@ -6,6 +6,7 @@
  * uses paycheck withholding so far.
  */
 import { HelpTip } from "@/components/ui/help-tip";
+import { DASHBOARD_TIPS } from "@/lib/config/display-labels/dashboard";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { householdWithheldSoFar } from "@/lib/pure/paycheck/year-schedule";
 import type { RouterOutputs } from "@/lib/trpc";
@@ -64,9 +65,9 @@ export function TaxesSummary({
         {householdTax && (
           <span className="inline-flex items-center gap-1">
             {formatPercent(householdTax.effectiveRate, 1)} effective
-            <HelpTip text="Federal income tax as a share of AGI (salary + bonus minus pre-tax money) — the same way your tax history is figured. FICA isn't included; it's its own line." />
-            · {formatPercent(householdTax.marginalRate, 1)} marginal
-            <HelpTip text="Tax rate on your next dollar of income. This is the bracket your top earnings fall into." />
+            <HelpTip text={DASHBOARD_TIPS.effectiveRate} />·{" "}
+            {formatPercent(householdTax.marginalRate, 1)} marginal
+            <HelpTip text={DASHBOARD_TIPS.marginalRate} />
           </span>
         )}
       </div>

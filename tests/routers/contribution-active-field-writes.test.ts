@@ -125,12 +125,13 @@ describe("contribution active-field writers on data this version can't read", ()
   it.each(ALL)("a budget-linked edit leaves them as they are (%s)", (c) =>
     withRoot(c, async ({ rawDb, accountId, profileId, raw, stored }) => {
       const edit = { contributionAccountId: accountId, monthlyAmount: 50 };
-      await applyContributionAccountEditsBatch(
+      const refused = await applyContributionAccountEditsBatch(
         rawDb,
         [{ ...edit, contributionProfileId: profileId }],
         async () => {},
         new Date(),
       );
+      expect([...refused]).toEqual([[accountId, "unreadable-entry"]]);
       expect(stored()).toEqual(JSON.parse(raw));
     }),
   );

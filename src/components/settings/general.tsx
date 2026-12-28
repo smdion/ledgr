@@ -1,32 +1,28 @@
 "use client";
 
-/** General settings tab containing the living-cost category mapping editor, which assigns budget categories to Dave Ramsey spending ranges. */
+/** General settings tab containing the living-cost category mapping editor, which assigns budget categories to Ledgr's guideline spending ranges. */
 import { RETIREMENT_AUTO_RUN_LABELS } from "@/lib/config/display-labels/retirement-auto-run";
 import { useSimulationRunSettings } from "@/lib/hooks/use-simulation-run-settings";
 import { DataSourcesSettings } from "./data-sources";
 import { HouseholdSettings } from "./household";
 import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import {
   RAMSEY_RANGES,
   DEFAULT_LIVING_COST_MAPPING,
 } from "@/lib/config/living-costs";
 import { formatPercent } from "@/lib/utils/format";
-import { STATUS_COLORS } from "@/lib/utils/colors";
-import {
-  usePersistedToggle,
-  usePersistedSetting,
-} from "@/lib/hooks/use-persisted-setting";
-import {
-  SK_RETIREMENT_SIMULATION_AUTOLOAD,
-  SK_RETIREMENT_MC_AUTOLOAD,
-  SK_RETIREMENT_COASTFIRE_SIMULATION_AUTOLOAD,
-  SK_SETTINGS_GENERAL_SECTION,
-} from "@/lib/constants/settings-keys";
-import { Button } from "@/components/ui/button";
+import { useRetirementAutoRun } from "@/lib/hooks/use-retirement-auto-run";
+import { useViewChoice } from "@/lib/hooks/use-view-choice";
+import { SK_SETTINGS_GENERAL_SECTION } from "@/lib/constants/settings-keys";
+import { Button, IconButton } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
+import { Card } from "@/components/ui/card";
+import { TextAction } from "@/components/ui/text-action";
+import { Tabs } from "@/components/ui/tabs";
 import { Toggle } from "@/components/ui/toggle";
 import { PeopleSettings } from "@/components/settings/people";
-
 import { useDeepLinkParam } from "@/components/settings/use-deep-link-param";
 import {
   GENERAL_SECTIONS,
@@ -40,28 +36,18 @@ export function GeneralSettings() {
   const [section, setSection] = useDeepLinkParam(
     SETTINGS_SECTION_PARAM,
     SECTION_KEYS,
-    usePersistedSetting<GeneralSectionKey>(
-      SK_SETTINGS_GENERAL_SECTION,
-      "people",
-    ),
+    useViewChoice<GeneralSectionKey>(SK_SETTINGS_GENERAL_SECTION, "people"),
   );
 
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-[200px_1fr]">
-      <nav className="flex gap-1 overflow-x-auto md:flex-col">
-        {GENERAL_SECTIONS.map((s) => (
-          <button
-            key={s.key}
-            onClick={() => setSection(s.key)}
-            className={`rounded-md px-3 py-2 text-left text-sm whitespace-nowrap transition-colors ${
-              section === s.key
-                ? "bg-blue-600 text-white"
-                : "text-secondary hover:bg-surface-elevated"
-            }`}
-          >
-            {s.label}
-          </button>
-        ))}
+      <nav>
+        <Tabs
+          look="side"
+          value={section}
+          onChange={setSection}
+          tabs={GENERAL_SECTIONS.map((s) => ({ value: s.key, label: s.label }))}
+        />
       </nav>
 
       <div>
@@ -84,38 +70,20 @@ export function GeneralSettings() {
 }
 
 export function RetirementSettings() {
-  const [engineAutoload, setEngineAutoload] = usePersistedToggle(
-    SK_RETIREMENT_SIMULATION_AUTOLOAD,
-    true,
-  );
-  const [simulationAutoload, setSimulationAutoload] = usePersistedToggle(
-    SK_RETIREMENT_MC_AUTOLOAD,
-    true,
-  );
-  const [coastFireSimulationAutoload, setCoastFireSimulationAutoload] =
-    usePersistedToggle(SK_RETIREMENT_COASTFIRE_SIMULATION_AUTOLOAD, false); // as use-projection-queries.ts
+  const autoRun = useRetirementAutoRun();
   const labels = RETIREMENT_AUTO_RUN_LABELS;
   const { numTrials } = useSimulationRunSettings();
   const rows = [
-    [labels.projection, engineAutoload, setEngineAutoload],
-    [labels.simulation(numTrials), simulationAutoload, setSimulationAutoload],
-    [
-      labels.coastFireSimulation,
-      coastFireSimulationAutoload,
-      setCoastFireSimulationAutoload,
-    ],
+    [labels.projection, autoRun.projection],
+    [labels.simulation(numTrials), autoRun.simulation],
+    [labels.coastFireSimulation, autoRun.coastFireSimulation],
   ] as const;
 
   return (
-    <div>
-      <h3 className="text-primary mb-1 text-sm font-semibold">Retirement</h3>
-      <p className="text-muted mb-3 text-xs">{labels.heading}</p>
-      <div className="divide-subtle divide-y rounded-lg border">
-        {rows.map(([{ name, help }, isChecked, onChange]) => (
-          <div
-            key={name}
-            className="flex items-center justify-between px-3 py-3"
-          >
+    <Card title="Retirement" titleAs="h2" subtitle={labels.heading}>
+      <div className="divide-subtle divide-y">
+        {rows.map(([{ name, help }, [isChecked, onChange]]) => (
+          <div key={name} className="flex items-center justify-between py-3">
             <div>
               <div className="text-primary text-sm font-medium">{name}</div>
               <div className="text-muted mt-0.5 text-xs">{help}</div>
@@ -128,12 +96,13 @@ export function RetirementSettings() {
           </div>
         ))}
       </div>
-    </div>
+    </Card>
   );
 }
 
 function LivingCostMappingEditor() {
   const utils = trpc.useUtils();
+  const canEdit = isAdmin(useUser()); // the mapping's save is admin-only
   const { data: appSettings, isLoading: settingsLoading } =
     trpc.settings.appSettings.list.useQuery();
   const { data: budgetData, isLoading: budgetLoading } =
@@ -142,7 +111,6 @@ function LivingCostMappingEditor() {
     onSuccess: () => utils.settings.appSettings.list.invalidate(),
   });
 
-  // Resolve saved mapping or default
   const savedEntry = appSettings?.find(
     (s: { key: string }) => s.key === "living_cost_mapping",
   );
@@ -150,11 +118,9 @@ function LivingCostMappingEditor() {
     Record<string, string[]> | undefined;
   const baseMapping = savedMapping ?? DEFAULT_LIVING_COST_MAPPING;
 
-  // Local draft state
   const [draft, setDraft] = useState<Record<string, string[]> | null>(null);
   const mapping = draft ?? baseMapping;
 
-  // Budget categories from active profile
   const budgetCategories = useMemo(() => {
     if (!budgetData?.result?.categories) return [];
     return budgetData.result.categories
@@ -162,7 +128,6 @@ function LivingCostMappingEditor() {
       .sort();
   }, [budgetData]);
 
-  // All categories currently assigned to any range
   const assignedCategories = useMemo(() => {
     const set = new Set<string>();
     for (const cats of Object.values(mapping)) {
@@ -171,7 +136,6 @@ function LivingCostMappingEditor() {
     return set;
   }, [mapping]);
 
-  // Categories not yet assigned to any Ramsey range
   const unassigned = useMemo(
     () => budgetCategories.filter((c: string) => !assignedCategories.has(c)),
     [budgetCategories, assignedCategories],
@@ -215,45 +179,41 @@ function LivingCostMappingEditor() {
   };
 
   return (
-    <div>
-      <div className="mb-3 flex items-center justify-between">
-        <div>
-          <h3 className="text-primary text-sm font-semibold">
-            Living Costs Mapping
-          </h3>
-          <p className="text-muted mt-0.5 text-xs">
-            Map your budget categories to Dave Ramsey&apos;s recommended
-            spending ranges. The dashboard Living Costs card uses this mapping.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {isDirty && (
-            <Button variant="ghost" size="xs" onClick={() => setDraft(null)}>
-              Discard
-            </Button>
-          )}
-          {savedMapping && (
+    <Card
+      title="Living Costs Mapping"
+      titleAs="h2"
+      subtitle="Map your budget categories to Ledgr's guideline spending ranges. The dashboard Living Costs card uses this mapping."
+      headerRight={
+        canEdit && (
+          <div className="flex items-center gap-2">
+            {isDirty && (
+              <Button variant="ghost" size="xs" onClick={() => setDraft(null)}>
+                Discard
+              </Button>
+            )}
+            {savedMapping && (
+              <Button
+                variant="danger-ghost"
+                size="xs"
+                onClick={reset}
+                disabled={upsert.isPending}
+                title="Reset to defaults"
+              >
+                Reset to Defaults
+              </Button>
+            )}
             <Button
-              variant="danger"
+              variant="primary"
               size="xs"
-              onClick={reset}
-              disabled={upsert.isPending}
-              title="Reset to defaults"
+              onClick={save}
+              disabled={!isDirty || upsert.isPending}
             >
-              Reset to Defaults
+              {upsert.isPending ? "Saving..." : "Save"}
             </Button>
-          )}
-          <Button
-            variant="primary"
-            size="xs"
-            onClick={save}
-            disabled={!isDirty || upsert.isPending}
-          >
-            {upsert.isPending ? "Saving..." : "Save"}
-          </Button>
-        </div>
-      </div>
-
+          </div>
+        )
+      }
+    >
       <div className="space-y-2">
         {RAMSEY_RANGES.map((range) => {
           const cats = mapping[range.name] ?? [];
@@ -269,16 +229,16 @@ function LivingCostMappingEditor() {
                     of income
                   </span>
                 </div>
-                {/* Blue-link "add" pattern of the other Settings add-flows,
-                 *  not Button's ghost variant (which reads as a toggle). */}
-                <button
-                  onClick={() =>
-                    setAddingTo(addingTo === range.name ? null : range.name)
-                  }
-                  className="text-caption font-medium text-blue-600 hover:text-blue-800"
-                >
-                  + Add
-                </button>
+                {canEdit && (
+                  <TextAction
+                    tone="link"
+                    onClick={() =>
+                      setAddingTo(addingTo === range.name ? null : range.name)
+                    }
+                  >
+                    + Add
+                  </TextAction>
+                )}
               </div>
 
               <div className="flex flex-wrap gap-1.5">
@@ -293,30 +253,33 @@ function LivingCostMappingEditor() {
                     className="text-caption bg-surface-elevated text-secondary inline-flex items-center gap-1 rounded px-1.5 py-0.5"
                   >
                     {cat}
-                    <button
-                      onClick={() => removeCategory(range.name, cat)}
-                      className="text-faint font-bold hover:text-red-500"
-                      title={`Remove ${cat}`}
-                    >
-                      &times;
-                    </button>
+                    {canEdit && (
+                      <IconButton
+                        variant="danger-ghost"
+                        size="xs"
+                        className="-my-1 -mr-1"
+                        onClick={() => removeCategory(range.name, cat)}
+                        aria-label={`Remove ${cat}`}
+                      >
+                        &times;
+                      </IconButton>
+                    )}
                   </span>
                 ))}
               </div>
 
               {addingTo === range.name && (
                 <div className="border-subtle mt-2 flex flex-wrap items-center gap-1.5 border-t pt-2">
-                  {/* Quick-add from unassigned budget categories */}
                   {unassigned.map((cat: string) => (
-                    <button
+                    <Button
                       key={cat}
+                      variant="secondary"
+                      size="xs"
                       onClick={() => addCategory(range.name, cat)}
-                      className="text-caption rounded border border-dashed border-blue-300 px-1.5 py-0.5 text-blue-600 hover:bg-blue-50"
                     >
                       + {cat}
-                    </button>
+                    </Button>
                   ))}
-                  {/* Custom entry for categories not in the active budget */}
                   <span className="inline-flex items-center gap-1">
                     <input
                       aria-label={`Custom category for ${range.name}`}
@@ -336,14 +299,14 @@ function LivingCostMappingEditor() {
                       className="text-caption border-strong w-24 rounded border px-1.5 py-0.5 focus:ring-1 focus:ring-blue-400 focus:outline-none"
                     />
                     {customInput.trim() && (
-                      <button
+                      <TextAction
+                        tone="link"
                         onClick={() =>
                           addCategory(range.name, customInput.trim())
                         }
-                        className="text-caption font-medium text-blue-600"
                       >
                         Add
-                      </button>
+                      </TextAction>
                     )}
                   </span>
                 </div>
@@ -354,13 +317,10 @@ function LivingCostMappingEditor() {
       </div>
 
       {unassigned.length > 0 && (
-        <div
-          className={`mt-3 rounded border p-2 text-xs ${STATUS_COLORS.amber.bg} ${STATUS_COLORS.amber.border} ${STATUS_COLORS.amber.text}`}
-        >
-          <span className="font-medium">Unmapped categories:</span>{" "}
+        <Callout tone="warn" title="Unmapped categories:" className="mt-3">
           {unassigned.join(", ")}
-        </div>
+        </Callout>
       )}
-    </div>
+    </Card>
   );
 }

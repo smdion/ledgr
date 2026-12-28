@@ -64,6 +64,8 @@ const projection: GoalProjection = {
   current: 6200,
   target: 18000,
   targetMode: "fixed",
+  targetDate: monthsFromNow(20),
+  efundNeeded: null,
   monthlyAllocation: 640,
   monthlyAllocations: [640, 640, 640, 640, 640, 640],
   balances: [6840, 7480, 8120, 8760, 9400, 10040],
@@ -221,7 +223,7 @@ describe("FundCard smoke", () => {
     const { container } = mount();
     expect(text(container)).toBe(
       [
-        `New RoofOn track${m(6200)}${m(640)}/mo⋯`,
+        `New RoofDate past view${m(6200)}${m(640)}/mo⋯`,
         `Home: Roof↓ Balance from YNAB${m(6150.75)}`,
         `↑ Monthly goal pushed to YNAB${m(640)}`,
         `Spent in YNAB${m(-120.4)}`,
@@ -273,6 +275,7 @@ describe("FundCard smoke", () => {
 
   it("an emergency fund shows what is still needed against its target", () => {
     const { container } = mount({
+      projection: { ...projection, efundNeeded: 4250 },
       rawGoal: { ...rawGoal, isEmergencyFund: true, isApiSyncEnabled: false },
       efundResult: {
         neededAfterRepay: 4250,
@@ -298,7 +301,7 @@ describe("FundCard smoke", () => {
     });
     expect(text(container)).toBe(
       [
-        `New RoofOn track${m(6200)}${m(640)}/mo`,
+        `New RoofDate past view${m(6200)}${m(640)}/mo`,
         `${m(6200)}/${m(18000)}${m(350.5)} plannedin upcoming expenses`,
         `34%${m(11800)} remaining`,
         `Target date${formatDate(new Date(rawGoal.targetDate + "T00:00:00"), "short")}`,

@@ -376,7 +376,7 @@ describe("decumulation row view model", () => {
     const yr = decum(2033);
     const slot = yr.slots.find((s) => s.withdrawal > 0)!;
     expect(categoryCellColor([], slot.category, slot.withdrawal)).not.toBe(
-      "text-green-600",
+      "text-green-700",
     );
   });
 
@@ -602,10 +602,10 @@ describe("the withdrawal total a retirement year shows", () => {
         retirementBalance: 5000,
         projectedExpenses: 1000,
       }) as unknown as EngineDecumulationYear;
-    expect(totalWithdrawalColor(0, 300, year(2000))).toBe("text-amber-500");
-    expect(totalWithdrawalColor(0, 1000, year(2000))).toBe("text-amber-500");
-    expect(totalWithdrawalColor(0, 300, year(1000))).toBe("text-red-600");
-    expect(totalWithdrawalColor(500, 300, year(2000))).toBe("text-green-600");
+    expect(totalWithdrawalColor(0, 300, year(2000))).toBe("text-amber-800");
+    expect(totalWithdrawalColor(0, 1000, year(2000))).toBe("text-amber-800");
+    expect(totalWithdrawalColor(0, 300, year(1000))).toBe("text-red-700");
+    expect(totalWithdrawalColor(500, 300, year(2000))).toBe("text-green-700");
     expect(totalWithdrawalColor(0, 0, year(2000))).toBe("text-muted");
   });
 
@@ -672,11 +672,11 @@ describe("the withdrawal total a retirement year shows", () => {
         spendingSourceLabel(carried, override, 7, profiles, 1, "A note"),
       ).toBe("Carried from 2031");
     expect(label("typed")).toEqual({
-      typed: "Set for this year (Bought a car)",
-      profile: "Lean (High) (A note)",
+      typed: "Changed for this year (Bought a car)",
+      profile: "Changed for this year (A note)",
     });
     expect(label("budget")).toEqual({
-      typed: "Set for this year",
+      typed: "Your set yearly amount",
       profile: "Lean (High)",
     });
     expect(

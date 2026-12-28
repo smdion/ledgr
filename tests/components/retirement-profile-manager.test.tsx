@@ -5,9 +5,9 @@
  * Invented profiles: "Current" (active) and "Retire Early".
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { UserProvider } from "@/lib/context/user-context";
+import { renderWithApp } from "../helpers/render-with-app";
 import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
 import {
   mutationCalls,
@@ -39,19 +39,19 @@ beforeEach(() => {
   ]);
 });
 
-function renderManager(role: "admin" | "viewer" = "admin") {
+function renderManager(role: "admin" | "viewer" = "admin", locked = false) {
   const onViewingProfileChange = vi.fn();
-  render(
-    <UserProvider user={{ name: "Alex", role, permissions: [] }}>
-      <TooltipProvider>
-        <RetirementProfileManager
-          viewingProfileId={2}
-          onViewingProfileChange={onViewingProfileChange}
-        >
-          <p>The assumptions</p>
-        </RetirementProfileManager>
-      </TooltipProvider>
-    </UserProvider>,
+  renderWithApp(
+    <TooltipProvider>
+      <RetirementProfileManager
+        locked={locked}
+        viewingProfileId={2}
+        onViewingProfileChange={onViewingProfileChange}
+      >
+        <p>The assumptions</p>
+      </RetirementProfileManager>
+    </TooltipProvider>,
+    { name: "Alex", role },
   );
   return onViewingProfileChange;
 }
@@ -100,6 +100,12 @@ describe("RetirementProfileManager", () => {
     expect(mutationCalls("retirement.retirementProfiles.update")).toEqual([
       { id: 2, taxParamsYear: 2025 },
     ]);
+  });
+
+  it("the profile tabs' padlock locks the bar's tax-law picker", () => {
+    renderManager("admin", true);
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getByText("Latest (auto)")).toBeInTheDocument();
   });
 
   it("a non-admin can change nothing", () => {

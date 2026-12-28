@@ -1,21 +1,15 @@
-/** calculateContributions' input and result: contribution and savings
- *  rates by group, employer match included and not. */
+/** calculateContributions' input and result: each account's year of contributions and match,
+ *  and their totals. */
 
 import type { ContributionAccountInput } from "../paycheck/paycheck.types";
 
 export type ContributionInput = {
-  annualSalary: number;
-  /** Total compensation (always includes bonus) — used as denominator for savings rates.
-   *  Falls back to annualSalary if not provided. */
-  totalCompensation?: number;
   contributionAccounts: ContributionAccountInput[];
   limits: Record<string, number>;
   asOfDate: Date;
 };
 
 export type ContributionResult = {
-  groupRates: Record<string, number>; // includes employer match
-  groupRatesExMatch: Record<string, number>; // employee contributions only (no match)
   totalAnnualContributions: number; // employee + employer
   totalEmployeeOnly: number; // employee contributions only
   accounts: {

@@ -10,9 +10,9 @@
  * with "The Simulation" set not to run automatically sees it.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { screen, fireEvent, within } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { UserProvider } from "@/lib/context/user-context";
+import { renderWithApp } from "../../helpers/render-with-app";
 import { calculateProjection } from "@/lib/pure/engine";
 import { SK_RETIREMENT_MC_AUTOLOAD } from "@/lib/constants/settings-keys";
 import { formatCurrency } from "@/lib/utils/format";
@@ -70,16 +70,15 @@ beforeEach(() => {
 });
 
 const renderCard = () =>
-  render(
-    <UserProvider user={{ name: "Ann", role: "admin", permissions: [] }}>
-      <TooltipProvider>
-        <ProjectionCard
-          people={people}
-          dollarMode="real"
-          onDollarModeChange={vi.fn()}
-        />
-      </TooltipProvider>
-    </UserProvider>,
+  renderWithApp(
+    <TooltipProvider>
+      <ProjectionCard
+        people={people}
+        dollarMode="real"
+        onDollarModeChange={vi.fn()}
+      />
+    </TooltipProvider>,
+    { name: "Ann", role: "admin" },
   );
 
 const yearOf = (year: number) =>

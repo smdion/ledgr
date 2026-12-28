@@ -1,6 +1,7 @@
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { CardBoundary } from "@/components/dashboard/utils";
-import { SnapshotTable, SnapshotFilters } from "./snapshot-history";
+import { SnapshotTable } from "./snapshot-history";
+import { SnapshotFilters } from "./snapshot-filters";
 import { SnapshotPagination } from "./snapshot-pagination";
 import type { Dispatch, SetStateAction } from "react";
 import type { usePortfolioSnapshotMutations } from "@/components/portfolio/use-portfolio-snapshot-mutations";
@@ -37,12 +38,10 @@ export type PortfolioSnapshotHistoryProps = {
   snapshotEditLocked: boolean;
   snapshotPage: number;
   sortOf: (
-    col: NonNullable<
-      "date" | "total" | "accounts" | "change" | "changePct" | null
-    >,
+    col: "date" | "total" | "accounts" | "change" | "changePct",
   ) => "none" | "ascending" | "descending";
   syncPending: ReturnType<typeof useSnapshotSyncPending>["pending"];
-  syncPendingSnapshot: (snapshotId: number) => Promise<void>;
+  syncPendingSnapshot?: (snapshotId: number) => Promise<void>;
   syncServiceLabel: string;
   toggleSnapshotEditLock: () => void;
   toggleSort: (

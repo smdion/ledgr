@@ -16,6 +16,7 @@ export const accountMappingInputSchema = accountMappingSchema.extend({
   loanId: zId.optional(),
   debtId: zId.optional(),
   performanceAccountId: zId.optional(),
+  ownerPersonId: zId.nullish(),
 });
 
 export type AccountMappingInput = z.output<typeof accountMappingInputSchema>;

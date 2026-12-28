@@ -1,6 +1,7 @@
 /** Snapshot rows saved with a tax type their account type doesn't hold: the
  *  projection counts each as its account type's (`bookedTaxType`). */
 import { getDisplayConfig } from "@/lib/config/account-types";
+import { CONTRIBUTION_SETTINGS_PLACE } from "@/lib/config/contribution-settings-place";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 import {
   bookedTaxType,
@@ -75,6 +76,6 @@ export function rebookedRowsWarning(
     .filter(({ row }) => isProjectedRow(row))
     .map(({ row, category, booked }) => {
       const ownerName = people.find((p) => p.id === row.ownerPersonId)?.name;
-      return `${accountDisplayName(row, ownerName)} is saved as ${taxTypeLabel(row.taxType)}, which the projection doesn't model for a ${getDisplayConfig(category).displayLabel} account, so it counts this balance as ${taxTypeLabel(booked)}. Its tax type can be changed on the Contributions page.`;
+      return `${accountDisplayName(row, ownerName)} is saved as ${taxTypeLabel(row.taxType)}, which the projection doesn't model for a ${getDisplayConfig(category).displayLabel} account, so it counts this balance as ${taxTypeLabel(booked)}. Its tax type can be changed on ${CONTRIBUTION_SETTINGS_PLACE}.`;
     });
 }

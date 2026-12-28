@@ -9,8 +9,18 @@ import { useToday } from "@/lib/hooks/use-today";
 import { trpc } from "@/lib/trpc";
 import { PageHeader } from "@/components/ui/page-header";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
-import { ProgressBar } from "@/components/ui/card";
+import { Card, ProgressBar } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ExpandRowButton } from "@/components/ui/expand-row-button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import {
+  TableFrame,
+  TABLE_HEAD_CELL,
+  TABLE_ROW,
+  TABLE_FIXED_CELL,
+  TABLE_FIXED_CARD,
+  TABLE_FIXED_NAME,
+} from "@/components/ui/table-frame";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 import { currentMonthKey } from "@/lib/utils/date-keys";
@@ -20,6 +30,7 @@ import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-pro
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { CardBoundary } from "@/components/dashboard/utils";
 import { MerchantSearch } from "@/components/expenses/merchant-search";
+import { ExpenseSummaryTiles } from "@/components/expenses/expense-summary-tiles";
 // From config, never @/lib/budget-api: that barrel is server-only (DB, node:crypto).
 import { YNAB_EXPENSE_EXCLUDED_GROUPS } from "@/lib/config/ynab";
 import {
@@ -31,6 +42,12 @@ import {
 import { useEffectiveSalaryProfileId } from "@/lib/hooks/use-effective-salary-profile-id";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
 import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
+import {
+  COMPARISON_PERIODS,
+  COMPARISON_PERIOD_BUTTON,
+  comparisonPeriodLabel,
+  type ComparisonPeriod,
+} from "@/lib/config/display-labels/expenses-comparison";
 import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
 
 // Code-split the recharts chart row into one shared chunk loaded on mount.
@@ -76,11 +93,8 @@ function formatSafePercent(value: number, total: number): string {
 export function ExpensesContent() {
   const now = useToday();
   const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth() + 1;
 
-  const [periodType, setPeriodType] = useState<"month" | "quarter" | "ytd">(
-    "month",
-  );
+  const [periodType, setPeriodType] = useState<ComparisonPeriod>("month");
   const [activeContributionProfileId] = useActiveContributionProfile();
   const [activeColumn] = useIntegerSetting(SK_BUDGET_ACTIVE_COLUMN, 0);
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
@@ -139,69 +153,9 @@ export function ExpensesContent() {
     Object.keys(paycheckInput).length > 0 ? paycheckInput : undefined,
   );
 
-  // Year-over-year comparison dates
-  const { currentStart, currentEnd, priorStart, priorEnd, periodLabel } =
-    useMemo(() => {
-      const pad = (n: number) => String(n).padStart(2, "0");
-
-      if (periodType === "month") {
-        const cs = `${currentYear}-${pad(currentMonth)}-01`;
-        const lastDay = new Date(currentYear, currentMonth, 0).getDate();
-        const ce = `${currentYear}-${pad(currentMonth)}-${pad(lastDay)}`;
-        const ps = `${currentYear - 1}-${pad(currentMonth)}-01`;
-        const priorLastDay = new Date(
-          currentYear - 1,
-          currentMonth,
-          0,
-        ).getDate();
-        const pe = `${currentYear - 1}-${pad(currentMonth)}-${pad(priorLastDay)}`;
-        return {
-          currentStart: cs,
-          currentEnd: ce,
-          priorStart: ps,
-          priorEnd: pe,
-          periodLabel: `${pad(currentMonth)}/${currentYear}`,
-        };
-      }
-      if (periodType === "quarter") {
-        const q = Math.ceil(currentMonth / 3);
-        const qStart = (q - 1) * 3 + 1;
-        const qEnd = q * 3;
-        const lastDay = new Date(currentYear, qEnd, 0).getDate();
-        const cs = `${currentYear}-${pad(qStart)}-01`;
-        const ce = `${currentYear}-${pad(qEnd)}-${pad(lastDay)}`;
-        const priorLastDay = new Date(currentYear - 1, qEnd, 0).getDate();
-        const ps = `${currentYear - 1}-${pad(qStart)}-01`;
-        const pe = `${currentYear - 1}-${pad(qEnd)}-${pad(priorLastDay)}`;
-        return {
-          currentStart: cs,
-          currentEnd: ce,
-          priorStart: ps,
-          priorEnd: pe,
-          periodLabel: `Q${q} ${currentYear}`,
-        };
-      }
-      const cs = `${currentYear}-01-01`;
-      const lastDay = new Date(currentYear, currentMonth, 0).getDate();
-      const ce = `${currentYear}-${pad(currentMonth)}-${pad(lastDay)}`;
-      const ps = `${currentYear - 1}-01-01`;
-      const priorLastDay = new Date(currentYear - 1, currentMonth, 0).getDate();
-      const pe = `${currentYear - 1}-${pad(currentMonth)}-${pad(priorLastDay)}`;
-      return {
-        currentStart: cs,
-        currentEnd: ce,
-        priorStart: ps,
-        priorEnd: pe,
-        periodLabel: `YTD ${currentYear}`,
-      };
-    }, [periodType, currentYear, currentMonth]);
-
   const { data: yoyData, isLoading: yoyLoading } =
-    trpc.sync.computeExpenseComparison.useQuery({
-      currentStart,
-      currentEnd,
-      priorStart,
-      priorEnd,
+    trpc.projection.readings.getExpensesComparison.useQuery({
+      period: periodType,
     });
 
   // The four cards read this month; the period buttons move only the Year-over-Year table.
@@ -209,8 +163,6 @@ export function ExpensesContent() {
     paycheckData?.people ?? [],
     currentMonthKey(now),
   );
-  const monthlyNetIncome = income ?? 0;
-  const noIncomeNote = paycheckData ? "no paycheck" : "";
 
   // Build budget-vs-actual by matching API categories to budget items
   const budgetVsActual = useMemo(() => {
@@ -314,9 +266,6 @@ export function ExpensesContent() {
       };
     }, [budgetVsActual]);
 
-  const leftOver = monthlyNetIncome - totalActual;
-  const leftOverShare = monthlyNetIncome > 0 ? leftOver / monthlyNetIncome : 0;
-
   const toggleGroup = useCallback((name: string) => {
     setExpandedGroups((prev) => {
       const next = new Set(prev);
@@ -332,9 +281,7 @@ export function ExpensesContent() {
     return (
       <div>
         <PageHeader title="Expenses" />
-        <p className="text-muted mt-4 text-sm">
-          Connect and sync a budget API to view expense data.
-        </p>
+        <EmptyState message="Connect and sync a budget API to view expense data." />
       </div>
     );
   }
@@ -345,65 +292,26 @@ export function ExpensesContent() {
 
       <StoredDataNotes notes={paycheckData?.unknownTypeNotes ?? []} />
       <CardBoundary title="Expense Summary">
-        <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <SummaryCard
-            label="Monthly Net Income"
-            value={income === null ? "—" : formatCurrency(income)}
-            sub={
-              extra > 0
-                ? `includes ${formatCurrency(extra)} extra paycheck`
-                : "from paycheck"
-            }
-            color="text-primary"
-          />
-          <SummaryCard
-            label="Total Budgeted"
-            value={formatCurrency(totalBudgeted)}
-            sub="this month"
-            color="text-primary"
-          />
-          <SummaryCard
-            label="Actual Spending"
-            value={formatCurrency(totalActual)}
-            sub={totalActual > totalBudgeted ? "over budget" : "under budget"}
-            color={overUnderTextColor(totalActual - totalBudgeted)}
-          />
-          <SummaryCard
-            label="Left Over After Spending"
-            value={monthlyNetIncome > 0 ? formatPercent(leftOverShare, 1) : "—"}
-            sub={
-              income === null
-                ? noIncomeNote
-                : `${formatCurrency(Math.max(0, income - totalActual))} left over`
-            }
-            color={
-              leftOverShare >= 0.2
-                ? "text-green-600"
-                : leftOverShare >= 0.1
-                  ? "text-amber-600"
-                  : "text-red-600"
-            }
-          />
-        </div>
+        <ExpenseSummaryTiles
+          income={income}
+          extra={extra}
+          totalBudgeted={totalBudgeted}
+          totalActual={totalActual}
+          noIncomeNote={paycheckData ? "no paycheck" : ""}
+        />
       </CardBoundary>
 
-      {/* ── Charts Row ── */}
       <CardBoundary title="Budget vs Actual Charts">
         {groupSummary.length > 0 && (
           <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
-            {/* Budget vs Actual Bar Chart */}
-            <div className="bg-surface-primary rounded-lg border p-4 lg:col-span-2">
-              <h3 className="text-muted mb-3 text-xs font-semibold tracking-wider uppercase">
-                Budget vs Actual — This Month
-              </h3>
+            <Card
+              title="Budget vs Actual — This Month"
+              titleAs="h2"
+              className="lg:col-span-2"
+            >
               <BudgetVsActualBar data={groupSummary} />
-            </div>
-
-            {/* Spending Breakdown Pie */}
-            <div className="bg-surface-primary rounded-lg border p-4">
-              <h3 className="text-muted mb-3 text-xs font-semibold tracking-wider uppercase">
-                Spending Breakdown
-              </h3>
+            </Card>
+            <Card title="Spending Breakdown" titleAs="h2">
               {spendingPie.length > 0 ? (
                 <SpendingPie data={spendingPie} />
               ) : (
@@ -440,172 +348,166 @@ export function ExpensesContent() {
                   </div>
                 </div>
               )}
-            </div>
+            </Card>
           </div>
         )}
       </CardBoundary>
 
-      {/* ── Category Detail Table ── */}
       <CardBoundary title="Category Detail">
         {budgetVsActual.length > 0 && (
-          <div className="bg-surface-primary mb-6 rounded-lg border p-4">
-            <h3 className="text-muted mb-3 text-xs font-semibold tracking-wider uppercase">
-              Category Detail — This Month
-            </h3>
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-xs">
-                <thead>
-                  <tr className="border-strong border-b-2">
-                    <th className="text-muted py-2 pr-3 text-left font-medium">
-                      Category
-                    </th>
-                    <th className="text-muted px-3 py-2 text-right font-medium">
-                      Budgeted
-                    </th>
-                    <th className="text-muted px-3 py-2 text-right font-medium">
-                      Actual
-                    </th>
-                    <th className="text-muted px-3 py-2 text-right font-medium">
-                      Diff
-                    </th>
-                    <th className="text-muted w-32 px-3 py-2 text-right font-medium">
-                      % Used
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {groupSummary.map((group) => {
-                    const isExpanded = expandedGroups.has(group.name);
-                    const groupItems = budgetVsActual.filter(
-                      (r) => r.group === group.name,
-                    );
-                    const percentUsed =
-                      group.budgeted > 0
-                        ? group.actual / group.budgeted
-                        : group.actual > 0
-                          ? 999
-                          : 0;
-                    return (
-                      <GroupRows
-                        key={group.name}
-                        group={group}
-                        items={groupItems}
-                        isExpanded={isExpanded}
-                        onToggle={() => toggleGroup(group.name)}
-                        percentUsed={percentUsed}
-                      />
-                    );
-                  })}
-                </tbody>
-                <tfoot>
-                  <tr className="border-strong border-t-2 font-semibold">
-                    <td className="text-primary py-2 pr-3">Total</td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {formatCurrency(totalBudgeted)}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {formatCurrency(totalActual)}
-                    </td>
-                    <td
-                      className={`px-3 py-2 text-right tabular-nums ${overUnderTextColor(totalActual - totalBudgeted)}`}
-                    >
-                      {formatCurrency(Math.abs(totalActual - totalBudgeted))}
-                      {totalActual > totalBudgeted ? " over" : " under"}
-                    </td>
-                    <td className="px-3 py-2 text-right">
-                      <ProgressBar
-                        value={safeDivide(totalActual, totalBudgeted, 0)}
-                        variant="success"
-                        ariaLabel="Of budget"
-                        allowOver
-                        inline
-                      />
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </div>
+          <Card
+            title="Category Detail — This Month"
+            titleAs="h2"
+            className="mb-6"
+          >
+            <TableFrame>
+              <thead>
+                <tr>
+                  <th
+                    className={`${TABLE_HEAD_CELL} ${TABLE_FIXED_CARD} text-left`}
+                  >
+                    Category
+                  </th>
+                  <th className={`${TABLE_HEAD_CELL} text-right`}>Budgeted</th>
+                  <th className={`${TABLE_HEAD_CELL} text-right`}>Actual</th>
+                  <th className={`${TABLE_HEAD_CELL} text-right`}>Diff</th>
+                  <th className={`${TABLE_HEAD_CELL} w-32 text-right`}>
+                    % Used
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {groupSummary.map((group) => {
+                  const isExpanded = expandedGroups.has(group.name);
+                  const groupItems = budgetVsActual.filter(
+                    (r) => r.group === group.name,
+                  );
+                  const percentUsed =
+                    group.budgeted > 0
+                      ? group.actual / group.budgeted
+                      : group.actual > 0
+                        ? 999
+                        : 0;
+                  return (
+                    <GroupRows
+                      key={group.name}
+                      group={group}
+                      items={groupItems}
+                      isExpanded={isExpanded}
+                      onToggle={() => toggleGroup(group.name)}
+                      percentUsed={percentUsed}
+                    />
+                  );
+                })}
+              </tbody>
+              <tfoot>
+                <tr className="border-strong border-t-2 font-semibold">
+                  <td className={`text-primary px-3 py-2 ${TABLE_FIXED_CARD}`}>
+                    Total
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums">
+                    {formatCurrency(totalBudgeted)}
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums">
+                    {formatCurrency(totalActual)}
+                  </td>
+                  <td
+                    className={`px-3 py-2 text-right tabular-nums ${overUnderTextColor(totalActual - totalBudgeted)}`}
+                  >
+                    {formatCurrency(Math.abs(totalActual - totalBudgeted))}
+                    {totalActual > totalBudgeted ? " over" : " under"}
+                  </td>
+                  <td className="px-3 py-2 text-right">
+                    <ProgressBar
+                      value={safeDivide(totalActual, totalBudgeted, 0)}
+                      variant="success"
+                      ariaLabel="Of budget"
+                      allowOver
+                      inline
+                    />
+                  </td>
+                </tr>
+              </tfoot>
+            </TableFrame>
+          </Card>
         )}
       </CardBoundary>
 
-      {/* ── Year-over-Year Comparison ── */}
       <CardBoundary title="Year-over-Year Comparison">
-        <div className="bg-surface-primary rounded-lg border p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-muted text-xs font-semibold tracking-wider uppercase">
-              Year-over-Year Comparison
-            </h3>
-            <div className="flex items-center gap-2">
-              {(["month", "quarter", "ytd"] as const).map((p) => (
-                <button
-                  key={p}
-                  onClick={() => setPeriodType(p)}
-                  className={`rounded px-3 py-1 text-xs font-medium ${
-                    periodType === p
-                      ? "bg-blue-600 text-white"
-                      : "bg-surface-elevated text-muted hover:bg-surface-strong"
-                  }`}
-                >
-                  {p === "ytd" ? "YTD" : p.charAt(0).toUpperCase() + p.slice(1)}
-                </button>
-              ))}
-              <span className="text-muted ml-2 text-xs">
-                {periodLabel} vs {currentYear - 1}
-              </span>
+        <Card
+          title="Year-over-Year Comparison"
+          titleAs="h2"
+          headerRight={
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <SegmentedControl
+                look="tray-md"
+                ariaLabel="Comparison period"
+                value={periodType}
+                options={COMPARISON_PERIODS.map((p) => ({
+                  value: p,
+                  label: COMPARISON_PERIOD_BUTTON[p],
+                }))}
+                onChange={setPeriodType}
+              />
+              {yoyData && (
+                <span className="text-muted text-xs">
+                  {comparisonPeriodLabel(yoyData.periods)} vs{" "}
+                  {yoyData.periods.priorYear}
+                </span>
+              )}
             </div>
-          </div>
-
+          }
+        >
           {yoyLoading ? (
             <SkeletonChart height={128} />
           ) : yoyData?.total && yoyData.categories.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-xs">
+            <div data-reading="expensesComparison">
+              <TableFrame>
                 <thead>
-                  <tr className="border-strong border-b-2">
-                    <th className="text-muted py-2 pr-3 text-left font-medium">
+                  <tr>
+                    <th
+                      className={`${TABLE_HEAD_CELL} ${TABLE_FIXED_CARD} text-left`}
+                    >
                       Category
                     </th>
-                    <th className="text-muted px-3 py-2 text-right font-medium">
-                      {currentYear}
+                    <th className={`${TABLE_HEAD_CELL} text-right`}>
+                      {yoyData.periods.year}
                     </th>
-                    <th className="text-muted px-3 py-2 text-right font-medium">
-                      {currentYear - 1}
+                    <th className={`${TABLE_HEAD_CELL} text-right`}>
+                      {yoyData.periods.priorYear}
                     </th>
-                    <th className="text-muted px-3 py-2 text-right font-medium">
-                      Diff
-                    </th>
-                    <th className="text-muted px-3 py-2 text-right font-medium">
+                    <th className={`${TABLE_HEAD_CELL} text-right`}>Diff</th>
+                    <th className={`${TABLE_HEAD_CELL} text-right`}>
                       % Change
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   {yoyData.categories.map((cat) => (
-                    <tr
-                      key={cat.id}
-                      className="border-subtle border-b hover:bg-blue-50/60"
-                    >
-                      <td className="text-secondary py-1.5 pr-3">{cat.name}</td>
+                    <tr key={cat.id} className={TABLE_ROW}>
+                      <td
+                        className={`text-secondary px-3 py-1.5 ${TABLE_FIXED_CARD}`}
+                      >
+                        <span className={TABLE_FIXED_NAME}>{cat.name}</span>
+                      </td>
                       <td className="px-3 py-1.5 text-right tabular-nums">
-                        {formatCurrency(Math.abs(cat.current))}
+                        {formatCurrency(cat.spent)}
                       </td>
                       <td className="text-muted px-3 py-1.5 text-right tabular-nums">
-                        {formatCurrency(Math.abs(cat.prior))}
+                        {formatCurrency(cat.spentBefore)}
                       </td>
                       <td
-                        className={`px-3 py-1.5 text-right tabular-nums ${overUnderTextColor(cat.diff)}`}
+                        className={`px-3 py-1.5 text-right tabular-nums ${overUnderTextColor(cat.spentMore)}`}
                       >
-                        {cat.diff !== 0
-                          ? formatCurrency(Math.abs(cat.diff))
-                          : "—"}
-                        {cat.diff < 0 ? " less" : cat.diff > 0 ? " more" : ""}
+                        {cat.spentMore === 0
+                          ? "—"
+                          : `${formatCurrency(Math.abs(cat.spentMore))} ${cat.spentMore > 0 ? "more" : "less"}`}
                       </td>
                       <td
-                        className={`px-3 py-1.5 text-right tabular-nums ${overUnderTextColor(cat.percentChange ?? 0)}`}
+                        className={`px-3 py-1.5 text-right tabular-nums ${overUnderTextColor(cat.spentMorePercent ?? 0)}`}
                       >
-                        {cat.percentChange !== null
-                          ? `${cat.percentChange > 0 ? "+" : ""}${formatPercent(cat.percentChange / 100, 1)}`
+                        {cat.spentMorePercent !== null
+                          ? `${cat.spentMorePercent > 0 ? "+" : ""}${formatPercent(cat.spentMorePercent / 100, 1)}`
                           : "—"}
                       </td>
                     </tr>
@@ -613,24 +515,24 @@ export function ExpensesContent() {
                 </tbody>
                 <tfoot>
                   <tr className="border-strong border-t-2 font-semibold">
-                    <td className="py-2 pr-3">Total</td>
+                    <td className={`px-3 py-2 ${TABLE_FIXED_CARD}`}>Total</td>
                     <td className="px-3 py-2 text-right tabular-nums">
-                      {formatCurrency(Math.abs(yoyData.total.current))}
+                      {formatCurrency(yoyData.total.spent)}
                     </td>
                     <td className="text-muted px-3 py-2 text-right tabular-nums">
-                      {formatCurrency(Math.abs(yoyData.total.prior))}
+                      {formatCurrency(yoyData.total.spentBefore)}
                     </td>
                     <td colSpan={2} />
                   </tr>
                 </tfoot>
-              </table>
+              </TableFrame>
             </div>
           ) : (
             <p className="text-faint py-4 text-center text-xs">
               No comparison data available for this period.
             </p>
           )}
-        </div>
+        </Card>
       </CardBoundary>
       <MerchantSearch thisYear={currentYear} />
     </div>
@@ -638,28 +540,6 @@ export function ExpensesContent() {
 }
 
 // ── Sub-components ──
-
-function SummaryCard({
-  label,
-  value,
-  sub,
-  color,
-}: {
-  label: string;
-  value: string;
-  sub: string;
-  color: string;
-}) {
-  return (
-    <div className="bg-surface-primary rounded-lg border p-3">
-      <div className="text-caption text-muted font-medium tracking-wider uppercase">
-        {label}
-      </div>
-      <div className={`text-lg font-bold tabular-nums ${color}`}>{value}</div>
-      <div className="text-caption text-faint">{sub}</div>
-    </div>
-  );
-}
 
 function GroupRows({
   group,
@@ -692,13 +572,15 @@ function GroupRows({
         className="bg-surface-sunken hover:bg-surface-elevated cursor-pointer border-b"
         onClick={onToggle}
       >
-        <td className="text-primary py-1.5 pr-3 font-semibold">
+        <td
+          className={`text-primary bg-surface-sunken px-3 py-1.5 font-semibold max-md:z-10 ${TABLE_FIXED_CELL}`}
+        >
           <span className="flex items-center gap-1.5">
             <ExpandRowButton expanded={isExpanded} label={group.name} />
             <span
               className={`h-2 w-2 flex-shrink-0 rounded-full ${group.isEssential ? essentialColor() : discretionaryColor()}`}
             />
-            {group.name}
+            <span className={TABLE_FIXED_NAME}>{group.name}</span>
             <span className="text-caption text-faint font-normal">
               ({items.length})
             </span>
@@ -737,16 +619,13 @@ function GroupRows({
                   ? 999
                   : 0;
             return (
-              <tr
-                key={item.category}
-                className="border-subtle border-b hover:bg-blue-50/60"
-              >
-                <td className="text-muted py-1 pr-3 pl-8">
+              <tr key={item.category} className={TABLE_ROW}>
+                <td className={`text-muted py-1 pr-3 pl-8 ${TABLE_FIXED_CARD}`}>
                   <span className="flex items-center gap-1.5">
                     <span
-                      className={`h-1.5 w-1.5 flex-shrink-0 rounded-full ${item.isEssential ? "bg-blue-400" : "bg-purple-300"}`}
+                      className={`h-1.5 w-1.5 flex-shrink-0 rounded-full ${item.isEssential ? essentialColor() : discretionaryColor()}`}
                     />
-                    {item.category}
+                    <span className={TABLE_FIXED_NAME}>{item.category}</span>
                   </span>
                 </td>
                 <td className="text-muted px-3 py-1 text-right tabular-nums">

@@ -2,6 +2,7 @@
 
 import { formatCurrency } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
+import { PAYCHECK_TIPS } from "@/lib/config/display-labels/pay-help";
 import { FieldRow } from "@/components/ui/field-row";
 import { SectionHeader } from "./section-header";
 import type { PaycheckResult, ViewMode } from "./types";
@@ -48,7 +49,7 @@ function TotalsPanel({
           label={
             <span className="text-muted">
               Social Security + Medicare
-              <HelpTip text="Your share of FICA" />
+              <HelpTip text={PAYCHECK_TIPS.ficaShare} />
             </span>
           }
         >
@@ -63,7 +64,7 @@ function TotalsPanel({
           label={<span className="font-semibold">Net pay</span>}
           className="border-strong border-t pt-1.5"
         >
-          <span className="font-semibold text-green-700 dark:text-green-400">
+          <span className="font-semibold text-green-700">
             {formatCurrency(totals.net)}
           </span>
         </FieldRow>

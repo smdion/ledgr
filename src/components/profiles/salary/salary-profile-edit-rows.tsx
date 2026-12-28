@@ -1,6 +1,8 @@
 import React from "react";
 import { currencyOrDash } from "@/lib/utils/format";
 import { confirm } from "@/components/ui/confirm-dialog";
+import { IconButton } from "@/components/ui/button";
+import { TextAction } from "@/components/ui/text-action";
 import { Detail, SalaryCell, TABLE_COLUMNS } from "./salary-profile-entry";
 import { totalPay, rowClass, JobPicker } from "./salary-profile-entry";
 import { EntrySections } from "./salary-profile-entry";
@@ -49,10 +51,7 @@ export function SalaryEditRows({
             sd={sd}
             rawSd={rawSd}
             onChange={(jobId) =>
-              setJobOverride((prev) => ({
-                ...prev,
-                [rawSd.personId]: jobId,
-              }))
+              setJobOverride((prev) => ({ ...prev, [rawSd.personId]: jobId }))
             }
           />
         </td>
@@ -74,22 +73,22 @@ export function SalaryEditRows({
                 <span className="text-secondary font-medium tabular-nums">
                   {currencyOrDash(totalPay(sd))}
                 </span>
-                <button
-                  type="button"
+                <IconButton
+                  variant="danger-ghost"
+                  size="xs"
                   onClick={async () => {
                     if (
                       await confirm(
                         `Remove ${sd.employerName ?? "this job"} from this profile? It then contributes $0 here.`,
+                        "Remove job",
                       )
                     )
                       removeEntry(sd.jobId);
                   }}
-                  title="Remove this job from the profile"
                   aria-label={`Remove ${sd.employerName ?? "this job"} from this profile`}
-                  className="text-caption text-faint shrink-0 hover:text-red-500"
                 >
                   ×
-                </button>
+                </IconButton>
               </div>
             </td>
           </>
@@ -100,14 +99,13 @@ export function SalaryEditRows({
           >
             <div className="flex items-center justify-end gap-2">
               <span>Not in this profile</span>
-              <button
-                type="button"
+              <TextAction
+                tone="link"
                 onClick={() => addEntry(sd.jobId)}
                 disabled={sd.jobId === null}
-                className="text-caption font-medium text-blue-600 hover:text-blue-700 disabled:opacity-50"
               >
                 + Add
-              </button>
+              </TextAction>
             </div>
           </td>
         )}

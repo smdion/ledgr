@@ -15,6 +15,7 @@ import {
 } from "@/lib/pure/sync/account-mapping";
 import type { PreviewData, Service } from "../integrations-types";
 import { useIntegrationPortfolioMutations } from "./use-integration-portfolio-mutations";
+import { SyncDirectionChip } from "./sync-direction-chip";
 import { Badge } from "@/components/ui/badge";
 import {
   SectionSummaryBadge,
@@ -22,6 +23,7 @@ import {
 } from "./section-summary-badge";
 import {
   mappedLocalLabel,
+  pickedAccount,
   renderRollupSummary,
   renderUnmappedTracking,
   renderLocalAccountOptions,
@@ -128,60 +130,28 @@ export function PortfolioSection({ service, portfolio }: Props) {
                   {/* Fixed when only one direction is allowed: Cash/Credit Card/debts pull
                    * only, portfolio accounts push only (a pull would double-count them). */}
                   {allowedDirectionsForMapping(m).length === 1 ? (
-                    <Badge
-                      color={
+                    <SyncDirectionChip
+                      direction={
                         allowedDirectionsForMapping(m)[0] === "push"
-                          ? "green"
-                          : "blue"
+                          ? "push"
+                          : "pull"
                       }
-                      size="sm"
-                      case="normal"
-                      className="whitespace-nowrap"
-                    >
-                      {allowedDirectionsForMapping(m)[0] === "push"
-                        ? "\u2190 push"
-                        : "\u2192 pull"}
-                    </Badge>
+                    />
                   ) : (
-                    <button
-                      onClick={() => {
-                        const next =
-                          m.syncDirection === "pull"
-                            ? "push"
-                            : m.syncDirection === "push"
-                              ? "both"
-                              : "pull";
-                        const updated = portfolio.existingMappings.map(
-                          (em, j) =>
-                            j === i
-                              ? {
-                                  ...em,
-                                  syncDirection: next as
-                                    "pull" | "push" | "both",
-                                }
-                              : em,
-                        );
+                    <SyncDirectionChip
+                      direction={m.syncDirection}
+                      onChange={(syncDirection) =>
                         updateMappingsMut.mutate({
                           service,
-                          mappings: mappingsWithTypedIds(updated),
-                        });
-                      }}
+                          mappings: mappingsWithTypedIds(
+                            portfolio.existingMappings.map((em, j) =>
+                              j === i ? { ...em, syncDirection } : em,
+                            ),
+                          ),
+                        })
+                      }
                       disabled={updateMappingsMut.isPending}
-                      className={`text-caption rounded px-1 py-0.5 disabled:opacity-50 ${
-                        m.syncDirection === "push"
-                          ? "bg-green-100 text-green-600 hover:bg-green-200"
-                          : m.syncDirection === "pull"
-                            ? "bg-blue-100 text-blue-600 hover:bg-blue-200"
-                            : "bg-purple-100 text-purple-600 hover:bg-purple-200"
-                      }`}
-                      title={`Sync: ${m.syncDirection} (click to change)`}
-                    >
-                      {m.syncDirection === "push"
-                        ? "← push"
-                        : m.syncDirection === "both"
-                          ? "⇄ both"
-                          : "→ pull"}
-                    </button>
+                    />
                   )}
                   {tracking && (
                     <span className="text-faint text-caption whitespace-nowrap tabular-nums">
@@ -287,27 +257,16 @@ export function PortfolioSection({ service, portfolio }: Props) {
           <button
             onClick={() => {
               if (!newPortfolioLocal || !newPortfolioRemote) return;
-              // Value format: "localId|localName"
-              const pipeIndex = newPortfolioLocal.indexOf("|");
-              const localId =
-                pipeIndex >= 0
-                  ? newPortfolioLocal.slice(0, pipeIndex)
-                  : newPortfolioLocal;
-              const localName =
-                pipeIndex >= 0
-                  ? newPortfolioLocal.slice(pipeIndex + 1)
-                  : newPortfolioLocal;
               const updated = [
                 ...portfolio.existingMappings,
                 {
-                  localId,
-                  localName,
+                  ...pickedAccount(newPortfolioLocal, portfolio),
                   remoteAccountId: newPortfolioRemote,
-                  syncDirection: allowedDirectionsForLocalId(localId).includes(
+                  syncDirection: newPortfolioAllowed.includes(
                     newPortfolioDirection,
                   )
                     ? newPortfolioDirection
-                    : allowedDirectionsForLocalId(localId)[0]!,
+                    : newPortfolioAllowed[0]!,
                 },
               ];
               updateMappingsMut.mutate({

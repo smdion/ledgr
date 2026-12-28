@@ -5,7 +5,10 @@ import { Card, Metric, ProgressBar } from "@/components/ui/card";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { sumBy, safeDivide } from "@/lib/utils/math";
 import { HelpTip } from "@/components/ui/help-tip";
-import { totalSavedEfundLabel } from "@/lib/config/display-labels/savings";
+import {
+  SAVINGS_TIPS,
+  totalSavedEfundLabel,
+} from "@/lib/config/display-labels/savings";
 import type { GoalProjection } from "./types";
 
 interface SavingsGoalSummary {
@@ -75,7 +78,7 @@ export function SummaryCards({
         title={
           <>
             Monthly Pool
-            <HelpTip text="Total amount allocated to sinking funds each month across all goals" />
+            <HelpTip text={SAVINGS_TIPS.monthlyAllocated} />
           </>
         }
       >
@@ -108,7 +111,7 @@ export function SummaryCards({
           title={
             <>
               Emergency Fund
-              <HelpTip text="How many months of essential expenses your emergency fund can cover" />
+              <HelpTip text={SAVINGS_TIPS.monthsCovered} />
             </>
           }
         >

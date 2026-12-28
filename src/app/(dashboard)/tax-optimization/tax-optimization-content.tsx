@@ -23,11 +23,11 @@ import { WithdrawalComparison } from "@/components/tax-optimization/withdrawal-c
 import { IrmaaCliffAlert } from "@/components/tax-optimization/irmaa-cliff-alert";
 import { EngineWarnings } from "@/components/retirement-projection/engine-warnings";
 
-type Tab = "roth" | "strategies";
+type Tab = "conversions" | "strategies";
 
 export function TaxOptimizationContent() {
   const admin = isAdmin(useUser());
-  const [tab, setTab] = useState<Tab>("roth");
+  const [tab, setTab] = useState<Tab>("conversions");
 
   // --- Retirement Profile axis (same resolution as the Retirement page) ---
   const [activeRetirementId, setActiveRetirementId] =
@@ -117,7 +117,7 @@ export function TaxOptimizationContent() {
     <div className="space-y-4">
       <PageHeader
         title="Roth & conversions"
-        subtitle="Roth-conversion timing and withdrawal-sequencing strategies that minimise lifetime tax — modelled on your active Retirement Profile."
+        subtitle="Roth-conversion timing and withdrawal-sequencing strategies that leave the most after-tax value, in today's dollars — modelled on your active Retirement Profile."
       >
         {bracketYear != null && (
           <span className="text-caption text-muted rounded border px-2 py-1">
@@ -148,13 +148,16 @@ export function TaxOptimizationContent() {
           value={tab}
           onChange={setTab}
           tabs={[
-            { value: "roth", label: "Roth conversion explorer" },
+            { value: "conversions", label: "Roth conversion explorer" },
             { value: "strategies", label: "Withdrawal-strategy comparison" },
           ]}
         />
         <div className="p-3" {...tabPanelProps("tax-optimization", tab)}>
-          {tab === "roth" ? (
-            <RothExplorer selection={selection} />
+          {tab === "conversions" ? (
+            <RothExplorer
+              selection={selection}
+              conversionsOn={meta.settings.enableRothConversions}
+            />
           ) : (
             <WithdrawalComparison selection={selection} people={meta.people} />
           )}

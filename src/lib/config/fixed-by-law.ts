@@ -1,5 +1,5 @@
 /** Figures set by law and not indexed (they live in code, cited where defined), listed
- *  read-only in Settings → Reference Data → Fixed by law. Values come from the calculators'
+ *  read-only in Settings → Reference Data → Fixed by Law. Values come from the calculators'
  *  own constants; statutory figures in the yearly tax data are not repeated here. */
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import {

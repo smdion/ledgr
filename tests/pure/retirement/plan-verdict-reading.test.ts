@@ -60,6 +60,16 @@ describe("planVerdictReadingOf", () => {
     });
   });
 
+  it("the one bar is 0.90 exactly: 90% of trials passing is on track, 89.99% is not", () => {
+    // RULES § Product standards: one bar for the Simulation, 0.90.
+    const atBar = planVerdictReadingFor(undefined, 0.9);
+    expect(atBar.verdict.kind).toBe("onTrack");
+    expect(atBar.simulated).toMatchObject({ meetsBar: true, tone: "green" });
+    const under = planVerdictReadingFor(undefined, 0.8999);
+    expect(under.verdict.kind).toBe("needsAttention");
+    expect(under.simulated).toMatchObject({ meetsBar: false, tone: "amber" });
+  });
+
   it("before any Simulation run, a Projection that runs out already needs attention", () => {
     expect(planVerdictReadingFor(80, undefined).verdict.kind).toBe(
       "needsAttention",

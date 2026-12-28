@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { renderWithApp } from "../../helpers/render-with-app";
 import { resetTrpcMock, setQuery, type MockOutput } from "../trpc-mock";
 import { formatCurrency } from "@/lib/utils/format";
 
@@ -20,11 +21,6 @@ vi.mock("@/lib/hooks/use-effective-salary-profile-id", () => ({
 }));
 vi.mock("@/lib/hooks/use-effective-contrib-profile-id", () => ({
   useEffectiveContributionProfileId: () => ({ queryInput: {} }),
-}));
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "viewer", name: "Test", permissions: [] }),
-  isAdmin: (u: { role: string }) => u.role === "admin",
-  hasPermission: () => true,
 }));
 vi.mock("@/lib/hooks/use-plan-engine-input", () => ({
   usePlanEngineInput: () => ({
@@ -164,7 +160,7 @@ describe("RetirementCard dashboard cache-peek features", () => {
   it("shows nothing extra when neither peek query has cached data", () => {
     nestEggIs();
     coastFireReadingIs();
-    render(<RetirementCard />);
+    renderWithApp(<RetirementCard />, { role: "viewer" });
     expect(screen.queryByText("Simulated success")).toBeNull();
     expect(screen.getByText("(simulated: not run yet)")).toBeInTheDocument();
   });
@@ -176,7 +172,7 @@ describe("RetirementCard dashboard cache-peek features", () => {
       baseline: { holds: true, failure: null, endYear: 2080 },
       simulated: { successRate: 0.92, tone: "green", failure: null },
     });
-    render(<RetirementCard />);
+    renderWithApp(<RetirementCard />, { role: "viewer" });
     expect(screen.getByText("Simulated success")).toBeInTheDocument();
     expect(screen.getByText("92%")).toBeInTheDocument();
     // The figure links to where it's explained (Projection Health).
@@ -204,7 +200,7 @@ describe("RetirementCard dashboard cache-peek features", () => {
       },
       simulatedAnswer: { year: 2041, ages: [], label: "2041" },
     });
-    render(<RetirementCard />);
+    renderWithApp(<RetirementCard />, { role: "viewer" });
     expect(screen.getByText("(simulated: 2041)")).toBeInTheDocument();
     expect(screen.getByText("Simulated, last run")).toBeInTheDocument();
   });
@@ -232,14 +228,14 @@ describe("RetirementCard dashboard cache-peek features", () => {
         ],
       },
     } as MockOutput<"projection.computeProjection">);
-    render(<RetirementCard />);
+    renderWithApp(<RetirementCard />, { role: "viewer" });
     expect(
       screen.getByText(formatCurrency(20000 / 1.03 ** 4) + "/yr"),
     ).toBeInTheDocument();
   });
 
   it("words Duration from the plan verdict reading, and none before it is in", () => {
-    const { unmount } = render(<RetirementCard />);
+    const { unmount } = renderWithApp(<RetirementCard />, { role: "viewer" });
     expect(screen.queryByText("Duration")).toBeNull();
     unmount();
     setQuery("projection.readings.getPlanVerdict", {
@@ -255,7 +251,7 @@ describe("RetirementCard dashboard cache-peek features", () => {
       },
       simulated: { absent: "notRun" },
     });
-    render(<RetirementCard />);
+    renderWithApp(<RetirementCard />, { role: "viewer" });
     expect(screen.getByText("Falls short 2071")).toHaveAttribute(
       "title",
       "2071 (Alex 81)",
@@ -264,7 +260,7 @@ describe("RetirementCard dashboard cache-peek features", () => {
 
   it("shows what Coast FIRE's projection left out, once", () => {
     coastFireReadingIs({ notes: ["A Coast FIRE note"] });
-    render(<RetirementCard />);
+    renderWithApp(<RetirementCard />, { role: "viewer" });
     expect(screen.getAllByText("A Coast FIRE note")).toHaveLength(1);
   });
 });
@@ -278,7 +274,7 @@ describe("RetirementCard nest egg: simulated or baseline", () => {
       range: { median: 620_000, low: 400_000, high: 900_000 },
     });
     coastFireReadingIs();
-    render(<RetirementCard />);
+    renderWithApp(<RetirementCard />, { role: "viewer" });
     expect(screen.getByText("$620,000.00")).toBeInTheDocument();
     expect(screen.getByText(/simulated median/)).toBeInTheDocument();
     expect(screen.getByText(/Range \$400,000\.00/)).toBeInTheDocument();
@@ -290,7 +286,7 @@ describe("RetirementCard nest egg: simulated or baseline", () => {
   it("without a simulation: the labelled baseline and a pointer to run one", () => {
     nestEggIs();
     coastFireReadingIs();
-    render(<RetirementCard />);
+    renderWithApp(<RetirementCard />, { role: "viewer" });
     expect(
       screen.getByText(/\(today's \$, fixed-return plan\)/),
     ).toBeInTheDocument();
@@ -388,7 +384,7 @@ describe("RetirementCard scope", () => {
       },
     ];
     engineData.settings.retirementAge = 65;
-    render(<RetirementCard />);
+    renderWithApp(<RetirementCard />, { role: "viewer" });
     // The nest egg's scope is the reading's (tests/pure/retirement/nest-egg-reading.test.ts).
     // Contributions: the 401k and its match, not the Portfolio brokerage
     // ($12,000). The mocked settings make this a high-income household, so
@@ -409,7 +405,7 @@ describe("RetirementCard scope", () => {
     (engineData as Record<string, unknown>).contributionSpecs = [
       { category: "401k", baseAnnual: 20000, matchAnnual: 5000 },
     ];
-    render(<RetirementCard />);
+    renderWithApp(<RetirementCard />, { role: "viewer" });
     expect(screen.getAllByText(/\$20,000\.00\s*\/yr/).length).toBeGreaterThan(
       0,
     );
@@ -439,7 +435,7 @@ describe("RetirementCard readiness follows the household's checkpoint table", ()
     nestEggIs();
     coastFireReadingIs();
     milestoneInputsAre({ checkpointSource: "moneyGuy", years: [now] });
-    render(<RetirementCard />);
+    renderWithApp(<RetirementCard />, { role: "viewer" });
     // 600k / 200k = 3.0×
     expect(screen.getByText("3.0x")).toBeInTheDocument();
     expect(screen.getByText(/pay · Money Guy/)).toBeInTheDocument();
@@ -447,7 +443,7 @@ describe("RetirementCard readiness follows the household's checkpoint table", ()
 
   it("uses Fidelity's retirement savings when chosen", () => {
     milestoneInputsAre({ checkpointSource: "fidelity", years: [now] });
-    render(<RetirementCard />);
+    renderWithApp(<RetirementCard />, { role: "viewer" });
     // 450k / 200k = 2.25×
     expect(screen.getByText("2.3x")).toBeInTheDocument();
     expect(screen.getByText(/pay · Fidelity/)).toBeInTheDocument();
@@ -458,7 +454,7 @@ describe("RetirementCard readiness follows the household's checkpoint table", ()
       checkpointSource: "moneyGuy",
       years: [{ ...now, grossIncome: null, wealthScore: null }],
     });
-    render(<RetirementCard />);
+    renderWithApp(<RetirementCard />, { role: "viewer" });
     expect(screen.getByText("Needs income")).toBeInTheDocument();
     expect(screen.queryByText(/pay · Money Guy/)).toBeNull();
   });
@@ -468,7 +464,7 @@ describe("RetirementCard readiness follows the household's checkpoint table", ()
       checkpointSource: "fidelity",
       years: [{ ...now, retirement: null, brokerage: null }],
     });
-    render(<RetirementCard />);
+    renderWithApp(<RetirementCard />, { role: "viewer" });
     expect(screen.getByText(/not known/)).toBeInTheDocument();
     expect(screen.getByText(/2026/, { selector: "p" })).toBeInTheDocument();
     expect(screen.queryByText(/pay · Fidelity/)).toBeNull();

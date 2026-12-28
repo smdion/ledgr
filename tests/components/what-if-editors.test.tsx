@@ -9,9 +9,11 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import {
   WhatIfContributionsEditor,
   WhatIfDeductionsEditor,
-  type ContributionAddition,
-  type DeductionAddition,
 } from "@/components/profiles/what-if/what-if-editors";
+import type {
+  ContributionAddition,
+  DeductionAddition,
+} from "@/components/profiles/what-if/what-if-additions";
 import type { PaycheckPersonView } from "@/lib/hooks/use-paycheck-person-views";
 
 function view(
@@ -82,7 +84,6 @@ function deductionsEditor(
     onAddDeduction: vi.fn(),
     onUpdateAddition: vi.fn(),
     onRemoveAddition: vi.fn(),
-    canManagePaycheck: true,
     onMakeReal: vi.fn(),
     makeRealPendingId: null,
     ...over,
@@ -103,7 +104,6 @@ function contributionsEditor(
     onAddAccount: vi.fn(),
     onUpdateAddition: vi.fn(),
     onRemoveAddition: vi.fn(),
-    canManagePaycheck: true,
     onMakeReal: vi.fn(),
     makeRealPendingId: null,
     ...over,
@@ -142,12 +142,12 @@ describe("What-If deductions editor", () => {
     const p = deductionsEditor();
     fireEvent.click(screen.getByText("Make real"));
     expect(p.onMakeReal).toHaveBeenCalledWith(deductionAddition, 10);
-    fireEvent.click(screen.getByTitle("Remove"));
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     expect(p.onRemoveAddition).toHaveBeenCalledWith(-1);
   });
 
-  it("make real: admins only, and shows it's saving", () => {
-    deductionsEditor({ canManagePaycheck: false });
+  it("make real: only when it can be saved, and shows it's saving", () => {
+    deductionsEditor({ onMakeReal: undefined });
     expect(screen.queryByText("Make real")).toBeNull();
     document.body.innerHTML = "";
     deductionsEditor({ makeRealPendingId: -1 });
@@ -167,7 +167,6 @@ describe("What-If deductions editor", () => {
         onAddDeduction={vi.fn()}
         onUpdateAddition={vi.fn()}
         onRemoveAddition={vi.fn()}
-        canManagePaycheck
         onMakeReal={vi.fn()}
         makeRealPendingId={null}
       />,
@@ -206,12 +205,12 @@ describe("What-If contribution accounts editor", () => {
     const row = screen.getByDisplayValue("3000").closest("tr")!;
     fireEvent.click(within(row).getByText("Make real"));
     expect(p.onMakeReal).toHaveBeenCalledWith(contribAddition);
-    fireEvent.click(within(row).getByTitle("Remove"));
+    fireEvent.click(within(row).getByRole("button", { name: "Remove" }));
     expect(p.onRemoveAddition).toHaveBeenCalledWith(-2);
   });
 
-  it("make real: admins only", () => {
-    contributionsEditor({ canManagePaycheck: false });
+  it("make real: only when it can be saved", () => {
+    contributionsEditor({ onMakeReal: undefined });
     expect(screen.queryByText("Make real")).toBeNull();
   });
 });

@@ -17,29 +17,19 @@ const result: Props["result"] = {
     annualExpenses: 48000,
     leftOverRate: 0.25,
     fiTarget: 1000000,
-    fiAge: 55,
-    fiYear: 2041,
   },
   relocation: {
     annualExpenses: 54000,
     leftOverRate: 0.23,
     fiTarget: 1150000,
-    fiAge: 57,
-    fiYear: 2043,
   },
   annualExpenseDelta: 6000,
   monthlyExpenseDelta: 500,
   percentExpenseIncrease: 0.125,
   leftOverRateDrop: 0.02,
   additionalNestEggNeeded: 150000,
-  fiAgeDelay: 2,
-  recommendedPortfolioToRelocate: 800000,
-  earliestRelocateAge: 45,
-  earliestRelocateYear: 2031,
-  totalLargePurchasePortfolioHit: 0,
   steadyStateMonthlyFromPurchases: 0,
   retirementAge: 65,
-  projectionByYear: [],
   warnings: [],
   reasons: [],
 };
@@ -50,6 +40,7 @@ describe("RelocationLargePurchases", () => {
     render(
       <RelocationLargePurchases
         result={result}
+        purchaseHit={null}
         relocLargePurchases={[]}
         setRelocLargePurchases={setRelocLargePurchases}
         purchaseForm={{
@@ -71,5 +62,35 @@ describe("RelocationLargePurchases", () => {
     expect(setRelocLargePurchases.mock.calls[0]![0]([])).toEqual([
       expect.objectContaining({ downPaymentPercent: 0.393, loanRate: 0.011 }),
     ]);
+  });
+
+  it.each([
+    [null, "—"],
+    [60000, "−$60,000.00"],
+    [-30000, "+$30,000.00"],
+  ])("shows the move path's purchase cash %j as %s", (purchaseHit, text) => {
+    render(
+      <RelocationLargePurchases
+        result={result}
+        purchaseHit={purchaseHit}
+        relocLargePurchases={[
+          { id: "a", name: "Home", purchasePrice: 60000, purchaseYear: 2030 },
+        ]}
+        setRelocLargePurchases={vi.fn()}
+        purchaseForm={{
+          name: "",
+          purchasePrice: "",
+          purchaseYear: "",
+          financed: false,
+          downPaymentPercent: "",
+          loanRate: "",
+          loanTermYears: "",
+          ongoingMonthlyCost: "",
+          saleProceeds: "",
+        }}
+        setPurchaseForm={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText(text)).not.toBeNull();
   });
 });

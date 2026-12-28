@@ -7,6 +7,7 @@ import { memo, useState, type ReactNode } from "react";
 
 import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
+import { DASHBOARD_TIPS } from "@/lib/config/display-labels/dashboard";
 import { Disclaimer } from "@/components/ui/disclaimer";
 import { formatSavingsRate } from "@/lib/utils/format";
 import { CHECKUP_MILESTONES } from "@/lib/config/milestone-definitions";
@@ -247,7 +248,7 @@ function FinancialCheckupCardImpl() {
       title={
         <>
           Financial Checkup
-          <HelpTip text="Key financial health indicators. Green means on track, yellow needs attention, red needs action." />
+          <HelpTip text={DASHBOARD_TIPS.checkup} />
         </>
       }
       subtitle={`${greenCount}/${steps.length} on track`}

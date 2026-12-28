@@ -1,7 +1,7 @@
 /** The Balance chart's example runs: their lines, and legend entries that dim the other two. */
 import { Line } from "recharts";
 import { Button } from "@/components/ui/button";
-import type { chartLinePalette } from "@/lib/utils/colors";
+import type { ChartTheme } from "@/lib/utils/chart-theme";
 import { YEAR_READING_LABELS } from "@/lib/config/display-labels/retirement-projection";
 import type { ExampleRuns } from "@/lib/pure/simulation/example-runs";
 
@@ -20,9 +20,7 @@ export const hasPoints = (data: readonly object[]) =>
   data.some((datum) => dataKey("middle") in datum);
 
 /** Each run's line color: the middle run takes the Simulation median's. */
-export const colorsOf = (
-  palette: ReturnType<typeof chartLinePalette>,
-): ExampleRuns<string> => ({
+export const colorsOf = (palette: ChartTheme): ExampleRuns<string> => ({
   low: palette.runLow,
   middle: palette.simulationMedian,
   high: palette.runHigh,

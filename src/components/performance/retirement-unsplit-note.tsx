@@ -2,6 +2,11 @@
 
 /** The Retirement rollup's missing years, named while its tab is open. */
 import { PERF_CATEGORY_RETIREMENT } from "@/lib/config/display-labels";
+import {
+  retirementUnsplitSays,
+  type UnsplitYear,
+} from "@/lib/config/display-labels/performance-tips";
+import { Callout } from "@/components/ui/callout";
 
 export function RetirementUnsplitNote({
   activeCategory,
@@ -9,15 +14,13 @@ export function RetirementUnsplitNote({
 }: {
   activeCategory: string;
   /** The summary's retirementUnsplitYears. */
-  years: readonly number[];
+  years: readonly UnsplitYear[];
 }) {
   if (activeCategory !== PERF_CATEGORY_RETIREMENT || years.length === 0)
     return null;
   return (
-    <p className="w-full text-xs text-amber-600">
-      No Retirement figure for {years.join(", ")}: a category total there can
-      hold an account outside Retirement, and the year has no account rows to
-      split it by.
-    </p>
+    <Callout tone="warn" className="w-full">
+      {retirementUnsplitSays(years)}
+    </Callout>
   );
 }

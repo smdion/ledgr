@@ -3,7 +3,8 @@
  * active profile, and says which kind (planSaveBlockedReason).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { screen, fireEvent } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 import type { PlanProfileKind } from "@/lib/config/plans";
 
 const mocks = vi.hoisted(() => ({
@@ -16,11 +17,6 @@ vi.mock("@/lib/trpc", async () => ({
 }));
 vi.mock("@/lib/context/scenario-context", () => ({
   useScenario: () => ({ viewMode: "plan", setViewMode: vi.fn() }),
-}));
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "admin" }),
-  hasPermission: () => true,
-  isAdmin: () => true,
 }));
 vi.mock("@/lib/hooks/use-active-contrib-profile", () => ({
   useActiveContributionProfile: () => [null, vi.fn(), false],
@@ -51,7 +47,7 @@ import { ScenarioBar } from "@/components/layout/scenario-bar";
 const ALL = { salary: 1, contribution: 2, budget: 3, retirement: 4 };
 
 function openPanel() {
-  render(<ScenarioBar />);
+  renderWithApp(<ScenarioBar />, { role: "admin" });
   fireEvent.click(screen.getByRole("button", { name: /Profiles and Plans/ }));
   return screen.getByRole("button", {
     name: "+ Save these profiles as a new Plan",

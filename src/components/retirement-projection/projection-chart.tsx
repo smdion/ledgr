@@ -1,12 +1,8 @@
 "use client";
 
 /** Balance projection chart — stacked bar (deterministic) + confidence bands + median line. */
-import {
-  categoryChartHex,
-  TAX_PIE_COLORS,
-  CHART_COLORS,
-  chartLinePalette,
-} from "@/lib/utils/colors";
+import { categoryChartHex, TAX_PIE_COLORS } from "@/lib/utils/colors";
+import { chartTheme } from "@/lib/utils/chart-theme";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 import { YEAR_READING_LABELS } from "@/lib/config/display-labels/retirement-projection";
 import { SIMULATION_BAND_NAMES } from "@/lib/config/display-labels/simulation-runs";
@@ -26,12 +22,14 @@ import {
   Tooltip as RechartsTooltip,
   ReferenceLine,
 } from "recharts";
-import { getAccountSegments } from "@/lib/config/account-types";
+import { getAccountSegments, isRothType } from "@/lib/config/account-types";
 import { getSegmentBalance } from "@/lib/pure/accounts/account-balance";
 import { CHART_FONT } from "@/components/charts/chart-defaults";
 import { ChartFrame } from "@/components/charts/chart-frame";
 import { balanceSummary } from "./projection-chart.summary";
 import { Badge } from "@/components/ui/badge";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { Callout } from "@/components/ui/callout";
 import {
   milestoneIndices,
   yearReadingsOf,
@@ -55,10 +53,7 @@ const STRATEGY_EVENT_KEYS = [
 ] as const;
 
 export function ProjectionChart({ state }: { state: ProjectionState }) {
-  const c = {
-    ...CHART_COLORS,
-    ...chartLinePalette(useTheme().resolvedTheme === "dark"),
-  };
+  const c = chartTheme(useTheme().resolvedTheme === "dark");
   const [focus, setFocus] = useState<Example.Run | null>(null);
   // Check `state.result` before destructuring: TS narrows engineSettings only through the object.
   if (!state.result) return null;
@@ -132,7 +127,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
   const ACCOUNT_SEGMENTS = getAccountSegments()
     .map((seg) => ({
       key: seg.key,
-      hex: categoryChartHex(seg.category, seg.subKey === "roth"),
+      hex: categoryChartHex(seg.category, isRothType(seg.subKey)),
       label: columnLabel[seg.key] ?? seg.label,
       get: (yearRow: EngineYearProjection) =>
         getSegmentBalance(yearRow.balanceByAccount, seg),
@@ -272,7 +267,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
   return (
     <div className="bg-surface-sunken chart-fade-in rounded-lg p-3">
       <div className="mb-2 flex items-start justify-between gap-2">
-        <h5 className="text-muted text-xs font-medium uppercase">
+        <SectionHeading as="h5">
           <Badge color="blue" case="normal" className="mr-1.5">
             $
           </Badge>
@@ -292,16 +287,16 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
               Sim. preview
             </span>
           )}
-        </h5>
+        </SectionHeading>
       </div>
       {/* Its own callout: this chart's one deterministic path, not the Simulation's ring. */}
       {shortfallEvents.length > 0 && (
-        <div className="text-micro mb-2 rounded bg-red-50 px-2 py-1 text-red-600">
+        <Callout tone="error" className="mb-2">
           ⚠ {shortfallEvents.length} year
           {shortfallEvents.length === 1 ? "" : "s"} in this deterministic
           projection couldn&apos;t fund the actual spending need — see the
           marked ages below.
-        </div>
+        </Callout>
       )}
       <div className="h-[320px]">
         <ChartFrame summary={balanceSummary(chartData, segmentKeys)}>
@@ -309,16 +304,16 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
             data={chartData}
             margin={{ top: 5, right: 15, left: 5, bottom: 5 }}
           >
-            <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.mcGrid} />
+            <CartesianGrid strokeDasharray="3 3" stroke={c.grid} />
             <XAxis
               dataKey="year"
-              tick={{ fontSize: CHART_FONT.tick, fill: CHART_COLORS.axisMuted }}
+              tick={{ fontSize: CHART_FONT.tick, fill: c.axis }}
               tickLine={false}
-              axisLine={{ stroke: CHART_COLORS.axisLine }}
+              axisLine={{ stroke: c.axisLine }}
             />
             <YAxis
               yAxisId="balance"
-              tick={{ fontSize: CHART_FONT.tick, fill: CHART_COLORS.axisMuted }}
+              tick={{ fontSize: CHART_FONT.tick, fill: c.axis }}
               tickLine={false}
               axisLine={false}
               tickFormatter={(v: number) => compactCurrency(v)}
@@ -330,7 +325,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                 orientation="right"
                 tick={{
                   fontSize: CHART_FONT.tick,
-                  fill: CHART_COLORS.axisMuted,
+                  fill: c.axis,
                 }}
                 tickLine={false}
                 axisLine={false}
@@ -377,7 +372,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                     yAxisId="balance"
                     dataKey="mc_5_10"
                     stackId="mc"
-                    fill={CHART_COLORS.simulationBandOuter}
+                    fill={c.simulationBandOuter}
                     fillOpacity={0.4 * faint}
                     stroke="none"
                     isAnimationActive={false}
@@ -389,7 +384,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                     yAxisId="balance"
                     dataKey="mc_10_25"
                     stackId="mc"
-                    fill={CHART_COLORS.simulationBandInner}
+                    fill={c.simulationBandInner}
                     fillOpacity={0.35 * faint}
                     stroke="none"
                     isAnimationActive={false}
@@ -400,7 +395,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                   yAxisId="balance"
                   dataKey="mc_25_75"
                   stackId="mc"
-                  fill={CHART_COLORS.simulationBandMiddle}
+                  fill={c.simulationBandMiddle}
                   fillOpacity={0.2 * faint}
                   stroke="none"
                   isAnimationActive={false}
@@ -411,7 +406,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                     yAxisId="balance"
                     dataKey="mc_75_90"
                     stackId="mc"
-                    fill={CHART_COLORS.simulationBandInner}
+                    fill={c.simulationBandInner}
                     fillOpacity={0.35 * faint}
                     stroke="none"
                     isAnimationActive={false}
@@ -423,7 +418,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                     yAxisId="balance"
                     dataKey="mc_90_95"
                     stackId="mc"
-                    fill={CHART_COLORS.simulationBandOuter}
+                    fill={c.simulationBandOuter}
                     fillOpacity={0.4 * faint}
                     stroke="none"
                     isAnimationActive={false}
@@ -470,7 +465,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                   yAxisId="income"
                   dataKey="_ssIncome"
                   name="Social Security"
-                  stroke={CHART_COLORS.ssMarker}
+                  stroke={c.ssMarker}
                   strokeWidth={2}
                   dot={false}
                   isAnimationActive={false}
@@ -493,7 +488,6 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
               />
             )}
 
-            {/* Retirement age reference line */}
             {renderRetirementLine(chartData, retYear)}
 
             {/* Social Security start age marker */}
@@ -501,14 +495,14 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
               <ReferenceLine
                 yAxisId="balance"
                 x={ssStartYear ?? undefined}
-                stroke={CHART_COLORS.ssMarker}
+                stroke={c.ssMarker}
                 strokeDasharray="6 3"
                 strokeWidth={1}
                 label={{
                   value: "SS",
                   position: "top",
                   fontSize: CHART_FONT.tiny,
-                  fill: CHART_COLORS.ssMarker,
+                  fill: c.ssMarker,
                 }}
               />
             )}
@@ -519,14 +513,14 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                 <ReferenceLine
                   yAxisId="balance"
                   x={rmdStartYear}
-                  stroke={CHART_COLORS.rmdMarker}
+                  stroke={c.rmdMarker}
                   strokeDasharray="6 3"
                   strokeWidth={1}
                   label={{
                     value: "RMD",
                     position: "top",
                     fontSize: CHART_FONT.tiny,
-                    fill: CHART_COLORS.rmdMarker,
+                    fill: c.rmdMarker,
                   }}
                 />
               )}
@@ -560,14 +554,14 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                     key={`shortfall-${ev.year}`}
                     yAxisId="balance"
                     x={ev.year}
-                    stroke={CHART_COLORS.shortfallMarker}
+                    stroke={c.shortfallMarker}
                     strokeDasharray="2 2"
                     strokeWidth={1.5}
                     label={{
                       value: "⚠ unmet",
                       position: "insideBottomRight",
                       fontSize: CHART_FONT.tiny,
-                      fill: CHART_COLORS.shortfallMarker,
+                      fill: c.shortfallMarker,
                     }}
                   />
                 ),
@@ -575,7 +569,6 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
           </ComposedChart>
         </ChartFrame>
       </div>
-      {/* Legend */}
       <div className="text-caption text-faint mt-2 flex flex-wrap items-center gap-3">
         {segmentKeys.map((seg) => (
           <span key={seg.key} className="flex items-center gap-1">
@@ -598,7 +591,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
             <span className="flex items-center gap-1">
               <span
                 className="h-0.5 w-3 rounded"
-                style={{ backgroundColor: CHART_COLORS.ssMarker }}
+                style={{ backgroundColor: c.ssMarker }}
               />{" "}
               SS Income
             </span>
@@ -623,7 +616,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
               <span
                 className="h-1.5 w-3 rounded"
                 style={{
-                  backgroundColor: CHART_COLORS.simulationBandMiddle,
+                  backgroundColor: c.simulationBandMiddle,
                   opacity: 0.3,
                 }}
               />{" "}
@@ -636,8 +629,8 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                   style={{
                     backgroundColor:
                       fanBandRange === "p5-p95"
-                        ? CHART_COLORS.simulationBandOuter
-                        : CHART_COLORS.simulationBandInner,
+                        ? c.simulationBandOuter
+                        : c.simulationBandInner,
                     opacity: fanBandRange === "p5-p95" ? 0.6 : 0.5,
                   }}
                 />{" "}
@@ -650,7 +643,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
           <span className="flex items-center gap-1">
             <span
               className="h-0.5 w-3 rounded"
-              style={{ backgroundColor: CHART_COLORS.ssMarker }}
+              style={{ backgroundColor: c.ssMarker }}
             />
             SS Start
           </span>
@@ -660,7 +653,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
             <span className="flex items-center gap-1">
               <span
                 className="h-0.5 w-3 rounded"
-                style={{ backgroundColor: CHART_COLORS.rmdMarker }}
+                style={{ backgroundColor: c.rmdMarker }}
               />
               RMD Start
             </span>
@@ -669,7 +662,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
           <span className="flex items-center gap-1">
             <span
               className="h-0.5 w-3 rounded"
-              style={{ backgroundColor: CHART_COLORS.shortfallMarker }}
+              style={{ backgroundColor: c.shortfallMarker }}
             />
             Unmet Need
           </span>

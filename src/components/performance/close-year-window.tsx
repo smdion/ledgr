@@ -19,7 +19,11 @@ import {
   missingLinkedWarnings,
   moneyIntro,
 } from "@/lib/config/close-year-words";
-import { CloseYearBalances } from "./close-year-balances";
+import {
+  recordedVerdict,
+  yearGetsCloseRecord,
+} from "@/lib/pure/net-worth/year-close-record";
+import { CloseYearBalances, useYearEndSnapshot } from "./close-year-balances";
 import {
   CloseYearFigures,
   readFigures,
@@ -99,6 +103,22 @@ const Loading = ({ what }: { what: string }) => (
   <p className="text-muted pb-4 text-sm">Loading {what}...</p>
 );
 
+/** Whether the year's record would say the Simulation hasn't run, by the reading it keeps.
+ *  Asked again on coming back to the tab, after a run in another one. */
+function useSimulationNotRun(year: number, today: string, asked: boolean) {
+  const { data } = trpc.projection.readings.getPlanVerdict.useQuery(undefined, {
+    enabled: asked && yearGetsCloseRecord(year, Number(today.slice(0, 4))),
+    staleTime: 0,
+    refetchOnWindowFocus: "always",
+  });
+  const kept = data && recordedVerdict(data, data.run);
+  return (
+    kept?.status === "recorded" &&
+    "absent" in kept.simulation &&
+    kept.simulation.absent === "notRun"
+  );
+}
+
 export function CloseYearWindow({
   year,
   annualRows,
@@ -114,7 +134,7 @@ export function CloseYearWindow({
   const yearEnd = `${year}-12-31`;
   const over = today >= yearEnd;
 
-  const last = trpc.netWorth.portfolioSnapshots.getLatest.useQuery({ year });
+  const last = useYearEndSnapshot(year);
   // Not kept between openings: a loan or a debt can change in between.
   const found = trpc.performance.getYearCloseFigures.useQuery(
     { year },
@@ -134,6 +154,7 @@ export function CloseYearWindow({
   // Before Dec 31 step 1 always opens first: it says the year isn't over.
   const balancesSaved = over && last.data?.snapshot.snapshotDate === yearEnd;
   const step = chosen ?? (balancesSaved ? 2 : 1);
+  const simulationNotRun = useSimulationNotRun(year, today, step === 4);
 
   /** The next step's form fills once, so it opens on refreshed rows. */
   const saved = async (next: Step) => {
@@ -233,6 +254,7 @@ export function CloseYearWindow({
           grossIncome: grossIncome === null ? null : Number(grossIncome),
         }}
         warnings={[...found.data.loanNotes, ...missing.cash, ...missing.debts]}
+        simulationNotRun={simulationNotRun}
         isPending={closeYear.isPending}
         refusal={closeYear.error && friendlyMutationError(closeYear.error)}
         back={back(3)}

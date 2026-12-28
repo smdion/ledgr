@@ -18,7 +18,7 @@
  * the weekly tax-data workflow (no --base) is what fails while it is stale.
  * Check 1b always blocks.
  *
- * See TAX-PARAMETER-RUNBOOK.md for the full annual update procedure.
+ * See tax-data/README.md § Adding a year for the annual update procedure.
  *
  * Usage: pnpm check:tax-params [--base <ref>]
  */
@@ -227,7 +227,7 @@ function run() {
 
   if (totalErrors > 0) {
     console.log(
-      `\n${totalErrors} issue(s) found. See TAX-PARAMETER-RUNBOOK.md for update procedure.`,
+      `\n${totalErrors} issue(s) found. See tax-data/README.md § Adding a year.`,
     );
     process.exit(1);
   }

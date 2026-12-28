@@ -10,12 +10,12 @@ const CORRELATION_SOURCE_TAG = "0007_v0114_correlation_source";
 const TABLE = "asset_class_correlations";
 const CLASSES = "asset_class_params";
 
-const HISTORY = "Ledgr, from public market history, 1961 to 2026";
-const ESTIMATE = "Ledgr estimate, unsourced";
+export const HISTORY = "Ledgr, from public market history, 1961 to 2026";
+export const ESTIMATE = "Ledgr estimate, unsourced";
 const OWN = "Set on this install";
 
 /** Each pair's value as shipped before the tag, and from it. */
-const PAIRS: readonly (readonly [string, string, number, number])[] = [
+export const PAIRS: readonly (readonly [string, string, number, number])[] = [
   ["US Equities", "International Equities", 0.75, 0.75],
   ["US Equities", "US Bonds", -0.1, 0.14],
   ["US Equities", "International Bonds", 0, 0.11],
@@ -40,7 +40,7 @@ const sixDecimals = (n: number) => n.toFixed(6);
 /** Whether some set of returns can have these correlations: the matrix is positive definite.
  *  As the Simulation reads the rows: the highest id wins, a class with itself is 1, and a pair
  *  with no row is 0. */
-function canHold(ids: readonly number[], rows: readonly Row[]): boolean {
+export function canHold(ids: readonly number[], rows: readonly Row[]): boolean {
   const at = new Map(ids.map((id, i) => [id, i]));
   const m = ids.map((_, i) => ids.map((_, j) => Number(i === j)));
   for (const r of rows.toSorted((a, b) => Number(a["id"]) - Number(b["id"]))) {

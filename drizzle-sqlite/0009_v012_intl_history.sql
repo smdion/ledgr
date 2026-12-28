@@ -1,0 +1,5 @@
+-- v0.12 international stocks history (the international history tag). No schema change: the entry
+-- keeps both journals in step. The converter in src/lib/db/migrate/v012-intl-history.ts runs after
+-- this SQL and on restore of an older backup. Each asset class and correlation that still holds the
+-- market-history figure v0.11.4 shipped takes the one worked out with international stocks from
+-- 1975. A figure set on the install stays.

@@ -22,15 +22,28 @@ export function buildAccountLabel(params: {
   return `${name} (${params.institution})`;
 }
 
+/** What a server row carries so that a page can name the account again. */
+export function accountNameFields(
+  account: Parameters<typeof accountDisplayName>[0],
+) {
+  return {
+    accountLabel: accountDisplayName(account),
+    label: account.label ?? null,
+    displayName: account.displayName ?? null,
+  };
+}
+
 /** An account's display name: displayName > built from its parts when the owner
- *  (`partsOwner` first, from ownerFromParts) is known > the stored accountLabel >
- *  built with no owner. Every page uses this, never `displayName ?? accountLabel`. */
+ *  (`partsOwner` first) is known > the stored accountLabel > built with no owner.
+ *  `label` is a required key: it tells two like accounts apart. */
 export function accountDisplayName(
   account: {
     accountType?: string;
     subType?: string | null;
-    label?: string | null;
+    label: string | null | undefined;
     institution?: string;
+    /** The tracked account's label, for a row with none of its own. */
+    trackedLabel?: string | null;
     displayName?: string | null;
     accountLabel?: string | null;
     ownershipType?: string | null;
@@ -40,6 +53,7 @@ export function accountDisplayName(
 ): string {
   // Priority 1: user-set friendly name
   if (account.displayName) return account.displayName;
+  const label = account.label || account.trackedLabel;
 
   // A joint row shows "Joint"; otherwise the caller's ownerName.
   const effectiveOwner =
@@ -54,7 +68,7 @@ export function accountDisplayName(
       ownerName: effectiveOwner,
       accountType: account.accountType,
       subType: account.subType,
-      label: account.label,
+      label,
       institution: account.institution,
     });
   if (account.accountLabel) return account.accountLabel;
@@ -63,7 +77,7 @@ export function accountDisplayName(
     return buildAccountLabel({
       accountType: account.accountType,
       subType: account.subType,
-      label: account.label,
+      label,
       institution: account.institution,
     });
   }
@@ -73,7 +87,7 @@ export function accountDisplayName(
       account.accountType,
       account.subType,
     );
-    return effectiveOwner ? `${effectiveOwner} ${displayLabel}` : displayLabel;
+    return [effectiveOwner, label, displayLabel].filter(Boolean).join(" ");
   }
   return "Unknown";
 }

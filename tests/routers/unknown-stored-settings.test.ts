@@ -22,10 +22,7 @@ const createTestCaller = createTestCallerFor({
   projection: projectionRouter,
   retirement: retirementRouter,
 });
-vi.mock("@/lib/budget-api", () => ({
-  getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
-  cacheGet: vi.fn().mockResolvedValue(null),
-}));
+vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
 // The strategy comparison's Simulations run in this thread, 5 trials each:
 // these tests read its notes, never a rate.
 vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {

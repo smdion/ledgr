@@ -21,10 +21,10 @@ import {
 } from "@/lib/config/display-labels/glide-path-names";
 import {
   glidePathName,
-  glidePathStocksText,
   SIMULATION_PRESET_LABELS,
   unresolvedLumpSumNote,
 } from "@/lib/config/display-labels/retirement-projection";
+import { glidePathStocksText } from "@/lib/config/display-labels/growth-picks";
 import { PLAN_SETTINGS_MEANINGS } from "@/server/readings/meanings/plan-settings";
 import { emptyTaxBucketMap } from "@/lib/config/tax-treatment-buckets";
 import {

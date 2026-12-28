@@ -15,12 +15,12 @@ import { useInvalidateBudget } from "./use-invalidate-budget";
  *  the savings figures, so a save refreshes them. */
 export function useActiveBudgetColumn() {
   const { invalidateColumnReaders } = useInvalidateBudget();
-  const upsert = trpc.settings.appSettings.upsert.useMutation({
+  const save = trpc.budget.setActiveColumn.useMutation({
     onSuccess: invalidateColumnReaders,
   });
   return useIntegerSetting(SK_BUDGET_ACTIVE_COLUMN, 0, {
-    writeVia: (value) =>
-      upsert.mutateAsync({ key: SK_BUDGET_ACTIVE_COLUMN, value }),
+    // A cleared setting reads as the first column, as `unset` 0 says.
+    writeVia: (column) => save.mutateAsync({ column: column ?? 0 }),
   });
 }
 

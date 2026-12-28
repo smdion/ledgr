@@ -25,7 +25,8 @@ import {
   tooltipProps,
   legendProps,
 } from "@/components/charts/chart-defaults";
-import { CHART_COLORS } from "@/lib/utils/colors";
+import { chartTheme } from "@/lib/utils/chart-theme";
+import { useTheme } from "@/lib/hooks/use-theme";
 import { ChartFrame } from "@/components/charts/chart-frame";
 import { pieSummary } from "@/components/charts/pie.summary";
 import { budgetVsActualSummary } from "./expenses-charts.summary";
@@ -48,6 +49,7 @@ export function BudgetVsActualBar({
 }: {
   data: readonly GroupSummaryRow[];
 }) {
+  const c = chartTheme(useTheme().resolvedTheme === "dark");
   return (
     <ChartFrame
       summary={budgetVsActualSummary(data)}
@@ -69,7 +71,7 @@ export function BudgetVsActualBar({
           dataKey="name"
           {...yAxisProps}
           width={120}
-          tick={{ ...yAxisProps.tick, fill: CHART_COLORS.axisMuted }}
+          tick={{ ...yAxisProps.tick, fill: c.axis }}
         />
         <RechartsTooltip
           formatter={(value: unknown, name: unknown) => [
@@ -82,7 +84,7 @@ export function BudgetVsActualBar({
         <Bar
           isAnimationActive={false}
           dataKey="budgeted"
-          fill={CHART_COLORS.expenseBudgeted}
+          fill={c.expenseBudgeted}
           barSize={12}
           radius={[0, 2, 2, 0]}
           name="Budgeted"
@@ -95,14 +97,7 @@ export function BudgetVsActualBar({
           isAnimationActive={false}
         >
           {data.map((entry) => (
-            <Cell
-              key={entry.name}
-              fill={
-                entry.diff > 0
-                  ? CHART_COLORS.expenseOver
-                  : CHART_COLORS.expenseUnder
-              }
-            />
+            <Cell key={entry.name} fill={entry.diff > 0 ? c.loss : c.gain} />
           ))}
         </Bar>
       </BarChart>

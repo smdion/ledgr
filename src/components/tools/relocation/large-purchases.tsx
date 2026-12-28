@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { HelpTip } from "@/components/ui/help-tip";
+import { LARGE_PURCHASE_TIPS } from "@/lib/config/display-labels/relocation";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { rateNumberToStore } from "@/lib/utils/match-rate";
 import {
@@ -25,6 +26,8 @@ export type { PurchaseFormState } from "./large-purchase-fields";
 
 type Props = {
   result: RelocationResult;
+  /** The move path's purchases' net cash out (RelocationEngineResult); null with no projection. */
+  purchaseHit: number | null;
   relocLargePurchases: LargePurchaseRow[];
   setRelocLargePurchases: React.Dispatch<
     React.SetStateAction<LargePurchaseRow[]>
@@ -39,8 +42,13 @@ function typedRate(typed: string, defaultPercent: number): number {
   return rateNumberToStore(Number.isFinite(percent) ? percent : defaultPercent);
 }
 
+/** Money out reads "−", a net gain "+"; with no projection, "—". */
+const hitText = (hit: number | null) =>
+  hit === null ? "—" : `${hit > 0 ? "−" : "+"}${formatCurrency(Math.abs(hit))}`;
+
 export function RelocationLargePurchases({
   result: r,
+  purchaseHit,
   relocLargePurchases,
   setRelocLargePurchases,
   purchaseForm,
@@ -49,23 +57,21 @@ export function RelocationLargePurchases({
   const [showPurchaseForm, setShowPurchaseForm] = useState(false);
   return (
     <>
-      {/* Large purchase summary KPIs (only when purchases exist) */}
       {relocLargePurchases.length > 0 && (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
           <div className="rounded-lg bg-orange-50 p-3">
             <div className="text-muted text-xs uppercase">
               Portfolio Hit from Purchases
-              <HelpTip text="Total one-time cash withdrawn from portfolio for down payments, minus any sale proceeds" />
+              <HelpTip text={LARGE_PURCHASE_TIPS.portfolioHit} />
             </div>
             <div className="text-lg font-bold text-orange-700">
-              {r.totalLargePurchasePortfolioHit > 0 ? "−" : "+"}
-              {formatCurrency(Math.abs(r.totalLargePurchasePortfolioHit))}
+              {hitText(purchaseHit)}
             </div>
           </div>
           <div className="rounded-lg bg-orange-50 p-3">
             <div className="text-muted text-xs uppercase">
               Monthly Cost from Purchases
-              <HelpTip text="Steady-state monthly loan payments + ongoing costs from all purchases" />
+              <HelpTip text={LARGE_PURCHASE_TIPS.monthlyCost} />
             </div>
             <div className="text-lg font-bold text-orange-700">
               +{formatCurrency(r.steadyStateMonthlyFromPurchases)}/mo
@@ -74,7 +80,7 @@ export function RelocationLargePurchases({
           <div className="rounded-lg bg-orange-50 p-3">
             <div className="text-muted text-xs uppercase">
               Annual from Purchases
-              <HelpTip text="Total annualized cost from loan payments + ongoing costs, added to relocation expenses" />
+              <HelpTip text={LARGE_PURCHASE_TIPS.annualCost} />
             </div>
             <div className="text-lg font-bold text-orange-700">
               +{formatCurrency(r.steadyStateMonthlyFromPurchases * 12)}/yr
@@ -91,7 +97,7 @@ export function RelocationLargePurchases({
         <div className="mb-2 flex items-center justify-between">
           <h4 className="text-secondary text-sm font-medium">
             Large Purchases
-            <HelpTip text="One-time purchases tied to the relocation — home, car, furniture, etc. Cash portion is withdrawn from portfolio; financed portions add monthly payments to expenses. These costs are added to your Retirement budget. If that budget already includes this purchase, it counts twice." />
+            <HelpTip text={LARGE_PURCHASE_TIPS.largePurchases} />
           </h4>
           <button
             className="text-xs text-blue-600 hover:underline"

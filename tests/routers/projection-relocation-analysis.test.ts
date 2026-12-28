@@ -5,7 +5,7 @@
  * - empty DB (early return with nulls)
  * - person only (no settings -> null)
  * - person + settings but no budget profiles -> null
- * - fully populated data -> non-null result with expected shape
+ * - fully populated data -> a non-null result
  * - expense overrides, year adjustments, contribution overrides, large purchases
  * - return rates, the profile's FI rate
  * - multi-column / weighted budget profiles
@@ -24,9 +24,9 @@ import {
   seedSnapshot,
   viewerSession,
 } from "./setup";
-import { eq } from "drizzle-orm";
 import { salaryEntry } from "../helpers/salary-entry";
 import { noGrowthRateToday } from "../helpers/db-harness";
+import { withCaller } from "../helpers/with-caller";
 import { present } from "../fixtures/answer-key";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
@@ -253,24 +253,11 @@ describe("projection.computeRelocationAnalysis", () => {
   afterAll(() => cleanup());
 
   describe("computeRelocationAnalysis -- early returns", () => {
-    it("returns without throwing on an empty DB", async () => {
-      const result =
-        await caller.projection.computeRelocationAnalysis(minimalInput);
-      expect(result).toBeDefined();
-    });
-
     it("returns null result and null scenarios when DB has no people or settings", async () => {
       const result =
         await caller.projection.computeRelocationAnalysis(minimalInput);
       expect(result.result).toBeNull();
       expect(result.scenarios).toBeNull();
-    });
-
-    it("has expected top-level shape", async () => {
-      const result =
-        await caller.projection.computeRelocationAnalysis(minimalInput);
-      expect(result).toHaveProperty("result");
-      expect(result).toHaveProperty("scenarios");
     });
 
     it("returns null when person exists but no retirement settings", async () => {
@@ -279,20 +266,6 @@ describe("projection.computeRelocationAnalysis", () => {
         await caller.projection.computeRelocationAnalysis(minimalInput);
       expect(result.result).toBeNull();
       expect(result.scenarios).toBeNull();
-    });
-
-    it("accepts optional fields (empty override arrays) without throwing", async () => {
-      const result = await caller.projection.computeRelocationAnalysis({
-        ...minimalInput,
-        yearAdjustments: [],
-        contributionOverrides: [],
-        largePurchases: [],
-        currentContributionProfileId: null,
-        relocationContributionProfileId: null,
-        currentExpenseOverride: null,
-        relocationExpenseOverride: null,
-      });
-      expect(result).toBeDefined();
     });
 
     it("refuses a purchase's dollars past the money limit, as a save does", async () => {
@@ -314,15 +287,12 @@ describe("projection.computeRelocationAnalysis", () => {
 
   describe("auth", () => {
     it("viewer can call computeRelocationAnalysis", async () => {
-      const { caller: viewerCaller, cleanup: viewerCleanup } =
-        await createTestCaller(viewerSession);
-      try {
+      const asViewer = () => createTestCaller(viewerSession);
+      await withCaller(asViewer, async ({ caller: viewerCaller }) => {
         const result =
           await viewerCaller.projection.computeRelocationAnalysis(minimalInput);
         expect(result).toBeDefined();
-      } finally {
-        viewerCleanup();
-      }
+      });
     });
   });
 });
@@ -398,7 +368,7 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
     expect(result.scenarios).not.toBeNull();
   });
 
-  it("result contains expected relocation fields", async () => {
+  it("leaves the year-by-year figures to the FI projection", async () => {
     const result = await caller.projection.computeRelocationAnalysis({
       currentProfileId: profileId,
       currentBudgetColumn: 0,
@@ -406,22 +376,9 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
       relocationBudgetColumn: 0,
     });
     const r = result.result!;
-    expect(r).toHaveProperty("current.annualExpenses");
-    expect(r).toHaveProperty("relocation.annualExpenses");
-    expect(r).toHaveProperty("annualExpenseDelta");
-    expect(r).toHaveProperty("monthlyExpenseDelta");
-    expect(r).toHaveProperty("percentExpenseIncrease");
-    expect(r).toHaveProperty("current.leftOverRate");
-    expect(r).toHaveProperty("relocation.leftOverRate");
-    expect(r).toHaveProperty("leftOverRateDrop");
-    expect(r).toHaveProperty("current.fiTarget");
-    expect(r).toHaveProperty("relocation.fiTarget");
-    expect(r).toHaveProperty("additionalNestEggNeeded");
-    expect(r).toHaveProperty("current.fiAge");
-    expect(r).toHaveProperty("relocation.fiAge");
-    expect(r).toHaveProperty("fiAgeDelay");
-    expect(r).toHaveProperty("projectionByYear");
-    expect(r).toHaveProperty("warnings");
+    // The year-by-year figures are the FI projection's (computeRelocationFiProjection).
+    for (const gone of ["projectionByYear", "fiAgeDelay", "current.fiAge"])
+      expect(r).not.toHaveProperty(gone);
   });
 
   it("names the primary person, whose raise rate isn't stored, in its warnings", async () => {
@@ -505,23 +462,6 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
     expect(p.columnTotals[0]).toBe(2800);
   });
 
-  it("returns contribution profile data in response", async () => {
-    const result = await caller.projection.computeRelocationAnalysis({
-      currentProfileId: profileId,
-      currentBudgetColumn: 0,
-      relocationProfileId: profileId,
-      relocationBudgetColumn: 0,
-    });
-    expect(result).toHaveProperty("scenarios.relocation.contributions");
-    const cp = result.scenarios!.current.contributions;
-    expect(cp).toHaveProperty("annualContributions");
-    expect(cp).toHaveProperty("employerMatch");
-    expect(cp).toHaveProperty("combinedSalary");
-    expect(typeof cp.annualContributions).toBe("number");
-    expect(typeof cp.employerMatch).toBe("number");
-    expect(typeof cp.combinedSalary).toBe("number");
-  });
-
   it("same profile/column for both sides yields zero expense delta", async () => {
     const result = await caller.projection.computeRelocationAnalysis({
       currentProfileId: profileId,
@@ -535,24 +475,8 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
     expect(r.percentExpenseIncrease).toBe(0);
   });
 
-  it("produces projectionByYear array", async () => {
-    const result = await caller.projection.computeRelocationAnalysis({
-      currentProfileId: profileId,
-      currentBudgetColumn: 0,
-      relocationProfileId: profileId,
-      relocationBudgetColumn: 0,
-    });
-    const r = result.result!;
-    expect(Array.isArray(r.projectionByYear)).toBe(true);
-    expect(r.projectionByYear.length).toBeGreaterThan(0);
-  });
-
-  // Regression: retirement.ts previously filtered contributions using
-  // PERF_CATEGORY_DEFAULT ("401k/IRA"), a display-tab label that never matches
-  // the parentCategory column ("Retirement"). All contributions were silently
-  // dropped — annualContributions came back 0 and projectionByYear balance
-  // never grew beyond the starting snapshot amount.
-  it("contributions are non-zero and projection balance grows when retirement accounts exist", async () => {
+  // Contributions are read by the parentCategory column ("Retirement"), not a display-tab label.
+  it("contributions are non-zero when retirement accounts exist", async () => {
     const result = await caller.projection.computeRelocationAnalysis({
       currentProfileId: profileId,
       currentBudgetColumn: 0,
@@ -561,14 +485,8 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
       currentContributionProfileId: contributionProfileId,
       relocationContributionProfileId: contributionProfileId,
     });
-    const r = result.result!;
     const cp = result.scenarios!.current.contributions;
-    // Core regression: contributions must reach the calculator
     expect(cp.annualContributions).toBeGreaterThan(0);
-    // Projection balance must grow beyond the seeded starting balance ($250,000)
-    const lastYear = r.projectionByYear[r.projectionByYear.length - 1] as
-      { currentBalance: number } | undefined;
-    expect(lastYear?.currentBalance ?? 0).toBeGreaterThan(250000);
   });
 });
 
@@ -807,10 +725,6 @@ describe("projection.computeRelocationAnalysis -- different profiles for current
     });
     const r = result.result!;
     expect(r.relocation.annualExpenses).toBe(42000);
-    // The year adjustment's profile and column read the same last column, $3,500 a month.
-    expect(
-      r.projectionByYear.find((y) => y.year === 2030)!.relocationExpenses,
-    ).toBe(42000);
   });
 });
 
@@ -871,60 +785,6 @@ describe("projection.computeRelocationAnalysis -- year adjustments", () => {
       relocationBudgetColumn: 0,
       yearAdjustments: [
         { year: 2027, monthlyExpenses: 0, profileId, budgetColumn: 0 },
-      ],
-    });
-    expect(result.result).not.toBeNull();
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Tests -- contribution overrides
-// ---------------------------------------------------------------------------
-
-describe("projection.computeRelocationAnalysis -- contribution overrides", () => {
-  let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
-  let db: BetterSQLite3Database<typeof sqliteSchema>;
-  let cleanup: () => void;
-  let profileId: number;
-
-  beforeAll(async () => {
-    const ctx = await createTestCaller();
-    caller = ctx.caller;
-    db = ctx.db;
-    cleanup = ctx.cleanup;
-
-    const personId = await seedPerson(
-      db,
-      "ContribOverride Person",
-      "1990-01-01",
-    );
-    await markPrimary(db, personId);
-    await seedRetirementSettings(db, personId);
-    await seedFlatReturnRate(db);
-    seedJob(db, personId);
-    profileId = await insertBudgetProfile(db, "CO Budget");
-    await insertBudgetItem(db, profileId, "Essentials", "Rent", [1500]);
-
-    const perfAcctId = seedPerformanceAccount(db, {
-      parentCategory: "Retirement",
-      ownerPersonId: personId,
-    });
-    seedSnapshot(db, "2025-06-15", [
-      { performanceAccountId: perfAcctId, amount: "100000", taxType: "preTax" },
-    ]);
-  });
-
-  afterAll(() => cleanup());
-
-  it("contribution overrides are accepted and result is non-null", async () => {
-    const result = await caller.projection.computeRelocationAnalysis({
-      currentProfileId: profileId,
-      currentBudgetColumn: 0,
-      relocationProfileId: profileId,
-      relocationBudgetColumn: 0,
-      contributionOverrides: [
-        { year: 2027, rate: 0.15 },
-        { year: 2030, rate: 0.2, notes: "Max out" },
       ],
     });
     expect(result.result).not.toBeNull();
@@ -995,34 +855,10 @@ describe("projection.computeRelocationAnalysis -- large purchases", () => {
 
     expect(resultWithout.result).not.toBeNull();
     expect(resultWith.result).not.toBeNull();
-    // Large purchase should create a portfolio hit
-    expect(resultWith.result!.totalLargePurchasePortfolioHit).toBeGreaterThan(
-      0,
-    );
     // Steady-state monthly cost from purchase
     expect(resultWith.result!.steadyStateMonthlyFromPurchases).toBeGreaterThan(
       0,
     );
-  });
-
-  it("large purchase with sale proceeds reduces portfolio hit", async () => {
-    const result = await caller.projection.computeRelocationAnalysis({
-      currentProfileId: profileId,
-      currentBudgetColumn: 0,
-      relocationProfileId: profileId,
-      relocationBudgetColumn: 0,
-      largePurchases: [
-        {
-          name: "New Car",
-          purchasePrice: 40000,
-          purchaseYear: 2027,
-          saleProceeds: 15000,
-        },
-      ],
-    });
-    expect(result.result).not.toBeNull();
-    // Net hit = 40000 - 15000 = 25000
-    expect(result.result!.totalLargePurchasePortfolioHit).toBe(25000);
   });
 
   it("a financed purchase with a loan term of 0 counts as paid in full in its year, with a note", async () => {
@@ -1043,7 +879,6 @@ describe("projection.computeRelocationAnalysis -- large purchases", () => {
       ],
     });
     const r = result.result!;
-    expect(r.totalLargePurchasePortfolioHit).toBe(30000);
     expect(r.steadyStateMonthlyFromPurchases).toBe(0);
     expect(r.warnings).toContainEqual({
       kind: "large-purchase-no-loan-term",
@@ -1077,12 +912,9 @@ describe("projection.computeRelocationAnalysis -- large purchases", () => {
       await run({ ...purchase, downPaymentPercent: 0, saleProceeds: 0 })
     ).result!;
 
-    // Fully financed: no down payment and no proceeds leave the portfolio.
-    expect(stored.totalLargePurchasePortfolioHit).toBe(0);
     expect(stored.steadyStateMonthlyFromPurchases).toBe(
       read.steadyStateMonthlyFromPurchases,
     );
-    expect(stored.projectionByYear).toEqual(read.projectionByYear);
     const kind = "large-purchase-field-read";
     const fieldsRead = (from: typeof stored) =>
       from.warnings.filter((w) => typeof w !== "string" && w.kind === kind);
@@ -1142,83 +974,15 @@ describe("projection.computeRelocationAnalysis -- return rates", () => {
 
   afterAll(() => cleanup());
 
-  it("uses return rate table for projection (does not throw)", async () => {
-    const result = await caller.projection.computeRelocationAnalysis({
-      currentProfileId: profileId,
-      currentBudgetColumn: 0,
-      relocationProfileId: profileId,
-      relocationBudgetColumn: 0,
-    });
-    expect(result.result).not.toBeNull();
-    expect(result.result!.projectionByYear.length).toBeGreaterThan(0);
-  });
-
-  it("a breakpoint table and one row per age give the same projection", async () => {
+  it("runs exactly when the projection can: a growth rate at today's age", async () => {
     const input = {
       currentProfileId: profileId,
       currentBudgetColumn: 0,
       relocationProfileId: profileId,
       relocationBudgetColumn: 0,
     };
-    const sparse = await caller.projection.computeRelocationAnalysis(input);
-    // Fill every gap with the rate already in effect there (inserted
-    // directly — the router would collapse them).
-    const breakpoints: [number, string][] = [
-      [30, "0.10"],
-      [35, "0.09"],
-      [40, "0.08"],
-      [50, "0.07"],
-      [60, "0.06"],
-    ];
-    for (let age = 31; age < 65; age++) {
-      if (breakpoints.some(([a]) => a === age)) continue;
-      const rate = breakpoints.filter(([a]) => a <= age).at(-1)![1];
-      await seedReturnRate(db, age, rate);
-    }
-    const perAge = await caller.projection.computeRelocationAnalysis(input);
-    expect(perAge.result!.projectionByYear).toEqual(
-      sparse.result!.projectionByYear,
-    );
-  });
-
-  it("grows at the growth rate table, never at the active profile's glide path", async () => {
-    const input = {
-      currentProfileId: profileId,
-      currentBudgetColumn: 0,
-      relocationProfileId: profileId,
-      relocationBudgetColumn: 0,
-    };
-    const schema = await getSchema();
-    // The first profile, made by seedRetirementSettings, grows at the table by default.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
-    const profile = (db as any).select().from(schema.retirementProfiles).get();
-    expect(profile.growth).toBe("table");
-    const retirementProfileId: number = profile.id;
     const onTable = await caller.projection.computeRelocationAnalysis(input);
-    expect(onTable.result!.projectionByYear.length).toBeGreaterThan(0);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
-    (db as any)
-      .update(schema.retirementProfiles)
-      .set({ growth: "mix" })
-      .where(eq(schema.retirementProfiles.id, retirementProfileId))
-      .run();
-    // The stored growth column is no longer read: the analysis stays on the table.
-    const onMix = await caller.projection.computeRelocationAnalysis(input);
-    expect(onMix.result!.projectionByYear).toEqual(
-      onTable.result!.projectionByYear,
-    );
-
-    // A Custom glide path with no rows doesn't stop it: the mix sets only the Simulation.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
-    (db as any)
-      .update(schema.retirementProfiles)
-      .set({ glidePath: "custom" })
-      .where(eq(schema.retirementProfiles.id, retirementProfileId))
-      .run();
-    const noMix = await caller.projection.computeRelocationAnalysis(input);
-    expect(noMix.result!.projectionByYear).toEqual(
-      onTable.result!.projectionByYear,
-    );
+    expect(onTable.result).not.toBeNull();
 
     // An empty table: no rate, and no analysis, as the projection.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
@@ -1278,16 +1042,10 @@ describe("projection.computeRelocationAnalysis -- the plan's age", () => {
       relocationProfileId: profileId,
       relocationBudgetColumn: 0,
     };
-    const projection = await caller.projection.computeProjection({});
     const analysis = await caller.projection.computeRelocationAnalysis(input);
     expect(analysis.result).not.toBeNull();
-    const years = analysis.result!.projectionByYear;
-    expect(years[0]!.age).toBe(35);
-    expect(years[0]!.age).toBe(
-      Math.floor(projection.result!.projectionByYear[0]!.age),
-    );
-    // 35 to 64: thirty working years before 65.
-    expect(years).toHaveLength(30);
+    // 35 in the plan's year, so withdrawals thirty years on start at 65.
+    expect(analysis.result!.retirementAge).toBe(65);
   });
 });
 
@@ -1777,73 +1535,6 @@ describe("projection.computeRelocationAnalysis -- multiple people", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Tests -- Portfolio-category accounts are excluded
-// ---------------------------------------------------------------------------
-
-describe("projection.computeRelocationAnalysis -- portfolio-category account filtering", () => {
-  let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
-  let db: BetterSQLite3Database<typeof sqliteSchema>;
-  let cleanup: () => void;
-  let profileId: number;
-
-  beforeAll(async () => {
-    const ctx = await createTestCaller();
-    caller = ctx.caller;
-    db = ctx.db;
-    cleanup = ctx.cleanup;
-
-    const personId = await seedPerson(db, "Filter Person", "1990-01-01");
-    await markPrimary(db, personId);
-    await seedRetirementSettings(db, personId);
-    await seedFlatReturnRate(db);
-    seedJob(db, personId);
-    profileId = await insertBudgetProfile(db, "Filter Budget");
-    await insertBudgetItem(db, profileId, "Essentials", "Rent", [2000]);
-
-    // Retirement account
-    const retAcctId = seedPerformanceAccount(db, {
-      parentCategory: "Retirement",
-      accountType: "401k",
-      institution: "Fidelity",
-      ownerPersonId: personId,
-    });
-    // Portfolio (brokerage) account -- should be excluded from relocation portfolio total
-    const brokerageAcctId = seedPerformanceAccount(db, {
-      parentCategory: "Portfolio",
-      accountType: "brokerage",
-      institution: "Schwab",
-      accountLabel: "Schwab Brokerage",
-      ownerPersonId: personId,
-    });
-
-    seedSnapshot(db, "2025-06-15", [
-      { performanceAccountId: retAcctId, amount: "200000", taxType: "preTax" },
-      {
-        performanceAccountId: brokerageAcctId,
-        amount: "50000",
-        taxType: "afterTax",
-      },
-    ]);
-  });
-
-  afterAll(() => cleanup());
-
-  it("only counts Retirement-category accounts in portfolio total", async () => {
-    const result = await caller.projection.computeRelocationAnalysis({
-      currentProfileId: profileId,
-      currentBudgetColumn: 0,
-      relocationProfileId: profileId,
-      relocationBudgetColumn: 0,
-    });
-    expect(result.result).not.toBeNull();
-    // The brokerage account (50k) should NOT be included in portfolio total
-    // projectionByYear[0] should start with ~200k portfolio, not 250k
-    const firstYear = result.result!.projectionByYear[0];
-    expect(firstYear).toBeDefined();
-  });
-});
-
-// ---------------------------------------------------------------------------
 // Tests -- combined: all optional inputs together
 // ---------------------------------------------------------------------------
 
@@ -1917,10 +1608,6 @@ describe("projection.computeRelocationAnalysis -- all optional inputs combined",
         { year: 2027, monthlyExpenses: 5000, notes: "Moving costs" },
         { year: 2028, monthlyExpenses: 4200 },
       ],
-      contributionOverrides: [
-        { year: 2027, rate: 0.05, notes: "Reduced during move" },
-        { year: 2029, rate: 0.15 },
-      ],
       largePurchases: [
         {
           name: "New House",
@@ -1952,8 +1639,6 @@ describe("projection.computeRelocationAnalysis -- all optional inputs combined",
     // FI targets should be positive and relocation > current
     expect(r.current.fiTarget).toBeGreaterThan(0);
     expect(r.relocation.fiTarget).toBeGreaterThan(present(r.current.fiTarget));
-    expect(r.projectionByYear.length).toBeGreaterThan(0);
-    expect(r.totalLargePurchasePortfolioHit).toBeGreaterThan(0);
     expect(r.warnings).toBeInstanceOf(Array);
   });
 });
@@ -1967,8 +1652,7 @@ describe("projection.computeRelocationAnalysis -- all optional inputs combined",
 
 describe("projection.computeRelocationAnalysis -- per-arm payPeriod resolution", () => {
   it("a Contribution Profile can no longer change payPeriod — both arms annualize against the same Salary Profile schedule", async () => {
-    const { caller, db, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "SchedulePerson", "1990-01-01");
       await markPrimary(db, personId);
       await seedRetirementSettings(db, personId);
@@ -2073,14 +1757,11 @@ describe("projection.computeRelocationAnalysis -- per-arm payPeriod resolution",
       // Profile is picked.
       expect(current.annualContributions).toBeCloseTo(2600, 0);
       expect(relocation.annualContributions).toBeCloseTo(2600, 0);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("degrades gracefully (excludes the one contribution, never throws) when a jobless fixed_per_period account can't resolve a pay period", async () => {
-    const { caller, db, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "StrandedAcctPerson", "1990-01-01");
       await markPrimary(db, personId);
       await seedRetirementSettings(db, personId);
@@ -2187,14 +1868,11 @@ describe("projection.computeRelocationAnalysis -- per-arm payPeriod resolution",
       // The healthy account's contribution still counts — only the
       // stranded one is excluded, not the whole arm.
       expect(current.annualContributions).toBeGreaterThan(0);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("counts what the bonus check takes for an account set to fromBonus (the contribution summary's rule)", async () => {
-    const { caller, db, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "BonusArm", "1990-01-01");
       await markPrimary(db, personId);
       await seedRetirementSettings(db, personId);
@@ -2265,9 +1943,7 @@ describe("projection.computeRelocationAnalysis -- per-arm payPeriod resolution",
       expect(
         result.scenarios.relocation.contributions.annualContributions,
       ).toBeCloseTo(10_000, 0);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -2306,7 +1982,8 @@ describe("projection.computeRelocationAnalysis -- the snapshot's calendar day", 
           relocationProfileId: profileId,
           relocationBudgetColumn: 0,
         });
-        expect(result.result!.projectionByYear[0]!.age).toBe(40);
+        // Read as 39, the plan's withdrawals at 65 would read as 64.
+        expect(result.result!.retirementAge).toBe(65);
       } finally {
         cleanup();
         process.env.TZ = zone;

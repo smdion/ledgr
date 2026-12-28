@@ -1,6 +1,6 @@
 /**
- * The asset mix reading: what the funds hold against the target mix, as Benchmarks' "Your mix vs
- * your target" shows it, with the Milestones rebalance check's verdict and next step. The page
+ * The asset mix reading: what the funds hold against the target mix, as Benchmarks' "Your Mix vs
+ * Your Target" shows it, with the Milestones rebalance check's verdict and next step. The page
  * and the chat word it; neither works out a mix share or a drift.
  */
 import type { CompositionBucket } from "@/lib/config/enum-values";
@@ -8,6 +8,7 @@ import { investing } from "@/lib/pure/advice/milestones/investing";
 import type { GlidePathKey } from "@/lib/constants/glide-path";
 import type { MixIssue } from "@/lib/pure/simulation/growth-model";
 import type { MixSource } from "@/lib/config/published-mix";
+import type { FundMix } from "@/lib/pure/investments/fund-facts";
 import {
   outsideClasses,
   outsideRebalanceBand,
@@ -60,7 +61,7 @@ export type AssetMixOverview = Pick<HoldingsOverview, "cost"> & {
       value?: number;
       facts: {
         expenseRatio: { value: number } | null;
-        composition: { buckets: Record<CompositionBucket, number> } | null;
+        composition: FundMix | null;
       };
       valuedOn: string;
     }[];

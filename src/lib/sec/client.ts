@@ -18,9 +18,11 @@ import {
   filingIndexSchema,
   filingsSchema,
   fundTickersSchema,
+  nportHeaderSchema,
   nportSchema,
   registrySchema,
   type EdgarFiling,
+  type NportHeader,
   type RegistryClass,
 } from "./schemas";
 
@@ -43,12 +45,16 @@ async function pace(): Promise<void> {
   lastRequestAt = Date.now();
 }
 
-/** Stream an SEC URL into `onChunk`. */
+/** Stream an SEC URL into `onChunk`, to its end or until `enough` says so. */
 async function secStream(
   contact: string,
   url: string,
   onChunk: (text: string) => void,
-  options: { maxBytes?: number; timeoutMs?: number } = {},
+  options: {
+    maxBytes?: number;
+    timeoutMs?: number;
+    enough?: () => boolean;
+  } = {},
 ): Promise<void> {
   await pace();
   const res = await fetchChecked(
@@ -82,6 +88,7 @@ async function secStream(
       throw new SecRequestError(`SEC response too large for ${path}`);
     }
     onChunk(decoder.decode(value, { stream: true }));
+    if (options.enough?.()) return reader.cancel();
   }
   onChunk(decoder.decode());
 }
@@ -183,6 +190,11 @@ function filingFolder(filing: EdgarFiling): string {
   return filing.filingHref.replace(/[^/]+$/, "");
 }
 
+const NPORT_SOURCE = {
+  service: "sec",
+  endpoint: "/Archives/edgar/data/:cik/:accession/primary_doc.xml",
+} as const;
+
 export async function fetchNport(
   contact: string,
   filing: EdgarFiling,
@@ -191,10 +203,23 @@ export async function fetchNport(
   await secStream(contact, `${filingFolder(filing)}primary_doc.xml`, (c) =>
     parser.write(c),
   );
-  return parseExternal(nportSchema, parser.close(), {
-    service: "sec",
-    endpoint: "/Archives/edgar/data/:cik/:accession/primary_doc.xml",
-  });
+  return parseExternal(nportSchema, parser.close(), NPORT_SOURCE);
+}
+
+/** Whose N-PORT a filing is and its date. Stops the download there: the
+ *  holdings after it can run to tens of megabytes. */
+export async function fetchNportHeader(
+  contact: string,
+  filing: EdgarFiling,
+): Promise<NportHeader> {
+  const parser = createNportParser();
+  await secStream(
+    contact,
+    `${filingFolder(filing)}primary_doc.xml`,
+    (c) => parser.write(c),
+    { enough: () => parser.header() !== null },
+  );
+  return parseExternal(nportHeaderSchema, parser.header(), NPORT_SOURCE);
 }
 
 /** Expense ratio of every share class in a shareholder report (class id → ratio). */

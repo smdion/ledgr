@@ -40,7 +40,11 @@ vi.mock("@/components/paycheck/bonus-section", async (importOriginal) => ({
   ...(await importOriginal<
     typeof import("@/components/paycheck/bonus-section")
   >()),
-  BonusSection: () => <div data-testid="bonus-section">BonusSection</div>,
+  BonusSection: ({ bonusAccounts }: { bonusAccounts: { name: string }[] }) => (
+    <div data-testid="bonus-section">
+      {bonusAccounts.map((a) => a.name).join(", ")}
+    </div>
+  ),
 }));
 
 vi.mock("@/components/paycheck/tax-withholding-section", () => ({
@@ -160,20 +164,12 @@ const defaultProps = {
 };
 
 describe("PersonPaycheck", () => {
-  it("renders person name", () => {
+  it("heads the card with the person, their salary, employer and title", () => {
     render(<PersonPaycheck {...defaultProps} />);
     expect(screen.getByText("Alice")).toBeInTheDocument();
-  });
-
-  it("renders employer and title", () => {
-    render(<PersonPaycheck {...defaultProps} />);
+    expect(screen.getByText("$120,000")).toBeInTheDocument();
     expect(screen.getByText("Software Engineer")).toBeInTheDocument();
     expect(screen.getByText("Acme Corp")).toBeInTheDocument();
-  });
-
-  it("renders salary via InlineEdit", () => {
-    render(<PersonPaycheck {...defaultProps} />);
-    expect(screen.getByText("$120,000")).toBeInTheDocument();
   });
 
   it("shows the bonus right below the annual salary, the figure the card computes", () => {
@@ -197,11 +193,53 @@ describe("PersonPaycheck", () => {
     expect(screen.queryByText(/ bonus$/)).toBeNull();
   });
 
-  it("composes the pay stub, annual summary and contributions sections", () => {
-    render(<PersonPaycheck {...defaultProps} />);
-    expect(screen.getByTestId("pay-stub")).toBeInTheDocument();
-    expect(screen.getByTestId("annual-summary")).toBeInTheDocument();
-    expect(screen.getByTestId("contributions-section")).toBeInTheDocument();
+  it("names two bonus accounts by their labels when the stub has their line before and after tax", () => {
+    const line = (taxTreatment: "pre_tax" | "tax_free") => ({
+      name: "401k",
+      amount: 100,
+      taxTreatment,
+      ficaExempt: false,
+    });
+    const account = (id: number, trackedLabel: string | null) => ({
+      id,
+      jobId: 1,
+      personId: 1,
+      accountType: "401k" as const,
+      subType: null,
+      label: null,
+      trackedLabel,
+      parentCategory: "Retirement",
+      taxTreatment: "pre_tax",
+      contributionMethod: "percent_of_salary" as const,
+      contributionValue: "5",
+      employerMatchType: "none",
+      employerMatchValue: null,
+      employerMaxMatchPct: null,
+      employerMatchTaxTreatment: "pre_tax",
+      hsaCoverageType: null,
+      ownership: "individual" as const,
+      autoMaximize: false,
+      isActive: true,
+      targetAnnual: null,
+      allocationPriority: 0,
+      notes: null,
+      performanceAccountId: id,
+    });
+    render(
+      <PersonPaycheck
+        {...defaultProps}
+        paycheck={{
+          ...basePaycheck,
+          preTaxDeductions: [line("pre_tax")],
+          postTaxDeductions: [line("tax_free")],
+        }}
+        rawContribs={[account(1, "Old"), account(2, "New"), account(3, null)]}
+        bonusCheckAccounts={[1, 2, 3].map((id) => ({ id, amount: 50 }))}
+      />,
+    );
+    const names = screen.getByTestId("bonus-section").textContent!.split(", ");
+    expect(names[0]).toBe(`Old ${names[2]}`);
+    expect(names[1]).toBe(`New ${names[2]}`);
   });
 
   // pay-schedule-info.tsx is retired (Stage B) — its 4 fields moved into

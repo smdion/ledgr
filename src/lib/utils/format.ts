@@ -152,6 +152,9 @@ export function maskAmountsInText(text: string): string {
   return text.replace(DOLLAR_AMOUNT_IN_TEXT, (m) => maskedAmount(m));
 }
 
+/** A figure tile shows whole dollars; a table row keeps formatCurrency's cents. */
+export const TILE_MONEY_DECIMALS = 0;
+
 /**
  * Format a number as USD currency. Returns maskedAmount() in privacy mode
  * (sign included — a "-" next to the mask would still leak information).

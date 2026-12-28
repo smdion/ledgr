@@ -11,8 +11,12 @@ import {
   maskAmountsInText,
 } from "@/lib/utils/format";
 import type { RelocationNote } from "@/lib/config/relocation-reasons";
-import { relocationReasonText } from "@/lib/config/display-labels/relocation";
+import {
+  RELOCATION_METRIC_TIPS,
+  relocationReasonText,
+} from "@/lib/config/display-labels/relocation";
 import { fiTargetNeed } from "@/lib/pure/net-worth/fi-target";
+import { gainLossTextColor, overUnderTextColor } from "@/lib/utils/colors";
 import { RELOCATION_COVERED_ARM } from "@/lib/config/display-labels";
 import type { RelocationEngineResult, RelocationResult } from "./types";
 
@@ -68,7 +72,7 @@ export function RelocationMetricsAndBanner({
         <div className="bg-surface-sunken rounded-lg p-3">
           <div className="text-muted text-xs uppercase">
             Monthly Delta
-            <HelpTip text="How much more (or less) you'd spend each month after relocating" />
+            <HelpTip text={RELOCATION_METRIC_TIPS.monthlyDelta} />
           </div>
           <div
             className={`text-lg font-bold ${r.monthlyExpenseDelta > 0 ? "text-red-600" : r.monthlyExpenseDelta < 0 ? "text-green-600" : ""}`}
@@ -96,10 +100,10 @@ export function RelocationMetricsAndBanner({
         <div className="bg-surface-sunken rounded-lg p-3">
           <div className="text-muted text-xs uppercase">
             Left Over After Spending
-            <HelpTip text="Salary minus spending, as a share of salary, before and after relocating. Not a savings rate: contributions aren't counted." />
+            <HelpTip text={RELOCATION_METRIC_TIPS.leftOver} />
           </div>
           <div
-            className={`text-lg font-bold ${r.leftOverRateDrop > 0 ? "text-red-600" : "text-green-600"}`}
+            className={`text-lg font-bold ${overUnderTextColor(r.leftOverRateDrop, "good")}`}
           >
             {r.leftOverRateDrop > 0 ? "−" : "+"}
             {formatPercent(Math.abs(r.leftOverRateDrop))}
@@ -114,15 +118,14 @@ export function RelocationMetricsAndBanner({
           <div className="bg-surface-sunken rounded-lg p-3">
             <div className="text-muted text-xs uppercase">
               Balance at Retirement (Move {moveYear})
-              <HelpTip text="Projected portfolio balance at your configured retirement age on the blended path: current budget until the move year, then relocation budget." />
+              <HelpTip text={RELOCATION_METRIC_TIPS.balanceAtRetirementMove} />
             </div>
             <div
-              className={`text-lg font-bold ${
-                blended.balanceAtRetirement <
-                engineResult.currentBalanceAtRetirement
-                  ? "text-red-600"
-                  : "text-green-600"
-              }`}
+              className={`text-lg font-bold ${gainLossTextColor(
+                blended.balanceAtRetirement -
+                  engineResult.currentBalanceAtRetirement,
+                "good",
+              )}`}
             >
               {blended.balanceAtRetirement >=
               engineResult.currentBalanceAtRetirement
@@ -142,7 +145,7 @@ export function RelocationMetricsAndBanner({
           <div className="bg-surface-sunken rounded-lg p-3">
             <div className="text-muted text-xs uppercase">
               Portfolio at Retirement
-              <HelpTip text="Projected portfolio balance at your configured retirement age under each budget scenario" />
+              <HelpTip text={RELOCATION_METRIC_TIPS.portfolioAtRetirement} />
             </div>
             {engineResult === undefined ? (
               <div className="bg-surface-elevated mt-1 h-7 w-24 animate-pulse rounded" />
@@ -151,7 +154,7 @@ export function RelocationMetricsAndBanner({
             ) : (
               <>
                 <div
-                  className={`text-lg font-bold ${engineResult.relocationBalanceAtRetirement < engineResult.currentBalanceAtRetirement ? "text-red-600" : "text-green-600"}`}
+                  className={`text-lg font-bold ${gainLossTextColor(engineResult.relocationBalanceAtRetirement - engineResult.currentBalanceAtRetirement, "good")}`}
                 >
                   {engineResult.relocationBalanceAtRetirement >=
                   engineResult.currentBalanceAtRetirement
@@ -229,7 +232,7 @@ function BlendedBanner({
         <span className="text-green-700">
           Switching to the relocation budget in {moveYear} leaves you with{" "}
           <strong>{formatCurrency(blendedBalance)}</strong> at age{" "}
-          {r.retirementAge} — your portfolio sustains retirement on the
+          {r.retirementAge} — your money lasts through retirement on the
           relocation budget.
         </span>
       </div>
@@ -242,12 +245,12 @@ function BlendedBanner({
         Move in {moveYear} falls short:
       </span>{" "}
       <span className="text-amber-700">
-        Switching to the relocation budget in {moveYear} does not sustain
-        retirement by age {r.retirementAge}.
+        On the relocation budget from {moveYear}, your money runs out or a
+        year&apos;s spending goes unmet.
         {engineResult.earliestRelocateYear != null &&
         engineResult.earliestRelocateYear > moveYear
           ? ` The earliest viable move year is ${engineResult.earliestRelocateYear}.`
-          : " Consider reducing relocation expenses or increasing contributions."}
+          : " Spend less, save more, or retire later."}
       </span>
     </div>
   );
@@ -289,7 +292,7 @@ function RecommendationBanner({
           <strong>
             {formatCurrency(engineResult.recommendedPortfolioToRelocate)}
           </strong>{" "}
-          and the relocation budget, you are projected to retire comfortably at
+          and the relocation budget, your money lasts through retirement, from
           age {r.retirementAge}.
         </span>
       </div>
@@ -306,8 +309,8 @@ function RecommendationBanner({
           <strong>
             {formatCurrency(engineResult.recommendedPortfolioToRelocate)}
           </strong>{" "}
-          can sustain retirement at age {r.retirementAge} on the relocation
-          budget.
+          lasts through retirement, from age {r.retirementAge}, on the
+          relocation budget.
         </span>
       </div>
     );
@@ -316,9 +319,8 @@ function RecommendationBanner({
     <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
       <span className="font-semibold text-amber-800">Warning:</span>{" "}
       <span className="text-amber-700">
-        With the relocation budget, the portfolio may not sustain retirement by
-        age {r.retirementAge}. Consider reducing expenses, increasing
-        contributions, or adjusting your timeline.
+        On the relocation budget, your money runs out or a year&apos;s spending
+        goes unmet. Spend less, save more, or retire later.
       </span>
     </div>
   );
@@ -341,8 +343,8 @@ function EarliestViableHint({
         {engineResult.earliestRelocateYear}
       </span>{" "}
       — portfolio of{" "}
-      {formatCurrency(engineResult.recommendedPortfolioToRelocate)} sustains
-      retirement on the relocation budget.
+      {formatCurrency(engineResult.recommendedPortfolioToRelocate)} lasts
+      through retirement on the relocation budget.
     </div>
   );
 }
@@ -363,10 +365,10 @@ function NestEggCard({
     <div className="bg-surface-sunken rounded-lg p-3">
       <div className="text-muted text-xs uppercase">
         Additional Nest Egg Needed
-        <HelpTip text="Extra savings required to maintain the same retirement readiness with higher expenses" />
+        <HelpTip text={RELOCATION_METRIC_TIPS.additionalNestEgg} />
       </div>
       <div
-        className={`text-lg font-bold ${additionalNestEggNeeded > 0 ? "text-red-600" : "text-green-600"}`}
+        className={`text-lg font-bold ${overUnderTextColor(additionalNestEggNeeded, "good")}`}
       >
         {additionalNestEggNeeded > 0 ? "+" : ""}
         {formatCurrency(additionalNestEggNeeded)}

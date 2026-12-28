@@ -25,12 +25,17 @@ function targetPreview(t: AutoMaxTarget): Preview {
   const { wouldChange } = t;
   const yearly = (perUnit: string, thisYear: number) =>
     `${perUnit} (${formatCurrency(thisYear, 0)} this year)`;
+  // Whole percents round down: say what the target leaves under the limit.
+  const under =
+    t.underLimitThisYear >= 1
+      ? `, ${formatCurrency(t.underLimitThisYear, 0)} under the limit`
+      : "";
   switch (t.method) {
     case "percent_of_salary":
       return {
         label: `${t.target}% of salary`,
         current: yearly(`${t.current}%`, t.currentThisYear),
-        target: yearly(`${t.target}%`, t.targetThisYear),
+        target: `${yearly(`${t.target}%`, t.targetThisYear)}${under}`,
         wouldChange,
       };
     case "fixed_per_period":

@@ -6,8 +6,8 @@ import type {
   DeductionLine,
 } from "./paycheck.types";
 import { roundToCents, sumBy } from "../../utils/math";
-import { yearPaydays } from "./year-paydays";
 import { isPreTax, regularFicaExemptPerPeriod } from "./taxable-wages";
+import { moneyCarryingChecks } from "./job-last-check";
 import { bonusCheckNet } from "./year-totals";
 import { additionalMedicareWithheld } from "./additional-medicare";
 import { supplementalWithholding } from "./supplemental-withholding";
@@ -69,7 +69,7 @@ export function bonusCheckContribution(
   if (!takesFromBonusCheck(account) || bonusGross <= 0) return 0;
   return account.rateOfGross !== null
     ? roundToCents(account.rateOfGross * bonusGross)
-    : account.perPeriodContribution;
+    : roundToCents(account.perPeriodContribution);
 }
 
 /** The bonus estimate, as if paid after the regular checks: federal per supplementalWithholding,
@@ -77,7 +77,7 @@ export function bonusCheckContribution(
 export function calculateBonus(
   input: PaycheckInput,
   _marginalRate: number,
-  /** Regular pay's FICA wages for the year — what has used the SS wage base before the bonus. */
+  /** This job's regular FICA wages this year (its own checks): what used the SS wage base first. */
   regularFicaWagesAnnual: number,
 ): BonusEstimate {
   const bonusGross = thisYearBonusGross(
@@ -123,13 +123,12 @@ export function calculateBonus(
   const ssRate = input.taxBrackets.socialSecurityRate;
   const medRate = input.taxBrackets.medicareRate;
   const ssWageBase = input.taxBrackets.socialSecurityWageBase;
-  const paydays = yearPaydays(input);
   const bonusFicaExempt = sumBy(input.contributionAccounts, (ca) => {
     const cap = ca.ficaExemptAnnualCap;
     if (cap === null) return 0;
     if (!isPreTax(ca.taxTreatment)) return 0;
-    const covered = ca.extraCheck?.coveredChecks ?? paydays; // the regular checks it covers
-    const capLeft = cap - regularFicaExemptPerPeriod(ca, paydays) * covered;
+    const checks = moneyCarryingChecks(ca, input); // the regular checks it covers
+    const capLeft = cap - regularFicaExemptPerPeriod(ca, input) * checks;
     return Math.min(
       bonusCheckContribution(ca, bonusGross),
       Math.max(0, capLeft),

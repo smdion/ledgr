@@ -6,6 +6,7 @@ import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin, canTakeStep } from "@/lib/context/user-context";
 import { FormField, FormInput, FormSelect } from "@/components/forms";
 import { Toggle } from "@/components/ui/toggle";
+import { Checkbox } from "@/components/ui/checkbox";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import {
@@ -214,8 +215,7 @@ function PersonForm({
         />
       </FormField>
       <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={primary}
           onChange={(e) => setPrimary(e.target.checked)}
         />

@@ -7,7 +7,7 @@ import type {
 } from "./paycheck.types";
 import { roundToCents, sumBy } from "../../utils/math";
 import { bonusCheckNumber } from "./bonus-check";
-import { yearTotals } from "./year-totals";
+import { checkNet, yearTotals } from "./year-totals";
 import { additionalMedicareWithheld } from "./additional-medicare";
 import type { JobChecks } from "./job-last-check";
 import { yearPaydays } from "./year-paydays";
@@ -159,14 +159,6 @@ export function buildYearSchedule(
         ? roundToCents(periodMed * (regularFicaBase / periodFicaBase))
         : roundToCents(periodMed);
 
-    const periodNet =
-      gross -
-      check.preTax -
-      check.federalWithholding -
-      regularSS -
-      regularMed -
-      check.postTax;
-
     schedule.push({
       periodNumber: p,
       gross: roundToCents(gross),
@@ -175,7 +167,14 @@ export function buildYearSchedule(
       ficaMedicare: regularMed,
       preTaxDeductions: roundToCents(check.preTax),
       postTaxDeductions: roundToCents(check.postTax),
-      netPay: roundToCents(periodNet),
+      netPay: checkNet({
+        gross,
+        preTax: check.preTax,
+        federal: check.federalWithholding,
+        ficaSS: regularSS,
+        ficaMedicare: regularMed,
+        postTax: check.postTax,
+      }),
       bonusGross: roundToCents(periodBonusGross),
       bonusWithholding: roundToCents(periodBonusWithholding),
       bonusFica: roundToCents(bonusFicaPortion),

@@ -19,8 +19,6 @@ import type { DetailedHistoryRow } from "./types";
 type SpreadsheetHealthStatsProps = {
   yearA: DetailedHistoryRow;
   yearB: DetailedHistoryRow;
-  /** When true, annualize current-year contribution rates (Projected Year mode). */
-  annualize: boolean;
   /** When true, use market value scores; when false, use cost basis scores. */
   useMarketValue: boolean;
   /** When true, show stale values instead of "Outdated" label. */
@@ -31,7 +29,7 @@ type RowDef = {
   label: string;
   format: (value: number) => string;
   /** Null when the year's income isn't known. */
-  accessor: (row: DetailedHistoryRow, annualize: boolean) => number | null;
+  accessor: (row: DetailedHistoryRow) => number | null;
   isFlowMetric: boolean;
   /** When set, the accessor above is ignored and this pair of market/cost-basis
    *  accessors is used instead, chosen by the `useMarketValue` toggle. Drives
@@ -46,7 +44,7 @@ const STAT_ROWS: RowDef[] = [
   {
     label: "Wealth Score",
     format: (v) => formatPercent(v),
-    accessor: (r, _annualize) => r.wealthScoreMarket,
+    accessor: (r) => r.wealthScoreMarket,
     isFlowMetric: false,
     accessorCostBasis: {
       market: (r) => r.wealthScoreMarket,
@@ -56,7 +54,7 @@ const STAT_ROWS: RowDef[] = [
   {
     label: "AAW Score",
     format: (v) => v.toFixed(1),
-    accessor: (r, _annualize) => r.aawScoreMarket,
+    accessor: (r) => r.aawScoreMarket,
     isFlowMetric: false,
     accessorCostBasis: {
       market: (r) => r.aawScoreMarket,
@@ -66,30 +64,27 @@ const STAT_ROWS: RowDef[] = [
   {
     label: "Brokerage/ESPP Contribution Rate",
     format: (v) => formatPercent(v, 1),
-    accessor: (r, annualize) =>
+    accessor: (r) =>
       contributionRate(
         r,
         r.performanceByCategory[PERF_CATEGORY_BROKERAGE]?.contributions,
-        annualize,
       ),
     isFlowMetric: true,
   },
   {
     label: "Retirement Contribution Rate",
     format: (v) => formatPercent(v, 1),
-    accessor: (r, annualize) =>
+    accessor: (r) =>
       contributionRate(
         r,
         r.performanceByCategory[PERF_CATEGORY_DEFAULT]?.contributions,
-        annualize,
       ),
     isFlowMetric: true,
   },
   {
     label: "Portfolio Contribution Rate",
     format: (v) => formatPercent(v, 1),
-    accessor: (r, annualize) =>
-      contributionRate(r, r.perfContributions, annualize),
+    accessor: (r) => contributionRate(r, r.perfContributions),
     isFlowMetric: true,
   },
 ];
@@ -97,7 +92,6 @@ const STAT_ROWS: RowDef[] = [
 export function SpreadsheetHealthStats({
   yearA,
   yearB,
-  annualize,
   useMarketValue,
   showOutdated,
 }: SpreadsheetHealthStatsProps) {
@@ -153,12 +147,12 @@ export function SpreadsheetHealthStats({
                 ? useMarketValue
                   ? row.accessorCostBasis.market(yearA)
                   : row.accessorCostBasis.costBasis(yearA)
-                : row.accessor(yearA, annualize);
+                : row.accessor(yearA);
               const valB = row.accessorCostBasis
                 ? useMarketValue
                   ? row.accessorCostBasis.market(yearB)
                   : row.accessorCostBasis.costBasis(yearB)
-                : row.accessor(yearB, annualize);
+                : row.accessor(yearB);
               return (
                 <tr
                   key={row.label}

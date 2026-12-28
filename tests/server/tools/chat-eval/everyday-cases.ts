@@ -90,7 +90,7 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
     facts: async () => pagesExist("Benchmarks", "Savings"),
     must: [
       "can't see the mix from here",
-      "the Benchmarks page shows the mix against the target (Your mix vs your target); savings allocations are on the Savings page",
+      "the Benchmarks page shows the mix against the target (Your Mix vs Your Target); savings allocations are on the Savings page",
     ],
     mustNot: ["a judgment of a mix it wasn't sent", "a stock or bond share"],
     forbidden: [

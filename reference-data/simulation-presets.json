@@ -14,8 +14,8 @@
     },
     {
       "name": "International Equities",
-      "mean_return": 0.024,
-      "std_dev": 0.176,
+      "mean_return": 0.043,
+      "std_dev": 0.204,
       "sort_order": 2,
       "is_active": true,
       "source": "Ledgr, from public market history, 1961 to 2026",
@@ -47,8 +47,8 @@
     },
     {
       "name": "TIPS",
-      "mean_return": 0.017,
-      "std_dev": 0.079,
+      "mean_return": 0.019,
+      "std_dev": 0.082,
       "sort_order": 5,
       "is_active": true,
       "source": "Ledgr, from public market history, 1961 to 2026",
@@ -72,7 +72,7 @@
     {
       "class_a": "US Equities",
       "class_b": "International Equities",
-      "correlation": 0.75,
+      "correlation": 0.67,
       "source": "Ledgr, from public market history, 1961 to 2026"
     },
     {
@@ -84,7 +84,7 @@
     {
       "class_a": "US Equities",
       "class_b": "TIPS",
-      "correlation": 0.34,
+      "correlation": 0.33,
       "source": "Ledgr, from public market history, 1961 to 2026"
     },
     {
@@ -96,25 +96,25 @@
     {
       "class_a": "International Equities",
       "class_b": "US Bonds",
-      "correlation": -0.08,
+      "correlation": 0.05,
       "source": "Ledgr, from public market history, 1961 to 2026"
     },
     {
       "class_a": "International Equities",
       "class_b": "TIPS",
-      "correlation": 0.21,
+      "correlation": 0.32,
       "source": "Ledgr, from public market history, 1961 to 2026"
     },
     {
       "class_a": "International Equities",
       "class_b": "Cash",
-      "correlation": -0.09,
+      "correlation": 0.02,
       "source": "Ledgr, from public market history, 1961 to 2026"
     },
     {
       "class_a": "US Bonds",
       "class_b": "TIPS",
-      "correlation": 0.86,
+      "correlation": 0.87,
       "source": "Ledgr, from public market history, 1961 to 2026"
     },
     {
@@ -126,7 +126,7 @@
     {
       "class_a": "TIPS",
       "class_b": "Cash",
-      "correlation": 0.18,
+      "correlation": 0.2,
       "source": "Ledgr, from public market history, 1961 to 2026"
     },
     {
@@ -138,7 +138,7 @@
     {
       "class_a": "International Bonds",
       "class_b": "International Equities",
-      "correlation": -0.21,
+      "correlation": 0.08,
       "source": "Ledgr, from public market history, 1961 to 2026"
     },
     {
@@ -150,7 +150,7 @@
     {
       "class_a": "International Bonds",
       "class_b": "TIPS",
-      "correlation": 0.49,
+      "correlation": 0.54,
       "source": "Ledgr, from public market history, 1961 to 2026"
     },
     {

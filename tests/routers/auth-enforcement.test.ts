@@ -8,6 +8,9 @@ import "./setup-mocks";
 import { describe, it, expect } from "vitest";
 import { viewerSession, createViewerSessionWithPermissions } from "./setup";
 import { createTestCaller } from "./setup-app";
+import { withCaller } from "../helpers/with-caller";
+
+const asViewer = () => createTestCaller(viewerSession);
 
 describe("auth enforcement", () => {
   describe("unauthenticated access", () => {
@@ -28,25 +31,19 @@ describe("auth enforcement", () => {
 
   describe("viewer cannot mutate without permissions", () => {
     it("viewer cannot create budget profiles", async () => {
-      const { caller, cleanup } = await createTestCaller(viewerSession);
-      try {
+      await withCaller(asViewer, async ({ caller }) => {
         await expect(
           caller.budget.createProfile({ name: "Unauthorized" }),
         ).rejects.toThrow();
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("viewer cannot rename budget profiles", async () => {
-      const { caller, cleanup } = await createTestCaller(viewerSession);
-      try {
+      await withCaller(asViewer, async ({ caller }) => {
         await expect(
           caller.budget.renameProfile({ id: 1, name: "Renamed" }),
         ).rejects.toThrow();
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -79,43 +76,31 @@ describe("auth enforcement", () => {
 
   describe("viewer can read all protected data", () => {
     it("can list budget profiles", async () => {
-      const { caller, cleanup } = await createTestCaller(viewerSession);
-      try {
+      await withCaller(asViewer, async ({ caller }) => {
         const result = await caller.budget.computeProfileTotals();
         expect(Array.isArray(result)).toBe(true);
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("can read mortgage summary", async () => {
-      const { caller, cleanup } = await createTestCaller(viewerSession);
-      try {
+      await withCaller(asViewer, async ({ caller }) => {
         const result = await caller.mortgage.computeActiveSummary();
         expect(result).toBeDefined();
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("can list versions", async () => {
-      const { caller, cleanup } = await createTestCaller(viewerSession);
-      try {
+      await withCaller(asViewer, async ({ caller }) => {
         const result = await caller.version.list();
         expect(Array.isArray(result)).toBe(true);
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("can read contribution data", async () => {
-      const { caller, cleanup } = await createTestCaller(viewerSession);
-      try {
+      await withCaller(asViewer, async ({ caller }) => {
         const result = await caller.contribution.computeSummary();
         expect(result).toBeDefined();
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -162,15 +147,12 @@ describe("auth enforcement", () => {
     });
 
     it("an admin can call the SimpleFIN connection test", async () => {
-      const { caller, cleanup } = await createTestCaller();
-      try {
+      await withCaller(createTestCaller, async ({ caller }) => {
         // No connection configured in the test DB: resolves with a
         // "not configured" payload rather than a permission error.
         const result = await caller.simplefin.testConnection();
         expect(result.ok).toBe(false);
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 });

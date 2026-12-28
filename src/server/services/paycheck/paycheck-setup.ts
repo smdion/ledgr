@@ -102,7 +102,7 @@ export async function loadPaycheckData(
     ctx.scope.load(getAllPeople),
     ctx.scope.load(listJobs),
     ctx.db.select().from(schema.paycheckDeductions),
-    ctx.scope.load(loadPageContributionAccounts),
+    loadPageContributionAccounts(ctx.db, ctx.scope),
     ctx.scope.load(loadPaycheckTaxRows),
     ctx.scope.load(listPaycheckEarnings),
   ]);
@@ -266,10 +266,7 @@ export function jobPaycheckSetup(
     ? applyActiveSalary(person.id, comp.salary, effectiveSalaryMap)
     : comp.salary;
   const periodsPerYear = getPeriodsPerYear(job.payPeriod!);
-  const taxBracketInput = buildBracketInput(bracketRow, limitsMap, {
-    brackets: allBrackets,
-    limits: resolvedTax.withholdingLimits,
-  });
+  const taxBracketInput = buildBracketInput(bracketRow, limitsMap);
   // Profile-resolved deductions, then (current job) the What-If's
   // edits — the same arithmetic every deduction goes through.
   const jobDeductions = data.profileResult.deductions.filter(

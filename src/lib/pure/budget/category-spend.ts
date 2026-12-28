@@ -51,9 +51,24 @@ export function spendingPlace(
   };
 }
 
-/** Each category's net amount (outflows negative) per period, largest current
- *  first, and the periods' totals. Income groups and excluded names are left
- *  out. Named from the list, else the latest line; one name twice shows the group. */
+/** The categories, each one's group added to a name that two of them share. */
+export function nameApart<T extends { name: string; group?: string }>(
+  categories: readonly T[],
+): T[] {
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  for (const { name } of categories)
+    (seen.has(name) ? repeated : seen).add(name);
+  return categories.map((c) =>
+    repeated.has(c.name) && c.group
+      ? { ...c, name: `${c.name} (${c.group})` }
+      : c,
+  );
+}
+
+/** Each category's net amount (outflows negative) per period and how much more
+ *  it spent, largest current first, with the totals. Income and excluded names
+ *  are left out. Named from the list, else the latest line; a shared name adds the group. */
 export function categorySpend(
   transactions: readonly SyncedTransaction[],
   periods: { current: Period; prior: Period },
@@ -89,20 +104,19 @@ export function categorySpend(
       prior: roundToCents(t.prior),
     }))
     .filter((t) => t.current !== 0 || t.prior !== 0);
-  const seen = new Set<string>();
-  const repeated = new Set<string>();
-  for (const t of shown) (seen.has(t.name) ? repeated : seen).add(t.name);
-  const categories = shown
-    .map(({ id, name, group, current, prior }) => {
-      const diff = roundToCents(current - prior);
-      const ratio = safeDivide(diff, Math.abs(prior), null);
+  const categories = nameApart(shown)
+    .map(({ id, name, current, prior }) => {
+      // Amounts are net with outflows negative, so prior − current is the
+      // rise in spending: positive means more spent this period.
+      const spentMore = roundToCents(prior - current);
+      const ratio = safeDivide(spentMore, Math.abs(prior), null);
       return {
         id,
-        name: repeated.has(name) && group ? `${name} (${group})` : name,
+        name,
         current,
         prior,
-        diff,
-        percentChange: ratio === null ? null : ratio * 100,
+        spentMore,
+        spentMorePercent: ratio === null ? null : ratio * 100,
       };
     })
     .sort((a, b) => Math.abs(b.current) - Math.abs(a.current));

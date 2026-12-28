@@ -78,8 +78,8 @@ export function ResetFields({
   return (
     <>
       <p className="text-muted text-xs">
-        This will revert all {isPostRetirement ? "withdrawal" : "contribution"}{" "}
-        settings to page defaults starting in {selectedYear}.
+        From {selectedYear}, this phase&apos;s settings go back to your active
+        profiles&apos;. Salary and budget changes stay.
       </p>
       <div className="flex gap-2">
         <button

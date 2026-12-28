@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import type { RouterOutputs } from "@/lib/trpc";
 import { ProgressBar } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
+import { DASHBOARD_TIPS } from "@/lib/config/display-labels/dashboard";
 import { RetirementBridge } from "./retirement-bridge";
 import {
   formatCurrency,
@@ -20,6 +21,7 @@ import {
   type CheckpointSource,
   type IncomeCheckpoint,
 } from "@/lib/config/milestones";
+import { growthOfOneDollar } from "@/lib/pure/retirement/growth-of-one-dollar";
 import { type MilestoneYear } from "@/lib/pure/advice/milestones/milestones";
 import {
   checkpointBalance,
@@ -224,7 +226,7 @@ function Growth({
   const avgReturn = data.returnRateSummary.avgAccumulation;
   // No growth rate before retirement: nothing to compound.
   if (avgReturn === null) return null;
-  const factor = (yrs: number) => Math.pow(1 + avgReturn, Math.max(0, yrs));
+  const perDollar = growthOfOneDollar(avgReturn, years);
   const amt = parseFloat(amount) || 0;
 
   return (
@@ -232,13 +234,13 @@ function Growth({
       <span className="text-muted text-sm">
         Growth
         <HelpTip
-          text="What $1 invested today could be worth at retirement at your projection's average return — the longer it grows, the more compounding does."
+          text={DASHBOARD_TIPS.growth}
           learnMoreHref="/retirement/accumulation-methodology"
         />
       </span>
       <div className="mt-1 flex items-baseline gap-2">
         <span className="text-xl font-bold text-green-600" data-privacy-visible>
-          ${formatNumber(factor(years), 2)}
+          ${formatNumber(perDollar, 2)}
         </span>
         <span className="text-muted text-xs" data-privacy-visible>
           per $1 in {currentYear + years} · {years} yrs at{" "}
@@ -247,7 +249,8 @@ function Growth({
       </div>
       {years > 10 && (
         <p className="text-faint text-xs" data-privacy-visible>
-          Invested in 10 years: ${formatNumber(factor(years - 10), 2)} per $1
+          Invested in 10 years: $
+          {formatNumber(growthOfOneDollar(avgReturn, years - 10), 2)} per $1
         </p>
       )}
       <div className="mt-1 flex items-center gap-1 text-xs" onClick={stop}>
@@ -264,7 +267,7 @@ function Growth({
           <span className="text-muted">
             →{" "}
             <span className="font-semibold text-green-600">
-              {formatCurrency(amt * factor(years))}
+              {formatCurrency(amt * perDollar)}
             </span>{" "}
             at {retirementAge}
           </span>
@@ -288,6 +291,7 @@ export function RetirementBenchmarks(props: {
       <RetirementBridge
         projection={props.data.result.projectionByYear}
         people={props.data.people}
+        prices={props.data.settings}
       />
     </div>
   );

@@ -8,7 +8,7 @@
 import React from "react";
 import {
   BudgetModeManager,
-  BudgetSummaryTable,
+  BudgetSummary,
   AddItemForm,
   AddCategoryForm,
 } from "@/components/budget";
@@ -58,8 +58,10 @@ type Props = {
   showModeManager: boolean;
   isWeighted: boolean;
   allColumnResults: ColumnResult[] | null;
-  setActiveColumn: (n: number) => void;
-  payrollBreakdowns: (PayrollBreakdown | null)[];
+  /** The active column's pick: given only with Budget access while the active
+   *  profile is shown (a weighted table offers none either). */
+  setActiveColumn?: (n: number) => void;
+  payroll: PayrollBreakdown | null;
   columnMonths: number[] | null;
   sinkingFunds: SinkingFundLine[];
   profile: {
@@ -83,7 +85,7 @@ export function BudgetDetailPanel({
   isWeighted,
   allColumnResults,
   setActiveColumn,
-  payrollBreakdowns,
+  payroll,
   columnMonths,
   sinkingFunds,
   profile,
@@ -149,12 +151,12 @@ export function BudgetDetailPanel({
       )}
 
       {allColumnResults && (
-        <BudgetSummaryTable
+        <BudgetSummary
           cols={cols}
           activeColumn={activeColumn}
           onSetActiveColumn={setActiveColumn}
           allColumnResults={allColumnResults}
-          payrollBreakdowns={payrollBreakdowns}
+          payroll={payroll}
           columnMonths={columnMonths}
           apiLinkedColumnIndex={
             apiSyncedProfile && apiSyncedProfile.id === profile?.id
@@ -169,8 +171,8 @@ export function BudgetDetailPanel({
       )}
 
       {cols.length > 1 && !isWeighted && (
-        <p className="text-caption text-faint mb-2">
-          Click a column header to set the active budget mode used across all
+        <p className="text-caption text-faint mb-2 hidden md:block">
+          Click a column header to set the active budget column used across all
           pages
         </p>
       )}

@@ -1112,11 +1112,11 @@ describe("answer key: Bracket filling", () => {
     // 699,999.96 − 32,200 = 667,799.96 a year, 116,896 + 35% × 155,349.96
     // = 171,268.49, 14,272.37 a check; Social Security 184,500 × 6.2% / 12
     // = 953.25; Medicare 845.83 and Additional Medicare 0.9% past the
-    // employer's 200,000, 375.00. Net 41,886.87; the year 502,642.44, so
-    // spending 521,692.44 leaves a 19,050 need for the draw (the draw's
-    // size isn't checked here).
+    // employer's 200,000, 375.00. Net from those lines 41,886.88; the year
+    // 502,642.56, so spending 521,692.56 leaves a 19,050 need for the draw
+    // (the draw's size isn't checked here).
     const row = runOneYear(
-      ledgerInput(kHousehold({ spending: 521_692.44, wages: 700_000 }), {
+      ledgerInput(kHousehold({ spending: 521_692.56, wages: 700_000 }), {
         rothBracketTarget: 0.35,
       }),
       2026,
@@ -1136,7 +1136,7 @@ describe("answer key: Bracket filling", () => {
 
   // The draw pays its own tax: W − tax(W) = need. On BF-K:gap's household an
   // HSA dollar costs 50¢, so a 19,050 need draws 38,100 and pays 19,050.
-  // At spending 578,281.44 the need is 578,281.44 − 502,642.44 = 75,639: the whole
+  // At spending 578,281.56 the need is 578,281.56 − 502,642.56 = 75,639: the whole
   // HSA (50,000, tax 25,000) and then gains at 53.8¢, G = 50,639 / 0.462
   // = 109,608.23.
   const gapPaysItsTax = (o: {
@@ -1170,7 +1170,7 @@ describe("answer key: Bracket filling", () => {
 
   it("engine/GU-K1 [ENG-15] a gap year at a multiplier of 3: a 19,050 need draws 38,100 from the HSA, tax 19,050, nothing unmet", () => {
     gapPaysItsTax({
-      spending: 521_692.44,
+      spending: 521_692.56,
       need: 19_050,
       hsa: 38_100,
       brokerage: 0,
@@ -1179,7 +1179,7 @@ describe("answer key: Bracket filling", () => {
 
   it("engine/GU-K2 [ENG-15] a gap year at a multiplier of 3: a 75,639 need draws the whole HSA and 109,608.23 of gains, nothing unmet", () => {
     gapPaysItsTax({
-      spending: 578_281.44,
+      spending: 578_281.56,
       need: 75_639,
       hsa: 50_000,
       brokerage: 109_608.23,

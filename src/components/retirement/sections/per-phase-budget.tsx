@@ -6,12 +6,14 @@
 "use client";
 
 import { HelpTip } from "@/components/ui/help-tip";
+import { RETIREMENT_BUDGET_TIPS } from "@/lib/config/display-labels/retirement-help";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { Badge } from "@/components/ui/badge";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { strategyBudgetUse } from "@/lib/config/display-labels";
 import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 import { formatCurrency } from "@/lib/utils/format";
+import { STATUS_COLORS } from "@/lib/utils/colors";
 import type { Settings, BudgetProfileSummaries, IsEditable } from "./types";
 
 type Props = {
@@ -60,7 +62,7 @@ export function PerPhaseBudgetSection({
         <div>
           <span className="text-muted">
             Budget profile
-            <HelpTip text="What you need each year in retirement, Social Security included: a Budget profile's column, or an amount you set. It grows by inflation until withdrawals start, then by your Spending raise." />
+            <HelpTip text={RETIREMENT_BUDGET_TIPS.budget} />
           </span>
           <div className="flex flex-col gap-1 font-medium">
             {decumulationExpenseOverride ? (
@@ -125,7 +127,7 @@ export function PerPhaseBudgetSection({
         <div>
           <span className="text-muted">
             Set amount
-            <HelpTip text="A flat yearly Retirement budget, used instead of the Budget profile." />
+            <HelpTip text={RETIREMENT_BUDGET_TIPS.flatAmount} />
           </span>
           <div className="flex items-center gap-1 font-medium">
             <InlineEdit
@@ -141,7 +143,7 @@ export function PerPhaseBudgetSection({
             {decumulationExpenseOverride && (
               <button
                 disabled={!isEditable}
-                className="text-caption text-red-400 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+                className={`text-caption hover:text-red-800 disabled:cursor-not-allowed disabled:opacity-50 ${STATUS_COLORS.red.text}`}
                 onClick={() => setDecumulationExpenseOverride(null)}
               >
                 clear

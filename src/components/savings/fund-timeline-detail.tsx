@@ -2,7 +2,9 @@
 
 import React, { useId } from "react";
 import { Modal } from "@/components/ui/modal";
+import { IconButton } from "@/components/ui/button";
 import { formatCurrency, MONTH_NAMES_SHORT } from "@/lib/utils/format";
+import { gainLossTextColor } from "@/lib/utils/colors";
 import { GoalProjection } from "./types";
 import { monthKey } from "@/lib/pure/savings/savings-projection";
 
@@ -61,13 +63,9 @@ export function FundTimelineDetail({
             </p>
           )}
         </div>
-        <button
-          onClick={onClose}
-          className="text-faint hover:text-secondary px-2 text-lg"
-          title="Close"
-        >
+        <IconButton onClick={onClose} aria-label="Close">
           &times;
-        </button>
+        </IconButton>
       </div>
 
       {/* Timeline */}
@@ -151,9 +149,7 @@ export function FundTimelineDetail({
                     {events.map((ev) => (
                       <div
                         key={ev.id}
-                        className={`flex items-center gap-2 text-xs ${
-                          ev.amount < 0 ? "text-red-600" : "text-green-600"
-                        }`}
+                        className={`flex items-center gap-2 text-xs ${gainLossTextColor(ev.amount, "good")}`}
                       >
                         <span className="font-medium tabular-nums">
                           {ev.amount >= 0 ? "+" : ""}

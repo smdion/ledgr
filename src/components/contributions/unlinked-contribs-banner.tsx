@@ -30,7 +30,7 @@ type PerfAccountEntry = {
   parentCategory: string;
   institution: string;
   displayName?: string | null;
-  label?: string | null;
+  label: string | null;
   ownershipType: string;
 };
 
@@ -68,8 +68,9 @@ export function UnlinkedContributionsBanner({
         account
       </p>
       <p className="mt-1 text-xs text-amber-700">
-        Unlinked contributions are projected as accounts of their own. Link each
-        to its account to keep its balance and contributions together.
+        Unlinked contributions are projected as accounts of their own.{" "}
+        {admin ? "Link each" : "An admin can link each"} to its account to keep
+        its balance and contributions together.
       </p>
       <div className="mt-2 space-y-1.5">
         {unlinkedContributions.map((c) => {

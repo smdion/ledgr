@@ -45,7 +45,8 @@ export function NewFundFormCard({
         <div>
           <label className="text-muted mb-1 block text-xs">Goal Type</label>
           <SegmentedControl
-            look="tray-fill"
+            look="tray-md"
+            fill
             ariaLabel="Goal Type"
             value={newFund.targetMode}
             onChange={(targetMode) =>

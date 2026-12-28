@@ -1,6 +1,7 @@
 /** The All Transactions tab's add form fields. */
 import type { Dispatch, SetStateAction } from "react";
 import type { GoalProjection } from "../types";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export const defaultAddForm = {
   goalId: 0,
@@ -79,8 +80,7 @@ export function TransferDetailFields({
       {/* Recurring */}
       <div className="col-span-2 flex items-center gap-3 sm:col-span-3">
         <label className="text-muted flex cursor-pointer items-center gap-1.5 text-xs">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={transferForm.isRecurring}
             onChange={(e) =>
               setTransferForm({
@@ -248,8 +248,7 @@ export function TransactionDetailFields({
       {/* Recurring */}
       <div className="col-span-2 flex items-center gap-3 sm:col-span-3">
         <label className="text-muted flex cursor-pointer items-center gap-1.5 text-xs">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={addForm.isRecurring}
             onChange={(e) =>
               setAddForm({

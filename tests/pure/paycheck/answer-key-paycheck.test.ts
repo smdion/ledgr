@@ -631,8 +631,8 @@ describe("paycheck/HW-H1–H4: the CPA hand worksheet", () => {
     // 1c × 26 = 113,000.16; 1g 12,900; 2a 100,100.16; T26 MFJ row A 44,100,
     // C 2,480, D 12%: 2g 2,480 + 12% × 56,000.16 = 9,200.02; 2h / 26 =
     // 353.85. FICA wages 5,384.62 − 500 = 4,884.62: SS 302.85, Medicare
-    // 70.83. Net 3,618.64 from the unrounded lines (3,618.63 by rounded
-    // ones; ±$0.01, PW-3.15).
+    // 70.83. Net 5,384.62 − 200 − 538.46 − 300 − 353.85 − 302.85 − 70.83 =
+    // 3,618.63, footed to the lines shown.
     // Bonus: 401(k) 2,100; 22% × 18,900 = 4,158.00; SS 6.2% × 21,000 =
     // 1,302.00 and Medicare 304.50 (FICA 1,606.50); net 21,000 − 2,100 −
     // 4,158 − 1,606.50 = 13,135.50.
@@ -677,7 +677,7 @@ describe("paycheck/HW-H1–H4: the CPA hand worksheet", () => {
         medicare: r.ficaMedicare,
         net: r.netPay,
       },
-      { federal: 353.85, ss: 302.85, medicare: 70.83, net: 3_618.64 },
+      { federal: 353.85, ss: 302.85, medicare: 70.83, net: 3_618.63 },
     );
     cents(
       {

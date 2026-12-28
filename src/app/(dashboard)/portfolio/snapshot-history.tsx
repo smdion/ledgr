@@ -1,12 +1,13 @@
 import type { useSnapshotSyncPending } from "@/components/portfolio/use-snapshot-sync-pending";
 import type { usePortfolioSnapshotMutations } from "@/components/portfolio/use-portfolio-snapshot-mutations";
 import type { RouterOutputs } from "@/lib/trpc";
-import React, { type Dispatch, type SetStateAction } from "react";
+import React from "react";
 import { formatCurrency, formatPercent, formatDate } from "@/lib/utils/format";
 import { gainLossTextColor } from "@/lib/utils/colors";
 import { SortableHeader } from "@/components/ui/sortable-header";
 import { ExpandRowButton } from "@/components/ui/expand-row-button";
 import { SnapshotRowActions } from "./snapshot-rows";
+import { GapHeader, UnsyncedTag } from "./snapshot-table-tips";
 import { SnapshotDetailRow } from "./snapshot-detail-row";
 
 export type SnapshotTableProps = {
@@ -33,7 +34,7 @@ export type SnapshotTableProps = {
     >,
   ) => "none" | "ascending" | "descending";
   syncPending: ReturnType<typeof useSnapshotSyncPending>["pending"];
-  syncPendingSnapshot: (snapshotId: number) => Promise<void>;
+  syncPendingSnapshot?: (snapshotId: number) => Promise<void>;
   syncServiceLabel: string;
   toggleSnapshotEditLock: () => void;
   toggleSort: (
@@ -75,7 +76,7 @@ export function SnapshotTable({
                 {label}
               </SortableHeader>
             ))}
-            <th className="text-muted px-4 py-2 text-right font-medium">Gap</th>
+            <GapHeader />
             <th className="text-muted px-4 py-2 text-left font-medium">
               Notes
             </th>
@@ -107,12 +108,10 @@ export function SnapshotTable({
                       />
                       {formatDate(snap.snapshotDate, "medium")}
                       {syncPending?.snapshotId === snap.id && (
-                        <span
-                          className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800"
-                          title={`${syncPending.count} balance change(s) not pushed to ${syncServiceLabel} yet`}
-                        >
-                          unsynced
-                        </span>
+                        <UnsyncedTag
+                          count={syncPending.count}
+                          service={syncServiceLabel}
+                        />
                       )}
                     </span>
                   </td>
@@ -186,95 +185,6 @@ export function SnapshotTable({
         </tbody>
       </table>
     </div>
-  );
-}
-
-export type SnapshotFiltersProps = {
-  paginatedSnapshots: RouterOutputs["netWorth"]["listSnapshots"];
-  setShowAll: Dispatch<SetStateAction<boolean>>;
-  setSnapshotDateFrom: Dispatch<SetStateAction<string>>;
-  setSnapshotDateTo: Dispatch<SetStateAction<string>>;
-  setSnapshotPage: Dispatch<SetStateAction<number>>;
-  showAll: boolean;
-  snapshotDateFrom: string;
-  snapshotDateTo: string;
-};
-
-/** The snapshot history's date range filter and Show All toggle. */
-export function SnapshotFilters({
-  paginatedSnapshots,
-  setShowAll,
-  setSnapshotDateFrom,
-  setSnapshotDateTo,
-  setSnapshotPage,
-  showAll,
-  snapshotDateFrom,
-  snapshotDateTo,
-}: SnapshotFiltersProps) {
-  return (
-    <>
-      {/* Date range filter + Show All toggle */}
-      <div className="mb-4 flex flex-wrap items-end gap-3">
-        <div>
-          <label className="text-muted mb-1 block text-xs font-medium">
-            From
-          </label>
-          <input
-            aria-label="From"
-            type="date"
-            value={snapshotDateFrom}
-            onChange={(e) => {
-              setSnapshotDateFrom(e.target.value);
-              setSnapshotPage(1);
-            }}
-            className="border-strong rounded border px-2 py-1 text-sm"
-          />
-        </div>
-        <div>
-          <label className="text-muted mb-1 block text-xs font-medium">
-            To
-          </label>
-          <input
-            aria-label="To"
-            type="date"
-            value={snapshotDateTo}
-            onChange={(e) => {
-              setSnapshotDateTo(e.target.value);
-              setSnapshotPage(1);
-            }}
-            className="border-strong rounded border px-2 py-1 text-sm"
-          />
-        </div>
-        {(snapshotDateFrom || snapshotDateTo) && (
-          <button
-            type="button"
-            onClick={() => {
-              setSnapshotDateFrom("");
-              setSnapshotDateTo("");
-              setSnapshotPage(1);
-            }}
-            className="pb-1 text-xs font-medium text-indigo-600 hover:text-indigo-800"
-          >
-            Clear filters
-          </button>
-        )}
-        <div className="flex-1" />
-        <button
-          type="button"
-          onClick={() => {
-            setShowAll(!showAll);
-            setSnapshotPage(1);
-          }}
-          className={`pb-1 text-xs font-medium ${showAll ? "text-indigo-600 hover:text-indigo-800" : "text-muted hover:text-secondary"}`}
-        >
-          {showAll ? "Paginate (52/page)" : "Show all"}
-        </button>
-        <span className="text-faint pb-1 text-xs">
-          {paginatedSnapshots.totalCount} snapshot
-          {paginatedSnapshots.totalCount !== 1 ? "s" : ""}
-        </span>
-      </div>
-    </>
   );
 }
 

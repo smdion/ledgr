@@ -58,6 +58,7 @@ const FIELDS: [
           combinedSalary={null}
           upsertSettings={{ mutate: save }}
           isEditable
+          canPickProfiles
           handleSettingPercentUpdate={vi.fn()}
           contributionProfiles={[]}
           contributionProfileId={null}

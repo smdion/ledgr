@@ -2,7 +2,7 @@
 
 /**
  * What-If per-person editors (deductions, contribution accounts): live rows
- * pin-editable, plus hypothetical rows. Only "Make real" writes (admin-gated).
+ * pin-editable, plus hypothetical rows. Only "Make real" writes.
  */
 import { useState, type ReactNode } from "react";
 import {
@@ -10,35 +10,18 @@ import {
   deductionPresetFor,
 } from "@/lib/config/paycheck-presets";
 import { accountDisplayName } from "@/lib/utils/format";
+import { IconButton } from "@/components/ui/button";
+import { TextAction } from "@/components/ui/text-action";
 import {
   getAllCategories,
   type AccountCategory,
 } from "@/lib/config/account-types";
 import type { PaycheckPersonView } from "@/lib/hooks/use-paycheck-person-views";
+import type {
+  ContributionAddition,
+  DeductionAddition,
+} from "./what-if-additions";
 
-/** A hand-added hypothetical deduction — `localId` is a client-only key
- *  (negative, never collides with a real DB id) for React list identity
- *  and removal; it is never sent to the server. */
-export type DeductionAddition = {
-  localId: number;
-  personId: number;
-  name: string;
-  amountPerPeriod: number;
-  isPretax: boolean;
-  ficaExempt: boolean;
-};
-
-/** A hand-added hypothetical contribution account — same localId contract
- *  as DeductionAddition. */
-export type ContributionAddition = {
-  localId: number;
-  personId: number;
-  accountType: AccountCategory;
-  contributionMethod: "percent_of_salary" | "fixed_annual";
-  contributionValue: string;
-};
-
-const LINK = "text-caption font-medium text-blue-500 hover:text-blue-700";
 const AMBER_INPUT =
   "bg-surface-primary rounded border border-amber-400 px-1.5 py-0.5 text-xs font-medium text-amber-600";
 
@@ -59,16 +42,16 @@ function EditorSection({
   const [expanded, setExpanded] = useState(true);
   if (!expanded) {
     return (
-      <button type="button" onClick={() => setExpanded(true)} className={LINK}>
+      <TextAction tone="link" onClick={() => setExpanded(true)}>
         {collapsedLabel} ▸
-      </button>
+      </TextAction>
     );
   }
   return (
     <div className="space-y-3">
-      <button type="button" onClick={() => setExpanded(false)} className={LINK}>
+      <TextAction tone="link" onClick={() => setExpanded(false)}>
         ▾ {title}
-      </button>
+      </TextAction>
       {children}
     </div>
   );
@@ -95,9 +78,9 @@ function PersonTable({
     <div>
       <div className="mb-1 flex items-center gap-2">
         <span className="text-caption text-muted font-semibold">{heading}</span>
-        <button type="button" onClick={onAdd} className={LINK}>
+        <TextAction tone="link" onClick={onAdd}>
           {addLabel}
-        </button>
+        </TextAction>
       </div>
       {empty ? (
         <p className="text-caption text-faint pl-2 italic">None</p>
@@ -113,14 +96,17 @@ function PersonTable({
   );
 }
 
-/** An added row's actions: "Make real" (when allowed) and remove. */
+/** An added row's actions: "Make real" (when allowed), "Save amount" once the row is stored,
+ *  and remove. */
 function AdditionActions({
+  stored,
   onMakeReal,
   makeRealTitle,
   pending,
   onRemove,
 }: {
-  /** Absent = not offered (not an admin, or no job to add it to). */
+  stored: boolean;
+  /** Absent = not offered (no access to save it, or no job to add it to). */
   onMakeReal?: () => void;
   makeRealTitle: string;
   pending: boolean;
@@ -130,24 +116,23 @@ function AdditionActions({
     <td className="px-1 py-1">
       <div className="flex items-center justify-end gap-2 whitespace-nowrap">
         {onMakeReal && (
-          <button
-            type="button"
+          <TextAction
+            tone="link"
             disabled={pending}
             onClick={onMakeReal}
-            className={`${LINK} disabled:opacity-50`}
-            title={makeRealTitle}
+            title={stored ? "Added already, without its amount" : makeRealTitle}
           >
-            {pending ? "Saving…" : "Make real"}
-          </button>
+            {pending ? "Saving…" : stored ? "Save amount" : "Make real"}
+          </TextAction>
         )}
-        <button
-          type="button"
+        <IconButton
+          variant="danger-ghost"
+          size="xs"
           onClick={onRemove}
-          className="text-caption text-red-400 hover:text-red-600"
-          title="Remove"
+          aria-label="Remove"
         >
           ×
-        </button>
+        </IconButton>
       </div>
     </td>
   );
@@ -190,7 +175,7 @@ export function WhatIfPinnedCell({
         title={
           isPinned
             ? `Fixed for this preview. Live value: ${liveValue}`
-            : "Follows the picked Salary Profile / job record"
+            : "Follows the picked Salary Profile"
         }
         className={`${width} bg-surface-primary rounded border px-1.5 py-0.5 text-right text-xs tabular-nums ${
           isPinned
@@ -198,15 +183,15 @@ export function WhatIfPinnedCell({
             : "text-secondary"
         }`}
       />
-      <button
-        type="button"
+      <IconButton
+        size="xs"
         onClick={onReset}
         disabled={!isPinned}
-        title={isPinned ? "Reset to the live value" : "Already live"}
-        className="text-caption text-faint w-3.5 shrink-0 hover:text-blue-600 disabled:cursor-default disabled:opacity-0"
+        aria-label={isPinned ? "Reset to the live value" : "Already live"}
+        className="disabled:invisible"
       >
         ↺
-      </button>
+      </IconButton>
     </div>
   );
 }
@@ -224,7 +209,6 @@ export function WhatIfDeductionsEditor({
   onAddDeduction,
   onUpdateAddition,
   onRemoveAddition,
-  canManagePaycheck,
   onMakeReal,
   makeRealPendingId,
 }: {
@@ -239,10 +223,8 @@ export function WhatIfDeductionsEditor({
     patch: Partial<Omit<DeductionAddition, "localId" | "personId">>,
   ) => void;
   onRemoveAddition: (localId: number) => void;
-  /** `paycheck.deductions.create` is admin-gated — only admins see the
-   *  "Make this real" affordance. */
-  canManagePaycheck: boolean;
-  onMakeReal: (addition: DeductionAddition, jobId: number) => void;
+  /** Absent without the permission `paycheck.deductions.create` asks for. */
+  onMakeReal?: (addition: DeductionAddition, jobId: number) => void;
   makeRealPendingId: number | null;
 }) {
   if (views.length === 0) return null;
@@ -309,6 +291,7 @@ export function WhatIfDeductionsEditor({
                   <input
                     aria-label="New deduction name"
                     type="text"
+                    disabled={a.stored !== undefined}
                     value={a.name}
                     onChange={(e) =>
                       onUpdateAddition(a.localId, { name: e.target.value })
@@ -333,16 +316,13 @@ export function WhatIfDeductionsEditor({
                 <td className="px-3 py-1">
                   <select
                     aria-label="How your pay stub lists it"
+                    disabled={a.stored !== undefined}
                     value={deductionPresetFor(a).key}
                     onChange={(e) => {
-                      const p = DEDUCTION_PRESETS.find(
-                        (x) => x.key === e.target.value,
-                      );
-                      if (p)
-                        onUpdateAddition(a.localId, {
-                          isPretax: p.isPretax,
-                          ficaExempt: p.ficaExempt,
-                        });
+                      const { isPretax, ficaExempt } = DEDUCTION_PRESETS.find(
+                        (preset) => preset.key === e.target.value,
+                      )!;
+                      onUpdateAddition(a.localId, { isPretax, ficaExempt });
                     }}
                     className="bg-surface-primary rounded border px-1 py-0.5 text-xs"
                   >
@@ -354,8 +334,9 @@ export function WhatIfDeductionsEditor({
                   </select>
                 </td>
                 <AdditionActions
+                  stored={a.stored !== undefined}
                   onMakeReal={
-                    canManagePaycheck && v.job
+                    onMakeReal && v.job
                       ? () => onMakeReal(a, v.job.id)
                       : undefined
                   }
@@ -386,7 +367,6 @@ export function WhatIfContributionsEditor({
   onAddAccount,
   onUpdateAddition,
   onRemoveAddition,
-  canManagePaycheck,
   onMakeReal,
   makeRealPendingId,
 }: {
@@ -401,10 +381,8 @@ export function WhatIfContributionsEditor({
     patch: Partial<Omit<ContributionAddition, "localId" | "personId">>,
   ) => void;
   onRemoveAddition: (localId: number) => void;
-  /** `contribution.accounts.create` is admin-gated — only admins
-   *  see the "Make this real" affordance. */
-  canManagePaycheck: boolean;
-  onMakeReal: (addition: ContributionAddition) => void;
+  /** Absent for a non-admin: `contribution.accounts.create` is admin-only. */
+  onMakeReal?: (addition: ContributionAddition) => void;
   makeRealPendingId: number | null;
 }) {
   if (views.length === 0) return null;
@@ -493,6 +471,7 @@ export function WhatIfContributionsEditor({
                     <div className="flex items-center gap-1">
                       <select
                         aria-label="New contribution account type"
+                        disabled={a.stored !== undefined}
                         value={a.accountType}
                         onChange={(e) =>
                           onUpdateAddition(a.localId, {
@@ -502,9 +481,7 @@ export function WhatIfContributionsEditor({
                         className="bg-surface-primary rounded border border-amber-400 px-1 py-0.5 text-xs font-medium text-amber-600"
                       >
                         {getAllCategories().map((t) => (
-                          <option key={t} value={t}>
-                            {t}
-                          </option>
+                          <option key={t}>{t}</option>
                         ))}
                       </select>
                       <select
@@ -541,9 +518,8 @@ export function WhatIfContributionsEditor({
                     )}
                   </td>
                   <AdditionActions
-                    onMakeReal={
-                      canManagePaycheck ? () => onMakeReal(a) : undefined
-                    }
+                    stored={a.stored !== undefined}
+                    onMakeReal={onMakeReal && (() => onMakeReal(a))}
                     makeRealTitle="Add this as a real contribution account"
                     pending={makeRealPendingId === a.localId}
                     onRemove={() => onRemoveAddition(a.localId)}

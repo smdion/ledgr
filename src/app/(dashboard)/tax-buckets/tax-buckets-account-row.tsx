@@ -12,14 +12,14 @@ import {
   paysMedical,
   getDisplayConfig,
 } from "@/lib/config/account-types";
+import { slicePenaltyBadge } from "@/lib/config/display-labels/early-withdrawal";
 import { hasEditableRothBasis } from "./roth-basis-editable";
 import { RuleOf55Badge } from "./tax-buckets-account-badges";
 import { RothBasisStatus } from "./roth-basis-status";
 import { basisEntryOf, enteredBasis } from "@/lib/pure/accounts/basis-entry";
 
-// The pure type, not the tRPC-inferred one: `rothBasisMeta.updatedAt` arrives
-// as an ISO string (no superjson), and "now" and "at retirement" data share
-// this type (`Date | string`).
+// The pure type, not the tRPC one: `rothBasisMeta.updatedAt` arrives as an ISO string
+// (no superjson), and "now" and "at retirement" data share this type (`Date | string`).
 export type AccountEntry = AccountAnalysisEntry;
 
 /** Richer label ("Roth IRA", "Traditional 401k") than colors.ts's
@@ -98,14 +98,14 @@ export function AccountDetailRow({
         <div className="mt-2 space-y-1">
           {entry.slices.map((slice) => (
             <div
-              key={slice.label}
+              key={`${slice.label}-${slice.penaltyFree ? "free" : "penalty"}`}
               className="text-caption flex items-center justify-between"
             >
               <span className="text-muted">{slice.label}</span>
               <span className="flex items-center gap-2">
                 <span className="tabular-nums">{fmt(slice.amount)}</span>
                 <Badge color={slice.penaltyFree ? "green" : "amber"}>
-                  {slice.penaltyFree ? "penalty-free" : "10% penalty"}
+                  {slicePenaltyBadge(slice.penaltyFree, entry.category)}
                 </Badge>
                 <Badge color={slice.taxFree ? "green" : "blue"}>
                   {slice.taxFree ? "tax-free" : "taxable"}

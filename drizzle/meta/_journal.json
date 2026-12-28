@@ -64,6 +64,20 @@
       "when": 1797876295531,
       "tag": "0008_v0114_return_source",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798157875264,
+      "tag": "0009_v012_intl_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798318992671,
+      "tag": "0010_v012_year_close_records",
+      "breakpoints": true
     }
   ]
 }

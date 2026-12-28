@@ -25,6 +25,11 @@ export function knownRoutingMode(
   return WITHDRAWAL_ROUTING_MODES.find((mode) => mode === stored) ?? null;
 }
 
+/** The mode a stored one runs as: one this version doesn't know runs as the default. */
+export function runningRoutingMode(stored: unknown): WithdrawalRoutingMode {
+  return knownRoutingMode(stored) ?? DEFAULT_WITHDRAWAL_ROUTING_MODE;
+}
+
 export const WITHDRAWAL_ROUTING_MODE_LABELS: Record<
   WithdrawalRoutingMode,
   string
@@ -45,3 +50,10 @@ export const WITHDRAWAL_ROUTING_MODE_DESCRIPTIONS: Record<
   waterfall: "Drain accounts in a fixed priority order you set.",
   percentage: "Split withdrawals by fixed percentages across accounts.",
 };
+
+/** The Profiles Withdrawal Routing tip, worded by the saved mode: one this version doesn't know
+ *  runs as the default (`runningRoutingMode`), so the tip describes that one. */
+export function savedRoutingTip(stored: string): string {
+  const mode = runningRoutingMode(stored);
+  return `Which accounts fund a year's withdrawal. Your spending strategy above decides how much. ${WITHDRAWAL_ROUTING_MODE_LABELS[mode]}: ${WITHDRAWAL_ROUTING_MODE_DESCRIPTIONS[mode]} This is your saved setting. The Retirement page's Configure toggle can change it for one session without changing what's saved here.`;
+}

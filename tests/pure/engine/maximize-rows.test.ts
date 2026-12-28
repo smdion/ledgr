@@ -76,6 +76,37 @@ describe("maximizedMoney", () => {
     expect(money[1]).toBeCloseTo(3_500, 2);
   });
 
+  // The 401(k) limit is yearly and one for all a person's jobs (owner Q-SWITCH-RULES-V012 (3),
+  // re-decided 12-21). Job A put in 5,000 and ended June 30; job B, on Auto Maximize from July 1,
+  // takes all the 19,500 A leaves in the 24,500 limit, not half of it.
+  describe("part-year jobs share one yearly 401(k) limit of 24,500", () => {
+    const k401 = { category: "401k" as const, name: "Alex 401(k)" };
+    const year = {
+      ...YEAR,
+      ctx: { ...YEAR.ctx, limits: { "401k_employee_limit": 24_500 } },
+    };
+    const jobA = row(1, 5_000, { ...k401, maximize: undefined });
+
+    it("a job from July 1 after one that put in 5,000 takes the 19,500 left", () => {
+      const jobB = row(2, 0, { ...k401 });
+      const [a, b] = maximizedMoney([jobA, jobB], [5_000, 0], year);
+      expect(a).toBe(5_000);
+      expect(b).toBeCloseTo(19_500, 2);
+    });
+
+    it("a job from October 1 alone can reach the whole 24,500", () => {
+      const [late] = maximizedMoney([row(2, 0, { ...k401 })], [0], year);
+      expect(late).toBeCloseTo(24_500, 2);
+    });
+
+    it("two part-year maximize jobs beside a third never pass the limit: 19,500 in all", () => {
+      const rows = [jobA, row(2, 3_000, k401), row(3, 1_000, k401)];
+      const [, b, c] = maximizedMoney(rows, [5_000, 3_000, 1_000], year);
+      expect(b! + c!).toBeCloseTo(19_500, 2);
+      expect(b).toBeCloseTo(14_625, 2);
+    });
+  });
+
   it("takes its part of the room: half of 7,000 is 3,500", () => {
     const half = row(1, 3_000, { maximize: { weight: 3_000, part: 0.5 } });
     expect(maximizedMoney([half], [3_000], YEAR)[0]).toBeCloseTo(3_500, 2);
@@ -200,8 +231,8 @@ describe("maximizedMoney", () => {
     expect(money[1]).toBeCloseTo(5_000, 2);
   });
 
-  // A joint row's room is what the household's limit leaves after the owned rows:
-  // the owned row takes the 7,000, so the joint row has none.
+  // A joint row's room is what one owner has left after their own rows: the
+  // household's one person takes the 7,000, so the joint row has none.
   it("counts one room once for an owned and a joint maximize row: 7,000 and 0", () => {
     const money = maximizedMoney(
       [row(1, 1_000), row(2, 1_000, { personId: null })],
@@ -210,6 +241,31 @@ describe("maximizedMoney", () => {
     );
     expect(money[0]).toBeCloseTo(7_000, 2);
     expect(money[1]).toBeCloseTo(0, 2);
+  });
+});
+
+describe("a joint maximize row beside another joint account", () => {
+  it("takes its own account's 7,000, not what the other account leaves of it", () => {
+    // Two people, 7,000 each: two joint IRAs can be one of each one's. The set one holds 7,000.
+    const other = withAccountId(acct("Shared IRA", "ira", 0, 1));
+    const joint = { personId: null };
+    const set = { maximize: undefined, account: { kind: "unlinked" } } as const;
+    const money = maximizedMoney(
+      [
+        row(1, 1_000, { ...joint, account: paysInto(other) }),
+        row(2, 7_000, { ...joint, ...set }),
+      ],
+      [1_000, 7_000],
+      {
+        ...YEAR,
+        people: [
+          { id: 1, birthYear: 1990 },
+          { id: 2, birthYear: 1990 },
+        ],
+      },
+    );
+    expect(money[0]).toBeCloseTo(7_000, 2);
+    expect(money[1]).toBeCloseTo(7_000, 2);
   });
 });
 

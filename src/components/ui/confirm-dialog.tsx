@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Button } from "./button";
+import { Callout } from "./callout";
 import { Modal } from "./modal";
+import { maskAmountsInText } from "@/lib/utils/format";
 
 // ---------------------------------------------------------------------------
 // State types
@@ -10,8 +13,14 @@ import { Modal } from "./modal";
 type ConfirmState = {
   mode: "confirm";
   message: string;
+  /** The action's words: the dialog's title line and its confirm button. */
+  actionLabel?: string;
+  tone: ConfirmTone;
   resolve: (value: boolean) => void;
 };
+
+/** The confirm button's look: red for a delete or other loss, primary for an action that loses nothing. */
+type ConfirmTone = "danger" | "primary";
 
 type PromptState = {
   mode: "prompt";
@@ -45,13 +54,17 @@ let globalSetState: ((state: DialogState) => void) | null = null;
  * Imperative confirm API — drop-in replacement for window.confirm().
  * Returns a Promise<boolean> that resolves when the user clicks Confirm or Cancel.
  */
-export function confirm(message: string): Promise<boolean> {
+export function confirm(
+  message: string,
+  actionLabel?: string,
+  tone: ConfirmTone = "danger",
+): Promise<boolean> {
   if (!globalSetState)
     throw new Error(
       "ConfirmDialog not mounted — ensure <ConfirmDialog /> is in the app shell.",
     );
   return new Promise((resolve) => {
-    globalSetState!({ mode: "confirm", message, resolve });
+    globalSetState!({ mode: "confirm", message, actionLabel, tone, resolve });
   });
 }
 
@@ -151,6 +164,12 @@ export function ConfirmDialog() {
   }, [state]);
 
   if (!state) return null;
+  const action =
+    state.mode === "confirm"
+      ? (state.actionLabel ?? "Confirm")
+      : state.mode === "confirmDiff"
+        ? (state.confirmLabel ?? "Switch anyway")
+        : "OK";
 
   return (
     <Modal
@@ -161,18 +180,22 @@ export function ConfirmDialog() {
         state.mode === "confirmDiff" ? "max-w-md" : "max-w-sm"
       }`}
     >
+      {(state.mode === "confirmDiff" ||
+        (state.mode === "confirm" && state.actionLabel)) && (
+        <p className="text-primary mb-1.5 text-base font-semibold">{action}</p>
+      )}
       <p id="confirm-dialog-message" className="text-secondary mb-4 text-sm">
-        {state.message}
+        {maskAmountsInText(state.message)}
       </p>
 
       {state.mode === "confirmDiff" && (
-        <div className="text-caption mb-4 max-h-64 overflow-y-auto rounded border border-amber-200 bg-amber-50 px-3 py-2 text-amber-700">
+        <Callout tone="warn" className="mb-4 max-h-64 overflow-y-auto">
           <ul className="list-inside list-disc space-y-0.5">
             {state.lines.map((line) => (
-              <li key={line}>{line}</li>
+              <li key={line}>{maskAmountsInText(line)}</li>
             ))}
           </ul>
-        </div>
+        </Callout>
       )}
 
       {state.mode === "prompt" && (
@@ -193,29 +216,16 @@ export function ConfirmDialog() {
       )}
 
       <div className="flex justify-end gap-2">
-        <button
-          onClick={handleCancel}
-          className="text-muted hover:bg-surface-elevated rounded px-3 py-1.5 text-sm transition-colors"
-        >
+        <Button variant="secondary" onClick={handleCancel}>
           Cancel
-        </button>
-        <button
+        </Button>
+        <Button
           ref={actionRef}
+          variant={state.mode === "confirm" ? state.tone : "primary"}
           onClick={handleConfirm}
-          className={`rounded px-3 py-1.5 text-sm transition-colors ${
-            state.mode === "confirm"
-              ? "bg-red-600 text-white hover:bg-red-700"
-              : state.mode === "confirmDiff"
-                ? "bg-amber-600 text-white hover:bg-amber-700"
-                : "bg-blue-600 text-white hover:bg-blue-700"
-          }`}
         >
-          {state.mode === "confirm"
-            ? "Confirm"
-            : state.mode === "confirmDiff"
-              ? (state.confirmLabel ?? "Switch anyway")
-              : "OK"}
-        </button>
+          {action}
+        </Button>
       </div>
     </Modal>
   );

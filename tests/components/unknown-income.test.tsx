@@ -80,6 +80,7 @@ describe("the spreadsheet's Financial Health Stats", () => {
     otherAssets: 0,
     otherLiabilities: 0,
     grossIncome: 80_000,
+    paySoFar: 80_000,
     combinedAgi: 0,
     isCurrent: false,
     perfLastUpdated: null,
@@ -105,13 +106,13 @@ describe("the spreadsheet's Financial Health Stats", () => {
       <SpreadsheetHealthStats
         yearA={year(2026, {
           grossIncome: null,
+          paySoFar: null,
           effectiveIncome: null,
           lifetimeEarnings: null,
           wealthScoreMarket: null,
           aawScoreMarket: null,
         })}
         yearB={year(2025, {})}
-        annualize={false}
         useMarketValue
         showOutdated={false}
       />,

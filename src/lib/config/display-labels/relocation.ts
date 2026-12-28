@@ -1,7 +1,8 @@
 // Relocation tool labels: each reason a relocation query emits, worded as its note (why a
 // scenario is read differently from what was typed, or a large purchase left out of a figure),
-// and the "Incomplete" tooltip.
+// the "Incomplete" tooltip and the tool's tips.
 import { formatCurrency } from "@/lib/utils/format";
+import { formatTrimmedPercent } from "@/lib/utils/percent";
 import { NO_PAY_THIS_YEAR } from "@/lib/config/contribution-resolution-labels";
 import type {
   LargePurchaseReadField,
@@ -13,12 +14,11 @@ import type {
 /** The "Incomplete" badge's tooltip on a contribution profile's totals. */
 export const INCOMPLETE_CONTRIBUTIONS_TIP = `Some contribution accounts have ${NO_PAY_THIS_YEAR} and are excluded from this total.`;
 
-const percent = (rate: number) => `${Number((rate * 100).toFixed(2))}%`;
 const years = (term: number) =>
   `${term} ${Math.abs(term) === 1 ? "year" : "years"}`;
 
 const AMOUNT = { rule: "An amount is $0 or more", show: formatCurrency };
-const RATE = { rule: "A rate is 0% to 100%", show: percent };
+const RATE = { rule: "A rate is 0% to 100%", show: formatTrimmedPercent };
 const TERM = {
   rule: "A term is a whole number of years from 0 to 50",
   show: years,
@@ -113,7 +113,11 @@ export function relocationReasonText(reason: RelocationReason): string {
     case "year-adjustment-gap":
       return yearAdjustmentGapText(reason.year, reason.gap);
     case "fi-not-reached-by-retirement":
-      return "With the relocation budget, your portfolio may not reach the FI target by retirement age. Consider increasing contributions or extending the timeline.";
+      return reason.moveYear === null
+        ? "Moving now, the portfolio doesn't reach the relocation FI target by retirement."
+        : `Moving in ${reason.moveYear}, the portfolio doesn't reach the relocation FI target by retirement.`;
+    case "move-after-retirement":
+      return `A move in ${reason.moveYear} comes after retirement starts, so the projection keeps today's Retirement budget and counts only the move's large purchases.`;
     case "large-purchase-left-out":
       return largePurchaseLeftOutNote(reason);
     case "large-purchase-before-move":
@@ -124,3 +128,41 @@ export function relocationReasonText(reason: RelocationReason): string {
       return largePurchaseNoTermNote(reason.name, reason.year);
   }
 }
+
+/** The relocation tool's budget and contribution picker tips. */
+export const RELOCATION_PICKER_TIPS = {
+  currentBudget:
+    "Budget profile used for your current living expenses. When a profile has month assignments, the weighted average is used automatically.",
+  relocationBudget:
+    "Budget profile for projected expenses after relocating. Use the custom field to enter a monthly amount.",
+  currentContributions:
+    "The Contribution Profile for your current scenario. Pay on both sides is the active Salary Profile. Managed on the Profiles page.",
+  relocationContributions:
+    "The Contribution Profile for the relocation scenario. Pay is the active Salary Profile, as on the current side. Create profiles on the Profiles page.",
+};
+
+/** The relocation tool's large purchase tips. */
+export const LARGE_PURCHASE_TIPS = {
+  portfolioHit:
+    "The one-time cash the move's large purchases take from retirement money before retirement, less any sale proceeds. A purchase the move skips isn't counted.",
+  monthlyCost:
+    "Steady-state monthly loan payments + ongoing costs from all purchases",
+  annualCost:
+    "Total annualized cost from loan payments + ongoing costs, added to relocation expenses",
+  largePurchases:
+    "One-time purchases tied to the relocation — home, car, furniture, etc. Cash portion is withdrawn from portfolio; financed portions add monthly payments to expenses. These costs are added to your Retirement budget. If that budget already includes this purchase, it counts twice.",
+};
+
+/** The relocation tool's figure tips. */
+export const RELOCATION_METRIC_TIPS = {
+  monthlyDelta:
+    "How much more (or less) you'd spend each month after relocating",
+  leftOver:
+    "Salary minus spending, as a share of salary, before and after relocating. Not a savings rate: contributions aren't counted.",
+  balanceAtRetirementMove:
+    "Projected portfolio balance at your configured retirement age on the blended path: current budget until the move year, then relocation budget.",
+  portfolioAtRetirement:
+    "Projected portfolio balance at your configured retirement age under each budget scenario",
+  additionalNestEgg:
+    "Extra savings required to maintain the same retirement readiness with higher expenses",
+};

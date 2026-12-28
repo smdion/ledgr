@@ -8,12 +8,27 @@
 // trpc-mock, not run.
 import "../routers/setup-mocks";
 import "../baseline/mocks";
-import { describe, it, expect, vi } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
 import { seededPage } from "../baseline/screen-mount";
 import { mutationCalls } from "./trpc-mock";
 import { formatCurrency } from "@/lib/utils/format";
+import { EDIT_LOCK_KEYS } from "@/components/ui/edit-lock-toggle";
 import { eq } from "drizzle-orm";
+
+const user = vi.hoisted(() => ({
+  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+}));
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => user.current,
+}));
+
+// The Property Taxes padlock is remembered: each test starts locked.
+beforeEach(() => {
+  localStorage.clear();
+  user.current = { name: "Alex", role: "admin", permissions: [] };
+});
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../baseline/screen-mount")).screenTrpc(
@@ -77,6 +92,21 @@ describe("House page", () => {
     expect(screen.getByRole("cell", { name: "2018" })).toBeTruthy();
   });
 
+  it("remembers the Property Taxes padlock, and names each year's delete", async () => {
+    await page
+      .household()
+      .caller.assets.upsertPropertyTax({ year: 2016, taxAmount: 2500 });
+    page.fresh();
+    await page.mount();
+    fireEvent.click(screen.getByRole("button", { name: "Unlock to edit" }));
+    expect(
+      screen.getByRole("button", { name: "Delete 2016 property tax" }),
+    ).toBeTruthy();
+    expect(localStorage.getItem(EDIT_LOCK_KEYS.propertyTaxesEditLocked)).toBe(
+      "false",
+    );
+  });
+
   it("edits and deletes a home improvement", async () => {
     const { caller, db } = page.household();
     const schema = await import("@/lib/db/schema-sqlite");
@@ -89,8 +119,10 @@ describe("House page", () => {
     page.fresh();
     await page.mount();
     expect(screen.getByText("($8,000.00 total)")).toBeTruthy();
-    fireEvent.click(screen.getByText("Deck"));
-    fireEvent.change(screen.getByDisplayValue("8000"), {
+    fireEvent.keyDown(screen.getByRole("button", { name: /^Deck/ }), {
+      key: "Enter",
+    });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Cost" }), {
       target: { value: "8500" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -98,7 +130,7 @@ describe("House page", () => {
       { id, description: "Deck", cost: 8500 },
     ]);
     // Saving closed the row, so its delete button is back.
-    fireEvent.click(screen.getByTitle("Delete"));
+    fireEvent.click(screen.getByRole("button", { name: "Delete Deck" }));
     expect(mutationCalls("assets.deleteHomeImprovement")).toEqual([{ id }]);
     // The recorded delete, done for real: the later tests start without one.
     await caller.assets.deleteHomeImprovement({ id });
@@ -162,6 +194,35 @@ describe("House page", () => {
     expect(card(/^Mortgage Summary/)).toContain(
       `Calculated: ${formatCurrency(activeLoanResult!.calculatedBalance!)}`,
     );
+  });
+
+  it("offers a viewer no add, padlock or delete", async () => {
+    const { caller, db } = page.household();
+    const schema = await import("@/lib/db/schema-sqlite");
+    await caller.assets.addHomeImprovement({
+      year: 2022,
+      description: "Shed",
+      cost: 1500,
+    });
+    const { id } = db
+      .select()
+      .from(schema.homeImprovementItems)
+      .where(eq(schema.homeImprovementItems.description, "Shed"))
+      .get()!;
+    // A padlock this browser left open doesn't unlock the card for a viewer.
+    localStorage.setItem(EDIT_LOCK_KEYS.propertyTaxesEditLocked, "false");
+    user.current = { name: "Alex", role: "viewer", permissions: [] };
+    page.fresh();
+    await page.mount();
+    expect(screen.getByText("Shed")).toBeTruthy();
+    expect(screen.getByText("Property Taxes")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "+ Add" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Unlock to edit" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Lock editing" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Delete/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Shed/ })).toBeNull();
+    await caller.assets.deleteHomeImprovement({ id });
+    page.fresh();
   });
 });
 

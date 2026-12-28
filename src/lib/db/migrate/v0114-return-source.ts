@@ -15,7 +15,7 @@ const HISTORY = "Ledgr, from public market history, 1961 to 2026";
 
 /** Each class's compounded return and volatility as Vanguard's forecast shipped it, and market
  *  history's growth above inflation and volatility it takes. */
-const FIGURES: Readonly<
+export const FIGURES: Readonly<
   Record<
     string,
     { old: readonly [string, string]; now: readonly [string, string] }
@@ -45,7 +45,7 @@ type Tables = Readonly<Record<string, readonly unknown[] | undefined>>;
 
 /** A decimal read in either dialect or a backup ("0.060000", "0.06" or 0.06) against a figure, to
  *  the six decimals the column keeps. */
-const holds = (value: unknown, figure: string) =>
+export const holds = (value: unknown, figure: string) =>
   !isEmpty(value) && Number(value).toFixed(6) === figure;
 
 // Gated on the source: a moved row names market history, so a replay skips it. Every restore

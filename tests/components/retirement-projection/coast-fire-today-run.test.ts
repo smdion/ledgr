@@ -3,7 +3,9 @@
  * today's age, and only "As early as possible" starts Coast FIRE's age search (one run per age).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook, act } from "@testing-library/react";
+import { act } from "@testing-library/react";
+import { SK_RETIREMENT_COASTFIRE_SIMULATION_AUTOLOAD } from "@/lib/constants/settings-keys";
+import { renderHookWithApp } from "../../helpers/render-with-app";
 import {
   queryCalls,
   queryOptions,
@@ -13,24 +15,15 @@ import {
   type MockOutput,
 } from "../trpc-mock";
 
-/** Every "Run automatically" switch on, the Coast FIRE Simulation's included, when set. */
-const autoload = vi.hoisted(() => ({ allOn: false }));
-
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../trpc-mock")).trpc,
-}));
-vi.mock("@/lib/hooks/use-persisted-setting", () => ({
-  usePersistedToggle: (_key: string, defaultValue = false) => [
-    autoload.allOn || defaultValue,
-    vi.fn(),
-  ],
 }));
 
 /** A fictional plan whose first projected year is at age 41. */
 const TODAY_AGE = 41;
 
 beforeEach(() => {
-  autoload.allOn = false;
+  localStorage.clear();
   resetTrpcMock();
   const projection: MockOutput<"projection.computeProjection"> = {
     result: { projectionByYear: [{ year: 2026, age: TODAY_AGE }] },
@@ -43,11 +36,14 @@ async function renderPage() {
     await import("@/components/retirement-projection/use-projection-form-state");
   const { useProjectionQueries } =
     await import("@/components/retirement-projection/use-projection-queries");
-  return renderHook(() => {
-    const form = useProjectionFormState();
-    useProjectionQueries(form, { dollarMode: "real" });
-    return form;
-  });
+  return renderHookWithApp(
+    () => {
+      const form = useProjectionFormState();
+      useProjectionQueries(form, { dollarMode: "real" });
+      return form;
+    },
+    { role: "admin" },
+  );
 }
 
 /** The `enabled` of the last render's call of `path`. */
@@ -81,7 +77,9 @@ describe("the Stop saving choices' Simulation runs", () => {
   });
 
   it("with the search running on its own, Today waits for it, then reads its run", async () => {
-    autoload.allOn = true;
+    setQuery("settings.appSettings.list", [
+      { key: SK_RETIREMENT_COASTFIRE_SIMULATION_AUTOLOAD, value: true },
+    ]);
     setQueryState("projection.computeCoastFireSimulation", {
       isFetching: true,
     });

@@ -16,7 +16,11 @@ import type {
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import { categoryChartHex } from "@/lib/utils/colors";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
-import { PriorYearRow, type PriorYearRowProps } from "./prior-year-row";
+import {
+  PriorYearRow,
+  priorYearFieldName,
+  type PriorYearRowProps,
+} from "./prior-year-row";
 
 /** What a table shows: the view, the period, and its owner's paychecks this year. */
 type View = { viewMode: ViewMode; period: ContributionPeriod; checks: number };
@@ -119,7 +123,7 @@ function PersonAccountRow({ a, view }: { a: AccountTypeSnapshot; view: View }) {
     utilPercent >= 95
       ? "bg-emerald-500"
       : utilPercent >= 80
-        ? "bg-yellow-500"
+        ? "bg-amber-500"
         : "bg-blue-500";
   return (
     <tr className="border-subtle border-b">
@@ -164,10 +168,13 @@ export function PersonAccountsCard({
   priorYear,
   ...shown
 }: Omit<View, "checks"> & {
-  person: Pick<PersonSnapshot, "accountTypes" | "checksThisYear" | "totals">;
+  person: Pick<
+    PersonSnapshot,
+    "person" | "accountTypes" | "checksThisYear" | "totals"
+  >;
   title: string;
   savingsRate: ReactNode;
-  priorYear: Omit<PriorYearRowProps, "a">;
+  priorYear: Omit<PriorYearRowProps, "a" | "fieldName">;
 }) {
   const view = { ...shown, checks: person.checksThisYear };
   return (
@@ -184,7 +191,15 @@ export function PersonAccountsCard({
       {person.accountTypes.map((a) => (
         <React.Fragment key={a.groupKey}>
           <PersonAccountRow a={a} view={view} />
-          <PriorYearRow a={a} {...priorYear} />
+          <PriorYearRow
+            a={a}
+            fieldName={priorYearFieldName(
+              person.person.name,
+              a,
+              person.accountTypes,
+            )}
+            {...priorYear}
+          />
         </React.Fragment>
       ))}
     </AccountsCard>

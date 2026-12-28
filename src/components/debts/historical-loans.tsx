@@ -2,6 +2,7 @@
 
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { TextAction } from "@/components/ui/text-action";
 import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
 import { AmortizationTable } from "./amortization-table";
 import type { LoanSummary, LoanHistoryEntry } from "./types";
@@ -93,17 +94,17 @@ export function HistoricalLoans({
                   </p>
                 </div>
               </div>
-              <button
+              <TextAction
+                tone="link"
                 onClick={() =>
                   onToggleHistSchedule(
                     showHistSchedule === index ? null : index,
                   )
                 }
-                className="text-sm text-blue-600 underline hover:text-blue-800"
               >
                 {showHistSchedule === index ? "Hide" : "Show"} amortization
                 schedule
-              </button>
+              </TextAction>
               {showHistSchedule === index && (
                 <AmortizationTable schedule={loan.amortizationSchedule} />
               )}

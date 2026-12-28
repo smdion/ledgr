@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Whether this year's pay (salary and bonus, every person) reaches the high-income
- * line: the one value every match switch reads. Undefined until both are known;
- * `queries` go in the caller's pending gate.
+ * Whether this year's pay (salary, bonus and cash other pay, everyone) reaches
+ * the high-income line, which every match switch reads. Undefined until both
+ * are known; `queries` go in the caller's pending gate.
  */
 import { trpc } from "@/lib/trpc";
 import { useHighIncomeLine } from "@/lib/hooks/use-high-income-line";

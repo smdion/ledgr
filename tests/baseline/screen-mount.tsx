@@ -32,6 +32,7 @@ import {
   setQuery,
   type QueryPath,
 } from "../components/trpc-mock";
+import type { AppUser } from "../helpers/render-with-app";
 
 /** Key order and `undefined` fields don't change an input. */
 export function canonical(value: unknown): string {
@@ -216,11 +217,14 @@ export function freezeScreenClock(): void {
   });
 }
 
+/** Who the screens sign in as unless a test names someone else. */
+const SCREEN_ADMIN: AppUser = { name: "Admin", role: "admin" };
+
 /** The app's providers (app/providers.tsx, minus the tRPC client the mock
- *  replaces) and the dashboard layout's: privacy off, an admin. Imported
- *  late, after the test file's mocks. */
+ *  replaces) and the dashboard layout's: privacy off, signed in as `user`
+ *  (an admin by default). Imported late, after the test file's mocks. */
 export async function screenProviders(): Promise<
-  ComponentType<{ children: ReactNode }>
+  ComponentType<{ children: ReactNode; user?: AppUser }>
 > {
   const { PrivacyProvider } = await import("@/lib/context/privacy-context");
   const { UserProvider } = await import("@/lib/context/user-context");
@@ -230,13 +234,23 @@ export async function screenProviders(): Promise<
     await import("@tanstack/react-query");
   const client = new QueryClient();
   screenQueryClients.add(client);
-  return function Providers({ children }: { children: ReactNode }) {
+  return function Providers({
+    children,
+    user = SCREEN_ADMIN,
+  }: {
+    children: ReactNode;
+    user?: AppUser;
+  }) {
     return (
       <QueryClientProvider client={client}>
         <TooltipProvider delayDuration={200} skipDelayDuration={100}>
           <PrivacyProvider initialPrivacy={false}>
             <UserProvider
-              user={{ name: "Admin", role: "admin", permissions: [] }}
+              user={{
+                name: user.name ?? "Admin",
+                role: user.role,
+                permissions: user.permissions ?? [],
+              }}
             >
               <ScenarioProvider>{children}</ScenarioProvider>
             </UserProvider>
@@ -290,20 +304,21 @@ export async function mountPage(
 
 /**
  * A page smoke test's household: seeds `key` (households.ts) before the
- * file's tests, and mounts `load()`'s page on it. `fresh()` drops the
- * answers already fetched, after a test writes rows of its own.
+ * file's tests, and mounts `load()`'s page on it, signed in as `user` (an
+ * admin by default). `fresh()` drops the answers already fetched, after a
+ * test writes rows of its own.
  */
 export function seededPage(
   key: string,
   load: () => Promise<ComponentType>,
 ): {
   household: () => ScreenHousehold;
-  mount: () => Promise<HTMLElement>;
+  mount: (user?: AppUser) => Promise<HTMLElement>;
   fresh: () => void;
 } {
   let h: ScreenHousehold | undefined;
   let Page: ComponentType;
-  let Providers: ComponentType<{ children: ReactNode }>;
+  let Providers: ComponentType<{ children: ReactNode; user?: AppUser }>;
   freezeScreenClock();
   beforeAll(async () => {
     const household = HOUSEHOLDS.find((x) => x.key === key);
@@ -319,7 +334,10 @@ export function seededPage(
   };
   return {
     household,
-    mount: () => mountPage(household(), Page, Providers),
+    mount: (user = SCREEN_ADMIN) =>
+      mountPage(household(), Page, function SignedIn({ children }) {
+        return <Providers user={user}>{children}</Providers>;
+      }),
     fresh: () => household().answers.clear(),
   };
 }

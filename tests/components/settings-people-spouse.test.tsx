@@ -1,15 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { screen, fireEvent, within } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 
 // Settings → People's Spouse column: two people show the joint return's
 // pair read-only; three or more get a picker (an admin's) that stores it.
 
 let currentRole: "admin" | "viewer" = "admin";
-
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: currentRole, name: "Test", permissions: [] }),
-  isAdmin: (u: { role: string }) => u.role === "admin",
-}));
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -34,7 +30,7 @@ describe("PeopleSettings spouse column", () => {
 
   it("two people: each shows the other, read-only", () => {
     setQuery("people.list", [person(1, "Ann", null), person(2, "Ben", null)]);
-    render(<PeopleSettings />);
+    renderWithApp(<PeopleSettings />, { role: currentRole });
     expect(screen.getByText("Ben (if filing jointly)")).toBeInTheDocument();
     expect(screen.getByText("Ann (if filing jointly)")).toBeInTheDocument();
     expect(screen.queryByRole("combobox")).toBeNull();
@@ -46,7 +42,7 @@ describe("PeopleSettings spouse column", () => {
       person(2, "Ben", null),
       person(3, "Cal", 1),
     ]);
-    render(<PeopleSettings />);
+    renderWithApp(<PeopleSettings />, { role: currentRole });
     const ann = screen.getByRole("combobox", { name: "Ann's spouse" });
     expect((ann as HTMLSelectElement).value).toBe("3");
     expect(
@@ -71,7 +67,7 @@ describe("PeopleSettings spouse column", () => {
       person(2, "Ben", null),
       person(3, "Cal", 1),
     ]);
-    render(<PeopleSettings />);
+    renderWithApp(<PeopleSettings />, { role: currentRole });
     expect(screen.queryByRole("combobox")).toBeNull();
     // Each row's cells (ID, Name, Date of Birth, Primary, Spouse, ...).
     const cells = (id: number) =>

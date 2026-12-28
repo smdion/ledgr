@@ -7,7 +7,7 @@
 
 import React, { useRef, useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
-import { useUser, isAdmin } from "@/lib/context/user-context";
+import { useUser, isAdmin, hasPermission } from "@/lib/context/user-context";
 import { HelpTip } from "@/components/ui/help-tip";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import {
@@ -20,6 +20,7 @@ import {
 } from "@/lib/config/account-types";
 import type { PortfolioSub } from "./contribution-accounts-types";
 import { AccountCard } from "./contribution-accounts-card";
+import { AddAccountButton } from "./add-account-button";
 import { CreateAccountForm } from "./contribution-accounts-create-form";
 import { useContributionAccountsMutations } from "./use-contribution-accounts-mutations";
 import { UnlinkedContributionsBanner } from "./unlinked-contribs-banner";
@@ -33,6 +34,8 @@ import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 export function ContributionAccountsSettings() {
   const user = useUser();
   const admin = isAdmin(user);
+  const canEditAccounts = hasPermission(user, "performance");
+  const canEditSubAccounts = hasPermission(user, "portfolio");
   const { data: people } = trpc.people.list.useQuery();
   const { data: jobs } = trpc.jobs.list.useQuery();
   const { data: contribs } = trpc.contribution.accounts.list.useQuery();
@@ -219,20 +222,23 @@ export function ContributionAccountsSettings() {
                 your 401k at Fidelity). Click to expand and manage.
               </>,
               "",
-              "Each account card has three collapsible sections:",
+              "An account card's collapsible sections:",
               <>
                 <strong>Account Settings</strong> — Edit name, owner, category,
                 institution. Danger zone (close/delete) is hidden by default.
+                {!canEditAccounts && " It shows with Performance access."}
               </>,
               <>
                 <strong>Sub-Accounts</strong> — Tax-type breakdowns from your
-                latest snapshot (Roth, Traditional, etc.). You can add,
-                deactivate, or change owners here.
+                latest snapshot (Roth, Traditional, etc.).
+                {canEditSubAccounts &&
+                  " You can add, deactivate, or change owners here."}
               </>,
               <>
                 <strong>Contributions</strong> — Paycheck rules (how much you
                 contribute + employer match). Drives projections and paycheck
-                calculations. Add, edit, or deactivate here.
+                calculations.
+                {admin && " Add, edit, or deactivate here."}
               </>,
             ]}
           />
@@ -256,36 +262,12 @@ export function ContributionAccountsSettings() {
         />
 
         <div>
-          {admin && (
-            <div className="mb-3 flex items-center justify-end gap-1">
-              <HelpTip
-                maxWidth={360}
-                lines={[
-                  <>
-                    <strong>+ Add Account</strong> creates a new portfolio-level
-                    account (e.g. a 401k at Fidelity).
-                  </>,
-                  "",
-                  "Once created, expand the account to:",
-                  <>
-                    <strong>Add Sub-Accounts</strong> — Use &quot;+ Add
-                    Sub-Account&quot; inside the Sub-Accounts section (tax-type
-                    breakdowns like Roth, Traditional).
-                  </>,
-                  <>
-                    <strong>Add Contributions</strong> — Use &quot;+ Add
-                    Contribution&quot; inside the Contributions section
-                    (paycheck rules for how much you contribute).
-                  </>,
-                ]}
-              />
-              <button
-                onClick={() => setCreatingAccount(true)}
-                className="rounded bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
-              >
-                + Add Account
-              </button>
-            </div>
+          {canEditAccounts && (
+            <AddAccountButton
+              canAddSubAccounts={canEditSubAccounts}
+              canAddContributions={admin}
+              onClick={() => setCreatingAccount(true)}
+            />
           )}
 
           {creatingAccount && (
@@ -333,15 +315,17 @@ export function ContributionAccountsSettings() {
                   )
                 }
                 onPerfUpdate={
-                  admin ? (updates) => handlePerfUpdate(pa, updates) : undefined
+                  canEditAccounts
+                    ? (updates) => handlePerfUpdate(pa, updates)
+                    : undefined
                 }
                 onContributionUpdate={admin ? handleContribUpdate : undefined}
                 onDelete={
-                  admin
+                  canEditAccounts
                     ? () => {
                         if (
                           confirm(
-                            "Delete this account? Linked contributions will be unlinked.",
+                            `Delete this account? Linked contributions will be unlinked.${admin ? "" : " Only an admin can link them again."}`,
                           )
                         ) {
                           deletePerfMut.mutate({ id: pa.id });
@@ -362,7 +346,7 @@ export function ContributionAccountsSettings() {
                     : undefined
                 }
                 onSubAccountUpdate={
-                  admin
+                  canEditSubAccounts
                     ? (id, updates) =>
                         updatePortfolioAccountMut.mutate({
                           id,
@@ -377,7 +361,7 @@ export function ContributionAccountsSettings() {
                     : undefined
                 }
                 onCreateSubAccount={
-                  admin && latestSnap
+                  canEditSubAccounts && latestSnap
                     ? (data) =>
                         createPortfolioAccountMut.mutate({
                           ...data,

@@ -3,10 +3,8 @@ import { describe, it, expect } from "vitest";
 import { payCalendarDayOf } from "@/lib/utils/date";
 import { salaryEntry } from "../../helpers/salary-entry";
 import { splitYtdActuals } from "@/lib/pure/contributions/ytd-actuals";
-import {
-  type CapJob,
-  capForRequestWithYearMoney,
-} from "@/lib/pure/contributions/cap-request";
+import { capForRequestWithYearMoney } from "@/lib/pure/contributions/cap-request";
+import type { CapJob } from "@/lib/pure/contributions/job-year-pay";
 import type {
   SalaryActiveMap,
   SalaryProfileActiveMap,
@@ -72,6 +70,7 @@ function splitOnPay(
     filingStatus: "MFJ",
     taxYear: asOf.getFullYear(),
     asOf,
+    earnings: [],
   };
   const { jobPay } = capForRequestWithYearMoney(
     [],

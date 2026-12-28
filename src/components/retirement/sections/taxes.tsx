@@ -32,7 +32,7 @@ import { EngineWarnings } from "@/components/retirement-projection/engine-warnin
 import type { Settings, UpsertSettingsMutation, IsEditable } from "./types";
 import { buildSettingsPatch } from "./settings-patch";
 import { rothTargetOf } from "./helpers";
-import { WITHDRAWAL_ROUTING_MODE_DESCRIPTIONS } from "@/lib/config/withdrawal-routing";
+import { savedRoutingTip } from "@/lib/config/withdrawal-routing";
 import { RoutingModeOptions } from "./routing-mode-options";
 import { WithdrawalSplitsEditor } from "./withdrawal-splits";
 import { CeilingOptions } from "./rate-options";
@@ -258,7 +258,7 @@ export function TaxesSection({
                     {formatPercent(recommendedTarget)}
                   </span>
                 </span>
-                <HelpTip text="Searches your own real tax brackets for the target that minimizes lifetime tax cost (including Roth conversions and RMDs, plus a penalty for Traditional money left unconverted at the end of the projection) while still funding your stated spending need. Recomputed from your current settings — not a one-time suggestion." />
+                <HelpTip text="Searches your own real tax brackets for the target that leaves the most after-tax value in today's dollars. That value is spending in retirement plus the money left after tax at the end of the projection. That money is valued as if sold, so an heir's step-up in basis isn't counted. It first prefers targets that leave the least spending unmet. Recomputed from your current settings — not a one-time suggestion." />
                 {isEditable && (
                   <button
                     onClick={applyRecommendedTarget}
@@ -305,7 +305,7 @@ export function TaxesSection({
               <option value="brokerage_first">Brokerage 0% room first</option>
             </select>
             {settings.discretionaryWithdrawalOrder === "brokerage_first" && (
-              <div className="text-caption mt-1.5 text-amber-700">
+              <div className="text-caption mt-1.5 text-amber-800">
                 {BROKERAGE_FIRST_MAGI_NOTE}
               </div>
             )}
@@ -314,9 +314,7 @@ export function TaxesSection({
         <div>
           <label htmlFor={`${id}-routing`} className="text-muted">
             Withdrawal Routing
-            <HelpTip
-              text={`WHICH accounts fund a year's withdrawal (separate from your spending strategy above, which decides HOW MUCH). ${WITHDRAWAL_ROUTING_MODE_DESCRIPTIONS.bracket_filling} This is your saved default — the Retirement page's Configure toggle can change it for one session without changing what's saved here.`}
-            />
+            <HelpTip text={savedRoutingTip(settings.withdrawalRoutingMode)} />
           </label>
           <div className="font-medium">
             <select

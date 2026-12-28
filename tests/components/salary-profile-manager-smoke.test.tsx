@@ -10,10 +10,10 @@
  * the second profile sets).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { screen, fireEvent, waitFor } from "@testing-library/react";
 import type { RouterOutputs } from "@/lib/trpc";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { UserProvider } from "@/lib/context/user-context";
+import { renderWithApp } from "../helpers/render-with-app";
 import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
 import { SK_ACTIVE_SALARY_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { formatCurrency } from "@/lib/utils/format";
@@ -28,6 +28,7 @@ vi.mock("@/components/ui/confirm-dialog", () => ({
 }));
 
 import { SalaryProfileManager } from "@/components/profiles/salary/salary-profile-manager";
+import { confirm } from "@/components/ui/confirm-dialog";
 
 type ProfileList = RouterOutputs["salaryProfile"]["list"];
 type ProfileDetail = NonNullable<RouterOutputs["salaryProfile"]["getById"]>;
@@ -127,12 +128,11 @@ beforeEach(() => {
 });
 
 const renderManager = (locked = false) =>
-  render(
-    <UserProvider user={{ name: "Priya", role: "admin", permissions: [] }}>
-      <TooltipProvider>
-        <SalaryProfileManager canEdit locked={locked} />
-      </TooltipProvider>
-    </UserProvider>,
+  renderWithApp(
+    <TooltipProvider>
+      <SalaryProfileManager canEdit locked={locked} />
+    </TooltipProvider>,
+    { name: "Priya", role: "admin" },
   );
 
 /** Clicks a profile's row in the list (the row, not its rename field). */
@@ -170,6 +170,24 @@ describe("SalaryProfileManager smoke", () => {
     expect(mutationCalls("salaryProfile.patchEntry")).toMatchObject([
       { id: 7, jobId: 10, fields: { salary: 125000 } },
     ]);
+  });
+
+  it('removing a job asks in a dialog named "Remove job", then removes its entry', async () => {
+    renderManager();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Remove Northwind from this profile",
+      }),
+    );
+    await waitFor(() =>
+      expect(mutationCalls("salaryProfile.removeEntry")).toMatchObject([
+        { id: 7, jobId: 10 },
+      ]),
+    );
+    expect(confirm).toHaveBeenCalledWith(
+      expect.stringContaining("Remove Northwind from this profile?"),
+      "Remove job",
+    );
   });
 
   it("activating another profile writes the active-profile setting", async () => {

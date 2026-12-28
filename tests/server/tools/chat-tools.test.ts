@@ -44,9 +44,19 @@ const TOOL_NAMES = [
   "paycheck",
   "emergency_fund",
   "net_worth_history",
+  "compare_years",
+  "compare_spending_years",
   "budget",
   "merchant_spending",
+  "spending_by_category",
   "asset_mix",
+  "investment_performance",
+  "portfolio_balances",
+  "tax_buckets",
+  "tax_buckets_at_retirement",
+  "stress_test",
+  "projection_health",
+  "strategy_comparison",
 ];
 const coastFire = readingTool("coastFire");
 /** The year year_detail is asked for: a working year in every seeded plan. */
@@ -102,13 +112,15 @@ function readingCaller(
   return caller as unknown as Parameters<typeof coastFire.run>[0];
 }
 
-/** The input each tool needs: a year for year_detail, a merchant for merchant_spending. */
+/** The input each tool needs: its year or years, or a merchant for merchant_spending. */
 const inputFor = (name: string) =>
   name === "year_detail"
     ? { year: ASKED_YEAR }
     : name === "merchant_spending"
       ? { merchant: "corner cafe" }
-      : {};
+      : name === "compare_spending_years"
+        ? { yearA: ASKED_YEAR - 5, yearB: ASKED_YEAR - 4 }
+        : {};
 
 /** Every tool's answer, by tool name, after one model turn calls them all. */
 async function callAll(ctx: Context) {
@@ -123,10 +135,11 @@ async function callAll(ctx: Context) {
 }
 
 describe("the chat's tools", () => {
-  it("are the data tools and explain_ledgr, each a closed object", () => {
+  it("are the data tools, explain_ledgr and what_if, each a closed object", () => {
     expect(chatTools.definitions.map((d) => d.name)).toEqual([
       ...TOOL_NAMES,
       "explain_ledgr",
+      "what_if",
     ]);
     for (const d of chatTools.definitions)
       expect(d.input_schema).toMatchObject({
@@ -275,7 +288,7 @@ describe("the chat's tools", () => {
     ]);
     expect(payFigure("filingStatus")?.shownOn).toEqual({
       page: "Taxes this year",
-      card: "Filing status",
+      card: "Filing Status",
     });
     expect(payFigure("federalAndFicaTax")?.shownOn).toEqual({
       page: "Taxes this year",

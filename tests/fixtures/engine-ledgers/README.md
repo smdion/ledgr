@@ -1,6 +1,6 @@
 # Engine ledgers
 
-Hand-style year-by-year ledgers for wave 3, Yearly engine. Written blind: nothing here came from `src/` or `tests/`. The rules they follow are in the November review's engine spec (`reviews/2026-11-01/specs/engine.md` in the maintainer's private docs, not shipped); `EY-` and `UD-` ids point there. Copied from that review's `specs/engine-ledgers/` for the answer key (`tests/pure/engine/answer-key-ledgers.test.ts`), with the generator beside them.
+Hand-style year-by-year ledgers for the engine's answer key (`tests/pure/engine/answer-key-ledgers.test.ts`), with the generator beside them. Written blind: nothing here came from `src/` or `tests/`. The rules they follow are in the November review's engine spec (`reviews/2026-11-01/specs/engine.md` in the maintainer's private docs, not shipped); `EY-` and `UD-` ids point there.
 
 | Household | Shape                                           | Years     | Exercises                                                                                                                         |
 | --------- | ----------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -69,6 +69,6 @@ Four things are not avoidable. A row that depends on one is **conditional**: if 
 | C3. Limits grow at `limitGrowth` from 2026, unrounded, with the catch-up (UD-12)                                                                      | H5 2027-2038: split between 401(k) and overflow only; totals don't change |
 | C4. Average-cost basis (UD-17)                                                                                                                        | H4 2026-2046, H4 tax 2046                                                 |
 
-Spending and benefits: `today's figure × (1 + inflation)^(year - 2026)`, so 2026 uses the figure as typed (UD-24). Salary grows the same way at its own rate, with no cap (UD-23). Per-account growth, flows and tax are rounded to the cent (UD-28). A comparison with an engine should allow $1 a row for rounding and convergence (UD-25), and carries through to balances.
+Spending and benefits: `today's figure × (1 + inflation)^(year - 2026)`, so 2026 uses the figure as typed (UD-24). Salary grows the same way at its own rate, with no cap (UD-23). Per-account growth, flows and tax are rounded to the cent (UD-28). A comparison with an engine must allow $1 a row for rounding and convergence (UD-25), which carries through to balances.
 
 Rebuild: `python3 -B build_ledgers.py && python3 -B verify_ledgers.py`, then `npx prettier --write tests/fixtures/engine-ledgers` (the builder writes `json.dump` layout; the repo keeps Prettier's). The builder needs `openpyxl` for the workbook.

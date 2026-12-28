@@ -4,6 +4,7 @@
 
 import { assertNever } from "@/lib/utils/assert-never";
 import type { AccountBalance } from "@/lib/config/account-types.types";
+import { isRothType } from "@/lib/config/account-types";
 
 // ---------------------------------------------------------------------------
 // Accessors
@@ -92,6 +93,6 @@ export function getSegmentBalance<C extends string>(
 ): number {
   const balance = balances[segment.category];
   if (segment.subKey === "trad") return getTraditionalBalance(balance);
-  if (segment.subKey === "roth") return getRothBalance(balance);
+  if (isRothType(segment.subKey)) return getRothBalance(balance);
   return getTotalBalance(balance);
 }

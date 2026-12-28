@@ -1,11 +1,8 @@
 /** The job form's person: never a made-up one when no people are listed. */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "admin", name: "Test", permissions: [] }),
-  isAdmin: () => true,
-}));
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
@@ -16,7 +13,7 @@ import { JobsSettings } from "@/components/historical/jobs";
 function addJob(people: { id: number; name: string }[]) {
   setQuery("people.list", people);
   setQuery("jobs.list", []);
-  const { container } = render(<JobsSettings />);
+  const { container } = renderWithApp(<JobsSettings />, { role: "admin" });
   fireEvent.click(screen.getByRole("button", { name: /add/i }));
   fireEvent.change(screen.getByLabelText("Employer"), {
     target: { value: "Acme" },

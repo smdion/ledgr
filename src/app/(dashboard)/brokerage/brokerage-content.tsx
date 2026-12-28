@@ -28,7 +28,7 @@ export function BrokerageContent() {
     contributionData,
     brokerageData,
     contributionProfiles,
-    upsertSetting,
+    saveRamp,
     isGoalsOpen,
     setIsGoalsOpen,
     dollarMode,
@@ -106,7 +106,7 @@ export function BrokerageContent() {
         totalDirectContribution={totalDirectContribution}
         totalOverflow={totalOverflow}
         updateCostBasis={updateCostBasis}
-        upsertSetting={upsertSetting}
+        saveRamp={saveRamp}
       />
 
       <BrokerageGoalsPanel

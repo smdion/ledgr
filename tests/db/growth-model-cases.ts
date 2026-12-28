@@ -3,8 +3,6 @@
  * table) before the tag, and as the tag stores it. Classes 1 (stocks) and 2 (bonds); profiles
  * 1 and 2 (Alex, Sam). Shares are invented.
  */
-export { GROWTH_MODEL_TAG as TAG } from "@/lib/db/migrate/v0113-growth-model";
-
 type Row = Record<string, unknown>;
 
 /** A saved setting as the three paths hold it: the value, JSON text on SQLite. */

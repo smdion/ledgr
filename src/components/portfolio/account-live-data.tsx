@@ -8,6 +8,7 @@ import { FULL_SHARE, NEGLIGIBLE_SHARE } from "@/lib/constants";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
+import { gainLossTextColor } from "@/lib/utils/colors";
 import { COMPOSITION_BUCKET_LABELS } from "@/lib/config/display-labels";
 import {
   COMPOSITION_BUCKET_VALUES,
@@ -20,6 +21,7 @@ import {
 } from "@/components/investments/fund-holding-row";
 import { SettingsLink } from "@/components/ui/settings-link";
 import { DepositCheck } from "./deposit-check-note";
+import { CostBasisSuggestion } from "./cost-basis-suggestion";
 
 export type AccountInsight =
   RouterOutputs["investments"]["computeAccountInsights"][number];
@@ -103,9 +105,7 @@ function SinceSnapshot({
       <span className="text-muted">
         Since your {day(s.snapshotDate)} snapshot:{" "}
       </span>
-      <span
-        className={`font-medium ${s.change >= 0 ? "text-green-600" : "text-red-600"}`}
-      >
+      <span className={`font-medium ${gainLossTextColor(s.change, "good")}`}>
         {signed(s.change)}
       </span>
       <span className="text-muted"> — {parts.join(", ")}</span>
@@ -145,9 +145,7 @@ function SinceSnapshotSummary({
         Since your {day(rows[0]!.snapshotDate)} snapshot, across {rows.length}{" "}
         linked account{rows.length === 1 ? "" : "s"}:{" "}
       </span>
-      <span
-        className={`font-semibold ${change >= 0 ? "text-green-600" : "text-red-600"}`}
-      >
+      <span className={`font-semibold ${gainLossTextColor(change, "good")}`}>
         {signed(change)}
       </span>
       <span className="text-muted">
@@ -157,63 +155,6 @@ function SinceSnapshotSummary({
         {estimate && " (estimate)"}
       </span>
     </p>
-  );
-}
-
-/** Stored cost basis vs what the institution's average cost says; one click to use it. */
-function CostBasisSuggestion({
-  performanceAccountId,
-  c,
-}: {
-  performanceAccountId: number;
-  c: NonNullable<AccountInsight["costBasis"]>;
-}) {
-  const utils = trpc.useUtils();
-  const save = trpc.performance.updateCostBasis.useMutation({
-    onSuccess: () =>
-      Promise.all([
-        utils.investments.computeAccountInsights.invalidate(),
-        utils.performance.invalidate(),
-      ]),
-  });
-  const differs = Math.abs(c.suggested - c.stored) >= 1;
-  const costBasis = c.suggested.toFixed(2);
-  return (
-    <div className="text-xs">
-      <p className="text-muted">
-        Cost basis recorded:{" "}
-        <span className="text-primary">{formatCurrency(c.stored)}</span>
-        {differs || !c.complete ? (
-          <>
-            . From the institution&apos;s average cost
-            {c.asOf ? ` (${day(c.asOf)})` : ""}:{" "}
-            <span className="text-primary font-medium">
-              {formatCurrency(c.suggested)}
-            </span>
-            {c.unknownValue > 0 &&
-              ` — not counting ${formatCurrency(c.unknownValue)} of holdings with no reported cost`}
-            {c.unvalued > 0 &&
-              ` — not counting ${c.unvalued} holding${c.unvalued === 1 ? "" : "s"} with no price and no reported value`}
-            .{" "}
-            {differs && (
-              <button
-                type="button"
-                className="hover:text-primary underline"
-                disabled={save.isPending}
-                onClick={() => save.mutate({ performanceAccountId, costBasis })}
-              >
-                {save.isPending ? "Saving…" : "Use it"}
-              </button>
-            )}
-          </>
-        ) : (
-          " — matches the institution's average cost."
-        )}
-      </p>
-      {save.isError && (
-        <p className="text-red-600">Couldn&apos;t save: {save.error.message}</p>
-      )}
-    </div>
   );
 }
 

@@ -2,7 +2,11 @@ import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-con
 import { MEANINGFUL_CHANGE } from "@/lib/pure/retirement/strategy-levers";
 import type { RouterOutputs } from "@/lib/trpc";
 import { formatSuccessPercent } from "@/lib/utils/format";
+import { gainLossTextColor } from "@/lib/utils/colors";
 import { comparisonRunWords } from "@/lib/config/display-labels/simulation-results";
+import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
+import { TextAction } from "@/components/ui/text-action";
 type StrategyAnalyzerProps = {
   analyzerEnabled: boolean;
   setAnalyzerEnabled: (enabled: boolean) => void;
@@ -12,6 +16,17 @@ type StrategyAnalyzerProps = {
     isError: boolean;
   };
 };
+/** A change in percentage points, signed and coloured; nothing for none. */
+function Delta({ pp }: { pp: number }) {
+  if (pp === 0) return null;
+  return (
+    <span className={gainLossTextColor(pp)}>
+      {" "}
+      ({pp > 0 ? "+" : ""}
+      {pp}pp)
+    </span>
+  );
+}
 /** The opt-in strategy analyzer: its button, its states and the levers it ranks. */
 export function StrategyAnalyzer({
   analyzerEnabled,
@@ -19,137 +34,96 @@ export function StrategyAnalyzer({
   analyzerQuery,
 }: StrategyAnalyzerProps) {
   const { data } = analyzerQuery;
+  const dismiss = (
+    <span className="ml-2">
+      <TextAction tone="muted" onClick={() => setAnalyzerEnabled(false)}>
+        Dismiss
+      </TextAction>
+    </span>
+  );
   return (
     <div className="mt-4 border-t pt-3">
       {!analyzerEnabled ? (
         <div className="flex justify-end">
-          <button
+          <Button
+            variant="secondary"
+            size="xs"
             onClick={() => setAnalyzerEnabled(true)}
-            className="text-label rounded border border-sky-400/30 px-2 py-0.5 text-sky-400 transition-colors hover:border-sky-400/60 hover:text-sky-300"
           >
             Analyze My Strategy →
-          </button>
+          </Button>
         </div>
       ) : analyzerQuery.isLoading ? (
-        <div className="text-faint animate-pulse py-3 text-center text-xs">
+        <div className="text-muted animate-pulse py-3 text-center text-xs">
           Running scenario analysis...
         </div>
       ) : data && !data.baseline ? (
-        <div className="text-faint rounded-lg border border-amber-500/20 bg-amber-950/20 p-3 text-xs">
+        <Callout tone="warn">
           {"notConfigured" in data
             ? SIMULATION_NOT_CONFIGURED_MESSAGE[data.notConfigured]
             : "Add a person and configure retirement settings to analyze your strategy."}
-        </div>
+        </Callout>
       ) : data?.baseline && data.recommendations.length > 0 ? (
-        <div className="rounded-lg border border-sky-500/20 bg-sky-950/20 p-4">
+        <Callout tone="info">
           <div className="mb-3 flex items-center justify-between">
             <div>
-              <h4 className="text-primary text-sm font-semibold">
+              <h4 className="text-sm font-semibold text-blue-800">
                 Strategy Analysis — {data.strategyLabel}
               </h4>
-              <p className="text-label text-faint">
+              <p className="text-label">
                 Current settings:{" "}
                 {formatSuccessPercent(data.baseline.successRate)} success ·{" "}
                 {formatSuccessPercent(data.baseline.stabilityRate)} stability
               </p>
             </div>
-            <button
-              onClick={() => setAnalyzerEnabled(false)}
-              className="text-caption text-faint hover:text-secondary"
-            >
-              Dismiss
-            </button>
+            {dismiss}
           </div>
           <div className="space-y-2">
-            {data.recommendations.map((rec, i) => {
-              const successDeltaPp = Math.round(rec.successDelta * 100);
-              const stabilityDeltaPp = Math.round(rec.stabilityDelta * 100);
-              return (
-                <div key={rec.label} className="flex items-start gap-2 text-xs">
-                  <span className="shrink-0 font-bold text-sky-400">
-                    {i + 1}.
+            {data.recommendations.map((rec, i) => (
+              <div key={rec.label} className="flex items-start gap-2 text-xs">
+                <span className="shrink-0 font-bold text-blue-800">
+                  {i + 1}.
+                </span>
+                <div>
+                  <span className="text-primary">
+                    {rec.label}: {rec.currentValue} → {rec.adjustedValue}
                   </span>
-                  <div>
-                    <span className="text-secondary">
-                      {rec.label}: {rec.currentValue} → {rec.adjustedValue}
-                    </span>
-                    <div className="text-faint mt-0.5">
-                      Success: {formatSuccessPercent(rec.successRate)}
-                      {successDeltaPp !== 0 && (
-                        <span
-                          className={
-                            successDeltaPp > 0
-                              ? "text-green-400"
-                              : "text-red-400"
-                          }
-                        >
-                          {" "}
-                          ({successDeltaPp > 0 ? "+" : ""}
-                          {successDeltaPp}pp)
-                        </span>
-                      )}
-                      {" · "}Stability:{" "}
-                      {formatSuccessPercent(rec.stabilityRate)}
-                      {stabilityDeltaPp !== 0 && (
-                        <span
-                          className={
-                            stabilityDeltaPp > 0
-                              ? "text-green-400"
-                              : "text-red-400"
-                          }
-                        >
-                          {" "}
-                          ({stabilityDeltaPp > 0 ? "+" : ""}
-                          {stabilityDeltaPp}pp)
-                        </span>
-                      )}
-                    </div>
+                  <div className="mt-0.5">
+                    Success: {formatSuccessPercent(rec.successRate)}
+                    <Delta pp={Math.round(rec.successDelta * 100)} />
+                    {" · "}Stability: {formatSuccessPercent(rec.stabilityRate)}
+                    <Delta pp={Math.round(rec.stabilityDelta * 100)} />
                   </div>
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </div>
-          <p className="text-caption text-faint mt-3">
+          <p className="text-caption mt-3">
             Full engine assumptions used with only the stated change.{" "}
             {comparisonRunWords(data.run.taxMode)}.
           </p>
-        </div>
+        </Callout>
       ) : analyzerQuery.data?.diagnosis === "healthy" ? (
-        <div className="text-faint rounded-lg border border-green-500/20 bg-green-950/20 p-3 text-xs">
+        <Callout tone="success">
           Your strategy is well-optimized — no single parameter change produces
           a meaningful improvement (&gt;{MEANINGFUL_CHANGE * 100}pp). Consider
           broader changes like increasing guaranteed income or adjusting your
           timeline.
-          <button
-            onClick={() => setAnalyzerEnabled(false)}
-            className="text-caption text-faint hover:text-secondary ml-2"
-          >
-            Dismiss
-          </button>
-        </div>
+          {dismiss}
+        </Callout>
       ) : analyzerQuery.isError ? (
-        <div className="text-faint rounded-lg border border-red-500/20 bg-red-950/20 p-3 text-xs">
+        <Callout tone="error">
           Analysis failed. Try again or adjust your inputs.
-          <button
-            onClick={() => setAnalyzerEnabled(false)}
-            className="text-caption text-faint hover:text-secondary ml-2"
-          >
-            Dismiss
-          </button>
-        </div>
+          {dismiss}
+        </Callout>
       ) : analyzerQuery.data ? (
-        <div className="text-faint rounded-lg border border-amber-500/20 bg-amber-950/20 p-3 text-xs">
+        <Callout tone="warn">
           No parameter changes produce a meaningful improvement (&gt;
           {MEANINGFUL_CHANGE * 100}pp) for your current configuration. The
           biggest gains would come from changes outside strategy parameters
           (saving more, delaying retirement, increasing guaranteed income).
-          <button
-            onClick={() => setAnalyzerEnabled(false)}
-            className="text-caption text-faint hover:text-secondary ml-2"
-          >
-            Dismiss
-          </button>
-        </div>
+          {dismiss}
+        </Callout>
       ) : null}
     </div>
   );

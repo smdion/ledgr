@@ -91,9 +91,270 @@ describe("PortfolioSection — shared performanceAccountId across owners", () =>
 
     expect(mutationCalls("sync.updateAccountMappings")).toHaveLength(1);
     const call = mutationCalls("sync.updateAccountMappings")[0] as {
-      mappings: { localName: string }[];
+      mappings: { localName: string; ownerPersonId?: number }[];
     };
     const newMapping = call.mappings[call.mappings.length - 1]!;
     expect(newMapping.localName).toBe("Traditional IRA — Bob");
+    expect(newMapping.ownerPersonId).toBe(2);
+  });
+
+  it("a part whose name the other part shares is added with its own owner, and the other stays on offer", () => {
+    const part = { label: "Our IRA", performanceAccountId: 5 };
+    const portfolio = makePortfolio({
+      localAccounts: [
+        { ...part, balance: 50000, ownerPersonId: 1 },
+        { ...part, balance: 30000, ownerPersonId: 2 },
+      ],
+    });
+    const { rerender } = render(
+      <PortfolioSection service="actual" portfolio={portfolio} />,
+    );
+    const options = () =>
+      Array.from(
+        screen.getByLabelText<HTMLSelectElement>("Ledgr Account").options,
+      ).filter((o) => o.textContent?.startsWith("Our IRA"));
+    fireEvent.change(screen.getByLabelText("Ledgr Account"), {
+      target: { value: options()[1]!.value },
+    });
+    fireEvent.change(screen.getByLabelText("Tracking Account"), {
+      target: { value: "remote-1" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add", hidden: true }));
+    const saved = {
+      localId: "performance:5",
+      localName: "Our IRA",
+      remoteAccountId: "remote-1",
+      syncDirection: "push" as const,
+      performanceAccountId: 5,
+      ownerPersonId: 2,
+    };
+    expect(mutationCalls("sync.updateAccountMappings")).toEqual([
+      { service: "actual", mappings: [saved] },
+    ]);
+    rerender(
+      <PortfolioSection
+        service="actual"
+        portfolio={{ ...portfolio, existingMappings: [saved] }}
+      />,
+    );
+    expect(options().map((o) => o.textContent)).toEqual([
+      "Our IRA ($50,000.00)",
+    ]);
   });
 });
+
+describe.each(["ynab", "actual"] as const)(
+  "PortfolioSection — an account renamed after its mapping was saved (%s)",
+  (service) => {
+    const part = (
+      performanceAccountId: number,
+      label: string,
+      balance: number,
+      extra: { formerLabel?: string; ownerPersonId?: number } = {},
+    ) => ({
+      performanceAccountId,
+      label,
+      balance,
+      ownerPersonId: null,
+      ...extra,
+    });
+    const saved = (
+      performanceAccountId: number,
+      localName: string,
+      remoteAccountId = "remote-1",
+    ) => ({
+      localId: `performance:${performanceAccountId}`,
+      localName,
+      remoteAccountId,
+      syncDirection: "push" as const,
+      performanceAccountId,
+    });
+    const remote = (id: string) => ({
+      id,
+      name: `Remote ${id}`,
+      balance: 0,
+      type: "other" as const,
+    });
+    const show = (overrides: Parameters<typeof makePortfolio>[0]) =>
+      render(
+        <PortfolioSection
+          service={service}
+          portfolio={makePortfolio({
+            trackingAccounts: [remote("remote-1"), remote("remote-2")],
+            ...overrides,
+          })}
+        />,
+      );
+    /** The Ledgr accounts both pickers offer (the fixed Cash rows left out). */
+    const offered = () =>
+      ["Ledgr Account", "Link to existing account"].map((name) =>
+        screen
+          .queryAllByRole<HTMLOptionElement>("option", { hidden: true })
+          .filter(
+            (o) => o.closest("select")?.getAttribute("aria-label") === name,
+          )
+          .filter((o) => /^(performance|asset|debt|mortgage):/.test(o.value))
+          .map((o) => o.value.split("|")[1]),
+      );
+    const sentMappings = () =>
+      (
+        mutationCalls("sync.updateAccountMappings").at(-1) as {
+          mappings: unknown[];
+        }
+      ).mappings;
+
+    const renamed = part(1, "Joint Rollover IRA (Acme)", 40000, {
+      formerLabel: "Joint IRA (Acme)",
+    });
+    const other = part(2, "Joint New IRA (Acme)", 5000);
+
+    it.each([
+      ["before the account had a label", "Joint IRA (Acme)"],
+      ["under an earlier label", "Joint Old IRA (Acme)"],
+    ])("isn't offered again when saved %s", (_when, localName) => {
+      show({
+        localAccounts: [renamed, other],
+        existingMappings: [saved(1, localName)],
+      });
+      expect(offered()).toEqual([[other.label], [other.label]]);
+      expect(screen.getByText(renamed.label)).toBeInTheDocument();
+      expect(screen.queryByText(localName)).toBeNull();
+    });
+
+    it("isn't offered again on an install with no labels or institution", () => {
+      show({
+        localAccounts: [part(1, "Joint IRA ()", 40000)],
+        existingMappings: [saved(1, "IRA")],
+      });
+      expect(offered()).toEqual([[], []]);
+      expect(screen.getByText("Joint IRA ()")).toBeInTheDocument();
+    });
+
+    it("counts in the rollup, under its name now", () => {
+      show({
+        localAccounts: [renamed, other],
+        existingMappings: [
+          saved(1, "Joint Old IRA (Acme)"),
+          saved(2, other.label),
+        ],
+      });
+      expect(
+        screen.getByText(/Joint Rollover IRA \(Acme\) \+ Joint New IRA/),
+      ).toHaveTextContent("$45,000");
+    });
+
+    it("leaves an open debt on offer when a paid-off one of its name is mapped", () => {
+      show({
+        localAccounts: [],
+        debtAccounts: [
+          {
+            id: 9,
+            label: "Car loan",
+            value: -8000,
+            enteredBalance: 8000,
+            apiBalance: undefined,
+            apiBalanceDate: null,
+          },
+        ],
+        existingMappings: [
+          {
+            localId: "debt:4",
+            localName: "Car loan",
+            remoteAccountId: "remote-1",
+            syncDirection: "pull",
+            debtId: 4,
+          },
+        ],
+      });
+      expect(offered()).toEqual([["Car loan"], ["Car loan"]]);
+    });
+
+    describe("shared by two owners", () => {
+      const alex = part(1, "Alex Rollover IRA (Acme)", 30000, {
+        formerLabel: "Alex IRA (Acme)",
+        ownerPersonId: 1,
+      });
+      const sam = part(1, "Sam Rollover IRA (Acme)", 20000, {
+        formerLabel: "Sam IRA (Acme)",
+        ownerPersonId: 2,
+      });
+
+      it("offers only the other owner's part when the name before the label fits one", () => {
+        show({
+          localAccounts: [alex, sam],
+          existingMappings: [saved(1, "Sam IRA (Acme)")],
+        });
+        expect(offered()).toEqual([[alex.label], [alex.label]]);
+        expect(screen.getByText(sam.label)).toBeInTheDocument();
+      });
+
+      it("offers neither part when the saved name fits none", () => {
+        show({
+          localAccounts: [alex, sam],
+          existingMappings: [saved(1, "Sam Old IRA (Acme)")],
+        });
+        expect(offered()).toEqual([[], []]);
+        expect(screen.getByText("Sam Old IRA (Acme)")).toBeInTheDocument();
+      });
+
+      it("counts each part once in the rollup when two saved names fit none", () => {
+        show({
+          localAccounts: [alex, sam],
+          existingMappings: [
+            saved(1, "Alex Old IRA (Acme)"),
+            saved(1, "Sam Old IRA (Acme)"),
+          ],
+        });
+        expect(
+          screen.getByText(/Alex Old IRA \(Acme\) \+ Sam Old IRA/),
+        ).toHaveTextContent("$50,000");
+      });
+    });
+
+    it("sends the other mappings back as stored on an add, a removal and a direction change", () => {
+      const old = saved(1, "Joint Old IRA (Acme)");
+      // A sync setting only a newer Ledgr knows.
+      const unreadable = Object.assign(
+        saved(2, "Joint IRA (Acme)", "remote-3"),
+        { syncDirection: "mirror" },
+      );
+      const car = {
+        localId: "asset:4",
+        localName: "Car",
+        remoteAccountId: "remote-4",
+        syncDirection: "pull" as const,
+        assetId: 4,
+      };
+      const existingMappings = [old, unreadable, car];
+      show({
+        localAccounts: [
+          renamed,
+          part(2, "Joint New IRA (Acme)", 5000, {
+            formerLabel: "Joint IRA (Acme)",
+          }),
+          part(3, "Sam 401k (Acme)", 7000),
+        ],
+        assetAccounts: [{ id: 4, label: "Car", balance: 9000 }],
+        existingMappings,
+      });
+
+      fireEvent.change(screen.getByLabelText("Link to existing account"), {
+        target: { value: "performance:3|Sam 401k (Acme)" },
+      });
+      expect(sentMappings()).toEqual([
+        ...existingMappings,
+        { ...saved(3, "Sam 401k (Acme)", "remote-2"), ownerPersonId: null },
+      ]);
+
+      fireEvent.click(screen.getAllByText("×")[2]!);
+      expect(sentMappings()).toEqual([old, unreadable]);
+
+      fireEvent.click(screen.getByTitle(/click to change/));
+      expect(sentMappings()).toEqual([
+        old,
+        unreadable,
+        { ...car, syncDirection: expect.not.stringMatching("pull") },
+      ]);
+    });
+  },
+);

@@ -18,6 +18,7 @@ import { taxTreatmentToShortLabel } from "@/lib/config/display-labels";
 import { protectedProcedure, contributionProfileProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { readContributionActiveFields } from "@/lib/db/stored-active-fields";
+import { readStoredMatchType } from "@/lib/db/stored-match-type";
 import {
   mergeActiveFields,
   patchActiveFieldEntry,
@@ -67,7 +68,6 @@ export const contributionProfileRouter = createTRPCRouter({
       .select()
       .from(schema.contributionProfiles)
       .orderBy(schema.contributionProfiles.createdAt);
-
     const {
       contribs,
       jobs,
@@ -77,9 +77,11 @@ export const contributionProfileRouter = createTRPCRouter({
     } = await loadLiveContribData(ctx.db, ctx.scope.asOf, ctx.scope);
     const capHousehold = await loadCapHousehold(
       ctx.db,
-      await getAllPeople(ctx.db),
+      await ctx.scope.load(getAllPeople),
       null,
       ctx.scope.asOf,
+      ctx.scope.asOf.getFullYear(),
+      ctx.scope,
     );
 
     return profiles.map((profile) => {
@@ -105,7 +107,6 @@ export const contributionProfileRouter = createTRPCRouter({
         (sum, val) => sum + val,
         0,
       );
-
       const accountActiveFields = readContributionActiveFields(
         profile.contributionActiveFields,
         profile.id,
@@ -169,11 +170,10 @@ export const contributionProfileRouter = createTRPCRouter({
         id: row.id,
         accountName:
           sameName.length > 0 ? `${accountName} — ${taxLabel}` : accountName,
-        /** Only a payroll account can be taken from bonus checks. */
         isPayroll: isPaidThroughPayroll(row),
         live: {
           // No contribution value or method: only a profile's entry has one.
-          employerMatchType: row.employerMatchType,
+          employerMatchType: readStoredMatchType(row, {}).employerMatchType,
           employerMatchValue: row.employerMatchValue,
           employerMatchRate: row.employerMatchRate,
           employerMaxMatchPct: row.employerMaxMatchPct,

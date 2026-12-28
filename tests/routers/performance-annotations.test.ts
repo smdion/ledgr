@@ -20,10 +20,7 @@ const createTestCaller = createTestCallerFor({
   performance: performanceRouter,
 });
 
-vi.mock("@/lib/budget-api", () => ({
-  getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
-  cacheGet: vi.fn().mockResolvedValue(null),
-}));
+vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
 
 let t: Awaited<ReturnType<typeof createTestCaller>>;
 let acct: number;
@@ -74,7 +71,13 @@ describe("accepting a gap", () => {
     });
     let row = await checksOf(id);
     expect(row.checks).toEqual([
-      { kind: "unbalanced", amount: 50, accepted: true },
+      {
+        kind: "unbalanced",
+        amount: 50,
+        gain: 200,
+        endingOn: null,
+        accepted: true,
+      },
     ]);
     expect(row.acceptedChecks.unbalanced).toMatchObject({
       amount: 50,

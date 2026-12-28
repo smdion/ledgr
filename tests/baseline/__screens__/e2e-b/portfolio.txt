@@ -23,7 +23,7 @@ Jordan$338,000.00(54.7%)
 Riley$140,000.00(22.7%)
 Joint$140,000.00(22.7%)
 Total$618,000.00
-Tax Bucket
+Tax Bucket?
 Traditional$405,000.00(65.5%)
 After-tax$140,000.00(22.7%)
 Roth$45,000.00(7.3%)
@@ -51,4 +51,4 @@ Snapshot History
 (1 snapshot)
 Account & Contribution Settings
 ?(5 accounts)
-Holding history
+Holding History

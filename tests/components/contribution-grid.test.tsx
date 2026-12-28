@@ -20,6 +20,8 @@ function goal(goalId: number, name: string, monthly: number): GoalProjection {
     current: 100,
     target: 6000,
     targetMode: "fixed",
+    targetDate: null,
+    efundNeeded: null,
     monthlyAllocation: monthly,
     monthlyAllocations: [monthly, monthly],
     balances: [100 + monthly, 100 + monthly * 2],

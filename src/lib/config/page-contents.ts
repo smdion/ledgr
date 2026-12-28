@@ -129,8 +129,8 @@ export const PAGE_CONTENTS = [
   {
     page: "Historical",
     shows:
-      "Each finalized year's figures, and each person's jobs and salaries.",
-    cards: ["Year-End History", "Job History"],
+      "Each finalized year's figures, two years compared, and each person's jobs and salaries.",
+    cards: ["Year-End History", "Compare Years", "Job History"],
   },
   {
     page: "Utilities",
@@ -161,18 +161,19 @@ export const PAGE_CONTENTS = [
       "Portfolio Survival",
       "Coast FIRE",
       "Nest Egg at Retirement",
+      "Peak Balance",
       "End Balance",
       "Lifetime Stability",
       "Simulation Assumptions",
       "Withdrawal Strategy Comparison",
-      "Projection health",
+      "Projection Health",
     ],
   },
   {
     page: "Taxes this year",
     shows:
       "This year's federal tax on pay and bonus, the filing status, and whether a Roth IRA can be funded directly.",
-    cards: ["Projected tax", "Filing status", "Roth IRA"],
+    cards: ["Projected tax", "Filing Status", "Roth IRA"],
   },
   {
     page: "Tax buckets & basis",
@@ -183,7 +184,7 @@ export const PAGE_CONTENTS = [
   {
     page: "Roth & conversions",
     shows:
-      "When Roth conversions pay off, and which withdrawal order costs the least tax over a lifetime.",
+      "When Roth conversions pay off, and which withdrawal order leaves the most after-tax value in today's dollars.",
     cards: [
       "Profile",
       "Roth conversion explorer",
@@ -206,23 +207,23 @@ export const PAGE_CONTENTS = [
   {
     page: "Recommendations",
     shows: "Next steps in order, drawn from milestones and the other pages.",
-    cards: ["What to do"],
+    cards: ["What to Do"],
   },
   {
     page: "Milestones",
     shows:
       "Milestones reached, where the household stands, and the Financial Order of Operations.",
-    cards: ["Where you stand", "Financial Order of Operations"],
+    cards: ["Where You Stand", "Financial Order of Operations"],
   },
   {
     page: "Benchmarks",
     shows:
       "Returns against the market, what the household holds, its mix against its target, and fund costs.",
     cards: [
-      "How you did vs the market",
-      "How you're doing",
-      "What you hold now",
-      "Your mix vs your target",
+      "How You Did vs the Market",
+      "How You're Doing",
+      "What You Hold Now",
+      "Your Mix vs Your Target",
       "What it costs",
     ],
   },

@@ -5,7 +5,11 @@ import { useState } from "react";
 import { AddYearPanel, DeleteYearConfirm } from "./tax-year-actions";
 import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
+import { Card } from "@/components/ui/card";
 import { InlineEdit } from "@/components/ui/inline-edit";
+import { ScrollEdges } from "@/components/ui/scroll-edges";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { TextAction } from "@/components/ui/text-action";
 import { SettingsQueryBoundary, queryPending } from "./settings-query-boundary";
 import { formatCurrency } from "@/lib/utils/format";
 const HOUSEHOLD_SIZES = ["1", "2", "3", "4", "5", "6", "7", "8"] as const;
@@ -85,10 +89,7 @@ export function FplByHouseholdSettings({ year }: { year: number }) {
 
   if (!row) {
     return (
-      <div>
-        <h2 className="mb-4 text-lg font-semibold">
-          ACA Federal Poverty Level
-        </h2>
+      <Card title="ACA Federal Poverty Level" titleAs="h2">
         <AddYearPanel
           message={<>No FPL table configured for {activeYear}.</>}
           admin={admin}
@@ -99,14 +100,12 @@ export function FplByHouseholdSettings({ year }: { year: number }) {
           noneLabel="All zero"
           onAdd={handleAddYear}
         />
-      </div>
+      </Card>
     );
   }
 
   return (
-    <div>
-      <h2 className="mb-4 text-lg font-semibold">ACA Federal Poverty Level</h2>
-
+    <Card title="ACA Federal Poverty Level" titleAs="h2">
       <p className="text-muted mb-4 text-xs">
         Coverage-year FPL — HHS publishes these guidelines the PRIOR calendar
         year. Determines the 400% FPL ACA subsidy cliff (4× the
@@ -125,22 +124,19 @@ export function FplByHouseholdSettings({ year }: { year: number }) {
       )}
 
       <div className="overflow-hidden rounded-lg border">
-        <div className="bg-surface-sunken border-b px-4 py-2">
-          <h3 className="text-primary font-medium">
-            By Household Size
-            {admin && row.shipped && row.origin === "user" && (
-              <button
-                type="button"
-                onClick={() => resetMutation.mutate({ id: row.id })}
-                className="text-caption ml-2 font-normal text-blue-600 hover:underline"
-                title="You changed this table — put back Ledgr's default"
-              >
-                Reset to default
-              </button>
-            )}
-          </h3>
+        <div className="bg-surface-sunken flex items-baseline gap-2 border-b px-4 py-2">
+          <SectionHeading as="h3">By Household Size</SectionHeading>
+          {admin && row.shipped && row.origin === "user" && (
+            <TextAction
+              tone="link"
+              onClick={() => resetMutation.mutate({ id: row.id })}
+              title="You changed this table — put back Ledgr's default"
+            >
+              Reset to default
+            </TextAction>
+          )}
         </div>
-        <div className="overflow-x-auto p-3">
+        <ScrollEdges className="p-3">
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="text-muted text-xs">
@@ -169,7 +165,7 @@ export function FplByHouseholdSettings({ year }: { year: number }) {
               </tr>
             </tbody>
           </table>
-        </div>
+        </ScrollEdges>
       </div>
 
       <div className="mt-4 flex items-center justify-between">
@@ -180,14 +176,14 @@ export function FplByHouseholdSettings({ year }: { year: number }) {
           years.length > 1 &&
           !row.shipped &&
           confirmDelete !== activeYear && (
-            <button
+            <TextAction
+              tone="danger"
               onClick={() => setConfirmDelete(activeYear)}
-              className="text-xs text-red-500 hover:text-red-700"
             >
               Delete {activeYear}
-            </button>
+            </TextAction>
           )}
       </div>
-    </div>
+    </Card>
   );
 }

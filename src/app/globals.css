@@ -11,7 +11,13 @@
  */
 
 /* Class-based dark mode — matches the .dark toggle on <html> */
-@variant dark (&:where(.dark, .dark *));
+@custom-variant dark {
+  @media screen {
+    &:where(.dark, .dark *) {
+      @slot;
+    }
+  }
+}
 
 /*
  * Privacy mode squiggles. maskedAmount() (src/lib/utils/format.ts) uses
@@ -96,6 +102,19 @@
   --color-surface-divider: var(--surface-divider);
   --color-surface-emphasis: var(--surface-emphasis);
 
+  /* Solid fills: a filled control with on-solid text on top. The same in
+   * both modes, since the palette remap lightens -600 shades in dark. */
+  --color-solid-accent: var(--solid-accent);
+  --color-solid-accent-hover: var(--solid-accent-hover);
+  --color-solid-accent-deep: var(--solid-accent-deep);
+  --color-solid-danger: var(--solid-danger);
+  --color-solid-danger-hover: var(--solid-danger-hover);
+  --color-solid-warning: var(--solid-warning);
+  --color-solid-warning-hover: var(--solid-warning-hover);
+  --color-solid-success: var(--solid-success);
+  --color-solid-success-hover: var(--solid-success-hover);
+  --color-on-solid: var(--on-solid);
+
   --color-input: var(--input-bg);
   --color-input-border: var(--input-border);
   --color-input-text: var(--input-text);
@@ -135,6 +154,7 @@
   --color-blue-600: rgb(var(--c-blue-600));
   --color-blue-700: rgb(var(--c-blue-700));
   --color-blue-800: rgb(var(--c-blue-800));
+  --color-blue-900: rgb(var(--c-blue-900));
 
   --color-indigo-50: rgb(var(--c-indigo-50));
   --color-indigo-100: rgb(var(--c-indigo-100));
@@ -152,6 +172,7 @@
   --color-amber-600: rgb(var(--c-amber-600));
   --color-amber-700: rgb(var(--c-amber-700));
   --color-amber-800: rgb(var(--c-amber-800));
+  --color-amber-900: rgb(var(--c-amber-900));
 
   --color-yellow-50: rgb(var(--c-yellow-50));
   --color-yellow-100: rgb(var(--c-yellow-100));
@@ -254,7 +275,7 @@
   --text-primary: #111827;
   --text-secondary: #374151;
   --text-muted: #6b7280;
-  --text-faint: #9ca3af;
+  --text-faint: #6e7582; /* 4.64:1 on white */
 
   /* ── Borders (semantic border roles — use instead of border-gray-*) ── */
   --border-default: #edeef0;
@@ -270,6 +291,18 @@
   --input-text: #111827;
   --input-placeholder: #9ca3af;
   --slider-track: #d1d5db;
+
+  /* ── Solid fills (not overridden in .dark: on-solid passes 4.5:1 on each) ── */
+  --solid-accent: #2563eb; /* blue-600, 5.17:1 */
+  --solid-accent-hover: #1d4ed8;
+  --solid-accent-deep: #4338ca; /* indigo-700, a gradient's far end */
+  --solid-danger: #dc2626; /* red-600, 4.83:1 */
+  --solid-danger-hover: #b91c1c;
+  --solid-warning: #b45309; /* amber-700, 5.02:1 */
+  --solid-warning-hover: #92400e;
+  --solid-success: #15803d; /* green-700, 5.02:1 */
+  --solid-success-hover: #166534;
+  --on-solid: #ffffff;
 
   /* ═══ Color Palette (RGB triplets for alpha support) ═══ */
 
@@ -294,6 +327,7 @@
   --c-blue-600: 37 99 235;
   --c-blue-700: 29 78 216;
   --c-blue-800: 30 64 175;
+  --c-blue-900: 28 57 142; /* Tailwind 4's blue-900 */
 
   /* ── Indigo ── */
   --c-indigo-50: 238 242 255;
@@ -313,6 +347,7 @@
   --c-amber-600: 217 119 6;
   --c-amber-700: 180 83 9;
   --c-amber-800: 146 64 14;
+  --c-amber-900: 123 51 6; /* Tailwind 4's amber-900 */
 
   /* ── Yellow ── */
   --c-yellow-50: 254 252 232;
@@ -386,154 +421,159 @@
   --c-cyan-600: 8 145 178;
 }
 
+/* Screen only: a printout takes :root's light values in either theme. */
 .dark {
-  /* ── Core ── */
-  --background: #0f172a;
-  --foreground: #e2e8f0;
+  @media screen {
+    /* ── Core ── */
+    --background: #0f172a;
+    --foreground: #e2e8f0;
 
-  /* ── Surfaces ── */
-  --surface-primary: #1e293b;
-  --surface-secondary: #0f172a;
-  --surface-elevated: #253347;
-  --surface-sunken: #0f172a;
-  --surface-strong: #334155;
-  --surface-divider: #475569; /* slate-600 — dividers, inactive dots */
-  --surface-emphasis: #cbd5e1; /* slate-300 — light marker on dark surfaces */
+    /* ── Surfaces ── */
+    --surface-primary: #1e293b;
+    --surface-secondary: #0f172a;
+    --surface-elevated: #253347;
+    --surface-sunken: #0f172a;
+    --surface-strong: #334155;
+    --surface-divider: #475569; /* slate-600 — dividers, inactive dots */
+    --surface-emphasis: #cbd5e1; /* slate-300 — light marker on dark surfaces */
 
-  /* ── Text ── */
-  --text-primary: #f1f5f9;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --text-faint: #64748b;
+    /* ── Text ── */
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --text-faint: #8b9bb0; /* 5.16:1 on surface-primary, 4.51:1 on elevated */
 
-  /* ── Borders ── */
-  --border-default: #222d3b;
-  --border-subtle: #1f2a37;
-  --border-strong: #2a3748;
+    /* ── Borders ── */
+    --border-default: #222d3b;
+    --border-subtle: #1f2a37;
+    --border-strong: #2a3748;
 
-  /* ── Focus ── */
-  --focus-ring: 125 211 252;
+    /* ── Focus ── */
+    --focus-ring: 125 211 252;
 
-  /* ── Forms ── */
-  --input-bg: #1e293b;
-  --input-border: #475569;
-  --input-text: #e2e8f0;
-  --input-placeholder: #64748b;
-  --slider-track: #374151;
+    /* ── Forms ── */
+    --input-bg: #1e293b;
+    --input-border: #475569;
+    --input-text: #e2e8f0;
+    --input-placeholder: #64748b;
+    --slider-track: #374151;
 
-  /* ═══ Color Palette — Dark overrides ═══ */
+    /* ═══ Color Palette — Dark overrides ═══ */
 
-  /* ── Gray ── */
-  --c-gray-50: 15 23 42;
-  --c-gray-100: 37 51 71;
-  --c-gray-200: 51 65 85;
-  --c-gray-300: 71 85 105;
-  --c-gray-400: 126 143 166;
-  --c-gray-500: 168 184 204;
-  --c-gray-600: 168 184 204;
-  --c-gray-700: 203 213 225;
-  --c-gray-800: 226 232 240;
-  --c-gray-900: 241 245 249;
+    /* ── Gray ── */
+    --c-gray-50: 15 23 42;
+    --c-gray-100: 37 51 71;
+    --c-gray-200: 51 65 85;
+    --c-gray-300: 71 85 105;
+    --c-gray-400: 126 143 166;
+    --c-gray-500: 168 184 204;
+    --c-gray-600: 168 184 204;
+    --c-gray-700: 203 213 225;
+    --c-gray-800: 226 232 240;
+    --c-gray-900: 241 245 249;
 
-  /* ── Blue ── */
-  --c-blue-50: 23 47 74;
-  --c-blue-100: 30 58 95;
-  --c-blue-200: 30 64 175;
-  --c-blue-300: 30 64 175;
-  --c-blue-500: 96 165 250;
-  --c-blue-600: 96 165 250;
-  --c-blue-700: 147 197 253;
-  --c-blue-800: 191 219 254;
+    /* ── Blue ── */
+    --c-blue-50: 23 47 74;
+    --c-blue-100: 30 58 95;
+    --c-blue-200: 30 64 175;
+    --c-blue-300: 30 64 175;
+    --c-blue-500: 96 165 250;
+    --c-blue-600: 96 165 250;
+    --c-blue-700: 147 197 253;
+    --c-blue-800: 191 219 254;
+    --c-blue-900: 219 234 254;
 
-  /* ── Indigo ── */
-  --c-indigo-50: 30 33 58;
-  --c-indigo-100: 38 37 85;
-  --c-indigo-400: 99 102 241;
-  --c-indigo-500: 129 140 248;
-  --c-indigo-600: 129 140 248;
-  --c-indigo-700: 165 180 252;
-  --c-indigo-800: 199 210 254;
+    /* ── Indigo ── */
+    --c-indigo-50: 30 33 58;
+    --c-indigo-100: 38 37 85;
+    --c-indigo-400: 99 102 241;
+    --c-indigo-500: 129 140 248;
+    --c-indigo-600: 129 140 248;
+    --c-indigo-700: 165 180 252;
+    --c-indigo-800: 199 210 254;
 
-  /* ── Amber ── */
-  --c-amber-50: 50 36 15;
-  --c-amber-100: 120 53 15;
-  --c-amber-200: 146 64 14;
-  --c-amber-300: 180 83 9;
-  --c-amber-500: 245 158 11;
-  --c-amber-600: 251 191 36;
-  --c-amber-700: 252 211 77;
-  --c-amber-800: 251 191 36;
+    /* ── Amber ── */
+    --c-amber-50: 50 36 15;
+    --c-amber-100: 120 53 15;
+    --c-amber-200: 146 64 14;
+    --c-amber-300: 180 83 9;
+    --c-amber-500: 245 158 11;
+    --c-amber-600: 251 191 36;
+    --c-amber-700: 252 211 77;
+    --c-amber-800: 251 191 36;
+    --c-amber-900: 254 243 199;
 
-  /* ── Yellow ── */
-  --c-yellow-50: 50 40 15;
-  --c-yellow-100: 113 63 18;
-  --c-yellow-200: 133 77 14;
-  --c-yellow-600: 250 204 21;
-  --c-yellow-700: 253 224 71;
-  --c-yellow-800: 253 224 71;
+    /* ── Yellow ── */
+    --c-yellow-50: 50 40 15;
+    --c-yellow-100: 113 63 18;
+    --c-yellow-200: 133 77 14;
+    --c-yellow-600: 250 204 21;
+    --c-yellow-700: 253 224 71;
+    --c-yellow-800: 253 224 71;
 
-  /* ── Green ── */
-  --c-green-50: 18 43 30;
-  --c-green-100: 6 78 59;
-  --c-green-200: 6 95 70;
-  --c-green-300: 4 120 87;
-  --c-green-600: 74 222 128;
-  --c-green-700: 110 231 183;
-  --c-green-800: 134 239 172;
+    /* ── Green ── */
+    --c-green-50: 18 43 30;
+    --c-green-100: 6 78 59;
+    --c-green-200: 6 95 70;
+    --c-green-300: 4 120 87;
+    --c-green-600: 74 222 128;
+    --c-green-700: 110 231 183;
+    --c-green-800: 134 239 172;
 
-  /* ── Emerald ── */
-  --c-emerald-50: 18 43 30;
-  --c-emerald-100: 6 78 59;
-  --c-emerald-200: 6 95 70;
-  --c-emerald-400: 52 211 153;
-  --c-emerald-500: 52 211 153;
-  --c-emerald-600: 52 211 153;
-  --c-emerald-700: 110 231 183;
-  --c-emerald-800: 134 239 172;
+    /* ── Emerald ── */
+    --c-emerald-50: 18 43 30;
+    --c-emerald-100: 6 78 59;
+    --c-emerald-200: 6 95 70;
+    --c-emerald-400: 52 211 153;
+    --c-emerald-500: 52 211 153;
+    --c-emerald-600: 52 211 153;
+    --c-emerald-700: 110 231 183;
+    --c-emerald-800: 134 239 172;
 
-  /* ── Red ── */
-  --c-red-50: 50 25 25;
-  --c-red-100: 127 29 29;
-  --c-red-200: 153 27 27;
-  --c-red-300: 185 28 28;
-  --c-red-400: 252 165 165;
-  --c-red-500: 248 113 113;
-  --c-red-600: 248 113 113;
-  --c-red-700: 252 165 165;
-  --c-red-800: 254 202 202;
+    /* ── Red ── */
+    --c-red-50: 50 25 25;
+    --c-red-100: 127 29 29;
+    --c-red-200: 153 27 27;
+    --c-red-300: 185 28 28;
+    --c-red-400: 252 165 165;
+    --c-red-500: 248 113 113;
+    --c-red-600: 248 113 113;
+    --c-red-700: 252 165 165;
+    --c-red-800: 254 202 202;
 
-  /* ── Purple ── */
-  --c-purple-50: 35 28 58;
-  --c-purple-100: 59 7 100;
-  --c-purple-200: 76 29 149;
-  --c-purple-400: 196 181 253;
-  --c-purple-600: 167 139 250;
-  --c-purple-700: 196 181 253;
+    /* ── Purple ── */
+    --c-purple-50: 35 28 58;
+    --c-purple-100: 59 7 100;
+    --c-purple-200: 76 29 149;
+    --c-purple-400: 196 181 253;
+    --c-purple-600: 167 139 250;
+    --c-purple-700: 196 181 253;
 
-  /* ── Orange ── */
-  --c-orange-50: 67 20 7;
-  --c-orange-100: 124 45 18;
-  --c-orange-200: 154 52 18;
-  --c-orange-600: 251 146 60;
-  --c-orange-700: 253 186 116;
-  --c-orange-800: 254 215 170;
+    /* ── Orange ── */
+    --c-orange-50: 67 20 7;
+    --c-orange-100: 124 45 18;
+    --c-orange-200: 154 52 18;
+    --c-orange-600: 251 146 60;
+    --c-orange-700: 253 186 116;
+    --c-orange-800: 254 215 170;
 
-  /* ── Violet ── */
-  --c-violet-50: 46 16 101;
-  --c-violet-100: 76 29 149;
-  --c-violet-500: 124 58 237;
-  --c-violet-600: 167 139 250;
-  --c-violet-700: 196 181 253;
+    /* ── Violet ── */
+    --c-violet-50: 46 16 101;
+    --c-violet-100: 76 29 149;
+    --c-violet-500: 124 58 237;
+    --c-violet-600: 167 139 250;
+    --c-violet-700: 196 181 253;
 
-  /* ── Teal ── */
-  --c-teal-50: 17 50 52;
-  --c-teal-100: 19 78 74;
-  --c-teal-700: 94 234 212;
+    /* ── Teal ── */
+    --c-teal-50: 17 50 52;
+    --c-teal-100: 19 78 74;
+    --c-teal-700: 94 234 212;
 
-  /* ── Cyan ── */
-  --c-cyan-50: 8 51 68;
-  --c-cyan-200: 21 94 117;
-  --c-cyan-600: 34 211 238;
+    /* ── Cyan ── */
+    --c-cyan-50: 8 51 68;
+    --c-cyan-200: 21 94 117;
+    --c-cyan-600: 34 211 238;
+  }
 }
 
 body {
@@ -602,45 +642,47 @@ th {
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
-/* ── Form elements (inputs, selects, date pickers) ── */
-.dark input,
-.dark select,
-.dark textarea {
-  background-color: var(--input-bg) !important;
-  color: var(--input-text) !important;
-  border-color: var(--input-border) !important;
-}
-.dark input::placeholder,
-.dark textarea::placeholder {
-  color: var(--input-placeholder) !important;
-}
-.dark input[type="date"]::-webkit-calendar-picker-indicator {
-  filter: invert(1);
-}
+@media screen {
+  /* ── Form elements (inputs, selects, date pickers) ── */
+  .dark input,
+  .dark select,
+  .dark textarea {
+    background-color: var(--input-bg) !important;
+    color: var(--input-text) !important;
+    border-color: var(--input-border) !important;
+  }
+  .dark input::placeholder,
+  .dark textarea::placeholder {
+    color: var(--input-placeholder) !important;
+  }
+  .dark input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+  }
 
-/* ── Shadows (deeper on dark backgrounds for visible depth) ── */
-.dark .shadow-sm {
-  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.3) !important;
-}
-.dark .shadow-md {
-  box-shadow:
-    0 4px 6px -1px rgb(0 0 0 / 0.4),
-    0 2px 4px -2px rgb(0 0 0 / 0.3) !important;
-}
-.dark .shadow-lg {
-  box-shadow:
-    0 10px 15px -3px rgb(0 0 0 / 0.4),
-    0 4px 6px -4px rgb(0 0 0 / 0.3) !important;
-}
+  /* ── Shadows (deeper on dark backgrounds for visible depth) ── */
+  .dark .shadow-sm {
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.3) !important;
+  }
+  .dark .shadow-md {
+    box-shadow:
+      0 4px 6px -1px rgb(0 0 0 / 0.4),
+      0 2px 4px -2px rgb(0 0 0 / 0.3) !important;
+  }
+  .dark .shadow-lg {
+    box-shadow:
+      0 10px 15px -3px rgb(0 0 0 / 0.4),
+      0 4px 6px -4px rgb(0 0 0 / 0.3) !important;
+  }
 
-/* ── Recharts / SVG (chart axes, gridlines, tooltips) ── */
-.dark .recharts-cartesian-grid line {
-  stroke: #334155 !important;
-}
-.dark .recharts-tooltip-wrapper .recharts-default-tooltip {
-  background-color: #1e293b !important;
-  border-color: #475569 !important;
-  color: #e2e8f0 !important;
+  /* ── Recharts / SVG (chart axes, gridlines, tooltips) ── */
+  .dark .recharts-cartesian-grid line {
+    stroke: #334155 !important;
+  }
+  .dark .recharts-tooltip-wrapper .recharts-default-tooltip {
+    background-color: #1e293b !important;
+    border-color: #475569 !important;
+    color: #e2e8f0 !important;
+  }
 }
 
 /* Chart fade-in when MC data arrives */
@@ -687,6 +729,20 @@ th {
 .touch-target {
   min-height: 44px;
   min-width: 44px;
+}
+
+/* A 44px finger area around a small positioned control on touch screens;
+   it draws nothing. */
+@media (pointer: coarse) {
+  .tap-area::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
 }
 
 @media print {
@@ -737,9 +793,19 @@ th {
     display: table-header-group; /* repeat column headers on every printed page */
   }
 
-  /* Force a light color scheme for print regardless of the user's theme.
-     A dark-mode user otherwise prints a dark page — heavy on toner and
-     usually illegible on paper. */
+  /* Charts take their colours from JavaScript (chartTheme), so a dark
+     screen's axis text, axis lines and grid are set to the light tokens. */
+  .dark .recharts-wrapper text[fill="#94a3b8"] {
+    fill: var(--text-muted) !important;
+  }
+  .dark .recharts-wrapper [stroke="#475569"] {
+    stroke: var(--surface-divider) !important;
+  }
+  .dark .recharts-cartesian-grid line {
+    stroke: var(--surface-strong) !important;
+  }
+
+  /* The browser's own controls and the page behind them are light too. */
   :root {
     color-scheme: light;
   }

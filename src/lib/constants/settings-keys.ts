@@ -1,7 +1,9 @@
 /** Keys for usePersistedSetting / usePersistedToggle, stored in localStorage (instant reads)
- *  and the app_settings table (persistence). Every persisted setting's key goes here. */
+ *  and the app_settings table (persistence); a non-admin's view choice stays in `view:<key>`.
+ *  Every persisted setting's key goes here. */
 
 // ── Budget ──────────────────────────────────────────────────────────
+/** The active budget column, saved on Budget (`budget.setActiveColumn`). */
 export const SK_BUDGET_ACTIVE_COLUMN = "budget_active_column";
 export const SK_BUDGET_NAME_COL_WIDTH = "budget_name_col_width";
 
@@ -31,11 +33,15 @@ export const SK_RETIREMENT_COMPARISON_EXPANDED =
   "retirement_comparison_expanded";
 /** The snapshot the Retirement page's runs start from (a row id); unset = the latest. */
 export const SK_RETIREMENT_SNAPSHOT_ID = "retirement_snapshot_id";
-/** Yearly growth of IRS contribution limits in projections (fraction, e.g. 0.02); unset →
- *  IRS_LIMIT_GROWTH_RATE. Editable in Settings → Reference Data → IRS Limits. */
+/** Yearly growth of IRS contribution limits in projections (fraction, e.g. 0.02); unset → the
+ *  plan's inflation. Editable in Settings → Reference Data → IRS Limits. */
 export const SK_IRS_LIMIT_GROWTH_RATE = "irs_limit_growth_rate";
 
 // ── Savings ─────────────────────────────────────────────────────────
+/** The fixed dollars Portfolio brokerage saving rises by each year in projections. Saved on the
+ *  Brokerage page (`brokerage.setContributionIncrease`). */
+export const SK_BROKERAGE_CONTRIBUTION_INCREASE =
+  "brokerage_contribution_increase";
 export const SK_EFUND_BUDGET_COLUMN = "efund_budget_column";
 export const SK_SAVINGS_PROJECTION_YEARS = "savings_projection_years";
 

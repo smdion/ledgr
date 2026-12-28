@@ -9,6 +9,11 @@ import {
 } from "@/lib/pure/accounts/basis-consistency";
 import { sumBy } from "@/lib/utils/math";
 import type { MasterAccount } from "@/components/performance/types";
+import { Callout } from "@/components/ui/callout";
+import {
+  BALANCE_MISMATCH_LABEL,
+  balanceMismatchSays,
+} from "@/lib/config/display-labels/performance-tips";
 
 type PerformanceWarningsProps = {
   data: Pick<
@@ -63,12 +68,7 @@ export function PerformanceWarnings({
       (b) => b.ownerPersonId === g.ownerPersonId,
     )?.ownerName;
     return a
-      ? `${owner ? `${owner} — ` : ""}${accountDisplayName({
-          institution: a.institution,
-          // lint-violation-ok: passing accountLabel into the blessed accountDisplayName helper, not rendering it directly
-          accountLabel: a.accountLabel,
-          accountType: a.accountType,
-        })}`
+      ? `${owner ? `${owner} — ` : ""}${accountDisplayName(a)}`
       : "An account";
   };
 
@@ -76,7 +76,7 @@ export function PerformanceWarnings({
     <>
       {/* Roth conversion basis entered on a later year but not its own */}
       {basisGaps.length > 0 && (
-        <div className="mb-3 rounded-md border border-amber-400/60 bg-amber-50/40 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/20 dark:text-amber-300">
+        <Callout tone="warn" className="mb-3">
           {basisGaps.map((g) => (
             <p key={`${g.performanceAccountId}-${g.ownerPersonId}-${g.year}`}>
               {basisGapLabel(g)}: {g.year} conversion basis is{" "}
@@ -86,12 +86,12 @@ export function PerformanceWarnings({
               columns and fix their line on the {g.year} row.
             </p>
           ))}
-        </div>
+        </Callout>
       )}
 
       {/* Brokerages with money and no cost basis entered */}
       {missingCostBasis.length > 0 && (
-        <div className="mb-3 rounded-md border border-amber-400/60 bg-amber-50/40 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/20 dark:text-amber-300">
+        <Callout tone="warn" className="mb-3">
           {missingCostBasis.map(({ account, balance }) => (
             <p key={account.id}>
               {accountDisplayName(account)} holds {formatCurrency(balance)} with
@@ -100,34 +100,18 @@ export function PerformanceWarnings({
               paid on its {currentYear} row.
             </p>
           ))}
-        </div>
+        </Callout>
       )}
 
       {/* Ending balance consistency warning */}
       {balanceMismatch && (
-        <div className="mb-3 flex items-start gap-2 rounded-md border border-orange-400/60 bg-orange-50/40 px-3 py-2 text-xs text-orange-800 dark:bg-orange-950/20 dark:text-orange-300">
-          <svg
-            aria-hidden="true"
-            className="mt-0.5 h-4 w-4 flex-shrink-0 text-orange-500"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"
-            />
-          </svg>
-          <span>
-            <span className="font-semibold">Balance mismatch:</span> Performance
-            account totals ({formatCurrency(balanceMismatch.perfTotal)}) differ
-            from portfolio snapshot ({formatCurrency(balanceMismatch.snapTotal)}
-            ) by {formatCurrency(Math.abs(balanceMismatch.delta))}. Check that
-            ending balances and snapshot values are consistent.
-          </span>
-        </div>
+        <Callout tone="warn" title={BALANCE_MISMATCH_LABEL} className="mb-3">
+          {balanceMismatchSays(
+            formatCurrency(balanceMismatch.perfTotal),
+            formatCurrency(balanceMismatch.snapTotal),
+            formatCurrency(Math.abs(balanceMismatch.delta)),
+          )}
+        </Callout>
       )}
     </>
   );

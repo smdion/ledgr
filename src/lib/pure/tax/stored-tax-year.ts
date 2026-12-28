@@ -2,24 +2,26 @@
 import { roundToCents } from "@/lib/utils/math";
 import { toNumber } from "@/lib/utils/numbers";
 import {
-  IRS_LIMIT_GROWTH_RATE,
+  DEFAULT_INFLATION_RATE,
   IRS_LIMIT_GROWTH_RATE_MAX,
 } from "@/lib/constants";
 
 /**
- * The IRS limit growth rate a stored `irs_limit_growth_rate` setting gives, else the constant.
- * Bounded to [0, MAX]: a NaN or out-of-range rate would compound through every year's limits.
- * `clampedFrom`: the stored rate, when the bound moved it.
+ * The IRS limit growth rate: a readable `irs_limit_growth_rate` setting, else the plan's inflation
+ * (`planInflation`; null with no plan: the default inflation). Bounded to [0, MAX], since a rate
+ * compounds through every year's limits. `clampedFrom`: the rate the bound moved.
  */
-export function readIrsLimitGrowthRate(stored: unknown): {
-  rate: number;
-  clampedFrom?: number;
-} {
+export function readIrsLimitGrowthRate(
+  stored: unknown,
+  planInflation: number | null,
+): { rate: number; clampedFrom?: number } {
   const parsed = toNumber(String(stored));
-  if (stored == null || !Number.isFinite(parsed))
-    return { rate: IRS_LIMIT_GROWTH_RATE };
-  const rate = Math.min(Math.max(parsed, 0), IRS_LIMIT_GROWTH_RATE_MAX);
-  return rate === parsed ? { rate } : { rate, clampedFrom: parsed };
+  const wanted =
+    stored != null && Number.isFinite(parsed)
+      ? parsed
+      : (planInflation ?? DEFAULT_INFLATION_RATE);
+  const rate = Math.min(Math.max(wanted, 0), IRS_LIMIT_GROWTH_RATE_MAX);
+  return rate === wanted ? { rate } : { rate, clampedFrom: wanted };
 }
 
 /**

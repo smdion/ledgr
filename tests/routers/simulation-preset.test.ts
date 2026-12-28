@@ -70,7 +70,7 @@ describe("glide paths by key", () => {
   });
   afterAll(() => ctx.cleanup());
 
-  it("a system glide path: its own rows, the household's clamp and the table's figures", async () => {
+  it("sim/GP1 [SIM-16] a system glide path: its own rows, the household's clamp and the table's figures", async () => {
     const p = presetOf(
       await loadGrowthModel(ctx.rawDb, null, 65, undefined, "default"),
     );

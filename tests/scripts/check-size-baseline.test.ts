@@ -145,7 +145,7 @@ describe("--record", () => {
   });
 });
 
-describe("--record --from: a procedure body moved whole into a service (owner Q14)", () => {
+describe("--record --from: a procedure body moved whole into a service", () => {
   const ROUTER = "src/server/routers/garden.ts";
   const SERVICE = "src/server/services/garden/summary.ts";
   const router = (procedure: string[]) =>
@@ -277,7 +277,7 @@ describe("--record --from: a procedure body moved whole into a service (owner Q1
   });
 });
 
-describe("--record --from: stages cut from a long function (owner v0.10.3 Q1)", () => {
+describe("--record --from: stages cut from a long function", () => {
   const YEAR = "src/lib/pure/engine/year.ts";
   const STAGES = "src/lib/pure/engine/stages/year-stages.ts";
   const was = [
@@ -376,7 +376,7 @@ describe("--record --from: stages cut from a long function (owner v0.10.3 Q1)", 
   });
 });
 
-describe("--record --from: a UI cut (owner v0.10.4 Q3)", () => {
+describe("--record --from: a UI cut", () => {
   const ROW = "src/components/row.tsx";
   const PARTS = "src/components/row-parts.tsx";
   const was = [
@@ -446,7 +446,7 @@ describe("--record --from: a UI cut (owner v0.10.4 Q3)", () => {
   });
 });
 
-describe("--record --from: a plain split's import lines (owner Q13)", () => {
+describe("--record --from: a plain split's import lines", () => {
   const DIR = "src/lib/pure/engine/withdrawal-routing/";
   /** A file of `lines` lines, the first `imports` of them imports. */
   const file = (lines: number, imports: number) =>

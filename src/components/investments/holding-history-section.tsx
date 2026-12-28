@@ -15,6 +15,7 @@ import { STATUS_COLORS } from "@/lib/utils/colors";
 import { rateNumberToStore } from "@/lib/utils/match-rate";
 import { FactsForm } from "./fund-holding-row";
 import { LINK_CLASS, SettingsLink } from "@/components/ui/settings-link";
+import { HOLDING_PERIOD_BASIS_LABELS as BASIS_LABEL } from "@/lib/config/display-labels/investments";
 
 type Data = RouterOutputs["investments"]["listHoldingPeriods"];
 type Period = Data["periods"][number];
@@ -54,12 +55,6 @@ const emptyDraft = (): Draft => ({
   notes: "",
   rows: [row(null)],
 });
-
-const BASIS_LABEL: Record<Period["basis"], string> = {
-  observed: "From daily holdings",
-  user: "Entered",
-  inferred: "Proposed",
-};
 
 export function HoldingHistorySection() {
   const { data } = trpc.investments.listHoldingPeriods.useQuery();

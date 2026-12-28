@@ -1,9 +1,9 @@
 "use client";
 
-/** New portfolio snapshot editor: prefills each account's balance from the latest snapshot
- *  (grouped by performance account) and saves through portfolioSnapshots.create. */
+/** New portfolio snapshot editor: prefills each account's balance from the last snapshot on or
+ *  before its date (grouped by performance account) and saves through portfolioSnapshots.create. */
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import {
   formatCurrency,
@@ -12,6 +12,7 @@ import {
   personDisplayName,
 } from "@/lib/utils/format";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
+import { gainLossTextColor } from "@/lib/utils/colors";
 import { calendarYear } from "@/lib/utils/date";
 import { useToday } from "@/lib/hooks/use-today";
 import { snapshotAccountKey } from "@/lib/pure/accounts/portfolio";
@@ -21,20 +22,17 @@ import { SettingsLink } from "@/components/ui/settings-link";
 import { PortfolioAccountsLink } from "@/components/portfolio/portfolio-accounts-link";
 import { SimplefinFillNote } from "@/components/portfolio/simplefin-fill-note";
 import { SnapshotDateAndNotes } from "@/components/portfolio/snapshot-date-and-notes";
+import { SnapshotStartNote } from "@/components/portfolio/snapshot-start-note";
+import { useSnapshotRows } from "@/components/portfolio/use-snapshot-rows";
 import {
   clearDraft,
-  readDraft,
-  reconcileDraft,
-  withoutFill,
+  draftRows,
+  isSavedRow,
+  offeredDraft,
   writeDraft,
   type AccountRow,
-  type SnapshotDraft,
+  type OfferedDraft,
 } from "@/components/portfolio/snapshot-draft";
-
-let rowKeyCounter = 0;
-function nextKey() {
-  return `row-${++rowKeyCounter}`;
-}
 
 // Form-specific grouping: works with AccountRow + perfAccounts + people data
 type FormRowGroup = {
@@ -46,13 +44,11 @@ type FormRowGroup = {
 
 function groupFormRows(
   rows: AccountRow[],
-  perfAccounts: {
+  perfAccounts: (Parameters<typeof accountDisplayName>[0] & {
     id: number;
-    accountLabel: string;
-    displayName: string | null;
     accountType: string;
     ownerPersonId: number | null;
-  }[],
+  })[],
   people: { id: number; name: string }[],
 ): FormRowGroup[] {
   const perfMap = new Map(perfAccounts.map((p) => [p.id, p]));
@@ -71,11 +67,11 @@ function groupFormRows(
     if (!group) {
       const perfName = accountDisplayName(
         pa ?? {
-          displayName: null,
           // null, so accountDisplayName builds the name with its own casing.
           accountLabel: null,
           accountType: row.accountType,
           institution: row.institution,
+          label: null,
         },
       );
       group = { key, perfName, institution: row.institution, rows: [] };
@@ -128,10 +124,6 @@ export function NewSnapshotForm({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const { data: latestSnap, isLoading: loadingLatest } =
-    trpc.netWorth.portfolioSnapshots.getLatest.useQuery(
-      closing && { year: closing.year },
-    );
   const { data: perfAccounts, isLoading: loadingPerfAccounts } =
     trpc.performance.performanceAccounts.list.useQuery();
   const { data: people, isLoading: loadingPeople } =
@@ -175,157 +167,97 @@ export function NewSnapshotForm({
   const firstDate = closing?.date ?? today;
   const [snapshotDate, setSnapshotDate] = useState<string>(firstDate);
   const [notes, setNotes] = useState("");
-  const [rows, setRows] = useState<AccountRow[] | null>(null);
   const [draftSavedAt, setDraftSavedAt] = useState<number | null>(null);
-  const [pendingDraft, setPendingDraft] = useState<SnapshotDraft | null>(null);
+  const [pendingDraft, setPendingDraft] = useState<OfferedDraft | null>(null);
   const didInit = useRef(false);
-
-  const buildInitialRows = useCallback((): AccountRow[] => {
-    const closedMasterIds = new Set(
-      (perfAccounts ?? []).filter((p) => !p.isActive).map((p) => p.id),
-    );
-    return (
-      latestSnap?.accounts.map((a) => {
-        const isClosedAccount =
-          a.performanceAccountId != null &&
-          closedMasterIds.has(a.performanceAccountId);
-        return {
-          key: nextKey(),
-          institution: a.institution,
-          accountType: a.accountType,
-          subType: a.subType ?? null,
-          label: a.label ?? null,
-          taxType: a.taxType,
-          ownerPersonId: a.ownerPersonId,
-          // The server saves a closed account as $0 (resolveSnapshotAccountAmounts).
-          amount: isClosedAccount ? "0" : a.amount,
-          previousAmount: isClosedAccount ? 0 : parseFloat(a.amount),
-          performanceAccountId: a.performanceAccountId ?? null,
-          isClosedAccount,
-        };
-      }) ?? []
-    );
-  }, [latestSnap, perfAccounts]);
-
-  // Fill the rows once, when the data loads. A local draft for this date is
-  // offered, not restored, unless the date already has a saved snapshot.
-  useEffect(() => {
-    if (didInit.current || loadingLatest || loadingPerfAccounts) return;
-    didInit.current = true;
-    setRows(buildInitialRows());
-
-    const dateTaken = (snapshotTotals ?? []).some((s) => s.date === firstDate);
-    const draft = readDraft(firstDate);
-    if (draft && draft.rows.length > 0 && !dateTaken) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time init: surface a localStorage draft, same pattern as setRows above
-      setPendingDraft(draft);
-    }
-  }, [
-    loadingLatest,
-    loadingPerfAccounts,
-    buildInitialRows,
-    snapshotTotals,
-    firstDate,
-  ]);
-
-  const resumeDraft = useCallback(() => {
-    if (!pendingDraft) return;
-    setRows(reconcileDraft(buildInitialRows(), pendingDraft));
-    setNotes(pendingDraft.notes);
-    setDraftSavedAt(pendingDraft.savedAt);
-    setPendingDraft(null);
-  }, [pendingDraft, buildInitialRows]);
-
-  const discardDraft = useCallback(() => {
-    clearDraft(snapshotDate);
-    setPendingDraft(null);
-    setDraftSavedAt(null);
-    setRows(buildInitialRows());
-    setNotes("");
-  }, [snapshotDate, buildInitialRows]);
 
   // SimpleFIN knows only today's balances, so an earlier year's date drops its fill.
   const pastYear = calendarYear(snapshotDate) < calendarYear(today);
-  // Autosave, debounced and keyed by date: a date change starts a new draft.
+  const { rows, edits, setEdits, start, isReady, ...form } = useSnapshotRows({
+    date: snapshotDate,
+    closing,
+    accounts: perfAccounts,
+    dropFills: pastYear,
+  });
+
+  // A local draft for the first date is offered once that date's rows load, not
+  // restored, unless the date already has a saved snapshot.
+  const firstReady = isReady && snapshotDate === firstDate;
   useEffect(() => {
-    if (!didInit.current || !rows || pendingDraft) return;
+    if (didInit.current || !firstReady || loadingPerfAccounts) return;
+    didInit.current = true;
+
+    const draft = offeredDraft(firstDate, form.starts);
+    if (draft && !snapshotTotals?.some((s) => s.date === firstDate)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time init: surface a localStorage draft
+      setPendingDraft(draft);
+    }
+  }, [firstReady, loadingPerfAccounts, snapshotTotals, firstDate, form.starts]);
+
+  const resumeDraft = () => {
+    if (!pendingDraft) return;
+    setEdits(new Map([...pendingDraft.edits, ...edits]));
+    setNotes(pendingDraft.notes);
+    setDraftSavedAt(pendingDraft.savedAt);
+    setPendingDraft(null);
+  };
+
+  const discardDraft = () => {
+    clearDraft(pendingDraft?.snapshotDate ?? snapshotDate);
+    setPendingDraft(null);
+    setDraftSavedAt(null);
+    setEdits(new Map());
+    setNotes("");
+  };
+
+  // Autosave, debounced and keyed by date: a date change starts a new draft.
+  const startId = start?.id ?? null;
+  useEffect(() => {
+    if (!didInit.current || !isReady || pendingDraft) return;
     const t = setTimeout(() => {
       const savedAt = Date.now();
       writeDraft({
         snapshotDate,
         notes,
-        sourceSnapshotId: latestSnap?.snapshot.id ?? null,
+        sourceSnapshotId: startId,
         savedAt,
-        rows: (pastYear ? withoutFill(rows) : rows).map((r) => ({
-          performanceAccountId: r.performanceAccountId,
-          institution: r.institution,
-          accountType: r.accountType,
-          taxType: r.taxType,
-          subType: r.subType,
-          label: r.label,
-          ownerPersonId: r.ownerPersonId,
-          amount: r.amount,
-          filled: r.filled,
-        })),
+        rows: draftRows(rows, edits),
       });
       setDraftSavedAt(savedAt);
     }, 800);
     return () => clearTimeout(t);
-  }, [rows, pastYear, notes, snapshotDate, latestSnap, pendingDraft]);
-
-  const updateRow = useCallback(
-    (key: string, field: keyof AccountRow, value: string | number) => {
-      setRows((prev) =>
-        (prev ?? []).map((r) =>
-          // A typed amount clears the SimpleFIN `filled` mark.
-          r.key === key ? { ...r, [field]: value, filled: undefined } : r,
-        ),
-      );
-    },
-    [],
-  );
+  }, [rows, edits, isReady, notes, snapshotDate, startId, pendingDraft]);
 
   /** Each linked sub-account's live balance; a typed amount stays. */
   const fillFromSimplefin = () => {
-    if (!rows || !suggestions) return;
+    if (!suggestions) return;
     const byKey = new Map(suggestions.amounts.map((s) => [s.key, s.amount]));
-    setRows(
-      rows.map((r) => {
-        const amount = byKey.get(
-          snapshotAccountKey({
-            performanceAccountId: r.performanceAccountId,
-            taxType: r.taxType,
-            subType: r.subType,
-            ownerPersonId: r.ownerPersonId,
-          }),
-        );
-        const untouched = (parseFloat(r.amount) || 0) === r.previousAmount;
-        if (amount === undefined || r.isClosedAccount || !untouched) return r;
-        return { ...r, amount: amount.toFixed(2), filled: true };
-      }),
-    );
+    const filledRows = rows.flatMap((r): [string, AccountRow][] => {
+      const amount = byKey.get(snapshotAccountKey(r));
+      return amount === undefined || r.isClosedAccount || edits.has(r.key)
+        ? []
+        : [[r.key, { ...r, amount: amount.toFixed(2), filled: true }]];
+    });
+    setEdits(new Map([...edits, ...filledRows]));
     setFilled(true);
     setAccountNotes(
       new Map(suggestions.accounts.map((a) => [a.performanceAccountId, a])),
     );
   };
 
-  const currentRows = pastYear ? withoutFill(rows ?? []) : (rows ?? []);
+  const savedRows = rows.filter(isSavedRow);
   const handleSave = () => {
-    if (!rows) return;
-    const accounts = currentRows
-      .filter((r) => r.institution.trim() !== "")
-      .map((r) => ({
-        institution: r.institution,
-        taxType: r.taxType,
-        accountType:
-          r.accountType as import("@/lib/config/account-types").AccountCategory,
-        subType: r.subType ?? null,
-        label: r.label ?? null,
-        amount: r.amount,
-        ownerPersonId: r.ownerPersonId,
-        performanceAccountId: r.performanceAccountId,
-      }));
+    const accounts = savedRows.map((r) => ({
+      institution: r.institution,
+      taxType: r.taxType,
+      accountType:
+        r.accountType as import("@/lib/config/account-types").AccountCategory,
+      subType: r.subType ?? null,
+      label: r.label ?? null,
+      amount: r.amount,
+      ownerPersonId: r.ownerPersonId,
+      performanceAccountId: r.performanceAccountId,
+    }));
     createMutation.mutate({
       snapshotDate,
       notes: notes || null,
@@ -333,24 +265,17 @@ export function NewSnapshotForm({
     });
   };
 
-  const newTotal = currentRows.reduce(
-    (s, r) => s + (parseFloat(r.amount) || 0),
-    0,
-  );
-  const prevTotal = currentRows.reduce((s, r) => s + r.previousAmount, 0);
+  const newTotal = rows.reduce((s, r) => s + (parseFloat(r.amount) || 0), 0);
+  const prevTotal = rows.reduce((s, r) => s + r.previousAmount, 0);
   const totalDelta = newTotal - prevTotal;
 
-  if (loadingLatest || loadingPeople || loadingPerfAccounts) {
+  if (form.isLoading || loadingPeople || loadingPerfAccounts) {
     return (
       <p className="text-muted text-sm">Loading latest snapshot data...</p>
     );
   }
 
-  const allGroups = groupFormRows(
-    currentRows,
-    perfAccounts ?? [],
-    people ?? [],
-  );
+  const allGroups = groupFormRows(rows, perfAccounts ?? [], people ?? []);
   // Bucket by institution (order preserved from groupFormRows sort)
   const byInstitution = new Map<string, typeof allGroups>();
   for (const g of allGroups) {
@@ -409,7 +334,7 @@ export function NewSnapshotForm({
         </div>
       )}
       {suggestions && suggestions.unplaced.length > 0 && (
-        <div className="rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+        <div className="rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
           <p className="font-medium">
             SimpleFIN shows money no part of this snapshot holds:
           </p>
@@ -451,6 +376,13 @@ export function NewSnapshotForm({
           onNotes={setNotes}
         />
       )}
+      {isReady && (
+        <SnapshotStartNote
+          start={start}
+          latest={form.latest}
+          hasBlankStarts={form.starts.some((r) => r.startsBlank)}
+        />
+      )}
 
       {/* Account rows — grouped by performance account */}
       <div>
@@ -479,9 +411,7 @@ export function NewSnapshotForm({
                   </span>
                   {instPrev > 0 && instDelta !== 0 && (
                     <span
-                      className={`inline-flex items-center gap-0.5 text-xs font-medium tabular-nums ${
-                        instDelta > 0 ? "text-green-600" : "text-red-600"
-                      }`}
+                      className={`inline-flex items-center gap-0.5 text-xs font-medium tabular-nums ${gainLossTextColor(instDelta, "bad")}`}
                     >
                       {instDelta > 0 ? (
                         <TrendingUp className="h-3 w-3 flex-shrink-0" />
@@ -516,9 +446,7 @@ export function NewSnapshotForm({
                         </span>
                         {groupPrev > 0 && groupDelta !== 0 && (
                           <span
-                            className={`text-caption inline-flex items-center gap-0.5 font-medium tabular-nums ${
-                              groupDelta > 0 ? "text-green-600" : "text-red-600"
-                            }`}
+                            className={`text-caption inline-flex items-center gap-0.5 font-medium tabular-nums ${gainLossTextColor(groupDelta, "bad")}`}
                           >
                             {groupDelta > 0 ? (
                               <TrendingUp className="h-3 w-3 flex-shrink-0" />
@@ -572,7 +500,7 @@ export function NewSnapshotForm({
                                   value={row.amount}
                                   disabled={row.isClosedAccount}
                                   onChange={(e) =>
-                                    updateRow(row.key, "amount", e.target.value)
+                                    form.typeAmount(row, e.target.value)
                                   }
                                   className="text-primary focus-visible:ring-offset-surface-primary w-28 rounded bg-transparent px-1 py-0.5 text-right text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-1 disabled:cursor-not-allowed"
                                 />
@@ -606,9 +534,7 @@ export function NewSnapshotForm({
           </span>
           {prevTotal > 0 && totalDelta !== 0 && (
             <span
-              className={`inline-flex items-center gap-0.5 text-xs font-medium tabular-nums ${
-                totalDelta > 0 ? "text-green-600" : "text-red-600"
-              }`}
+              className={`inline-flex items-center gap-0.5 text-xs font-medium tabular-nums ${gainLossTextColor(totalDelta, "bad")}`}
             >
               {totalDelta > 0 ? (
                 <TrendingUp className="h-3 w-3 flex-shrink-0" />
@@ -649,7 +575,9 @@ export function NewSnapshotForm({
         <button
           type="button"
           onClick={handleSave}
-          disabled={createMutation.isPending || currentRows.length === 0}
+          disabled={
+            createMutation.isPending || !isReady || savedRows.length === 0
+          }
           className="rounded bg-blue-600 px-4 py-1.5 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
         >
           {createMutation.isPending
@@ -660,9 +588,9 @@ export function NewSnapshotForm({
         </button>
       </div>
 
-      {createMutation.isError && (
+      {(createMutation.error ?? form.error) && (
         <p className="text-sm text-red-600">
-          Error: {createMutation.error.message}
+          Error: {(createMutation.error ?? form.error)?.message}
         </p>
       )}
       {syncMessage && (

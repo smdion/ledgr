@@ -10,6 +10,11 @@ import { createTRPCRouter, protectedProcedure } from "../../trpc";
 import { calculateProjection } from "@/lib/pure/engine";
 import { optimizeRothBracketTarget } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
 import { firstBreakEvenYear } from "@/lib/pure/retirement/conversion-break-even";
+import {
+  mostValuable,
+  retirementValue,
+  retirementValueByYear,
+} from "@/lib/pure/retirement/after-tax-value";
 import type { DecumulationOverride } from "@/lib/pure/engine/types";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types/index";
 import { taxYearFlags } from "@/lib/pure/advice/report/year-table";
@@ -249,7 +254,7 @@ export const taxOptimizationRouter = createTRPCRouter({
     }),
 
   /**
-   * Scores the household's projection on lifetime tax once per withdrawal strategy;
+   * Scores the household's projection on after-tax value once per withdrawal strategy;
    * each strategy is one extra `decumulationOverride` from the first decumulation year.
    */
   computeWithdrawalStrategyComparison: protectedProcedure
@@ -276,7 +281,6 @@ export const taxOptimizationRouter = createTRPCRouter({
 
       // "Your current settings": the household's real resolved defaults, scored like the
       // candidates below, so the client never has to guess which preset matches the plan.
-      const baselineFinalYear = baselineDecum[baselineDecum.length - 1];
       const currentPlan = {
         label: "Your current settings",
         mode: baseline.engineInput.decumulationDefaults.withdrawalRoutingMode,
@@ -285,7 +289,8 @@ export const taxOptimizationRouter = createTRPCRouter({
           .withdrawalOrder as string[],
         isCurrentPlan: true as const,
         lifetimeTax: lifetimeTax(baselineDecum),
-        terminalByTaxType: baselineFinalYear?.balanceByTaxType ?? null,
+        afterTaxValue: retirementValue(baselineDecum, baseline.engineInput),
+        terminalByTaxType: baselineDecum.at(-1)?.balanceByTaxType ?? null,
         failureYear: assessPlan(baseline.result).failureYear,
       };
 
@@ -299,31 +304,27 @@ export const taxOptimizationRouter = createTRPCRouter({
             : {}),
         } as DecumulationOverride;
 
-        const out = await runProjection(ctx, input, [override]);
-        const run = typeof out === "string" ? null : out;
-        const years = run ? decumulationYears(run.result.projectionByYear) : [];
-        const finalYear = years[years.length - 1];
+        const run = await runProjection(ctx, input, [override]);
+        if (!run || typeof run === "string")
+          throw new Error("A strategy's run has no projection");
+        const years = decumulationYears(run.result.projectionByYear);
         scored.push({
           label: strategy.label,
           mode: strategy.mode,
           lifetimeTax: lifetimeTax(years),
-          terminalByTaxType: finalYear?.balanceByTaxType ?? null,
-          failureYear: run ? assessPlan(run.result).failureYear : null,
+          afterTaxValue: retirementValue(years, run.engineInput),
+          terminalByTaxType: years.at(-1)?.balanceByTaxType ?? null,
+          failureYear: assessPlan(run.result).failureYear,
         });
       }
 
-      // Cheapest lifetime tax among strategies whose plan holds (else overall cheapest),
-      // with "Your current settings" ranked as a real candidate.
+      // The most after-tax value among strategies whose plan holds (else among all), with
+      // "Your current settings" a real candidate that a tie keeps.
       const allScored = [currentPlan, ...scored];
       const viable = allScored.filter((s) => s.failureYear === null);
-      const ranked = (viable.length ? viable : allScored)
-        .slice()
-        .sort((a, b) => a.lifetimeTax - b.lifetimeTax);
-
-      return {
-        strategies: allScored,
-        baselineLabel: ranked[0]?.label ?? null,
-      };
+      const pool = viable.length ? viable : allScored;
+      const best = mostValuable(pool, (s) => s === currentPlan);
+      return { strategies: allScored, baselineLabel: best?.label ?? null };
     }),
 
   /**
@@ -394,32 +395,27 @@ export const taxOptimizationRouter = createTRPCRouter({
         offRun && typeof offRun !== "string"
           ? decumulationYears(offRun.result.projectionByYear)
           : [];
-      const offByYear = new Map(offYears.map((y) => [y.year, y]));
-
-      let cumWith = 0;
-      let cumOff = 0;
-      const perYear = withYears.map((y) => {
-        const off = offByYear.get(y.year);
-        // NIIT is already in the two taxes — see the computeTaxProjection loop.
-        cumWith += y.taxCost + y.irmaaCost + y.rothConversionTaxCost;
-        cumOff += off
-          ? off.taxCost + off.irmaaCost + off.rothConversionTaxCost
-          : 0;
+      const offYearList = offYears.map((y) => y.year).join();
+      if (offYearList !== withYears.map((y) => y.year).join())
+        throw new Error("The two runs' retirement years differ");
+      const valueWith = retirementValueByYear(withYears, run.engineInput);
+      const valueOff = retirementValueByYear(offYears, run.engineInput);
+      const perYear = withYears.map((y, i) => {
+        const off = offYears[i]!;
         return {
           year: y.year,
           age: y.age,
           conversionAmount: y.rothConversionAmount,
           conversionTaxNow: y.rothConversionTaxCost,
           rmdWith: y.rmdAmount,
-          rmdOff: off?.rmdAmount ?? 0,
-          rmdReduction: (off?.rmdAmount ?? 0) - y.rmdAmount,
+          rmdOff: off.rmdAmount,
+          rmdReduction: off.rmdAmount - y.rmdAmount,
           irmaaWith: y.irmaaCost,
-          irmaaOff: off?.irmaaCost ?? 0,
-          cumulativeTaxWith: cumWith,
-          cumulativeTaxWithout: cumOff,
+          irmaaOff: off.irmaaCost,
+          valueWith: valueWith[i]!,
+          valueWithout: valueOff[i]!,
         };
       });
-
       return {
         mode: "explicit" as const,
         result: {

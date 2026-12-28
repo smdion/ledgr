@@ -8,9 +8,12 @@ import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { yearOneWithdrawal } from "@/lib/pure/retirement/withdrawal-reading";
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Card } from "@/components/ui/card";
 import { FieldRow } from "@/components/ui/field-row";
 import { HelpTip } from "@/components/ui/help-tip";
+import { SAVINGS_TIPS } from "@/lib/config/display-labels/savings";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils/format";
 import {
@@ -130,7 +133,7 @@ function PlanColumn({
           label={
             <>
               Left after the budget / yr
-              <HelpTip text="Take-home pay minus budget spending — what savings goals can use." />
+              <HelpTip text={SAVINGS_TIPS.planPool} />
             </>
           }
         >
@@ -164,14 +167,14 @@ function PlanColumn({
         </FieldRow>
         {onApply && !inUse && (
           <div className="pt-2 text-right">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="xs"
               onClick={onApply}
               disabled={applying}
-              className="text-caption rounded border px-2.5 py-1 text-blue-600 hover:bg-blue-50 disabled:opacity-50 dark:text-blue-400 dark:hover:bg-blue-900/20"
             >
               Apply this Plan
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -227,8 +230,7 @@ export function ComparePlans() {
       <div className="flex flex-wrap gap-3">
         {plans.map((p) => (
           <label key={p.id} className="flex items-center gap-1.5 text-sm">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={selected.includes(p.id)}
               onChange={() => toggle(p.id)}
             />

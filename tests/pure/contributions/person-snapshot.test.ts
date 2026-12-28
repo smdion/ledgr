@@ -1,6 +1,6 @@
 /**
  * contributionAccountsFor takes its figures by name. Several share a type
- * (salary and total compensation, this year's and last year's limits, age
+ * (this year's and last year's limits, age
  * and periods per year): each is given a distinct value here, so reading
  * one in another's place moves a figure. Invented household: one person,
  * age 52, a 401(k) on their job and an IRA of their own.
@@ -85,20 +85,16 @@ const snapshot = (over: Partial<Input> = {}) =>
     salary: 100000,
     periodsPerYear: 26,
     limitsRecord: thisYear,
-    totalCompensation: 125000,
     age: 52,
     priorYearLimitsRecord: lastYear,
     ...over,
   });
 
 describe("contributionAccountsFor reads each figure from its own field", () => {
-  it("salary sizes the contribution; total compensation is the rate's base", () => {
+  it("salary sizes the contribution", () => {
     const { accounts, result } = snapshot();
     expect(accounts[0]!.annualContribution).toBe(10000);
-    // (10,000 + 6,000) of 125,000 total compensation, not of salary.
-    const rates = Object.values(result.groupRatesExMatch);
-    expect(rates).toContainEqual(expect.closeTo(16000 / 125000, 5));
-    expect(rates).not.toContainEqual(expect.closeTo(16000 / 100000, 5));
+    expect(result.totalEmployeeOnly).toBe(16000);
   });
 
   it("periods per year sizes the per-check amount", () => {
@@ -126,7 +122,6 @@ describe("contributionAccountsFor for a person with no current job", () => {
     activeJob: null,
     pay: { salary: 0, bonusGross: 0 },
     salary: 0,
-    totalCompensation: 0,
   };
   const yearly = (over: Partial<Input>) =>
     snapshot(over).accounts.map((a) => [a.id, a.annualContribution]);

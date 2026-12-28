@@ -101,7 +101,7 @@ function startBackgroundWork() {
   // Delay to let the server fully initialize before self-fetching
   setTimeout(() => {
     runAutoVersionCheck();
-    // Check every hour; the API route skips if already ran today
+    // Check every hour; the route decides whether the schedule is due.
     versionInterval = setInterval(runAutoVersionCheck, 60 * 60 * 1000);
   }, 30_000);
 

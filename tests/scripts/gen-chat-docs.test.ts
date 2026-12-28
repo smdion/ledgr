@@ -169,7 +169,9 @@ describe("the extract", () => {
     const gaps = (id: string) => rows.find((row) => row.id === id)?.gaps;
     // A row with only a code note reads as none known.
     expect(gaps("HH-22")).toBe("none known");
-    expect(gaps("PAY-10")).toBe("Per-check figure averages the year.");
+    expect(gaps("PAY-10")).toBe(
+      "Past the wage base, the per-check figure averages the job's checks this year; the year schedule shows each check.",
+    );
     for (const row of rows) {
       expect(row.authority).not.toBe("");
       expect(row.gaps).not.toMatch(/\bCode:/);

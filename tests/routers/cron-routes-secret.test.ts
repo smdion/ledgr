@@ -24,18 +24,19 @@ const m = vi.hoisted(() => ({
   netPayInputChanged: vi.fn(),
 }));
 
-// versions/daily reads app settings, then looks for today's auto version.
+// versions/daily reads app settings, then the newest auto version.
 // Both queries return no rows, so the default "daily" schedule creates one.
 vi.mock("@/lib/db", () => {
   const chain: Record<string, unknown> = {};
-  for (const k of ["select", "from", "where"]) chain[k] = () => chain;
+  for (const k of ["select", "from", "where", "orderBy"])
+    chain[k] = () => chain;
   chain.limit = () => Promise.resolve([]);
   chain.then = (resolve: (rows: unknown[]) => unknown) => resolve([]);
   return { db: chain };
 });
 vi.mock("@/lib/db/schema", () => ({
   appSettings: {},
-  stateVersions: { id: {}, versionType: {}, name: {} },
+  stateVersions: { id: {}, versionType: {}, name: {}, createdAt: {} },
 }));
 vi.mock("@/lib/logger", () => ({ log: m.log, logWarnOnce: vi.fn() }));
 vi.mock("@/server/services/sync/simplefin/credentials", () => ({

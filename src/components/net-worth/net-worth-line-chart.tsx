@@ -2,6 +2,7 @@
 
 import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
+import { NET_WORTH_TIPS } from "@/lib/config/display-labels/net-worth";
 import { formatCurrency } from "@/lib/utils/format";
 import {
   LineChart,
@@ -13,7 +14,7 @@ import {
   Legend,
 } from "recharts";
 import { ChartFrame } from "@/components/charts/chart-frame";
-import { CHART_COLORS, chartLinePalette } from "@/lib/utils/colors";
+import { chartTheme } from "@/lib/utils/chart-theme";
 import { useTheme } from "@/lib/hooks/use-theme";
 import { CHART_FONT } from "@/components/charts/chart-defaults";
 import { compactCurrency, type HistoryRow } from "./types";
@@ -30,10 +31,7 @@ export function NetWorthLineChart({
   xAxisMode?: ChartXAxisMode;
   primaryBirthYear?: number | null;
 }) {
-  const c = {
-    ...CHART_COLORS,
-    ...chartLinePalette(useTheme().resolvedTheme === "dark"),
-  };
+  const c = chartTheme(useTheme().resolvedTheme === "dark");
   const useAge = xAxisMode === "age";
   // Add displayAge for X-axis when in age mode
   const chartData = useAge
@@ -47,8 +45,7 @@ export function NetWorthLineChart({
     <Card
       title={
         <>
-          Net Worth Over Time{" "}
-          <HelpTip text="Multi-line view: Net Worth (thick indigo line), Portfolio (red line), House (blue line), Cash (amber line), Liabilities (dashed purple line). Current year marked with *." />
+          Net Worth Over Time <HelpTip text={NET_WORTH_TIPS.lineChart} />
         </>
       }
       className="mb-8"
@@ -58,10 +55,10 @@ export function NetWorthLineChart({
           data={chartData}
           margin={{ top: 5, right: 20, left: 10, bottom: 5 }}
         >
-          <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.mcGrid} />
+          <CartesianGrid strokeDasharray="3 3" stroke={c.grid} />
           <XAxis
             dataKey={useAge ? "displayAge" : "year"}
-            tick={{ fontSize: CHART_FONT.xTick, fill: CHART_COLORS.mcAxis }}
+            tick={{ fontSize: CHART_FONT.xTick, fill: c.axis }}
             tickFormatter={(v: number) => {
               if (useAge) return String(v);
               const row = history.find((h) => h.year === v);
@@ -79,7 +76,7 @@ export function NetWorthLineChart({
             }
           />
           <YAxis
-            tick={{ fontSize: CHART_FONT.tick, fill: CHART_COLORS.mcAxis }}
+            tick={{ fontSize: CHART_FONT.tick, fill: c.axis }}
             tickFormatter={compactCurrency}
             width={65}
           />
@@ -118,7 +115,7 @@ export function NetWorthLineChart({
             type="monotone"
             dataKey="portfolioTotal"
             name="Portfolio"
-            stroke={CHART_COLORS.portfolio}
+            stroke={c.portfolio}
             strokeWidth={2}
             dot={{ r: 3 }}
           />
@@ -127,7 +124,7 @@ export function NetWorthLineChart({
             type="monotone"
             dataKey="houseValue"
             name="House"
-            stroke={CHART_COLORS.house}
+            stroke={c.house}
             strokeWidth={2}
             dot={{ r: 3 }}
           />
@@ -136,7 +133,7 @@ export function NetWorthLineChart({
             type="monotone"
             dataKey="cash"
             name="Cash"
-            stroke={CHART_COLORS.cash}
+            stroke={c.cash}
             strokeWidth={2}
             dot={{ r: 3 }}
           />
@@ -145,7 +142,7 @@ export function NetWorthLineChart({
             type="monotone"
             dataKey="totalLiabilities"
             name="Liabilities"
-            stroke={CHART_COLORS.liabilities}
+            stroke={c.liabilities}
             strokeWidth={2}
             strokeDasharray="5 5"
             dot={{ r: 3 }}

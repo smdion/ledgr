@@ -4,6 +4,7 @@
 import React, { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
+import { gainLossTextColor } from "@/lib/utils/colors";
 import type { PreviewData, Service } from "./integrations-types";
 import { useIntegrationSavingsMutations } from "./integrations/use-integration-savings-mutations";
 import { DriftBanner } from "./integrations/drift-banner";
@@ -53,36 +54,34 @@ export function PreviewPanel({
     trpc.budget.listContributionAccountsForLinking.useQuery();
   const contributionAccounts = contributionAccountsQuery.data ?? [];
 
-  const allApiCats = apiCategories;
-
   // BudgetSection can link an unmatched API category to a sinking-fund goal;
   // that path goes through this callback, not `savingsMutations` directly.
   const handleLinkSavingsFromBudget = (goalId: number, apiId: string) => {
-    const cat = allApiCats.find((c) => c.id === apiId);
-    if (!cat) return;
+    const category = apiCategories.find((c) => c.id === apiId);
+    if (!category) return;
     savingsMutations.linkSavings.mutate({
       goalId,
       service,
       apiCategoryId: apiId,
-      apiCategoryName: cat.name,
+      apiCategoryName: category.name,
     });
   };
 
-  const handleCreateSavingsGoalFromApi = async (apiCat: {
+  const handleCreateSavingsGoalFromApi = async (apiCategory: {
     id: string;
     name: string;
   }) => {
     try {
       const created = await savingsMutations.createGoal.mutateAsync({
-        name: apiCat.name,
+        name: apiCategory.name,
         targetMode: "ongoing",
         isActive: true,
       });
       await savingsMutations.linkSavings.mutateAsync({
         goalId: created.id,
         service,
-        apiCategoryId: apiCat.id,
-        apiCategoryName: apiCat.name,
+        apiCategoryId: apiCategory.id,
+        apiCategoryName: apiCategory.name,
       });
     } catch (err) {
       console.warn("Failed to create savings goal from API category:", err);
@@ -129,9 +128,7 @@ export function PreviewPanel({
             {formatCurrency(cash.api)}
           </div>
           {cashDiff !== 0 && (
-            <p
-              className={`text-caption ${cashDiff > 0 ? "text-green-400" : "text-red-400"}`}
-            >
+            <p className={`text-caption ${gainLossTextColor(cashDiff)}`}>
               {cashDiff > 0 ? "+" : ""}
               {formatCurrency(cashDiff)} vs manual
             </p>
@@ -207,7 +204,7 @@ export function PreviewPanel({
         service={service}
         budget={budget}
         savings={savings}
-        allApiCats={allApiCats}
+        allApiCats={apiCategories}
         onLinkSavings={handleLinkSavingsFromBudget}
         onCreateSavingsGoalFromApi={handleCreateSavingsGoalFromApi}
         savingsOverrideCount={savingsOverrideCount}
@@ -216,7 +213,7 @@ export function PreviewPanel({
       <SavingsSection
         service={service}
         savings={savings}
-        allApiCats={allApiCats}
+        allApiCats={apiCategories}
         linkSavings={savingsMutations.linkSavings}
         unlinkSavings={savingsMutations.unlinkSavings}
         renameSavingsToApi={savingsMutations.renameSavingsToApi}

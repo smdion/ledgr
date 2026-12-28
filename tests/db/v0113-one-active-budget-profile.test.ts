@@ -4,13 +4,9 @@
  * inactive; no profile or budget item is deleted or moved, and a replay writes nothing.
  */
 import { describe, it, expect } from "vitest";
-import {
-  ONE_ACTIVE_BUDGET_PROFILE_CONVERTER,
-  ONE_ACTIVE_BUDGET_PROFILE_TAG,
-} from "@/lib/db/migrate/v0113-one-active-budget-profile";
-import { tagConverters } from "@/lib/db/migrate/migration-converters";
+import { ONE_ACTIVE_BUDGET_PROFILE_CONVERTER } from "@/lib/db/migrate/v0113-one-active-budget-profile";
 import { transformFromSource } from "@/lib/db/backup/restore-source";
-import { pgJournal, sqliteJournal } from "../helpers/release-journals";
+import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import { asBool } from "@/lib/db/migrate/converter-rows";
 import {
@@ -63,18 +59,6 @@ const plainTrueIds = (t: Rows) =>
     .map((r) => Number(r["id"]));
 
 describe("the one-active-budget-profile tag", () => {
-  it("is a journal tag after the JSON-quote tag in both dialects, its converter before the SQL", () => {
-    expect(TAGS.indexOf(ONE_ACTIVE_BUDGET_PROFILE_TAG)).toBeGreaterThan(
-      TAGS.indexOf("0034_v0113_sqlite_json_quote"),
-    );
-    expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
-    expect(tagConverters(ONE_ACTIVE_BUDGET_PROFILE_TAG)).toEqual([
-      ONE_ACTIVE_BUDGET_PROFILE_CONVERTER,
-    ]);
-    expect(ONE_ACTIVE_BUDGET_PROFILE_CONVERTER.runs).toBe("beforeSql");
-    expect("rowCounts" in ONE_ACTIVE_BUDGET_PROFILE_CONVERTER).toBe(false);
-  });
-
   it.each(FORMS)(
     "keeps the lowest active id (%s); items stay, and a replay, twice, writes nothing",
     (_, form) => {

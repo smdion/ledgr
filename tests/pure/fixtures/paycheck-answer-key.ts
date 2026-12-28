@@ -16,7 +16,14 @@ import type {
 import type { PaycheckInput } from "@/lib/pure/paycheck/paycheck.types";
 import type { FilingStatusKey } from "@/lib/config/filing-status";
 
-export type Year = 2025 | 2026;
+export type Year = 2025 | 2026 | 2027;
+
+/** A Friday payday early in each year, giving 26 biweekly paydays. */
+const FIRST_PAYDAY: Readonly<Record<Year, string>> = {
+  2025: "2025-01-03",
+  2026: "2026-01-02",
+  2027: "2027-01-08",
+};
 
 // ── The shipped tables, as the paycheck reads them ──────────────────────
 
@@ -29,8 +36,8 @@ export function limit(year: Year, key: string): number {
 }
 
 /**
- * Pub 15-T Worksheet 1A line 1g, as printed (T25 and T26 line 1g): the
- * same both years. An input from the publication, not from `src/`.
+ * Pub 15-T Worksheet 1A line 1g, as printed (T25, T26 and T27 line 1g):
+ * the same every year. An input from the publication, not from `src/`.
  */
 function line1g(status: FilingStatusKey, checkbox: boolean): number {
   if (checkbox) return 0;
@@ -103,7 +110,7 @@ export function job(c: {
     annualSalary: c.salary,
     payPeriod: c.period,
     payWeek: "na",
-    anchorPayDate: new Date(year === 2026 ? "2026-01-02" : "2025-01-03"),
+    anchorPayDate: new Date(FIRST_PAYDAY[year]),
     supplementalTaxRate: limit(year, "supplemental_tax_rate"),
     supplementalMandatory: {
       rate: limit(year, "supplemental_mandatory_rate"),

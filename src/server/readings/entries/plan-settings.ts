@@ -27,7 +27,7 @@ import { LABEL_LIMIT, untrusted } from "@/server/tools/privacy";
 const SHOWN_ON = { page: "Retirement", card: "Simulation Assumptions" };
 const PROJECTION = { page: "Retirement", card: "Retirement Projection" };
 const RETURN_TABLE = { page: "Settings", card: "Growth rate" };
-const RECOMMENDATIONS = { page: "Recommendations", card: "What to do" };
+const RECOMMENDATIONS = { page: "Recommendations", card: "What to Do" };
 /** The Retirement page card whose Run button runs the Simulation. */
 const RUN_CARD = "Portfolio Survival";
 
@@ -59,7 +59,7 @@ const SPECS = {
   returnInRetirement: fixed(M.returnAfterStart),
   returnTableRow: fixed(M.returnTableRow, { shownOn: RETURN_TABLE }),
   firstYearRate: fixed(M.firstYearRate, {
-    shownOn: { page: "Retirement", card: "Projection health" },
+    shownOn: { page: "Retirement", card: "Projection Health" },
   }),
   strategy: fixed(M.strategy),
   spendingRule: fixed(M.spendingRule),

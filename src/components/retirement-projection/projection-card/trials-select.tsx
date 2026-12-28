@@ -5,7 +5,8 @@ import {
   SIMULATION_RUN_FIELD_NAMES,
   SIMULATION_RUN_SETTINGS_LABELS as LABELS,
 } from "@/lib/config/display-labels/simulation-run-settings";
-import { LabeledSelect } from "../pill-btn";
+import { LabeledSelect } from "@/components/ui/pill-btn";
+import { STATUS_COLORS } from "@/lib/utils/colors";
 import type { ProjectionState } from "../projection-table-types";
 
 type TrialsSelectProps = {
@@ -36,7 +37,7 @@ export function TrialsSelect({ state, readOnly }: TrialsSelectProps) {
         ))}
       </LabeledSelect>
       {runSettings.unreadable.length > 0 && (
-        <span className="text-caption text-amber-600">
+        <span className={`text-caption ${STATUS_COLORS.amber.text}`}>
           {LABELS.unreadable(runSettings.unreadable)}
         </span>
       )}

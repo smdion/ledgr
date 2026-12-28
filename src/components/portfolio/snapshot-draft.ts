@@ -1,8 +1,11 @@
+import type { RouterOutputs } from "@/lib/trpc";
+import { snapshotAccountKey } from "@/lib/pure/accounts/portfolio";
+
 type PortfolioTaxType = "preTax" | "taxFree" | "hsa" | "afterTax";
 type PortfolioAccountType = string; // Derived from DB text column; validated by ACCOUNT_TYPE_CONFIG
 
 export type AccountRow = {
-  key: string; // stable key for React
+  key: string; // the part's identity (keyedRows), also React's key
   institution: string;
   accountType: PortfolioAccountType;
   subType: string | null;
@@ -10,24 +13,128 @@ export type AccountRow = {
   taxType: PortfolioTaxType;
   ownerPersonId: number | null;
   amount: string; // editable string
-  previousAmount: number; // from latest snapshot, 0 for new rows
+  previousAmount: number; // in the snapshot it starts from, 0 when that one lacks it
   performanceAccountId: number | null; // FK to performance_accounts master
   /** True when the linked master account is closed: the server records $0
    *  whatever is submitted (resolveSnapshotAccountAmounts), so the row is
    *  held at $0 here too. */
   isClosedAccount: boolean;
+  /** The snapshot the form starts from lacks this account: its amount starts
+   *  blank, and it isn't saved while it is. */
+  startsBlank: boolean;
   /** Set when the amount came from a SimpleFIN fill. */
   filled?: true;
 };
 
-/** The rows with each amount SimpleFIN filled put back to its previous one. */
-export function withoutFill(rows: AccountRow[]): AccountRow[] {
-  return rows.map((r) =>
-    r.filled
-      ? { ...r, amount: String(r.previousAmount), filled: undefined }
-      : r,
-  );
+type RowIdentity = Pick<
+  AccountRow,
+  | "performanceAccountId"
+  | "institution"
+  | "accountType"
+  | "taxType"
+  | "subType"
+  | "label"
+  | "ownerPersonId"
+>;
+
+type StoredRow = NonNullable<
+  RouterOutputs["netWorth"]["portfolioSnapshots"]["getLatest"]
+>["accounts"][number];
+
+/** Each row with its part's identity. An unlinked row has only its own words
+ *  to go by, and rows sharing an identity are told apart by their order. */
+function keyedRows<T extends RowIdentity>(rows: readonly T[]): [string, T][] {
+  const seen = new Map<string, number>();
+  return rows.map((r) => {
+    const part =
+      r.performanceAccountId === null
+        ? JSON.stringify([
+            r.institution,
+            r.accountType,
+            r.label,
+            snapshotAccountKey(r),
+          ])
+        : snapshotAccountKey(r);
+    const nth = (seen.get(part) ?? 0) + 1;
+    seen.set(part, nth);
+    return [`${part}#${nth}`, r];
+  });
 }
+
+/** The rows a new snapshot starts from: `held`, those of the last snapshot on or
+ *  before its date, then the latest one's open accounts that it lacks, blank. */
+export function startRows(
+  held: readonly StoredRow[],
+  latest: readonly StoredRow[],
+  closedAccountIds: ReadonlySet<number>,
+): AccountRow[] {
+  const toRow = (
+    [key, a]: [string, StoredRow],
+    startsBlank: boolean,
+  ): AccountRow => {
+    const isClosedAccount =
+      a.performanceAccountId !== null &&
+      closedAccountIds.has(a.performanceAccountId);
+    // The server saves a closed account as $0 (resolveSnapshotAccountAmounts).
+    const start = isClosedAccount ? "0" : a.amount;
+    return {
+      key,
+      institution: a.institution,
+      accountType: a.accountType,
+      subType: a.subType,
+      label: a.label,
+      taxType: a.taxType,
+      ownerPersonId: a.ownerPersonId,
+      amount: startsBlank ? "" : start,
+      previousAmount: startsBlank ? 0 : parseFloat(start),
+      performanceAccountId: a.performanceAccountId,
+      isClosedAccount,
+      startsBlank,
+    };
+  };
+  const own = keyedRows(held);
+  const ownKeys = new Set(own.map(([key]) => key));
+  return [
+    ...own.map((r) => toRow(r, false)),
+    ...keyedRows(latest)
+      .filter(([key]) => !ownKeys.has(key))
+      .map((r) => toRow(r, true))
+      .filter((row) => !row.isClosedAccount),
+  ];
+}
+
+/** The user's typed and filled amounts, each as its whole row, by row key. */
+export type RowEdits = ReadonlyMap<string, AccountRow>;
+
+/** The start rows with the edits over them. An edit whose open account the start
+ *  lacks keeps its own row, so a date change never loses a typed amount. */
+export function withEdits(
+  starts: readonly AccountRow[],
+  edits: RowEdits,
+  closedAccountIds: ReadonlySet<number>,
+): AccountRow[] {
+  const isClosed = (id: number | null) =>
+    id !== null && closedAccountIds.has(id);
+  const left = new Map(edits);
+  const rows = starts.map((row) => {
+    const edit = left.get(row.key);
+    left.delete(row.key);
+    return edit && !row.isClosedAccount
+      ? { ...row, amount: edit.amount, filled: edit.filled }
+      : row;
+  });
+  return [
+    ...rows,
+    ...[...left.values()]
+      .filter((edit) => !isClosed(edit.performanceAccountId))
+      .map((edit) => ({ ...edit, previousAmount: 0, startsBlank: true })),
+  ];
+}
+
+/** Whether a row goes into the snapshot. */
+export const isSavedRow = (row: AccountRow) =>
+  row.institution.trim() !== "" &&
+  !(row.startsBlank && row.amount.trim() === "");
 
 // ── Local draft (browser only) ──────────────────────────────────────────
 // Lets the ~30-field snapshot form be resumed. Keyed by snapshot date, so a new date
@@ -37,7 +144,7 @@ const DRAFT_PREFIX = "pf-snapshot-draft:";
 /** The draft shape's stamp; a draft without it is dropped, not read. */
 const DRAFT_VERSION = 1;
 
-export type SnapshotDraft = {
+type SnapshotDraft = {
   version: typeof DRAFT_VERSION;
   snapshotDate: string;
   notes: string;
@@ -45,17 +152,13 @@ export type SnapshotDraft = {
    *  resume detect that the account set changed and reconcile. */
   sourceSnapshotId: number | null;
   savedAt: number;
-  rows: {
-    performanceAccountId: number | null;
-    institution: string;
-    accountType: string;
-    taxType: PortfolioTaxType;
-    subType: string | null;
-    label: string | null;
-    ownerPersonId: number | null;
+  rows: (RowIdentity & {
     amount: string;
     filled?: true;
-  }[];
+    /** Whether the user set the amount: a row they didn't follows the date's
+     *  start. Absent in a draft from a version that didn't record it. */
+    edited?: boolean;
+  })[];
 };
 
 function draftKey(date: string) {
@@ -74,7 +177,7 @@ function isCurrentDraft(value: unknown): value is SnapshotDraft {
   );
 }
 
-export function readDraft(date: string): SnapshotDraft | null {
+function readDraft(date: string): SnapshotDraft | null {
   try {
     const raw = window.localStorage.getItem(draftKey(date));
     if (!raw) return null;
@@ -107,46 +210,48 @@ export function clearDraft(date: string): void {
   }
 }
 
-type DraftRowIdentity = Pick<
-  AccountRow,
-  | "performanceAccountId"
-  | "institution"
-  | "accountType"
-  | "taxType"
-  | "subType"
-  | "label"
-  | "ownerPersonId"
->;
+/** The form's rows as a draft keeps them. */
+export const draftRows = (
+  rows: readonly AccountRow[],
+  edits: RowEdits,
+): SnapshotDraft["rows"] =>
+  rows.map((r) => ({
+    performanceAccountId: r.performanceAccountId,
+    institution: r.institution,
+    accountType: r.accountType,
+    taxType: r.taxType,
+    subType: r.subType,
+    label: r.label,
+    ownerPersonId: r.ownerPersonId,
+    amount: r.amount,
+    filled: r.filled,
+    edited: edits.has(r.key),
+  }));
 
-/** A row's identity within a snapshot. One account holds several rows
- *  (Traditional / Roth parts, one per owner), so the account id alone
- *  isn't enough. */
-function draftRowKey(r: DraftRowIdentity): string {
-  // A linked row is its account's; only an unlinked row needs institution.
-  return JSON.stringify([
-    r.performanceAccountId ?? r.institution,
-    r.accountType,
-    r.taxType,
-    r.subType,
-    r.label,
-    r.ownerPersonId,
-  ]);
-}
+/** A saved draft with the amounts its user set, ready to resume on any date. */
+export type OfferedDraft = SnapshotDraft & { edits: RowEdits };
 
-/** Overlay a draft's typed amounts and notes onto a fresh row set, keeping
- *  the current accounts (added appear, removed are gone). Rows sharing an
- *  identity match in order. */
-export function reconcileDraft(
-  base: AccountRow[],
-  draft: SnapshotDraft,
-): AccountRow[] {
-  const drafted = new Map<string, Pick<AccountRow, "amount" | "filled">[]>();
-  for (const { amount, filled, ...r } of draft.rows) {
-    const key = draftRowKey(r);
-    drafted.set(key, [...(drafted.get(key) ?? []), { amount, filled }]);
+/** The date's saved draft, or null. `starts` are the same date's start rows: a
+ *  row with no `edited` mark counts as typed where it differs from its start. */
+export function offeredDraft(
+  date: string,
+  starts: readonly AccountRow[],
+): OfferedDraft | null {
+  const draft = readDraft(date);
+  if (!draft || draft.rows.length === 0) return null;
+  const byKey = new Map(starts.map((row) => [row.key, row]));
+  const edits = new Map<string, AccountRow>();
+  for (const [key, { edited, ...row }] of keyedRows(draft.rows)) {
+    const start = byKey.get(key);
+    if (edited ?? (start && Number(row.amount) !== Number(start.amount)))
+      edits.set(key, {
+        key,
+        previousAmount: 0,
+        isClosedAccount: false,
+        startsBlank: true,
+        ...start,
+        ...row,
+      });
   }
-  return base.map((row) => {
-    if (row.isClosedAccount) return row; // server zeroes these regardless
-    return { ...row, ...drafted.get(draftRowKey(row))?.shift() };
-  });
+  return { ...draft, edits };
 }

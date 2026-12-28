@@ -20,6 +20,7 @@ vi.mock("@/lib/config/tax-data-sync", async () => {
 import { TEST_TAX_DATA_KEY as keys } from "../helpers/tax-data-keys";
 import { adminSession, createTestCallerFor } from "../routers/setup";
 import { readTaxData } from "../helpers/tax-data";
+import { withCaller } from "../helpers/with-caller";
 import { TAX_DATA_FORMAT_VERSION } from "@/lib/db/migrate/reference-reconcile-core";
 import { packSignedTaxData, signTaxData } from "@/lib/tax-data/signature";
 import {
@@ -78,8 +79,7 @@ describe("checkForTaxDataUpdate", () => {
   });
 
   it("keeps a newer signed release for review (nothing applied)", async () => {
-    const { updates, check, cleanup } = await setup();
-    try {
+    await withCaller(setup, async ({ updates, check }) => {
       const gh = github(release());
       expect(await check(gh)).toBe("pending");
       expect(updates()).toMatchObject([
@@ -87,14 +87,11 @@ describe("checkForTaxDataUpdate", () => {
       ]);
       // Checked again: already known.
       expect(await check(gh)).toBe("current");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("does nothing when off, unless an admin checks now (but never past the operator switch)", async () => {
-    const { db, updates, check, cleanup } = await setup();
-    try {
+    await withCaller(setup, async ({ db, updates, check }) => {
       await setTaxDataSyncEnabled(db, false);
       const gh = github(release());
       expect(await check(gh)).toBe("off");
@@ -104,14 +101,11 @@ describe("checkForTaxDataUpdate", () => {
       await setTaxDataSyncEnabled(db, true);
       expect(await check(gh, true)).toBe("off");
       expect(updates()).toHaveLength(1);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("an install that reads an older format refuses a newer file at the check, naming both formats", async () => {
-    const { db, updates, cleanup } = await setup();
-    try {
+    await withCaller(setup, async ({ db, updates }) => {
       const newer = release((f) => {
         f.formatVersion = TAX_DATA_FORMAT_VERSION + 1;
       });
@@ -124,14 +118,11 @@ describe("checkForTaxDataUpdate", () => {
         `tax-data format ${TAX_DATA_FORMAT_VERSION + 1} (this Ledgr reads ${TAX_DATA_FORMAT_VERSION})`,
       );
       expect(updates()).toEqual([]);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("refuses a file signed by another key, or altered after signing", async () => {
-    const { updates, check, cleanup } = await setup();
-    try {
+    await withCaller(setup, async ({ updates, check }) => {
       const other = generateKeyPairSync("ed25519")
         .privateKey.export({ type: "pkcs8", format: "pem" })
         .toString();
@@ -142,28 +133,22 @@ describe("checkForTaxDataUpdate", () => {
         "needs-newer-ledgr",
       );
       expect(updates()).toEqual([]);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("refuses a signed file that fails the checks, and an asset that isn't a signed file", async () => {
-    const { updates, check, cleanup } = await setup();
-    try {
+    await withCaller(setup, async ({ updates, check }) => {
       const absurd = release((f) => {
         f.years["2026"]!.limits.ss_wage_base!.value *= 3;
       });
       expect(await check(github(absurd))).toBe("invalid");
       expect(await check(github("not json"))).toBe("invalid");
       expect(updates()).toEqual([]);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("refuses a signed file without the file's structure; a signed JSON null is an error, as before", async () => {
-    const { updates, check, cleanup } = await setup();
-    try {
+    await withCaller(setup, async ({ updates, check }) => {
       const misshapen = release((f) => {
         Object.assign(f.years["2026"]!.limits.ira_limit!, { notes: 7 });
       });
@@ -174,14 +159,11 @@ describe("checkForTaxDataUpdate", () => {
       ]);
       expect(await check(github(signedNull))).toBe("error");
       expect(updates()).toEqual([]);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("keeps limit keys it doesn't know instead of refusing the file", async () => {
-    const { check, cleanup } = await setup();
-    try {
+    await withCaller(setup, async ({ check }) => {
       const r = release((f) => {
         f.years["2026"]!.limits.ira_limit!.value = 7600;
         // A new key starts in the newest year: an older year's key that a
@@ -194,14 +176,11 @@ describe("checkForTaxDataUpdate", () => {
         };
       });
       expect(await check(github(r))).toBe("pending");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("records a newer release that changes nothing here as applied; the shipped file or an older one (a replay) is nothing to do", async () => {
-    const { updates, check, cleanup } = await setup();
-    try {
+    await withCaller(setup, async ({ updates, check }) => {
       expect(await check(github(release(() => {})))).toBe("applied");
       expect(updates()).toMatchObject([{ status: "applied" }]);
       expect(await check(github(release(undefined, { bump: 0 })))).toBe(
@@ -211,34 +190,26 @@ describe("checkForTaxDataUpdate", () => {
         "current",
       );
       expect(updates()).toHaveLength(1);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("nothing published, or a rate limit, isn't an update", async () => {
-    const { updates, check, cleanup } = await setup();
-    try {
+    await withCaller(setup, async ({ updates, check }) => {
       expect(await check(github(null))).toBe("current");
       const limited = vi.fn<typeof fetch>(
         async () => new Response("slow down", { status: 403 }),
       );
       expect(await check(limited)).toBe("rate-limited");
       expect(updates()).toEqual([]);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("reads the test release only on a server set to the test channel", async () => {
-    const { check, cleanup } = await setup();
-    try {
+    await withCaller(setup, async ({ check }) => {
       const gh = github(release(), "tax-data-test");
       expect(await check(gh)).toBe("current");
       process.env.LEDGR_TAX_DATA_CHANNEL = "test";
       expect(await check(gh)).toBe("pending");
-    } finally {
-      cleanup();
-    }
+    });
   });
 });

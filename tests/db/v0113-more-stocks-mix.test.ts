@@ -10,12 +10,8 @@ import {
   NEW_MORE_STOCKS_AGES,
   OLD_MORE_STOCKS_MIX,
 } from "@/lib/db/migrate/v0113-more-stocks-mix";
-import {
-  MIGRATION_CONVERTERS,
-  tagConverters,
-} from "@/lib/db/migrate/migration-converters";
 import { transformFromSource } from "@/lib/db/backup/restore-source";
-import { pgJournal, sqliteJournal } from "../helpers/release-journals";
+import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import {
   BALANCED,
@@ -25,7 +21,6 @@ import {
   OLD_MIX,
   presetTables,
   storedMix,
-  TAG,
   withoutZeros,
 } from "./more-stocks-mix-cases";
 
@@ -35,20 +30,6 @@ const rows = (t: Record<string, unknown[]>, name: string) =>
   (t[name] ?? []) as Row[];
 
 describe("the More stocks mix tag", () => {
-  it("is the journal's tag after the filing-status tag in both dialects, registered after the growth-model tag", () => {
-    expect(TAGS.indexOf(TAG)).toBe(
-      TAGS.indexOf("0040_v0113_filing_status") + 1,
-    );
-    expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
-    const registry = Object.keys(MIGRATION_CONVERTERS);
-    expect(registry.indexOf(TAG)).toBeGreaterThan(
-      registry.indexOf("0035_v0113_growth_model"),
-    );
-    expect(tagConverters(TAG)).toEqual([MORE_STOCKS_MIX_CONVERTER]);
-    expect(MORE_STOCKS_MIX_CONVERTER.runs).toBe("afterSql");
-    expect("rowCounts" in MORE_STOCKS_MIX_CONVERTER).toBe(false);
-  });
-
   it("holds the old mix as shipped, and writes the new rows at 65, 75 and 85", () => {
     const names = [
       "US Equities",

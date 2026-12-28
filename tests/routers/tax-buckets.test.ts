@@ -1,6 +1,6 @@
 /**
- * Tax Buckets router integration tests — computeBreakdown, updateRothBasis,
- * batchUpdateRothBasis, updateSeparationDate.
+ * Tax Buckets router integration tests — updateRothBasis, batchUpdateRothBasis,
+ * updateSeparationDate, each read back through the Tax Buckets reading.
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
@@ -18,8 +18,10 @@ import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { settingsRouter } from "@/server/routers/settings";
 import { taxBucketsRouter } from "@/server/routers/tax-buckets";
+import { readingsRouter } from "@/server/routers/projection/readings";
 
 const createTestCaller = createTestCallerFor({
+  projection: readingsRouter,
   settings: settingsRouter,
   taxBuckets: taxBucketsRouter,
 });
@@ -71,14 +73,14 @@ describe("taxBuckets router", () => {
       },
     ]);
 
-    const result = await caller.taxBuckets.computeBreakdown();
+    const result = await caller.projection.readings.getTaxBuckets();
 
-    expect(result.portfolioByTaxType.preTax).toBe(200000);
-    expect(result.portfolioByTaxType.taxFree).toBe(90000);
     expect(result.accounts).toHaveLength(2);
     const preTaxEntry = result.accounts.find((a) => a.taxType === "preTax")!;
     expect(preTaxEntry.ownerPersonId).toBe(personId);
     expect(preTaxEntry.balance).toBe(200000);
+    const taxFreeEntry = result.accounts.find((a) => a.taxType === "taxFree")!;
+    expect(taxFreeEntry.balance).toBe(90000);
   });
 
   it("resolves Rule of 55 from a linked job's real endDate — a dormant former-employer plan stays eligible", async () => {
@@ -111,7 +113,7 @@ describe("taxBuckets router", () => {
       },
     ]);
 
-    const result = await caller.taxBuckets.computeBreakdown();
+    const result = await caller.projection.readings.getTaxBuckets();
 
     const entry = result.accounts.find(
       (a) => a.performanceAccountId === perfAcctId,
@@ -121,7 +123,7 @@ describe("taxBuckets router", () => {
     expect(entry.ruleOf55?.separationYear).toBe(2020);
   });
 
-  it("updateRothBasis upserts and computeBreakdown reflects it on the next call", async () => {
+  it("updateRothBasis upserts and the reading reflects it on the next call", async () => {
     const personId = await seedPerson(db, "Basis Test", "1980-01-01");
     const perfAcctId = seedPerformanceAccount(db, {
       institution: "Vanguard",
@@ -147,7 +149,7 @@ describe("taxBuckets router", () => {
       latestConversionYear: null,
     });
 
-    const first = await caller.taxBuckets.computeBreakdown();
+    const first = await caller.projection.readings.getTaxBuckets();
     const entry1 = first.accounts.find(
       (a) => a.performanceAccountId === perfAcctId,
     )!;
@@ -164,7 +166,7 @@ describe("taxBuckets router", () => {
       latestConversionYear: null,
     });
 
-    const second = await caller.taxBuckets.computeBreakdown();
+    const second = await caller.projection.readings.getTaxBuckets();
     const entry2 = second.accounts.find(
       (a) => a.performanceAccountId === perfAcctId,
     )!;
@@ -234,7 +236,7 @@ describe("taxBuckets router", () => {
       separationDate: "2030-01-01", // person is 50 that year — not Rule-of-55 eligible
     });
 
-    const result = await caller.taxBuckets.computeBreakdown();
+    const result = await caller.projection.readings.getTaxBuckets();
     const entry = result.accounts.find(
       (a) => a.performanceAccountId === perfAcctId,
     )!;
@@ -243,7 +245,7 @@ describe("taxBuckets router", () => {
     expect(entry.ruleOf55?.eligible).toBe(false);
   });
 
-  it("batchUpdateRothBasis upserts multiple (account, owner) entries in one transaction, computeBreakdown reflects all of them", async () => {
+  it("batchUpdateRothBasis upserts multiple (account, owner) entries in one transaction, the reading reflects all of them", async () => {
     // This mutation shipped live in the UI's batch-save flow with no test at
     // all, auth or success-path, despite writing financial (tax-basis)
     // figures used by IRS-related calculations.
@@ -300,7 +302,7 @@ describe("taxBuckets router", () => {
     });
     expect(result.ok).toBe(true);
 
-    const breakdown = await caller.taxBuckets.computeBreakdown();
+    const breakdown = await caller.projection.readings.getTaxBuckets();
     const entry1 = breakdown.accounts.find(
       (a) => a.performanceAccountId === acct1Id,
     )!;
@@ -332,7 +334,7 @@ describe("taxBuckets router", () => {
       ],
     });
     expect(revised.ok).toBe(true);
-    const afterUpdate = await caller.taxBuckets.computeBreakdown();
+    const afterUpdate = await caller.projection.readings.getTaxBuckets();
     const entry1Updated = afterUpdate.accounts.find(
       (a) => a.performanceAccountId === acct1Id,
     )!;

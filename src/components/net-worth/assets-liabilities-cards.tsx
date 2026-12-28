@@ -4,11 +4,39 @@ import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { HelpTip } from "@/components/ui/help-tip";
+import { ASSETS_LIABILITIES_TIPS } from "@/lib/config/display-labels/net-worth";
 import { SyncBadge } from "@/components/net-worth/sync-badge";
 import { MissingMappedNote } from "@/components/ui/missing-mapped-note";
 import { formatCurrency } from "@/lib/utils/format";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 import type { BudgetApiService } from "@/lib/config/budget-apps";
+
+type SettingUpdate = (key: string, value: string) => void;
+
+/** A typed money figure saved to its app setting; read-only with no `onSettingUpdate`. */
+function SettingFigure({
+  setting,
+  value,
+  min,
+  onSettingUpdate,
+}: {
+  setting: string;
+  value: number;
+  min?: number;
+  onSettingUpdate: SettingUpdate | undefined;
+}) {
+  return (
+    <InlineEdit
+      isEditable={onSettingUpdate !== undefined}
+      min={min}
+      value={String(value)}
+      onSave={(v) => onSettingUpdate?.(setting, v)}
+      formatDisplay={(v) => formatCurrency(Number(v))}
+      type="number"
+      className="font-medium"
+    />
+  );
+}
 
 export function AssetsLiabilitiesCards({
   portfolioTotal,
@@ -50,7 +78,8 @@ export function AssetsLiabilitiesCards({
   totalLiabilities: number;
   useMarketValue: boolean;
   hasHouse: boolean;
-  onSettingUpdate: (key: string, value: string) => void;
+  /** Absent for a viewer who can't save: the typed figures read only. */
+  onSettingUpdate?: SettingUpdate;
 }) {
   return (
     <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -101,12 +130,10 @@ export function AssetsLiabilitiesCards({
               <MissingMappedNote count={cashMissingAccounts} noun="account" />
             </span>
             {cashSource === "manual" ? (
-              <InlineEdit
-                value={String(cash)}
-                onSave={(v) => onSettingUpdate("current_cash", v)}
-                formatDisplay={(v) => formatCurrency(Number(v))}
-                type="number"
-                className="font-medium"
+              <SettingFigure
+                setting="current_cash"
+                value={cash}
+                onSettingUpdate={onSettingUpdate}
               />
             ) : (
               <span className="font-medium">{formatCurrency(cash)}</span>
@@ -142,13 +169,11 @@ export function AssetsLiabilitiesCards({
           ) : otherAssets > 0 ? (
             <div className="border-subtle flex items-center justify-between border-b py-1">
               <span className="text-muted">Other Assets</span>
-              <InlineEdit
+              <SettingFigure
+                setting="current_other_assets"
+                value={otherAssets}
                 min={0}
-                value={String(otherAssets)}
-                onSave={(v) => onSettingUpdate("current_other_assets", v)}
-                formatDisplay={(v) => formatCurrency(Number(v))}
-                type="number"
-                className="font-medium"
+                onSettingUpdate={onSettingUpdate}
               />
             </div>
           ) : null}
@@ -201,15 +226,13 @@ export function AssetsLiabilitiesCards({
           <div className="border-subtle flex items-center justify-between border-b py-1">
             <span className="text-muted">
               Other debts, not itemized
-              <HelpTip text="A single figure for debts you haven't listed one by one on Liabilities." />
+              <HelpTip text={ASSETS_LIABILITIES_TIPS.otherDebts} />
             </span>
-            <InlineEdit
-              value={String(otherLiabilities.manual)}
-              onSave={(v) => onSettingUpdate("current_other_liabilities", v)}
-              formatDisplay={(v) => formatCurrency(Number(v))}
-              type="number"
+            <SettingFigure
+              setting="current_other_liabilities"
+              value={otherLiabilities.manual}
               min={0}
-              className="font-medium"
+              onSettingUpdate={onSettingUpdate}
             />
           </div>
           <div className="flex justify-between py-1 font-semibold">
@@ -222,7 +245,7 @@ export function AssetsLiabilitiesCards({
             <div className="flex justify-between text-sm">
               <span className="text-muted">
                 Home Equity{" "}
-                <HelpTip text="Home value minus mortgage balance -- the portion of your home you actually own" />
+                <HelpTip text={ASSETS_LIABILITIES_TIPS.homeEquity} />
               </span>
               <span className="font-medium text-green-700">
                 {formatCurrency(displayHomeValue - mortgageBalance)}

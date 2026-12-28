@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Benchmarks → "How you did vs the market": your yearly results next to
- * the same money, on the same schedule, in each market index. Rough
+ * Benchmarks → "How You Did vs the Market": your yearly results next to
+ * the same money, spread over each year's months, in each market index. Rough
  * comparison until holdings history makes a verdict possible.
  */
 import Link from "next/link";
@@ -28,12 +28,12 @@ import {
   tooltipProps,
   yAxisProps,
 } from "@/components/charts/chart-defaults";
-import { CHART_COLORS } from "@/lib/utils/colors";
+import { CHART_COLORS, gainLossTextColor } from "@/lib/utils/colors";
 import { useToday } from "@/lib/hooks/use-today";
 import { ChartFrame } from "@/components/charts/chart-frame";
 import { comparisonSummary } from "./comparison-section.summary";
 import { DEFAULT_BENCHMARK_KEY } from "@/lib/config/benchmarks";
-import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
+import { useViewChoice } from "@/lib/hooks/use-view-choice";
 import {
   compactCurrency,
   formatCurrency,
@@ -87,8 +87,7 @@ function chartPoints(
 
 /** A year's gap to the primary index, in points. */
 function DiffCell({ diff }: { diff: number | null }) {
-  const tone =
-    diff == null ? "text-faint" : diff >= 0 ? "text-green-600" : "text-red-600";
+  const tone = diff == null ? "text-faint" : gainLossTextColor(diff, "good");
   return (
     <td className={`py-1 text-right ${tone}`}>
       {diff == null ? "—" : `${diff >= 0 ? "+" : ""}${formatPercent(diff, 1)}`}
@@ -127,7 +126,7 @@ export function ComparisonSection() {
     fromYear,
   });
   // Shared with the Performance page's index column.
-  const [benchmarkKey, setBenchmarkKey] = usePersistedSetting<string>(
+  const [benchmarkKey, setBenchmarkKey] = useViewChoice<string>(
     "benchmark_primary",
     DEFAULT_BENCHMARK_KEY,
   );
@@ -140,14 +139,14 @@ export function ComparisonSection() {
 
   if (isLoading || !data) {
     return (
-      <Card title="How you did vs the market">
+      <Card title="How You Did vs the Market">
         <p className="text-faint text-sm">Loading…</p>
       </Card>
     );
   }
   if (data.years.length === 0) {
     return (
-      <Card title="How you did vs the market">
+      <Card title="How You Did vs the Market">
         <p className="text-faint text-sm">
           Add yearly results on the Performance page to compare them with the
           market.
@@ -184,7 +183,7 @@ export function ComparisonSection() {
   const points = chartPoints(data.years, data.benchmarks);
 
   return (
-    <Card title="How you did vs the market">
+    <Card title="How You Did vs the Market">
       <div className="mb-3 flex flex-wrap gap-1">
         {starts.map((s) => (
           <button
@@ -236,7 +235,7 @@ export function ComparisonSection() {
           .
         </p>
         <p className="text-caption text-faint">
-          Rough comparison — same money, same dates, yearly records
+          Rough comparison — same money spread over months, yearly records
           {activeFrom !== null && activeFrom < YEARLY_ONLY_BEFORE
             ? ` (${activeFrom}–${YEARLY_ONLY_BEFORE - 1} are yearly totals only)`
             : ""}
@@ -248,7 +247,7 @@ export function ComparisonSection() {
       </div>
 
       {!data.pricesConnected && (
-        <div className="my-3 rounded border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
+        <div className="my-3 rounded border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
           Connect Tiingo in{" "}
           <SettingsLink
             tab="integrations"

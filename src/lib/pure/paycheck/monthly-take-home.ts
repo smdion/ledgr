@@ -8,24 +8,45 @@ type Earner<Job = unknown> = {
   budgetPerMonth?: number | null;
 };
 
+/** The paychecks a month the budget counts: the job's budget setting, else the year's paydays over 12. */
+export const checksPerMonth = (
+  periodsPerYear: number,
+  budgetPerMonth: number | null | undefined,
+) => budgetPerMonth ?? periodsPerYear / 12;
+
 /** Each person with a job and a paycheck: the job, its net pay and its paychecks a month. */
 const earnersOf = <Job>(people: readonly Earner<Job>[]) =>
   people.flatMap(({ job, paycheck, budgetPerMonth }) => {
     if (!paycheck || !job) return [];
     const { netPay, periodsPerYear } = paycheck;
-    return [{ job, netPay, perMonth: budgetPerMonth ?? periodsPerYear / 12 }];
+    return [
+      { job, netPay, perMonth: checksPerMonth(periodsPerYear, budgetPerMonth) },
+    ];
   });
 
+/** Each person with a job and a paycheck, with their monthly take-home: their net pay × the
+ *  paychecks a month the budget counts. */
+export function monthlyTakeHomes<Person extends Earner>(
+  people: readonly Person[],
+): { person: Person; monthly: number }[] {
+  return people.flatMap((person) =>
+    earnersOf([person]).map((e) => ({
+      person,
+      monthly: e.netPay * e.perMonth,
+    })),
+  );
+}
+
 /**
- * Household monthly take-home: each job's net pay × the paychecks per month the budget
- * counts (the same take-home as buildPayrollBreakdown). Null when no one has a paycheck.
+ * Household monthly take-home: the sum of each earner's monthly take-home. Budget's income
+ * breakdown, its summary and Savings' money left read it. Null when no one has a paycheck.
  */
 export function netMonthlyTakeHome(data: {
   people: readonly Earner[];
 }): number | null {
-  const earners = earnersOf(data.people);
-  if (earners.length === 0) return null;
-  return earners.reduce((sum, e) => sum + e.netPay * e.perMonth, 0);
+  const takeHomes = monthlyTakeHomes(data.people);
+  if (takeHomes.length === 0) return null;
+  return takeHomes.reduce((sum, t) => sum + t.monthly, 0);
 }
 
 /** The household's take-home in one month (`YYYY-MM-01`): the monthly take-home plus the `extra`

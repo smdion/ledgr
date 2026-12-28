@@ -37,6 +37,7 @@ function row(year: number, fields: Partial<YearEndRow>): YearEndRow {
     mortgageBalance: 0,
     otherLiabilities: 0,
     grossIncome: 0,
+    paySoFar: 0,
     combinedAgi: 0,
     ssaEarnings: null,
     effectiveTaxRate: null,

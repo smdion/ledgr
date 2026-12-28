@@ -4,6 +4,12 @@ import { useState, type SyntheticEvent } from "react";
 import { formatCurrency } from "@/lib/utils/format";
 import { confirm } from "@/components/ui/confirm-dialog";
 import { asButton } from "@/components/ui/as-button";
+import { IconButton } from "@/components/ui/button";
+import { TextAction } from "@/components/ui/text-action";
+import {
+  TABLE_FIXED_CELL,
+  TABLE_FIXED_NAME,
+} from "@/components/ui/table-frame";
 import { ApiCategoryPicker } from "./api-category-picker";
 import { BudgetAmountText } from "./budget-amount-text";
 import type { RawItem } from "./types";
@@ -45,6 +51,102 @@ type BudgetItemRowProps = {
   amountsOnly?: boolean;
 };
 
+/** An item's actions while the table is unlocked: reorder, move to another
+ *  category, convert to a sinking fund, delete. */
+function ItemEditActions({
+  item,
+  index,
+  itemsInCategory,
+  categoryNames,
+  currentCategory,
+  onReorderItem,
+  onMoveItem,
+  onConvertToGoal,
+  onDeleteItem,
+}: Pick<
+  BudgetItemRowProps,
+  | "item"
+  | "index"
+  | "itemsInCategory"
+  | "categoryNames"
+  | "currentCategory"
+  | "onReorderItem"
+  | "onMoveItem"
+  | "onConvertToGoal"
+  | "onDeleteItem"
+>) {
+  return (
+    <span className="ml-1 inline-flex flex-shrink-0 items-center gap-1 whitespace-nowrap">
+      <IconButton
+        size="xs"
+        onClick={() => onReorderItem(item.id, "up")}
+        disabled={index === 0}
+        aria-label="Move up"
+      >
+        ↑
+      </IconButton>
+      <IconButton
+        size="xs"
+        onClick={() => onReorderItem(item.id, "down")}
+        disabled={index === itemsInCategory - 1}
+        aria-label="Move down"
+      >
+        ↓
+      </IconButton>
+      <select
+        aria-label={`Move ${item.subcategory} to category`}
+        value=""
+        onChange={(e) => {
+          if (e.target.value) {
+            onMoveItem(item.id, e.target.value);
+          }
+        }}
+        className="text-caption text-faint hover:text-secondary cursor-pointer border-none bg-transparent"
+        title="Move to category"
+      >
+        <option value="">Move...</option>
+        {categoryNames
+          .filter((cn) => cn !== currentCategory)
+          .map((cn) => (
+            <option key={cn} value={cn}>
+              {cn}
+            </option>
+          ))}
+      </select>
+      {onConvertToGoal && !item.contributionAccountId && (
+        <TextAction
+          tone="link"
+          onClick={async () => {
+            if (
+              await confirm(
+                `Convert "${item.subcategory}" to a sinking fund?`,
+                "Convert to sinking fund",
+              )
+            ) {
+              onConvertToGoal(item.id, item.subcategory);
+            }
+          }}
+          title="Convert to sinking fund"
+        >
+          → Fund
+        </TextAction>
+      )}
+      <IconButton
+        variant="danger-ghost"
+        size="xs"
+        onClick={async () => {
+          if (await confirm(`Delete "${item.subcategory}"?`, "Delete item")) {
+            onDeleteItem(item.id);
+          }
+        }}
+        aria-label="Delete item"
+      >
+        ×
+      </IconButton>
+    </span>
+  );
+}
+
 export function BudgetItemRow({
   item,
   index,
@@ -82,12 +184,7 @@ export function BudgetItemRow({
       className={`group border-subtle border-b transition-colors hover:bg-blue-50/60 ${index % 2 === 1 ? "bg-surface-sunken/60" : "bg-surface-primary"}`}
     >
       <td
-        className="text-muted sticky left-0 z-10 bg-inherit py-1.5 pr-3 pl-4"
-        style={
-          nameColWidth
-            ? { width: nameColWidth, maxWidth: nameColWidth }
-            : { maxWidth: "12rem" }
-        }
+        className={`text-muted sticky left-0 z-10 py-1.5 pr-3 pl-4 md:bg-inherit ${index % 2 === 1 ? "max-md:bg-surface-sunken" : "max-md:bg-surface-primary"} ${nameColWidth ? "md:w-(--name-col) md:max-w-(--name-col)" : "md:max-w-[12rem]"} ${TABLE_FIXED_CELL}`}
       >
         <span className="flex min-w-0 flex-wrap items-center gap-1.5">
           {canEdit && !amountsOnly ? (
@@ -114,7 +211,7 @@ export function BudgetItemRow({
             />
           )}
           <span
-            className="max-w-[10rem] flex-shrink-0 truncate"
+            className={`flex-shrink-0 max-md:min-w-0 max-md:basis-[calc(100%-1rem)] md:max-w-[10rem] md:truncate ${TABLE_FIXED_NAME}`}
             title={item.subcategory}
           >
             {item.subcategory}
@@ -171,79 +268,23 @@ export function BudgetItemRow({
             />
           )}
           {canEdit && !amountsOnly && editMode && (
-            <span className="ml-1 inline-flex flex-shrink-0 items-center gap-1 whitespace-nowrap">
-              <button
-                onClick={() => onReorderItem(item.id, "up")}
-                disabled={index === 0}
-                className="text-faint hover:text-secondary disabled:cursor-not-allowed disabled:opacity-30"
-                title="Move up"
-              >
-                ↑
-              </button>
-              <button
-                onClick={() => onReorderItem(item.id, "down")}
-                disabled={index === itemsInCategory - 1}
-                className="text-faint hover:text-secondary disabled:cursor-not-allowed disabled:opacity-30"
-                title="Move down"
-              >
-                ↓
-              </button>
-              <select
-                aria-label={`Move ${item.subcategory} to category`}
-                value=""
-                onChange={(e) => {
-                  if (e.target.value) {
-                    onMoveItem(item.id, e.target.value);
-                  }
-                }}
-                className="text-caption text-faint hover:text-secondary cursor-pointer border-none bg-transparent"
-                title="Move to category"
-              >
-                <option value="">Move...</option>
-                {categoryNames
-                  .filter((cn) => cn !== currentCategory)
-                  .map((cn) => (
-                    <option key={cn} value={cn}>
-                      {cn}
-                    </option>
-                  ))}
-              </select>
-              {onConvertToGoal && !item.contributionAccountId && (
-                <button
-                  onClick={async () => {
-                    if (
-                      await confirm(
-                        `Convert "${item.subcategory}" to a sinking fund?`,
-                      )
-                    ) {
-                      onConvertToGoal(item.id, item.subcategory);
-                    }
-                  }}
-                  className="text-caption text-blue-400 hover:text-blue-600"
-                  title="Convert to sinking fund"
-                >
-                  → Fund
-                </button>
-              )}
-              <button
-                onClick={async () => {
-                  if (await confirm(`Delete "${item.subcategory}"?`)) {
-                    onDeleteItem(item.id);
-                  }
-                }}
-                className="text-caption text-red-400 hover:text-red-600"
-                title="Delete item"
-              >
-                ×
-              </button>
-            </span>
+            <ItemEditActions
+              item={item}
+              index={index}
+              itemsInCategory={itemsInCategory}
+              categoryNames={categoryNames}
+              currentCategory={currentCategory}
+              onReorderItem={onReorderItem}
+              onMoveItem={onMoveItem}
+              onConvertToGoal={onConvertToGoal}
+              onDeleteItem={onDeleteItem}
+            />
           )}
         </span>
       </td>
       {Array.from({ length: numCols }, (_, col) => {
-        // Per-column first (the server's figure for this column);
-        // contribAmount is only the selected column's figure and is the
-        // back-compat fallback.
+        // The server's per-column figure first; contribAmount is only the
+        // selected column's figure, the fallback.
         const amount =
           item.contribAmounts?.[col] ??
           (item.contribAmount != null
@@ -274,7 +315,7 @@ export function BudgetItemRow({
               onChange={(e) =>
                 onSetDraft(item.id, col, parseFloat(e.target.value) || 0)
               }
-              className="border-strong ml-auto block w-full max-w-[100px] rounded border px-1.5 py-0.5 text-right text-xs tabular-nums focus:ring-1 focus:ring-blue-400 focus:outline-none"
+              className="border-strong ml-auto block rounded border px-1.5 py-0.5 text-right text-xs tabular-nums focus:ring-1 focus:ring-blue-400 focus:outline-none max-md:h-[30px] max-md:w-24 md:w-full md:max-w-[100px]"
             />
           </td>
         );

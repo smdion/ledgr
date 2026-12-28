@@ -2,18 +2,19 @@
 
 import React from "react";
 import { formatCurrency } from "@/lib/utils/format";
+import { IconButton } from "@/components/ui/button";
+import { TextAction } from "@/components/ui/text-action";
 import { BudgetItemRow } from "./budget-item-row";
 import { AddItemForm } from "./add-item-form";
 import type { RawItem } from "./types";
+import {
+  TABLE_FIXED_CELL,
+  TABLE_FIXED_NAME,
+} from "@/components/ui/table-frame";
 
-type BudgetCategoryRowProps = {
-  categoryName: string;
-  items: RawItem[];
-  numCols: number;
-  catTotals: number[];
-  editMode: boolean;
+/** The row's handlers and add-item state, which the table takes as its rowHandlers. */
+export type BudgetRowActions = {
   getDraft: (id: number, colIndex: number, original: number) => number;
-  onSetDraft: (id: number, colIndex: number, amount: number) => void;
   onToggleItemEssential: (id: number, isEssential: boolean) => void;
   onToggleCategoryEssential: (category: string, isEssential: boolean) => void;
   onMoveItem: (id: number, newCategory: string) => void;
@@ -21,19 +22,28 @@ type BudgetCategoryRowProps = {
   onConvertToGoal?: (id: number, name: string) => void;
   onReorderItem: (id: number, direction: "up" | "down") => void;
   onReorderCategory: (category: string, direction: "up" | "down") => void;
-  isFirstCategory: boolean;
-  isLastCategory: boolean;
   onAddItem: (
     category: string,
     subcategory: string,
     isEssential: boolean,
   ) => void;
   addItemPending: boolean;
-  addItemError?: { message: string } | null;
-  categoryNames: string[];
   addingItemToCategory: string | null;
   onSetAddingItemToCategory: (category: string | null) => void;
   matchContribution: (subcategory: string, colIndex?: number) => number | null;
+};
+
+type BudgetCategoryRowProps = BudgetRowActions & {
+  categoryName: string;
+  items: RawItem[];
+  numCols: number;
+  catTotals: number[];
+  editMode: boolean;
+  onSetDraft: (id: number, colIndex: number, amount: number) => void;
+  isFirstCategory: boolean;
+  isLastCategory: boolean;
+  addItemError?: { message: string } | null;
+  categoryNames: string[];
   activeColumn: number;
   canEdit?: boolean;
   apiActualsMap?: Map<
@@ -87,12 +97,7 @@ export function BudgetCategoryRow({
       {/* Category header row */}
       <tr className="bg-surface-elevated border-b">
         <td
-          className="text-primary bg-surface-elevated sticky left-0 z-10 overflow-hidden py-1.5 pr-3 font-semibold"
-          style={
-            nameColWidth
-              ? { width: nameColWidth, maxWidth: nameColWidth }
-              : { maxWidth: "12rem" }
-          }
+          className={`text-primary bg-surface-elevated sticky left-0 z-10 overflow-hidden py-1.5 pr-3 font-semibold ${nameColWidth ? "md:w-(--name-col) md:max-w-(--name-col)" : "md:max-w-[12rem]"} ${TABLE_FIXED_CELL}`}
         >
           <span className="flex min-w-0 flex-wrap items-center gap-2">
             {canEdit && !amountsOnly ? (
@@ -125,30 +130,31 @@ export function BudgetCategoryRow({
               />
             )}
             <span
-              className="max-w-[10rem] flex-shrink-0 truncate"
+              className={`flex-shrink-0 max-md:min-w-0 max-md:basis-[calc(100%-1.25rem)] md:max-w-[10rem] md:truncate ${TABLE_FIXED_NAME}`}
               title={categoryName}
             >
               {categoryName}
             </span>
             {canEdit && !amountsOnly && editMode && (
               <>
-                <button
+                <IconButton
+                  size="xs"
                   onClick={() => onReorderCategory(categoryName, "up")}
                   disabled={isFirstCategory}
-                  className="text-faint hover:text-secondary disabled:cursor-not-allowed disabled:opacity-30"
-                  title="Move category up"
+                  aria-label="Move category up"
                 >
                   ↑
-                </button>
-                <button
+                </IconButton>
+                <IconButton
+                  size="xs"
                   onClick={() => onReorderCategory(categoryName, "down")}
                   disabled={isLastCategory}
-                  className="text-faint hover:text-secondary disabled:cursor-not-allowed disabled:opacity-30"
-                  title="Move category down"
+                  aria-label="Move category down"
                 >
                   ↓
-                </button>
-                <button
+                </IconButton>
+                <TextAction
+                  tone="link"
                   onClick={() => {
                     onSetAddingItemToCategory(
                       addingItemToCategory === categoryName
@@ -156,11 +162,10 @@ export function BudgetCategoryRow({
                         : categoryName,
                     );
                   }}
-                  className="text-caption font-medium text-blue-500 hover:text-blue-700"
                   title={`Add item to ${categoryName}`}
                 >
                   + item
-                </button>
+                </TextAction>
               </>
             )}
           </span>

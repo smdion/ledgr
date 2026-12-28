@@ -7,10 +7,12 @@
  *   tests/accessibility/axe-baseline.json (counts per page and rule),
  *   scripts/calculation-register-baseline.json (lists and risk labels),
  *   the counts files in ratchets/counts.ts's COUNT_FILES (copied code,
- *   procedures without a doc comment, the docs' long sentences and modals),
+ *   procedures without a doc comment, the docs' long sentences and modals,
+ *   page work, hand-written colours),
  *   the page budgets in scripts/check-bundle-size.ts, the coverage thresholds
  *   and excludes in vitest.config.ts, the known lists in
- *   tests/lint/violations.test.ts, tests/lint/procedure-verbs.test.ts and
+ *   tests/lint/violations.test.ts, tests/lint/procedure-verbs.test.ts,
+ *   tests/lint/ui-permission-match.test.ts and
  *   tests/baseline/router-baseline-postgres.test.ts,
  *   and tests/baseline/__baseline__/**, __sync__/** and __text__/** (only
  *   deletions pass).
@@ -93,7 +95,7 @@ import {
   type KnownRename,
 } from "./ratchets/known-renamed";
 import type { Rise, Tree } from "./ratchets/rise";
-import { textAtRev } from "./text-at-rev";
+import { shownRev, textAtRev } from "./text-at-rev";
 
 export { RAISE };
 
@@ -743,7 +745,7 @@ function main(argv: string[]): number {
   const { failures, excused } = checkRatchets(base, head);
   for (const line of excused) console.log(`excused: ${line}`);
   for (const line of failures) console.error(line);
-  const since = base.slice(0, 12);
+  const since = shownRev(base);
   if (failures.length > 0) {
     console.error(
       `\n${failures.length} ratchet failure(s) since ${since}, ${excused.length} rise(s) excused; see docs/RULES.md § Refactoring.`,

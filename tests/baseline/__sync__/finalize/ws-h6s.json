@@ -167,6 +167,91 @@
     }
    ],
    "replacedOrRemoved": 0
+  },
+  "year_close_records": {
+   "written": [
+    {
+     "id": 1,
+     "year": 2025,
+     "recordedOn": "2026-03-07",
+     "record": {
+      "profiles": {
+       "retirement": "Current Retirement",
+       "salary": "Current",
+       "contribution": "Current",
+       "budget": "Household budget"
+      },
+      "verdict": {
+       "status": "recorded",
+       "kind": "waitsForSimulation",
+       "leads": "baseline",
+       "notes": [],
+       "projection": {
+        "firstYear": 2026,
+        "endYear": 2046,
+        "holds": true,
+        "failure": null
+       },
+       "simulation": {
+        "absent": "notRun"
+       }
+      },
+      "targetMix": {
+       "status": "recorded",
+       "glidePath": {
+        "key": "default",
+        "label": "Balanced",
+        "source": {
+         "publisher": "Vanguard",
+         "product": "Target Retirement Funds",
+         "document": "Vanguard Target Retirement Funds prospectus",
+         "date": "January 28, 2026",
+         "url": "https://personal.vanguard.com/pub/Pdf/p308.pdf",
+         "note": "These are Vanguard's standard funds, not its Growth trusts."
+        }
+       },
+       "age": 74,
+       "classes": [
+        {
+         "name": "US Equities",
+         "target": 0.18
+        },
+        {
+         "name": "International Equities",
+         "target": 0.12
+        },
+        {
+         "name": "US Bonds",
+         "target": 0.3723999999999999
+        },
+        {
+         "name": "International Bonds",
+         "target": 0.15959999999999996
+        },
+        {
+         "name": "TIPS",
+         "target": 0.168
+        },
+        {
+         "name": "Cash",
+         "target": 0
+        }
+       ]
+      },
+      "matchTerms": {
+       "status": "recorded",
+       "pricedFor": "2025-12-31",
+       "complete": true,
+       "accounts": []
+      },
+      "takeHome": {
+       "status": "notRecorded",
+       "reason": "noPay"
+      }
+     }
+    }
+   ],
+   "replacedOrRemoved": 0
   }
  },
  "2026": {
@@ -333,6 +418,91 @@
        "preTax": 500000
       },
       "portfolio": {}
+     }
+    }
+   ],
+   "replacedOrRemoved": 0
+  },
+  "year_close_records": {
+   "written": [
+    {
+     "id": 2,
+     "year": 2026,
+     "recordedOn": "2026-03-07",
+     "record": {
+      "profiles": {
+       "retirement": "Current Retirement",
+       "salary": "Current",
+       "contribution": "Current",
+       "budget": "Household budget"
+      },
+      "verdict": {
+       "status": "recorded",
+       "kind": "waitsForSimulation",
+       "leads": "baseline",
+       "notes": [],
+       "projection": {
+        "firstYear": 2026,
+        "endYear": 2046,
+        "holds": true,
+        "failure": null
+       },
+       "simulation": {
+        "absent": "notRun"
+       }
+      },
+      "targetMix": {
+       "status": "recorded",
+       "glidePath": {
+        "key": "default",
+        "label": "Balanced",
+        "source": {
+         "publisher": "Vanguard",
+         "product": "Target Retirement Funds",
+         "document": "Vanguard Target Retirement Funds prospectus",
+         "date": "January 28, 2026",
+         "url": "https://personal.vanguard.com/pub/Pdf/p308.pdf",
+         "note": "These are Vanguard's standard funds, not its Growth trusts."
+        }
+       },
+       "age": 74,
+       "classes": [
+        {
+         "name": "US Equities",
+         "target": 0.18
+        },
+        {
+         "name": "International Equities",
+         "target": 0.12
+        },
+        {
+         "name": "US Bonds",
+         "target": 0.3723999999999999
+        },
+        {
+         "name": "International Bonds",
+         "target": 0.15959999999999996
+        },
+        {
+         "name": "TIPS",
+         "target": 0.168
+        },
+        {
+         "name": "Cash",
+         "target": 0
+        }
+       ]
+      },
+      "matchTerms": {
+       "status": "recorded",
+       "pricedFor": "2026-03-07",
+       "complete": true,
+       "accounts": []
+      },
+      "takeHome": {
+       "status": "notRecorded",
+       "reason": "noPay"
+      }
      }
     }
    ],

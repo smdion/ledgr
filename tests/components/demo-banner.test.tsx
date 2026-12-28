@@ -36,4 +36,9 @@ describe("DemoBanner", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/demo"));
     expect(mutationCalls("demo.deactivateDemo")).toHaveLength(0);
   });
+
+  it("never prints", () => {
+    const { container } = render(<DemoBanner profileName="Single income" />);
+    expect(container.firstElementChild!.classList).toContain("print:hidden");
+  });
 });

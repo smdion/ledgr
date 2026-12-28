@@ -12,7 +12,7 @@ import { PROFILE_TABS, type ProfileTabKey } from "@/lib/config/profile-tabs";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
-import { useUser, hasPermission, isAdmin } from "@/lib/context/user-context";
+import { useUser, hasPermission } from "@/lib/context/user-context";
 import { PageHeader } from "@/components/ui/page-header";
 import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
 import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
@@ -127,9 +127,6 @@ export function ProfilesContent() {
             // Creating a Plan is settings.scenarios.create — scenarioProcedure,
             // a different permission from the Budget page's own gate.
             canCreatePlan={hasPermission(user, "scenario")}
-            // paycheck.deductions.create / contribution.accounts.create are
-            // adminProcedure — a stricter gate than either permission above.
-            canManagePaycheck={isAdmin(user)}
           />
         </CardBoundary>
       )}
@@ -152,6 +149,7 @@ export function ProfilesContent() {
 
       {activeTab === "retirement" && (
         <RetirementProfileManager
+          locked={locked}
           viewingProfileId={viewingRetirementProfileId}
           onViewingProfileChange={setViewingRetirementProfileId}
         >
@@ -175,36 +173,29 @@ function useLivePool(
   }: ReturnType<typeof useViewedBudget>,
   activeColumn: number,
 ) {
-  const {
-    cols,
-    columnMonths,
-    isWeighted,
-    payrollBreakdowns,
-    allColumnResults,
-  } = useBudgetDerivedData({
-    data: summary.data,
-    savingsGoals: undefined,
-    apiActualsData: null,
-    contributionProfileId: activeContributionProfileId,
-    salaryProfileId: activeSalaryProfileIdSetting,
-    editMode: false,
-    getDraft: (_id, _column, original) => original,
-    visibleCount: 0,
-  });
+  const { cols, columnMonths, isWeighted, payroll, allColumnResults } =
+    useBudgetDerivedData({
+      data: summary.data,
+      savingsGoals: undefined,
+      apiActualsData: null,
+      contributionProfileId: activeContributionProfileId,
+      salaryProfileId: activeSalaryProfileIdSetting,
+      editMode: false,
+      getDraft: (_id, _column, original) => original,
+      visibleCount: 0,
+    });
   const column = clampBudgetColumn({ columnLabels: cols }, activeColumn);
   return {
     livePoolEstimate:
       isWeighted && columnMonths && allColumnResults
         ? weightedYear(
             allColumnResults.map(
-              (r, i) =>
-                (payrollBreakdowns[i]?.netMonthly ?? 0) - r.totalMonthly,
+              (r) => (payroll?.netMonthly ?? 0) - r.totalMonthly,
             ),
             columnMonths,
           ) / 12
         : allColumnResults?.[column] != null
-          ? (payrollBreakdowns[column]?.netMonthly ?? 0) -
-            allColumnResults[column]!.totalMonthly
+          ? (payroll?.netMonthly ?? 0) - allColumnResults[column]!.totalMonthly
           : null,
     livePoolColumnLabel: isWeighted ? "Blended" : cols[column],
   };

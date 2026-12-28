@@ -1,5 +1,7 @@
 /** The Manage Loans form's fields for one mortgage loan, and the form's shape. */
 import { useId } from "react";
+import { FormInput, FormSelect } from "@/components/forms";
+import { Checkbox } from "@/components/ui/checkbox";
 import { LoanPaidOffDateField } from "./loan-paid-off-date-field";
 
 export type LoanForm = {
@@ -55,38 +57,35 @@ export function LoanFormFields({
         <label htmlFor={`${id}-name`} className="text-muted mb-1 block text-xs">
           Loan Name
         </label>
-        <input
+        <FormInput
           id={`${id}-name`}
           type="text"
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
           placeholder="e.g. Primary 30yr"
-          className="w-full rounded border px-2 py-1"
         />
       </div>
       <div>
         <label htmlFor={`${id}-rate`} className="text-muted mb-1 block text-xs">
           Interest Rate (decimal, e.g. 0.065)
         </label>
-        <input
+        <FormInput
           id={`${id}-rate`}
           type="text"
           value={form.interestRate}
           onChange={(e) => setForm({ ...form, interestRate: e.target.value })}
           placeholder="0.065"
-          className="w-full rounded border px-2 py-1"
         />
       </div>
       <div>
         <label htmlFor={`${id}-term`} className="text-muted mb-1 block text-xs">
           Term (years)
         </label>
-        <input
+        <FormInput
           id={`${id}-term`}
           type="number"
           value={form.termYears}
           onChange={(e) => setForm({ ...form, termYears: e.target.value })}
-          className="w-full rounded border px-2 py-1"
         />
       </div>
       <div>
@@ -96,7 +95,7 @@ export function LoanFormFields({
         >
           Original Loan Amount
         </label>
-        <input
+        <FormInput
           id={`${id}-amount`}
           type="text"
           value={form.originalLoanAmount}
@@ -104,14 +103,13 @@ export function LoanFormFields({
             setForm({ ...form, originalLoanAmount: e.target.value })
           }
           placeholder="280000"
-          className="w-full rounded border px-2 py-1"
         />
       </div>
       <div>
         <label htmlFor={`${id}-pi`} className="text-muted mb-1 block text-xs">
           Monthly P&I
         </label>
-        <input
+        <FormInput
           id={`${id}-pi`}
           type="text"
           value={form.principalAndInterest}
@@ -119,7 +117,6 @@ export function LoanFormFields({
             setForm({ ...form, principalAndInterest: e.target.value })
           }
           placeholder="1500.00"
-          className="w-full rounded border px-2 py-1"
         />
       </div>
       <div>
@@ -129,26 +126,24 @@ export function LoanFormFields({
         >
           First Payment Date
         </label>
-        <input
+        <FormInput
           id={`${id}-first-payment`}
           type="date"
           value={form.firstPaymentDate}
           onChange={(e) =>
             setForm({ ...form, firstPaymentDate: e.target.value })
           }
-          className="w-full rounded border px-2 py-1"
         />
       </div>
       <div>
         <label htmlFor={`${id}-pmi`} className="text-muted mb-1 block text-xs">
           PMI
         </label>
-        <input
+        <FormInput
           id={`${id}-pmi`}
           type="text"
           value={form.pmi}
           onChange={(e) => setForm({ ...form, pmi: e.target.value })}
-          className="w-full rounded border px-2 py-1"
         />
       </div>
       <div>
@@ -158,14 +153,13 @@ export function LoanFormFields({
         >
           Insurance & Taxes
         </label>
-        <input
+        <FormInput
           id={`${id}-insurance`}
           type="text"
           value={form.insuranceAndTaxes}
           onChange={(e) =>
             setForm({ ...form, insuranceAndTaxes: e.target.value })
           }
-          className="w-full rounded border px-2 py-1"
         />
       </div>
       <div>
@@ -175,12 +169,11 @@ export function LoanFormFields({
         >
           Total Escrow
         </label>
-        <input
+        <FormInput
           id={`${id}-escrow`}
           type="text"
           value={form.totalEscrow}
           onChange={(e) => setForm({ ...form, totalEscrow: e.target.value })}
-          className="w-full rounded border px-2 py-1"
         />
       </div>
       <div>
@@ -190,14 +183,13 @@ export function LoanFormFields({
         >
           Purchase Value
         </label>
-        <input
+        <FormInput
           id={`${id}-purchase`}
           type="text"
           value={form.propertyValuePurchase}
           onChange={(e) =>
             setForm({ ...form, propertyValuePurchase: e.target.value })
           }
-          className="w-full rounded border px-2 py-1"
         />
       </div>
       <div>
@@ -207,14 +199,13 @@ export function LoanFormFields({
         >
           Estimated Value
         </label>
-        <input
+        <FormInput
           id={`${id}-estimated`}
           type="text"
           value={form.propertyValueEstimated}
           onChange={(e) =>
             setForm({ ...form, propertyValueEstimated: e.target.value })
           }
-          className="w-full rounded border px-2 py-1"
         />
       </div>
       <div>
@@ -224,7 +215,7 @@ export function LoanFormFields({
         >
           Refinanced From
         </label>
-        <select
+        <FormSelect
           id={`${id}-refinanced-from`}
           value={form.refinancedFromId ?? ""}
           onChange={(e) =>
@@ -233,7 +224,6 @@ export function LoanFormFields({
               refinancedFromId: e.target.value ? Number(e.target.value) : null,
             })
           }
-          className="w-full rounded border px-2 py-1"
         >
           <option value="">None (original loan)</option>
           {allLoans
@@ -243,15 +233,13 @@ export function LoanFormFields({
                 {l.name}
               </option>
             ))}
-        </select>
+        </FormSelect>
       </div>
       <div className="flex items-end">
         <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={form.isActive}
             onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
-            className="rounded"
           />
           Active
         </label>

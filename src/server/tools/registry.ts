@@ -62,6 +62,9 @@ export type ChatTool = {
   description: string;
   input: z.ZodObject;
   procedure: string | null;
+  /** Calls one question can make of this tool, outside the tool-call limit; absent: it counts
+   *  against that limit only. */
+  perQuestionCap?: number;
   run: (caller: AppCaller, input: unknown) => Promise<unknown>;
 };
 
@@ -78,6 +81,7 @@ export function defineTool<P extends QueryPath, I extends z.ZodObject>(spec: {
     caller: AppCaller,
   ) => QueryInput<P> | Promise<QueryInput<P>>;
   shape: (output: QueryOutput<P>, query: QueryInput<P>) => unknown;
+  perQuestionCap?: number;
 }): ChatTool {
   const { name, description, input, procedure, args, shape } = spec;
   return {
@@ -85,6 +89,9 @@ export function defineTool<P extends QueryPath, I extends z.ZodObject>(spec: {
     description,
     input,
     procedure,
+    ...(spec.perQuestionCap !== undefined && {
+      perQuestionCap: spec.perQuestionCap,
+    }),
     run: async (caller, raw) => {
       const query = await args(input.parse(raw), caller);
       const call = procedureOf(caller, procedure);
@@ -206,5 +213,8 @@ export function createToolRegistry(tools: readonly ChatTool[]) {
     return { ok: true, content: await tool.run(caller, parsed.data) };
   }
 
-  return { definitions, run };
+  /** The tool's own per-question limit, if it has one. */
+  const capOf = (name: string) => byName.get(name)?.perQuestionCap;
+
+  return { definitions, run, capOf };
 }

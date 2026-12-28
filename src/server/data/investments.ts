@@ -117,7 +117,7 @@ type FeedContext = {
   unplaced: UnplacedFeed[];
 };
 
-export async function loadFeedContext(db: Db): Promise<FeedContext> {
+export async function loadFeedContext(db: DbOrTx): Promise<FeedContext> {
   const f = schema.simplefinAccounts;
   const t = schema.investmentTransactions;
   const [rows, subs, latest, last] = await Promise.all([

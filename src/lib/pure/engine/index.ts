@@ -20,7 +20,6 @@ export { retirementSpendingGrowth } from "./inflation-path";
 export {
   estimateEffectiveTaxRate,
   /** @public */ incomeCapForMarginalRate,
-  /** @public */ marginalRateAboveTarget,
   /** @public */ computeTaxableSS,
 } from "./tax-estimation";
 

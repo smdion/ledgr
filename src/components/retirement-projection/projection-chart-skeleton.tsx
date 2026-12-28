@@ -1,6 +1,7 @@
 /** Loading skeleton for ProjectionChart, its own module so next/dynamic can
  *  use it without pulling recharts into the parent bundle. `phase` sets the
  *  overlay: "engine" (blue), "simulation" (purple, MC), undefined = none. */
+import { SectionHeading } from "@/components/ui/section-heading";
 
 const BAR_HEIGHTS = [
   18, 24, 30, 38, 46, 55, 62, 70, 78, 84, 88, 92, 95, 90, 85, 80, 74, 68, 60,
@@ -14,7 +15,7 @@ export function ProjectionChartSkeleton({
 } = {}) {
   return (
     <div className="bg-surface-sunken rounded-lg p-3">
-      <h5 className="text-muted mb-2 text-xs font-medium uppercase">
+      <SectionHeading as="h5" className="mb-2">
         Balance Projection
         {phase === "simulation" && (
           <span className="text-micro ml-2 animate-pulse font-normal text-purple-600 normal-case">
@@ -26,7 +27,7 @@ export function ProjectionChartSkeleton({
             Running projection engine...
           </span>
         )}
-      </h5>
+      </SectionHeading>
       <div className="relative h-[320px] overflow-hidden">
         <div className="absolute inset-0 flex items-end gap-1.5 px-8 pt-4 pb-8">
           {BAR_HEIGHTS.map((h, i) => (

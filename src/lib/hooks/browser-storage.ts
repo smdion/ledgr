@@ -53,6 +53,9 @@ export function readBrowserJson<T>(
 
 export const isBoolean: StoredFits<boolean> = (v) => typeof v === "boolean";
 
+export const isWholeNumber: StoredFits<number> = (v): v is number =>
+  Number.isInteger(v);
+
 /** One of `values`, compared as stored. */
 export function oneOf<const V extends readonly unknown[]>(
   values: V,

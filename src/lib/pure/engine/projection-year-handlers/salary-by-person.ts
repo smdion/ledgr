@@ -10,10 +10,25 @@ export function salaryByPersonOf(
   salary: number,
   salaryByPerson: ReadonlyMap<number, number>,
 ): Record<number, number> | undefined {
-  if (ctx.hasPerPersonSalary)
-    return Object.fromEntries(
-      Array.from(salaryByPerson, ([id, own]) => [id, roundToCents(own)]),
-    );
+  const wages = wagesByPersonOf(ctx, salary, salaryByPerson);
+  return (
+    wages &&
+    Object.fromEntries(
+      Array.from(wages, ([id, own]) => [id, roundToCents(own)]),
+    )
+  );
+}
+
+/** The same salaries, unrounded: what a year's pay limits read. */
+export function wagesByPersonOf(
+  ctx: {
+    input: Pick<ProjectionContext["input"], "salaryPersonId">;
+    hasPerPersonSalary: boolean;
+  },
+  salary: number,
+  salaryByPerson: ReadonlyMap<number, number>,
+): ReadonlyMap<number, number> | undefined {
+  if (ctx.hasPerPersonSalary) return new Map(salaryByPerson);
   const id = ctx.input.salaryPersonId;
-  return id === undefined ? undefined : { [id]: roundToCents(salary) };
+  return id === undefined ? undefined : new Map([[id, salary]]);
 }

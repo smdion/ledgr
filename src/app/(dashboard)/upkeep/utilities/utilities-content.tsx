@@ -8,11 +8,13 @@ import { Card, Metric } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { CellButton } from "@/components/ui/cell-button";
+import { AddToggle } from "@/components/ui/add-toggle";
 import { SkeletonChart } from "@/components/ui/skeleton";
 import { UtilitiesQueryBoundary } from "./utilities-query-boundary";
 import { queryPending } from "@/components/ui/query-boundary";
 import dynamic from "next/dynamic";
 import { useToday } from "@/lib/hooks/use-today";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import {
   formatCurrency,
   formatPercent,
@@ -21,8 +23,13 @@ import {
 import { budgetApiServiceLabel } from "@/lib/config/display-labels";
 import { UtilityFeedCard } from "@/components/upkeep/utility-feed-card";
 import { AddUtilityForm } from "@/components/upkeep/add-utility-form";
-import { CHART_COLORS } from "@/lib/utils/colors";
-import { ChevronDown, ChevronRight, Lock, LockOpen } from "lucide-react";
+import { CHART_COLORS, overUnderTextColor } from "@/lib/utils/colors";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import {
+  EDIT_LOCK_KEYS,
+  EditLockToggle,
+  useEditLock,
+} from "@/components/ui/edit-lock-toggle";
 
 // Code-split Recharts — keep its payload out of the utilities page chunk.
 const CostTrendChart = dynamic(
@@ -57,9 +64,8 @@ function capitalize(s: string): string {
 /** Small green/red YoY pill (down = good for cost). */
 function YoYTag({ pct }: { pct: number | null }) {
   if (pct == null) return <span className="text-faint">—</span>;
-  const good = pct <= 0;
   return (
-    <span className={good ? "text-green-600" : "text-red-600"}>
+    <span className={overUnderTextColor(pct, "good")}>
       {pct >= 0 ? "↑" : "↓"} {formatPercent(Math.abs(pct), 1)}
     </span>
   );
@@ -78,7 +84,12 @@ function UtilityCard({
   const invalidate = () => utils.utilities.invalidate();
   const unit = svc.usageUnit ?? "unit";
 
-  const [isUnlocked, setIsUnlocked] = useState(false);
+  const [locked, toggleLocked] = useEditLock(
+    EDIT_LOCK_KEYS.utilityEditLocked(svc.serviceId),
+  );
+  // The reading saves are admin-only.
+  const canEdit = isAdmin(useUser());
+  const isUnlocked = canEdit && !locked;
   const [adding, setAdding] = useState(false);
   const [newYear, setNewYear] = useState(String(useToday().getFullYear()));
   const [newMonth, setNewMonth] = useState("1");
@@ -91,17 +102,13 @@ function UtilityCard({
   const [editUsage, setEditUsage] = useState("");
   const [editNote, setEditNote] = useState("");
 
-  const resetAdd = () => {
-    setAdding(false);
-    setNewCost("");
-    setNewUsage("");
-    setNewNote("");
-  };
-
   const upsertReading = trpc.utilities.upsertReading.useMutation({
     onSuccess: () => {
       invalidate();
-      resetAdd();
+      setAdding(false);
+      setNewCost("");
+      setNewUsage("");
+      setNewNote("");
     },
   });
   const updateReading = trpc.utilities.updateReading.useMutation({
@@ -121,25 +128,10 @@ function UtilityCard({
       title={`${capitalize(svc.kind)} — ${svc.providerName}`}
       headerRight={
         <span className="inline-flex items-center gap-2">
-          <button
-            onClick={() => setIsUnlocked((l) => !l)}
-            className="text-faint hover:text-primary p-1 transition-colors"
-            title={isUnlocked ? "Lock editing" : "Unlock to edit"}
-          >
-            {isUnlocked ? (
-              <LockOpen className="h-3.5 w-3.5" />
-            ) : (
-              <Lock className="h-3.5 w-3.5" />
-            )}
-          </button>
-          {isUnlocked && (
-            <button
-              onClick={() => setAdding((p) => !p)}
-              className="text-caption bg-surface-elevated text-muted hover:bg-surface-strong rounded px-2 py-1 font-medium transition-colors"
-            >
-              {adding ? "Cancel" : "+ Add"}
-            </button>
+          {canEdit && (
+            <EditLockToggle locked={locked} onToggle={toggleLocked} />
           )}
+          {isUnlocked && <AddToggle adding={adding} setAdding={setAdding} />}
         </span>
       }
     >
@@ -217,7 +209,6 @@ function UtilityCard({
         </div>
       )}
 
-      {/* Year accordion */}
       <div className="mt-2">
         {yearsDesc.map((year) => {
           const key = `${svc.serviceId}:${year.year}`;

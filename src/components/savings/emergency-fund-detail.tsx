@@ -14,6 +14,7 @@ import {
   EFUND_NEED_TONE,
   efundNeedKind,
   efundNeededLabel,
+  SAVINGS_TIPS,
 } from "@/lib/config/display-labels/savings";
 
 interface EfundData {
@@ -67,7 +68,7 @@ export function EmergencyFundDetail({
         <div>
           <p className="text-faint mb-1 text-xs">
             True Balance
-            <HelpTip text="The fund's recorded balance: the money in it now. Money lent out as a self-loan has already left it." />
+            <HelpTip text={SAVINGS_TIPS.fundBalance} />
           </p>
           <p className="text-primary text-lg font-semibold">
             {formatCurrency(efund.trueBalance)}
@@ -105,7 +106,7 @@ export function EmergencyFundDetail({
         <div>
           <p className="text-faint mb-1 text-xs">
             Still Needed
-            <HelpTip text="How much more you need to save to reach your target months of coverage, after subtracting outstanding self-loan repayment from the target. Pending reimbursements are shown separately below for reference." />
+            <HelpTip text={SAVINGS_TIPS.stillNeeded} />
           </p>
           {renderStillNeeded(efund)}
         </div>

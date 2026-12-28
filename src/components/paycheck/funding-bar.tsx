@@ -19,27 +19,15 @@ export function FundingBar({
   pct: number;
   matchPercent?: number;
   matchCountsTowardLimit?: boolean;
-  accountType?: string;
+  accountType: string;
   limitMarker?: boolean;
 }) {
   const showMatchBeyond = (matchPercent ?? 0) > 0 && !matchCountsTowardLimit;
   const employeeClamped = Math.min(pct, 1);
   const totalPercent = showMatchBeyond ? pct + (matchPercent ?? 0) : pct;
-  const typeColor = accountType ? accountColor(accountType) : null;
   const color =
-    pct > OVER_LIMIT_THRESHOLD
-      ? "bg-red-500"
-      : (typeColor ??
-        (pct >= 1
-          ? "bg-green-500"
-          : pct >= 0.75
-            ? "bg-blue-500"
-            : pct >= 0.5
-              ? "bg-yellow-500"
-              : "bg-red-400"));
-  const matchBarColor = accountType
-    ? accountMatchColor(accountType)
-    : "bg-blue-300/60";
+    pct > OVER_LIMIT_THRESHOLD ? "bg-red-500" : accountColor(accountType);
+  const matchBarColor = accountMatchColor(accountType);
   const summaryId = useId();
   const summary = fundingBarSummary(pct, showMatchBeyond);
   const named = {

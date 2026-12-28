@@ -3,12 +3,7 @@ import { useMemo, useEffect, useReducer, useState } from "react";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { useBoundedPollInterval } from "@/components/retirement-projection/use-bounded-poll-interval";
-import { usePersistedToggle } from "@/lib/hooks/use-persisted-setting";
-import {
-  SK_RETIREMENT_SIMULATION_AUTOLOAD,
-  SK_RETIREMENT_MC_AUTOLOAD,
-  SK_RETIREMENT_COASTFIRE_SIMULATION_AUTOLOAD,
-} from "@/lib/constants/settings-keys";
+import { useRetirementAutoRun } from "@/lib/hooks/use-retirement-auto-run";
 import {
   PROJECTION_STALE_TIME_MS,
   PROJECTION_DEBOUNCE_MS,
@@ -156,22 +151,12 @@ export function useProjectionQueries(
   const sharedInput = baseSharedInput;
   const debouncedInput = useDebouncedValue(sharedInput, PROJECTION_DEBOUNCE_MS);
 
-  // --- Autoload settings ---
-  const [autoloadEnabled] = usePersistedToggle(
-    SK_RETIREMENT_SIMULATION_AUTOLOAD,
-    true,
-  );
-  const [mcAutoloadEnabled] = usePersistedToggle(
-    SK_RETIREMENT_MC_AUTOLOAD,
-    true,
-  );
-  // Defaults false: the background Coast FIRE Simulation probe adds ~4-6s of
-  // server work per page load. Turning it on trades that for instant scenario
-  // switching (see coastFireSimulationQuery).
-  const [coastFireSimulationAutoloadEnabled] = usePersistedToggle(
-    SK_RETIREMENT_COASTFIRE_SIMULATION_AUTOLOAD,
-    false,
-  );
+  // --- Which runs start on their own (Settings → General → Retirement) ---
+  const {
+    projection: [autoloadEnabled],
+    simulation: [mcAutoloadEnabled],
+    coastFireSimulation: [coastFireSimulationAutoloadEnabled],
+  } = useRetirementAutoRun();
 
   // --- tRPC query ---
   const engineQuery = trpc.projection.computeProjection.useQuery(

@@ -8,6 +8,7 @@ import { useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
+import { gainLossTextColor } from "@/lib/utils/colors";
 import { netWorthChangeBetween } from "@/lib/pure/net-worth/year-end-change";
 import {
   CASH_BASIS_HELP,
@@ -403,9 +404,7 @@ export function SpreadsheetYearOverYearTable({
                       </span>
                     ) : percentChange !== null ? (
                       <span
-                        className={
-                          percentChange >= 0 ? "text-green-600" : "text-red-600"
-                        }
+                        className={gainLossTextColor(percentChange, "good")}
                       >
                         {formatPercent(percentChange, 1)}
                         {isProrated && "*"}
@@ -421,11 +420,7 @@ export function SpreadsheetYearOverYearTable({
                         In Progress
                       </span>
                     ) : dollarChange !== null ? (
-                      <span
-                        className={
-                          dollarChange >= 0 ? "text-green-600" : "text-red-600"
-                        }
-                      >
+                      <span className={gainLossTextColor(dollarChange, "good")}>
                         {dollarChange >= 0 ? "+" : ""}
                         {formatCurrency(dollarChange)}
                         {isProrated && "*"}

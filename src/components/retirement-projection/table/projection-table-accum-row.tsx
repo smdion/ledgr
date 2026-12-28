@@ -91,10 +91,10 @@ function GapYearPhase({ yearRow }: { yearRow: EngineAccumulationYear }) {
       {yearRow.savingStopped ? (
         <span className="text-caption font-medium text-sky-600">HOLD</span>
       ) : (
-        <span className="text-caption font-medium text-green-600">SAVE</span>
+        <span className="text-caption font-medium text-green-700">SAVE</span>
       )}
       {(yearRow.gapDraw?.withdrawal ?? 0) > 0 && (
-        <span className="text-caption ml-1 font-medium text-amber-600">
+        <span className="text-caption ml-1 font-medium text-amber-800">
           + DRAW
         </span>
       )}
@@ -304,14 +304,14 @@ export function AccumulationRow({
                   >
                     {formatCurrency(deflate(total, yr.year))}
                     {match > 0 && (
-                      <span className="text-micro ml-px align-super text-green-600">
+                      <span className="text-micro ml-px align-super text-green-700">
                         +m
                       </span>
                     )}
                     {getAccountTypeConfig(cat).hasIrsLimit &&
                       slot?.cappedByAccount && (
                         <Tooltip content="Account cap hit" side="top">
-                          <span className="ml-0.5 text-amber-500">^</span>
+                          <span className="ml-0.5 text-amber-800">^</span>
                         </Tooltip>
                       )}
                   </td>
@@ -361,7 +361,7 @@ export function AccumulationRow({
                       ? formatCurrency(deflate(ofEmp + ofMatch, yr.year))
                       : "---"}
                     {ofMatch > 0 && (
-                      <span className="text-micro ml-px align-super text-green-600">
+                      <span className="text-micro ml-px align-super text-green-700">
                         +m
                       </span>
                     )}
@@ -400,7 +400,7 @@ export function AccumulationRow({
                 >
                   {total > 0 ? formatCurrency(deflate(total, yr.year)) : "---"}
                   {shown.match > 0 && (
-                    <span className="text-micro ml-px align-super text-green-600">
+                    <span className="text-micro ml-px align-super text-green-700">
                       +m
                     </span>
                   )}
@@ -431,12 +431,12 @@ export function AccumulationRow({
         <td className="px-2 py-1.5 text-right font-medium">
           {formatCurrency(deflate(saved.ownSaving + saved.match, yr.year))}
           {saved.match > 0 && (
-            <span className="text-micro ml-px align-super text-green-600">
+            <span className="text-micro ml-px align-super text-green-700">
               +m
             </span>
           )}
           {gapOut > 0 && (
-            <div className="text-caption text-amber-600">
+            <div className="text-caption text-amber-800">
               −{formatCurrency(deflate(gapOut, yr.year))}
             </div>
           )}
@@ -666,11 +666,11 @@ export function AccumulationRow({
         )}
         {yr.overflowToBrokerage > 0 && (
           <Tooltip
-            content={`Contributions exceeded tax-advantaged limits by ${formatCurrency(deflate(yr.overflowToBrokerage, yr.year))} — excess routed to brokerage`}
+            content={`Contributions exceeded tax-advantaged limits — ${formatCurrency(deflate(yr.overflowToBrokerage, yr.year))} routed to brokerage, after income tax on any pre-tax pay in it`}
             side="left"
             maxWidth={240}
           >
-            <span className="text-amber-600">
+            <span className="text-amber-800">
               ↗ {formatCurrency(deflate(yr.overflowToBrokerage, yr.year))}{" "}
               overflow
             </span>

@@ -4,10 +4,9 @@ import { accountDisplayName } from "@/lib/utils/format";
 import { snapshotRowLabel } from "@/lib/pure/accounts/snapshot-row-label";
 import { errorText } from "@/lib/utils/mutation-error";
 import { confirm } from "@/components/ui/confirm-dialog";
+import { useUser, hasPermission } from "@/lib/context/user-context";
 
-// ---------------------------------------------------------------------------
 // Grouping helpers for snapshot display (expanded snapshot history rows)
-// ---------------------------------------------------------------------------
 
 export type SnapshotAccountWithPerf =
   RouterOutputs["netWorth"]["listSnapshots"]["snapshots"][number]["accounts"][number];
@@ -35,10 +34,8 @@ export function groupByPerformanceAccount(
       // An unlinked row has no tracked name: built from its type, cased.
       const perfName =
         a.trackedAccountName ??
-        accountDisplayName({
-          accountType: a.accountType,
-          institution: a.institution,
-        });
+        // One group holds every unlinked row of the type: no one label or sub-type.
+        accountDisplayName({ ...a, label: null, subType: null });
       group = {
         key,
         perfName,
@@ -101,10 +98,11 @@ export function SnapshotRowActions({
   resyncPush,
   snap,
 }: SnapshotRowActionsProps) {
+  const canResync = hasPermission(useUser(), "sync") && canEdit;
   return (
     <td className="py-2 pl-4" onClick={(e) => e.stopPropagation()}>
       <div className="flex items-center justify-end gap-3">
-        {canEdit && (
+        {canResync && (
           <button
             disabled={resyncPush.isPending}
             onClick={async () => {

@@ -2,11 +2,11 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts` (`scripts/gen-schema-docs.ts`) from drizzle's own table config of `src/lib/db/schema-pg.ts`. Do not edit by hand. Run `pnpm docs:update` to regenerate.
 
-**83 tables.** The PostgreSQL schema; the SQLite schema is generated from it (`scripts/gen-sqlite-schema.ts`). A jsonb column's shapes are listed in `scripts/schema-jsonb-shapes.ts`.
+**84 tables.** The PostgreSQL schema; the SQLite schema is generated from it (`scripts/gen-sqlite-schema.ts`). A jsonb column's shapes are listed in `scripts/schema-jsonb-shapes.ts`.
 
 ## Schema version
 
-**Schema version: `0008_v0114_return_source`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0010_v012_year_close_records`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                            | PostgreSQL | SQLite |
 | ---- | ------------------------------- | ---------- | ------ |
@@ -19,6 +19,8 @@
 | 0006 | v0114_property_tax_years        | yes        | yes    |
 | 0007 | v0114_correlation_source        | yes        | yes    |
 | 0008 | v0114_return_source             | yes        | yes    |
+| 0009 | v012_intl_history               | yes        | yes    |
+| 0010 | v012_year_close_records         | yes        | yes    |
 
 ## Relations
 
@@ -929,6 +931,12 @@ erDiagram
     boolean active
     text budget_api_category_id
     integer billing_lag_months
+  }
+  year_close_records {
+    serial id PK
+    integer year UK
+    date recorded_on
+    jsonb record
   }
   account_basis }o--|| performance_accounts : "performance_account_id"
   account_basis }o--|| people : "owner_person_id"
@@ -2276,3 +2284,14 @@ erDiagram
 | active                 | boolean | yes      | `true`  |        |
 | budget_api_category_id | text    |          |         |        |
 | billing_lag_months     | integer | yes      | `0`     |        |
+
+### year_close_records
+
+| Column      | Type    | Not null | Default | Notes       |
+| ----------- | ------- | -------- | ------- | ----------- |
+| id          | serial  | yes      |         | PK          |
+| year        | integer | yes      |         | unique      |
+| recorded_on | date    | yes      |         |             |
+| record      | jsonb   | yes      |         | shape below |
+
+- `record`: type `YearCloseRecord`; unchecked

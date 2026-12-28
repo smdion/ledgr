@@ -1,21 +1,18 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { screen, fireEvent } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 import { resetTrpcMock, setQuery } from "./trpc-mock";
 
 // Smoke tests for src/components/settings/tax-data.tsx — the shell that
 // consolidates IRS Limits / Tax Brackets / LTCG Brackets / IRMAA Tables /
 // ACA-FPL behind one left-column sub-nav + one shared year toggle. The 5
 // underlying child components are rendered for real (unmocked), same
-// pattern as settings-contribution-limits.test.tsx — only trpc, user
-// context, and usePersistedSetting are mocked.
+// pattern as settings-contribution-limits.test.tsx — only trpc and
+// usePersistedSetting are mocked; the user is signed in through
+// renderWithApp.
 
 let currentRole: "admin" | "viewer" = "admin";
-
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: currentRole, name: "Test", permissions: [] }),
-  isAdmin: (u: { role: string }) => u.role === "admin",
-}));
 
 // Stateful in-memory usePersistedSetting so left-nav/year-toggle clicks
 // actually persist across re-renders within a test, matching the real
@@ -106,36 +103,38 @@ describe("TaxDataSettings smoke", () => {
   });
 
   it("defaults to the IRS Limits section", () => {
-    render(<TaxDataSettings />);
+    renderWithApp(<TaxDataSettings />, { role: currentRole });
     expect(screen.getByText("Contribution & Tax Limits")).toBeVisible();
   });
 
   it("switches sections via the left nav (all stay mounted, visibility toggles)", () => {
-    render(<TaxDataSettings />);
+    renderWithApp(<TaxDataSettings />, { role: currentRole });
     // happy-dom doesn't load Tailwind, so `.hidden` has no computed display —
     // assert on the wrapper class the nav toggles + the active nav button
-    // highlight rather than on toBeVisible().
-    const limitsWrapper = () =>
-      screen.getByText("Contribution & Tax Limits").closest("div")!
-        .parentElement!;
-    const taxWrapper = () =>
-      screen.getByRole("heading", { name: "Tax Brackets" }).closest("div")!
-        .parentElement!;
+    // highlight rather than on toBeVisible(). Each section is a Card; its
+    // parent is the wrapper the nav toggles.
+    const wrapperOf = (title: string) =>
+      screen
+        .getByRole("heading", { name: title })
+        .closest(".bg-surface-primary")!.parentElement!;
+    const limitsWrapper = () => wrapperOf("Contribution & Tax Limits");
+    const taxWrapper = () => wrapperOf("Tax Brackets");
 
     expect(limitsWrapper()).not.toHaveClass("hidden");
     expect(taxWrapper()).toHaveClass("hidden");
 
-    fireEvent.click(screen.getByRole("button", { name: "Tax Brackets" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Tax Brackets" }));
 
-    expect(screen.getByRole("button", { name: "Tax Brackets" })).toHaveClass(
-      "bg-blue-600",
+    expect(screen.getByRole("tab", { name: "Tax Brackets" })).toHaveAttribute(
+      "aria-selected",
+      "true",
     );
     expect(limitsWrapper()).toHaveClass("hidden");
     expect(taxWrapper()).not.toHaveClass("hidden");
   });
 
   it("shows per-year coverage counts on the shared year toggle", () => {
-    render(<TaxDataSettings />);
+    renderWithApp(<TaxDataSettings />, { role: currentRole });
     // 2025 has a row in every table except IRMAA (empty, tests the
     // empty-year state below) = 4/5; 2024 only in Tax Brackets = 1/5.
     expect(screen.getByText(/4\/5/)).toBeInTheDocument();
@@ -143,25 +142,25 @@ describe("TaxDataSettings smoke", () => {
   });
 
   it("shows an empty state for a section with no data for the active year", () => {
-    render(<TaxDataSettings />);
-    fireEvent.click(screen.getByRole("button", { name: "IRMAA Tables" }));
+    renderWithApp(<TaxDataSettings />, { role: currentRole });
+    fireEvent.click(screen.getByRole("tab", { name: "IRMAA Tables" }));
     expect(
       screen.getByText(/No IRMAA brackets configured for 2025/),
     ).toBeVisible();
   });
 
   it("switching the shared year changes what every section shows", () => {
-    render(<TaxDataSettings />);
+    renderWithApp(<TaxDataSettings />, { role: currentRole });
     fireEvent.click(screen.getByRole("tab", { name: /2024/ }));
-    fireEvent.click(screen.getByRole("button", { name: "IRS Limits" }));
+    fireEvent.click(screen.getByRole("tab", { name: "IRS Limits" }));
     expect(screen.getByText(/No limits configured for 2024 yet/)).toBeVisible();
   });
 
   it("hides the year toggle on the growth section (no year axis)", () => {
-    render(<TaxDataSettings />);
+    renderWithApp(<TaxDataSettings />, { role: currentRole });
     expect(screen.getByRole("tab", { name: /2025/ })).toBeInTheDocument();
     fireEvent.click(
-      screen.getByRole("button", { name: "Growth and glide paths" }),
+      screen.getByRole("tab", { name: "Growth and glide paths" }),
     );
     expect(screen.queryByRole("tab", { name: /2025/ })).toBeNull();
   });

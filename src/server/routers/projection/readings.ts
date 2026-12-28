@@ -3,7 +3,7 @@
  * Computation Path). Under `projection` so every save that invalidates projections refreshes them.
  */
 import { z } from "zod/v4";
-import { zInt4 } from "@/lib/utils/zod-fields";
+import { zInt4, zYear } from "@/lib/utils/zod-fields";
 import {
   createTRPCRouter,
   portfolioProcedure,
@@ -19,8 +19,19 @@ import {
   merchantSearchable,
 } from "@/lib/pure/budget/merchant-spend";
 import { merchantSpendingReading } from "@/server/services/readings/merchant-spending";
+import { COMPARISON_PERIODS } from "@/lib/config/display-labels/expenses-comparison";
+import { expensesComparisonReading } from "@/server/services/readings/expenses-comparison";
 import { nestEggReading } from "@/server/services/readings/nest-egg";
 import { paycheckReading } from "@/server/services/readings/paycheck";
+import { PERF_CATEGORY_DISPLAY_ORDER } from "@/lib/config/display-labels";
+import { performanceReading } from "@/server/services/readings/performance";
+import { portfolioReading } from "@/server/services/readings/portfolio";
+import { taxBucketsReading } from "@/server/services/readings/tax-buckets";
+import { taxBucketsAtRetirementReading } from "@/server/services/readings/tax-buckets-at-retirement";
+import { stressTestReading } from "@/server/services/readings/stress-test";
+import { projectionHealthReading } from "@/server/services/readings/projection-health";
+import { strategyComparisonReading } from "@/server/services/readings/strategy-comparison";
+import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.schema";
 import { planSettingsReading } from "@/server/services/readings/plan-settings";
 import { planVerdictReading } from "@/server/services/readings/plan-verdict";
 import {
@@ -29,6 +40,10 @@ import {
 } from "@/server/services/readings/savings-rate";
 import { withdrawalReading } from "@/server/services/readings/withdrawal";
 import { yearReading } from "@/server/services/readings/year";
+import { yearCompareReading } from "@/server/services/readings/year-compare";
+import { yearCompareSpendingReading } from "@/server/services/readings/year-compare/spending";
+import { whatIfReading } from "@/server/services/readings/what-if";
+import { zWhatIf } from "@/lib/pure/retirement/what-if.schema";
 import { coastFireInputSchema } from "./coast-fire";
 import { simulationInputSchema } from "./monte-carlo";
 
@@ -38,6 +53,13 @@ const planInputSchema = simulationInputSchema.omit({
   forceRefresh: true,
   runId: true,
 });
+
+/** The two years a comparison reads, in either order. */
+const zTwoYears = z
+  .object({ yearA: zYear, yearB: zYear })
+  .refine(({ yearA, yearB }) => yearA !== yearB, {
+    message: "Pick two different years.",
+  });
 
 export const readingsRouter = createTRPCRouter({
   readings: createTRPCRouter({
@@ -81,6 +103,13 @@ export const readingsRouter = createTRPCRouter({
         }),
       )
       .query(({ ctx, input }) => merchantSpendingReading(ctx, input)),
+    /** Spending per budget category this month, quarter or year to date (default: the
+     *  month) and in the same months a year before, from the synced transactions. */
+    getExpensesComparison: protectedProcedure
+      .input(
+        z.object({ period: z.enum(COMPARISON_PERIODS).optional() }).optional(),
+      )
+      .query(({ ctx, input }) => expensesComparisonReading(ctx, input)),
     /** The withdrawal reading for the saved plan: year 1's withdrawal and the cached
      *  Simulation's median of it; never starts a run. */
     getWithdrawal: protectedProcedure.query(({ ctx }) =>
@@ -109,7 +138,79 @@ export const readingsRouter = createTRPCRouter({
     getNetWorthHistory: protectedProcedure
       .input(z.object({ year: zInt4.optional() }).optional())
       .query(({ ctx, input }) => netWorthHistoryReading(ctx, input)),
+    /** Two of Historical's years side by side, as Compare Years shows and prints them. With no
+     *  input, the latest closed year against the closed one before it. */
+    getYearCompare: protectedProcedure
+      .input(zTwoYears.optional())
+      .query(({ ctx, input }) => yearCompareReading(ctx, input)),
+    /** Compare Years' spending; a year not synced is read from the budget app, never stored. */
+    getYearCompareSpending: protectedProcedure
+      .input(zTwoYears.and(z.object({ withBudget: z.boolean().optional() })))
+      .query(({ ctx, input }) => yearCompareSpendingReading(ctx, input)),
     /** Today's budget: the active Budget profile at the Budget page's saved column. */
     getBudget: protectedProcedure.query(({ ctx }) => budgetReading(ctx)),
+    /** The saved plan beside a what-if of one lever, both at fixed returns; saves nothing and
+     *  starts no Simulation. */
+    getPlanWhatIf: protectedProcedure
+      .input(zWhatIf)
+      .query(({ ctx, input }) => whatIfReading(ctx, input)),
+    /** Each year's return and flows for one Performance category (default: all accounts), and
+     *  the lifetime totals, from the Performance page's own summary. */
+    getPerformance: protectedProcedure
+      .input(
+        z
+          .object({ category: z.enum(PERF_CATEGORY_DISPLAY_ORDER).optional() })
+          .optional(),
+      )
+      .query(({ ctx, input }) => performanceReading(ctx, input)),
+    /** The latest portfolio snapshot's balances, grouped as the Portfolio page's Account
+     *  Balances card groups them (portfolioBreakdowns). */
+    getPortfolio: protectedProcedure.query(({ ctx }) => portfolioReading(ctx)),
+    /** Tax Buckets' "Now" totals and buckets, from the latest snapshot. */
+    getTaxBuckets: protectedProcedure.query(({ ctx }) =>
+      taxBucketsReading(ctx),
+    ),
+    /** Tax Buckets' "At Retirement" totals and buckets, as the page shows them; with no
+     *  selection, the active profiles'. */
+    getTaxBucketsAtRetirement: protectedProcedure
+      .input(
+        z
+          .strictObject({ selection: profileSelectionSchema.optional() })
+          .optional(),
+      )
+      .query(({ ctx, input }) =>
+        taxBucketsAtRetirementReading(ctx, input?.selection),
+      ),
+    /** Projection Health's stress test rows, from the page's own query; with no selection,
+     *  the active profiles'. */
+    getStressTest: protectedProcedure
+      .input(
+        z
+          .strictObject({ selection: profileSelectionSchema.optional() })
+          .optional(),
+      )
+      .query(({ ctx, input }) => stressTestReading(ctx, input?.selection)),
+    /** Projection Health's callouts, as the page's projection response carries them; with no
+     *  selection, the active profiles'. */
+    getProjectionHealth: protectedProcedure
+      .input(
+        z
+          .strictObject({ selection: profileSelectionSchema.optional() })
+          .optional(),
+      )
+      .query(({ ctx, input }) =>
+        projectionHealthReading(ctx, input?.selection),
+      ),
+    /** The Withdrawal Strategy Comparison table, from the comparison the page last ran (the
+     *  cache only; never a run); with no selection, the active profiles'. */
+    getStrategyComparison: protectedProcedure
+      .input(
+        z
+          .strictObject({ selection: profileSelectionSchema.optional() })
+          .optional(),
+      )
+      .query(({ ctx, input }) =>
+        strategyComparisonReading(ctx, input?.selection),
+      ),
   }),
 });

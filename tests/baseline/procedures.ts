@@ -205,6 +205,12 @@ export const PROCEDURES: BaselineProcedure[] = [
     variant: "year-adjustments",
     input: relocationWithAdjustments,
   },
+  // The FI projection's large-purchases inputs, its 2028 move year included.
+  {
+    path: "projection.computeRelocationAnalysis",
+    variant: "large-purchases",
+    input: (ctx) => ({ ...relocationWithPurchases(ctx), moveYear: 2028 }),
+  },
   { path: "retirement.retirementProfilePeople.list" },
   { path: "retirement.retirementSettings.list" },
   { path: "retirement.retirementSalaryOverrides.list" },
@@ -292,8 +298,28 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "projection.readings.getPaycheck" },
   { path: "projection.readings.getEmergencyFund" },
   { path: "projection.readings.getNetWorthHistory" },
+  { path: "projection.readings.getYearCompare" },
   { path: "projection.readings.getBudget" },
+  // The saved plan beside a what-if of each lever.
+  {
+    path: "projection.readings.getPlanWhatIf",
+    variant: "retire-sooner",
+    input: () => ({ lever: "retireYears", years: -2 }),
+  },
+  {
+    path: "projection.readings.getPlanWhatIf",
+    variant: "spend-more",
+    input: () => ({ lever: "retirementSpending", monthly: 1000 }),
+  },
+  { path: "projection.readings.getPerformance" },
+  { path: "projection.readings.getPortfolio" },
+  { path: "projection.readings.getTaxBuckets" },
+  { path: "projection.readings.getTaxBucketsAtRetirement" },
+  { path: "projection.readings.getStressTest" },
+  { path: "projection.readings.getProjectionHealth" },
   { path: "projection.computeStrategyComparison", input: activeSelection },
+  // After the page's comparison, so it reads that cached run.
+  { path: "projection.readings.getStrategyComparison" },
   { path: "projection.computeStrategyAnalysis", input: activeSelection },
   { path: "projection.computeStressTest", input: activeSelection },
   {
@@ -400,15 +426,6 @@ export const PROCEDURES: BaselineProcedure[] = [
   },
   { path: "sync.getConnection" },
   { path: "sync.getSyncStatus" },
-  {
-    path: "sync.computeExpenseComparison",
-    input: () => ({
-      currentStart: "2026-02-01",
-      currentEnd: "2026-02-28",
-      priorStart: "2026-01-01",
-      priorEnd: "2026-01-31",
-    }),
-  },
   { path: "sync.getActiveBudgetApi" },
   { path: "sync.getActiveBudgetApiLink" },
   { path: "simplefin.getStatus" },
@@ -450,7 +467,6 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "chat.getSettings" },
   { path: "chat.listModels" },
   { path: "demo.listProfiles" },
-  { path: "taxBuckets.computeBreakdown" },
 ];
 
 /** Queries the baseline doesn't call, and why. */
@@ -465,6 +481,10 @@ export const SKIPPED: Record<string, string> = {
     "needs an active budget connection, which no household here has; routers/budget-sync-plan.test.ts covers it for both services",
   "projection.readings.getMerchantSpending":
     "needs an active budget connection, which no household here has; routers/merchant-spending.test.ts covers it for both services",
+  "projection.readings.getExpensesComparison":
+    "needs an active budget connection, which no household here has; routers/sync-core.test.ts and readings/expenses-comparison.test.ts cover it for both services",
+  "projection.readings.getYearCompareSpending":
+    "needs an active budget connection, which no household here has; routers/year-compare-spending.test.ts covers it for both services",
   "projection.getProjectionMetadata":
     "computeProjection's response with result null, from the same function (projection-coverage pins the two equal)",
   "projection.getSimulationProgress":
@@ -485,8 +505,6 @@ export const SKIPPED: Record<string, string> = {
     "new after the baseline was recorded (recording it would move every baseline file); routers/simplefin-readded.test.ts covers it",
   "retirement.projectionOverrides.listUnknownTypeNotes":
     "new after the baseline was recorded (recording it would move every baseline file); no household here saves an account type this version doesn't know, and routers/unknown-account-type.test.ts covers it",
-  "projection.computeTaxBucketsAtRetirement":
-    "taxBuckets.computeBreakdown and projection.computeProjection, both pinned, composed on the server; routers/tax-buckets-at-retirement.test.ts pins it equal to that composition for every household",
   "growthModel.get":
     "new after the baseline was recorded (recording it would move every baseline file); routers/growth-model-edit.test.ts covers it",
   "systemGlidePaths.list":

@@ -18,7 +18,6 @@ import "./setup-mocks";
 import { describe, it, expect, assert } from "vitest";
 import {
   createTestCallerFor,
-  adminSession,
   seedActiveContributions,
   seedFirstProfileWithRaise,
   seedStandardDataset,
@@ -28,6 +27,7 @@ import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
 import { noGrowthRateToday } from "../helpers/db-harness";
 import { projectionRouter } from "@/server/routers/projection";
+import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
   projection: projectionRouter,
@@ -91,8 +91,7 @@ function seedTaxOptHousehold(db: BetterSQLite3Database<typeof sqliteSchema>) {
 
 describe("projection router — computeTaxProjection", () => {
   it("no return rate: each tool says to set one, instead of the engine throwing", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedTaxOptHousehold(db);
       noGrowthRateToday(db);
       expect(await caller.projection.computeTaxProjection({})).toMatchObject({
@@ -112,19 +111,14 @@ describe("projection router — computeTaxProjection", () => {
           mode: "optimize",
         }),
       ).toMatchObject({ result: null, notConfigured: "no_return_rate" });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("returns an empty result when no retirement data is seeded", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const res = await caller.projection.computeTaxProjection({});
       expect(res).toEqual({ rows: [], meta: null });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("rejects unauthenticated access", async () => {
@@ -142,8 +136,7 @@ describe("projection router — computeTaxProjection", () => {
   });
 
   it("returns one row per decumulation year with a monotonic cumulative tax", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedTaxOptHousehold(db);
 
       const res = await caller.projection.computeTaxProjection({});
@@ -161,9 +154,7 @@ describe("projection router — computeTaxProjection", () => {
         prevCumulative = row.cumulativeTax;
         prevYear = row.year;
       }
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   // The figures that move, by name, and the ones that don't, once. The
@@ -171,17 +162,18 @@ describe("projection router — computeTaxProjection", () => {
   // every row is "not checked" with no "ACA lost" flag (verdict N8;
   // answer-key ret/A31, `tests/pure/advice/report/aca-irmaa-narrative.test.ts`).
   it("every TaxYearRow's figures, by name", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedTaxOptHousehold(db);
       const res = await caller.projection.computeTaxProjection({});
       // Headline figures first.
       expect(res.rows).toHaveLength(26);
       expect(res.rows[0]!.federalTax).toBe(189.71);
-      expect(res.rows[0]!.income.rothConversion).toBe(38061.9);
-      expect(res.rows.at(-1)!.cumulativeTax).toBe(763214.68);
+      // The brokerage holds only the 401(k)'s money over the limit, less its 12%
+      // income tax, and pays the conversion's 10% tax: 3,349.42 ÷ 10%.
+      expect(res.rows[0]!.income.rothConversion).toBe(33494.2);
+      expect(res.rows.at(-1)!.cumulativeTax).toBe(762704.5100000001);
       expect(res.rows[0]!.niit).toBe(0);
-      expect(res.rows.at(-1)!.retirementBalance).toBe(11183066.62);
+      expect(res.rows.at(-1)!.retirementBalance).toBe(11183133.87);
       // RMDs start at 75 (2065), and each one past the need is reinvested.
       const rmdYears = res.rows.filter(
         (r) => r.income.requiredMinimumDistribution > 0,
@@ -229,44 +221,41 @@ describe("projection router — computeTaxProjection", () => {
       ).toEqual(
         // prettier-ignore
         [
-        [2055, 65, 189.71, 3995.9, 81745.73, 38061.9, 3806.19, 0, 0, 0, 0, 39965, 3830385.15, ["Roth conversion"]],
-        [2056, 66, 150.09, 4145.99, 83745.01, 0, 0, 0, 0, 0, 0, 41963.25, 3933972.15, []],
-        [2057, 67, 0, 4145.99, 40620.84, 11789.58, 0, 0, 45063.95, 32301.04, 0, 56440.47, 4088018.87, ["Roth conversion"]],
-        [2058, 68, 0, 4145.99, 8256.85, 37600.19, 0, 0, 79570.06, 41395.76, 0, 98742.69, 4283750.12, ["Roth conversion"]],
-        [2059, 69, 0, 4145.99, 8065.43, 38658.13, 0, 0, 81957.16, 43146.82, 0, 144270.86, 4489468.92, ["Roth conversion"]],
-        [2060, 70, 0, 4145.99, 7857.28, 39758.8, 0, 0, 84415.87, 44950.41, 0, 193231.14, 4705692.22, ["Roth conversion"]],
-        [2061, 71, 0, 4145.99, 7631.63, 40903.74, 0, 0, 86948.35, 46808.11, 0, 245841.62, 4932963.62, ["Roth conversion"]],
-        [2062, 72, 0, 4145.99, 7387.68, 42094.56, 0, 0, 89556.8, 48721.54, 0, 302332.99, 5171854.74, ["Roth conversion"]],
-        [2063, 73, 0, 4145.99, 7124.59, 43332.93, 0, 0, 92243.5, 50692.38, 0, 362949.22, 5422966.66, ["Roth conversion"]],
-        [2064, 74, 0, 4145.99, 6841.48, 44620.58, 0, 0, 95010.81, 52722.35, 0, 427948.29, 5686931.44, ["Roth conversion"]],
-        [2065, 75, 21183.93, 40963.45, 213779.8, 130279.4, 15633.53, 0, 97861.13, 83181.96, 0.15, 586139.07, 5925755.33, ["RMD", "Roth conversion"]],
-        [2066, 76, 21526.24, 78956.93, 217749.8, 136631.18, 16467.24, 0, 100796.97, 85677.42, 0.15, 758908.76, 6175627.77, ["RMD", "Roth conversion"]],
-        [2067, 77, 21703.24, 118167.22, 220375.7, 144636.7, 17507.05, 0, 103820.88, 88247.75, 0.15, 948722.73, 6437082.3, ["RMD", "Roth conversion"]],
-        [2068, 78, 21928.65, 158635.49, 223439.58, 152523.2, 18539.62, 0, 106935.5, 90895.18, 0.15, 1156308.23, 6710679.85, ["RMD", "Roth conversion"]],
-        [2069, 79, 22078.53, 200405.94, 225909.64, 161332.02, 19691.92, 0, 110143.57, 93622.03, 0.15, 1383522.26, 6997007.27, ["RMD", "Roth conversion"]],
-        [2070, 80, 22135.83, 243525.65000000002, 227644.77, 171214.14, 20983.88, 0, 113447.88, 96430.7, 0.15, 1632473.22, 7296678.91, ["RMD", "Roth conversion"]],
-        [2071, 81, 21938.54, 288048.96, 227296.07, 183528.61, 22584.77, 0, 116851.31, 99323.61, 0.15, 1906801.92, 7610333.36, ["RMD", "Roth conversion"]],
-        [2072, 82, 21737.42, 334027.25, 226954.32, 196195.1, 24240.87, 0, 120356.85, 102303.32, 0.15, 2208146.87, 7938645.53, ["RMD", "Roth conversion"]],
-        [2073, 83, 21214.47, 381525.03, 223970.67, 211873.22, 26283.31, 0, 123967.56, 105372.43, 0.15, 2541021.09, 8282311.54, ["RMD", "Roth conversion"]],
-        [2074, 84, 20631.4, 430602.42000000004, 220527.31, 228391.91, 28445.99, 0, 127686.58, 108533.59, 0.15, 2907883.65, 8642068.25, ["RMD", "Roth conversion"]],
-        [2075, 85, 19633.69, 481338.20000000007, 213671.03, 248715.77, 31102.09, 0, 131517.18, 111789.6, 0.15, 3314429.39, 9018671.15, ["RMD", "Roth conversion"]],
-        [2076, 86, 18319.55, 533814.5900000001, 204221.53, 272036.86, 34156.84, 0, 135462.7, 115143.3, 0.15, 3765789.56, 9412911.32, ["RMD", "Roth conversion"]],
-        [2077, 87, 16621.55, 588124.6500000001, 191618.35, 298927.8, 37688.51, 0, 139526.58, 118597.59, 0.15, 4267953.23, 9825609.5, ["RMD", "Roth conversion"]],
-        [2078, 88, 14302.12, 644384.5900000001, 173882.92, 331379.62, 41957.82, 0, 143712.37, 122155.51, 0.15, 4829299.49, 10257604.68, ["RMD", "Roth conversion"]],
-        [2079, 89, 11627.79, 702708.0700000001, 152773.66, 367646.75, 46695.69, 0, 148023.75, 125820.19, 0.15, 5456793.55, 10709782.08, ["RMD", "Roth conversion"]],
-        [2080, 90, 8723.54, 763214.68, 124826.05, 411206.97, 51783.07, 0, 152464.46, 129594.79, 0.15, 6161400.55, 11183066.62, ["RMD", "Roth conversion"]],
+        [2055, 65, 189.71, 3539.13, 81745.73, 33494.2, 3349.42, 0, 0, 0, 0, 35168.91, 3830385.14, ["Roth conversion"]],
+        [2056, 66, 150.09, 3689.2200000000003, 83745.01, 0, 0, 0, 0, 0, 0, 36927.36, 3933972.14, []],
+        [2057, 67, 0, 3689.2200000000003, 40620.84, 11789.58, 0, 0, 45063.95, 32301.04, 0, 51152.79, 4088018.87, ["Roth conversion"]],
+        [2058, 68, 0, 3689.2200000000003, 8256.85, 37600.19, 0, 0, 79570.06, 41395.76, 0, 93190.63, 4283750.12, ["Roth conversion"]],
+        [2059, 69, 0, 3689.2200000000003, 8065.43, 38658.13, 0, 0, 81957.16, 43146.82, 0, 138441.2, 4489468.93, ["Roth conversion"]],
+        [2060, 70, 0, 3689.2200000000003, 7857.28, 39758.8, 0, 0, 84415.87, 44950.41, 0, 187110, 4705692.23, ["Roth conversion"]],
+        [2061, 71, 0, 3689.2200000000003, 7631.63, 40903.74, 0, 0, 86948.35, 46808.11, 0, 239414.43, 4932963.63, ["Roth conversion"]],
+        [2062, 72, 0, 3689.2200000000003, 7387.68, 42094.56, 0, 0, 89556.8, 48721.54, 0, 295584.44, 5171854.75, ["Roth conversion"]],
+        [2063, 73, 0, 3689.2200000000003, 7124.59, 43332.93, 0, 0, 92243.5, 50692.38, 0, 355863.24, 5422966.67, ["Roth conversion"]],
+        [2064, 74, 0, 3689.2200000000003, 6841.48, 44620.58, 0, 0, 95010.81, 52722.35, 0, 420508.01, 5686931.45, ["Roth conversion"]],
+        [2065, 75, 21220.22, 40506.67, 214082.25, 129976.95, 15597.23, 0, 97861.13, 83181.96, 0.15, 578009.21, 5925755.36, ["RMD", "Roth conversion"]],
+        [2066, 76, 21565.8, 78500, 218079.43, 136301.55, 16427.53, 0, 100796.97, 85677.42, 0.15, 750026.3, 6175627.96, ["RMD", "Roth conversion"]],
+        [2067, 77, 21746.22, 117709.93, 220733.91, 144278.49, 17463.71, 0, 103820.88, 88247.75, 0.15, 939020.03, 6437082.89, ["RMD", "Roth conversion"]],
+        [2068, 78, 21975.63, 158177.61, 223831.08, 152131.7, 18492.05, 0, 106935.5, 90895.18, 0.15, 1145709.32, 6710681.08, ["RMD", "Roth conversion"]],
+        [2069, 79, 22129.96, 199947.21, 226338.25, 160903.41, 19639.64, 0, 110143.57, 93622.03, 0.15, 1371943.37, 6997009.46, ["RMD", "Roth conversion"]],
+        [2070, 80, 22192.24, 243065.74, 228114.86, 170744.05, 20926.29, 0, 113447.88, 96430.7, 0.15, 1619821.79, 7296682.45, ["RMD", "Roth conversion"]],
+        [2071, 81, 22000.21, 287587.5, 227810.02, 183014.66, 22521.55, 0, 116851.31, 99323.61, 0.15, 1892978.27, 7610338.71, ["RMD", "Roth conversion"]],
+        [2072, 82, 21805.33, 333563.77, 227520.23, 195629.19, 24170.94, 0, 120356.85, 102303.32, 0.15, 2193037.83, 7938653.27, ["RMD", "Roth conversion"]],
+        [2073, 83, 21288.99, 381058.98000000004, 224591.72, 211252.17, 26206.22, 0, 123967.56, 105372.43, 0.15, 2524504.5, 8282322.36, ["RMD", "Roth conversion"]],
+        [2074, 84, 20713.85, 430133.15, 221214.35, 227704.87, 28360.32, 0, 127686.58, 108533.59, 0.15, 2889819.84, 8642082.99, ["RMD", "Roth conversion"]],
+        [2075, 85, 19724.59, 480864.93000000005, 214428.5, 247958.3, 31007.19, 0, 131517.18, 111789.6, 0.15, 3294667.05, 9018690.83, ["RMD", "Roth conversion"]],
+        [2076, 86, 18420.01, 533336.3500000001, 205058.73, 271199.66, 34051.41, 0, 135462.7, 115143.3, 0.15, 3744160.05, 9412937.21, ["RMD", "Roth conversion"]],
+        [2077, 87, 16732.9, 587640.2600000001, 192546.25, 297999.9, 37571.01, 0, 139526.58, 118597.59, 0.15, 4244267.95, 9825643.14, ["RMD", "Roth conversion"]],
+        [2078, 88, 14425.01, 643892.6300000001, 174906.99, 330355.55, 41827.36, 0, 143712.37, 122155.51, 0.15, 4803354.68, 10257647.95, ["RMD", "Roth conversion"]],
+        [2079, 89, 11741.99, 702208.0200000001, 153915.61, 366504.8, 46573.4, 0, 148023.75, 125820.19, 0.15, 5428352.45, 10709836.01, ["RMD", "Roth conversion"]],
+        [2080, 90, 8850.33, 762704.5100000001, 126093.9, 409939.12, 51646.16, 0, 152464.46, 129594.79, 0.15, 6130206.15, 11183133.87, ["RMD", "Roth conversion"]],
         ],
       );
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
 describe("projection router — withdrawal routing DB fallback", () => {
   it("'Your current settings' resolves the household's persisted withdrawal_routing_mode, not a hardcoded default", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedTaxOptHousehold(db);
       // No client override is ever sent here (computeWithdrawalStrategyComparison's
       // input carries no decumulationDefaults) — this only proves the DB
@@ -295,16 +284,13 @@ describe("projection router — withdrawal routing DB fallback", () => {
       assert(currentPlan && "withdrawalOrder" in currentPlan);
       expect(Array.isArray(currentPlan.withdrawalOrder)).toBe(true);
       expect(currentPlan.withdrawalOrder.length).toBeGreaterThan(0);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
 describe("projection router — computeWithdrawalStrategyComparison", () => {
-  it("scores each strategy and names the cheapest as baselineLabel", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+  it("scores each strategy and names the most after-tax value as baselineLabel", async () => {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedTaxOptHousehold(db);
       const res = await caller.projection.computeWithdrawalStrategyComparison({
         strategies: [
@@ -325,23 +311,20 @@ describe("projection router — computeWithdrawalStrategyComparison", () => {
       ).toBe(true);
       for (const s of res.strategies) {
         expect(s.lifetimeTax).toBeGreaterThanOrEqual(0);
+        expect(s.afterTaxValue).toBeGreaterThan(0);
         expect(s).toHaveProperty("terminalByTaxType");
         expect(s).toHaveProperty("failureYear");
       }
-      const cheapest = res.strategies
-        .slice()
-        .sort((a, b) => a.lifetimeTax - b.lifetimeTax)[0];
-      // baselineLabel is only forced to the overall-cheapest when at least
-      // one strategy doesn't deplete; this fixture doesn't deplete.
-      expect(res.baselineLabel).toBe(cheapest!.label);
-    } finally {
-      cleanup();
-    }
+      const held = res.strategies.filter((s) => s.failureYear === null);
+      const pool = held.length > 0 ? held : res.strategies;
+      const most = Math.max(...pool.map((s) => s.afterTaxValue));
+      const best = res.strategies.find((s) => s.label === res.baselineLabel);
+      expect(best!.afterTaxValue).toBeGreaterThanOrEqual(most - 50);
+    });
   });
 
   it("bracket_filling never costs more lifetime tax than naive traditional-first", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedTaxOptHousehold(db);
       const res = await caller.projection.computeWithdrawalStrategyComparison({
         strategies: [
@@ -360,16 +343,13 @@ describe("projection router — computeWithdrawalStrategyComparison", () => {
       expect(optimized.lifetimeTax).toBeLessThanOrEqual(
         tradFirst.lifetimeTax + 1e-6,
       );
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
 describe("projection router — computeRothConversionWhatIf", () => {
-  it("optimize mode delegates to optimizeRothBracketTarget (candidates sorted by netCost)", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+  it("optimize mode delegates to optimizeRothBracketTarget (candidates sorted by after-tax value)", async () => {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedTaxOptHousehold(db);
       const res = await caller.projection.computeRothConversionWhatIf({
         mode: "optimize",
@@ -379,22 +359,20 @@ describe("projection router — computeRothConversionWhatIf", () => {
       const r = res.result as {
         recommendedTarget: number | null;
         currentTarget: number | null;
-        candidates: { target: number; netCost: number }[];
+        candidates: { target: number; afterTaxValue: number }[];
       };
       expect(r.candidates.length).toBeGreaterThan(0);
+      // Values within $50 tie, and a tie ranks the current target first.
       for (let i = 1; i < r.candidates.length; i++) {
-        expect(r.candidates[i]!.netCost).toBeGreaterThanOrEqual(
-          r.candidates[i - 1]!.netCost,
+        expect(r.candidates[i]!.afterTaxValue).toBeLessThanOrEqual(
+          r.candidates[i - 1]!.afterTaxValue + 50,
         );
       }
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("explicit mode returns a before/after with a sane break-even and bounded conversions", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedTaxOptHousehold(db);
 
       // Baseline projection to learn the horizon + starting Traditional balance.
@@ -430,8 +408,6 @@ describe("projection router — computeRothConversionWhatIf", () => {
       expect(totalConverted).toBeLessThanOrEqual(startingTraditional * 3);
       expect(r.lifetimeTaxWith).toBeGreaterThanOrEqual(0);
       expect(r.lifetimeTaxWithout).toBeGreaterThanOrEqual(0);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });

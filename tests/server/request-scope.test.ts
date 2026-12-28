@@ -39,6 +39,7 @@ import {
   viewerSession,
 } from "../routers/setup";
 import { createTestCaller } from "../routers/setup-app";
+import { withCaller } from "../helpers/with-caller";
 
 /** The household's names, through `scope.load`. */
 const namesRouter = createTRPCRouter({
@@ -196,8 +197,7 @@ describe("RequestScope", () => {
     });
 
     it("shares one read across a request's scopes on one db, [] included", async () => {
-      const t = await createTestCaller();
-      try {
+      await withCaller(createTestCaller, async (t) => {
         const memo = createReadMemo({ freeze: true });
         const people = countingPeople();
         const a = createRequestScope(t.rawDb, new Date(), undefined, memo);
@@ -210,14 +210,11 @@ describe("RequestScope", () => {
         expect(second).toBe(first);
         expect(people.reads()).toBe(1);
         expect(Object.isFrozen(first)).toBe(true);
-      } finally {
-        t.cleanup();
-      }
+      });
     });
 
     it("never shares across db objects (a demo call's db, another install)", async () => {
-      const other = await createTestCaller();
-      try {
+      await withCaller(createTestCaller, async (other) => {
         seedPerson(other.db, "Other");
         const memo = createReadMemo();
         const mine = createRequestScope(
@@ -238,14 +235,11 @@ describe("RequestScope", () => {
         ]);
         expect(b.map((p) => p.name)).toEqual(["Other"]);
         expect(a).toEqual(await getAllPeople(harness.rawDb));
-      } finally {
-        other.cleanup();
-      }
+      });
     });
 
     it("a transaction reads its own writes, and its reads stay in it", async () => {
-      const t = await createTestCaller();
-      try {
+      await withCaller(createTestCaller, async (t) => {
         seedPerson(t.db, "Before");
         const memo = createReadMemo();
         const outer = createRequestScope(t.rawDb, new Date(), undefined, memo);
@@ -264,9 +258,7 @@ describe("RequestScope", () => {
         expect((await outer.load(getAllPeople)).map((p) => p.name)).toEqual([
           "Before",
         ]);
-      } finally {
-        t.cleanup();
-      }
+      });
     });
 
     it("drops every entry at a mutation, and a read started before it", async () => {
@@ -308,8 +300,7 @@ describe("RequestScope", () => {
     });
 
     it("returns the direct query's rows in its order, every time, after an update too", async () => {
-      const t = await createTestCaller();
-      try {
+      await withCaller(createTestCaller, async (t) => {
         for (const name of ["Cy", "Ann", "Bo"]) seedPerson(t.db, name);
         const direct = () =>
           t.rawDb.select().from(schema.people).orderBy(asc(schema.people.id));
@@ -328,14 +319,11 @@ describe("RequestScope", () => {
               eq(schema.people.name, round === 0 ? "Ann" : `Ann ${round - 1}`),
             );
         }
-      } finally {
-        t.cleanup();
-      }
+      });
     });
 
     it("a read, a mutation, a read in one request: the second read is new", async () => {
-      const t = await createTestCaller();
-      try {
+      await withCaller(createTestCaller, async (t) => {
         const ctx = {
           db: t.rawDb,
           session: adminSession,
@@ -353,14 +341,11 @@ describe("RequestScope", () => {
         expect(await probe.names()).toEqual(["New"]);
         const paycheck = await app.paycheck.computeSummary();
         expect(paycheck.people.map((p) => p.person.name)).toEqual(["New"]);
-      } finally {
-        t.cleanup();
-      }
+      });
     });
 
     it("a mutation's nested query calls read directly, so they see its write", async () => {
-      const t = await createTestCaller();
-      try {
+      await withCaller(createTestCaller, async (t) => {
         const probe = createCallerFactory(probeRouter)({
           db: t.rawDb,
           session: adminSession,
@@ -371,9 +356,7 @@ describe("RequestScope", () => {
           before: [],
           after: ["Written"],
         });
-      } finally {
-        t.cleanup();
-      }
+      });
     });
 
     it("keeps each call's own asOf under one memo", async () => {

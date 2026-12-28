@@ -836,6 +836,7 @@ describe("answer key: Roth ordering and the conversion clocks", () => {
             basis: new Map(),
             rothBasis,
             year,
+            payers: new Map(),
           },
           new Map([["ira", 119_100]]),
         );

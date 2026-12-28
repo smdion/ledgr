@@ -1,5 +1,6 @@
-/** Rows for the correlation source tag: the pairs as v0.11.3 shipped them, as literals, and what
- *  an install could have changed. Each case says what every pair reads after the tag. */
+/** Rows for the correlation source tag: the pairs as v0.11.3 and v0.11.4 shipped them, as
+ *  literals, and what an install could have changed. Each case says what every pair reads after
+ *  it and the international history tag. */
 import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
 
 export const HISTORY = "Ledgr, from public market history, 1961 to 2026";
@@ -70,8 +71,33 @@ export const reading = (rows: readonly unknown[]): Reading =>
 const changed = (rows: readonly Pair[], id: number, change: Partial<Pair>) =>
   rows.map((r) => (r.id === id ? { ...r, ...change } : r));
 
+/** The rows as v0.11.4 shipped them: market history, before international stocks from 1975. */
+export const SHIPPED_V0114: readonly Pair[] = (
+  [
+    "0.750000",
+    "0.140000",
+    "0.340000",
+    "0.020000",
+    "-0.080000",
+    "0.210000",
+    "-0.090000",
+    "0.860000",
+    "0.260000",
+    "0.180000",
+    "0.110000",
+    "-0.210000",
+    "0.680000",
+    "0.490000",
+    "0.480000",
+  ] as const
+).map((correlation, i) => ({
+  ...SHIPPED_BEFORE[i]!,
+  correlation,
+  source: HISTORY,
+}));
+
 /** Every pair at today's shipped value. */
-const moved: Reading = (() => {
+export const moved: Reading = (() => {
   const file = readSimulationPresetsFile().asset_class_correlations;
   const nameOf = new Map<number, string>(
     Object.entries(CLASS_IDS).map(([name, id]) => [id, name]),
@@ -90,6 +116,19 @@ const moved: Reading = (() => {
 const held: Reading = Object.fromEntries(
   SHIPPED_BEFORE.map((r) => [r.id, [Number(r.correlation), ESTIMATE]]),
 );
+/** The pairs the international history tag moves, by id. */
+export const MOVED_BY_INTL_HISTORY = [1, 3, 5, 6, 7, 8, 10, 12, 14];
+/** Every pair at v0.11.4's value: those the international history tag moves as Ledgr's
+ *  estimate, the others as market history. */
+export const heldAtV0114: Reading = Object.fromEntries(
+  SHIPPED_V0114.map((r) => [
+    r.id,
+    [
+      Number(r.correlation),
+      MOVED_BY_INTL_HISTORY.includes(r.id) ? ESTIMATE : HISTORY,
+    ],
+  ]),
+);
 
 export const CASES: readonly (readonly [string, readonly Pair[], Reading])[] = [
   [
@@ -106,6 +145,11 @@ export const CASES: readonly (readonly [string, readonly Pair[], Reading])[] = [
     "a pair the new values contradict keeps the whole set as it was",
     changed(SHIPPED_BEFORE, 2, { correlation: "-0.200000" }),
     { ...held, 2: [-0.2, OWN] },
+  ],
+  [
+    "a pair that fits v0.11.4's values but not today's keeps v0.11.4's, as Ledgr's estimate",
+    changed(SHIPPED_BEFORE, 5, { correlation: "-0.200000" }),
+    { ...heldAtV0114, 5: [-0.2, OWN] },
   ],
   [
     "a pair stored the other way round moves too",

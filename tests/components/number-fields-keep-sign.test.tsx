@@ -36,6 +36,10 @@ vi.mock("@/lib/hooks/use-toast", () => ({
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => ({ name: "Alex", role: "admin", permissions: [] }),
+}));
 
 const saveSpy = () => vi.fn<(...sent: unknown[]) => void>();
 type Save = ReturnType<typeof saveSpy>;
@@ -58,6 +62,7 @@ const income = (
     combinedSalary={100_000}
     upsertSettings={{ mutate: vi.fn() }}
     isEditable
+    canPickProfiles
     handleSettingPercentUpdate={save}
     handlePerPersonRaiseRate={save}
     contributionProfiles={[]}
@@ -77,6 +82,7 @@ const contribution = (save: Save, over: Partial<RawContrib> = {}) => {
     accountType: "401k",
     subType: null,
     label: null,
+    trackedLabel: null,
     parentCategory: "Retirement",
     taxTreatment: "pre_tax",
     contributionMethod: "percent_of_salary",

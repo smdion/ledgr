@@ -6,7 +6,7 @@
 import { createRef } from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 
 describe("Button", () => {
   it("gives every variant and size its own styling", () => {
@@ -69,6 +69,26 @@ describe("Button", () => {
     render(<Button type="submit">Submit</Button>);
     expect((screen.getByText("Submit") as HTMLButtonElement).type).toBe(
       "submit",
+    );
+  });
+});
+
+describe("IconButton", () => {
+  it("shows its label as the hover tooltip", () => {
+    render(<IconButton aria-label="Remove job">×</IconButton>);
+    expect(screen.getByRole("button", { name: "Remove job" }).title).toBe(
+      "Remove job",
+    );
+  });
+
+  it("keeps a title that says more than the label", () => {
+    render(
+      <IconButton aria-label="Already live" title="Nothing to reset">
+        ↺
+      </IconButton>,
+    );
+    expect(screen.getByRole("button", { name: "Already live" }).title).toBe(
+      "Nothing to reset",
     );
   });
 });

@@ -7,9 +7,17 @@ import {
   capPassWithYearMoney,
 } from "./cap-pass";
 import type { JobRef } from "./contribution-rows";
-import type { CapJobPay, CapPassPerson } from "./this-year-amounts";
+import type { CapPassPerson } from "./this-year-amounts";
+import {
+  type CapJob,
+  type CapRequest,
+  type JobYearPay,
+  payOnYearChecks,
+  yearRatePay,
+} from "./job-year-pay";
 import { WHOLE_YEAR } from "./already-in";
 import {
+  type AccountCategory,
   categoriesWithIrsLimit,
   getAccountTypeConfig,
 } from "@/lib/config/account-types";
@@ -18,7 +26,6 @@ import { safeDivide } from "@/lib/utils/math";
 import {
   type JobLike,
   filterActiveJobs,
-  hasJobEnded,
   whatIfForJob,
 } from "@/lib/pure/household/profiles";
 import {
@@ -28,14 +35,10 @@ import {
   thisYearJobPay,
 } from "@/lib/pure/household/compensation";
 import {
-  type JobForPaycheckInput,
-  jobScheduleDates,
-} from "@/lib/pure/paycheck/paycheck-input";
-import {
   jobCheckShare,
   jobChecksLeft,
 } from "@/lib/pure/paycheck/job-last-check";
-import { bonusCheckNumber } from "@/lib/pure/paycheck/bonus-check";
+import { jobEarningLines } from "@/lib/pure/paycheck/paycheck-lines";
 import {
   type PayCalendarDay,
   payCalendarDay,
@@ -46,17 +49,6 @@ import { rowPaySchedule } from "./row-pay";
 import { fractionFromPercent } from "./contribution-amount";
 import { toNumber } from "@/lib/utils/numbers";
 import type { SplitYear } from "@/lib/pure/household/work-months";
-
-/** A job as the request's cap pass reads it: its dates, pay schedule and bonus date. */
-export type CapJob = JobRef &
-  JobLike &
-  Pick<
-    JobForPaycheckInput,
-    "payPeriod" | "anchorPayDate" | "bonusMonth" | "bonusDayOfMonth"
-  >;
-
-/** A job's pay over a year: salary, its bonus and the two together. */
-export type JobYearPay = CapJobPay & { bonusGross: number; totalComp: number };
 
 const dayOf = (date: string | Date) =>
   typeof date === "string" ? date.slice(0, 10) : calendarDateOf(date);
@@ -104,8 +96,8 @@ function coveredMonths(
 }
 
 /** The pass's this-year input (415(c), 219: this year's pay, Reg. 1.415(c)-2(e)): every job held in
- *  the tax year, current ones first, with the share of a year's checks it pays, its bonus only on
- *  one of its checks and whether it ended before `asOf`; and each person's HSA months. */
+ *  the tax year, current ones first, with its pay on its checks this year (payOnYearChecks); and
+ *  each person's HSA months. */
 function thisYearInput(
   rows: readonly CapPassRow[],
   household: CapRequestHousehold,
@@ -128,27 +120,7 @@ function thisYearInput(
     const pay: JobYearPay = activeJobs.includes(job)
       ? payOf(job)
       : { ...payOf(job), ownRowsOnly: true };
-    if (!job.payPeriod) return pay;
-    const input = {
-      asOfDate: asOf,
-      payPeriod: job.payPeriod,
-      bonusMonth: job.bonusMonth ?? null,
-      bonusDayOfMonth: job.bonusDayOfMonth ?? null,
-      ...jobScheduleDates(job),
-    };
-    const { share } = jobCheckShare(job, job.payPeriod, asOf);
-    const check = bonusCheckNumber(input, pay.bonusGross);
-    const bonusGross = check !== null ? pay.bonusGross : 0;
-    return {
-      ...pay,
-      bonusGross,
-      share,
-      totalComp:
-        pay.totalComp -
-        pay.salary * (1 - share) -
-        (pay.bonusGross - bonusGross),
-      ...(hasJobEnded(job, asOf) ? { ended: true as const } : {}),
-    };
+    return payOnYearChecks(job, pay, asOf);
   });
   const people = household.people.map((p): CapPassPerson => {
     const months = coveredMonths(rows, ordered, p.id, taxYear);
@@ -157,9 +129,10 @@ function thisYearInput(
   return { activeJobs: ordered, jobSalaries, people };
 }
 
-/** The request's jobs held on its date in its tax year (else on Dec 31) and each job's pay. */
+/** The request's jobs held on its date in its tax year (else on Dec 31) and each job's pay
+ *  on a year of its checks (`yearRatePay`). */
 function requestJobs(
-  household: CapRequestHousehold,
+  household: CapRequest,
   jobs: readonly CapJob[],
   salaryProfileActiveMap: SalaryProfileActiveMap,
   salaryActiveMap: SalaryActiveMap,
@@ -173,10 +146,12 @@ function requestJobs(
   );
   const payOf = (job: CapJob): JobYearPay => {
     const whatIf = whatIfForJob(job, jobs, asOf, salaryActiveMap);
-    const { salary, bonusGross, totalComp } =
+    const pay =
       thisYearJobPay(job, salaryProfileActiveMap, whatIf, household.taxYear) ??
       NO_YEAR_PAY;
-    return { job, salary, bonusGross, totalComp };
+    const entry = salaryProfileActiveMap.get(job.id);
+    const earnings = jobEarningLines(household.earnings, job.id, entry);
+    return yearRatePay(job, pay, earnings);
   };
   return { asOf, activeJobs, payOf };
 }
@@ -185,7 +160,7 @@ function requestJobs(
  *  checks pays): every job each person holds counts (IRC 219(f)(1)); a What-If salary is the current job's only. */
 export function capAtYearRate<R extends CapPassRow>(
   rows: readonly R[],
-  household: CapRequestHousehold,
+  household: CapRequest,
   jobs: readonly CapJob[],
   salaryProfileActiveMap: SalaryProfileActiveMap,
   salaryActiveMap: SalaryActiveMap,
@@ -212,7 +187,7 @@ export function capForRequest<R extends CapPassRow>(
 }
 
 /** capForRequest, with each row's money this tax year after the cut (rowYearMoney, when asked)
- *  each job's pay on its checks this year (`share`; `totalComp` less a bonus it doesn't pay), and
+ *  each job's pay on its checks this year (payOnYearChecks), and
  *  the people with the months their HSA covers. */
 export function capForRequestWithYearMoney<R extends CapPassRow>(
   ...request: Parameters<typeof capAtYearRate<R>>
@@ -325,28 +300,49 @@ export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
   });
 }
 
-/** A row with the split year's `partYear` entry, by its job's checks through its earner's last day
- *  (none: share 0); a limited row's money min(capped, configured × share) in `baseAnnual`'s money.
- *  A row with no job's schedule (partYearJob) gets none: it runs on the year's work months. */
+/** A row's split-year share: its job's checks to its earner's last day, or to its own end when
+ *  `ownEnds` and earlier (none: 0). Undefined with no job's schedule: it runs on work months. */
+export function splitYearShare(
+  row: Parameters<typeof rowPaySchedule>[0],
+  split: SplitYear,
+): number | undefined {
+  const job = partYearJob(row, split.jobs, split.year);
+  if (!job?.payPeriod) return undefined;
+  const workedTo = split.lastDays[job.personId];
+  const ownEnd = split.ownEnds && job.endDate ? dayOf(job.endDate) : undefined;
+  const lastDay = workedTo && ownEnd && ownEnd < workedTo ? ownEnd : workedTo;
+  if (!lastDay) return 0;
+  const yearEnd = payCalendarDayOf(`${split.year}-12-31`);
+  return jobCheckShare(job, job.payPeriod, yearEnd, lastDay).share;
+}
+
+/** A row with the split year's `partYear` entry (splitYearShare); a limited row's money there is
+ *  its `splitPart` (capWithSplit), in `baseAnnual`'s money, from the split year's own step. */
 export function withWorkMonths<
-  R extends Parameters<typeof rowPaySchedule>[0] &
-    Pick<CappedRowFields, "cap"> & { partYear?: ContributionSpec["partYear"] },
+  R extends Parameters<typeof rowPaySchedule>[0] & {
+    partYear?: ContributionSpec["partYear"];
+    splitPart?: number;
+  },
 >(
   row: R,
   split: SplitYear | undefined,
 ): R & { partYear?: ContributionSpec["partYear"] } {
-  const job = split && partYearJob(row, split.jobs, split.year);
-  if (!split || !job?.payPeriod) return row;
-  const lastDay = split.lastDays[job.personId];
-  const yearEnd = payCalendarDayOf(`${split.year}-12-31`);
-  const share = lastDay
-    ? jobCheckShare(job, job.payPeriod, yearEnd, lastDay).share
-    : 0;
-  const entry = row.cap
-    ? { share, left: Math.min(row.cap.cappedAnnual, row.cap.annual * share) }
-    : { share };
+  const share = split && splitYearShare(row, split);
+  if (!split || share === undefined) return row;
+  const { splitPart: left } = row;
+  const entry = left === undefined ? { share } : { share, left };
   return { ...row, partYear: { ...row.partYear, [split.year]: entry } };
 }
+
+/** An Auto Maximize row's part of its person's yearly room: all of it, as all their jobs share the
+ *  yearly 401(k) and IRA limits (IRC 402(g), 219); a limit by months (HSA, 223(b)(2)): `yearShare`. */
+export const maximizePart = (row: {
+  accountType: AccountCategory;
+  yearShare?: number;
+}) =>
+  getAccountTypeConfig(row.accountType).irsLimitKeys?.coverageVariant
+    ? (row.yearShare ?? 1)
+    : 1;
 
 /** A spec's part-year fields: its job's checks left (withLeftThisYear), which year 0 reads, and a
  *  split retirement year's checks (withWorkMonths). With none, its part years run by months. */

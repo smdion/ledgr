@@ -16,29 +16,19 @@ const result: Props["result"] = {
     annualExpenses: 48000,
     leftOverRate: 0.25,
     fiTarget: 1000000,
-    fiAge: 55,
-    fiYear: 2041,
   },
   relocation: {
     annualExpenses: 54000,
     leftOverRate: 0.23,
     fiTarget: 1150000,
-    fiAge: 57,
-    fiYear: 2043,
   },
   annualExpenseDelta: 6000,
   monthlyExpenseDelta: 500,
   percentExpenseIncrease: 0.125,
   leftOverRateDrop: 0.02,
   additionalNestEggNeeded: 150000,
-  fiAgeDelay: 2,
-  recommendedPortfolioToRelocate: 800000,
-  earliestRelocateAge: 45,
-  earliestRelocateYear: 2031,
-  totalLargePurchasePortfolioHit: 0,
   steadyStateMonthlyFromPurchases: 0,
   retirementAge: 65,
-  projectionByYear: [],
   warnings: ["A calculator warning"],
   reasons: [],
 };
@@ -54,6 +44,10 @@ const engineResult: NonNullable<Props["engineResult"]> = {
   recommendedPortfolioToRelocate: 900000,
   projectionRows: [],
   blended: null,
+  move: { year: 2036, source: "earliest" },
+  currentFiYear: null,
+  relocationFiYear: null,
+  purchaseHit: 0,
   annualInflation: 0.03,
   planStart: { year: 2026, yearShareLeft: 1 },
   notes: [],
@@ -171,7 +165,7 @@ describe("RelocationMetricsAndBanner", () => {
         }}
         engineResult={{
           ...engineResult,
-          reasons: [{ kind: "fi-not-reached-by-retirement" }],
+          reasons: [{ kind: "fi-not-reached-by-retirement", moveYear: null }],
           notes: ["An engine note", { ...noTerm }],
         }}
         moveYear={null}
@@ -179,7 +173,7 @@ describe("RelocationMetricsAndBanner", () => {
     );
     const notes = [...container.querySelectorAll(".text-amber-600")];
     expect(notes.map((n) => n.textContent?.slice(0, 20))).toEqual([
-      "With the relocation ",
+      "Moving now, the port",
       "A raise note",
       'Large purchase "Boat',
       "A rate note",

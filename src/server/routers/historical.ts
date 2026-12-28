@@ -12,8 +12,12 @@ import { loadYearAssets } from "@/server/services/net-worth/year-assets";
 import { withYearJustEnded } from "@/server/services/net-worth/year-just-ended";
 import { toNumber } from "@/lib/utils/numbers";
 import { getAllPeople } from "@/server/data/people";
-import { resolvePersonYearIncome } from "@/lib/pure/household/compensation";
-import { yearGrossIncome } from "@/lib/pure/investments/finalize-year";
+import {
+  personPayByYear,
+  resolvePersonYearIncome,
+  yearGrossIncome,
+} from "@/lib/pure/household/year-income";
+import { listPaycheckEarnings } from "@/server/data/paycheck-earnings";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import { loadEffectiveSalaryProfileNoted } from "@/server/services/profiles/salary-profile-notes";
 import {
@@ -55,8 +59,8 @@ export const historicalRouter = createTRPCRouter({
       const { salaryMap: salaryProfileActiveMap, notes: payNotes } =
         await loadEffectiveSalaryProfileNoted(ctx.db, null, counted, counted);
 
-      // Past years come only from historical_salaries; the current year is
-      // each person's income as finalizing records it (`yearGrossIncome`).
+      // Past years come only from historical_salaries; the current year shows each person's
+      // yearly salary rate and bonus (`yearGrossIncome`), so it reads no other-pay rows.
       const salaryDetailsByYear = new Map<
         number,
         Map<string, { base: number; bonus: number; total: number }>
@@ -64,24 +68,6 @@ export const historicalRouter = createTRPCRouter({
       const personIdByName: Record<string, number> = {};
       for (const person of people) personIdByName[person.name] = person.id;
 
-      const setSalary = (
-        year: number,
-        name: string,
-        base: number,
-        bonus: number,
-      ) => {
-        if (!salaryDetailsByYear.has(year))
-          salaryDetailsByYear.set(year, new Map());
-        salaryDetailsByYear
-          .get(year)!
-          .set(name, { base, bonus, total: base + bonus });
-      };
-      for (const row of historicalSalaryRows) {
-        const person = people.find((p) => p.id === row.personId);
-        if (!person || row.year === currentYear) continue;
-        const [base, bonus] = [toNumber(row.salary), toNumber(row.bonus)];
-        setSalary(row.year, person.name, base, bonus);
-      }
       const { perPerson } = yearGrossIncome(
         currentYear,
         currentYear,
@@ -94,10 +80,22 @@ export const historicalRouter = createTRPCRouter({
         ),
         salaryProfileActiveMap,
         ctx.scope.asOf,
+        [],
       );
-      for (const { person, income } of perPerson)
-        if (income)
-          setSalary(currentYear, person.name, income.salary, income.bonus);
+      for (const pay of personPayByYear(
+        historicalSalaryRows,
+        currentYear,
+        perPerson,
+      )) {
+        const person = people.find((p) => p.id === pay.personId);
+        if (!person) continue;
+        const { year, salary: base, bonus } = pay;
+        if (!salaryDetailsByYear.has(year))
+          salaryDetailsByYear.set(year, new Map());
+        salaryDetailsByYear
+          .get(year)!
+          .set(person.name, { base, bonus, total: base + bonus });
+      }
 
       // Merge all data into year-end rows
       const history = years.map(({ row, assets }) => ({
@@ -210,17 +208,20 @@ export const historicalRouter = createTRPCRouter({
           message: bonusNeedsYearSalaryRefusal(name, input.year),
         });
       if (!existing[0] && input.year === currentYear) {
-        const [jobs, salaryProfileActiveMap] = await Promise.all([
+        const [jobs, salaryProfileActiveMap, earnings] = await Promise.all([
           ctx.db.select().from(schema.jobs),
           loadEffectiveSalaryProfile(ctx.db, null),
+          listPaycheckEarnings(ctx.db),
         ]);
         const activeJob = findActiveJob(jobs, input.personId, ctx.scope.asOf);
+        // The row stores salary and bonus; other pay stays on the Salary Profile.
         const comp = resolvePersonYearIncome(
           input.year,
           ctx.scope.asOf.getFullYear(),
           undefined,
-          activeJob?.id,
+          activeJob,
           salaryProfileActiveMap,
+          earnings,
         );
         if (comp) {
           fallbackSalary = comp.salary;

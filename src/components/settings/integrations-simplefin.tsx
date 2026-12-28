@@ -3,10 +3,13 @@
 /** Settings card for the SimpleFIN Bridge connection (Phase 1: daily linked-balance pulse only — no budget/category sync, so this doesn't reuse ServiceCard's YNAB/Actual-specific fields). */
 import React, { useState } from "react";
 import { InstitutionHeading } from "./simplefin-stale-feeds";
-import { trpc, type RouterOutputs } from "@/lib/trpc";
+import { trpc } from "@/lib/trpc";
 import { errorText } from "@/lib/utils/mutation-error";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
+import { confirm } from "@/components/ui/confirm-dialog";
+import { SIMPLEFIN_REMOVE_CONFIRM } from "@/lib/config/display-labels/integrations";
 import { formatCurrency } from "@/lib/utils/format";
 import {
   ConnectionResultMessage,
@@ -14,197 +17,8 @@ import {
   SecretConnectForm,
   UnreadableNote,
 } from "./integrations/connection-card";
-import { PortfolioAccountsLink } from "@/components/portfolio/portfolio-accounts-link";
-import { ReaddedMergePrompt } from "./simplefin-readded-prompt";
-
-type SimplefinAccountListItem =
-  RouterOutputs["simplefin"]["listAccounts"][number];
-
-type MatchableAccount = {
-  id: number;
-  label: string;
-  subAccounts: { key: string; label: string }[];
-};
-
-/** Select value: "<perfId>" for a whole account, "<perfId>|<subKey>" for one of its sub-accounts. */
-const linkValue = (perfId: number | null, subKey: string | null) =>
-  perfId === null ? "" : subKey ? `${perfId}|${subKey}` : String(perfId);
-
-/** Group accounts by institution, preserving the orgName/accountName order the query already returns. */
-function groupAccountsByOrg(
-  accounts: SimplefinAccountListItem[],
-): Array<[string, SimplefinAccountListItem[]]> {
-  const groups = new Map<string, SimplefinAccountListItem[]>();
-  for (const account of accounts) {
-    const existing = groups.get(account.orgName);
-    if (existing) existing.push(account);
-    else groups.set(account.orgName, [account]);
-  }
-  return Array.from(groups.entries());
-}
-
-function AccountRow({
-  account,
-  matchableAccounts,
-  linkableLoans,
-  onToggleIncluded,
-  onMatch,
-  onLinkLoan,
-}: {
-  account: SimplefinAccountListItem;
-  matchableAccounts: MatchableAccount[];
-  linkableLoans: { id: number; name: string; fedBySimplefin: boolean }[];
-  onToggleIncluded: (isIncluded: boolean) => void;
-  onMatch: (performanceAccountId: number | null, subKey: string | null) => void;
-  onLinkLoan: (loanId: number | null) => void;
-}) {
-  return (
-    <div className="text-sm">
-      <label className="flex cursor-pointer items-center justify-between gap-2">
-        <span className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={account.isIncluded}
-            onChange={(e) => onToggleIncluded(e.target.checked)}
-            className="h-4 w-4 accent-blue-600"
-          />
-          <span
-            className={
-              account.isIncluded ? "text-primary" : "text-faint line-through"
-            }
-          >
-            {account.accountName}
-          </span>
-        </span>
-        <span className="text-muted">
-          {formatCurrency(account.lastBalance)}
-        </span>
-      </label>
-      <div className="mt-1 flex items-center justify-between gap-2 pl-6">
-        <select
-          aria-label={`Tracked account, ${account.accountName}`}
-          value={
-            account.linkedLoanId != null
-              ? `loan:${account.linkedLoanId}`
-              : linkValue(
-                  account.linkedPerformanceAccountId,
-                  account.subLinkMissing ? null : account.linkedSubKey,
-                )
-          }
-          onChange={(e) => {
-            if (e.target.value.startsWith("loan:")) {
-              onLinkLoan(Number(e.target.value.slice(5)));
-              return;
-            }
-            if (account.linkedLoanId != null && e.target.value === "") {
-              onLinkLoan(null);
-              return;
-            }
-            const [perf, ...key] = e.target.value.split("|");
-            onMatch(
-              perf ? Number(perf) : null,
-              key.length ? key.join("|") : null,
-            );
-          }}
-          className="text-caption border-strong bg-surface-primary text-muted rounded border px-1.5 py-0.5"
-        >
-          <option value="">Not linked to a tracked account</option>
-          {linkableLoans.length > 0 && (
-            <optgroup label="Mortgage balance">
-              {linkableLoans.map((l) => (
-                <option
-                  key={l.id}
-                  value={`loan:${l.id}`}
-                  disabled={l.fedBySimplefin && l.id !== account.linkedLoanId}
-                >
-                  {l.name}
-                </option>
-              ))}
-            </optgroup>
-          )}
-          {matchableAccounts.map((m) =>
-            m.subAccounts.length > 1 ? (
-              <optgroup key={m.id} label={m.label}>
-                <option value={linkValue(m.id, null)}>
-                  {m.label} — whole account
-                </option>
-                {m.subAccounts.map((sub) => (
-                  <option key={sub.key} value={linkValue(m.id, sub.key)}>
-                    {m.label} — {sub.label}
-                  </option>
-                ))}
-              </optgroup>
-            ) : (
-              <option key={m.id} value={linkValue(m.id, null)}>
-                {m.label}
-              </option>
-            ),
-          )}
-        </select>
-        {account.change !== null && (
-          <span
-            className={`text-caption ${account.change === 0 ? "text-faint" : account.change > 0 ? "text-green-600" : "text-red-600"}`}
-          >
-            {account.change === 0
-              ? "matches last snapshot"
-              : `${account.change > 0 ? "↑" : "↓"} ${formatCurrency(Math.abs(account.change))} vs. last snapshot`}
-          </span>
-        )}
-      </div>
-      {account.subLinkMissing && (
-        <p className="text-caption mt-0.5 pl-6 text-amber-600">
-          The sub-account this was linked to isn&apos;t in your latest snapshot
-          (changed or deactivated) — counted for the whole account until you
-          pick another.
-        </p>
-      )}
-      {account.missingPart && (
-        <p className="text-caption mt-0.5 pl-6 text-amber-600">
-          This looks like a {account.missingPart} account, but the tracked
-          account has no {account.missingPart} part in your latest snapshot, so
-          its money isn&apos;t counted anywhere. Add the part in{" "}
-          <PortfolioAccountsLink className="underline" /> (the account →
-          Sub-accounts, one per person, if it&apos;s tracked per person); a link
-          suggestion appears here after.
-        </p>
-      )}
-      {account.unclaimedDebt && account.isIncluded && (
-        <p className="text-caption mt-0.5 pl-6 text-amber-600">
-          Owes money, so it isn&apos;t counted in Current Balances. Link it if
-          it&apos;s your mortgage.
-        </p>
-      )}
-      {account.linkedLoanId != null && (
-        <p className="text-caption text-muted mt-0.5 pl-6">
-          Sets this loan&apos;s balance. Not counted in Current Balances.
-        </p>
-      )}
-      <ReaddedMergePrompt account={account} />
-      {account.suggestion && (
-        <p className="text-caption text-muted mt-0.5 pl-6">
-          {account.linkedPerformanceAccountId === null
-            ? "Looks like"
-            : "More precisely"}{" "}
-          <span className="text-primary">{account.suggestion.label}</span>{" "}
-          <button
-            className="hover:text-primary underline"
-            onClick={() =>
-              onMatch(
-                account.suggestion!.performanceAccountId,
-                account.suggestion!.subKey,
-              )
-            }
-          >
-            Link
-          </button>
-        </p>
-      )}
-    </div>
-  );
-}
-
-const CONFIRM_REMOVE =
-  "Remove SimpleFIN connection? Historical daily balances are kept.";
+import { AccountRow } from "./simplefin-account-row";
+import { groupAccountsByOrg } from "./simplefin-account-groups";
 
 export function SimplefinCard() {
   const utils = trpc.useUtils();
@@ -265,9 +79,9 @@ export function SimplefinCard() {
     if (!setupToken) return;
     saveTokenMut.mutate({ setupToken });
   };
-
-  const handleRemove = () => {
-    if (confirm(CONFIRM_REMOVE)) removeConnectionMut.mutate();
+  const handleRemove = async () => {
+    const { message, action } = SIMPLEFIN_REMOVE_CONFIRM;
+    if (await confirm(message, action)) removeConnectionMut.mutate();
   };
 
   return (
@@ -380,12 +194,10 @@ export function SimplefinCard() {
               uses their combined balance.
             </p>
             {suggestionCount > 0 && (
-              <div className="flex flex-wrap items-center gap-2 rounded bg-blue-50 p-2 text-xs text-blue-900 dark:bg-blue-950/30 dark:text-blue-200">
-                <span>
-                  {suggestionCount} account{suggestionCount === 1 ? "" : "s"}{" "}
-                  can be linked (or linked more precisely) by institution,
-                  account type and balance — check each suggestion below, or
-                </span>
+              <Callout tone="info">
+                {suggestionCount} account{suggestionCount === 1 ? "" : "s"} can
+                be linked (or linked more precisely) by institution, account
+                type and balance — check each suggestion below, or{" "}
                 <Button
                   size="xs"
                   variant="primary"
@@ -394,7 +206,7 @@ export function SimplefinCard() {
                 >
                   Link all suggestions
                 </Button>
-              </div>
+              </Callout>
             )}
             {groupAccountsByOrg(accounts).map(([orgName, orgAccounts]) => (
               <div key={orgName}>

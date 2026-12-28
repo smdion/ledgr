@@ -1,14 +1,12 @@
 /** The Simulation bar: what was run, its figures and its run controls. */
 import { yearOneRate } from "@/lib/pure/retirement/year-one-rate";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
-import {
-  RETURNS_PICK_LABELS,
-  SIMULATION_BAR_LABELS,
-} from "@/lib/config/display-labels/simulation";
+import { SIMULATION_BAR_LABELS } from "@/lib/config/display-labels/simulation";
+import { RETURNS_PICK_LABELS } from "@/lib/config/display-labels/growth-picks";
 import type { PlanYear } from "@/lib/utils/plan-year";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
-import { ControlZone } from "../pill-btn";
+import { ControlZone } from "@/components/ui/control-zone";
 import { formatPercent } from "@/lib/utils/format";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
 import { firstSpendingYear } from "@/lib/pure/engine";
@@ -43,10 +41,10 @@ export type SimulationBarProps = {
 
 /** Each glide path's colour on the mix's pill. */
 const MIX_PILL: Record<SimulationBarProps["si"]["preset"], string> = {
-  aggressive: "text-white bg-red-500",
-  default: "text-white bg-blue-500",
-  conservative: "text-white bg-green-600",
-  moneyGuy: "text-white bg-amber-600",
+  aggressive: "text-on-solid bg-solid-danger",
+  default: "text-on-solid bg-solid-accent",
+  conservative: "text-on-solid bg-solid-success",
+  moneyGuy: "text-on-solid bg-solid-warning",
   custom: "text-white bg-purple-500",
 };
 
@@ -85,7 +83,7 @@ export function SimulationBar({
     .filter((l): l is string => l !== null);
   const { unusedBecause } = si.returns;
   return (
-    <ControlZone tone="results" title="Simulation" why="what was run">
+    <ControlZone tone="results" {...SIMULATION_BAR_LABELS.zone}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="text-label text-secondary flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="inline-flex items-center gap-0.5">
@@ -112,7 +110,7 @@ export function SimulationBar({
                 Tax-aware
                 <HelpTip
                   maxWidth={260}
-                  text="Advanced tax mode: every trial taxes each account by its own rules (Traditional, Roth, HSA, brokerage) as it draws. Simple mode, the other choice, holds retirement money as one untaxed pot. It leaves out Portfolio savings and the Brokerage page's annual increase."
+                  text={SIMULATION_BAR_LABELS.taxAwareTip}
                 />
               </span>
             </>
@@ -124,7 +122,7 @@ export function SimulationBar({
                 Your figures
                 <HelpTip
                   maxWidth={260}
-                  text="One or more asset classes are using changed return/volatility figures instead of their stored ones — the return, volatility, and asset-mix figures below already reflect your numbers."
+                  text={SIMULATION_BAR_LABELS.yourFiguresTip}
                 />
               </Badge>
             </>

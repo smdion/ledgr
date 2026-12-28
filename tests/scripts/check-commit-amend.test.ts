@@ -5,11 +5,11 @@
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { amends, gitAbove } from "../../scripts/check-commit";
+import { initGitRepo } from "../helpers/git-repo";
 
 const REPO = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -40,10 +40,7 @@ describe("check-commit on an amend, through the commit-msg hook", () => {
   };
 
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(tmpdir(), "ledgr-check-amend-"));
-    git("init", "-q", "-b", "main");
-    git("config", "user.email", "t@example.invalid");
-    git("config", "user.name", "Test");
+    dir = initGitRepo("ledgr-check-amend-");
     write(
       "hooks/commit-msg",
       `#!/bin/sh\nexec "${TSX}" "${SCRIPT}" --strict --message-file "$1"\n`,

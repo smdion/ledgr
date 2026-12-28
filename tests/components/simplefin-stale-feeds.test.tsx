@@ -1,16 +1,12 @@
 /** SimpleFIN settings: a stale institution's accounts carry the reconnect
  *  message, and only that institution's. Invented accounts. */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 import * as trpcMock from "./trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
-}));
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "admin", permissions: [] }),
-  isAdmin: () => true,
-  canTakeStep: () => () => true,
 }));
 
 import { SimplefinCard } from "@/components/settings/integrations-simplefin";
@@ -45,7 +41,7 @@ describe("SimplefinCard stale feeds", () => {
   });
 
   it("puts the reconnect message under the stale institution only", () => {
-    render(<SimplefinCard />);
+    renderWithApp(<SimplefinCard />, { role: "admin" });
     const message = screen.getByText(
       "Voya hasn't updated since Nov 1: reconnect it in SimpleFIN Bridge",
     );

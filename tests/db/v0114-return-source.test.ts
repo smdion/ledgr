@@ -5,6 +5,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { RETURN_SOURCE_CONVERTER } from "@/lib/db/migrate/v0114-return-source";
+import { INTL_HISTORY_CONVERTER } from "@/lib/db/migrate/v012-intl-history";
 import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
@@ -55,9 +56,9 @@ describe("the return source tag", () => {
     expect(tagConverters(TAG)).toEqual([RETURN_SOURCE_CONVERTER]);
   });
 
-  it("Vanguard's shipped rows become today's shipped rows, and a replay writes nothing", () => {
+  it("Vanguard's shipped rows become today's shipped rows with the international history tag after it, and a replay writes nothing", () => {
     const got = expectRestoreReplaySafe(
-      [RETURN_SOURCE_CONVERTER],
+      [RETURN_SOURCE_CONVERTER, INTL_HISTORY_CONVERTER],
       backup(vanguardRows()),
     );
     expect(view(got)).toEqual(shippedView(FILE));

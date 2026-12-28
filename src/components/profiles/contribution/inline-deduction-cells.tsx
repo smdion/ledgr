@@ -1,4 +1,5 @@
 import type { DeductionRow } from "./account-row-types";
+import { TextAction } from "@/components/ui/text-action";
 
 export function InlineDeductionNameCell({
   drafts,
@@ -155,18 +156,16 @@ export function InlineDeductionRemoveCell({
   return (
     <td className="py-1.5 pr-4 text-right">
       {storedAmount !== "" && (
-        <button
+        <TextAction
+          tone="danger"
           onClick={() => {
             clearDraft(`d${d.id}:amount`);
-            patchDeduction(d.id, {
-              amountPerPeriod: undefined,
-            });
+            patchDeduction(d.id, { amountPerPeriod: undefined });
           }}
           title="Remove this deduction from this profile — its dollar amount is cleared, not just hidden"
-          className="text-caption text-muted hover:text-secondary"
         >
           Remove
-        </button>
+        </TextAction>
       )}
     </td>
   );

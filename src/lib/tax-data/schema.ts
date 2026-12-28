@@ -106,11 +106,6 @@ function rateTableSections(money: object, rate: object) {
           description:
             "The deduction the year's Pub 15-T was built on, where it isn't the return's.",
         },
-        unrounded: {
-          const: true,
-          description:
-            "The cited Pub 15-T prints half-dollar thresholds and sub-cent bases unrounded (an early-release draft).",
-        },
       },
       [],
     ),

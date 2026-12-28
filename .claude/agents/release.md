@@ -133,7 +133,15 @@ pnpm release X.Y.Z              # tag, push, create GitHub release
 # No soak: once CI is green on main's merge commit, release.
 ```
 
-The release script: bumps version (no-op if already done), verifies CHANGELOG entry exists, verifies lockfile sync, runs full tests, runs lint, runs docs freshness, creates git tag, pushes with `--follow-tags`, creates GitHub release with CHANGELOG section extracted automatically.
+The release script runs these steps in order:
+
+1. It refuses unless `package.json` is already at X.Y.Z (Step 2 bumped it). It never bumps the version.
+2. It checks that the CHANGELOG entry exists.
+3. It checks that the lockfile is in sync.
+4. It checks that CI is green for the merged commit (`scripts/ci-gate.ts`). CI covers the tests and lint; the script runs neither.
+5. It runs the docs freshness check, which warns and does not block.
+6. It creates the tag and pushes the tag only, never a branch.
+7. It creates the GitHub release from the CHANGELOG section.
 
 Read the dry-run output before running for real. If it reports an error, fix it before proceeding.
 
@@ -176,7 +184,8 @@ Read the error output. Common causes:
 
 - CHANGELOG entry missing or wrong format → add/fix the entry
 - Lockfile out of sync → `pnpm install` and commit the updated lockfile
-- Tests failing → fix before tagging
+- `package.json` not at X.Y.Z → the bump belongs in the release PR (Step 2)
+- No green CI run for the merged commit → wait for `main`'s run, or fix what it reports, before tagging
 
 ### SSH not set up
 

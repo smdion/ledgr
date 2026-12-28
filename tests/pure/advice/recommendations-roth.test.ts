@@ -92,7 +92,7 @@ describe("recommendationsFromRothIra", () => {
   it("no workplace plan: pro-rata is a warning, not a roll-in suggestion", () => {
     const r = recs(view(220_000, 5000, false), 2026, "2026-11-01");
     expect(r[1]!.action).not.toMatch(/workplace plan/);
-    expect(r[1]!.action).toMatch(/mostly taxable/);
+    expect(r[1]!.action).toMatch(/partly taxable/);
     expect(r[1]!.context).toMatch(/Pro-rata rule/);
   });
 
@@ -118,7 +118,7 @@ describe("recommendationsFromRothIra", () => {
     );
   });
 
-  // Pre-tax IRA money makes a backdoor conversion mostly taxable (pro-rata), so the
+  // Pre-tax IRA money makes a backdoor conversion partly taxable (pro-rata), so the
   // backdoor is no fix for its owner.
   it("too close, contributing directly with pre-tax IRA money: stay direct, no backdoor switch", () => {
     const r = recs(view(205_000, 100_000, true, "direct"), 2026, "2026-11-01");
@@ -130,7 +130,7 @@ describe("recommendationsFromRothIra", () => {
     expect(r[0]!.context).toMatch(
       /Allowed today: Ann \$3,500; .*recharacterize anything over/,
     );
-    expect(r[0]!.context).toMatch(/mostly taxable \(pro-rata rule\)/);
+    expect(r[0]!.context).toMatch(/partly taxable \(pro-rata rule\)/);
   });
 
   it("too close, nothing contributed yet, pre-tax IRA money: wait for the year's income, not the backdoor", () => {
@@ -140,7 +140,7 @@ describe("recommendationsFromRothIra", () => {
     );
     expect(r[0]!.context).not.toMatch(/use the backdoor/i);
     expect(r[0]!.context).toMatch(/allowed directly today: Ann \$3,500/);
-    expect(r[0]!.context).toMatch(/mostly taxable \(pro-rata rule\)/);
+    expect(r[0]!.context).toMatch(/partly taxable \(pro-rata rule\)/);
   });
 
   it("direct is fine but the backdoor is used with pre-tax IRA money: contribute directly, no roll-in item", () => {
@@ -151,7 +151,7 @@ describe("recommendationsFromRothIra", () => {
     );
     expect(r.map((x) => x.id)).toEqual(["rothIra"]);
     expect(r[0]!.action).toBe(
-      "Switch Ann to direct Roth IRA contributions — the backdoor is mostly taxable",
+      "Switch Ann to direct Roth IRA contributions — the backdoor is partly taxable",
     );
     expect(r[0]!.context).toMatch(/"Gets to the Roth" to Direct/);
     expect(r[0]!.focus).toEqual({ topic: "contributionElections" });
@@ -219,7 +219,7 @@ describe("recommendationsFromRothIra", () => {
     const r = recs(view(205_000, 5000, true, "backdoor"), 2026, "2026-11-01");
     expect(r.map((x) => x.id)).toEqual(["rothIra", "proRata:7"]);
     expect(r[0]!.action).toBe(
-      "Switch Ann to direct Roth IRA contributions — the backdoor is mostly taxable",
+      "Switch Ann to direct Roth IRA contributions — the backdoor is partly taxable",
     );
     expect(r[0]!.context).toMatch(
       /"Gets to the Roth" to Direct.*Allowed today: Ann \$3,500; .*recharacterize anything over/,

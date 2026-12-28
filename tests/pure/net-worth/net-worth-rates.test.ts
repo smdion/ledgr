@@ -21,33 +21,26 @@ describe("expectedNetWorth", () => {
 });
 
 describe("contributionRate", () => {
-  const halfYear = { grossIncome: 100_000, isCurrent: true, ytdRatio: 0.5 };
+  const halfYear = { paySoFar: 50_000 };
 
-  it("the current year as it stands, or scaled to a full year", () => {
-    // 10,000 ÷ 100,000; then 10,000 ÷ 0.5 = 20,000 ÷ 100,000
-    expect(contributionRate(halfYear, 10_000, false)).toBe(0.1);
-    expect(contributionRate(halfYear, 10_000, true)).toBe(0.2);
+  it("contributions over the pay of the same period", () => {
+    // 10,000 ÷ 50,000
+    expect(contributionRate(halfYear, 10_000)).toBe(0.2);
   });
 
-  it("a past year, or a share of the year outside 0 to 1, is never scaled", () => {
-    const rate = (change: Partial<typeof halfYear>) =>
-      contributionRate({ ...halfYear, ...change }, 10_000, true);
-    expect(rate({ isCurrent: false })).toBe(0.1);
-    expect(rate({ ytdRatio: 0 })).toBe(0.1);
-    expect(rate({ ytdRatio: 1 })).toBe(0.1);
+  it("an unknown pay has no rate, even with no contributions", () => {
+    const unknown = { paySoFar: null };
+    expect(contributionRate(unknown, 10_000)).toBeNull();
+    expect(contributionRate(unknown, undefined)).toBeNull();
   });
 
-  it("an unknown income has no rate, even with no contributions", () => {
-    const unknown = { ...halfYear, grossIncome: null };
-    expect(contributionRate(unknown, 10_000, false)).toBeNull();
-    expect(contributionRate(unknown, undefined, false)).toBeNull();
+  it("no contributions is 0", () => {
+    expect(contributionRate(halfYear, undefined)).toBe(0);
+    expect(contributionRate(halfYear, null)).toBe(0);
+    expect(contributionRate({ paySoFar: 0 }, undefined)).toBe(0);
   });
 
-  it("no contributions or no income is 0", () => {
-    expect(contributionRate(halfYear, undefined, true)).toBe(0);
-    expect(contributionRate(halfYear, null, true)).toBe(0);
-    expect(contributionRate({ ...halfYear, grossIncome: 0 }, 5_000, true)).toBe(
-      0,
-    );
+  it("contributions before any pay (no check paid yet) have no rate", () => {
+    expect(contributionRate({ paySoFar: 0 }, 5_000)).toBeNull();
   });
 });

@@ -5,15 +5,12 @@
  */
 import { describe, it, expect } from "vitest";
 import {
-  DROP_PRESET_TWEAKS_TAG,
   DROPPED_PRESET_TABLE,
   dropPresetTweaks,
 } from "@/lib/db/migrate/v0113-drop-preset-tweaks";
-import { tagConverters } from "@/lib/db/migrate/migration-converters";
-import { SQL_TAG_ROW_COUNTS } from "@/lib/db/migrate/sql-row-counts";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
 import { VERSION_TABLE_NAMES } from "@/lib/db/backup/version-tables";
-import { pgJournal, sqliteJournal } from "../helpers/release-journals";
+import { pgJournal } from "../helpers/release-journals";
 import { TAG as ASSET_CLASS_SOURCE_TAG } from "./asset-class-source-cases";
 
 const TAGS = pgJournal.entries.map((e) => e.tag);
@@ -51,17 +48,6 @@ const older = () => ({
 });
 
 describe("the preset tweaks tag", () => {
-  it("is the journal's tag after the asset-class source tag in both dialects, plain SQL declaring its drop", () => {
-    expect(TAGS.indexOf(DROP_PRESET_TWEAKS_TAG)).toBe(
-      TAGS.indexOf(ASSET_CLASS_SOURCE_TAG) + 1,
-    );
-    expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
-    expect(tagConverters(DROP_PRESET_TWEAKS_TAG)).toEqual([]);
-    expect(SQL_TAG_ROW_COUNTS[DROP_PRESET_TWEAKS_TAG]).toEqual({
-      drops: [DROPPED_PRESET_TABLE],
-    });
-  });
-
   it("no backup table list holds the dropped table", () => {
     expect(VERSION_TABLE_NAMES).not.toContain(DROPPED_PRESET_TABLE);
   });

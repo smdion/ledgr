@@ -2,7 +2,10 @@
 
 import { formatCurrency } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
+import { PAY_STUB_TIPS } from "@/lib/config/display-labels/pay-help";
 import { FieldRow } from "@/components/ui/field-row";
+import { TextAction } from "@/components/ui/text-action";
+import { confirm } from "@/components/ui/confirm-dialog";
 import { SectionHeader } from "./section-header";
 import { ActionSlot, DeductionRow, splitLineLabel } from "./deduction-row";
 import type {
@@ -47,16 +50,17 @@ function GroupTitle({
         <HelpTip text={help} />
       </p>
       {onAdd && (
-        <button
-          onClick={onAdd}
-          className="text-caption text-blue-600 hover:underline dark:text-blue-400"
-          title={addLabel}
-        >
+        <TextAction tone="link" onClick={onAdd} aria-label={addLabel}>
           + Add
-        </button>
+        </TextAction>
       )}
     </div>
   );
+}
+
+/** Asks before a deduction line is removed. */
+async function confirmRemove(remove: () => void) {
+  if (await confirm("Remove this deduction?", "Remove deduction")) remove();
 }
 
 export function PayStub({
@@ -128,7 +132,7 @@ export function PayStub({
           onCreateDeduction={onCreateDeduction}
           onDelete={
             row.type === "real" && row.raw && onDeleteDeduction
-              ? () => onDeleteDeduction(row.raw!.id)
+              ? () => confirmRemove(() => onDeleteDeduction(row.raw!.id))
               : undefined
           }
           readOnly={readOnly}
@@ -146,7 +150,7 @@ export function PayStub({
           label={
             <span className="font-medium">
               Gross pay
-              <HelpTip text="Your total pay before any deductions or taxes are taken out" />
+              <HelpTip text={PAY_STUB_TIPS.grossPay} />
             </span>
           }
         >
@@ -171,7 +175,7 @@ export function PayStub({
             label={
               <span className="text-muted">
                 Federal taxable
-                <HelpTip text="Gross pay minus before-tax deductions — what federal income tax is figured on" />
+                <HelpTip text={PAY_STUB_TIPS.federalTaxable} />
               </span>
             }
           >
@@ -187,11 +191,11 @@ export function PayStub({
             label={
               <span className="text-muted">
                 Federal withholding
-                <HelpTip text="Federal income tax withheld based on your W-4 filing status and salary. This is your per-job withholding election — retirement projections use a separate filing status setting." />
+                <HelpTip text={PAY_STUB_TIPS.federalWithholding} />
               </span>
             }
           >
-            <Amount className="text-red-600 dark:text-red-400">
+            <Amount className="text-red-700">
               -{formatCurrency(paycheck.federalWithholding)}
             </Amount>
           </FieldRow>
@@ -199,11 +203,11 @@ export function PayStub({
             label={
               <span className="text-muted">
                 Social Security
-                <HelpTip text="6.2% of wages up to the annual wage base limit — stops once you hit the cap" />
+                <HelpTip text={PAY_STUB_TIPS.socialSecurity} />
               </span>
             }
           >
-            <Amount className="text-red-600 dark:text-red-400">
+            <Amount className="text-red-700">
               -{formatCurrency(paycheck.ficaSS)}
             </Amount>
           </FieldRow>
@@ -211,11 +215,11 @@ export function PayStub({
             label={
               <span className="text-muted">
                 Medicare
-                <HelpTip text="1.45% of all wages with no cap — an additional 0.9% applies above $200k/person. Note: MFJ filers' actual liability threshold is $250k combined, so you may receive a credit if household income is below that." />
+                <HelpTip text={PAY_STUB_TIPS.medicare} />
               </span>
             }
           >
-            <Amount className="text-red-600 dark:text-red-400">
+            <Amount className="text-red-700">
               -{formatCurrency(paycheck.ficaMedicare)}
             </Amount>
           </FieldRow>
@@ -237,11 +241,11 @@ export function PayStub({
             label={
               <span className="text-base font-semibold">
                 Net pay
-                <HelpTip text="Your actual take-home amount after all deductions and taxes" />
+                <HelpTip text={PAY_STUB_TIPS.netPay} />
               </span>
             }
           >
-            <Amount className="text-base font-semibold text-green-700 dark:text-green-400">
+            <Amount className="text-base font-semibold text-green-700">
               {formatCurrency(paycheck.netPay)}
             </Amount>
           </FieldRow>

@@ -2,9 +2,15 @@
 
 import { COST_KINDS } from "@/lib/config/performance-help";
 import React from "react";
-import { Card, Metric } from "@/components/ui/card";
-import { formatCurrency, formatDate } from "@/lib/utils/format";
+import { FIGURE_TILE_BOX, FigureTile } from "@/components/ui/figure-tile";
+import {
+  formatCurrency,
+  formatDate,
+  TILE_MONEY_DECIMALS,
+} from "@/lib/utils/format";
+import { gainLossTextColor } from "@/lib/utils/colors";
 import { HelpTip } from "@/components/ui/help-tip";
+import { PERFORMANCE_TIPS } from "@/lib/config/display-labels/performance-tips";
 import type { LifetimeTotals } from "./types";
 
 type LifetimeSummaryCardsProps = {
@@ -16,65 +22,60 @@ export function LifetimeSummaryCards({
   totals,
   snapshotDate,
 }: LifetimeSummaryCardsProps) {
+  const isGain = totals.gains >= 0;
   return (
     <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-5">
-      <Card
-        title={
-          <>
-            Portfolio Value
-            <HelpTip text="Current portfolio total from the latest snapshot. This may differ from the performance table's Ending balance, which reflects the last time performance data was manually updated." />
-          </>
-        }
-      >
-        <Metric
-          value={formatCurrency(totals.endingBalance)}
-          label={
-            snapshotDate
-              ? `As of ${formatDate(snapshotDate, "monthDay")} snapshot`
-              : undefined
+      <div className={FIGURE_TILE_BOX}>
+        <FigureTile
+          name="Portfolio Value"
+          tip={<HelpTip text={PERFORMANCE_TIPS.portfolioValue} />}
+          note={
+            snapshotDate &&
+            `As of ${formatDate(snapshotDate, "monthDay")} snapshot`
           }
+          money={totals.endingBalance}
         />
-      </Card>
-      <Card
-        title={
-          <>
-            Lifetime Gains
-            <HelpTip text="Total investment growth (or loss) across all years, separate from your contributions" />
-          </>
-        }
-      >
-        <Metric
-          value={formatCurrency(totals.gains)}
-          trend={{
-            value: totals.gains >= 0 ? "Investment gains" : "Investment losses",
-            isPositive: totals.gains >= 0,
-          }}
+      </div>
+      <div className={FIGURE_TILE_BOX}>
+        <FigureTile
+          name="Lifetime Gains"
+          tip={<HelpTip text={PERFORMANCE_TIPS.lifetimeGains} />}
+          note={isGain ? "Investment gains" : "Investment losses"}
+        >
+          <span className={gainLossTextColor(totals.gains, "good")}>
+            <span aria-hidden="true">{isGain ? "▲ " : "▼ "}</span>
+            {formatCurrency(totals.gains, TILE_MONEY_DECIMALS)}
+          </span>
+        </FigureTile>
+      </div>
+      <div className={FIGURE_TILE_BOX} data-reading="performance">
+        <FigureTile
+          name="Lifetime Contributions"
+          tip={null}
+          note="Employee + employer combined"
+          money={totals.contributions}
         />
-      </Card>
-      <Card title="Lifetime Contributions">
-        <Metric
-          value={formatCurrency(totals.contributions)}
-          label="Employee + employer combined"
+      </div>
+      <div className={FIGURE_TILE_BOX}>
+        <FigureTile
+          name="Lifetime Match"
+          tip={null}
+          note="Employer match"
+          money={totals.match}
         />
-      </Card>
-      <Card title="Lifetime Match">
-        <Metric value={formatCurrency(totals.match)} label="Employer match" />
-      </Card>
-      <Card
-        title={
-          <>
-            Lifetime {COST_KINDS.accountFees.label}
+      </div>
+      <div className={FIGURE_TILE_BOX}>
+        <FigureTile
+          name={`Lifetime ${COST_KINDS.accountFees.label}`}
+          tip={
             <HelpTip
               text={`${COST_KINDS.accountFees.help} ${COST_KINDS.fundCosts.label} (expense ratios) aren't included — they're inside the funds' prices; see Benchmarks.`}
             />
-          </>
-        }
-      >
-        <Metric
-          value={formatCurrency(totals.fees)}
-          label="Charged to your accounts"
+          }
+          note="Charged to your accounts"
+          money={totals.fees}
         />
-      </Card>
+      </div>
     </div>
   );
 }

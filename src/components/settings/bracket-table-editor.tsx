@@ -7,7 +7,10 @@
  */
 import { useState } from "react";
 import { AddYearPanel, DeleteYearConfirm } from "./tax-year-actions";
+import { Card } from "@/components/ui/card";
 import { InlineEdit } from "@/components/ui/inline-edit";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { TextAction } from "@/components/ui/text-action";
 import { SettingsQueryBoundary, queryPending } from "./settings-query-boundary";
 import type { BoundaryQuery } from "@/components/ui/query-boundary";
 import {
@@ -154,8 +157,7 @@ export function BracketTableEditor<TEntry>({
 
   if (yearData.length === 0) {
     return (
-      <div>
-        <h2 className="mb-4 text-lg font-semibold">{title}</h2>
+      <Card title={title} titleAs="h2">
         <AddYearPanel
           message={
             <>
@@ -169,13 +171,12 @@ export function BracketTableEditor<TEntry>({
           onCopyFromChange={setCopyFrom}
           onAdd={handleAddYear}
         />
-      </div>
+      </Card>
     );
   }
 
   return (
-    <div>
-      <h2 className="mb-4 text-lg font-semibold">{title}</h2>
+    <Card title={title} titleAs="h2">
       {intro && <div className="text-muted mb-4 text-xs">{intro}</div>}
 
       {confirmDelete === year && (
@@ -196,20 +197,19 @@ export function BracketTableEditor<TEntry>({
           if (!row) return null;
           return (
             <div key={status} className="overflow-hidden rounded-lg border">
-              <div className="bg-surface-sunken border-b px-4 py-2">
-                <h3 className="text-primary font-medium">
+              <div className="bg-surface-sunken flex items-baseline gap-2 border-b px-4 py-2">
+                <SectionHeading as="h3">
                   {filingTable(FILING_STATUS_LABELS, status)}
-                  {admin && row.shipped && row.origin === "user" && (
-                    <button
-                      type="button"
-                      onClick={() => onResetRow(row.id)}
-                      className="text-caption ml-2 font-normal text-blue-600 hover:underline"
-                      title="You changed this table — put back Ledgr's default"
-                    >
-                      Reset to default
-                    </button>
-                  )}
-                </h3>
+                </SectionHeading>
+                {admin && row.shipped && row.origin === "user" && (
+                  <TextAction
+                    tone="link"
+                    onClick={() => onResetRow(row.id)}
+                    title="You changed this table — put back Ledgr's default"
+                  >
+                    Reset to default
+                  </TextAction>
+                )}
               </div>
               <div className="p-3">
                 <table className="w-full border-collapse text-sm">
@@ -267,14 +267,11 @@ export function BracketTableEditor<TEntry>({
           years.length > 1 &&
           !yearShipped &&
           confirmDelete !== year && (
-            <button
-              onClick={() => setConfirmDelete(year)}
-              className="text-xs text-red-500 hover:text-red-700"
-            >
+            <TextAction tone="danger" onClick={() => setConfirmDelete(year)}>
               Delete {year}
-            </button>
+            </TextAction>
           )}
       </div>
-    </div>
+    </Card>
   );
 }

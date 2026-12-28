@@ -54,7 +54,6 @@ export function VersionsContent() {
   // versionProcedure's gate, and the versions routes'; clearing all data is adminProcedure.
   const canManage = hasPermission(user, "version");
   const utils = trpc.useUtils();
-  const { data: versions, isLoading } = trpc.version.list.useQuery();
 
   const createMutation = trpc.version.create.useMutation({
     onSuccess: () => {
@@ -238,8 +237,6 @@ export function VersionsContent() {
 
       <VersionList
         canManage={canManage}
-        versions={versions}
-        isLoading={isLoading}
         previewVersionId={previewVersionId}
         setPreviewVersionId={setPreviewVersionId}
         setRestoreTarget={setRestoreTarget}

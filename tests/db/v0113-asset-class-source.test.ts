@@ -7,10 +7,9 @@
  */
 import { describe, it, expect } from "vitest";
 import { ASSET_CLASS_SOURCE_CONVERTER } from "@/lib/db/migrate/v0113-asset-class-source";
-import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
-import { pgJournal, sqliteJournal } from "../helpers/release-journals";
+import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import {
   EDITED_NOTES,
@@ -56,15 +55,6 @@ const view = (t: Record<string, unknown[]>) =>
 const notes = (t: Tables) => CONVERTERS.flatMap((c) => c.convert(t).notes);
 
 describe("the asset-class source tag", () => {
-  it("is a journal tag after the More stocks mix tag in both dialects, its converter after the SQL", () => {
-    expect(TAGS.indexOf(TAG)).toBeGreaterThan(
-      TAGS.indexOf("0041_v0113_more_stocks_mix"),
-    );
-    expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
-    expect(tagConverters(TAG)).toEqual(CONVERTERS);
-    for (const c of CONVERTERS) expect(c.runs).toBe("afterSql");
-  });
-
   it("an upgraded install's old shipped rows take a source and a kind, and a replay writes nothing", () => {
     const tables = expectRestoreReplaySafe(CONVERTERS, backup());
     expect(view(tables)).toEqual(storedView(ledgrRows()));

@@ -30,6 +30,7 @@ import { serviceError, userMessageFor } from "@/lib/budget-api/errors";
 import type { BudgetMonthDetail } from "@/lib/budget-api/types";
 import type { BudgetAPIClient } from "@/lib/budget-api";
 import { goalClient } from "../helpers/goal-client";
+import { withCaller } from "../helpers/with-caller";
 import { budgetRouter } from "@/server/routers/budget";
 import { savingsRouter } from "@/server/routers/savings";
 
@@ -241,15 +242,22 @@ describe("savings.plannedTransactions", () => {
         description: "To be deleted",
         isRecurring: false,
       });
-      await expect(
-        caller.savings.plannedTransactions.delete({ id: tx!.id }),
-      ).resolves.toBeDefined();
+      await caller.savings.plannedTransactions.delete({ id: tx!.id });
+      const ids = db
+        .select({ id: sqliteTables.savingsPlannedTransactions.id })
+        .from(sqliteTables.savingsPlannedTransactions)
+        .all()
+        .map((r) => r.id);
+      expect(ids).not.toContain(tx!.id);
     });
 
-    it("does not throw when deleting a non-existent id", async () => {
-      await expect(
-        caller.savings.plannedTransactions.delete({ id: 999999 }),
-      ).resolves.toBeDefined();
+    it("deleting an id that doesn't exist removes nothing", async () => {
+      const count = () =>
+        db.select().from(sqliteTables.savingsPlannedTransactions).all().length;
+      const before = count();
+      expect(before).toBeGreaterThan(0);
+      await caller.savings.plannedTransactions.delete({ id: 999999 });
+      expect(count()).toBe(before);
     });
   });
 });
@@ -816,8 +824,7 @@ describe("savings.convertGoalToBudgetItem", () => {
   afterAll(() => cleanup());
 
   it("the budget item keeps the goal's monthly funding", async () => {
-    const own = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (own) => {
       const profileId = await seedBudgetProfile(own.db, "Funded Budget", true);
       const goalId = seedSavingsGoal(own.db, { name: "Funded Goal" });
       seedSavingsGoalAllocation(own.db, goalId, profileId, {
@@ -829,9 +836,7 @@ describe("savings.convertGoalToBudgetItem", () => {
         subcategory: "Funded Goal",
       });
       expect(new Set(item!.amounts)).toEqual(new Set([125]));
-    } finally {
-      own.cleanup();
-    }
+    });
   });
 
   it("converts a savings goal to a budget item using the active budget profile, copying the link", async () => {
@@ -898,8 +903,7 @@ describe("savings.convertGoalToBudgetItem", () => {
   });
 
   it("refuses with no active budget profile, as every budget edit does", async () => {
-    const freshCtx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (freshCtx) => {
       const freshGoalId = seedSavingsGoal(freshCtx.db, {
         name: "Homeless Goal",
         targetAmount: "1000",
@@ -915,14 +919,11 @@ describe("savings.convertGoalToBudgetItem", () => {
         code: "BAD_REQUEST",
         message: "No active profile",
       });
-    } finally {
-      freshCtx.cleanup();
-    }
+    });
   });
 
   it("refuses a recalculation with no budget profile, or one that was deleted", async () => {
-    const freshCtx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (freshCtx) => {
       const refused = { code: "BAD_REQUEST", message: "No active profile" };
       await expect(
         freshCtx.caller.savings.recalculateAllocation(),
@@ -930,9 +931,7 @@ describe("savings.convertGoalToBudgetItem", () => {
       await expect(
         freshCtx.caller.savings.lockInAllocationPercent({ profileId: 999_999 }),
       ).rejects.toMatchObject(refused);
-    } finally {
-      freshCtx.cleanup();
-    }
+    });
   });
 
   it("deletes the savings goal after conversion (idempotency check)", async () => {
@@ -1301,17 +1300,30 @@ describe("savings.transfers", () => {
         description: "To be deleted pair",
         isRecurring: false,
       });
+      const legs = () =>
+        db
+          .select()
+          .from(sqliteTables.savingsPlannedTransactions)
+          .all()
+          .filter((r) => r.transferPairId === pairId);
+      expect(legs()).toHaveLength(2);
       const result = await caller.savings.transfers.delete({
         transferPairId: pairId,
       });
       expect(result).toEqual({ ok: true });
+      expect(legs()).toHaveLength(0);
     });
 
-    it("returns ok:true when the pairId does not exist", async () => {
+    it("returns ok:true when the pairId does not exist, and removes nothing", async () => {
+      const count = () =>
+        db.select().from(sqliteTables.savingsPlannedTransactions).all().length;
+      const before = count();
+      expect(before).toBeGreaterThan(0);
       const result = await caller.savings.transfers.delete({
         transferPairId: "xfer_nonexistent_abc",
       });
       expect(result).toEqual({ ok: true });
+      expect(count()).toBe(before);
     });
   });
 });
@@ -1337,35 +1349,21 @@ describe("savings.computeSummary", () => {
 
   afterAll(() => cleanup());
 
-  it("returns without error with minimal seeded data", async () => {
-    await expect(caller.savings.computeSummary()).resolves.toBeDefined();
-  });
-
-  it("returns all expected top-level keys", async () => {
-    const result = await caller.savings.computeSummary();
-    expect(result).toHaveProperty("savings");
-    expect(result).toHaveProperty("efund");
-    expect(result).toHaveProperty("goals");
-    expect(result).toHaveProperty("budgetTierLabels");
-    expect(result).toHaveProperty("efundTierIndex");
-    expect(result).toHaveProperty("plannedTransactions");
-    expect(result).toHaveProperty("allocationOverrides");
-  });
-
   it("goals is a non-empty array after seeding", async () => {
     const result = await caller.savings.computeSummary();
     expect(Array.isArray(result.goals)).toBe(true);
     expect(result.goals.length).toBeGreaterThan(0);
   });
 
-  it("plannedTransactions is an array", async () => {
-    const result = await caller.savings.computeSummary();
-    expect(Array.isArray(result.plannedTransactions)).toBe(true);
-  });
-
-  it("allocationOverrides is an array", async () => {
-    const result = await caller.savings.computeSummary();
-    expect(Array.isArray(result.allocationOverrides)).toBe(true);
+  it("an empty install has no goals and no emergency fund", async () => {
+    const freshCtx = await createTestCaller();
+    try {
+      const result = await freshCtx.caller.savings.computeSummary();
+      expect(result.goals).toHaveLength(0);
+      expect(result.efund).toBeNull();
+    } finally {
+      freshCtx.cleanup();
+    }
   });
 
   it("efund is null when no goal with isEmergencyFund=true exists", async () => {
@@ -1428,8 +1426,7 @@ describe("savings.computeSummary", () => {
   });
 
   it("returns efund populated when an emergency fund goal is present", async () => {
-    const freshCtx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (freshCtx) => {
       await seedBudgetProfile(freshCtx.db, "EFund Budget", true);
       seedSavingsGoal(freshCtx.db, {
         name: "Emergency Fund",
@@ -1441,14 +1438,11 @@ describe("savings.computeSummary", () => {
       expect(result.efund).not.toBeNull();
       expect(result.efund).toHaveProperty("targetAmount");
       expect(result.efund).toHaveProperty("rawBalance");
-    } finally {
-      freshCtx.cleanup();
-    }
+    });
   });
 
   it("newly created planned transactions appear in the next computeSummary call", async () => {
-    const freshCtx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (freshCtx) => {
       const goalId = seedSavingsGoal(freshCtx.db, {
         name: "Goal With TX",
         targetAmount: "5000",
@@ -1466,14 +1460,11 @@ describe("savings.computeSummary", () => {
       expect(result.plannedTransactions[0]!.description).toBe(
         "Summary check tx",
       );
-    } finally {
-      freshCtx.cleanup();
-    }
+    });
   });
 
   it("upserted allocation overrides appear in the next computeSummary call", async () => {
-    const freshCtx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (freshCtx) => {
       const goalId = seedSavingsGoal(freshCtx.db, {
         name: "Goal With Override",
         targetAmount: "3000",
@@ -1487,16 +1478,13 @@ describe("savings.computeSummary", () => {
       expect(result.allocationOverrides.length).toBe(1);
       expect(result.allocationOverrides[0]!.goalId).toBe(goalId);
       expect(result.allocationOverrides[0]!.amount).toBe(175);
-    } finally {
-      freshCtx.cleanup();
-    }
+    });
   });
 });
 
 describe("savings.computeSummary: self-loans", () => {
   it("keeps a partly repaid self-loan outstanding ($1,000 with $500 repaid)", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       seedStandardDataset(ctx.db);
       const efund = seedSavingsGoal(ctx.db, {
         name: "Invented reserve",
@@ -1516,9 +1504,7 @@ describe("savings.computeSummary: self-loans", () => {
         .run();
       const result = await ctx.caller.savings.computeSummary();
       expect(result.efund?.outstandingSelfLoans).toBe(500);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });
 
@@ -1558,53 +1544,52 @@ describe("savings.computeSummary — currentMonthBudgeted", () => {
     };
   }
 
-  it("returns the month-scoped budgeted amount for an API-linked goal when the cache entry exists", async () => {
-    const ctx = await createTestCaller();
-    try {
-      const { profileId } = seedStandardDataset(ctx.db);
-      const goalId = seedSavingsGoal(ctx.db, {
-        name: "Linked Goal",
-        isApiSyncEnabled: true,
-        apiCategoryId: "cat-linked",
-        isEmergencyFund: false,
-      });
-      seedSavingsGoalAllocation(ctx.db, goalId, profileId, {
-        monthlyContribution: "100",
-      });
-      await ctx.caller.savings.linkGoalToApi({
-        goalId,
-        service: "actual",
-        apiCategoryId: "cat-linked",
-        apiCategoryName: "Linked Goal",
-      });
+  it.each(["ynab", "actual"] as const)(
+    "returns the month-scoped budgeted amount for an API-linked goal when the cache entry exists (%s)",
+    async (service) => {
+      await withCaller(createTestCaller, async (ctx) => {
+        const { profileId } = seedStandardDataset(ctx.db);
+        const goalId = seedSavingsGoal(ctx.db, {
+          name: "Linked Goal",
+          isApiSyncEnabled: true,
+          apiCategoryId: "cat-linked",
+          isEmergencyFund: false,
+        });
+        seedSavingsGoalAllocation(ctx.db, goalId, profileId, {
+          monthlyContribution: "100",
+        });
+        await ctx.caller.savings.linkGoalToApi({
+          goalId,
+          service,
+          apiCategoryId: "cat-linked",
+          apiCategoryName: "Linked Goal",
+        });
 
-      vi.mocked(getActiveBudgetApi).mockResolvedValueOnce("actual");
-      vi.mocked(cacheGet).mockImplementation((_db, _service, key: string) => {
-        if (key.startsWith("months/")) {
-          return Promise.resolve({
-            data: monthDetailFixture("cat-linked", 500, 100),
-            serverKnowledge: null,
-            fetchedAt: new Date(),
-          });
-        }
-        return Promise.resolve(null);
-      });
+        vi.mocked(getActiveBudgetApi).mockResolvedValueOnce(service);
+        vi.mocked(cacheGet).mockImplementation((_db, _service, key: string) => {
+          if (key.startsWith("months/")) {
+            return Promise.resolve({
+              data: monthDetailFixture("cat-linked", 500, 100),
+              serverKnowledge: null,
+              fetchedAt: new Date(),
+            });
+          }
+          return Promise.resolve(null);
+        });
 
-      const result = await ctx.caller.savings.computeSummary();
-      const goal = result.goals.find((g) => g.id === goalId);
-      expect(goal).toBeDefined();
-      expect(goal!.currentMonthBudgeted).toBe(100);
-      // Balance also comes from the same month-scoped entry.
-      const calcGoal = result.savings.goals.find((g) => g.goalId === goalId);
-      expect(calcGoal!.current).toBe(500);
-    } finally {
-      ctx.cleanup();
-    }
-  });
+        const result = await ctx.caller.savings.computeSummary();
+        const goal = result.goals.find((g) => g.id === goalId);
+        expect(goal).toBeDefined();
+        expect(goal!.currentMonthBudgeted).toBe(100);
+        // Balance also comes from the same month-scoped entry.
+        const calcGoal = result.savings.goals.find((g) => g.goalId === goalId);
+        expect(calcGoal!.current).toBe(500);
+      });
+    },
+  );
 
   it("degrades to null (not a stale fallback) when the month-scoped cache entry is missing", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       const goalId = seedSavingsGoal(ctx.db, {
         name: "Linked Goal No Cache",
@@ -1629,14 +1614,11 @@ describe("savings.computeSummary — currentMonthBudgeted", () => {
       const goal = result.goals.find((g) => g.id === goalId);
       expect(goal).toBeDefined();
       expect(goal!.currentMonthBudgeted).toBeNull();
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("is null for a goal that isn't API-linked, regardless of cache state", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       const goalId = seedSavingsGoal(ctx.db, {
         name: "Unlinked Goal",
@@ -1652,14 +1634,11 @@ describe("savings.computeSummary — currentMonthBudgeted", () => {
       const goal = result.goals.find((g) => g.id === goalId);
       expect(goal).toBeDefined();
       expect(goal!.currentMonthBudgeted).toBeNull();
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("leaves currentMonthBudgeted null for a linked goal whose category isn't in the cached month (e.g. deleted/renamed remote category)", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       const goalId = seedSavingsGoal(ctx.db, {
         name: "Orphaned Link Goal",
@@ -1694,9 +1673,7 @@ describe("savings.computeSummary — currentMonthBudgeted", () => {
       const goal = result.goals.find((g) => g.id === goalId);
       expect(goal).toBeDefined();
       expect(goal!.currentMonthBudgeted).toBeNull();
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });
 
@@ -1709,8 +1686,7 @@ describe("savings.computeSummary — currentMonthBudgeted", () => {
 
 describe("savings.pushContributionsToApi", () => {
   it("a fund at $0 clears the target it had; one that never had one is left alone", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       for (const [name, cat] of [
         ["Had Target", "cat-had"],
@@ -1745,9 +1721,7 @@ describe("savings.pushContributionsToApi", () => {
       const result = await ctx.caller.savings.pushContributionsToApi();
       expect(result.pushed).toBe(1);
       expect(write).toHaveBeenCalledExactlyOnceWith("cat-had", 0);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   // Its current target is unknown, never read as none: the write is tried, and the
@@ -1755,8 +1729,7 @@ describe("savings.pushContributionsToApi", () => {
   it.each(["ynab", "actual"] as const)(
     "%s: a fund taken to zero whose category the cached list lacks is still written",
     async (service) => {
-      const ctx = await createTestCaller();
-      try {
+      await withCaller(createTestCaller, async (ctx) => {
         const { profileId } = seedStandardDataset(ctx.db);
         const goalId = seedSavingsGoal(ctx.db, { name: "Unlisted" });
         seedSavingsGoalAllocation(ctx.db, goalId, profileId, {
@@ -1779,9 +1752,7 @@ describe("savings.pushContributionsToApi", () => {
         const result = await ctx.caller.savings.pushContributionsToApi();
         expect(result.pushed).toBe(1);
         expect(write).toHaveBeenCalledExactlyOnceWith("cat-unlisted", 0);
-      } finally {
-        ctx.cleanup();
-      }
+      });
     },
   );
 
@@ -1789,8 +1760,7 @@ describe("savings.pushContributionsToApi", () => {
     "%s: the emergency fund's target is the Savings page's; with $0 essentials nothing is written",
     async (service) => {
       for (const essentials of [2_000, 0]) {
-        const ctx = await createTestCaller();
-        try {
+        await withCaller(createTestCaller, async (ctx) => {
           const budgetId = await seedBudgetProfile(ctx.db, "Budget", true);
           seedBudgetItem(ctx.db, budgetId, {
             isEssential: true,
@@ -1821,9 +1791,7 @@ describe("savings.pushContributionsToApi", () => {
             expect(shown?.neededAfterRepay).toBeNull();
             expect(write).not.toHaveBeenCalled();
           }
-        } finally {
-          ctx.cleanup();
-        }
+        });
       }
     },
   );
@@ -1831,8 +1799,7 @@ describe("savings.pushContributionsToApi", () => {
   it.each(["ynab", "actual"] as const)(
     "%s: names each fund whose category keeps another kind of target, with the kind the push writes",
     async (service) => {
-      const ctx = await createTestCaller();
-      try {
+      await withCaller(createTestCaller, async (ctx) => {
         const budgetId = await seedBudgetProfile(ctx.db, "Budget", true);
         seedBudgetItem(ctx.db, budgetId, {
           isEssential: true,
@@ -1867,15 +1834,12 @@ describe("savings.pushContributionsToApi", () => {
           { name: "Emergency Fund", shape: "target-balance" },
           { name: "Trip", shape: "monthly" },
         ]);
-      } finally {
-        ctx.cleanup();
-      }
+      });
     },
   );
 
   it("with two funds marked, the second is pushed its own monthly amount, not the emergency fund's target", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const budgetId = await seedBudgetProfile(ctx.db, "Budget", true);
       seedBudgetItem(ctx.db, budgetId, { isEssential: true, amounts: [2_000] });
       const mark = { isEmergencyFund: true, targetMonths: 3 };
@@ -1909,14 +1873,11 @@ describe("savings.pushContributionsToApi", () => {
         [`cat-${first}`, 6_000],
         [`cat-${second}`, 100],
       ]);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("leaves a deactivated fund's category alone", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       const goalId = seedSavingsGoal(ctx.db, {
         name: "Retired Fund",
@@ -1939,14 +1900,11 @@ describe("savings.pushContributionsToApi", () => {
       const result = await ctx.caller.savings.pushContributionsToApi();
       expect(result.pushed).toBe(0);
       expect(write).not.toHaveBeenCalled();
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("counts a BudgetApiError('unsupported') as skippedUnsupported, not pushed — and never throws", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       const goalId = seedSavingsGoal(ctx.db, {
         name: "Synced Goal",
@@ -1985,14 +1943,11 @@ describe("savings.pushContributionsToApi", () => {
         failureMessage: undefined,
         service: "actual",
       });
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("reads every target before writing any: a read that fails stops the push with nothing written", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       for (const [name, cat] of [
         ["First", "cat-first"],
@@ -2028,14 +1983,11 @@ describe("savings.pushContributionsToApi", () => {
       );
       expect(client.prepareGoalWrite).toHaveBeenCalledTimes(2);
       expect(write).not.toHaveBeenCalled();
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("a goal linked to a category Actual no longer has stops the push before any write, naming the goal", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       const goalId = seedSavingsGoal(ctx.db, { name: "Roof Fund" });
       seedSavingsGoalAllocation(ctx.db, goalId, profileId, {
@@ -2067,14 +2019,11 @@ describe("savings.pushContributionsToApi", () => {
         '"Roof Fund" is linked to a category that no longer exists in Actual. Relink it on the Savings page. Nothing was changed.',
       );
       expect(write).not.toHaveBeenCalled();
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("a transient error is counted as `failed` and reported, never read as 'nothing to push'", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       const goalId = seedSavingsGoal(ctx.db, {
         name: "Synced Goal",
@@ -2112,8 +2061,6 @@ describe("savings.pushContributionsToApi", () => {
         failureMessage: "Ledgr couldn't reach YNAB — try again.",
         service: "ynab",
       });
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });

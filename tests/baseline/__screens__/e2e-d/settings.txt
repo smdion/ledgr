@@ -44,7 +44,7 @@ The Simulation
 The Coast FIRE Simulation
 Runs each time you open Retirement, which makes the page slower. Off: it runs when you pick As early as possible, or press Run.
 Living Costs Mapping
-Map your budget categories to Dave Ramsey's recommended spending ranges. The dashboard Living Costs card uses this mapping.
+Map your budget categories to Ledgr's guideline spending ranges. The dashboard Living Costs card uses this mapping.
 Save
 Housing25%–35% of income
 + Add

@@ -6,8 +6,9 @@
 
 import { useState } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
+import { WITHDRAWAL_SPLITS_TIP } from "@/lib/config/display-labels/retirement-help";
 import { formatPercent } from "@/lib/utils/format";
-import { accountTextColor } from "@/lib/utils/colors";
+import { STATUS_COLORS, accountTextColor } from "@/lib/utils/colors";
 import { rateNumberToStore } from "@/lib/utils/match-rate";
 import {
   getAllCategories,
@@ -47,7 +48,7 @@ export function WithdrawalSplitsEditor({
         <span className="text-muted text-xs font-medium tracking-wide uppercase">
           Withdrawal Splits
         </span>
-        <HelpTip text="How a year's total withdrawal divides across accounts in Percentage mode. Values should sum to 100%. Only applies while Withdrawal Routing is set to Percentage." />
+        <HelpTip text={WITHDRAWAL_SPLITS_TIP} />
       </div>
       <div className="grid grid-cols-3 gap-3 @xl:grid-cols-5">
         {getAllCategories().map((cat) => (
@@ -76,7 +77,7 @@ export function WithdrawalSplitsEditor({
       </div>
       <div className="mt-1.5 flex items-center gap-2">
         {Math.abs(splitsTotal - 1) > 0.001 && (
-          <span className="text-caption text-amber-600">
+          <span className={`text-caption ${STATUS_COLORS.amber.text}`}>
             Splits total {formatPercent(splitsTotal)} — should be 100%.
           </span>
         )}

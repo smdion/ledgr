@@ -3,7 +3,7 @@
  * bonus dated on or before it and its federally taxable other pay. Figures are worked by hand.
  */
 import { describe, expect, it } from "vitest";
-import { endedJobPay } from "@/lib/pure/paycheck/ended-job-pay";
+import { endedJobPay, payOnChecks } from "@/lib/pure/paycheck/ended-job-pay";
 import type { EarningLine } from "@/lib/pure/paycheck/paycheck.types";
 
 /** Paid monthly on the 1st from its start, 2026-03-01, to 2026-06-30. */
@@ -85,5 +85,32 @@ describe("endedJobPay", () => {
     expect(pay.salaryDivisor).toBe(27);
     expect(pay.checks).toBe(5);
     expect(pay.wages).toBeCloseTo(25_000, 6);
+  });
+});
+
+describe("payOnChecks", () => {
+  // 78,000 over 26, 10 checks: 30,000. Cash 500 taxable, 40 imputed taxable,
+  // 25 cash untaxed, per check: cash 525 × 10 = 5,250, taxable 540 × 10 =
+  // 5,400. The 7,800 bonus counts only when paid.
+  const earnings = [
+    line(500, true, true),
+    line(40, false, true),
+    line(25, true, false),
+  ];
+  const year = { salary: 78_000, bonusGross: 7_800, earnings };
+
+  it("gross adds cash other pay, limitPay the federal-taxable: 35,250 and 35,400", () => {
+    const pay = payOnChecks(year, 10, 26, false);
+    expect(pay.salary).toBeCloseTo(30_000, 6);
+    expect(pay.bonus).toBe(0);
+    expect(pay.gross).toBeCloseTo(35_250, 6);
+    expect(pay.limitPay).toBeCloseTo(35_400, 6);
+    expect(pay.imputedIncome).toBeCloseTo(400, 6);
+  });
+
+  it("a paid bonus counts in both: 26 checks, 78,000 + 7,800 + 13,650 cash = 99,450", () => {
+    const pay = payOnChecks(year, 26, 26, true);
+    expect(pay.gross).toBeCloseTo(99_450, 6);
+    expect(pay.limitPay).toBeCloseTo(99_840, 6);
   });
 });

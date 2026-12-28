@@ -2,6 +2,7 @@
 
 import { Card, Metric, ProgressBar } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
+import { NET_WORTH_METRICS_TIPS } from "@/lib/config/display-labels/net-worth";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import {
   FI_TARGET_LABELS,
@@ -61,8 +62,7 @@ export function MetricsRow({
       <Card
         title={
           <>
-            Wealth Metrics{" "}
-            <HelpTip text="Wealth Score = net worth as % of lifetime earnings. AAW Score = net worth ÷ the Money Guy wealth formula (age × gross income ÷ (10 + years until 40)): 2.0+ = PAW, 0.5 or less = UAW, average in between." />
+            Wealth Metrics <HelpTip text={NET_WORTH_METRICS_TIPS.wealthScore} />
           </>
         }
       >
@@ -117,8 +117,7 @@ export function MetricsRow({
       <Card
         title={
           <>
-            Both Views{" "}
-            <HelpTip text="Market value uses current prices; cost basis uses what you originally paid. The difference is unrealized gains." />
+            Both Views <HelpTip text={NET_WORTH_METRICS_TIPS.marketVsCost} />
           </>
         }
       >

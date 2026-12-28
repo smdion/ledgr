@@ -144,7 +144,7 @@ describe("centredReturnScales and centredStats", () => {
     expect(centredReturn(0.123456789, 1, 0)).toBe(0.123456789);
   });
 
-  it("a year's inflation goes on top of the draw above inflation", () => {
+  it("sim/RC1 [SIM-28] a year's inflation goes on top of the draw above inflation", () => {
     expect(centredReturn(0.05, 1, 0.03)).toBeCloseTo(1.05 * 1.03 - 1, 15);
     expect(centredReturn(-0.2, 1, 0.04)).toBeCloseTo(0.8 * 1.04 - 1, 15);
   });
