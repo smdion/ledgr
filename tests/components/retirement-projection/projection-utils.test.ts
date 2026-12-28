@@ -320,6 +320,30 @@ describe("computeAccountSplits", () => {
     ]);
   });
 
+  it("names each person's account with its owner, as two people's own names for them may not", () => {
+    const ira = (ownerName: string, name: string) => ({
+      accountKey: `${ownerName}:ira`,
+      name,
+      ownerName,
+      category: "ira",
+      taxType: "preTax",
+      balance: 1000,
+      contribution: 0,
+      employerMatch: 0,
+      growth: 0,
+    });
+    const accounts = [
+      ira("Alex", "Vanguard IRA"),
+      ira("Sam", "Vanguard IRA"),
+      ira("Sam", "Sam IRA (Schwab)"),
+    ] as unknown as Parameters<typeof computeAccountSplits>[0];
+    expect(computeAccountSplits(accounts).map((s) => s.name)).toEqual([
+      "Alex — Vanguard IRA",
+      "Sam — Vanguard IRA",
+      "Sam IRA (Schwab)",
+    ]);
+  });
+
   it("lists two same-named accounts of one owner apart", () => {
     const brokerage = (accountKey: string, balance: number) => ({
       accountKey,

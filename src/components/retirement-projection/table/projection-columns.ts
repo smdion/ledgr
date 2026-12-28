@@ -17,6 +17,7 @@ import { safeDivide } from "@/lib/utils/math";
 import { partMoneyIn } from "@/lib/pure/retirement/own-saving";
 import type { IndividualAccountYearBalance } from "@/lib/pure/accounts/account-balances.types";
 import type { AccountSplit, SpecFracInput, MatchFracInput } from "../types";
+import { ownerAccountLabel } from "./account-notes";
 
 export function itemTaxType(
   category: string,
@@ -97,7 +98,9 @@ export function computeAccountSplits(
     const moved = Math.max(contribution, Math.abs(ia.growth), drawn);
     if (ia.balance > 0 || moved > 1) {
       splits.push({
-        name: ia.name,
+        // With its owner: a column adds both people's money, and an account's own
+        // name needn't say whose it is.
+        name: ownerAccountLabel(ia),
         category: ia.category,
         taxType: ia.taxType,
         balance: ia.balance,

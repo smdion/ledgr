@@ -111,6 +111,23 @@ const lines = (items: { amount: number }[] | undefined) =>
 afterEach(() => setPrivacyMode(false));
 
 describe("an account held in parts", () => {
+  it("names whose account was drawn when only one of the category's two was", () => {
+    const year = yearOf([
+      drawnRow({ name: "Sam IRA", ownerName: "Sam", ownerPersonId: 2 }, 0),
+      drawnRow({ name: "Alex IRA", balance: 1000 }, 4000),
+    ]);
+    const items = categoryWithdrawalItems(
+      4000,
+      [...year.individualAccountBalances],
+      getAccountTypeConfig("ira"),
+      slot,
+      year,
+      deflate,
+      noNote,
+    );
+    expect(items.map((i) => i.label)).toEqual(["Alex IRA"]);
+  });
+
   it("lists each part's draw on its own line, Traditional before Roth, in the row's year", () => {
     const year = yearOf([parts[1]!, parts[0]!]);
     const total = totalWithdrawalItems(year, "all", [], deflate, noNote);

@@ -72,7 +72,9 @@ export function categoryWithdrawalItems(
         return (a.ownerName ?? a.name).localeCompare(b.ownerName ?? b.name);
       });
     if (withdrawingAccounts.length > 0) {
-      const multiAccount = withdrawingAccounts.length > 1;
+      // Counted on what the category holds, not on what paid: one person's IRA
+      // drawn out of two still has to say whose.
+      const multiAccount = categoryAccounts.length > 1;
       for (const ia of withdrawingAccounts) {
         items.push({
           label: multiAccount ? ownerAccountLabel(ia) : catCfg.displayLabel,
