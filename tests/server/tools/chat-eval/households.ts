@@ -2,6 +2,10 @@
  *  the eval's expected facts come from are exported beside the seeding. */
 import { eq } from "drizzle-orm";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
+import { vi } from "vitest";
+import { BUDGET_PROVIDERS } from "@/lib/budget-api/providers";
+import { YnabClient } from "@/lib/budget-api/ynab-client";
+import { encryptJson } from "@/lib/crypto";
 import * as schema from "@/lib/db/schema-sqlite";
 import {
   SK_ACTIVE_CONTRIB_PROFILE_ID,
@@ -227,6 +231,72 @@ export async function couple(
   yearEnd(db, UNRECORDED_YEAR);
 }
 
+/** What the couple's budget app holds: each line's budget a month, and what it spent last year
+ *  and this year, January to March (the test clock's month). Dining and Electricity are over in
+ *  both years. */
+const APP_LINES = [
+  { name: "Groceries", budgeted: 600, spent: [1_620, 1_890] },
+  { name: "Dining", budgeted: 200, spent: [780, 780] },
+  { name: "Electricity", budgeted: 150, spent: [516, 540] },
+  { name: "Gifts", budgeted: 100, spent: [186, 186] },
+];
+
+/** The couple with YNAB connected and synced today. Its month budgets come from a stand-in
+ *  client, so no network call runs. */
+export async function coupleWithBudgetApp(db: Db) {
+  await couple(db);
+  seedAppSetting(db, "active_budget_api", "ynab");
+  db.insert(schema.apiConnections)
+    .values({
+      service: "ynab",
+      // The column holds the encrypted envelope under a generic type.
+      config: encryptJson({
+        accessToken: "made-up",
+        budgetId: "made-up",
+      }) as never,
+    })
+    .run();
+  const synced = APP_LINES.flatMap(({ name, spent }) =>
+    spent.map((amount, i) => ({
+      id: `${name}-${i}`,
+      accountId: "checking",
+      accountName: "Checking",
+      date: `${LAST_YEAR + i}-01-05`,
+      amount: -amount,
+      payeeName: null,
+      categoryId: name,
+      categoryName: name,
+      memo: null,
+      cleared: true,
+      approved: true,
+      deleted: false,
+    })),
+  );
+  db.insert(schema.budgetApiCache)
+    .values({
+      service: "ynab",
+      cacheKey: "transactions",
+      data: synced,
+      fetchedAt: new Date(),
+    })
+    .run();
+  const client = new YnabClient("made-up", "made-up");
+  vi.spyOn(BUDGET_PROVIDERS.ynab, "createClient").mockReturnValue(
+    Object.assign(client, {
+      getMonthBudgets: async (months: readonly string[]) =>
+        months.map((month) => ({
+          month,
+          categories: APP_LINES.map(({ name, budgeted }) => ({
+            id: name,
+            name,
+            groupName: "Everyday",
+            budgeted,
+          })),
+        })),
+    }),
+  );
+}
+
 /** The couple with last year's taxes recorded and a mortgage on their home. */
 export async function coupleWithRecords(db: Db) {
   await couple(db);
@@ -400,6 +470,7 @@ export async function notSetUp(db: Db) {
 
 export const HOUSEHOLDS = {
   couple,
+  coupleWithBudgetApp,
   coupleWithRecords,
   single,
   retired,

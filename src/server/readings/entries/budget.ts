@@ -161,7 +161,7 @@ export const budget = defineReading({
     answers:
       "Call this for today's budget: the active Budget profile's columns (spending levels), which one is the household's budget, each column's monthly total, the active column's categories and items (an essential item has its own figure), the budget for the year, and the monthly take-home the budget counts. Each figure's `row` names its column, category or item.",
     notFor:
-      "It doesn't give what was spent at a merchant: merchant_spending does.",
+      "It doesn't give what was spent at a merchant: merchant_spending does. It doesn't say whether spending went over or under a budget: compare_spending_years does.",
     input: z.strictObject({}),
     args: () => undefined,
   },

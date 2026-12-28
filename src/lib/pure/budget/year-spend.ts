@@ -37,7 +37,7 @@ export type YearSpendingReading = {
     /** The payees with the most spent. The page shows them; the chat is never sent a payee. */
     merchants: CompareRow[];
   } | null;
-  /** What the app budgeted in both years; null with no spending, or not asked for. */
+  /** What the app budgeted in both years; null with no spending. */
   budget: YearBudgets | null;
 };
 

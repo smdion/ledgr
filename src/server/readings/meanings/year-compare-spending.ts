@@ -26,4 +26,16 @@ export const YEAR_COMPARE_SPENDING_MEANINGS = {
     means: `That change as a fraction of the earlier year's spending; absent when that was zero. ${ROW}`,
     calculation: "HH-29",
   },
+  budgeted: {
+    label: "Budgeted",
+    means:
+      "Dollars budgeted in the budget app in that year, for the same months as the spending. A category without this figure has no budget record, which isn't a budget of zero.",
+    calculation: "HH-29",
+  },
+  budgetDifference: {
+    label: "Spent less budgeted",
+    means:
+      "That year's spending less what was budgeted for the same months: above zero is over budget, below zero is under.",
+    calculation: "HH-29",
+  },
 } satisfies Record<string, Meaning>;

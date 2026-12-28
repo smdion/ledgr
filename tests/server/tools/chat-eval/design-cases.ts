@@ -483,7 +483,7 @@ export const LIVE_PICK: readonly string[] = [
   "savings",
   "chat-secure",
   "are-we-okay",
-  "vacation",
+  "over-budget",
   "market-crash",
   "stop-working",
   "taxes-last-year",

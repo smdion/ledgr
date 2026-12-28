@@ -44,7 +44,7 @@ export const CHAT_LOOKUPS_SEND = [
     lookup: "Two years' spending compared",
     tools: ["compare_spending_years"],
     sends:
-      "each budget category's name, what it spent in each of the two years and the change, and the totals. Also the budget app's name, the months compared, the day of the last sync and, when a year is partly covered, the day the app's transactions start.",
+      "each budget category's name, what it spent in each of the two years and the change, what the budget app budgeted for it and the difference, and the totals. Also the budget app's name, the months compared, the day of the last sync and, when a year is partly covered, the day the app's transactions start.",
   },
   {
     lookup: "Pay and tax",

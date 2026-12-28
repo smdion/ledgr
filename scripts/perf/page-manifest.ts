@@ -344,7 +344,6 @@ export const PAGES: ManifestPage[] = [
       call("projection.readings.getYearCompareSpending", ({ year }) => ({
         yearA: year - 2,
         yearB: year - 1,
-        withBudget: true,
       })),
     ],
   },

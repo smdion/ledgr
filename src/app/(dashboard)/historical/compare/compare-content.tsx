@@ -30,13 +30,7 @@ export function CompareContent() {
   });
   const shown = reading.data?.pair;
   const spending = trpc.projection.readings.getYearCompareSpending.useQuery(
-    shown
-      ? {
-          yearA: shown.earlier.year,
-          yearB: shown.later.year,
-          withBudget: true,
-        }
-      : skipToken,
+    shown ? { yearA: shown.earlier.year, yearB: shown.later.year } : skipToken,
   );
   if (queryPending(reading) || !reading.data)
     return (
