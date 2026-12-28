@@ -58,8 +58,10 @@ export function PortfolioQuickLook({
   const high = portfolioPeak(snapshots);
   if (!high || !performance) return null;
 
+  // A year nobody typed into has balances alone, so no gain yet.
   const thisYear = performance.annualRows.find(
-    (r) => r.isCurrentYear && r.category === PERF_CATEGORY_ALL,
+    (r) =>
+      r.isCurrentYear && r.category === PERF_CATEGORY_ALL && !r.nothingTyped,
   );
 
   return (
@@ -97,7 +99,7 @@ export function PortfolioQuickLook({
         <Gain
           name="Lifetime Gains"
           tip={PERFORMANCE_TIPS.lifetimeGains}
-          amount={performance.lifetimeTotals?.gains}
+          amount={performance.lifetimeTotals?.gains ?? undefined}
         />
       </div>
     </Card>

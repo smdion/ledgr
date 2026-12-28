@@ -2,6 +2,8 @@ Retirement Projection
 Budget scenario: Standard
 Projection
 Projection Health
+Portfolio Snapshot:
+[Latest]
 Portfolio Survival?
 100%
 through 2080

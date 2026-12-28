@@ -210,6 +210,20 @@
   "Expected return, high": {"2026":0.171964,"2030":0.176319,"2040":0.171653}
  },
  "Performance": {
+  "Lifetime: gains": null,
+  "Lifetime: contributions": null,
+  "Lifetime: match": null,
+  "By year: beginning": {"2026, 401k/IRA":1300000,"2026, Brokerage":200000,"2026, Portfolio":1500000,"2026, Retirement":1500000},
+  "By year: contributions": null,
+  "By year: match": null,
+  "By year: gain": null,
+  "By year: ending": {"2026, 401k/IRA":1300000,"2026, Brokerage":200000,"2026, Portfolio":1500000,"2026, Retirement":1500000},
+  "By year: return": null,
+  "Account: beginning": {"2026, Morgan IRA (Fidelity), Retirement":1000000,"2026, Casey IRA (Schwab), Retirement":300000,"2026, Joint Brokerage (Vanguard), Retirement":200000},
+  "Account: contributions": null,
+  "Account: gain": null,
+  "Account: ending": {"2026, Morgan IRA (Fidelity), Retirement":1000000,"2026, Casey IRA (Schwab), Retirement":300000,"2026, Joint Brokerage (Vanguard), Retirement":200000},
+  "Account: return": null,
   "Closing the year: cash": 30000,
   "Closing the year: home value": 0,
   "Closing the year: mortgage balance": 0,
@@ -722,6 +736,7 @@
   "Net worth by year": {"2026":1530000},
   "The year so far": {
    "Net Worth": {"Net worth":1530000},
+   "Investments": {"Start of year":1500000,"End of year":1500000},
    "Taxes": {"Gross income":0,"Traditional balance":1200000,"Roth balance":100000,"After-tax balance":200000},
    "Retirement Outlook": {"FI target":2000001,"FI progress":0.765}
   },

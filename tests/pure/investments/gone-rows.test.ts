@@ -47,7 +47,7 @@ describe("readablePerformanceRows", () => {
     ]);
     // The rows left are the ones every stage reads without a throw.
     expect(() =>
-      performanceAnnualRows(annual, read.accounts, perfLookups),
+      performanceAnnualRows(annual, read.accounts, perfLookups, null),
     ).not.toThrow();
   });
 

@@ -210,6 +210,20 @@
   "Expected return, high": {"2026":0.247731,"2030":0.226096,"2040":0.204643}
  },
  "Performance": {
+  "Lifetime: gains": null,
+  "Lifetime: contributions": null,
+  "Lifetime: match": null,
+  "By year: beginning": {"2026, 401k/IRA":3050000,"2026, Portfolio":3050000,"2026, Retirement":3050000},
+  "By year: contributions": null,
+  "By year: match": null,
+  "By year: gain": null,
+  "By year: ending": {"2026, 401k/IRA":3050000,"2026, Portfolio":3050000,"2026, Retirement":3050000},
+  "By year: return": null,
+  "Account: beginning": {"2026, Harper IRA (Index Funds IRA), Retirement":200000,"2026, Sage IRA (Index Funds IRA), Retirement":450000,"2026, Harper 401k (Plan Co 401(k)), Retirement":2400000},
+  "Account: contributions": null,
+  "Account: gain": null,
+  "Account: ending": {"2026, Harper IRA (Index Funds IRA), Retirement":200000,"2026, Sage IRA (Index Funds IRA), Retirement":450000,"2026, Harper 401k (Plan Co 401(k)), Retirement":2400000},
+  "Account: return": null,
   "Closing the year: cash": 0,
   "Closing the year: home value": 0,
   "Closing the year: mortgage balance": 0,
@@ -697,6 +711,7 @@
   "Net worth by year": {"2026":3050000},
   "The year so far": {
    "Net Worth": {"Net worth":3050000},
+   "Investments": {"Start of year":3050000,"End of year":3050000},
    "Taxes": {"Gross income":0,"Traditional balance":2850000,"Roth balance":200000,"After-tax balance":0},
    "Retirement Outlook": {"FI target":2750001,"FI progress":1.109091}
   },

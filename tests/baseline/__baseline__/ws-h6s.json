@@ -210,6 +210,20 @@
   "Expected return, high": {"2026":0.171964,"2030":0.176319,"2040":0.171653}
  },
  "Performance": {
+  "Lifetime: gains": null,
+  "Lifetime: contributions": null,
+  "Lifetime: match": null,
+  "By year: beginning": {"2026, 401k/IRA":500000,"2026, Portfolio":500000,"2026, Retirement":500000},
+  "By year: contributions": null,
+  "By year: match": null,
+  "By year: gain": null,
+  "By year: ending": {"2026, 401k/IRA":500000,"2026, Portfolio":500000,"2026, Retirement":500000},
+  "By year: return": null,
+  "Account: beginning": {"2026, Frankie IRA (Fidelity), Retirement":500000},
+  "Account: contributions": null,
+  "Account: gain": null,
+  "Account: ending": {"2026, Frankie IRA (Fidelity), Retirement":500000},
+  "Account: return": null,
   "Closing the year: cash": 10000,
   "Closing the year: home value": 0,
   "Closing the year: mortgage balance": 0,
@@ -680,6 +694,7 @@
   "Net worth by year": {"2026":510000},
   "The year so far": {
    "Net Worth": {"Net worth":510000},
+   "Investments": {"Start of year":500000,"End of year":500000},
    "Taxes": {"Gross income":0,"Traditional balance":500000,"Roth balance":0,"After-tax balance":0},
    "Retirement Outlook": {"FI target":1250001,"FI progress":0.408}
   },

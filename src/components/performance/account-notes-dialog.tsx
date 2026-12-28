@@ -10,7 +10,10 @@ import {
   PERF_NOTE_MAX,
   type PerfField,
 } from "@/lib/pure/investments/performance-annotations";
-import type { PerfCheckKind } from "@/lib/pure/investments/performance-checks";
+import {
+  listedChecks,
+  type PerfCheckKind,
+} from "@/lib/pure/investments/performance-checks";
 import type { AccountRow } from "./types";
 
 /**
@@ -20,11 +23,14 @@ import type { AccountRow } from "./types";
  */
 export function AccountNotesDialog({
   account,
+  nothingTyped,
   onClose,
   onChanged,
 }: {
   /** Kept fresh by the page (looked up by id), so accepting updates it. */
   account: AccountRow;
+  /** Nobody typed into its year, so its gain is missing and has no difference to accept. */
+  nothingTyped: boolean;
   onClose: () => void;
   /** Called after any change — the page refreshes its data. */
   onChanged: () => void;
@@ -43,7 +49,9 @@ export function AccountNotesDialog({
     ...account,
     accountType: account.accountType ?? undefined,
   });
-  const checks = account.checks ?? [];
+  const checks = nothingTyped
+    ? listedChecks(account.checks)
+    : (account.checks ?? []);
   const accepted = account.acceptedChecks ?? {};
 
   const toggle = (f: PerfField) =>

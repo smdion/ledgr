@@ -19,6 +19,7 @@ import {
   RETURN_CAPITAL_NOTES,
   retirementUnsplitSays,
 } from "@/lib/config/display-labels/performance-tips";
+import { NOTHING_TYPED_SAYS } from "@/server/readings/meanings/performance";
 import { readingTool } from "@/server/tools/reading-tools";
 import type { Envelope } from "@/server/readings/envelope";
 import type { performanceReading } from "@/server/services/readings/performance";
@@ -133,15 +134,18 @@ describe("investment_performance meets the reading contract", () => {
   });
 });
 
-const year = (over: Partial<Reading["years"][number]>) => ({
-  year: 2025,
-  beginningBalance: 0,
+const FLOWS = {
   totalContributions: 0,
   employerContributions: 0,
   distributions: 0,
   fees: 0,
   rollovers: 0,
   yearlyGainLoss: 0,
+};
+const year = (over: Partial<Reading["years"][number]>) => ({
+  year: 2025,
+  beginningBalance: 0,
+  flows: FLOWS,
   endingBalance: 0,
   annualReturnPct: null,
   returnState: "measured" as const,
@@ -189,8 +193,7 @@ describe("investment_performance's years without a return", () => {
       reading([
         year({
           beginningBalance: 1000,
-          distributions: 5000,
-          yearlyGainLoss: 50,
+          flows: { ...FLOWS, distributions: 5000, yearlyGainLoss: 50 },
           annualReturnPct: -0.033,
           returnState: "belowZeroCapital",
         }),
@@ -200,6 +203,25 @@ describe("investment_performance's years without a return", () => {
     expect(envelope.answers[0]?.verdict).toBe(
       RETURN_CAPITAL_NOTES.belowZeroCapital,
     );
+  });
+
+  it("sends no $0 for a year nobody typed into, nor for the lifetime, and says why", async () => {
+    const nothing = { gains: null, contributions: null, match: null };
+    const envelope = await envelopeOf(
+      reading([year({ flows: null, endingBalance: 50_000 })], {
+        lifetimeTotals: {
+          ...nothing,
+          fees: null,
+          distributions: null,
+          endingBalance: 50_000,
+        },
+      }),
+    );
+    const amounts = envelope.figures.filter((f) => f.value === 0);
+    expect(amounts.map((f) => f.display)).toEqual(["$0.00"]); // the year's beginning
+    expect(of(envelope, "yearlyGainLoss")).toEqual([]);
+    expect(of(envelope, "lifetimeGains")).toEqual([]);
+    expect(envelope.answers[1]?.verdict).toBe(NOTHING_TYPED_SAYS);
   });
 
   it("names no records as missing, never $0", async () => {

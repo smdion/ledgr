@@ -570,7 +570,6 @@
     "src/lib/pure/investments/sec-identity.ts:buildRegistryIndex",
     "src/lib/pure/investments/sec-identity.ts:suggestStandIn",
     "src/lib/pure/investments/selected-account-ids.ts:selectedAccountIdsFrom",
-    "src/lib/pure/investments/year-close.ts:buildAccountKeys",
     "src/lib/pure/investments/year-close.ts:filterAccountsForNextYear",
     "src/lib/pure/net-worth/daily-movement.ts:UNREPORTED_MIN",
     "src/lib/pure/net-worth/daily-movement.ts:dailyMovement",

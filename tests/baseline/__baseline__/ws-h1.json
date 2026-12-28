@@ -91,8 +91,8 @@
   "Room left": {"Avery, 401k, Retirement":21020,"Avery, IRA, Retirement":6000},
   "Percent of pay to reach the limit": {"Avery, 401k, Retirement":36.2414,"Avery, IRA, Retirement":10.3448},
   "Percent of pay for the full match": {"Avery, 401k, Retirement":6},
-  "Total, blended view": {"Avery, 401k, Retirement":5220,"Avery, IRA, Retirement":1500},
-  "Total, year-to-date view": {"Avery, 401k, Retirement":5220,"Avery, IRA, Retirement":1500},
+  "Total, blended view": {"Avery, 401k, Retirement":5160.04,"Avery, IRA, Retirement":1500},
+  "Total, year-to-date view": {"Avery, 401k, Retirement":943.89,"Avery, IRA, Retirement":271.23},
   "Prior-year room": {"Avery, IRA, Retirement":7000},
   "Person's total with the match": {"Avery":6720},
   "Person's total without the match": {"Avery":4980},
@@ -105,14 +105,14 @@
   "Saved with the match": 6720,
   "Saved without the match": 4980,
   "Savings rate verdict": "matchCounted",
-  "Saved so far": {"Avery 401k (Fidelity)":0,"Avery IRA (Vanguard)":0},
+  "Saved so far": {"Avery 401k (Fidelity)":943.89,"Avery IRA (Vanguard)":271.23},
   "Not posted yet": {"Avery 401k (Fidelity)":0,"Avery IRA (Vanguard)":0},
   "Planned for the year": {"Avery 401k (Fidelity)":5220,"Avery IRA (Vanguard)":1500},
-  "Expected at year end": {"Avery 401k (Fidelity)":4216.15,"Avery IRA (Vanguard)":0},
-  "All accounts: saved so far": 0,
+  "Expected at year end": {"Avery 401k (Fidelity)":5160.04,"Avery IRA (Vanguard)":1500},
+  "All accounts: saved so far": 1215.12,
   "All accounts: not posted yet": 0,
   "All accounts: planned for the year": 6720,
-  "All accounts: expected at year end": 4216.15
+  "All accounts: expected at year end": 6660.04
  },
  "Budget": {
   "Monthly total": {"Standard":2815},
@@ -229,6 +229,20 @@
   "Expected return, high": {"2026":0.373744,"2030":0.369819,"2040":0.348064}
  },
  "Performance": {
+  "Lifetime: gains": null,
+  "Lifetime: contributions": null,
+  "Lifetime: match": null,
+  "By year: beginning": {"2026, 401k/IRA":60500,"2026, Portfolio":60500,"2026, Retirement":60500},
+  "By year: contributions": null,
+  "By year: match": null,
+  "By year: gain": null,
+  "By year: ending": {"2026, 401k/IRA":60500,"2026, Portfolio":60500,"2026, Retirement":60500},
+  "By year: return": null,
+  "Account: beginning": {"2026, Avery 401k (Fidelity), Retirement":42000,"2026, Avery IRA (Vanguard), Retirement":18500},
+  "Account: contributions": null,
+  "Account: gain": null,
+  "Account: ending": {"2026, Avery 401k (Fidelity), Retirement":42000,"2026, Avery IRA (Vanguard), Retirement":18500},
+  "Account: return": null,
   "Closing the year: cash": 9000,
   "Closing the year: home value": 0,
   "Closing the year: mortgage balance": 0,
@@ -684,6 +698,7 @@
   "Net worth by year": {"2026":69500},
   "The year so far": {
    "Net Worth": {"Net worth":69500},
+   "Investments": {"Start of year":60500,"End of year":60500},
    "Taxes": {"Gross income":58000,"Traditional balance":0,"Roth balance":60500,"After-tax balance":0},
    "Retirement Outlook": {"FI target":844500,"FI progress":0.082297}
   },

@@ -3,7 +3,7 @@
  * answers its queries, and the text a mounted page shows.
  *
  * Answers: the household is seeded into SQLite exactly as the router
- * baseline seeds it (seed.ts), and each query the page sends is called on
+ * baseline seeds it (pin-runs.ts seedRecorded), and each query the page sends is called on
  * that household's router with the page's own input. `__baseline__/` holds
  * numbers only (no text, ids or dates) and only for procedures.ts's inputs,
  * which are not always the page's (a page adds its profile ids, overrides
@@ -21,7 +21,7 @@ import { afterAll, beforeAll, vi } from "vitest";
 import { act, render } from "@testing-library/react";
 import type { ComponentType, ReactNode } from "react";
 import type { Caller, Household, SeededIds } from "./seed";
-import { seedHousehold } from "./seed";
+import { seedRecorded } from "./pin-runs";
 import { HOUSEHOLDS } from "./households";
 import { PROCEDURES } from "./procedures";
 import { createTestCaller } from "../routers/setup-app";
@@ -69,7 +69,7 @@ export async function openHousehold(
   household: Household,
 ): Promise<ScreenHousehold> {
   const { caller, db, cleanup } = await createTestCaller();
-  const ids = await seedHousehold(caller, household);
+  const ids = await seedRecorded(caller, household);
   return {
     caller,
     db,

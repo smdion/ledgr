@@ -210,6 +210,20 @@
   "Expected return, high": {"2026":0.199329,"2030":0.176791,"2040":0.172332}
  },
  "Performance": {
+  "Lifetime: gains": null,
+  "Lifetime: contributions": null,
+  "Lifetime: match": null,
+  "By year: beginning": {"2026, 401k/IRA":850000,"2026, Brokerage":1500000,"2026, HSA":40000,"2026, Portfolio":2390000,"2026, Retirement":2390000},
+  "By year: contributions": null,
+  "By year: match": null,
+  "By year: gain": null,
+  "By year: ending": {"2026, 401k/IRA":850000,"2026, Brokerage":1500000,"2026, HSA":40000,"2026, Portfolio":2390000,"2026, Retirement":2390000},
+  "By year: return": null,
+  "Account: beginning": {"2026, Sam HSA (Fidelity), Retirement":40000,"2026, Sam & Alex IRA (Schwab), Retirement":850000,"2026, Joint Brokerage (Vanguard), Retirement":1500000},
+  "Account: contributions": null,
+  "Account: gain": null,
+  "Account: ending": {"2026, Sam HSA (Fidelity), Retirement":40000,"2026, Sam & Alex IRA (Schwab), Retirement":850000,"2026, Joint Brokerage (Vanguard), Retirement":1500000},
+  "Account: return": null,
   "Closing the year: cash": 50000,
   "Closing the year: home value": 0,
   "Closing the year: mortgage balance": 0,
@@ -736,6 +750,7 @@
   "Net worth by year": {"2026":2440000},
   "The year so far": {
    "Net Worth": {"Net worth":2440000},
+   "Investments": {"Start of year":2390000,"End of year":2390000},
    "Taxes": {"Gross income":0,"Traditional balance":650000,"Roth balance":200000,"HSA balance":40000,"After-tax balance":1500000},
    "Retirement Outlook": {"FI target":2250000,"FI progress":1.084444}
   },

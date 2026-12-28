@@ -5,6 +5,7 @@
  */
 import "./setup-mocks";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { savingsPace } from "@/lib/pure/savings/savings-pace";
 import {
   adminSession,
   createTestCallerFor,
@@ -323,6 +324,8 @@ async function household(
     ],
     /** What the Dashboard's savings pace reads as recorded for the shared account. */
     paceRecorded: toPaceInput(liveAccount).recorded,
+    /** What it expects there at year-end. */
+    paceYearEnd: savingsPace([toPaceInput(liveAccount)]).total.yearEnd,
     of: (name: string, view: View) =>
       dollars(personOf(name).accountTypes, view),
     /** Each of a person's lines, employer money included. */
@@ -426,8 +429,9 @@ describe("a person's row with no share, beside Ana's paid 5% payroll row", () =>
     {
       who: "Ben's own $6,000 once a year",
       rows: [own("Ben", { method: "fixed_annual", value: "6000" })],
-      card: { ytd: [0, 0], yearEnd: [0, 0] },
-      household: { ytd: [3000, 8.67], yearEnd: [7846.15, 4.36] },
+      // The account's $2,400 is $1,246.15 past Ana's 5 checks, so $4,753.85 isn't in yet.
+      card: { ytd: [0, 0], yearEnd: [4753.85, 0] },
+      household: { ytd: [3000, 8.67], yearEnd: [12600, 7] },
     },
     {
       // No current job: his money counts, over Ana's pay alone.
@@ -504,8 +508,9 @@ describe("the share of Ben's old job", () => {
     {
       who: "his own $6,000 once a year takes it",
       rows: [own("Ben", { method: "fixed_annual", value: "6000" })],
-      ben: { ytd: [2400, 600], yearEnd: [2400, 600] },
-      household: { ytd: [3000, 26], yearEnd: [3000, 5] },
+      // $3,600 of the $6,000 isn't in yet. $6,600 over $60,000.
+      ben: { ytd: [2400, 600], yearEnd: [6000, 600] },
+      household: { ytd: [3000, 26], yearEnd: [6600, 11] },
     },
     {
       // 5% of $60,000 x 21/26 to come.
@@ -726,6 +731,67 @@ describe("the share of Ben's old job", () => {
     // Ana's $23,076.92 and Cal's $6,923.08; Ana's $120,000 and Cal's $6,923.08.
     expect([h.rate("ytd"), h.rate("blended")]).toEqual([10, 10.12]);
   });
+});
+
+/** The account holds $3,000 so far: $2,400 of their own and $600 from the employer. The Dashboard's
+ *  savings pace reads the same year-end as the cards. */
+describe("a once-a-year amount at year-end", () => {
+  const yearly = (value: string, employer?: string) =>
+    own("Cal", { method: "fixed_annual", value, employer });
+  it.each([
+    {
+      who: "$6,000 a year: the $3,600 not in yet is still to come",
+      rows: [yearly("6000")],
+      yearEnd: [6000, 600],
+    },
+    {
+      who: "$2,000 a year: more is in already, so nothing is",
+      rows: [yearly("2000")],
+      yearEnd: [2400, 600],
+    },
+    {
+      who: "$6,000 with $1,000 a year from an employer: each has its own rest",
+      rows: [yearly("6000", "1000")],
+      yearEnd: [6000, 1000],
+    },
+    {
+      // Ana's $6,000 a year and the $6,000.
+      who: "beside a paycheck's contributions: the two plans added",
+      rows: [payroll("Ana", "5"), yearly("6000")],
+      yearEnd: [12000, 600],
+    },
+    {
+      // $1,000 of the $2,400 is January's and February's $500, and $5,000 of that is to come.
+      who: "$1,400 a year beside $500 a month: it is in, so it isn't counted again",
+      rows: [own("Cal"), yearly("1400")],
+      yearEnd: [7400, 600],
+    },
+    {
+      who: "$5,000 a year beside $500 a month: $3,600 of it isn't in yet",
+      rows: [own("Cal"), yearly("5000")],
+      yearEnd: [11000, 600],
+    },
+    {
+      who: "a household's joint $6,000",
+      rows: [{ ...joint("6000"), method: "fixed_annual" as const }],
+      yearEnd: [6000, 600],
+    },
+  ])("$who", async ({ rows, yearEnd }) => {
+    const h = await household(rows);
+    expect(h.cards("ytd")).toEqual([2400, 600]);
+    expect(h.cards("blended")).toEqual(yearEnd);
+    expect(h.paceYearEnd).toBeCloseTo(yearEnd[0]! + yearEnd[1]!, 2);
+  });
+});
+
+it("a viewer's stored figures: the checks since the last update count once beside a yearly amount", async () => {
+  const rows = [
+    payroll("Ana", "5"),
+    own("Cal", { method: "fixed_annual", value: "6000" }),
+  ];
+  const h = await household(rows, false, viewerSession);
+  // The two plans, as for a viewer who reads the live figures.
+  expect(h.cards("blended")).toEqual([12000, 600]);
 });
 
 describe("a person with no current job who pays in on their own", () => {

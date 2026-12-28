@@ -64,6 +64,7 @@ describe("AccountNotesDialog", () => {
     render(
       <AccountNotesDialog
         account={account}
+        nothingTyped={false}
         onClose={vi.fn()}
         onChanged={vi.fn()}
       />,
@@ -84,10 +85,24 @@ describe("AccountNotesDialog", () => {
     );
   });
 
+  it("offers no gain difference to accept in a year nobody typed into", () => {
+    render(
+      <AccountNotesDialog
+        account={account}
+        nothingTyped
+        onClose={vi.fn()}
+        onChanged={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText(/Gain entered as/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
+  });
+
   it("accepts a gap with its reason", () => {
     render(
       <AccountNotesDialog
         account={account}
+        nothingTyped={false}
         onClose={vi.fn()}
         onChanged={vi.fn()}
       />,
@@ -113,6 +128,7 @@ describe("AccountNotesDialog", () => {
     render(
       <AccountNotesDialog
         account={account}
+        nothingTyped={false}
         onClose={onClose}
         onChanged={onChanged}
       />,

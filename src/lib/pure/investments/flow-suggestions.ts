@@ -5,6 +5,7 @@
  */
 import type { InvestmentTransactionKind } from "@/lib/config/enum-values";
 import { roundToCents } from "@/lib/utils/math";
+import type { YearPlan } from "@/lib/pure/contributions/yearly-amounts-left";
 import type { YearPart } from "./planned-since";
 
 export type FlowRow = {
@@ -358,8 +359,10 @@ export function estimateFromPaycheck(
 /** An account's mix in total and per person whose paycheck feeds it. */
 export type AccountContributionMix = ContributionMix & {
   byPerson: Map<number, ContributionMix>;
-  /** Of the year's plan (employee + employer), what's still to come after today. */
+  /** Of the year's plan (employee + employer), what's still to come after today on a schedule. */
   remainingThisYear: number;
+  /** What its once-a-year amounts still bring is read off these (yearlyAmountsLeft). */
+  yearPlans: readonly YearPlan[];
   /** The year's plan contribution by contribution (plannedSince reads them). */
   yearParts: YearPart[];
   /** One contribution's worth of the plan (a paycheck, or a month) — the pace allowance. */

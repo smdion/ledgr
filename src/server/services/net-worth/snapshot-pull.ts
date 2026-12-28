@@ -16,6 +16,7 @@ import {
 export async function pullSnapshotBalances(
   db: Db,
   snapshot: { id: number; snapshotDate: string },
+  today: string,
 ): Promise<{ pulled: number }> {
   const { getActiveBudgetApi, getApiConnection } =
     await import("@/lib/budget-api");
@@ -58,6 +59,7 @@ export async function pullSnapshotBalances(
         tx,
         snapshot.snapshotDate,
         await getSnapshotRows(tx, snapshot.id),
+        today,
       );
     return { pulled: shares.size };
   });

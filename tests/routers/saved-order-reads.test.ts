@@ -319,7 +319,8 @@ describe("the profile and link lists keep saved order after an edit", () => {
   });
 });
 
-/** Three accounts' 2024 rows ending at $0.10, $0.20 and $0.30; the first is updated twice. */
+/** Three accounts' 2024 rows, opened that year with $0.10, $0.20 and $0.30 paid in; the first is
+ *  updated twice. */
 function seedAccountRows() {
   const ids = ["0.1", "0.2", "0.3"].map((endingBalance, index) => {
     const accountLabel = `Invented ${index}`;
@@ -332,7 +333,7 @@ function seedAccountRows() {
         institution: "Fidelity",
         accountLabel,
         beginningBalance: "0",
-        totalContributions: "0",
+        totalContributions: endingBalance,
         yearlyGainLoss: "0",
         endingBalance,
         employerContributions: "0",

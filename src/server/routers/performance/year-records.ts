@@ -28,7 +28,7 @@ import {
   perfFieldSchema,
   PERF_NOTE_MAX,
 } from "@/lib/pure/investments/performance-annotations";
-import { zDecimal, zId, zInt4, zYear } from "@/lib/utils/zod-fields";
+import { zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
 import { isRollupCategory } from "@/lib/config/display-labels";
 import { ROLLUP_SENT } from "@/lib/db/shapes/finalize-year-input";
 import { recordFill, zFillRecord } from "@/server/services/sync/fill-ledger";
@@ -69,21 +69,6 @@ const accountUpdateInput = z.object({
   fees: zDecimalOpt,
   distributions: zDecimalOpt,
   rollovers: zDecimalOpt,
-});
-
-const accountCreateInput = z.object({
-  year: zYear,
-  performanceAccountId: zId,
-  beginningBalance: zDecimal,
-  totalContributions: zDecimal,
-  yearlyGainLoss: zDecimal,
-  endingBalance: zDecimal,
-  annualReturnPct: zDecimal.nullable().optional(),
-  employerContributions: zDecimal.default("0"),
-  fees: zDecimal.default("0"),
-  distributions: zDecimal.default("0"),
-  rollovers: zDecimal.default("0"),
-  isActive: z.boolean().default(true),
 });
 
 export const yearRecordProcedures = {
@@ -233,49 +218,6 @@ export const yearRecordProcedures = {
           .where(eq(schema.accountPerformance.id, row.id));
         return { ok: true };
       });
-    }),
-
-  /**
-   * Add an account's row for a year, its label, owner and category copied from the performance
-   * account; stamps the performance date and returns the row.
-   */
-  createAccount: performanceProcedure
-    .input(accountCreateInput.superRefine(accountRowBounds))
-    .mutation(async ({ ctx, input }) => {
-      // Look up master account to get denormalized fields
-      const [master] = await ctx.db
-        .select()
-        .from(schema.performanceAccounts)
-        .where(eq(schema.performanceAccounts.id, input.performanceAccountId));
-      if (!master)
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: `Performance account ${input.performanceAccountId} not found`,
-        });
-
-      const [row] = await ctx.db
-        .insert(schema.accountPerformance)
-        .values({
-          year: input.year,
-          institution: master.institution,
-          accountLabel: master.accountLabel,
-          ownerPersonId: master.ownerPersonId,
-          parentCategory: master.parentCategory,
-          isActive: input.isActive,
-          performanceAccountId: input.performanceAccountId,
-          beginningBalance: input.beginningBalance,
-          totalContributions: input.totalContributions,
-          yearlyGainLoss: input.yearlyGainLoss,
-          endingBalance: input.endingBalance,
-          annualReturnPct: input.annualReturnPct ?? null,
-          employerContributions: input.employerContributions,
-          fees: input.fees,
-          distributions: input.distributions,
-          rollovers: input.rollovers,
-        })
-        .returning();
-      await stampPerformanceUpdated(ctx.db);
-      return row;
     }),
 
   /**

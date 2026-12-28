@@ -24,7 +24,7 @@ By Account
 Taylor 401k (Lakeside 401(k) plan)
 $85,000.00
 Snapshot History
-(1 snapshot)
+(2 snapshots)
 Account & Contribution Settings
 ?(1 account)
 Holding History

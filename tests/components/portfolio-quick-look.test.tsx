@@ -84,4 +84,23 @@ describe("PortfolioQuickLook", () => {
     expect(screen.getAllByText("Not enough data")).toHaveLength(2);
     expect(screen.getByText("At all-time high")).toBeInTheDocument();
   });
+
+  it("shows no gain for a year nobody typed into", () => {
+    setQuery("performance.computeSummary", {
+      annualRows: [
+        {
+          ...year,
+          totalContributions: 0,
+          annualReturnPct: null,
+          nothingTyped: true,
+        },
+      ],
+      accountRows: [],
+      lifetimeTotals: { gains: null },
+    });
+    const text = shown();
+    expect(screen.getAllByText("Not enough data")).toHaveLength(2);
+    expect(text).not.toContain("$0");
+    expect(text).not.toContain("return");
+  });
 });

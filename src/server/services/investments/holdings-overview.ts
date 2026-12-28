@@ -4,6 +4,7 @@
  */
 import { sumBy } from "@/lib/utils/math";
 import { accountFeesForYears } from "@/lib/pure/investments/account-fees";
+import { untypedYears } from "@/lib/pure/investments/year-records";
 import { eq, inArray } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import {
@@ -281,6 +282,12 @@ export async function loadHoldingsOverview(db: Db, asOf: Date, reads: Reads) {
       v,
     ]);
 
+  const records = await db
+    .select()
+    .from(schema.accountPerformance)
+    .where(inArray(schema.accountPerformance.year, [year - 1, year]));
+  const untyped = untypedYears(records);
+
   return {
     secConnected: sec !== null,
     ...target.chart,
@@ -371,13 +378,7 @@ export async function loadHoldingsOverview(db: Db, asOf: Date, reads: Reads) {
     /** Account fees (Performance's Fees column) — the other kind of cost,
      *  shown beside fund costs, never added into them. */
     accountFees: accountFeesForYears(
-      await db
-        .select({
-          year: schema.accountPerformance.year,
-          fees: schema.accountPerformance.fees,
-        })
-        .from(schema.accountPerformance)
-        .where(inArray(schema.accountPerformance.year, [year - 1, year])),
+      records.filter((r) => !untyped.has(r.year)),
       year,
     ),
   };

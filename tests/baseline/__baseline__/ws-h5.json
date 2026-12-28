@@ -210,6 +210,20 @@
   "Expected return, high": {"2026":0.222399,"2030":0.191832,"2040":0.174892}
  },
  "Performance": {
+  "Lifetime: gains": null,
+  "Lifetime: contributions": null,
+  "Lifetime: match": null,
+  "By year: beginning": {"2026, Brokerage":2000000,"2026, Portfolio":2000000,"2026, Retirement":2000000},
+  "By year: contributions": null,
+  "By year: match": null,
+  "By year: gain": null,
+  "By year: ending": {"2026, Brokerage":2000000,"2026, Portfolio":2000000,"2026, Retirement":2000000},
+  "By year: return": null,
+  "Account: beginning": {"2026, Drew Brokerage (Vanguard), Retirement":2000000},
+  "Account: contributions": null,
+  "Account: gain": null,
+  "Account: ending": {"2026, Drew Brokerage (Vanguard), Retirement":2000000},
+  "Account: return": null,
   "Closing the year: cash": 0,
   "Closing the year: home value": 0,
   "Closing the year: mortgage balance": 0,
@@ -652,6 +666,7 @@
   "Net worth by year": {"2026":2000000},
   "The year so far": {
    "Net Worth": {"Net worth":2000000},
+   "Investments": {"Start of year":2000000,"End of year":2000000},
    "Taxes": {"Gross income":0,"Traditional balance":0,"Roth balance":0,"After-tax balance":2000000},
    "Retirement Outlook": {"FI target":2000001,"FI progress":1}
   },

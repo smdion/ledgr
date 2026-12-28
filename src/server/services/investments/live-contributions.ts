@@ -7,7 +7,7 @@ import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { addDays, payCalendarDayOf } from "@/lib/utils/date";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
-import { roundToCents } from "@/lib/utils/math";
+import { roundToCents, sumBy } from "@/lib/utils/math";
 import {
   checkLatestContribution,
   type LatestContribution,
@@ -18,6 +18,7 @@ import {
 } from "@/lib/pure/sync/simplefin-feeds";
 import { plannedSince, setupDay } from "@/lib/pure/investments/planned-since";
 import type { PaceAccountInput } from "@/lib/pure/savings/savings-pace";
+import { yearlyAmountsLeft } from "@/lib/pure/contributions/yearly-amounts-left";
 import { loadStoredStamp } from "@/lib/db/stored-setting";
 import { loadContributionMix } from "@/server/services/contributions/contribution-mix";
 import { loadTrackedAccountNames } from "@/server/data/account-names";
@@ -193,10 +194,7 @@ export async function loadLiveContributions(
       (t, r) => t + toNumber(r.employerContributions),
       0,
     );
-    return {
-      performanceAccountId: id,
-      label: names.get(id) ?? "",
-      recordedOnly: recordedOnly.has(id),
+    const money = {
       recorded: {
         employee: roundToCents(recordedTotal - recordedEmployer),
         employer: roundToCents(recordedEmployer),
@@ -205,11 +203,24 @@ export async function loadLiveContributions(
         employee: roundToCents(mine.reduce((t, p) => t + p.added.employee, 0)),
         employer: roundToCents(mine.reduce((t, p) => t + p.added.employer, 0)),
       },
-      pendingEstimated: estimated,
       unposted: {
         employee: roundToCents(unposted * (1 - employerShare)),
         employer: roundToCents(unposted * employerShare),
       },
+    };
+    const remaining = m
+      ? m.remainingThisYear +
+        sumBy(
+          [...yearlyAmountsLeft(m.yearPlans, liveYearToDate(money)).values()],
+          (left) => left.contributions + left.employerMatch,
+        )
+      : 0;
+    return {
+      performanceAccountId: id,
+      label: names.get(id) ?? "",
+      recordedOnly: recordedOnly.has(id),
+      ...money,
+      pendingEstimated: estimated,
       // Only a feed that sends transactions can show the latest deposit.
       latest:
         m && sentTransactions(feedIds, context.lastTransactionDay, recentSince)
@@ -226,14 +237,16 @@ export async function loadLiveContributions(
             })()
           : null,
       latestContributionDay: contributedThrough.get(id) ?? null,
-      plan: m ? { yearly, remaining: m.remainingThisYear } : null,
+      plan: m ? { yearly, remaining } : null,
       paidThisYear: m !== undefined && m.paidThisYear,
     };
   });
 }
 
 /** Employee and employer money in so far this year, through today (recorded + new + on its way). */
-export function liveYearToDate(c: LiveContribution): {
+export function liveYearToDate(
+  c: Pick<LiveContribution, "recorded" | "pending" | "unposted">,
+): {
   contributions: number;
   employerMatch: number;
 } {

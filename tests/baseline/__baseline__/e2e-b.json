@@ -100,8 +100,8 @@
   "Room left": {"Jordan, 401k, Retirement":8500,"Jordan, HSA, Retirement":950,"Riley, 401k, Retirement":20300,"Joint, Joint Brokerage, Portfolio":0},
   "Percent of pay to reach the limit": {"Jordan, 401k, Retirement":4.25,"Jordan, HSA, Retirement":0.475,"Riley, 401k, Retirement":29},
   "Percent of pay for the full match": {"Jordan, 401k, Retirement":4,"Riley, 401k, Retirement":6},
-  "Total, blended view": {"Jordan, 401k, Retirement":24000,"Jordan, HSA, Retirement":7800,"Riley, 401k, Retirement":6300,"Joint, Joint Brokerage, Portfolio":12000},
-  "Total, year-to-date view": {"Jordan, 401k, Retirement":24000,"Jordan, HSA, Retirement":7800,"Riley, 401k, Retirement":6300,"Joint, Joint Brokerage, Portfolio":12000},
+  "Total, blended view": {"Jordan, 401k, Retirement":23724.35,"Jordan, HSA, Retirement":7710.41,"Riley, 401k, Retirement":6126.68,"Joint, Joint Brokerage, Portfolio":12169.86},
+  "Total, year-to-date view": {"Jordan, 401k, Retirement":4339.73,"Jordan, HSA, Retirement":1410.41,"Riley, 401k, Retirement":1139.18,"Joint, Joint Brokerage, Portfolio":2169.86},
   "Prior-year room": {"Jordan, HSA, Retirement":8550},
   "Person's total with the match": {"Jordan":31800,"Riley":6300},
   "Person's total without the match": {"Jordan":23800,"Riley":4200},
@@ -114,14 +114,14 @@
   "Saved with the match": 50100,
   "Saved without the match": 40000,
   "Savings rate verdict": "matchLeftOutAboveLine",
-  "Saved so far": {"Jordan 401k (Contoso 401(k) plan)":0,"Joint Brokerage (Schwab)":0,"Jordan HSA (HealthEquity)":0,"Riley 401k (Fabrikam 401(k) plan)":0},
+  "Saved so far": {"Jordan 401k (Contoso 401(k) plan)":4339.73,"Joint Brokerage (Schwab)":2169.86,"Jordan HSA (HealthEquity)":1410.41,"Riley 401k (Fabrikam 401(k) plan)":1139.18},
   "Not posted yet": {"Jordan 401k (Contoso 401(k) plan)":0,"Joint Brokerage (Schwab)":0,"Jordan HSA (HealthEquity)":0,"Riley 401k (Fabrikam 401(k) plan)":0},
   "Planned for the year": {"Jordan 401k (Contoso 401(k) plan)":24000,"Joint Brokerage (Schwab)":12000,"Jordan HSA (HealthEquity)":7800,"Riley 401k (Fabrikam 401(k) plan)":6300},
-  "Expected at year end": {"Jordan 401k (Contoso 401(k) plan)":19384.62,"Joint Brokerage (Schwab)":10000,"Jordan HSA (HealthEquity)":6300,"Riley 401k (Fabrikam 401(k) plan)":4987.5},
-  "All accounts: saved so far": 0,
+  "Expected at year end": {"Jordan 401k (Contoso 401(k) plan)":23724.35,"Joint Brokerage (Schwab)":12169.86,"Jordan HSA (HealthEquity)":7710.41,"Riley 401k (Fabrikam 401(k) plan)":6126.68},
+  "All accounts: saved so far": 9059.18,
   "All accounts: not posted yet": 0,
   "All accounts: planned for the year": 50100,
-  "All accounts: expected at year end": 40672.12
+  "All accounts: expected at year end": 49731.3
  },
  "Budget": {
   "Monthly total": {"Standard":5200},
@@ -243,6 +243,20 @@
   "Expected return, high": {"2026":0.34747,"2030":0.338048,"2040":0.283941}
  },
  "Performance": {
+  "Lifetime: gains": null,
+  "Lifetime: contributions": null,
+  "Lifetime: match": null,
+  "By year: beginning": {"2026, 401k/IRA":450000,"2026, Brokerage":140000,"2026, HSA":28000,"2026, Portfolio":618000,"2026, Retirement":478000},
+  "By year: contributions": null,
+  "By year: match": null,
+  "By year: gain": null,
+  "By year: ending": {"2026, 401k/IRA":450000,"2026, Brokerage":140000,"2026, HSA":28000,"2026, Portfolio":618000,"2026, Retirement":478000},
+  "By year: return": null,
+  "Account: beginning": {"2026, Jordan 401k (Contoso 401(k) plan), Retirement":310000,"2026, Riley 401k (Fabrikam 401(k) plan), Retirement":95000,"2026, Jordan HSA (HealthEquity), Retirement":28000,"2026, Joint Brokerage (Schwab), Portfolio":140000,"2026, Riley IRA (Vanguard), Retirement":45000},
+  "Account: contributions": null,
+  "Account: gain": null,
+  "Account: ending": {"2026, Jordan 401k (Contoso 401(k) plan), Retirement":310000,"2026, Riley 401k (Fabrikam 401(k) plan), Retirement":95000,"2026, Jordan HSA (HealthEquity), Retirement":28000,"2026, Joint Brokerage (Schwab), Portfolio":140000,"2026, Riley IRA (Vanguard), Retirement":45000},
+  "Account: return": null,
   "Closing the year: cash": 40000,
   "Closing the year: home value": 680000,
   "Closing the year: mortgage balance": 451080.96,
@@ -775,6 +789,7 @@
   "Net worth by year": {"2026":881603.86},
   "The year so far": {
    "Net Worth": {"Net worth":881603.86,"Mortgage balance (calculated from the loan schedule)":456396.14,"Scheduled mortgage interest":7149.11},
+   "Investments": {"Start of year":618000,"End of year":618000},
    "Taxes": {"Gross income":300000,"Traditional balance":405000,"Roth balance":45000,"HSA balance":28000,"After-tax balance":140000},
    "Retirement Outlook": {"FI target":1560000,"FI progress":0.421795}
   },

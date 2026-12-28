@@ -124,6 +124,24 @@ function need<T>(value: T | undefined | null, what: string): T {
   return value;
 }
 
+/** The household's accounts as a snapshot save sends them. */
+export function snapshotRows(
+  h: Household,
+  ids: Pick<SeededIds, "people" | "perf">,
+): SnapshotRow[] {
+  return h.accounts.flatMap((a) =>
+    a.snapshot.map(({ owner, ...row }) => ({
+      ...row,
+      institution: a.perf.institution,
+      accountType: a.perf.accountType,
+      parentCategory: a.perf.parentCategory,
+      ownerPersonId:
+        owner === null ? null : need(ids.people[owner], `person ${owner}`),
+      performanceAccountId: ids.perf[a.key],
+    })),
+  );
+}
+
 /** The household's own growth rate table, saved whole as Settings saves it (a new install has
  *  none: it grows at the shipped rule). */
 async function replaceReturnRates(
@@ -233,16 +251,7 @@ export async function seedHousehold(
     contributionActiveFields: { contributionAccounts, deductions },
   });
 
-  const rows: SnapshotRow[] = h.accounts.flatMap((a) =>
-    a.snapshot.map(({ owner, ...row }) => ({
-      ...row,
-      institution: a.perf.institution,
-      accountType: a.perf.accountType,
-      parentCategory: a.perf.parentCategory,
-      ownerPersonId: person(owner),
-      performanceAccountId: perf[a.key],
-    })),
-  );
+  const rows = snapshotRows(h, { people, perf });
   if (rows.length > 0)
     await call.netWorth.portfolioSnapshots.create({
       snapshotDate: SNAPSHOT_DATE,

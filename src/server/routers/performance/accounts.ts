@@ -33,7 +33,12 @@ import {
   zNonNegativeDecimal,
 } from "@/lib/utils/zod-fields";
 import { dropMappingsTo } from "@/server/data/delete-references";
-import { listTrackedAccounts } from "@/server/data/account-names";
+import {
+  listPerformanceAccounts,
+  listTrackedAccounts,
+} from "@/server/data/account-names";
+import { yearRecordLabel } from "@/lib/pure/investments/year-records";
+import { removeUntypedRecordsOf } from "@/server/services/performance/year-records";
 import { writtenRow } from "@/server/data/written-row";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
 import { refuseNewMatchedSiblings } from "@/server/services/contributions/profile-entry-checks";
@@ -181,7 +186,10 @@ export const accountProcedures = {
             .update(schema.accountPerformance)
             .set({
               institution: updated.institution,
-              accountLabel: updated.accountLabel,
+              accountLabel: yearRecordLabel(
+                updated,
+                await listPerformanceAccounts(tx),
+              ),
               ownerPersonId: updated.ownerPersonId,
               parentCategory: updated.parentCategory,
             })
@@ -237,37 +245,32 @@ export const accountProcedures = {
         });
       }),
     /**
-     * Refused while it has year rows or holding periods; linked contribution and snapshot accounts
-     * are unlinked, and its budget-API mappings dropped.
+     * Refused while it has holding periods or a year record that is closed or typed into; its other
+     * records go with it. Linked contribution and snapshot accounts are unlinked, and its budget-API mappings dropped.
      */
     delete: performanceProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
-        // Pre-check: accountPerformance FK is RESTRICT — validate before hitting DB error
-        const perfCountRows = await ctx.db
-          .select({ count: sql<number>`count(*)` })
-          .from(schema.accountPerformance)
-          .where(eq(schema.accountPerformance.performanceAccountId, input.id));
-        const perfCount = countRows(perfCountRows);
-        // holding_periods FK is RESTRICT as well.
-        const periodCountRows = await ctx.db
-          .select({ count: sql<number>`count(*)` })
-          .from(schema.holdingPeriods)
-          .where(eq(schema.holdingPeriods.performanceAccountId, input.id));
-        const deleteCheck = canDeletePerformanceAccount(
-          perfCount,
-          countRows(periodCountRows),
-        );
-        if (!deleteCheck.allowed) {
-          throw new TRPCError({
-            code: "PRECONDITION_FAILED",
-            message: deleteCheck.reason!,
-          });
-        }
-
-        // contributionAccounts and portfolioAccounts use SET NULL — they'll
-        // be unlinked; its budget-API mappings live in JSON and go here.
         await ctx.db.transaction(async (tx) => {
+          // Both FKs are RESTRICT: refused in words before the database refuses.
+          const recordCount = await removeUntypedRecordsOf(tx, input.id);
+          const periodCountRows = await tx
+            .select({ count: sql<number>`count(*)` })
+            .from(schema.holdingPeriods)
+            .where(eq(schema.holdingPeriods.performanceAccountId, input.id));
+          const deleteCheck = canDeletePerformanceAccount(
+            recordCount,
+            countRows(periodCountRows),
+          );
+          if (!deleteCheck.allowed) {
+            throw new TRPCError({
+              code: "PRECONDITION_FAILED",
+              message: deleteCheck.reason!,
+            });
+          }
+
+          // contributionAccounts and portfolioAccounts use SET NULL — they'll
+          // be unlinked; its budget-API mappings live in JSON and go here.
           await dropMappingsTo(tx, { performanceAccountId: input.id });
           await tx
             .delete(schema.performanceAccounts)

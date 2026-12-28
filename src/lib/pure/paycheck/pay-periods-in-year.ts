@@ -155,7 +155,8 @@ export function contribStepFraction(
 /**
  * The share of this year's planned amount still to come, by how the
  * contribution is made: per paycheck by its checks left, monthly by months left
- * through `lastMonth` (both rowYearLeft's), annual not at all.
+ * through `lastMonth` (both rowYearLeft's). A once-a-year amount has no
+ * schedule to count: what it still has to bring is yearlyAmountsLeft.
  */
 export function contribRemainingFraction(
   method: string,

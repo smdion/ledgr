@@ -98,8 +98,8 @@
   "Room left": {"Robin, 403b, Retirement":30250,"Quinn, 401k, Retirement":22300},
   "Percent of pay to reach the limit": {"Robin, 403b, Retirement":27.5,"Quinn, 401k, Retirement":26.2353},
   "Percent of pay for the full match": {"Quinn, 401k, Retirement":4},
-  "Total, blended view": {"Robin, 403b, Retirement":5500,"Quinn, 401k, Retirement":13600},
-  "Total, year-to-date view": {"Robin, 403b, Retirement":5500,"Quinn, 401k, Retirement":13600},
+  "Total, blended view": {"Robin, 403b, Retirement":5436.83,"Quinn, 401k, Retirement":13443.78},
+  "Total, year-to-date view": {"Robin, 403b, Retirement":994.52,"Quinn, 401k, Retirement":2459.17},
   "Prior-year room": null,
   "Person's total with the match": {"Robin":5500,"Quinn":13600},
   "Person's total without the match": {"Robin":5500,"Quinn":10200},
@@ -112,14 +112,14 @@
   "Saved with the match": 19100,
   "Saved without the match": 15700,
   "Savings rate verdict": "matchCounted",
-  "Saved so far": {"Quinn 401k (Plan Co 401(k))":0,"Robin 403b (Plan Co 403(b))":0},
+  "Saved so far": {"Quinn 401k (Plan Co 401(k))":2459.17,"Robin 403b (Plan Co 403(b))":994.52},
   "Not posted yet": {"Quinn 401k (Plan Co 401(k))":0,"Robin 403b (Plan Co 403(b))":0},
   "Planned for the year": {"Quinn 401k (Plan Co 401(k))":13600,"Robin 403b (Plan Co 403(b))":5500},
-  "Expected at year end": {"Quinn 401k (Plan Co 401(k))":10984.62,"Robin 403b (Plan Co 403(b))":4442.31},
-  "All accounts: saved so far": 0,
+  "Expected at year end": {"Quinn 401k (Plan Co 401(k))":13443.79,"Robin 403b (Plan Co 403(b))":5436.83},
+  "All accounts: saved so far": 3453.69,
   "All accounts: not posted yet": 0,
   "All accounts: planned for the year": 19100,
-  "All accounts: expected at year end": 15426.93
+  "All accounts: expected at year end": 18880.62
  },
  "Budget": {
   "Monthly total": {"Standard":8750},
@@ -236,6 +236,20 @@
   "Expected return, high": {"2026":0.282712,"2030":0.273498,"2040":0.207748}
  },
  "Performance": {
+  "Lifetime: gains": null,
+  "Lifetime: contributions": null,
+  "Lifetime: match": null,
+  "By year: beginning": {"2026, 401k/IRA":1910000,"2026, Portfolio":1910000,"2026, Retirement":1910000},
+  "By year: contributions": null,
+  "By year: match": null,
+  "By year: gain": null,
+  "By year: ending": {"2026, 401k/IRA":1910000,"2026, Portfolio":1910000,"2026, Retirement":1910000},
+  "By year: return": null,
+  "Account: beginning": {"2026, Quinn 401k (Plan Co 401(k)), Retirement":410000,"2026, Robin 403b (Plan Co 403(b)), Retirement":1500000},
+  "Account: contributions": null,
+  "Account: gain": null,
+  "Account: ending": {"2026, Quinn 401k (Plan Co 401(k)), Retirement":410000,"2026, Robin 403b (Plan Co 403(b)), Retirement":1500000},
+  "Account: return": null,
   "Closing the year: cash": 0,
   "Closing the year: home value": 0,
   "Closing the year: mortgage balance": 0,
@@ -721,6 +735,7 @@
   "Net worth by year": {"2026":1910000},
   "The year so far": {
    "Net Worth": {"Net worth":1910000},
+   "Investments": {"Start of year":1910000,"End of year":1910000},
    "Taxes": {"Gross income":195000,"Traditional balance":1850000,"Roth balance":60000,"After-tax balance":0},
    "Retirement Outlook": {"FI target":2625000,"FI progress":0.727619}
   },
