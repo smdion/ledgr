@@ -133,7 +133,7 @@ describe("plan_settings meets the reading contract", () => {
     });
     expect(k["planSettings.salaryRaise"]?.map((f) => f.display)).toEqual([
       "3.0%",
-      "Not set",
+      "follows inflation",
     ]);
     expect(k["planSettings.spendingRaise"]?.[0]?.display).toBe(
       "follows inflation",

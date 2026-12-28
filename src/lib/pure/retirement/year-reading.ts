@@ -21,7 +21,7 @@ export type BandRange = "p25-p75" | "p10-p90" | "p5-p95";
 /** A rate row: the plan's rate ("Your rate") and the Simulation's median draw that year. */
 export type YearRate = {
   key: "return" | "inflation" | "salaryRaise" | "spendingRaise";
-  /** Null: a spending raise that follows inflation, salary raises set by person, or none set. */
+  /** Null: a raise that follows inflation, or salary raises set by person (`perPerson`). */
   yourRate: number | null;
   /** Each person's salary raise, only when they differ. */
   perPerson?: SalaryRaises["perPerson"];

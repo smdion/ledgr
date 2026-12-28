@@ -138,9 +138,6 @@ export function retirementBudgetIssueNote(
   return `The Retirement budget ${part} saved in Retirement Profile "${profileName}" can't be read, so ${reads}. An admin can set it again on ${RETIREMENT_PROFILE_PLACE}.`;
 }
 
-/** A raise rate with none stored, where a screen shows the rate. */
-export const RAISE_RATE_NOT_SET = "Not set";
-
 /** A Social Security amount with none stored, where a screen shows the amount. */
 export const SOCIAL_SECURITY_NOT_SET = "Not set";
 

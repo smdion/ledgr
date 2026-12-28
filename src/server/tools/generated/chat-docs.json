@@ -1805,7 +1805,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "1 test case worked out by hand passes.",
-        "gaps": "Shocks are independent from year to year, so long-run inflation spread is understated. Ledgr doesn't cover this"
+        "gaps": "Shocks are independent from year to year, so long-run inflation spread is understated. Ledgr doesn't cover this. A Salary Profile switch in Changes by year reaches its year at the plan's inflation, not the run's"
       },
       {
         "id": "SIM-08",
