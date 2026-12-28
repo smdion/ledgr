@@ -184,6 +184,27 @@ describe("debts router", () => {
     });
   });
 
+  it("an entered balance of zero counts as paid off too, until a pull gives it one", async () => {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
+      await caller.debts.create({
+        ...loan,
+        name: "Car loan",
+        kind: "auto_loan",
+        balance: "0",
+      });
+      const isOpen = async () => (await caller.debts.list())[0]!.open;
+      const carLoans = async () =>
+        (await caller.milestones.computeInputs({})).borrowing!.carLoans;
+      expect(await isOpen()).toBe(false);
+      expect(await carLoans()).toEqual([]);
+      db.update(schema.debts)
+        .set({ apiBalance: "9000.00", apiBalanceDate: "2026-10-28" })
+        .run();
+      expect(await isOpen()).toBe(true);
+      expect(await carLoans()).toHaveLength(1);
+    });
+  });
+
   it("a stored kind this version doesn't know is judged as Other in Milestones and stays stored", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       await caller.debts.create(loan);

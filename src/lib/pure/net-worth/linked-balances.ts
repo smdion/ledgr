@@ -5,7 +5,7 @@ import {
   computeMortgageBalance,
   getActiveMortgageLoan,
 } from "@/lib/pure/debts/mortgage-balance";
-import { isOpenDebt } from "@/lib/pure/debts/debt-balance";
+import { unpaidByDate } from "@/lib/pure/debts/debt-balance";
 import { addMonths, endReached } from "@/lib/pure/debts/loan-dates";
 import { resolveOtherAssetsForYear } from "@/lib/pure/net-worth/historical";
 import { homeMarketValue } from "@/lib/pure/net-worth/home-value";
@@ -118,7 +118,7 @@ const owedOn = (history: AccountHistory, accountId: string, day: string) => {
  *  of a past day. */
 const isOwedOn = ({ openedDate, paidOffDate }: Debt, day: string) =>
   (openedDate === null || openedDate <= day) &&
-  isOpenDebt({ paidOffDate }, day);
+  unpaidByDate({ paidOffDate }, day);
 
 /** Does the year-end row hold a debt that nothing dated explains (typed, or deleted since)? The
  *  row holds the debts of its last day, or of the day the year was closed. */

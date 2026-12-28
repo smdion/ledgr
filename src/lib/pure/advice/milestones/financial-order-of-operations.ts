@@ -247,7 +247,7 @@ function highInterestDebtStep(
             "Pay off any card balance you carry, and loans above Money Guy's age line",
           nextStepFocus: { topic: "debts" },
         });
-  const open = debts.filter((d) => d.open && d.balance > 0);
+  const open = debts.filter((d) => d.open);
   const manual = input.otherDebt?.manual ?? 0;
   const cardsNote =
     (input.otherDebt?.creditCardMapped ?? 0) > 0
@@ -333,7 +333,7 @@ function debtFreeStep(
         : "Other debt in progress",
     });
   }
-  const open = debts.filter((d) => d.open && d.balance > 0);
+  const open = debts.filter((d) => d.open);
   const manual = input.otherDebt?.manual ?? 0;
   if (!mortgage && open.length === 0 && manual <= 0)
     return result("foo9", {
