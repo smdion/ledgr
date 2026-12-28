@@ -73,7 +73,7 @@ The Paycheck page calls `paycheck.computeSummary`. The work is in `computePayche
 
 The year's tax return is a second calculation on the same income. `computeAnnualEarnings` (`src/lib/pure/household/household-income.ts`) sums every job a person holds in the year. `calculateHouseholdTax` (`src/lib/pure/tax/tax.ts`) then works out federal income tax with one standard deduction, plus Social Security and Medicare per person. The Paycheck and Taxes pages show both: what is withheld and what is owed.
 
-Federal tax only. No state tax and no child tax credit are in either figure today. The return takes off a Traditional IRA contribution, less as income rises for someone whose spouse has a plan at work (`src/lib/pure/tax/ira-deduction.ts`). Someone with a plan at work deducts nothing until their income range is in the tax data. Withholding never reads it. Twice-a-month pay has one schedule, the 1st and the 15th (`pay-periods-in-year.ts`). Both are in [Not true yet](#not-true-yet).
+Federal tax only. No state tax and no child tax credit are in either figure today. The return takes off a Traditional IRA contribution, less as income rises for someone who has a plan at work, or whose spouse has one (`src/lib/pure/tax/ira-deduction.ts`). Withholding never reads it. Twice-a-month pay has one schedule, the 1st and the 15th (`pay-periods-in-year.ts`). Both are in [Not true yet](#not-true-yet).
 
 ### 3. How a job and its contributions become the Projection's input
 
@@ -630,7 +630,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 - **Every year before withdrawals start draws what pay and Social Security do not cover.** Locked money is drawn last, with the 10% penalty shown on the year. "Unmet" means nothing is left. The gap-year special case, its switch and each account's own penalty switch go.
 - A mortgage line in the Retirement budget stays flat until payoff. Today it rises with inflation.
 - The employer match is credited to the account whose contribution earns it.
-- Someone with a plan at work deducts a Traditional IRA contribution too. The code does it once their income range is in the tax data.
 - Mortgage payoff and refinance figures run from the linked lender balance.
 - Social Security is one amount per person at full retirement age. It is adjusted for the claiming age and feeds the spousal benefit.
 - Twice-a-month pay follows the "A known payday" setting.

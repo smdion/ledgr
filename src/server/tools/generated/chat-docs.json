@@ -292,8 +292,8 @@
         "computes": "Traditional IRA deduction: the year's Traditional IRA money, each person's limit reduced by income when they or their spouse have a plan at work",
         "authority": "IRC § 219(a), (b), (c), (g); Pub 590-A (2025) Worksheets 1-1 and 1-2; Notice 2024-80, Notice 2025-67, Notice 2026-66",
         "status": "Verified",
-        "tests": "28 test cases worked out by hand pass.",
-        "gaps": "Someone with a plan at work deducts nothing yet: the tax data doesn't hold their income range. A person counts as having a plan at work when money goes into a 401(k) or 403(b) of theirs this year, so someone covered only by a pension, or by a plan not entered in Ledgr, deducts too much. The income is wages only, so a year with other income can deduct too much. The part that can't be deducted isn't kept as after-tax money in the IRA. In the Projection, someone who retired earlier this year deducts nothing for what they put in before"
+        "tests": "35 test cases worked out by hand pass.",
+        "gaps": "A person counts as having a plan at work when money goes into a 401(k) or 403(b) of theirs this year, so someone covered only by a pension, or by a plan not entered in Ledgr, deducts too much. The income is wages only, so a year with other income can deduct too much. The part that can't be deducted isn't kept as after-tax money in the IRA. In the Projection, someone who retired earlier this year deducts nothing for what they put in before"
       },
       {
         "id": "PAY-01",
@@ -2744,9 +2744,9 @@
         "affects": "403(b) savers with 15 years at a school, hospital, church or other qualified employer"
       },
       {
-        "rule": "Traditional IRA deduction for someone with a plan at work: none is taken until their income range is in the tax data (TAX-33)",
-        "authority": "IRC § 219(g)",
-        "affects": "Workers with a plan at work who also put money in a Traditional IRA"
+        "rule": "A pension, or a plan not entered in Ledgr, as a plan at work for the Traditional IRA deduction (TAX-33)",
+        "authority": "IRC § 219(g)(5)",
+        "affects": "Workers whose only plan at work is one of those and who put money in a Traditional IRA"
       },
       {
         "rule": "Tax credits (child tax credit and others)",
@@ -3407,7 +3407,7 @@
       "heading": "Tested against outside sources",
       "text": [
         "- 98 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 90 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 715 pass and 7 are known to fail today. Each failing case names the change that fixes it.",
+        "- 90 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 722 pass and 7 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },

@@ -3,13 +3,15 @@
  * hand from IRC 219(b) and (g) and Pub 590-A (2025) Worksheet 1-2, never read from `src/`.
  *
  * The ranges, 219(g)(3)(B) and (7) as indexed:
- *   a plan at work, Single and head of household  2026  81,000–91,000   (Notice 2025-67 p. 4)
- *   a plan at work, married filing jointly        2026 129,000–149,000; 2025 126,000–146,000
- *                                                                      (Notice 2024-80)
+ *   a plan at work, Single and head of household  2025  79,000–89,000   (Notice 2024-80 p. 4)
+ *                                                 2026  81,000–91,000   (Notice 2025-67 p. 4)
+ *                                                 2027  83,000–93,000   (Notice 2026-66 p. 4)
+ *   a plan at work, married filing jointly        2025 126,000–146,000; 2026 129,000–149,000;
+ *                                                 2027 133,000–153,000  (the same pages)
  *   only the spouse has one, jointly              2026 242,000–252,000 (the joint Roth IRA's)
- * The shipped tax data has the last one; the rest are fed in here until they are published.
+ * The function is fed the shipped tax data, so a wrong range there fails here too.
  *
- * Limits: 7,500 in 2026, 8,600 from 50; 7,000 in 2025. The reduction is the limit × (income −
+ * Limits: 7,500 in 2026 and 2027, 8,600 from 50; 7,000 in 2025. The reduction is the limit × (income −
  * start) ÷ width; what is left rounds UP to the next $10, and any amount above 0 is at least 200.
  *
  * Not written: C108–C111, married filing separately (Ledgr has no such status).
@@ -22,22 +24,6 @@ import {
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import { taxDataLimitMap } from "../../helpers/tax-data";
 import { cents } from "../../fixtures/answer-key";
-
-/** 219(g)(3)(B)'s ranges by year and table, typed from the notices. */
-const COVERED_RANGES: Record<number, Record<string, number>> = {
-  2025: {
-    ira_deduction_phaseout_start_mfj: 126_000,
-    ira_deduction_phaseout_end_mfj: 146_000,
-  },
-  2026: {
-    ira_deduction_phaseout_start_mfj: 129_000,
-    ira_deduction_phaseout_end_mfj: 149_000,
-    ira_deduction_phaseout_start_single: 81_000,
-    ira_deduction_phaseout_end_single: 91_000,
-    ira_deduction_phaseout_start_hoh: 81_000,
-    ira_deduction_phaseout_end_hoh: 91_000,
-  },
-};
 
 const shippedLimits = (year: number) =>
   Object.fromEntries(
@@ -81,7 +67,7 @@ function deduction({
   age = 45,
   gives,
   covered = [1],
-  limits = { ...shippedLimits(year), ...COVERED_RANGES[year] },
+  limits = shippedLimits(year),
 }: Case): number {
   const most = (year === 2025 ? 7_000 : 7_500) + (age >= 50 ? 1_100 : 0);
   const joint = status === "MFJ";
@@ -153,6 +139,18 @@ describe("answer key: a Traditional IRA deduction with a plan at work", () => {
   it("limits/C114 [TAX-33] 7,500 in at 86,000: 3,750 of it isn't deducted", () => {
     cents(7_500 - deduction({ income: 86_000, gives: 7_500 }), 3_750);
   });
+  it("limits/IRA-25S [TAX-33] 2025 Single halfway (84,000): 3,500", () => {
+    // 7,000 × 5,000 / 10,000 = 3,500 off.
+    cents(deduction({ income: 84_000, year: 2025 }), 3_500);
+  });
+  it("limits/IRA-27S [TAX-33] 2027 Single at 85,500: 5,630", () => {
+    // 7,500 × 2,500 / 10,000 = 1,875 off; 5,625 rounds up to 5,630.
+    cents(deduction({ income: 85_500, year: 2027 }), 5_630);
+  });
+  it("limits/IRA-27J [TAX-33] 2027 joint at 139,500: 5,070", () => {
+    // 7,500 × 6,500 / 20,000 = 2,437.50 off; 5,062.50 rounds up to 5,070.
+    cents(deduction({ income: 139_500, status: "MFJ", year: 2027 }), 5_070);
+  });
 });
 
 describe("answer key: only the spouse has a plan at work, or no one does", () => {
@@ -189,10 +187,12 @@ describe("iraDeductionOf", () => {
       filingStatus,
       limits: shippedLimits(2026),
       people,
-    })(60_000);
+      // Over the range's end, 91,000: a plan at work leaves nothing to deduct.
+    })(95_000);
 
-  it("deducts nothing for someone with a plan at work while the year's range isn't in the tax data", () => {
-    expect(deduction({ income: 60_000, limits: shippedLimits(2026) })).toBe(0);
+  it("deducts nothing for someone with a plan at work when the year has no range", () => {
+    const limits = { ira_limit: 7_500, ira_catchup_limit: 1_100 };
+    expect(deduction({ income: 60_000, limits })).toBe(0);
   });
 
   it("deducts nothing when the year's IRA limit or the filing status isn't known", () => {

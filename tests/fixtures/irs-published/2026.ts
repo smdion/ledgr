@@ -282,6 +282,30 @@ export const PUBLISHED_2026: PublishedYear = {
       value: 252_000,
       cite: "Notice 2025-67, § 408A(c)(3)(A) range for married couples filing jointly, p. 5",
     },
+    ira_deduction_phaseout_start_single: {
+      value: 81_000,
+      cite: "Notice 2025-67, § 219(g)(2)(A) range for single and head of household active participants, p. 4",
+    },
+    ira_deduction_phaseout_end_single: {
+      value: 91_000,
+      cite: "Notice 2025-67, § 219(g)(2)(A) range for single and head of household active participants, p. 4",
+    },
+    ira_deduction_phaseout_start_hoh: {
+      value: 81_000,
+      cite: "Notice 2025-67, § 219(g)(2)(A) range for single and head of household active participants, p. 4",
+    },
+    ira_deduction_phaseout_end_hoh: {
+      value: 91_000,
+      cite: "Notice 2025-67, § 219(g)(2)(A) range for single and head of household active participants, p. 4",
+    },
+    ira_deduction_phaseout_start_mfj: {
+      value: 129_000,
+      cite: "Notice 2025-67, § 219(g)(2)(A) range for married couples filing jointly, contributor an active participant, p. 4",
+    },
+    ira_deduction_phaseout_end_mfj: {
+      value: 149_000,
+      cite: "Notice 2025-67, § 219(g)(2)(A) range for married couples filing jointly, contributor an active participant, p. 4",
+    },
     qcd_annual_limit: {
       value: 111_000,
       cite: "Notice 2025-67, § 408(d)(8)(A) qualified charitable distributions, p. 5",
