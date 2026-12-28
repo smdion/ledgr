@@ -12,7 +12,10 @@ import * as schema from "@/lib/db/schema";
 import { salaryEntrySchema } from "@/lib/db/shapes/json-schemas";
 import { salaryEntryWriteSchema } from "@/lib/db/shapes/salary-entry-write";
 import type { SalaryEntryMap } from "@/lib/pure/household/compensation";
+import { plannedJobs, todaysJobs } from "@/lib/pure/household/profiles";
+import { sumBy } from "@/lib/utils/math";
 import { activeProfileId } from "@/server/data/active-profile";
+import { listJobs } from "@/server/data/people";
 import { checkSalaryEntries } from "@/lib/db/stored-salary-entries";
 import { parseKeepingNewKeys } from "@/lib/db/stored-shape";
 import {
@@ -30,12 +33,16 @@ import {
   updateSalaryProfile,
 } from "@/server/services/profiles/salary-entry-writes";
 
-/** How much this profile specifies, for the list view's at-a-glance summary. */
-function summarizeEntries(salaries: SalaryEntryMap) {
-  const entries = Object.values(salaries);
+/** How much this profile specifies, for the list view's at-a-glance summary: its entries, and the
+ *  salaries of the jobs paid today (`todaysJobs`), so an ended job adds none. */
+function summarizeEntries(
+  salaries: SalaryEntryMap,
+  paidJobs: readonly { id: number }[],
+) {
+  const paid = paidJobs.flatMap((job) => salaries[String(job.id)] ?? []);
   return {
-    pinnedCount: entries.length,
-    pinnedSalaryTotal: entries.reduce((s, e) => s + e.salary, 0),
+    pinnedCount: Object.keys(salaries).length,
+    pinnedSalaryTotal: sumBy(paid, (entry) => entry.salary),
   };
 }
 
@@ -56,10 +63,16 @@ export const salaryProfileRouter = createTRPCRouter({
       .select()
       .from(schema.salaryProfiles)
       .orderBy(schema.salaryProfiles.createdAt);
+    const { asOf } = ctx.scope;
+    const jobs = await ctx.scope.load(listJobs);
+    const paidJobs = todaysJobs(plannedJobs(jobs, asOf), asOf);
 
     return profiles.map((p) => {
       const salaries = checkSalaryEntries(p).salaries;
-      const { pinnedCount, pinnedSalaryTotal } = summarizeEntries(salaries);
+      const { pinnedCount, pinnedSalaryTotal } = summarizeEntries(
+        salaries,
+        paidJobs,
+      );
       return {
         id: p.id,
         name: p.name,

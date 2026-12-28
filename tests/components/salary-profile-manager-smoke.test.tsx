@@ -162,6 +162,24 @@ describe("SalaryProfileManager smoke", () => {
     ).toHaveValue(76000);
   });
 
+  it("a person whose only job has ended opens on none, and can pick it", () => {
+    setQuery("salaryProfile.getById", () => {
+      const view = detail(8);
+      const none = { jobId: null, employerName: null, hasEntry: false };
+      const salaryDetails = view.salaryDetails.map((row) =>
+        row.personName === "Tomas" ? { ...row, ...none } : row,
+      );
+      return { ...view, salaryDetails };
+    });
+    renderManager();
+    const picker = screen.getByRole("combobox", { name: "Tomas's job" });
+    expect(picker).toHaveDisplayValue("No active job");
+    fireEvent.change(picker, { target: { value: "20" } });
+    expect(
+      screen.getByRole("spinbutton", { name: "Tomas salary" }),
+    ).toHaveValue(76000);
+  });
+
   it("a salary edit commits on blur to that job's entry", () => {
     renderManager();
     const salary = screen.getByRole("spinbutton", { name: "Priya salary" });
