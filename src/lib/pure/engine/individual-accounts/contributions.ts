@@ -2,36 +2,41 @@
  *  spread from the year's slots to the individual accounts. */
 import type { ContributionSpec } from "../types/contribution-spec";
 import type { AccumulationSlot } from "../types/routing";
-import type { AccountCategory } from "../../../config/account-types";
 import type { IndividualAccountInput } from "../../accounts/account-balances.types";
 import { roundToCents, sumBy } from "../../../utils/math";
 import {
   getAccountTypeConfig,
   isOverflowTarget,
-  getAllCategories,
   isRetirementMoney,
-  moneyParent,
 } from "../../../config/account-types";
-import { taxTypeOnSide } from "../../../config/tax-treatment-buckets";
+import {
+  TAX_TREATMENT_TO_TAX_TYPE,
+  taxTypeOnSide,
+} from "../../../config/tax-treatment-buckets";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
 import { rampBrokerages } from "@/lib/pure/accounts/brokerage-ramp";
 import { specKeyOf } from "./ledger";
-import { otherParts } from "./other-tax-part";
+import { creditAccountsPart } from "./other-tax-part";
 import { creditWhole, equalShares, inflowShares } from "./part-weights";
 import { placeWhole } from "@/lib/pure/accounts/place-whole";
 import { creditSpecParts, type SpecParts } from "./spec-accounts";
-import { unclaimedRest, unclaimedSlot } from "./own-part-credits";
+import {
+  unclaimedMoney,
+  unclaimedRest,
+  unclaimedSlot,
+} from "./own-part-credits";
 import { creditOverflow } from "./overflow-credits";
 import { overflowTotal, trimOverflow } from "../overflow-by-parent";
 import { heldThisPart, setsItsDollars } from "../contribution-projection";
 import type { OverflowByParent } from "../overflow-by-parent";
-import { PERF_CATEGORY_RETIREMENT } from "../../../config/display-labels";
 
 interface DistributeContributionsInput {
   slots: AccumulationSlot[];
   contributionSpecs: ContributionSpec[];
   /** Each spec's full-year money as its IRS caps keep it, in spec order (capSpecs). */
   cappedAmounts: readonly number[];
+  /** Each spec's employer match for the year, in spec order (yearContributionTarget). */
+  matchBySpec: readonly number[];
   indAccounts: IndividualAccountInput[];
   indKey: IndKeyFn;
   indBalance: Map<string, number>;
@@ -44,7 +49,6 @@ interface DistributeContributionsInput {
   useRealContributions: boolean;
   overflow: OverflowByParent;
   rampAmount: number;
-  employerMatchByParentCat?: Map<AccountCategory, Map<string, number>>;
 }
 
 interface DistributeContributionsResult {
@@ -74,11 +78,12 @@ export function distributeContributions(
     specCuts,
     proRate,
     rampAmount,
-    employerMatchByParentCat,
   } = input;
-  const perSpec = [input.cappedAmounts, specCuts];
+  const perSpec = [input.cappedAmounts, input.matchBySpec, specCuts];
   if (perSpec.some((list) => list.length !== contributionSpecs.length))
-    throw new Error("cappedAmounts and specCuts must be one per spec");
+    throw new Error(
+      "cappedAmounts, matchBySpec and specCuts must be one per spec",
+    );
   // The year's overflow rides in its slot: the parts take no more than it holds.
   const overflow = trimOverflow(
     input.overflow,
@@ -95,11 +100,13 @@ export function distributeContributions(
 
   // --- Step 1: Each spec's capped money for the year (capSpecs), less year 0's cut ---
   const specRaw = new Map<string, number>();
+  const specMatch = new Map<string, number>();
   const specAccount = new Map<string, SpecParts>();
   for (const [i, spec] of contributionSpecs.entries()) {
     const sk = specKeyOf(spec);
     const accountName = specToAccount.get(sk);
     if (!accountName) continue;
+    specMatch.set(sk, input.matchBySpec[i]!);
     // Year 0 from the paycheck: the slot's own basis, each spec's money left.
     const projected = heldThisPart(
       input.useRealContributions ? spec.baseAnnual : input.cappedAmounts[i]!,
@@ -112,7 +119,6 @@ export function distributeContributions(
 
   // --- Step 2: Distribute slot totals to individual accounts using spec weights ---
   // Specs that set their money first (capped at the slot), the rest by scaling specs' weights, else unclaimedRest.
-  const toOtherPart = otherParts(input, specAccount, specRaw, indContributions);
   for (const slot of slots) {
     const bs = getAccountTypeConfig(slot.category).balanceStructure;
     const catSpecs = contributionSpecs.filter(
@@ -182,7 +188,16 @@ export function distributeContributions(
           (s) => s.taxTreatment === taxTreatment,
         );
         if (typeSpecs.length > 0) distributeSpecs(typeSpecs, slotAmount);
-        else toOtherPart(catSpecs, taxTreatment, slotAmount);
+        else
+          creditAccountsPart(
+            input,
+            specAccount,
+            catSpecs,
+            specRaw,
+            TAX_TREATMENT_TO_TAX_TYPE[taxTreatment],
+            slotAmount,
+            indContributions,
+          );
       }
     } else {
       // The overflow target's slot also carries the overflow Step 4 routes: the specs take the rest.
@@ -195,41 +210,29 @@ export function distributeContributions(
     }
   }
 
-  // --- Step 3: Route employer match to individual accounts ---
-  // A pool's match: its parts of the totals' match tax type, those with specs first, by balance.
-  const spreadMatch = (pool: IndividualAccountInput[], amount: number) => {
-    const candidates = pool.filter(
-      (ia) => ia.taxType === taxTypeOnSide(ia.category, "traditional"),
+  // --- Step 3: Each spec's employer match to its own account, on the pre-tax side ---
+  for (const slot of slots) {
+    const matched = contributionSpecs.filter(
+      (s) =>
+        s.category === slot.category && (specMatch.get(specKeyOf(s)) ?? 0) > 0,
     );
-    const withSpecs = candidates.filter((ia) =>
-      accountsWithSpecs.has(indKey(ia)),
+    const earned = sumBy(matched, (s) => specMatch.get(specKeyOf(s))!);
+    // Both to the cent, as the slot's match is: a rounding is nobody's money.
+    const unclaimed = Math.max(
+      0,
+      roundToCents(slot.employerMatch - roundToCents(earned)),
     );
-    const accounts = withSpecs.length > 0 ? withSpecs : candidates;
-    const shares = inflowShares(
-      accounts.map((ia) => indBalance.get(indKey(ia)) ?? 0),
-      equalShares(accounts.length),
+    const taxType = taxTypeOnSide(slot.category, "traditional");
+    creditAccountsPart(
+      input,
+      specAccount,
+      matched,
+      specMatch,
+      taxType,
+      roundToCents(slot.employerMatch - unclaimed),
+      indMatch,
     );
-    const raw = shares.map((s) => amount * s);
-    creditWhole(accounts.map(indKey), amount, raw, [indMatch, indBalance]);
-  };
-  for (const cat of getAllCategories()) {
-    const catMatch = slots.find((s) => s.category === cat)?.employerMatch ?? 0;
-    if (catMatch <= 0) continue;
-    // By each parent the match names; naming none, it is Retirement money.
-    const named = [...(employerMatchByParentCat?.get(cat) ?? [])];
-    const byParent: [string, number][] =
-      named.length > 0 ? named : [[PERF_CATEGORY_RETIREMENT, catMatch]];
-    const catAccounts = indAccounts.filter((ia) => ia.category === cat);
-    const totalMatch = byParent.reduce((s, [, v]) => s + v, 0);
-    const placed = placeWhole(
-      catMatch,
-      byParent.map(([, baseMatch]) => catMatch * (baseMatch / totalMatch)),
-    );
-    byParent.forEach(([pCat], i) => {
-      const own = (ia: IndividualAccountInput) =>
-        moneyParent(ia.parentCategory) === moneyParent(pCat);
-      spreadMatch(catAccounts.filter(own), placed[i]!);
-    });
+    unclaimedMoney(ledger, slot.category, taxType, unclaimed, indMatch);
   }
 
   // --- Step 4: Distribute overflow to brokerage accounts by allocationPriority ---

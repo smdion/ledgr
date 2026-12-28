@@ -37,8 +37,6 @@ export function aggregateContributionsByCategory(
   employerMatchByCategory: Record<AccountCategory, number>;
   /** Employer money per contribution row id. */
   employerMatchById: Map<number, number>;
-  /** Employer match broken down by category → parentCategory → amount. */
-  employerMatchByParentCat: Map<AccountCategory, Map<string, number>>;
   /** The same totals over retirement money only (`isRetirementMoney`):
    *  what Simple tax mode simulates. */
   retirementOnly: {
@@ -61,10 +59,6 @@ export function aggregateContributionsByCategory(
   const retirementContributionByCategory = emptySummaries();
   const employerMatchByCategory = buildCategoryRecord(() => 0);
   const retirementMatchByCategory = buildCategoryRecord(() => 0);
-  const employerMatchByParentCat = new Map<
-    AccountCategory,
-    Map<string, number>
-  >();
 
   const { annualById, salaryById, incompleteAccountIds } =
     contributionRowAmounts(activeContributions, activeJobs, jobSalaries);
@@ -95,17 +89,6 @@ export function aggregateContributionsByCategory(
     employerMatchByCategory[cat] += matchAmount;
     if (isRetirementMoney(c.parentCategory))
       retirementMatchByCategory[cat] += matchAmount;
-
-    // Track match by parentCategory for correct per-account distribution
-    if (matchAmount > 0 && c.parentCategory) {
-      if (!employerMatchByParentCat.has(cat))
-        employerMatchByParentCat.set(cat, new Map());
-      const catMap = employerMatchByParentCat.get(cat)!;
-      catMap.set(
-        c.parentCategory,
-        (catMap.get(c.parentCategory) ?? 0) + matchAmount,
-      );
-    }
   }
 
   // Compute Roth fractions from actual account data
@@ -125,7 +108,6 @@ export function aggregateContributionsByCategory(
     employerMatchById: new Map(
       [...matchByRow].map(([id, m]) => [id, m.matchAnnual]),
     ),
-    employerMatchByParentCat,
     retirementOnly: {
       contribByCategory: retirementContributionByCategory,
       employerMatchByCategory: retirementMatchByCategory,

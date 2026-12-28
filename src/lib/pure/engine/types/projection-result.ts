@@ -146,9 +146,6 @@ export type ProjectionInput = {
   // --- Employer match ---
   /** Employer match as rate of salary per category (for salary-linked growth). */
   employerMatchRateByCategory: Record<AccountCategory, number>;
-  /** Employer match broken down by category → parentCategory → amount.
-   *  Used to distribute match only to individual accounts from the correct parentCategory. */
-  employerMatchByParentCat?: Map<AccountCategory, Map<string, number>>;
 
   // --- Per-account contribution specs (from paycheck/contributions page) ---
   /**

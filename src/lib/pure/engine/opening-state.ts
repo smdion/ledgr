@@ -44,7 +44,6 @@ export type OpeningFlows = Pick<
   | "profileSwitches"
   | "employerMatchRateByCategory"
   | "baseYearEmployerMatch"
-  | "employerMatchByParentCat"
   | "brokerageContributionRamp"
 >;
 
@@ -102,7 +101,7 @@ function withProjectedParts(
         parentCategory: PERF_CATEGORY_ALL,
       }),
     );
-  for (const slice of [...unclaimedSlices(flows), ...matchSlices(flows)])
+  for (const slice of unclaimedSlices(flows))
     if (!parts.some((ia) => takesSlice(ia, slice)))
       parts.push(projectedPart(slice));
   return refuseSharedKeys(withOtherTaxParts(parts));
@@ -226,14 +225,16 @@ function portfolioBrokerageReasons(
 
 /**
  * Where money no spec claims can land, as Retirement money: each category a
- * stretch's specs or year 0's amounts fill, in any stretch, and each one
- * routing fills when a stretch saves with no specs.
+ * stretch's specs, year 0's amounts or an employer match fill, in any stretch,
+ * and each one routing fills when a stretch saves with no specs.
  */
 function unclaimedSlices(flows: OpeningFlows): Slice[] {
   const opening = {
     contributionSpecs: flows.contributionSpecs ?? [],
     contributionRate: flows.accumulationDefaults.contributionRate,
     baseYearContributions: flows.baseYearContributions,
+    baseYearEmployerMatch: flows.baseYearEmployerMatch,
+    employerMatchRateByCategory: flows.employerMatchRateByCategory,
   };
   const stretches = [opening, ...(flows.profileSwitches ?? [])];
   const routings = [flows.accumulationDefaults, ...flows.accumulationOverrides];
@@ -257,6 +258,8 @@ function unclaimedSlices(flows: OpeningFlows): Slice[] {
       stretches.some(
         (s) =>
           positive(s.baseYearContributions?.[c]) ||
+          positive(s.baseYearEmployerMatch?.[c]) ||
+          positive(s.employerMatchRateByCategory[c]) ||
           s.contributionSpecs.some((spec) => spec.category === c),
       ),
   );
@@ -265,35 +268,6 @@ function unclaimedSlices(flows: OpeningFlows): Slice[] {
     taxType: taxTypeOnSide(category, "traditional"),
     parentCategory: PERF_CATEGORY_RETIREMENT,
   }));
-}
-
-/**
- * Where an employer match lands, in any stretch, specs or not: its category's
- * Traditional side per parent it names; naming none, Retirement's.
- */
-function matchSlices(flows: OpeningFlows): Slice[] {
-  const stretches = [flows, ...(flows.profileSwitches ?? [])];
-  return stretches.flatMap((s) =>
-    getAllCategories()
-      .filter(
-        (c) =>
-          s.employerMatchRateByCategory[c] > 0 ||
-          positive(s.baseYearEmployerMatch?.[c]),
-      )
-      .flatMap((category): Slice[] => {
-        const parents = [
-          ...(s.employerMatchByParentCat?.get(category) ?? []),
-        ].filter(([, amount]) => amount > 0);
-        const slice = (parentCategory: string) => ({
-          category,
-          taxType: taxTypeOnSide(category, "traditional"),
-          parentCategory,
-        });
-        return parents.length > 0
-          ? parents.map(([parent]) => slice(parent))
-          : [slice(PERF_CATEGORY_RETIREMENT)];
-      }),
-  );
 }
 
 /** Each lump sum's slice, in either phase; an unset parent is Retirement's. */

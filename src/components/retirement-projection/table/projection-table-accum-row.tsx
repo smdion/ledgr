@@ -20,7 +20,6 @@ import {
 } from "@/lib/config/account-types";
 import { getSegmentBalance } from "@/lib/pure/accounts/account-balance";
 import type { TooltipLineItem } from "../types";
-import { catDisplayLabel } from "../projection-display";
 import { rowTotal } from "@/lib/pure/retirement/row-total";
 import {
   itemTaxType,
@@ -50,10 +49,7 @@ import {
   proRateShown,
   savingsRateShown,
 } from "./contribution-total.model";
-import {
-  categoryContributionTooltip,
-  overflowContributionTooltip,
-} from "./projection-table-accum-contributions.model";
+import { categoryContributionTooltip } from "./projection-table-accum-contributions.model";
 import {
   taxTypeContributionShown,
   taxTypeContributionTooltip,
@@ -269,31 +265,17 @@ export function AccumulationRow({
               const emp = catContribution ? catContribution.employee : rawEmp;
               const match = catContribution ? catContribution.match : rawMatch;
               const total = emp + match;
-              // Build per-person breakdown for tooltip
-              const catSpecs =
-                contribSpecs?.filter((s) => s.category === cat) ?? [];
-              const specTotal = catSpecs.reduce(
-                (s, sp) => s + (sp.baseAnnual || 0),
-                0,
-              );
-              const catLabel = catDisplayLabel[cat] ?? cat;
               const finalTooltip =
                 emp > 0 || match > 0
                   ? categoryContributionTooltip(
-                      catSpecs,
-                      personFilter,
-                      specTotal,
-                      rawEmp,
-                      deflate,
                       yr,
+                      personFilter,
                       cat,
-                      rawMatch,
-                      personFilterName,
                       emp,
-                      match,
-                      renderTooltip,
-                      catLabel,
                       slot,
+                      contribSpecs,
+                      deflate,
+                      renderTooltip,
                     )
                   : undefined;
               return (
@@ -324,9 +306,6 @@ export function AccumulationRow({
             )
             .map((ofCat) => {
               const bSlot = slotMap.get(ofCat);
-              const ofSpecs =
-                contribSpecs?.filter((s) => s.category === ofCat) ?? [];
-              const ofLabel = getAccountTypeConfig(ofCat).displayLabel;
               const ofRawMatch = bSlot?.employerMatch ?? 0;
               // Person filter first; otherwise the slot (already scoped to
               // the page's accounts by filterYearByParentCategory).
@@ -339,16 +318,15 @@ export function AccumulationRow({
                 : ofRawMatch;
               const finalOfTooltip =
                 bSlot && (ofEmp > 0 || ofMatch > 0)
-                  ? overflowContributionTooltip(
-                      ofSpecs,
-                      personFilter,
-                      ofEmp,
-                      ofMatch,
-                      deflate,
+                  ? categoryContributionTooltip(
                       yr,
+                      personFilter,
                       ofCat,
+                      ofEmp,
+                      bSlot,
+                      contribSpecs,
+                      deflate,
                       renderTooltip,
-                      ofLabel,
                     )
                   : undefined;
               return (

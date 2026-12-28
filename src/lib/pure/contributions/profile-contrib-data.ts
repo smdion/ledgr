@@ -42,7 +42,6 @@ type ProfileContributionData = {
   baseYearContributions: Record<AccountCategory, number>;
   baseYearEmployerMatch: Record<AccountCategory, number>;
   employerMatchRateByCategory: Record<AccountCategory, number>;
-  employerMatchByParentCat: Map<AccountCategory, Map<string, number>>;
   /** Base-year amounts and match rates over retirement money only. */
   retirementOnly: RetirementContributionSlice;
   totalCompensation: number;
@@ -145,7 +144,6 @@ export function buildProfileContribData(
     contribByCategory,
     employerMatchByCategory,
     employerMatchById,
-    employerMatchByParentCat,
     retirementOnly,
     incompleteAccountIds: aggregationIncompleteIds,
   } = aggregateContributionsByCategory(
@@ -287,7 +285,6 @@ export function buildProfileContribData(
     baseYearContributions,
     baseYearEmployerMatch: employerMatchByCategory,
     employerMatchRateByCategory,
-    employerMatchByParentCat,
     retirementOnly: {
       baseYearContributions: annuals(retirementOnly.contribByCategory),
       baseYearEmployerMatch: retirementOnly.employerMatchByCategory,

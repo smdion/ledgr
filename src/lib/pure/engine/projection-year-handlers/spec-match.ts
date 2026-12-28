@@ -1,9 +1,5 @@
 /** A year's employer match, spec by spec, when pay is known per person. */
-import {
-  type AccountCategory,
-  isPortfolioParent,
-  moneyParent,
-} from "../../../config/account-types";
+import { isPortfolioParent } from "../../../config/account-types";
 import { safeDivide } from "../../../utils/math";
 import type { ContributionSpec } from "../types/contribution-spec";
 import type {
@@ -47,20 +43,3 @@ export function specMatchOf(
 export const pauseStopsMatch = (spec: ContributionSpec) =>
   !isPortfolioParent(spec.parentCategory) &&
   spec.matchNeedsContribution !== false;
-
-/** The specs' own match by category, then by the parent each spec's money belongs to. */
-export function matchByParent(
-  specs: readonly ContributionSpec[],
-  matchOf: SpecMatch,
-) {
-  const byCategory = new Map<AccountCategory, Map<string, number>>();
-  for (const spec of specs) {
-    const match = matchOf(spec);
-    if (match <= 0) continue;
-    const parents = byCategory.get(spec.category) ?? new Map<string, number>();
-    const parent = moneyParent(spec.parentCategory);
-    parents.set(parent, (parents.get(parent) ?? 0) + match);
-    byCategory.set(spec.category, parents);
-  }
-  return byCategory;
-}

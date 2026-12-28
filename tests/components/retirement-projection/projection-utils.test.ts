@@ -24,8 +24,6 @@ import {
   colBalance,
   percentOf,
   proRateMonths,
-  specFrac,
-  matchFracOf,
   computeAccountSplits,
 } from "@/components/retirement-projection/table/projection-columns";
 import { computeColumnChange } from "@/components/retirement-projection/table/column-year.model";
@@ -164,36 +162,6 @@ describe("proRateMonths", () => {
     expect(proRateMonths(0.5)).toBe(6);
     expect(proRateMonths(1)).toBe(12);
     expect(proRateMonths(0)).toBe(0);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// specFrac / matchFracOf
-// ---------------------------------------------------------------------------
-
-describe("specFrac", () => {
-  it("divides baseAnnual by specTotal when specTotal > 0", () => {
-    expect(specFrac({ baseAnnual: 25, specTotal: 100, specCount: 4 })).toBe(
-      0.25,
-    );
-  });
-
-  it("falls back to 1/specCount when specTotal is 0 but specCount > 0", () => {
-    expect(specFrac({ baseAnnual: 0, specTotal: 0, specCount: 4 })).toBe(0.25);
-  });
-
-  it("falls back to 1 when both specTotal and specCount are 0", () => {
-    expect(specFrac({ baseAnnual: 0, specTotal: 0, specCount: 0 })).toBe(1);
-  });
-});
-
-describe("matchFracOf", () => {
-  it("divides matchAnnual by allMatchAnnual", () => {
-    expect(matchFracOf({ matchAnnual: 25, allMatchAnnual: 100 })).toBe(0.25);
-  });
-
-  it("returns 0 when allMatchAnnual is 0", () => {
-    expect(matchFracOf({ matchAnnual: 25, allMatchAnnual: 0 })).toBe(0);
   });
 });
 

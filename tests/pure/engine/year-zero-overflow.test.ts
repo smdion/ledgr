@@ -45,6 +45,7 @@ describe("a year-0 brokerage slot below the year's overflow", () => {
       slots,
       contributionSpecs: [spec],
       cappedAmounts: [400],
+      matchBySpec: [0],
       indAccounts: parts,
       indKey: accountIdKeyOf,
       indBalance,

@@ -74,7 +74,7 @@ export function runWorkingYearFlows(
     sized.useRealContributions,
     overflow,
     rampAmount,
-    sized.matchByParent,
+    sized.matchBySpec,
     individualBasis,
   );
   settle(ctx, state, "accumulation.contributions");

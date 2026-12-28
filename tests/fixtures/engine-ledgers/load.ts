@@ -267,7 +267,6 @@ export function ledgerInput(
   const matchByCat = zero();
   const contribByCat = zero();
   const matchByAccount: Record<string, number> = {};
-  const matchByParent = new Map<AccountCategory, Map<string, number>>();
   const annual = (c: LedgerContribution) =>
     c.kind === "percent"
       ? Number(c.value) * salaryOf(person(c.person))
@@ -284,21 +283,24 @@ export function ledgerInput(
     const into = account(c.match.account);
     matchByCat[into.category] += m;
     matchByAccount[c.account] = m;
-    const byParent = matchByParent.get(into.category) ?? new Map();
-    byParent.set(into.parent, (byParent.get(into.parent) ?? 0) + m);
-    matchByParent.set(into.category, byParent);
   }
+
+  // A ledger lists one person's Traditional and Roth money of a type as two
+  // rows. In the app they are one account's two tax parts, so a Roth
+  // contribution's match lands in the same account's Traditional part.
+  const heldIn = (a: LedgerHousehold["accounts"][number]) =>
+    paysInto(
+      withAccountId<IndividualAccountInput>({
+        name: `${a.owner} ${a.category}`,
+        category: a.category,
+        taxType: TAX_TYPE[a.tax],
+        startingBalance: 0,
+        parentCategory: a.parent,
+      }),
+    );
 
   const specs: ContributionSpec[] = contributions.map((c, i) => {
     const a = account(c.account);
-    // The ledger names each contribution's account: it pays that one.
-    const paysTo = withAccountId<IndividualAccountInput>({
-      name: a.id,
-      category: a.category,
-      taxType: TAX_TYPE[a.tax],
-      startingBalance: 0,
-      parentCategory: a.parent,
-    });
     const p = person(c.person);
     const base = annual(c);
     contribByCat[a.category] += base;
@@ -315,7 +317,8 @@ export function ledgerInput(
       personId: PERSON_ID[c.person],
       ownerName: c.person,
       contributionAccountId: i + 1,
-      account: paysInto(paysTo),
+      // The ledger names each contribution's account: it pays that one.
+      account: heldIn(a),
       targetAnnual: null,
       allocationPriority: 0,
       parentCategory: a.parent,
@@ -342,8 +345,12 @@ export function ledgerInput(
 
   const individualAccounts: IndividualAccountInput[] = accounts.map((a) => {
     const owner = person(a.owner);
+    const held = heldIn(a);
     return {
       name: a.id,
+      ...(held.kind === "performance"
+        ? { performanceAccountId: held.performanceAccountId }
+        : {}),
       category: a.category,
       taxType: TAX_TYPE[a.tax],
       accountType: a.category,
@@ -544,7 +551,6 @@ export function ledgerInput(
           baseYearEmployerMatch: matchByCat,
         }
       : {}),
-    employerMatchByParentCat: matchByParent,
     brokerageContributionRamp: 0,
     brokerageGoals: [],
     startingBalances: {

@@ -107,7 +107,7 @@ export function distributeYearContributions(
   useRealContributions: boolean,
   overflow: OverflowByParent,
   rampAmount: number,
-  activeEmployerMatchByParentCat: ProjectionLoopState["activeEmployerMatchByParentCat"],
+  matchBySpec: readonly number[],
   indBasis: ProjectionLoopState["indBasis"],
 ) {
   // Contributions, match, overflow and the ramp are cash in: new basis.
@@ -129,7 +129,7 @@ export function distributeYearContributions(
         useRealContributions,
         overflow,
         rampAmount,
-        employerMatchByParentCat: activeEmployerMatchByParentCat,
+        matchBySpec,
       }),
     );
   // Tracked Roth basis grows by this year's contribution, which excludes

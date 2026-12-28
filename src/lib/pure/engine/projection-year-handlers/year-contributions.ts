@@ -174,7 +174,7 @@ export function sizeYearContributions(
     contributionSpecs,
     cappedAmounts,
     specCuts,
-    matchByParent: funded.sized.matchByParent,
+    matchBySpec: funded.sized.matchBySpec,
     /** Year 0's wages before the plan (`wagesBeforePlan`); 0 after year 0. */
     wagesBefore: before,
   };
@@ -312,8 +312,8 @@ export function routeYearContributions(
     specCuts,
     /** What the part holds of each spec's capped money, in spec order, and the year's cap run. */
     capsHeld: { held, capRun },
-    /** The match's split by category and parent: a gap year's own, else the base year's. */
-    matchByParent: target.matchByParent,
+    /** Each spec's employer match for the year, in spec order. */
+    matchBySpec: target.matchBySpec,
   };
 }
 

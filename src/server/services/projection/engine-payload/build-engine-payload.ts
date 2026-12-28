@@ -497,7 +497,6 @@ export async function buildEnginePayload(
     contributionSpecs,
     baseYearContributions: contributionData.baseYearContributions,
     baseYearEmployerMatch: contributionData.baseYearEmployerMatch,
-    employerMatchByParentCat: contributionData.employerMatchByParentCat,
     profileSwitches: profileSwitches.length > 0 ? profileSwitches : undefined,
     brokerageContributionRamp: rises.brokerageContributionRamp,
     brokerageGoals: brokerageGoalRows.map((g) => ({
@@ -581,7 +580,6 @@ export async function buildEnginePayload(
     personNameById,
     contribByCategory,
     employerMatchByCategory,
-    employerMatchByParentCat: contributionData.employerMatchByParentCat,
     employerMatchRateByCategory: contributionData.employerMatchRateByCategory,
     salaryByPerson,
     hasMultiplePeople,
