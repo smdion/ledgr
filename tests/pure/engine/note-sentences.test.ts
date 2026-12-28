@@ -237,7 +237,7 @@ describe("a working year's notes", () => {
         2031,
       ),
     ).toEqual([
-      "2031: $5,000 of Portfolio saving skipped: the pay left after spending doesn't cover it, and a working year draws for spending only.",
+      "2031: $5,000 of saving skipped: the pay left after spending doesn't cover it, and a working year draws for spending only.",
       "2031: Bo's pay has no paycheck to figure its take-home from, so it counts as $0 brought home. Its W-4 status has no withholding table, or there is no pay today. An admin can add the table in Settings → Reference Data. Or add the pay in Profiles → Salary.",
     ]);
   });

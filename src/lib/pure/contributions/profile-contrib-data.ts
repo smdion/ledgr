@@ -8,6 +8,7 @@ import type {
 import {
   type AccountCategory,
   getAllCategories,
+  isEmployerPlanType,
 } from "@/lib/config/account-types";
 import type { AccountOwnership } from "@/lib/config/enum-values";
 import { type CapPassed, computeValue } from "./contribution-caps";
@@ -25,6 +26,7 @@ import { aggregateContributionsByCategory } from "./category-totals";
 import { configuredFields, maximizePart, partYearFields } from "./cap-request";
 import { byAccount, specAccountOf } from "./spec-account";
 import type { RowPay } from "./year-job-shares";
+import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 
 /** Context needed from the main buildEnginePayload for spec building. */
 type ProfileContributionContext = {
@@ -260,6 +262,9 @@ export function buildProfileContribData(
         targetAnnual: c.targetAnnual ? Number(c.targetAnnual) : null,
         allocationPriority: c.allocationPriority,
         parentCategory: contribParentCat,
+        // A workplace plan takes money only from a paycheck, whatever its row's job says.
+        ...(!isPaidThroughPayroll(c) &&
+          !isEmployerPlanType(cat) && { outsidePayroll: true as const }),
         ownership: c.ownership,
         retirementBehavior: behavior as ContributionSpec["retirementBehavior"],
         contributionScaling: scaling as ContributionSpec["contributionScaling"],

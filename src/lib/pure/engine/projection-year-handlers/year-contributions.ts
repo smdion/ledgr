@@ -36,8 +36,8 @@ import type {
 
 /**
  * Year 0's basis, the target and employer match, the IRS limits, the routed
- * slots and their totals, with the Portfolio saving the pay left after
- * spending funds (fundGapYearSaving). Reads the balances not at all.
+ * slots and their totals, with the bank-paid and Portfolio saving the pay left
+ * after spending funds (fundGapYearSaving). Reads the balances not at all.
  */
 export function sizeYearContributions(
   ctx: ProjectionContext,
@@ -127,7 +127,7 @@ export function sizeYearContributions(
   } = funded.sized;
   if (funded.skipped > 0)
     routeWarnings.push({
-      kind: "portfolio-saving-skipped",
+      kind: "saving-skipped",
       year,
       amount: funded.skipped,
     });
@@ -196,7 +196,7 @@ export function routeYearContributions(
   },
 ) {
   const { yearIndex, config, lgf } = terms;
-  // Someone away, saving stopped, or Portfolio saving cut to what the pay has left.
+  // Someone away, saving stopped, or saving cut to what the pay has left.
   const hasOwnSpecs = terms.specs !== state.contributionSpecs;
   // Year 0 keeps a maximize row's stored amount: it holds this year's room.
   const contributionSpecs =

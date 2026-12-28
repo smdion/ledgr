@@ -168,7 +168,7 @@ export function yearContributionTarget(
   }
   const { personPay } = amounts;
   const sized = { targetContribution, yearEmployerMatch, personPay };
-  // A year with specs of its own (someone away, or Portfolio saving cut) pays only some of a
+  // A year with specs of its own (someone away, or some saving cut) pays only some of a
   // category's match: each spec's weight in it comes from the year's own dollars.
   const ownMatch = terms.hasOwnSpecs ? specMatch : undefined;
   return {

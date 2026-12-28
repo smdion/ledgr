@@ -1,11 +1,16 @@
-/** A working year's Portfolio saving: what the pay left after spending funds; a draw covers spending only. */
+/** What a working year still saves when its pay is short: a draw covers spending only, so saving the household can stop gives way first. */
 import { isRetirementMoney } from "../../../config/account-types";
-import { roundToCents } from "../../../utils/math";
+import { roundToCents, sumBy } from "../../../utils/math";
 import { shortfallFloor } from "../gap-year-draw";
 import type { ContributionSpec } from "../types/contribution-spec";
 import type { AccumulationSlot } from "../types/routing";
 
-/** A Portfolio spec's money scaled by `share` (every field that sizes it). */
+/** Whether a short year's saving gives way: what the household pays itself, from the bank, and
+ *  all Portfolio saving. Retirement saving taken from the paycheck goes on. */
+const givesWay = (spec: ContributionSpec) =>
+  spec.outsidePayroll === true || !isRetirementMoney(spec.parentCategory);
+
+/** A spec's money scaled by `share` (every field that sizes it). */
 function scaledSpec(spec: ContributionSpec, share: number): ContributionSpec {
   return {
     ...spec,
@@ -46,24 +51,13 @@ function scaledSpec(spec: ContributionSpec, share: number): ContributionSpec {
   };
 }
 
-/** The Portfolio specs' part of the slots, plus the ramp. */
-function portfolioSaving(slots: readonly AccumulationSlot[], ramp: number) {
-  return roundToCents(
-    slots.reduce(
-      (sum, s) =>
-        s.portfolioContrib === undefined ? sum : sum + s.portfolioContrib,
-      ramp,
-    ),
-  );
-}
-
 /** The most re-sizing passes: each leaves only the tax rate's share of the last overlap. */
 const MAX_PASSES = 10;
 
 /**
- * A working year draws for spending only, so its Portfolio saving (Portfolio
- * specs and the ramp) is cut by the need it would add; the year is re-sized
- * until the need is under the floor.
+ * A working year draws for spending only, so the saving that gives way (`givesWay`, and the
+ * brokerage ramp) is cut by the need it would add, every row by the same share; the year is
+ * re-sized until the need is under the floor.
  */
 export function fundGapYearSaving<Sized extends { slots: AccumulationSlot[] }>(
   specs: ContributionSpec[] | undefined,
@@ -72,25 +66,37 @@ export function fundGapYearSaving<Sized extends { slots: AccumulationSlot[] }>(
   resize: (specs: ContributionSpec[] | undefined) => Sized,
   needOf: (sized: Sized, ramp: number) => number,
 ) {
-  const rampAt = (share: number) => roundToCents(ramp * share);
-  const saving = portfolioSaving(sized.slots, rampAt(1));
-  let share = 1;
-  let kept = saving;
-  let yearSpecs = specs;
-  for (let pass = 0; pass < MAX_PASSES && kept > 0; pass++) {
-    const need = needOf(sized, rampAt(share));
-    if (need < shortfallFloor(need)) break;
-    share *= Math.max(0, kept - need) / kept;
-    yearSpecs = specs?.map((s) =>
-      isRetirementMoney(s.parentCategory) ? s : scaledSpec(s, share),
-    );
-    sized = resize(yearSpecs);
-    kept = portfolioSaving(sized.slots, rampAt(share));
-  }
-  return {
-    specs: yearSpecs,
-    sized,
-    ramp: rampAt(share),
-    skipped: roundToCents(saving - kept),
+  type Funded = { specs: typeof specs; sized: Sized; ramp: number };
+  const at = (share: number): Funded => {
+    const cut = specs?.map((s) => (givesWay(s) ? scaledSpec(s, share) : s));
+    return {
+      specs: cut,
+      sized: resize(cut),
+      ramp: roundToCents(ramp * share),
+    };
   };
+  const saved = (year: Funded) =>
+    roundToCents(sumBy(year.sized.slots, (s) => s.employeeContrib) + year.ramp);
+  /** The year's need; 0 when its pay is short by less than the floor. */
+  const shortBy = (year: Funded) => {
+    const need = needOf(year.sized, year.ramp);
+    return need < shortfallFloor(need) ? 0 : need;
+  };
+
+  const full: Funded = { specs, sized, ramp };
+  const canCut = ramp > 0 || specs?.some(givesWay) === true;
+  if (!canCut || shortBy(full) === 0) return { ...full, skipped: 0 };
+  // What is saved with all of it stopped. Short even then: none of it is saved.
+  const stopped = at(0);
+  const rest = saved(stopped);
+  let year = shortBy(stopped) > 0 ? stopped : full;
+  let share = 1;
+  for (let pass = 0; year !== stopped && pass < MAX_PASSES; pass++) {
+    const need = shortBy(year);
+    const kept = saved(year) - rest;
+    if (need === 0 || kept <= 0) break;
+    share *= Math.max(0, kept - need) / kept;
+    year = at(share);
+  }
+  return { ...year, skipped: roundToCents(saved(full) - saved(year)) };
 }

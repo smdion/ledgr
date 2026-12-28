@@ -457,7 +457,7 @@ describe("a gap year's Portfolio saving", () => {
       (a) => a.name === "Bo Portfolio Roth",
     )?.contribution;
     const skipWarning = noteTexts(row.warnings).find((w) =>
-      w.includes("Portfolio saving"),
+      w.includes("saving skipped"),
     );
     return { row, saved, skipWarning };
   };
@@ -478,7 +478,7 @@ describe("a gap year's Portfolio saving", () => {
     expect(row.totalEmployee).toBe(3410);
     expect(row.gapDraw).toBeUndefined();
     expect(skipWarning).toBe(
-      "2031: $2,590 of Portfolio saving skipped: the pay left after spending doesn't cover it, and a working year draws for spending only.",
+      "2031: $2,590 of saving skipped: the pay left after spending doesn't cover it, and a working year draws for spending only.",
     );
   });
 
@@ -490,7 +490,7 @@ describe("a gap year's Portfolio saving", () => {
     expect(row.totalEmployee).toBe(0);
     expect(row.gapDraw?.need).toBe(56590);
     expect(row.gapDraw?.contributions).toBe(0);
-    expect(skipWarning).toContain("2031: $6,000 of Portfolio saving skipped");
+    expect(skipWarning).toContain("2031: $6,000 of saving skipped");
   });
 
   it("a working year saves it all", () => {
@@ -764,7 +764,7 @@ describe("a gap year's stock-plan discount", () => {
 describe("a gap year's brokerage ramp", () => {
   const ramp = { brokerageContributionRamp: 1000 };
   const skipped =
-    "2031: $5,000 of Portfolio saving skipped: the pay left after spending doesn't cover it, and a working year draws for spending only.";
+    "2031: $5,000 of saving skipped: the pay left after spending doesn't cover it, and a working year draws for spending only.";
 
   it("with no Portfolio brokerage it is Portfolio saving too: skipped and warned", () => {
     // $100,000 − ($60,000 − $16,590) = $56,590.
@@ -795,7 +795,7 @@ describe("a gap year's brokerage ramp", () => {
     const row = year(toSimpleTaxMode(couple(ramp), parts), 2031);
     expect(row.brokerageRampContribution).toBe(0);
     expect(
-      noteTexts(row.warnings).some((w) => w.includes("Portfolio saving")),
+      noteTexts(row.warnings).some((w) => w.includes("saving skipped")),
     ).toBe(false);
   });
 

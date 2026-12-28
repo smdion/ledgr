@@ -330,6 +330,117 @@ describe("answer key: one spouse already retired, the other's pay below the budg
   });
 });
 
+describe("answer key: saving paid from the bank stops before savings are drawn", () => {
+  // Bo's paycheck above brings home 48,433.56 in 2026. From the bank he puts 6,000 a year in a
+  // Roth IRA and 2,000 in a Portfolio brokerage, after tax, so neither moves his paycheck.
+  const bank = (
+    annualExpenses: number,
+    /** The IRA row's own fields: paid from the bank unless they say otherwise. */
+    ira: { outsidePayroll?: true } = { outsidePayroll: true },
+  ) => {
+    const roth = withAccountId(acct("Bo Roth IRA", "ira", 0, 2, "taxFree"));
+    const portfolio = withAccountId({
+      ...acct("Bo Portfolio", "brokerage", 0, 2, "afterTax"),
+      parentCategory: "Portfolio",
+    });
+    const spec = {
+      method: "fixed_annual" as const,
+      salaryFraction: 0,
+      personId: 2,
+      ownerName: "Bo",
+      allocationPriority: 0,
+      contributionScaling: "fixed_amount" as const,
+    };
+    const rates = household([]).decumulationDefaults.distributionTaxRates;
+    const row = calculateProjection(
+      household(
+        [
+          acct("Bo Brokerage", "brokerage", 1_000_000, 2, "afterTax"),
+          roth,
+          portfolio,
+        ],
+        {
+          asOfDate: START,
+          currentAge: 60,
+          birthYear: 1966,
+          perPersonBirthYears: [1966, 1966],
+          socialSecurityEntries: people,
+          retirementYear: 2036,
+          retirementYearByPerson: { 1: 2026, 2: 2036 },
+          projectionEndYear: 2036,
+          salaryByPerson: { 1: 50_000, 2: 60_000 },
+          currentSalary: 110_000,
+          annualExpenses,
+          decumulationAnnualExpenses: annualExpenses,
+          paychecks: { taxYear: 2026, byPerson: { 2: BO_PAYCHECK } },
+          contributionSpecs: [
+            {
+              ...spec,
+              ...ira,
+              category: "ira",
+              name: "Bo Roth IRA",
+              value: 6_000,
+              baseAnnual: 6_000,
+              taxTreatment: "tax_free",
+              parentCategory: "Retirement",
+              contributionAccountId: 1,
+              account: paysInto(roth),
+            },
+            {
+              ...spec,
+              outsidePayroll: true,
+              category: "brokerage",
+              name: "Bo Portfolio",
+              value: 2_000,
+              baseAnnual: 2_000,
+              taxTreatment: "after_tax",
+              parentCategory: "Portfolio",
+              contributionAccountId: 2,
+              account: paysInto(portfolio),
+            },
+          ],
+        },
+        {
+          distributionTaxRates: {
+            ...rates,
+            taxBrackets: returnTable,
+            standardDeduction: undefined,
+            taxDataYear: 2026,
+          },
+        },
+      ),
+    ).projectionByYear.find((r) => r.year === 2026);
+    assert(row?.phase === "accumulation", "2026 is a working year");
+    const saved = (category: string) =>
+      row.slots.find((s) => s.category === category)?.employeeContrib ?? 0;
+    return {
+      ira: saved("ira"),
+      brokerage: saved("brokerage"),
+      need: row.gapDraw?.need ?? 0,
+    };
+  };
+
+  it("engine/BANK-covered [ENG-15] pay that covers it all: all 8,000 saved, nothing drawn", () => {
+    // 48,433.56 − 40,000 = 8,433.56 left, over the 8,000.
+    cents(bank(40_000), { ira: 6_000, brokerage: 2_000, need: 0 });
+  });
+
+  it("engine/BANK-part [ENG-15] pay that covers half: each row saves half, nothing drawn", () => {
+    // 48,433.56 − 44,433.56 = 4,000 left of the 8,000.
+    cents(bank(44_433.56), { ira: 3_000, brokerage: 1_000, need: 0 });
+  });
+
+  it("engine/BANK-none [ENG-15] pay under the budget: none saved, and the draw is spending alone", () => {
+    // 100,000 − 48,433.56 = 51,566.44; the 8,000 isn't in it.
+    cents(bank(100_000), { ira: 0, brokerage: 0, need: 51_566.44 });
+  });
+
+  it("engine/BANK-payroll [ENG-15] retirement saving taken from the paycheck goes on", () => {
+    // The IRA's 6,000 stays: 51,566.44 + 6,000.
+    cents(bank(100_000, {}), { ira: 6_000, brokerage: 0, need: 57_566.44 });
+  });
+});
+
 describe("answer key: a cut gap year 0's paychecks save what the cut slots hold", () => {
   // As of July 10, year 0 has 6 months left (proRate 0.5). Bo is paid on the
   // 5th, so July's check is paid: 5 of 12 checks are left. He saves 12,000 a

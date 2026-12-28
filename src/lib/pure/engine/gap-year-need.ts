@@ -106,7 +106,7 @@ export function gapYearNeed(
     age,
     need,
     /** The year's one-time expenses: drawn beside `need`, never part of it, so the year's
-     *  Portfolio saving (sized on `need`) never gives way to them. */
+     *  saving (sized on `need`) never gives way to them. */
     expense: oneTimeExpenseOf(input, year),
     figures,
     warnings,
