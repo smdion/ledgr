@@ -113,7 +113,6 @@ function workMonthsContributions(
   const totals = yearContributionTotals(
     slots,
     false,
-    specs,
     specOverflow,
     state,
     setup.effectiveSalary,

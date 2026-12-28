@@ -7,6 +7,7 @@ import {
   heldThisPart,
   type LimitGrowth,
   partOverLimit,
+  specsSizeSaving,
 } from "../contribution-projection";
 import { overflowByParent, scaleRetirementPart } from "../overflow-by-parent";
 import { untaxedOver, untaxedShares } from "../spec-routing";
@@ -140,7 +141,6 @@ export function sizeYearContributions(
   } = yearContributionTotals(
     slots,
     useRealContributions,
-    contributionSpecs,
     specOverflow,
     state,
     projectedSalary,
@@ -224,6 +224,7 @@ export function routeYearContributions(
   });
   const { targetContribution, yearEmployerMatch, personPay, contribution } =
     target;
+  const sizedBySpecs = specsSizeSaving(state.contributionSpecs);
   const { capped, yearLimits, capRun } = yearContributionLimits(
     contributionSpecs,
     year,
@@ -237,6 +238,7 @@ export function routeYearContributions(
     useRealContributions,
     activeBaseYearContributions,
     target.employerWeight,
+    sizedBySpecs,
   );
   const cappedAmounts = capped?.capped.map((c) => c.cappedAnnual) ?? [];
   const { lateYearCut, specCuts } = basis.inYearMoney(capped?.capped ?? []);
@@ -268,7 +270,7 @@ export function routeYearContributions(
     yearLimits,
     config,
     contributionSpecs,
-    capped,
+    sizedBySpecs ? capped : null,
     contribution,
     projectedSalary,
     targetContribution,

@@ -48,6 +48,7 @@ export function yearContributionLimits(
   >["useRealContributions"],
   activeBaseYearContributions: ProjectionLoopState["activeBaseYearContributions"],
   employerWeight: ReturnType<typeof yearContributionTarget>["employerWeight"],
+  sizedBySpecs: boolean,
 ) {
   // IRS limits: the year's own stored limits, grown at the limit growth rate;
   // the specs are capped per person (ages at Dec 31 of this year), and every
@@ -72,12 +73,14 @@ export function yearContributionLimits(
   const capped = hasSpecs
     ? capSpecs(contributionSpecs!, capRun.amounts, capRun.year)
     : null;
+  // A rate's saving is routed to any account type, so its limits are every account's.
   const groupLimits =
-    capped?.groupLimits ??
-    accountGroupLimits(irsLimitCaps.accounts, {
-      ...capRun.year.ctx,
-      people: irsLimitCaps.people.map((p) => ({ ...p, wages: null })),
-    });
+    capped && sizedBySpecs
+      ? capped.groupLimits
+      : accountGroupLimits(irsLimitCaps.accounts, {
+          ...capRun.year.ctx,
+          people: irsLimitCaps.people.map((p) => ({ ...p, wages: null })),
+        });
   const cappedByCategory = buildCategoryRecord(() => 0);
   contributionSpecs?.forEach((spec, i) => {
     cappedByCategory[spec.category] += capped!.capped[i]!.cappedAnnual;
@@ -102,7 +105,7 @@ export function routeYearSlots(
   yearLimits: ReturnType<typeof slotLimits>,
   config: ReturnType<typeof resolveAccumulationConfig>,
   contributionSpecs: ProjectionLoopState["contributionSpecs"],
-  capped: ReturnType<typeof yearContributionLimits>["capped"],
+  capped: ReturnType<typeof yearContributionLimits>["capped"], // null: the rate sizes the saving (specsSizeSaving)
   contribution: ContributionState,
   projectedSalary: number,
   targetContribution: number,
@@ -151,11 +154,11 @@ export function routeYearSlots(
         };
       });
     ({ warnings: routeWarnings, overflow: specOverflow } = spill);
-  } else if (contributionSpecs && contributionSpecs.length > 0) {
+  } else if (contributionSpecs && capped) {
     // Per-account routing from DB specs, capped per person above.
     const routed = routeFromSpecs(
       contributionSpecs,
-      capped!,
+      capped,
       yearLimits,
       yearEmployerMatch,
       config,

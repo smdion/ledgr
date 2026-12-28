@@ -266,6 +266,17 @@ export const asConfigured = <S extends Pick<ContributionSpec, "configured">>(
   spec: S,
 ): S => (spec.configured ? { ...spec, ...spec.configured } : spec);
 
+/** Whether a stretch's own saving is its specs' (a set rate is then only a ceiling). With no spec
+ *  bringing in the people's own money (none at all, or employer money alone) it is the plan's
+ *  rate, routed. Read off the stretch's specs, not a year's: those are $0 for someone away. */
+export const specsSizeSaving = (
+  specs: readonly ContributionSpec[] | undefined,
+): boolean =>
+  (specs ?? []).some((spec) => {
+    const { value, baseAnnual } = asConfigured(spec);
+    return value > 0 || baseAnnual > 0 || spec.maximize !== undefined;
+  });
+
 /**
  * A contribution spec's full-year dollar amount, unrounded (spec-routing.ts's capSpecs rounds
  * each spec's amount to the cent).
