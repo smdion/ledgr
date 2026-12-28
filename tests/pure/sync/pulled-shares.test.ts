@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pulledShares, unclearPulls } from "@/lib/pure/sync/pulled-shares";
+import { pulledShares } from "@/lib/pure/sync/pulled-shares";
 
 const part = (id: number, ownerPersonId: number | null, balance: number) => ({
   localId: `performance:${id}`,
@@ -121,27 +121,5 @@ describe("pulledShares", () => {
       5_000,
       undefined,
     ]);
-  });
-});
-
-describe("unclearPulls", () => {
-  const parts = [part(1, 1, 30_000), part(1, 2, 20_000)];
-
-  it("names a pull link that leaves it unclear whose money it is", () => {
-    // One account under two budget accounts, saved without the part's owner.
-    const links = ["a", "b"].map((remoteAccountId) => ({
-      localName: "Account 1",
-      performanceAccountId: 1,
-      remoteAccountId,
-      syncDirection: "pull" as const,
-    }));
-    expect(unclearPulls(links, parts)).toEqual(["Account 1"]);
-  });
-
-  it("names nothing for clear links, or for links that only push", () => {
-    expect(unclearPulls([link(1, 1, "a")], parts)).toEqual([]);
-    expect(
-      unclearPulls([link(1, 1, "a", "push"), link(1, 1, "b", "push")], parts),
-    ).toEqual([]);
   });
 });

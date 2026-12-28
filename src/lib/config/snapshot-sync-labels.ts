@@ -16,12 +16,7 @@ type SavedPush = {
   notSent?: readonly NotSentPart[];
 };
 
-type SavedPull = {
-  pulled: number;
-  error?: string;
-  /** Links Ledgr took no balance from: it can't tell where the money belongs. */
-  unclear?: readonly string[];
-};
+type SavedPull = { pulled: number; error?: string };
 
 function notSentNote(parts: readonly NotSentPart[]): string {
   if (parts.length === 0) return "";
@@ -54,11 +49,6 @@ function pushedNote(push: SavedPush): string {
   return push.accountsSkipped ? " Your budget app is already up to date." : "";
 }
 
-function unclearNote(names: readonly string[]): string {
-  if (names.length === 0) return "";
-  return ` Not read from your budget app: ${formatList(names)}. Ledgr can't tell where that money belongs. In Settings → Integrations, remove all links of each account named here. Then link each owner's part again, to one budget account.`;
-}
-
 /** The message after a save, or null when there is nothing to say about the budget app. */
 export function snapshotSavedToast(
   push: SavedPush,
@@ -69,7 +59,7 @@ export function snapshotSavedToast(
   duration: number | undefined;
 } | null {
   const read = pull.error ? failedNote("Budget app read", pull.error) : "";
-  const leftOut = `${unclearNote(pull.unclear ?? [])}${notSentNote(push.notSent ?? [])}`;
+  const leftOut = notSentNote(push.notSent ?? []);
   const notes = `${pushedNote(push)}${read}${leftOut}`;
   if (notes === "") return null;
   const failed = Boolean(push.error ?? pull.error);

@@ -7,8 +7,9 @@ import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import { eq, inArray } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
+import { userMessageFor } from "@/lib/budget-api/errors";
 import { getPreviousRows } from "@/server/data/snapshot-rows";
-import { pullSnapshotIfConfigured } from "@/server/services/net-worth/snapshot-pull";
+import { pullSnapshotBalances } from "@/server/services/net-worth/snapshot-pull";
 import {
   refreshSnapshotYearDerivatives,
   pushSnapshotIfConfigured,
@@ -162,7 +163,16 @@ export async function createPortfolioSnapshot(
       apiSyncResult: { pushed: false, accountsPushed: 0 },
       apiPullResult: { pulled: 0 },
     };
-  const apiPullResult = await pullSnapshotIfConfigured(ctx.db, snapshot);
+  let apiPullResult: { pulled: number; error?: string };
+  try {
+    apiPullResult = await pullSnapshotBalances(ctx.db, snapshot);
+  } catch (e) {
+    apiPullResult = {
+      pulled: 0,
+      error:
+        userMessageFor(e) ?? (e instanceof Error ? e.message : "Unknown error"),
+    };
+  }
   const apiSyncResult = await pushSnapshotIfConfigured(ctx.db, {
     snapshotId: snapshot.id,
     snapshotDate: input.snapshotDate,

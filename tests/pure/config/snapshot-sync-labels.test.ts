@@ -46,14 +46,14 @@ describe("snapshotSavedToast", () => {
     });
   });
 
-  it("names the links it couldn't read, and a read or push that failed", () => {
+  it("names a read or push that failed", () => {
     const toast = snapshotSavedToast(
       { pushed: false, error: "no answer" },
-      { pulled: 0, unclear: ["Old IRA"], error: "timed out." },
+      { pulled: 0, error: "timed out." },
     );
     expect(toast?.variant).toBe("error");
     expect(toast?.message).toBe(
-      "Snapshot saved. Budget app push failed: no answer. Budget app read failed: timed out. Not read from your budget app: Old IRA. Ledgr can't tell where that money belongs. In Settings → Integrations, remove all links of each account named here. Then link each owner's part again, to one budget account.",
+      "Snapshot saved. Budget app push failed: no answer. Budget app read failed: timed out.",
     );
   });
 });
