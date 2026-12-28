@@ -528,6 +528,7 @@ Each of these settles one figure that could reasonably have gone another way.
 
 - A percent-of-pay contribution with no job of its own counts its person's pay when Ledgr weighs one contribution against another. The HSA limit used counts the employer's HSA money (`limitUsed`).
 - A job's extra paychecks fall only inside its own days, first to last (`findExtraPaycheckMonths`).
+- A budget line linked to a loan holds the loan's principal and interest flat in dollars, and drops it the year after payoff. The rest of the line, such as taxes and insurance, grows with the budget and stays. A budget typed as an amount has no lines, so all of it grows (`expense-endings.ts`).
 - Guardrails' capital-preservation cut stops in the Projection's final 15 years. It counts back from the Projection's last year, not from anyone's age (`guyton-klinger.ts`).
 - With pay and no contributions entered, a household saves nothing. The 25% default is used only when no pay is known (`profileSwitchFrom`).
 - When a changed contribution rate has no contribution to follow, its money goes to Retirement accounts of that kind, by balance. With $0 in them, it follows each person's other part of the same account, then goes in equal shares (`partShares`).
@@ -628,7 +629,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 - **Performance gets a doorway.** An account's year record exists once a snapshot or a typed figure names it. The current year is read from the calendar, not stored.
 - **One reading of which jobs pay when.** A job pays in the months between its dates, read against today's date. Balances still come from the latest snapshot.
 - **Every year before withdrawals start draws what pay and Social Security do not cover.** Locked money is drawn last, with the 10% penalty shown on the year. "Unmet" means nothing is left. The gap-year special case, its switch and each account's own penalty switch go.
-- A mortgage line in the Retirement budget stays flat until payoff. Today it rises with inflation.
 - The employer match is credited to the account whose contribution earns it.
 - A Traditional IRA contribution is deducted from the year's tax, with the law's phase-out.
 - Mortgage payoff and refinance figures run from the linked lender balance.

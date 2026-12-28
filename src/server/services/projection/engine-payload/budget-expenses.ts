@@ -126,7 +126,7 @@ export async function resolvePhaseExpenses(
   const accumulationExpenses =
     opts.accumulationExpenseOverride ??
     computeBudgetAnnualTotal(resolvedAccItems, accCol, accProfile);
-  // Before the expense endings read it: an ending is a share of this total.
+  // Before the expense endings read it: a loan payment is never more than this total.
   const decumulationExpenses = withExpenseDelta(
     retirementBudget.annualExpenses ??
       computeBudgetAnnualTotal(resolvedDecumulationItems, decCol, decProfile),

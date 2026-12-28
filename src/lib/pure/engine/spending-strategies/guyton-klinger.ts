@@ -1,7 +1,8 @@
 /**
  * Guyton-Klinger guardrails on the withdrawal rate (spending less Social Security, over balance).
- * Raises and cuts move the portfolio draw; an SS change (in today's dollars) rescales the anchor
- * instead. Cross-year state is owned by the orchestrator and passed in each year.
+ * Raises and cuts are a share of the portfolio draw, a flat loan payment included, and land on the
+ * rest of spending. A change in Social Security or in the loan payments (in today's dollars)
+ * rescales the anchor instead. Cross-year state is owned by the orchestrator.
  */
 import { roundToCents } from "../../../utils/math";
 import type {
@@ -32,8 +33,11 @@ export interface GuytonKlingerParams {
 
 export interface GuytonKlingerInput {
   params: GuytonKlingerParams;
-  /** Current projected expenses (already inflation-adjusted by orchestrator). */
+  /** The growing part of spending (already inflation-adjusted by orchestrator): every raise and
+   *  cut lands here. */
   projectedExpenses: number;
+  /** The year's flat loan payments, drawn on top of it. */
+  loanPayments: number;
   /** Total portfolio balance at start of year (pre-withdrawal). */
   portfolioBalance: number;
   /** Social Security paid this year — the part of spending the portfolio
@@ -59,6 +63,8 @@ export interface GuytonKlingerInput {
   /** The Social Security the anchor reflects, in today's dollars; null in
    *  the first year. */
   priorSsIncome: number | null;
+  /** The loan payments the anchor reflects, in today's dollars. */
+  priorLoanPayments: number;
 }
 
 interface GuytonKlingerResult {
@@ -75,22 +81,29 @@ interface GuytonKlingerResult {
    *  `priorSsIncome`. Held at last year's through a year the portfolio
    *  pays nothing, so the first year it pays again rescales from there. */
   ssIncomeJudged: number | null;
+  /** The loan payments the anchor now reflects, in today's dollars, held likewise. */
+  loanPaymentsJudged: number;
 }
 
-/** The anchor rescaled for a Social Security change: the portfolio's share of the same spending
- *  before and after, both benefits at this year's prices. Unchanged when either share is zero. */
-function rescaleForSocialSecurity(
+/** The anchor rescaled when Social Security less the loan payments changes in today's dollars (a
+ *  benefit starts, a payment loses value to inflation, a loan is paid off): the portfolio's share
+ *  of the same spending before and after, both at this year's prices. None of these is a market
+ *  move, so none may trip a guardrail. Unchanged when either share is zero. */
+function rescaleForIncome(
   anchor: number,
   spending: number,
-  priorSsToday: number | null,
-  ssToday: number,
-  ss: number,
+  priorIncomeToday: number | null,
+  incomeToday: number,
+  income: number,
   growthFactor: number,
 ): number {
-  if (priorSsToday === null || Math.abs(ssToday - priorSsToday) <= 0.01)
+  if (
+    priorIncomeToday === null ||
+    Math.abs(incomeToday - priorIncomeToday) <= 0.01
+  )
     return anchor;
-  const before = Math.max(0, spending - priorSsToday * growthFactor);
-  const after = Math.max(0, spending - ss);
+  const before = Math.max(0, spending - priorIncomeToday * growthFactor);
+  const after = Math.max(0, spending - income);
   return before > 0 && after > 0 ? anchor * (after / before) : anchor;
 }
 
@@ -115,6 +128,16 @@ export function applyGuytonKlinger(
   let { projectedExpenses, initialWithdrawalRate } = input;
   let guardrailTriggered: GuytonKlingerResult["guardrailTriggered"] = null;
 
+  const growthFactor = input.ssGrowthFactor ?? 1;
+  const { loanPayments } = input;
+  // A typed figure holds the payment inside it: the draw hasn't lost it, so it isn't a change.
+  const priorLoanPayments = hasBudgetOverride ? 0 : input.priorLoanPayments;
+  // What the anchor reflects once this year is judged.
+  const thisYear = {
+    ssIncomeJudged: input.ssIncomeToday ?? input.ssIncome,
+    loanPaymentsJudged: loanPayments / growthFactor,
+  };
+
   // Depleted (under $1, the engine's own line — rounding can leave cents)
   // has no rate to judge.
   if (portfolioBalance < 1) {
@@ -123,14 +146,15 @@ export function applyGuytonKlinger(
       guardrailTriggered: null,
       initialWithdrawalRate,
       baseSpending: projectedExpenses,
-      ssIncomeJudged: input.ssIncomeToday ?? input.ssIncome,
+      ...thisYear,
     };
   }
 
-  const ssToday = input.ssIncomeToday ?? input.ssIncome;
-  // What the portfolio pays of a spending figure.
-  const portfolioShare = (spending: number) =>
-    Math.max(0, spending - input.ssIncome);
+  // What's left of Social Security for the growing part of spending once it has paid the loans;
+  // below 0, the portfolio pays the loans too.
+  const income = input.ssIncome - loanPayments;
+  // What the portfolio pays in all when the growing part is `spending`.
+  const portfolioShare = (spending: number) => Math.max(0, spending - income);
 
   if (initialWithdrawalRate === null) {
     // First year the portfolio pays anything: capture the initial rate.
@@ -143,7 +167,7 @@ export function applyGuytonKlinger(
         guardrailTriggered: null,
         initialWithdrawalRate: null,
         baseSpending: projectedExpenses,
-        ssIncomeJudged: input.ssIncomeToday ?? input.ssIncome,
+        ...thisYear,
       };
     initialWithdrawalRate = share / portfolioBalance;
     return {
@@ -151,12 +175,12 @@ export function applyGuytonKlinger(
       guardrailTriggered: null,
       initialWithdrawalRate,
       baseSpending: projectedExpenses,
-      ssIncomeJudged: input.ssIncomeToday ?? input.ssIncome,
+      ...thisYear,
     };
   }
 
-  // A year SS covers all spending has no rate and no withdrawal rule; the anchor and its
-  // `ssIncomeJudged` carry through, so the next paying year rescales from the pre-cover level
+  // A year SS covers all spending has no rate and no withdrawal rule; the anchor and what it
+  // reflects carry through, so the next paying year rescales from the pre-cover level
   // instead of reading spending growth as a jump in the rate.
   const covered = (spending: number) => ({
     projectedExpenses: spending,
@@ -164,18 +188,21 @@ export function applyGuytonKlinger(
     initialWithdrawalRate,
     baseSpending: spending,
     ssIncomeJudged: input.priorSsIncome,
+    loanPaymentsJudged: priorLoanPayments,
   });
   if (portfolioShare(projectedExpenses) <= 0) return covered(projectedExpenses);
 
-  // This year's initial rate, restated for a Social Security change on the
-  // year's spending before any rule.
-  const anchor = rescaleForSocialSecurity(
+  // This year's initial rate, restated for a change in Social Security or the loan payments on
+  // the year's spending before any rule.
+  const anchor = rescaleForIncome(
     initialWithdrawalRate,
     projectedExpenses,
-    input.priorSsIncome,
-    ssToday,
-    input.ssIncome,
-    input.ssGrowthFactor ?? 1,
+    input.priorSsIncome === null
+      ? null
+      : input.priorSsIncome - priorLoanPayments,
+    thisYear.ssIncomeJudged - thisYear.loanPaymentsJudged,
+    income,
+    growthFactor,
   );
   initialWithdrawalRate = anchor;
   // Each rate is judged as dollars of draw, in cents, so a rate exactly on a
@@ -227,7 +254,7 @@ export function applyGuytonKlinger(
     guardrailTriggered,
     initialWithdrawalRate,
     baseSpending: projectedExpenses,
-    ssIncomeJudged: input.ssIncomeToday ?? input.ssIncome,
+    ...thisYear,
   };
 }
 
@@ -255,6 +282,7 @@ export function applyGuytonKlingerStrategy(
   const gkResult = applyGuytonKlinger({
     params: gkParams,
     projectedExpenses: input.projectedExpenses,
+    loanPayments: input.loanPayments,
     portfolioBalance: input.portfolioBalance,
     ssIncome: input.ssIncome,
     ssIncomeToday: input.ssIncomeToday,
@@ -266,6 +294,7 @@ export function applyGuytonKlingerStrategy(
     initialWithdrawalRate: input.crossYearState.initialWithdrawalRate,
     priorYearReturn: input.crossYearState.priorYearReturn,
     priorSsIncome: input.crossYearState.priorYearSsIncome,
+    priorLoanPayments: input.crossYearState.priorYearLoanPayments,
   });
 
   return {
@@ -278,6 +307,7 @@ export function applyGuytonKlingerStrategy(
         gkResult.initialWithdrawalRate,
       priorYearSpending: gkResult.baseSpending,
       priorYearSsIncome: gkResult.ssIncomeJudged,
+      priorYearLoanPayments: gkResult.loanPaymentsJudged,
     },
   };
 }
