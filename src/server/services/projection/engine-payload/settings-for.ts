@@ -5,10 +5,7 @@
 import { MONTHS_PER_YEAR } from "@/lib/constants";
 import { finiteNumberOrNull, toNumber } from "@/lib/utils/numbers";
 import { zDecimal } from "@/lib/utils/zod-fields";
-import {
-  missingRaiseRateNote,
-  missingSocialSecurityNote,
-} from "@/lib/config/display-labels/retirement-projection";
+import { missingSocialSecurityNote } from "@/lib/config/display-labels/retirement-projection";
 import {
   fraBirthYear,
   fullRetirementStartAge,
@@ -49,8 +46,8 @@ export function settingsFor(personId: number, profile: ActiveProfileRows) {
   return {
     retirementAge: pp?.retirementAge ?? household.retirementAge,
     endAge: pp?.endAge ?? household.endAge,
-    // Only the per-person row holds it: null or no number is missing (warned),
-    // never another person's. An explicit 0 is a real rate (a cap, a freeze).
+    // Only the per-person row holds it: null or no number is "follow inflation",
+    // never another person's rate. An explicit 0 is a real rate (a freeze).
     salaryAnnualIncrease: finiteNumberOrNull(pp?.salaryAnnualIncrease),
     // Only the per-person row holds it: null, or text a save would refuse, is
     // missing (no benefit, warned), so the engine and the screens read one number.
@@ -67,22 +64,10 @@ export function settingsFor(personId: number, profile: ActiveProfileRows) {
 export const householdPersonValues = (profile: ActiveProfileRows) =>
   settingsFor(profile.household.personId, profile);
 
-/** A person's raise rate as a growth rate (settingsFor's): none stored grows by
- *  none, with the projection's note naming them. */
-export function raiseRateFor(
-  { id, name }: { id: number; name: string },
-  profile: ActiveProfileRows,
-): { rate: number; note?: string } {
-  const rate = settingsFor(id, profile).salaryAnnualIncrease;
-  return rate == null
-    ? { rate: 0, note: missingRaiseRateNote(name) }
-    : { rate };
-}
-
 /**
  * Each person's retirement settings in the active profile (per-person
  * age display and editing), with the what-if retirement age applied, and
- * a note naming each person with no raise rate or benefit stored.
+ * a note naming each person with no benefit stored.
  */
 export function perPersonSettingsFor(
   people: RetirementData["people"],
@@ -92,8 +77,6 @@ export function perPersonSettingsFor(
   const notes: string[] = [];
   const perPersonSettings = people.map((p) => {
     const own = settingsFor(p.id, activeProfileRows);
-    if (own.salaryAnnualIncrease == null)
-      notes.push(missingRaiseRateNote(p.name));
     if (own.socialSecurityPia == null)
       notes.push(missingSocialSecurityNote(p.name));
     const ssStartAge = own.ssStartAge ?? fullRetirementStartAge(p.dateOfBirth);
@@ -104,8 +87,8 @@ export function perPersonSettingsFor(
       dateOfBirth: p.dateOfBirth,
       retirementAge: own.retirementAge + (opts.retirementAgeDelta ?? 0),
       endAge: own.endAge,
-      // The effective raise rate: the per-person control edits it directly.
-      // Null = none stored (warned): a save never turns it into 0.
+      // The raise rate as typed: the per-person control edits it directly.
+      // Null = none typed: pay follows inflation. A save never turns it into 0.
       salaryAnnualIncrease:
         own.salaryAnnualIncrease == null
           ? null

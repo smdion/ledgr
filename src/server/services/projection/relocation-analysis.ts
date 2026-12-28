@@ -45,7 +45,6 @@ import { loadFiChoice } from "@/server/services/net-worth/fi-basis";
 import {
   activeProfileRows,
   householdPersonValues,
-  raiseRateFor,
 } from "@/server/services/projection/engine-payload/settings-for";
 import type { Db } from "@/lib/db";
 import { loadProfileNotes as readNotes } from "@/server/services/contributions/active-field-notes";
@@ -260,8 +259,6 @@ export async function computeRelocationAnalysis(
   if ("notConfigured" in growth)
     return { result: null, scenarios: null, ...growth };
 
-  const raise = raiseRateFor(primaryPerson, profileRows);
-
   const result = calculateRelocation({
     current: {
       monthlyExpenses: currentMonthly,
@@ -277,7 +274,7 @@ export async function computeRelocationAnalysis(
     fiSpending: fi.spending,
   });
   const notes = [...typed.notes, ...(settings.inflationHeld?.notes ?? [])];
-  const warnings = [...salaryNotes, raise.note ?? [], ...notes].flat();
+  const warnings = [...salaryNotes, ...notes];
   result.reasons.push(...typed.reasons, ...adjusted.reasons);
   return {
     result: { ...result, warnings },

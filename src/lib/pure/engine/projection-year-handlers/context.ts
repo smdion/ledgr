@@ -32,7 +32,7 @@ import type { EnginePart } from "../../accounts/account-balances.types";
 export function buildProjectionContext(
   input: ProjectionInput,
   validated: {
-    salaryGrowthRate: number;
+    salaryGrowthRate: number | null;
     inflationRate: number;
     postRetirementRaise: number | undefined;
   },

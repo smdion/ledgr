@@ -1252,7 +1252,7 @@
       {
         "id": "ENG-08",
         "section": "Engine",
-        "computes": "Salary growth per person; whose salary each working year's is",
+        "computes": "Salary growth per person: the raise typed, else the year's inflation (in the Simulation, the run's own); whose salary each working year's is",
         "authority": "Ledgr's own rule (user assumption)",
         "status": "Ledgr's own rule",
         "tests": "1 test case worked out by hand is known to fail today.",
@@ -1801,7 +1801,7 @@
       {
         "id": "SIM-07",
         "section": "Simulation",
-        "computes": "Inflation shocks per trial; each year's shock moves the Spending raise by the same amount, so the gap to inflation holds",
+        "computes": "Inflation shocks per trial; each year's shock moves the Spending raise by the same amount, so the gap to inflation holds. Pay with no raise typed follows the shocked rate; a typed raise doesn't move",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "1 test case worked out by hand passes.",
@@ -2896,7 +2896,7 @@
       "section": "Defaults",
       "heading": "Additional engine inputs",
       "text": [
-        "- salary growth rate — annual salary increase rate (e.g. 0.03 = 3%). In a two-person household each person's salary grows at their own rate.",
+        "- salary growth rate — annual salary increase rate (e.g. 0.03 = 3%; null = follows inflation). In a two-person household each person's salary grows at their own rate.",
         "- salary cap — maximum salary ceiling (null = no cap)",
         "- limit growth rate — annual IRS limit inflation rate",
         "- catch-up age — age at which catch-up contributions begin (50 for most accounts)",

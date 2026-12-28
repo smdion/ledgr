@@ -114,7 +114,8 @@ export const retirementProfilePeople = pgTable(
     /** Rule of 55 override: true or null = the computed status; false = this person's employer
      *  plans are ineligible ("what if I'm not at a qualifying job"). Never forces eligibility on. */
     ruleOf55Override: boolean("rule_of_55_override"),
-    /** This person's yearly raise while working; the only copy. Null = none stored, warned. */
+    /** This person's yearly raise while working; the only copy. Null = none typed: pay follows
+     *  inflation. 0 is a typed answer: no raise. */
     salaryAnnualIncrease: decimal("salary_annual_increase", {
       precision: 8,
       scale: 6,
