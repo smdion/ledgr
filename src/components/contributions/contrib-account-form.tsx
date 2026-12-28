@@ -14,6 +14,7 @@ import {
   ACCOUNT_TYPE_CONFIG,
   getAllCategories,
   getDefaultTaxTreatment,
+  getDisplayConfig,
   getParentCategory,
 } from "@/lib/config/account-types";
 import type { AccountCategory } from "@/lib/config/account-types";
@@ -21,6 +22,7 @@ import {
   TAX_TREATMENT_LABELS as TAX_LABELS,
   EMPLOYER_MATCH_LABELS as MATCH_LABELS,
   EMPLOYER_MATCH_VALUE_UNIT,
+  EMPLOYER_MONEY_TEXT,
   MATCH_TAX_LABELS,
   HSA_COVERAGE_LABELS,
 } from "@/lib/config/display-labels";
@@ -228,6 +230,11 @@ export function ContributionAccountForm({
     });
   };
 
+  const moneyText =
+    EMPLOYER_MONEY_TEXT[
+      getDisplayConfig(v.accountType, v.subType).employerContribKind
+    ];
+
   return (
     <div className="space-y-3">
       {/* Pinned, so create vs reuse can't be missed. */}
@@ -383,8 +390,8 @@ export function ContributionAccountForm({
             <FormField
               label={
                 EMPLOYER_MATCH_VALUE_UNIT[v.employerMatchType] === "$"
-                  ? "Match Amount"
-                  : "Match Value"
+                  ? moneyText.amount
+                  : moneyText.percent
               }
             >
               <FormInput
@@ -404,7 +411,7 @@ export function ContributionAccountForm({
                 placeholder={
                   EMPLOYER_MATCH_VALUE_UNIT[v.employerMatchType] === "$"
                     ? "e.g. 400"
-                    : "e.g. 50"
+                    : moneyText.example
                 }
               />
             </FormField>

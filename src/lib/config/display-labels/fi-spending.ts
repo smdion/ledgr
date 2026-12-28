@@ -39,8 +39,8 @@ export const fiRateHelp = (mode: FiSpendingMode) =>
 /** Setting up a projection: the people and the Retirement Profile's settings (admin only). */
 const SET_UP_PROJECTION: Remedy = {
   gate: "admin",
-  how: "Add a primary person and Retirement settings to use the Retirement budget.",
-  what: "add a primary person and Retirement settings to use the Retirement budget",
+  how: "Add a primary person, Retirement settings and a Retirement budget to use it.",
+  what: "add a primary person, Retirement settings and a Retirement budget to use it",
 };
 
 /** The FI card's note when the Retirement budget is chosen but no projection runs. */

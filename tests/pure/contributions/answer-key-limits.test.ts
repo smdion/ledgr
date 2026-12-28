@@ -465,6 +465,7 @@ describe("limits: total additions and mega backdoor room", () => {
           personId: 1,
           performanceAccountId: null,
           accountType: "401k",
+          subType: null,
           parentCategory: "Retirement",
           annual: emp,
           contributionMethod,

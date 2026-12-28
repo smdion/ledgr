@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
 import {
@@ -16,6 +16,7 @@ import {
   copySavingsGoalLinks,
 } from "@/server/data/category-links";
 import { listBudgetProfileIds } from "@/server/data/budget-rows";
+import { loadItemToFund } from "@/server/services/savings/item-to-fund";
 import { loadSavingsFunds } from "@/server/data/savings-funds";
 import {
   clearEmergencyFund,
@@ -67,36 +68,46 @@ const goalBounds = fitsColumnsOf(schema.savingsGoals);
 export const goalProcedures = {
   // ══ CONVERSION: BUDGET ITEM ↔ SAVINGS GOAL ══
 
-  /** Convert a budget item into a savings goal, transferring the API category link. */
+  /** What converting a budget item into a savings goal does in the other Budget Profiles that have the same line: what the goal gets a month there, and whether the line goes. */
+  computeItemToFund: protectedProcedure
+    .input(z.object({ budgetItemId: zId }))
+    .query(async ({ ctx, input }) => {
+      const parts = await loadItemToFund(ctx.db, input.budgetItemId);
+      return parts.flatMap(({ profileName, monthly, line }) =>
+        line && line.id !== input.budgetItemId
+          ? [{ profileName, monthly, removed: line.removed }]
+          : [],
+      );
+    }),
+
+  /** Convert a budget item into a savings goal, transferring its monthly amount and the API category link. The same line in another Budget Profile goes too, and the goal gets that line's own amount there; a line linked to something the goal can't carry stays, with $0 for the goal. */
   convertBudgetItemToGoal: savingsProcedure
     .input(
       z
         .object({
           budgetItemId: zId,
           goalName: z.string().min(1),
-          monthlyContribution: zDecimal.default("0"),
           targetAmount: zDecimal.nullable().optional(),
           targetMode: targetModeSchema.default("ongoing"),
           // Which service's link to carry over; omitted copies every service the item
           // is linked to.
           service: budgetApiServiceSchema.optional(),
         })
-        .superRefine(goalBounds)
-        .superRefine(fitsColumnsOf(schema.savingsGoalProfileAllocations)),
+        .superRefine(goalBounds),
     )
-    .mutation(async ({ ctx, input }) => {
-      // Fetch the budget item
-      const [item] = await ctx.db
-        .select()
-        .from(schema.budgetItems)
-        .where(eq(schema.budgetItems.id, input.budgetItemId));
-      if (!item)
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: "Budget item not found",
-        });
+    .mutation(({ ctx, input }) =>
+      ctx.db.transaction(async (tx) => {
+        // An item can link to EACH service at once; an explicit `input.service` copies
+        // just that one, omitted copies every linked service so none is lost.
+        const servicesToCopy = input.service
+          ? [input.service]
+          : BUDGET_API_SERVICE_VALUES;
+        const parts = await loadItemToFund(
+          tx,
+          input.budgetItemId,
+          servicesToCopy,
+        );
 
-      return ctx.db.transaction(async (tx) => {
         // Create the savings goal WITHOUT the raw (dead) API-linking columns —
         // the link, if any, is copied below via copySavingsGoalLinks.
         const [goal] = await tx
@@ -109,43 +120,33 @@ export const goalProcedures = {
           .returning();
 
         if (goal) {
-          // An item can link to EACH service at once; an explicit `input.service` copies
-          // just that one, omitted copies every linked service so none is lost.
-          const servicesToCopy = input.service
-            ? [input.service]
-            : BUDGET_API_SERVICE_VALUES;
           for (const service of servicesToCopy) {
             await copySavingsGoalLinks(tx, {
-              fromBudgetItemId: item.id,
+              fromBudgetItemId: input.budgetItemId,
               toSavingsGoalId: goal.id,
               service,
             });
           }
-        }
-
-        // Funding is per-profile with no shared default — seed every existing
-        // budget profile with the converted amount (closest match to the old
-        // shared-default behavior; the user can customize per-profile after).
-        const profiles = await listBudgetProfileIds(tx);
-        if (goal && profiles.length > 0) {
           await tx.insert(schema.savingsGoalProfileAllocations).values(
-            profiles.map((p) => ({
+            parts.map((p) => ({
               goalId: goal.id,
-              budgetProfileId: p.id,
+              budgetProfileId: p.profileId,
               allocationPercent: null,
-              monthlyContribution: input.monthlyContribution,
+              monthlyContribution: String(p.monthly),
             })),
           );
         }
 
-        // Delete the budget item
+        const removedIds = parts.flatMap(({ line }) =>
+          line?.removed ? [line.id] : [],
+        );
         await tx
           .delete(schema.budgetItems)
-          .where(eq(schema.budgetItems.id, input.budgetItemId));
+          .where(inArray(schema.budgetItems.id, removedIds));
 
         return goal;
-      });
-    }),
+      }),
+    ),
 
   /** Convert a savings goal into a budget item, transferring the API category link. */
   convertGoalToBudgetItem: savingsProcedure

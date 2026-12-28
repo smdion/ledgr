@@ -130,6 +130,7 @@ export function calculateProjection(
 
   return {
     projectionByYear: state.projectionByYear,
+    openingRetirementBalance: state.openingRetirementBalance,
     firstOverflowYear: state.firstOverflowYear,
     firstOverflowAge: state.firstOverflowAge,
     firstOverflowAmount: state.firstOverflowAmount,

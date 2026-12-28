@@ -282,6 +282,7 @@ export async function buildEnginePayload(
     accumulationContributionLines,
     decumulationExpenses,
     decumulationTyped,
+    noRetirementBudget,
     retirementBudget,
   } = await resolvePhaseExpenses(db, {
     allBudgetProfiles,
@@ -595,8 +596,12 @@ export async function buildEnginePayload(
       .filter((v, i, a) => a.indexOf(v) === i)
       .sort((a, b) => a - b),
     relevantReturnRates: growth.rates,
-    /** Why projections can't run: no growth rate covers the current age. */
-    notConfigured: growth.notConfigured,
+    /** Why projections can't run: no growth rate covers the current age, or no Retirement
+     *  budget says what to spend. */
+    notConfigured:
+      growth.notConfigured ??
+      (noRetirementBudget ? ("no_retirement_budget" as const) : null),
+    noRetirementBudget,
     growthModel,
     displayContribRate,
     noContribData,

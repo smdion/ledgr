@@ -112,6 +112,7 @@ describe("computeGroupedEmployerMatch", () => {
     personId: 1,
     performanceAccountId: null,
     accountType: "401k",
+    subType: null,
     parentCategory: "Retirement",
     annual: 6000,
     contributionMethod: "percent_of_salary",

@@ -18,7 +18,7 @@ import {
 } from "@/lib/utils/colors";
 import { useScenario } from "@/lib/context/scenario-context";
 import { OVER_LIMIT_THRESHOLD } from "@/lib/constants";
-import { safeDivide } from "@/lib/utils/math";
+import { discountShare } from "@/lib/pure/contributions/employer-match";
 import {
   ContributionPeriodToggle,
   getContributionMultiplier,
@@ -285,11 +285,10 @@ function ContributionsCardImpl() {
                               >
                                 +
                                 {formatPercent(
-                                  safeDivide(
-                                    at.employerMatch,
+                                  discountShare(
                                     at.employeeContrib,
-                                    0,
-                                  )!,
+                                    at.employerMatch,
+                                  ),
                                 )}{" "}
                                 {at.employerMatchLabel}
                               </span>

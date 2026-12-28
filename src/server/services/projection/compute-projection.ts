@@ -92,7 +92,7 @@ export async function computeProjection({
     snapshotId: input.snapshotId,
   });
   if (!payload) return { result: null };
-  // No return rate: a state, not an engine throw.
+  // Not set up: a state, not an engine throw.
   if (payload.notConfigured)
     return { result: null, notConfigured: payload.notConfigured };
 

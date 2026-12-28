@@ -49,6 +49,7 @@ export type PlanSettingsBaseline = {
       result: Pick<
         ProjectionResult,
         | "projectionByYear"
+        | "openingRetirementBalance"
         | "retirementDepletionYear"
         | "accountDepletions"
         | "firstDecumulationYearStatedNeed"
@@ -218,7 +219,7 @@ export function planSettingsReadingOf(
       returnNow: returnRates.currentRate,
       returnInRetirement: returnRates.postRetirementRate,
       returnTable: returnRates.schedule,
-      firstYearRate: yearOneRate(years),
+      firstYearRate: yearOneRate(result),
       strategy: {
         label: strategy.label,
         rule: strategy.spendingRule,

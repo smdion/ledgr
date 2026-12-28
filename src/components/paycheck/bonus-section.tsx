@@ -8,6 +8,7 @@ import {
   HEADER_BONUS_LABEL,
 } from "@/lib/config/display-labels";
 import { safeDivide } from "@/lib/utils/math";
+import { paidBonus } from "@/lib/pure/paycheck/year-totals";
 import { useToday } from "@/lib/hooks/use-today";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
@@ -266,21 +267,12 @@ export function BonusSection({
   /** Where this section's edits save. */
   note?: string;
 }) {
-  const { bonusEstimate } = paycheck;
   const editable = !readOnly && !salaryReadOnly;
   // Shown even with no bonus, so a bonus can be added here (a 0% row is
   // the way in) instead of the section disappearing.
-  const hasBonus = bonusEstimate.bonusGross > 0;
-  // The job's check that pays the bonus this year: none when it falls outside start…last day.
-  const paidOnCheck = paycheck.yearSchedule.some((r) => r.bonusGross > 0);
-  const fedRate = safeDivide(
-    bonusEstimate.bonusFederalWithholding,
-    bonusEstimate.bonusGross,
-  );
-  const takeHomeRate = safeDivide(
-    bonusEstimate.bonusNet,
-    bonusEstimate.bonusGross,
-  );
+  const hasBonus = paycheck.bonusEstimate.bonusGross > 0;
+  // None when the bonus falls outside the job's start…last day.
+  const paid = paidBonus(paycheck);
 
   return (
     <div className="space-y-2">
@@ -308,12 +300,10 @@ export function BonusSection({
           }
         />
 
-        {hasBonus && paidOnCheck && (
+        {paid && (
           <div className="border-subtle mt-1 space-y-1 border-t pt-2">
             <FieldRow label="Gross">
-              <span className="font-medium">
-                {formatCurrency(bonusEstimate.bonusGross)}
-              </span>
+              <span className="font-medium">{formatCurrency(paid.gross)}</span>
             </FieldRow>
             <FieldRow
               label={
@@ -322,16 +312,14 @@ export function BonusSection({
                   <HelpTip text={BONUS_TIPS.federalSupplemental} />
                 </>
               }
-              hint={`at ${formatPercent(fedRate, 0)}`}
+              hint={`at ${formatPercent(safeDivide(paid.federal, paid.gross), 0)}`}
             >
               <span className="text-muted">
-                -{formatCurrency(bonusEstimate.bonusFederalWithholding)}
+                -{formatCurrency(paid.federal)}
               </span>
             </FieldRow>
             <FieldRow label="Social Security + Medicare">
-              <span className="text-muted">
-                -{formatCurrency(bonusEstimate.bonusFica)}
-              </span>
+              <span className="text-muted">-{formatCurrency(paid.fica)}</span>
             </FieldRow>
             {bonusAccounts.map((a) => (
               <FieldRow key={a.id} label={a.name}>
@@ -346,11 +334,11 @@ export function BonusSection({
             )}
             <FieldRow
               label={<span className="font-medium">Net</span>}
-              hint={`${formatPercent(takeHomeRate, 1)} take-home`}
+              hint={`${formatPercent(safeDivide(paid.net, paid.gross), 1)} take-home`}
               className="border-subtle border-t pt-1"
             >
               <span className="font-semibold text-green-700">
-                {formatCurrency(bonusEstimate.bonusNet)}
+                {formatCurrency(paid.net)}
               </span>
             </FieldRow>
           </div>

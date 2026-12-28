@@ -118,6 +118,34 @@ const typeOf = (p: Awaited<ReturnType<typeof summaryFor>>, key: string) =>
   p.accountTypes.find((a) => a.categoryKey === key)!;
 
 describe("the Contributions page's Projected view: this tax year's money", () => {
+  // $10,000 paid at a discount d buys $10,000 ÷ (1 − d) of stock.
+  it.each([
+    ["the account's own 15%", {}, 1_764.71],
+    ["a profile's 10% in place of it", { employerMatchRate: "0.1" }, 1_111.11],
+    ["a profile's 5% in place of it", { employerMatchRate: "0.05" }, 526.32],
+  ])("a stock plan's discount follows %s", async (_, override, worth) => {
+    const p = await summaryFor({}, [
+      {
+        row: {
+          accountType: "brokerage",
+          subType: "ESPP",
+          parentCategory: "Portfolio",
+          taxTreatment: "after_tax",
+          employerMatchType: "percent_of_contribution",
+          employerMatchRate: "0.15",
+        },
+        fields: {
+          contributionMethod: "fixed_annual",
+          contributionValue: "10000",
+          ...override,
+        },
+      },
+    ]);
+    const at = typeOf(p, "espp");
+    expect(at.employeeContrib).toBeCloseTo(10_000, 2);
+    expect(at.employerMatch).toBeCloseTo(worth, 2);
+  });
+
   it("a job starting Feb 1 puts in its 11 checks' money, held to the limit", async () => {
     const p = await summaryFor({ startDate: "2026-02-01" }, [perCheck401k]);
     const at = p.accountTypes[0]!;

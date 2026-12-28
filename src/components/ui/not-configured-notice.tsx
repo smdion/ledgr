@@ -1,14 +1,15 @@
 import {
   PROJECTION_NOT_CONFIGURED_MESSAGE,
   SIMULATION_NOT_CONFIGURED_MESSAGE,
-  isProjectionNotConfigured,
   type ProjectionNotConfigured,
   type SimulationNotConfigured,
 } from "@/lib/pure/simulation/not-configured";
+import Link from "next/link";
+import { profilesHref } from "@/lib/config/profile-tabs";
 import { SettingsLink } from "./settings-link";
 
 /** Why a projection or Simulation can't run, as a procedure's
- *  `notConfigured` names it; a missing return rate links to where it's set. */
+ *  `notConfigured` names it; what a projection misses links to where it's set. */
 export function NotConfiguredNotice({
   reason,
 }: {
@@ -23,8 +24,13 @@ export function NotConfiguredNotice({
             Set growth rates
           </SettingsLink>
         </>
-      ) : isProjectionNotConfigured(reason) ? (
-        PROJECTION_NOT_CONFIGURED_MESSAGE[reason]
+      ) : reason === "no_retirement_budget" ? (
+        <>
+          {PROJECTION_NOT_CONFIGURED_MESSAGE.no_retirement_budget}{" "}
+          <Link href={profilesHref("retirement")} className="underline">
+            Set the amount
+          </Link>
+        </>
       ) : (
         SIMULATION_NOT_CONFIGURED_MESSAGE[reason]
       )}

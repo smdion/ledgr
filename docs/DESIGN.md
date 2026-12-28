@@ -214,7 +214,7 @@ Every account has a **parent category**: Retirement or Portfolio. Retirement mon
 
 `irsLimitOrNull` (`irs-limits.ts`) reads a limit and returns null when the year has none.
 
-The employer match terms sit on the contribution row, and a Contribution Profile's entry can replace them. The match is worked out in `employer-match.ts`, in the same folder. It always goes to the Traditional side; a Roth match isn't covered.
+The employer match terms sit on the contribution row, and a Contribution Profile's entry can replace them. The match is worked out in `employer-match.ts`, in the same folder. It always goes to the Traditional side; a Roth match isn't covered. On a stock plan the typed percent is the plan's discount off the share price, so it is worth paid × d ÷ (1 − d). The account type says which (`employerContribKind`).
 
 When a contribution account is created already linked to a tracked account, inactive rows are made for the account type's other tax sides. Linking an existing one later makes none.
 
@@ -337,7 +337,7 @@ They are stored in three tables: `projection_overrides`, `retirement_salary_over
 - The Retirement page keeps an unsaved copy of the withdrawal routing beside the saved one. The unsaved copy wins.
 - The active profile ids and the JSON maps have no foreign keys. Deletes clean them up in code.
 - Social Security has two fields on each person's row: a monthly Benefit and an optional amount at full retirement age. Only the second is adjusted for the claiming age and feeds a spousal benefit.
-- With no Retirement budget chosen, the plan uses the active Budget profile. If there is none, or it is empty, retirement spending is $0 and the plan reads "on track".
+- With no Retirement budget chosen, the plan uses the active Budget profile. If there is none, or it adds up to $0, there is no Projection and no verdict: the page asks for a Retirement budget. The amount can be typed with no Budget profile. A typed $0 counts as an answer.
 
 ## The readings layer
 
@@ -616,12 +616,6 @@ Three places where the code departs from its own rules, on purpose:
 ## Not true yet
 
 These changes are decided and not built. Until each lands, the sections above are the truth. Delete an entry here when its change lands, and fix the section it names.
-
-**Small fixes that come first**
-
-- With no budget at all, the plan shows no verdict and asks for one. Today it spends $0 and reads "on track".
-- The Retirement budget amount can be typed without a Budget profile.
-- The Paycheck page's bonus panel reads the year schedule, so one bonus has one take-home figure.
 
 **The joins between steps**
 

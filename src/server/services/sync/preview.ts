@@ -4,7 +4,7 @@ import type { BudgetApiService } from "@/lib/config/budget-apps";
 import { loansFedBySimplefin } from "@/server/services/sync/loan-feed";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
-import { debtBalance, isOpenDebt } from "@/lib/pure/debts/debt-balance";
+import { debtBalance, unpaidByDate } from "@/lib/pure/debts/debt-balance";
 import { getApiConnection, cacheGet } from "@/lib/budget-api";
 import { currentMonthKey } from "@/lib/utils/date-keys";
 import { parseAppSettings } from "@/lib/pure/household/app-settings";
@@ -262,10 +262,11 @@ export async function computeSyncPreview(
     });
   }
 
-  // Open debts, each a pull target for its balance (as a loan balance).
+  // Debts not past their paid-off date, each a pull target for its balance (as a loan balance):
+  // one saved with no balance yet gets it from the pull.
   const today = ctx.scope.today;
   const debtAccounts = (await ctx.db.select().from(schema.debts))
-    .filter((d) => isOpenDebt(d, today))
+    .filter((d) => unpaidByDate(d, today))
     .map((d) => {
       const now = debtBalance(d);
       return {

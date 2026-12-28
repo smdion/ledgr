@@ -16,6 +16,7 @@ import { OVERFLOW_PRIORITY_TIP } from "@/lib/config/display-labels/overflow-tip"
 import {
   ACCOUNT_TYPE_CONFIG,
   getDefaultTaxTreatment,
+  getDisplayConfig,
 } from "@/lib/config/account-types";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type { ContribRow } from "./contribution-accounts-types";
@@ -31,7 +32,10 @@ import {
   matchValueToStore,
 } from "@/lib/pure/contributions/match-display";
 import { capForForm, capToStore } from "@/lib/utils/match-rate";
-import { EMPLOYER_MATCH_VALUE_UNIT } from "@/lib/config/display-labels";
+import {
+  EMPLOYER_MATCH_VALUE_UNIT,
+  EMPLOYER_MONEY_TEXT,
+} from "@/lib/config/display-labels";
 import { isRothIraContribution } from "@/lib/pure/contributions/roth-ira";
 import { RothRouteSelect } from "@/components/contributions/roth-route-select";
 import type { RothIraRoute } from "@/lib/config/enum-values";
@@ -90,6 +94,10 @@ export function ContributionRow({
   const effectiveMaxMatchPercent =
     activeMatchFields?.employerMaxMatchPct ?? c.employerMaxMatchPct;
   const isPercentMatch = effectiveMatchType === "percent_of_contribution";
+  const moneyText =
+    EMPLOYER_MONEY_TEXT[
+      getDisplayConfig(c.accountType, c.subType).employerContribKind
+    ];
 
   const matchText = formatEmployerMatch(
     effectiveMatchType,
@@ -155,7 +163,7 @@ export function ContributionRow({
               <>
                 <span className="text-faint">·</span>
                 <span className="text-faint">
-                  {matchText} match
+                  {matchText} {moneyText.word}
                   {sharedMatchFrom ? " (combined w/ other split)" : ""}
                 </span>
               </>
@@ -306,15 +314,15 @@ export function ContributionRow({
                 <InlineText
                   label={
                     EMPLOYER_MATCH_VALUE_UNIT[effectiveMatchType] === "$"
-                      ? "Match Amount"
-                      : "Match %"
+                      ? moneyText.amount
+                      : moneyText.percent
                   }
                   value={matchFigureForForm(
                     effectiveMatchType,
                     effectiveMatchValue,
                     effectiveMatchRate,
                   )}
-                  placeholder={isPercentMatch ? "e.g. 50" : "e.g. 400"}
+                  placeholder={isPercentMatch ? moneyText.example : "e.g. 400"}
                   onSave={(val) =>
                     onUpdate?.({
                       employerMatchValue:

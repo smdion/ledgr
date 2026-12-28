@@ -28,6 +28,7 @@ import {
 } from "@/lib/config/account-types";
 import { useSavingsRateReading } from "@/lib/hooks/use-savings-rate-reading";
 import { OVER_LIMIT_THRESHOLD } from "@/lib/constants";
+import { discountShare } from "@/lib/pure/contributions/employer-match";
 import type {
   HouseholdSavings,
   SavingsGroup,
@@ -412,7 +413,10 @@ export function ContributionSnapshot() {
                                   >
                                     +
                                     {formatPercent(
-                                      at.employerMatch / at.employeeContrib,
+                                      discountShare(
+                                        at.employeeContrib,
+                                        at.employerMatch,
+                                      ),
                                     )}{" "}
                                     {employerMatchLabel}
                                   </span>
