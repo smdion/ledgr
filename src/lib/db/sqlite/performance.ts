@@ -101,8 +101,8 @@ export const accountBasis = sqliteTable(
     /** Roth conversions — always tax-free, locked until 59½: the five-year
      *  clocks aren't modelled. */
     conversionBasis: decimalText("conversion_basis").notNull().default("0"),
-    /** Latest tax year with a conversion (null if conversionBasis = 0): a record the household keeps;
-     *  no calculation reads it. */
+    /** Latest tax year with a conversion, as an older version saved it. Nothing reads or writes it;
+     *  the bridge release drops it. */
     latestConversionYear: integer("latest_conversion_year"),
     isFinalized: integer("is_finalized", { mode: "boolean" })
       .notNull()

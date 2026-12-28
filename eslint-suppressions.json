@@ -268,7 +268,7 @@
       "count": 2
     },
     "ratchet/no-raw-input": {
-      "count": 4
+      "count": 3
     }
   },
   "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis.tsx": {
@@ -278,7 +278,7 @@
   },
   "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-groups.tsx": {
     "ratchet/no-raw-input": {
-      "count": 3
+      "count": 2
     }
   },
   "src/app/(dashboard)/tax-buckets/tax-buckets-sections.tsx": {
@@ -1062,7 +1062,7 @@
       "count": 3
     },
     "ratchet/no-raw-input": {
-      "count": 3
+      "count": 2
     }
   },
   "src/components/performance/update-performance-form.tsx": {
@@ -3231,19 +3231,11 @@
       "count": 1
     }
   },
-  "src/lib/pure/investments/fill-suggestions.ts": {
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
-    }
-  },
   "src/lib/pure/investments/flow-suggestions.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
     "ratchet/no-guarded-division": {
-      "count": 1
-    },
-    "ratchet/no-unregistered-fallback": {
       "count": 1
     }
   },

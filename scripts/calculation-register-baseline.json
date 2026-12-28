@@ -314,7 +314,6 @@
     "src/lib/pure/accounts/account-balance.ts:setRoth",
     "src/lib/pure/accounts/account-balance.ts:setTraditional",
     "src/lib/pure/accounts/balance-dates.ts:summarizeBalanceDates",
-    "src/lib/pure/accounts/basis-consistency.ts:findBasisGaps",
     "src/lib/pure/accounts/basis-consistency.ts:findMissingCostBasis",
     "src/lib/pure/accounts/basis-consistency.ts:missingCostBasisWarning",
     "src/lib/pure/accounts/cash-positions.ts:currentCashClass",

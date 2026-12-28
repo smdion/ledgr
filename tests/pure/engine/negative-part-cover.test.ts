@@ -109,7 +109,6 @@ describe("an account part saved below $0", () => {
       year: AS_OF_YEAR,
       contributionBasis: 3_000,
       conversionBasis: 1_000,
-      latestConversionYear: null,
       isSeeded: true,
       updatedAt: "2026-03-07",
     };

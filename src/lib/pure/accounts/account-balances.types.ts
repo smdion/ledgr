@@ -17,7 +17,6 @@ export type RothBasisMeta = {
   year: number;
   contributionBasis: number;
   conversionBasis: number;
-  latestConversionYear: number | null;
   isSeeded: boolean;
   /** The stored figures below zero that read as 0 (`readStoredRothBasis`). */
   belowZero?: BasisBelowZero;

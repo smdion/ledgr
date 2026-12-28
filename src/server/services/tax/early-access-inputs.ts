@@ -32,7 +32,6 @@ export function earlyAccessInputs(rows: {
     | "year"
     | "contributionBasis"
     | "conversionBasis"
-    | "latestConversionYear"
     | "isFinalized"
     | "isSeeded"
     | "updatedAt"
@@ -72,7 +71,6 @@ export function earlyAccessInputs(rows: {
     year: r.year,
     contributionBasis: toNumber(r.contributionBasis),
     conversionBasis: toNumber(r.conversionBasis),
-    latestConversionYear: r.latestConversionYear,
     isFinalized: r.isFinalized,
   }));
   const currentRothBasisRows = Array.from(
@@ -101,7 +99,6 @@ export function earlyAccessInputs(rows: {
         year: r.year,
         contributionBasis: r.contributionBasis,
         conversionBasis: r.conversionBasis,
-        latestConversionYear: r.latestConversionYear,
         isSeeded: raw.isSeeded,
         updatedAt: raw.updatedAt,
       });

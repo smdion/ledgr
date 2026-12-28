@@ -163,7 +163,6 @@ describe("answer key through the engine: the penalty is priced", () => {
           balance: 35_000,
           regular: 5_000,
           conversions: 30_000,
-          latestConversionYear: 2022,
         },
       }),
       {
@@ -192,7 +191,6 @@ describe("answer key through the engine: the penalty is priced", () => {
           balance: 18_000,
           regular: 5_000,
           conversions: 10_000,
-          latestConversionYear: 2024,
         },
       }),
       {

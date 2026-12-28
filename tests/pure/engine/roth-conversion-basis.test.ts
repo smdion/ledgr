@@ -49,7 +49,6 @@ function inPlanConverter(): ProjectionInput {
       balance: 0,
       regular: 0,
       conversions: 0,
-      latestConversionYear: null,
     },
     brokerage: { balance: 300_000, basis: 300_000 },
     spending: 60_000,

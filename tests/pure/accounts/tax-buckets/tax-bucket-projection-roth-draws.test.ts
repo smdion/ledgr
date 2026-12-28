@@ -20,7 +20,6 @@ const now: AccountAnalysisEntry = {
     year: 2026,
     contributionBasis: 20000,
     conversionBasis: 10000,
-    latestConversionYear: 2025,
   } as never,
   costBasis: null,
   ageThresholdStatus: null,

@@ -180,7 +180,6 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
             year: 2025,
             contributionBasis: 10000,
             conversionBasis: 0,
-            latestConversionYear: null,
             isSeeded: false,
             updatedAt: new Date("2025-01-01"),
           },
@@ -216,7 +215,6 @@ describe("Roth growth income correctly reaches MAGI/taxCost in a Roth-conversion
               rothBasisMeta: {
                 ...account.rothBasisMeta,
                 conversionBasis: 240000,
-                latestConversionYear: 2024,
               },
             }
           : account,

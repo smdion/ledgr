@@ -297,7 +297,6 @@ describe("computeWithdrawalEligibility", () => {
         year: 2024,
         contributionBasis: 20000,
         conversionBasis: 0,
-        latestConversionYear: null,
         isSeeded: false,
         updatedAt: new Date("2024-01-01"),
       },
@@ -357,7 +356,6 @@ describe("computeWithdrawalEligibility", () => {
         year: 2026,
         contributionBasis: 60000,
         conversionBasis: 0,
-        latestConversionYear: null,
         isSeeded: false,
         updatedAt: new Date("2026-01-01"),
       },
@@ -397,11 +395,7 @@ describe("computeWithdrawalEligibility", () => {
 
   describe("converted money", () => {
     /** Age 50 in 2026, with one conversion of $20,000. */
-    function rothWithConversion(
-      balance: number,
-      conversionYear: number,
-      contributionBasis = 10000,
-    ) {
+    function rothWithConversion(balance: number, contributionBasis = 10000) {
       const ia = account({
         name: "Roth IRA (converted)",
         category: "ira",
@@ -413,7 +407,6 @@ describe("computeWithdrawalEligibility", () => {
           year: 2026,
           contributionBasis,
           conversionBasis: 20000,
-          latestConversionYear: conversionYear,
           isSeeded: false,
           updatedAt: new Date("2026-01-01"),
         },
@@ -428,22 +421,19 @@ describe("computeWithdrawalEligibility", () => {
       }).byKey.get(indKey(ia))!;
     }
 
-    it.each([2020, 2024])(
-      "is locked with the growth until 59½, whatever its year (%i)",
-      (year) => {
-        const entry = rothWithConversion(50000, year);
-        expect(entry.penaltyFreeAmount).toBe(10000);
-        expect(entry.penaltyExposedAmount).toBe(40000);
-        expect(entry.reason).toEqual({
-          kind: "basis_partial",
-          basis: 10000,
-          lockedAmount: 40000,
-        });
-      },
-    );
+    it("is locked with the growth until 59½", () => {
+      const entry = rothWithConversion(50000);
+      expect(entry.penaltyFreeAmount).toBe(10000);
+      expect(entry.penaltyExposedAmount).toBe(40000);
+      expect(entry.reason).toEqual({
+        kind: "basis_partial",
+        basis: 10000,
+        lockedAmount: 40000,
+      });
+    });
 
     it("alone, with no contributions, leaves nothing open", () => {
-      const entry = rothWithConversion(30000, 2020, 0);
+      const entry = rothWithConversion(30000, 0);
       expect(entry.locked).toBe(true);
       expect(entry.reason).toEqual({ kind: "no_basis" });
     });

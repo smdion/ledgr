@@ -116,8 +116,8 @@ export const accountBasis = pgTable(
     conversionBasis: decimal("conversion_basis", { precision: 14, scale: 2 })
       .notNull()
       .default("0"),
-    /** Latest tax year with a conversion (null if conversionBasis = 0): a record the household keeps;
-     *  no calculation reads it. */
+    /** Latest tax year with a conversion, as an older version saved it. Nothing reads or writes it;
+     *  the bridge release drops it. */
     latestConversionYear: integer("latest_conversion_year"),
     isFinalized: boolean("is_finalized").notNull().default(false),
     /** True for a row finalizeRothBasisForYear carried forward unreviewed (it would understate

@@ -41,7 +41,6 @@ describe("flow totals", () => {
       transfersOut: 100,
       unmatchedTransfers: -100,
       conversionsIn: 300,
-      latestConversionYear: 2026,
       count: 5,
     });
   });

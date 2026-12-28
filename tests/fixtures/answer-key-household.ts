@@ -68,7 +68,6 @@ export interface KeyHousehold {
     balance: number;
     regular: number;
     conversions: number;
-    latestConversionYear: number | null;
   };
   /** Person 1's taxable brokerage account. */
   brokerage?: { balance: number; basis: number };
@@ -237,7 +236,6 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
         year: YEAR,
         contributionBasis: h.rothIra.regular,
         conversionBasis: h.rothIra.conversions,
-        latestConversionYear: h.rothIra.latestConversionYear,
         isSeeded: false,
         updatedAt: new Date(Date.UTC(YEAR, 0, 1)),
       },

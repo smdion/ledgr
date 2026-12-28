@@ -9,7 +9,6 @@ import { basisEntryOf, enteredBasis } from "@/lib/pure/accounts/basis-entry";
 const read = {
   contributionBasis: 0,
   conversionBasis: 3000,
-  latestConversionYear: 2024,
   belowZero: { contributionBasis: -500 },
 };
 
@@ -18,7 +17,6 @@ describe("basisEntryOf", () => {
     expect(basisEntryOf(read)).toEqual({
       contributionBasis: "-500",
       conversionBasis: "3000",
-      latestConversionYear: "2024",
     });
   });
 
@@ -26,7 +24,6 @@ describe("basisEntryOf", () => {
     expect(basisEntryOf(null)).toEqual({
       contributionBasis: "0",
       conversionBasis: "0",
-      latestConversionYear: "",
     });
   });
 });
@@ -54,20 +51,9 @@ describe("enteredBasis", () => {
     });
   });
 
-  it("sends every field for a row not stored yet, and a cleared year as null", () => {
+  it("sends every field for a row not stored yet", () => {
     expect(
-      enteredBasis(null, {
-        contributionBasis: "100",
-        conversionBasis: "",
-        latestConversionYear: "",
-      }),
-    ).toEqual({
-      contributionBasis: "100",
-      conversionBasis: "0",
-      latestConversionYear: null,
-    });
-    expect(
-      enteredBasis(loaded, { ...loaded, latestConversionYear: "" }),
-    ).toEqual({ latestConversionYear: null });
+      enteredBasis(null, { contributionBasis: "100", conversionBasis: "" }),
+    ).toEqual({ contributionBasis: "100", conversionBasis: "0" });
   });
 });

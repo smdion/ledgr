@@ -1094,7 +1094,7 @@
         "authority": "Ledgr's own rule; Form 8606 for the figures kept",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "The latest conversion year is stored and shown, and feeds no figure"
+        "gaps": "none known"
       },
       {
         "id": "RET-26",

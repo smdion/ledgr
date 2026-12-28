@@ -55,7 +55,6 @@ type RothBasisRow = {
   year: number;
   contributionBasis: number;
   conversionBasis: number;
-  latestConversionYear: number | null;
   /** True if this row was auto-seeded at year-end rollover and never
    *  reviewed/confirmed by the user for its own year. */
   isSeeded: boolean;
@@ -69,7 +68,6 @@ function rothBasisMetaOf(row: RothBasisRow): RothBasisMeta {
     year: row.year,
     contributionBasis: row.contributionBasis,
     conversionBasis: row.conversionBasis,
-    latestConversionYear: row.latestConversionYear,
     isSeeded: row.isSeeded,
     updatedAt: row.updatedAt,
     ...(row.belowZero ? { belowZero: row.belowZero } : {}),

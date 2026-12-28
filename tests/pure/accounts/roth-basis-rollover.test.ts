@@ -20,7 +20,6 @@ function row(overrides: Partial<RothBasisRollupRow>): RothBasisRollupRow {
     year: 2025,
     contributionBasis: 10000,
     conversionBasis: 0,
-    latestConversionYear: null,
     isFinalized: false,
     ...overrides,
   };
@@ -136,7 +135,6 @@ describe("computeRothBasisRollover", () => {
       year: 2025,
       contributionBasis: 15000,
       conversionBasis: 2500.5,
-      latestConversionYear: 2023,
     });
     const { rowsToSeed } = computeRothBasisRollover(r ? [r] : [], new Set());
     expect(rowsToSeed).toHaveLength(1);
@@ -146,7 +144,6 @@ describe("computeRothBasisRollover", () => {
       year: 2026,
       contributionBasis: "15000.00",
       conversionBasis: "2500.50",
-      latestConversionYear: 2023,
     });
   });
 

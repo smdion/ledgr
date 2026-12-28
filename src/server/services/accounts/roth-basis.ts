@@ -18,7 +18,6 @@ export type RothBasisEntry = {
   year: number;
   contributionBasis?: string;
   conversionBasis?: string;
-  latestConversionYear?: number | null;
   notes?: string | null;
 };
 
@@ -116,7 +115,6 @@ export async function finalizeRothBasisForYear(
       year: r.year,
       contributionBasis: toNumber(r.contributionBasis),
       conversionBasis: toNumber(r.conversionBasis),
-      latestConversionYear: r.latestConversionYear,
       isFinalized: r.isFinalized,
     })),
     existingNextYearPairs,
@@ -139,7 +137,6 @@ export async function finalizeRothBasisForYear(
           year: r.year,
           contributionBasis: r.contributionBasis,
           conversionBasis: r.conversionBasis,
-          latestConversionYear: r.latestConversionYear,
           isSeeded: true,
         })),
       )

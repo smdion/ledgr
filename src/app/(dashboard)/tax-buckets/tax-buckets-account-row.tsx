@@ -171,9 +171,6 @@ export function RothBasisForm({
   const [conversionBasis, setConversionBasis] = useState(
     loaded?.conversionBasis ?? "",
   );
-  const [latestConversionYear, setLatestConversionYear] = useState(
-    loaded?.latestConversionYear ?? "",
-  );
 
   return (
     <div className="text-caption mt-2 flex flex-wrap items-end gap-2">
@@ -201,25 +198,10 @@ export function RothBasisForm({
           onChange={(e) => setConversionBasis(e.target.value)}
         />
       </label>
-      <label className="flex flex-col">
-        <span className="text-faint">Most recent conversion year</span>
-        <input
-          type="number"
-          className="border-subtle bg-surface w-24 rounded border px-2 py-1"
-          value={latestConversionYear}
-          onChange={(e) => setLatestConversionYear(e.target.value)}
-        />
-      </label>
       <button
         className="bg-primary dark:text-surface-primary rounded px-3 py-1 text-white"
         onClick={() =>
-          onSave(
-            enteredBasis(loaded, {
-              contributionBasis,
-              conversionBasis,
-              latestConversionYear,
-            }),
-          )
+          onSave(enteredBasis(loaded, { contributionBasis, conversionBasis }))
         }
       >
         Save

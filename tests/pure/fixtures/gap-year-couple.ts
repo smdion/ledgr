@@ -36,7 +36,6 @@ export const annRoth = (): IndividualAccountInput => ({
     year: 2026,
     contributionBasis: 400000,
     conversionBasis: 0,
-    latestConversionYear: null,
     isSeeded: false,
     updatedAt: new Date("2026-01-01"),
   },

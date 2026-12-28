@@ -9,7 +9,6 @@ export type RothBasisRollupRow = {
   year: number;
   contributionBasis: number;
   conversionBasis: number;
-  latestConversionYear: number | null;
   isFinalized: boolean;
 };
 
@@ -59,7 +58,6 @@ type SeedRothBasisRow = {
   year: number;
   contributionBasis: string;
   conversionBasis: string;
-  latestConversionYear: number | null;
 };
 
 /**
@@ -87,7 +85,6 @@ export function computeRothBasisRollover(
       year: r.year + 1,
       contributionBasis: r.contributionBasis.toFixed(2),
       conversionBasis: r.conversionBasis.toFixed(2),
-      latestConversionYear: r.latestConversionYear,
     }));
   return { idsToFinalize, rowsToSeed };
 }

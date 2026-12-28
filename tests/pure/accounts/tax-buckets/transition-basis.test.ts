@@ -10,7 +10,6 @@ const meta = {
   year: 2026,
   contributionBasis: 20_000,
   conversionBasis: 10_000,
-  latestConversionYear: 2025,
   isSeeded: false,
   updatedAt: new Date("2026-03-01T12:00:00Z"),
 };
