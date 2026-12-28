@@ -17,6 +17,8 @@ import { loadPerformanceChecks } from "@/server/services/performance/performance
 import { withGainsBehind } from "@/lib/pure/investments/performance-checks";
 import { withRetirementRollup } from "@/lib/pure/investments/retirement-rollup";
 import { flagUncountedRows } from "@/lib/pure/investments/uncounted-rows";
+import { currentRecordYear } from "@/lib/pure/investments/year-records";
+import { calendarYear } from "@/lib/utils/date";
 import {
   performanceAnnualRows,
   performanceCategories,
@@ -51,10 +53,16 @@ export async function computePerformanceSummary(db: Db, reads: RequestScope) {
     ]),
   );
 
-  const { currentYear, annualRows: categoryRows } = performanceAnnualRows(
+  const currentYear = currentRecordYear(
+    annual,
+    accounts,
+    calendarYear(reads.today),
+  );
+  const { annualRows: categoryRows } = performanceAnnualRows(
     annual,
     accounts,
     perfLookups,
+    currentYear,
   );
 
   const { annualRows, unsplitYears } = withRetirementRollup(

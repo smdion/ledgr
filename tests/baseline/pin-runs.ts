@@ -8,7 +8,12 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { vi } from "vitest";
 import type { Db } from "@/lib/db";
-import type { Caller, Household, SeededIds } from "./seed";
+import {
+  snapshotRows,
+  type Caller,
+  type Household,
+  type SeededIds,
+} from "./seed";
 import { NOT_PINNED, writtenRows, type Rows } from "./table-rows";
 
 export type Service = "ynab" | "actual";
@@ -199,55 +204,64 @@ export async function runSyncs(caller: Caller, service: Service) {
   }
 }
 
-/** An invented 2025 for an account worth `total` today. */
-function flows(total: number) {
-  const ending = Math.round(total * 0.9);
-  const beginning = Math.round(total * 0.8);
-  const contributions = Math.round(total * 0.06);
-  const employer = Math.round(total * 0.01);
+/** An invented year for an account that ended it at `ending`, as Update
+ *  Performance saves it. */
+function flows(ending: number) {
+  const beginning = Math.round((ending * 8) / 9);
+  const contributions = Math.round(ending / 15);
+  const employer = Math.round(ending / 90);
   return {
     beginningBalance: String(beginning),
     totalContributions: String(contributions),
     employerContributions: String(employer),
-    yearlyGainLoss: String(ending - beginning - contributions - employer),
+    distributions: "0",
+    rollovers: "0",
+    fees: "0",
+    yearlyGainLoss: (ending - beginning - contributions).toFixed(2),
     endingBalance: String(ending),
   };
 }
 
+/** Saves a snapshot, which makes its accounts' records for the year, then
+ *  types an invented year into each. */
+export async function typeYear(
+  caller: Caller,
+  snapshotDate: string,
+  accounts: ReturnType<typeof snapshotRows>,
+): Promise<{ snapshotId: number } | null> {
+  if (accounts.length === 0) return null;
+  const { id } = await caller.netWorth.portfolioSnapshots.create({
+    snapshotDate,
+    accounts,
+  });
+  const { accountRows } = await caller.performance.computeSummary();
+  await caller.performance.batchUpdateAccounts({
+    accounts: accountRows
+      .filter((r) => r.year === Number(snapshotDate.slice(0, 4)))
+      .map((r) => ({ id: r.id, ...flows(r.endingBalance) })),
+  });
+  return { snapshotId: id };
+}
+
 export const FINALIZE_YEARS = [2025, 2026];
 
-/**
- * A finalize run's first year: an account row for each of `household`'s
- * accounts (invented from its snapshot total) and each person's salary.
- * A refused account row is kept in `written` as `{ $threw }`.
- */
+/** A finalize run's first year: a year-end snapshot at nine tenths of
+ *  `household`'s balances, typed into, and each person's salary. Returns
+ *  the snapshot, if the household has accounts. */
 async function seedFirstYear(
   caller: Caller,
   household: Household,
   ids: SeededIds,
-  written: Record<string, unknown>,
-): Promise<void> {
+): Promise<{ snapshotId: number } | null> {
   const YEARS = FINALIZE_YEARS;
-  for (const account of household.accounts) {
-    const total = account.snapshot.reduce(
-      (sum, row) => sum + Number(row.amount),
-      0,
-    );
-    try {
-      await caller.performance.createAccount({
-        year: YEARS[0]!,
-        performanceAccountId: ids.perf[account.key]!,
-        ...flows(total),
-      });
-    } catch (error) {
-      // el-h5's two accounts of one name, institution and owner share
-      // a year row's unique key, so the second is refused (a v0.11 bug,
-      // account-part-uniqueness.test.ts); that is pinned too.
-      written[`createAccount ${account.key}`] = {
-        $threw: (error as Error).message,
-      };
-    }
-  }
+  const saved = await typeYear(
+    caller,
+    `${YEARS[0]}-12-31`,
+    snapshotRows(household, ids).map((row) => ({
+      ...row,
+      amount: (Number(row.amount) * 0.9).toFixed(2),
+    })),
+  );
   // 2025's salary, recorded as the Historical page does (the year is
   // past, so no Salary Profile stands in): each person's job salary, or
   // 0 for a person with none.
@@ -261,6 +275,7 @@ async function seedFirstYear(
       salary,
     });
   }
+  return saved;
 }
 
 /** One finalize: the rows it wrote, or `{ $threw }` when it threw. */
@@ -290,7 +305,7 @@ export async function finalizeWrites(
   read: () => Promise<Rows>,
 ): Promise<Record<string, unknown>> {
   const written: Record<string, unknown> = {};
-  await seedFirstYear(caller, household, ids, written);
+  await seedFirstYear(caller, household, ids);
   for (const year of FINALIZE_YEARS)
     written[year] = await finalizeOnce(caller, year, read);
   return written;
@@ -332,8 +347,8 @@ const STORED_YEAR_END = {
 /**
  * The variant's run, on `variant` (finalizeVariantHousehold) seeded as
  * `ids`, its 2025 rows invented from `base`'s snapshot. Before 2025 is
- * finalized: 2026 already holds the first account's row (edited once, so
- * its category and Portfolio have 2026 annual rows) and 2025 a stored
+ * finalized: 2026 already holds the first account's row, typed into, both
+ * years' snapshots are deleted (typed records stay) and 2025 has a stored
  * year-end row, written through `db`. Then 2025 is finalized twice; the
  * second is refused (CONFLICT) and writes nothing.
  */
@@ -346,25 +361,16 @@ export async function finalizeVariantWrites(
 ): Promise<Record<string, unknown>> {
   const [first, second] = FINALIZE_YEARS as [number, number];
   const written: Record<string, unknown> = {};
-  await seedFirstYear(caller, base, ids, written);
-
-  const account = base.accounts[0]!;
-  const row = await caller.performance.createAccount({
-    year: second,
-    performanceAccountId: ids.perf[account.key]!,
-    ...flows(1000),
-  });
-  await caller.performance.batchUpdateAccounts({
-    accounts: [
-      {
-        id: row!.id,
-        ...flows(1000),
-        distributions: "0",
-        rollovers: "0",
-        fees: "0",
-      },
-    ],
-  });
+  const saved = [
+    await seedFirstYear(caller, base, ids),
+    await typeYear(caller, `${second}-01-31`, [
+      { ...snapshotRows(base, ids)[0]!, amount: "900" },
+    ]),
+  ];
+  for (const snapshot of saved)
+    await caller.netWorth.portfolioSnapshots.delete({
+      id: snapshot!.snapshotId,
+    });
   const schema = await import("@/lib/db/schema");
   await db.insert(schema.netWorthAnnual).values(STORED_YEAR_END);
 

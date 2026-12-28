@@ -3,6 +3,7 @@
  * this folder. Compare Years shows and prints it.
  */
 import type { Db } from "@/lib/db";
+import { untypedYears } from "@/lib/pure/investments/year-records";
 import {
   yearsToCompare,
   type CompareYear,
@@ -57,6 +58,7 @@ export async function yearCompareReading(
     performanceBuilds.share(ctx.db, ctx.scope.today, () =>
       computePerformanceSummary(ctx.db, ctx.scope),
     );
+  const untyped = untypedYears((await performance()).accountRows);
   const closes = () =>
     closeRecords.share(ctx.db, "closes", () => listYearCloseRecords(ctx.db));
   return {
@@ -65,11 +67,12 @@ export async function yearCompareReading(
     pair,
     sections: years && {
       netWorth: netWorthSection(years, rows, loaded.yearEnd, ctx.scope.asOf),
-      investments: investmentsSection(years, await performance()),
+      investments: investmentsSection(years, await performance(), untyped),
       contributions: await contributionsSection(
         ctx,
         years,
         await performance(),
+        untyped,
         loaded.yearEnd.inputs.people,
       ),
       pay: await paySection(ctx, years, loaded.yearEnd.inputs, await closes()),

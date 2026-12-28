@@ -151,7 +151,6 @@ async function rebuildOpenYear(
       rebuilt.set(category, sumAccounts([]));
   if (rebuilt.size === 0) return;
   const prev = latestByCategory(prevRows);
-  const isCurrentYear = yearRows.some((r) => r.isCurrentYear);
 
   const upsert = async (category: string, yearRow: YearRow) => {
     const values = rowColumns(yearRow);
@@ -164,7 +163,7 @@ async function rebuildOpenYear(
     } else {
       await tx
         .insert(schema.annualPerformance)
-        .values({ year, category, isCurrentYear, ...values });
+        .values({ year, category, ...values });
     }
   };
 

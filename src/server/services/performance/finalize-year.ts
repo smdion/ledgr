@@ -21,7 +21,6 @@ import {
 } from "@/lib/pure/investments/year-row-values";
 import {
   filterAccountsForNextYear,
-  buildAccountKeys,
   assembleNetWorthValues,
   computePortfolioTotal,
 } from "@/lib/pure/investments/year-close";
@@ -38,13 +37,19 @@ import {
   saveYearCloseRecord,
 } from "@/server/services/performance/year-close-record";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
-import { lockPerformanceYear } from "@/server/services/performance/performance-rollups";
-import { finalizePortfolio } from "@/server/services/performance/finalize-portfolio";
 import {
-  finalizedAnnualFields,
-  nextYearAccountRow,
-  nextYearAnnualRow,
-} from "@/lib/pure/investments/finalize-year";
+  captureYearRollups,
+  syncYearRollups,
+} from "@/server/services/performance/performance-rollups";
+import {
+  beginNextYear,
+  lockOpenYears,
+  makeYearRecords,
+} from "@/server/services/performance/year-records";
+import { finalizePortfolio } from "@/server/services/performance/finalize-portfolio";
+import { finalizedAnnualFields } from "@/lib/pure/investments/finalize-year";
+import { newYearRecord } from "@/lib/pure/investments/year-records";
+import { calendarYear } from "@/lib/utils/date";
 import { yearEndSnapshot } from "@/lib/pure/investments/closing-figures";
 import { portfolioByTaxLocationFrom } from "@/lib/pure/net-worth/tax-location";
 import {
@@ -67,17 +72,23 @@ export async function finalizePerformanceYear(
 
   return await ctx.db.transaction(async (tx) => {
     // Guard: reject if year is already finalized, under both years' locks.
-    for (const at of [year, nextYear]) await lockPerformanceYear(tx, at);
-    const existingAnnualRows = await getAnnualRowsOfYear(tx, year);
-
-    if (existingAnnualRows.some((r) => r.isFinalized)) {
+    const openYears = await lockOpenYears(tx, calendarYear(ctx.scope.today), [
+      year,
+      nextYear,
+    ]);
+    if ((await getAnnualRowsOfYear(tx, year)).some((r) => r.isFinalized)) {
       throw new TRPCError({
         code: "CONFLICT",
         message: `Year ${year} is already finalized. Adjust its figures in the Performance table instead.`,
       });
     }
 
-    // 1. Get all account_performance rows for this year
+    // 1. Every account the year's last snapshot lists is in the year before it closes
+    await makeYearRecords(
+      tx,
+      openYears.filter((y) => y <= year),
+    );
+    const existingAnnualRows = await getAnnualRowsOfYear(tx, year);
     const finalizedAccounts = await getAccountRowsOfYear(tx, year);
 
     if (finalizedAccounts.length === 0) {
@@ -148,71 +159,35 @@ export async function finalizePerformanceYear(
     // their own table (accountPerformance doesn't split a joint account per owner).
     await finalizeRothBasisForYear(tx, year);
 
-    // 4b. Load existing next-year rows to merge (create missing accounts, skip existing)
-    const existingNext = await getAccountRowsOfYear(tx, nextYear);
-
-    {
-      // 5. Create next-year account_performance rows for active accounts that don't already exist
-      const activeMasterIds = new Set(
-        allPerfAccounts.filter((m) => m.isActive).map((m) => m.id),
+    // 5. Next year: a record for each active account a snapshot hasn't already given one, then every
+    // record begins at this year's ending balance.
+    const nextRollups = await captureYearRollups(tx, nextYear);
+    const started = new Set(
+      (await getAccountRowsOfYear(tx, nextYear)).map(
+        (r) => r.performanceAccountId,
+      ),
+    );
+    const missing = filterAccountsForNextYear(
+      finalizedAccounts,
+      new Set(allPerfAccounts.filter((m) => m.isActive).map((m) => m.id)),
+    ).filter((a) => !started.has(a.performanceAccountId));
+    if (missing.length > 0)
+      await tx.insert(schema.accountPerformance).values(
+        missing.map((a) => {
+          const balance = toNumber(a.endingBalance);
+          const parentCategory =
+            finalizeLookups.get(a.performanceAccountId)?.parentCategory ??
+            a.parentCategory;
+          return newYearRecord({ ...a, parentCategory }, nextYear, {
+            beginning: balance,
+            ending: balance,
+          });
+        }),
       );
-      const activeAccounts = filterAccountsForNextYear(
-        finalizedAccounts,
-        activeMasterIds,
-      );
+    await syncYearRollups(tx, nextRollups);
+    await beginNextYear(tx, year);
 
-      const existingKeys = buildAccountKeys(existingNext);
-      const missingAccounts = activeAccounts.filter(
-        (a) =>
-          !existingKeys.has(
-            `${a.institution}:${a.accountLabel}:${a.ownerPersonId ?? ""}`,
-          ),
-      );
-
-      if (missingAccounts.length > 0) {
-        await tx
-          .insert(schema.accountPerformance)
-          .values(
-            missingAccounts.map((a) =>
-              nextYearAccountRow(a, allPerfAccounts, nextYear),
-            ),
-          );
-      }
-
-      // 6. Create next-year annual_performance category rollup rows (skip existing categories)
-      // Re-read the now-finalized annual rows for accurate lifetime carry-forward
-      const finalizedAnnualRows = await getAnnualRowsOfYear(tx, year);
-
-      const existingAnnualNext = await getAnnualRowsOfYear(tx, nextYear);
-      const existingAnnualCategories = new Set(
-        existingAnnualNext.map((r) => r.category),
-      );
-
-      const nextYearCategories = Array.from(
-        new Set(
-          activeAccounts.map((a) => getEffectiveCategory(a, finalizeLookups)),
-        ),
-      );
-      nextYearCategories.push("Portfolio");
-
-      for (const category of nextYearCategories) {
-        if (existingAnnualCategories.has(category)) continue;
-
-        await tx
-          .insert(schema.annualPerformance)
-          .values(
-            nextYearAnnualRow(
-              nextYear,
-              category,
-              activeAccounts,
-              finalizeLookups,
-              finalizedAnnualRows,
-            ),
-          );
-      }
-    }
-
-    // 7. Create or update net_worth_annual row for the finalized year
+    // 6. Create or update net_worth_annual row for the finalized year
     // Portfolio data comes from finalized account_performance; non-portfolio from app state
     const portfolioTotal = computePortfolioTotal(finalizedAccounts);
 

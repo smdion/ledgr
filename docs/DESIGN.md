@@ -248,12 +248,20 @@ Around them sit stored totals. `annual_performance` holds a row per category and
 
 **The one calculation.** The return is `computeReturn` (`src/lib/pure/investments/returns.ts`): gain over the year's starting balance plus half its net flows. Everything else is sums.
 
-**Code.** Saving a snapshot is `createPortfolioSnapshot` (`src/server/services/net-worth/snapshot-write.ts`). It also copies each account's total to its year record and rebuilds the category rows (`performance-rollups.ts`). Typing flows is in `src/server/routers/performance/year-records.ts`. Closing a year is `finalizePerformanceYear` (`src/server/services/performance/finalize-year.ts`). One close marks the year's rows, creates next year's rows, writes the `net_worth_annual` row and writes the close record. The page's rows are built in `src/lib/pure/investments/performance-annual-rows.ts`.
+**Code.** Saving a snapshot is `createPortfolioSnapshot` (`src/server/services/net-worth/snapshot-write.ts`). It also makes the missing year records, copies each account's total to its record and rebuilds the category rows (`performance-rollups.ts`). Typing flows is in `src/server/routers/performance/year-records.ts`. Closing a year is `finalizePerformanceYear` (`src/server/services/performance/finalize-year.ts`). One close makes the year's missing records, marks its rows, starts next year's, writes the `net_worth_annual` row and writes the close record. The page's rows are built in `src/lib/pure/investments/performance-annual-rows.ts`.
+
+**Year records.** An account has a record in every open year whose last snapshot lists it (`src/server/services/performance/year-records.ts`, rules in `src/lib/pure/investments/year-records.ts`).
+
+- The open years run from the one after the last closed year to this year. With none closed they start at last year, the oldest a close has figures for.
+- A new record begins at the account's ending in the year before. Without one, it begins at the last snapshot before the year; an account that snapshot doesn't list was opened since, and begins at $0. With no snapshot before the year, it begins at the account's own first balance in it. Until someone types into the record, that beginning follows the snapshots as they are corrected or added. Money in, withdrawals, fees and gain start at $0.
+- While a year is open, and when it closes, the next year's records begin at its endings. A typed record that balanced stays balanced.
+- The year Performance is on is the first open year with a record. It is worked out on each read. The stored `is_current_year` mark is no longer read.
+- Until someone types into one of a year's records, that year has balances alone. Net Worth, Compare Years and Benchmarks leave its $0 money in, fees and gains out as missing.
+- An account marked closed gets no new record. A closed year, and any year before one, never gains a record: an account left out of it stays out.
+- Before any year is closed, a year whose last snapshot is deleted loses its records, unless someone typed into one. An account can be deleted while its records are open and nobody typed into them.
 
 **Odd today.**
 
-- **No screen creates an account's first year record.** Only a close creates next year's rows, and only for accounts that already have one. A new install therefore cannot start Performance, close a year, or build a Net Worth history.
-- For the same reason, an account opened later never joins Performance. Each closed year misses its balance.
 - One typed ending balance is stored in many places, and "is this year closed" in several. An edit to a closed year is carried into every later year's lifetime totals under locks.
 - The Performance page already rebuilds an open year's category rows from the account rows on every read. A closed year's category row is trusted as stored and can differ from its accounts.
 - A closed year keeps the split by tax type that was recorded at its close.

@@ -2521,11 +2521,11 @@
       {
         "id": "HH-55",
         "section": "Household math",
-        "computes": "Finalizing a year: net worth values, portfolio total, next year's start",
+        "computes": "An account's year records (which years are open, a new record's balances, the next year's beginning) and finalizing a year: net worth values, portfolio total",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "1 test case worked out by hand passes.",
-        "gaps": "tax-type sums book rows as RET-27 does"
+        "gaps": "none known"
       },
       {
         "id": "HH-57",

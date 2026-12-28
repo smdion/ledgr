@@ -41,6 +41,7 @@ import {
   PERF_CATEGORY_ALL,
 } from "@/lib/config/display-labels";
 import { sumAccounts, computeReturn } from "@/lib/pure/investments/returns";
+import { isTypedInto } from "@/lib/pure/investments/year-records";
 import { storedOrComputedReturn } from "@/lib/pure/investments/annual-rollups";
 import { countedJobs } from "@/lib/pure/household/profiles";
 import { isDiscountBasisEmployerContribution } from "@/lib/config/account-types";
@@ -305,7 +306,8 @@ async function computeYearEndHistory(
     );
     let perfSummary: PerfSummary | null = null;
 
-    if (currentYearAccountPerf.length > 0) {
+    // Until someone types into the year, its $0 money in and gain are missing.
+    if (currentYearAccountPerf.some(isTypedInto)) {
       const sums = sumAccounts(currentYearAccountPerf);
       perfSummary = {
         beginningBalance: sums.beginBal,
@@ -323,7 +325,7 @@ async function computeYearEndHistory(
           sums.rollovers,
         ),
       };
-    } else if (currentPortfolioRow) {
+    } else if (currentYearAccountPerf.length === 0 && currentPortfolioRow) {
       perfSummary = {
         beginningBalance: toNumber(currentPortfolioRow.beginningBalance),
         contributions: toNumber(currentPortfolioRow.totalContributions),
@@ -358,7 +360,8 @@ async function computeYearEndHistory(
       perfGainLoss: perfSummary?.gainLoss ?? null,
       perfEndingBalance: perfSummary?.endingBalance ?? null,
       perfReturnPct: perfSummary?.returnPct ?? null,
-      perfByAccount: perfByAccountByYear.get(currentYear) ?? [],
+      perfByAccount:
+        (perfSummary && perfByAccountByYear.get(currentYear)) ?? [],
       perfLastUpdated: perfStamp ?? null,
       snapshotDate: snapshotData.snapshot.snapshotDate,
       // Local calendar days, so a same-day snapshot is 0 days old all day.

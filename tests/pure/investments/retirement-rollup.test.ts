@@ -51,7 +51,6 @@ const finalized = (category: string, year: number, end: number): Annual => ({
   lifetimeGains: "0",
   lifetimeContributions: String(end),
   lifetimeMatch: "0",
-  isCurrentYear: false,
   isFinalized: true,
 });
 
@@ -60,17 +59,13 @@ function rollup(
   accounts: Account[],
   lookups = lookupsOf([1, 2, 3]),
 ) {
-  const { currentYear, annualRows: categoryRows } = performanceAnnualRows(
+  const { annualRows: categoryRows } = performanceAnnualRows(
     annual,
     accounts,
     lookups,
+    null,
   );
-  const result = withRetirementRollup(
-    categoryRows,
-    accounts,
-    lookups,
-    currentYear,
-  );
+  const result = withRetirementRollup(categoryRows, accounts, lookups, null);
   const retirement = (year: number) =>
     result.annualRows.find(
       (r) => r.year === year && r.category === "Retirement",

@@ -25,21 +25,6 @@ export function filterAccountsForNextYear<T extends SeedableAccount>(
   });
 }
 
-/** Build a dedup key set for account_performance rows. */
-export function buildAccountKeys(
-  accounts: {
-    institution: string;
-    accountLabel: string;
-    ownerPersonId: number | null;
-  }[],
-): Set<string> {
-  return new Set(
-    accounts.map(
-      (a) => `${a.institution}:${a.accountLabel}:${a.ownerPersonId ?? ""}`,
-    ),
-  );
-}
-
 /** A finalized year's net worth values. A null gross income isn't known. */
 type NetWorthValues = {
   yearEndDate: string;

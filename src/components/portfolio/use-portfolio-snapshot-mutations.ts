@@ -14,6 +14,8 @@ export function usePortfolioSnapshotMutations() {
     utils.netWorth.listHistory.invalidate();
     utils.netWorth.listSnapshots.invalidate();
     utils.netWorth.portfolioSnapshots.getLatest.invalidate();
+    // A snapshot makes and ends the year's Performance records.
+    utils.performance.computeSummary.invalidate();
   };
 
   const deleteSnapshot = trpc.netWorth.portfolioSnapshots.delete.useMutation({

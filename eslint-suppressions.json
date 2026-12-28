@@ -3275,11 +3275,6 @@
       "count": 1
     }
   },
-  "src/lib/pure/investments/finalize-year.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 2
-    }
-  },
   "src/lib/pure/investments/flow-suggestions.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
@@ -3784,11 +3779,6 @@
       "count": 2
     }
   },
-  "src/server/routers/performance/accounts.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 2
-    }
-  },
   "src/server/routers/projection/tax-optimization.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 6
@@ -4076,9 +4066,6 @@
     }
   },
   "src/server/services/performance/performance-edit.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    },
     "ratchet/no-abbreviation": {
       "count": 1
     },

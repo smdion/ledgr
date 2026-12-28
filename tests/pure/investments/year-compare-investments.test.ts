@@ -56,6 +56,22 @@ describe("investmentRows", () => {
     });
   });
 
+  it("shows a year's balances alone when nobody has typed into it", () => {
+    const rows = byName(
+      investmentRows(
+        { earlier: YEAR, later: YEAR },
+        { earlier: false, later: true },
+      ),
+    );
+    expect(rows.start?.later).toBe(YEAR.beginningBalance);
+    expect(rows.end?.later).toBe(YEAR.endingBalance);
+    expect(rows.moneyIn).toMatchObject({ later: null, change: null });
+    expect(rows.yearReturn).toMatchObject({
+      later: null,
+      noFigure: { earlier: false, later: false },
+    });
+  });
+
   it("tells a year with no row from a year whose capital gives no return", () => {
     const later = { ...YEAR, annualReturnPct: null };
     const { start, yearReturn } = byName(

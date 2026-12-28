@@ -1,0 +1,145 @@
+/** An account's year records (account_performance): which years are open, what a new record holds,
+ *  and how the next year's beginning follows. An account has a record in every open year whose last
+ *  snapshot lists it; year-records in server/services/performance makes them. */
+import { HALF_CENT } from "@/lib/constants";
+import { toNumber } from "@/lib/utils/numbers";
+import { computeGainLoss } from "./returns";
+import type { StoredParentCategory } from "./annual-rollups";
+
+/** The first year a record can be made or closed in: the one after the last closed year. With none
+ *  closed it is last year, the oldest a close has figures for (cash, debts and pay are today's). */
+export function firstOpenYear(
+  annualRows: readonly { year: number; isFinalized: boolean }[],
+  thisYear: number,
+): number {
+  const closed = annualRows.filter((r) => r.isFinalized).map((r) => r.year);
+  return closed.length > 0 ? Math.max(...closed) + 1 : thisYear - 1;
+}
+
+/** The year Performance is on: the first open year with a record. Null when none has one. */
+export function currentRecordYear(
+  annualRows: Parameters<typeof firstOpenYear>[0],
+  records: readonly { year: number }[],
+  thisYear: number,
+): number | null {
+  const first = firstOpenYear(annualRows, thisYear);
+  const open = records.map((r) => r.year).filter((year) => year >= first);
+  return open.length > 0 ? Math.min(...open) : null;
+}
+
+type RecordAccount = {
+  id: number;
+  institution: string;
+  accountLabel: string;
+  ownerPersonId: number | null;
+  parentCategory: StoredParentCategory;
+};
+
+/** The name an account's records are stored under, which must differ within a year: the account's
+ *  own, with its id when another account has the same one. */
+export function yearRecordLabel(
+  account: Omit<RecordAccount, "parentCategory">,
+  accounts: readonly Omit<RecordAccount, "parentCategory">[],
+): string {
+  const taken = accounts.some(
+    (other) =>
+      other.id !== account.id &&
+      other.institution === account.institution &&
+      other.accountLabel === account.accountLabel &&
+      other.ownerPersonId === account.ownerPersonId,
+  );
+  return taken
+    ? `${account.accountLabel} #${account.id}`
+    : account.accountLabel;
+}
+
+/** A new record: the year's two balances, and no money typed yet. */
+export function newYearRecord(
+  account: Omit<RecordAccount, "id"> & { performanceAccountId: number },
+  year: number,
+  balances: { beginning: number; ending: number },
+) {
+  return {
+    year,
+    performanceAccountId: account.performanceAccountId,
+    institution: account.institution,
+    accountLabel: account.accountLabel,
+    ownerPersonId: account.ownerPersonId,
+    parentCategory: account.parentCategory,
+    isActive: true,
+    beginningBalance: balances.beginning.toFixed(2),
+    endingBalance: balances.ending.toFixed(2),
+    totalContributions: "0",
+    employerContributions: "0",
+    distributions: "0",
+    rollovers: "0",
+    fees: "0",
+    yearlyGainLoss: "0",
+  };
+}
+
+type RecordFigures = {
+  beginningBalance: string;
+  totalContributions: string;
+  employerContributions: string;
+  distributions: string;
+  rollovers: string;
+  fees: string;
+  endingBalance: string;
+  yearlyGainLoss: string;
+};
+
+/** The gain a record's other figures give. */
+export const gainOf = (r: RecordFigures): number =>
+  computeGainLoss({
+    beginningBalance: toNumber(r.beginningBalance),
+    totalContributions: toNumber(r.totalContributions),
+    distributions: toNumber(r.distributions),
+    rollovers: toNumber(r.rollovers),
+    fees: toNumber(r.fees),
+    endingBalance: toNumber(r.endingBalance),
+  });
+
+/** Whether a record's gain is the one its other figures give. */
+export const isBalanced = (r: RecordFigures): boolean =>
+  Math.abs(gainOf(r) - toNumber(r.yearlyGainLoss)) < HALF_CENT;
+
+type TypedFigures = Record<
+  Exclude<keyof RecordFigures, "beginningBalance" | "endingBalance">,
+  string | number
+> & { note: string | null };
+
+/** Whether anyone has entered money, a gain or a note in a record. */
+export const isTypedInto = (r: TypedFigures): boolean =>
+  r.note !== null ||
+  [
+    r.totalContributions,
+    r.employerContributions,
+    r.distributions,
+    r.rollovers,
+    r.fees,
+    r.yearlyGainLoss,
+  ].some((figure) => toNumber(figure) !== 0);
+
+/** The years whose records hold snapshot balances alone: nobody has typed into one yet. Their $0
+ *  money in, fees and gains are missing, so the pages that compare years leave them out. */
+export function untypedYears(
+  records: readonly (TypedFigures & { year: number })[],
+): Set<number> {
+  const years = new Set(records.map((r) => r.year));
+  for (const record of records)
+    if (isTypedInto(record)) years.delete(record.year);
+  return years;
+}
+
+/** What a record changes to begin at `beginning`: one that balanced stays balanced, and one nobody
+ *  has typed into keeps its $0 gain. */
+export function beginningMovedTo(
+  record: RecordFigures & { note: string | null },
+  beginning: number,
+): { beginningBalance: string; yearlyGainLoss?: string } {
+  const moved = { beginningBalance: beginning.toFixed(2) };
+  return isTypedInto(record) && isBalanced(record)
+    ? { ...moved, yearlyGainLoss: gainOf({ ...record, ...moved }).toFixed(2) }
+    : moved;
+}

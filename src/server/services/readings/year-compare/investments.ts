@@ -32,11 +32,16 @@ const differ = (a: number | null, b: number) =>
 const ALL_ACCOUNTS = PERFORMANCE_TAB_LABEL[PERF_CATEGORY_ALL] ?? "";
 
 /** Where the year's household figures and Net Worth's part, and why. */
-function apartFrom(row: HistoricalRow, household: PerformanceYear): string[] {
+function apartFrom(
+  row: HistoricalRow,
+  household: PerformanceYear,
+  typed: boolean,
+): string[] {
   const { year, snapshotDate, perfLastUpdated } = row;
   const flows =
-    differ(row.perfContributions, household.totalContributions) ||
-    differ(row.perfGainLoss, household.yearlyGainLoss);
+    typed &&
+    (differ(row.perfContributions, household.totalContributions) ||
+      differ(row.perfGainLoss, household.yearlyGainLoss));
   return [
     ...(flows ? [flowsDifferSays(year)] : []),
     ...(snapshotDate && differ(row.portfolioTotal, household.endingBalance)
@@ -65,11 +70,19 @@ const holdsMoney = (row: PerformanceYear | null) =>
     row.fees,
   ].some((amount) => amount !== 0);
 
-/** `years` are Historical's rows: a year it has no record of shows no figure here either. */
+/** `years` are Historical's rows: a year it has no record of shows no figure here either. An
+ *  `untyped` year shows its balances only. */
 export function investmentsSection(
   years: YearPair<HistoricalRow>,
   { annualRows, accountRows, notes }: Summary,
+  untyped: ReadonlySet<number>,
 ): CompareSection<InvestmentRow> {
+  const isUntyped = (row: HistoricalRow | null) =>
+    row !== null && untyped.has(row.year);
+  const balancesOnly = {
+    earlier: isUntyped(years.earlier),
+    later: isUntyped(years.later),
+  };
   const shown = [years.earlier, years.later].filter((r) => r !== null);
   const householdIn = (row: HistoricalRow | null) =>
     annualRows.find(
@@ -86,12 +99,12 @@ export function investmentsSection(
 
   return {
     title: "Investments",
-    rows: investmentRows(household),
+    rows: investmentRows(household, balancesOnly),
     groups: accounts.map(({ earlier, later }) => ({
       id: `${earlier?.id ?? ""}-${later?.id ?? ""}`,
       // The later year's name for it: `accountDisplayName`'s, from the summary.
       title: (later ?? earlier)!.accountLabel,
-      rows: investmentRows({ earlier, later }),
+      rows: investmentRows({ earlier, later }, balancesOnly),
     })),
     notes: [
       ...notes,
@@ -110,7 +123,7 @@ export function investmentsSection(
           const figures = householdIn(row);
           return figures
             ? [
-                ...apartFrom(row, figures),
+                ...apartFrom(row, figures, !isUntyped(row)),
                 ...returnNote(row.year, ALL_ACCOUNTS, figures),
               ]
             : [];

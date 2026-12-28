@@ -41,17 +41,23 @@ type StoredLimits = Awaited<ReturnType<typeof listContributionLimits>>;
 // Kept 5 s, as the comparison's other builds are, and dropped by any write.
 const limitBuilds = sharedBuilds<StoredLimits>(5_000);
 
-/** What each year has: its accounts, its category totals and the limits stored for it. */
+/** What each year has: its accounts, its category totals and the limits stored for it. An `untyped`
+ *  year has no money in to show, so its accounts are left out. */
 function readYears(
   years: YearPair<HistoricalRow>,
   { annualRows, accountRows }: Summary,
+  untyped: ReadonlySet<number>,
   contributionLimits: StoredLimits,
 ) {
   const read = (row: HistoricalRow | null) =>
     row && {
       year: row.year,
-      accounts: accountsInYear(accountRows, row.year),
-      categories: annualRows.filter((r) => r.year === row.year),
+      accounts: untyped.has(row.year)
+        ? []
+        : accountsInYear(accountRows, row.year),
+      categories: untyped.has(row.year)
+        ? []
+        : annualRows.filter((r) => r.year === row.year),
       limits: limitsOf({ contributionLimits }, row.year),
     };
   return { earlier: read(years.earlier), later: read(years.later) };
@@ -145,12 +151,13 @@ export async function contributionsSection(
   ctx: Ctx,
   years: YearPair<HistoricalRow>,
   performance: Summary,
+  untyped: ReadonlySet<number>,
   people: People,
 ): Promise<CompareSection<"ownMoney" | "employerMoney">> {
   const limits = await limitBuilds.share(ctx.db, ctx.scope.today, () =>
     ctx.scope.load(listContributionLimits),
   );
-  const both = readYears(years, performance, limits);
+  const both = readYears(years, performance, untyped, limits);
   const thisYear = ctx.scope.asOf.getFullYear();
   const open = {
     earlier: years.earlier?.year === thisYear,
