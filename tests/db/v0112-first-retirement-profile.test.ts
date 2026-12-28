@@ -70,7 +70,7 @@ function adoption(t: Record<string, unknown[]>): Adoption {
         personId: Number(r["person_id"]),
         retirementAge: Number(r["retirement_age"]),
         endAge: Number(r["end_age"]),
-        socialSecurityMonthly: Number(r["social_security_monthly"]),
+        socialSecurityPia: Number(r["social_security_pia"]),
         ssStartAge: Number(r["ss_start_age"]),
         raiseRate: Number(r["salary_annual_increase"]),
         ruleOf55:

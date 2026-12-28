@@ -167,7 +167,7 @@ function seed(db: Db): void {
       personId: person.id,
       retirementAge: 62,
       endAge: 92,
-      socialSecurityMonthly: "2300",
+      socialSecurityPia: "2300",
       ssStartAge: 67,
     })
     .run();

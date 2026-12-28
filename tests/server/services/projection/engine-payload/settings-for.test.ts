@@ -25,8 +25,7 @@ const household = {
   personId: 1,
   retirementAge: 65,
   endAge: 95,
-  socialSecurityMonthly: "2000",
-  socialSecurityPia: null,
+  socialSecurityPia: "2000",
   ssStartAge: 67,
   ruleOf55Override: null,
   salaryAnnualIncrease: null,
@@ -38,7 +37,6 @@ const profilePerson = (over: Partial<ProfilePersonRow>) =>
     personId: 2,
     retirementAge: 60,
     endAge: 90,
-    socialSecurityMonthly: "1500",
     socialSecurityPia: "1800",
     ssStartAge: 70,
     ruleOf55Override: true,
@@ -60,7 +58,6 @@ describe("settingsFor", () => {
       // No per-person row: no raise rate is stored (warned, never the primary's).
       salaryAnnualIncrease: null,
       // No per-person row: no benefit is stored (warned, never the household's).
-      socialSecurityMonthly: null,
       socialSecurityPia: null,
       ssStartAge: 67,
       // No per-person row: not overridden.
@@ -75,7 +72,6 @@ describe("settingsFor", () => {
       retirementAge: 60,
       endAge: 90,
       salaryAnnualIncrease: 0.09,
-      socialSecurityMonthly: "1500",
       socialSecurityPia: "1800",
       ssStartAge: 70,
       ruleOf55Override: true,
@@ -88,10 +84,10 @@ describe("settingsFor", () => {
   });
 
   it("a profile-people row's empty benefit is missing, never the household person's", () => {
-    const pp = profilePerson({ socialSecurityMonthly: null });
+    const pp = profilePerson({ socialSecurityPia: null });
     expect(
       settingsFor(2, rows({ profilePeople: [household, pp] }))
-        .socialSecurityMonthly,
+        .socialSecurityPia,
     ).toBeNull();
   });
 
@@ -133,19 +129,15 @@ describe("settingsFor", () => {
       { id: 1, name: "Avery", dateOfBirth: "1980-04-02" },
       { id: 2, name: "Blake", dateOfBirth: "1982-09-15" },
     ] as Parameters<typeof perPersonSettingsFor>[0];
-    const pp = profilePerson({
-      socialSecurityMonthly: "abc",
-      socialSecurityPia: null,
-    });
+    const pp = profilePerson({ socialSecurityPia: "abc" });
     const profile = rows({ profilePeople: [household, pp] });
-    expect(settingsFor(2, profile).socialSecurityMonthly).toBeNull();
+    expect(settingsFor(2, profile).socialSecurityPia).toBeNull();
     // A number followed by text is refused too, as a save refuses it: the
     // engine's parseFloat and the screens' Number() would read it apart.
     for (const stored of ["12abc", "1,200", ""]) {
-      const partial = profilePerson({ socialSecurityMonthly: stored });
+      const partial = profilePerson({ socialSecurityPia: stored });
       expect(
-        settingsFor(2, rows({ profilePeople: [partial] }))
-          .socialSecurityMonthly,
+        settingsFor(2, rows({ profilePeople: [partial] })).socialSecurityPia,
       ).toBeNull();
     }
     const { perPersonSettings, notes } = perPersonSettingsFor(
@@ -205,9 +197,10 @@ describe("perPersonSettingsFor", () => {
         endAge: 95,
         // No stored raise rate: missing (the engine grows it by none), named below.
         salaryAnnualIncrease: null,
-        socialSecurityMonthly: "2000",
-        socialSecurityPia: null,
+        socialSecurityPia: "2000",
         ssStartAge: 67,
+        // At full retirement age: all of it.
+        socialSecurityMonthlyAtStart: 2000,
         ruleOf55Override: true,
       },
       {
@@ -218,9 +211,10 @@ describe("perPersonSettingsFor", () => {
         retirementAge: 62,
         endAge: 90,
         salaryAnnualIncrease: "0.09",
-        socialSecurityMonthly: "1500",
         socialSecurityPia: "1800",
         ssStartAge: 70,
+        // 36 months late at 2/3% each: 124% (20 CFR 404.313).
+        socialSecurityMonthlyAtStart: 2232,
         ruleOf55Override: true,
       },
     ]);
@@ -233,7 +227,6 @@ describe("perPersonSettingsFor", () => {
       { id: 2, name: "Blake", dateOfBirth: "1982-09-15" },
     ] as Parameters<typeof perPersonSettingsFor>[0];
     const blake = profilePerson({
-      socialSecurityMonthly: null,
       socialSecurityPia: null,
       ssStartAge: null,
     });
@@ -247,7 +240,8 @@ describe("perPersonSettingsFor", () => {
     expect(notes).not.toContain(missingSocialSecurityNote("Avery"));
     // Born 1960 or later: a full retirement age of 67.
     expect(perPersonSettings[1]).toMatchObject({
-      socialSecurityMonthly: null,
+      socialSecurityPia: null,
+      socialSecurityMonthlyAtStart: null,
       ssStartAge: 67,
     });
   });

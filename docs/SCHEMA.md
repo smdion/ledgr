@@ -6,22 +6,23 @@
 
 ## Schema version
 
-**Schema version: `0011_v0121_after_tax_contribution`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0012_v0122_one_social_security_amount`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
-| Tag  | Name                            | PostgreSQL | SQLite |
-| ---- | ------------------------------- | ---------- | ------ |
-| 0000 | v0114_initial_schema            | yes        | yes    |
-| 0001 | v0114_drop_is_immutable         | yes        | yes    |
-| 0002 | v0114_drop_retirement_scenarios | yes        | yes    |
-| 0003 | v0114_drop_default_trials       | yes        | yes    |
-| 0004 | v0114_drop_withdrawal_rate      | yes        | yes    |
-| 0005 | v0114_unknown_gross_income      | yes        | yes    |
-| 0006 | v0114_property_tax_years        | yes        | yes    |
-| 0007 | v0114_correlation_source        | yes        | yes    |
-| 0008 | v0114_return_source             | yes        | yes    |
-| 0009 | v012_intl_history               | yes        | yes    |
-| 0010 | v012_year_close_records         | yes        | yes    |
-| 0011 | v0121_after_tax_contribution    | yes        | yes    |
+| Tag  | Name                             | PostgreSQL | SQLite |
+| ---- | -------------------------------- | ---------- | ------ |
+| 0000 | v0114_initial_schema             | yes        | yes    |
+| 0001 | v0114_drop_is_immutable          | yes        | yes    |
+| 0002 | v0114_drop_retirement_scenarios  | yes        | yes    |
+| 0003 | v0114_drop_default_trials        | yes        | yes    |
+| 0004 | v0114_drop_withdrawal_rate       | yes        | yes    |
+| 0005 | v0114_unknown_gross_income       | yes        | yes    |
+| 0006 | v0114_property_tax_years         | yes        | yes    |
+| 0007 | v0114_correlation_source         | yes        | yes    |
+| 0008 | v0114_return_source              | yes        | yes    |
+| 0009 | v012_intl_history                | yes        | yes    |
+| 0010 | v012_year_close_records          | yes        | yes    |
+| 0011 | v0121_after_tax_contribution     | yes        | yes    |
+| 0012 | v0122_one_social_security_amount | yes        | yes    |
 
 ## Relations
 
@@ -597,7 +598,6 @@ erDiagram
     integer person_id FK
     integer retirement_age
     integer end_age
-    numeric_14_2 social_security_monthly
     numeric_14_2 social_security_pia
     integer ss_start_age
     boolean rule_of_55_override
@@ -1825,18 +1825,17 @@ erDiagram
 
 ### retirement_profile_people
 
-| Column                  | Type           | Not null | Default | Notes                                           |
-| ----------------------- | -------------- | -------- | ------- | ----------------------------------------------- |
-| id                      | serial         | yes      |         | PK                                              |
-| profile_id              | integer        | yes      |         | FK → retirement_profiles.id (on delete cascade) |
-| person_id               | integer        | yes      |         | FK → people.id (on delete cascade)              |
-| retirement_age          | integer        | yes      |         |                                                 |
-| end_age                 | integer        | yes      |         |                                                 |
-| social_security_monthly | numeric(14, 2) |          |         |                                                 |
-| social_security_pia     | numeric(14, 2) |          |         |                                                 |
-| ss_start_age            | integer        |          |         |                                                 |
-| rule_of_55_override     | boolean        |          |         |                                                 |
-| salary_annual_increase  | numeric(8, 6)  |          |         |                                                 |
+| Column                 | Type           | Not null | Default | Notes                                           |
+| ---------------------- | -------------- | -------- | ------- | ----------------------------------------------- |
+| id                     | serial         | yes      |         | PK                                              |
+| profile_id             | integer        | yes      |         | FK → retirement_profiles.id (on delete cascade) |
+| person_id              | integer        | yes      |         | FK → people.id (on delete cascade)              |
+| retirement_age         | integer        | yes      |         |                                                 |
+| end_age                | integer        | yes      |         |                                                 |
+| social_security_pia    | numeric(14, 2) |          |         |                                                 |
+| ss_start_age           | integer        |          |         |                                                 |
+| rule_of_55_override    | boolean        |          |         |                                                 |
+| salary_annual_increase | numeric(8, 6)  |          |         |                                                 |
 
 - Unique: (profile_id, person_id)
 

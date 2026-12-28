@@ -32,7 +32,7 @@ const TO_PERSON_ROW = [
   "salaryAnnualIncrease",
   "retirementAge",
   "endAge",
-  "socialSecurityMonthly",
+  "socialSecurityPia",
 ];
 
 const inputKeys = Object.keys(retirementSettingsInput.shape)

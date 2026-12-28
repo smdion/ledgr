@@ -104,7 +104,7 @@ describe("projection router — retirementProfileId (view a non-active Retiremen
         personId,
         retirementAge: 65,
         endAge: 90,
-        socialSecurityMonthly: "2500",
+        socialSecurityPia: "2500",
         ssStartAge: 67,
       })
       .run();
@@ -206,7 +206,7 @@ describe("projection router — retirementProfileId (view a non-active Retiremen
       name: "Edited Per Person",
     });
     db.update(schema.retirementProfilePeople)
-      .set({ endAge: 92, socialSecurityMonthly: "1800", ssStartAge: 70 })
+      .set({ endAge: 92, socialSecurityPia: "1800", ssStartAge: 70 })
       .where(eq(schema.retirementProfilePeople.profileId, third!.id))
       .run();
     const viewed = await caller.projection.computeProjection({
@@ -218,7 +218,7 @@ describe("projection router — retirementProfileId (view a non-active Retiremen
       settings: {
         ownRetirementAge: 65,
         ownEndAge: 92,
-        socialSecurityMonthly: "1800",
+        socialSecurityPia: "1800",
         ssStartAge: 70,
       },
     });

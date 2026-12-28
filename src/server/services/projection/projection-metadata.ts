@@ -105,7 +105,7 @@ export function projectionSettings(payload: Payload) {
     qcdMaximize: settings.qcdMaximize,
     rmdSmoothingEnabled: settings.rmdSmoothingEnabled,
     rmdSmoothingMaxBracketTarget: settings.rmdSmoothingMaxBracketTarget,
-    socialSecurityMonthly: householdPerson.socialSecurityMonthly,
+    socialSecurityPia: householdPerson.socialSecurityPia,
     ssStartAge: householdPerson.ssStartAge,
     enableIrmaaAwareness: settings.enableIrmaaAwareness,
     irmaaOnTopOfBudget: settings.irmaaOnTopOfBudget,

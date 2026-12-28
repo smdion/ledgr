@@ -278,7 +278,7 @@ export type SeededPersonValues = {
   retirementAge: number;
   endAge: number;
   /** Omitted: 2500, the old settings-row default. */
-  socialSecurityMonthly?: string | null;
+  socialSecurityPia?: string | null;
   /** Omitted: 67, the old settings-row default. */
   ssStartAge?: number | null;
 };
@@ -310,10 +310,8 @@ export function seedFirstProfileWithRaise(
         personId: s.personId,
         retirementAge: own.retirementAge,
         endAge: own.endAge,
-        socialSecurityMonthly:
-          own.socialSecurityMonthly === undefined
-            ? "2500"
-            : own.socialSecurityMonthly,
+        socialSecurityPia:
+          own.socialSecurityPia === undefined ? "2500" : own.socialSecurityPia,
         ssStartAge: own.ssStartAge === undefined ? 67 : own.ssStartAge,
         salaryAnnualIncrease,
       })
@@ -334,7 +332,7 @@ export async function seedRetirementProfilePerson(
   overrides: Partial<{
     retirementAge: number;
     endAge: number;
-    socialSecurityMonthly: string | null;
+    socialSecurityPia: string | null;
     ssStartAge: number | null;
     ruleOf55Override: boolean | null;
     salaryAnnualIncrease: string | null;
@@ -347,7 +345,7 @@ export async function seedRetirementProfilePerson(
       personId,
       retirementAge: overrides.retirementAge ?? 65,
       endAge: overrides.endAge ?? 95,
-      socialSecurityMonthly: overrides.socialSecurityMonthly ?? null,
+      socialSecurityPia: overrides.socialSecurityPia ?? null,
       ssStartAge: overrides.ssStartAge ?? null,
       ruleOf55Override: overrides.ruleOf55Override ?? null,
       salaryAnnualIncrease: overrides.salaryAnnualIncrease ?? null,

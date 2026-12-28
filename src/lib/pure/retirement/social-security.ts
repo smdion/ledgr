@@ -1,24 +1,24 @@
 /**
- * Social Security claiming-age calculator: spousal "greater of" logic and a claiming-age sweep
- * calling `calculateProjection()` as a black box, and the early/delayed and spousal claiming
- * multipliers (fixed by law; FRA and the claiming ages are in `lib/config/social-security.ts`).
+ * Social Security claiming-age calculator: a person's own benefit, a spouse's with the top-up, and
+ * a claiming-age sweep calling `calculateProjection()` as a black box. The law's ages and shares
+ * are in `lib/config/social-security.ts`.
  */
 import { assessPlan } from "./plan-outcome";
 import { calculateProjection } from "../engine";
 import type { ProjectionInput } from "../engine/types";
 import {
-  type FullRetirementAge,
   fraBirthYear,
-  fraToMonths,
+  getClaimingAdjustmentMultiplier,
   getFullRetirementAge,
+  getSpousalAdjustmentMultiplier,
   SPOUSAL_BENEFIT_BASE_RATE,
   SS_EARLIEST_CLAIMING_AGE_MONTHS,
   SS_LATEST_CLAIMING_AGE_MONTHS,
 } from "../../config/social-security";
 
 /**
- * A worker's own adjusted annual benefit for claiming at `claimingAgeMonths` instead of FRA.
- * `pia` is the annual benefit at FRA (SSA quotes it monthly; the engine is annual).
+ * A worker's own benefit for claiming at `claimingAgeMonths` instead of FRA. `pia` is the benefit
+ * at FRA; the result is for the same period, a year in the engine, a month as SSA quotes it.
  */
 export function computeAdjustedBenefit(
   pia: number,
@@ -30,41 +30,36 @@ export function computeAdjustedBenefit(
 }
 
 /**
- * The claiming spouse's annual benefit: own (reduced at the claim age) plus any spousal top-up
+ * The claiming spouse's annual benefit: own (adjusted at the claim age) plus any spousal top-up
  * (reduced at `excessStartAgeMonths`, on the CLAIMING spouse's FRA; POMS RS 00202.001).
- * Without `spouseOwnPia`, max(own, reduced spousal), which can only understate.
+ * `spouseOwnPia` is 0 for a spouse with no record of their own.
  */
 export function computeSpousalBenefit(
-  ownAdjustedBenefit: number,
+  spouseOwnPia: number,
   workerPia: number,
   spouseCohortYear: number,
   spouseClaimingAgeMonths: number,
-  spouseOwnPia?: number,
   excessStartAgeMonths = spouseClaimingAgeMonths,
 ): number {
-  const spouseFra = getFullRetirementAge(spouseCohortYear);
-  const spousalMultiplier = getSpousalAdjustmentMultiplier(
-    spouseFra,
-    excessStartAgeMonths,
+  const own = computeAdjustedBenefit(
+    spouseOwnPia,
+    spouseCohortYear,
+    spouseClaimingAgeMonths,
   );
-
-  if (spouseOwnPia != null) {
-    const reducedOwn =
-      spouseOwnPia *
-      getClaimingAdjustmentMultiplier(spouseFra, spouseClaimingAgeMonths);
-    // Less the own benefit as payable with delayed credits, never below the PIA: an early
-    // claim's reduction stays out of it (402(k)(3)(A); 20 CFR 404.407(a)).
-    const excess = Math.max(
-      0,
-      SPOUSAL_BENEFIT_BASE_RATE * workerPia -
-        Math.max(spouseOwnPia, reducedOwn),
-    );
-    return reducedOwn + excess * spousalMultiplier;
-  }
-
-  const spousalAmount =
-    workerPia * SPOUSAL_BENEFIT_BASE_RATE * spousalMultiplier;
-  return Math.max(ownAdjustedBenefit, spousalAmount);
+  // Less the own benefit as payable with delayed credits, never below the PIA: an early
+  // claim's reduction stays out of it (402(k)(3)(A); 20 CFR 404.407(a)).
+  const excess = Math.max(
+    0,
+    SPOUSAL_BENEFIT_BASE_RATE * workerPia - Math.max(spouseOwnPia, own),
+  );
+  return (
+    own +
+    excess *
+      getSpousalAdjustmentMultiplier(
+        getFullRetirementAge(spouseCohortYear),
+        excessStartAgeMonths,
+      )
+  );
 }
 
 type ClaimingAgeSweepCandidate = {
@@ -217,72 +212,4 @@ export function sweepClaimingAges(
     .sort(compareCandidates);
 
   return { recommendedAge: pickClaimingAge(candidates), candidates };
-}
-
-/**
- * Early-claiming reduction: 5/9 of 1% per month for the first 36 months
- * before FRA, then 5/12 of 1% per month beyond that.
- */
-const EARLY_REDUCTION_RATE_FIRST_36 = 5 / 9 / 100;
-const EARLY_REDUCTION_RATE_BEYOND_36 = 5 / 12 / 100;
-
-/** Delayed-claiming credit: 2/3 of 1% per month past FRA, up to age 70. */
-const DELAYED_CREDIT_RATE_PER_MONTH = 2 / 3 / 100;
-
-/** Multiplier on PIA for claiming at `claimingAgeMonths`: 1 at FRA, below 1 early, above 1
- *  delayed. The age is clamped to [62, 70], the only claiming ages the law allows. */
-export function getClaimingAdjustmentMultiplier(
-  fra: FullRetirementAge,
-  claimingAgeMonths: number,
-): number {
-  const fraMonths = fraToMonths(fra);
-  const clampedMonths = Math.min(
-    Math.max(claimingAgeMonths, SS_EARLIEST_CLAIMING_AGE_MONTHS),
-    SS_LATEST_CLAIMING_AGE_MONTHS,
-  );
-
-  if (clampedMonths === fraMonths) return 1;
-
-  if (clampedMonths < fraMonths) {
-    const monthsEarly = fraMonths - clampedMonths;
-    const first36 = Math.min(monthsEarly, 36);
-    const beyond36 = Math.max(monthsEarly - 36, 0);
-    const reduction =
-      first36 * EARLY_REDUCTION_RATE_FIRST_36 +
-      beyond36 * EARLY_REDUCTION_RATE_BEYOND_36;
-    return 1 - reduction;
-  }
-
-  const monthsDelayed = clampedMonths - fraMonths;
-  return 1 + monthsDelayed * DELAYED_CREDIT_RATE_PER_MONTH;
-}
-
-/** Spousal early-claiming reduction per month before FRA: 25/36 of 1% for the first 36 months,
- *  5/12 of 1% beyond (unlike the worker's 5/9%). No delayed credits: capped at 50% of the
- *  higher earner's PIA. */
-const SPOUSAL_REDUCTION_RATE_FIRST_36 = 25 / 36 / 100;
-const SPOUSAL_REDUCTION_RATE_BEYOND_36 = 5 / 12 / 100;
-
-/** Multiplier on `SPOUSAL_BENEFIT_BASE_RATE * higherEarnerPia` for claiming at
- *  `claimingAgeMonths`: 1 at or after FRA (no delayed credit), below 1 early. Clamped to
- *  [62, FRA]. */
-export function getSpousalAdjustmentMultiplier(
-  fra: FullRetirementAge,
-  claimingAgeMonths: number,
-): number {
-  const fraMonths = fraToMonths(fra);
-  const clampedMonths = Math.min(
-    Math.max(claimingAgeMonths, SS_EARLIEST_CLAIMING_AGE_MONTHS),
-    fraMonths,
-  );
-
-  if (clampedMonths >= fraMonths) return 1;
-
-  const monthsEarly = fraMonths - clampedMonths;
-  const first36 = Math.min(monthsEarly, 36);
-  const beyond36 = Math.max(monthsEarly - 36, 0);
-  const reduction =
-    first36 * SPOUSAL_REDUCTION_RATE_FIRST_36 +
-    beyond36 * SPOUSAL_REDUCTION_RATE_BEYOND_36;
-  return 1 - reduction;
 }

@@ -23,14 +23,14 @@ const person = (
   personId: number,
   name: string,
   ssStartAge: number,
-  socialSecurityMonthly: string | null,
+  socialSecurityPia: string | null,
 ) => ({
   personId,
   name,
   retirementAge: 60 + personId,
   endAge: 90 + personId,
   ssStartAge,
-  socialSecurityMonthly,
+  socialSecurityPia,
 });
 
 const ALEX = person(1, "Alex", 67, "2000");
@@ -40,7 +40,7 @@ const KIM = person(3, "Kim", 62, "900");
 function band(people: ReturnType<typeof person>[] | null, admin = true) {
   return render(
     <ProfileSettingsBand
-      settings={makeSettings({ socialSecurityMonthly: "1500", ssStartAge: 66 })}
+      settings={makeSettings({ socialSecurityPia: "1500", ssStartAge: 66 })}
       perPersonSettings={people as PerPersonSettings}
       profiles={[{ id: 1, name: "Plan" }]}
       activeProfileId={1}
@@ -149,7 +149,7 @@ describe("ProfileSettingsBand", () => {
     expect(
       mutationCalls("retirement.retirementProfilePeople.upsertPerson"),
     ).toEqual([
-      { profileId: 1, personId: 2, socialSecurityMonthly: "1200" },
+      { profileId: 1, personId: 2, socialSecurityPia: "1200" },
       { profileId: 1, personId: 2, ssStartAge: 68 },
     ]);
   });

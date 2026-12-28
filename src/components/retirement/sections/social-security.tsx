@@ -1,6 +1,6 @@
 /**
- * Social Security settings panel. The upsertSettings mutation passes
- * through as a prop so the parent keeps owning the optimistic-update glue.
+ * Social Security settings panel: each person's benefit at full retirement age, what it pays from
+ * their start age, and the claiming-age comparison.
  */
 "use client";
 
@@ -9,12 +9,17 @@ import {
   SOCIAL_SECURITY_TIPS,
   SS_TAXABLE_SHARE,
 } from "@/lib/config/display-labels/retirement-help";
+import {
+  SOCIAL_SECURITY_AMOUNT_LABEL,
+  socialSecurityPaysText,
+} from "@/lib/config/display-labels/retirement-projection";
 import { RunBadge } from "../run-badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
+import { MONTHS_PER_YEAR } from "@/lib/constants";
 import { formatCurrency } from "@/lib/utils/format";
-import { parseAnnualPia, SS_CLAIMING_AGES } from "@/lib/config/social-security";
+import { SS_CLAIMING_AGES } from "@/lib/config/social-security";
 import { ClaimingAgeExplorer } from "./claiming-age-explorer";
-import { monthlyBenefitLabel } from "./helpers";
+import { monthlyBenefitLabel, monthlyBenefitPatch } from "./helpers";
 import { PersonAgeInputs } from "./person-age-inputs";
 import type {
   Settings,
@@ -26,7 +31,7 @@ import type {
 type Props = {
   settings: Settings;
   perPersonSettings: PerPersonSettings;
-  /** Each person's benefit, PIA and start age: their `retirement_profile_people` row. */
+  /** Each person's benefit and start age: their `retirement_profile_people` row. */
   upsertPerson: UpsertProfilePersonMutation;
   isEditable: IsEditable;
   /** Passed to `ClaimingAgeExplorer`'s sweep so it uses the profiles being viewed;
@@ -45,26 +50,9 @@ export function SocialSecuritySection({
 }: Props) {
   if (settings.profileId == null) return null;
   const profileId = settings.profileId;
-
-  const peopleWithPia: {
-    personId: number;
-    name: string | null;
-    pia: number;
-  }[] =
-    perPersonSettings && perPersonSettings.length > 1
-      ? perPersonSettings.flatMap((ps) => {
-          const pia = parseAnnualPia(ps.socialSecurityPia);
-          return pia != null
-            ? [{ personId: ps.personId, name: ps.name, pia }]
-            : [];
-        })
-      : (() => {
-          const pia = parseAnnualPia(perPersonSettings?.[0]?.socialSecurityPia);
-          // The person the fields above write; settings.personId with no list.
-          const personId =
-            perPersonSettings?.[0]?.personId ?? settings.personId;
-          return pia != null ? [{ personId, name: null, pia }] : [];
-        })();
+  const people = perPersonSettings ?? [];
+  const named = people.length > 1;
+  const withBenefit = people.filter((p) => Number(p.socialSecurityPia) > 0);
 
   return (
     <div className="bg-surface-sunken rounded-lg p-3">
@@ -76,145 +64,41 @@ export function SocialSecuritySection({
         <div className="flex-1 border-t" />
       </div>
       <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm @2xl:grid-cols-4">
-        {perPersonSettings && perPersonSettings.length > 1 ? (
-          perPersonSettings.map((ps) => (
-            <div key={ps.personId}>
-              <span className="text-muted">
-                {ps.name}&apos;s Benefit
-                <HelpTip text={SOCIAL_SECURITY_TIPS.monthlyBenefit} />
-              </span>
-              <div className="font-medium">
-                <InlineEdit
-                  value={ps.socialSecurityMonthly ?? ""}
-                  onSave={(v) => {
-                    const parsed = parseFloat(v);
-                    if (isNaN(parsed) || parsed < 0) return;
-                    upsertPerson.mutate({
-                      profileId,
-                      personId: ps.personId,
-                      socialSecurityMonthly: String(parsed),
-                    });
-                  }}
-                  formatDisplay={monthlyBenefitLabel}
-                  type="number"
-                  className="text-sm"
-                  isEditable={isEditable}
-                />
-                {ps.socialSecurityMonthly != null && (
-                  <span className="text-caption text-faint block @2xl:ml-1 @2xl:inline">
-                    {formatCurrency(Number(ps.socialSecurityMonthly) * 12)}
-                    /yr
-                  </span>
-                )}
-              </div>
-              <div className="mt-1">
-                <span className="text-muted">
-                  {ps.name}&apos;s PIA (optional)
-                  <HelpTip text={SOCIAL_SECURITY_TIPS.pia} />
-                </span>
-                <div className="font-medium">
-                  <InlineEdit
-                    value={ps.socialSecurityPia ?? ""}
-                    onSave={(v) => {
-                      if (v === "") {
-                        upsertPerson.mutate({
-                          profileId,
-                          personId: ps.personId,
-                          socialSecurityPia: null,
-                        });
-                        return;
-                      }
-                      const parsed = parseFloat(v);
-                      if (isNaN(parsed) || parsed <= 0) return;
-                      upsertPerson.mutate({
-                        profileId,
-                        personId: ps.personId,
-                        socialSecurityPia: String(parsed),
-                      });
-                    }}
-                    formatDisplay={(v) =>
-                      parseAnnualPia(v) != null
-                        ? `${formatCurrency(Number(v))}/mo`
-                        : "Not set"
-                    }
-                    type="number"
-                    className="text-sm"
-                    isEditable={isEditable}
-                  />
-                </div>
-              </div>
-            </div>
-          ))
-        ) : (
-          <div>
+        {people.map((p) => (
+          <div key={p.personId}>
             <span className="text-muted">
-              Monthly Benefit
-              <HelpTip text={SOCIAL_SECURITY_TIPS.monthlyBenefit} />
+              {named && `${p.name}: `}
+              {SOCIAL_SECURITY_AMOUNT_LABEL}
+              <HelpTip text={SOCIAL_SECURITY_TIPS.amount} />
             </span>
             <div className="font-medium">
               <InlineEdit
-                value={settings.socialSecurityMonthly ?? ""}
+                value={p.socialSecurityPia ?? ""}
                 onSave={(v) => {
-                  const parsed = parseFloat(v);
-                  if (isNaN(parsed) || parsed < 0) return;
-                  upsertPerson.mutate({
-                    profileId,
-                    personId: settings.personId,
-                    socialSecurityMonthly: String(parsed),
-                  });
+                  const patch = monthlyBenefitPatch(v);
+                  if (patch)
+                    upsertPerson.mutate({
+                      profileId,
+                      personId: p.personId,
+                      ...patch,
+                    });
                 }}
                 formatDisplay={monthlyBenefitLabel}
                 type="number"
                 className="text-sm"
                 isEditable={isEditable}
               />
-              {settings.socialSecurityMonthly != null && (
-                <span className="text-caption text-faint block @2xl:ml-1 @2xl:inline">
-                  {formatCurrency(Number(settings.socialSecurityMonthly) * 12)}
-                  /yr
+              {p.socialSecurityMonthlyAtStart != null && (
+                <span className="text-caption text-faint block">
+                  {socialSecurityPaysText(
+                    formatCurrency(p.socialSecurityMonthlyAtStart),
+                    p.ssStartAge,
+                  )}
                 </span>
               )}
             </div>
           </div>
-        )}
-        {(!perPersonSettings || perPersonSettings.length <= 1) && (
-          <div>
-            <span className="text-muted">
-              PIA (optional)
-              <HelpTip text={SOCIAL_SECURITY_TIPS.pia} />
-            </span>
-            <div className="font-medium">
-              <InlineEdit
-                value={perPersonSettings?.[0]?.socialSecurityPia ?? ""}
-                onSave={(v) => {
-                  if (v === "") {
-                    upsertPerson.mutate({
-                      profileId,
-                      personId: settings.personId,
-                      socialSecurityPia: null,
-                    });
-                    return;
-                  }
-                  const parsed = parseFloat(v);
-                  if (isNaN(parsed) || parsed <= 0) return;
-                  upsertPerson.mutate({
-                    profileId,
-                    personId: settings.personId,
-                    socialSecurityPia: String(parsed),
-                  });
-                }}
-                formatDisplay={(v) =>
-                  parseAnnualPia(v) != null
-                    ? `${formatCurrency(Number(v))}/mo`
-                    : "Not set"
-                }
-                type="number"
-                className="text-sm"
-                isEditable={isEditable}
-              />
-            </div>
-          </div>
-        )}
+        ))}
         <div>
           <span className="text-muted">
             Start Age
@@ -222,11 +106,7 @@ export function SocialSecuritySection({
           </span>
           <div className="flex items-baseline gap-1 font-medium">
             <PersonAgeInputs
-              people={
-                perPersonSettings?.length
-                  ? perPersonSettings
-                  : [{ ...settings, name: "" }]
-              }
+              people={people}
               field="ssStartAge"
               onSave={(personId, ssStartAge) =>
                 upsertPerson.mutate({ profileId, personId, ssStartAge })
@@ -246,14 +126,14 @@ export function SocialSecuritySection({
           <div className="text-muted font-medium">{SS_TAXABLE_SHARE}</div>
         </div>
       </div>
-      {peopleWithPia.length > 0 && (
+      {withBenefit.length > 0 && (
         <div className="mt-3 space-y-2 border-t pt-3">
-          {peopleWithPia.map((p) => (
+          {withBenefit.map((p) => (
             <ClaimingAgeExplorer
               key={p.personId}
               personId={p.personId}
-              pia={p.pia}
-              personName={p.name}
+              pia={Number(p.socialSecurityPia) * MONTHS_PER_YEAR}
+              personName={named ? p.name : null}
               retirementProfileId={profileId}
               contributionProfileId={contributionProfileId}
               salaryProfileId={salaryProfileId}

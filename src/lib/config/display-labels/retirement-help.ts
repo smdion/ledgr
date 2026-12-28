@@ -61,9 +61,8 @@ export const SS_TAXABLE_SHARE = `Up to ${SS_TOP_SHARE}`;
 
 /** The Social Security section's tips. */
 export const SOCIAL_SECURITY_TIPS = {
-  monthlyBenefit:
-    "Estimated benefit in today's dollars (find yours at ssa.gov). It grows with your Inflation rate each year, as Social Security's cost-of-living adjustment.",
-  pia: "Primary Insurance Amount — the benefit at Full Retirement Age, from your SSA statement. Entering it lets the app adjust for early/delayed claiming and compare claiming ages below. Leave blank to keep using the flat Monthly Benefit above unadjusted.",
+  amount:
+    "Your benefit at full retirement age, in today's dollars, from your statement at ssa.gov. Ledgr adjusts it for your start age and grows it with Inflation. A spouse's benefit is worked out from it and added in the projection. Already getting checks? Change this amount until the line under it matches your check.",
   startAge:
     "62 is the earliest (reduced). Full retirement age is 66 to 67, by birth year. Each year you wait past it adds 8%, up to 70.",
   taxablePortion: `Federal tax counts up to ${SS_TOP_SHARE} of the benefit. The share depends on your other income, so the projection works it out each year.`,

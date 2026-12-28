@@ -108,7 +108,7 @@ async function seedRetirementSettings(
   const {
     retirementAge = 65,
     endAge = 95,
-    socialSecurityMonthly = "2500",
+    socialSecurityPia = "2500",
     ssStartAge = 67,
     ...settings
   } = overrides;
@@ -124,7 +124,7 @@ async function seedRetirementSettings(
       personId,
       retirementAge,
       endAge,
-      socialSecurityMonthly,
+      socialSecurityPia,
       ssStartAge,
     })
     .run();

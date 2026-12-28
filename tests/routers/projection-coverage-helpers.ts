@@ -28,7 +28,7 @@ export type Caller = Awaited<ReturnType<typeof createTestCaller>>["caller"];
 export const PERSON_VALUES = {
   retirementAge: 65,
   endAge: 90,
-  socialSecurityMonthly: "2500",
+  socialSecurityPia: "2500",
   ssStartAge: 67,
 };
 

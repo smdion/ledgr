@@ -121,7 +121,7 @@ describe("retirement profile-switch salary injection", () => {
         annualInflation: "0.03",
         taxMultiplier: "1.0",
         grossUpForTaxes: true,
-        socialSecurityMonthly: "2500",
+        socialSecurityPia: "2500",
         ssStartAge: 67,
         enableRothConversions: false,
         withdrawalStrategy: "fixed" as const,

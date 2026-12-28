@@ -87,7 +87,7 @@ describe("a Contribution Profile switch counts each job's part of the year", () 
     seedFirstProfileWithRaise(db, null, {
       retirementAge: 65,
       endAge: 95,
-      socialSecurityMonthly: "2000",
+      socialSecurityPia: "2000",
       ssStartAge: 67,
     });
     const jobIds = jobs.map((job) =>

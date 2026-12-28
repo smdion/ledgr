@@ -84,7 +84,8 @@ export interface Household {
     monthly: number;
     essential: boolean;
   }[];
-  /** Per person: retirement age, end age, Social Security. */
+  /** Per person: retirement age, end age, Social Security (`ssMonthly` is the monthly benefit
+   *  at full retirement age). */
   retirement: Record<
     string,
     {
@@ -97,11 +98,7 @@ export interface Household {
   /** Household-wide retirement settings, written on every person's row. */
   settings: Omit<
     RetirementInput,
-    | "personId"
-    | "retirementAge"
-    | "endAge"
-    | "socialSecurityMonthly"
-    | "ssStartAge"
+    "personId" | "retirementAge" | "endAge" | "socialSecurityPia" | "ssStartAge"
   >;
   returnRates: [age: number, rate: string][];
 }
@@ -323,7 +320,7 @@ export async function seedHousehold(
       profileId,
       personId: need(person(p.key), p.key),
       retirementAge: r.retirementAge,
-      socialSecurityMonthly: r.ssMonthly,
+      socialSecurityPia: r.ssMonthly,
       ssStartAge: r.ssStartAge,
     });
     endAge = r.endAge;

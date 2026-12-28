@@ -97,12 +97,12 @@ describe("Profiles Retirement tab with no retirement settings", () => {
     renderWithApp(ui(), { role });
     fill(/Retirement age/, "62");
     fill(/Projection through age/, "93");
-    fill(/Monthly Social Security/, "1500");
+    fill(/Monthly benefit at full retirement age/, "1500");
     fireEvent.click(
       screen.getByRole("button", { name: "Create retirement settings" }),
     );
     expect(mutationCalls("retirement.retirementSettings.upsert")).toEqual([
-      expect.objectContaining({ socialSecurityMonthly: "1500" }),
+      expect.objectContaining({ socialSecurityPia: "1500" }),
     ]);
   });
 

@@ -83,6 +83,10 @@ import { PUBLISHED_MIXES_TAG_CONVERTERS } from "./v0113-published-mixes";
 import { VANGUARD_RETURNS_TAG_CONVERTERS } from "./v0113-vanguard-returns";
 import { V0114_TAG_CONVERTERS } from "./v0114-converters";
 import { INTL_HISTORY_TAG_CONVERTERS } from "./v012-intl-history";
+import {
+  ONE_SOCIAL_SECURITY_AMOUNT_CONVERTER,
+  ONE_SOCIAL_SECURITY_AMOUNT_TAG,
+} from "./v0122-one-social-security-amount";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -154,6 +158,7 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
   ...VANGUARD_RETURNS_TAG_CONVERTERS,
   ...V0114_TAG_CONVERTERS,
   ...INTL_HISTORY_TAG_CONVERTERS,
+  [ONE_SOCIAL_SECURITY_AMOUNT_TAG]: ONE_SOCIAL_SECURITY_AMOUNT_CONVERTER,
 };
 
 type Phase = DataConverter["runs"];

@@ -160,7 +160,7 @@ export type DemoProfile = {
     /** The demo's Retirement Profile's FI rate. */
     fiRate: string;
     withdrawalStrategy: WithdrawalStrategyType;
-    socialSecurityMonthly: string;
+    socialSecurityPia: string;
     ssStartAge: number;
   };
 
@@ -171,7 +171,7 @@ export type DemoProfile = {
     personName: string;
     retirementAge?: number;
     endAge?: number;
-    socialSecurityMonthly: string;
+    socialSecurityPia: string;
     ssStartAge: number;
   }[];
 

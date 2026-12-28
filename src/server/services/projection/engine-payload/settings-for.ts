@@ -2,13 +2,18 @@
  * One person's retirement settings in the active profile: their own
  * per-person row, the household person's row where an age is missing.
  */
-import { finiteNumberOrNull } from "@/lib/utils/numbers";
+import { MONTHS_PER_YEAR } from "@/lib/constants";
+import { finiteNumberOrNull, toNumber } from "@/lib/utils/numbers";
 import { zDecimal } from "@/lib/utils/zod-fields";
 import {
   missingRaiseRateNote,
   missingSocialSecurityNote,
 } from "@/lib/config/display-labels/retirement-projection";
-import { fullRetirementStartAge } from "@/lib/config/social-security";
+import {
+  fraBirthYear,
+  fullRetirementStartAge,
+} from "@/lib/config/social-security";
+import { computeAdjustedBenefit } from "@/lib/pure/retirement/social-security";
 import type * as schema from "@/lib/db/schema";
 import { calendarMonth, calendarYear } from "@/lib/utils/date";
 import type { RetirementData } from "./load";
@@ -40,7 +45,7 @@ export function activeProfileRows(
 export function settingsFor(personId: number, profile: ActiveProfileRows) {
   const { household } = profile;
   const pp = profile.profilePeople.find((r) => r.personId === personId);
-  const ssMonthly = pp?.socialSecurityMonthly ?? null;
+  const pia = pp?.socialSecurityPia ?? null;
   return {
     retirementAge: pp?.retirementAge ?? household.retirementAge,
     endAge: pp?.endAge ?? household.endAge,
@@ -49,11 +54,7 @@ export function settingsFor(personId: number, profile: ActiveProfileRows) {
     salaryAnnualIncrease: finiteNumberOrNull(pp?.salaryAnnualIncrease),
     // Only the per-person row holds it: null, or text a save would refuse, is
     // missing (no benefit, warned), so the engine and the screens read one number.
-    socialSecurityMonthly: zDecimal.safeParse(ssMonthly).success
-      ? ssMonthly
-      : null,
-    // PIA is per person with no household value. null is "not opted in".
-    socialSecurityPia: pp?.socialSecurityPia ?? null,
+    socialSecurityPia: zDecimal.safeParse(pia).success ? pia : null,
     // null: the person's full retirement age (perPersonSettingsFor).
     ssStartAge: pp?.ssStartAge ?? household.ssStartAge,
     // Only the per-person row holds it; null there is "not overridden".
@@ -93,8 +94,9 @@ export function perPersonSettingsFor(
     const own = settingsFor(p.id, activeProfileRows);
     if (own.salaryAnnualIncrease == null)
       notes.push(missingRaiseRateNote(p.name));
-    if (own.socialSecurityMonthly == null && own.socialSecurityPia == null)
+    if (own.socialSecurityPia == null)
       notes.push(missingSocialSecurityNote(p.name));
+    const ssStartAge = own.ssStartAge ?? fullRetirementStartAge(p.dateOfBirth);
     return {
       personId: p.id,
       name: p.name,
@@ -108,9 +110,17 @@ export function perPersonSettingsFor(
         own.salaryAnnualIncrease == null
           ? null
           : String(own.salaryAnnualIncrease),
-      socialSecurityMonthly: own.socialSecurityMonthly,
       socialSecurityPia: own.socialSecurityPia,
-      ssStartAge: own.ssStartAge ?? fullRetirementStartAge(p.dateOfBirth),
+      ssStartAge,
+      // What their own amount pays a month from that age, for the page to show beside it.
+      socialSecurityMonthlyAtStart:
+        own.socialSecurityPia == null
+          ? null
+          : computeAdjustedBenefit(
+              toNumber(own.socialSecurityPia),
+              fraBirthYear(p.dateOfBirth),
+              ssStartAge * MONTHS_PER_YEAR,
+            ),
       ruleOf55Override: own.ruleOf55Override,
       // The stored spouse, only when one is stored (spousePair falls back without it).
       ...(p.spousePersonId != null ? { spousePersonId: p.spousePersonId } : {}),

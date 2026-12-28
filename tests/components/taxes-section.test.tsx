@@ -29,7 +29,7 @@ function baseSettings(overrides: Partial<Settings> = {}): Settings {
     endAge: 90,
     salaryAnnualIncrease: "0.02",
     rothBracketTarget: "0.12",
-    socialSecurityMonthly: "2500",
+    socialSecurityPia: "2500",
     ...overrides,
   });
 }

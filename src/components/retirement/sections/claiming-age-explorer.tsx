@@ -17,13 +17,11 @@ import { profileSelectionFrom } from "@/lib/pure/household/profile-selection";
 
 type Props = {
   personId: number;
-  /** This person's PIA, ANNUALIZED (the stored value is monthly — the
-   *  caller runs it through `parseAnnualPia`), already validated positive.
-   *  Passed straight to the sweep endpoint, which expects annual. */
+  /** This person's benefit at full retirement age for a YEAR (the stored value is monthly), above
+   *  0. Passed straight to the sweep endpoint, which expects annual. */
   pia: number;
   /** Display label, e.g. "Alex" for a multi-person household or null for
-   *  a single-person one (matches SocialSecuritySection's own "X's
-   *  Benefit" vs "Monthly Benefit" labeling convention). */
+   *  a single-person one. */
   personName: string | null;
   /** The household's real profile context: the sweep reruns the actual projection, so pass the
    *  viewed profile ids whenever known. Omitted means "use the active profile". */

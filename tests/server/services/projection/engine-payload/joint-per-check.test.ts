@@ -41,7 +41,7 @@ describe("Projection: a joint $100 per check in a one-schedule household", () =>
     seedFirstProfileWithRaise(db, null, {
       retirementAge: 65,
       endAge: 95,
-      socialSecurityMonthly: "2500",
+      socialSecurityPia: "2500",
       ssStartAge: 67,
     });
     const joint = db

@@ -125,9 +125,8 @@ async function seedMfjPiaHousehold(
         personId: workerId,
         retirementAge: 65,
         endAge: 90,
-        socialSecurityMonthly: "0",
         ssStartAge: 62,
-        // No stored PIA — the sweep's `pia` input is a what-if override for
+        // No stored amount: the sweep's `pia` input is a what-if override for
         // this person, same as the single-person tests above.
       },
       {
@@ -135,7 +134,7 @@ async function seedMfjPiaHousehold(
         personId: spouseId,
         retirementAge: 62,
         endAge: 90,
-        socialSecurityMonthly: "500", // $6000/yr flat, low -> spousal will dominate
+        socialSecurityPia: "500", // $6000/yr at full age, low -> spousal will dominate
         ssStartAge: 62, // claims early, fixed (not swept)
       },
     ])

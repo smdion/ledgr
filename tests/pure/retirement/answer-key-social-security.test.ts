@@ -34,11 +34,10 @@ import { cents } from "../../fixtures/answer-key";
 import {
   fraBirthYear,
   fraToMonths,
+  getClaimingAdjustmentMultiplier,
   getFullRetirementAge,
 } from "@/lib/config/social-security";
 import {
-  getClaimingAdjustmentMultiplier,
-  computeAdjustedBenefit,
   computeSpousalBenefit,
   sweepClaimingAges,
 } from "@/lib/pure/retirement/social-security";
@@ -65,13 +64,8 @@ const spouseMonthly = (
   birthYear: number,
   claimMonths: number,
 ) =>
-  computeSpousalBenefit(
-    computeAdjustedBenefit(ownPia * 12, birthYear, claimMonths),
-    workerPia * 12,
-    birthYear,
-    claimMonths,
-    ownPia * 12,
-  ) / 12;
+  computeSpousalBenefit(ownPia * 12, workerPia * 12, birthYear, claimMonths) /
+  12;
 
 /** An MFJ couple as the payload builds it; monthly PIAs. */
 function couple(
@@ -86,7 +80,6 @@ function couple(
     name: personId === 1 ? "Worker" : "Spouse",
     birthYear: p.birthYear,
     dateOfBirth: `${p.birthYear}-06-15`,
-    socialSecurityMonthly: "0",
     socialSecurityPia: String(p.pia),
     ssStartAge: p.claimAge,
   });
@@ -378,7 +371,6 @@ describe("answer key: spousal benefits", () => {
         name: `Person ${p.id}`,
         birthYear: p.birthYear,
         dateOfBirth: `${p.birthYear}-06-15`,
-        socialSecurityMonthly: "0",
         socialSecurityPia: String(p.pia),
         ssStartAge: p.claimAge,
         spousePersonId: linked ? p.spouse : null,

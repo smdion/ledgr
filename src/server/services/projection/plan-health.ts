@@ -36,7 +36,7 @@ export function planHealthOf(data: Run["data"], payload: Payload) {
       retirementHorizonYears:
         payload.planEndAge - payload.planWithdrawalsStartAge,
       hasBudgetLink: !!payload.accProfile?.id,
-      hasSocialSecurity: Number(householdPerson.socialSecurityMonthly) > 0,
+      hasSocialSecurity: Number(householdPerson.socialSecurityPia) > 0,
       runningStrategy: runningStrategyKey(settings.withdrawalStrategy),
     }),
   };
