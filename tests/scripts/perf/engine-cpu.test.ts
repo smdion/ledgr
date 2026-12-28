@@ -1,8 +1,11 @@
-/** The engine CPU gates' verdicts: paired +10% and absolute +15%, a 2x slowdown failing both. */
+/** The engine CPU gates: paired +10%, and +15% per household against the last release. */
 import { describe, expect, it } from "vitest";
 import {
   msPerTrial,
+  newestRelease,
+  offTimingHost,
   pairedVerdict,
+  releaseOrder,
   releaseVerdict,
   type Measured,
 } from "../../../scripts/perf/engine-cpu";
@@ -59,48 +62,71 @@ describe("msPerTrial", () => {
   });
 });
 
+describe("newestRelease", () => {
+  it("reads versions as numbers and skips tags that aren't a release", () => {
+    expect(
+      newestRelease(["v0.9.9", "v0.12.0", "v0.12.1-rc1", "nightly", "v0.11.4"]),
+    ).toBe("v0.12.0");
+  });
+
+  it("finds none where no tag is a release", () => {
+    expect(newestRelease(["nightly", ""])).toBeUndefined();
+  });
+});
+
+describe("releaseOrder", () => {
+  it("alternates the last release and this tree, one run at a time", () => {
+    expect(releaseOrder(3)).toEqual([
+      "base",
+      "head",
+      "base",
+      "head",
+      "base",
+      "head",
+    ]);
+  });
+});
+
+describe("offTimingHost", () => {
+  it("lets the timing host run", () => {
+    expect(offTimingHost("ledgr-test4")).toBeNull();
+  });
+
+  it("refuses any other host", () => {
+    const verdict = offTimingHost("a-laptop");
+    expect(verdict?.ok).toBe(false);
+    expect(verdict?.lines[0]).toContain("not run");
+  });
+});
+
 describe("releaseVerdict", () => {
-  const recorded = {
-    host: "runner-a",
-    trials: 200,
-    msPerTrial: { "e2e-d": 12, "e2e-b": 10 },
-  };
+  const runs = (a: number, b: number) => [run(a, b), run(a, b), run(a, b)];
+  const last = runs(2400, 2000);
 
   it("passes up to +15% per household", () => {
-    expect(
-      releaseVerdict(recorded, { "e2e-d": 13.8, "e2e-b": 9 }, "runner-a").ok,
-    ).toBe(true);
+    expect(releaseVerdict("v1.0.0", last, runs(2760, 1800)).ok).toBe(true);
   });
 
   it("fails one household over +15%", () => {
-    const verdict = releaseVerdict(
-      recorded,
-      { "e2e-d": 12, "e2e-b": 11.6 },
-      "runner-a",
-    );
+    const verdict = releaseVerdict("v1.0.0", last, runs(2400, 2320));
     expect(verdict.ok).toBe(false);
-    expect(verdict.lines[1]).toContain("FAILED");
-  });
-
-  it("fails a 2x slowdown", () => {
-    expect(
-      releaseVerdict(recorded, { "e2e-d": 24, "e2e-b": 20 }, "runner-a").ok,
-    ).toBe(false);
-  });
-
-  it("fails a household not measured", () => {
-    expect(releaseVerdict(recorded, { "e2e-d": 12 }, "runner-a").ok).toBe(
-      false,
+    expect(verdict.lines[1]).toBe(
+      "e2e-b: 11.6 ms per trial, 10 at v1.0.0, +16.0%: FAILED",
     );
   });
 
-  it("refuses to compare on another host", () => {
-    const verdict = releaseVerdict(
-      recorded,
-      { "e2e-d": 12, "e2e-b": 10 },
-      "runner-b",
-    );
-    expect(verdict.ok).toBe(false);
-    expect(verdict.lines[0]).toContain("not run");
+  it("compares each household's median run, so one slow run doesn't fail it", () => {
+    const head = [run(2400, 2000), run(9000, 9000), run(2400, 2000)];
+    expect(releaseVerdict("v1.0.0", last, head).ok).toBe(true);
+  });
+
+  it("fails a household only one side measured", () => {
+    const one = [{ "e2e-d": { cpuMs: 2400, trials: 200 } }];
+    expect(releaseVerdict("v1.0.0", last, one).ok).toBe(false);
+    expect(releaseVerdict("v1.0.0", one, last).ok).toBe(false);
+  });
+
+  it("fails when nothing was measured", () => {
+    expect(releaseVerdict("v1.0.0", [{}], [{}]).ok).toBe(false);
   });
 });
