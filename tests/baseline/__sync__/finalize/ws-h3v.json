@@ -1,8 +1,8 @@
 {
  "2025": {
-  "$threw": "No account performance data exists for year 2025. Add account data before finalizing."
+  "$threw": "No account has a record for 2025. Save a snapshot dated in 2025 on the Portfolio page first."
  },
  "2026": {
-  "$threw": "No account performance data exists for year 2026. Add account data before finalizing."
+  "$threw": "No account has a record for 2026. Save a snapshot dated in 2026 on the Portfolio page first."
  }
 }

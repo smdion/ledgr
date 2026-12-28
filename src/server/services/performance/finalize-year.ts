@@ -94,7 +94,7 @@ export async function finalizePerformanceYear(
     if (finalizedAccounts.length === 0) {
       throw new TRPCError({
         code: "BAD_REQUEST",
-        message: `No account performance data exists for year ${year}. Add account data before finalizing.`,
+        message: `No account has a record for ${year}. Save a snapshot dated in ${year} on the Portfolio page first.`,
       });
     }
 
