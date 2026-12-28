@@ -1,42 +1,82 @@
 /** A job's pay calendar: paydays so far this year, the next one, its label. */
 import { MS_PER_DAY } from "../../constants";
+import type { PayPeriod } from "../../config/enum-values";
 import { payPeriodLabel } from "../../config/display-labels";
-import { type PayCalendarDay, utcPayCalendarDay } from "../../utils/date";
+import {
+  type PayCalendarDay,
+  utcDayOf,
+  utcPayCalendarDay,
+} from "../../utils/date";
+
+/** Days between checks for a job paid by the week; one paid by the month has none. */
+const WEEKLY_INTERVAL_DAYS: Readonly<Record<string, number>> = {
+  weekly: 7,
+  biweekly: 14,
+};
+
+/** A day of the month later than every month's end: `paydaysInYear` reads it as the last day. */
+const LAST_DAY = 31;
+
+const lastDayOfMonth = (year: number, month: number) =>
+  new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
 
 /**
- * Walks `anchorPayDate` by `intervalDays` to the first payday on or after `referenceDate`
- * (inclusive), aligning a known payday to the start of the year being analyzed.
- * findNextPayDate needs a strictly-after boundary, so it keeps its own loop.
+ * The payday a job's calendar is counted from: its known payday. With none, a job paid by the
+ * week counts from its start date, and one paid by the month from the 1st.
  */
-export function alignPaydayOnOrAfter(
-  anchorPayDate: Date,
-  referenceDate: Date,
-  intervalDays: number,
-): Date {
-  const msPerDay = MS_PER_DAY;
-  let payday = new Date(anchorPayDate);
-  while (payday > referenceDate) {
-    payday = new Date(payday.getTime() - intervalDays * msPerDay);
-  }
-  while (payday < referenceDate) {
-    payday = new Date(payday.getTime() + intervalDays * msPerDay);
-  }
-  return payday;
+export function anchorPayday(job: {
+  payPeriod: string | null | undefined;
+  anchorPayDate?: string | Date | null | undefined;
+  startDate: string | Date;
+}): Date {
+  if (job.anchorPayDate) return new Date(job.anchorPayDate);
+  const start = new Date(job.startDate);
+  if (job.payPeriod !== "semimonthly" && job.payPeriod !== "monthly")
+    return start;
+  return new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1));
 }
 
 /**
- * Paychecks so far this year: walked from the job's anchor payday when it has one, else
- * estimated from the month. Shared by every view that pro-rates a paycheck plan.
+ * The days of the month a job paid by the month pays on, from one known payday. A month's last
+ * day stands for every month's. Twice a month: the 1st goes with the 15th, the 15th with the
+ * 1st, the last day with the 15th, and any other day with the one 15 days from it.
  */
-export function periodsElapsedYtd(
-  asOfDate: PayCalendarDay,
+function monthPaydays(payPeriod: string, anchor: Date): number[] {
+  const day = anchor.getUTCDate();
+  const isLast =
+    day === lastDayOfMonth(anchor.getUTCFullYear(), anchor.getUTCMonth());
+  if (payPeriod === "monthly") return [isLast ? LAST_DAY : day];
+  if (payPeriod !== "semimonthly") return [];
+  if (isLast) return [15, LAST_DAY];
+  if (day === 1 || day === 15) return [1, 15];
+  return day < 15 ? [day, day + 15] : [day - 15, day];
+}
+
+/** Every payday of `year` on a job's calendar, in order: walked from `anchor` (anchorPayday) by
+ *  the week, or on its days of the month, a day past a month's end being its last. */
+export function paydaysInYear(
   payPeriod: string,
-  anchorPayDate: string | Date | null | undefined,
-  periodsPerYear: number,
-): number {
-  return anchorPayDate
-    ? countPeriodsElapsed(asOfDate, payPeriod, new Date(anchorPayDate))
-    : Math.round((asOfDate.getMonth() / 12) * periodsPerYear);
+  anchor: Date,
+  year: number,
+): Date[] {
+  const interval = WEEKLY_INTERVAL_DAYS[payPeriod];
+  if (interval === undefined) {
+    const days = monthPaydays(payPeriod, anchor);
+    return [...Array(12).keys()].flatMap((month) =>
+      days.map((day) => {
+        const paid = Math.min(day, lastDayOfMonth(year, month));
+        return new Date(Date.UTC(year, month, paid));
+      }),
+    );
+  }
+  const step = interval * MS_PER_DAY;
+  const jan1 = Date.UTC(year, 0, 1);
+  const december31 = Date.UTC(year, 11, 31);
+  const toFirst = Math.ceil((jan1 - anchor.getTime()) / step);
+  const paydays: Date[] = [];
+  let payday = anchor.getTime() + toFirst * step;
+  for (; payday <= december31; payday += step) paydays.push(new Date(payday));
+  return paydays;
 }
 
 /**
@@ -47,7 +87,7 @@ export function periodsElapsedYtd(
 export function periodsBeforeStart(
   asOfDate: PayCalendarDay,
   payPeriod: string,
-  anchorPayDate: string | Date | null | undefined,
+  anchorPayDate: Date,
   startDate: string | Date | null | undefined,
 ): number {
   if (!startDate) return 0;
@@ -56,30 +96,21 @@ export function periodsBeforeStart(
   // The start is a UTC day: the day before is its UTC day before.
   const dayBefore = utcPayCalendarDay(new Date(start.getTime() - MS_PER_DAY));
   if (dayBefore.getUTCFullYear() !== asOfDate.getUTCFullYear()) return 0;
-  // No anchor payday: the start date is one, as the paycheck uses.
-  return countPeriodsElapsed(
-    dayBefore,
-    payPeriod,
-    new Date(anchorPayDate ?? start),
-  );
+  return countPeriodsElapsed(dayBefore, payPeriod, anchorPayDate);
 }
 
 /** Checks a job has paid so far this year: paydays so far less those
- *  before it started. What a year-to-date dollar figure multiplies by;
- *  the paydays left this year stay periodsPerYear − periodsElapsedYtd. */
+ *  before it started. What a year-to-date dollar figure multiplies by. */
 export function checksPaidYtd(
   asOfDate: PayCalendarDay,
   payPeriod: string,
-  anchorPayDate: string | Date | null | undefined,
-  periodsPerYear: number,
+  anchorPayDate: Date,
   startDate: string | Date | null | undefined,
 ): number {
-  // No anchor payday: the start date is one, as the paycheck uses.
-  const anchor = anchorPayDate ?? startDate;
   return Math.max(
     0,
-    periodsElapsedYtd(asOfDate, payPeriod, anchor, periodsPerYear) -
-      periodsBeforeStart(asOfDate, payPeriod, anchor, startDate),
+    countPeriodsElapsed(asOfDate, payPeriod, anchorPayDate) -
+      periodsBeforeStart(asOfDate, payPeriod, anchorPayDate, startDate),
   );
 }
 
@@ -140,115 +171,48 @@ export function contribRemainingFraction(
   }
 }
 
-/**
- * Count how many pay periods have occurred between Jan 1 and asOfDate for the current year.
- * Uses the same anchor-payday walking logic as findExtraPaycheckMonths.
- */
+/** The paydays of `asOfDate`'s year through that day. */
 export function countPeriodsElapsed(
   asOfDate: PayCalendarDay,
   payPeriod: string,
   anchorPayDate: Date,
 ): number {
   const year = asOfDate.getUTCFullYear();
-  const msPerDay = MS_PER_DAY;
-  const jan1 = new Date(Date.UTC(year, 0, 1));
-
-  if (payPeriod === "biweekly") {
-    let payday = alignPaydayOnOrAfter(anchorPayDate, jan1, 14);
-
-    let count = 0;
-    while (payday <= asOfDate) {
-      count++;
-      payday = new Date(payday.getTime() + 14 * msPerDay);
-    }
-    return count;
-  }
-
-  if (payPeriod === "semimonthly") {
-    let count = 0;
-    for (let m = 0; m <= asOfDate.getUTCMonth(); m++) {
-      const first = new Date(Date.UTC(year, m, 1));
-      const fifteenth = new Date(Date.UTC(year, m, 15));
-      if (first <= asOfDate) count++;
-      if (fifteenth <= asOfDate) count++;
-    }
-    return count;
-  }
-
-  if (payPeriod === "weekly") {
-    let payday = alignPaydayOnOrAfter(anchorPayDate, jan1, 7);
-
-    let count = 0;
-    while (payday <= asOfDate) {
-      count++;
-      payday = new Date(payday.getTime() + 7 * msPerDay);
-    }
-    return count;
-  }
-
-  if (payPeriod === "monthly") {
-    return asOfDate.getUTCMonth() + 1;
-  }
-
-  return 0;
+  return paydaysInYear(payPeriod, anchorPayDate, year).filter(
+    (payday) => payday <= asOfDate,
+  ).length;
 }
 
-/**
- * Next pay date after asOfDate: biweekly/weekly walk from the anchor payday; semimonthly is
- * the next 1st or 15th; monthly the next 1st.
- */
+/** The first payday after `asOfDate` (YYYY-MM-DD). */
 export function findNextPayDate(
   asOfDate: PayCalendarDay,
-  payPeriod: string,
+  payPeriod: PayPeriod,
   anchorPayDate: Date,
 ): string {
-  const msPerDay = MS_PER_DAY;
-
-  if (payPeriod === "biweekly" || payPeriod === "weekly") {
-    const interval = payPeriod === "biweekly" ? 14 : 7;
-    let payday = new Date(anchorPayDate);
-    // Walk back past asOfDate, then forward to the first date > asOfDate (strictly after,
-    // unlike alignPaydayOnOrAfter's inclusive boundary).
-    while (payday > asOfDate)
-      payday = new Date(payday.getTime() - interval * msPerDay);
-    while (payday <= asOfDate)
-      payday = new Date(payday.getTime() + interval * msPerDay);
-    return payday.toISOString().slice(0, 10);
-  }
-
-  if (payPeriod === "semimonthly") {
-    const y = asOfDate.getUTCFullYear();
-    const m = asOfDate.getUTCMonth();
-    const d = asOfDate.getUTCDate();
-    if (d < 1) return new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
-    if (d < 15) return new Date(Date.UTC(y, m, 15)).toISOString().slice(0, 10);
-    // Next month's 1st
-    return new Date(Date.UTC(y, m + 1, 1)).toISOString().slice(0, 10);
-  }
-
-  if (payPeriod === "monthly") {
-    const y = asOfDate.getUTCFullYear();
-    const m = asOfDate.getUTCMonth();
-    const d = asOfDate.getUTCDate();
-    if (d < 1) return new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
-    return new Date(Date.UTC(y, m + 1, 1)).toISOString().slice(0, 10);
-  }
-
-  // Fallback
-  return new Date(asOfDate.getTime() + 14 * msPerDay)
-    .toISOString()
-    .slice(0, 10);
+  const year = asOfDate.getUTCFullYear();
+  const next = [year, year + 1]
+    .flatMap((y) => paydaysInYear(payPeriod, anchorPayDate, y))
+    .find((payday) => payday > asOfDate);
+  return utcDayOf(next!);
 }
 
-/** Builds a human-readable pay frequency label including payWeek info. */
+/** "1st", "22nd", "last day": a day of the month a job pays on. */
+function monthDayLabel(day: number): string {
+  if (day === LAST_DAY) return "last day";
+  const isTeen = day > 10 && day < 20;
+  const suffix = isTeen ? "th" : (["th", "st", "nd", "rd"][day % 10] ?? "th");
+  return `${day}${suffix}`;
+}
+
+/** Builds a human-readable pay frequency label: the days of the month, or the payday weeks. */
 export function buildPayFrequencyLabel(
-  payPeriod: string,
+  payPeriod: PayPeriod,
   payWeek: "even" | "odd" | "na",
+  anchorPayDate: Date,
 ): string {
   const base = payPeriodLabel(payPeriod);
-  if (payPeriod === "semimonthly") {
-    return `${base} (1st & 15th)`;
-  }
+  const days = monthPaydays(payPeriod, anchorPayDate).map(monthDayLabel);
+  if (days.length > 0) return `${base} (${days.join(" & ")})`;
   if (payPeriod === "biweekly" && payWeek !== "na") {
     return `${base} (${payWeek === "even" ? "Even" : "Odd"} Weeks)`;
   }

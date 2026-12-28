@@ -1,7 +1,6 @@
 /** A job's pay through a day this year: the checks it paid by then and a bonus paid by then. An
  *  ended job's year (to its last day: Paycheck's ended-job year, the Projection's year-0 wages)
  *  and the current year's pay so far (Net Worth's contribution rate, Contributions' Year to date) read it. */
-import { getPeriodsPerYear } from "../../config/pay-periods";
 import type { PayCalendarDay } from "../../utils/date";
 import { bonusCheckNumber, bonusOnSchedule } from "./bonus-check";
 import { checksPaidYtd, countPeriodsElapsed } from "./pay-periods-in-year";
@@ -48,7 +47,6 @@ export function jobChecksThrough(
     day,
     job.payPeriod,
     dates.anchorPayDate,
-    getPeriodsPerYear(job.payPeriod),
     job.startDate,
   );
   const divisor = salaryDivisor({

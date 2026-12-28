@@ -5,7 +5,6 @@ import {
   countPeriodsElapsed,
   monthsElapsedYtd,
   periodsBeforeStart,
-  periodsElapsedYtd,
 } from "./pay-periods-in-year";
 import { addDays, payCalendarDayOf } from "@/lib/utils/date";
 import { safeDivide } from "@/lib/utils/math";
@@ -85,7 +84,8 @@ export function jobCheckShare(
   { lastDay, everyCheck }: { lastDay?: string; everyCheck?: number } = {},
 ) {
   const periods = everyCheck ?? getPeriodsPerYear(payPeriod);
-  const dates = jobScheduleDates(lastDay ? { ...job, endDate: lastDay } : job);
+  const endDate = lastDay ?? job.endDate;
+  const dates = jobScheduleDates({ ...job, payPeriod, endDate });
   const checks = jobChecksThisYear(
     { asOfDate, payPeriod, ...dates },
     everyCheck === undefined ? periods : Infinity,
@@ -106,13 +106,7 @@ export function jobChecksLeft(
   const { total, periods, dates } = checks;
   const paid = Math.min(
     total,
-    checksPaidYtd(
-      asOfDate,
-      payPeriod,
-      dates.anchorPayDate,
-      periods,
-      dates.startDate,
-    ),
+    checksPaidYtd(asOfDate, payPeriod, dates.anchorPayDate, dates.startDate),
   );
   return {
     ...checks,
@@ -140,7 +134,7 @@ export function rowYearLeft(
     const { left: checksLeft, lastMonth, periods } = checks;
     return { checksLeft, lastMonth, periods };
   }
-  const elapsed = periodsElapsedYtd(asOfDate, "", null, periodsPerYear);
+  const elapsed = Math.round((asOfDate.getMonth() / 12) * periodsPerYear);
   const left = Math.max(0, periodsPerYear - elapsed);
   return {
     checksLeft: safeDivide(left, periodsPerYear, 1),

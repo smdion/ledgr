@@ -61,7 +61,7 @@ export function paidShareOfYear(
     const ppy = PAY_PERIOD_CONFIG[job.payPeriod].periodsPerYear;
     // Out of the checks this job pays this year, so YTD ÷ ratio is the year's total.
     const anchor = jobScheduleDates(job).anchorPayDate;
-    const paid = checksPaidYtd(day, job.payPeriod, anchor, ppy, job.startDate);
+    const paid = checksPaidYtd(day, job.payPeriod, anchor, job.startDate);
     const thisYear =
       ppy - periodsBeforeStart(day, job.payPeriod, anchor, job.startDate);
     const ratio = safeDivide(paid, thisYear, 0);

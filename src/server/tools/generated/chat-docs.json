@@ -491,7 +491,7 @@
         "authority": "Arithmetic (calendar)",
         "status": "Arithmetic",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
+        "gaps": "A payday that falls on a weekend isn't moved"
       },
       {
         "id": "PAY-24",

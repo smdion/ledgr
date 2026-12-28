@@ -73,7 +73,7 @@ The Paycheck page calls `paycheck.computeSummary`. The work is in `computePayche
 
 The year's tax return is a second calculation on the same income. `computeAnnualEarnings` (`src/lib/pure/household/household-income.ts`) sums every job a person holds in the year. `calculateHouseholdTax` (`src/lib/pure/tax/tax.ts`) then works out federal income tax with one standard deduction, plus Social Security and Medicare per person. The Paycheck and Taxes pages show both: what is withheld and what is owed.
 
-Federal tax only. No state tax, no child tax credit and no Traditional IRA deduction are in either figure today. Twice-a-month pay has one schedule, the 1st and the 15th (`pay-periods-in-year.ts`). Both are in [Not true yet](#not-true-yet).
+Federal tax only. No state tax, no child tax credit and no Traditional IRA deduction are in either figure today; see [Not true yet](#not-true-yet). "A known payday" sets the days a job pays on (`pay-periods-in-year.ts`): the 15th and the last day when it is a month's last day. With none, weekly and biweekly pay counts from the start date, twice-a-month pay is on the 1st and the 15th, and monthly pay is on the 1st.
 
 ### 3. How a job and its contributions become the Projection's input
 
@@ -631,7 +631,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 - The employer match is credited to the account whose contribution earns it.
 - A Traditional IRA contribution is deducted from the year's tax, with the law's phase-out.
 - Social Security is one amount per person at full retirement age. It is adjusted for the claiming age and feeds the spousal benefit.
-- Twice-a-month pay follows the "A known payday" setting.
 - Take-home pay in a year one spouse has retired comes from the year's tax, not from withholding.
 - A plan that starts retired charges a conversion's Medicare surcharge once. A year notes when conversions cannot run because no brokerage can pay the tax.
 - "Scales with salary" goes as a choice for a 401(k), IRA or HSA amount. It stays for brokerage.

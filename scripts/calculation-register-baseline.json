@@ -589,7 +589,6 @@
     "src/lib/pure/paycheck/paycheck-edit-target.ts:resolvePaycheckEditTarget",
     "src/lib/pure/paycheck/pay-periods-in-year.ts:contribRemainingFraction",
     "src/lib/pure/paycheck/pay-periods-in-year.ts:contribStepFraction",
-    "src/lib/pure/paycheck/pay-periods-in-year.ts:countPeriodsElapsed",
     "src/lib/pure/paycheck/extra-paycheck-months.ts:getExtraPaycheckMonthKeys",
     "src/lib/pure/paycheck/extra-paycheck-months.ts:isExtraPaycheckBudgetMode",
     "src/lib/pure/paycheck/pay-periods-in-year.ts:monthsDoneYtd",
