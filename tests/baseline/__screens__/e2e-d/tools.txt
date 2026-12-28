@@ -31,7 +31,7 @@ Left Over After Spending?
 Portfolio at Retirement?
 +$0.00
 $0.00 → $0.00
-Warning: No move year works. On the relocation budget, your money runs out, a year's spending goes unmet, or a large purchase takes locked retirement money. Spend less, save more, or retire later.
+Warning: No move year works. On the relocation budget, your money runs out, a year's spending goes unmet, or a large purchase or your living costs take locked retirement money. Spend less, save more, or retire later.
 Sam IRA (Schwab) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.
 Alex IRA (Schwab) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.
 Large Purchases?

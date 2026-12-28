@@ -79,18 +79,32 @@ export function computeEarlyWithdrawalPenalty(input: {
   };
 }
 
-/** A projected year's penalty, in either phase: the locked dollars drawn, their cost and the
- *  account types they came from. Null when there is none to speak of. */
-export function yearPenalty(year: {
+type YearDraws = {
   individualAccountBalances: readonly Pick<
     IndividualAccountYearBalance,
     "category" | "draw"
   >[];
-}): (PenalizedDraw & { categories: AccountCategory[] }) | null {
-  const drawn = year.individualAccountBalances.flatMap((a) =>
+};
+
+const penalizedDraws = (year: YearDraws) =>
+  year.individualAccountBalances.flatMap((a) =>
     a.draw?.penalized ? [{ ...a.draw.penalized, category: a.category }] : [],
   );
-  const cost = sumBy(drawn, (d) => d.cost);
+const costOf = (draws: readonly PenalizedDraw[]) => sumBy(draws, (d) => d.cost);
+
+/** Whether a projected year costs more penalty than the same year of another run. */
+export function addsPenalty(year: YearDraws, other: YearDraws): boolean {
+  const added = costOf(penalizedDraws(year)) - costOf(penalizedDraws(other));
+  return added >= LEAST_PENALTY_NAMED;
+}
+
+/** A projected year's penalty, in either phase: the locked dollars drawn, their cost and the
+ *  account types they came from. Null when there is none to speak of. */
+export function yearPenalty(
+  year: YearDraws,
+): (PenalizedDraw & { categories: AccountCategory[] }) | null {
+  const drawn = penalizedDraws(year);
+  const cost = costOf(drawn);
   if (cost < LEAST_PENALTY_NAMED) return null;
   return {
     amount: sumBy(drawn, (d) => d.amount),

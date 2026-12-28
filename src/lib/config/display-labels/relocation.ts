@@ -144,6 +144,10 @@ export const MOVE_PROBLEM_TEXT: Record<
     what: "a large purchase takes locked retirement money, with an early-withdrawal penalty.",
     help: "Put less cash into the purchase, or save more outside locked accounts.",
   },
+  "living-costs-draw-locked-money": {
+    what: "living costs after the move take locked retirement money, with an early-withdrawal penalty.",
+    help: "Spend less after the move, or save more outside locked accounts.",
+  },
 };
 
 /** The relocation tool's budget and contribution picker tips. */
