@@ -21,7 +21,10 @@ import {
   describePenalizedDraw,
   describeRothDraw,
 } from "@/lib/config/eligibility-labels";
-import { formatDiscretionaryTierBreakdown } from "../projection-display";
+import {
+  catDisplayLabel,
+  formatDiscretionaryTierBreakdown,
+} from "../projection-display";
 
 /** One account's eligibility + tracked-basis tooltip note, every dollar
  *  deflated like the rest of the line. */
@@ -198,3 +201,14 @@ export function ownerAccountLabel(ia: {
   }
   return `${ia.ownerName} — ${ia.name}`;
 }
+
+/** A drawn account's label in its column's tooltip: its owner and name when the column holds
+ *  several accounts, else its type. Counted on what the column holds (`held`), not on what paid:
+ *  one person's IRA drawn out of two still has to say whose. */
+export const drawnAccountLabel = (
+  ia: IndividualAccountYearBalance,
+  held: readonly IndividualAccountYearBalance[],
+): string =>
+  held.length > 1
+    ? ownerAccountLabel(ia)
+    : (catDisplayLabel[ia.category] ?? ia.category);

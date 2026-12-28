@@ -4,14 +4,14 @@ import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
 import type { IndividualAccountYearBalance } from "@/lib/pure/accounts/account-balances.types";
 import type { ProjectionState } from "../projection-table-types";
 import type { TooltipLineItem } from "../types";
-import { catDisplayLabel, formatRmdDivisorDetail } from "../projection-display";
+import { formatRmdDivisorDetail } from "../projection-display";
 import { buildStrategyEventStyle } from "../strategy-event-style";
 import { lumpSumsForBucket } from "./lump-sums";
 import { itemTaxType } from "./projection-columns";
 import { bucketSlotMap } from "./bucket-slots";
 import { formatCurrency, returnText } from "@/lib/utils/format";
 import { isAfterTaxType, isPreTaxType } from "@/lib/config/account-types";
-import { ownerAccountLabel } from "./account-notes";
+import { drawnAccountLabel } from "./account-notes";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 import {
   reinvestedItems,
@@ -163,16 +163,13 @@ export function taxTypeBalanceTooltip(
   const withdrawalLineItems: TooltipLineItem[] = [];
   // Per-account items in both household and person-filtered views, so two
   // people's 401ks stay separate lines, matching Balance-by-Account.
-  const multiAccountBucket = bucketAccounts.length > 1;
   if (bucketAccounts.length > 0) {
     const bucketTaxField = bucketSlotMap[bucket]?.taxField;
     for (const ia of bucketAccounts) {
       const withdrawal = ia.draw?.withdrawal ?? 0;
       if (withdrawal > 0) {
         withdrawalLineItems.push({
-          label: multiAccountBucket
-            ? ownerAccountLabel(ia)
-            : (catDisplayLabel[ia.category] ?? ia.category),
+          label: drawnAccountLabel(ia, bucketAccounts),
           amount: deflate(withdrawal, yearRow.year),
           prefix: "-",
           taxType: bucketTaxField
