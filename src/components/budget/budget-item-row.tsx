@@ -119,7 +119,7 @@ function ItemEditActions({
           onClick={async () => {
             if (
               await confirm(
-                `Convert "${item.subcategory}" to a sinking fund?`,
+                `Convert "${item.subcategory}" to a sinking fund? The budget item is removed, and the fund gets its monthly amount.`,
                 "Convert to sinking fund",
               )
             ) {

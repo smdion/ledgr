@@ -16,7 +16,10 @@ import {
   seedSavingsGoalAllocation,
   seedBudgetItem,
   seedBudgetProfile,
+  seedAppSetting,
 } from "./setup";
+import { eq } from "drizzle-orm";
+import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as sqliteTables from "@/lib/db/schema-sqlite";
@@ -686,7 +689,6 @@ describe("savings.convertBudgetItemToGoal", () => {
     const result = await caller.savings.convertBudgetItemToGoal({
       budgetItemId: itemId,
       goalName: "New Car Savings Goal",
-      monthlyContribution: "300",
       targetAmount: "15000",
       targetMode: "fixed",
       service: "ynab",
@@ -720,7 +722,6 @@ describe("savings.convertBudgetItemToGoal", () => {
     const result = await caller.savings.convertBudgetItemToGoal({
       budgetItemId: itemId,
       goalName: "Rainy Day Goal",
-      monthlyContribution: "100",
       targetMode: "ongoing",
       service: "ynab",
     });
@@ -747,7 +748,6 @@ describe("savings.convertBudgetItemToGoal", () => {
     const result = await caller.savings.convertBudgetItemToGoal({
       budgetItemId: itemId,
       goalName: "Ongoing Goal",
-      monthlyContribution: "50",
       targetMode: "ongoing",
     });
     expect(result!.targetMode).toBe("ongoing");
@@ -762,7 +762,6 @@ describe("savings.convertBudgetItemToGoal", () => {
     const result = await caller.savings.convertBudgetItemToGoal({
       budgetItemId: itemId,
       goalName: "Holding Bucket",
-      monthlyContribution: "0",
       targetMode: "bucket",
     });
     expect(result!.targetMode).toBe("bucket");
@@ -773,7 +772,6 @@ describe("savings.convertBudgetItemToGoal", () => {
       caller.savings.convertBudgetItemToGoal({
         budgetItemId: 999999,
         goalName: "Ghost Goal",
-        monthlyContribution: "0",
         targetMode: "ongoing",
       }),
     ).rejects.toThrow("Budget item not found");
@@ -788,7 +786,6 @@ describe("savings.convertBudgetItemToGoal", () => {
     await caller.savings.convertBudgetItemToGoal({
       budgetItemId: itemId,
       goalName: "Vacation Goal",
-      monthlyContribution: "200",
       targetMode: "ongoing",
     });
     // The budget item is gone — a second attempt must throw NOT_FOUND
@@ -796,11 +793,75 @@ describe("savings.convertBudgetItemToGoal", () => {
       caller.savings.convertBudgetItemToGoal({
         budgetItemId: itemId,
         goalName: "Duplicate Goal",
-        monthlyContribution: "0",
         targetMode: "ongoing",
       }),
     ).rejects.toThrow("Budget item not found");
   });
+
+  // What the item budgets a month, as its budget counts it: one column's
+  // amount, or (300 × 6 + 100 × 6) ÷ 12 = 200 on six months of each.
+  it.each([
+    ["one column", { labels: ["Standard"] }, [200], 200],
+    [
+      "the column picked on Budget",
+      { labels: ["Standard", "Tight"], picked: 1 },
+      [200, 150],
+      150,
+    ],
+    [
+      "the last column when the picked one is past it",
+      { labels: ["Standard", "Tight"], picked: 5 },
+      [200, 150],
+      150,
+    ],
+    [
+      "the year's mix of its columns",
+      { labels: ["Working", "Summer"], months: [6, 6] },
+      [300, 100],
+      200,
+    ],
+  ] as [
+    string,
+    { labels: string[]; months?: number[]; picked?: number },
+    number[],
+    number,
+  ][])(
+    "the goal gets the item's monthly amount: %s",
+    (_, budget, amounts, monthly) =>
+      withCaller(createTestCaller, async (t) => {
+        const mine = await seedBudgetProfile(t.db, "Household", true);
+        const other = await seedBudgetProfile(t.db, "Lean Year", false);
+        t.db
+          .update(sqliteTables.budgetProfiles)
+          .set({
+            columnLabels: budget.labels,
+            columnMonths: budget.months ?? null,
+          })
+          .where(eq(sqliteTables.budgetProfiles.id, mine))
+          .run();
+        if (budget.picked !== undefined)
+          seedAppSetting(t.db, SK_BUDGET_ACTIVE_COLUMN, budget.picked);
+        const itemId = seedBudgetItem(t.db, mine, {
+          subcategory: "Car repairs",
+          amounts,
+        });
+
+        await t.caller.savings.convertBudgetItemToGoal({
+          budgetItemId: itemId,
+          goalName: "Car repairs",
+        });
+
+        const funded = async (profileId: number) =>
+          (
+            await t.caller.savings.goalProfileAllocations.list({ profileId })
+          ).map((g) => g.monthlyContribution);
+        // The other profile had no part in it: its goal gets nothing.
+        expect([await funded(mine), await funded(other)]).toEqual([
+          [monthly],
+          [0],
+        ]);
+      }),
+  );
 });
 
 // ══════════════════════════════════════════════════════════════════════════════

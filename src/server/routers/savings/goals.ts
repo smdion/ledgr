@@ -15,7 +15,14 @@ import {
   loadSavingsGoalLinks,
   copySavingsGoalLinks,
 } from "@/server/data/category-links";
-import { listBudgetProfileIds } from "@/server/data/budget-rows";
+import {
+  listBudgetProfileIds,
+  listBudgetProfiles,
+} from "@/server/data/budget-rows";
+import { getActiveBudgetColumn } from "@/server/data/column-settings";
+import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
+import { resolveBudgetColumn } from "@/lib/pure/budget/item-amount";
+import { roundToCents } from "@/lib/utils/math";
 import { loadSavingsFunds } from "@/server/data/savings-funds";
 import {
   clearEmergencyFund,
@@ -67,22 +74,20 @@ const goalBounds = fitsColumnsOf(schema.savingsGoals);
 export const goalProcedures = {
   // ══ CONVERSION: BUDGET ITEM ↔ SAVINGS GOAL ══
 
-  /** Convert a budget item into a savings goal, transferring the API category link. */
+  /** Convert a budget item into a savings goal, transferring its monthly amount and the API category link. */
   convertBudgetItemToGoal: savingsProcedure
     .input(
       z
         .object({
           budgetItemId: zId,
           goalName: z.string().min(1),
-          monthlyContribution: zDecimal.default("0"),
           targetAmount: zDecimal.nullable().optional(),
           targetMode: targetModeSchema.default("ongoing"),
           // Which service's link to carry over; omitted copies every service the item
           // is linked to.
           service: budgetApiServiceSchema.optional(),
         })
-        .superRefine(goalBounds)
-        .superRefine(fitsColumnsOf(schema.savingsGoalProfileAllocations)),
+        .superRefine(goalBounds),
     )
     .mutation(async ({ ctx, input }) => {
       // Fetch the budget item
@@ -123,17 +128,24 @@ export const goalProcedures = {
           }
         }
 
-        // Funding is per-profile with no shared default — seed every existing
-        // budget profile with the converted amount (closest match to the old
-        // shared-default behavior; the user can customize per-profile after).
-        const profiles = await listBudgetProfileIds(tx);
+        // The item's own profile funds the goal with what the item budgeted a month, so its
+        // budget still adds up. The other profiles' lines stay, so there the goal starts at $0.
+        const profiles = await listBudgetProfiles(tx);
+        const own = profiles.find((p) => p.id === item.profileId);
+        const column = resolveBudgetColumn(
+          own,
+          await getActiveBudgetColumn(tx),
+        );
+        const monthly = roundToCents(
+          computeBudgetAnnualTotal([item], column, own) / 12,
+        );
         if (goal && profiles.length > 0) {
           await tx.insert(schema.savingsGoalProfileAllocations).values(
             profiles.map((p) => ({
               goalId: goal.id,
               budgetProfileId: p.id,
               allocationPercent: null,
-              monthlyContribution: input.monthlyContribution,
+              monthlyContribution: String(p === own ? monthly : 0),
             })),
           );
         }
