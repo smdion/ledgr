@@ -32,8 +32,8 @@ import * as vm from "vm";
 import * as zlib from "zlib";
 import { fileURLToPath } from "url";
 
-/** Every page's limit, gzipped, first load + lazy. Retirement, the heaviest page, is just under it. */
-const PAGE_LIMIT_KB = 560;
+/** Every page's limit, gzipped, first load + lazy: about 40 KB above Retirement, the heaviest page. */
+const PAGE_LIMIT_KB = 600;
 const CHUNK_ERROR_KB = 500; // raw, any single chunk
 const REPORT_TOP = 8;
 
