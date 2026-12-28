@@ -278,9 +278,7 @@ describe("RetirementCard nest egg: simulated or baseline", () => {
     expect(screen.getByText("$620,000.00")).toBeInTheDocument();
     expect(screen.getByText(/simulated median/)).toBeInTheDocument();
     expect(screen.getByText(/Range \$400,000\.00/)).toBeInTheDocument();
-    expect(
-      screen.getByText(/· Fixed-return plan \(your growth rates\): \$/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/· Fixed-return plan: \$/)).toBeInTheDocument();
   });
 
   it("without a simulation: the labelled baseline and a pointer to run one", () => {
