@@ -14,6 +14,7 @@ const money = (contributions: number, employerMatch = 0) => ({
 const once = (contribId: number, amount: number, match = 0): YearPlan => ({
   contribId,
   onceAYear: true,
+  remaining: 0,
   planned: money(amount, match),
   scheduled: money(0),
 });
@@ -33,6 +34,7 @@ describe("yearlyAmountsLeft", () => {
     const monthly: YearPlan = {
       contribId: 2,
       onceAYear: false,
+      remaining: 9 / 12,
       planned: money(6_000),
       scheduled: money(4_500),
     };
@@ -103,6 +105,7 @@ describe("yearPlansByAccount", () => {
       {
         contribId: 1,
         onceAYear: false,
+        remaining: 9 / 12,
         planned: money(6_000, 1_200),
         scheduled: money(4_500, 900),
       },

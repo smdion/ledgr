@@ -8,11 +8,6 @@ import { jointGroupSnapshot, type JointGroup } from "./joint-group-snapshot";
 import { computeGroupedEmployerMatch } from "@/lib/pure/contributions/employer-match";
 import { groupableMatchRow } from "@/lib/pure/contributions/groupable-match-row";
 import { personLimitCoverage } from "@/lib/pure/contributions/limit-coverage";
-import {
-  contribRemainingFraction,
-  monthsDoneYtd,
-} from "@/lib/pure/paycheck/pay-periods-in-year";
-import { rowYearLeft } from "@/lib/pure/paycheck/job-last-check";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import type { PayCalendarDay } from "@/lib/utils/date";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
@@ -34,7 +29,8 @@ export function jointAccountRows(
   contributionActualMap: ReadonlyMap<number, AccountMoney>,
   /** What each once-a-year amount still brings (yearlyAmountsLeft). */
   yearlyLeft: ReadonlyMap<number, AccountMoney>,
-  contributedThrough: Map<number, string>,
+  /** The share of a year's amount each row's schedule still brings (YearPlan's `remaining`). */
+  remainingByRow: ReadonlyMap<number, number>,
   limitsRecord: Record<string, number>,
   jointAccountTypes: AccountTypeSnapshot[],
   cap: Omit<Parameters<typeof personLimitCoverage>[1], "rows" | "personId">,
@@ -48,7 +44,7 @@ export function jointAccountRows(
   );
   const startsAt = nothingSoFar(contributionActualMap);
   const groups = new Map<string, JointGroup>();
-  for (const { row: c, annual, periodsPerYear } of rows) {
+  for (const { row: c, annual } of rows) {
     // computeGroupedEmployerMatch sets every row it is given.
     const { matchAnnual, matchAvailableAnnual } = matchByRow.get(c.id)!;
     const linkedPerfLabel = c.performanceAccountId
@@ -80,11 +76,7 @@ export function jointAccountRows(
       addRowMoney(e, c, undefined, planned);
       continue;
     }
-    const remaining = contribRemainingFraction(c.contributionMethod, {
-      // A joint contribution has no job: no anchor payday to walk.
-      ...rowYearLeft(undefined, asOfDate, periodsPerYear),
-      monthsElapsed: monthsDoneYtd(asOfDate, contributedThrough.get(accountId)),
-    });
+    const remaining = remainingByRow.get(c.id)!;
     const left = yearlyLeft.get(c.id) ?? NOTHING;
     addRowMoney(e, c, actual, {
       contributions:

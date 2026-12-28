@@ -70,7 +70,6 @@ export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   /** The rows' own money in `ytd` and in `blendedEmployee`, by tax side (addRowMoney). */
   soFarBySide: TaxSideMoney;
   yearEndBySide: TaxSideMoney;
-  ytdDataStale: boolean;
   performanceAccountIds: Set<number>;
   /** Sum of this account's percent-of-pay elections; null once any of its contributions is a fixed
    *  amount, and for a joint group, which has no pay. */
@@ -150,7 +149,6 @@ export function newGroupEntry(
     blendedMatch: 0,
     soFarBySide: noTaxSideMoney(),
     yearEndBySide: noTaxSideMoney(),
-    ytdDataStale: false,
     performanceAccountIds: new Set<number>(),
     electedPercent: isJoint ? null : 0,
     bonus: 0,
