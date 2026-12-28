@@ -7,7 +7,6 @@ import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import type { EligibilityReason } from "@/lib/config/eligibility-reason";
 import type { SeparationSource } from "@/lib/pure/accounts/separation-year";
 import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
-import type { ConversionLayer } from "@/lib/pure/accounts/early-access";
 import type { Birth } from "@/lib/pure/household/age";
 
 /** One account part's identity in the engine's ledger and on its per-account
@@ -18,9 +17,6 @@ export type RothBasisMeta = {
   year: number;
   contributionBasis: number;
   conversionBasis: number;
-  latestConversionYear: number | null;
-  /** `conversionBasis` by conversion, oldest first, as read from the stored rows. */
-  conversionLayers: readonly ConversionLayer[];
   isSeeded: boolean;
   /** The stored figures below zero that read as 0 (`readStoredRothBasis`). */
   belowZero?: BasisBelowZero;
@@ -105,10 +101,6 @@ export type IndividualAccountInput = {
    *  path still applies; see `projectRuleOf55`'s `opts.forceIneligible`). Only ever
    *  `true`, omitted otherwise so the projection-cache hash stays stable. */
   ruleOf55ForceIneligible?: boolean;
-  /** Household accepts the early-withdrawal penalty on this account: its exposed
-   *  balance is routable in normal order (not last resort). Only ever `true`, omitted
-   *  otherwise (hash stability); read by `computeWithdrawalEligibility`. */
-  allowPenalizedWithdrawals?: boolean;
 };
 
 /** A part as the engine runs it: its owner's birth comes from the input's
@@ -166,23 +158,13 @@ export type AccountYearDraw = {
    *  growth — the numbers routing used). */
   penaltyFreeAmount?: number;
   penaltyExposedAmount?: number;
-  /** The household lets this account take penalized draws. */
-  allowPenalizedWithdrawals?: boolean;
   /** The part of this draw the early-withdrawal penalty is on; absent when
-   *  none is (`penalizedDraw`). */
+   *  none is (`computeEarlyWithdrawalPenalty`). */
   penalized?: PenalizedDraw;
 };
 
-/** A draw's penalized dollars: `amount` is what the penalty is on, and
- *  `conversions` the Roth conversions in their five-year clocks it took,
- *  oldest first. */
-export type PenalizedDraw = {
-  amount: number;
-  conversions: ConversionTaken[];
-};
-
-/** The dollars a draw took from one year's conversion. */
-export type ConversionTaken = { year: number; taken: number };
+/** A draw's locked dollars (`amount`) and the penalty on them (`cost`). */
+export type PenalizedDraw = { amount: number; cost: number };
 
 /** A Roth part's withdrawal this year: `basis` is the contribution and
  *  conversion basis it took, `growth` the rest, and `taxableGrowth` the part
@@ -201,8 +183,6 @@ export type AccountYearRothBasis = {
   /** `basisRemaining`'s two parts, as the engine tracked them. */
   contributionBasisRemaining?: number;
   conversionBasisRemaining?: number;
-  /** `conversionBasisRemaining` by conversion year, oldest first. */
-  conversionLayers?: ConversionLayer[];
   /** THIS year's withdrawal (retirement and gap years), split. */
   drawn?: AccountYearRothDrawn;
   /** True when `basisRemaining` rests on a stale, auto-seeded or below-zero

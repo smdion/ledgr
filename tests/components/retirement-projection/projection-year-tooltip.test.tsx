@@ -96,7 +96,6 @@ describe("ProjectionYearTooltip withdrawal line", () => {
               amount: 12_000,
               basis: "before_tax",
               nonRetirement: null,
-              penaltyAvoided: null,
             },
             strategyAction: null,
           },

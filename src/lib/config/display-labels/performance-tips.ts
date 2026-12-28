@@ -37,7 +37,7 @@ export const PERFORMANCE_TABLE_TIPS = {
   contributionBasis:
     "Roth contribution/rollover basis, per (account, owner, year) — always penalty-free and tax-free. Blank for accounts that don't track Roth basis (HSA, brokerage). Edit on the current year to update Tax buckets & basis too — same underlying figure.",
   conversionBasis:
-    "Roth conversion basis — tax-free, but penalty-free only once its own 5-year clock has passed. See Tax buckets & basis for the accessible-now/locked split.",
+    "Roth conversion basis — tax-free, but counted as locked until 59½ (Ledgr doesn't track the five-year clocks). See Tax buckets & basis for the accessible-now/locked split.",
   unrealized:
     "Ending balance minus cost basis: the capital gain if sold. For an ESPP, this includes the discount, which is taxed as pay, so the capital gain is smaller.",
   return:

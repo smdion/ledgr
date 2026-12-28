@@ -63,7 +63,7 @@ export function TaxBucketKpis({
               view === "now" ? "Accessible now" : "Accessible at retirement"
             }
             help={[
-              `Money you can take out ${when} with no early-withdrawal penalty. Tax can still apply. A conversion still in its 5 years locks the money behind it.`,
+              `Money you can take out ${when} with no early-withdrawal penalty. Tax can still apply. Money converted to a Roth account counts as locked until 59½.`,
             ]}
           >
             {fmt(household.accessible)}

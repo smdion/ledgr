@@ -48,7 +48,7 @@ const pathOf = (
     largePurchaseImpact: year >= moveYear ? impact(year) : 0,
   })),
   balanceAtRetirement: 90000,
-  succeeds: true,
+  problem: null,
 });
 
 const table = (

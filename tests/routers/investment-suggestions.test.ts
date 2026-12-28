@@ -191,7 +191,6 @@ describe("investment suggestions", () => {
           year: 2026,
           contributionBasis: "2000",
           conversionBasis: "1000",
-          latestConversionYear: 2025,
           updatedAt: new Date("2026-03-01T12:00:00Z"),
         })
         .returning()
@@ -360,7 +359,6 @@ describe("investment suggestions", () => {
       suggested: {
         contributionBasis: 2000,
         conversionBasis: 1500,
-        latestConversionYear: 2026,
       },
     });
     // Bob: 2,000 + 300 + 40 deposited, 100 out of contributions first.
@@ -369,7 +367,6 @@ describe("investment suggestions", () => {
       suggested: {
         contributionBasis: 2240,
         conversionBasis: 1000,
-        latestConversionYear: 2025,
       },
     });
   });
@@ -411,7 +408,6 @@ describe("investment suggestions", () => {
           year: 2026,
           contributionBasis: "2240",
           conversionBasis: "1000",
-          latestConversionYear: 2025,
         },
       ],
       simplefinFill: {
@@ -449,7 +445,6 @@ describe("investment suggestions", () => {
         year: 2025,
         contributionBasis: "2000",
         conversionBasis: "1000",
-        latestConversionYear: 2025,
       })
       .run();
     const again = (

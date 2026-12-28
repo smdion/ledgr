@@ -23,10 +23,7 @@ export type BaselineAnswer = CoastFireAnswer &
 
 /** The part of computeCoastFireSimulation's result the headline reads. */
 export type SimulatedAnswer = CoastFireAnswer &
-  Pick<CoastFireResult, "retired"> & {
-    stopNowPenaltyAvoidedShortfallRate: number;
-    stopNowMedianPenaltyAvoidedShortfallPV: number;
-  };
+  Pick<CoastFireResult, "retired">;
 
 /** Baseline's sustainable withdrawal against its expenses, both in today's dollars. */
 type Sustainable = { withdrawalToday: number; expensesToday: number };
@@ -45,27 +42,7 @@ export type CoastFireHeadline =
   | { kind: "retiredPlanHolds"; sustainable: Sustainable | null }
   | { kind: "age"; age: number; sustainable: Sustainable | null }
   /** Baseline passes stopping today; the Simulation, which sees variance, doesn't. */
-  | { kind: "stopTodayFails"; age: number; shortfallToday: number | null };
-
-/** Below this share of stop-now trials hitting a penalty-avoided shortfall, the card doesn't
- *  say why stopping today fails. */
-const STOP_TODAY_GAP_MATERIALITY = 0.05;
-
-/** Why stopping today fails in the Simulation: the share of trials short before 59½ and the
- *  median shortfall in today's dollars; null when not material. */
-export function coastFireStopTodayGap(
-  simulated: SimulatedAnswer | undefined,
-): { rate: number; shortfallToday: number } | null {
-  return simulated &&
-    !simulated.retired &&
-    simulated.stopNowPenaltyAvoidedShortfallRate > STOP_TODAY_GAP_MATERIALITY &&
-    simulated.stopNowMedianPenaltyAvoidedShortfallPV > 0
-    ? {
-        rate: simulated.stopNowPenaltyAvoidedShortfallRate,
-        shortfallToday: simulated.stopNowMedianPenaltyAvoidedShortfallPV,
-      }
-    : null;
-}
+  | { kind: "stopTodayFails"; age: number };
 
 /** Null with no year of withdrawals: the withdrawal is a reference figure beside $0 expenses. */
 function sustainableOf(baseline: BaselineAnswer): Sustainable | null {
@@ -108,12 +85,7 @@ export function coastFireHeadline(
   if (baseline.status === "already_coast")
     return simulated.status === "already_coast"
       ? passingToday(baseline.retired, sustainable)
-      : {
-          kind: "stopTodayFails",
-          age: simulated.coastFireAge,
-          shortfallToday:
-            coastFireStopTodayGap(simulated)?.shortfallToday ?? null,
-        };
+      : { kind: "stopTodayFails", age: simulated.coastFireAge };
   const age =
     simulated.status === "found"
       ? Math.max(baseline.coastFireAge, simulated.coastFireAge)

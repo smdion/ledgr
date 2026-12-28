@@ -5,29 +5,22 @@
  */
 import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
 
-/** A basis row's three fields as form text. */
+/** A basis row's two fields as form text. */
 export type BasisEntry = {
   contributionBasis: string;
   conversionBasis: string;
-  latestConversionYear: string;
 };
 
 /** A read basis row as form text, a figure below zero as it is stored;
- *  no row reads as zeros and no year. */
+ *  no row reads as zeros. */
 export function basisEntryOf(
   row: {
     contributionBasis: number;
     conversionBasis: number;
-    latestConversionYear: number | null;
     belowZero?: BasisBelowZero;
   } | null,
 ): BasisEntry {
-  if (!row)
-    return {
-      contributionBasis: "0",
-      conversionBasis: "0",
-      latestConversionYear: "",
-    };
+  if (!row) return { contributionBasis: "0", conversionBasis: "0" };
   return {
     contributionBasis: String(
       row.belowZero?.contributionBasis ?? row.contributionBasis,
@@ -35,8 +28,6 @@ export function basisEntryOf(
     conversionBasis: String(
       row.belowZero?.conversionBasis ?? row.conversionBasis,
     ),
-    latestConversionYear:
-      row.latestConversionYear != null ? String(row.latestConversionYear) : "",
   };
 }
 
@@ -48,21 +39,16 @@ export function enteredBasis(
 ): {
   contributionBasis?: string;
   conversionBasis?: string;
-  latestConversionYear?: number | null;
 } {
   const changed = (field: keyof BasisEntry) =>
     loaded == null ||
     Number(edited[field] || "0") !== Number(loaded[field] || "0");
-  const year = edited.latestConversionYear;
   return {
     ...(changed("contributionBasis") && {
       contributionBasis: edited.contributionBasis || "0",
     }),
     ...(changed("conversionBasis") && {
       conversionBasis: edited.conversionBasis || "0",
-    }),
-    ...(changed("latestConversionYear") && {
-      latestConversionYear: year ? Number(year) : null,
     }),
   };
 }

@@ -88,8 +88,6 @@ const SPECS = {
   unmetNeedBeforeTaxNominal: fixed(Y.unmetNeedBeforeTax),
   unmetNonRetirement: fixed(Y.unmetNonRetirement, today),
   unmetNonRetirementNominal: fixed(Y.unmetNonRetirement),
-  unmetPenaltyAvoided: fixed(Y.unmetPenaltyAvoided, today),
-  unmetPenaltyAvoidedNominal: fixed(Y.unmetPenaltyAvoided),
   strategyAction: fixed(Y.strategyAction),
   median: simulation(Y.median, today),
   medianNominal: simulation(Y.median),
@@ -162,16 +160,7 @@ function flowsOf(f: F, { today: t, nominal: n }: Views): FigureId[] {
   const [w, nw] = [t.flows, n.flows];
   const pair = pairOf(f, t.year);
   const unmet = w.unmetNeed;
-  const part = (
-    key: "nonRetirement" | "penaltyAvoided",
-    name: "unmetNonRetirement" | "unmetPenaltyAvoided",
-  ) => {
-    const amount = unmet?.[key];
-    const nominal = nw.unmetNeed?.[key];
-    return amount != null && nominal != null && amount > 0
-      ? pair(name, amount, nominal)
-      : [];
-  };
+  const portfolio = unmet?.nonRetirement ?? 0;
   return [
     ...when(w.withdrawal > 0, () =>
       pair("withdrawal", w.withdrawal, nw.withdrawal),
@@ -183,8 +172,13 @@ function flowsOf(f: F, { today: t, nominal: n }: Views): FigureId[] {
             unmet.amount,
             nw.unmetNeed.amount,
           ),
-          ...part("nonRetirement", "unmetNonRetirement"),
-          ...part("penaltyAvoided", "unmetPenaltyAvoided"),
+          ...when(portfolio > 0, () =>
+            pair(
+              "unmetNonRetirement",
+              portfolio,
+              nw.unmetNeed?.nonRetirement ?? 0,
+            ),
+          ),
         ]
       : []),
     ...when(w.socialSecurity > 0, () => [

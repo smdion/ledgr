@@ -100,7 +100,6 @@ export const LARGEST_SAVES: Readonly<Record<string, unknown>> = {
       year: 2026,
       contributionBasis: MONEY,
       conversionBasis: MONEY,
-      latestConversionYear: 2026,
     })),
     simplefinFill,
   },

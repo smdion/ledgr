@@ -381,7 +381,6 @@ describe("the household's lines in a retirement year", () => {
       unmetNeedMaterial: true,
       unmetNeed: 900,
       nonRetirementShortfall: 500,
-      penaltyAvoidedShortfall: 800,
     } as Partial<EngineDecumulationYear>);
     const tooltip = moneyOf(
       totalWithdrawalTooltip(
@@ -410,7 +409,6 @@ describe("the household's lines in a retirement year", () => {
     expect(tooltip.shortfall).toEqual({
       amount: 90,
       nonRetirementAmount: 50,
-      penaltyAvoidedAmount: 80,
     });
     expect(tooltip.withdrawals).toEqual({ amount: 400, taxCost: 60 });
     expect(unmetNeedNotice(year, deflate)).toContain("$90.00 of this year's");

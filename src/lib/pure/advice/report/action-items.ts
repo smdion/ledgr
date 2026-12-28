@@ -18,8 +18,6 @@ export interface ActionItemsSection {
   disclosures: string[];
 }
 
-const PENALTY_SHORTFALL_RATE_THRESHOLD = 0.05;
-
 export function buildActionItems(
   projectionResult: { warnings: readonly string[] },
   mcResult: MonteCarloResult,
@@ -34,10 +32,14 @@ export function buildActionItems(
     });
   }
 
-  if (mcResult.penaltyAvoidedShortfallRate > PENALTY_SHORTFALL_RATE_THRESHOLD) {
+  // Under a dollar is rounding.
+  const penaltyYears = decumulationYears.filter(
+    (y) => y.penaltyCost !== undefined && y.penaltyCost >= 1,
+  );
+  if (penaltyYears.length > 0) {
     items.push({
       title: "Build more penalty-free money before retirement",
-      detail: `In ${Math.round(mcResult.penaltyAvoidedShortfallRate * 100)}% of tested market conditions, this projection couldn't fully fund a year's spending without either taking a penalized early withdrawal or going short — building up Roth basis or taxable brokerage savings before age 59½ would give this projection more flexibility.`,
+      detail: `In ${penaltyYears.length} year${penaltyYears.length !== 1 ? "s" : ""}, this projection pays an early-withdrawal penalty because open money runs out. Taxable brokerage savings or Roth IRA contributions made before you retire would avoid it.`,
     });
   }
 

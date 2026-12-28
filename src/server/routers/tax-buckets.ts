@@ -29,7 +29,6 @@ async function stampBasisUpdated(db: DbOrTx) {
 const enteredBasisFields = {
   contributionBasis: zNonNegativeDecimal.optional(),
   conversionBasis: zNonNegativeDecimal.optional(),
-  latestConversionYear: zYear.nullable().optional(),
 };
 
 export const taxBucketsRouter = createTRPCRouter({
@@ -69,7 +68,6 @@ export const taxBucketsRouter = createTRPCRouter({
             year: r.year,
             contributionBasis: toNumber(r.contributionBasis),
             conversionBasis: toNumber(r.conversionBasis),
-            latestConversionYear: r.latestConversionYear,
             isFinalized: r.isFinalized,
           })),
         );

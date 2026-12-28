@@ -102,15 +102,9 @@ export const RMD_EXCISE_TAX_RATE = 0.25;
  *  to that employer's 401k/403b (IRC §72(t)(2)(A)(v), the "Rule of 55"). */
 export const RULE_OF_55_AGE = 55;
 
-/** Age retirement-account withdrawals become penalty-free (and, with the 5-year clock, Roth
- *  "qualified"). A plan year reads it by month, through `AGE_RULES.penaltyFree`; Tax Buckets
- *  reads it by the year's age. */
+/** Age retirement-account withdrawals become penalty-free and Roth growth tax-free; read by the
+ *  year's whole age, so met from the year the owner turns 60 (`AGE_RULES.penaltyFree`). */
 export const PENALTY_FREE_AGE = 59.5;
-
-/** Years a Roth conversion must season before it's penalty-free to withdraw
- *  (each conversion has its own clock — IRS ordering rules, ROTH_CONVERSION_SEASONING_YEARS
- *  is applied per the user's tracked latest-conversion-year, conservatively). */
-export const ROTH_CONVERSION_SEASONING_YEARS = 5;
 
 /** Age HSA non-medical withdrawals stop incurring the 20% penalty (income tax still applies), charged
  *  through the plan year the owner reaches it. Qualified medical withdrawals are penalty- and tax-free at any age. */

@@ -6,7 +6,6 @@ import type { CoastFireResult } from "./coast-fire";
 import {
   coastFireHeadline,
   coastFireScenario,
-  coastFireStopTodayGap,
   type CoastFireHeadline,
   type SimulatedAnswer,
 } from "./coast-fire-headline";
@@ -110,7 +109,6 @@ export function coastFireReadingOf(
     baselineAnswer: answerOf(baseline.result),
     /** The Simulation's own answer, as the Coast FIRE choice and the simulated note show it. */
     simulatedAnswer: answerOf(run),
-    stopTodayGap: coastFireStopTodayGap(run ?? undefined),
     sentence: coastFireSentence(verdict, (age) => whenOf(age).label),
     notes: baseline.notes,
   };

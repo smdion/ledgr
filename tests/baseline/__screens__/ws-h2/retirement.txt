@@ -290,6 +290,7 @@ Pensions, annuities, and the dividends and interest a taxable brokerage pays eac
 Yearly tax on a taxable brokerage's dividends and interest: Ledgr charges none, so a brokerage balance can read high. Ledgr also leaves that income out of the income tests for ACA premium credits, Medicare surcharges and the 3.8% net investment income tax.
 A first death: both spouses are planned to the end. Ledgr shows no survivor benefit and no lower spending. The survivor would file as single, so tax on the same income would be higher than shown.
 An heir's step-up in basis: the Bracket Ceiling and withdrawal-strategy rankings value the money left at the end as if sold. So a brokerage's gain left then is taxed.
+Roth conversion ladders, 72(t) payments and the five-year clocks: Ledgr counts money converted to a Roth account (a backdoor Roth included) as locked until 59½. If you plan to use one of these, the penalty shown can be too high.
 Medical use of HSA money in retirement: Ledgr taxes every HSA withdrawal as non-medical, so the tax shown can be high.
 Timing inside a year: each year's contributions earn a full year of growth, and each retirement year's withdrawals leave in January.
 Spending above your pay in the months you work in the year the last of you retires: Ledgr counts that pay as enough for those months.

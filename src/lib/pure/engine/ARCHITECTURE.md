@@ -51,7 +51,7 @@ projection-year-handlers/    one year of work
   tax-year-settlement.ts     the tax priced and settled in today's order (UD-04, UD-08)
   conversion-year-reprice.ts the conversion year's gains re-priced, then NIIT
   funding-shortfall.ts       the unmet need (raw) and whether it's material
-  shortfall-parts.ts         a year's locked and Portfolio parts of its unmet need
+  shortfall-parts.ts         the part of a year's unmet need Portfolio money could cover
   shortfall-verdict.ts       a retirement year's shortfall judged: spending's own part, and the year's with its expense
   year-funding.ts            a retirement year's funding facts: its money gone, the spending still due, the row's unmet need
   spending-source.ts         where a year's spending comes from: a typed figure for its year, else the latest one carried
@@ -81,7 +81,7 @@ individual-accounts/         the per-account ledger: ledger, spec-accounts, cont
 withdrawal-routing/          one year's withdrawal by mode: waterfall, percentage, bracket filling
   draw-start.ts              where bracket filling's discretionary draw starts
   split-shares.ts            percentage routing's shares: each account's split as its part of the year's resolved splits
-  unmet-warning.ts           the Traditional cap's unmet notes across routing passes
+  pass-warnings.ts           the notes of a year routed in more than one pass, open money then locked
 category-slices.ts           a category's slices (its Traditional and Roth sides, else its one balance), set by settle
 draw-position.ts             where a year's discretionary draw stands: ordinary income, gains, MAGI, provisional income
 return-people.ts             the engine's people on the household's return
@@ -123,7 +123,7 @@ spending-strategies/         the eight spending strategies, each (params, input)
 | `withdrawal-trial.ts`                        | `evaluateAtOwnSS`: one trial's cost through the real year's routing and pricing (`evaluateCost`), routed at the taxable Social Security its own draw makes.                                                        |
 | `gross-up-search.ts`                         | `searchGrossUp`: the search under the gross-up: the smallest draw whose proceeds (delivered, less its own cost) meet the need, by secant, bisection and Picard steps.                                              |
 | `draw-cost.ts`                               | `stackedDrawCost`: the draw's cost on top of the year's wages (the tax it adds, with its NIIT, penalty, Social Security's surplus credit, net); the solver, the settlement and a gap year price with it.           |
-| `withdrawal-routing/index.ts`                | `routeForMode`: one year's withdrawal to the mode's router, with the Roth-bracket overlay and the last-resort allowance.                                                                                           |
+| `withdrawal-routing/index.ts`                | `routeForMode`: one year's withdrawal through the mode's router, open money first, then locked, lowest penalty first.                                                                                              |
 | `withdrawal-routing/waterfall.ts`            | Waterfall: accounts drained in the household's order, with caps and tax preferences.                                                                                                                               |
 | `withdrawal-routing/percentage.ts`           | Percentage: a fixed share per account; a short account's shortfall spreads to the rest.                                                                                                                            |
 | `withdrawal-routing/bracket-filling.ts`      | Bracket filling: Traditional up to the target bracket, then the rest ranked by real cost.                                                                                                                          |

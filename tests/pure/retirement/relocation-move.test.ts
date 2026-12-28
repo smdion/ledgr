@@ -186,6 +186,7 @@ const engineRow = (year: number, balance: number) => ({
   totalEmployee: 100,
   totalEmployer: 50,
   projectedExpenses: 40000,
+  individualAccountBalances: [],
 });
 
 describe("relocationMove: the FI target counts the purchases the shown move makes", () => {

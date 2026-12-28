@@ -160,17 +160,14 @@
       },
       "verdict": {
        "status": "recorded",
-       "kind": "needsAttention",
+       "kind": "waitsForSimulation",
        "leads": "baseline",
        "notes": [],
        "projection": {
         "firstYear": 2026,
         "endYear": 2054,
-        "holds": false,
-        "failure": {
-         "year": 2026,
-         "reason": "penaltyGap"
-        }
+        "holds": true,
+        "failure": null
        },
        "simulation": {
         "absent": "notRun"
@@ -418,17 +415,14 @@
       },
       "verdict": {
        "status": "recorded",
-       "kind": "needsAttention",
+       "kind": "waitsForSimulation",
        "leads": "baseline",
        "notes": [],
        "projection": {
         "firstYear": 2026,
         "endYear": 2054,
-        "holds": false,
-        "failure": {
-         "year": 2026,
-         "reason": "penaltyGap"
-        }
+        "holds": true,
+        "failure": null
        },
        "simulation": {
         "absent": "notRun"

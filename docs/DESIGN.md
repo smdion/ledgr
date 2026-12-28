@@ -470,8 +470,15 @@ Some rules come from no law. Ledgr chose them. This part states each one as the 
 - One coupling: a required withdrawal counts its owner's Portfolio-parented Traditional money. It is paid from that owner's Retirement accounts and never spills to a spouse (`enforceOwnerRmds`).
 - A working year's draw covers spending only. Portfolio saving comes from the pay left after spending; the rest is skipped with a warning (`gap-year-saving.ts`). **Changes.**
 - One judge decides whether a plan works: `assessPlan`. Unmet spending under $50, or under 1% of the year's need, counts as met.
-- A Roth's growth is tax-free by age alone, from 59½. Before then, converted money unlocks five years after its conversion, by a stored ladder with one total a year (`account_basis`). The Roth's own five-year clock, which its growth also needs, is not modelled. **Changes.**
 - Social Security is one amount per person, at full retirement age, typed in today's dollars. It is adjusted for the claiming age and feeds the spousal benefit. It grows with inflation and is paid from the claim month (`social-security-income.ts`).
+- Each dollar of an account is open or locked in a year (`computeWithdrawalEligibility`). `routeForMode` draws open money first, in the household's own order, then money locked at 10%, then an HSA's at 20%. The penalty shows on the year. "Unmet" means nothing is left to draw, a yearly cap and Portfolio money aside.
+  - Brokerage and cash: always open.
+  - Traditional IRA: locked until 59½. The Rule of 55 never opens an IRA.
+  - Roth IRA: the owner's own contributions are always open. Converted money and growth are locked until 59½.
+  - 401(k) and 403(b), either tax type: locked until 59½, or open when the owner left that plan's job in or after the year they turned 55 (the Rule of 55). Before then, the share of a Roth plan's draw that is the owner's own contributions bears no penalty.
+  - HSA: locked at 20% through the year of 65.
+  - 59½ counts as met from the year the owner turns 60. A Roth's growth is tax-free by the same test.
+  - Roth ladders, 72(t) payments and the five-year clocks are not covered (`plan-exclusions.ts`).
 
 ### This year's income and tax
 
@@ -603,6 +610,7 @@ These nine choices say how a stock plan's statement becomes Performance figures.
 - Loan payments join the relocation's spending from the purchase year, for the loan's term. A financed purchase with no term counts as paid in full, with a note. **Changes.**
 - Ongoing costs join from the purchase year on. They are typed in today's dollars and grow with inflation.
 - The FI target rises by the ongoing costs, and by the payments of loans still running in the last purchase year. **Changes.**
+- A move is safe when its plan holds and its purchases are paid from open money. A purchase that draws locked retirement money, with a penalty, makes the move unsafe, and the page says so (`moveProblem`).
 - The page shows the planned move year, else the earliest safe one (`shownMove`).
 
 ### The financial philosophy and its stated deviations
@@ -631,7 +639,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 **The joins between steps**
 
-- **Locked money is drawn last,** with the 10% penalty shown on the year. "Unmet" means nothing is left. Each account's own penalty switch goes.
 - Take-home pay in a year one spouse has retired comes from the year's tax, not from withholding.
 - A plan that starts retired charges a conversion's Medicare surcharge once. A year notes when conversions cannot run because no brokerage can pay the tax.
 - "Scales with salary" goes as a choice for a 401(k), IRA or HSA amount. It stays for brokerage.
@@ -644,7 +651,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 - The child tax credit and W-4 Step 3 are covered.
 - HSA withdrawals in retirement are assumed medical and untaxed.
-- Retiring before 59½ covers the simple case: each part is open or locked, and a locked part that is drawn pays the 10% penalty. Roth conversion ladders, 72(t) payments and the five-year clocks are "not covered", and the stored ladder goes.
 - A home gets its own record, so a home with no mortgage counts.
 - A household is one or two adults on one return. Anything else gets a clear "not covered" message, and the spouse picker goes.
 - Ledgr says where it stops, on the page where the number is. That covers state income tax, the Roth-only catch-up for high earners, and the total limit on an after-tax 401(k).

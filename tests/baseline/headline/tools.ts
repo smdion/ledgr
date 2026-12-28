@@ -100,7 +100,9 @@ function relocationPlan(read: Read, variant: string | undefined) {
     "Balance at retirement after the move": plan?.relocationBalanceAtRetirement,
     "Balance at retirement, moving when planned":
       plan?.blended?.balanceAtRetirement,
-    "The planned move works": plan?.blended?.succeeds,
+    "The planned move works": plan?.blended
+      ? plan.blended.problem === null
+      : undefined,
     "Earliest year to move": plan?.earliestRelocateYear,
     "Money needed to move": plan?.recommendedPortfolioToRelocate,
     "Move year": plan?.move?.year,

@@ -5,10 +5,10 @@ import type { DecumulationYear } from "./types";
 import type { RepricedFlow } from "./conversion-year-reprice";
 import { yearExpensePart } from "./expense-need";
 import { payIrmaaCharge, type IrmaaCharge } from "./irmaa-charge";
-import { shortfallPartsInUnmet } from "./shortfall-parts";
+import { portfolioPartOfUnmet } from "./shortfall-parts";
 import { judgeShortfall, unmetOnRow } from "./shortfall-verdict";
 
-/** The unmet need, its locked and Portfolio parts, the one-time expense's part, and IRMAA paid. */
+/** The unmet need, its Portfolio part, the one-time expense's part, and IRMAA paid. */
 export function fundingShortfallForYear(
   state: { portfolioWithdrawal: number | null },
   thisYear: DecumulationYear,
@@ -50,6 +50,6 @@ export function fundingShortfallForYear(
     shortfallMaterialityFloor: floor,
     unmet: unmetOnRow(shown, fundingShortfall, state, needGap > floor),
     ...verdict,
-    ...shortfallPartsInUnmet(flow.route, fundingShortfall),
+    nonRetirementShortfall: portfolioPartOfUnmet(flow.route, fundingShortfall),
   };
 }

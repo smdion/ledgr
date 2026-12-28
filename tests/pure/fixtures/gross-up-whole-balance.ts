@@ -45,7 +45,13 @@ const CAPTURED: Omit<FixtureInput, "asOfDate"> = {
   salaryGrowthRate: 0,
   salaryCap: null,
   salaryOverrides: [],
-  budgetOverrides: [],
+  // The years before 59½ are lived on other money, so nothing is drawn at a
+  // penalty and 2058's balance is the one the search ran away from. Values
+  // are a month's, in today's dollars.
+  budgetOverrides: [
+    { year: 2026, value: 0 },
+    { year: 2029, value: 38000 / 12 },
+  ],
   irsLimitCaps: {
     // The as-of year's (asOfDate below).
     limitsYear: 2026,

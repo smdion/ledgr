@@ -119,8 +119,6 @@ describe("criterion 12B: exposure verdict agrees slice-for-slice with early-acce
         year: 2024,
         contributionBasis: 30000,
         conversionBasis: 0,
-        latestConversionYear: null,
-        conversionLayers: [],
         isSeeded: false,
         updatedAt: new Date("2024-01-01"),
       },
@@ -139,9 +137,8 @@ describe("criterion 12B: exposure verdict agrees slice-for-slice with early-acce
     const slices = computeRothIraAccess({
       balance,
       age59HalfMet: currentAge >= 59.5,
-      currentYear: year,
       contributionBasis: 30000,
-      conversionLayers: [],
+      conversionBasis: 0,
     });
     let expectedPenaltyFree = 0;
     for (const s of slices) {

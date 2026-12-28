@@ -146,7 +146,6 @@ describe("taxBuckets router", () => {
       ownerPersonId: personId,
       contributionBasis: "30000",
       conversionBasis: "0",
-      latestConversionYear: null,
     });
 
     const first = await caller.projection.readings.getTaxBuckets();
@@ -163,7 +162,6 @@ describe("taxBuckets router", () => {
       ownerPersonId: personId,
       contributionBasis: "45000",
       conversionBasis: "0",
-      latestConversionYear: null,
     });
 
     const second = await caller.projection.readings.getTaxBuckets();
@@ -194,7 +192,6 @@ describe("taxBuckets router", () => {
         ownerPersonId: personId,
         contributionBasis: "10000",
         conversionBasis: "0",
-        latestConversionYear: null,
       });
 
       const after = await fresh.caller.settings.getDataFreshness();
@@ -288,7 +285,6 @@ describe("taxBuckets router", () => {
           year: 2026,
           contributionBasis: "20000",
           conversionBasis: "0",
-          latestConversionYear: null,
         },
         {
           performanceAccountId: acct2Id,
@@ -296,7 +292,6 @@ describe("taxBuckets router", () => {
           year: 2026,
           contributionBasis: "35000",
           conversionBasis: "10000",
-          latestConversionYear: 2024,
         },
       ],
     });
@@ -329,7 +324,6 @@ describe("taxBuckets router", () => {
           year: 2026,
           contributionBasis: "25000",
           conversionBasis: "0",
-          latestConversionYear: null,
         },
       ],
     });
@@ -366,7 +360,6 @@ describe("taxBuckets router", () => {
             year: 2026,
             contributionBasis: "5000",
             conversionBasis: "0",
-            latestConversionYear: null,
           },
         ],
       });
@@ -408,7 +401,6 @@ describe("taxBuckets router", () => {
             ownerPersonId: personId,
             contributionBasis,
             conversionBasis,
-            latestConversionYear: null,
           }),
         ).rejects.toThrow(/zero or more/);
         expect(fresh.db.select().from(accountBasis).all()).toEqual([]);
@@ -425,7 +417,6 @@ describe("taxBuckets router", () => {
         ownerPersonId: 1,
         contributionBasis: "1000000000000",
         conversionBasis: "0",
-        latestConversionYear: null,
       }),
     ).rejects.toThrow(/Too large for a dollar amount/);
   });
@@ -455,7 +446,6 @@ describe("taxBuckets router", () => {
               year: 2026,
               contributionBasis: "5000",
               conversionBasis: "0",
-              latestConversionYear: null,
             },
             {
               performanceAccountId: acctB,
@@ -463,7 +453,6 @@ describe("taxBuckets router", () => {
               year: 2026,
               contributionBasis: "1000",
               conversionBasis: "-500",
-              latestConversionYear: 2025,
             },
           ],
         }),
@@ -481,7 +470,6 @@ describe("taxBuckets router", () => {
         ownerPersonId: 1,
         contributionBasis: "1",
         conversionBasis: "0",
-        latestConversionYear: null,
       }),
     ).rejects.toThrow(/permission/i);
 
@@ -494,7 +482,6 @@ describe("taxBuckets router", () => {
             year: 2026,
             contributionBasis: "1",
             conversionBasis: "0",
-            latestConversionYear: null,
           },
         ],
       }),

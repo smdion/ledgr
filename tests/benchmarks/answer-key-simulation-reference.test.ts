@@ -361,7 +361,6 @@ describe("behavior baseline: the seeded Simulation and the replay grid", () => {
       expect(r.successRate).toBe(0.8935);
       expect(r.failureReasonRates).toEqual({
         depleted: 0.1065,
-        penaltyGap: 0,
         shortfall: 0,
       });
       // Terminal balances to the cent, nominal (sim/K13b judges today's dollars).

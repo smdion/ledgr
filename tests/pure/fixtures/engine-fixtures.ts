@@ -111,7 +111,6 @@ export function makeDecumulationConfig(
     // Resolved defaults (resolveDecumulationConfig): the overlay on, as on
     // every install saved before its switch existed.
     rothBracketOverlay: true,
-    avoidPenalizedWithdrawals: true,
     rmdExcessHandling: "reinvest",
     qcdMaximize: false,
     rmdSmoothingEnabled: false,

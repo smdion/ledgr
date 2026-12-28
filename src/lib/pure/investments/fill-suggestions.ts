@@ -246,7 +246,6 @@ type StoredBasisRow = {
   ownerPersonId: number;
   contributionBasis: number;
   conversionBasis: number;
-  latestConversionYear: number | null;
   /** Carried forward at year end. */
   isSeeded: boolean;
   /** The household's day it was last saved. */
@@ -301,7 +300,6 @@ export function suggestBasisRow(
   let conversions = 0;
   let outflow = 0;
   let estimated = false;
-  let latestConversionYear = r.latestConversionYear;
   let count = 0;
   const counted: Record<string, string> = {};
   const leftOut: { amount: number; from: string | null } = {
@@ -334,14 +332,9 @@ export function suggestBasisRow(
     // Money leaving a mixed (Roth + pre-tax) account can't be pinned to the
     // Roth part, so only all-Roth feeds reduce basis.
     if (accountIsRoth) outflow += t.distributions + t.transfersOut;
-    if (t.latestConversionYear !== null)
-      latestConversionYear = Math.max(
-        latestConversionYear ?? 0,
-        t.latestConversionYear,
-      );
     count += t.count;
   }
-  const reduced = reduceBasis(
+  const suggested = reduceBasis(
     {
       contributionBasis: r.contributionBasis + roth,
       conversionBasis: r.conversionBasis + conversions,
@@ -367,11 +360,7 @@ export function suggestBasisRow(
       estimated,
       count,
     },
-    suggested: {
-      ...reduced,
-      latestConversionYear:
-        reduced.conversionBasis > 0 ? latestConversionYear : null,
-    },
+    suggested,
     counted,
   };
 }

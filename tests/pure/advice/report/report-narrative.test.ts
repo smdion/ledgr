@@ -29,8 +29,6 @@ function distribution(median: number) {
 const mcResult = {
   successRate: 0.95,
   budgetStabilityRate: 0.95,
-  penaltyAvoidedShortfallRate: 0,
-  medianPenaltyAvoidedShortfallPV: 0,
   medianEndBalance: 500000,
   meanEndBalance: 520000,
   percentileBands: [],

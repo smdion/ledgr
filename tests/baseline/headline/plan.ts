@@ -72,8 +72,6 @@ export function projectionFigures(result: Projection | null | undefined) {
       "Withdrawal asked for": (y) => retired(y)?.targetWithdrawal,
       "Need not met": (y) => retired(y)?.unmetNeed,
       "Need not met is enough to warn": (y) => retired(y)?.unmetNeedMaterial,
-      "Need not met because money is locked": (y) =>
-        retired(y)?.penaltyAvoidedShortfall,
       "Room for Traditional in the bracket": (y) =>
         retired(y)?.bracketRoom?.traditionalCap,
       "Other taxable income in the bracket": (y) =>

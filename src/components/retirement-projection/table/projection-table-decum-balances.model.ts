@@ -90,7 +90,6 @@ export function totalWithdrawalTooltip(
           amount: deflate(dyr.unmetNeed ?? 0, yearRow.year),
           basis: dyr.unmetNeedBasis,
           nonRetirementAmount: part(dyr.nonRetirementShortfall),
-          penaltyAvoidedAmount: part(dyr.penaltyAvoidedShortfall),
         }
       : undefined,
     rmd: hasRmd

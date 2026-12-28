@@ -19,7 +19,7 @@ export const BUCKET_META: Record<
   rothIra: {
     label: "Roth IRA",
     helpText:
-      "Real Roth IRA ordering rules: contributions and seasoned conversions come out first, always, before growth.",
+      "Your own contributions come out first and are always open. Converted money and growth count as locked until 59½.",
   },
   rothEmployer: {
     label: "Roth 401k / 403b",

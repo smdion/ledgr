@@ -92,10 +92,7 @@ describe("the gross-up delivers the need", () => {
     expect(y2058.taxCost).toBeCloseTo(10125.68, 2);
     expect(y2058.rmdExcessAmount).toBeCloseTo(34255.35, 2);
     expect(y2058.spending).toBeCloseTo(y2058.projectedExpenses, 2);
-    // Never short once the money unlocks: before 59½ (December 2028) every
-    // dollar is in Traditional accounts behind the early-withdrawal penalty.
-    for (const y of years.filter((r) => r.year >= 2029))
-      expect(y.unmetNeedMaterial ?? false).toBe(false);
+    for (const y of years) expect(y.unmetNeedMaterial ?? false).toBe(false);
     expect(years.at(-1)!.retirementBalance).toBeGreaterThan(1_000_000);
   });
 

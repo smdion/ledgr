@@ -239,7 +239,6 @@ describe("resolveDecumulationConfig", () => {
         withdrawalAccountCaps: { ira: 20000 },
         rothConversionTarget: 0.22,
         rmdSmoothingMaxBracketTarget: 0.32,
-        avoidPenalizedWithdrawals: false,
       },
       { year: 2055, reset: true },
     ];

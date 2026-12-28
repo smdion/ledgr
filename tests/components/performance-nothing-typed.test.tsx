@@ -49,7 +49,6 @@ const account: AccountRow = {
   displayOrder: 0,
   contributionBasis: null,
   conversionBasis: null,
-  latestConversionYear: null,
   checks: [
     {
       kind: "unbalanced",

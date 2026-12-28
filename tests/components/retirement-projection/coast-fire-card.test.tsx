@@ -57,7 +57,6 @@ function readingIs(overrides: Partial<Reading> = {}) {
     when: when(52),
     simulated: { absent: "notRun" },
     simulatedAnswer: null,
-    stopTodayGap: null,
     sentence: "",
     notes: [],
     ...overrides,
@@ -159,22 +158,18 @@ describe("CoastFireCard", () => {
     expect(screen.getByText("Already there ✓")).toBeInTheDocument();
   });
 
-  it("when stopping today fails only in the Simulation, says how short and the year", () => {
+  it("when stopping today fails only in the Simulation, says the year", () => {
     readingIs({
       leads: "simulated",
-      verdict: { kind: "stopTodayFails", age: 48, shortfallToday: 12000 },
+      verdict: { kind: "stopTodayFails", age: 48 },
       when: when(48),
       simulated: simulated({ coastFireAge: 48 }),
       simulatedAnswer: when(48),
-      stopTodayGap: { rate: 0.3, shortfallToday: 12000 },
     });
     render(<CoastFireCard input={baseInput} />);
     expect(screen.getByText("2028 (Alex 48, Sam 45)").className).toContain(
       "text-amber-800",
     );
-    expect(
-      screen.getByText(/Stopping today: ~\$12,000\S* short before 59½/),
-    ).toBeInTheDocument();
   });
 
   it("prints a stop-now rate below the bar rounded down, never as the bar", () => {

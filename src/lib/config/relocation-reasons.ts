@@ -5,6 +5,10 @@
 export const RELOCATION_SIDES = ["current", "relocation"] as const;
 export type RelocationSide = (typeof RELOCATION_SIDES)[number];
 
+/** Why a move doesn't work: its plan fails, or a purchase draws locked retirement money, with its
+ *  penalty. */
+export type MoveProblem = "plan-fails" | "purchase-draws-locked-money";
+
 /** Why a year adjustment can't be spent. */
 export const YEAR_ADJUSTMENT_GAPS = [
   "profile-gone",

@@ -2,13 +2,6 @@
  * Roth basis year lifecycle: picking each (account, owner) pair's current row and computing
  * a year-end finalize's roll-forward (live-then-finalized, like accountPerformance).
  */
-import { roundToCents } from "@/lib/utils/math";
-import type { ConversionLayer } from "@/lib/pure/accounts/early-access";
-import {
-  layersCappedTo,
-  withConversionLayer,
-} from "@/lib/pure/accounts/roth-basis-tracking";
-
 export type RothBasisRollupRow = {
   id: number;
   performanceAccountId: number;
@@ -16,7 +9,6 @@ export type RothBasisRollupRow = {
   year: number;
   contributionBasis: number;
   conversionBasis: number;
-  latestConversionYear: number | null;
   isFinalized: boolean;
 };
 
@@ -60,50 +52,12 @@ export function buildCurrentRothBasisMap(
   return result;
 }
 
-/** The current row's conversion basis by conversion, oldest first, from its pair's rows: a rise
- *  is that row's conversion at its stored year (at most the current row's), a fall comes out of
- *  the oldest, and a stored year that moves on with no rise makes the total one layer there. */
-export function storedConversionLayers(
-  allRows: readonly RothBasisRollupRow[],
-  current: RothBasisRollupRow,
-): ConversionLayer[] {
-  const latest = current.latestConversionYear ?? current.year;
-  const key = pairKey(current.performanceAccountId, current.ownerPersonId);
-  const history = allRows
-    .filter(
-      (r) =>
-        pairKey(r.performanceAccountId, r.ownerPersonId) === key &&
-        r.year <= current.year,
-    )
-    .sort((a, b) => a.year - b.year);
-  let layers: ConversionLayer[] = [];
-  let prior = 0;
-  let priorDated: number | null = null;
-  for (const row of history) {
-    const total = Math.max(0, row.conversionBasis);
-    const rise = roundToCents(total - prior);
-    const dated = row.latestConversionYear;
-    const year = Math.min(dated ?? row.year, latest);
-    if (rise > 0) {
-      layers = withConversionLayer(layers, year, rise);
-    } else if (dated !== null && priorDated !== null && dated > priorDated) {
-      layers = total > 0 ? [{ year, amount: total }] : [];
-    } else if (rise < 0) {
-      layers = layersCappedTo(layers, false, total);
-    }
-    prior = total;
-    priorDated = dated ?? priorDated;
-  }
-  return layers;
-}
-
 type SeedRothBasisRow = {
   performanceAccountId: number;
   ownerPersonId: number;
   year: number;
   contributionBasis: string;
   conversionBasis: string;
-  latestConversionYear: number | null;
 };
 
 /**
@@ -131,7 +85,6 @@ export function computeRothBasisRollover(
       year: r.year + 1,
       contributionBasis: r.contributionBasis.toFixed(2),
       conversionBasis: r.conversionBasis.toFixed(2),
-      latestConversionYear: r.latestConversionYear,
     }));
   return { idsToFinalize, rowsToSeed };
 }

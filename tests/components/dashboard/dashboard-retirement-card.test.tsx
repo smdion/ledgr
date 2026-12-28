@@ -119,7 +119,6 @@ const coastFireReadingIs = (
     when: { year: 2036, ages: [], label: "2036" },
     simulated: { absent: "notRun" },
     simulatedAnswer: null,
-    stopTodayGap: null,
     sentence: "",
     notes: [],
     ...data,

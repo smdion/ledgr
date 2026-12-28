@@ -35,8 +35,7 @@ Contribution basis$0.00penalty-freetax-free
 Growth$45,000.0010% penaltytaxable
 Edit basis
 Basis (contributions — what you can pull out anytime, tax and penalty-free) []
-Conversion basis — each conversion locks for 5 years; your yearly entries date it (estimated when a year also had a withdrawal) []
-Most recent conversion year []
+Conversion basis — everything you converted into this account and haven't taken out. Counted as locked until 59½. []
 Save
 HSA
 $28,000.00

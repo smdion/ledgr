@@ -6,14 +6,10 @@ import {
 } from "@/lib/pure/accounts/account-balance";
 import {
   cloneAccountBalances,
-  subtractPenaltyExposed,
   subtractExcluded,
   applySlotsToBalances,
 } from "@/lib/pure/engine/balance-utils";
-import type {
-  AccountBalances,
-  TaxBuckets,
-} from "@/lib/pure/accounts/account-balances.types";
+import type { TaxBuckets } from "@/lib/pure/accounts/account-balances.types";
 import type { DecumulationSlot } from "@/lib/pure/engine/types";
 import type {
   EligibilityRecord,
@@ -147,123 +143,7 @@ describe("cloneAccountBalances", () => {
   });
 });
 
-describe("subtractPenaltyExposed", () => {
-  function zeroByCat() {
-    return Object.fromEntries(getAllCategories().map((c) => [c, 0])) as Record<
-      ReturnType<typeof getAllCategories>[number],
-      number
-    >;
-  }
-
-  it("no-flags-set case (no account has the R41 override): identical to subtracting the plain aggregates", () => {
-    const balances: AccountBalances = accountBalancesFromTaxBuckets(
-      makeBuckets({ hsa: 20000, afterTax: 50000 }),
-    );
-    // accountBalancesFromTaxBuckets splits preTax proportionally across
-    // every roth_traditional category's limit group — pin "401k" directly
-    // to a known value instead, same pattern withdrawal-routing-helpers.ts's
-    // lockedBalances() helper uses.
-    balances["401k"] = {
-      structure: "roth_traditional",
-      traditional: 100000,
-      roth: 0,
-    };
-    const trad = zeroByCat();
-    trad["401k"] = 40000;
-    const total = zeroByCat();
-    total["401k"] = 40000;
-    total.hsa = 20000;
-    const record: EligibilityRecord = {
-      byKey: new Map(),
-      totalPenaltyExposed: 60000,
-      penaltyExposedTrad: trad,
-      penaltyExposedRoth: zeroByCat(),
-      penaltyExposedTotal: total,
-      // Nothing allowed — "still excluded" is byte-identical to the plain
-      // aggregates above.
-      penaltyExposedTradStillExcluded: trad,
-      penaltyExposedRothStillExcluded: zeroByCat(),
-      penaltyExposedTotalStillExcluded: total,
-      totalPenaltyExposedStillExcluded: 60000,
-      reachableByCategory: {}, // no reachability cap
-    };
-    const result = subtractPenaltyExposed(balances, record);
-    expect(getTotalBalance(result["401k"])).toBe(60000); // 100000 - 40000
-    expect(getTotalBalance(result.hsa)).toBe(0); // 20000 - 20000, HSA (single_bucket)
-    expect(getTotalBalance(result.brokerage)).toBe(50000); // untouched
-  });
-
-  it("HSA (single_bucket structure): an allowed HSA's exposed dollars stay in the pool, a disallowed one's don't", () => {
-    // Two households worth of HSA balance combined into one category total
-    // (subtractPenaltyExposed operates at category grain) — $12k allowed,
-    // $8k not.
-    const balances: AccountBalances = accountBalancesFromTaxBuckets(
-      makeBuckets({ hsa: 20000 }),
-    );
-    const total = zeroByCat();
-    total.hsa = 20000; // blind total: both accounts' exposure
-    const stillExcludedTotal = zeroByCat();
-    stillExcludedTotal.hsa = 8000; // only the disallowed account's exposure
-    const record: EligibilityRecord = {
-      byKey: new Map(),
-      totalPenaltyExposed: 20000,
-      penaltyExposedTrad: zeroByCat(),
-      penaltyExposedRoth: zeroByCat(),
-      penaltyExposedTotal: total,
-      penaltyExposedTradStillExcluded: zeroByCat(),
-      penaltyExposedRothStillExcluded: zeroByCat(),
-      penaltyExposedTotalStillExcluded: stillExcludedTotal,
-      totalPenaltyExposedStillExcluded: 8000,
-      reachableByCategory: {}, // no reachability cap
-    };
-    const result = subtractPenaltyExposed(balances, record);
-    // Only the disallowed $8k is excluded; the allowed $12k stays reachable.
-    expect(getTotalBalance(result.hsa)).toBe(12000);
-  });
-
-  it("roth_traditional structure: subtracts the Trad/Roth StillExcluded aggregates separately, not the blind ones", () => {
-    const balances: AccountBalances =
-      accountBalancesFromTaxBuckets(makeBuckets());
-    balances["401k"] = {
-      structure: "roth_traditional",
-      traditional: 100000,
-      roth: 50000,
-    };
-    const trad = zeroByCat();
-    trad["401k"] = 60000; // blind: both a disallowed and an allowed account
-    const roth = zeroByCat();
-    roth["401k"] = 30000;
-    const tradStillExcluded = zeroByCat();
-    tradStillExcluded["401k"] = 20000; // only the disallowed account's trad exposure
-    const rothStillExcluded = zeroByCat();
-    rothStillExcluded["401k"] = 10000; // only the disallowed account's roth exposure
-    const record: EligibilityRecord = {
-      byKey: new Map(),
-      totalPenaltyExposed: 90000,
-      penaltyExposedTrad: trad,
-      penaltyExposedRoth: roth,
-      penaltyExposedTotal: zeroByCat(),
-      penaltyExposedTradStillExcluded: tradStillExcluded,
-      penaltyExposedRothStillExcluded: rothStillExcluded,
-      penaltyExposedTotalStillExcluded: zeroByCat(),
-      totalPenaltyExposedStillExcluded: 30000,
-      reachableByCategory: {}, // no reachability cap
-    };
-    const result = subtractPenaltyExposed(balances, record);
-    expect(
-      result["401k"].structure === "roth_traditional"
-        ? result["401k"].traditional
-        : NaN,
-    ).toBe(80000); // 100000 - 20000, NOT 100000 - 60000
-    expect(
-      result["401k"].structure === "roth_traditional"
-        ? result["401k"].roth
-        : NaN,
-    ).toBe(40000); // 50000 - 10000, NOT 50000 - 30000
-  });
-});
-
-describe("subtractExcluded (R49)", () => {
+describe("subtractExcluded", () => {
   function zeroByCat() {
     return Object.fromEntries(getAllCategories().map((c) => [c, 0])) as Record<
       ReturnType<typeof getAllCategories>[number],
@@ -277,11 +157,6 @@ describe("subtractExcluded (R49)", () => {
       penaltyExposedTrad: zeroByCat(),
       penaltyExposedRoth: zeroByCat(),
       penaltyExposedTotal: zeroByCat(),
-      penaltyExposedTradStillExcluded: zeroByCat(),
-      penaltyExposedRothStillExcluded: zeroByCat(),
-      penaltyExposedTotalStillExcluded: zeroByCat(),
-      totalPenaltyExposedStillExcluded: 0,
-      reachableByCategory: {}, // no reachability cap
     };
   }
   function emptyExclusion(): NonRetirementExclusion {
@@ -293,6 +168,34 @@ describe("subtractExcluded (R49)", () => {
     };
   }
 
+  // The 401(k)'s locked money costs 10%, the HSA's 20%.
+  it.each([
+    { rate: 0, k401: 60000, hsa: 0 },
+    { rate: 0.1, k401: 100000, hsa: 0 },
+    { rate: 0.2, k401: 100000, hsa: 20000 },
+  ])(
+    "at $rate, leaves out only the money locked at a higher rate",
+    ({ rate, k401, hsa }) => {
+      const balances = accountBalancesFromTaxBuckets(
+        makeBuckets({ hsa: 20000, afterTax: 50000 }),
+      );
+      balances["401k"] = {
+        structure: "roth_traditional",
+        traditional: 100000,
+        roth: 0,
+      };
+      const record = emptyRecord();
+      record.totalPenaltyExposed = 60000;
+      record.penaltyExposedTrad["401k"] = 40000;
+      record.penaltyExposedTotal["401k"] = 40000;
+      record.penaltyExposedTotal.hsa = 20000;
+      const result = subtractExcluded(balances, record, emptyExclusion(), rate);
+      expect(getTotalBalance(result["401k"])).toBe(k401);
+      expect(getTotalBalance(result.hsa)).toBe(hsa);
+      expect(getTotalBalance(result.brokerage)).toBe(50000);
+    },
+  );
+
   it("subtracts only the non-retirement source when exposure is omitted", () => {
     const balances = accountBalancesFromTaxBuckets(
       makeBuckets({ afterTax: 100000 }),
@@ -300,17 +203,17 @@ describe("subtractExcluded (R49)", () => {
     const nonRetirement = emptyExclusion();
     nonRetirement.total.brokerage = 60000;
     nonRetirement.grandTotal = 60000;
-    const result = subtractExcluded(balances, undefined, nonRetirement);
+    const result = subtractExcluded(balances, undefined, nonRetirement, 0);
     expect(getTotalBalance(result.brokerage)).toBe(40000);
   });
 
-  it("subtracts only the penalty-exposure source when nonRetirement is all-zero (matches subtractPenaltyExposed)", () => {
+  it("subtracts only the penalty-exposure source when nonRetirement is all-zero", () => {
     const balances = accountBalancesFromTaxBuckets(
       makeBuckets({ afterTax: 100000 }),
     );
     const record = emptyRecord();
-    record.penaltyExposedTotalStillExcluded.brokerage = 25000;
-    const result = subtractExcluded(balances, record, emptyExclusion());
+    record.penaltyExposedTotal.brokerage = 25000;
+    const result = subtractExcluded(balances, record, emptyExclusion(), 0);
     expect(getTotalBalance(result.brokerage)).toBe(75000);
   });
 
@@ -322,26 +225,24 @@ describe("subtractExcluded (R49)", () => {
     expectTypeOf(subtractExcluded)
       .parameter(2)
       .toEqualTypeOf<NonRetirementExclusion>();
-    const result = subtractExcluded(balances, undefined, emptyExclusion());
+    const result = subtractExcluded(balances, undefined, emptyExclusion(), 0);
     expect(getTotalBalance(result.brokerage)).toBe(100000);
     expect(result).not.toBe(balances); // still a clone, not the same object
   });
 
   it("sums both sources before subtracting, when a category has both kinds of exclusion", () => {
-    // Category total $100k, $40k penalty-exposed-still-excluded, $30k
-    // non-retirement -- the two sources are guaranteed not to double-count
-    // the same dollar by construction (computeWithdrawalEligibility's
-    // isRetirementParent gate keeps a Portfolio-parented account's
-    // exposure out of the penalty-exposed aggregate entirely), so the
-    // correct result is a straight sum: 100000 - 40000 - 30000 = 30000.
+    // Category total $100k, $40k locked, $30k non-retirement. The two never
+    // hold the same dollar (computeWithdrawalEligibility keeps a
+    // Portfolio-parented account's exposure out of the aggregates), so the
+    // result is a straight sum: 100000 - 40000 - 30000 = 30000.
     const balances = accountBalancesFromTaxBuckets(
       makeBuckets({ afterTax: 100000 }),
     );
     const record = emptyRecord();
-    record.penaltyExposedTotalStillExcluded.brokerage = 40000;
+    record.penaltyExposedTotal.brokerage = 40000;
     const nonRetirement = emptyExclusion();
     nonRetirement.total.brokerage = 30000;
-    const result = subtractExcluded(balances, record, nonRetirement);
+    const result = subtractExcluded(balances, record, nonRetirement, 0);
     expect(getTotalBalance(result.brokerage)).toBe(30000);
   });
 
@@ -350,10 +251,10 @@ describe("subtractExcluded (R49)", () => {
       makeBuckets({ afterTax: 50000 }),
     );
     const record = emptyRecord();
-    record.penaltyExposedTotalStillExcluded.brokerage = 40000;
+    record.penaltyExposedTotal.brokerage = 40000;
     const nonRetirement = emptyExclusion();
     nonRetirement.total.brokerage = 30000; // 40000 + 30000 > 50000
-    const result = subtractExcluded(balances, record, nonRetirement);
+    const result = subtractExcluded(balances, record, nonRetirement, 0);
     expect(getTotalBalance(result.brokerage)).toBe(0);
   });
 
@@ -365,12 +266,12 @@ describe("subtractExcluded (R49)", () => {
       roth: 50000,
     };
     const record = emptyRecord();
-    record.penaltyExposedTradStillExcluded["401k"] = 20000;
-    record.penaltyExposedRothStillExcluded["401k"] = 10000;
+    record.penaltyExposedTrad["401k"] = 20000;
+    record.penaltyExposedRoth["401k"] = 10000;
     const nonRetirement = emptyExclusion();
     nonRetirement.trad["401k"] = 15000;
     nonRetirement.roth["401k"] = 5000;
-    const result = subtractExcluded(balances, record, nonRetirement);
+    const result = subtractExcluded(balances, record, nonRetirement, 0);
     expect(
       result["401k"].structure === "roth_traditional"
         ? result["401k"].traditional

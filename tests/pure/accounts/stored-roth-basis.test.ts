@@ -10,7 +10,6 @@ const row = (contributionBasis: number, conversionBasis: number) => ({
   year: 2026,
   contributionBasis,
   conversionBasis,
-  latestConversionYear: 2024,
 });
 
 describe("readStoredRothBasis", () => {

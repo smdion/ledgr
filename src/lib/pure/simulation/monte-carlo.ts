@@ -30,7 +30,7 @@ import {
 import { runTrials, type TrialRecords } from "./trial-run";
 import { simulationSuccessRate } from "./success-rate";
 import { worstRunsDeepestCut } from "./spending-cuts";
-import { sumBy, safeDivide } from "../../utils/math";
+import { sumBy } from "../../utils/math";
 import {
   SIMULATION_RETURN_CLAMP_MIN,
   SIMULATION_RETURN_CLAMP_MAX,
@@ -107,7 +107,6 @@ export function summarizeMonteCarlo(
     deterministicProjection,
     terminalBalances,
     terminalBalancesToday,
-    hadPenaltyAvoidedShortfall,
     trialSucceeded,
     sustainableWithdrawals,
     sustainableWithdrawalsPV,
@@ -120,17 +119,7 @@ export function summarizeMonteCarlo(
   const successCount = trialSucceeded.filter(Boolean).length;
   const successRate = simulationSuccessRate(successCount, numTrials);
 
-  // Trials that failed on a penalty gap (money out of reach before 59½), not "ran out".
-  const penaltyAvoidedShortfallCount =
-    hadPenaltyAvoidedShortfall.filter(Boolean).length;
-  const penaltyAvoidedShortfallRate = safeDivide(
-    penaltyAvoidedShortfallCount,
-    numTrials,
-    0,
-  );
-
   const {
-    medianPenaltyAvoidedShortfallPV,
     budgetStabilityRate,
     medianEndBalance,
     meanEndBalance,
@@ -146,8 +135,6 @@ export function summarizeMonteCarlo(
   return {
     successRate,
     budgetStabilityRate,
-    penaltyAvoidedShortfallRate,
-    medianPenaltyAvoidedShortfallPV,
     spendingStabilityBands,
     medianEndBalance,
     meanEndBalance,

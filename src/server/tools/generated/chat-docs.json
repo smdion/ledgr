@@ -248,7 +248,7 @@
         "authority": "IRC § 408A(d)(2), (d)(4); Pub 590-B (2025)",
         "status": "Verified",
         "tests": "2 test cases worked out by hand pass.",
-        "gaps": "No five-year qualifying clock. 59½ for qualified status is judged by birth month, as the 10% is (RET-19): in the year 59½ falls, the growth drawn is income for its share of months before 59½. The withdrawal cost ranking counts an owner as qualified only in a year with no month before 59½"
+        "gaps": "The five-year qualifying clock isn't covered. 59½ for qualified status is judged by the whole year, as the 10% is (RET-19)"
       },
       {
         "id": "TAX-28",
@@ -1030,8 +1030,8 @@
         "computes": "10% additional tax on early withdrawals (20% for HSA)",
         "authority": "IRC § 72(t)(1), (e)(8); § 223(f)(4)",
         "status": "Verified",
-        "tests": "3 test cases worked out by hand pass.",
-        "gaps": "none known"
+        "tests": "4 test cases worked out by hand pass.",
+        "gaps": "A Roth 401(k) or 403(b) draw's share of the owner's contributions bears no penalty; its converted money and growth do"
       },
       {
         "id": "RET-19",
@@ -1039,8 +1039,8 @@
         "computes": "Which dollars of each account are penalty-free in a year",
         "authority": "IRC § 72(t)(2); § 408A(d); Pub 590-B (2025)",
         "status": "Verified",
-        "tests": "5 test cases worked out by hand pass. 2 more are known to fail today.",
-        "gaps": "59½ judged by birth month: a year's draws are spread evenly over its months, and those through the month of 59½ are charged: the 59½ month counts as before 59½ while birth day is unknown, so a birth on the 1st is charged one month too many. The year 59½ falls in is drawable. A single dated draw has no date. A Roth draw's income reads the same share (TAX-27). Tax Buckets judges 59½ by the year's age (it has no birth month)."
+        "tests": "4 test cases worked out by hand pass.",
+        "gaps": "59½ is judged by the whole year: met from the year the owner turns 60. A July–December birth reaches it early in that year, so a draw in the first months is charged nothing where the law charges 10%; a January–June birth reaches it late in the year of 59, which Ledgr charges whole."
       },
       {
         "id": "RET-20",
@@ -1054,11 +1054,11 @@
       {
         "id": "RET-21",
         "section": "Retirement rules",
-        "computes": "Roth ordering rules and the five-year conversion clock",
+        "computes": "Roth ordering rules",
         "authority": "IRC § 408A(d)(4); Treas. Reg. § 1.408A-6; Pub 590-B (2025)",
         "status": "Verified",
-        "tests": "11 test cases worked out by hand pass. 1 more is known to fail today.",
-        "gaps": "A stored ladder is read year by year from the stored rows, an estimate where one year holds both a conversion and a draw (RET-25). A nontaxable part of a conversion is charged 10%, until an IRA basis input"
+        "tests": "6 test cases worked out by hand pass.",
+        "gaps": "The five-year clocks aren't covered: converted money is locked until 59½ whatever its year, so a conversion past its clock is charged 10% where the law charges none. A nontaxable part of a conversion is charged too"
       },
       {
         "id": "RET-22",
@@ -1082,19 +1082,19 @@
         "id": "RET-24",
         "section": "Retirement rules",
         "computes": "Roth basis through the Projection",
-        "authority": "IRC § 408A(d)(4); a designated Roth account's draw: IRC § 72(e)(8), § 402A(d)(4), Treas. Reg. § 1.402A-1 Q&A-3, Q&A-9; Notice 2010-84 Q&A-12, Q&A-13 (a designated Roth draw's basis past contribution basis comes from conversions first in, first out, and one in its clock is recaptured)",
+        "authority": "IRC § 408A(d)(4); a designated Roth account's draw: IRC § 72(e)(8), § 402A(d)(4), Treas. Reg. § 1.402A-1 Q&A-3, Q&A-9",
         "status": "Verified",
-        "tests": "8 test cases worked out by hand pass.",
-        "gaps": "A projected conversion enters the receiving Roth part's basis as its year's layer; the Projection converts only after retirement, so Tax Buckets' transition reads the stored layers: a remaining conversion basis below them keeps the newest, and any amount above them is a layer of the transition year. A stored conversion total with no year on record is dated at its row's year, the latest it can be, so its clock runs no earlier than the real one (it errs toward the penalty). A stored contribution or conversion basis below zero, which a save refuses but an older install may hold, reads as 0, with a note naming the stored figure, and marks the basis uncertain; 0 can only understate real basis. Roth basis is capped at the balance at each year end, so a loss below basis loses basis that IRC § 408A(d)(4) keeps"
+        "tests": "2 test cases worked out by hand pass.",
+        "gaps": "A projected conversion enters the receiving Roth part's conversion basis. A stored contribution or conversion basis below zero, which a save refuses but an older install may hold, reads as 0, with a note naming the stored figure, and marks the basis uncertain; 0 can only understate real basis. Roth basis is capped at the balance at each year end, so a loss below basis loses basis that IRC § 408A(d)(4) keeps"
       },
       {
         "id": "RET-25",
         "section": "Retirement rules",
         "computes": "Stored Roth basis: how it is read, what a save writes, and the roll into the next year",
-        "authority": "Ledgr's own rule; Form 8606 for the figures kept; conversions come out first in, first out (Treas. Reg. § 1.408A-6 A-8)",
+        "authority": "Ledgr's own rule; Form 8606 for the figures kept",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "The conversion layers are read from one total a year: a rise is that year's conversion, dated at the row's latest conversion year (else its year, and never later than the current row's), and a fall is a draw from the oldest. A year with both a conversion and a draw shows only their net, so its conversion reads too small and older ones too large; the total is exact. A latest conversion year that moves on with no rise proves a hidden conversion, so the whole total then reads as one layer at that year"
+        "gaps": "none known"
       },
       {
         "id": "RET-26",
@@ -1103,7 +1103,7 @@
         "authority": "Ledgr's own rule (derived from the Projection). Its amounts are in today's dollars by the run's own deflator, as the nest egg's: a year's flows at that year's prices, start-of-year money at the year before's close, a closing balance at its year's close. A part under $1 shows as none",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Penalty-locked gap years don't show. The tip's HSA line is the first year's closing balance, beside sources that are its opening money"
+        "gaps": "A year that draws locked money counts as covered, with its penalty. The tip's HSA line is the first year's closing balance, beside sources that are its opening money"
       },
       {
         "id": "RET-27",
@@ -1192,7 +1192,7 @@
         "computes": "The year loop and the order of steps, one retirement year's included",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "17 test cases worked out by hand pass. 1 more is known to fail today.",
+        "tests": "17 test cases worked out by hand pass.",
         "gaps": "none known"
       },
       {
@@ -1390,8 +1390,8 @@
         "computes": "Unmet need (with IRMAA on top the year couldn't pay) and its basis, the materiality floor, and the material shortfall net of a gross-up-off year's by-design tax and penalty",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "4 test cases worked out by hand pass.",
-        "gaps": "A withdrawal-sized year whose draw fell short past the floor counts its unmet need before tax, and adds unpaid IRMAA or an unmet one-time expense to it as due, after tax; every other year counts after tax. One basis comes with the gap-year solver item (a later release). A gap year's unmet need carries no locked or Portfolio part, so its line names no cause, until gap draws carry them (a later release). Routing that drew its whole trial while tax left a gap gives no locked part, so the reason reads \"shortfall\" even when locked money is the cause. Gross-up off: the parts carry the by-design tax gap (materiality nets it). Example of the before-tax basis: e2e-d 2048, $6,469.81 before tax, $6,099.49 after tax"
+        "tests": "3 test cases worked out by hand pass.",
+        "gaps": "A withdrawal-sized year whose draw fell short past the floor counts its unmet need before tax, and adds unpaid IRMAA or an unmet one-time expense to it as due, after tax; every other year counts after tax. One basis comes with the gap-year solver item (a later release). A gap year's unmet need carries no Portfolio part, so its line names no cause, until gap draws carry them (a later release). Routing that drew its whole trial while tax left a gap gives no locked part, so the reason reads \"shortfall\" even when locked money is the cause. Gross-up off: the parts carry the by-design tax gap (materiality nets it). Example of the before-tax basis: e2e-d 2048, $6,469.81 before tax, $6,099.49 after tax"
       },
       {
         "id": "ENG-25",
@@ -1490,7 +1490,7 @@
         "authority": "Arithmetic",
         "status": "Arithmetic",
         "tests": "3 test cases worked out by hand pass.",
-        "gaps": "59½ judged by birth month, the month of 59½ counted as before it (RET-19)"
+        "gaps": "59½ is met from the year the owner turns 60 (RET-19)"
       },
       {
         "id": "ENG-37",
@@ -1549,10 +1549,10 @@
       {
         "id": "WDR-01",
         "section": "Strategies",
-        "computes": "Routing dispatch, what each balance holds after a first pass, and the last-resort allowance",
+        "computes": "The draw order: open money first by the household's own order, then money locked at 10%, then an HSA's at 20%; and what each balance and cap holds after a pass",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "1 test case worked out by hand passes.",
+        "tests": "4 test cases worked out by hand pass.",
         "gaps": "none known"
       },
       {
@@ -2462,7 +2462,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "6 test cases worked out by hand pass.",
-        "gaps": "Both arms' FI targets go through HH-26's function, each arm's annual expenses over the FI rate. Both endpoints read the active Retirement Profile's choice through HH-26. The FI projection reads the figures from its current arm's payload, with that arm's Contribution Profile. The analysis builds no payload, so it reads them on the active profiles. In Retirement budget mode the current arm reads the Retirement budget, as Net Worth does. The relocation arm reads its own spending in place of the Retirement budget: its Budget Profile's column, or its typed amount, with its purchases' ongoing costs. Both subtract the same Social Security. So a relocation arm that spends today's Budget still differs from the current arm by (today's Budget − Retirement budget) ÷ the FI rate. Until something is picked for that arm, the Relocation page starts it on the same Retirement budget: its Budget Profile and column (the active ones where the profile saves none), or its typed yearly amount. So a move to the same place shows no FI target gap. One case remains on the analysis card: a Retirement budget with linked contribution lines, where the active Contribution Profile isn't the one the page starts on. The card's current target reads the active one. Picking a Budget Profile, a column or a custom amount, or clearing the amount, drops the typed one. A saved comparison stores the amount by month in whole cents, so reopened it can differ from the yearly amount by up to 6 cents a year. In Today's Budget mode the arm starts on the active Budget Profile's column 1. Either is clamped to the arm's profile's columns. An arm Social Security covers has no target and counts as needing no portfolio: the added nest egg, its FI year and the earliest move read 0 for it. The FI target still counts the budget's loan lines, which the projection ends the year after each loan's payoff. A year adjustment, typed or naming a Budget Profile, is today's dollars and is inflated to its year. Each purchase year's net cash moves retirement money in that year. A net outlay is a one-time expense, drawn with its tax in that year, working or retired (ENG-44). So the balance drops by more than the outlay where the draw comes from pre-tax money. A net gain (sale proceeds over the outlay) is a lump sum into retirement money's overflow-target account. The relocation run counts purchases from the projection's first year; the move-year run counts them from the move year. The balances, viable-now and the earliest move reflect a purchase's cash; the FI target doesn't move, since the cash is paid once. A purchase year past the projection is left out of the balances whatever its sign, with a note. The budget schedule holds the purchases' loan payments and ongoing costs through the last working year. Each retirement year then takes them off its purchases' net cash, for its retired months, and sends the one figure. They come on top of the Retirement budget, which can't show whether it already holds them. A retirement year draws before a lump sum lands, so a sale's gain pays that year's payments but none of its spending. Ongoing costs are today's dollars: they grow with inflation from the projection's first year, working or retired, as the budget does. Loan payments stay flat. The FI target counts both in today's dollars. A move in a year makes only the purchases dated from that year on. One dated from the projection's first year up to the move is left out completely: cash, sale proceeds, loan payments and ongoing costs. A note names each purchase that the chosen move year or the earliest move leaves out. One dated before the first year is already owned, so its payments and ongoing costs stay. The FI target and the purchases' monthly cost count only the purchases the shown move makes, so they change with the move year. When no move works, they count every purchase. A loan counts when it still runs in the last listed purchase year, even one the move skips. So skipping a purchase takes off that purchase's cost and nothing else. In a part year 0 already retired, IRMAA two years on reads only the payments and upkeep of the months left, not a whole year's. A move in a year is one run: by the projection's first year, the relocation run; later, the move-year run. Viable-now, the earliest move and the move year's banner each read whether the plan holds on that run, never a balance left at retirement. The earliest move is the first year whose move holds: the first year, then each later working year in order. A move-year run retires on the relocation's Retirement budget, its linked lines resolved under the relocation's Contribution Profile; a move year that isn't a working year keeps today's. After the move, a gap year still reads the current scenario's paychecks and its budget's linked contribution lines, and the Retirement budget's loan payments are still the current scenario's: the engine switches neither by year. A later move can be worse, since it drops a net gain or a cheaper year dated before it, so no year is skipped. When no year works, every working year runs once. The move the page shows is the planned move year, else the earliest move. The table's move path is that move's run. When no year works, it is the relocation run, a move now. Its \"Retire\" and \"Retire (reloc)\" years are the first working year whose closing balance meets that side's FI target at that December's prices, year 0 included: the current run's and the move path's. The purchases' figure is the move path's net purchase cash over the working years, so a purchase the move skips, or one dated in retirement, isn't in it. The card beside it compares the balance at retirement of staying with the move path's: \"Portfolio at Retirement\" with no planned year, else \"Balance at Retirement\". A note says so when the move path never meets its target before retirement, and when the planned year comes after retirement starts. Such a move keeps today's spending, so its \"Retire (reloc)\" year reads the plan without the move."
+        "gaps": "Both arms' FI targets go through HH-26's function, each arm's annual expenses over the FI rate. Both endpoints read the active Retirement Profile's choice through HH-26. The FI projection reads the figures from its current arm's payload, with that arm's Contribution Profile. The analysis builds no payload, so it reads them on the active profiles. In Retirement budget mode the current arm reads the Retirement budget, as Net Worth does. The relocation arm reads its own spending in place of the Retirement budget: its Budget Profile's column, or its typed amount, with its purchases' ongoing costs. Both subtract the same Social Security. So a relocation arm that spends today's Budget still differs from the current arm by (today's Budget − Retirement budget) ÷ the FI rate. Until something is picked for that arm, the Relocation page starts it on the same Retirement budget: its Budget Profile and column (the active ones where the profile saves none), or its typed yearly amount. So a move to the same place shows no FI target gap. One case remains on the analysis card: a Retirement budget with linked contribution lines, where the active Contribution Profile isn't the one the page starts on. The card's current target reads the active one. Picking a Budget Profile, a column or a custom amount, or clearing the amount, drops the typed one. A saved comparison stores the amount by month in whole cents, so reopened it can differ from the yearly amount by up to 6 cents a year. In Today's Budget mode the arm starts on the active Budget Profile's column 1. Either is clamped to the arm's profile's columns. An arm Social Security covers has no target and counts as needing no portfolio: the added nest egg, its FI year and the earliest move read 0 for it. The FI target still counts the budget's loan lines, which the projection ends the year after each loan's payoff. A year adjustment, typed or naming a Budget Profile, is today's dollars and is inflated to its year. Each purchase year's net cash moves retirement money in that year. A net outlay is a one-time expense, drawn with its tax in that year, working or retired (ENG-44). So the balance drops by more than the outlay where the draw comes from pre-tax money. A net gain (sale proceeds over the outlay) is a lump sum into retirement money's overflow-target account. The relocation run counts purchases from the projection's first year; the move-year run counts them from the move year. The balances, viable-now and the earliest move reflect a purchase's cash; the FI target doesn't move, since the cash is paid once. A purchase year past the projection is left out of the balances whatever its sign, with a note. The budget schedule holds the purchases' loan payments and ongoing costs through the last working year. Each retirement year then takes them off its purchases' net cash, for its retired months, and sends the one figure. They come on top of the Retirement budget, which can't show whether it already holds them. A retirement year draws before a lump sum lands, so a sale's gain pays that year's payments but none of its spending. Ongoing costs are today's dollars: they grow with inflation from the projection's first year, working or retired, as the budget does. Loan payments stay flat. The FI target counts both in today's dollars. A move in a year makes only the purchases dated from that year on. One dated from the projection's first year up to the move is left out completely: cash, sale proceeds, loan payments and ongoing costs. A note names each purchase that the chosen move year or the earliest move leaves out. One dated before the first year is already owned, so its payments and ongoing costs stay. The FI target and the purchases' monthly cost count only the purchases the shown move makes, so they change with the move year. When no move works, they count every purchase. A loan counts when it still runs in the last listed purchase year, even one the move skips. So skipping a purchase takes off that purchase's cost and nothing else. In a part year 0 already retired, IRMAA two years on reads only the payments and upkeep of the months left, not a whole year's. A move in a year is one run: by the projection's first year, the relocation run; later, the move-year run. Viable-now, the earliest move and the move year's banner each read one verdict on that run, never a balance left at retirement. A move works when its plan holds and no year that pays for one of its purchases draws locked money with a penalty. A draw takes locked money last, so a penalty in that year means the purchase needed it. A later year's loan payments and upkeep are spending, judged with the plan. The earliest move is the first year whose move works: the first year, then each later working year in order. A move-year run retires on the relocation's Retirement budget, its linked lines resolved under the relocation's Contribution Profile; a move year that isn't a working year keeps today's. After the move, a gap year still reads the current scenario's paychecks and its budget's linked contribution lines, and the Retirement budget's loan payments are still the current scenario's: the engine switches neither by year. A later move can be worse, since it drops a net gain or a cheaper year dated before it, so no year is skipped. When no year works, every working year runs once. The move the page shows is the planned move year, else the earliest move. The table's move path is that move's run. When no year works, it is the relocation run, a move now. Its \"Retire\" and \"Retire (reloc)\" years are the first working year whose closing balance meets that side's FI target at that December's prices, year 0 included: the current run's and the move path's. The purchases' figure is the move path's net purchase cash over the working years, so a purchase the move skips, or one dated in retirement, isn't in it. The card beside it compares the balance at retirement of staying with the move path's: \"Portfolio at Retirement\" with no planned year, else \"Balance at Retirement\". A note says so when the move path never meets its target before retirement, and when the planned year comes after retirement starts. Such a move keeps today's spending, so its \"Retire (reloc)\" year reads the plan without the move."
       },
       {
         "id": "HH-48",
@@ -3067,7 +3067,7 @@
       "section": "Technical Details",
       "heading": "Cost-aware source selection (bracket filling mode)",
       "text": [
-        "Once Traditional withdrawals hit the bracket-ceiling cap, the engine ranks the remaining sources — Roth, brokerage, HSA — by their actual marginal cost for that specific year rather than a fixed order. Basis (in either Roth or brokerage) is always free and drawn first. For the rest, it compares the ordinary-income rate a non-qualified Roth withdrawal would cost against the real LTCG-bracket rate (plus NIIT where it applies) a brokerage withdrawal would cost, and draws from whichever is cheaper. This estimate assumes your configured Roth conversion (if enabled) claims its usual bracket room first, so the two features don't both assume the same cheap room is available. HSA money is ranked at the ordinary rate, on the same footing as non-qualified Roth growth: money still subject to the penalty is left out first, unless you turn off avoiding penalized withdrawals. None of this looks ahead to IRMAA or ACA cliffs, or to future tax years — those are handled by the separate checks below."
+        "Once Traditional withdrawals hit the bracket-ceiling cap, the engine ranks the remaining sources — Roth, brokerage, HSA — by their actual marginal cost for that specific year rather than a fixed order. Basis (in either Roth or brokerage) is always free and drawn first. For the rest, it compares the ordinary-income rate a non-qualified Roth withdrawal would cost against the real LTCG-bracket rate (plus NIIT where it applies) a brokerage withdrawal would cost, and draws from whichever is cheaper. This estimate assumes your configured Roth conversion (if enabled) claims its usual bracket room first, so the two features don't both assume the same cheap room is available. HSA money is ranked at the ordinary rate, on the same footing as non-qualified Roth growth. In every mode, open money comes first: money an early-withdrawal penalty is on is drawn only when nothing else is left, the 10% kind before an HSA's 20%. None of this looks ahead to IRMAA or ACA cliffs, or to future tax years — those are handled by the separate checks below."
       ]
     },
     {
@@ -3407,7 +3407,7 @@
       "heading": "Tested against outside sources",
       "text": [
         "- 98 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 90 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 722 pass and 7 are known to fail today. Each failing case names the change that fixes it.",
+        "- 90 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 711 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },
@@ -3416,7 +3416,7 @@
       "text": [
         "- 152 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 43 more are plain arithmetic on the other figures, such as a total.",
-        "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 624 pass and 7 are known to fail today."
+        "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 626 pass and 6 are known to fail today."
       ]
     },
     {

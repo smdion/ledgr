@@ -3,10 +3,7 @@
 
 import type { RouterOutputs } from "@/lib/trpc";
 import { accountDisplayName, formatCurrency } from "@/lib/utils/format";
-import {
-  findBasisGaps,
-  findMissingCostBasis,
-} from "@/lib/pure/accounts/basis-consistency";
+import { findMissingCostBasis } from "@/lib/pure/accounts/basis-consistency";
 import { sumBy } from "@/lib/utils/math";
 import type { MasterAccount } from "@/components/performance/types";
 import { Callout } from "@/components/ui/callout";
@@ -27,19 +24,6 @@ export function PerformanceWarnings({
   data: { accountRows, balanceMismatch, currentYear },
   masterAccounts,
 }: PerformanceWarningsProps) {
-  const basisGaps = findBasisGaps(
-    accountRows.flatMap((a) =>
-      a.performanceAccountId === null
-        ? []
-        : a.basisByOwner.map((b) => ({
-            performanceAccountId: a.performanceAccountId!,
-            ownerPersonId: b.ownerPersonId,
-            year: a.year,
-            conversionBasis: b.conversionBasis,
-            latestConversionYear: b.latestConversionYear,
-          })),
-    ),
-  );
   // Active brokerages holding money with no cost basis: the projection
   // taxes all of it as gains (0 also means "not entered"). Balance from
   // each account's latest year, so it holds before this year's row exists.
@@ -60,35 +44,9 @@ export function PerformanceWarnings({
         };
       }),
   );
-  const basisGapLabel = (g: (typeof basisGaps)[number]) => {
-    const a = accountRows.find(
-      (r) => r.performanceAccountId === g.performanceAccountId,
-    );
-    const owner = a?.basisByOwner.find(
-      (b) => b.ownerPersonId === g.ownerPersonId,
-    )?.ownerName;
-    return a
-      ? `${owner ? `${owner} — ` : ""}${accountDisplayName(a)}`
-      : "An account";
-  };
 
   return (
     <>
-      {/* Roth conversion basis entered on a later year but not its own */}
-      {basisGaps.length > 0 && (
-        <Callout tone="warn" className="mb-3">
-          {basisGaps.map((g) => (
-            <p key={`${g.performanceAccountId}-${g.ownerPersonId}-${g.year}`}>
-              {basisGapLabel(g)}: {g.year} conversion basis is{" "}
-              {formatCurrency(g.recorded)}, but {g.fromYear} says the latest
-              conversion was in {g.year} with {formatCurrency(g.expected)} —{" "}
-              {g.year}&apos;s row is probably missing it. Turn on the Basis
-              columns and fix their line on the {g.year} row.
-            </p>
-          ))}
-        </Callout>
-      )}
-
       {/* Brokerages with money and no cost basis entered */}
       {missingCostBasis.length > 0 && (
         <Callout tone="warn" className="mb-3">

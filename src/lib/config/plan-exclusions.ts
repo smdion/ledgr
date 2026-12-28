@@ -1,3 +1,5 @@
+import { EARLY_ACCESS_NOT_COVERED } from "./eligibility-labels";
+
 /** What the retirement plan doesn't include, one line each, listed under the
  *  projection on the Retirement page. A change that models one deletes its
  *  line; each line's comment names the docs row that tracks it. */
@@ -12,6 +14,8 @@ export const PLAN_EXCLUSIONS: readonly string[] = [
   "A first death: both spouses are planned to the end. Ledgr shows no survivor benefit and no lower spending. The survivor would file as single, so tax on the same income would be higher than shown.",
   // RET-12, WDR-21 Gaps; CALCULATIONS § Rules Ledgr doesn't model: IRC 1014.
   "An heir's step-up in basis: the Bracket Ceiling and withdrawal-strategy rankings value the money left at the end as if sold. So a brokerage's gain left then is taxed.",
+  // RET-21: locked money is locked until 59½, or the Rule of 55 for the plan of the job left.
+  EARLY_ACCESS_NOT_COVERED,
   // RET-23: every HSA draw is priced as non-medical.
   "Medical use of HSA money in retirement: Ledgr taxes every HSA withdrawal as non-medical, so the tax shown can be high.",
   // ENG-07: contributions are credited before the year's growth; draws leave at its start.

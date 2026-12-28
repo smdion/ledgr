@@ -1,13 +1,15 @@
 /**
  * The waterfall and percentage routing modes, each called directly.
  * Bracket filling is in withdrawal-routing-bracket-filling.test.ts. The
- * routeForMode dispatch is in withdrawal-routing-eligibility.test.ts and
- * withdrawal-routing-last-resort.test.ts.
+ * routeForMode dispatch is in withdrawal-routing-eligibility.test.ts.
  */
 import { describe, it, expect } from "vitest";
 import { routeWithdrawalsWaterfall } from "@/lib/pure/engine/withdrawal-routing/waterfall";
 import { routeWithdrawalsPercentage } from "@/lib/pure/engine/withdrawal-routing/percentage";
-import { withoutUnmetWarning } from "@/lib/pure/engine/withdrawal-routing/unmet-warning";
+import {
+  warningsAcrossPasses,
+  withoutUnmetWarning,
+} from "@/lib/pure/engine/withdrawal-routing/pass-warnings";
 import {
   makeDecumulationConfig,
   makeAccountBalances,
@@ -148,6 +150,25 @@ describe("waterfall routing", () => {
       remaining: 1000,
     } as const;
     expect(withoutUnmetWarning([...warnings, other])).toEqual([other]);
+    // The later pass's own unmet note stays, as does its note on another
+    // account's cap; a note on the splits, the same in both, is said once.
+    const splits = { kind: "withdrawal-splits-all-zero" } as const;
+    const hsaCap = { ...other, category: "hsa" } as const;
+    expect(
+      warningsAcrossPasses(
+        [...warnings, other, splits],
+        [...warnings, hsaCap, splits],
+      ),
+    ).toEqual([other, splits, ...warnings, hsaCap]);
+  });
+
+  it("two passes past the bracket target read as one note, for their total", () => {
+    const past = (amount: number) =>
+      ({ kind: "past-bracket-target", amount }) as const;
+    expect(warningsAcrossPasses([past(1000.1)], [past(500.2)])).toEqual([
+      past(1500.3),
+    ]);
+    expect(warningsAcrossPasses([], [past(500)])).toEqual([past(500)]);
   });
 
   it("returns an unmet need as a number, with no sentence about it", () => {
