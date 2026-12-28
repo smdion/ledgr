@@ -220,7 +220,7 @@ export function ProjectionTable({
                   </th>
                   <th className="text-muted border-subtle border-l px-2 py-1.5 text-right font-medium">
                     Salary
-                    <HelpTip text="Gross annual salary before deductions, growing by the configured raise rate" />
+                    <HelpTip text="Gross annual salary before deductions, growing by each person's Pre-Retirement Raise, or with inflation when none is typed" />
                   </th>
                   <th className="text-faint px-2 py-1.5 text-right font-medium">
                     Rate

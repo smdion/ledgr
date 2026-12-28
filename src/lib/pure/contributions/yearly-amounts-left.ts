@@ -16,10 +16,13 @@ import type { CapJob } from "./job-year-pay";
 import { rowPaySchedule } from "./row-pay";
 import type { RowYearMoney } from "./year-money";
 
-/** One contribution's money this tax year (`planned`), and the part its schedule still brings. */
+/** One contribution's money this tax year (`planned`), and the part its schedule still brings after
+ *  the day its account's money so far is known through. */
 export type YearPlan = {
   contribId: number;
   onceAYear: boolean;
+  /** That part as a share of a whole year's amount (contribRemainingFraction). */
+  remaining: number;
   planned: AccountMoney;
   scheduled: AccountMoney;
 };
@@ -77,6 +80,7 @@ export function yearPlansByAccount(
     mine.push({
       contribId: row.id,
       onceAYear: row.contributionMethod === "fixed_annual",
+      remaining,
       planned: { contributions: money.employee, employerMatch: money.match },
       scheduled: {
         contributions: scheduled(money.employee, money.bonus),

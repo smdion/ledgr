@@ -30,7 +30,7 @@ import { unlinkedSpecsNote } from "@/lib/pure/contributions/unlinked-specs";
 import { contributionProfileNotes } from "@/server/services/contributions/active-field-notes";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { openingParts, todaysPayByYear } from "@/lib/pure/engine";
-import { toNumber } from "@/lib/utils/numbers";
+import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
 import { profileFiRate } from "@/lib/pure/net-worth/net-worth";
 import {
   resolveRetirementProfileIdFrom,
@@ -391,6 +391,7 @@ export async function buildEnginePayload(
       payInput,
       salaryProfileActiveMap,
       perPersonSettings,
+      inflationRate: toNumber(settings.annualInflation),
       hasMultiplePeople,
       profileContribCtx,
       capHousehold: { ...capHousehold, asOf: asOfDate },
@@ -511,8 +512,9 @@ export async function buildEnginePayload(
     projectionEndYear: timeline.projectionEndYear,
     paychecks: earnerPaychecks(paycheckData, jobSalaries),
     budgetContributionLines: accumulationContributionLines,
-    // The sole earner's own rate, else the primary person's.
-    salaryGrowthRate: toNumber(
+    // The sole earner's own rate, else the primary person's. Null (none typed): pay follows
+    // inflation, which the engine reads by year.
+    salaryGrowthRate: toNumberOrNull(
       (
         perPersonSettings.find((p) => p.personId === soleEarnerId) ??
         perPersonSettings.find((p) => p.personId === primaryPerson.id)
@@ -522,7 +524,7 @@ export async function buildEnginePayload(
       ? Object.fromEntries(
           perPersonSettings.map((p) => [
             p.personId,
-            toNumber(p.salaryAnnualIncrease),
+            toNumberOrNull(p.salaryAnnualIncrease),
           ]),
         )
       : undefined,

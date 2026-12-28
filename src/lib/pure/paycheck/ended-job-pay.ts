@@ -94,16 +94,22 @@ export function payOnChecks(
   };
 }
 
-/** A job's pay so far (payOnChecks' `gross`): its checks paid through `day` and its bonus once
- *  paid (`jobChecksThrough`). Salary, bonus and other pay are the year's, as its gross counts them. */
-export function jobPaySoFar(
+/** A job's pay in `day`'s year through that day (payOnChecks): its checks paid by then, or by its
+ *  last day when that is earlier, and its bonus once paid (`jobChecksThrough`). Through December
+ *  31 it is the job's whole year, as Paycheck and Taxes count it. */
+export function jobPayThrough(
   job: PayJob,
   terms: EndedJobTerms,
   day: PayCalendarDay,
-): number {
-  const paid = jobChecksThrough(job, terms.bonusGross, day);
+) {
+  const { startDate, endDate } = jobScheduleDates(job);
+  const last = endDate && endDate < day ? endDate : day;
+  const paid = jobChecksThrough(job, terms.bonusGross, last);
   const { checks, salaryDivisor: divisor, bonusPaid } = paid;
-  return payOnChecks(terms, checks, divisor, bonusPaid).gross;
+  // In a year before its start the job's calendar has paydays too, but none of them are its own.
+  return startDate <= day
+    ? payOnChecks(terms, checks, divisor, bonusPaid)
+    : payOnChecks(terms, 0, divisor, false);
 }
 
 /** Its checks (`endedJobChecks`) and `wages`: its pay on them (payOnChecks' `limitPay`, Paycheck's

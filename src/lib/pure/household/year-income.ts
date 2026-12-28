@@ -1,31 +1,33 @@
-/** A year's gross income: each person's typed income row for it, else (the current year only)
- *  their counted job's pay on the active Salary Profile, its cash other pay included. */
+/** A year's gross income: each person's typed income row for it, else (the current year only) what
+ *  every job they hold in it pays, on the active Salary Profile, its cash other pay included. */
 import { toNumber } from "@/lib/utils/numbers";
 import { payCalendarDayOf } from "@/lib/utils/date";
-import { findActiveJob, type JobLike } from "./profiles";
+import { sumBy } from "@/lib/utils/math";
+import { type JobLike, jobsInYear } from "./profiles";
 import { type SalaryProfileActiveMap, thisYearJobPay } from "./compensation";
-import { jobChecksThisYear } from "@/lib/pure/paycheck/job-last-check";
-import { jobScheduleDates } from "@/lib/pure/paycheck/paycheck-input";
-import { payOnChecks } from "@/lib/pure/paycheck/ended-job-pay";
-import { salaryDivisor, yearPaydays } from "@/lib/pure/paycheck/year-paydays";
 import {
-  jobEarningLines,
-  yearOtherPay,
-} from "@/lib/pure/paycheck/paycheck-lines";
-import type { EarningLine } from "@/lib/pure/paycheck/paycheck.types";
+  type EndedJobTerms,
+  jobPayThrough,
+  type PayJob,
+} from "@/lib/pure/paycheck/ended-job-pay";
+import { jobEarningLines } from "@/lib/pure/paycheck/paycheck-lines";
 
-/** One person's income for a year: salary, what it pays that year (`salaryPaid`), bonus, cash other
- *  pay (`otherCash`) and the job's other pay per check (`earnings`; none for a typed row). */
+/** A job held in the year, on its Salary Profile entry: its dates and pay calendar, and its pay. */
+export type YearJob = { job: PayJob; terms: EndedJobTerms };
+
+/** One person's income for a year: the salary, bonus and cash other pay (`otherCash`) paid in it. */
 export type PersonYearIncome = {
   salary: number;
-  /** The salary on the year's paydays: one check more in a 27- or 53-payday year on the default
-   *  divisor. A typed row's salary as typed. */
-  salaryPaid: number;
   bonus: number;
   otherCash: number;
-  earnings: readonly EarningLine[];
   /** False: no row and no job. */
   recorded: boolean;
+  /** From a typed row, not from `jobs`. */
+  typed: boolean;
+  /** A job held in the year has no pay on the Salary Profile, so the figures leave it out. */
+  missingPay: boolean;
+  /** The jobs held in the year that have pay. */
+  jobs: readonly YearJob[];
 };
 
 /** Every job's other-pay rows (paycheck_earnings). */
@@ -33,66 +35,68 @@ type EarningRows = Parameters<typeof jobEarningLines>[0];
 
 /** A person's gross income for the year: the salary paid, bonus and cash other pay. */
 export const yearIncomeTotal = (income: PersonYearIncome) =>
-  income.salaryPaid + income.bonus + income.otherCash;
+  income.salary + income.bonus + income.otherCash;
 
-const NO_INCOME: PersonYearIncome = {
-  salary: 0,
-  salaryPaid: 0,
-  bonus: 0,
-  otherCash: 0,
-  earnings: [],
-  recorded: false,
-};
+/** A job on its Salary Profile entry (YearJob), or null when no pay is recorded for it. */
+function yearJobOf(
+  { id, startDate, endDate }: JobLike & { id: number },
+  salaryProfileActiveMap: SalaryProfileActiveMap,
+  earningRows: EarningRows,
+  year: number,
+): YearJob | null {
+  const pay = thisYearJobPay({ id }, salaryProfileActiveMap, undefined, year);
+  const entry = salaryProfileActiveMap.get(id);
+  if (!pay || !entry) return null;
+  const { salary, bonusGross } = pay;
+  const earnings = jobEarningLines(earningRows, id, entry);
+  return {
+    job: { ...entry, startDate, endDate },
+    terms: { salary, bonusGross, earnings },
+  };
+}
 
 /**
- * One person's income for a year: their historical_salaries row, else (current year only) their
- * active job's Salary Profile pay: salary on every payday (payOnChecks), cash other pay on the
- * job's own paydays (yearOtherPay). Null when that job has no pay recorded.
+ * One person's income for a year: their historical_salaries row, else (current year only) what
+ * each job they hold in it pays from its first day to its last, as Paycheck and Taxes count the
+ * year (`jobPayThrough`). Null when none of those jobs has pay recorded.
  */
 export function resolvePersonYearIncome(
   year: number,
   currentYear: number,
   historicalRow: { salary: string | null; bonus: string | null } | undefined,
-  activeJob: (JobLike & { id: number }) | null | undefined,
+  personJobs: readonly (JobLike & { id: number })[],
   salaryProfileActiveMap: SalaryProfileActiveMap,
   earningRows: EarningRows,
 ): PersonYearIncome | null {
-  if (historicalRow) {
-    const typed = {
+  const held =
+    year === currentYear
+      ? personJobs.map((job) =>
+          yearJobOf(job, salaryProfileActiveMap, earningRows, year),
+        )
+      : [];
+  const jobs = held.filter((job) => job !== null);
+  if (historicalRow)
+    return {
       salary: toNumber(historicalRow.salary),
       bonus: toNumber(historicalRow.bonus),
+      otherCash: 0,
+      recorded: true,
+      typed: true,
+      missingPay: false,
+      jobs,
     };
-    return { ...NO_INCOME, ...typed, salaryPaid: typed.salary, recorded: true };
-  }
-  if (year !== currentYear || activeJob == null) return NO_INCOME;
-  const pay = thisYearJobPay(
-    activeJob,
-    salaryProfileActiveMap,
-    undefined,
-    year,
-  );
-  const entry = salaryProfileActiveMap.get(activeJob.id);
-  if (!pay || !entry) return null;
-  const earnings = jobEarningLines(earningRows, activeJob.id, entry);
+  if (held.length > 0 && jobs.length === 0) return null;
   const yearEnd = payCalendarDayOf(`${year}-12-31`);
-  const { anchorPayDate, payPeriod } = entry;
-  const job = { ...activeJob, anchorPayDate, payPeriod };
-  const calendar = {
-    asOfDate: yearEnd,
-    payPeriod: entry.payPeriod,
-    ...(entry.salaryDivisor ? { salaryDivisor: entry.salaryDivisor } : {}),
-    ...jobScheduleDates(job),
+  const pays = jobs.map(({ job, terms }) => jobPayThrough(job, terms, yearEnd));
+  return {
+    salary: sumBy(pays, (pay) => pay.salary),
+    bonus: sumBy(pays, (pay) => pay.bonus),
+    otherCash: sumBy(pays, (pay) => pay.otherCashPay),
+    recorded: jobs.length > 0,
+    typed: false,
+    missingPay: jobs.length < held.length,
+    jobs,
   };
-  // Every payday of the year prices the salary, each check its divisor's share; the job's own
-  // paydays price its other pay.
-  const terms = { salary: pay.salary, bonusGross: 0, earnings: [] };
-  const paydays = yearPaydays(calendar);
-  const divisor = salaryDivisor(calendar);
-  const salaryPaid = payOnChecks(terms, paydays, divisor, false).salary;
-  const { total } = jobChecksThisYear(calendar);
-  const otherCash = yearOtherPay(earnings, total).otherCashPay;
-  const income = { salary: pay.salary, bonus: pay.bonusGross, otherCash };
-  return { ...income, salaryPaid, earnings, recorded: true };
 }
 
 /** Each person's salary and bonus in every year, as Historical shows them: a past year's typed row,
@@ -135,13 +139,12 @@ export function yearGrossIncome<P extends { id: number }>(
   year: number,
   currentYear: number,
   allPeople: readonly P[],
-  allJobs: (JobLike & { id: number })[],
+  allJobs: readonly (JobLike & { id: number })[],
   salaryRowByPerson: Map<
     number,
     NonNullable<Parameters<typeof resolvePersonYearIncome>[2]>
   >,
   salaryProfileActiveMap: SalaryProfileActiveMap,
-  asOf: Date,
   earningRows: EarningRows,
 ) {
   const perPerson = allPeople.map((person) => ({
@@ -150,14 +153,13 @@ export function yearGrossIncome<P extends { id: number }>(
       year,
       currentYear,
       salaryRowByPerson.get(person.id),
-      findActiveJob(allJobs, person.id, asOf),
+      jobsInYear(allJobs, person.id, year),
       salaryProfileActiveMap,
       earningRows,
     ),
   }));
-  const grossIncome = perPerson.reduce(
-    (sum, { income }) => (income ? sum + yearIncomeTotal(income) : sum),
-    0,
+  const grossIncome = sumBy(perPerson, ({ income }) =>
+    income ? yearIncomeTotal(income) : 0,
   );
   return { grossIncome, perPerson };
 }

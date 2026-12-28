@@ -69,7 +69,7 @@ export function projectionSettings(payload: Payload) {
     planStart: planStartOf(baseEngineInput.asOfDate),
     inflationHeld: settings.inflationHeld,
     spendingRaise: settings.spendingRaise,
-    // The household person's raise rate (a save sends it back for them).
+    // The household person's raise rate, as typed: null follows inflation.
     salaryAnnualIncrease:
       householdPerson.salaryAnnualIncrease == null
         ? null

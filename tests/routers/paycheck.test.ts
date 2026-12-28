@@ -336,7 +336,6 @@ describe("people.create fans out to every existing retirement profile", () => {
       endAge: 92,
       returnAfterRetirement: "0.06",
       annualInflation: "0.03",
-      salaryAnnualIncrease: "0.04",
     });
     profileId = await seedRetirementProfile(db, "Current Plan");
     await seedRetirementProfilePerson(db, profileId, personA, {

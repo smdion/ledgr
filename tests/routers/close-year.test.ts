@@ -82,6 +82,18 @@ const recordPay = (
 ) =>
   db.insert(schema.historicalSalaries).values({ personId, year, salary }).run();
 
+/** A job to June 30, 2026 that the Salary Profile has no pay for. */
+const jobWithNoPay = ({ db }: Ctx, personId: number) =>
+  db
+    .insert(schema.jobs)
+    .values({
+      personId,
+      employerName: "Quiet Co",
+      startDate: "2020-01-01",
+      endDate: "2026-06-30",
+    })
+    .run();
+
 describe("closing a year with pay Ledgr doesn't know", () => {
   it.each([
     ["December 2026", DECEMBER],
@@ -107,12 +119,12 @@ describe("closing a year with pay Ledgr doesn't know", () => {
     },
   );
 
-  it("the pay on Historical leads, and a job that ended before Dec 31 doesn't hide a missing one", () =>
+  it("the pay on Historical leads, and a job with no pay that ended before Dec 31 is still missing", () =>
     household(async (ctx) => {
       const alex = await seedPerson(ctx.db, "Alex");
       const sam = await seedPerson(ctx.db, "Sam");
       seedJob(ctx.db, alex, { annualSalary: "100000" });
-      seedJob(ctx.db, sam, { annualSalary: "60000", endDate: "2026-06-30" });
+      jobWithNoPay(ctx, sam);
       recordPay(ctx, alex, "98000");
       expect(
         (await ctx.caller.performance.getYearCloseFigures({ year: 2026 }))

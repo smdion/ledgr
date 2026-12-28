@@ -838,7 +838,8 @@ describe("a viewer's joint cards, stored figures or live ones", () => {
       rows: [payroll("Ana", "5"), joint("500")],
       stored: {
         joint: { ytd: [0, 0], yearEnd: [5000, 0] },
-        household: { ytd: [3000, 13], yearEnd: [12846.15, 10.71] },
+        // Ana's $230.77 on Mar 4 came after the update, and her 21 checks to come are $4,846.15.
+        household: { ytd: [3000, 13], yearEnd: [13076.92, 10.9] },
       },
       live: { ytd: [0, 0], yearEnd: [4500, 0] },
     },
@@ -848,7 +849,7 @@ describe("a viewer's joint cards, stored figures or live ones", () => {
       stored: {
         joint: { ytd: [553.85, 138.46], yearEnd: [5553.85, 138.46] },
         // Over Ana's $23,076.92 and Ben's $4,615.38 of new pay and $6,923.08 of old.
-        household: { ytd: [3000, 8.67], yearEnd: [12846.15, 7.14] },
+        household: { ytd: [3000, 8.67], yearEnd: [13076.92, 7.26] },
       },
       live: { ytd: [784.62, 138.46], yearEnd: [5284.62, 138.46] },
     },

@@ -1,7 +1,7 @@
 /** Shared helpers for retirement section components. */
 import { DEFAULT_ROTH_BRACKET_TARGET } from "@/lib/constants";
 import {
-  RAISE_RATE_NOT_SET,
+  RAISE_WORDS,
   SOCIAL_SECURITY_NOT_SET,
 } from "@/lib/config/display-labels/retirement-projection";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
@@ -20,9 +20,12 @@ export function raiseRateField(v: string | null): string {
   return v == null ? "" : decimalToWhole(v);
 }
 
-/** The edit field's text as shown: a percent, or "Not set" when empty. */
-export function raiseRateLabel(v: string): string {
-  return v === "" ? RAISE_RATE_NOT_SET : formatPercent(Number(v) / 100, 2);
+/** The edit field's text as shown: a percent, or "Follow inflation (3.00%)" when empty, with the
+ *  plan's inflation (a fraction). */
+export function raiseRateLabel(v: string, annualInflation: string): string {
+  return v === ""
+    ? `${RAISE_WORDS.followInflation} (${formatPercent(Number(annualInflation), 2)})`
+    : formatPercent(Number(v) / 100, 2);
 }
 
 /** A monthly Social Security edit field as shown: dollars a month, or "Not set" when empty. */

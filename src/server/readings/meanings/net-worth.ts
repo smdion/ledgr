@@ -82,7 +82,7 @@ export const NET_WORTH_MEANINGS = {
   },
   grossIncome: {
     label: "Gross income",
-    means: `The year's gross income. A past year: as entered on the Historical page, where zero can mean none was entered. Absent: not recorded. The current year: the active Salary Profile's expected pay for the year. ${OF_ROW}`,
+    means: `The year's gross income. A past year: as entered on the Historical page, where zero can mean none was entered. Absent: not recorded. The current year: the pay entered on Historical, or else each job's expected pay between its first and last day, on the active Salary Profile. ${OF_ROW}`,
     calculation: "HH-21",
   },
   taxesPaid: {

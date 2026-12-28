@@ -8,7 +8,8 @@ import { toNumberOrNull } from "@/lib/utils/numbers";
 export type GrowingPay = { name: string | null; rate: number };
 
 /** Each person with a current job, or a next one to start, whose pay is below the salary cap and
- *  who is paid in a year after this one, at their own stored raise (with none, left out). */
+ *  who is paid in a year after this one, at their own typed raise. With none typed, pay follows
+ *  inflation: no growth after inflation to judge, so left out. */
 export function growingPay(
   input: PayInput & Pick<ProjectionInput, "salaryCap">,
   salaryByPerson: Readonly<Record<number, number>>,

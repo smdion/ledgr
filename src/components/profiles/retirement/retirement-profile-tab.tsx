@@ -184,10 +184,12 @@ export function RetirementProfileTab({
   );
 
   const handlePerPersonRaiseRate = useCallback(
-    (personId: number, wholePercent: string) => {
+    (personId: number, wholePercent: string | null) => {
       const settings = data && "settings" in data ? data.settings : null;
-      const rate = wholeToDecimal(wholePercent);
-      if (!settings || settings.profileId == null || rate == null) return;
+      const rate = wholePercent === null ? null : wholeToDecimal(wholePercent);
+      if (!settings || settings.profileId == null) return;
+      // An emptied field is no edit: only the Follow inflation button clears a raise.
+      if (wholePercent !== null && rate === null) return;
       upsertPersonRaiseRate.mutate({
         profileId: settings.profileId,
         personId,
@@ -257,7 +259,6 @@ export function RetirementProfileTab({
                 people={data.people}
                 salaryByPerson={data.salaryByPerson}
                 upsertSettings={upsertSettingsMutation}
-                handleSettingPercentUpdate={handleSettingPercentUpdate}
                 handlePerPersonRaiseRate={handlePerPersonRaiseRate}
                 contributionProfiles={contributionProfiles}
                 contributionProfileId={contributionProfileId}

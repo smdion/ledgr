@@ -56,16 +56,7 @@ describe("yearGrossIncome", () => {
       { id: 2, name: "Sam" },
     ];
     expect(
-      yearGrossIncome(
-        2024,
-        2026,
-        people,
-        [],
-        rows,
-        new Map(),
-        new Date(2026, 5, 1),
-        [],
-      ),
+      yearGrossIncome(2024, 2026, people, [], rows, new Map(), []),
     ).toMatchObject({
       grossIncome: 155000,
       perPerson: [
@@ -83,16 +74,7 @@ describe("yearGrossIncome", () => {
 
   it("says when nobody's income for a past year was recorded", () => {
     expect(
-      yearGrossIncome(
-        2024,
-        2026,
-        [{ id: 1 }],
-        [],
-        new Map(),
-        new Map(),
-        new Date(2026, 5, 1),
-        [],
-      ),
+      yearGrossIncome(2024, 2026, [{ id: 1 }], [], new Map(), new Map(), []),
     ).toMatchObject({ perPerson: [{ income: { recorded: false } }] });
   });
 });

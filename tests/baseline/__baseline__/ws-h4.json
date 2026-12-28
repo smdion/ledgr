@@ -157,10 +157,10 @@
   "Other liabilities": 0,
   "FI target": 1140000,
   "FI progress": 0.131579,
-  "Wealth score": 1.25,
-  "Wealth score at cost basis": 1.25,
-  "Accumulator score": 0.643939,
-  "Accumulator score at cost basis": 0.643939,
+  "Wealth score": 0.714286,
+  "Wealth score at cost basis": 0.714286,
+  "Accumulator score": 0.367965,
+  "Accumulator score at cost basis": 0.367965,
   "Compared with January 1: then": {"Investment Portfolio":135000},
   "Compared with January 1: now": {"Investment Portfolio":135000,"Home Value":0,"Cash":15000,"Other Assets":0,"Mortgage":0,"Other Liabilities":0},
   "Compared with January 1: change": {"Investment Portfolio":0},
@@ -173,7 +173,7 @@
   "Milestones: average age": {"2026":33},
   "Milestones: money you can reach": {"2026":150000},
   "Milestones: retirement money": {"2026":135000},
-  "Milestones: accumulator score": {"2026":0.643939},
+  "Milestones: accumulator score": {"2026":0.367965},
   "Milestones: FI progress": {"2026":0.131579},
   "Milestones: FI target": 1140000
  },
@@ -245,16 +245,16 @@
   "Closing the year: mortgage balance": 0,
   "Closing the year: other assets": 0,
   "Closing the year: other liabilities": 0,
-  "Closing the year: income": 120000,
-  "Closing the year: income by person": {"Kai":120000}
+  "Closing the year: income": 210000,
+  "Closing the year: income by person": {"Kai":210000}
  },
  "Historical": {
-  "Gross income": {"2026":120000},
-  "Pay so far this year": {"2026":18461.538462},
+  "Gross income": {"2026":210000},
+  "Pay so far this year": {"2026":40961.538462},
   "Pay by person": {
-   "2026": {"Kai":120000}
+   "2026": {"Kai":210000}
   },
-  "Lifetime earnings": {"2026":120000},
+  "Lifetime earnings": {"2026":210000},
   "Yearly spending": {"2026":45600},
   "Net worth": {"2026":150000},
   "Investment total": {"2026":135000},
@@ -719,7 +719,7 @@
   "The year so far": {
    "Net Worth": {"Net worth":150000},
    "Investments": {"Start of year":135000,"End of year":135000},
-   "Taxes": {"Gross income":120000,"Traditional balance":135000,"Roth balance":0,"After-tax balance":0},
+   "Taxes": {"Gross income":210000,"Traditional balance":135000,"Roth balance":0,"After-tax balance":0},
    "Retirement Outlook": {"FI target":1140000,"FI progress":0.131579}
   },
   "Strategy: survival": {"Fixed":0.9,"Forgo Infl.":0.9,"RMD":0.9,"G-K":1,"Decline":1,"Const %":0.9,"Endow.":0.9,"Vanguard":0.7,"VPW":1},

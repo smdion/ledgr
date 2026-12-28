@@ -139,9 +139,9 @@ describe("accumulation row view model", () => {
       ) as { lines: { text: string }[] };
       return data.lines.find((l) => l.text.startsWith("Annual raise"))?.text;
     };
-    expect(raiseLine(1)).toBe("Annual raise: 4.0%/yr");
-    expect(raiseLine(2)).toBe("Annual raise: 2.0%/yr");
-    expect(raiseLine("all")).toBe("Annual raise: Ann 4.0%, Bo 2.0%/yr");
+    expect(raiseLine(1)).toBe("Annual raise: 4.0%");
+    expect(raiseLine(2)).toBe("Annual raise: 2.0%");
+    expect(raiseLine("all")).toBe("Annual raise: Ann 4.0%, Bo 2.0%");
   });
 
   it("contributionTaxTypeTotals lists the shown own saving by the bucket each part books to, deflated", () => {

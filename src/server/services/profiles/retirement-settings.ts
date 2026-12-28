@@ -83,9 +83,6 @@ export const retirementSettingsInput = z.object({
   )
     .nullable()
     .optional(),
-  /** This person's raise rate: written to their per-person row. Null (none
-   *  stored yet) writes nothing. */
-  salaryAnnualIncrease: salaryRaiseInput.nullable().optional(),
   salaryCap: zDecimal.nullable().optional(),
   taxMultiplier: zDecimal
     .refine((v) => Number(v) >= 0 && Number(v) <= MAX_TAX_MULTIPLIER, {
@@ -281,7 +278,6 @@ export async function upsertRetirementSettings(
       retirementAge,
       endAge,
       socialSecurityPia,
-      salaryAnnualIncrease,
       ...inputFields
     } = input;
     const resolvedInput = {
@@ -338,12 +334,7 @@ export async function upsertRetirementSettings(
       await fillEmptyFiRate(tx, resolvedProfileId);
 
     // A first save makes the first profile, the saver's per-person row from what they sent.
-    const sent = {
-      retirementAge,
-      endAge,
-      socialSecurityPia,
-      salaryAnnualIncrease,
-    };
+    const sent = { retirementAge, endAge, socialSecurityPia };
     const adopted =
       firstSave && resolvedProfileId == null
         ? await adoptFirstRetirementProfile(

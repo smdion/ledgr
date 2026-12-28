@@ -93,8 +93,9 @@ export type YearEndRow = {
   portfolioByTaxLocation: TaxLocationBreakdown | null;
   /** Performance by parentCategory (Retirement / Portfolio), from account_performance rows. */
   performanceByParentCategory: Record<string, CategoryPerformance>;
-  /** Share of the year's checks paid (1 for finalized years): prorates flows year over year. */
-  ytdRatio: number;
+  /** Share of the year's checks paid (1 for finalized years): prorates flows year over year. Null
+   *  for the year in progress with no job's pay (`paidShareOfYear`). */
+  ytdRatio: number | null;
   // Computed wealth metrics (single computation path — all consumers read these)
   /** Net worth / lifetime earnings (savings efficiency %): market value, cost basis. */
   wealthScoreMarket: number | null;

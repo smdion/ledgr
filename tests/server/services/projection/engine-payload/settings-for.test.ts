@@ -3,13 +3,9 @@ import { describe, it, expect } from "vitest";
 import {
   settingsFor,
   perPersonSettingsFor,
-  raiseRateFor,
   type ActiveProfileRows,
 } from "@/server/services/projection/engine-payload/settings-for";
-import {
-  missingRaiseRateNote,
-  missingSocialSecurityNote,
-} from "@/lib/config/display-labels/retirement-projection";
+import { missingSocialSecurityNote } from "@/lib/config/display-labels/retirement-projection";
 import { buildSocialSecurityEntries } from "@/lib/pure/retirement/social-security-entries";
 
 // An invented household: profile 1 is active, profile 2 is another one.
@@ -195,7 +191,7 @@ describe("perPersonSettingsFor", () => {
         dateOfBirth: "1980-04-02",
         retirementAge: 67,
         endAge: 95,
-        // No stored raise rate: missing (the engine grows it by none), named below.
+        // No raise typed: null reaches the engine, which follows inflation.
         salaryAnnualIncrease: null,
         socialSecurityPia: "2000",
         ssStartAge: 67,
@@ -218,7 +214,7 @@ describe("perPersonSettingsFor", () => {
         ruleOf55Override: true,
       },
     ]);
-    expect(notes).toEqual([missingRaiseRateNote("Avery")]);
+    expect(notes).toEqual([]);
   });
 
   it("names a person with no benefit stored, and gives them their full retirement age to start at", () => {
@@ -244,29 +240,5 @@ describe("perPersonSettingsFor", () => {
       socialSecurityMonthlyAtStart: null,
       ssStartAge: 67,
     });
-  });
-});
-
-describe("raiseRateFor", () => {
-  const avery = { id: 2, name: "Avery" };
-
-  it("reads the person's own row, an explicit 0 included", () => {
-    const own = profilePerson({});
-    expect(raiseRateFor(avery, rows({ profilePeople: [own] }))).toEqual({
-      rate: 0.09,
-    });
-    const frozen = profilePerson({ salaryAnnualIncrease: "0" });
-    expect(raiseRateFor(avery, rows({ profilePeople: [frozen] }))).toEqual({
-      rate: 0,
-    });
-  });
-
-  it("grows by none with a note naming them when none is stored", () => {
-    const unset = profilePerson({ salaryAnnualIncrease: null });
-    for (const profilePeople of [[unset], []])
-      expect(raiseRateFor(avery, rows({ profilePeople }))).toEqual({
-        rate: 0,
-        note: missingRaiseRateNote("Avery"),
-      });
   });
 });

@@ -30,7 +30,6 @@ import { withCaller } from "../helpers/with-caller";
 import { present } from "../fixtures/answer-key";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
-import { missingRaiseRateNote } from "@/lib/config/display-labels/retirement-projection";
 import { projectionRouter } from "@/server/routers/projection";
 
 const createTestCaller = createTestCallerFor({
@@ -379,18 +378,6 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
     // The year-by-year figures are the FI projection's (computeRelocationFiProjection).
     for (const gone of ["projectionByYear", "fiAgeDelay", "current.fiAge"])
       expect(r).not.toHaveProperty(gone);
-  });
-
-  it("names the primary person, whose raise rate isn't stored, in its warnings", async () => {
-    const result = await caller.projection.computeRelocationAnalysis({
-      currentProfileId: profileId,
-      currentBudgetColumn: 0,
-      relocationProfileId: profileId,
-      relocationBudgetColumn: 0,
-    });
-    expect(result.result!.warnings).toContain(
-      missingRaiseRateNote("Primary Person"),
-    );
   });
 
   it("reads salaries from the request's Salary Profile, not the active one", async () => {
