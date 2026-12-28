@@ -123,6 +123,34 @@ describe("YearByYearTable's hovers", () => {
     ]);
   });
 
+  // One person, 30, has $50,000 on January 1 and puts in $6,000 this year at 7%: 56,000 × 7% =
+  // $3,920 of growth, so $59,920 at the close and $9,920 more than it started with.
+  it("count the first year's change from today's balance", () => {
+    const first: BrokerageGoalYear = {
+      ...year2026,
+      contribution: 6_000,
+      growth: 3_920,
+      endBalance: 59_920,
+      individualAccounts: [
+        {
+          name: "Alex Brokerage",
+          category: "brokerage",
+          balance: 59_920,
+          contribution: 6_000,
+          employerMatch: 0,
+          growth: 3_920,
+        },
+      ],
+    };
+    render(
+      <TooltipProvider>
+        <YearByYearTable years={[first]} deflate={(amount) => amount} />
+      </TooltipProvider>,
+    );
+    const balance = screen.getAllByTestId("hover").at(-1)!.textContent;
+    expect(balance).toContain("Change: +$9,920.00");
+  });
+
   // 1 of 12 months left puts in 200 here: 12 times that isn't the year's money.
   it("show a part year's own money, never scaled up to a year", () => {
     render(

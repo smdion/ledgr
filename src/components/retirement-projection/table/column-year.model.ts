@@ -1,6 +1,10 @@
 /** A balance column's year in the projection table. */
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
-import type { ColumnChangeInput, TipColor } from "../types";
+import {
+  computeColumnChange,
+  type ColumnChangeInput,
+} from "@/lib/pure/simulation/column-change";
+import type { TipColor } from "../types";
 import type { ProjectionState } from "../projection-table-types";
 import { partsShown, type ShownPart } from "./parts-shown.model";
 import { partMoneyIn } from "@/lib/pure/retirement/own-saving";
@@ -35,33 +39,6 @@ export function columnYear({
     splitGrowth: sum((part) => part.growth),
     splitWithdrawal: sum((part) => part.withdrawal),
   });
-}
-
-/** A balance column's year: its change, the money in, growth and money out
- *  that make it, and where it began, each by its own date. With no year
- *  before, the start is today's balance: the close less this year's flows. */
-export function computeColumnChange({
-  deflate,
-  balance,
-  year,
-  prev,
-  splitContribution,
-  splitGrowth,
-  splitWithdrawal,
-}: ColumnChangeInput) {
-  const boyBalance = prev
-    ? deflate(prev.balance, prev.year, "end")
-    : deflate(
-        balance - splitContribution - splitGrowth + splitWithdrawal,
-        year,
-      );
-  return {
-    displayChange: deflate(balance, year, "end") - boyBalance,
-    displayContribution: deflate(splitContribution, year),
-    displayGrowth: deflate(splitGrowth, year),
-    displayWithdrawal: deflate(splitWithdrawal, year),
-    boyBalance,
-  };
 }
 
 /** The parts a column's year change lists: money in, growth over $1, and

@@ -1,7 +1,6 @@
 /** Domain types for the projection card — tooltip data shapes, lump sum events, serialized override payloads, and account split computation inputs. */
 import type { AccountCategory } from "@/lib/config/account-types";
 import type { WithdrawalRoutingMode } from "@/lib/config/withdrawal-routing";
-import type { Deflate } from "@/lib/pure/simulation/dollars";
 import type { LumpSumTargetIds } from "./lump-sum-target";
 
 // ---------------------------------------------------------------------------
@@ -222,12 +221,3 @@ export type SpecFracInput = {
   specCount: number;
 };
 export type MatchFracInput = { matchAnnual: number; allMatchAnnual: number };
-export type ColumnChangeInput = {
-  deflate: Deflate;
-  balance: number;
-  year: number;
-  prev: { balance: number; year: number } | null;
-  splitContribution: number;
-  splitGrowth: number;
-  splitWithdrawal: number;
-};
