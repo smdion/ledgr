@@ -224,7 +224,7 @@ export type BonusTerms = {
   monthsInBonusYear: number | null;
 };
 
-/** Each earner's paycheck input by person id (their one followed job's, `projectionJobs`), its
+/** Each earner's paycheck input by person id (their first job today, `todaysJobs`, at all their pay), its
  *  limits' year (none: no growth) and its withholding tables' year (earlier while a year's tables
  *  aren't all stored; none: the limits'). */
 export type EarnerPaychecks = {

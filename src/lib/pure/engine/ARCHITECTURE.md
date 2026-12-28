@@ -21,7 +21,7 @@ projection-year-handlers/    one year of work
   later-need.ts              later years' draws, by the plan's own spending strategy, and returns, for RMD smoothing
   year-phase.ts              the year's phase (UD-02): the one place that decides it; a retirement year's Portfolio-parented balances
   year-salary.ts             a year's salary: its override or raise; the year's pay reads it
-  at-work.ts                 who is at work in a year, and the pay left once the people away are out
+  at-work.ts                 payInYear: who is at work in a year and each one's pay in it, from their jobs' dates
   last-paid-year.ts          each earner's last paid year: what a pay-following row carries into retirement
   contribution-target.ts     a working year's year-0 basis, contribution target and employer match
   spec-match.ts              each spec's match when pay is per person, and its split by parent in a gap year
@@ -58,7 +58,7 @@ projection-year-handlers/    one year of work
   rmd-owners.ts              RMD Spending's owners: each person's part of the retirement balance, age and RMD start age
   irmaa-lookback.ts          the IRMAA lookback: premium year N reads tax year N−2's MAGI
   salary-by-person.ts        whose salary a working year's is: each earner's, by person id
-  other-wages.ts             a followed job's federally taxable other pay in a year's wages
+  other-wages.ts             the jobs' federally taxable other pay in a year's wages
   working-year-wages.ts      a working year's income as later years read it: its W-2 wages
   year-cliffs.ts             IRMAA and ACA cliff checks
   medicare-year.ts           a retirement year's retired months on Medicare (IRMAA) and before it (ACA)

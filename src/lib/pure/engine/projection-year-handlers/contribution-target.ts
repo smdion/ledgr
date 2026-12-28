@@ -58,20 +58,19 @@ export function yearContributionTarget(
 ) {
   const { useRealContributions, proRate, totalLateYearCut } = basis;
   const { config, lgf, contributionSpecs } = terms;
-  const { hasPerPersonSalary, input } = ctx;
-  const { effectiveSalary: projectedSalary } = setup;
+  const { hasPerPersonSalary } = ctx;
+  const { effectiveSalary: projectedSalary, jobsPay } = setup;
   const projectedSalaryByPerson = setup.effectiveSalaryByPerson;
   const activeBaseYearContributions = state.activeBaseYearContributions;
   const activeBaseYearEmployerMatch = state.activeBaseYearEmployerMatch;
   const activeEmployerMatchRateByCategory =
     state.activeEmployerMatchRateByCategory;
-  const baseSalaryByPerson = input.salaryByPerson ?? {};
   const amounts = {
     projectedSalary,
-    salaryBase: input.currentSalary,
+    salaryBase: jobsPay.total,
     limitGrowthFactor: lgf,
     personPay: hasPerPersonSalary
-      ? { projected: projectedSalaryByPerson, base: baseSalaryByPerson }
+      ? { projected: projectedSalaryByPerson, base: jobsPay.byPerson }
       : undefined,
   };
   let targetContribution: number;
@@ -117,7 +116,7 @@ export function yearContributionTarget(
   // With pay per person, a category's match is the sum of its specs' own.
   const specMatch =
     !useRealContributions && hasPerPersonSalary && contributionSpecs
-      ? specMatchOf(ctx, state, setup, { partYearShare: match.share, paused })
+      ? specMatchOf(state, setup, { partYearShare: match.share, paused })
       : undefined;
   if (specMatch) {
     // A category with no spec holding its match keeps the household rate (specs saying nothing

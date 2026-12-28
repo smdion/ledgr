@@ -1,7 +1,7 @@
 /**
- * A person's working years from their job's dates (workingYearsByPerson):
- * outside them they earn nothing and their contributions stop, in whole
- * years; their salary keeps growing underneath for when they're at work.
+ * A person's pay from their jobs' dates (`jobs`): each job pays in the
+ * months between them, outside them the person earns nothing and their
+ * contributions stop; a job's pay keeps growing underneath for when it runs.
  */
 import { assert, describe, it, expect } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
@@ -19,6 +19,7 @@ import {
 } from "../fixtures/engine-fixtures";
 import { onePerson } from "../../fixtures/engine-people";
 import { engineInput, type FixtureInput } from "../fixtures/engine-input";
+import { planJobs } from "../fixtures/plan-jobs";
 
 const AS_OF = new Date("2025-01-01");
 
@@ -164,9 +165,7 @@ describe("working years from job dates", () => {
 
   it("absent: everyone works throughout (unchanged)", () => {
     const base = accumulation(makeInput(twoEarners));
-    const same = accumulation(
-      makeInput({ ...twoEarners, workingYearsByPerson: {} }),
-    );
+    const same = accumulation(makeInput({ ...twoEarners, jobs: [] }));
     expect(same.map((y) => y.totalEmployee)).toEqual(
       base.map((y) => y.totalEmployee),
     );
@@ -176,7 +175,7 @@ describe("working years from job dates", () => {
     const years = accumulation(
       makeInput({
         ...twoEarners,
-        workingYearsByPerson: { 2: { start: null, end: 2027 } },
+        jobs: planJobs({ 2: { pay: 60_000, end: 2027 } }),
       }),
     );
     // 2027 counts in full; from 2028 only person 1 earns and contributes.
@@ -190,7 +189,7 @@ describe("working years from job dates", () => {
     const years = accumulation(
       makeInput({
         ...twoEarners,
-        workingYearsByPerson: { 2: { start: 2028, end: null } },
+        jobs: planJobs({ 2: { pay: 60_000, start: 2028 } }),
       }),
     );
     expect(at(years, 2027).projectedSalaryByPerson![2]).toBe(0);
@@ -224,7 +223,7 @@ describe("working years from job dates", () => {
     const oneAway = accumulation(
       makeInput({
         ...input,
-        workingYearsByPerson: { 2: { start: null, end: 2027 } },
+        jobs: planJobs({ 2: { pay: 60_000, end: 2027 } }),
       }),
     );
     // Person 2 leaving doesn't cut person 1's match (the household rate on
@@ -240,7 +239,8 @@ describe("working years from job dates", () => {
     const years = accumulation(
       makeInput({
         contributionSpecs: [spec(1, { salaryFraction: 1 })],
-        workingYearsByPerson: { 1: { start: null, end: 2026 } },
+        salaryPersonId: 1,
+        jobs: planJobs({ 1: { pay: 150_000, end: 2026 } }),
       }),
     );
     expect(at(years, 2026).totalEmployee).toBeGreaterThan(0);
@@ -259,7 +259,8 @@ describe("working years from job dates", () => {
             taxTreatment: "after_tax",
           }),
         ],
-        workingYearsByPerson: { 1: { start: null, end: 2026 } },
+        salaryPersonId: 1,
+        jobs: planJobs({ 1: { pay: 150_000, end: 2026 } }),
       }),
     );
     expect(at(years, 2026).totalEmployee).toBeGreaterThan(0);

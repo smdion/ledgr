@@ -234,14 +234,6 @@ export function thisYearBonusGross(
   return computeBonusGross(salary, terms);
 }
 
-/** Total compensation: salary + the formula bonus. */
-export function getTotalCompensation(
-  baseSalary: number,
-  bonusTerms: BonusTerms,
-): number {
-  return baseSalary + computeBonusGross(baseSalary, bonusTerms);
-}
-
 /** Bonus terms as stored (strings) or as Paycheck's input holds them (numbers). */
 type FormulaBonusTerms = { [K in keyof BonusTerms]: BonusTerms[K] | number };
 

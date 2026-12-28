@@ -26,12 +26,11 @@ const job = (
 });
 const FOLLOWED = job(1, "2020-01-01", null);
 const ENDS_IN_JUNE = job(2, "2021-01-01", "2032-06-30");
-const pay = (j: CapJob, ownRowsOnly?: true) => ({
+const pay = (j: CapJob) => ({
   job: j,
   salary: 60000,
   bonusGross: 0,
   totalComp: 60000,
-  ...(ownRowsOnly && { ownRowsOnly }),
 });
 
 const row = (
@@ -57,18 +56,21 @@ const HOUSEHOLD = {
   limits: {},
   filingStatus: "Single",
   asOf: new Date(2026, 7, 14),
+  paidByHand: [],
 };
 const capIn = (
   taxYear: number,
   retirementYear = 2050,
   second: CapJob = ENDS_IN_JUNE,
-) =>
-  capOnYearJobs(
+) => ({
+  ...capOnYearJobs(
     [row(10, 1), row(20, 2), row(30, null)],
     { ...HOUSEHOLD, taxYear, retirementYear },
     [FOLLOWED, second],
-    [pay(FOLLOWED), pay(second, true)],
-  );
+    [pay(FOLLOWED), pay(second)],
+  ),
+  pay: { total: 120000, held: 120000, byPerson: new Map([[1, 120000]]) },
+});
 const amounts = (year: Pick<ReturnType<typeof capIn>, "capped">) =>
   year.capped.map((c) => [
     c.id,
@@ -112,7 +114,7 @@ describe("capOnYearJobs", () => {
       [row(10, 1), row(20, 2)],
       { ...HOUSEHOLD, taxYear: 2032, retirementYear: 2032, split },
       [FOLLOWED, ENDS_IN_JUNE],
-      [pay(FOLLOWED), pay(ENDS_IN_JUNE, true)],
+      [pay(FOLLOWED), pay(ENDS_IN_JUNE)],
     );
     expect(amounts(year)[1]).toEqual([20, 1200, 600]);
   });
@@ -175,11 +177,44 @@ describe("capOnYearJobs, already past the retirement age (the plan's day is Augu
     const [, stops] = capIn(2026, 2026, october).capped;
     expect(stops!.retirementBehavior).toBe("stops_at_owner_retirement");
   });
+});
 
-  it("leaves out a job that ended before the plan's day, whatever year the switch is in", () => {
-    const ended = job(2, "2021-01-01", "2026-03-31");
-    expect(ids(capIn(2026, 2026, ended))).toEqual([10, 30]);
-    expect(ids(capIn(2028, 2026, ended))).toEqual([10, 30]);
+describe("capOnYearJobs, a job change on July 1, 2028", () => {
+  const first = job(1, "2020-01-01", "2028-06-30");
+  const next = job(2, "2028-07-01", null);
+  const year = (taxYear: number, paidByHand: number[] = []) =>
+    capOnYearJobs(
+      [row(10, 1), row(20, 2), row(30, null)],
+      { ...HOUSEHOLD, taxYear, retirementYear: 2050, paidByHand },
+      [first, next],
+      [pay(first), pay(next)],
+    );
+
+  it("each job's row takes its own months, and a row with no job one job's pay", () => {
+    expect(amounts(year(2027)).map(([id]) => id)).toEqual([10, 30]);
+    const change = year(2028);
+    expect(amounts(change)).toEqual([
+      [10, 600, 300],
+      [20, 600, 300],
+      [30, 1200, 600],
+    ]);
+    expect(change.jobSalaries.map((js) => js.ownRowsOnly)).toEqual([
+      undefined,
+      true,
+    ]);
+    expect(amounts(year(2029)).map(([id]) => id)).toEqual([20, 30]);
+  });
+
+  it("a year a salary change alone pays keeps the last job's rows whole", () => {
+    const only = (paidByHand: number[]) =>
+      capOnYearJobs(
+        [row(10, 1)],
+        { ...HOUSEHOLD, taxYear: 2030, retirementYear: 2050, paidByHand },
+        [first],
+        [pay(first)],
+      );
+    expect(amounts(only([]))).toEqual([]);
+    expect(amounts(only([1]))).toEqual([[10, 1200, 600]]);
   });
 });
 

@@ -1,70 +1,57 @@
-/** A projected year's salary before anyone away is taken out (at-work.ts `payAtWork`): pre-year
- *  setup's pay reads it. */
+/** Each job's yearly pay as raises grow it, and each salary change, before the months each job is
+ *  held are counted (at-work.ts `payInYear`): pre-year setup's pay reads it. */
+import type { PayTrack } from "../types/year-pay";
+import { earnersOf } from "./at-work";
 import type { ProjectionContext } from "./types";
 
 type SalaryContext = Pick<
   ProjectionContext,
   | "input"
+  | "jobs"
   | "salaryGrowthRate"
   | "salaryOverrideMap"
   | "perPersonSalaryOverrides"
   | "hasPerPersonSalary"
 >;
 
-/** A salary: the household's, and each one's when it is tracked per person. */
-export type Salary = { salary: number; byPerson: Map<number, number> };
+/** The run's pay before year 0. */
+export const startingPay = (
+  ctx: Pick<ProjectionContext, "jobs">,
+): PayTrack => ({
+  byJob: ctx.jobs.map((job) => job.pay),
+  typed: new Map(),
+});
 
-/** The run's salary before year 0. */
-export function startingSalary(
-  ctx: Pick<ProjectionContext, "input" | "hasPerPersonSalary">,
-): Salary {
-  const byPerson = new Map<number, number>();
-  if (ctx.hasPerPersonSalary)
-    for (const [pid, salary] of Object.entries(ctx.input.salaryByPerson!))
-      byPerson.set(Number(pid), salary);
-  return { salary: ctx.input.currentSalary, byPerson };
-}
-
-/** A paid year's salary from the year before's: each one's override for the year, else, after
- *  year 0, their own raise (the household's when none; a cut too), capped and floored at $0. Per
- *  person, the household's is their sum. */
-export function projectSalary(
+/** A paid year's pay from the year before's: each earner's salary change for the year, else, after
+ *  year 0, their own raise (the household's when none; a cut too), capped and floored at $0. */
+export function projectPay(
   ctx: SalaryContext,
-  prior: Readonly<Salary>,
+  prior: PayTrack,
   year: number,
   yearIndex: number,
-): Salary {
+): PayTrack {
   const { input, salaryGrowthRate } = ctx;
-  const byPerson = new Map(prior.byPerson);
-  if (ctx.hasPerPersonSalary) {
-    const yearOverrides = ctx.perPersonSalaryOverrides.get(year);
-    for (const [pid, prevSalary] of prior.byPerson) {
-      const override = yearOverrides?.get(pid);
-      if (override !== undefined) {
-        byPerson.set(pid, Math.max(0, override));
-        continue;
-      }
-      const rate = input.salaryGrowthRateByPerson?.[pid] ?? salaryGrowthRate;
-      if (yearIndex > 0 && rate !== 0) {
-        const grown = Math.max(0, prevSalary * (1 + rate));
-        byPerson.set(
-          pid,
-          input.salaryCap !== null ? Math.min(grown, input.salaryCap) : grown,
-        );
-      }
-    }
-    let salary = 0;
-    byPerson.forEach((own) => (salary += own));
-    return { salary, byPerson };
+  const byJob = [...prior.byJob];
+  const typed = new Map(prior.typed);
+  for (const { id, places } of earnersOf(ctx)) {
+    const rate =
+      (id === null ? undefined : input.salaryGrowthRateByPerson?.[id]) ??
+      salaryGrowthRate;
+    const raised = (pay: number) => {
+      if (yearIndex === 0 || rate === 0) return pay;
+      const grown = Math.max(0, pay * (1 + rate));
+      return input.salaryCap !== null
+        ? Math.min(grown, input.salaryCap)
+        : grown;
+    };
+    for (const i of places) byJob[i] = raised(byJob[i]!);
+    const change =
+      id === null
+        ? ctx.salaryOverrideMap.get(year)
+        : ctx.perPersonSalaryOverrides.get(year)?.get(id);
+    const before = typed.get(id);
+    if (change !== undefined) typed.set(id, Math.max(0, change));
+    else if (before !== undefined) typed.set(id, raised(before));
   }
-  const override = ctx.salaryOverrideMap.get(year);
-  if (override !== undefined)
-    return { salary: Math.max(0, override), byPerson };
-  if (yearIndex === 0 || salaryGrowthRate === 0)
-    return { salary: prior.salary, byPerson };
-  const grown = Math.max(0, prior.salary * (1 + salaryGrowthRate));
-  return {
-    salary: input.salaryCap !== null ? Math.min(grown, input.salaryCap) : grown,
-    byPerson,
-  };
+  return { byJob, typed };
 }

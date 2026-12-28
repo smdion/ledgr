@@ -151,6 +151,7 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
   const {
     primaryPerson,
     people,
+    today,
     age,
     planWithdrawalsStartAge,
     totalCompensation,
@@ -185,10 +186,10 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
   const nameMap = new Map(people.map((p) => [p.id, p.name] as const));
 
   return {
-    /** Job start/end dates the projection counts in whole years, except a job
-     *  ending in the retirement year, which counts its months. */
+    /** Jobs that start later or end: each pays in the months between its dates. */
     jobYearsNote: jobYearsNote(
-      baseEngineInput.workingYearsByPerson ?? {},
+      baseEngineInput.jobs,
+      today,
       (id) => nameMap.get(id) ?? "",
     ),
     planHealth: planHealthOf(data, payload),
@@ -202,7 +203,7 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
     /** Contribution specs, and the active accounts none of them pays */
     ...projectionContributions(payload, nameMap),
     /** What the plan's first year saves over its whole year (null: retired). */
-    planYearSaving: planYearSaving(baseEngineInput),
+    planYearSaving: planYearSaving(baseEngineInput, today),
     /** Real-world contribution data derived from active paycheck/contribution accounts */
     realDefaults: {
       contributionRate: displayContribRate,

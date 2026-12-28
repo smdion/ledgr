@@ -93,7 +93,7 @@ export function capSpecs(
     >[1]["limitGrowthFactor"];
     personPay?: {
       projected: ReadonlyMap<number, number>;
-      base: Readonly<Record<number, number>>;
+      base: ReadonlyMap<number, number>;
     };
   },
   year: YearCapInput,

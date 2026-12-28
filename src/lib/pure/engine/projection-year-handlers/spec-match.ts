@@ -6,11 +6,7 @@ import {
 } from "../../../config/account-types";
 import { safeDivide } from "../../../utils/math";
 import type { ContributionSpec } from "../types/contribution-spec";
-import type {
-  PreYearSetup,
-  ProjectionContext,
-  ProjectionLoopState,
-} from "./types";
+import type { PreYearSetup, ProjectionLoopState } from "./types";
 
 type SpecMatch = (spec: ContributionSpec) => number;
 
@@ -18,16 +14,16 @@ type SpecMatch = (spec: ContributionSpec) => number;
  *  pay, not the household rate (raises differ, and someone may be away), times its part year;
  *  none where a pause stops it. */
 export function specMatchOf(
-  { input }: ProjectionContext,
   state: ProjectionLoopState,
   setup: PreYearSetup,
   year: { partYearShare: SpecMatch; paused: boolean },
 ): SpecMatch {
+  const { jobsPay } = setup;
   const payRatio = (personId: number | null | undefined) => {
     if (personId == null)
-      return safeDivide(setup.effectiveSalary, input.currentSalary, 0);
+      return safeDivide(setup.effectiveSalary, jobsPay.total, 0);
     const pay = setup.effectiveSalaryByPerson.get(personId);
-    const basePay = input.salaryByPerson?.[personId];
+    const basePay = jobsPay.byPerson.get(personId);
     // No pay on record: no match.
     if (pay === undefined || basePay === undefined) return 0;
     return safeDivide(pay, basePay, 0);
@@ -38,7 +34,7 @@ export function specMatchOf(
       : spec.employerShare *
         (state.activeBaseYearEmployerMatch?.[spec.category] ??
           Math.max(0, state.activeEmployerMatchRateByCategory[spec.category]) *
-            input.currentSalary) *
+            jobsPay.total) *
         payRatio(spec.personId) *
         year.partYearShare(spec);
 }

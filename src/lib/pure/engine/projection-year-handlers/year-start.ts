@@ -117,7 +117,7 @@ function workMonthsContributions(
     specOverflow,
     state,
     setup.effectiveSalary,
-    input.currentSalary,
+    setup.jobsPay.total,
     ctx.TAX_ADVANTAGED,
     year,
     age,

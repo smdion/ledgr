@@ -49,7 +49,7 @@ export function validateEngineInputs(
     warnings.push({ kind: "owner-unknown", account });
   validateOneBirthYearPerPerson(input);
   validateWorkMonths(input);
-  validateJobStarts(input);
+  validateJobs(input);
   validateWagesBefore(input);
   // A blank raise stays absent; the inflation path and RMD smoothing read it.
   let { salaryGrowthRate, inflationRate, postRetirementRaise } = input;
@@ -176,62 +176,37 @@ function validateOneBirthYearPerPerson(input: ProjectionInput): void {
     );
 }
 
-/** Each year-0 start of work is whole months into the year, 0 to 11, and names one of the
- *  household's people. */
-function validateJobStarts(input: ProjectionInput): void {
-  const starts = input.firstYearJobStarts;
-  if (starts === undefined) return;
-  const months = Object.values(starts);
-  const inYear = (m: number) =>
-    Number.isInteger(m) && m >= 0 && m < MONTHS_PER_YEAR;
-  if (!months.every(inYear))
-    throw new Error(
-      `Year-0 job starts must each be 0 to 11 months in: ${months.join(", ")}`,
-    );
-  namesHouseholdPeople(input, starts, "Year-0 job starts");
+/** Each job is an earner's, with pay and other wages of 0 or more; other wages are held as a share
+ *  of the pay, so they need some. */
+function validateJobs(input: ProjectionInput): void {
+  for (const { personId, pay, otherWages } of input.jobs ?? []) {
+    if (personId === null || startingSalaryOf(input, personId) === undefined)
+      throw new Error(`A job names person ${personId}, who has no salary`);
+    if (![pay, otherWages].every((w) => Number.isFinite(w) && w >= 0))
+      throw new Error(
+        `A job's pay and other wages must each be 0 or more: ${pay}, ${otherWages}`,
+      );
+    if (otherWages > 0 && pay === 0)
+      throw new Error(
+        `A job of person ${personId} has other wages but no pay to hold them as a share of`,
+      );
+  }
 }
 
-/** Each person's wages in a by-person wage input are a finite amount, 0 or more, and name one
- *  of the household's people. */
-function validateWagesByPerson(
-  input: ProjectionInput,
-  wages: Record<number, number> | undefined,
-  what: string,
-): void {
-  if (wages === undefined) return;
+/** Each person's year-0 wages before the plan are a finite amount, 0 or more, and name one of the
+ *  household's people. */
+function validateWagesBefore(input: ProjectionInput): void {
+  const wages = input.firstYearWagesBefore ?? {};
   const amounts = Object.values(wages);
   if (!amounts.every((w) => Number.isFinite(w) && w >= 0))
-    throw new Error(`${what} must each be 0 or more: ${amounts.join(", ")}`);
-  namesHouseholdPeople(input, wages, what);
-}
-
-/** Year-0 wages before the plan; and other wages, each an earner's with a year-0 salary above 0
- *  to hold them as a share of (`startingSalaryOf`). */
-function validateWagesBefore(input: ProjectionInput): void {
-  const what = "Year-0 wages before the plan";
-  validateWagesByPerson(input, input.firstYearWagesBefore, what);
-  const other = input.otherWagesByPerson;
-  validateWagesByPerson(input, other, "Other wages");
-  const unpaid = Object.keys(other ?? {}).filter(
-    (id) => !(Number(startingSalaryOf(input, Number(id))) > 0),
-  );
-  if (unpaid.length > 0)
     throw new Error(
-      `Other wages name person ${unpaid.join(", ")}, who has no salary to hold them as a share of`,
+      `Year-0 wages before the plan must each be 0 or more: ${amounts.join(", ")}`,
     );
-}
-
-/** Throws when a by-person input names someone outside the household's people. */
-function namesHouseholdPeople(
-  input: ProjectionInput,
-  byPerson: Record<number, number>,
-  what: string,
-): void {
   const ids = new Set(input.people.map((p) => String(p.personId)));
-  const strays = Object.keys(byPerson).filter((id) => !ids.has(id));
+  const strays = Object.keys(wages).filter((id) => !ids.has(id));
   if (strays.length > 0)
     throw new Error(
-      `${what} name person ${strays.join(", ")}, who isn't among the household's people`,
+      `Year-0 wages before the plan name person ${strays.join(", ")}, who isn't among the household's people`,
     );
 }
 

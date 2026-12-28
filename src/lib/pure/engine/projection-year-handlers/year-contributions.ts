@@ -56,7 +56,7 @@ export function sizeYearContributions(
     effectiveSalaryByPerson: projectedSalaryByPerson,
   } = setup;
   const { input, hasPerPersonSalary, TAX_ADVANTAGED } = ctx;
-  const { currentSalary } = input;
+  const currentSalary = setup.jobsPay.total;
   // This year's specs: someone not at work this year has theirs zeroed.
   const specs = setup.yearSpecs ?? state.contributionSpecs;
   const route = (s: typeof specs) =>
@@ -205,7 +205,7 @@ export function routeYearContributions(
     effectiveSalaryByPerson: projectedSalaryByPerson,
   } = setup;
   const { input, firstYearFraction } = ctx;
-  const { currentSalary } = input;
+  const currentSalary = setup.jobsPay.total;
   const { activeBaseYearContributions, activeBaseYearEmployerMatch } = state;
 
   const basis = partYearBasis(

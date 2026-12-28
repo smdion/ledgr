@@ -1,6 +1,6 @@
 /**
- * Answer key, a followed job's federally taxable other pay counts in its
- * wages (`otherWagesByPerson`): year 0's amount as a share of the earner's
+ * Answer key, a job's federally taxable other pay counts in its wages
+ * (`PlanJob.otherWages`): year 0's amount as a share of the earner's
  * salary, so it grows with raises and stops with the pay. It is wages only:
  * never a contribution base, take-home or the recorded salary. Each figure
  * is worked by hand beside it from the decided rule and the invented
@@ -20,6 +20,7 @@ import type {
   ProjectionInput,
 } from "@/lib/pure/engine/types";
 import { acct, household } from "../fixtures/two-person-household";
+import { planJobs } from "../fixtures/plan-jobs";
 
 const IRA = () => [acct("Traditional IRA", "ira", 1_000_000, 1)];
 
@@ -61,7 +62,7 @@ describe("answer key: a working year 0's wages count the followed job's other pa
             retirementYear: 2035,
             currentSalary: 120_000,
             salaryPersonId: 1,
-            otherWagesByPerson: { 1: 6_000 },
+            jobs: planJobs({ 1: { pay: 120_000, otherWages: 6_000 } }),
             decumulationAnnualExpenses: 40_000,
           },
           bands(150_000),
@@ -106,7 +107,10 @@ describe("answer key: a split year 0's wages count each earner's other pay", () 
             retirementYear: 2026,
             currentSalary: 180_000,
             salaryByPerson: { 1: 120_000, 2: 60_000 },
-            otherWagesByPerson: { 1: 12_000, 2: 12_000 },
+            jobs: planJobs({
+              1: { pay: 120_000, otherWages: 12_000, end: "2026-09-30" },
+              2: { pay: 60_000, otherWages: 12_000, end: "2026-06-30" },
+            }),
             decumulationAnnualExpenses: 40_000,
             asOfDate: new Date(2026, 2, 20),
             retirementYearWorkMonths: { 1: 6, 2: 3 },
@@ -143,7 +147,10 @@ describe("answer key: a split year 0's wages count each earner's other pay", () 
             retirementYear: 2026,
             currentSalary: 180_000,
             salaryByPerson: { 1: 120_000, 2: 60_000 },
-            otherWagesByPerson: { 1: 12_000, 2: 12_000 },
+            jobs: planJobs({
+              1: { pay: 120_000, otherWages: 12_000, end: "2026-03-31" },
+              2: { pay: 60_000, otherWages: 12_000, end: "2026-06-30" },
+            }),
             decumulationAnnualExpenses: 40_000,
             asOfDate: new Date(2026, 2, 20),
             retirementYearWorkMonths: { 1: 0, 2: 3 },

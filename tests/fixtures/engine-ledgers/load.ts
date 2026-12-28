@@ -44,6 +44,7 @@ import {
 } from "../../pure/fixtures/engine-input";
 import { paysInto } from "../../pure/fixtures/engine-fixtures";
 import { fixturePaychecks } from "../../pure/fixtures/fixture-paychecks";
+import { planJobs } from "../../pure/fixtures/plan-jobs";
 import { calendarMonth } from "@/lib/utils/date";
 import { HELD_LIMIT_KEYS } from "@/lib/config/tax-limit-keys";
 import {
@@ -490,6 +491,7 @@ export function ledgerInput(
     budgetContributionLines: 0,
     projectionEndYear: h.endYear,
     currentSalary: totalPay,
+    salaryPersonId: multi || !earners[0] ? undefined : PERSON_ID[earners[0].id],
     salaryGrowthRate: earners.length
       ? Number(earners[0]!.jobs[0]!.salaryGrowth)
       : 0,
@@ -507,14 +509,14 @@ export function ledgerInput(
       ? Object.fromEntries(earners.map((p) => [PERSON_ID[p.id], salaryOf(p)]))
       : undefined,
     perPersonSalaryOverrides: multi ? [] : undefined,
-    workingYearsByPerson: earners.length
-      ? Object.fromEntries(
-          earners.map((p) => [
-            PERSON_ID[p.id],
-            { start: null, end: lastJobYear(p) },
-          ]),
-        )
-      : undefined,
+    jobs: planJobs(
+      Object.fromEntries(
+        earners.map((p) => [
+          PERSON_ID[p.id],
+          { pay: salaryOf(p), end: lastJobYear(p) },
+        ]),
+      ),
+    ),
     budgetOverrides: [],
     irsLimitCaps: {
       filingStatus: h.filingStatus,

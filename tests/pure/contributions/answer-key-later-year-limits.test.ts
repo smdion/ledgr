@@ -249,7 +249,8 @@ describe("a spec's job and its share of the person's pay", () => {
   });
   const job = (id: number) => ({ id, personId: 1, payPeriod: "biweekly" });
 
-  it("a second job not followed is a share of the followed job's pay; taxable other pay counts; no job, no employer", () => {
+  // 80,000 + 20,000 = 100,000 of pay; job 5's limits read 84,000, its other pay included.
+  it("each job is a share of the person's pay from them all; taxable other pay counts; no job, no employer", () => {
     const { contributionSpecs } = buildProfileContribData(
       [contribution(1, 5), contribution(2, 6), contribution(3, null)],
       [job(5), job(6)],
@@ -270,8 +271,8 @@ describe("a spec's job and its share of the person's pay", () => {
       context,
     );
     expect(contributionSpecs.map((s) => s.employer)).toEqual([
-      { jobId: 5, payShare: 1.05 },
-      { jobId: 6, payShare: 0.25 },
+      { jobId: 5, payShare: 0.84 },
+      { jobId: 6, payShare: 0.2 },
       undefined,
     ]);
   });

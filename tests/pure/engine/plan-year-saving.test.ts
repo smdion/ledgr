@@ -12,6 +12,7 @@ import type {
   ProjectionInput,
 } from "@/lib/pure/engine/types";
 import { BO_401K, twoEarners } from "../fixtures/two-earners";
+import { planJobs } from "../fixtures/plan-jobs";
 
 const row = (
   personId: number,
@@ -55,6 +56,17 @@ function household(
 
 const on = (month: number, day: number) => new Date(2026, month - 1, day);
 
+/** A plan whose balances are today's. */
+const saving = (input: ReturnType<typeof household>) =>
+  planYearSaving(input, input.asOfDate);
+
+/** One job of Bo's. */
+const bo = (job: { start?: string; end?: string; pay?: number }) =>
+  planJobs({ 2: { pay: 60_000, ...job } });
+/** Bo retired in 2025; Ann, and so the plan, retires later. */
+const BO_RETIRED = { 2: 2025 };
+const RETIRED_BO = household({ retirementYearByPerson: BO_RETIRED });
+
 describe("planYearSaving", () => {
   // UD-01 leaves year 0 one month on December 15 and none from December 16.
   it.each([
@@ -66,7 +78,7 @@ describe("planYearSaving", () => {
     [12, 31],
   ])("as of %i/%i it is the whole year's 14,000", (month, day) => {
     const input = household({ asOfDate: on(month, day) });
-    expect(planYearSaving(input)).toEqual({ yearly: 14_000, until: 1 });
+    expect(saving(input)).toEqual({ yearly: 14_000, until: 1 });
     const [first] = calculateProjection(input).projectionByYear;
     expect(first!.annualizedReturnRate).toBe(0.06);
   });
@@ -86,7 +98,7 @@ describe("planYearSaving", () => {
       row(1, 5_000, 0.25, used),
       row(2, 3_000, 0.75),
     ]);
-    expect(planYearSaving(input)?.yearly).toBe(14_000);
+    expect(saving(input)?.yearly).toBe(14_000);
   });
 
   // Ann sets 30,000 and her limit keeps 23,500: the plan saves the other
@@ -101,44 +113,42 @@ describe("planYearSaving", () => {
       },
       [row(1, 23_500, 0.25, over), row(2, 3_000, 0.75)],
     );
-    expect(planYearSaving(input)?.yearly).toBe(39_000);
+    expect(saving(input)?.yearly).toBe(39_000);
     const [first] = calculateProjection(input).projectionByYear;
     if (first?.phase !== "accumulation") throw new Error("year 0 is retired");
     expect(first.totalEmployee + first.totalEmployer).toBe(37_700);
   });
 
   // Without Bo: 5,000 + 25% of 6,000 = 6,500.
-  it("leaves out someone whose job ended before this year, or starts later in it", () => {
-    for (const bo of [
-      { start: null, end: 2025 },
-      { start: 2026, end: null },
-      { start: 2027, end: null },
-    ])
-      expect(
-        planYearSaving(household({ workingYearsByPerson: { 2: bo } })),
-      ).toEqual({ yearly: 6_500, until: 1 });
+  it("leaves out someone who retired before this year, or whose job starts later", () => {
+    const later = (start: string) => household({ jobs: bo({ start }) });
+    for (const input of [later("2026-07-01"), later("2027-01-01"), RETIRED_BO])
+      expect(saving(input)).toEqual({ yearly: 6_500, until: 1 });
+  });
+
+  it("counts someone who holds a job today and starts another later", () => {
+    const jobs = [
+      ...bo({ end: "2026-07-31" }),
+      ...bo({ start: "2026-08-01", pay: 80_000 }),
+    ];
+    expect(saving(household({ jobs }))).toEqual({ yearly: 14_000, until: 1 });
   });
 
   // The pace line counts to June 1, when Bo is still at work: all of it is due.
   it("counts a job held today whole, though it ends later this year", () => {
-    const bo = { start: null, end: 2026 };
-    expect(
-      planYearSaving(
-        household({ asOfDate: on(6, 1), workingYearsByPerson: { 2: bo } }),
-      ),
-    ).toEqual({ yearly: 14_000, until: 1 });
+    const input = household({
+      asOfDate: on(6, 1),
+      jobs: bo({ end: "2026-09-30" }),
+    });
+    expect(saving(input)).toEqual({ yearly: 14_000, until: 1 });
   });
 
   // A flat employer amount with no contribution has no row: here Bo's 75%.
   it("with someone away, leaves out employer money no row holds", () => {
-    const input = household(
-      { workingYearsByPerson: { 2: { start: null, end: 2025 } } },
-      [row(1, 5_000, 0.25)],
-    );
-    expect(planYearSaving(input)?.yearly).toBe(6_500);
-    expect(
-      planYearSaving({ ...input, workingYearsByPerson: undefined })?.yearly,
-    ).toBe(11_000);
+    const input = household({}, [row(1, 5_000, 0.25)]);
+    const away = { ...input, retirementYearByPerson: BO_RETIRED };
+    expect(saving(away)?.yearly).toBe(6_500);
+    expect(saving(input)?.yearly).toBe(11_000);
   });
 
   it("keeps a joint row while anyone works, and saves none when nobody does", () => {
@@ -146,33 +156,28 @@ describe("planYearSaving", () => {
       personId: null,
       contributionAccountId: 3,
     });
-    const ended = { start: null, end: 2025 };
+    const rows = [...ROWS, joint];
     expect(
-      planYearSaving(
-        household({ workingYearsByPerson: { 2: ended } }, [...ROWS, joint]),
-      )?.yearly,
+      saving(household({ retirementYearByPerson: BO_RETIRED }, rows))?.yearly,
     ).toBe(7_700);
-    expect(
-      planYearSaving(
-        household({ workingYearsByPerson: { 1: ended, 2: ended } }, [
-          ...ROWS,
-          joint,
-        ]),
-      ),
-    ).toEqual({ yearly: 0, until: 1 });
+    const jobs = planJobs({
+      1: { pay: 90_000, start: 2027 },
+      2: { pay: 60_000, start: 2027 },
+    });
+    expect(saving(household({ jobs }, rows))).toEqual({ yearly: 0, until: 1 });
   });
 
   it("saves none in a gap year that stops saving", () => {
     const input = household({
-      workingYearsByPerson: { 2: { start: null, end: 2025 } },
+      retirementYearByPerson: BO_RETIRED,
       gapYearStopSaving: true,
     });
-    expect(planYearSaving(input)?.yearly).toBe(0);
+    expect(saving(input)?.yearly).toBe(0);
   });
 
   describe("the retirement year", () => {
     const retiring = (asOfDate: Date, months?: Record<number, number>) =>
-      planYearSaving(
+      saving(
         household({
           asOfDate,
           retirementYear: 2026,

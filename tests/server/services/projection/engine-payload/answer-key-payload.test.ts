@@ -644,9 +644,8 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
   // day (Q-ENDED-PAY-MEASURE): biweekly from its start, 2010-01-01 (no anchor
   // payday). 2010-01-01 to 2026-01-01 is 5,844 days = 417 × 14 + 6, so 2026's
   // paydays are Jan 9, Jan 23, Feb 6, Feb 20 (Mar 6 is past its end): 4
-  // checks, 120,000 × 4/26 = 18,461.54. With a job from March 1 that the
-  // projection follows, that job's months before the plan count at its pay,
-  // so none is sent.
+  // checks, 120,000 × 4/26 = 18,461.54. A next job from March 1 changes
+  // nothing here: each job's pay is its own, and the plan counts March's.
   type OtherPay = { name: string; isCash: boolean; federalTaxable: boolean };
   // Other pay on each of the job's checks: its rows, with their amounts in the entry.
   function withOtherPay(
@@ -749,8 +748,9 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
       if (nextJob)
         seedJob(db, id, { annualSalary: "90000", startDate: "2026-03-01" });
       const data = await fetchRetirementData(appDb, { contributionProfileId });
+      // Read on the snapshot's day, April 1, when the job is over.
       const payload = (await buildEnginePayload(appDb, data, {
-        asOf: new Date(),
+        asOf: new Date(2026, 3, 1),
       }))!;
       const input = payload.baseEngineInput;
       const notes = input.inputWarnings ?? [];
@@ -802,9 +802,9 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
     cents(sent?.[id] ?? Number.NaN, 18_461.54);
   });
 
-  it("payload/Y0W-job-change [ENG-05] a job change (the next job current from March 1): none sent", async () => {
-    const { sent } = await wagesBefore(true);
-    if (sent !== undefined) throw new Error(`sent ${JSON.stringify(sent)}`);
+  it("payload/Y0W-job-change [ENG-05] a job change (the next job from March 1): the ended job's 18,461.54 still counts", async () => {
+    const { id, sent } = await wagesBefore(true);
+    cents(sent?.[id] ?? Number.NaN, 18_461.54);
   });
 
   // The ended job has no Salary Profile entry: its wages count as $0 only
@@ -926,7 +926,9 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
       { name: "Group life", isCash: false, federalTaxable: true, amount: 50 },
       { name: "Per diem", isCash: true, federalTaxable: false, amount: 100 },
     ]);
-    expect(input.otherWagesByPerson).toEqual({ [id]: 6_500 });
+    expect(input.jobs.map((j) => [j.personId, j.otherWages])).toEqual([
+      [id, 6_500],
+    ]);
     expect(input.currentSalary).toBe(100_000);
   });
 
@@ -936,7 +938,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
     const { input, notes } = await followedOtherPay("0", [
       { name: "Shift pay", isCash: true, federalTaxable: true, amount: 200 },
     ]);
-    expect(input.otherWagesByPerson).toBeUndefined();
+    expect(input.jobs.map((j) => j.otherWages)).toEqual([0]);
     expect(notes.filter((n) => n.includes("other pay"))).toEqual([
       "The job at TestCo has other pay but no salary in the active Salary Profile, so the Projection doesn't count its other pay. Add its salary in Profiles → Salary.",
     ]);

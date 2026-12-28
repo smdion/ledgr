@@ -137,7 +137,7 @@ export async function computeRelocationAnalysis(
     : ctx.scope.asOf;
   const year = referenceDate.getFullYear();
   const age = ageInYearOf(primaryPerson.dateOfBirth, year);
-  const heldJobs = filterActiveJobs(allJobs, referenceDate);
+  const heldJobs = filterActiveJobs(allJobs, ctx.scope.asOf);
   const { salaryMap, notes: salaryNotes } =
     await loadEffectiveSalaryProfileNoted(
       ctx.db,

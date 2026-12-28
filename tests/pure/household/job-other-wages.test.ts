@@ -1,9 +1,9 @@
 /**
- * followedOtherWages: each earner's followed job's federally taxable other
- * pay over a year of its checks. Self-derived.
+ * jobOtherWages: each planned job's federally taxable other pay over a year
+ * of its checks. Self-derived.
  */
 import { describe, expect, it } from "vitest";
-import { followedOtherWages } from "@/lib/pure/household/followed-other-pay";
+import { jobOtherWages } from "@/lib/pure/household/job-other-wages";
 import type { EndedJobComp } from "@/lib/pure/household/work-months";
 import type { EarningLine } from "@/lib/pure/paycheck/paycheck.types";
 
@@ -31,8 +31,8 @@ const comp = (
   },
 });
 
-describe("followedOtherWages", () => {
-  it("each earner's taxable other pay over a year of checks", () => {
+describe("jobOtherWages", () => {
+  it("each job's taxable other pay over a year of checks", () => {
     const comps: Record<number, EndedJobComp> = {
       // 200 taxable a biweekly check: 26 × 200 = 5,200; the 100 untaxed is left out.
       10: comp(100_000, [line(200, true), line(100, false)], "biweekly"),
@@ -43,8 +43,11 @@ describe("followedOtherWages", () => {
       { id: 10, personId: 1 },
       { id: 20, personId: 2 },
     ];
-    expect(followedOtherWages(jobs, (id) => comps[id])).toEqual({
-      byPerson: { 1: 5_200, 2: 600 },
+    expect(jobOtherWages(jobs, (id) => comps[id])).toEqual({
+      byJob: new Map([
+        [10, 5_200],
+        [20, 600],
+      ]),
       unsalaried: [],
     });
   });
@@ -57,8 +60,8 @@ describe("followedOtherWages", () => {
       { id: 10, personId: 1 },
       { id: 20, personId: 2 },
     ];
-    expect(followedOtherWages(jobs, (id) => comps[id])).toEqual({
-      byPerson: undefined,
+    expect(jobOtherWages(jobs, (id) => comps[id])).toEqual({
+      byJob: new Map(),
       unsalaried: [{ id: 10, personId: 1 }],
     });
   });

@@ -18,7 +18,7 @@ export function listPersonNames(db: DbOrTx) {
 }
 
 /** Every person's jobs, ended and speculative ones too, in no set order: a reader picks and sorts
- *  its own (filterActiveJobs, findActiveJob, projectionJobs). */
+ *  its own (filterActiveJobs, findActiveJob, plannedJobs). */
 export function listJobs(db: DbOrTx) {
   return db.select().from(schema.jobs);
 }

@@ -9,6 +9,7 @@ import type { ContributionSpec } from "@/lib/pure/engine/types";
 import { acct, household } from "../fixtures/two-person-household";
 import { paysInto } from "../fixtures/engine-fixtures";
 import { withAccountId } from "../fixtures/engine-input";
+import { planJobs } from "../fixtures/plan-jobs";
 import { capsFromBaseLimits } from "../../helpers/irs-limit-caps";
 import { capEffectiveContribs } from "@/lib/pure/contributions/cap-pass";
 import { withLeftThisYear } from "@/lib/pure/contributions/cap-request";
@@ -80,7 +81,7 @@ describe("answer key: a pay-following Portfolio row carries its last paid year's
       reported(
         {
           retirementYear: 2029,
-          workingYearsByPerson: { 1: { start: null, end: 2027 } },
+          jobs: planJobs({ 1: { pay: 60_000, end: 2027 } }),
         },
         2029,
       ),
@@ -255,7 +256,10 @@ describe("answer key: a continuing Portfolio row over its limit in a part year (
     cents(recorded(retiring, 2027), { ira: 3_000, brokerage: 7_000 });
     cents(recorded(retiring, 2028), { ira: 0, brokerage: 10_000 });
     // His job's 12,000 of other pay is wages, not IRA pay, as in a working year.
-    cents(recorded({ ...retiring, otherWagesByPerson: { 2: 12_000 } }, 2027), {
+    const jobs = planJobs({
+      2: { pay: 12_000, otherWages: 12_000, end: "2027-03-31" },
+    });
+    cents(recorded({ ...retiring, jobs }, 2027), {
       ira: 3_000,
       brokerage: 7_000,
     });
@@ -416,7 +420,7 @@ describe("answer key: a continuing Portfolio row over its limit in a part year (
         ...WORKING,
         currentSalary: 180_000,
         salaryByPerson: { 1: 60_000, 2: 120_000 },
-        workingYearsByPerson: { 1: { start: null, end: 2026 } },
+        jobs: planJobs({ 1: { pay: 60_000, end: 2026 } }),
         retirementYear: 2027,
         retirementYearWorkMonths: { 2: 3 },
         decumulationAnnualExpenses: 40_000,
@@ -483,7 +487,7 @@ describe("answer key: a continuing Portfolio row over its limit in a part year (
           ...WORKING,
           currentSalary: 180_000,
           salaryByPerson: { 1: 60_000, 2: 120_000 },
-          workingYearsByPerson: { 1: { start: null, end: 2026 } },
+          jobs: planJobs({ 1: { pay: 60_000, end: 2026 } }),
           retirementYear: 2027,
           retirementYearWorkMonths: { 2: 3 },
           decumulationAnnualExpenses: 40_000,

@@ -12,7 +12,7 @@ import { initRothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { RothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 import { yearEndTradByPart } from "./helpers";
-import { startingSalary } from "./year-salary";
+import { startingPay } from "./year-salary";
 
 /**
  * Initialize mutable projection state from input and context.
@@ -79,18 +79,15 @@ export function buildProjectionState(
     ctx.indKey,
   );
 
-  const starting = startingSalary(ctx);
-
   return {
     balances,
     accountBalance,
     priorYearEndTradBalance,
     priorYearEndTradByPart,
-    projectedSalary: starting.salary,
+    pay: startingPay(ctx),
     projectedExpenses: input.annualExpenses,
     budgetOnlyExpenses: input.annualExpenses,
     portfolioWithdrawal: null,
-    projectedSalaryByPerson: starting.byPerson,
     lastPaidYears: new Map(),
     indBalance,
     indBasis,

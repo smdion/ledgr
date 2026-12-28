@@ -3,8 +3,8 @@ import { roundToCents, sumBy } from "../../../utils/math";
 import { MONTHS_PER_YEAR } from "../../../constants";
 import { computeTaxFromSlots } from "../tax-estimation";
 import { NO_INCOME_BESIDE, type IncomeBeside } from "../draw-cost";
+import { monthsBeforePlan } from "./at-work";
 import {
-  monthsBeforePlan,
   payrollTaxSkipped,
   taxYearWages,
   wagesBeforePlan,
@@ -67,13 +67,13 @@ export function workMonthsWages(
   const gross = roundToCents(pay.total);
   const before = wagesBeforePlan(ctx, setup);
   if (gross <= 0) return { pay, gross, wages: before };
-  const other = otherWagesOn(ctx.input, payByPerson(ctx.input, pay));
+  const other = otherWagesOn(setup.jobsPay, payByPerson(ctx.input, pay));
   const monthsWages = roundToCents(gross + other.total - skipped);
   const earned = {
     total: gross + other.total,
     ...(pay.byPerson && { byPerson: other.withOther }),
   };
-  const worked = splitYearWages(ctx.input, setup, monthsWages, earned);
+  const worked = splitYearWages(ctx, setup, monthsWages, earned);
   return { pay, gross, wages: roundToCents(worked + before) };
 }
 
@@ -135,22 +135,20 @@ const payLeftOut = (
   setup.year === input.asOfDate.getFullYear();
 
 /** The work months' `wages` as their tax year reads them (`taxYearWages`). In a split year 0,
- *  each earner worked their work months and the months before the plan: all of them, or those
- *  from their first day at work in year 0. After year 0, as they are. */
+ *  each earner worked their work months and those of the months before the plan their jobs were
+ *  held. After year 0, as they are. */
 function splitYearWages(
-  input: Pick<ProjectionInput, "firstYearJobStarts">,
+  ctx: Pick<ProjectionContext, "input" | "jobs">,
   setup: Pick<DecumulationYear["setup"], "planShare" | "workMonths">,
   wages: number,
   pay: { total: number; byPerson?: Record<number, number> },
 ): number {
   if (setup.planShare >= 1) return wages;
-  const planStart = Math.round(MONTHS_PER_YEAR * (1 - setup.planShare));
-  const starts = input.firstYearJobStarts ?? {};
   const earners = Object.entries(setup.workMonths ?? {}).map(
     ([id, months]) => ({
       pay: pay.byPerson?.[Number(id)] ?? pay.total,
       months,
-      worked: monthsBeforePlan(planStart, starts[Number(id)]) + months,
+      worked: monthsBeforePlan(ctx, Number(id)) + months,
     }),
   );
   return taxYearWages(wages, earners);
