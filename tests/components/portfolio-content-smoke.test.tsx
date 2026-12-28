@@ -5,6 +5,7 @@ import type { Permission } from "@/lib/config/permissions";
 import {
   holdMutation,
   mutationCalls,
+  queryOptions,
   resetTrpcMock,
   setQuery,
 } from "./trpc-mock";
@@ -228,6 +229,24 @@ describe("PortfolioContent smoke", () => {
       mutationCalls("netWorth.portfolioSnapshots.create"),
     ).not.toHaveLength(0);
   });
+
+  const liveCases: [Permission[], boolean][] = [
+    [[], false],
+    [["portfolio"], true],
+  ];
+  it.each(liveCases)(
+    "asks for the live line only with the Portfolio permission (%j)",
+    async (permissions, asks) => {
+      const { PortfolioContent } =
+        await import("@/app/(dashboard)/portfolio/portfolio-content");
+      renderWithApp(<PortfolioContent />, { role: "viewer", permissions });
+      const sent = queryOptions("investments.getLiveSinceSnapshot").map(
+        (o) => (o as { enabled?: boolean }).enabled !== false,
+      );
+      expect(sent.length).toBeGreaterThan(0);
+      expect(sent.every((s) => s === asks)).toBe(true);
+    },
+  );
 
   const syncCases: [Permission[], boolean][] = [
     [["portfolio"], false],
