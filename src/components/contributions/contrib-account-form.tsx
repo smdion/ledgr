@@ -24,6 +24,7 @@ import {
   MATCH_TAX_LABELS,
   HSA_COVERAGE_LABELS,
 } from "@/lib/config/display-labels";
+import { OVERFLOW_PRIORITY_TIP } from "@/lib/config/display-labels/overflow-tip";
 import { InstitutionPicker } from "./institution-picker";
 import { resolveContributionFieldDisplayState } from "@/lib/pure/household/profiles";
 import {
@@ -467,10 +468,7 @@ export function ContributionAccountForm({
         )}
 
         {cfg.isOverflowTarget && (
-          <FormField
-            label="Overflow Priority"
-            tooltip="When contributions exceed IRS limits in tax-advantaged accounts, the excess overflows to brokerage accounts. Lower number = filled first."
-          >
+          <FormField label="Overflow Priority" tooltip={OVERFLOW_PRIORITY_TIP}>
             <FormInput
               type="number"
               value={v.allocationPriority}

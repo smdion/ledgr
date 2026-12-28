@@ -5,27 +5,22 @@ import { COAST_FIRE_RUN_LABELS } from "@/lib/config/display-labels/coast-fire-ru
 
 type CoastFireReading = RouterOutputs["projection"]["readings"]["getCoastFire"];
 
-/** One simulated rate: its lead, the rate coloured by whether it passes, and a tail. */
+/** One simulated rate: its lead, the rate in its tone, and a tail. */
 function RateLine({
   lead,
   rate,
-  passes,
+  tone,
   tail,
 }: {
   lead: string;
   rate: number;
-  passes: boolean;
+  tone: "green" | "amber" | "red";
   tail: string;
 }) {
-  const color = passes
-    ? STATUS_COLORS.green.text
-    : rate >= 0.7
-      ? STATUS_COLORS.amber.text
-      : STATUS_COLORS.red.text;
   return (
     <div>
       <span className="text-faint">{lead}</span>
-      <span className={`font-semibold ${color}`}>
+      <span className={`font-semibold ${STATUS_COLORS[tone].text}`}>
         {formatSuccessPercent(rate)} simulated
       </span>
       <span className="text-faint ml-1">{tail}</span>
@@ -42,8 +37,8 @@ export function SimulatedDetail({
   simulated: Extract<CoastFireReading["simulated"], { ranAt: unknown }>;
   answer: CoastFireReading["simulatedAnswer"];
 }) {
-  // The answer decides passing: a rate can reach the bar while the first-year need fails.
-  const passes = answer === "today" || answer === "retiredPlanHolds";
+  // The run's status decides passing: a rate can reach the bar while the first-year need fails.
+  const passes = simulated.status === "already_coast";
   const retired =
     answer === "retiredPlanHolds" || answer === "retiredPlanFails";
   // A found year leads with its own rate (it passed the search), then today's.
@@ -59,14 +54,14 @@ export function SimulatedDetail({
         <RateLine
           lead={leads.year(found.label)}
           rate={simulated.successRate}
-          passes
+          tone="green"
           tail="✓"
         />
       )}
       <RateLine
         lead={retired ? leads.retired : leads.today}
         rate={simulated.stopNowSuccessRate}
-        passes={passes}
+        tone={simulated.stopNowTone}
         tail={tail}
       />
       {simulated.ranAt && (

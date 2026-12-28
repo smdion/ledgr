@@ -42,10 +42,9 @@ export function AccumulationMethodologyContent() {
             ages 60-63.
           </li>
           <li>
-            <strong>Contribution routing</strong> — your target contribution is
-            distributed across accounts using one of three routing modes (see
-            below). Any overflow that can&apos;t fit in tax-advantaged accounts
-            spills to brokerage.
+            <strong>Contribution routing</strong> — money goes to each account
+            as you entered it (see below). What can&apos;t fit in tax-advantaged
+            accounts spills to brokerage.
           </li>
           <li>
             <strong>Employer match</strong> — applied per account and grows with
@@ -58,8 +57,14 @@ export function AccumulationMethodologyContent() {
         </ol>
 
         <h4 className="text-secondary mt-4 font-semibold">
-          Contribution routing modes
+          Contribution routing
         </h4>
+        <p>
+          Each account takes the dollar amount or share of salary entered for
+          it, with its own Roth share. What is over a limit goes to brokerage.
+          Only when no contributions are entered does one of these two rules
+          split the target contribution instead.
+        </p>
         <ul className="list-disc space-y-2 pl-5">
           <li>
             <strong>Waterfall</strong> — fills accounts in a configured priority
@@ -72,13 +77,6 @@ export function AccumulationMethodologyContent() {
             percentages across accounts (e.g. 60% to 401k, 20% to IRA, 20% to
             brokerage). If a percentage requests more than the IRS limit allows,
             the excess redistributes proportionally to the remaining accounts.
-          </li>
-          <li>
-            <strong>Specs (production default)</strong> — uses per-account
-            contribution specs loaded from your database. Each spec defines a
-            flat annual amount or a percentage of salary, with its own Roth
-            fraction. The engine routes each spec independently and sends what
-            is over a limit to brokerage.
           </li>
         </ul>
 

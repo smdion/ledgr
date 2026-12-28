@@ -104,7 +104,7 @@ function Readiness({
         <label htmlFor={`${id}-projected-age`} className="text-muted text-sm">
           Readiness
           <HelpTip
-            text={`${measures[0]!.toUpperCase()}${measures.slice(1)} as a multiple of gross pay, against ${label}'s age targets (${table.map((t) => `${t.multiple}× by ${t.age}`).join(", ")}). Change the table on the Milestones page. Pick a future age to see your projected standing.`}
+            text={`${measures[0]!.toUpperCase()}${measures.slice(1)} as a multiple of gross pay, against ${label}'s age targets (${table.map((t) => `${t.multiple}× by ${t.age}`).join(", ")}). Ages are the primary person's. Change the table on the Milestones page. Pick a future year to see your projected standing.`}
           />
         </label>
         <select
@@ -269,7 +269,7 @@ function Growth({
             <span className="font-semibold text-green-600">
               {formatCurrency(amt * perDollar)}
             </span>{" "}
-            at {retirementAge}
+            in {currentYear + years}
           </span>
         )}
       </div>

@@ -215,6 +215,26 @@ describe("coastFireReadingOf", () => {
     expect(reading.leads).toBe("baseline");
   });
 
+  it("tones a failing stop-today rate on the Simulation's scale, never green", () => {
+    const toned = (
+      status: CoastFireAnswer["status"],
+      stopNowSuccessRate: number,
+    ) => {
+      const peek = ran(status, 55);
+      const { simulated } = coastFireReadingOf(baseline("found", 52), {
+        ...peek,
+        result: { ...peek.result!, stopNowSuccessRate },
+      });
+      return "ranAt" in simulated ? simulated.stopNowTone : null;
+    };
+    expect([0.92, 0.75, 0.72].map((rate) => toned("found", rate))).toEqual([
+      "amber",
+      "amber",
+      "red",
+    ]);
+    expect(toned("already_coast", 0.92)).toBe("green");
+  });
+
   it("throws, rather than read a found age as none, with no plan first row", () => {
     expect(() =>
       coastFireReadingOf(

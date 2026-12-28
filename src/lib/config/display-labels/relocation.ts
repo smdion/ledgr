@@ -150,7 +150,7 @@ export const LARGE_PURCHASE_TIPS = {
   annualCost:
     "Total annualized cost from loan payments + ongoing costs, added to relocation expenses",
   largePurchases:
-    "One-time purchases tied to the relocation — home, car, furniture, etc. Cash portion is withdrawn from portfolio; financed portions add monthly payments to expenses. These costs are added to your Retirement budget. If that budget already includes this purchase, it counts twice.",
+    "One-time purchases tied to the relocation — home, car, furniture, etc. The cash part comes out of retirement money. Loan payments and upkeep add to spending. While you work, they add to the relocation budget. Once you retire, they come on top of your Retirement budget. If a budget already includes this purchase, it counts twice.",
 };
 
 /** The relocation tool's figure tips. */

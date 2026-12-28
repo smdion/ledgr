@@ -40,8 +40,8 @@ export function FilteredSummary({
                 "This is a nominal figure — inflation is not subtracted out. Subtract your period's inflation rate to estimate real (purchasing-power) growth.",
                 "Rough reference points (varies by asset mix and time horizon):",
                 `Bad: below ${formatPercent(DEFAULT_INFLATION_RATE, 0)} — losing ground to inflation`,
-                `Better: ${formatPercent(DEFAULT_INFLATION_RATE, 0)}–${formatPercent(DEFAULT_RETURN_RATE, 0)} — ahead of inflation, below this app's ${formatPercent(DEFAULT_RETURN_RATE, 0)} (nominal) retirement-planning default`,
-                `Good: around ${formatPercent(DEFAULT_RETURN_RATE, 0)} — matches this app's own default planning assumption (a deliberately conservative nominal estimate, not tied to a specific historical dataset)`,
+                `Better: ${formatPercent(DEFAULT_INFLATION_RATE, 0)}–${formatPercent(DEFAULT_RETURN_RATE, 0)} — ahead of inflation`,
+                `Good: around ${formatPercent(DEFAULT_RETURN_RATE, 0)} — a rule of thumb, not tied to your plan or to one set of historical data`,
                 `Best: ${formatPercent(MARKET_AVERAGE_NOMINAL_RETURN, 0)}+ — at/above the long-run nominal S&P 500 average (about 10% a year, dividends in, 1928–2025, Damodaran's histretSP data), rarely sustained for long stretches`,
               ]}
               maxWidth={320}

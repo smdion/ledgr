@@ -59,7 +59,10 @@ export function RealizedVsAssumedCard() {
         <span className="font-semibold">{pct(realizedAnnual)}</span>
         <span className="text-muted"> a year; the projection assumes </span>
         <span className="font-semibold">{pct(assumedAnnual)}</span>
-        <span className="text-muted"> for those ages — </span>
+        <span className="text-muted">
+          {" "}
+          for the primary person&apos;s ages in those years —{" "}
+        </span>
         <span className={`font-semibold ${gainLossTextColor(gap, "good")}`}>
           {gap >= 0 ? "+" : "−"}
           {Math.abs(gap * 100).toFixed(1)} points
@@ -77,7 +80,7 @@ export function RealizedVsAssumedCard() {
           <thead>
             <tr className="text-faint border-subtle border-b text-right">
               <th className="py-1 pr-3 text-left font-medium">Year</th>
-              <th className="py-1 pr-3 font-medium">Age</th>
+              <th className="py-1 pr-3 font-medium">Primary&apos;s age</th>
               <th className="py-1 pr-3 font-medium">Your return</th>
               <th className="py-1 pr-3 font-medium">Assumed</th>
               <th className="py-1 font-medium">Difference</th>

@@ -30,7 +30,7 @@ export function IrmaaCliffAlert({ rows }: { rows: TaxYearRow[] }) {
             {surchargeYears.length} year
             {surchargeYears.length > 1 ? "s" : ""} pay an IRMAA surcharge (
             {surchargeYears.at(0)?.year}–{surchargeYears.at(-1)?.year}),
-            totalling {formatCurrency(totalSurcharge)} in today-nominal dollars.
+            totalling {formatCurrency(totalSurcharge)} in future dollars.
           </li>
         )}
         {cappedYears.length > 0 && (

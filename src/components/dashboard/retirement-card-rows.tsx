@@ -51,11 +51,11 @@ export function renderCoastFireRow(reading: Readings["getCoastFire"]) {
         Coast FIRE
         <HelpTip
           text={RETIREMENT_CARD_TEXT.coastFireHelp}
-          learnMoreHref={focusHref({ topic: "planHealth" })}
+          learnMoreHref={focusHref({ topic: "retirementProjection" })}
         />
       </span>
       <FocusLink
-        focus={{ topic: "planHealth" }}
+        focus={{ topic: "retirementProjection" }}
         className="text-primary hover:underline"
       >
         {coastFireLabel(reading)}

@@ -41,6 +41,7 @@ const engineResult: NonNullable<Props["engineResult"]> = {
   isViableNow: false,
   earliestRelocateAge: 50,
   earliestRelocateYear: 2036,
+  retirementYear: 2051,
   recommendedPortfolioToRelocate: 900000,
   projectionRows: [],
   blended: { rows: [], balanceAtRetirement: 1300000, succeeds: true },
@@ -188,6 +189,26 @@ describe("RelocationMetricsAndBanner", () => {
     expect(screen.getByText("Move in 2030 falls short:")).toBeInTheDocument();
     rerender(moved(true));
     expect(screen.getByText("Move in 2030 works:")).toBeInTheDocument();
+    // No working years (already retired): there is no balance at retirement to name.
+    expect(screen.queryByText(/leaves you with/)).toBeNull();
+    // Only that a working row exists matters to the banner.
+    rerender(
+      <RelocationMetricsAndBanner
+        result={result}
+        engineResult={{
+          ...engineResult,
+          blended: {
+            rows: [{ year: 2030 } as never],
+            balanceAtRetirement: 400000,
+            succeeds: true,
+          },
+        }}
+        moveYear={2030}
+      />,
+    );
+    expect(screen.getByText(/leaves you with/)).toHaveTextContent(
+      "at the start of 2051",
+    );
   });
 
   it("words each reason once, though the card and the engine both send it", () => {

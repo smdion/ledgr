@@ -175,9 +175,9 @@ describe("RetirementCard dashboard cache-peek features", () => {
     renderWithApp(<RetirementCard />, { role: "viewer" });
     expect(screen.getByText("Simulated success")).toBeInTheDocument();
     expect(screen.getByText("92%")).toBeInTheDocument();
-    // The figure links to where it's explained (Projection Health).
+    // The figure links to where it's run (the Projection tab).
     expect(screen.getByText("92%").closest("a")?.getAttribute("href")).toBe(
-      "/retirement?focus=planHealth",
+      "/retirement?focus=retirementProjection",
     );
     expect(screen.getByText("Simulated, last run")).toBeInTheDocument();
     expect(screen.getByText("just now")).toBeInTheDocument();

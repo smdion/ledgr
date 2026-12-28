@@ -230,6 +230,8 @@ export function relocationMove(input: {
     blended,
     move,
     purchaseMonthlyCost,
+    // The banners name it; a retired household's reads as the run's first year.
+    retirementYear: Math.max(input.run.retirementYear, input.yearZero),
     currentFiTarget: fiTargets.current,
     relocationFiTarget: fiTargets.relocation,
     ...figures,

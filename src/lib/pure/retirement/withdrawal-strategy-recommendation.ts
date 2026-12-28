@@ -71,10 +71,10 @@ export function recommendWithdrawalStrategy(
 
   return {
     strategy: "fixed",
-    label: "Fixed (4% rule)",
+    label: "Fixed",
     rationale:
-      "For a sub-20-year horizon, the Fixed 4% rule is well-supported by " +
-      "the Trinity Study and is the simplest place to start. Dynamic " +
+      "For a horizon under 20 years, Fixed is the simplest place to start: " +
+      "it spends your Retirement budget, with your yearly raise. Dynamic " +
       "strategies become valuable on longer horizons.",
   };
 }

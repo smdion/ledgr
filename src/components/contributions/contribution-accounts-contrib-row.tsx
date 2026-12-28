@@ -12,6 +12,7 @@ import {
   MATCH_TAX_LABELS,
   HSA_COVERAGE_LABELS,
 } from "@/lib/config/display-labels";
+import { OVERFLOW_PRIORITY_TIP } from "@/lib/config/display-labels/overflow-tip";
 import {
   ACCOUNT_TYPE_CONFIG,
   getDefaultTaxTreatment,
@@ -413,7 +414,7 @@ export function ContributionRow({
                   <span className="text-caption text-muted">
                     Overflow Priority
                   </span>
-                  <HelpTip text="When contributions exceed IRS limits in tax-advantaged accounts (401k, IRA, HSA), the excess overflows to brokerage accounts. Lower number = filled first. Accounts with an Annual Target are filled up to that target before others. The lowest-priority account receives any remaining overflow." />
+                  <HelpTip text={OVERFLOW_PRIORITY_TIP} />
                 </div>
                 <InlineText
                   label=""
@@ -426,8 +427,7 @@ export function ContributionRow({
                 />
               </div>
             )}
-            {/* A Roth IRA's route lives on the active Contribution Profile
-                (the same election as Paycheck) — the Roth IRA check reads it. */}
+            {/* A Roth IRA's route: Paycheck's election, on the active profile. */}
             {activeProfileName && isRothIraContribution(c) && (
               <div className="col-span-2 flex items-end pb-1">
                 <RothRouteSelect

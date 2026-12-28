@@ -67,7 +67,9 @@ export function NetWorthLineChart({
             label={
               useAge
                 ? {
-                    value: "Age",
+                    value: primaryBirthYear
+                      ? "Primary person's age"
+                      : "Average age",
                     position: "insideBottom",
                     offset: -2,
                     fontSize: CHART_FONT.xTick,

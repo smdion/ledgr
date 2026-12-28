@@ -108,13 +108,12 @@ export function RelocationMetricsAndBanner({
 
       {blended && engineResult ? (
         <BlendedBanner
-          result={r}
           engineResult={engineResult}
           blended={blended}
           moveYear={moveYear!}
         />
       ) : (
-        <RecommendationBanner result={r} engineResult={engineResult} />
+        <RecommendationBanner engineResult={engineResult} />
       )}
 
       {blended && engineResult && (
@@ -142,12 +141,10 @@ export function RelocationMetricsAndBanner({
 // ---------------------------------------------------------------------------
 
 function BlendedBanner({
-  result: r,
   engineResult,
   blended,
   moveYear,
 }: {
-  result: RelocationResult;
   engineResult: RelocationEngineResult;
   blended: NonNullable<RelocationEngineResult["blended"]>;
   moveYear: number;
@@ -161,10 +158,17 @@ function BlendedBanner({
           Move in {moveYear} works:
         </span>{" "}
         <span className="text-green-700">
-          Switching to the relocation budget in {moveYear} leaves you with{" "}
-          <strong>{formatCurrency(blendedBalance)}</strong> at age{" "}
-          {r.retirementAge} — your money lasts through retirement on the
-          relocation budget.
+          {blended.rows.length > 0 ? (
+            <>
+              Switching to the relocation budget in {moveYear} leaves you with{" "}
+              <strong>{formatCurrency(blendedBalance)}</strong> at the start of{" "}
+              {engineResult.retirementYear} — your money lasts through
+              retirement on the relocation budget.
+            </>
+          ) : (
+            // No working years: already retired, so no balance at retirement.
+            `On the relocation budget from ${moveYear}, your money lasts through retirement.`
+          )}
         </span>
       </div>
     );
@@ -192,10 +196,8 @@ function BlendedBanner({
 // ---------------------------------------------------------------------------
 
 function RecommendationBanner({
-  result: r,
   engineResult,
 }: {
-  result: RelocationResult;
   engineResult?: RelocationEngineResult | null;
 }) {
   if (engineResult === undefined) {
@@ -223,8 +225,8 @@ function RecommendationBanner({
           <strong>
             {formatCurrency(engineResult.recommendedPortfolioToRelocate)}
           </strong>{" "}
-          and the relocation budget, your money lasts through retirement, from
-          age {r.retirementAge}.
+          and the relocation budget, your money lasts through retirement, from{" "}
+          {engineResult.retirementYear}.
         </span>
       </div>
     );
@@ -234,13 +236,12 @@ function RecommendationBanner({
       <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm">
         <span className="font-semibold text-blue-800">Recommendation:</span>{" "}
         <span className="text-blue-700">
-          Save until age <strong>{engineResult.earliestRelocateAge}</strong>{" "}
-          (around {engineResult.earliestRelocateYear}) — at that point your
-          portfolio of{" "}
+          Save until <strong>{engineResult.earliestRelocateYear}</strong> — at
+          that point your portfolio of{" "}
           <strong>
             {formatCurrency(engineResult.recommendedPortfolioToRelocate)}
           </strong>{" "}
-          lasts through retirement, from age {r.retirementAge}, on the
+          lasts through retirement, from {engineResult.retirementYear}, on the
           relocation budget.
         </span>
       </div>

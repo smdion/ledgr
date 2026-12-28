@@ -31,7 +31,7 @@ Left Over After Spending?
 Portfolio at Retirement?
 +$0.00
 $3,759,715.09 → $3,759,715.09
-Ready to relocate: With your current portfolio of $618,000.00 and the relocation budget, your money lasts through retirement, from age 62.
+Ready to relocate: With your current portfolio of $618,000.00 and the relocation budget, your money lasts through retirement, from 2046.
 Riley IRA (Vanguard) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.
 Large Purchases?
 + Add Purchase
@@ -42,7 +42,7 @@ Portfolio Projection Comparison
 Today's $
 All years
 Year
-Age (avg)
+Age (primary)
 Contributions (today's $)
 Current Balance (today's $)
 Move 2026 Contributions (today's $)

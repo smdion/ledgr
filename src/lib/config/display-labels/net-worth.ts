@@ -8,7 +8,7 @@ export const NET_WORTH_TIPS = {
   lineChart:
     "Multi-line view: Net Worth (thick indigo line), Portfolio (red line), House (blue line), Cash (amber line), Liabilities (dashed purple line). Current year marked with *.",
   journeyToAbundance:
-    "From The Millionaire Next Door: Average Accumulator of Wealth = Age x Average Income / 10, using your household's average age. Prodigious = 2x that. Lines show your portfolio and net worth against these benchmarks.",
+    "From The Millionaire Next Door, with Money Guy's change below 40. Average Accumulator of Wealth = age × average income ÷ (10 + the years left until 40). From 40 on, that is ÷ 10. Age is your household's average. Prodigious = 2x that. Lines show your portfolio and net worth against these benchmarks.",
   yearOverYear:
     "Net worth breakdown by year with dollar and percentage changes",
   taxLocationPie:

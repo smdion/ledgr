@@ -37,7 +37,7 @@ export function HealthcareSection({
       <div className="grid grid-cols-1 gap-x-4 text-sm @xl:grid-cols-3">
         <div>
           <span className="text-muted">
-            IRMAA (65+)
+            IRMAA conversion limit (65+)
             <HelpTip text={HEALTHCARE_TIPS.irmaa} />
           </span>
           <div className="font-medium">
@@ -85,7 +85,7 @@ export function HealthcareSection({
         </div>
         <div>
           <span className="text-muted">
-            ACA Subsidy (Pre-65)
+            ACA cliff warning (Pre-65)
             <HelpTip text={HEALTHCARE_TIPS.acaSubsidy} />
           </span>
           <div className="font-medium">
