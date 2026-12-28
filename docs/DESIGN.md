@@ -334,7 +334,6 @@ They are stored in three tables: `projection_overrides`, `retirement_salary_over
 - The engine's resolver accepts more by-year fields than any screen can set.
 - The Retirement page keeps an unsaved copy of the withdrawal routing beside the saved one. The unsaved copy wins.
 - The active profile ids and the JSON maps have no foreign keys. Deletes clean them up in code.
-- Social Security has two fields on each person's row: a monthly Benefit and an optional amount at full retirement age. Only the second is adjusted for the claiming age and feeds a spousal benefit.
 - With no Retirement budget chosen, the plan uses the active Budget profile. If there is none, or it is empty, retirement spending is $0 and the plan reads "on track".
 
 ## The readings layer
@@ -464,7 +463,7 @@ Some rules come from no law. Ledgr chose them. This part states each one as the 
 - A gap year's draw covers spending only. Portfolio saving comes from the pay left after spending; the rest is skipped with a warning (`gap-year-saving.ts`). **Changes.**
 - One judge decides whether a plan works: `assessPlan`. Unmet spending under $50, or under 1% of the year's need, counts as met.
 - A Roth's growth is tax-free by age alone, from 59½. Before then, converted money unlocks five years after its conversion, by a stored ladder with one total a year (`account_basis`). The Roth's own five-year clock, which its growth also needs, is not modelled. **Changes.**
-- Social Security is typed in today's dollars, grows with inflation, and is paid from the claim month (`social-security-income.ts`). **Changes.**
+- Social Security is one amount per person, at full retirement age, typed in today's dollars. It is adjusted for the claiming age and feeds the spousal benefit. It grows with inflation and is paid from the claim month (`social-security-income.ts`).
 
 ### This year's income and tax
 
@@ -625,10 +624,8 @@ These changes are decided and not built. Until each lands, the sections above ar
 **The joins between steps**
 
 - **Performance gets a doorway.** An account's year record exists once a snapshot or a typed figure names it. The current year is read from the calendar, not stored.
-- **One reading of which jobs pay when.** A job pays in the months between its dates, read against today's date. Balances still come from the latest snapshot.
 - **Every year before withdrawals start draws what pay and Social Security do not cover.** Locked money is drawn last, with the 10% penalty shown on the year. "Unmet" means nothing is left. The gap-year special case, its switch and each account's own penalty switch go.
 - Someone with a plan at work deducts a Traditional IRA contribution too. The code does it once their income range is in the tax data.
-- Social Security is one amount per person at full retirement age. It is adjusted for the claiming age and feeds the spousal benefit.
 - Take-home pay in a year one spouse has retired comes from the year's tax, not from withholding.
 - A plan that starts retired charges a conversion's Medicare surcharge once. A year notes when conversions cannot run because no brokerage can pay the tax.
 - "Scales with salary" goes as a choice for a 401(k), IRA or HSA amount. It stays for brokerage.
