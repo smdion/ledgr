@@ -28,6 +28,7 @@ export function groupableMatchRow(
     personId: c.personId,
     performanceAccountId: c.performanceAccountId,
     accountType: c.accountType,
+    subType: c.subType,
     parentCategory: c.parentCategory,
     annual,
     contributionMethod: c.contributionMethod,

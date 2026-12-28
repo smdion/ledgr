@@ -46,6 +46,7 @@ export const ACCOUNT_FIELDS: readonly AccountField[] = [
   {
     key: "match",
     label: "Employer Match",
+    title: "For a stock plan (ESPP), the plan's own discount",
     align: "text-right",
     width: "w-24",
     readOnly: { label: "Match", width: "w-28" },

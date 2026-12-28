@@ -117,6 +117,44 @@ export function matchRateWriteCases(h: () => MatchRateDb): void {
         notes: "unrelated edit",
       });
     });
+
+    it("refuses a stock plan's discount of 100% or more, on the account and in a profile", async () => {
+      const plan = {
+        accountType: "brokerage" as const,
+        subType: "ESPP",
+        parentCategory: "Portfolio" as const,
+        taxTreatment: "after_tax" as const,
+        employerMaxMatchPct: null,
+        employerMatchType: "percent_of_contribution" as const,
+      };
+      const create = (employerMatchValue: string) =>
+        h().caller.contribution.accounts.create({
+          ...plan,
+          personId: h().personId,
+          jobId: h().jobId,
+          employerMatchValue,
+        });
+      await expect(create("100")).rejects.toThrow(/under 100%/);
+      const id = (await create("10"))!.id;
+      await expect(
+        update(id, { ...plan, employerMatchValue: "150" }),
+      ).rejects.toThrow(/under 100%/);
+      await update(id, { ...plan, employerMatchValue: "5" });
+      expect(await row(id)).toMatchObject({ employerMatchRate: "0.05" });
+      const profile = (employerMatchValue: string) =>
+        h().caller.contributionProfile.create({
+          name: `Invented plan at ${employerMatchValue}%`,
+          contributionActiveFields: {
+            contributionAccounts: { [id]: { employerMatchValue } },
+            deductions: {},
+          },
+        });
+      await expect(profile("100")).rejects.toThrow(/under 100%/);
+      const p = await profile("12.5");
+      expect((await entries(p!.id))[id]).toMatchObject({
+        employerMatchRate: "0.125",
+      });
+    });
   });
 
   describe("an account's type change", () => {

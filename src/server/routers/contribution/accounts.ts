@@ -122,7 +122,12 @@ export const contributionAccountsProcedures = {
             resolvedParentCategory = master.parentCategory as
               "Retirement" | "Portfolio";
         }
-        const match = accountMatchWrite(input.employerMatchType, input, null);
+        const match = accountMatchWrite(
+          { accountType: input.accountType, subType: input.subType ?? null },
+          input.employerMatchType,
+          input,
+          null,
+        );
         const created = await ctx.db
           .insert(schema.contributionAccounts)
           .values({
@@ -191,6 +196,7 @@ export const contributionAccountsProcedures = {
             employerMatchValue: schema.contributionAccounts.employerMatchValue,
             employerMatchRate: schema.contributionAccounts.employerMatchRate,
             employerMatchType: schema.contributionAccounts.employerMatchType,
+            subType: schema.contributionAccounts.subType,
             personId: schema.contributionAccounts.personId,
             jobId: schema.contributionAccounts.jobId,
             isPayrollDeducted: schema.contributionAccounts.isPayrollDeducted,
@@ -230,7 +236,16 @@ export const contributionAccountsProcedures = {
         // A sent parentCategory, else the row's; a linked master account's wins.
         const resolvedData = {
           ...sent,
-          ...accountMatchWrite(data.employerMatchType, data, stored),
+          ...accountMatchWrite(
+            {
+              accountType: data.accountType,
+              subType:
+                data.subType !== undefined ? data.subType : stored.subType,
+            },
+            data.employerMatchType,
+            data,
+            stored,
+          ),
         };
         if (perfAccountId) {
           const [master] = await ctx.db

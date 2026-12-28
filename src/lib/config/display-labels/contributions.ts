@@ -1,6 +1,7 @@
 // Contribution labels: view periods, methods, employer match, HSA coverage,
 // unnamed brokerage contributions, the Roth IRA step and joint-account refusals.
 
+import type { EmployerMoneyKind } from "../account-types.types";
 import { HSA_FAMILY_COVERAGE, type RothIraStep } from "../enum-values";
 import { NO_PAY_SCHEDULE } from "../contribution-resolution-labels";
 import { CONTRIBUTION_SETTINGS_PLACE } from "../contribution-settings-place";
@@ -44,6 +45,26 @@ export function noEmployerMatchLabel(
   if (row.matchTypeUnrecognised) return "Match type not recognised";
   return matchedElsewhere ? "No match config of its own" : "No employer match";
 }
+
+/** How forms name an account's employer money, by what it is (`employerContribKind`): the word
+ *  after its amount, its fields, and the percent field's example. */
+export const EMPLOYER_MONEY_TEXT: Record<
+  EmployerMoneyKind,
+  { word: string; percent: string; amount: string; example: string }
+> = {
+  match: {
+    word: "match",
+    percent: "Match %",
+    amount: "Match Amount",
+    example: "e.g. 50",
+  },
+  discount: {
+    word: "discount",
+    percent: "Discount %",
+    amount: "Discount Amount",
+    example: "e.g. 10",
+  },
+};
 
 /** Unit glyph for a match type's value field; null for "none". Display-only: never use it
  *  for %-to-decimal math. The cap check stays an inline `"percent_of_contribution"` test

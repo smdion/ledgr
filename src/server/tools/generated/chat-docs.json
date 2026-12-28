@@ -2125,11 +2125,11 @@
       {
         "id": "HH-11",
         "section": "Household math",
-        "computes": "ESPP discount counted as employer money",
+        "computes": "ESPP discount counted as employer money. A percent d typed on Contributions is worth the contribution × d ÷ (1 − d)",
         "authority": "IRC § 423; Pub 525 (2025); Form 3922 instructions.",
         "status": "Verified",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "On Performance the discount is the amount you type. On Contributions it is the yearly amount you type, or the percent you type times what you put in. So a 15% discount counts as $15 on $100, though the shares are worth $17.65 more than their price"
+        "gaps": "On Performance the discount is the amount you type. On Contributions it is the yearly amount you type, or the plan's own discount as a percent. A percent typed as the gain on the price paid (11.11% for a 10% plan) counts too high. A save refuses a discount of 100% or more, and one already stored counts as $0. An account is a stock plan by its sub-type"
       },
       {
         "id": "HH-12",
