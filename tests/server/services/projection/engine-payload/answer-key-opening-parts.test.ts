@@ -13,8 +13,9 @@
  *   stored copy (DESIGN § Accounts, parts and owners).
  *   Money never crosses parent categories (owner rule).
  * - A closed account holds no money: a snapshot saved after it closed holds
- *   $0 for it, whatever was entered (docs/CHANGELOG-pre-0.8.md: a closed
- *   account's balance is zeroed once a new snapshot is saved).
+ *   $0 for it, whatever was entered (docs/CHANGELOG-pre-0.8.md at tag
+ *   v0.12.0: a closed account's balance is zeroed once a new snapshot is
+ *   saved).
  * - Basis is tracked per brokerage account at average cost,
  *   so each part holds the account's basis in
  *   proportion to its money.
