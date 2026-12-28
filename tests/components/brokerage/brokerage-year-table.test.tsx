@@ -112,14 +112,11 @@ describe("YearByYearTable's hovers", () => {
     expect(new Set(amounts(withdrawals))).toEqual(
       new Set(["$5,000.00", "$3,000.00", "$2,000.00", "$500.00"]),
     );
-    // The close, its change from 2026's close ($80,000), and the year's flows.
+    // The close, and its change from 2026's close ($80,000).
     expect(amounts(balance)).toEqual([
       "$100,000.00",
       "$100,000.00",
       "$20,000.00",
-      "$13,000.00",
-      "$20,000.00",
-      "$5,000.00",
     ]);
   });
 
@@ -205,9 +202,6 @@ describe("YearByYearTable's hovers", () => {
       "$133,100.00",
       "$133,100.00",
       "$45,100.00",
-      "$15,730.00",
-      "$24,200.00",
-      "$6,050.00",
     ]);
   });
 });

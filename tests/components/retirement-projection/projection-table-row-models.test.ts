@@ -51,10 +51,7 @@ import {
   salaryTooltip,
 } from "@/components/retirement-projection/table/projection-table-accum-row.model";
 import { taxTypeContributionShown } from "@/components/retirement-projection/table/tax-type-contribution.model";
-import {
-  accountBalanceTooltip,
-  totalContributionTooltip,
-} from "@/components/retirement-projection/table/projection-table-accum-balances.model";
+import { totalContributionTooltip } from "@/components/retirement-projection/table/projection-table-accum-balances.model";
 import {
   categoryCellColor,
   categoryCellText,
@@ -330,33 +327,6 @@ describe("accumulation row view model", () => {
     const person = tooltip(1);
     expect(person.withdrawals).toBeUndefined();
     expect(person.meta).toBeUndefined();
-  });
-
-  it("accountBalanceTooltip names the yearly return with no months left, and in no whole year", () => {
-    const meta = (proRateFraction: number | null, returnRate: number) =>
-      moneyOf(
-        accountBalanceTooltip(
-          [],
-          [],
-          0,
-          deflate,
-          {
-            ...accum(2027),
-            proRateFraction,
-            returnRate,
-            annualizedReturnRate: 0.07,
-          },
-          "401k",
-          renderTooltip,
-          { key: "401k", val: 0, color: "", label: "401(k)" },
-          0,
-          0,
-          0,
-          0,
-        ),
-      ).meta;
-    expect(meta(0, 0)).toContain("0.0% return (7.0% annual)");
-    expect(meta(null, 0.07)).toMatch(/7\.0% return$/);
   });
 });
 

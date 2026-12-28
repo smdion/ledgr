@@ -15,9 +15,8 @@ describe("computeColumnChange", () => {
       splitWithdrawal: 0,
     });
     expect(result.displayChange).toBe(1500);
-    expect(result.displayContribution).toBe(1000);
-    expect(result.displayGrowth).toBe(500);
-    expect(result.boyBalance).toBe(8500);
+    expect(result.startBalance).toBe(8500);
+    expect(result.endBalance).toBe(10000);
   });
 
   it("computes displayChange as the balance delta when there is a prior year", () => {
@@ -31,7 +30,7 @@ describe("computeColumnChange", () => {
       splitWithdrawal: 0,
     });
     expect(result.displayChange).toBe(2000);
-    expect(result.boyBalance).toBe(10000);
+    expect(result.startBalance).toBe(10000);
   });
 
   it("takes money out of a year with no prior year, as a retirement year draws it", () => {
@@ -46,7 +45,7 @@ describe("computeColumnChange", () => {
     });
     expect(result.displayChange).toBe(-1400);
     expect(result.displayWithdrawal).toBe(2000);
-    expect(result.boyBalance).toBe(11400);
+    expect(result.startBalance).toBe(11400);
   });
 
   it("deflates a year's close by the date it closes, and with no year before, its start as the year's flows", () => {
@@ -65,7 +64,7 @@ describe("computeColumnChange", () => {
       splitWithdrawal: withdrawal,
     });
     const start = deflate(balance - growth + withdrawal, year);
-    expect(result.boyBalance).toBe(start);
+    expect(result.startBalance).toBe(start);
     expect(result.displayChange).toBe(deflate(balance, year, "end") - start);
   });
 });

@@ -1502,7 +1502,7 @@
   },
   "src/components/retirement-projection/table/projection-table-accum-balances.model.ts": {
     "ratchet/no-abbreviation": {
-      "count": 3
+      "count": 2
     }
   },
   "src/components/retirement-projection/table/projection-table-accum-contributions.model.ts": {
@@ -1517,7 +1517,7 @@
   },
   "src/components/retirement-projection/table/projection-table-accum-row.tsx": {
     "ratchet/no-abbreviation": {
-      "count": 12
+      "count": 11
     },
     "ratchet/no-config-reach-through": {
       "count": 1

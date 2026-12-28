@@ -94,11 +94,7 @@ export type TooltipData =
       growth?: { amount: number };
       withdrawals?: { amount: number; taxCost?: number };
       contributions?: { amount: number };
-      yearChange?: {
-        total: number;
-        change: number;
-        parts?: { label: string; amount: number; color: TipColor }[];
-      };
+      yearChange?: { total: number; change: number };
       rateCeiling?: { uncapped: number; capped: number; pct: number };
       overrideNote?: string;
       routingNote?: string;
@@ -110,7 +106,6 @@ export type TooltipData =
         proRatedAmount: number;
       };
       irsLimit?: { category: string; limit: number; used: number };
-      legend?: { label: string; color: TipColor }[];
       balance?: number;
     }
   | {
@@ -209,6 +204,7 @@ export type AccountSplit = {
   balance: number;
   contribution: number;
   growth: number;
+  withdrawal: number;
 };
 
 // ---------------------------------------------------------------------------

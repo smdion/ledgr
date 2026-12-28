@@ -130,27 +130,7 @@ function balanceTooltip(
     header: "End Balance",
     meta: returnText(yearRow),
     items,
-    yearChange: {
-      total: yearRow.endBalance,
-      change,
-      parts: [
-        {
-          label: "Contributions",
-          amount: yearRow.contribution + yearRow.overflow,
-          color: "blue",
-        },
-        { label: "Growth", amount: yearRow.growth, color: "emerald" },
-        ...(yearRow.totalWithdrawal > 0
-          ? [
-              {
-                label: "Withdrawals",
-                amount: -yearRow.totalWithdrawal,
-                color: "red" as const,
-              },
-            ]
-          : []),
-      ],
-    },
+    yearChange: { total: yearRow.endBalance, change },
   };
 }
 
