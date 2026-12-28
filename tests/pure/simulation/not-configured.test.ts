@@ -31,6 +31,7 @@ describe("PROJECTION_NOT_CONFIGURED_MESSAGE", () => {
   it("names each reason a projection can't run, and only those are the projection's", () => {
     expect(Object.keys(PROJECTION_NOT_CONFIGURED_MESSAGE)).toEqual([
       "no_return_rate",
+      "no_retirement_budget",
     ]);
     expect(isProjectionNotConfigured("mix_not_set_up")).toBe(false);
     expect(isProjectionNotConfigured("no_return_rate")).toBe(true);
@@ -42,6 +43,9 @@ describe("PROJECTION_NOT_CONFIGURED_MESSAGE", () => {
   it("tells the household why projections can't run", () => {
     expect(PROJECTION_NOT_CONFIGURED_MESSAGE.no_return_rate).toMatch(
       /^Set a growth rate first/,
+    );
+    expect(PROJECTION_NOT_CONFIGURED_MESSAGE.no_retirement_budget).toMatch(
+      /^Set a Retirement budget first/,
     );
   });
 });

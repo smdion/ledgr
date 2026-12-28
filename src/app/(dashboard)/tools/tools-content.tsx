@@ -309,7 +309,7 @@ export function ToolsContent() {
     relocQueryInput,
     { placeholderData: (prev) => prev },
   );
-  // No return rate: the engine figures wait for one (the notice says so).
+  // The projection can't run: the engine figures wait for what the notice names.
   const relocFiState = relocFiQuery.data;
   const relocNotConfigured =
     relocFiState && "notConfigured" in relocFiState

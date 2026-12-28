@@ -117,6 +117,80 @@ export function matchRateWriteCases(h: () => MatchRateDb): void {
         notes: "unrelated edit",
       });
     });
+
+    it("refuses a stock plan's discount of 100% or more, on the account and in a profile", async () => {
+      const plan = {
+        accountType: "brokerage" as const,
+        subType: "ESPP",
+        parentCategory: "Portfolio" as const,
+        taxTreatment: "after_tax" as const,
+        employerMaxMatchPct: null,
+        employerMatchType: "percent_of_contribution" as const,
+      };
+      const create = (employerMatchValue: string) =>
+        h().caller.contribution.accounts.create({
+          ...plan,
+          personId: h().personId,
+          jobId: h().jobId,
+          employerMatchValue,
+        });
+      await expect(create("100")).rejects.toThrow(/under 100%/);
+      const id = (await create("10"))!.id;
+      await expect(
+        update(id, { ...plan, employerMatchValue: "150" }),
+      ).rejects.toThrow(/under 100%/);
+      await update(id, { ...plan, employerMatchValue: "5" });
+      expect(await row(id)).toMatchObject({ employerMatchRate: "0.05" });
+      const profile = (employerMatchValue: string) =>
+        h().caller.contributionProfile.create({
+          name: `Invented plan at ${employerMatchValue}%`,
+          contributionActiveFields: {
+            contributionAccounts: { [id]: { employerMatchValue } },
+            deductions: {},
+          },
+        });
+      await expect(profile("100")).rejects.toThrow(/under 100%/);
+      const p = await profile("12.5");
+      expect((await entries(p!.id))[id]).toMatchObject({
+        employerMatchRate: "0.125",
+      });
+    });
+
+    it("bounds a contribution with no sub-type by its tracked account's", async () => {
+      const tracked = await h().caller.performance.performanceAccounts.create({
+        institution: "Invented Brokers",
+        accountType: "brokerage",
+        subType: "ESPP",
+        ownerPersonId: h().personId,
+        ownershipType: "individual",
+        parentCategory: "Portfolio",
+      });
+      const plan = {
+        accountType: "brokerage" as const,
+        parentCategory: "Portfolio" as const,
+        taxTreatment: "after_tax" as const,
+        employerMaxMatchPct: null,
+        employerMatchType: "percent_of_contribution" as const,
+        performanceAccountId: tracked!.id,
+        // The one match a job's brokerage group holds is the test's above.
+        jobId: null,
+      };
+      const create = (employerMatchValue: string) =>
+        h().caller.contribution.accounts.create({
+          ...plan,
+          personId: h().personId,
+          employerMatchValue,
+        });
+      await expect(create("100")).rejects.toThrow(/under 100%/);
+      const id = (await create("10"))!.id;
+      await expect(
+        update(id, { ...plan, employerMatchValue: "100" }),
+      ).rejects.toThrow(/under 100%/);
+      const listed = await h().caller.contribution.accounts.list();
+      expect(listed.find((a) => a.id === id)?.subType).toBe("ESPP");
+      // Read from the account each time, never copied to the row.
+      expect(await row(id)).toMatchObject({ subType: null });
+    });
   });
 
   describe("an account's type change", () => {

@@ -61,7 +61,7 @@ export async function computeCoastFireSimulation(
     selection: input.selection,
     snapshotId: input.snapshotId,
   });
-  // No return rate: the projection card says so; nothing to search.
+  // The projection can't run: its card says why; nothing to search.
   if (!payload || payload.notConfigured)
     return { result: null, computedAt: null };
   const engineInput = await prepareEngineInput(ctx, payload, input);

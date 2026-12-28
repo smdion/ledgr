@@ -6,7 +6,11 @@
  */
 
 import React from "react";
-import { TAX_TREATMENT_LABELS as TAX_LABELS } from "@/lib/config/display-labels";
+import { getDisplayConfig } from "@/lib/config/account-types";
+import {
+  EMPLOYER_MONEY_TEXT,
+  TAX_TREATMENT_LABELS as TAX_LABELS,
+} from "@/lib/config/display-labels";
 import { accountDisplayName } from "@/lib/utils/format";
 import { formatEmployerMatch } from "@/lib/pure/contributions/match-display";
 
@@ -82,7 +86,13 @@ export function UnlinkedContributionsBanner({
             c.employerMaxMatchPct,
             c.employerMatchRate,
           );
-          const matchDetail = matchText ? `, ${matchText} match` : "";
+          const kind = getDisplayConfig(
+            c.accountType,
+            c.subType,
+          ).employerContribKind;
+          const matchDetail = matchText
+            ? `, ${matchText} ${EMPLOYER_MONEY_TEXT[kind].word}`
+            : "";
           const employer = jobLabel(c.jobId);
           const compatibleAccounts = activeAccounts.filter(
             (pa) =>

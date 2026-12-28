@@ -12,6 +12,7 @@ import { BonusSection } from "@/components/paycheck/bonus-section";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
 import type { PaycheckInput } from "@/lib/pure/paycheck/paycheck.types";
 import { PERSON_A_PAYCHECK_INPUT } from "../pure/fixtures";
+import { job } from "../pure/fixtures/paycheck-answer-key";
 
 // Biweekly Fridays from 2025-01-03; the job's last day is June 10 (check
 // 12). A $10,000 set bonus.
@@ -47,6 +48,43 @@ function renderFor(bonusMonth: number | null) {
     />,
   );
 }
+
+describe("BonusSection, the bonus check's take-home", () => {
+  it("is the schedule's check: Social Security in full on a March bonus, though the year passes the wage base", () => {
+    // $220,000 a year, $30,000 in March: about $81,000 paid so far, under
+    // the $184,500 wage base. 22% is $6,600; 6.2% + 1.45% is $2,295; so
+    // $21,105 is left. As the year's last dollars it would be $22,695.
+    const paycheck = calculatePaycheck(
+      job({
+        salary: 220_000,
+        period: "biweekly",
+        bonus: 30_000,
+        bonusMonth: 3,
+        bonusDay: 15,
+      }),
+    );
+    render(
+      <BonusSection
+        paycheck={paycheck}
+        fullFormulaBonusEstimate={paycheck.bonusEstimate}
+        job={{ bonusMonth: 3, bonusDayOfMonth: 15 }}
+        resolvedBonusTerms={{
+          bonusPercent: 0,
+          bonusMultiplier: 1,
+          monthsInBonusYear: 12,
+          bonusOverride: 30_000,
+        }}
+        bonusAccounts={[]}
+        bonusDestination="budget"
+        onUpdateJob={() => {}}
+        readOnly
+      />,
+    );
+    expect(screen.getByText("-$6,600.00")).toBeInTheDocument();
+    expect(screen.getByText("-$2,295.00")).toBeInTheDocument();
+    expect(screen.getByText("$21,105.00")).toBeInTheDocument();
+  });
+});
 
 describe("BonusSection, the Bonus % edit", () => {
   // 1.1 / 100 is 0.011000000000000001 in floating point, and 0.011 × 100

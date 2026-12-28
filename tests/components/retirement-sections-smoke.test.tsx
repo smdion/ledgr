@@ -467,11 +467,14 @@ describe("PerPhaseBudgetSection smoke", () => {
     isEditable: true,
   };
 
-  it("renders nothing when there are no budget profiles (empty state)", () => {
-    const { container } = render(
+  it("offers the typed amount alone when there are no budget profiles", () => {
+    render(
       <PerPhaseBudgetSection {...baseProps} budgetProfileSummaries={[]} />,
     );
-    expect(container).toBeEmptyDOMElement();
+    expect(screen.getByText("Set amount")).toBeInTheDocument();
+    expect(screen.getByText("None")).toBeInTheDocument();
+    expect(screen.queryByText("Budget profile")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
   });
 
   it("renders the profile picker when budget profiles exist", () => {

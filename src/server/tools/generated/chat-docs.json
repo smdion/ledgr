@@ -437,7 +437,7 @@
         "authority": "IRC § 3121(a)(1), § 3102(f); Pub 15 (2026)",
         "status": "Verified",
         "tests": "7 test cases worked out by hand pass.",
-        "gaps": "The bonus panel's estimate differs from its schedule row past the wage base"
+        "gaps": "none known"
       },
       {
         "id": "PAY-17",
@@ -452,10 +452,10 @@
         "id": "PAY-18",
         "section": "Paycheck",
         "computes": "Bonus take-home",
-        "authority": "Arithmetic",
+        "authority": "Arithmetic; on the check that pays it (PAY-19)",
         "status": "Arithmetic",
-        "tests": "2 test cases worked out by hand pass.",
-        "gaps": "See PAY-16"
+        "tests": "4 test cases worked out by hand pass.",
+        "gaps": "none known"
       },
       {
         "id": "PAY-19",
@@ -464,7 +464,7 @@
         "authority": "Pub 15 (2026); IRC § 3121(a)(1)",
         "status": "Verified",
         "tests": "8 test cases worked out by hand pass.",
-        "gaps": "Past the Social Security wage base, the Paycheck page's bonus panel shows another bonus take-home than this schedule"
+        "gaps": "none known"
       },
       {
         "id": "PAY-20",
@@ -1621,7 +1621,7 @@
       {
         "id": "WDR-09",
         "section": "Strategies",
-        "computes": "First-year rate: the first retirement year's draw a year over the balance carried in; the Simulation's anchor rate range, from each run's Guardrails anchor; the band the Simulation bar shows around the anchor",
+        "computes": "First-year rate: the first retirement year's draw a year over the balance carried in: the year before's end, or the plan's opening money when it starts retired; the Simulation's anchor rate range, from each run's Guardrails anchor; the band the Simulation bar shows around the anchor",
         "authority": "Ledgr's own rule (GLOSSARY: Guyton-Klinger)",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
@@ -2134,11 +2134,11 @@
       {
         "id": "HH-11",
         "section": "Household math",
-        "computes": "ESPP discount counted as employer money",
+        "computes": "ESPP discount counted as employer money. A percent d typed on Contributions is worth the contribution × d ÷ (1 − d)",
         "authority": "IRC § 423; Pub 525 (2025); Form 3922 instructions.",
         "status": "Verified",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "On Performance the discount is the amount you type. On Contributions it is the yearly amount you type, or the percent you type times what you put in. So a 15% discount counts as $15 on $100, though the shares are worth $17.65 more than their price"
+        "gaps": "On Performance the discount is the amount you type. On Contributions it is the yearly amount you type, or the plan's own discount as a percent. A percent typed as the gain on the price paid (11.11% for a 10% plan) counts too high. A save refuses a discount of 100% or more, and one already stored counts as $0. A contribution is to a stock plan by its own sub-type, else its tracked account's"
       },
       {
         "id": "HH-12",
@@ -2273,12 +2273,12 @@
         "authority": "Money Guy (25× at 4%); GLOSSARY: FI",
         "status": "Verified",
         "tests": "11 test cases worked out by hand pass.",
-        "gaps": "One function for Net Worth and both Relocation arms (HH-47). Today's Budget mode: the active Budget Profile's active column ÷ the active Retirement Profile's FI rate. Retirement budget mode: (Retirement budget − Social Security) ÷ the FI rate, with no target when Social Security covers the Retirement budget. The projected FI year compares a December balance with the target at that December's prices. The target grows from its own date at the held inflation rate, never from the clock's or a selected snapshot's. The active Retirement Profile's \"FI target spending\" picks the mode. Net Worth reads that choice once, into the FI basis, with the FI rate. The year-end history's build carries today's FI figures beside its rows, and Net Worth's summary and the milestones read them there. One function reads Retirement budget mode's figures from a projection payload for the active Retirement Profile. Net Worth and Relocation's analysis build that payload on the active profiles. Relocation's FI projection reads its current arm's payload, so the target spends the Retirement budget its projection spends. Each person's yearly Social Security benefit counts in today's dollars, in full whatever its start age. A spousal benefit counts at its amount after the spouse files. With no plan to read (no primary person, or no settings for the profile), the read takes Today's Budget, and the projection can't run either. Net Worth's summary returns the spending's basis, never its amounts. The basis holds the mode, that fallback and the Retirement budget's issues. An issue is a picked Budget Profile that is gone, or a saved column or amount that can't be read. The projection's notes are worded from the issues."
+        "gaps": "One function for Net Worth and both Relocation arms (HH-47). Today's Budget mode: the active Budget Profile's active column ÷ the active Retirement Profile's FI rate. Retirement budget mode: (Retirement budget − Social Security) ÷ the FI rate, with no target when Social Security covers the Retirement budget. The projected FI year compares a December balance with the target at that December's prices. The target grows from its own date at the held inflation rate, never from the clock's or a selected snapshot's. The active Retirement Profile's \"FI target spending\" picks the mode. Net Worth reads that choice once, into the FI basis, with the FI rate. The year-end history's build carries today's FI figures beside its rows, and Net Worth's summary and the milestones read them there. One function reads Retirement budget mode's figures from a projection payload for the active Retirement Profile. Net Worth and Relocation's analysis build that payload on the active profiles. Relocation's FI projection reads its current arm's payload, so the target spends the Retirement budget its projection spends. Each person's yearly Social Security benefit counts in today's dollars, in full whatever its start age. A spousal benefit counts at its amount after the spouse files. With no plan to read (no primary person, no settings for the profile, or no Retirement budget), the read takes Today's Budget, and the projection can't run either. Net Worth's summary returns the spending's basis, never its amounts. The basis holds the mode, that fallback and the Retirement budget's issues. An issue is a picked Budget Profile that is gone, or a saved column or amount that can't be read. The projection's notes are worded from the issues."
       },
       {
         "id": "HH-27",
         "section": "Household math",
-        "computes": "Budget totals for the active column",
+        "computes": "Budget totals for the active column, and what a fund made from a budget item gets a month in each Budget Profile",
         "authority": "Ledgr's own rule: annual = active column × 12; month weights only for an explicit blend",
         "status": "Ledgr's own rule",
         "tests": "3 test cases worked out by hand pass.",
@@ -3416,7 +3416,7 @@
       "text": [
         "- 152 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 43 more are plain arithmetic on the other figures, such as a total.",
-        "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 624 pass and 7 are known to fail today."
+        "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 626 pass and 7 are known to fail today."
       ]
     },
     {

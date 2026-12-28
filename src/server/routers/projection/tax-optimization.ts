@@ -75,7 +75,7 @@ type TaxOptimizationBaseInput = z.infer<typeof taxOptimizationBaseInput>;
 /**
  * Runs `calculateProjection` once with the request's selection and overrides applied.
  * Returns `null` when the household has no projectable data yet, and the
- * not-configured reason when no return rate covers its current age.
+ * reason when the projection can't run (`ProjectionNotConfigured`).
  */
 async function runProjection(
   ctx: Parameters<typeof prepareProjectionRun>[0],

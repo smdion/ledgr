@@ -96,6 +96,7 @@ describe("limits: 2027", () => {
           personId: 1,
           performanceAccountId: null,
           accountType: "401k",
+          subType: null,
           parentCategory: "Retirement",
           annual: 25_500,
           contributionMethod: "fixed_annual",

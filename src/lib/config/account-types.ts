@@ -5,6 +5,7 @@
 import type {
   AccountTypeConfig,
   EarlyAccessRule,
+  EmployerMoneyKind,
   DisplayGroup,
   AccountBalance,
   AccountSegment,
@@ -368,7 +369,7 @@ export function getDisplayConfig(
   hasDiscountBar: boolean;
   employerMatchLabel: string;
   displayLabel: string;
-  employerContribKind: "match" | "discount";
+  employerContribKind: EmployerMoneyKind;
 } {
   const cfg = CONFIG_BY_TEXT[accountType];
   if (!cfg)

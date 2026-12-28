@@ -126,10 +126,12 @@ export async function resolvePhaseExpenses(
   const accumulationExpenses =
     opts.accumulationExpenseOverride ??
     computeBudgetAnnualTotal(resolvedAccItems, accCol, accProfile);
+  const retirementSpending =
+    retirementBudget.annualExpenses ??
+    computeBudgetAnnualTotal(resolvedDecumulationItems, decCol, decProfile);
   // Before the expense endings read it: a loan payment is never more than this total.
   const decumulationExpenses = withExpenseDelta(
-    retirementBudget.annualExpenses ??
-      computeBudgetAnnualTotal(resolvedDecumulationItems, decCol, decProfile),
+    retirementSpending,
     opts.retirementExpenseDelta,
   );
   return {
@@ -149,6 +151,9 @@ export async function resolvePhaseExpenses(
         ),
     decumulationExpenses,
     decumulationTyped,
+    /** Nobody has said what retirement costs: no amount typed, and the budget's lines add up
+     *  to $0. The saved budget's answer, before any what-if. */
+    noRetirementBudget: !decumulationTyped && retirementSpending === 0,
     /** The Retirement budget's source, as resolveRetirementBudget picked it,
      *  with its issues and their notes. */
     retirementBudget: {

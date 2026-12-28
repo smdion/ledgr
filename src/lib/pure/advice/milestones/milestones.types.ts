@@ -207,6 +207,7 @@ export type MilestoneDebt = {
   rate: number | null;
   /** The owner's age today (the household's for a joint debt). */
   ownerAge: number;
+  /** Still owed (isOpenDebt), so its balance is above $0. */
   open: boolean;
   /** Estimated payoff year at its monthly payment; null when no payment or
    *  rate is entered, it never pays off (`never`), or the estimate has

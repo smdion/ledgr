@@ -9,6 +9,7 @@ const stored = {
   personId: 1,
   performanceAccountId: null,
   accountType: "401k" as const,
+  subType: null,
   parentCategory: "Retirement" as const,
   contributionMethod: "percent_of_salary" as const,
   employerMatchType: "percent_of_contribution" as const,

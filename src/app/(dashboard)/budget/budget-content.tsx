@@ -31,6 +31,7 @@ import {
 } from "@/components/budget/use-budget-column-mutations";
 import { useBudgetSyncMutations } from "@/components/budget/use-budget-sync-mutations";
 import { useBudgetItemMutations } from "@/components/budget/use-budget-item-mutations";
+import { useConvertToFund } from "@/components/budget/use-convert-to-fund";
 import { CardBoundary } from "@/components/dashboard/utils";
 import {
   BudgetPageContext,
@@ -111,6 +112,7 @@ export function BudgetContent() {
     createItem,
     convertToGoal,
   } = useBudgetItemMutations({ selectedColumnRef });
+  const convertToFund = useConvertToFund(convertToGoal);
 
   // ---- Local UI state ----
   const syncPreview = useBudgetSyncPreview();
@@ -252,14 +254,7 @@ export function BudgetContent() {
         ...(displayProfileId != null ? { profileId: displayProfileId } : {}),
       }),
     onDeleteItem: (id: number) => deleteItem.mutate({ id }),
-    onConvertToGoal: hasPermission(user, "savings")
-      ? (id: number, name: string) =>
-          convertToGoal.mutate({
-            budgetItemId: id,
-            goalName: name,
-            targetMode: "ongoing",
-          })
-      : undefined,
+    onConvertToGoal: hasPermission(user, "savings") ? convertToFund : undefined,
     onAddItem: (category: string, subcategory: string, isEssential: boolean) =>
       createItem.mutate({
         category,

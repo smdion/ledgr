@@ -182,6 +182,40 @@ describe("projection router — computeProjection edge cases (continued)", () =>
     });
   });
 
+  it("no Retirement budget: asks for one, not a plan that spends $0", async () => {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
+      seedFullProjectionData(db);
+      const missing = { result: null, notConfigured: "no_retirement_budget" };
+      const run = () => caller.projection.computeProjection({});
+      expect(await run()).not.toHaveProperty("notConfigured");
+
+      // Lines that add up to $0, then no lines, then no Budget profile.
+      db.update(schema.budgetItems)
+        .set({ amounts: [0] })
+        .run();
+      expect(await run()).toEqual(missing);
+      db.delete(schema.budgetItems).run();
+      expect(await run()).toEqual(missing);
+      db.delete(schema.budgetProfiles).run();
+      expect(await run()).toEqual(missing);
+      expect(await caller.projection.computeStrategyAnalysis({})).toMatchObject(
+        {
+          baseline: null,
+          notConfigured: "no_retirement_budget",
+        },
+      );
+      // The page where the amount is typed still gets its settings.
+      const meta = await caller.projection.getProjectionMetadata({});
+      expect(meta).toHaveProperty("settings");
+
+      // A typed amount is the household's answer, $0 included.
+      for (const amount of [42_000, 0]) {
+        setRetirementBudget(db, amount);
+        expect((await run()).result).not.toBeNull();
+      }
+    });
+  });
+
   it("no return rate: a metadata read still gets settings and budgets", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
@@ -261,6 +295,7 @@ describe("projection router — computeProjection edge cases (continued)", () =>
         })
         .run();
       seedFirstProfileWithRaise(db, "0", PERSON_VALUES);
+      setRetirementBudget(db, 40_000);
 
       db.insert(schema.returnRateTable)
         .values({ age: 35, rateOfReturn: "0.07" })
@@ -433,6 +468,7 @@ describe("projection router — computeProjection edge cases", () => {
         })
         .run();
       seedFirstProfileWithRaise(db, "0", PERSON_VALUES);
+      setRetirementBudget(db, 40_000);
 
       db.insert(schema.returnRateTable)
         .values({ age: 35, rateOfReturn: "0.07" })

@@ -224,13 +224,14 @@ export async function analyzeStrategy(
   const onSimulationReturns = (plan: typeof payload) =>
     simulationEngineInput(ctx.db, plan.baseEngineInput, plan.growthModel.mix);
 
-  if (growthModel.notConfigured)
+  const notConfigured = payload.notConfigured ?? growthModel.notConfigured;
+  if (notConfigured)
     return {
       baseline: null,
       recommendations: [],
       diagnosis: null as string | null,
       strategyLabel: "",
-      notConfigured: growthModel.notConfigured,
+      notConfigured,
     };
 
   const activeStrategy = readStoredStrategy(settings.withdrawalStrategy);

@@ -489,6 +489,8 @@ export const SKIPPED: Record<string, string> = {
     "external: fetches the published tax-data index",
   "sync.getPreview":
     "reads a budget connection's cached feed, which no household here has; part d pins it for both services after the recorded syncs (sync-writes.test.ts)",
+  "savings.computeItemToFund":
+    "asked on a click of → Fund, about a line two Budget Profiles share, which no household here has; routers/savings.test.ts covers it",
   "budget.computeSyncPlan":
     "needs an active budget connection, which no household here has; routers/budget-sync-plan.test.ts covers it for both services",
   "projection.readings.getMerchantSpending":

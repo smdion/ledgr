@@ -8,7 +8,7 @@ import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import type { RouterOutputs } from "@/lib/trpc";
 
 /** Why the relocation analysis has nothing to show: still loading or failed (with Retry), the
- *  projection's own notice when it has no growth rate, else what it needs. */
+ *  projection's own notice when it can't run, else what it needs. */
 export function RelocationNotReady({
   query,
 }: {

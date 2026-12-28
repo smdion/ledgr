@@ -210,8 +210,8 @@ describe("ContributionsCard smoke", () => {
     expect(screen.getByText("ESPP")).toBeInTheDocument();
     // Funding pct line for the limited (401k) account
     expect(screen.getByText(/of \$23,500\.00/)).toBeInTheDocument();
-    // ESPP has no IRS limit — discount bar branch
-    expect(screen.getByText(/Discount/)).toBeInTheDocument();
+    // ESPP has no IRS limit — discount bar branch: 750 off shares worth 5,750
+    expect(screen.getByText(/\+13% Discount/)).toBeInTheDocument();
   });
 
   it("shows whether money is going in as set up, and what's saved so far", () => {

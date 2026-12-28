@@ -70,6 +70,8 @@ export type ProjectionLoopState = {
   // Balance tracking
   balances: TaxBuckets;
   accountBalance: AccountBalances;
+  /** Retirement money as the run opens; no year changes it (the result's own field). */
+  openingRetirementBalance: number;
   priorYearEndTradBalance: number;
   /** Each owned Traditional part's prior year-end balance, by part key:
    *  the per-owner RMD base (`yearEndTradByPart`). */

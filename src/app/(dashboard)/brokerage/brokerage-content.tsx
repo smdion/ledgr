@@ -3,7 +3,8 @@
 /** Client content for the Brokerage page — prefetched by page.tsx. */
 
 import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty-state";
+import { NoRetirementData } from "@/components/retirement/no-retirement-data";
+import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
 import { SkeletonTable } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { BrokerageYearSection } from "./brokerage-sections";
@@ -60,7 +61,11 @@ export function BrokerageContent() {
           title="Brokerage Projection"
           subtitle="Non-retirement investment accounts"
         />
-        <EmptyState message="No projection data available. Set up retirement settings on Profiles → Retirement; growth rates are in Settings." />
+        {data && "notConfigured" in data ? (
+          <NotConfiguredNotice reason={data.notConfigured} />
+        ) : (
+          <NoRetirementData />
+        )}
       </div>
     );
   }

@@ -14,6 +14,7 @@ import { ApiCategoryPicker } from "./api-category-picker";
 import { BudgetAmountText } from "./budget-amount-text";
 import type { RawItem } from "./types";
 import { budgetItemAmount } from "@/lib/pure/budget/item-amount";
+import { CONVERT_TO_FUND_LABEL } from "@/lib/config/display-labels/item-to-fund";
 import {
   CONTRIBUTION_RESOLUTION_LABELS,
   CONTRIBUTION_RESOLUTION_TOOLTIPS,
@@ -116,17 +117,8 @@ function ItemEditActions({
       {onConvertToGoal && !item.contributionAccountId && (
         <TextAction
           tone="link"
-          onClick={async () => {
-            if (
-              await confirm(
-                `Convert "${item.subcategory}" to a sinking fund?`,
-                "Convert to sinking fund",
-              )
-            ) {
-              onConvertToGoal(item.id, item.subcategory);
-            }
-          }}
-          title="Convert to sinking fund"
+          onClick={() => onConvertToGoal(item.id, item.subcategory)}
+          title={CONVERT_TO_FUND_LABEL}
         >
           → Fund
         </TextAction>

@@ -13,7 +13,10 @@ import { toast } from "@/lib/hooks/use-toast";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
+import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
 import { PROJECTION_DEBOUNCE_MS } from "@/lib/constants";
+import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
+import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { usePaycheckPersonViews } from "@/lib/hooks/use-paycheck-person-views";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
@@ -117,12 +120,16 @@ export function WhatIfTab({
     [contribId, salaryId, activeContributionSetting, activeSalarySetting],
   );
 
-  const [activeColumn, setActiveColumn] = useState(0);
+  // The column picked here, else the one picked on Budget. A pick here is the sandbox's own:
+  // it never writes the setting.
+  const [savedColumn] = useIntegerSetting(SK_BUDGET_ACTIVE_COLUMN, 0);
+  const [pickedColumn, setPickedColumn] = useState<number | null>(null);
+  const selectedColumn = pickedColumn ?? savedColumn;
   // Debounced: some sandbox editors update on every keystroke, and each new
   // input is a real server round trip (computeActiveSummary).
   const computeActiveSummaryInput = useDebouncedValue(
     {
-      selectedColumn: activeColumn,
+      selectedColumn,
       selection,
       ...(budgetId != null ? { profileId: budgetId } : {}),
       ...(Object.keys(sandbox.salaryEntries).length > 0
@@ -185,6 +192,10 @@ export function WhatIfTab({
     // triggers (no scroll container to observe) would just hide categories.
     visibleCount: 9999,
   });
+  const activeColumn = clampBudgetColumn(
+    { columnLabels: cols },
+    selectedColumn,
+  );
 
   // ── Leftover: net income − this column's budget total ──
   const netMonthlyIncome =
@@ -381,7 +392,7 @@ export function WhatIfTab({
         onResizeStart={onResizeStart}
         sandbox={sandbox}
         sentinelRef={sentinelRef}
-        setActiveColumn={setActiveColumn}
+        setActiveColumn={setPickedColumn}
         visibleCategories={visibleCategories}
       />
 

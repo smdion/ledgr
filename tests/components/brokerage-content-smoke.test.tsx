@@ -91,6 +91,20 @@ describe("BrokerageContent smoke", () => {
     expect(within(yearly).getAllByText("2030").length).toBeGreaterThan(0);
   });
 
+  it("with no Retirement budget, asks for one and links to where it is typed", () => {
+    setQuery("projection.computeProjection", {
+      result: null,
+      notConfigured: "no_retirement_budget",
+    });
+    renderPage();
+    expect(
+      screen.getByText(/Set a Retirement budget first/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Set the amount" }),
+    ).toHaveAttribute("href", "/profiles?tab=retirement");
+  });
+
   it("the annual increase shows its setting, not year 0's ramp (none yet)", () => {
     setQuery("projection.computeProjection", {
       ...engineData,

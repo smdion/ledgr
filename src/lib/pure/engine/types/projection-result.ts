@@ -517,6 +517,9 @@ export type EngineYearProjection =
 export type ProjectionResult = RunAccountFacts & {
   /** Year-by-year projection covering accumulation + decumulation. */
   projectionByYear: EngineYearProjection[];
+  /** Retirement money before the first year runs (each row holds its year's end): what a plan that
+   *  starts retired carries into its first year. */
+  openingRetirementBalance: number;
   /** The first year where overflow to brokerage occurs during accumulation. */
   firstOverflowYear: number | null;
   firstOverflowAge: number | null;

@@ -1,7 +1,7 @@
 /**
  * The Retirement budget: Budget profile picker (profile + column or weighted summary) and Set
- * amount, under one line on how the strategy spends it. Null without budget profiles. Every
- * strategy reads the budget at least as the reference, so the controls follow `isEditable` only.
+ * amount, under one line on how the strategy spends it. Set amount alone without budget profiles:
+ * a plan needs one or the other. Every strategy reads the budget at least as the reference, so the controls follow `isEditable` only.
  */
 "use client";
 
@@ -41,7 +41,7 @@ export function PerPhaseBudgetSection({
 }: Props) {
   const meta = runningStrategyConfig(settings.withdrawalStrategy);
   const profiles = budgetProfileSummaries;
-  if (profiles.length === 0) return null;
+  const hasBudget = profiles.length > 0;
 
   const decumulationProfile =
     profiles.find((p) => p.id === decumulationBudgetProfileId) ??
@@ -59,71 +59,79 @@ export function PerPhaseBudgetSection({
         {strategyBudgetUse(meta.label, retirementBudgetUse(meta.spendingRule))}.
       </p>
       <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm @lg:grid-cols-2">
-        <div>
-          <span className="text-muted">
-            Budget profile
-            <HelpTip text={RETIREMENT_BUDGET_TIPS.budget} />
-          </span>
-          <div className="flex flex-col gap-1 font-medium">
-            {decumulationExpenseOverride ? (
-              <span className="text-faint text-xs italic">
-                Using the amount you set
-              </span>
-            ) : (
-              <>
-                <select
-                  aria-label="Budget profile"
-                  className="bg-surface-primary rounded border px-2 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-                  value={decumulationBudgetProfileId ?? ""}
-                  disabled={!isEditable}
-                  onChange={(e) =>
-                    setDecumulationBudgetProfileId(
-                      e.target.value ? Number(e.target.value) : null,
-                    )
-                  }
-                >
-                  {profiles.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                      {p.isActive ? " (active)" : ""}
-                    </option>
-                  ))}
-                </select>
-                {decumulationMonths ? (
-                  <Badge color="amber" size="sm" case="normal">
-                    Weighted: {formatCurrency(decumulationWeighted ?? 0)}
-                    /yr
-                    <span className="text-caption text-faint ml-1">
-                      (
-                      {decumulationMonths
-                        .map((m, i) => `${m}mo ${decumulationLabels[i] ?? ""}`)
-                        .join(" +")}
-                      )
-                    </span>
-                  </Badge>
-                ) : decumulationLabels.length >= 2 ? (
+        {hasBudget && (
+          <div>
+            <span className="text-muted">
+              Budget profile
+              <HelpTip text={RETIREMENT_BUDGET_TIPS.budget} />
+            </span>
+            <div className="flex flex-col gap-1 font-medium">
+              {decumulationExpenseOverride ? (
+                <span className="text-faint text-xs italic">
+                  Using the amount you set
+                </span>
+              ) : (
+                <>
                   <select
-                    aria-label="Column"
+                    aria-label="Budget profile"
                     className="bg-surface-primary rounded border px-2 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-                    value={decumulationBudgetColumn}
+                    value={decumulationBudgetProfileId ?? ""}
                     disabled={!isEditable}
                     onChange={(e) =>
-                      setDecumulationBudgetCol(Number(e.target.value))
+                      setDecumulationBudgetProfileId(
+                        e.target.value ? Number(e.target.value) : null,
+                      )
                     }
                   >
-                    {decumulationLabels.map((label: string, index: number) => (
-                      <option key={label} value={index}>
-                        {label} (
-                        {formatCurrency((decumulationTotals[index] ?? 0) * 12)}
-                        /yr)
+                    {profiles.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                        {p.isActive ? " (active)" : ""}
                       </option>
                     ))}
                   </select>
-                ) : null}
-              </>
-            )}
+                  {decumulationMonths ? (
+                    <Badge color="amber" size="sm" case="normal">
+                      Weighted: {formatCurrency(decumulationWeighted ?? 0)}
+                      /yr
+                      <span className="text-caption text-faint ml-1">
+                        (
+                        {decumulationMonths
+                          .map(
+                            (m, i) => `${m}mo ${decumulationLabels[i] ?? ""}`,
+                          )
+                          .join(" +")}
+                        )
+                      </span>
+                    </Badge>
+                  ) : decumulationLabels.length >= 2 ? (
+                    <select
+                      aria-label="Column"
+                      className="bg-surface-primary rounded border px-2 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+                      value={decumulationBudgetColumn}
+                      disabled={!isEditable}
+                      onChange={(e) =>
+                        setDecumulationBudgetCol(Number(e.target.value))
+                      }
+                    >
+                      {decumulationLabels.map(
+                        (label: string, index: number) => (
+                          <option key={label} value={index}>
+                            {label} (
+                            {formatCurrency(
+                              (decumulationTotals[index] ?? 0) * 12,
+                            )}
+                            /yr)
+                          </option>
+                        ),
+                      )}
+                    </select>
+                  ) : null}
+                </>
+              )}
+            </div>
           </div>
-        </div>
+        )}
         <div>
           <span className="text-muted">
             Set amount
@@ -135,7 +143,11 @@ export function PerPhaseBudgetSection({
               value={decumulationExpenseOverride ?? ""}
               onSave={(v) => setDecumulationExpenseOverride(v || null)}
               formatDisplay={(v) =>
-                v ? `${formatCurrency(Number(v))}/yr` : "None (using budget)"
+                v
+                  ? `${formatCurrency(Number(v))}/yr`
+                  : hasBudget
+                    ? "None (using budget)"
+                    : "None"
               }
               className="text-sm"
               isEditable={isEditable}

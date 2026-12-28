@@ -18,11 +18,12 @@
  * leaves, and regular pay never shares a check with it. A dated bonus's
  * split with a check is verdict N8's open question and isn't asserted.
  */
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { cents } from "../../fixtures/answer-key";
 import { account, job } from "../fixtures/paycheck-answer-key";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
 import { bonusSpendingNet } from "@/lib/pure/household/household-income";
+import { paidBonus } from "@/lib/pure/paycheck/year-totals";
 
 describe("answer key: the bonus check's FICA", () => {
   it("paycheck/PAY16-1 [PAY-16] Social Security only on the room regular pay leaves", () => {
@@ -133,5 +134,50 @@ describe("answer key: the bonus's take-home", () => {
       },
       { net: 28_853, spending: 28_853 },
     );
+  });
+
+  it("paycheck/PAY18-3 [PAY-18] a March bonus pays Social Security in full, though the year passes the wage base", () => {
+    // Single 2026, $220,000 biweekly, $30,000 paid in mid-March. Paid by
+    // then: 6 checks of 8,461.54 and the bonus, about 81,000, under
+    // 184,500. Federal 22% = 6,600; Social Security 6.2% = 1,860; Medicare
+    // 1.45% = 435. Net 30,000 − 6,600 − 2,295 = 21,105.
+    const b = paidBonus(
+      calculatePaycheck(
+        job({
+          salary: 220_000,
+          period: "biweekly",
+          bonus: 30_000,
+          bonusMonth: 3,
+          bonusDay: 15,
+        }),
+      ),
+    )!;
+    cents(b, { gross: 30_000, federal: 6_600, fica: 2_295, net: 21_105 });
+  });
+
+  it("paycheck/PAY18-4 [PAY-18] a new job's bonus counts only that job's checks, on its own paydays", () => {
+    // Single 2026, a job from July 1 at $330,000, paid on the 15th and the last day ("A known
+    // payday" of July 31): 13,750 a check. A $30,000 bonus dated September 20 is on September
+    // 30's check, the calendar's 18th and the job's 6th. Paid with it and before: 82,500 and the
+    // bonus, under 184,500, so the tax is as in PAY18-3. A whole year's checks by then would be
+    // 247,500, past the wage base; as this job's last dollars, only 19,500 of it would be left.
+    const paycheck = calculatePaycheck({
+      ...job({
+        salary: 330_000,
+        period: "semimonthly",
+        bonus: 30_000,
+        bonusMonth: 9,
+        bonusDay: 20,
+      }),
+      anchorPayDate: new Date("2026-07-31"),
+      startDate: new Date("2026-07-01"),
+    });
+    expect(paycheck.bonusPeriod).toBe(18);
+    cents(paidBonus(paycheck)!, {
+      gross: 30_000,
+      federal: 6_600,
+      fica: 2_295,
+      net: 21_105,
+    });
   });
 });

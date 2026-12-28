@@ -187,7 +187,7 @@ describe("runStressTestScenarios (M2)", () => {
       inputDeflator(base),
     );
     expect(plan.nestEggToday).toBe(roundToCents(nestEgg!.today));
-    expect(plan.firstYearRate).toBe(yearOneRate(own.projectionByYear));
+    expect(plan.firstYearRate).toBe(yearOneRate(own));
     expect(plan.failureAge).toBe(assessPlan(own).failureAge);
   });
 

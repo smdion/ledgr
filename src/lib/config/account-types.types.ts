@@ -14,6 +14,9 @@ type WithdrawalTaxType = "income" | "none" | "capital_gains";
 /** Display grouping for paycheck/contribution views. */
 export type DisplayGroup = "retirement" | "hsa" | "taxable";
 
+/** What an account's employer money is: cash on top, or a discount on the shares' price. */
+export type EmployerMoneyKind = "match" | "discount";
+
 // ---------------------------------------------------------------------------
 // IRS limit key mapping
 // ---------------------------------------------------------------------------
@@ -145,9 +148,10 @@ export type AccountTypeConfig = {
   employerMatchLabel: string;
   hasDiscountBar: boolean;
   /** employer_contributions as real cash ("match") or a purchase-price discount ("discount",
-   *  e.g. ESPP). Drives the cash-basis (gainLoss + employerContributions) annotations;
-   *  hasDiscountBar only controls progress-bar rendering. */
-  employerContribKind: "match" | "discount";
+   *  e.g. ESPP). Says what a typed percent is worth (computeEmployerMatch) and drives the
+   *  cash-basis (gainLoss + employerContributions) annotations; hasDiscountBar only controls
+   *  progress-bar rendering. */
+  employerContribKind: EmployerMoneyKind;
   taxPreferenceNote: string;
   subTypeOptions: readonly string[];
   /** The sub-type (one of subTypeOptions) that holds employer match money,
@@ -166,7 +170,7 @@ export type AccountTypeConfig = {
         description: string;
         hasDiscountBar: boolean;
         employerMatchLabel: string;
-        employerContribKind: "match" | "discount";
+        employerContribKind: EmployerMoneyKind;
         colors: ColorSet;
       }
     >
