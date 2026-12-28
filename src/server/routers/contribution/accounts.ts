@@ -5,13 +5,14 @@ import {
 } from "@/server/services/contributions/profile-entry-checks";
 import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
-import { eq, asc, and, sql } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import {
   createTRPCRouter,
   protectedProcedure,
   adminProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import type { DbOrTx } from "@/lib/db";
 import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import {
   accountCategoryEnum,
@@ -35,6 +36,8 @@ import {
   zInt4,
 } from "@/lib/utils/zod-fields";
 import { zMatchFigure } from "@/lib/db/shapes/contribution-write";
+import { contributionSubType } from "@/lib/pure/contributions/contribution-sub-type";
+import { listContributionAccounts } from "@/server/data/contribution-accounts";
 import { dropContributionActiveFields } from "@/server/data/delete-references";
 import {
   accountMatchWrite,
@@ -84,19 +87,30 @@ export const contributionAccountInput = z.object({
 const accountBounds = fitsColumnsOf(schema.contributionAccounts);
 const savedAccount = "this contribution account";
 
+/** What a contribution takes from the tracked account it is linked to; undefined when none. */
+async function trackedAccount(db: DbOrTx, id: number | null | undefined) {
+  if (!id) return undefined;
+  const p = schema.performanceAccounts;
+  const [master] = await db
+    .select({ parentCategory: p.parentCategory, subType: p.subType })
+    .from(p)
+    .where(eq(p.id, id));
+  return master;
+}
+
 export const contributionAccountsProcedures = {
   accounts: createTRPCRouter({
     /** Every contribution account, by person (joint first), then id: the
      *  same order on both databases, and after any edit. */
-    list: protectedProcedure.query(({ ctx }) =>
-      ctx.db
-        .select()
-        .from(schema.contributionAccounts)
-        .orderBy(
-          sql`${schema.contributionAccounts.personId} asc nulls first`,
-          asc(schema.contributionAccounts.id),
-        ),
-    ),
+    list: protectedProcedure.query(async ({ ctx }) => {
+      const rows = await listContributionAccounts(ctx.db);
+      const joint = rows.filter((r) => r.personId === null);
+      const owned = rows.filter((r) => r.personId !== null);
+      return [
+        ...joint,
+        ...owned.sort((a, b) => a.personId! - b.personId!), // stable: id order stays
+      ];
+    }),
     /**
      * Add a contribution account. Linked to a performance account, it takes that parent category,
      * and each supported tax treatment without an account there gets an inactive one. Returns it.
@@ -109,21 +123,15 @@ export const contributionAccountsProcedures = {
         // When linked to a master account, sync parentCategory from its parentCategory
         let resolvedParentCategory =
           input.parentCategory ?? getParentCategory(input.accountType);
-        if (input.performanceAccountId) {
-          const [master] = await ctx.db
-            .select({
-              parentCategory: schema.performanceAccounts.parentCategory,
-            })
-            .from(schema.performanceAccounts)
-            .where(
-              eq(schema.performanceAccounts.id, input.performanceAccountId),
-            );
-          if (master)
-            resolvedParentCategory = master.parentCategory as
-              "Retirement" | "Portfolio";
-        }
+        const master = await trackedAccount(ctx.db, input.performanceAccountId);
+        if (master)
+          resolvedParentCategory = master.parentCategory as
+            "Retirement" | "Portfolio";
         const match = accountMatchWrite(
-          { accountType: input.accountType, subType: input.subType ?? null },
+          {
+            accountType: input.accountType,
+            subType: contributionSubType(input, master?.subType),
+          },
           input.employerMatchType,
           input,
           null,
@@ -233,31 +241,26 @@ export const contributionAccountsProcedures = {
           data.performanceAccountId !== undefined
             ? data.performanceAccountId
             : stored.performanceAccountId;
+        const master = await trackedAccount(ctx.db, perfAccountId);
         // A sent parentCategory, else the row's; a linked master account's wins.
         const resolvedData = {
           ...sent,
           ...accountMatchWrite(
             {
               accountType: data.accountType,
-              subType:
-                data.subType !== undefined ? data.subType : stored.subType,
+              subType: contributionSubType(
+                { ...stored, ...sent },
+                master?.subType,
+              ),
             },
             data.employerMatchType,
             data,
             stored,
           ),
         };
-        if (perfAccountId) {
-          const [master] = await ctx.db
-            .select({
-              parentCategory: schema.performanceAccounts.parentCategory,
-            })
-            .from(schema.performanceAccounts)
-            .where(eq(schema.performanceAccounts.id, perfAccountId));
-          if (master)
-            resolvedData.parentCategory = master.parentCategory as
-              "Retirement" | "Portfolio";
-        }
+        if (master)
+          resolvedData.parentCategory = master.parentCategory as
+            "Retirement" | "Portfolio";
 
         // A change to the account itself (type, owner, coverage, job,
         // bonus or payroll election) can push its contribution over the

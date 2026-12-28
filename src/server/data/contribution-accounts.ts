@@ -5,25 +5,41 @@ import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import { contributionsByType } from "@/lib/pure/accounts/tax-buckets/unknown-type-rows";
 import { byAccountOpen } from "@/lib/pure/contributions/closed-accounts";
+import { contributionSubType } from "@/lib/pure/contributions/contribution-sub-type";
 import { listJobs } from "@/server/data/people";
 import type { Reads } from "@/server/data/request-scope";
 
-/** Every contribution account, inactive ones too, in no set order. */
-export function listContributionAccounts(db: DbOrTx) {
-  return db.select().from(schema.contributionAccounts);
+/** Every contribution account in id order, inactive ones too, each with the sub-type it counts by
+ *  (`contributionSubType`) and what its tracked account says. */
+async function readTrackedRows(db: DbOrTx) {
+  const c = schema.contributionAccounts;
+  const p = schema.performanceAccounts;
+  const read = await db
+    .select({
+      row: c,
+      accountOpen: p.isActive,
+      trackedLabel: p.label,
+      trackedSubType: p.subType,
+    })
+    .from(c)
+    .leftJoin(p, eq(c.performanceAccountId, p.id))
+    .orderBy(asc(c.id));
+  return read.map(({ row, trackedSubType, ...tracked }) => ({
+    ...tracked,
+    row: { ...row, subType: contributionSubType(row, trackedSubType) },
+  }));
+}
+
+/** Every contribution account, inactive ones too, in id order. */
+export async function listContributionAccounts(db: DbOrTx) {
+  return (await readTrackedRows(db)).map((r) => r.row);
 }
 
 /** Every contribution account in id order, inactive ones too, and the ids of the closed tracked
  *  accounts they pay into, in one read. A tracked account is closed when its `is_active` is off,
  *  the only close Ledgr stores. */
 export async function readContributionRows(db: DbOrTx) {
-  const c = schema.contributionAccounts;
-  const p = schema.performanceAccounts;
-  const read = await db
-    .select({ row: c, accountOpen: p.isActive, trackedLabel: p.label })
-    .from(c)
-    .leftJoin(p, eq(c.performanceAccountId, p.id))
-    .orderBy(asc(c.id));
+  const read = await readTrackedRows(db);
   const closed = read.filter((r) => r.accountOpen === false);
   return {
     // Each row carries its tracked account's label, which names it (accountDisplayName).

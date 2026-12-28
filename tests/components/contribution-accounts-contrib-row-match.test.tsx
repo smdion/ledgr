@@ -187,6 +187,7 @@ describe("the new contribution form's match cap", () => {
     render(
       <AddContributionForm
         accountType="401k"
+        accountSubType={null}
         parentCategory="Retirement"
         performanceAccountId={1}
         ownerPersonId={1}
@@ -206,6 +207,29 @@ describe("the new contribution form's match cap", () => {
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({ employerMaxMatchPct: "0.011" }),
     );
+  });
+
+  it.each([
+    ["ESPP", "Discount %"],
+    [null, "Match %"],
+  ])("asks for a %s account's money as %s", (accountSubType, field) => {
+    render(
+      <AddContributionForm
+        accountType="brokerage"
+        accountSubType={accountSubType}
+        parentCategory="Portfolio"
+        performanceAccountId={1}
+        ownerPersonId={1}
+        people={[{ id: 1, name: "Alex" }]}
+        jobs={[{ id: 1, employerName: "Acme" }]}
+        onSave={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Match Type"), {
+      target: { value: "percent_of_contribution" },
+    });
+    expect(screen.getByLabelText(field)).toBeInTheDocument();
   });
 });
 
@@ -230,6 +254,7 @@ describe("the new contribution form's owner", () => {
   const form = (people: { id: number; name: string }[], onSave = vi.fn()) => (
     <AddContributionForm
       accountType="401k"
+      accountSubType={null}
       parentCategory="Retirement"
       performanceAccountId={1}
       ownerPersonId={null}
@@ -265,6 +290,7 @@ describe("the new contribution form's labels", () => {
     render(
       <AddContributionForm
         accountType="401k"
+        accountSubType={null}
         parentCategory="Retirement"
         performanceAccountId={1}
         ownerPersonId={1}

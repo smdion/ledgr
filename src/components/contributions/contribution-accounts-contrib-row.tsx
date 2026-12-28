@@ -469,6 +469,7 @@ export function ContributionRow({
 
 export function AddContributionForm({
   accountType,
+  accountSubType,
   parentCategory,
   performanceAccountId,
   ownerPersonId,
@@ -478,6 +479,8 @@ export function AddContributionForm({
   onCancel,
 }: {
   accountType: string;
+  /** The tracked account's: what is added counts by it (contributionSubType). */
+  accountSubType: string | null;
   parentCategory: string;
   performanceAccountId: number;
   ownerPersonId: number | null;
@@ -496,6 +499,10 @@ export function AddContributionForm({
   const [matchValue, setMatchValue] = useState("");
   const [maxMatchPercent, setMaxMatchPercent] = useState("");
   const id = useId();
+  const moneyText =
+    EMPLOYER_MONEY_TEXT[
+      getDisplayConfig(accountType, accountSubType).employerContribKind
+    ];
 
   const handleSubmit = () => {
     onSave({
@@ -599,8 +606,8 @@ export function AddContributionForm({
                 className="text-caption text-muted"
               >
                 {EMPLOYER_MATCH_VALUE_UNIT[matchType] === "$"
-                  ? "Match Amount"
-                  : "Match Value"}
+                  ? moneyText.amount
+                  : moneyText.percent}
               </label>
               <input
                 id={`${id}-match-value`}
@@ -610,7 +617,7 @@ export function AddContributionForm({
                 placeholder={
                   EMPLOYER_MATCH_VALUE_UNIT[matchType] === "$"
                     ? "e.g. 400"
-                    : "e.g. 50"
+                    : moneyText.example
                 }
                 className="bg-surface-primary w-full rounded border px-1.5 py-1 text-xs"
               />

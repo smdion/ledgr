@@ -323,6 +323,9 @@ describe("useContributionAccountsMutations", () => {
     );
     result.current.handlePerfUpdate(basePerfAccount, {});
     settleMutation(P.updatePerf);
+    // A contribution counts by its account's sub-type.
+    expect(invalidated("contribution.invalidate")).toBe(true);
+    expect(invalidated("paycheck.invalidate")).toBe(true);
     expect(invalidated("performance.performanceAccounts.invalidate")).toBe(
       true,
     );

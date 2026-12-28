@@ -613,6 +613,7 @@ export function AccountCard({
                     ) : (
                       <AddContributionForm
                         accountType={pa.accountType}
+                        accountSubType={pa.subType}
                         parentCategory={pa.parentCategory}
                         performanceAccountId={pa.id}
                         ownerPersonId={pa.ownerPersonId}

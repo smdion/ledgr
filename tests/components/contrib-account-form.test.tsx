@@ -45,6 +45,9 @@ vi.mock("@/lib/trpc", () => {
       people: { list: query([{ id: 1, name: "Invented Saver" }]) },
       jobs: { list: query([{ id: 1, employerName: "TestCo" }]) },
       contribution: { accounts: { list: query([existing]) } },
+      performance: {
+        performanceAccounts: { list: query([{ id: 4, subType: "ESPP" }]) },
+      },
       contributionProfile: { getComparisonData: query({ profiles: [] }) },
     },
   };
@@ -100,5 +103,14 @@ describe("the contribution account form's match cap", () => {
     const { cap } = renderForm({ ...percentRow, employerMaxMatchPct: null });
     fireEvent.click(screen.getByText("Use this account"));
     expect(cap()).toHaveValue(7);
+  });
+
+  it("asks for a discount once the row is linked to a stock plan's account", () => {
+    renderForm({
+      ...percentRow,
+      accountType: "brokerage",
+      performanceAccountId: 4,
+    });
+    expect(screen.getByLabelText("Discount %")).toBeInTheDocument();
   });
 });
