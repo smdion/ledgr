@@ -17,7 +17,8 @@ import { PRO_RATA_MATERIAL_SHARE_OF_IRA_LIMIT } from "@/lib/config/tax-params";
 
 /** What the Roth IRA MAGI is built from — shown beside the figure. */
 type RothIraMagiParts = {
-  /** The tax's AGI: salary + bonus − pre-tax payroll − HSA money paid outside payroll. */
+  /** The tax's AGI before the IRA deduction, which this MAGI adds back: pay − pre-tax payroll −
+   *  HSA money paid outside payroll. */
   wageAgi: number;
   /** Taxable investment income for the year (estimate). */
   investmentIncome: number;

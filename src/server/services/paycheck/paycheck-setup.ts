@@ -12,7 +12,7 @@ import {
 import type { Db } from "@/lib/db";
 import type { Reads, RequestScope } from "@/server/data/request-scope";
 import { loadCapHousehold } from "@/server/services/contributions/caps";
-import { capForRequest } from "@/lib/pure/contributions/cap-request";
+import { capForRequestWithYearMoney } from "@/lib/pure/contributions/cap-request";
 import {
   incompleteRowNotes,
   loadPageContributionAccounts,
@@ -192,13 +192,14 @@ export async function loadPaycheckData(
     pricedYear,
     ctx.scope,
   );
-  const effectiveContributions = capForRequest(
-    sandboxed,
-    capHousehold,
-    effectiveJobs,
-    salaryProfileActiveMap,
-    effectiveSalaryMap,
-  );
+  const { rows: effectiveContributions, yearMoney: contributionYearMoney } =
+    capForRequestWithYearMoney(
+      sandboxed,
+      capHousehold,
+      effectiveJobs,
+      salaryProfileActiveMap,
+      effectiveSalaryMap,
+    );
   return {
     input,
     deductionEditMap,
@@ -224,6 +225,8 @@ export async function loadPaycheckData(
     asOfDate,
     capHousehold,
     effectiveContributions,
+    /** Each row's money this tax year, by row id, when asked (rowYearMoney). */
+    contributionYearMoney,
   };
 }
 

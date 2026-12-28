@@ -44,7 +44,7 @@ import { calculateHouseholdTax } from "@/lib/pure/tax/tax";
 import type { LtcgBracketTable } from "@/lib/config/tax-tables";
 import type { PaycheckInput } from "@/lib/pure/paycheck/paycheck.types";
 import type { FilingStatusKey } from "@/lib/config/filing-status";
-import { NO_ONE_65 } from "./tax-helpers";
+import { NO_IRA, NO_ONE_65 } from "./tax-helpers";
 
 const ltcg2026 = readTaxData().years["2026"]!.ltcg!
   .brackets as LtcgBracketTable;
@@ -62,6 +62,7 @@ function yearTax(input: PaycheckInput, status: FilingStatusKey) {
   });
   return calculateHouseholdTax({
     ageDeductions: NO_ONE_65,
+    iraDeductionOn: NO_IRA,
     people: [earnings],
     taxBrackets: liabilityInput(status),
     medicareLiabilityThreshold: limit(

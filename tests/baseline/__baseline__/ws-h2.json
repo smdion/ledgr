@@ -56,6 +56,7 @@
   "Federal wages": 65520,
   "Federal wages by person": {"Taylor":65520},
   "Social Security wages": 69120,
+  "Traditional IRA deduction": 0,
   "Adjusted gross income from wages": 65520,
   "Taxable income": 41370,
   "Federal tax": 4610.4,

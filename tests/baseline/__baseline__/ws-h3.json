@@ -58,6 +58,7 @@
   "Federal wages": 139184.61,
   "Federal wages by person": {"Cameron":139184.61},
   "Social Security wages": 153184.74,
+  "Traditional IRA deduction": 0,
   "Adjusted gross income from wages": 139184.61,
   "Taxable income": 106984.61,
   "Federal tax": 12960.61,

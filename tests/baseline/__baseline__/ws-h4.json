@@ -56,6 +56,7 @@
   "Federal wages": 185500,
   "Federal wages by person": {"Kai":185500},
   "Social Security wages": 209999.88,
+  "Traditional IRA deduction": 0,
   "Adjusted gross income from wages": 185500,
   "Taxable income": 169400,
   "Federal tax": 33254,

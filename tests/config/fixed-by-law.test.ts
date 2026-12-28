@@ -24,9 +24,9 @@ import {
 } from "@/lib/config/ss-tax";
 import { getRmdStartAge } from "@/lib/config/rmd-tables";
 import {
+  IRA_REDUCED_LIMIT_FLOOR,
+  IRA_REDUCED_LIMIT_ROUNDING,
   ROTH_IRA_MFS_PHASEOUT,
-  ROTH_IRA_REDUCED_LIMIT_FLOOR,
-  ROTH_IRA_REDUCED_LIMIT_ROUNDING,
 } from "@/lib/config/tax-params";
 
 describe("fixed by law", () => {
@@ -59,10 +59,9 @@ describe("fixed by law", () => {
     expect(RMD_EXCISE_TAX_RATE).toBe(0.25);
     expect(ESTIMATED_TAX_OWED_THRESHOLD).toBe(1_000);
     expect(ROTH_CONVERSION_SEASONING_YEARS).toBe(5);
-    expect([
-      ROTH_IRA_REDUCED_LIMIT_ROUNDING,
-      ROTH_IRA_REDUCED_LIMIT_FLOOR,
-    ]).toEqual([10, 200]);
+    expect([IRA_REDUCED_LIMIT_ROUNDING, IRA_REDUCED_LIMIT_FLOOR]).toEqual([
+      10, 200,
+    ]);
     expect(ROTH_IRA_MFS_PHASEOUT).toEqual({ start: 0, end: 10_000 });
   });
 

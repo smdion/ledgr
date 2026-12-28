@@ -9,6 +9,7 @@ import {
   partOverLimit,
 } from "../contribution-projection";
 import { overflowByParent, scaleRetirementPart } from "../overflow-by-parent";
+import { yearIraDeduction } from "../spec-caps";
 import { untaxedOver, untaxedShares } from "../spec-routing";
 import { overflowAfterTax } from "./over-limit-tax";
 import { yearContributionTotals } from "./contribution-credits";
@@ -114,6 +115,7 @@ export function sizeYearContributions(
     proRate,
     lateYearCut,
     skippedShare,
+    iraDeductionOn,
     targetContribution,
     contribution,
     slots,
@@ -158,6 +160,7 @@ export function sizeYearContributions(
     proRate,
     lateYearCut,
     skippedShare,
+    iraDeductionOn,
     targetContribution,
     contribution,
     slots,
@@ -274,11 +277,18 @@ export function routeYearContributions(
     targetContribution,
     overLimit,
   );
-  const skippedShare = untaxedShares(
+  const fullYear = specs.map((s, i) =>
+    useRealContributions ? s.baseAnnual : cappedAmounts[i]!,
+  );
+  const skippedShare = untaxedShares(specs, fullYear);
+  // The tax year's IRA money: a split retirement year's stops at the last work month (its months
+  // before the plan count, as its wages' do), and the rate ceiling cuts every row alike.
+  const { workShare, planShare } = setup;
+  const paidShare = workShare > 0 ? 1 - planShare + workShare : 1;
+  const iraDeductionOn = yearIraDeduction(
     specs,
-    specs.map((s, i) =>
-      useRealContributions ? s.baseAnnual : cappedAmounts[i]!,
-    ),
+    fullYear.map((money) => money * paidShare * (rateCeilingScale ?? 1)),
+    capRun.year,
   );
   // The rate ceiling scaled Retirement's overflow, so its untaxed part too.
   const limitUntaxed = untaxedOver(specs, overLimit);
@@ -290,7 +300,7 @@ export function routeYearContributions(
     ctx,
     state,
     setup,
-    { slots, proRate, lateYearCut, skippedShare },
+    { slots, proRate, lateYearCut, skippedShare, iraDeductionOn },
     routed.specOverflow,
     untaxed,
   );
@@ -300,6 +310,7 @@ export function routeYearContributions(
     proRate,
     lateYearCut,
     skippedShare,
+    iraDeductionOn,
     targetContribution,
     contribution,
     slots,

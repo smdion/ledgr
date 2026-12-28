@@ -58,6 +58,7 @@
   "Federal wages": 97000,
   "Federal wages by person": {"Dana":97000},
   "Social Security wages": 114999.82,
+  "Traditional IRA deduction": 0,
   "Adjusted gross income from wages": 97000,
   "Taxable income": 64800,
   "Federal tax": 7280,

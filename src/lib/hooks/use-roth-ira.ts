@@ -52,7 +52,7 @@ export function useRothIra(summary: PaycheckSummaryQuery): {
     inputs.data
       ? buildRothIraView({
           rothIra: data.rothIra,
-          wageAgi: data.householdTax.wageAgi,
+          wageAgi: data.householdTax.agiBeforeIraDeduction,
           investmentIncome: inputs.data.investmentIncome.estimate,
           preTaxIraByPerson: inputs.data.preTaxIraByPerson,
           pendingConversionByPerson: inputs.data.pendingConversionByPerson,

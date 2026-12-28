@@ -58,6 +58,7 @@
   "Federal wages": 56440,
   "Federal wages by person": {"Avery":56440},
   "Social Security wages": 56440.02,
+  "Traditional IRA deduction": 0,
   "Adjusted gross income from wages": 56440,
   "Taxable income": 40340,
   "Federal tax": 4592.8,

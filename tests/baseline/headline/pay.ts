@@ -109,6 +109,7 @@ export function taxFigures(read: Read) {
       (p) => p.earnings?.federalWages,
     ),
     "Social Security wages": summary?.householdIncome?.ficaWages,
+    "Traditional IRA deduction": tax?.iraDeduction,
     "Adjusted gross income from wages": tax?.wageAgi,
     "Taxable income": tax?.taxableIncome,
     "Federal tax": tax?.federalTax,

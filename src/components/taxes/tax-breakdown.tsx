@@ -77,11 +77,18 @@ export function TaxBreakdown({ data }: { data: PaycheckSummary }) {
           value={`−${formatCurrency(income.preTaxFederal)}`}
           help="Pre-tax 401(k), payroll HSA and pre-tax deductions, including what the bonus check takes."
         />
-        {tax.aboveTheLineAdjustments > 0 && (
+        {income.hsaOutsidePayroll > 0 && (
           <Row
             label="HSA paid outside payroll"
-            value={`−${formatCurrency(tax.aboveTheLineAdjustments)}`}
+            value={`−${formatCurrency(income.hsaOutsidePayroll)}`}
             help="HSA money you put in yourself, not through payroll: deducted above the line (Form 8889, Schedule 1 line 13)."
+          />
+        )}
+        {tax.iraDeduction > 0 && (
+          <Row
+            label="Traditional IRA deduction"
+            value={`−${formatCurrency(tax.iraDeduction)}`}
+            help="Traditional IRA money you put in this year that you can deduct (Schedule 1 line 20). It shrinks as income rises when you or your spouse has a plan at work."
           />
         )}
         <Row label="AGI (wages)" value={formatCurrency(tax.wageAgi)} />

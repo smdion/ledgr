@@ -56,6 +56,7 @@
   "Federal wages": 227307.69,
   "Federal wages by person": {"Jamie":227307.69},
   "Social Security wages": 227307.63,
+  "Traditional IRA deduction": 0,
   "Adjusted gross income from wages": 227307.69,
   "Taxable income": 195107.69,
   "Federal tax": 32347.69,

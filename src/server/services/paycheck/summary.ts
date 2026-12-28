@@ -18,6 +18,7 @@ import {
   nextJob,
   otherCurrentJobs,
 } from "@/lib/pure/household/profiles";
+import { iraDeductionRows } from "@/server/services/paycheck/household-return";
 import { householdTotals } from "@/server/services/paycheck/household-totals";
 import {
   jobPaycheckSetup,
@@ -263,6 +264,7 @@ export async function computePaycheckSummary(
   } = householdTotals(
     results,
     capHousehold,
+    iraDeductionRows(data),
     allBrackets,
     limitsMap,
     limitsRecord,
