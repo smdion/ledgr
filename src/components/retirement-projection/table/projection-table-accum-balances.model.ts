@@ -55,20 +55,17 @@ export function totalContributionTooltip(
       color: "green",
     });
   inOutItems.push(...contributionTaxTypeTotals(yearRow, personFilter, deflate));
-  // A year a paycheck is gone: money comes out as well as in. When the shown
+  // A year pay doesn't cover: money comes out as well as in. When the shown
   // accounts don't hold the whole draw, the household's figures are left out.
   const gap = yearRow.gapDraw;
   const gapScoped =
     !!gap && gapDrawnShown(yearRow, personFilter) < gap.withdrawal - 0.5;
   if (gap) inOutItems.push(...gapDrawnItems(yearRow, mine, deflate));
   const money = (v: number) => formatCurrency(deflate(v, yearRow.year));
-  const gapMeta = gap
-    ? gap.withdrawal > 0
-      ? `A paycheck is gone: pay ${money(gap.pay)}${gap.ssIncome > 0 ? ` and Social Security ${money(gap.ssIncome)}` : ""}, less ${money(gap.taxOnIncome)} tax${gap.paycheckDeductions > 0 ? `, ${money(gap.paycheckDeductions)} of paycheck deductions` : ""} and what's saved, leave spending ${money(gap.need)} short, so it's withdrawn`
-      : gap.spendingCut > 0
-        ? `A paycheck is gone: you chose not to withdraw, so spending runs ${money(gap.spendingCut)} under budget`
-        : undefined
-    : undefined;
+  const gapMeta =
+    gap && gap.withdrawal > 0
+      ? `Pay doesn't cover spending: pay ${money(gap.pay)}${gap.ssIncome > 0 ? ` and Social Security ${money(gap.ssIncome)}` : ""}, less ${money(gap.taxOnIncome)} tax${gap.paycheckDeductions > 0 ? `, ${money(gap.paycheckDeductions)} of paycheck deductions` : ""} and what's saved, leave spending ${money(gap.need)} short, so it's withdrawn`
+      : undefined;
   return renderTooltip({
     kind: "money",
     header: `${isPersonFiltered ? personFilterName : ownTotalLabel(yearRow, personFilter)}: ${formatCurrency(empAmount)}`,

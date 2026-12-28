@@ -345,6 +345,7 @@ An heir's step-up in basis: the Bracket Ceiling and withdrawal-strategy rankings
 Roth conversion ladders, 72(t) payments and the five-year clocks: Ledgr counts money converted to a Roth account (a backdoor Roth included) as locked until 59½. If you plan to use one of these, the penalty shown can be too high.
 Medical use of HSA money in retirement: Ledgr taxes every HSA withdrawal as non-medical, so the tax shown can be high.
 Timing inside a year: each year's contributions earn a full year of growth, and each retirement year's withdrawals leave in January.
+Spending above your pay in the months you work in the year the last of you retires: Ledgr counts that pay as enough for those months.
 457(b), SIMPLE IRA and SEP IRA accounts: each has its own limit, so an account entered as another type gets the wrong limit.
 Itemized deductions: every year takes the standard deduction.
 Standard Medicare Part B and D premiums: only the income-based surcharge is counted, so put the premiums in your Retirement budget.

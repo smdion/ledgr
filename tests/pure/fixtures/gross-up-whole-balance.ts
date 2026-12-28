@@ -224,7 +224,6 @@ const CAPTURED: Omit<FixtureInput, "asOfDate"> = {
   enableIrmaaAwareness: false,
   irmaaOnTopOfBudget: false,
   gapYearStopSaving: false,
-  gapYearDraws: true,
   primaryPersonId: 1,
   enableAcaAwareness: false,
   householdSize: 2,

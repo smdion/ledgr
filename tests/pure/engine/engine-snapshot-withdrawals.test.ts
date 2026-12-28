@@ -411,6 +411,7 @@ describe("engine snapshot parity", () => {
       retirementYear: AS_OF.getFullYear() + 30,
       projectionEndYear: AS_OF.getFullYear() + 55,
       currentSalary: 150000,
+      annualExpenses: 24000, // within the pay's take-home: nothing drawn before retirement
       accumulationOverrides: [
         { year: 2028, contributionRate: 0.4, notes: "Aggressive savings" },
         { year: 2032, reset: true, notes: "Revert to defaults" },

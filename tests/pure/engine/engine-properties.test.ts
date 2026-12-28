@@ -158,7 +158,9 @@ describe("two owners' accounts held in parts, Retirement and Portfolio", () => {
       fc.property(
         arbitraryPartsHousehold(),
         fc.double({ min: 0, max: 3, noNaN: true }),
-        (input, scale) => {
+        (household, scale) => {
+          // A draw is split by balance across owners: with no budget before retirement, none is taken.
+          const input: ProjectionInput = { ...household, annualExpenses: 0 };
           const scaled: ProjectionInput = {
             ...input,
             individualAccounts: input.individualAccounts.map((ia) =>

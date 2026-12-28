@@ -128,15 +128,15 @@ const payByPerson = (
   return id === undefined ? undefined : { [id]: pay.total };
 };
 
-/** Whether the year is year 0 as the retirement year, the household paid, but with no job ending
- *  in it (no work months): it is then retired all year, and its pay is left out. */
+/** Whether year 0 is retired all year though the household is paid in it: the typed retirement year
+ *  is this one or an earlier one, and no job ends in it (no work months). Its pay is left out. */
 const payLeftOut = (
   input: Pick<ProjectionInput, "asOfDate" | "retirementYear" | "currentSalary">,
   setup: Pick<DecumulationYear["setup"], "year" | "workMonths">,
 ) =>
   input.currentSalary > 0 &&
   Object.keys(setup.workMonths ?? {}).length === 0 &&
-  setup.year === input.retirementYear &&
+  setup.year >= input.retirementYear &&
   setup.year === input.asOfDate.getFullYear();
 
 /** The work months' `wages` as their tax year reads them (`taxYearWages`). In a split year 0,

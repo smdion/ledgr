@@ -29,7 +29,7 @@ Result: 153 household-years, 454 account-years, 0 problems. Changing one tax cel
 
 - `contributions`: employee, match, overflow and lump sums.
 - `withdrawals`: after-tax money that leaves the accounts for spending.
-- `tax`: federal tax and penalty paid out of the accounts. In a retirement year that is all of it. In a gap year it is what the draw and Social Security add on top of the tax already taken from pay (`wage_only_tax`). In other working years pay covers the budget, so it is 0.
+- `tax`: federal tax and penalty paid out of the accounts. In a retirement year that is all of it. In a gap year (a working year whose pay is short of spending) it is what the draw and Social Security add on top of the tax already taken from pay (`wage_only_tax`). In other working years pay covers the budget, so it is 0. Portfolio saving gives way before anything is drawn: H5 saves less of its $6,000 in 2026-2029 (2026: 130,000 - 36,000 - 9,945 - 19,934 - 62,000 = $2,121).
 - `gross_distributions = withdrawals + tax + reinvested`. Reinvested RMD money moves between accounts, so it isn't in the balance line.
 
 Spending check, retirement and gap years: `withdrawals + social_security + take_home + unmet_need = spending`, within a few cents (the gross-up stops at the first whole cent that covers the need).

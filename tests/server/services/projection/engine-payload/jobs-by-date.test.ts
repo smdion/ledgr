@@ -136,6 +136,19 @@ describe("the Projection pays each job between its own dates", () => {
     expect(year(2029)).toEqual([90_000, 9_000]);
   });
 
+  // Alex is 65 in 2050. The job with no last day ends as 2050 starts; the part-time one pays through
+  // 2055, so withdrawals start in 2056.
+  it("a part-time job past the retirement age pays to its last day", async () => {
+    const year = await plan([
+      { annualSalary: "90000", startDate: "2020-01-01" },
+      { annualSalary: "30000", startDate: "2050-01-01", endDate: "2055-12-31" },
+    ]);
+    expect(year(2049)).toEqual([90_000, 9_000]);
+    expect(year(2050)).toEqual([30_000, 3_000]);
+    expect(year(2055)).toEqual([30_000, 3_000]);
+    expect(() => year(2056)).toThrow("2056 not working");
+  });
+
   // Balances of August 1, 2025, read on January 1, 2026: the old job is over and the new one runs.
   it("jobs are read against today, not the balances' day", async () => {
     const year = await plan(

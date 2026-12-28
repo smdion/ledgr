@@ -52,6 +52,12 @@ function monthPaydays(payPeriod: string, anchor: Date): number[] {
   return day < 15 ? [day, day + 15] : [day - 15, day];
 }
 
+/** The first payday of `year`, as a time, of a job paid every `step` milliseconds from `anchor`. */
+function firstOfYear(anchor: Date, year: number, step: number): number {
+  const toFirst = Math.ceil((Date.UTC(year, 0, 1) - anchor.getTime()) / step);
+  return anchor.getTime() + toFirst * step;
+}
+
 /** Every payday of `year` on a job's calendar, in order: walked from `anchor` (anchorPayday) by
  *  the week, or on its days of the month, a day past a month's end being its last. */
 export function paydaysInYear(
@@ -70,11 +76,9 @@ export function paydaysInYear(
     );
   }
   const step = interval * MS_PER_DAY;
-  const jan1 = Date.UTC(year, 0, 1);
   const december31 = Date.UTC(year, 11, 31);
-  const toFirst = Math.ceil((jan1 - anchor.getTime()) / step);
   const paydays: Date[] = [];
-  let payday = anchor.getTime() + toFirst * step;
+  let payday = firstOfYear(anchor, year, step);
   for (; payday <= december31; payday += step) paydays.push(new Date(payday));
   return paydays;
 }
@@ -172,13 +176,20 @@ export function contribRemainingFraction(
   }
 }
 
-/** The paydays of `asOfDate`'s year through that day. */
+/** The paydays of `asOfDate`'s year through that day. A Simulation counts a year's checks in every
+ *  working year of every trial, so a job paid by the week is counted without listing its paydays. */
 export function countPeriodsElapsed(
   asOfDate: PayCalendarDay,
   payPeriod: string,
   anchorPayDate: Date,
 ): number {
   const year = asOfDate.getUTCFullYear();
+  const interval = WEEKLY_INTERVAL_DAYS[payPeriod];
+  if (interval !== undefined) {
+    const step = interval * MS_PER_DAY;
+    const first = firstOfYear(anchorPayDate, year, step);
+    return Math.max(0, Math.floor((asOfDate.getTime() - first) / step) + 1);
+  }
   return paydaysInYear(payPeriod, anchorPayDate, year).filter(
     (payday) => payday <= asOfDate,
   ).length;

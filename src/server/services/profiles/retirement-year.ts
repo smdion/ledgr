@@ -43,6 +43,5 @@ export async function householdWithdrawalsStart(
   const planned = await plannedRetirements(db, reads);
   if (planned.length === 0) return null;
   const jobs = await listJobs(db);
-  const earnerIds = plannedJobs(jobs, asOf).map((j) => j.personId);
-  return planWithdrawalsStartYear(planned, earnerIds);
+  return planWithdrawalsStartYear(planned, plannedJobs(jobs, asOf));
 }

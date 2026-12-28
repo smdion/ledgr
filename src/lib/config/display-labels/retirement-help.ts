@@ -5,9 +5,10 @@ import { MONEY_GUY_PICK_SENTENCE } from "./glide-path-names";
 
 /** The Timeline section's tips. */
 export const TIMELINE_TIPS = {
-  retirementAge: "When contributions stop and withdrawals begin.",
+  retirementAge:
+    "When contributions stop and withdrawals begin. A job whose last day is later pays until that day, and withdrawals begin after it.",
   gapYears:
-    "Years someone with a job has stopped before everyone retires: one person retired first, or a job ended early. Withdrawals for good haven't started yet. The projection marks these years in the Phase column; hover one to see the money.",
+    "Years someone with a job has stopped before everyone retires: one person retired first, or a job ended early. Withdrawals for good haven't started yet. In these years, as in any working year, what pay doesn't cover comes out of your accounts.",
 };
 
 /** The Healthcare section's tips. */

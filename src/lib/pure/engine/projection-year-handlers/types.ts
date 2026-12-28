@@ -256,11 +256,8 @@ export type PreYearSetup = YearPhase & {
    *  theirs zeroed, in spec order. Undefined = state.contributionSpecs as
    *  they are. */
   yearSpecs?: ContributionSpec[];
-  /** Someone isn't at work this year and has stopped (`someoneStopped`), so
-   *  pay may not cover the budget. */
-  gapYear: boolean;
-  /** Nobody saves this year: nobody's at work, or the household chose to
-   *  stop in gap years. */
+  /** Nobody saves this year: nobody's at work, or the household chose to stop
+   *  saving once someone has stopped work (`someoneStopped`). */
   savingStopped: boolean;
 };
 

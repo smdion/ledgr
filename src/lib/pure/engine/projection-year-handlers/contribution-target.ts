@@ -30,12 +30,15 @@ export function partYearBasis(
   activeBaseYearEmployerMatch: ProjectionLoopState["activeBaseYearEmployerMatch"],
   firstYearFraction: number,
   contributionSpecs: ProjectionLoopState["contributionSpecs"],
+  /** The year's specs aren't the plan's: someone away, or some saving cut. */
+  hasOwnSpecs: boolean,
 ) {
   // Year 0 reads the paycheck's per-account amounts (salary × rate can make false overflow),
-  // unless someone isn't at work: only the specs know that. A job that starts or ends: its cut below.
+  // unless the year has specs of its own: only they know what isn't saved. A job that starts or
+  // ends: its cut below.
   const useRealContributions =
     yearIndex === 0 &&
-    !setup.yearSpecs &&
+    !hasOwnSpecs &&
     activeBaseYearContributions &&
     activeBaseYearEmployerMatch;
 
@@ -55,6 +58,7 @@ export function yearContributionTarget(
     config: ReturnType<typeof resolveAccumulationConfig>;
     lgf: LimitGrowth;
     contributionSpecs: ProjectionLoopState["contributionSpecs"];
+    hasOwnSpecs: boolean;
   },
 ) {
   const { useRealContributions, proRate, totalLateYearCut } = basis;
@@ -164,16 +168,16 @@ export function yearContributionTarget(
   }
   const { personPay } = amounts;
   const sized = { targetContribution, yearEmployerMatch, personPay };
-  // A gap year pays only some of a category's match: each spec's weight in it comes from the
-  // year's own dollars.
-  const gapMatch = setup.gapYear ? specMatch : undefined;
+  // A year with specs of its own (someone away, or some saving cut) pays only some of a
+  // category's match: each spec's weight in it comes from the year's own dollars.
+  const ownMatch = terms.hasOwnSpecs ? specMatch : undefined;
   return {
     ...sized,
     contribution,
     matchBySpec,
-    employerWeight: gapMatch
+    employerWeight: ownMatch
       ? (spec: ContributionSpec) =>
-          safeDivide(gapMatch(spec), yearEmployerMatch[spec.category], 0)
+          safeDivide(ownMatch(spec), yearEmployerMatch[spec.category], 0)
       : match.weight,
   };
 }

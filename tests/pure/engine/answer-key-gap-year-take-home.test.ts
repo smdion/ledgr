@@ -270,6 +270,223 @@ describe("answer key: a gap year paid from locked money, by the raise typed", ()
   });
 });
 
+describe("answer key: one spouse already retired, the other's pay below the budget", () => {
+  // Ann retired before the plan and has no job in it: nobody stops work while it runs. Bo earns
+  // 60,000 with no raise and saves 6%, 3,600, pre-tax: 300 a check. The 2026 table is 0% to 32,200,
+  // then 10%. A check: (60,000 − 3,600 − 32,200) × 10% / 12 = 201.67; Social Security 310, Medicare
+  // 72.50. Net 5,000 − 300 − 201.67 − 382.50 = 4,115.83, the year 49,389.96. Budget 96,000: short
+  // 46,610.04.
+  // 2032: the table's 32,200 × 1.03^6 = 38,448.48, tax (56,400 − 38,448.48) × 10% / 12 = 149.60,
+  // net 4,167.90, the year 50,014.80. Budget 96,000 × 1.03^6 = 114,629.02: short 64,614.22.
+  it("engine/ONE-RETIRED [ENG-15] draws 46,610.04 in 2026 and 64,614.22 in 2032", () => {
+    const table = [
+      { threshold: 0, baseWithholding: 0, rate: 0 },
+      { threshold: 32_200, baseWithholding: 0, rate: 0.1 },
+    ];
+    const bo401k = withAccountId(acct("Bo 401k", "401k", 0, 2));
+    const rates = household([]).decumulationDefaults.distributionTaxRates;
+    const rows = calculateProjection(
+      household(
+        [acct("Bo Brokerage", "brokerage", 1_000_000, 2, "afterTax"), bo401k],
+        {
+          asOfDate: START,
+          currentAge: 60,
+          birthYear: 1966,
+          perPersonBirthYears: [1966, 1966],
+          socialSecurityEntries: people,
+          retirementYear: 2033,
+          retirementYearByPerson: { 2: 2033 },
+          projectionEndYear: 2061,
+          salaryByPerson: { 2: 60_000 },
+          currentSalary: 60_000,
+          salaryGrowthRate: 0,
+          annualExpenses: 96_000,
+          decumulationAnnualExpenses: 96_000,
+          inflationRate: 0.03,
+          paychecks: {
+            taxYear: 2026,
+            byPerson: {
+              2: {
+                ...BO_PAYCHECK,
+                deductions: [],
+                contributionAccounts: [
+                  {
+                    name: "Bo 401k",
+                    annualContribution: 3_600,
+                    perPeriodContribution: 300,
+                    rateOfGross: 0.06,
+                    taxTreatment: "pre_tax",
+                    isPayrollDeducted: true,
+                    fromBonus: false,
+                    group: "retirement",
+                    employerMatch: 0,
+                    employerMatchOnBonus: 0,
+                    employerMatchTaxTreatment: "pre_tax",
+                    ficaExemptAnnualCap: null,
+                  },
+                ],
+                taxBrackets: {
+                  ...BO_PAYCHECK.taxBrackets,
+                  brackets: [
+                    { min: 0, max: 32_200, rate: 0 },
+                    { min: 32_200, max: null, rate: 0.1 },
+                  ],
+                },
+              },
+            },
+          },
+          contributionSpecs: [
+            {
+              category: "401k",
+              name: "Bo 401k",
+              method: "percent_of_salary",
+              value: 0.06,
+              salaryFraction: 1,
+              personPayShare: 1,
+              baseAnnual: 3_600,
+              taxTreatment: "pre_tax",
+              personId: 2,
+              ownerName: "Bo",
+              allocationPriority: 0,
+              contributionAccountId: 1,
+              account: paysInto(bo401k),
+            },
+          ],
+        },
+        {
+          distributionTaxRates: {
+            ...rates,
+            taxBrackets: table,
+            standardDeduction: undefined,
+            taxDataYear: 2026,
+          },
+        },
+      ),
+    ).projectionByYear;
+    const needIn = (year: number) => {
+      const row = rows.find((r) => r.year === year);
+      assert(row?.phase === "accumulation" && row.gapDraw, `${year} draws`);
+      expect(row.savingStopped).toBeUndefined();
+      return row.gapDraw.need;
+    };
+    cents(
+      { y2026: needIn(2026), y2032: needIn(2032) },
+      { y2026: 46_610.04, y2032: 64_614.22 },
+    );
+  });
+});
+
+describe("answer key: saving paid from the bank stops before savings are drawn", () => {
+  // Bo's paycheck above brings home 48,433.56 in 2026. From the bank he puts 6,000 a year in a
+  // Roth IRA and 2,000 in a Portfolio brokerage, after tax, so neither moves his paycheck.
+  const bank = (
+    annualExpenses: number,
+    /** The IRA row's own fields: paid from the bank unless they say otherwise. */
+    ira: { outsidePayroll?: true } = { outsidePayroll: true },
+  ) => {
+    const roth = withAccountId(acct("Bo Roth IRA", "ira", 0, 2, "taxFree"));
+    const portfolio = withAccountId({
+      ...acct("Bo Portfolio", "brokerage", 0, 2, "afterTax"),
+      parentCategory: "Portfolio",
+    });
+    const spec = {
+      method: "fixed_annual" as const,
+      salaryFraction: 0,
+      personId: 2,
+      ownerName: "Bo",
+      allocationPriority: 0,
+      contributionScaling: "fixed_amount" as const,
+    };
+    const rates = household([]).decumulationDefaults.distributionTaxRates;
+    const row = calculateProjection(
+      household(
+        [
+          acct("Bo Brokerage", "brokerage", 1_000_000, 2, "afterTax"),
+          roth,
+          portfolio,
+        ],
+        {
+          asOfDate: START,
+          currentAge: 60,
+          birthYear: 1966,
+          perPersonBirthYears: [1966, 1966],
+          socialSecurityEntries: people,
+          retirementYear: 2036,
+          retirementYearByPerson: { 1: 2026, 2: 2036 },
+          projectionEndYear: 2036,
+          salaryByPerson: { 1: 50_000, 2: 60_000 },
+          currentSalary: 110_000,
+          annualExpenses,
+          decumulationAnnualExpenses: annualExpenses,
+          paychecks: { taxYear: 2026, byPerson: { 2: BO_PAYCHECK } },
+          contributionSpecs: [
+            {
+              ...spec,
+              ...ira,
+              category: "ira",
+              name: "Bo Roth IRA",
+              value: 6_000,
+              baseAnnual: 6_000,
+              taxTreatment: "tax_free",
+              parentCategory: "Retirement",
+              contributionAccountId: 1,
+              account: paysInto(roth),
+            },
+            {
+              ...spec,
+              outsidePayroll: true,
+              category: "brokerage",
+              name: "Bo Portfolio",
+              value: 2_000,
+              baseAnnual: 2_000,
+              taxTreatment: "after_tax",
+              parentCategory: "Portfolio",
+              contributionAccountId: 2,
+              account: paysInto(portfolio),
+            },
+          ],
+        },
+        {
+          distributionTaxRates: {
+            ...rates,
+            taxBrackets: returnTable,
+            standardDeduction: undefined,
+            taxDataYear: 2026,
+          },
+        },
+      ),
+    ).projectionByYear.find((r) => r.year === 2026);
+    assert(row?.phase === "accumulation", "2026 is a working year");
+    const saved = (category: string) =>
+      row.slots.find((s) => s.category === category)?.employeeContrib ?? 0;
+    return {
+      ira: saved("ira"),
+      brokerage: saved("brokerage"),
+      need: row.gapDraw?.need ?? 0,
+    };
+  };
+
+  it("engine/BANK-covered [ENG-15] pay that covers it all: all 8,000 saved, nothing drawn", () => {
+    // 48,433.56 − 40,000 = 8,433.56 left, over the 8,000.
+    cents(bank(40_000), { ira: 6_000, brokerage: 2_000, need: 0 });
+  });
+
+  it("engine/BANK-part [ENG-15] pay that covers half: each row saves half, nothing drawn", () => {
+    // 48,433.56 − 44,433.56 = 4,000 left of the 8,000.
+    cents(bank(44_433.56), { ira: 3_000, brokerage: 1_000, need: 0 });
+  });
+
+  it("engine/BANK-none [ENG-15] pay under the budget: none saved, and the draw is spending alone", () => {
+    // 100,000 − 48,433.56 = 51,566.44; the 8,000 isn't in it.
+    cents(bank(100_000), { ira: 0, brokerage: 0, need: 51_566.44 });
+  });
+
+  it("engine/BANK-payroll [ENG-15] retirement saving taken from the paycheck goes on", () => {
+    // The IRA's 6,000 stays: 51,566.44 + 6,000.
+    cents(bank(100_000, {}), { ira: 6_000, brokerage: 0, need: 57_566.44 });
+  });
+});
+
 describe("answer key: a cut gap year 0's paychecks save what the cut slots hold", () => {
   // As of July 10, year 0 has 6 months left (proRate 0.5). Bo is paid on the
   // 5th, so July's check is paid: 5 of 12 checks are left. He saves 12,000 a
@@ -286,10 +503,8 @@ describe("answer key: a cut gap year 0's paychecks save what the cut slots hold"
   // 950.00 a check: tax (48,600.05 − 10,000) × 10% / 12 = 321.67; take-home
   // 5,000 − 321.67 − 382.50 = 4,295.83, the year 51,549.96, 25,774.98 in
   // the plan. Need 21,055 − (25,774.98 − 4,749.98) = 30.00, under the $50
-  // floor: no draw, need 0. Withheld (321.67 + 382.50) × 12 × 0.5 = 4,225.02.
-  // The first sizing's cut (1,000) on the cut slot would save 11,499.96 and
-  // withhold 4,219.98.
-  it("engine/D7-cut-saving [ENG-15] the cut year's checks save 11,399.95: 4,225.02 withheld", () => {
+  // floor: no draw.
+  it("engine/D7-cut-saving [ENG-15] the year holds 4,749.98 of the 5,000 and draws nothing", () => {
     const portfolio401k = {
       ...acct("Bo Portfolio 401k", "401k", 0, 2),
       parentCategory: "Portfolio",
@@ -355,11 +570,9 @@ describe("answer key: a cut gap year 0's paychecks save what the cut slots hold"
     const row = calculateProjection(input).projectionByYear.find(
       (r) => r.year === 2026,
     );
-    assert(row?.phase === "accumulation" && row.gapDraw, "2026 is a gap year");
-    const { need, contributions, taxOnIncome } = row.gapDraw;
-    cents(
-      { need, contributions, taxOnIncome },
-      { need: 0, contributions: 4_749.98, taxOnIncome: 4_225.02 },
-    );
+    assert(row?.phase === "accumulation", "2026 is a working year");
+    expect(row.gapDraw).toBeUndefined();
+    const saved = row.slots.reduce((sum, s) => sum + s.employeeContrib, 0);
+    cents({ saved }, { saved: 4_749.98 });
   });
 });

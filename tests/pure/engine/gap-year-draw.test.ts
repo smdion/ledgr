@@ -1,6 +1,6 @@
 /**
- * Years a paycheck is gone before the plan retires: the budget's shortfall
- * comes out of the accounts. Fictional households; see gap-year-draw.ts.
+ * Years before withdrawals start: spending the pay doesn't cover comes out of
+ * the accounts. Fictional households; see gap-year-draw.ts.
  */
 import { assert, describe, expect, it } from "vitest";
 import { calculateProjection, gapUnmetNeedMaterial } from "@/lib/pure/engine";
@@ -68,7 +68,7 @@ describe("gap-year draw", () => {
       annualExpenses: 40000,
       decumulationAnnualExpenses: 40000,
     });
-    expect(year(covered, 2031).gapDraw?.withdrawal).toBe(0);
+    expect(year(covered, 2031).gapDraw).toBeUndefined();
     expect(year(couple(), 2034).retirementBalance).toBeLessThan(
       year(covered, 2034).retirementBalance,
     );
@@ -96,12 +96,42 @@ describe("gap-year draw", () => {
     expect(year(single, 2030).gapDraw?.need).toBeCloseTo(60000, -2);
   });
 
-  it("a job that hasn't started changes nothing", () => {
+  it("a job that hasn't started pays nothing yet: the year draws what the other's pay leaves", () => {
     const input = couple({
       retirementYearByPerson: undefined,
       jobs: planJobs({ 2: { pay: 60_000, start: 2032 } }),
     });
-    expect(year(input, 2030).gapDraw).toBeUndefined();
+    // Ann's $100,000 brings home $72,350 of the $100,000 budget (flat 20% and payroll tax), less
+    // a cent a check here and there.
+    expect(year(input, 2030).gapDraw?.need).toBeCloseTo(27650, 0);
+    expect(year(input, 2032).gapDraw).toBeUndefined();
+  });
+
+  it("a year with everyone at work draws too, when the budget is over take-home", () => {
+    // $160,000 of pay brings home $115,760 (20% and 7.65%): a $120,000 budget is $4,240 short.
+    const input = couple({ annualExpenses: 120_000 });
+    expect(year(input, 2028).gapDraw?.need).toBeCloseTo(4240, 0);
+    expect(year(input, 2028).savingStopped).toBeUndefined();
+  });
+
+  it("with no budget there is no spending to fall short of", () => {
+    const input = couple({ annualExpenses: 0 });
+    expect(year(input, 2028).gapDraw).toBeUndefined();
+    expect(year(input, 2031).gapDraw).toBeUndefined();
+  });
+
+  it("a job with a last day pays until it, whatever retirement age is typed", () => {
+    // Ann's typed year is 2030; her $30,000 job runs to the end of 2032.
+    const input = couple({
+      salaryByPerson: { 1: 30_000, 2: 60_000 },
+      currentSalary: 90_000,
+      jobs: planJobs({
+        1: { pay: 30_000, end: 2032 },
+        2: { pay: 60_000 },
+      }),
+    });
+    expect(year(input, 2032).gapDraw?.pay).toBe(90_000);
+    expect(year(input, 2033).gapDraw?.pay).toBe(60_000);
   });
 
   it("money locked until 59½ pays what nothing else can, its 10% on top", () => {
@@ -161,19 +191,6 @@ describe("the household's choices for these years", () => {
       2029,
     );
     expect(before.totalEmployee).toBeGreaterThan(0);
-  });
-
-  it("don't draw: balances untouched, spending cut, and the plan doesn't fail", () => {
-    const input = couple({ gapYearDraws: false });
-    const { gapDraw } = year(input, 2031);
-    assert(gapDraw);
-    expect(gapDraw.withdrawal).toBe(0);
-    expect(gapDraw.spendingCut).toBeGreaterThan(0);
-    expect(gapDraw.unmetNeed).toBe(0);
-    expect(assessPlan(calculateProjection(input)).succeeded).toBe(true);
-    expect(year(input, 2034).retirementBalance).toBeGreaterThan(
-      year(couple(), 2034).retirementBalance,
-    );
   });
 
   it("stop saving with no contribution specs: nothing saved, no match", () => {
@@ -358,7 +375,6 @@ describe("gap-year figures (pins current behavior)", () => {
       pay: 60000,
       slots: [["ira", 0, 56590, 56590]],
       spending: 100000,
-      spendingCut: 0,
       ssIncome: 0,
       taxCost: 0,
       taxOnIncome: 16590,
@@ -378,7 +394,6 @@ describe("gap-year figures (pins current behavior)", () => {
       pay: 60000,
       slots: [["ira", 0, 36670, 36670]],
       spending: 100000,
-      spendingCut: 0,
       ssIncome: 24000,
       taxCost: 0,
       taxOnIncome: 20670,
@@ -410,7 +425,6 @@ describe("gap-year figures (pins current behavior)", () => {
       pay: 60000,
       slots: [["ira", 70737.5, 0, 70737.5]],
       spending: 100000,
-      spendingCut: 0,
       ssIncome: 0,
       taxCost: 14147.5,
       taxOnIncome: 16590,
@@ -443,7 +457,7 @@ describe("a gap year's Portfolio saving", () => {
       (a) => a.name === "Bo Portfolio Roth",
     )?.contribution;
     const skipWarning = noteTexts(row.warnings).find((w) =>
-      w.includes("Portfolio saving"),
+      w.includes("saving skipped"),
     );
     return { row, saved, skipWarning };
   };
@@ -451,23 +465,20 @@ describe("a gap year's Portfolio saving", () => {
   it("pay that covers the saving: all of it saved, nothing drawn", () => {
     // $43,410 − $30,000 spending = $13,410 left, over the $6,000.
     const { row, saved, skipWarning } = run(30000);
-    expect(row.gapDraw?.taxOnIncome).toBe(16590);
     expect(saved).toBe(6000);
     expect(row.totalEmployee).toBe(6000);
-    expect(row.gapDraw?.withdrawal).toBe(0);
+    expect(row.gapDraw).toBeUndefined();
     expect(skipWarning).toBeUndefined();
   });
 
   it("pay that covers part: that part saved, the rest skipped and warned", () => {
     // $43,410 − $40,000 = $3,410 saved; $2,590 skipped, not drawn.
     const { row, saved, skipWarning } = run(40000);
-    expect(row.gapDraw?.taxOnIncome).toBe(16590);
     expect(saved).toBe(3410);
     expect(row.totalEmployee).toBe(3410);
-    expect(row.gapDraw?.need).toBe(0);
-    expect(row.gapDraw?.withdrawal).toBe(0);
+    expect(row.gapDraw).toBeUndefined();
     expect(skipWarning).toBe(
-      "2031: $2,590 of Portfolio saving skipped: the pay left after spending doesn't cover it, and a gap year draws for spending only.",
+      "2031: $2,590 of saving skipped: the pay left after spending doesn't cover it, and a working year draws for spending only.",
     );
   });
 
@@ -479,7 +490,7 @@ describe("a gap year's Portfolio saving", () => {
     expect(row.totalEmployee).toBe(0);
     expect(row.gapDraw?.need).toBe(56590);
     expect(row.gapDraw?.contributions).toBe(0);
-    expect(skipWarning).toContain("2031: $6,000 of Portfolio saving skipped");
+    expect(skipWarning).toContain("2031: $6,000 of saving skipped");
   });
 
   it("a working year saves it all", () => {
@@ -753,7 +764,7 @@ describe("a gap year's stock-plan discount", () => {
 describe("a gap year's brokerage ramp", () => {
   const ramp = { brokerageContributionRamp: 1000 };
   const skipped =
-    "2031: $5,000 of Portfolio saving skipped: the pay left after spending doesn't cover it, and a gap year draws for spending only.";
+    "2031: $5,000 of saving skipped: the pay left after spending doesn't cover it, and a working year draws for spending only.";
 
   it("with no Portfolio brokerage it is Portfolio saving too: skipped and warned", () => {
     // $100,000 − ($60,000 − $16,590) = $56,590.
@@ -784,7 +795,7 @@ describe("a gap year's brokerage ramp", () => {
     const row = year(toSimpleTaxMode(couple(ramp), parts), 2031);
     expect(row.brokerageRampContribution).toBe(0);
     expect(
-      noteTexts(row.warnings).some((w) => w.includes("Portfolio saving")),
+      noteTexts(row.warnings).some((w) => w.includes("saving skipped")),
     ).toBe(false);
   });
 

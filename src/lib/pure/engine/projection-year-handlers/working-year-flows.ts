@@ -21,8 +21,8 @@ import { yearTaxRates } from "../bracket-growth";
 import { growYearTaxTables } from "./year-tax-tables";
 import { gainsYearOf } from "./work-pay";
 
-/** The year's contributions credited and spread to each account, the gap
- *  year's draw, the year's growth and the brokerage withdrawals and goals. */
+/** The year's contributions credited and spread to each account, the draw for spending
+ *  past its pay, the year's growth and the brokerage withdrawals and goals. */
 export function runWorkingYearFlows(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
@@ -82,13 +82,9 @@ export function runWorkingYearFlows(
   settle(ctx, state, "accumulation.gapDraw");
   const wages = workingYearWages(ctx, setup, sized, sized.wagesBefore);
   const income = wholeTaxYear(
-    workingYearIncome(wages, gapRun?.income),
+    workingYearIncome(wages, gapRun.income),
     // RMD and one-time expense money stays whole; a working year converts nothing.
-    {
-      share: proRate,
-      saleGains: 0,
-      ...(gapRun?.wholeMoney ?? { rmdAdded: 0, portfolioRmd: 0 }),
-    },
+    { share: proRate, saleGains: 0, ...gapRun.wholeMoney },
     ctx.input.filingStatus,
   );
 

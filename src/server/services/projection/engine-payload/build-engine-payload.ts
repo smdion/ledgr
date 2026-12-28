@@ -10,6 +10,8 @@ import {
   householdTimeline,
   planEndAge,
   planWithdrawalsStartAge,
+  stopsWorkingYear,
+  withLastDays,
 } from "@/lib/pure/household/household-timeline";
 import {
   loadGrowthModel,
@@ -168,8 +170,12 @@ export async function buildEnginePayload(
     currentYear,
   );
 
-  const { perPersonSettings, enginePeople, notes, householdPerson } =
-    perPersonSettingsFor(people, profileRows, opts);
+  const {
+    perPersonSettings: typedSettings,
+    enginePeople,
+    notes,
+    householdPerson,
+  } = perPersonSettingsFor(people, profileRows, opts);
   const { budgetProfileSummaries } = await budgetSummaries(
     allBudgetProfiles,
     allBudgetItems,
@@ -179,13 +185,20 @@ export async function buildEnginePayload(
 
   // The jobs the plan pays, each between its own dates, read against today (the balances are the
   // snapshot's), and the ones that are each person's pay today.
-  const planned = plannedJobs(patchedJobs, opts.asOf);
+  const planned = withLastDays(
+    plannedJobs(patchedJobs, opts.asOf),
+    typedSettings,
+  );
+  const perPersonSettings = typedSettings.map((person) => ({
+    ...person,
+    stopsWorkingYear: stopsWorkingYear(person, planned),
+  }));
   const activeJobs = todaysJobs(planned, opts.asOf);
   // Every date in the plan, from each person's own age and dates.
   const timeline = householdTimeline({
     people: perPersonSettings,
     primaryPersonId: primaryPerson.id,
-    earnerIds: activeJobs.map((j) => j.personId),
+    jobs: planned,
     baseYear: currentYear,
   });
   const age = timeline.currentAge;
@@ -575,7 +588,6 @@ export async function buildEnginePayload(
     enableIrmaaAwareness: settings.enableIrmaaAwareness,
     irmaaOnTopOfBudget: settings.irmaaOnTopOfBudget,
     gapYearStopSaving: settings.gapYearStopSaving,
-    gapYearDraws: settings.gapYearDraws,
     primaryPersonId: primaryPerson.id,
     ...(returnFilerId !== null && { returnFilerPersonId: returnFilerId }),
     enableAcaAwareness: settings.enableAcaAwareness,

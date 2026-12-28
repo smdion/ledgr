@@ -396,7 +396,6 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
     enableIrmaaAwareness: false,
     irmaaOnTopOfBudget: false,
     gapYearStopSaving: false,
-    gapYearDraws: true,
     primaryPersonId: 1,
     enableAcaAwareness: false,
     householdSize: people.length,

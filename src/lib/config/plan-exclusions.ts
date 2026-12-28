@@ -20,6 +20,8 @@ export const PLAN_EXCLUSIONS: readonly string[] = [
   "Medical use of HSA money in retirement: Ledgr taxes every HSA withdrawal as non-medical, so the tax shown can be high.",
   // ENG-07: contributions are credited before the year's growth; draws leave at its start.
   "Timing inside a year: each year's contributions earn a full year of growth, and each retirement year's withdrawals leave in January.",
+  // ENG-15 Gaps: the retirement year's work months aren't drawn for.
+  "Spending above your pay in the months you work in the year the last of you retires: Ledgr counts that pay as enough for those months.",
   // CALCULATIONS § Rules Ledgr doesn't model: 457(b), SIMPLE and SEP limits.
   "457(b), SIMPLE IRA and SEP IRA accounts: each has its own limit, so an account entered as another type gets the wrong limit.",
   // TAX-03; `lib/pure/tax/tax.ts`.

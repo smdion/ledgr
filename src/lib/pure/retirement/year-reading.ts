@@ -44,13 +44,8 @@ export type YearReading = PlanYear & {
     exampleRuns: ExampleRuns | null;
   } | null;
   rates: YearRate[];
-  /** A paycheck is gone and accounts paid or spending was cut: what came in and went out. */
-  gap: {
-    payIn: number;
-    fromAccounts: number;
-    saved: number;
-    spendingCut: number;
-  } | null;
+  /** A working year whose spending accounts helped pay: what came in and went out. */
+  gap: { payIn: number; fromAccounts: number; saved: number } | null;
   /** Retirement years only. Zero means none that year. */
   flows: {
     withdrawal: number;
@@ -195,12 +190,11 @@ export function yearReadingsOf(plan: {
       gap:
         yearRow.phase === "accumulation" &&
         yearRow.gapDraw &&
-        (yearRow.gapDraw.withdrawal > 0 || yearRow.gapDraw.spendingCut > 0)
+        yearRow.gapDraw.withdrawal > 0
           ? {
               payIn: shown(yearRow.gapDraw.pay + yearRow.gapDraw.ssIncome),
               fromAccounts: shown(yearRow.gapDraw.withdrawal),
               saved: shown(yearRow.totalEmployee + yearRow.totalEmployer),
-              spendingCut: shown(yearRow.gapDraw.spendingCut),
             }
           : null,
       flows:

@@ -126,7 +126,7 @@ describe("a year's early-withdrawal penalty in the table row's notices", () => {
       hsa,
     ]);
     expect(yearNotices(year, asIs)).toEqual([
-      "$20,000.00 of this year's spending can't be funded with a paycheck gone.",
+      "$20,000.00 of this year's spending can't be funded by pay or your accounts.",
       "$3,000.00 of this year's withdrawals is locked money, taken because open money ran out: $600.00 early-withdrawal penalty.",
       "Traditional withdrawal cap hit",
     ]);
@@ -219,7 +219,7 @@ describe("a year's unmet need in the table row's notices", () => {
     expect(
       unmetNeedNotice(gapYear({ need: 60000, unmetNeed: 20000 }), asIs),
     ).toBe(
-      "$20,000.00 of this year's spending can't be funded with a paycheck gone.",
+      "$20,000.00 of this year's spending can't be funded by pay or your accounts.",
     );
     expect(
       unmetNeedNotice(gapYear({ need: 60000, unmetNeed: 30 }), asIs),
@@ -241,7 +241,7 @@ describe("a year's unmet need in the table row's notices", () => {
       asIs,
     );
     expect(notices).toEqual([
-      "$20,000.00 of this year's spending can't be funded with a paycheck gone.",
+      "$20,000.00 of this year's spending can't be funded by pay or your accounts.",
       "Traditional withdrawal cap hit",
     ]);
     render(

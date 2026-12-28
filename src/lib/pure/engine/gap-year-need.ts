@@ -1,4 +1,4 @@
-/** What a gap year's pay leaves short of spending: each paycheck's take-home, Social Security, contributions and tax. */
+/** What a working year's pay leaves short of spending: each paycheck's take-home, Social Security, contributions and tax. */
 import { roundToCents, safeDivide, sumBy } from "../../utils/math";
 import { paycheckAtPay, yearTakeHome } from "../paycheck/year-take-home";
 import { socialSecurityForYear } from "./social-security-income";
@@ -16,7 +16,7 @@ import type {
 import type { growYearTaxTables } from "./projection-year-handlers/year-tax-tables";
 import type { rmdIncomeByOwner } from "./projection-year-handlers/decumulation-income";
 
-/** A working year's need before any draw (a gap year's spending its pay leaves short, else 0),
+/** A working year's need before any draw (the spending its pay and Social Security leave short),
  *  the RMDs it owes, and the income and tax tables the draw is priced on. */
 export function gapYearNeed(
   ctx: ProjectionContext,
@@ -37,11 +37,9 @@ export function gapYearNeed(
     yearWages: number;
     /** A whole year of the payroll money W-2 wages leave out, by kind (`fullYearSkipped`): what the paychecks save. */
     saving: { preTax: number; hsa: number };
-    /** The year's tax tables, as a retired year's (65+ deductions included). */
-    tables: ReturnType<typeof growYearTaxTables>;
+    /** The year's tax tables, as a retired year's (65+ deductions included), grown when read. */
+    tables: () => ReturnType<typeof growYearTaxTables>;
     balances: ProjectionLoopState["balances"];
-    /** A gap year draws for its spending; any other working year's pay covers it (need 0). */
-    gapYear: boolean;
     /** Each owner's RMD owed this year, which the year's draw takes first. */
     owed: ReturnType<typeof rmdIncomeByOwner>;
   },
@@ -68,14 +66,17 @@ export function gapYearNeed(
   // The tax owed on the pay with its taxable Social Security, as a retirement year's work months
   // are priced: the draw's tax is stacked on it (`taxAlone`).
   const taxOn = (income: number) =>
-    taxAloneOn(ctx, args.balances, { taxRates, tables }, income);
-  const taxOnIncome = taxOn(wages + taxableSsOn(wages));
+    taxAloneOn(ctx, args.balances, { taxRates, tables: tables() }, income);
+  const taxableSs = taxableSsOn(wages);
+  const taxOnIncome = () => taxOn(wages + taxableSs);
   // The paychecks withheld the wages' tax; Social Security's own is stacked on the wages.
-  // Only a gap year brings its paychecks home: any other year's pay covers its spending.
-  const ssTax = args.gapYear ? taxOnIncome - taxOn(wages) : 0;
-  const { takeHome, withheld, deductions, warnings } = args.gapYear
-    ? paycheckTakeHome(ctx, year, payByPerson, args.saving)
-    : { takeHome: 0, withheld: 0, deductions: 0, warnings: [] };
+  const ssTax = taxableSs > 0 ? taxOnIncome() - taxOn(wages) : 0;
+  const { takeHome, withheld, deductions, warnings } = paycheckTakeHome(
+    ctx,
+    year,
+    payByPerson,
+    args.saving,
+  );
   const brought = takeHome * fraction;
   // Contribution lines inflate with the budget; a typed or carried figure has none.
   const contributionLines =
@@ -87,7 +88,8 @@ export function gapYearNeed(
   const spending = Math.max(0, budget - contributionLines);
   const shortfall =
     spending - (brought + ssIncome - employeeContributions - ssTax);
-  const need = args.gapYear ? roundToCents(Math.max(0, shortfall)) : 0;
+  // With no budget there is no spending to fall short of: saving above take-home draws nothing.
+  const need = spending > 0 ? roundToCents(Math.max(0, shortfall)) : 0;
   const figures = {
     pay,
     ssIncome,
@@ -103,8 +105,8 @@ export function gapYearNeed(
     year,
     age,
     need,
-    /** The year's one-time expenses: drawn beside `need`, never part of it, so the gap year's
-     *  Portfolio saving (sized on `need`) never gives way to them. */
+    /** The year's one-time expenses: drawn beside `need`, never part of it, so the year's
+     *  saving (sized on `need`) never gives way to them. */
     expense: oneTimeExpenseOf(input, year),
     figures,
     warnings,
@@ -113,7 +115,6 @@ export function gapYearNeed(
     taxableSsOn,
     taxRates,
     tables,
-    gapYear: args.gapYear,
     owed: args.owed,
   };
 }

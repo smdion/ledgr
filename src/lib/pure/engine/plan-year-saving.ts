@@ -6,9 +6,9 @@ import { roundToCents, sumBy } from "../../utils/math";
 import { planMonthsLeft } from "../household/household-timeline";
 import { asConfigured } from "./contribution-projection";
 import {
-  hasRetiredEarly,
   type PayInput,
   payRulesOf,
+  runsInto,
 } from "./projection-year-handlers/at-work";
 import { isWorkingYear } from "./projection-year-handlers/year-phase";
 import type { ProjectionInput } from "./types/projection-result";
@@ -42,7 +42,9 @@ export function planYearSaving(
 
   const { jobs } = payRulesOf(input);
   const earners = [...new Set(jobs.flatMap((job) => job.personId ?? []))];
-  const retired = earners.filter((id) => hasRetiredEarly(input, id, year));
+  const retired = earners.filter((id) =>
+    jobs.every((job) => job.personId !== id || !runsInto(input, job, year)),
+  );
   const notStarted = (id: number) =>
     jobs
       .filter((job) => job.personId === id)

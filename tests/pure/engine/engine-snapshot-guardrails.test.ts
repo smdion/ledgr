@@ -489,7 +489,7 @@ describe("engine snapshot parity", () => {
       retirementYear: AS_OF.getFullYear() + 5,
       projectionEndYear: AS_OF.getFullYear() + 15,
       currentSalary: 0,
-      annualExpenses: 85000,
+      annualExpenses: 0, // no pay and no budget until retirement: nothing drawn before it
       decumulationAnnualExpenses: 85000,
       startingBalances: {
         preTax: 1000000,

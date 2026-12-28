@@ -116,16 +116,16 @@ The result is cached. `projectionResultFor` (`projection-result.ts`, with the re
 3. `runWorkingYearFlows` credits lump sums and contributions to the account parts, then grows every part (`growYear`).
 4. `closeYearAccounts` writes the year's rows.
 
-A working year does not look at spending. Pay is taken to cover the budget, and pay left over is not saved. Contributions, lump sums and gap-year draws move first, and then the year's growth is added: a whole year's, or the first year's part. Savings-goal draws and planned brokerage withdrawals come out after growth.
+A working year draws what its spending needs beyond take-home pay and Social Security (`gap-year-need.ts`, `gap-year-draw.ts`). The spending is the budget for the working years. The take-home pay is `calculatePaycheck`'s money lines again (`checkAmounts`), at that year's pay (`src/lib/pure/paycheck/year-take-home.ts`). The draw reuses the retirement year's sizing, routing and tax. When pay covers the budget nothing is drawn, and pay left over is not saved. With no budget there is nothing to draw for. Contributions, lump sums and that draw move first, and then the year's growth is added: a whole year's, or the first year's part. Savings-goal draws and planned brokerage withdrawals come out after growth.
 
 **The year someone retires** comes in two kinds.
 
-- **One person stops before the other.** The years between are still working years. They are "gap years" when the person who stopped has a job in Ledgr. A gap year draws what spending needs beyond take-home pay and Social Security (`gap-year-need.ts`, `gap-year-draw.ts`). The take-home pay is `calculatePaycheck` again, at that year's pay (`src/lib/pure/paycheck/year-take-home.ts`). The draw reuses the retirement year's sizing, routing and tax.
-- **The last person stops.** That year is a retirement year. The months worked in it are paid as wages (`work-pay.ts`), and the draw is taxed on top of them.
+- **One person stops before the other.** The years between are still working years, and draw as any working year does. A profile can stop all saving in the years someone has stopped (`gapYearStopSaving`).
+- **The last person stops.** That year is a retirement year. A job with a last day pays until that day, whatever retirement age is typed, so a later last day moves the retirement year (`stopsWorkingYear`). A job with no last day stops at the typed age. The months worked in it are paid as wages (`work-pay.ts`), and the draw is taxed on top of them.
 
 The first year of a plan is a part year: it counts the months left from the start date.
 
-**Known wrong answer.** A year before withdrawals start draws retirement money for spending only when it is a gap year, and only while the profile's gap-year switch is on. Otherwise it draws only a required withdrawal, a one-time expense, or Portfolio money for a goal or a planned withdrawal. A spouse who is retired with no job entered makes no gap year. Spending above the worker's pay is then not drawn and not reported.
+**Not drawn.** In the year the last person stops work, the months worked count their pay as covering the budget. A shortfall in them is not drawn.
 
 **A retirement year** is `runDecumulationYear`. It calls named stages in order; ARCHITECTURE.md lists all of them. In short:
 
@@ -468,7 +468,7 @@ Some rules come from no law. Ledgr chose them. This part states each one as the 
 - Money never crosses categories. A Retirement contribution's overflow and reinvested required withdrawals go to Retirement brokerage parts. Portfolio overflow, the brokerage ramp and Portfolio lump sums go to Portfolio parts.
 - Brokerage goals and planned withdrawals draw only from Portfolio brokerage accounts.
 - One coupling: a required withdrawal counts its owner's Portfolio-parented Traditional money. It is paid from that owner's Retirement accounts and never spills to a spouse (`enforceOwnerRmds`).
-- A gap year's draw covers spending only. Portfolio saving comes from the pay left after spending; the rest is skipped with a warning (`gap-year-saving.ts`). **Changes.**
+- A working year's draw covers spending only. Saving paid from the bank (an IRA, a brokerage account) and all Portfolio saving come from the pay left after spending. When that doesn't cover them, each is cut by the same share, and what is skipped gets a warning (`gap-year-saving.ts`). Retirement saving taken from the paycheck goes on.
 - One judge decides whether a plan works: `assessPlan`. Unmet spending under $50, or under 1% of the year's need, counts as met.
 - Social Security is one amount per person, at full retirement age, typed in today's dollars. It is adjusted for the claiming age and feeds the spousal benefit. It grows with inflation and is paid from the claim month (`social-security-income.ts`).
 - Each dollar of an account is open or locked in a year (`computeWithdrawalEligibility`). `routeForMode` draws open money first, in the household's own order, then money locked at 10%, then an HSA's at 20%. The penalty shows on the year. "Unmet" means nothing is left to draw, a yearly cap and Portfolio money aside.
@@ -633,7 +633,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 **The joins between steps**
 
-- **Every year before withdrawals start draws what pay and Social Security do not cover.** The gap-year special case and its switch go.
 - Take-home pay in a year one spouse has retired comes from the year's tax, not from withholding.
 - A plan that starts retired charges a conversion's Medicare surcharge once. A year notes when conversions cannot run because no brokerage can pay the tax.
 - "Scales with salary" goes as a choice for a 401(k), IRA or HSA amount. It stays for brokerage.

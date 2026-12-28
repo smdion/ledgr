@@ -43,6 +43,8 @@ export type ContributionSpec = {
   allocationPriority: number;
   /** Parent category from contribution account config (e.g. "Retirement", "Portfolio"). */
   parentCategory?: string;
+  /** The household pays it itself, from the bank; absent = taken from a paycheck. */
+  outsidePayroll?: true;
   /** Account ownership type (from contribution_accounts). */
   ownership?: "individual" | "joint";
   /** Post-retirement contribution behavior (from performance_accounts). */

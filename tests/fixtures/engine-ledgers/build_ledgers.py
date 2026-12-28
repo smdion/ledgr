@@ -123,7 +123,6 @@ def run(h):
         for rr in h["returnRates"]:
             if age[prim] >= rr["fromAge"]: rate = fr(rr["rate"])
         phase = "decumulation" if Y >= retire_y else "accumulation"
-        gap = phase == "accumulation" and any(people[p]["jobs"] and not working(p, Y) for p in people)
         E = rnd(h["annualSpendingToday"] * F)
         ss = {p: (rnd(people[p]["ssAnnualToday"] * F) if age[p] >= people[p]["ssStartAge"] else 0) for p in people}
         SS = sum(ss.values())
@@ -137,7 +136,7 @@ def run(h):
             if age[p] >= rmd_age(by[p]) and tradbase[p] > 0:
                 rmd[p] = rnd(Fr(tradbase[p], 100) / fr(ULT[age[p]]))
         box1 = 0; fica = 0; employee_cash = 0
-        deferred = {}
+        deferred = {}; portfolio = []
         # 1. contributions, match, overflow
         if phase == "accumulation":
             assert not any(rmd.values()), "RMD in an accumulation year: UD-05"
@@ -155,6 +154,9 @@ def run(h):
                         over = amt - room; amt = room
                     deferred[p] = deferred.get(p, 0) + amt
                     assert over == 0 or c.get("overflowTo"), "over limit with no overflow"
+                if A[c["account"]]["parent"] == "Portfolio":
+                    assert c["payroll"] == "aftertax" and not over and not c.get("match"), "Portfolio row not modelled"
+                    portfolio.append((c["account"], amt)); continue
                 fl[c["account"]]["contrib"] += amt
                 if over:
                     t = A[c["overflowTo"]]; fl[t["id"]]["contrib"] += over; t["basis"] += over
@@ -175,20 +177,29 @@ def run(h):
             assert L["year"] < retire_y
         wages = sum(sal.values())
         box1 += wages
-        # pay covers the budget in a non-gap accumulation year: no draw and no tax from balances
+        # every accumulation year: spending past take-home pay and Social Security is drawn
         base_fed = federal(st, Y, F, Fr(box1, 100), Fr(0), Fr(0), n65)["total"] if phase == "accumulation" else Fr(0)
         takehome = 0
-        if gap:
-            fica_wages = wages - sum(rnd(fr(c["value"])) * 100 for c in h["contributions"]
+        if phase == "accumulation":
+            fica_wages = wages - sum(c["value"] * 100 for c in h["contributions"]
                                      if c["payroll"] == "section125" and working(c["person"], Y))
-            assert max(sal.values()) < 18450000, "wage base would bind: not modelled"
+            # the base grows no slower than the limits do
+            assert max(sal.values()) < 18450000 * (1 + lg) ** n, "wage base would bind: not modelled"
             fica = rnd(Fr(fica_wages, 100) * fr("0.0765"))
             takehome = wages - employee_cash - fica - rnd(base_fed)
+            # a draw covers spending only: Portfolio saving keeps what the pay has left after it
+            left = takehome + SS - E
+            for k, amt in portfolio:
+                # short by under $50 counts as covered
+                kept = amt if amt - left < 5000 else max(0, left)
+                fl[k]["contrib"] += kept; A[k]["basis"] += kept
+                left -= kept; takehome -= kept
         need = E - SS - takehome          # after-tax money the balances must deliver
-        if phase == "decumulation" or gap:
+        if phase == "decumulation":
             assert need >= 0, (h["id"], Y, "income above spending: UD-03")
-        else:
-            need = 0
+        elif need < 5000:
+            need = 0                      # covered, or short by under $50: nothing drawn
+        draws_needed = phase == "decumulation" or need > 0
 
         def route(W, final=False):
             """Waterfall. Returns draws {id: cents}, ordinary dollars, gain cents, penalty cents."""
@@ -224,7 +235,7 @@ def run(h):
 
         avail = sum(A[k]["bal"] for k in h["waterfall"] if A[k]["parent"] == "Retirement")
         W = 0; rows_note = ""
-        if phase == "decumulation" or gap:
+        if draws_needed:
             if net(0) >= need:
                 W = 0
             elif net(avail) < need:
@@ -266,7 +277,7 @@ def run(h):
         delivered = gross - taxc
         reinvest = max(0, delivered - max(need, 0)) if topped else 0
         delivered -= reinvest
-        unmet = max(0, need - delivered) if (phase == "decumulation" or gap) else 0
+        unmet = max(0, need - delivered) if draws_needed else 0
         # gross-up residue is under a few cents; anything else is a real unmet need
         if unmet <= 5: unmet = 0
         # 3. post the flows, basis first
@@ -299,7 +310,7 @@ def run(h):
             return s, c, g, e
         s, c, g, e = scope(ret)
         s2, c2, g2, e2 = scope(list(A))
-        row = dict(year=Y, phase=phase + ("-gap" if gap else ""),
+        row = dict(year=Y, phase=phase + ("-gap" if phase == "accumulation" and need > 0 else ""),
             ages=" ".join(f"{p}{age[p]}" for p in age), return_rate=str(float(rate)),
             spending=d(E), social_security=d(SS), wages=d(wages), take_home=d(takehome),
             ret_start=d(s), ret_contributions=d(c), ret_growth=d(g), withdrawals=d(delivered), tax=d(taxc), ret_end=d(e),

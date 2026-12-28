@@ -7,7 +7,8 @@ import { yearPenalty } from "@/lib/pure/accounts/early-withdrawal-penalty";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 
 /** What is wrong with the move in `moveYear` that `run` makes; null when it works. A draw takes
- *  locked money last, so a penalty in a year that pays for a purchase means the purchase needed it. */
+ *  locked money last, so a penalty in a year that pays for a purchase means open money didn't
+ *  cover the year with it. */
 export function moveProblem(
   run: Pick<ProjectionResult, "projectionByYear">,
   moveYear: number,

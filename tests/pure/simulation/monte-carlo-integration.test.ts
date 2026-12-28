@@ -552,7 +552,7 @@ describe("monte carlo integration", () => {
       retirementYear: AS_OF.getFullYear() + 1,
       projectionEndYear: AS_OF.getFullYear() + 31,
       currentSalary: 0,
-      annualExpenses: 200000,
+      annualExpenses: 0, // this year, before retirement, has no budget and draws nothing
       decumulationAnnualExpenses: 200000,
       startingBalances: {
         preTax: 2000000,

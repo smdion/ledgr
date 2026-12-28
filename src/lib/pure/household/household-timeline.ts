@@ -1,10 +1,10 @@
 /**
  * The plan's one timeline: ages count from the primary person; withdrawals start
- * when the last person with a job retires (else the last person's retirement
+ * when the last person with a job stops work (else in the last person's retirement
  * year); the projection runs to the last person's end age.
  */
 import { MONTHS_PER_YEAR } from "@/lib/constants";
-import { ageInYear } from "@/lib/utils/date";
+import { addDays, ageInYear, calendarYear } from "@/lib/utils/date";
 
 type TimelinePerson = {
   personId: number;
@@ -20,24 +20,61 @@ type HouseholdTimeline = {
   retirementYear: number;
   /** The year the projection runs to. */
   projectionEndYear: number;
-  /** Each earner's own retirement year; empty with no earners. */
+  /** Each earner's typed retirement year; empty with no earners. */
   retirementYearByPerson: Record<number, number>;
 };
 
-/** The first year of withdrawals: the last earner's own retirement year,
- *  or the last person's with no earners. */
-export function planWithdrawalsStartYear(
-  people: readonly {
-    personId: number;
-    birthYear: number;
-    retirementAge: number;
-  }[],
-  earnerIds: readonly number[],
+type RetiringPerson = Pick<
+  TimelinePerson,
+  "personId" | "birthYear" | "retirementAge"
+>;
+
+/** A job in the plan: whose, and its last day (YYYY-MM-DD; null: still running). */
+type TimelineJob = { personId: number; endDate: string | null };
+
+/** The year a person's work is over: their typed retirement year, or the year of the day after
+ *  their last job's last day when that is later. */
+export function stopsWorkingYear(
+  person: RetiringPerson,
+  jobs: readonly TimelineJob[],
 ): number {
-  const earners = people.filter((p) => earnerIds.includes(p.personId));
+  const afterJobs = jobs.flatMap((job) =>
+    job.personId === person.personId && job.endDate !== null
+      ? [calendarYear(addDays(job.endDate.slice(0, 10), 1))]
+      : [],
+  );
+  return Math.max(person.birthYear + person.retirementAge, ...afterJobs);
+}
+
+/** The plan's jobs, each with the last day the plan gives it. A job with none ends as its person's
+ *  typed retirement year starts when another job of theirs runs on past it: they leave the one and
+ *  keep the other. */
+export function withLastDays<J extends TimelineJob>(
+  jobs: readonly J[],
+  people: readonly RetiringPerson[],
+): J[] {
+  return jobs.map((job) => {
+    const person = people.find((p) => p.personId === job.personId);
+    if (job.endDate !== null || !person) return job;
+    const typed = person.birthYear + person.retirementAge;
+    return stopsWorkingYear(person, jobs) > typed
+      ? { ...job, endDate: `${typed - 1}-12-31` }
+      : job;
+  });
+}
+
+/** The first year of withdrawals: the year the last earner stops work,
+ *  or the last person's retirement year with no earners. */
+export function planWithdrawalsStartYear(
+  people: readonly RetiringPerson[],
+  jobs: readonly TimelineJob[],
+): number {
+  const earners = people.filter((p) =>
+    jobs.some((job) => job.personId === p.personId),
+  );
   return Math.max(
-    ...(earners.length > 0 ? earners : people).map(
-      (p) => p.birthYear + p.retirementAge,
+    ...(earners.length > 0 ? earners : people).map((p) =>
+      stopsWorkingYear(p, jobs),
     ),
   );
 }
@@ -45,22 +82,22 @@ export function planWithdrawalsStartYear(
 export function householdTimeline(input: {
   people: readonly TimelinePerson[];
   primaryPersonId: number;
-  /** People with a job in the plan. */
-  earnerIds: readonly number[];
+  /** The plan's jobs, held now or later. */
+  jobs: readonly TimelineJob[];
   /** The plan's first calendar year. */
   baseYear: number;
 }): HouseholdTimeline {
-  const { people, primaryPersonId, earnerIds, baseYear } = input;
+  const { people, primaryPersonId, jobs, baseYear } = input;
   const primary =
     people.find((p) => p.personId === primaryPersonId) ?? people[0];
   if (!primary) throw new Error("householdTimeline needs at least one person");
   return {
     currentAge: ageInYear(primary.birthYear, baseYear),
-    retirementYear: planWithdrawalsStartYear(people, earnerIds),
+    retirementYear: planWithdrawalsStartYear(people, jobs),
     projectionEndYear: Math.max(...people.map((p) => p.birthYear + p.endAge)),
     retirementYearByPerson: Object.fromEntries(
       people
-        .filter((p) => earnerIds.includes(p.personId))
+        .filter((p) => jobs.some((job) => job.personId === p.personId))
         .map((p) => [p.personId, p.birthYear + p.retirementAge]),
     ),
   };

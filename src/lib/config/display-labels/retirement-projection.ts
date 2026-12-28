@@ -244,6 +244,7 @@ export const YEAR_READING_LABELS = {
   withdrawal: YEAR_WITHDRAWAL_LABEL,
   fixedReturnPlan: FIXED_RETURN_PLAN,
   yourRate: "Your rate",
+  payShort: "Pay doesn't cover spending",
   rates: {
     return: "Return",
     inflation: "Inflation",

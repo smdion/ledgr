@@ -103,7 +103,6 @@ export function runPreYearSetup(
   // A retired year has nobody left to be away.
   const away = paid ? pay.away : [];
   const nobodyAtWork = paid && pay.nobodyAtWork;
-  const gapYear = paid && pay.someoneStopped;
   // Each per-person spec's salaryFraction follows the year's proportions.
   if (paid && hasPerPersonSalary && effectiveSalary > 0)
     for (const spec of state.contributionSpecs ?? [])
@@ -121,7 +120,8 @@ export function runPreYearSetup(
         : spec,
     );
   const savingStopped =
-    nobodyAtWork || (gapYear && input.gapYearStopSaving === true);
+    nobodyAtWork ||
+    (paid && pay.someoneStopped && input.gapYearStopSaving === true);
   if (savingStopped && !nobodyAtWork)
     yearSpecs = (yearSpecs ?? state.contributionSpecs)?.map((spec) => ({
       ...spec,
@@ -227,7 +227,6 @@ export function runPreYearSetup(
     effectiveSalaryByPerson,
     jobsPay: pay.jobsPay,
     yearSpecs,
-    gapYear,
     savingStopped,
   };
 }

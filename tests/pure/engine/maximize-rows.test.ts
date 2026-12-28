@@ -277,24 +277,26 @@ describe("withStoredAmounts", () => {
   });
 });
 
-describe("a gap year's Portfolio cut", () => {
+describe("a short year's saving cut", () => {
   it("scales a maximize row's part and keeps its weight", () => {
     const portfolio = row(1, 4_000, { parentCategory: "Portfolio" });
-    // A slot with only the field the cut reads.
-    const sized = (kept: number) => ({
-      slots: [{ portfolioContrib: kept } as AccumulationSlot],
+    // A slot with only the field the cut reads: $1,000 at a whole part.
+    const sized = (specs: readonly ContributionSpec[] | undefined) => ({
+      slots: [
+        {
+          employeeContrib: 1_000 * specs![0]!.maximize!.part,
+        } as AccumulationSlot,
+      ],
     });
-    let resized: ContributionSpec[] | undefined;
-    fundGapYearSaving(
+    // Pay is $500 short with all of it saved.
+    const funded = fundGapYearSaving(
       [portfolio],
       0,
-      sized(1_000),
-      (specs) => {
-        resized = specs;
-        return sized(500);
-      },
-      (s) => (s.slots[0]!.portfolioContrib === 1_000 ? 500 : 0),
+      sized([portfolio]),
+      sized,
+      (s) => Math.max(0, s.slots[0]!.employeeContrib - 500),
     );
-    expect(resized?.[0]?.maximize).toEqual({ weight: 4_000, part: 0.5 });
+    expect(funded.specs?.[0]?.maximize).toEqual({ weight: 4_000, part: 0.5 });
+    expect(funded.skipped).toBe(500);
   });
 });
