@@ -2269,7 +2269,7 @@
       {
         "id": "HH-27",
         "section": "Household math",
-        "computes": "Budget totals for the active column",
+        "computes": "Budget totals for the active column, and what a fund made from a budget item gets a month in each Budget Profile",
         "authority": "Ledgr's own rule: annual = active column × 12; month weights only for an explicit blend",
         "status": "Ledgr's own rule",
         "tests": "3 test cases worked out by hand pass.",

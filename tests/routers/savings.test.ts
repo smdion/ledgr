@@ -862,6 +862,138 @@ describe("savings.convertBudgetItemToGoal", () => {
         ]);
       }),
   );
+
+  // The household budget has "Car repairs" at $200 a month. The other profile's own
+  // budget must hold the same total after: as a line, or as what the goal gets there.
+  type OtherLine = {
+    category?: string;
+    amounts: number[];
+    months?: number[];
+    /** The budget-app category each line is linked to. */
+    links?: { service: "ynab" | "actual"; mine: string | null; other: string };
+  };
+  it.each([
+    ["its own amount", { amounts: [150] }, 150, true],
+    [
+      "its own year's mix: (300 × 6 + 100 × 6) ÷ 12",
+      { amounts: [300, 100], months: [6, 6] },
+      200,
+      true,
+    ],
+    [
+      "linked to the YNAB category the goal takes over",
+      {
+        amounts: [150],
+        links: { service: "ynab", mine: "cat-car", other: "cat-car" },
+      },
+      150,
+      true,
+    ],
+    [
+      "linked to the Actual category the goal takes over",
+      {
+        amounts: [150],
+        links: { service: "actual", mine: "cat-car", other: "cat-car" },
+      },
+      150,
+      true,
+    ],
+    [
+      "linked to another YNAB category: it stays",
+      {
+        amounts: [150],
+        links: { service: "ynab", mine: "cat-car", other: "cat-van" },
+      },
+      0,
+      false,
+    ],
+    [
+      "linked in Actual where the item isn't: it stays",
+      {
+        amounts: [150],
+        links: { service: "actual", mine: null, other: "cat-car" },
+      },
+      0,
+      false,
+    ],
+    [
+      "the same name in another category is another line: it stays",
+      { category: "Fun", amounts: [150] },
+      0,
+      null,
+    ],
+  ] as [string, OtherLine, number, boolean | null][])(
+    "another profile's line of the same name, %s",
+    (_, line, monthly, removed) =>
+      withCaller(createTestCaller, async (t) => {
+        const mine = await seedBudgetProfile(t.db, "Household", true);
+        const other = await seedBudgetProfile(t.db, "Lean Year", false);
+        if (line.months)
+          t.db
+            .update(sqliteTables.budgetProfiles)
+            .set({
+              columnLabels: ["Working", "Summer"],
+              columnMonths: line.months,
+            })
+            .where(eq(sqliteTables.budgetProfiles.id, other))
+            .run();
+        const itemId = seedBudgetItem(t.db, mine, {
+          subcategory: "Car repairs",
+          amounts: [200],
+        });
+        const otherId = seedBudgetItem(t.db, other, {
+          category: line.category ?? "Essentials",
+          subcategory: "Car repairs",
+          amounts: line.amounts,
+        });
+        const rent = seedBudgetItem(t.db, other, {
+          subcategory: "Rent",
+          amounts: [900, 900],
+        });
+        if (line.links) {
+          const { service } = line.links;
+          for (const [budgetItemId, apiCategoryId] of [
+            [itemId, line.links.mine],
+            [otherId, line.links.other],
+          ] as const)
+            if (apiCategoryId)
+              await t.caller.budget.linkToApi({
+                budgetItemId,
+                service,
+                apiCategoryId,
+                apiCategoryName: apiCategoryId,
+              });
+        }
+
+        // What the question is built from, and then what happens.
+        expect(
+          await t.caller.savings.computeItemToFund({ budgetItemId: itemId }),
+        ).toEqual(
+          removed === null
+            ? []
+            : [{ profileName: "Lean Year", monthly, removed }],
+        );
+        await t.caller.savings.convertBudgetItemToGoal({
+          budgetItemId: itemId,
+          goalName: "Car repairs",
+        });
+
+        const funded = async (profileId: number) =>
+          (
+            await t.caller.savings.goalProfileAllocations.list({ profileId })
+          ).map((g) => g.monthlyContribution);
+        expect([await funded(mine), await funded(other)]).toEqual([
+          [200],
+          [monthly],
+        ]);
+        const left = t.db
+          .select({ id: sqliteTables.budgetItems.id })
+          .from(sqliteTables.budgetItems)
+          .all()
+          .map((i) => i.id);
+        expect(left.sort()).toEqual(removed ? [rent] : [otherId, rent]);
+      }),
+  );
 });
 
 // ══════════════════════════════════════════════════════════════════════════════
