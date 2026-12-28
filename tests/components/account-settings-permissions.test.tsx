@@ -12,8 +12,10 @@ import type { Permission } from "@/lib/config/permissions";
 import {
   mutationCalledPaths,
   mutationCalls,
+  queryOptions,
   resetTrpcMock,
   setQuery,
+  setQueryState,
 } from "./trpc-mock";
 import { renderWithApp, type AppUser } from "../helpers/render-with-app";
 
@@ -205,6 +207,38 @@ describe("sub-accounts: Portfolio access, as the server asks", () => {
       "netWorth.portfolioSnapshots.createAccount",
       "netWorth.portfolioSnapshots.updateAccount",
     ]);
+  });
+});
+
+describe("SimpleFIN detail: asked only with Portfolio access", () => {
+  const paths = [
+    "investments.computeAccountInsights",
+    "investments.getHoldingsOverview",
+  ] as const;
+
+  it.each([
+    ["a viewer", viewer(), false],
+    ["Portfolio access", viewer("portfolio"), true],
+    ["an admin", ADMIN, true],
+  ])("%s", (_who, user, asks) => {
+    // A query that is switched off stays "pending": nothing may wait on it.
+    if (!asks)
+      for (const path of paths) setQueryState(path, { isPending: true });
+    openAccount(user);
+    for (const path of paths) {
+      const sent = queryOptions(path).map(
+        (o) => (o as { enabled?: boolean }).enabled !== false,
+      );
+      expect(sent.length, path).toBeGreaterThan(0);
+      expect(
+        sent.every((s) => s === asks),
+        path,
+      ).toBe(true);
+    }
+    // The account still opens to its sections.
+    expect(
+      screen.getByRole("button", { name: /Sub-Accounts/ }),
+    ).toBeInTheDocument();
   });
 });
 

@@ -12,6 +12,7 @@ import {
   accountDisplayName,
 } from "@/lib/utils/format";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
+import { hasPermission, useUser } from "@/lib/context/user-context";
 import {
   COMPOSITION_BUCKET_LABELS,
   TAX_BUCKET_DESCRIPTIONS,
@@ -29,10 +30,11 @@ export function AccountBalanceOverview() {
   const { data: perfAccounts } =
     trpc.performance.performanceAccounts.list.useQuery();
   const { data: people } = trpc.people.list.useQuery();
-  // Hidden (no error) without the portfolio permission it needs.
+  // Asked only with the portfolio permission its procedure checks.
+  const user = useUser();
   const { data: holdings } = trpc.investments.getHoldingsOverview.useQuery(
     undefined,
-    { retry: false },
+    { enabled: hasPermission(user, "portfolio"), retry: false },
   );
 
   // Memoize all derived breakdowns from snapshot data. Hooks must be called

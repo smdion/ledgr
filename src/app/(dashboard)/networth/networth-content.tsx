@@ -6,7 +6,7 @@ import { useState, useMemo, useCallback } from "react";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
-import { isAdmin, useUser } from "@/lib/context/user-context";
+import { hasPermission, isAdmin, useUser } from "@/lib/context/user-context";
 import { WarningBox } from "@/components/ui/warning-lines";
 import { formatDate } from "@/lib/utils/format";
 import { PageHeader } from "@/components/ui/page-header";
@@ -43,14 +43,17 @@ import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
 
 export function NetWorthContent() {
   const utils = trpc.useUtils();
-  const canEdit = isAdmin(useUser()); // the typed-figure save is admin-only
+  const user = useUser();
+  const canEdit = isAdmin(user); // the typed-figure save is admin-only
   const targeting = useYearEndTargetingInput();
   const summary = trpc.netWorth.computeSummary.useQuery(targeting);
   const { data } = summary;
   const { data: historyData } = trpc.netWorth.listHistory.useQuery(targeting);
-  // Today's estimate: hidden (no error) without the portfolio permission.
+  // Today's estimate. Asked only with the portfolio permission its procedure
+  // checks.
   const { data: liveSinceSnapshot } =
     trpc.investments.getLiveSinceSnapshot.useQuery(undefined, {
+      enabled: hasPermission(user, "portfolio"),
       retry: false,
     });
   const primaryBirthYear = historyData?.primaryBirthYear;
