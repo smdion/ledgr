@@ -3,7 +3,11 @@ import type {
   BudgetYearOverride,
   ProjectionInput,
 } from "@/lib/pure/engine/types";
-import { budgetShareLeft, isWorkingYear } from "@/lib/pure/engine";
+import {
+  growingBudget,
+  isWorkingYear,
+  loanPaymentsDue,
+} from "@/lib/pure/engine";
 import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import { flatDeflator } from "@/lib/pure/simulation/dollars";
@@ -220,15 +224,19 @@ export function relocationExpenseSchedule(
   const prices = flatDeflator(yearZero, spending.inflationRate);
   const adjustmentByYear = new Map(adjustments.map((a) => [a.year, a]));
   const inflation = (y: number) => prices.indexOf(y);
-  // A year's spending, monthly, inflated from today: its adjustment, else the budget less the
-  // lines ended by then (the engine's own trimming); plus its large purchases.
+  const growing = growingBudget(
+    spending.annual,
+    base.expenseEndings,
+    "accumulation",
+  );
+  // A year's spending, monthly: its adjustment, inflated from today, else the budget as the
+  // engine spends it (its loan payments flat, the rest inflated); plus its large purchases.
   const monthlyFor = (y: number, made: typeof purchases) => {
     const adjustment = adjustmentByYear.get(y);
     const spent = adjustment
       ? adjustment.monthlyExpenses * inflation(y)
-      : (spending.annual / 12) *
-        inflation(y) *
-        budgetShareLeft(base.expenseEndings, "accumulation", y);
+      : (growing / 12) * inflation(y) +
+        loanPaymentsDue(base.expenseEndings, "accumulation", y) / 12;
     return spent + purchaseMonthlyForYear(y, made, inflation(y));
   };
   // Stops at the first retirement year: a budget override there replaces the seeded

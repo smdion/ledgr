@@ -257,31 +257,31 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         return result;
       });
     };
-    // A year's spending as a share of 2028's (the loan's last year), inflation (3%) taken out.
-    const shareOf2028 = (
+    // 2028 (the loan's last year) is the rent, inflated, plus a flat $12,000; 2030 is the rent
+    // alone, two more years of inflation (3%) on.
+    const expectRentAloneIn2030 = (
       result: Awaited<ReturnType<typeof runWithLoan>>,
-      year: number,
     ) => {
       const spent = (y: number) =>
         result.projectionRows.find((r) => r.year === y)!.relocationExpenses;
-      return spent(year) / spent(2028) / Math.pow(1.03, year - 2028);
+      expect(spent(2030)).toBeCloseTo((spent(2028) - 12_000) * 1.03 ** 2, 1);
     };
 
     it("with no adjustment", async () => {
       const result = await runWithLoan([]);
-      expect(shareOf2028(result, 2030)).toBeCloseTo(1500 / 2500, 6);
+      expectRentAloneIn2030(result);
       // The FI target still counts the loan line (CALCULATIONS HH-47 Gaps).
       expect(result.relocationFiTarget).toBeCloseTo((2500 * 12) / 0.04);
     });
 
     it("with a year adjustment before the payoff: the years after it stay ended", async () => {
       const result = await runWithLoan([{ year: 2027, monthlyExpenses: 4000 }]);
-      expect(shareOf2028(result, 2030)).toBeCloseTo(1500 / 2500, 6);
+      expectRentAloneIn2030(result);
     });
 
     it("with a year adjustment after the payoff: the line doesn't come back", async () => {
       const result = await runWithLoan([{ year: 2031, monthlyExpenses: 4000 }]);
-      expect(shareOf2028(result, 2030)).toBeCloseTo(1500 / 2500, 6);
+      expectRentAloneIn2030(result);
       const spent = (y: number) =>
         result.projectionRows.find((r) => r.year === y)!.relocationExpenses;
       // Today's dollars, inflated (3%) as the $1,500 budget the year before is.
@@ -289,7 +289,7 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         ((4000 * 12 * spent(2030)) / (1500 * 12)) * 1.03,
         0,
       );
-      expect(shareOf2028(result, 2032)).toBeCloseTo(1500 / 2500, 6);
+      expect(spent(2032)).toBeCloseTo(spent(2030) * 1.03 ** 2, 1);
     });
   });
 

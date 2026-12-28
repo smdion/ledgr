@@ -17,7 +17,7 @@ type OwnFields = Pick<
   | "cpiInflation"
   | "cpiGrowthSinceStart"
   | "hasBudgetOverride"
-  | "expenseEndingFactor"
+  | "loanPayments"
   | "crossYearState"
 >;
 
@@ -81,4 +81,18 @@ export function sizeStrategyYear(
     ctx.activeStrategyParams,
     strategyYearOf(ctx, state, at, own),
   );
+}
+
+/** What the year spends, given the strategy's amount: an amount sized from the balance pays the
+ *  loans out of itself; any other is the growing part, and the loan payments come on top. */
+export function strategyYearSpending(
+  {
+    projectedExpenses,
+    amountKind,
+  }: Pick<SpendingStrategyResult, "projectedExpenses" | "amountKind">,
+  loanPayments: number,
+): number {
+  return amountKind === "portfolio_withdrawal"
+    ? projectedExpenses
+    : projectedExpenses + loanPayments;
 }

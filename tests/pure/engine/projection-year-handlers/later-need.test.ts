@@ -79,6 +79,21 @@ describe("what RMD smoothing expects later years to draw", () => {
     expect(first.later[2]).toBeCloseTo(first.need * 1.02 ** 3, 2);
   });
 
+  it("a loan payment in it stays flat, then ends", () => {
+    // No tax or Social Security in the draw: 40,000, 10,000 of it the loan's, last paid in 2027.
+    const { first } = run(
+      { withdrawalStrategy: "fixed" },
+      {
+        inflationRate: 0.03,
+        postRetirementRaise: 0.02,
+        expenseEndings: [{ year: 2028, accumulation: 0, decumulation: 10_000 }],
+      },
+    );
+    const perDollar = first.need / 40_000;
+    expect(first.later[0]).toBeCloseTo((30_000 * 1.02 + 10_000) * perDollar, 2);
+    expect(first.later[1]).toBeCloseTo(30_000 * 1.02 ** 2 * perDollar, 2);
+  });
+
   it("Constant Percentage's balance grows every year, this one too", () => {
     const { first } = run(
       {

@@ -55,7 +55,7 @@ export type ProjectionInput = {
   // --- Defaults (from Projection Assumptions) ---
   accumulationDefaults: AccumulationDefaults;
   decumulationDefaults: DecumulationDefaults;
-  /** Spending that ends: a loan paid off (expense-endings.ts). */
+  /** Loan payments in the budget, flat until each ends (expense-endings.ts). */
   expenseEndings?: ExpenseEnding[];
   // --- Per-year overrides ---
   /**
@@ -259,8 +259,9 @@ export type ProjectionInput = {
 
 // --- Engine Output ---
 
-/** A budget line that stops: its share of each phase's budget, from `year`
- *  on. Zero for a phase whose spending was typed in, not built from lines. */
+/** A loan payment in the budget: the dollars a year it takes of each phase's budget, the same
+ *  every year until it stops. `year` is the first year without it. Zero for a phase whose
+ *  spending was typed in, not built from lines. */
 export type ExpenseEnding = {
   year: number;
   accumulation: number;

@@ -1,6 +1,7 @@
 /**
- * Budget lines that end: a line linked to a loan (or the loan refinancing it) stops the year after
- * its payoff, on its own schedule; only principal and interest leave (escrow outlives the loan).
+ * Loan payments in the budget: a line linked to a loan (or the loan refinancing it) stops the year
+ * after its payoff, on its own schedule. Only principal and interest are fixed and stop (escrow
+ * rises with prices and outlives the loan).
  * Spending typed in for a phase has no lines, so nothing ends in it.
  */
 import * as schema from "@/lib/db/schema";
@@ -60,21 +61,22 @@ export async function loadExpenseEndings(
     asOfDate,
   }).loans;
 
-  const shareOf = (loan: Loan, phase: Phase) => {
+  const yearlyPayment = (loan: Loan, phase: Phase) => {
     const item = linked.find(
       (i) =>
         i.profileId === phase.profile?.id &&
         i.mortgageLoanId !== null &&
         currentLoan(loans, i.mortgageLoanId)?.id === loan.id,
     );
-    if (!item || phase.typed || phase.annual <= 0) return 0;
+    if (!item || phase.typed) return 0;
     const line = computeBudgetAnnualTotal(
       [{ amounts: item.amounts as number[] }],
       phase.column,
       phase.profile,
     );
     const payment = toNumber(loan.principalAndInterest) * 12;
-    return Math.min(1, Math.min(line, payment) / phase.annual);
+    // Never more than the budget: a what-if can lower it below the line.
+    return Math.max(0, Math.min(line, payment, phase.annual));
   };
 
   const current = new Map(
@@ -95,8 +97,8 @@ export async function loadExpenseEndings(
           (typeof payoff === "string"
             ? calendarYear(payoff)
             : payoff.getUTCFullYear()) + 1,
-        accumulation: shareOf(loan, accumulation),
-        decumulation: shareOf(loan, decumulation),
+        accumulation: yearlyPayment(loan, accumulation),
+        decumulation: yearlyPayment(loan, decumulation),
       },
     ];
   });

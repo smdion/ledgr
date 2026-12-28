@@ -16,18 +16,19 @@ import { READABLE } from "../../db/year-adjustment-budget-cases";
 const base = {
   asOfDate: new Date(2026, 5, 15),
   retirementYear: 2030,
-  expenseEndings: [{ year: 2028, accumulation: 0.25, decumulation: 0 }],
+  // $1,000 a month of the $4,000 budget is a loan payment, last paid in 2027.
+  expenseEndings: [{ year: 2028, accumulation: 12_000, decumulation: 0 }],
 };
 const spending = { annual: 48_000, inflationRate: 0.03 };
 
 describe("relocationExpenseSchedule", () => {
-  it("inflates the budget from the engine's year 0 and drops the ended loan share, each row marked nominal", () => {
+  it("inflates the budget from the engine's year 0 but for the loan payment, flat until it ends, each row marked nominal", () => {
     const from = relocationExpenseSchedule(base, spending, [], []);
     expect(from(2026)).toEqual([
       { year: 2026, value: 4000, nominal: true },
-      { year: 2027, value: 4000 * 1.03, nominal: true },
-      { year: 2028, value: 4000 * 1.03 ** 2 * 0.75, nominal: true },
-      { year: 2029, value: 4000 * 1.03 ** 3 * 0.75, nominal: true },
+      { year: 2027, value: 3000 * 1.03 + 1000, nominal: true },
+      { year: 2028, value: 3000 * 1.03 ** 2, nominal: true },
+      { year: 2029, value: 3000 * 1.03 ** 3, nominal: true },
     ]);
   });
 
@@ -61,7 +62,7 @@ describe("relocationExpenseSchedule", () => {
     expect(y2028).toEqual({
       year: 2028,
       // Upkeep grows with inflation: 100 × 1.0609.
-      value: 4000 * 1.03 ** 2 * 0.75 + 106.09,
+      value: 3000 * 1.03 ** 2 + 106.09,
       nominal: true,
     });
   });
@@ -83,7 +84,7 @@ describe("relocationExpenseSchedule", () => {
         [],
         precomputePurchases([financed("Home", purchaseYear)]),
       )(2029)[0]!.value;
-    const budget = 4000 * 1.03 ** 3 * 0.75;
+    const budget = 3000 * 1.03 ** 3;
     expect(spends(2027)).toBe(budget);
     // Dated in the move year, or before year 0: $300 of loan, flat, and $100 of upkeep grown
     // 3 years from year 0 at 3%, $109.27.

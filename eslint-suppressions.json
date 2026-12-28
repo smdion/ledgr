@@ -2898,11 +2898,6 @@
       "count": 2
     }
   },
-  "src/lib/pure/engine/expense-endings.ts": {
-    "ratchet/no-guarded-division": {
-      "count": 1
-    }
-  },
   "src/lib/pure/engine/gap-year-draw.ts": {
     "ratchet/no-abbreviation": {
       "count": 5

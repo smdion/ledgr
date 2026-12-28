@@ -28,7 +28,7 @@ function makeInput(
     effectiveInflation: 0.03,
     cpiInflation: 0.025,
     hasBudgetOverride: false,
-    expenseEndingFactor: 1,
+    loanPayments: 0,
     rmdOwners: () => [],
     yearIndex: 1,
     yearsToProjectionEnd: 30,
@@ -105,15 +105,14 @@ describe("spending_decline", () => {
     expect(result.projectedExpenses).toBeCloseTo(expected, 2);
   });
 
-  it("an ending scales the carried amount; a trial compounds its own CPI", () => {
-    // Last year 50,000 × 1.1 × 0.98 = 53,900 (a trial: CPI 10% since year 1);
-    // a quarter ended, so 40,425 carried. This year CPI 20%: 40,425 × 1.2 ×
-    // 0.98 = 47,539.80 (growth since year 1: 1.1 × 1.2 = 1.32).
+  it("a trial compounds its own CPI, and a loan payment never declines", () => {
+    // Year 1's 50,000 without the loan. CPI 10%, then 20% (1.1 × 1.2 = 1.32), two 2% declines:
+    // 50,000 × 1.32 × 0.98² = 63,386.40. The 12,000 payment is added by the orchestrator.
     const result = applySpendingDecline(
       { annualDeclineRate: 0.02 },
       makeInput({
-        projectedExpenses: 40_425,
-        expenseEndingFactor: 0.75,
+        projectedExpenses: 53_900,
+        loanPayments: 12_000,
         cpiGrowthSinceStart: 1.32,
         crossYearState: stateWith({
           initialWithdrawalAmount: 50_000,
@@ -121,7 +120,7 @@ describe("spending_decline", () => {
         }),
       }),
     );
-    expect(result.projectedExpenses).toBe(47_539.8);
+    expect(result.projectedExpenses).toBe(63_386.4);
   });
 });
 
@@ -197,22 +196,41 @@ describe("rmd_spending", () => {
     rmdOwners: () => [{ balance, age, startAge: 73 }],
   });
 
-  it("keeps the budget path through a formula year, with a loan's ending", () => {
-    // Last year's budget 40,000; a line ending leaves 90%; CPI 2.5%:
-    // 40,000 × 0.9 × 1.025 = 36,900, carried on, whatever the formula drew.
+  it("a younger spouse's share of the budget holds their share of the loan payment", () => {
+    // Equal balances of 500,000. Ann, 75, draws 500,000 ÷ 24.6 = 20,325.20. Bo, 65, draws half of
+    // (36,000 × 1.025 + 24,000) = 30,450.
+    const result = applyRmdSpending(
+      { rmdMultiplier: 1.0 },
+      makeInput({
+        loanPayments: 24000,
+        rmdOwners: () => [
+          { balance: 500000, age: 75, startAge: 73 },
+          { balance: 500000, age: 65, startAge: 75 },
+        ],
+        crossYearState: stateWith({
+          decumulationYearCount: 2,
+          rmdBudget: 36000,
+        }),
+      }),
+    );
+    expect(result.projectedExpenses).toBeCloseTo(50_775.2, 2);
+    expect(result.updatedState.rmdBudget).toBe(36900);
+  });
+
+  it("keeps the budget path through a formula year", () => {
+    // Last year's budget 40,000, CPI 2.5%: 41,000, carried on, whatever the formula drew.
     const result = applyRmdSpending(
       { rmdMultiplier: 1.0 },
       makeInput({
         ...owner(74),
         projectedExpenses: 60000,
-        expenseEndingFactor: 0.9,
         crossYearState: stateWith({
           decumulationYearCount: 2,
           rmdBudget: 40000,
         }),
       }),
     );
-    expect(result.updatedState.rmdBudget).toBe(36900);
+    expect(result.updatedState.rmdBudget).toBe(41000);
     expect(result.projectedExpenses).toBeCloseTo(1000000 / 25.5, 2);
   });
 

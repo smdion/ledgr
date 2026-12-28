@@ -57,7 +57,7 @@ export function RetirementPayoffNote({
       ))}
       <p className="mt-1">
         {linked
-          ? `Your retirement projection stops spending this payment from ${endsYear}. Taxes and insurance stay.`
+          ? `Your retirement projection keeps this payment the same each year, then stops spending it from ${endsYear}. Taxes and insurance grow with the rest of the budget and stay.`
           : "Pick the line that pays this loan and your retirement projection stops spending it after payoff."}
         {data.retirementTyped
           ? " A Retirement budget you typed in as an amount stays as entered."

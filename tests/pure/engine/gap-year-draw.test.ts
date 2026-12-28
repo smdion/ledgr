@@ -242,7 +242,7 @@ describe("what goes into a gap year's shortfall", () => {
     const input = (lines: number) =>
       couple({
         budgetContributionLines: lines,
-        expenseEndings: [{ year: 2028, accumulation: 0.2, decumulation: 0 }],
+        expenseEndings: [{ year: 2028, accumulation: 20000, decumulation: 0 }],
       });
     expect(needIn(input(0)) - needIn(input(10000))).toBeCloseTo(10000, -1);
   });

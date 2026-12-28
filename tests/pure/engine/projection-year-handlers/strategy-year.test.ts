@@ -39,7 +39,7 @@ function yearOf(year: number, priceLevel: number) {
     effectiveInflation: 0,
     cpiInflation: 0,
     hasBudgetOverride: false,
-    expenseEndingFactor: 1,
+    loanPayments: 0,
     crossYearState: initialCrossYearState(),
   });
 }

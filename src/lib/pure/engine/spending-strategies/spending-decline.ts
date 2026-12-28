@@ -36,11 +36,9 @@ export function applySpendingDecline(
       updatedState: { initialWithdrawalAmount: carried / growth },
     };
 
-  // A loan paid off this year scales the amount carried (×1 leaves it to the cent).
-  const base = first * input.expenseEndingFactor;
   return {
-    projectedExpenses: roundToCents(base * growth),
+    projectedExpenses: roundToCents(first * growth),
     action: yearCount > 0 ? "decline" : null,
-    updatedState: { initialWithdrawalAmount: base },
+    updatedState: {},
   };
 }
