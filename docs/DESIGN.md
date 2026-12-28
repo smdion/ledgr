@@ -640,7 +640,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 - The Medicare surcharge reads retired years only. It starts in the same Medicare month as the HSA limit.
 - Household brokerage money is taken from the parts by balance, not owner first.
 - The Salary Cap is in today's dollars. A lump sum in a retirement year covers that year's need first.
-- Portfolio Quick Look shows the gain without deposits.
 - The pay-stub check compares a stub with Ledgr's paycheck and suggests no cause.
 
 **What Ledgr covers**
