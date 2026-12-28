@@ -283,9 +283,8 @@ export function todaysJobs<T extends JobLike & { id: number }>(
   });
 }
 
-/** The projection's note on job dates: whole years, except a job ending in
- *  the retirement year, which counts its months (null when every job runs
- *  throughout). A person's jobs count from their first start to their last end. */
+/** The projection's note on when each person's jobs start and end, from their first start to their
+ *  last end (null when every job runs throughout). */
 export function jobYearsNote(
   jobs: readonly (Pick<JobLike, "startDate" | "endDate"> & {
     personId: number | null;
@@ -311,7 +310,7 @@ export function jobYearsNote(
   });
   return parts.length === 0
     ? null
-    : `${parts.join("; ")} — counted in whole years, except a job ending in the retirement year, which counts its months.`;
+    : `${parts.join("; ")} — each job pays only between its first and last day.`;
 }
 
 // --- Contribution account per-profile active-field resolution (concept 4) ---

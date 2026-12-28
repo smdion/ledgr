@@ -464,7 +464,7 @@ describe("jobYearsNote", () => {
         { personId: 2, startDate: "2028-01-01", endDate: null },
       ]),
     ).toBe(
-      "Alex's job ends in 2027; Sam's job starts in 2028 — counted in whole years, except a job ending in the retirement year, which counts its months.",
+      "Alex's job ends in 2027; Sam's job starts in 2028 — each job pays only between its first and last day.",
     );
   });
 
