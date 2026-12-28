@@ -190,6 +190,7 @@ describe("answer key: a continuing Portfolio row over its limit in a part year (
     const brokerage = boPortfolio("brokerage");
     const y = years(
       {
+        salaryPersonId: 2,
         decumulationAnnualExpenses: 40_000,
         irsLimitCaps: noCatchUp,
         contributionSpecs: [iraRow(ira, row), ...others(retirementIra)],

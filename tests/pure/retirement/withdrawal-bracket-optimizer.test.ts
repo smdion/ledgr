@@ -159,7 +159,7 @@ function makeMainHousehold(
           basis: 100000,
         },
       },
-      annualExpenses: 90000,
+      annualExpenses: 0, // this year, before retirement, has no budget and draws nothing
       decumulationAnnualExpenses: 90000,
       inflationRate: 0.025,
       returnRates: [{ label: "6%", rate: 0.06 }],
@@ -359,7 +359,7 @@ function makeDepletionHousehold(
           basis: brokerage,
         },
       },
-      annualExpenses: expenses,
+      annualExpenses: 0, // this year, before retirement, has no budget and draws nothing
       decumulationAnnualExpenses: expenses,
       inflationRate: 0.025,
       returnRates: [{ label: "4%", rate: 0.04 }],

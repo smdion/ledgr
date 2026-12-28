@@ -128,7 +128,8 @@ describe("whose salary a working year's is", () => {
 
   it("names no one when the input doesn't, and moves no figure", () => {
     const named = accumulation(boAlone({ salaryPersonId: 2 }));
-    const unnamed = accumulation(boAlone());
+    // The fixture names its one earner when a test doesn't: here the input names none.
+    const unnamed = accumulation({ ...boAlone(), salaryPersonId: undefined });
     expect(unnamed[0]!.projectedSalaryByPerson).toBeUndefined();
     expect(unnamed.map((y) => y.projectedSalary)).toEqual(
       named.map((y) => y.projectedSalary),

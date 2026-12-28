@@ -124,26 +124,6 @@ describe("a gap year's one-time expense", () => {
       fromSocialSecurity: 0,
     });
   });
-
-  it("is paid when the household doesn't draw in gap years; only the spending is cut", () => {
-    const input = couple({
-      gapYearDraws: false,
-      oneTimeExpenses: house(2031, 10000),
-    });
-    const row = working(input, 2031);
-    assert(row.gapDraw);
-    expect(row.gapDraw.withdrawal).toBe(0);
-    expect(row.gapDraw.unmetNeed).toBe(0);
-    expect(row.gapDraw.spendingCut).toBe(row.gapDraw.need);
-    expect(row.oneTimeExpense).toEqual({
-      need: 10000,
-      withdrawal: 10000,
-      taxCost: 0,
-      unmetNeed: 0,
-      fromSocialSecurity: 0,
-    });
-    expect(assessPlan(calculateProjection(input)).succeeded).toBe(true);
-  });
 });
 
 it("in a working year whose RMD forces out more than the draw asked, the expense's tax is its own withdrawal's part", () => {

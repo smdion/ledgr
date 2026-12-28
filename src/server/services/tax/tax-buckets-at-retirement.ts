@@ -49,7 +49,7 @@ type ProjectionRun = {
   perPersonSettings?: {
     personId: number;
     ruleOf55Override: boolean;
-    retirementAge: number;
+    stopsWorkingYear: number;
   }[];
   settings?: { retirementYear: number };
 };
@@ -67,17 +67,11 @@ export function taxBucketsAtRetirement(
         run.perPersonSettings.map((ps) => [ps.personId, ps.ruleOf55Override]),
       )
     : undefined;
-  // Each person's retirement year — the same figure the engine uses for
+  // The year each person stops work: the same figure the engine uses for
   // when a still-active job ends.
-  const birthYears = new Map(now.people.map((p) => [p.id, p.birthYear]));
   const retirementYearByPersonId = run.perPersonSettings
     ? new Map(
-        run.perPersonSettings.flatMap((ps) => {
-          const by = birthYears.get(ps.personId);
-          return by != null
-            ? [[ps.personId, by + ps.retirementAge] as const]
-            : [];
-        }),
+        run.perPersonSettings.map((ps) => [ps.personId, ps.stopsWorkingYear]),
       )
     : undefined;
   return computeTaxBucketProjection({

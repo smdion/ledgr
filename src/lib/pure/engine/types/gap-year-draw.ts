@@ -1,4 +1,4 @@
-// What a gap year draws from the accounts: one person retired, the other working.
+// What a year before withdrawals start draws from the accounts for spending.
 
 import type { DecumulationSlot } from "./routing";
 
@@ -11,8 +11,6 @@ export type GapYearDraw = {
   taxCost: number;
   /** The need the draw didn't fund, after its tax. */
   unmetNeed: number;
-  /** Spending given up by choice: the household draws nothing these years. */
-  spendingCut: number;
   /** What the year's figures were, for the row's explanation. */
   pay: number;
   ssIncome: number;

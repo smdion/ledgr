@@ -4,8 +4,8 @@ import { payPeriodLabel } from "../../config/display-labels";
 import { type PayCalendarDay, utcPayCalendarDay } from "../../utils/date";
 
 /**
- * Walks `anchorPayDate` by `intervalDays` to the first payday on or after `referenceDate`
- * (inclusive), aligning a known payday to the start of the year being analyzed.
+ * The first payday on or after `referenceDate` (inclusive), every `intervalDays` from
+ * `anchorPayDate`: a known payday aligned to the start of the year being analyzed.
  * findNextPayDate needs a strictly-after boundary, so it keeps its own loop.
  */
 export function alignPaydayOnOrAfter(
@@ -13,15 +13,23 @@ export function alignPaydayOnOrAfter(
   referenceDate: Date,
   intervalDays: number,
 ): Date {
-  const msPerDay = MS_PER_DAY;
-  let payday = new Date(anchorPayDate);
-  while (payday > referenceDate) {
-    payday = new Date(payday.getTime() - intervalDays * msPerDay);
-  }
-  while (payday < referenceDate) {
-    payday = new Date(payday.getTime() + intervalDays * msPerDay);
-  }
-  return payday;
+  const interval = intervalDays * MS_PER_DAY;
+  const past = (anchorPayDate.getTime() - referenceDate.getTime()) % interval;
+  return new Date(
+    referenceDate.getTime() + (past < 0 ? past + interval : past),
+  );
+}
+
+/** The paydays from Jan 1 of `asOfDate`'s year through `asOfDate`, one every `intervalDays`. */
+function paydaysSoFar(
+  asOfDate: PayCalendarDay,
+  anchorPayDate: Date,
+  intervalDays: number,
+): number {
+  const jan1 = new Date(Date.UTC(asOfDate.getUTCFullYear(), 0, 1));
+  const first = alignPaydayOnOrAfter(anchorPayDate, jan1, intervalDays);
+  const days = (asOfDate.getTime() - first.getTime()) / MS_PER_DAY;
+  return days < 0 ? 0 : Math.floor(days / intervalDays) + 1;
 }
 
 /**
@@ -142,46 +150,26 @@ export function contribRemainingFraction(
 
 /**
  * Count how many pay periods have occurred between Jan 1 and asOfDate for the current year.
- * Uses the same anchor-payday walking logic as findExtraPaycheckMonths.
+ * Uses the same anchor payday as findExtraPaycheckMonths. A Simulation counts them for every
+ * working year of every trial, so nothing is walked day by day.
  */
 export function countPeriodsElapsed(
   asOfDate: PayCalendarDay,
   payPeriod: string,
   anchorPayDate: Date,
 ): number {
-  const year = asOfDate.getUTCFullYear();
-  const msPerDay = MS_PER_DAY;
-  const jan1 = new Date(Date.UTC(year, 0, 1));
-
-  if (payPeriod === "biweekly") {
-    let payday = alignPaydayOnOrAfter(anchorPayDate, jan1, 14);
-
-    let count = 0;
-    while (payday <= asOfDate) {
-      count++;
-      payday = new Date(payday.getTime() + 14 * msPerDay);
-    }
-    return count;
-  }
+  if (payPeriod === "biweekly")
+    return paydaysSoFar(asOfDate, anchorPayDate, 14);
+  if (payPeriod === "weekly") return paydaysSoFar(asOfDate, anchorPayDate, 7);
 
   if (payPeriod === "semimonthly") {
+    const year = asOfDate.getUTCFullYear();
     let count = 0;
     for (let m = 0; m <= asOfDate.getUTCMonth(); m++) {
       const first = new Date(Date.UTC(year, m, 1));
       const fifteenth = new Date(Date.UTC(year, m, 15));
       if (first <= asOfDate) count++;
       if (fifteenth <= asOfDate) count++;
-    }
-    return count;
-  }
-
-  if (payPeriod === "weekly") {
-    let payday = alignPaydayOnOrAfter(anchorPayDate, jan1, 7);
-
-    let count = 0;
-    while (payday <= asOfDate) {
-      count++;
-      payday = new Date(payday.getTime() + 7 * msPerDay);
     }
     return count;
   }

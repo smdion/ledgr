@@ -1,7 +1,7 @@
 /**
- * A working year's draw: in a year a job-holder isn't working, spending − (pay + SS −
- * contributions − tax); in any working year, each owner's RMD, taken first (UD-04), and its
- * one-time expenses. Sized, routed, followed to each account and priced by the retirement year's draw.
+ * A working year's draw: spending − (pay + SS − contributions − tax), each owner's RMD, taken
+ * first (UD-04), and its one-time expenses. Sized, routed, followed to each account and priced by
+ * the retirement year's draw.
  */
 import type { GapYearDraw } from "./types/gap-year-draw";
 import type { OneTimeExpenseDraw } from "./types/year-overrides";
@@ -9,7 +9,7 @@ import type { IncomeBeside } from "./draw-cost";
 import { incomeBeyond, oneTimeExpenseDraw } from "./one-time-expenses";
 import type { WorkingYearRmd } from "./types/rmd";
 import type { GapYearNeed } from "./gap-year-need";
-import { roundToCents, sumBy } from "../../utils/math";
+import { roundToCents } from "../../utils/math";
 import { SHORTFALL_MATERIALITY } from "../../constants";
 import type { ProjectionReason } from "../../config/projection-notes";
 import { resolveDecumulationConfig } from "./override-resolution";
@@ -50,7 +50,7 @@ export type GapYearAccounts = {
   eligibility: EligibilityRecord | undefined;
 };
 
-/** A working year's draw: a gap year's row (`draw`), the RMDs taken (`rmd`), each account's part,
+/** A working year's draw: its spending's (`draw`; null when pay covers it), the RMDs taken (`rmd`), each account's part,
  *  the income beside wages (the draw's streams and Social Security) as its IRMAA tax year reads
  *  it, the RMD and one-time expense money that stays whole in it (`wholeMoney`), and its notes. */
 export type GapYearRun = {
@@ -60,19 +60,19 @@ export type GapYearRun = {
   income: IncomeBesideWages;
   wholeMoney: Omit<YearPart, "share" | "saleGains">;
   warnings: ProjectionReason[];
-  /** The year row's one-time expense field (one-time-expenses.ts); in a gap year `draw` holds
-   *  the spending part of the draw only. */
+  /** The year row's one-time expense field (one-time-expenses.ts); `draw` holds the spending
+   *  part of the draw only. */
   oneTime?: { oneTimeExpense: OneTimeExpenseDraw };
 };
 
-/** Below this a gap or retirement year counts as funded: rounding, not a
- *  shortfall (SHORTFALL_MATERIALITY). */
+/** Below this a year counts as funded: rounding, not a shortfall
+ *  (SHORTFALL_MATERIALITY). */
 export function shortfallFloor(need: number): number {
   const { minimum, shareOfNeed } = SHORTFALL_MATERIALITY;
   return Math.max(minimum, need * shareOfNeed);
 }
 
-/** Whether a gap year's unmet need is a shortfall: at or over its floor.
+/** Whether a working year's unmet need is a shortfall: at or over its floor.
  *  A retirement year's test is `unmetNeedMaterial`. */
 export function gapUnmetNeedMaterial(
   gap: Pick<GapYearDraw, "need" | "unmetNeed">,
@@ -80,46 +80,36 @@ export function gapUnmetNeedMaterial(
   return gap.unmetNeed >= shortfallFloor(gap.need);
 }
 
-const NO_RMD_MONEY = { rmdAdded: 0, portfolioRmd: 0 };
-
 export function runGapYearDraw(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   sized: GapYearNeed,
 ): GapYearRun {
-  const { figures, wages, taxOnIncome, gapYear } = sized;
+  const { figures, wages, taxOnIncome, expense } = sized;
+  const need = sized.need < shortfallFloor(sized.need) ? 0 : sized.need;
+  // Each owner's RMD is owed whatever the need.
+  const owesRmd = (sized.owed.rmdByPerson ?? []).length > 0;
+  if (!owesRmd && expense === 0 && need === 0)
+    return {
+      draw: null,
+      rmd: null,
+      accounts: null,
+      income: besideWages(sized),
+      wholeMoney: { rmdAdded: 0, portfolioRmd: 0 },
+      warnings: [],
+    };
+
   const config = resolveDecumulationConfig(
     sized.year,
     ctx.input.decumulationDefaults,
     ctx.sortedDecumulationOverrides,
   );
-  // Each owner's RMD is taken before the need is tested: it is owed whatever the need.
-  const rmds = workingYearRmds(ctx, state, sized, config);
-  // A household that doesn't draw in gap years takes only its RMDs.
-  const drawsNeed = ctx.input.gapYearDraws !== false;
-  const need = sized.need < shortfallFloor(sized.need) ? 0 : sized.need;
-  // A one-time expense is always paid: the no-draw choice cuts the gap year's spending only.
-  const { expense } = sized;
-  if (!rmds && expense === 0 && (need === 0 || !drawsNeed)) {
-    const noDraw = {
-      need,
-      withdrawal: 0,
-      taxCost: 0,
-      unmetNeed: 0,
-      spendingCut: need,
-      ...figures,
-      slots: [],
-    };
-    const draw = gapYear ? noDraw : null;
-    const income = besideWages(sized);
-    return { draw, rmd: null, accounts: null, income, ...NO_RMD, warnings: [] };
-  }
-
+  const rmds = owesRmd ? workingYearRmds(ctx, state, sized, config) : null;
   // The pay's tax is its own; the draw pays the tax it adds.
-  const payAlone = { wages, portfolioRmd: 0, taxAlone: taxOnIncome };
+  const payAlone = { wages, portfolioRmd: 0, taxAlone: taxOnIncome() };
   const pricing = {
     taxRates: sized.taxRates,
-    tables: sized.tables,
+    tables: sized.tables(),
     ssIncome: figures.ssIncome,
   };
   const pay = rmds
@@ -127,11 +117,10 @@ export function runGapYearDraw(
     : payAlone;
   // The year's facts as the draw reads them, after the QCD and the Portfolio parts' RMD.
   const drawYear = gapDrawYear(ctx, state, sized, config);
-  const asks = { need, expense, drawsNeed, pay, rmds };
+  const asks = { need, expense, pay, rmds };
   const sizing = sizeGapDraw(ctx, state, drawYear, asks);
   const { drawNeedAfterTax, taxEstimate, spendingAlone, oneTime } = sizing;
-  const targetWithdrawal =
-    drawsNeed || expense > 0 ? taxEstimate.targetWithdrawal : 0;
+  const { targetWithdrawal } = taxEstimate;
   const drawNeed = { targetWithdrawal, taxEstimate, pay, ssSurplus: 0 };
   const taken = takeYearDraw(ctx, state, drawYear, drawNeed, rmds);
   const { slots, routeWarnings } = taken.route;
@@ -180,8 +169,7 @@ export function runGapYearDraw(
     need,
     withdrawal,
     taxCost: cost,
-    unmetNeed: drawsNeed ? short : 0,
-    spendingCut: drawsNeed ? 0 : short,
+    unmetNeed: short,
     ...figures,
     slots,
   };
@@ -195,7 +183,7 @@ export function runGapYearDraw(
       reinvested: excess.rmdReinvested,
     };
   return {
-    draw: gapYear ? draw : null,
+    draw: need > 0 ? draw : null,
     rmd,
     accounts,
     income: besideWages(sized, settled),
@@ -209,9 +197,6 @@ export function runGapYearDraw(
   };
 }
 
-/** No RMD money in the year's tax year. */
-const NO_RMD = { wholeMoney: NO_RMD_MONEY };
-
 /** The year's RMDs, when an owner owes one: the QCDs from each owner's IRAs (the views refreshed
  *  after them), then what's left of each RMD as the Traditional draws routing takes first. */
 function workingYearRmds(
@@ -221,7 +206,6 @@ function workingYearRmds(
   config: ReturnType<typeof resolveDecumulationConfig>,
 ) {
   const { owed, year, age } = sized;
-  if ((owed.rmdByPerson ?? []).length === 0) return null;
   const qcd = qcdStep(ctx, state, year, config);
   refreshViews(ctx, state);
   const nonRetirement = computeNonRetirementExclusion(
@@ -242,44 +226,27 @@ function sizeGapDraw(
   year: {
     need: number;
     expense: number;
-    drawsNeed: boolean;
     pay: IncomeBeside;
-    rmds: ReturnType<typeof workingYearRmds>;
+    rmds: ReturnType<typeof workingYearRmds> | null;
   },
 ) {
-  const { need, expense, drawsNeed, pay, rmds } = year;
-  const rmdFloor = rmds?.rmdFloor ?? [];
-  const estimateFor = (afterTaxNeed: number, fixedGrossWithdrawal?: number) =>
+  const { need, expense, pay, rmds } = year;
+  const estimateFor = (afterTaxNeed: number) =>
     estimateYearDraw(ctx, state, drawYear, {
       afterTaxNeed,
-      fixedGrossWithdrawal,
       pay,
       ssSurplus: 0,
-      rmdFloor,
+      rmdFloor: rmds?.rmdFloor ?? [],
       rmdPins: rmds?.rmdPins,
     });
-  // Beside an expense, a household that doesn't draw spends only what its RMDs deliver.
-  const rmdDelivers = () => {
-    const rmd = sumBy(rmdFloor, (s) => s.traditionalWithdrawal);
-    const alone = estimateFor(0, rmd);
-    const cost = alone.estimatedTax + alone.estimatedPenalty;
-    return Math.max(0, alone.targetWithdrawal - cost);
-  };
-  const spendingNeed =
-    drawsNeed || expense === 0 || need === 0
-      ? need
-      : roundToCents(Math.min(need, rmdDelivers()));
-  const drawNeedAfterTax = spendingNeed + expense;
+  const drawNeedAfterTax = need + expense;
   const taxEstimate = estimateFor(drawNeedAfterTax);
-  const alone =
-    expense > 0 && spendingNeed > 0 ? estimateFor(spendingNeed) : null;
+  const alone = expense > 0 && need > 0 ? estimateFor(need) : null;
   const spendingAlone = alone
-    ? { targetWithdrawal: alone.targetWithdrawal, delivered: spendingNeed }
+    ? { targetWithdrawal: alone.targetWithdrawal, delivered: need }
     : { targetWithdrawal: 0, delivered: 0 };
-  // With no gap-year draws, the spending's part is RMD money: whole in its tax year too.
-  const yearly = drawsNeed ? alone : null;
   const oneTime =
-    expense > 0 ? { oneTime: incomeBeyond(taxEstimate, yearly) } : {};
+    expense > 0 ? { oneTime: incomeBeyond(taxEstimate, alone) } : {};
   return { drawNeedAfterTax, taxEstimate, spendingAlone, oneTime };
 }
 
@@ -319,7 +286,7 @@ function gapDrawYear(
       enableRothConversions: false,
       grossUpForTaxes: true,
     },
-    tables: sized.tables,
+    tables: sized.tables(),
     ssIncome: sized.figures.ssIncome,
     retirementBasisRatio: retirementBrokerageBasisRatio(
       indAccounts,
@@ -360,14 +327,14 @@ function besideWages(
   };
 }
 
-/** A gap year's spending and any year's RMDs, drawn from the accounts before growth. */
+/** A working year's spending past its pay, and its RMDs, drawn from the accounts before growth. */
 export function yearGapDraw(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
-  gapNeed: GapYearNeed | null,
+  gapNeed: GapYearNeed,
   routeWarnings: ProjectionReason[],
 ) {
-  const gapRun = gapNeed ? runGapYearDraw(ctx, state, gapNeed) : null;
-  if (gapRun) routeWarnings.push(...gapRun.warnings);
-  return { gapRun, gapDraw: gapRun?.draw ?? null };
+  const gapRun = runGapYearDraw(ctx, state, gapNeed);
+  routeWarnings.push(...gapRun.warnings);
+  return { gapRun, gapDraw: gapRun.draw };
 }

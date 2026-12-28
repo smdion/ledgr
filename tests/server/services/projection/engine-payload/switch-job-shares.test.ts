@@ -454,8 +454,9 @@ describe("a Contribution Profile switch counts each job's part of the year", () 
     expect(brokerageOf(plan, 2055)!.baseAnnual).toBe(1200);
   });
 
-  it("retired before the plan's year, counts a second job by its own dates", async () => {
-    // Alex is 68 in 2026, so retirement starts in the plan's year; the job ends June 30, 2027.
+  it("past the retirement age, counts a second job by its own dates", async () => {
+    // Alex is 68 in 2026 and the second job ends June 30, 2027: withdrawals start in 2027, and
+    // the entry holds 6 of its 12 months.
     const plan = await planOf(
       [CURRENT, { startDate: "2021-01-01", endDate: "2027-06-30" }],
       [...BASE, { job: 1, value: "300", type: "brokerage" }],
@@ -463,9 +464,12 @@ describe("a Contribution Profile switch counts each job's part of the year", () 
       undefined,
       "1958-03-01",
     );
-    expect(brokerageOf(plan, 2027)!.baseAnnual).toBe(1800);
-    expect(brokerageOf(plan, 2028)).toBeUndefined();
-    expect(brokerageOf(plan, 2040)).toBeUndefined();
+    const in2027 = brokerageOf(plan, 2027)!;
+    expect(in2027.baseAnnual).toBe(3600);
+    expect(in2027.partYear![2027]!.share).toBe(6 / 12);
+    // It is Alex's last job, so its Portfolio row goes on after retirement, as any last job's does.
+    expect(brokerageOf(plan, 2028)!.baseAnnual).toBe(3600);
+    expect(brokerageOf(plan, 2040)!.baseAnnual).toBe(3600);
   });
 
   it("gives an Auto Maximize job from July 1 the whole yearly room beside a 5,000 row", async () => {

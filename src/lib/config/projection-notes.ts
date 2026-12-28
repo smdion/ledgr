@@ -67,9 +67,9 @@ export type ProjectionReason =
       cap: number;
       over: number;
     }
-  /** Pay in a gap year with no paycheck to figure its take-home from (no name: the household's). */
+  /** Pay in a working year with no paycheck to figure its take-home from (no name: the household's). */
   | { kind: "paycheck-missing"; year: number; person: string | undefined }
-  /** Portfolio saving a gap year's pay doesn't cover. */
+  /** Portfolio saving a working year's pay doesn't cover. */
   | { kind: "portfolio-saving-skipped"; year: number; amount: number }
   | { kind: "brokerage-goal-short"; goal: string; partFunded: boolean }
   /** Need the household's Traditional cap held back and the account's Roth side couldn't pay. */

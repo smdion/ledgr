@@ -128,10 +128,6 @@ export const YEAR_MEANINGS = {
     `${GAP}: out, into accounts (match included)`,
     "What was still saved to retirement accounts, the employer match included.",
   ),
-  gapSpendingCut: money(
-    `${GAP}: spending under budget`,
-    "Spending that wasn't covered: the household chose not to withdraw for it.",
-  ),
   withdrawal: money(
     L.withdrawal,
     "This year's withdrawal from retirement accounts, before tax.",

@@ -84,7 +84,7 @@ describe("engine snapshot parity", () => {
         ira: { structure: "roth_traditional", traditional: 5000, roth: 5000 },
         brokerage: { structure: "basis_tracking", balance: 5000, basis: 3000 },
       },
-      annualExpenses: 48000,
+      annualExpenses: 24000, // within the pay's take-home: nothing drawn before retirement
       decumulationAnnualExpenses: 48000,
     });
     const result = calculateProjection(input);
@@ -595,6 +595,7 @@ describe("engine snapshot parity", () => {
       projectionEndYear: AS_OF.getFullYear() + 40,
       currentSalary: 300000,
       salaryGrowthRate: -0.02, // Declining salary (wind-down career)
+      annualExpenses: 24000, // within the pay's take-home: nothing drawn before retirement
       salaryByPerson: { 1: 200000, 2: 100000 },
       perPersonSalaryOverrides: [
         { personId: 2, year: 2033, value: 0 }, // Spouse retires early

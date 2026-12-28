@@ -15,6 +15,7 @@ import {
   type ParentCategory,
 } from "@/lib/config/account-types";
 import { PERF_CATEGORY_RETIREMENT } from "@/lib/config/display-labels";
+import { fixturePaychecks } from "./fixture-paychecks";
 
 /** Starting money as fixtures write it: the tax buckets and the
  *  per-category balances, with accounts optional. */
@@ -65,6 +66,35 @@ function fixtureAccountId(
 export type FixtureInput = Omit<ProjectionInput, "individualAccounts"> &
   StartingMoney;
 
+/** Whose the pay is when a fixture's one salary names no one. */
+const SOLE_EARNER = 1;
+
+/** A paid fixture's paychecks, as the payload always gives them: a working year's take-home is read
+ *  from them, so one written without any would bring home nothing. */
+function withPaychecks<T extends object>(given: T): T {
+  const input: Partial<ProjectionInput> = given;
+  if (input.paychecks || !input.decumulationDefaults || !input.asOfDate)
+    return given;
+  // No pay, no paychecks.
+  if (!input.salaryByPerson && !input.currentSalary) return given;
+  const source = {
+    ...input,
+    asOfDate: input.asOfDate,
+    decumulationDefaults: input.decumulationDefaults,
+    currentSalary: input.currentSalary ?? 0,
+    contributionSpecs: input.contributionSpecs,
+    filingStatus: input.filingStatus,
+    ...(input.salaryByPerson
+      ? {}
+      : { salaryPersonId: input.salaryPersonId ?? SOLE_EARNER }),
+  };
+  return {
+    ...given,
+    ...(input.salaryByPerson ? {} : { salaryPersonId: source.salaryPersonId }),
+    paychecks: fixturePaychecks(source),
+  };
+}
+
 /**
  * The engine input for a fixture. With a held account, the accounts are the
  * starting money, and a brokerage part with no basis of its own takes its
@@ -83,8 +113,9 @@ export function engineInput(fixture: StartingMoney) {
     startingAccountBalances,
     individualAccounts,
     syntheticParents,
-    ...rest
+    ...given
   } = fixture;
+  const rest = withPaychecks(given);
   // Parts that are all synthetic are already the starting money (an engine
   // input passed back through a fixture builder): kept as given.
   if (

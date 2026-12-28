@@ -89,12 +89,6 @@ function GapLines({ gap }: { gap: NonNullable<YearReading["gap"]> }) {
           value={formatCurrency(gap.saved)}
         />
       )}
-      {gap.spendingCut > 0 && (
-        <div className="text-amber-500">
-          Spending {formatCurrency(gap.spendingCut)} under budget (you chose not
-          to withdraw)
-        </div>
-      )}
     </div>
   );
 }

@@ -65,13 +65,10 @@ export function totalContributionTooltip(
     !!gap && gapDrawnShown(yearRow, personFilter) < gap.withdrawal - 0.5;
   if (gap) inOutItems.push(...gapDrawnItems(yearRow, mine, deflate));
   const money = (v: number) => formatCurrency(deflate(v, yearRow.year));
-  const gapMeta = gap
-    ? gap.withdrawal > 0
+  const gapMeta =
+    gap && gap.withdrawal > 0
       ? `A paycheck is gone: pay ${money(gap.pay)}${gap.ssIncome > 0 ? ` and Social Security ${money(gap.ssIncome)}` : ""}, less ${money(gap.taxOnIncome)} tax${gap.paycheckDeductions > 0 ? `, ${money(gap.paycheckDeductions)} of paycheck deductions` : ""} and what's saved, leave spending ${money(gap.need)} short, so it's withdrawn`
-      : gap.spendingCut > 0
-        ? `A paycheck is gone: you chose not to withdraw, so spending runs ${money(gap.spendingCut)} under budget`
-        : undefined
-    : undefined;
+      : undefined;
   return renderTooltip({
     kind: "money",
     header: `${isPersonFiltered ? personFilterName : ownTotalLabel(yearRow, personFilter)}: ${formatCurrency(empAmount)}`,

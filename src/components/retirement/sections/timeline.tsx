@@ -159,7 +159,7 @@ export function TimelineSection({
           Years one paycheck is gone
           <HelpTip text={TIMELINE_TIPS.gapYears} />
         </span>
-        <div className="mt-1 flex flex-col gap-1">
+        <div className="mt-1">
           <Toggle
             isChecked={!settings.gapYearStopSaving}
             onChange={(checked) =>
@@ -169,16 +169,6 @@ export function TimelineSection({
             size="xs"
             disabled={!isEditable}
             title="Off: nobody contributes in these years, employer match included, so pay goes to spending first."
-          />
-          <Toggle
-            isChecked={settings.gapYearDraws}
-            onChange={(checked) =>
-              handleGapYearSetting({ gapYearDraws: checked })
-            }
-            label="Withdraw what pay doesn't cover"
-            size="xs"
-            disabled={!isEditable}
-            title="Off: nothing comes out of the accounts in these years, and the projection spends only what's coming in."
           />
         </div>
       </div>

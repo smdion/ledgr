@@ -71,8 +71,6 @@ const SPECS = {
   gapFromAccountsNominal: fixed(Y.gapFromAccounts),
   gapSaved: fixed(Y.gapSaved, today),
   gapSavedNominal: fixed(Y.gapSaved),
-  gapSpendingCut: fixed(Y.gapSpendingCut, today),
-  gapSpendingCutNominal: fixed(Y.gapSpendingCut),
   withdrawal: fixed(Y.withdrawal, today),
   withdrawalNominal: fixed(Y.withdrawal),
   socialSecurity: fixed(Y.socialSecurity, today),
@@ -162,9 +160,6 @@ function gapOf(f: F, { today: t, nominal: n }: Views): FigureId[] {
       pair("gapFromAccounts", g.fromAccounts, ng.fromAccounts),
     ),
     ...when(g.saved > 0, () => pair("gapSaved", g.saved, ng.saved)),
-    ...when(g.spendingCut > 0, () =>
-      pair("gapSpendingCut", g.spendingCut, ng.spendingCut),
-    ),
   ];
 }
 

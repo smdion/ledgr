@@ -204,7 +204,7 @@ list in the change that makes it true.
 - **A tax year is whole.** A hand-edited year can still lack a figure.
 - **Store what was typed.** Performance keeps about 36 saved copies and totals. Home value is stored on a loan.
 - **Every profile is its own world.** Lump sums, routing and salary changes by year are still household-wide.
-- **The Projection.** Before withdrawals start, a year draws for spending only in one shape. The employer match is
+- **The Projection.** The employer match is
   pooled and spread by balance. One-person and two-person households use different input fields.
 - **Levers.** The removed and combined levers listed in DECISIONS.md are still on screen.
 - **Money Guy.** The growth rate still falls each year, and Net Worth still shows Ledgr's own Wealth

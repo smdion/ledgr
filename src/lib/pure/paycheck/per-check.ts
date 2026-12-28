@@ -28,12 +28,11 @@ import {
   findNextPayDate,
 } from "./pay-periods-in-year";
 
-export function calculatePaycheck(input: PaycheckInput): PaycheckResult {
-  const { warnings } = inputWarnings(input);
-
-  // Periods annualize withholding (Pub 15-T); paydays count the year's checks; the divisor sizes each.
+/** One check's money and the bonus check's: what a year's take-home needs, without the year's
+ *  schedule or dates (`calculatePaycheck` adds them). */
+export function checkAmounts(input: PaycheckInput) {
+  // Periods annualize withholding (Pub 15-T); the divisor sizes each check.
   const periodsPerYear = getPeriodsPerYear(input.payPeriod);
-  const paydays = yearPaydays(input);
   const divisor = salaryDivisor(input);
   // Other pay on each check: cash lines are paid (gross, net); non-cash
   // lines (imputed income) are only taxed. Each line says which taxes
@@ -126,17 +125,12 @@ export function calculatePaycheck(input: PaycheckInput): PaycheckResult {
   const ssWageBase = input.taxBrackets.socialSecurityWageBase;
   const ssRate = input.taxBrackets.socialSecurityRate;
   const jobFicaWages = ficaBase * checks.total;
-  let ficaSS: number;
-  if (jobFicaWages <= ssWageBase) {
-    ficaSS = ficaBase * ssRate;
-  } else {
-    // Wage base reached during the year: per-check SS is the year's SS spread over the job's
-    // checks, so per-check net × those checks is true take-home (the year schedule shows timing).
-    ficaSS = safeDivide(ssWageBase * ssRate, checks.total, 0)!;
-    warnings.push(
-      `Social Security stops once your pay for the year passes ${formatUsd(ssWageBase)}; per-check figures average it over this job's checks this year.`,
-    );
-  }
+  // Wage base reached during the year: per-check SS is the year's SS spread over the job's
+  // checks, so per-check net × those checks is true take-home (the year schedule shows timing).
+  const passesWageBase = jobFicaWages > ssWageBase;
+  const ficaSS = passesWageBase
+    ? safeDivide(ssWageBase * ssRate, checks.total, 0)!
+    : ficaBase * ssRate;
 
   // Medicare on the FICA base, no cap. Additional Medicare past the threshold is averaged
   // over the job's checks, like Social Security; the year schedule shows the real checks.
@@ -151,6 +145,42 @@ export function calculatePaycheck(input: PaycheckInput): PaycheckResult {
   // ── Step 5: Bonus estimate ──
   // Uses the IRS supplemental flat rate (e.g. 22%) instead of marginal bracket rate.
   const bonusEstimate = calculateBonus(input, marginalRate, jobFicaWages);
+
+  return {
+    gross,
+    preTaxDeductions,
+    postTaxDeductions,
+    totalPreTax,
+    totalPostTax,
+    ficaBase,
+    federalTaxableGross,
+    federalWithholding,
+    ficaSS,
+    ficaMedicare,
+    checks,
+    passesWageBase,
+    // Take-home from the lines shown, each to the cent.
+    netPay: checkNet({
+      gross,
+      preTax: totalPreTax,
+      federal: federalWithholding,
+      ficaSS,
+      ficaMedicare,
+      postTax: totalPostTax,
+    }),
+    bonusEstimate,
+  };
+}
+
+export function calculatePaycheck(input: PaycheckInput): PaycheckResult {
+  const { warnings } = inputWarnings(input);
+  const amounts = checkAmounts(input);
+  const { gross, totalPreTax, totalPostTax, ficaBase, checks } = amounts;
+  const { federalTaxableGross, federalWithholding, bonusEstimate } = amounts;
+  if (amounts.passesWageBase)
+    warnings.push(
+      `Social Security stops once your pay for the year passes ${formatUsd(input.taxBrackets.socialSecurityWageBase)}; per-check figures average it over this job's checks this year.`,
+    );
 
   // ── Step 6: Extra paycheck months (biweekly, 3 paydays; walked from the anchor payday) ──
   const extraPaycheckMonths = findExtraPaycheckMonths(input);
@@ -191,27 +221,20 @@ export function calculatePaycheck(input: PaycheckInput): PaycheckResult {
 
   return {
     gross,
-    earnings,
-    preTaxDeductions,
+    earnings: input.earnings,
+    preTaxDeductions: amounts.preTaxDeductions,
     federalTaxableGross,
     federalWithholding: roundToCents(federalWithholding),
     ficaWages: roundToCents(ficaBase),
-    ficaSS: roundToCents(ficaSS),
-    ficaMedicare: roundToCents(ficaMedicare),
-    postTaxDeductions,
-    // Take-home from the lines shown, each to the cent.
-    netPay: checkNet({
-      gross,
-      preTax: totalPreTax,
-      federal: federalWithholding,
-      ficaSS,
-      ficaMedicare,
-      postTax: totalPostTax,
-    }),
+    ficaSS: roundToCents(amounts.ficaSS),
+    ficaMedicare: roundToCents(amounts.ficaMedicare),
+    postTaxDeductions: amounts.postTaxDeductions,
+    netPay: amounts.netPay,
     bonusEstimate,
     extraPaycheckMonths,
     yearSchedule,
-    periodsPerYear: paydays,
+    // Paydays count the year's checks.
+    periodsPerYear: yearPaydays(input),
     periodsElapsedYtd,
     periodsBeforeStart: checks.beforeStart,
     // Where the bonus falls against the job's checks (for display).

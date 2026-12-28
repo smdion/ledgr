@@ -113,7 +113,8 @@ describe("runStressTestScenarios (M2)", () => {
             basis: 20000,
           },
         },
-        annualExpenses: 72000,
+        // No budget until retirement: nothing is drawn before it.
+        annualExpenses: 0,
         decumulationAnnualExpenses: 72000,
         inflationRate: 0.025,
         returnRates: [{ label: "7%", rate: 0.07 }],

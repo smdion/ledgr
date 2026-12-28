@@ -119,26 +119,30 @@ function payYearOf(input: PayInput, jobs: readonly PlanJob[], year: number) {
   };
 }
 
-/** Whether an earner's own retirement year, before the plan's, has come by `year`. */
-export function hasRetiredEarly(
+/** Whether a job runs into `year`. One with a last day runs to it, whatever retirement age is typed;
+ *  one with none stops when its person's typed retirement year comes before the plan's. */
+export function runsInto(
   input: Pick<PayInput, "retirementYear" | "retirementYearByPerson">,
-  id: number | null,
+  job: Pick<PlanJob, "personId" | "endDate">,
   year: number,
 ): boolean {
-  const own = id === null ? undefined : input.retirementYearByPerson?.[id];
-  return own !== undefined && own < input.retirementYear && year >= own;
+  if (job.endDate !== null || job.personId === null) return true;
+  const typed = input.retirementYearByPerson?.[job.personId];
+  return typed === undefined || typed >= input.retirementYear || year < typed;
 }
 
-/** Whether an earner is at work in `year`: a job of theirs is held in it, before they retire
- *  early. */
-function isAtWork(
-  input: PayInput,
-  id: number | null,
-  jobs: readonly PlanJob[],
-  year: number,
-): boolean {
-  if (hasRetiredEarly(input, id, year)) return false;
-  return jobShares(jobs, payYearOf(input, jobs, year)).worked > 0;
+/** Each of an earner's jobs' shares of `year`, and the share with any job (`jobShares`): none for a
+ *  job that has stopped (`runsInto`). */
+function sharesIn(input: PayInput, jobs: readonly PlanJob[], year: number) {
+  const running = jobs.filter((job) => runsInto(input, job, year));
+  const { shares, worked } = jobShares(running, payYearOf(input, jobs, year));
+  return {
+    worked,
+    shares: jobs.map((job) => {
+      const k = running.indexOf(job);
+      return k < 0 ? 0 : shares[k]!;
+    }),
+  };
 }
 
 /** Whether a job has started by the end of `year`, over since or not. */
@@ -156,10 +160,10 @@ export function payInYear(
   const planYear = input.asOfDate.getFullYear();
   const paid = earnersOf(rules).map(({ id, places }) => {
     const jobs = places.map((i) => rules.jobs[i]!);
-    const { shares, worked } = jobShares(jobs, payYearOf(input, jobs, year));
+    const { shares, worked } = sharesIn(input, jobs, year);
     const inYear = (of: (job: PlanJob, k: number) => number) =>
       sumOfShares(shares, (k) => of(jobs[k]!, k));
-    const atWork = isAtWork(input, id, jobs, year);
+    const atWork = worked > 0;
     const changeIn = (y: number) =>
       id === null
         ? rules.salaryOverrideMap.get(y)
@@ -168,7 +172,7 @@ export function payInYear(
       !atWork &&
       paidWithoutJob(
         { year, planYear },
-        (y) => isAtWork(input, id, jobs, y),
+        (y) => sharesIn(input, jobs, y).worked > 0,
         changeIn,
       );
     // An earner has at least one job (planJobsOf).

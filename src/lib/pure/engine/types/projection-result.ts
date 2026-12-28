@@ -84,9 +84,8 @@ export type ProjectionInput = {
   jobs?: readonly PlanJob[];
   /** Year-0 pay of jobs ended before the as-of day, which `jobs` leaves out (personId → $). */
   firstYearWagesBefore?: Record<number, number>;
-  /** Each earner's own retirement year (personId → year). Someone retiring
-   *  before `retirementYear` has no pay from then and their contributions
-   *  stop, while the accumulation handler runs on for the others. */
+  /** Each earner's typed retirement year (personId → year). One before `retirementYear`
+   *  ends their jobs that have no last day (`runsInto`); the years to `retirementYear` run on. */
   retirementYearByPerson?: Record<number, number>;
   /** Each earner's Paycheck page input, with its limits' and withholding tables' years. */
   paychecks?: EarnerPaychecks;
@@ -228,10 +227,8 @@ export type ProjectionInput = {
   /** IRMAA surcharges are paid on top of the retirement budget (a year's need rises by the surcharge),
    *  not inside it. Only the income-based surcharge: base Part B and D premiums aren't modeled. */
   irmaaOnTopOfBudget?: boolean;
-  /** In a gap year (gap-year-draw.ts) nobody saves. */
+  /** Nobody saves in the working years after someone has stopped work. */
   gapYearStopSaving?: boolean;
-  /** False: a gap year doesn't draw; spending is cut to what's coming in. */
-  gapYearDraws?: boolean;
   /** The primary person: an account with no owner counts toward their RMD. */
   primaryPersonId?: number;
   /** Who files a one-person return (Single, HOH, QSS); absent or not in `people`: the primary person. */
@@ -299,13 +296,13 @@ export type EngineAccumulationYear = YearRowBase & {
   totalTaxAdvSpace: number;
   /** Brokerage goal withdrawals processed this year (during accumulation). */
   brokerageGoalWithdrawals: BrokerageGoalDraw[];
-  /** Set when a paycheck is gone and pay didn't cover the budget: what came
-   *  out of the accounts (gap-year-draw.ts). */
+  /** Set when pay and Social Security don't cover the year's spending: what came
+   *  out of the accounts for it (gap-year-draw.ts). */
   gapDraw?: GapYearDraw;
   /** Each owner's RMD taken this year, before withdrawals start; absent with none due. */
   rmd?: WorkingYearRmd;
-  /** Nobody saved this year. Set with `gapDraw`. */
-  savingStopped?: boolean;
+  /** Nobody saved this year; absent when someone could. */
+  savingStopped?: true;
   /** Retirement money at end of year: every account minus the
    *  Portfolio-parented ones (savings outside retirement accounts) — what
    *  retirement answers count (depletion, success, nest egg). */

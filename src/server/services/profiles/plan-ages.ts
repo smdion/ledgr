@@ -59,7 +59,7 @@ export async function profilePlanAges(
       ...settingsFor(p.id, rows),
     })),
     primaryPersonId: primary.id,
-    earnerIds: plannedJobs(jobs, asOf).map((j) => j.personId),
+    jobs: plannedJobs(jobs, asOf),
     baseYear: asOfDate.getFullYear(),
   });
   return {

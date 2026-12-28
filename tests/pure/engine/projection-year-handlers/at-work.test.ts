@@ -93,6 +93,19 @@ describe("todaysPayByYear", () => {
     expect(payIn(2030, retired).away).toEqual([2]);
   });
 
+  // Bo's typed year is 2030. The full-time job has no last day, so it stops there; the part-time
+  // one runs to its own last day, June 30, 2032: 6 × 2,000 in that year.
+  it("a job with a last day pays until it, past the typed retirement year", () => {
+    const jobs = planJobs({
+      2: [{ pay: 60_000 }, { pay: 24_000, end: "2032-06-30" }],
+    });
+    const retired = { jobs, retirementYearByPerson: { 1: 2040, 2: 2030 } };
+    expect(payIn(2029, retired).bo).toBe(84_000);
+    expect(payIn(2030, retired).bo).toBe(24_000);
+    expect(payIn(2032, retired).bo).toBe(12_000);
+    expect(payIn(2033, retired).away).toEqual([2]);
+  });
+
   it("one household salary stops with its earner's job", () => {
     const pay = payIn(2027, {
       salaryByPerson: undefined,

@@ -262,6 +262,7 @@ describe("engine snapshot parity", () => {
       retirementYear: AS_OF.getFullYear() + 30,
       projectionEndYear: AS_OF.getFullYear() + 60,
       currentSalary: 120000,
+      annualExpenses: 0, // the pay is all for saving: the ramp grows to its cap uncut
       brokerageContributionRamp: 2000, // +$2k/year ramp to brokerage
     });
     const result = calculateProjection(input);
@@ -308,6 +309,7 @@ describe("engine snapshot parity", () => {
   it("fixture 50: HSA with employer match", () => {
     const input = makeInput({
       currentSalary: 120000,
+      annualExpenses: 24000, // within the pay's take-home: nothing drawn before retirement
       employerMatchRateByCategory: {
         "401k": 0.03,
         "403b": 0,

@@ -1,4 +1,4 @@
-/** A gap year's Portfolio saving: what the pay left after spending funds; a draw covers spending only. */
+/** A working year's Portfolio saving: what the pay left after spending funds; a draw covers spending only. */
 import { isRetirementMoney } from "../../../config/account-types";
 import { roundToCents } from "../../../utils/math";
 import { shortfallFloor } from "../gap-year-draw";
@@ -61,7 +61,7 @@ function portfolioSaving(slots: readonly AccumulationSlot[], ramp: number) {
 const MAX_PASSES = 10;
 
 /**
- * A gap year draws for spending only, so its Portfolio saving (Portfolio
+ * A working year draws for spending only, so its Portfolio saving (Portfolio
  * specs and the ramp) is cut by the need it would add; the year is re-sized
  * until the need is under the floor.
  */
