@@ -17,6 +17,7 @@ import {
 } from "@/server/data/category-links";
 import { listBudgetProfileIds } from "@/server/data/budget-rows";
 import { loadItemToFund } from "@/server/services/savings/item-to-fund";
+import { sumBy } from "@/lib/utils/math";
 import { loadSavingsFunds } from "@/server/data/savings-funds";
 import {
   clearEmergencyFund,
@@ -68,16 +69,19 @@ const goalBounds = fitsColumnsOf(schema.savingsGoals);
 export const goalProcedures = {
   // ══ CONVERSION: BUDGET ITEM ↔ SAVINGS GOAL ══
 
-  /** What converting a budget item into a savings goal does in the other Budget Profiles that have the same line: what the goal gets a month there, and whether the line goes. */
+  /** What converting a budget item into a savings goal does: in the other Budget Profiles that have the same line, what the goal gets a month there and whether the line goes; and what the Retirement budget loses a year. */
   computeItemToFund: protectedProcedure
     .input(z.object({ budgetItemId: zId }))
     .query(async ({ ctx, input }) => {
       const parts = await loadItemToFund(ctx.db, input.budgetItemId);
-      return parts.flatMap(({ profileName, monthly, line }) =>
-        line && line.id !== input.budgetItemId
-          ? [{ profileName, monthly, removed: line.removed }]
-          : [],
-      );
+      return {
+        others: parts.flatMap(({ profileName, monthly, line }) =>
+          line && line.id !== input.budgetItemId
+            ? [{ profileName, monthly, removed: line.removed }]
+            : [],
+        ),
+        retirementLoss: sumBy(parts, (p) => p.retirementLoss),
+      };
     }),
 
   /** Convert a budget item into a savings goal, transferring its monthly amount and the API category link. The same line in another Budget Profile goes too, and the goal gets that line's own amount there; a line linked to something the goal can't carry stays, with $0 for the goal. */

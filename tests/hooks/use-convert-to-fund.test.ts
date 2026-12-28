@@ -37,23 +37,26 @@ beforeEach(() => {
 
 describe("useConvertToFund", () => {
   it("names each other profile whose line goes, its amount, and each that keeps it", async () => {
-    fetchParts.mockResolvedValue([
-      { profileName: "Lean Year", monthly: 150, removed: true },
-      { profileName: "Relocated", monthly: 80, removed: true },
-      { profileName: "Old plan", monthly: 0, removed: false },
-    ]);
+    fetchParts.mockResolvedValue({
+      others: [
+        { profileName: "Lean Year", monthly: 150, removed: true },
+        { profileName: "Relocated", monthly: 80, removed: true },
+        { profileName: "Old plan", monthly: 0, removed: false },
+      ],
+      retirementLoss: 1800,
+    });
     ask.mockResolvedValue(true);
     const mutate = await click();
     expect(ask.mock.calls[0]![0]).toBe(
-      `${OWN} The same item is also removed from these Budget profiles, and the fund gets each one's own amount there: Lean Year ($150.00 a month), Relocated ($80.00 a month). It stays in these Budget profiles, where it is linked to a contribution, a loan or another budget category, and the fund gets $0 there: Old plan.`,
+      `${OWN} The same item is also removed from these Budget profiles, and the fund gets each one's own amount there: Lean Year ($150.00 a month), Relocated ($80.00 a month). It stays in these Budget profiles, where it is linked to a contribution, a loan or another budget category, and the fund gets $0 there: Old plan. This lowers your Retirement budget by $1,800.00 a year, because a fund isn't counted as retirement spending.`,
     );
     expect(mutate.mock.calls).toEqual([
       [{ budgetItemId: 7, goalName: "Car repairs", targetMode: "ongoing" }],
     ]);
   });
 
-  it("asks about this budget alone when no other has the line, and a no converts nothing", async () => {
-    fetchParts.mockResolvedValue([]);
+  it("asks about this budget alone when nothing else moves, and a no converts nothing", async () => {
+    fetchParts.mockResolvedValue({ others: [], retirementLoss: 0 });
     ask.mockResolvedValue(false);
     const mutate = await click();
     expect(ask.mock.calls[0]![0]).toBe(OWN);

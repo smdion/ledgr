@@ -16,6 +16,7 @@ import {
   seedSavingsGoalAllocation,
   seedBudgetItem,
   seedBudgetProfile,
+  seedRetirementProfile,
   seedAppSetting,
 } from "./setup";
 import { eq } from "drizzle-orm";
@@ -968,11 +969,13 @@ describe("savings.convertBudgetItemToGoal", () => {
         // What the question is built from, and then what happens.
         expect(
           await t.caller.savings.computeItemToFund({ budgetItemId: itemId }),
-        ).toEqual(
-          removed === null
-            ? []
-            : [{ profileName: "Lean Year", monthly, removed }],
-        );
+        ).toEqual({
+          others:
+            removed === null
+              ? []
+              : [{ profileName: "Lean Year", monthly, removed }],
+          retirementLoss: 0,
+        });
         await t.caller.savings.convertBudgetItemToGoal({
           budgetItemId: itemId,
           goalName: "Car repairs",
@@ -992,6 +995,36 @@ describe("savings.convertBudgetItemToGoal", () => {
           .all()
           .map((i) => i.id);
         expect(left.sort()).toEqual(removed ? [rent] : [otherId, rent]);
+      }),
+  );
+
+  // Car repairs is $200 a month in the household budget and $150 in the other. The
+  // saved Retirement budget says which one retirement spends, or gives its own amount.
+  it.each([
+    ["today's budget: 200 × 12", {}, 2400],
+    ["the other budget: 150 × 12", { other: true }, 1800],
+    ["a typed amount", { other: true, amount: "50000" }, 0],
+  ] as [string, { other?: boolean; amount?: string }, number][])(
+    "says what the Retirement budget loses a year when it is %s",
+    (_, pick, retirementLoss) =>
+      withCaller(createTestCaller, async (t) => {
+        const mine = await seedBudgetProfile(t.db, "Household", true);
+        const other = await seedBudgetProfile(t.db, "Later Life", false);
+        const plan = await seedRetirementProfile(t.db);
+        t.db
+          .update(sqliteTables.retirementProfiles)
+          .set({
+            retirementBudgetProfileId: pick.other ? other : null,
+            retirementBudgetAmount: pick.amount ?? null,
+          })
+          .where(eq(sqliteTables.retirementProfiles.id, plan))
+          .run();
+        const line = { subcategory: "Car repairs" };
+        const itemId = seedBudgetItem(t.db, mine, { ...line, amounts: [200] });
+        seedBudgetItem(t.db, other, { ...line, amounts: [150] });
+        expect(
+          await t.caller.savings.computeItemToFund({ budgetItemId: itemId }),
+        ).toMatchObject({ retirementLoss });
       }),
   );
 });

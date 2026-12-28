@@ -24,13 +24,17 @@ const line = (over: Partial<ConvertedItem>): ConvertedItem => ({
   ...over,
 });
 
-const plan = (other: Partial<ConvertedItem>) =>
+const plan = (
+  other: Partial<ConvertedItem>,
+  retirement: Parameters<typeof planItemToFund>[5] = null,
+) =>
   planItemToFund(
     10,
     [],
     [line({}), line({ id: 20, profileId: 2, amounts: [150], ...other })],
     PROFILES,
     1,
+    retirement,
   );
 
 describe("planItemToFund", () => {
@@ -41,16 +45,44 @@ describe("planItemToFund", () => {
         profileName: "Household",
         monthly: 200,
         line: { id: 10, removed: true },
+        retirementLoss: 0,
       },
       {
         profileId: 2,
         profileName: "Lean Year",
         monthly: 150,
         line: { id: 20, removed: true },
+        retirementLoss: 0,
       },
-      { profileId: 3, profileName: "Relocated", monthly: 0, line: null },
+      {
+        profileId: 3,
+        profileName: "Relocated",
+        monthly: 0,
+        line: null,
+        retirementLoss: 0,
+      },
     ]);
   });
+
+  // The Household's line is $250 a month in column A and $200 in B, the picked one.
+  it.each([
+    ["the converted budget, in its own column", 1, 0, {}, [3000, 0, 0]],
+    ["the converted budget, in today's column", 1, undefined, {}, [2400, 0, 0]],
+    ["another budget", 2, undefined, {}, [0, 1800, 0]],
+    ["a budget whose line stays", 2, 0, { mortgageLoanId: 5 }, [0, 0, 0]],
+    ["a budget with no such line", 3, 0, {}, [0, 0, 0]],
+  ])(
+    "takes the line's year from the Retirement budget: %s",
+    (_, id, column, other, losses) => {
+      const retirement = { profile: { id }, column };
+      expect(plan(other, retirement).map((p) => p.retirementLoss)).toEqual(
+        losses,
+      );
+      // A typed amount reads no lines.
+      const typed = plan(other, { ...retirement, annualExpenses: 50_000 });
+      expect(typed.map((p) => p.retirementLoss)).toEqual([0, 0, 0]);
+    },
+  );
 
   it.each([
     ["a contribution", { contributionAccountId: 5 }],
