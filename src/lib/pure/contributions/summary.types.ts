@@ -26,7 +26,6 @@ export type AccountTypeSnapshot = {
   totalContrib: number; // employee + employer (toward limit where applicable)
   views: Record<ViewMode, AccountViewMetrics>;
   extraPayday?: ExtraPayday; // the part of `views` an extra payday adds; absent when none does
-  ytdDataStale: boolean; // true when YTD actual < expected — performance data may be behind
   /** The percent-of-pay election (whole number, e.g. 15); null for fixed-amount contributions. */
   currentPctOfSalary: number | null;
   /** The percent of pay (whole number) that gets the full employer match;

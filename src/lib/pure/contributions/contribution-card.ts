@@ -48,7 +48,6 @@ export function contributionCard(
       roundToCents(e.matchAvailable),
     ),
     totalContrib: employeeContrib + employerMatch,
-    ytdDataStale: e.ytdDataStale,
     // The payroll election as set up ("15% of pay"), not dollars ÷ salary: that ratio mixes in
     // bonus-check money and differs from what the household elects.
     currentPctOfSalary: e.electedPercent,

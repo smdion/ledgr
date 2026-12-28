@@ -16,12 +16,6 @@ import {
   liveYearToDate,
 } from "@/server/services/investments/live-contributions";
 import {
-  contribRemainingFraction,
-  monthsDoneYtd,
-  anchorPayday,
-  checksPaidYtd,
-} from "@/lib/pure/paycheck/pay-periods-in-year";
-import {
   yearlyAmountsLeft,
   yearPlansByAccount,
 } from "@/lib/pure/contributions/yearly-amounts-left";
@@ -69,10 +63,7 @@ import {
   incompleteRowNotes,
   loadPageContributionAccounts,
 } from "@/server/services/contributions/unknown-type-notes";
-import {
-  capForRequestWithYearMoney,
-  yearLeft,
-} from "@/lib/pure/contributions/cap-request";
+import { capForRequestWithYearMoney } from "@/lib/pure/contributions/cap-request";
 import { loadStoredStamp } from "@/lib/db/stored-setting";
 import {
   addRowMoney,
@@ -150,8 +141,8 @@ export async function computeContributionSummary(
     number,
     { contributions: number; employerMatch: number }
   >();
-  // Portfolio permission: actuals are live through today (investments/live-contributions), no gap
-  // fill. Without it, and for a `recordedOnly` account, they are the stored ones.
+  // Portfolio permission: actuals are live through today (investments/live-contributions).
+  // Without it, and for a `recordedOnly` account, they are the stored ones.
   const live = (
     ctx.scope.can("portfolio")
       ? await loadLiveContributions(ctx.db, ctx.scope.asOf, ctx.scope)
@@ -256,14 +247,20 @@ export async function computeContributionSummary(
   const startsAt = nothingSoFar(contributionActualMap);
   const endedPay = endedPayByCard(jobPay, jobsOnCards);
   const activeJobs = filterActiveJobs(effectiveJobs, asOfDate); // the engine's job list
-  // Stored actuals run to the last Performance update, live ones to today.
+  // The day an account's money so far is known through: the last Performance update for stored
+  // actuals, today for live ones. The plan after it is still to come.
   const storedDay = dataDay?.getFullYear() === currentYear ? dataDay : asOfDate;
+  const knownThrough = (accountId: number) =>
+    liveThroughToday.has(accountId) ? asOfDate : storedDay;
   const plans = yearPlansByAccount(
     effectiveContributions,
     activeJobs,
     yearMoney,
-    (accountId) => (liveThroughToday.has(accountId) ? asOfDate : storedDay),
+    knownThrough,
     contributedThrough,
+  );
+  const remainingByRow = new Map(
+    [...plans.values()].flat().map((p) => [p.contribId, p.remaining]),
   );
   const yearlyLeft = new Map(
     [...plans].flatMap(([accountId, yearPlans]) => [
@@ -370,56 +367,15 @@ export async function computeContributionSummary(
         );
         const withBonus = yearEmp + bonusEmp;
         let yearEnd = { contributions: withBonus, employerMatch: yearMatch };
-        // Blended = actual YTD + stale-gap fill + the rest on the row's job, as the engine picks it.
-        const left = {
-          ...yearLeft(rawContribution, activeJobs, asOfDate, periodsPerYear),
-          monthsElapsed: monthsDoneYtd(
-            asOfDate,
-            rawContribution.performanceAccountId != null
-              ? contributedThrough.get(rawContribution.performanceAccountId)
-              : null,
-          ),
-        };
-        const remaining = contribRemainingFraction(
-          rawContribution.contributionMethod,
-          left,
-        );
         if (contributionActual) {
-          // Stale gap since the performance date: payroll-cadence methods only (monthly, annual: own schedule).
-          let stalePeriods = 0;
-          const isPayrollCadence =
-            rawContribution.contributionMethod === "percent_of_salary" ||
-            rawContribution.contributionMethod === "fixed_per_period";
-          if (
-            isPayrollCadence &&
-            dataDay &&
-            payPeriod &&
-            activeJob?.anchorPayDate &&
-            !(
-              rawContribution.performanceAccountId != null &&
-              liveThroughToday.has(rawContribution.performanceAccountId)
-            )
-          ) {
-            // Checks paid since the data's day: none before a start this year.
-            const anchor = anchorPayday(activeJob);
-            const paid = (at: typeof asOfDate) =>
-              checksPaidYtd(at, payPeriod, anchor, activeJob.startDate);
-            stalePeriods = Math.max(0, paid(asOfDate) - paid(dataDay));
-          }
-          if (stalePeriods > 0) entry.ytdDataStale = true;
+          // Money so far, and the plan from the day it is known through to Dec 31.
           const regularMatch =
             account.employerMatch - account.employerMatchOnBonus;
-          const toCome = stalePeriods / left.periods + remaining;
+          const toCome = remainingByRow.get(rawContribution.id)!;
           const stillYearly = yearlyLeft.get(rawContribution.id) ?? NOTHING;
-          const actualsThrough =
-            rawContribution.performanceAccountId != null &&
-            liveThroughToday.has(rawContribution.performanceAccountId)
-              ? asOfDate
-              : dataDay;
           const bonusInActuals =
             bonusDate !== null &&
-            actualsThrough != null &&
-            bonusDate <= actualsThrough;
+            bonusDate <= knownThrough(rawContribution.performanceAccountId!);
           yearEnd = {
             contributions:
               contributionActual.contributions +
@@ -544,7 +500,7 @@ export async function computeContributionSummary(
     asOfDate,
     contributionActualMap,
     yearlyLeft,
-    contributedThrough,
+    remainingByRow,
     limitsRecord,
     jointAccountTypes,
     capHousehold,

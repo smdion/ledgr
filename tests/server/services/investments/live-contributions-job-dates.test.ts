@@ -561,3 +561,97 @@ describe("the plan since an account's money was last known", () => {
     expect(p.yearEnd).toBeCloseTo(5_192.31, 1);
   });
 });
+
+describe("the year-end on Contributions and on the Dashboard", () => {
+  const DEC_4 = new Date(2026, 11, 4, 12);
+  const SEP_30 = "2026-09-30T12:00:00Z";
+  // Every other Wednesday from Jan 1, 2020: 20 checks through Sep 30, 2026, then Oct 14 and 28,
+  // Nov 11 and 25, and Dec 9 and 23. 5% of $100,000 is $192.31 a check.
+  const ana: Job = { who: "Ana", startDate: "2020-01-01" };
+  const fivePercent: Row = { account: "Plan", paidBy: 0, percent: "5" };
+  const monthly: Row = { account: "Plan", paidBy: 0, monthly: "500" };
+  const base = { day: DEC_4, job: ana, row: fivePercent, active: false };
+
+  it.each([
+    { ...base, name: "no known payday", soFar: "3846.15", yearEnd: 5_000 },
+    {
+      // Fridays from Jan 2: 20 checks through Sep 30, too.
+      ...base,
+      name: "a known payday",
+      job: { ...ana, anchorPayDate: "2026-01-02" },
+      soFar: "3846.15",
+      yearEnd: 5_000,
+    },
+    {
+      // $346.15 a check from Jul 1: 7 through Sep 30, then 7 more.
+      ...base,
+      name: "a job started this year",
+      job: { who: "Ben" as const, startDate: "2026-07-01" },
+      row: { ...fivePercent, percent: "10" },
+      soFar: "2423.08",
+      yearEnd: 4_846.15,
+    },
+    {
+      ...base,
+      name: "a job that ended before the update",
+      job: { ...ana, endDate: "2026-08-31" },
+      soFar: "3000",
+      yearEnd: 3_000,
+    },
+    {
+      // Nine months are in; October to December are to come.
+      ...base,
+      name: "a monthly amount",
+      row: monthly,
+      soFar: "4500",
+      yearEnd: 6_000,
+    },
+    {
+      ...base,
+      name: "nothing in yet, updated last year",
+      day: new Date(2026, 0, 20, 12),
+      soFar: "0",
+      updated: "2025-12-20T12:00:00Z",
+      yearEnd: 5_000,
+    },
+    {
+      // No feed: $5,000 × the 65 days to Dec 4 ÷ 365 is estimated, then Dec 9 and 23.
+      ...base,
+      name: "an active row, estimated through today",
+      active: true,
+      soFar: "3846.15",
+      yearEnd: 5_121.18,
+    },
+    {
+      // The feed's $500 on Nov 12, then Nov 25, Dec 9 and Dec 23.
+      ...base,
+      name: "a feed",
+      active: true,
+      soFar: "3846.15",
+      feed: { account: "Plan", posted: "2026-11-12" },
+      yearEnd: 4_923.07,
+    },
+  ])(
+    "is the money in and the plan since it was known: $name",
+    async ({ day, job, row, active, soFar, yearEnd, ...known }) => {
+      const caller = await household(
+        day,
+        [job],
+        [row],
+        { Plan: soFar },
+        2026,
+        active ? [] : ["Plan"],
+        { updated: SEP_30, ...known },
+      );
+      const { people } = await caller.contribution.computeSummary();
+      const pace = await caller.investments.computeSavingsThisYear();
+      const cards = people.flatMap((p) => p.accountTypes);
+      const onContributions = cards.reduce(
+        (sum, a) => sum + a.views.blended.totalContrib,
+        0,
+      );
+      expect(onContributions).toBeCloseTo(yearEnd, 1);
+      expect(pace.total.yearEnd).toBeCloseTo(yearEnd, 1);
+    },
+  );
+});
