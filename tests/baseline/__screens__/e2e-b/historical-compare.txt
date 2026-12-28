@@ -256,7 +256,7 @@ $70,000.00
 —
 —
 Take-home pay is Ledgr's estimate for the whole year, after federal taxes and paycheck deductions. State and local income taxes aren't taken out. Closing a year keeps that day's estimate. Gross income is under Taxes.
-2026's salary is the current job's yearly rate, with its expected bonus. Pay from a job that has ended isn't in it.
+2026's pay is Ledgr's estimate for the whole year: each job's paychecks and expected bonus, from its first day to its last.
 2026's take-home pay is on the Dashboard's Household Income card, in the Projected view. Open the Dashboard
 Taxes
 Figure
@@ -317,7 +317,7 @@ Not recorded
 —
 —
 Savings rate is the money put into investment accounts, the employer's included, divided by gross pay. Net Worth calls it Portfolio Contribution Rate.
-2026 so far is divided by the pay so far. A job that has ended, or money put in from outside pay, can make it read high.
+2026 so far is divided by the pay so far. Money put in from outside pay can make it read high.
 The Contributions page works out its savings rate from the accounts' settings, so it can differ.
 Spending and Budget
 Retirement Outlook

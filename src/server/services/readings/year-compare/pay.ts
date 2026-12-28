@@ -2,7 +2,7 @@
  *  take-home estimate a year's close recorded. The Dashboard has the year in progress's. */
 import {
   notedAtClose,
-  payRateSays,
+  payEstimateSays,
   TAKE_HOME_NO_CHANGE,
   TAKE_HOME_SAYS,
   takeHomeGapSays,
@@ -53,8 +53,8 @@ async function loadPay(
   return {
     /** Without anyone who has no job and no recorded pay: that is missing, not $0. */
     paid: pay.filter(({ recorded }) => recorded),
-    /** Whether this year's pay is a job's yearly rate for anyone, not typed on Historical. */
-    onRate: perPerson.some(
+    /** Whether this year's pay is estimated from the jobs for anyone, not typed on Historical. */
+    estimated: perPerson.some(
       ({ person, income }) => income?.recorded && !typed.has(person.id),
     ),
   };
@@ -148,7 +148,7 @@ export async function paySection(
         ? [TAKE_HOME_NO_CHANGE]
         : []),
       ...new Set(reads.flatMap(({ row, read }) => estimateLines(row, read))),
-      ...(pay.onRate ? [payRateSays(currentYear)] : []),
+      ...(pay.estimated ? [payEstimateSays(currentYear)] : []),
     ],
     ...(open && {
       see: { says: takeHomeNowSays(open.year), page: "Dashboard", href: "/" },
