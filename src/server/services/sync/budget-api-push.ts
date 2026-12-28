@@ -6,6 +6,9 @@
 
 import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
+import type { NotSentPart } from "@/lib/config/snapshot-sync-labels";
+import { isPushedMapping } from "@/lib/pure/sync/account-mapping";
+import { partsNotSent } from "@/lib/pure/sync/unlinked-parts";
 import { roundToCents } from "@/lib/utils/math";
 import {
   linkedByRemote,
@@ -31,6 +34,7 @@ type PushSnapshotResult = {
   groupsPosted: number;
   groupsSkipped: number;
   groupsCleaned: number;
+  notSent: NotSentPart[];
 };
 
 type GroupAggregate = {
@@ -62,11 +66,7 @@ function linkedTotals(
   mappings: AccountMapping[],
   parts: PortfolioPart[],
 ): GroupAggregate[] {
-  const pushed = mappings.filter(
-    (m) =>
-      (m.syncDirection === "push" || m.syncDirection === "both") &&
-      m.performanceAccountId != null,
-  );
+  const pushed = mappings.filter(isPushedMapping);
   const [unclear] = unclearLinks(pushed, parts);
   if (unclear)
     throw new TRPCError({
@@ -101,12 +101,11 @@ export async function pushSnapshotToBudgetApi(input: {
   asOfDate: Date;
 }): Promise<PushSnapshotResult> {
   const { db, snapshotId, snapshotDate, mappings, client, mode } = input;
-
   const parts = await loadPortfolioParts(db, snapshotId);
   const groups = linkedTotals(mappings, parts);
 
   if (groups.length === 0) {
-    return { groupsPosted: 0, groupsSkipped: 0, groupsCleaned: 0 };
+    return { groupsPosted: 0, groupsSkipped: 0, groupsCleaned: 0, notSent: [] };
   }
 
   const tag = snapshotMemoTag(snapshotId);
@@ -321,6 +320,7 @@ export async function pushSnapshotToBudgetApi(input: {
     groupsPosted,
     groupsSkipped: skippedRemoteAccountIds.size,
     groupsCleaned,
+    notSent: partsNotSent(mappings, parts),
   };
 }
 

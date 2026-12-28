@@ -125,7 +125,7 @@ describe.each(["ynab", "actual"])("saving a snapshot with %s", (service) => {
   it("today's: Performance's ending balance is the pulled figure, not the typed one", async () => {
     app.direction = "pull";
     const saved = await save("2027-01-05");
-    expect(saved.pull).toEqual({ pulled: 1 });
+    expect(saved.pull).toEqual({ pulled: 1, unclear: [] });
     expect(saved).toMatchObject({ ending: 15000, snapshot: 15000 });
   });
 

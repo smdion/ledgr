@@ -7,9 +7,11 @@ import {
   cleanup,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
 } from "@testing-library/react";
+import { useToasts } from "@/lib/hooks/use-toast";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { addDays } from "@/lib/utils/date";
 
@@ -75,7 +77,10 @@ beforeEach(() => {
   );
   setQuery("performance.performanceAccounts.list", mockPerf);
   setQuery("people.list", [{ id: 1, name: "Alice" }]);
-  setMutationResult(CREATE, { apiSyncResult: { pushed: false } });
+  setMutationResult(CREATE, {
+    apiSyncResult: { pushed: false },
+    apiPullResult: { pulled: 0 },
+  });
 });
 
 describe("NewSnapshotForm fill from SimpleFIN", () => {
@@ -357,6 +362,29 @@ describe("NewSnapshotForm start rows", () => {
     setQueryState("netWorth.portfolioSnapshots.getLatest", {});
     setDate("");
     expect(save()).toBeDisabled();
+  });
+});
+
+describe("NewSnapshotForm after a save", () => {
+  it("says what wasn't sent where it stays after the form closes", async () => {
+    setMutationResult(CREATE, {
+      apiSyncResult: {
+        pushed: true,
+        accountsPushed: 1,
+        notSent: [{ label: "IRA (Sam)", amount: 20_000 }],
+      },
+      apiPullResult: { pulled: 0 },
+    });
+    const { result } = renderHook(() => useToasts());
+    render(<NewSnapshotForm onClose={vi.fn()} onSaved={vi.fn()} />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Save Snapshot" }),
+    );
+    await waitFor(() =>
+      expect(result.current.toasts.map((t) => t.message)).toContain(
+        "Snapshot saved. Pushed 1 account to your budget app. Not sent: IRA (Sam) ($20,000.00), which isn't linked.",
+      ),
+    );
   });
 });
 
