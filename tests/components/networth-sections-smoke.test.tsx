@@ -233,7 +233,9 @@ describe("FinancialIndependenceCard smoke", () => {
       screen.getByText(/An admin can set it again on Profiles → Retirement\.$/),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/An admin can add a primary person and Retirement/),
+      screen.getByText(
+        /An admin can add a primary person, Retirement settings and a Retirement budget/,
+      ),
     ).toBeInTheDocument();
   });
 

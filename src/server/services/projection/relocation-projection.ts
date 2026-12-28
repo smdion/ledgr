@@ -85,7 +85,7 @@ export async function computeRelocationFiProjection(
     accumulationExpenseOverride: typed.current,
   });
   if (!currentPayload) return null;
-  // No return rate: a state the card words, not an engine throw.
+  // Not set up: a state the card words, not an engine throw.
   if (currentPayload.notConfigured)
     return { notConfigured: currentPayload.notConfigured };
 

@@ -337,7 +337,7 @@ They are stored in three tables: `projection_overrides`, `retirement_salary_over
 - The Retirement page keeps an unsaved copy of the withdrawal routing beside the saved one. The unsaved copy wins.
 - The active profile ids and the JSON maps have no foreign keys. Deletes clean them up in code.
 - Social Security has two fields on each person's row: a monthly Benefit and an optional amount at full retirement age. Only the second is adjusted for the claiming age and feeds a spousal benefit.
-- With no Retirement budget chosen, the plan uses the active Budget profile. If there is none, or it is empty, retirement spending is $0 and the plan reads "on track".
+- With no Retirement budget chosen, the plan uses the active Budget profile. If there is none, or it adds up to $0, there is no Projection and no verdict: the page asks for a Retirement budget. The amount can be typed with no Budget profile. A typed $0 counts as an answer.
 
 ## The readings layer
 
@@ -616,11 +616,6 @@ Three places where the code departs from its own rules, on purpose:
 ## Not true yet
 
 These changes are decided and not built. Until each lands, the sections above are the truth. Delete an entry here when its change lands, and fix the section it names.
-
-**Small fixes that come first**
-
-- With no budget at all, the plan shows no verdict and asks for one. Today it spends $0 and reads "on track".
-- The Retirement budget amount can be typed without a Budget profile.
 
 **The joins between steps**
 

@@ -29,7 +29,7 @@ export async function stressTestRun(
       output: { plan: null, scenarios: [], retirementAge: null },
       schedule: null,
     };
-  // With no return rate set, the shifted return table has no band for today's age.
+  // The plan can't run, so neither can its scenarios.
   if (payload.notConfigured)
     return {
       output: {
