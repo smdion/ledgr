@@ -1,5 +1,5 @@
 /**
- * Answer key: the recorded responses of the reviewed households
+ * Answer key: the saved figures of the reviewed households
  * (`households-reviewed.ts`: hand worksheet H1, H3, H4, H6 and H6s), held
  * to figures worked by hand from the published rules, never read from
  * `src/`. A re-record that moves one of them fails here.
@@ -12,33 +12,43 @@
  * Single; the Uniform Lifetime Table, Treas. Reg. § 1.401(a)(9)-9(c)
  * (73: 26.5, 75: 24.6, 76: 23.7).
  */
-import fs from "node:fs";
-import path from "node:path";
 import { describe, it } from "vitest";
 import { cents } from "../fixtures/answer-key";
+import { YEARS_PAGE } from "./headline/plan";
+import { byName, savedFigures } from "./headline/saved";
 
-const RECORDED = path.join(import.meta.dirname, "__baseline__");
-
-/** One recorded figure, by its dotted path in the response. */
-function figure(household: string, procedure: string, at: string): number {
-  const file = path.join(RECORDED, household, `${procedure}.json`);
-  let node: unknown = JSON.parse(fs.readFileSync(file, "utf8"));
-  for (const key of at.split(".")) {
-    if (typeof node !== "object" || node === null)
-      throw new Error(`${household} ${procedure}: no ${at}`);
-    node = (node as Record<string, unknown>)[key];
-  }
-  if (typeof node !== "number")
-    throw new Error(`${household} ${procedure}: ${at} is not a number`);
-  return node;
+/** One saved figure, by its names: page, figure, then person or year. */
+function figure(household: string, ...names: string[]): number {
+  const value = byName(savedFigures(household))[names.join(" > ")];
+  if (typeof value !== "number")
+    throw new Error(`${household}: ${names.join(" > ")} is not a number`);
+  return value;
 }
 
-/** Figures on the first person's regular check on Paycheck. */
-const check = (household: string, ...fields: string[]) =>
+/** What the check figures below are saved as on Paycheck. */
+const CHECK = {
+  gross: "Gross a check",
+  federalTaxableGross: "Taxable pay a check",
+  federalWithholding: "Withholding a check",
+  ficaWages: "Social Security wages a check",
+  ficaSS: "Social Security a check",
+  ficaMedicare: "Medicare a check",
+  netPay: "Take-home a check",
+  bonusGross: "Bonus",
+  bonusFica: "Bonus Social Security and Medicare",
+};
+const EARNER: Record<string, string> = {
+  "ws-h1": "Avery",
+  "ws-h3": "Cameron",
+  "ws-h4": "Kai",
+};
+
+/** Figures on the earner's regular check on Paycheck. */
+const check = (household: string, ...fields: (keyof typeof CHECK)[]) =>
   Object.fromEntries(
     fields.map((f) => [
       f,
-      figure(household, "paycheck.computeSummary", `people.0.paycheck.${f}`),
+      figure(household, "Paycheck", CHECK[f], EARNER[household]!),
     ]),
   );
 
@@ -69,14 +79,13 @@ describe("ws-h1: single, $58,000, biweekly, health $60 pre-tax, Roth 401(k) 6%",
   // The year: wages 56,440; taxable 56,440 - 16,100 = 40,340;
   // tax 1,240 + 12% x (40,340 - 12,400) = 4,592.80.
   it("baseline/ws-h1-year-tax [TAX-01]", () => {
-    const tax = (f: string) =>
-      figure("ws-h1", "paycheck.computeSummary", `householdTax.${f}`);
+    const tax = (name: string) => figure("ws-h1", "Taxes", name);
     cents(
       {
-        taxable: tax("taxableIncome"),
-        tax: tax("federalTax"),
-        socialSecurity: tax("ficaSS"),
-        medicare: tax("ficaMedicare"),
+        taxable: tax("Taxable income"),
+        tax: tax("Federal tax"),
+        socialSecurity: tax("Social Security"),
+        medicare: tax("Medicare"),
       },
       // 56,440.02 x 6.2% and x 1.45%.
       {
@@ -91,23 +100,18 @@ describe("ws-h1: single, $58,000, biweekly, health $60 pre-tax, Roth 401(k) 6%",
   // Roth 401(k) 6% of 58,000 = 3,480; the match, 50% of it on up to 6%
   // of pay, = 1,740.
   it("baseline/ws-h1-contribution [LIM-19]", () => {
-    const account = (f: string) =>
-      figure(
-        "ws-h1",
-        "contribution.computeSummary",
-        `people.0.accountTypes.0.${f}`,
-      );
+    const account = (name: string) =>
+      figure("ws-h1", "Contributions", name, "Avery, 401k, Retirement");
     cents(
-      { employee: account("employeeContrib"), match: account("employerMatch") },
+      { employee: account("Yours"), match: account("Employer match") },
       { employee: 3480, match: 1740 },
     );
   });
 
   it("baseline/ws-h1-limits [LIM-01]", () => {
-    const limit = (f: string) =>
-      figure("ws-h1", "contribution.computeSummary", `limits.${f}`);
+    const limit = (name: string) => figure("ws-h1", "Contributions", name);
     cents(
-      { deferral: limit("401k_employee_limit"), ira: limit("ira_limit") },
+      { deferral: limit("401(k) limit"), ira: limit("IRA limit") },
       { deferral: 24500, ira: 7500 },
     );
   });
@@ -141,13 +145,10 @@ describe("ws-h3: married, one earner, $140,000, 401(k) 10%, health and HSA, bonu
 
   // Bonus 15% of 140,000 = 21,000; its FICA 21,000 x 7.65% = 1,606.50.
   it("baseline/ws-h3-bonus-fica [PAY-16]", () => {
-    cents(
-      check("ws-h3", "bonusEstimate.bonusGross", "bonusEstimate.bonusFica"),
-      {
-        "bonusEstimate.bonusGross": 21000,
-        "bonusEstimate.bonusFica": 1606.5,
-      },
-    );
+    cents(check("ws-h3", "bonusGross", "bonusFica"), {
+      bonusGross: 21000,
+      bonusFica: 1606.5,
+    });
   });
 });
 
@@ -181,16 +182,15 @@ describe("ws-h4: single, two jobs ($120,000 biweekly, $90,000 monthly), Step 2(c
   // 33,254. Social Security 184,500 x 6.2% = 11,439. Medicare 210,000 x
   // 1.45% = 3,045, plus 0.9% x 10,000 = 90.
   it("baseline/ws-h4-year-tax [TAX-09]", () => {
-    const summary = (at: string) =>
-      figure("ws-h4", "paycheck.computeSummary", at);
+    const tax = (name: string) => figure("ws-h4", "Taxes", name);
     cents(
       {
-        wages: summary("householdIncome.federalWages"),
-        taxable: summary("householdTax.taxableIncome"),
-        tax: summary("householdTax.federalTax"),
-        socialSecurity: summary("householdTax.ficaSS"),
-        medicare: summary("householdTax.ficaMedicare"),
-        additional: summary("householdTax.additionalMedicare"),
+        wages: tax("Federal wages"),
+        taxable: tax("Taxable income"),
+        tax: tax("Federal tax"),
+        socialSecurity: tax("Social Security"),
+        medicare: tax("Medicare"),
+        additional: tax("Additional Medicare"),
       },
       {
         wages: 185500,
@@ -204,12 +204,14 @@ describe("ws-h4: single, two jobs ($120,000 biweekly, $90,000 monthly), Step 2(c
   });
 });
 
-/** An owner's RMD in a projection year (row 0 is the first year). */
-const rmd = (household: string, row: number, owner: number) =>
+/** An owner's RMD in a projection year. */
+const rmd = (household: string, year: number, owner: string) =>
   figure(
     household,
-    "projection.computeProjection",
-    `result.projectionByYear.${row}.rmdByPerson.${owner}.amount`,
+    YEARS_PAGE,
+    "Required withdrawal by person",
+    String(year),
+    owner,
   );
 
 describe("ws-h6 and ws-h6s: retired, RMDs at flat returns", () => {
@@ -219,9 +221,9 @@ describe("ws-h6 and ws-h6s: retired, RMDs at flat returns", () => {
   it("baseline/ws-h6-rmd [RET-03]", () => {
     cents(
       {
-        y2026: rmd("ws-h6", 0, 0),
-        y2027: rmd("ws-h6", 1, 0),
-        spouse: rmd("ws-h6", 1, 1),
+        y2026: rmd("ws-h6", 2026, "Morgan"),
+        y2027: rmd("ws-h6", 2027, "Morgan"),
+        spouse: rmd("ws-h6", 2027, "Casey"),
       },
       { y2026: 36585.37, y2027: 36431, spouse: 11320.75 },
     );
@@ -231,7 +233,10 @@ describe("ws-h6 and ws-h6s: retired, RMDs at flat returns", () => {
   // 20,239.44.
   it("baseline/ws-h6s-rmd [RET-03]", () => {
     cents(
-      { y2026: rmd("ws-h6s", 0, 0), y2027: rmd("ws-h6s", 1, 0) },
+      {
+        y2026: rmd("ws-h6s", 2026, "Frankie"),
+        y2027: rmd("ws-h6s", 2027, "Frankie"),
+      },
       { y2026: 20325.2, y2027: 20239.44 },
     );
   });

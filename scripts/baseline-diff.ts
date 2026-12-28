@@ -1,17 +1,18 @@
 /**
  * What a rewrite of the recorded baselines moved, one line per figure:
- * `household H, procedure P, field F: $A → $B`. Reads every changed file
- * in the four recorded folders (tests/baseline/__baseline__, __sync__,
- * __text__ and __screens__) between a git revision and the working tree
- * (staged or not), so a commit that rewrites them on purpose can show what
- * it changed instead of a 17 MB diff.
+ * `household H, P, F: $A → $B`. Reads every changed file in the four
+ * recorded folders (tests/baseline/__baseline__, __sync__, __text__ and
+ * __screens__) between a git revision and the working tree (staged or not),
+ * so a commit that rewrites them on purpose can show what it changed.
  *
- * A recorded response (`.json`) is compared leaf by leaf. A number, flag or
- * code (`"on_track"`) that changes moves a figure; prose moves one for each
+ * A `.json` file is compared leaf by leaf. A number, flag or code
+ * (`"on_track"`) that changes moves a figure; prose moves one for each
  * amount or rate in it that changes, so a reworded note moves none. A
- * field that appears or goes changes the response's shape and moves no
- * figure: the summary counts those fields apart, with "(none)" on the
- * missing side.
+ * field that appears or goes moves no figure: the summary counts those
+ * fields apart, with "(none)" on the missing side. The named figures
+ * (__baseline__) are stricter: P is the page and F the figure's name, and a
+ * year, person or account that appears in a figure or leaves it moves it.
+ * Only a name added to the list, or taken off it, moves none.
  *
  * A recorded screen (`.txt`) is page text, compared line by line: its
  * figures are its amounts and rates ($1,234.56, ($40), −15%). A wording
@@ -36,14 +37,18 @@ import { textAtRev } from "./text-at-rev";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const RECORDED = "tests/baseline";
-/** The recorded response baseline: its sub-folders are households. */
-const RESPONSES = `${RECORDED}/__baseline__`;
+/** Files of named figures: page, figure, then its years, people or accounts. */
+const NAMED_FIGURES =
+  /^tests\/baseline\/(__baseline__|__sync__\/conversion)\/[^/]+\.json$/;
 /** check-ratchets guards three folders; the screens are measured too. */
 const BASELINE_DIRS = [...RATCHET_GUARDED_DIRS, `${RECORDED}/__screens__`];
 
 export interface FigureChange {
+  /** For a file that isn't a household's figures, its recorded folder
+   *  (`__sync__/finalize`, `__screens__/ws-h2`, `__text__`). */
   household: string;
-  procedure: string;
+  /** The page, or the file's name. */
+  source: string;
   field: string;
   before: unknown;
   after: unknown;
@@ -59,6 +64,7 @@ export function changedLeaves(
   before: unknown,
   after: unknown,
   at = "",
+  separator = ".",
 ): { field: string; before: unknown; after: unknown }[] {
   if (isObject(before) && isObject(after)) {
     const list = Array.isArray(before) && Array.isArray(after);
@@ -68,7 +74,8 @@ export function changedLeaves(
       changedLeaves(
         before[k],
         after[k],
-        list ? `${at}[${k}]` : at ? `${at}.${k}` : k,
+        list ? `${at}[${k}]` : at ? `${at}${separator}${k}` : k,
+        separator,
       ),
     );
   }
@@ -187,23 +194,33 @@ export function shown(v: unknown): string {
 
 /** One summary line. */
 export function summaryLine(c: FigureChange): string {
-  return `household ${c.household}, procedure ${c.procedure}, field ${c.field}: ${shown(c.before)} → ${shown(c.after)}`;
+  return `household ${c.household}, ${c.source}, ${c.field}: ${shown(c.before)} → ${shown(c.after)}`;
 }
 
-/**
- * Who a recorded file belongs to: a response file's household is its
- * folder in __baseline__; any other file's is its recorded folder and
- * sub-folder (`__sync__/finalize`, `__screens__/ws-h2`, `__text__`).
- */
-function owner(file: string): { household: string; procedure: string } {
-  const procedure = path.basename(file, path.extname(file));
-  const dir = path.dirname(file);
-  return {
-    household: dir.startsWith(RESPONSES)
-      ? path.relative(RESPONSES, dir)
-      : path.relative(RECORDED, dir),
-    procedure,
-  };
+const fileName = (file: string) => path.basename(file, path.extname(file));
+
+/** The changes in a file of named figures (the file header has the rule). */
+function namedChanges(
+  file: string,
+  before: unknown,
+  after: unknown,
+): FigureChange[] {
+  const household = fileName(file);
+  const keysOf = (...sides: unknown[]) => [
+    ...new Set(sides.flatMap((s) => (isObject(s) ? Object.keys(s) : []))),
+  ];
+  const at = (side: unknown, key: string) =>
+    isObject(side) ? side[key] : undefined;
+  return keysOf(before, after).flatMap((page) => {
+    const [was, now] = [at(before, page), at(after, page)];
+    return keysOf(was, now).flatMap((name): FigureChange[] => {
+      const [b, a] = [at(was, name), at(now, name)];
+      const change = { household, source: page };
+      if (b === undefined || a === undefined)
+        return [{ ...change, field: name, before: b, after: a, shape: true }];
+      return changedLeaves(b, a, name, " > ").map((l) => ({ ...change, ...l }));
+    });
+  });
 }
 
 /** Text with a space is prose; a value without one (`"on_track"`) is a code. */
@@ -218,6 +235,8 @@ export function fileChanges(
 ): FigureChange[] {
   const parse = (t: string | null): unknown =>
     t === null ? undefined : JSON.parse(t);
+  if (NAMED_FIGURES.test(file))
+    return namedChanges(file, parse(beforeText), parse(afterText));
   const leaves = file.endsWith(".txt")
     ? changedScreenFigures(beforeText, afterText)
     : changedLeaves(parse(beforeText), parse(afterText)).flatMap((l) => {
@@ -231,7 +250,8 @@ export function fileChanges(
         return [l];
       });
   return leaves.map((l) => ({
-    ...owner(file),
+    household: path.relative(RECORDED, path.dirname(file)),
+    source: fileName(file),
     ...l,
     field: l.field || "(whole file)",
   }));

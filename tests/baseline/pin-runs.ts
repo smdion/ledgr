@@ -1,6 +1,6 @@
 /**
  * What the added baseline pins run (v0.10.3 plan commit 3), shared by
- * their SQLite files (sync-writes, finalize-writes, projection-text) and
+ * their SQLite files (sync-writes, finalize-writes) and
  * pins-postgres.test.ts, which runs them on PostgreSQL against the same
  * files. Imports no app module at load (setup-postgres.ts needs that).
  */
@@ -9,7 +9,6 @@ import * as path from "node:path";
 import { vi } from "vitest";
 import type { Db } from "@/lib/db";
 import type { Caller, Household, SeededIds } from "./seed";
-import { PROCEDURES, callProcedure } from "./procedures";
 import { NOT_PINNED, writtenRows, type Rows } from "./table-rows";
 
 export type Service = "ynab" | "actual";
@@ -379,91 +378,6 @@ export async function finalizeVariantWrites(
   return written;
 }
 
-/** Part c's: ids, timestamps and timings (numbers.ts); and the per-account
- *  rows' `accountKey`, an identity like an id, not text. */
-const NOT_TEXT = /^id$|Id$|Ids$|At$|Ms$|^accountKey$/;
-const NUMBER_TEXT = /^-?\d+(\.\d+)?$/;
-
-export type TextTree =
-  string | boolean | null | TextTree[] | { [key: string]: TextTree };
-
-/** The value's text and flags in its own shape; `undefined` when it has
- *  none. An array item with none is kept as null, so indexes stay put. */
-export function textTree(value: unknown): TextTree | undefined {
-  if (typeof value === "boolean") return value;
-  if (typeof value === "string")
-    return NUMBER_TEXT.test(value) ? undefined : value;
-  if (Array.isArray(value)) {
-    const items = value.map((item) => textTree(item) ?? null);
-    return items.some((item) => item !== null) ? items : undefined;
-  }
-  if (value === null || typeof value !== "object" || value instanceof Date)
-    return undefined;
-  const entries =
-    value instanceof Map
-      ? [...value.entries()].map(([k, v]) => [String(k), v] as const)
-      : Object.entries(value);
-  const out: Record<string, TextTree> = {};
-  for (const [k, v] of entries.sort(([a], [b]) => (a < b ? -1 : 1))) {
-    if (NOT_TEXT.test(k)) continue;
-    const t = textTree(v);
-    if (t !== undefined) out[k] = t;
-  }
-  return Object.keys(out).length > 0 ? out : undefined;
-}
-
-const projection = PROCEDURES.find(
-  (p) => p.path === "projection.computeProjection",
-)!;
-
-/** The text pin of a seeded household: computeProjection's result, its
- *  text and flags. */
-export async function projectionText(
-  caller: Caller,
-  household: Household,
-  ids: SeededIds,
-): Promise<TextTree> {
-  const response = (await callProcedure(
-    caller,
-    projection,
-    projection.input?.({ household, ids }),
-  )) as { result?: unknown };
-  return textTree(response.result) ?? null;
-}
-
-/** The Simulation and Coast FIRE procedures whose text the second text
- *  pin keeps (v0.10.4 plan commit 27c). */
-const SIMULATIONS = [
-  "projection.computeCoastFire",
-  "projection.computeCoastFireSimulation",
-  "projection.computeCoastFireProbe",
-  "projection.computeSimulation",
-].map((p) => PROCEDURES.find((procedure) => procedure.path === p)!);
-
-/** The second text pin of a seeded household: each Simulation and Coast
- *  FIRE response's text and flags, by procedure, called in the router
- *  baseline's order with its input (one it can't be called with is left
- *  out). A call
- *  that threw is kept as `{ $threw }`. */
-export async function simulationText(
-  caller: Caller,
-  household: Household,
-  ids: SeededIds,
-): Promise<TextTree> {
-  const out: Record<string, TextTree> = {};
-  for (const procedure of SIMULATIONS) {
-    const input = procedure.input?.({ household, ids });
-    if (input === null) continue;
-    try {
-      out[procedure.path] =
-        textTree(await callProcedure(caller, procedure, input)) ?? null;
-    } catch (error) {
-      out[procedure.path] = { $threw: (error as Error).message };
-    }
-  }
-  return out;
-}
-
 /** A pin file's JSON, or null when there is none. */
 export function readPin(file: string): unknown {
   if (!fs.existsSync(file)) return null;
@@ -474,5 +388,4 @@ export function readPin(file: string): unknown {
 export const PIN_DIRS = {
   sync: path.join(__dirname, "__sync__"),
   finalize: path.join(__dirname, "__sync__", "finalize"),
-  text: path.join(__dirname, "__text__"),
 };

@@ -161,7 +161,7 @@ pnpm vitest run tests/pure/engine/engine-snapshot.test.ts -u
 
 A bare `-u` rewrites every snapshot in the suite. Never write a snapshot by hand. Figures pinned with `toBe` don't change with `-u`: change them from the failure message. The hand-worked cases in `engine-golden.test.ts` change only when you work them again.
 
-`tests/baseline/` records what every query returns for a set of made-up households. A restructuring leaves those files unchanged. When a figure moves on purpose, `LEDGR_BASELINE_WRITE=1` rewrites them. Then `pnpm tsx scripts/baseline-diff.ts` prints each figure that moved.
+`tests/baseline/` calls every query for a set of made-up households and saves the figures their pages show, by name. The names and where each is read are in `tests/baseline/headline/`: when a field moves in a response, change the line that reads it there. A restructuring leaves the saved files unchanged. A figure someone reads that isn't in the list belongs in it. When a figure moves on purpose, `LEDGR_BASELINE_WRITE=1` rewrites them. Then `pnpm tsx scripts/baseline-diff.ts` prints each figure that moved.
 
 **Also true of every test:**
 

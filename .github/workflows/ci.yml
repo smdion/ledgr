@@ -695,8 +695,8 @@ jobs:
         if: env.RUN == 'true' && (matrix.part == 'baseline')
         run: pnpm test tests/baseline/router-baseline-postgres.test.ts
 
-      # The pins v0.10.3 added (sync preview, finalizeYear's writes, the
-      # engine's text), compared with the files SQLite pins.
+      # The pins v0.10.3 added (sync preview, finalizeYear's writes),
+      # compared with the files SQLite pins.
       - name: Added baseline pins on PostgreSQL (same figures as SQLite)
         if: env.RUN == 'true' && (matrix.part == 'pins')
         run: pnpm test tests/baseline/pins-postgres.test.ts

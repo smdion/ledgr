@@ -6,7 +6,7 @@
  *
  * Each route's content component is mounted in happy-dom with tRPC mocked
  * (../components/trpc-mock). Its queries are answered by the same
- * procedures `__baseline__/<household>/*.json` pins, on the household
+ * procedures the router baseline calls, on the household
  * seeded as the router baseline seeds it, called with the page's own input
  * and passed through JSON as the app's link does (screen-mount.tsx says why
  * not from the files). The clock is the router baseline's, a Simulation's

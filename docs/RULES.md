@@ -224,4 +224,4 @@ list in the change that makes it true.
   A few reads have no full order, so the two databases can list rows differently. A mortgage payment counts from
   12:00 UTC on its day. A stored figure this version can't read, or a negative balance, counts as $0 with a note.
 - **Old data.** Converters and readers for every version back to the first are still in the code until the stop.
-- **Tests.** Most tests record whole responses. No test follows a household from typing to the answer.
+- **Tests.** No test follows a household from typing to the answer.

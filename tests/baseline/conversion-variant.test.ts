@@ -7,7 +7,7 @@
  * parts and RMD-aware smoothing all run on a seeded household, not only on
  * engine fixtures.
  *
- * The projection's numbers are pinned in `__sync__/conversion/e2e-dc.json`
+ * Its Retirement figures are saved in `__sync__/conversion/e2e-dc.json`
  * (the baseline rule in router-baseline.test.ts governs it;
  * `LEDGR_BASELINE_WRITE=1` writes it).
  */
@@ -15,20 +15,20 @@
 import "../routers/setup-mocks";
 import "./mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
-import * as fs from "node:fs";
-import * as path from "node:path";
 import { createTestCaller } from "../routers/setup-app";
 import { HOUSEHOLDS } from "./households";
 import { conversionVariant } from "./households-converting";
+import {
+  YEARS_PAGE,
+  projectionFigures,
+  type Projection,
+} from "./headline/plan";
+import { CONVERSION_FILE, expectSaved } from "./headline/saved";
 import { seedHousehold } from "./seed";
 import { BASELINE_NOW, REGENERATE } from "./router-suite";
 import { PROCEDURES, callProcedure } from "./procedures";
-import { PIN_DIRS } from "./pin-runs";
-import type { NumberTree } from "./numbers";
-import { flatten, numberTree } from "./numbers";
 
 const KEY = "e2e-dc";
-const FILE = path.join(PIN_DIRS.sync, "conversion", `${KEY}.json`);
 
 const projection = PROCEDURES.find(
   (p) => p.path === "projection.computeProjection",
@@ -50,7 +50,7 @@ type YearRow = {
   }[];
 };
 
-let output: { result: { projectionByYear: YearRow[] } };
+let output: { result: Projection };
 
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ["Date"], now: BASELINE_NOW });
@@ -79,23 +79,16 @@ afterAll(() => {
 });
 
 describe(`conversion variant: ${KEY}`, () => {
-  const years = () => output.result.projectionByYear;
+  const years = (): YearRow[] => output.result.projectionByYear;
   const converting = () =>
     years().filter((y) => (y.rothConversionAmount ?? 0) > 0);
 
-  it("pins the projection's numbers", () => {
-    const numbers = numberTree(output);
-    if (REGENERATE) {
-      fs.mkdirSync(path.dirname(FILE), { recursive: true });
-      fs.writeFileSync(FILE, `${JSON.stringify(numbers)}\n`);
-      return;
-    }
-    expect(
-      fs.existsSync(FILE),
-      `no baseline file ${path.relative(process.cwd(), FILE)}`,
-    ).toBe(true);
-    const pinned = JSON.parse(fs.readFileSync(FILE, "utf8")) as NumberTree;
-    expect(flatten(numbers)).toEqual(flatten(pinned));
+  it("the Projection's figures are the saved ones", () => {
+    expectSaved(
+      CONVERSION_FILE,
+      { [YEARS_PAGE]: projectionFigures(output.result) },
+      { write: REGENERATE },
+    );
   });
 
   it("converts, paying the tax from its Retirement brokerage", () => {

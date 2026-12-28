@@ -24,7 +24,7 @@ type RetirementInput = Inputs["retirement"]["retirementSettings"]["upsert"];
 export type Caller = ReturnType<AppRouter["createCaller"]>;
 
 export interface Household {
-  /** Folder name under __baseline__/. */
+  /** File name under __baseline__/. */
   key: string;
   /** Where the household's shape comes from in the November review. */
   source: string;
