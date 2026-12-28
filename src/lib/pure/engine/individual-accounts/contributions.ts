@@ -121,8 +121,10 @@ export function distributeContributions(
   // Specs that set their money first (capped at the slot), the rest by scaling specs' weights, else unclaimedRest.
   for (const slot of slots) {
     const bs = getAccountTypeConfig(slot.category).balanceStructure;
+    // A spec of $0 (employer money alone) takes none of what others put in.
     const catSpecs = contributionSpecs.filter(
-      (s) => s.category === slot.category,
+      (s) =>
+        s.category === slot.category && (specRaw.get(specKeyOf(s)) ?? 0) > 0,
     );
 
     const distributeSpecs = (allSpecs: typeof catSpecs, slotAmount: number) => {
@@ -160,14 +162,10 @@ export function distributeContributions(
       if (scalingSpecs.length === 0)
         unclaimedRest(ledger, slot, allSpecs, remaining, indContributions);
       else if (remaining > 0) {
-        const keys = scalingSpecs.map(specKeyOf);
-        const rawTotal = sumBy(keys, (sk) => specRaw.get(sk) ?? 0);
-        const paid = keys.filter((sk) => specAccount.has(sk));
-        const weight = (sk: string) =>
-          rawTotal > 0
-            ? (specRaw.get(sk) ?? 0) / rawTotal
-            : 1 / scalingSpecs.length;
-        const raw = paid.map((sk) => remaining * weight(sk));
+        // Each holds money above $0 (catSpecs), so it has an account and the total isn't 0.
+        const paid = scalingSpecs.map(specKeyOf);
+        const rawTotal = sumBy(paid, (sk) => specRaw.get(sk)!);
+        const raw = paid.map((sk) => remaining * (specRaw.get(sk)! / rawTotal));
         placeWhole(roundToCents(sumBy(raw, (r) => r)), raw).forEach(
           (portion, i) =>
             creditSpecParts(input, specAccount.get(paid[i]!)!, portion, [

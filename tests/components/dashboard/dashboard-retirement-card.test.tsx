@@ -168,6 +168,16 @@ describe("RetirementCard dashboard cache-peek features", () => {
       "2021",
     );
     expect(screen.queryByText("Years to retirement")).toBeNull();
+    // Nor what a dollar grows to by a retirement already past.
+    expect(screen.queryByText(/per \$1/)).toBeNull();
+  });
+
+  it("says what a dollar grows to by a retirement still ahead", () => {
+    renderWithApp(<RetirementCard />, { role: "viewer" });
+    // Age 40 in 2026, retiring at 65, at 7% a year.
+    expect(
+      screen.getByText(/^per \$1 in 2051 · 25 yrs at 7\.0%$/),
+    ).toBeInTheDocument();
   });
 
   it("shows nothing extra when neither peek query has cached data", () => {

@@ -130,6 +130,32 @@ describe("an account held in parts", () => {
     expect(items.map((i) => i.label)).toEqual(["Alex IRA"]);
   });
 
+  it("names whose account was drawn when only one of the tax type's two was", () => {
+    const sam = { ownerName: "Sam", ownerPersonId: 2 };
+    const labels = (held: Row[]) =>
+      moneyOf(
+        taxTypeWithdrawalTooltip(
+          "preTax",
+          [],
+          held,
+          deflate,
+          yearOf(held),
+          noNote,
+          [],
+          renderTooltip,
+          4000,
+        ),
+      ).items?.map((i) => i.label);
+    const drawn = drawnRow({ name: "Rollover", balance: 1000 }, 4000);
+    expect(
+      labels([drawnRow({ name: "Pension plan", ...sam }, 0), drawn]),
+    ).toEqual(["Alex — Rollover"]);
+    // The only account of its tax type: its type is enough.
+    expect(labels([drawn])).toEqual([
+      getAccountTypeConfig("401k").displayLabel,
+    ]);
+  });
+
   it("lists each part's draw on its own line, Traditional before Roth, in the row's year", () => {
     const year = yearOf([parts[1]!, parts[0]!]);
     const total = totalWithdrawalItems(year, "all", [], deflate, noNote);

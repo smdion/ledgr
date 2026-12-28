@@ -1282,7 +1282,7 @@
         "computes": "Contributions and employer match spread to each account. A contribution pays its own account's part of its tax type: its owner's part when the account is held in owner parts. Its employer match goes to the same account and owner, on the pre-tax side. A joint contribution on an account held in owner parts is spread over each owner's part of its tax type by their balances. When those are $0, it goes by each owner's other parts of that account. When those are $0 too, it goes equally. Below $1 in all, the next rule blends in. Each share is placed to the cent, and the parts take exactly the amount. A cent left over or short moves one at a time from the largest share down, the earlier part on a tie",
         "authority": "Ledgr's own rule (accounts held in parts handled per part)",
         "status": "Ledgr's own rule",
-        "tests": "11 test cases worked out by hand pass.",
+        "tests": "12 test cases worked out by hand pass.",
         "gaps": "None"
       },
       {
@@ -1469,9 +1469,9 @@
         "id": "ENG-34",
         "section": "Engine",
         "computes": "Starting balances and this year's contributions per account",
-        "authority": "Ledgr's own rule: each account starts from its own parts in the latest snapshot, and a contribution goes to the account it is linked to",
+        "authority": "Ledgr's own rule: each account starts from its own parts in the latest snapshot, and a contribution goes to the account it is linked to. A contribution of $0 with employer money is one of them, so its employer money keeps its owner and account every year",
         "status": "Ledgr's own rule",
-        "tests": "13 test cases worked out by hand pass.",
+        "tests": "18 test cases worked out by hand pass.",
         "gaps": "Ledgr stores no date an account was closed. A current job's contributions into a closed account stop from today, and so does the money already paid in this year. So Contributions no longer counts that money against the year's limit. Paycheck prices that job's year without it too, so the year's federal wages read too high."
       },
       {
@@ -3416,7 +3416,7 @@
       "text": [
         "- 152 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 43 more are plain arithmetic on the other figures, such as a total.",
-        "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 618 pass and 7 are known to fail today."
+        "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 624 pass and 7 are known to fail today."
       ]
     },
     {

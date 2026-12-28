@@ -11,6 +11,7 @@ import {
   contributionPart,
   configuredMoney,
   partYearMatchShares,
+  specsSizeSaving,
   type LimitGrowth,
 } from "../contribution-projection";
 import type { resolveAccumulationConfig } from "../override-resolution";
@@ -80,7 +81,7 @@ export function yearContributionTarget(
         proRate -
         totalLateYearCut,
     );
-  } else if (contributionSpecs && contributionSpecs.length > 0) {
+  } else if (contributionSpecs && specsSizeSaving(state.contributionSpecs)) {
     // Each row's yearly money as configured, before the IRS caps (capSpecs reads the same).
     targetContribution = roundToCents(
       sumBy(configuredMoney(contributionSpecs, amounts), (m) => m) * proRate,

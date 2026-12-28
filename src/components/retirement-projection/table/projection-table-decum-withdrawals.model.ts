@@ -27,10 +27,11 @@ import {
   nonMedicalPenaltyRate,
 } from "@/lib/config/account-types";
 import {
+  CATEGORY_ORDER,
   categoryWithdrawalItems,
   reinvestedItems,
 } from "./projection-table-decum-row.model";
-import { ownerAccountLabel } from "./account-notes";
+import { drawnAccountLabel } from "./account-notes";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 
 /** One account category's withdrawal tooltip: draws, lump sums, RMD excess, QCD. */
@@ -126,11 +127,12 @@ export function categoryWithdrawalTooltip(
   });
 }
 
-/** One tax type's withdrawal tooltip, per account drawn from. */
+/** One tax type's withdrawal tooltip, per account drawn from (`bucketAccounts`: all it holds);
+ *  its draws by category (`parts`) when no individual-account data exists. */
 export function taxTypeWithdrawalTooltip(
   bucket: "preTax" | "taxFree" | "hsa" | "afterTax",
   yearLumpSums: EngineDecumulationYear["config"]["lumpSums"],
-  withdrawingAccounts: EngineDecumulationYear["individualAccountBalances"],
+  bucketAccounts: EngineDecumulationYear["individualAccountBalances"],
   deflate: ProjectionState["deflate"],
   yearRow: EngineDecumulationYear,
   noteFor: (ia: IndividualAccountYearBalance) => {
@@ -146,13 +148,19 @@ export function taxTypeWithdrawalTooltip(
     ? itemTaxType(taxPrefCat, bucketSlotMap[bucket]!.taxField)
     : undefined;
   const bucketLumps = lumpSumsForBucket(yearLumpSums, bucket);
-  const multiAccount = withdrawingAccounts.length > 1;
+  const withdrawingAccounts = bucketAccounts
+    .filter((ia) => (ia.draw?.withdrawal ?? 0) > 0.01)
+    .sort((a, b) => {
+      const byCategory =
+        (CATEGORY_ORDER.get(a.category) ?? 0) -
+        (CATEGORY_ORDER.get(b.category) ?? 0);
+      if (byCategory !== 0) return byCategory;
+      return (a.ownerName ?? a.name).localeCompare(b.ownerName ?? b.name);
+    });
   const allItems = [
     ...(withdrawingAccounts.length > 0
       ? withdrawingAccounts.map((ia) => ({
-          label: multiAccount
-            ? ownerAccountLabel(ia)
-            : (catDisplayLabel[ia.category] ?? ia.category),
+          label: drawnAccountLabel(ia, bucketAccounts),
           amount: deflate(ia.draw!.withdrawal, yearRow.year),
           prefix: "-" as const,
           taxType: itemTaxType(ia.category, withdrawalTaxType),

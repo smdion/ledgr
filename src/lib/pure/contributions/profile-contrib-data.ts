@@ -13,11 +13,11 @@ import type { AccountOwnership } from "@/lib/config/enum-values";
 import { type CapPassed, computeValue } from "./contribution-caps";
 import { specEmployer } from "./annual-additions";
 import { fractionFromPercent } from "./contribution-amount";
-import { toNumber } from "@/lib/utils/numbers";
 import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import {
   jobPayFor,
   annualContributionWithBonus,
+  bringsMoneyIn,
   type ContributionRow,
 } from "./contribution-rows";
 import { rowPaySchedule } from "./row-pay";
@@ -182,7 +182,7 @@ export function buildProfileContribData(
   // and reported in specBuilderIncompleteIds instead.
   const specBuilderIncompleteIds: number[] = [];
   const contributionSpecs: ContributionSpec[] = activeContributions
-    .filter((c) => toNumber(String(c.contributionValue ?? "0")) > 0)
+    .filter((c) => bringsMoneyIn(c, employerMatchById.get(c.id)!))
     .map((c): ContributionSpec | null => {
       const cat = c.accountType;
       const cv = computeValue(c);

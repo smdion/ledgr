@@ -50,6 +50,25 @@ describe("buildContributionDisplaySpecs", () => {
     expect(specs).toHaveLength(0);
   });
 
+  it("keeps a contribution of $0 whose employer pays a flat amount", () => {
+    const specs = buildContributionDisplaySpecs(
+      [
+        makeContribRow({
+          contributionValue: "0",
+          employerMatchType: "fixed_annual",
+          employerMatchValue: "1800",
+        }),
+      ],
+      [{ id: 1, name: "Alice" }],
+      [makeJob()],
+      [makeJobSalary()],
+      {},
+    );
+    expect(specs.map((s) => [s.baseAnnual, s.matchAnnual])).toEqual([
+      [0, 1800],
+    ]);
+  });
+
   it("redistributes match proportionally within person+category group", () => {
     // Only one of the two sibling rows carries real match config — the
     // schema/computeGroupedEmployerMatch invariant (at most one row per

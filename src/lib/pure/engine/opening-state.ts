@@ -28,6 +28,7 @@ import {
   isPortfolioBrokerage,
   isRetirementBrokerage,
 } from "../accounts/brokerage-ramp";
+import { specsSizeSaving } from "./contribution-projection";
 import { specParts } from "./individual-accounts/spec-accounts";
 import type { IndividualAccountInput } from "../accounts/account-balances.types";
 import type { ProjectionInput } from "./types/projection-result";
@@ -226,7 +227,7 @@ function portfolioBrokerageReasons(
 /**
  * Where money no spec claims can land, as Retirement money: each category a
  * stretch's specs, year 0's amounts or an employer match fill, in any stretch,
- * and each one routing fills when a stretch saves with no specs.
+ * and each one routing fills when a stretch saves by its rate (specsSizeSaving).
  */
 function unclaimedSlices(flows: OpeningFlows): Slice[] {
   const opening = {
@@ -243,7 +244,7 @@ function unclaimedSlices(flows: OpeningFlows): Slice[] {
   );
   const routes = stretches.some(
     (s) =>
-      s.contributionSpecs.length === 0 &&
+      !specsSizeSaving(s.contributionSpecs) &&
       (rated ||
         s.contributionRate > 0 ||
         Object.values(s.baseYearContributions ?? {}).some((v) => v > 0)),

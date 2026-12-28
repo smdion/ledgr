@@ -9,6 +9,7 @@ import {
   retirementOverflow,
 } from "../overflow-by-parent";
 import type { OverflowByParent } from "../overflow-by-parent";
+import { specsSizeSaving } from "../contribution-projection";
 import { distributeContributions } from "../individual-accounts/contributions";
 import { accrueIndividualBasis } from "../individual-accounts/ledger";
 import { applyLumpSums } from "./lump-sum";
@@ -21,7 +22,6 @@ export function yearContributionTotals(
   useRealContributions: ReturnType<
     typeof partYearBasis
   >["useRealContributions"],
-  contributionSpecs: ProjectionLoopState["contributionSpecs"],
   specOverflow: OverflowByParent,
   state: ProjectionLoopState,
   projectedSalary: number,
@@ -40,13 +40,13 @@ export function yearContributionTotals(
   // (year 0's from the paycheck too, whose own brokerage is intentional),
   // or the blended rate's brokerage less the base year's intentional amount.
   let overflow = retirementOverflow(0);
-  if (useRealContributions || contributionSpecs?.length) {
+  if (useRealContributions || specsSizeSaving(state.contributionSpecs)) {
     overflow = countedOverflow(specOverflow);
   } else {
     const brokerageContribution =
       slots.find((s) => isOverflowTarget(s.category))?.employeeContrib ?? 0;
     // Base year brokerage is intentional; scale proportionally with salary
-    // (no specs here, so nothing says whose it is: the household's pay).
+    // (no spec sizes it, so nothing says whose it is: the household's pay).
     const baseIntentional = state.activeBaseYearContributions?.brokerage ?? 0;
     const salaryScale = safeDivide(projectedSalary, currentSalary, 1);
     const intentional = roundToCents(baseIntentional * salaryScale);

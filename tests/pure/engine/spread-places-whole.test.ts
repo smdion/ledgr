@@ -231,29 +231,6 @@ describe("a spread places its whole amount", () => {
     expectPlacedWhole(placed, RAW_THIRDS);
   });
 
-  it("scaling specs that project $0: a spec with no account doesn't hand its third to the others", () => {
-    const parts = threeParts("hsa", "hsa", "Retirement");
-    // Each projects $0, so each takes an equal third; the third spec pays no account.
-    const specs = specsFor(parts, {
-      category: "hsa",
-      taxTreatment: "pre_tax",
-      value: 0,
-      baseAnnual: 0,
-    });
-    const paid = parts.slice(0, 2);
-    const run = input(parts, {
-      slots: [makeAccumulationSlot("hsa", { employeeContrib: 90 })],
-      contributionSpecs: specs,
-      specToAccount: new Map(
-        specs.slice(0, 2).map((s, i) => [specKeyOf(s), [indKey(paid[i]!)]]),
-      ),
-      accountsWithSpecs: new Set(paid.map((p) => indKey(p))),
-    });
-    const { indContributions } = distributeContributions(run);
-    expect(paid.map((p) => indContributions.get(indKey(p)))).toEqual([30, 30]);
-    expect(indContributions.get(indKey(parts[2]!))).toBeUndefined();
-  });
-
   /** One spec paying `paid`, its run over `parts` and the slot `slot`. */
   function oneSpecRun(
     parts: IndividualAccountInput[],

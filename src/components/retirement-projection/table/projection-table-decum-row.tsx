@@ -48,7 +48,6 @@ import { YearNoticesBadge } from "./year-notices-badge";
 import { RetirementSalaryCell } from "./retirement-salary-cell";
 import { yearAgesTooltip } from "./projection-table-accum-row.model";
 import {
-  CATEGORY_ORDER,
   categoryCellColor,
   categoryCellText,
   taxTypeCellColor,
@@ -310,23 +309,6 @@ export function DecumulationRow({
                   ),
                 }))
                 .filter((part) => part.withdrawal > 0);
-              // Per-account "why was this account used" breakdown (see
-              // buildNote), falling back to the `parts` aggregate below when
-              // no individual-account data exists.
-              const bucketIabs = rowsShown(yearRow, personFilter).filter(
-                inThisBucket,
-              );
-              const withdrawingAccounts = bucketIabs
-                .filter((ia) => (ia.draw?.withdrawal ?? 0) > 0.01)
-                .sort((a, b) => {
-                  const catDiff =
-                    (CATEGORY_ORDER.get(a.category as AccountCategory) ?? 0) -
-                    (CATEGORY_ORDER.get(b.category as AccountCategory) ?? 0);
-                  if (catDiff !== 0) return catDiff;
-                  return (a.ownerName ?? a.name).localeCompare(
-                    b.ownerName ?? b.name,
-                  );
-                });
               return (
                 <Tooltip
                   key={bucket}
@@ -335,7 +317,7 @@ export function DecumulationRow({
                       ? taxTypeWithdrawalTooltip(
                           bucket,
                           cellLumpSums,
-                          withdrawingAccounts,
+                          rowsShown(yearRow, personFilter).filter(inThisBucket),
                           deflate,
                           yearRow,
                           noteFor,

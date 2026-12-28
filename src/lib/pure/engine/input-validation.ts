@@ -97,7 +97,9 @@ export function validateEngineInputs(
   if (
     input.contributionSpecs &&
     input.contributionSpecs.length > 0 &&
-    input.contributionSpecs.every((s) => s.baseAnnual === 0 && s.value === 0)
+    input.contributionSpecs.every(
+      (s) => s.baseAnnual === 0 && s.value === 0 && !s.employerShare,
+    )
   ) {
     warnings.push({ kind: "contributions-all-zero" });
   }

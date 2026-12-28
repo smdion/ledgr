@@ -209,7 +209,8 @@ function Standing({
   );
 }
 
-/** What a dollar invested now grows to by retirement at the plan's average return. */
+/** What a dollar invested now grows to by retirement at the plan's average return; nothing once
+ *  retired. */
 function Growth({
   data,
   currentAge,
@@ -220,10 +221,10 @@ function Growth({
   const [amount, setAmount] = useState("");
   const currentYear = useToday().getFullYear();
   const retirementAge = data.settings.retirementAge;
-  const years = Math.max(0, retirementAge - currentAge);
+  const years = retirementAge - currentAge;
   const avgReturn = data.returnRateSummary.avgAccumulation;
-  // No growth rate before retirement: nothing to compound.
-  if (avgReturn === null) return null;
+  // Retired, or no growth rate before retirement: nothing to compound.
+  if (years <= 0 || avgReturn === null) return null;
   const perDollar = growthOfOneDollar(avgReturn, years);
   const amt = parseFloat(amount) || 0;
 
