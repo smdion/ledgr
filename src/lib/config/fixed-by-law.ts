@@ -201,9 +201,9 @@ export function fixedByLawGroups(): FixedByLawGroup[] {
           citation: "IRC §408A(d)(3)(F)",
         },
         {
-          label: "Reduced Roth IRA limit",
+          label: "Reduced IRA limit (Roth, or the Traditional deduction)",
           value: `rounded up to the next ${money(IRA_REDUCED_LIMIT_ROUNDING)}, at least ${money(IRA_REDUCED_LIMIT_FLOOR)}`,
-          citation: "IRC §408A(c)(3)(A); Pub. 590-A",
+          citation: "IRC §408A(c)(3)(A), §219(g)(2); Pub. 590-A",
         },
         {
           label: "Roth IRA phase-out, married filing separately",
