@@ -677,4 +677,27 @@ describe("TimelineSection", () => {
       "2040",
     );
   });
+
+  it("gives a one-person household the Rule of 55 switch, as it is stored", () => {
+    const onOverride = vi.fn();
+    render(
+      <TimelineSection
+        settings={baseSettings}
+        currentYear={2026}
+        perPersonSettings={[
+          makePersonSettings({ personId: 1, ruleOf55Override: true }),
+        ]}
+        handlePerPersonAge={vi.fn()}
+        handlePerPersonRuleOf55Override={onOverride}
+        handleGapYearSetting={vi.fn()}
+        isEditable={true}
+      />,
+    );
+    const toggle = screen.getByRole("switch", {
+      name: /Rule of 55 eligible/,
+    });
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    expect(onOverride).toHaveBeenCalledWith(1, false);
+  });
 });
