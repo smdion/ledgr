@@ -96,6 +96,17 @@ describe("MortgageSettings smoke", () => {
     expect(screen.getByText("Bonus")).toBeInTheDocument();
   });
 
+  // No calculation reads whether an extra payment was marked as already made,
+  // so the form doesn't ask and the table doesn't say.
+  it("neither asks nor says whether an extra payment is historical", () => {
+    renderWithApp(<MortgageSettings />, { role: currentRole });
+    expect(screen.queryByText("Historical")).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: "+ Add Extra Payment" }),
+    );
+    expect(screen.queryByText("Historical (already paid)")).toBeNull();
+  });
+
   it("shows refinanced-from note on the loan that has a refinancedFromId", () => {
     renderWithApp(<MortgageSettings />, { role: currentRole });
     expect(
