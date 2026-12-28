@@ -47,8 +47,9 @@ afterAll(() => {
 });
 
 /** What each of Ann's accounts took in, in 2026 and 2027. `jobEnds`: her job's last day, with
- *  another starting the day after. */
-const moneyIn = (jobEnds?: string) =>
+ *  another starting the day after. `plainPaidFrom`: whether her brokerage money is a contribution
+ *  of its own or on the stock plan's job, as "+ Add Contribution" first offers. */
+const moneyIn = (plainPaidFrom: "bank" | "paycheck", jobEnds?: string) =>
   withCaller(createTestCaller, async ({ db, rawDb }) => {
     db.insert(schema.returnRateTable)
       .values({ age: 0, rateOfReturn: "0.05" })
@@ -145,8 +146,9 @@ const moneyIn = (jobEnds?: string) =>
       })]: tenPercent,
       [seedContributionAccount(db, {
         ...taxable,
-        jobId: null,
-        isPayrollDeducted: false,
+        ...(plainPaidFrom === "bank"
+          ? { jobId: null, isPayrollDeducted: false }
+          : {}),
         performanceAccountId: plain,
       })]: { contributionMethod: "fixed_monthly", contributionValue: "400" },
     };
@@ -194,27 +196,33 @@ const moneyIn = (jobEnds?: string) =>
   });
 
 describe("answer key: a stock plan's discount beside a 401(k) match", () => {
-  it("each account gets its own employer money, the stock plan's by its price", async () => {
-    cents(await moneyIn(), {
-      planMatch2026: 3_000,
-      stockPaid2026: 10_000,
-      stockDiscount2026: 1_764.71,
-      plain2026: 0,
-      planMatch2027: 3_090,
-      stockDiscount2027: 1_817.65,
-      plain2027: 0,
-    });
-  });
+  it.each(["bank", "paycheck"] as const)(
+    "each account gets its own employer money, the brokerage none, paid from her %s",
+    async (from) => {
+      cents(await moneyIn(from), {
+        planMatch2026: 3_000,
+        stockPaid2026: 10_000,
+        stockDiscount2026: 1_764.71,
+        plain2026: 0,
+        planMatch2027: 3_090,
+        stockDiscount2027: 1_817.65,
+        plain2027: 0,
+      });
+    },
+  );
 
-  it("a job that ends June 30 earns both on its own checks, then neither", async () => {
-    cents(await moneyIn("2026-06-30"), {
-      planMatch2026: 1_500,
-      stockPaid2026: 5_000,
-      stockDiscount2026: 882.35,
-      plain2026: 0,
-      planMatch2027: 0,
-      stockDiscount2027: 0,
-      plain2027: 0,
-    });
-  });
+  it.each(["bank", "paycheck"] as const)(
+    "a job that ends June 30 earns both on its own checks, then neither, brokerage paid from her %s",
+    async (from) => {
+      cents(await moneyIn(from, "2026-06-30"), {
+        planMatch2026: 1_500,
+        stockPaid2026: 5_000,
+        stockDiscount2026: 882.35,
+        plain2026: 0,
+        planMatch2027: 0,
+        stockDiscount2027: 0,
+        plain2027: 0,
+      });
+    },
+  );
 });
