@@ -26,7 +26,7 @@ import {
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
 import { JointAccountBar } from "../contributions/joint-account-bar";
-import { MaxedOutNote } from "../contributions/cap-note";
+import { ToMaxNote } from "../contributions/cap-note";
 import {
   savedIn,
   showsMatch,
@@ -207,30 +207,10 @@ function ContributionsCardImpl() {
                                 : " does not count toward IRS limit"}
                             </p>
                           )}
-                          {/* Need +X% to max */}
-                          {at.views[viewMode].fundingPct <=
-                            OVER_LIMIT_THRESHOLD &&
-                            at.views[viewMode].pctOfSalaryToMax !== null &&
-                            Math.floor(at.views[viewMode].pctOfSalaryToMax) >
-                              0 && (
-                              <p className="text-caption mt-0.5 text-amber-600">
-                                Need +
-                                {Math.floor(
-                                  at.views[viewMode].pctOfSalaryToMax,
-                                )}
-                                % to max
-                              </p>
-                            )}
-                          {at.views[viewMode].fundingPct <=
-                            OVER_LIMIT_THRESHOLD &&
-                            at.views[viewMode].pctOfSalaryToMax !== null &&
-                            Math.floor(at.views[viewMode].pctOfSalaryToMax) ===
-                              0 && (
-                              <MaxedOutNote
-                                blended={viewMode === "blended"}
-                                left={at.views[viewMode].fundingMissing}
-                              />
-                            )}
+                          <ToMaxNote
+                            metrics={at.views[viewMode]}
+                            blended={viewMode === "blended"}
+                          />
                           {viewMode === "ytd" &&
                             at.views.ytd.fundingPct >= 1 && (
                               <p className="text-caption mt-0.5 text-green-600">

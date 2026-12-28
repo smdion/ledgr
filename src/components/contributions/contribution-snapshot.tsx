@@ -18,7 +18,7 @@ import {
   getPeriodSuffix,
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
-import { CapNote, MaxedOutNote } from "./cap-note";
+import { CapNote, ToMaxNote } from "./cap-note";
 import { savedIn, showsMatch, shownPeople } from "./shown-people";
 import { LimitBar } from "./limit-bar";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
@@ -339,29 +339,10 @@ export function ContributionSnapshot() {
                                 contribution
                               </p>
                             )}
-                          {at.views[viewMode].fundingPct <=
-                            OVER_LIMIT_THRESHOLD &&
-                            at.views[viewMode].pctOfSalaryToMax !== null &&
-                            Math.floor(at.views[viewMode].pctOfSalaryToMax) >
-                              0 && (
-                              <p className="text-caption mt-0.5 text-amber-600">
-                                Need +
-                                {Math.floor(
-                                  at.views[viewMode].pctOfSalaryToMax,
-                                )}
-                                % to max
-                              </p>
-                            )}
-                          {at.views[viewMode].fundingPct <=
-                            OVER_LIMIT_THRESHOLD &&
-                            at.views[viewMode].pctOfSalaryToMax !== null &&
-                            Math.floor(at.views[viewMode].pctOfSalaryToMax) ===
-                              0 && (
-                              <MaxedOutNote
-                                blended={viewMode === "blended"}
-                                left={at.views[viewMode].fundingMissing}
-                              />
-                            )}
+                          <ToMaxNote
+                            metrics={at.views[viewMode]}
+                            blended={viewMode === "blended"}
+                          />
                           {at.bonusContrib > 0 && (
                             <p className="text-caption mt-0.5 text-amber-600">
                               * Includes ~
