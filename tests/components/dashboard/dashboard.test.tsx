@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { resetTrpcMock, setQuery } from "../trpc-mock";
 
 // Mock all dashboard card components to isolate the page test
@@ -50,7 +50,15 @@ vi.mock("@/components/ui/page-header", () => ({
 }));
 
 vi.mock("@/components/onboarding/onboarding-wizard", () => ({
-  OnboardingWizard: () => <div data-testid="onboarding-wizard">Wizard</div>,
+  OnboardingWizard: (props: {
+    onSaveStart: () => void;
+    onComplete: () => void;
+  }) => (
+    <div data-testid="onboarding-wizard">
+      <button onClick={props.onSaveStart}>save</button>
+      <button onClick={props.onComplete}>finish</button>
+    </div>
+  ),
 }));
 
 // Mock tRPC
@@ -106,6 +114,21 @@ describe("DashboardPage", () => {
     render(<DashboardContent />);
     expect(screen.getByTestId("onboarding-wizard")).toBeInTheDocument();
     expect(screen.queryByText(/can finish setting up/)).toBeNull();
+  });
+
+  it("keeps the wizard open for its answer once the save completes setup, until it finishes", async () => {
+    setQuery("settings.getOnboardingStatus", { complete: false });
+    const { DashboardContent } =
+      await import("@/app/(dashboard)/dashboard-content");
+    const { rerender } = render(<DashboardContent />);
+    fireEvent.click(screen.getByRole("button", { name: "save" }));
+    setQuery("settings.getOnboardingStatus", { complete: true });
+    rerender(<DashboardContent />);
+    expect(screen.getByTestId("onboarding-wizard")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "finish" }));
+    await waitFor(() =>
+      expect(screen.queryByTestId("onboarding-wizard")).toBeNull(),
+    );
   });
 
   it("shows a viewer no wizard while setup is incomplete, and says who can finish it", async () => {

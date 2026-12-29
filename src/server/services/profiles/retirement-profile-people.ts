@@ -5,16 +5,34 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
 import type { DbOrTx } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
+import {
+  MAX_PLAN_END_AGE,
+  MAX_RETIREMENT_AGE,
+  MIN_PLAN_END_AGE,
+  MIN_RETIREMENT_AGE,
+} from "@/lib/constants";
 import { zId, zNonNegativeDecimal } from "@/lib/utils/zod-fields";
 import { firstRow } from "@/lib/utils/first-row";
 import { definedFields } from "@/lib/utils/defined-fields";
 import { personForSave } from "@/server/services/household/person-for-save";
 
+/** The ages every retirement save takes. */
+export const zRetirementAge = z
+  .number()
+  .int()
+  .min(MIN_RETIREMENT_AGE)
+  .max(MAX_RETIREMENT_AGE);
+export const zPlanEndAge = z
+  .number()
+  .int()
+  .min(MIN_PLAN_END_AGE)
+  .max(MAX_PLAN_END_AGE);
+
 export const retirementProfilePersonInput = z.object({
   profileId: zId,
   personId: zId,
-  retirementAge: z.number().int().min(18).max(100).optional(),
-  endAge: z.number().int().min(30).max(120).optional(),
+  retirementAge: zRetirementAge.optional(),
+  endAge: zPlanEndAge.optional(),
   // The monthly benefit at full retirement age. null clears it back to "Not entered".
   socialSecurityPia: zNonNegativeDecimal.nullable().optional(),
   ssStartAge: z.number().int().min(62).max(70).optional(),
@@ -130,7 +148,7 @@ async function upsertRetirementProfilePerson({
 
 export const retirementProfileHouseholdInput = z.object({
   profileId: zId,
-  endAge: z.number().int().min(30).max(120).optional(),
+  endAge: zPlanEndAge.optional(),
   ssStartAge: z.number().int().min(62).max(70).optional(),
 });
 

@@ -6,7 +6,7 @@ import { BOOT_ADMIN } from "./boot-admin";
  * the sample compose on an empty volume (scripts/ci-image-boot.sh, once for
  * SQLite and once for PostgreSQL), no DEMO_ONLY, no Authentik. The first
  * visit is sent to /login, which offers creating the first local admin;
- * that account signs in, the onboarding wizard runs through to Done, and
+ * that account signs in, the onboarding wizard ends on a first answer, and
  * a second browser then signs in with the same account.
  *
  * Runs only when E2E_FIRST_RUN=true, against PLAYWRIGHT_BASE_URL: it needs
@@ -37,7 +37,7 @@ test.describe("First run on an empty install", () => {
     return body.result.data;
   }
 
-  test("creates the first admin and runs the wizard to Done", async ({
+  test("creates the first admin and runs the wizard to its first answer", async ({
     page,
   }) => {
     // No session: the dashboard sends the visitor to /login, which offers
@@ -72,17 +72,12 @@ test.describe("First run on an empty install", () => {
       await page.getByRole("button", { name: "Get Started" }).click();
       await expect(
         page.getByRole("heading", {
-          name: "Connect to Authentik",
+          name: "Household Members",
           exact: true,
         }),
       ).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 15_000 });
     await expect(page.getByText("Step 2 of 5")).toBeVisible();
-    await page.getByRole("button", { name: "Configure Later" }).click();
-
-    await expect(
-      page.getByRole("heading", { name: "Household Members", exact: true }),
-    ).toBeVisible();
     await page.getByPlaceholder("Name").fill("Avery Example");
     await page.getByPlaceholder("Birth year").fill("1985");
     await page.getByRole("button", { name: "Add Person" }).click();
@@ -98,13 +93,25 @@ test.describe("First run on an empty install", () => {
     await expect(page.getByText("Example Works")).toBeVisible();
     await page.getByRole("button", { name: "Next" }).click();
 
-    await expect(page.getByText("You're all set!")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Retirement", exact: true }),
+    ).toBeVisible();
+    await page.getByLabel("Retirement age").fill("65");
+    await page.getByLabel("Projection through age").fill("95");
+    await page.getByLabel("Retirement budget").fill("48000");
     // No weekly request to GitHub from a CI run.
     await page.getByRole("checkbox").uncheck();
-    await page.getByRole("button", { name: "Go to Dashboard" }).click();
+    await page.getByRole("button", { name: "See your first answer" }).click();
 
-    // Done saved everything and closed the wizard.
-    await expect(page.getByText("You're all set!")).toBeHidden({
+    // Saved, and still open: born 1985 and retiring at 65 with nothing saved.
+    await expect(
+      page.getByText(
+        "With no savings entered yet, your money runs out in 2050 (Avery Example 65).",
+      ),
+    ).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/^Social Security not entered/)).toBeVisible();
+    await page.getByRole("button", { name: "Go to Dashboard" }).click();
+    await expect(page.getByText("Your first answer")).toBeHidden({
       timeout: 30_000,
     });
     expect(

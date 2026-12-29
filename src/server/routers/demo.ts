@@ -9,7 +9,7 @@ import {
 } from "../trpc";
 import { DEMO_COOKIE, getDemoProfileList } from "@/lib/demo";
 import { DEMO_PROFILE_SLUGS } from "@/lib/demo/slugs";
-import { isPostgres } from "@/lib/db/dialect";
+import { demoOpensHere } from "@/server/data-source";
 import { buildDemoSchema } from "@/server/services/demo/demo-schema";
 
 export const demoRouter = createTRPCRouter({
@@ -28,7 +28,7 @@ export const demoRouter = createTRPCRouter({
     .input(z.object({ slug: z.enum(DEMO_PROFILE_SLUGS) }))
     .use(expensiveRateLimitMiddleware)
     .mutation(async ({ ctx, input }) => {
-      if (!isPostgres()) {
+      if (!demoOpensHere()) {
         throw new TRPCError({
           code: "BAD_REQUEST",
           message:

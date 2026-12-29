@@ -8,7 +8,7 @@
 #      GET /api/health 200 (the entrypoint runs the migrator first), and a
 #      public tRPC query answers 200 with no Authentik configured;
 #   4. a browser creates the first local admin on /login and runs the
-#      onboarding wizard to Done, then signs in again in a new browser
+#      onboarding wizard to its answer, then signs in again in a new browser
 #      (tests/e2e/first-run.spec.ts; no DEMO_ONLY, no Authentik);
 #   5. on SQLite, signed in as that admin, the specs DEMO_ONLY skips
 #      (Playwright's non-demo project: the sign-in page, a signed-in

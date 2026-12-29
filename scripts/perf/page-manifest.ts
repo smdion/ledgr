@@ -204,8 +204,6 @@ export const PAGES: ManifestPage[] = [
     ],
     notOnLoad: {
       "settings.getFirstRunState": "the first-run wizard only",
-      "settings.getOidcStatus":
-        "the sign-in settings only; fetches the OIDC issuer",
     },
   },
   {

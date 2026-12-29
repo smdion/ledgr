@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { PageHeader } from "@/components/ui/page-header";
 import { CardBoundary } from "@/components/dashboard/utils";
 import { HouseholdIncomeCard } from "@/components/dashboard/household-income-card";
@@ -21,18 +22,33 @@ import { FINISH_SETUP } from "@/lib/config/display-labels/dashboard";
  * Dashboard client content: onboarding wizard, scenario context and each
  * Card's queries; page.tsx is the server component that prefetches.
  */
-export function DashboardContent() {
+export function DashboardContent({
+  demoAvailable = false,
+}: {
+  /** Whether this server can open the demo, for setup's Welcome step. */
+  demoAvailable?: boolean;
+}) {
   const utils = trpc.useUtils();
   const { data: onboarding } = trpc.settings.getOnboardingStatus.useQuery();
   // Every setup step saves admin-only, so only an admin sees the wizard.
   const user = useUser();
-  const setupUnfinished = onboarding !== undefined && !onboarding.complete;
+  // Setup reads as complete once a person is saved, before the wizard shows its answer.
+  const [showingSetup, setShowingSetup] = useState(false);
+  const setupUnfinished =
+    showingSetup || (onboarding !== undefined && !onboarding.complete);
 
   return (
     <div>
       {setupUnfinished &&
         (isAdmin(user) ? (
-          <OnboardingWizard onComplete={() => utils.settings.invalidate()} />
+          <OnboardingWizard
+            demoAvailable={demoAvailable}
+            onSaveStart={() => setShowingSetup(true)}
+            onComplete={async () => {
+              await utils.settings.invalidate();
+              setShowingSetup(false);
+            }}
+          />
         ) : (
           <Callout tone="info" className="mb-3">
             {remedyText(FINISH_SETUP, canTakeStep(user))}

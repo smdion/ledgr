@@ -1,26 +1,29 @@
 import { WelcomeStep } from "@/components/onboarding/welcome-step";
 import type { PersonDraft, JobDraft, AdminDraft, Step } from "./wizard-state";
+import type { FirstRetirementValues } from "@/components/retirement/first-retirement-settings";
 import { AdminStep } from "./admin-step";
-import { OidcStep } from "./oidc-step";
 import { PeopleStep } from "./people-step";
 import { IncomeStep } from "./income-step";
-import { DoneStep } from "./done-step";
+import { RetirementStep } from "./retirement-step";
+import { AnswerStep } from "./answer-step";
 import type { Dispatch, SetStateAction } from "react";
 import { StepIndicator } from "@/components/onboarding/step-indicator";
 
 export type WizardBodyProps = {
   admin: AdminDraft;
   currentStep: Step;
+  demoAvailable: boolean;
   error: string | null;
   goNext: () => Promise<void>;
   handleRestore: () => void;
   isRestoring: boolean;
-  isSaving: boolean;
   jobs: JobDraft[];
   people: PersonDraft[];
+  retirement: FirstRetirementValues;
   setAdmin: Dispatch<SetStateAction<AdminDraft>>;
   setJobs: Dispatch<SetStateAction<JobDraft[]>>;
   setPeople: Dispatch<SetStateAction<PersonDraft[]>>;
+  setRetirement: Dispatch<SetStateAction<FirstRetirementValues>>;
   setTaxDataSync: Dispatch<SetStateAction<boolean>>;
   stepError: string | null;
   taxDataSync: boolean;
@@ -30,16 +33,18 @@ export type WizardBodyProps = {
 export function WizardBody({
   admin,
   currentStep,
+  demoAvailable,
   error,
   goNext,
   handleRestore,
   isRestoring,
-  isSaving,
   jobs,
   people,
+  retirement,
   setAdmin,
   setJobs,
   setPeople,
+  setRetirement,
   setTaxDataSync,
   stepError,
   taxDataSync,
@@ -48,25 +53,30 @@ export function WizardBody({
     <>
       {/* Step content */}
       {currentStep === "Welcome" && (
-        <WelcomeStep onNext={goNext} onRestore={handleRestore} />
+        <WelcomeStep
+          onNext={goNext}
+          onRestore={handleRestore}
+          demoAvailable={demoAvailable}
+        />
       )}
       {currentStep === "Admin" && (
         <AdminStep admin={admin} setAdmin={setAdmin} />
       )}
-      {currentStep === "OIDC" && <OidcStep />}
       {currentStep === "People" && (
         <PeopleStep people={people} setPeople={setPeople} />
       )}
       {currentStep === "Income" && (
         <IncomeStep people={people} jobs={jobs} setJobs={setJobs} />
       )}
-      {currentStep === "Done" && (
-        <DoneStep
-          isSaving={isSaving}
+      {currentStep === "Retiring" && (
+        <RetirementStep
+          retirement={retirement}
+          setRetirement={setRetirement}
           taxDataSync={taxDataSync}
           setTaxDataSync={setTaxDataSync}
         />
       )}
+      {currentStep === "Answer" && <AnswerStep />}
 
       {/* Restoring overlay */}
       {isRestoring && (

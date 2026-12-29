@@ -6,6 +6,7 @@
 import { gapUnmetNeedMaterial } from "../engine/gap-year-draw";
 import { moneyGone, stillDue } from "../engine";
 import type { EngineDecumulationYear, ProjectionResult } from "../engine/types";
+import { PLAN_FAILURE_TEXT } from "@/lib/config/display-labels/plan-failure";
 
 /** Why a plan failed: `depleted` (retirement money ran out) or `shortfall` (spending unmet while
  *  retirement money remained, held back by a yearly cap). */
@@ -92,11 +93,7 @@ export function describePlanFailure(
   yearText: (year: number) => string,
 ): string | null {
   if (outcome.succeeded) return null;
-  const when = yearText(outcome.failureYear);
-  switch (outcome.failureReason) {
-    case "depleted":
-      return `runs out in ${when}`;
-    case "shortfall":
-      return `can't fully fund spending in ${when}`;
-  }
+  return PLAN_FAILURE_TEXT[outcome.failureReason](
+    yearText(outcome.failureYear),
+  );
 }

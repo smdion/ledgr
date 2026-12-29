@@ -268,6 +268,12 @@ export const MIN_RETURN_RATE = -1;
 export const MAX_INFLATION_RATE = 0.2;
 export const MIN_INFLATION_RATE = -0.1;
 
+/** The ages a retirement save takes: a person's retirement age, and the last age a plan runs to. */
+export const MIN_RETIREMENT_AGE = 18;
+export const MAX_RETIREMENT_AGE = 100;
+export const MIN_PLAN_END_AGE = 30;
+export const MAX_PLAN_END_AGE = 120;
+
 /** The Spending raise's range: the engine clamps to it, a settings save refuses. */
 export const MIN_POST_RETIREMENT_RAISE = -0.1;
 export const MAX_POST_RETIREMENT_RAISE = 0.2;

@@ -4,9 +4,14 @@
  * form for it.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, fireEvent } from "@testing-library/react";
+import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { renderWithApp } from "../helpers/render-with-app";
-import { mutationCalls, resetTrpcMock, setQuery } from "./trpc-mock";
+import {
+  mutationCalls,
+  resetTrpcMock,
+  setMutationResult,
+  setQuery,
+} from "./trpc-mock";
 
 let role: "admin" | "viewer" = "admin";
 
@@ -107,6 +112,35 @@ describe("Profiles Retirement tab with no retirement settings", () => {
     expect(mutationCalls("retirement.retirementSettings.upsert")).toEqual([
       expect.objectContaining({ socialSecurityPia: typed }),
     ]);
+  });
+
+  it("saves a typed Retirement budget into the profile the first save makes", async () => {
+    setMutationResult("retirement.retirementSettings.upsert", { profileId: 7 });
+    renderWithApp(ui(), { role });
+    fill(/Retirement age/, "62");
+    fill(/Projection through age/, "93");
+    fill(/Retirement budget/, "48000");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Create retirement settings" }),
+    );
+    await waitFor(() =>
+      expect(mutationCalls("retirement.retirementProfiles.update")).toEqual([
+        { id: 7, retirementBudgetAmount: 48000 },
+      ]),
+    );
+  });
+
+  it("says what a wrong age needs, and saves nothing", () => {
+    renderWithApp(ui(), { role });
+    fill(/Retirement age/, "62");
+    fill(/Projection through age/, "60");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Create retirement settings" }),
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Projection through age must be above the retirement age",
+    );
+    expect(mutationCalls("retirement.retirementSettings.upsert")).toEqual([]);
   });
 
   it("says an admin sets it up", () => {

@@ -123,11 +123,7 @@ const REVIEWED_MATCHES: Record<string, string> = {
     ["sync.syncAll"],
   ),
   ...reviewed("src/components/onboarding/onboarding-wizard.tsx", WIZARD, [
-    "salaryProfile.patchEntry",
     "sync.syncAll",
-  ]),
-  ...reviewed("src/components/onboarding/wizard-navigation.ts", WIZARD, [
-    "salaryProfile.patchEntry",
   ]),
   ...reviewed("src/components/onboarding/wizard-saves.ts", WIZARD, [
     "salaryProfile.patchEntry",

@@ -32,7 +32,11 @@ import {
   adoptFirstRetirementProfile,
   lockFirstRetirementProfile,
 } from "@/server/services/profiles/first-retirement-profile";
-import { syncProfilePerson } from "@/server/services/profiles/retirement-profile-people";
+import {
+  syncProfilePerson,
+  zPlanEndAge,
+  zRetirementAge,
+} from "@/server/services/profiles/retirement-profile-people";
 import { personForSave } from "@/server/services/household/person-for-save";
 import { firstRow } from "@/lib/utils/first-row";
 import { lockedRow } from "@/server/data/lock-row";
@@ -64,8 +68,8 @@ export const retirementSettingsInput = z.object({
   profileId: zId.nullable().optional(),
   /** The saver's ages and optional Social Security at full retirement age, read only when this save
    *  makes their per-person row (the usual case is a first save), which refuses without the ages. */
-  retirementAge: z.number().int().min(18).max(100).optional(),
-  endAge: z.number().int().min(30).max(120).optional(),
+  retirementAge: zRetirementAge.optional(),
+  endAge: zPlanEndAge.optional(),
   socialSecurityPia: zNonNegativeDecimal.optional(),
   /** These two are sent only when edited, so a stored value outside its range
    *  can't refuse another field's save. A new row must send them. */

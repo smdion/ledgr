@@ -1,44 +1,60 @@
 import type { UseTRPCQueryResult } from "@trpc/react-query/shared";
 import type { trpc, RouterError, RouterOutputs } from "@/lib/trpc";
-import type { PersonDraft, JobDraft, AdminDraft, Step } from "./wizard-state";
-import { finishSetup } from "./wizard-saves";
+import {
+  firstRetirementProblem,
+  type FirstRetirementValues,
+} from "@/components/retirement/first-retirement-settings";
+import type { PersonDraft, AdminDraft, Step } from "./wizard-state";
 import type { Dispatch, SetStateAction } from "react";
 
-/** The wizard's Next, Back and skip actions; Next on Admin and Done saves. */
-export function wizardNavigation(
-  adminNeeded: boolean,
-  setError: Dispatch<SetStateAction<string | null>>,
+type WizardNavigationParts = {
+  adminNeeded: boolean;
+  admin: AdminDraft;
+  isAdminValid: () => boolean;
   createLocalAdmin: ReturnType<
     typeof trpc.settings.createLocalAdmin.useMutation
-  >,
-  admin: AdminDraft,
-  utils: ReturnType<typeof trpc.useUtils>,
+  >;
   firstRun: UseTRPCQueryResult<
     RouterOutputs["settings"]["getFirstRunState"],
     RouterError
-  >,
-  setCurrentStep: Dispatch<SetStateAction<Step>>,
-  setIsSaving: Dispatch<SetStateAction<boolean>>,
-  people: PersonDraft[],
-  createPerson: ReturnType<typeof trpc.people.create.useMutation>,
-  jobs: JobDraft[],
-  createJob: ReturnType<typeof trpc.jobs.create.useMutation>,
-  patchEntry: ReturnType<typeof trpc.salaryProfile.patchEntry.useMutation>,
-  setTaxDataSyncEnabled: ReturnType<
-    typeof trpc.settings.taxDataSync.setEnabled.useMutation
-  >,
-  taxDataSync: boolean,
-  completeOnboarding: ReturnType<
-    typeof trpc.settings.completeOnboarding.useMutation
-  >,
-  onComplete: () => void,
-  canGoNext: boolean,
-  currentStep: Step,
-  setStepError: Dispatch<SetStateAction<string | null>>,
-  isAdminValid: () => boolean,
-  steps: readonly Step[],
-  step: number,
-) {
+  >;
+  utils: ReturnType<typeof trpc.useUtils>;
+  people: PersonDraft[];
+  retirement: FirstRetirementValues;
+  /** Saves everything entered, with or without the retirement answers, then calls `onSaved`. */
+  saveHousehold: (
+    retirement: FirstRetirementValues | null,
+    onSaved: () => void | Promise<void>,
+  ) => Promise<void>;
+  onComplete: () => void | Promise<void>;
+  currentStep: Step;
+  steps: readonly Step[];
+  step: number;
+  setCurrentStep: Dispatch<SetStateAction<Step>>;
+  setError: Dispatch<SetStateAction<string | null>>;
+  setStepError: Dispatch<SetStateAction<string | null>>;
+};
+
+/** The wizard's Next, Back and skip actions. Next on Admin creates the admin before any
+ *  household data is saved; Next on Retiring, the last question, saves the household. */
+export function wizardNavigation({
+  adminNeeded,
+  admin,
+  isAdminValid,
+  createLocalAdmin,
+  firstRun,
+  utils,
+  people,
+  retirement,
+  saveHousehold,
+  onComplete,
+  currentStep,
+  steps,
+  step,
+  setCurrentStep,
+  setError,
+  setStepError,
+}: WizardNavigationParts) {
   const handleAdminCreate = async () => {
     if (!adminNeeded) return true;
     setError(null);
@@ -58,54 +74,50 @@ export function wizardNavigation(
       const { data } = await firstRun.refetch();
       if (data?.adminNeeded === false) {
         setError(null);
-        setCurrentStep("OIDC");
+        setCurrentStep("People");
       }
       return false;
     }
   };
 
-  const { handleFinish } = finishSetup(
-    setIsSaving,
-    setError,
-    people,
-    createPerson,
-    jobs,
-    createJob,
-    utils,
-    patchEntry,
-    setTaxDataSyncEnabled,
-    taxDataSync,
-    completeOnboarding,
-    onComplete,
-  );
+  /** What keeps the current step from being left, in words. */
+  const stepProblem = (): string | null => {
+    if (currentStep === "Admin" && !isAdminValid())
+      return "Complete all fields to continue";
+    if (currentStep === "People" && people.length === 0)
+      return "Add at least one household member to continue";
+    if (currentStep === "Retiring") return firstRetirementProblem(retirement);
+    return null;
+  };
 
   const goNext = async () => {
-    // Which steps there are isn't known until the server answers.
+    // Whether there is an Admin step isn't known until the server answers. Going on without
+    // the answer would skip it and leave creating the first admin open for longer.
     if (firstRun.isPending) return;
-    if (!canGoNext) {
-      if (currentStep === "People" && people.length === 0) {
-        setStepError("Add at least one household member to continue");
-      }
-      if (currentStep === "Admin" && !isAdminValid()) {
-        setStepError("Complete all fields to continue");
-      }
+    if (!firstRun.data) {
+      setStepError("Couldn't check your sign-in setup. Try again.");
+      await firstRun.refetch();
       return;
     }
-    setStepError(null);
+    const problem = stepProblem();
+    setStepError(problem);
+    if (problem) return;
 
-    // Admin step: create the account before advancing
+    if (currentStep === "Answer") {
+      await onComplete();
+      return;
+    }
+    if (currentStep === "Admin" && !(await handleAdminCreate())) return;
     if (currentStep === "Admin") {
-      const ok = await handleAdminCreate();
-      if (!ok) return;
-      setCurrentStep("OIDC");
+      // Named, not steps[step + 1]: the Admin step is gone from the list by now.
+      setCurrentStep("People");
       return;
     }
-
-    if (currentStep === "Done") {
-      handleFinish();
+    if (currentStep === "Retiring") {
+      await saveHousehold(retirement, () => setCurrentStep("Answer"));
       return;
     }
-    setCurrentStep(steps[step + 1] ?? "Done");
+    setCurrentStep(steps[step + 1] ?? "Answer");
   };
 
   const goBack = () => {
@@ -113,8 +125,12 @@ export function wizardNavigation(
     setCurrentStep(steps[step - 1] ?? "Welcome");
   };
 
-  const skipIncome = () => setCurrentStep("Done");
-  const skipOidc = () => setCurrentStep("People");
+  const skipIncome = () => setCurrentStep("Retiring");
+  /** Without these there is no answer to show: save the rest and go to the Dashboard. */
+  const skipRetirement = async () => {
+    setStepError(null);
+    await saveHousehold(null, onComplete);
+  };
 
-  return { goNext, goBack, skipIncome, skipOidc };
+  return { goNext, goBack, skipIncome, skipRetirement };
 }
