@@ -1,7 +1,7 @@
 /**
  * The FI target's spending, read once on the server (HH-26, HH-47): the
  * active Retirement Profile's "FI target spending" choice reaches Net
- * Worth's FI target and both Relocation endpoints.
+ * Worth's FI target and Relocation's.
  *
  * A made-up household: Alex (single, $2,800/mo budget, FI rate empty = 4%)
  * claims $1,000/mo Social Security. Retirement budget mode with a typed
@@ -103,7 +103,7 @@ async function readFiTargets(opts: Parameters<typeof seed>[1]) {
   try {
     const { budgetProfileId } = seed(db, opts);
     const summary = await caller.netWorth.computeSummary();
-    const scenarios = {
+    const projection = await caller.projection.computeRelocationFiProjection({
       currentProfileId: budgetProfileId,
       currentBudgetColumn: 0,
       relocationProfileId: budgetProfileId,
@@ -111,12 +111,6 @@ async function readFiTargets(opts: Parameters<typeof seed>[1]) {
       relocationYearlyExpense: opts.relocationSpendsTyped
         ? Number(opts.typedYearly)
         : null,
-    };
-    const analysis = await caller.projection.computeRelocationAnalysis({
-      ...scenarios,
-    });
-    const projection = await caller.projection.computeRelocationFiProjection({
-      ...scenarios,
       currentExpenseOverride: null,
       currentContributionProfileId: null,
       relocationExpenseOverride: null,
@@ -125,14 +119,9 @@ async function readFiTargets(opts: Parameters<typeof seed>[1]) {
       largePurchases: [],
       moveYear: null,
     });
-    assert(analysis.result);
-    assert(projection && !("notConfigured" in projection));
+    assert(projection && "projectionRows" in projection);
     return {
       netWorth: summary.fiTarget,
-      analysis: [
-        analysis.result.current.fiTarget,
-        analysis.result.relocation.fiTarget,
-      ],
       projection: [projection.currentFiTarget, projection.relocationFiTarget],
     };
   } finally {
@@ -140,8 +129,8 @@ async function readFiTargets(opts: Parameters<typeof seed>[1]) {
   }
 }
 
-/** Each reader's FI target: Net Worth's and both current arms at `target`,
- *  both relocation arms at `relocationTarget`. */
+/** Each reader's FI target: Net Worth's and Relocation's current arm at `target`,
+ *  its relocation arm at `relocationTarget`. */
 function expectEveryReader(
   read: Awaited<ReturnType<typeof readFiTargets>>,
   target: number | null,
@@ -154,10 +143,9 @@ function expectEveryReader(
     if (expected === null) expect(value).toBeNull();
     else expect(value).toBeCloseTo(expected, 2);
   };
-  for (const value of [read.netWorth, read.analysis[0], read.projection[0]])
-    expectTarget(value, target);
-  for (const value of [read.analysis[1], read.projection[1]])
-    expectTarget(value, relocationTarget);
+  expectTarget(read.netWorth, target);
+  expectTarget(read.projection[0], target);
+  expectTarget(read.projection[1], relocationTarget);
 }
 
 describe("the FI target reads the active Retirement Profile's FI target spending", () => {

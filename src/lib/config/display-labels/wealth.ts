@@ -120,5 +120,5 @@ export const FI_TARGET_LABELS = {
 /** Relocation's note when Social Security covers one arm's spending. */
 export const RELOCATION_COVERED_ARM = {
   target: "covered by Social Security",
-  note: "Social Security covers that Retirement budget, so it counts as $0 in the added nest egg.",
+  note: "Social Security covers that Retirement budget, so it counts as $0 in the difference.",
 } as const;

@@ -8,6 +8,7 @@ import type {
   LargePurchaseReadField,
   MoveProblem,
   RelocationReason,
+  RelocationRefusal,
   RelocationSide,
   YearAdjustmentGap,
 } from "@/lib/config/relocation-reasons";
@@ -64,15 +65,25 @@ function largePurchaseBeforeMoveNote({
   year,
   moveYear,
 }: Extract<RelocationReason, { kind: "large-purchase-before-move" }>): string {
-  const purchase = name.trim()
-    ? `Large purchase "${name}"`
-    : `The ${year} large purchase with no name`;
-  return `${purchase} is dated before a move in ${moveYear}, so that move doesn't count it. To include it, date it ${moveYear} or later.`;
+  return `${purchaseNamed(name, year)} is dated before a move in ${moveYear}, so that move doesn't count it. To include it, date it ${moveYear} or later.`;
 }
 
-/** The note on a financed large purchase with no loan term, read as paid in full in its year. */
-function largePurchaseNoTermNote(name: string, year: number): string {
-  return `Large purchase "${name}" is financed with no ${LARGE_PURCHASE_FIELD.loanTermYears.label}, so it counts as paid in full in ${year}. To spread its cost, remove the purchase and add it again with a ${LARGE_PURCHASE_FIELD.loanTermYears.label}.`;
+const purchaseNamed = (name: string, year: number) =>
+  name.trim()
+    ? `Large purchase "${name}"`
+    : `The ${year} large purchase with no name`;
+
+/** Why Relocation doesn't take a scenario, naming the field to fix: the save's refusal, and what a
+ *  saved scenario shows in place of a result. */
+export function relocationRefusalText(refusal: RelocationRefusal): string {
+  switch (refusal.kind) {
+    case "move-after-retirement":
+      return `Planned Move Year: ${refusal.moveYear} isn't before you retire in ${refusal.retirementYear}, and Relocation doesn't cover a move after retirement. Enter ${refusal.latestYear} or earlier, or clear it.`;
+    case "purchase-before-move":
+      return `Purchase Year: ${purchaseNamed(refusal.name, refusal.year)} is dated ${refusal.year}, before the Planned Move Year, ${refusal.moveYear}. Remove it and add it again dated ${refusal.moveYear} or later, or plan the move for ${refusal.year} or earlier.`;
+    case "purchase-loan-no-term":
+      return `${LARGE_PURCHASE_FIELD.loanTermYears.label}: ${purchaseNamed(refusal.name, refusal.year)} is financed with no term. Remove it and add it again with a term of 1 year or more.`;
+  }
 }
 
 const RELOCATION_SIDE_LABEL: Record<RelocationSide, string> = {
@@ -117,16 +128,12 @@ export function relocationReasonText(reason: RelocationReason): string {
       return reason.moveYear === null
         ? "Moving now, the portfolio doesn't reach the relocation FI target by retirement."
         : `Moving in ${reason.moveYear}, the portfolio doesn't reach the relocation FI target by retirement.`;
-    case "move-after-retirement":
-      return `A move in ${reason.moveYear} comes after retirement starts, so the projection keeps today's Retirement budget and counts only the move's large purchases.`;
     case "large-purchase-left-out":
       return largePurchaseLeftOutNote(reason);
     case "large-purchase-before-move":
       return largePurchaseBeforeMoveNote(reason);
     case "large-purchase-field-read":
       return largePurchaseReadNote(reason);
-    case "large-purchase-no-loan-term":
-      return largePurchaseNoTermNote(reason.name, reason.year);
   }
 }
 
@@ -162,28 +169,26 @@ export const RELOCATION_PICKER_TIPS = {
     "The Contribution Profile for the relocation scenario. Pay is the active Salary Profile, as on the current side. Create profiles on the Profiles page.",
 };
 
-/** The relocation tool's large purchase tips. */
-export const LARGE_PURCHASE_TIPS = {
-  portfolioHit:
-    "The one-time cash the move's large purchases take from retirement money before retirement, less any sale proceeds. A purchase the move skips isn't counted.",
-  monthlyCost:
-    "Steady-state monthly loan payments + ongoing costs. A purchase the move skips isn't counted.",
-  annualCost:
-    "Total annualized cost from loan payments + ongoing costs, added to relocation expenses",
-  largePurchases:
-    "One-time purchases tied to the relocation — home, car, furniture, etc. The cash part comes out of retirement money. Loan payments and upkeep add to spending. While you work, they add to the relocation budget. Once you retire, they come on top of your Retirement budget. If a budget already includes this purchase, it counts twice.",
-};
+/** The relocation tool's large purchases tip. */
+export const LARGE_PURCHASES_TIP =
+  "One-time purchases tied to the relocation — home, car, furniture, etc. The cash part comes out of retirement money. Loan payments and upkeep add to spending. While you work, they add to the relocation budget. Once you retire, they come on top of your Retirement budget. If a budget already includes this purchase, it counts twice.";
+
+/** Under the purchases when one is financed: why the FI target doesn't rise with its loan. */
+export const PURCHASE_LOANS_END =
+  "Loan payments aren't in the FI target, because they end. They count in whether your money lasts.";
+
+/** Under the figure cards: what the move doesn't change in the plan. */
+export const RETIREMENT_SPENDS_ITS_BUDGET =
+  "After you retire, the plan spends your Retirement budget, not the new city's cost. If the move changes what you'll spend in retirement, change your Retirement budget.";
+
+/** Above the figure cards: the one basis of dollars every figure on the page is in. */
+export const RELOCATION_DOLLARS =
+  "Every figure is in today's dollars. A large purchase's price and sale proceeds are in its purchase year's dollars.";
 
 /** The relocation tool's figure tips. */
 export const RELOCATION_METRIC_TIPS = {
-  monthlyDelta:
-    "How much more (or less) you'd spend each month after relocating",
-  leftOver:
-    "Salary minus spending, as a share of salary, before and after relocating. Not a savings rate: contributions aren't counted.",
-  balanceAtRetirementMove:
-    "Projected portfolio balance at your configured retirement age on the blended path: current budget until the move year, then relocation budget.",
-  portfolioAtRetirement:
-    "Projected portfolio balance at your configured retirement age: staying, then moving in the earliest year that works. When no year works, moving now.",
-  additionalNestEgg:
-    "Extra savings required to maintain the same retirement readiness with higher expenses",
+  fiTarget:
+    "The portfolio that covers a year's spending at your FI rate, now and after the move. A purchase's upkeep counts. Its loan payments don't, because they end: they count in whether your money lasts.",
+  fiYear:
+    "The first year your portfolio reaches the FI target: staying, then on the move shown. It doesn't change the year you plan to retire.",
 };

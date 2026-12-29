@@ -596,7 +596,6 @@
     "src/lib/pure/retirement/plan-outcome.ts:dominantFailureReason",
     "src/lib/pure/retirement/relocation.ts:precomputePurchases",
     "src/lib/pure/retirement/relocation.ts:purchaseMonthlyForYear",
-    "src/lib/pure/retirement/relocation.ts:steadyStateMonthly",
     "src/lib/pure/retirement/strategy-spending.ts:strategySpending",
     "src/lib/pure/savings/internal-transfers.ts:matchInternalTransfers",
     "src/lib/pure/savings/internal-transfers.ts:recordedMoveDeposits",

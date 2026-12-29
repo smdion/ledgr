@@ -24,9 +24,7 @@ export function RelocationNotReady({
         fallback={
           <div className="space-y-3">
             <Skeleton className="h-8 w-1/2" />
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <SkeletonChart height={80} />
-              <SkeletonChart height={80} />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <SkeletonChart height={80} />
               <SkeletonChart height={80} />
             </div>

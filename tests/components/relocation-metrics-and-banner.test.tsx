@@ -1,193 +1,134 @@
 /**
- * The Relocation tool's key metrics, banner and warnings: each figure card
- * shows its figure, and each calculator warning shows.
+ * The Relocation tool's three effects: the FI target and FI year cards, the
+ * banner on whether the money lasts, and the notes under them.
  */
 import { describe, it, expect, vi } from "vitest";
 import type { ComponentProps } from "react";
 import { render, screen } from "@testing-library/react";
 import { RelocationMetricsAndBanner } from "@/components/tools/relocation/metrics-and-banner";
 import type { MoveProblem } from "@/lib/config/relocation-reasons";
+import {
+  RELOCATION_DOLLARS,
+  RETIREMENT_SPENDS_ITS_BUDGET,
+} from "@/lib/config/display-labels/relocation";
 import { STATE_TAX_NOT_COVERED } from "@/lib/config/plan-exclusions";
 
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 
 type Props = ComponentProps<typeof RelocationMetricsAndBanner>;
+type Engine = NonNullable<Props["engineResult"]>;
 
-const result: Props["result"] = {
-  current: {
-    annualExpenses: 48000,
-    leftOverRate: 0.25,
-    fiTarget: 1000000,
-  },
-  relocation: {
-    annualExpenses: 54000,
-    leftOverRate: 0.23,
-    fiTarget: 1150000,
-  },
-  annualExpenseDelta: 6000,
-  monthlyExpenseDelta: 500,
-  percentExpenseIncrease: 0.125,
-  leftOverRateDrop: 0.02,
-  additionalNestEggNeeded: 150000,
-  steadyStateMonthlyFromPurchases: 0,
-  retirementAge: 65,
-  warnings: ["A calculator warning"],
-  reasons: [],
+const workingYear: Engine["projectionRows"][number] = {
+  year: 2026,
+  age: 40,
+  currentContribution: 0,
+  currentBalance: 0,
+  relocationContribution: 0,
+  relocationBalance: 0,
+  delta: 0,
+  relocationExpenses: 0,
+  hasAdjustment: false,
+  largePurchaseImpact: 0,
 };
 
-const engineResult: NonNullable<Props["engineResult"]> = {
-  currentBalanceAtRetirement: 1500000,
-  relocationBalanceAtRetirement: 1200000,
+const engineResult: Engine = {
   relocationFiTarget: 1200000,
   currentFiTarget: 1000000,
+  fiTargetAdded: 200000,
   isViableNow: false,
   earliestRelocateAge: 50,
   earliestRelocateYear: 2036,
   retirementYear: 2051,
   recommendedPortfolioToRelocate: 900000,
-  projectionRows: [],
+  projectionRows: [workingYear],
   blended: { rows: [], balanceAtRetirement: 1300000, problem: null },
   move: { year: 2036, source: "earliest" },
-  currentFiYear: null,
+  currentFiYear: 2044,
   relocationFiYear: null,
-  purchaseHit: 0,
-  purchaseMonthlyCost: 0,
-  annualInflation: 0.03,
-  planStart: { year: 2026, yearShareLeft: 1 },
   notes: [],
   reasons: [],
 };
 
+const page = (
+  engine: Partial<Engine> | null | undefined = {},
+  props: Partial<Props> = {},
+) => (
+  <RelocationMetricsAndBanner
+    payNotes={["A raise note"]}
+    engineResult={engine && { ...engineResult, ...engine }}
+    moveYear={null}
+    {...props}
+  />
+);
+
 describe("RelocationMetricsAndBanner", () => {
-  it("shows the key metrics from the engine's FI targets", () => {
-    render(
-      <RelocationMetricsAndBanner
-        result={result}
-        engineResult={engineResult}
-        moveYear={null}
-      />,
-    );
-    expect(screen.getByText("Monthly Delta")).toBeInTheDocument();
-    expect(screen.getByText("Additional Nest Egg Needed")).toBeInTheDocument();
+  it("shows the move's effect on the FI target and the FI year, and says the dollars once", () => {
+    render(page());
     expect(screen.getByText("+$200,000.00")).toBeInTheDocument();
     expect(
-      screen.getByText(/Target: \$1,000,000\.00 → \$1,200,000\.00/),
+      screen.getByText("$1,000,000.00 → $1,200,000.00"),
     ).toBeInTheDocument();
-    expect(screen.getByText("Portfolio at Retirement")).toBeInTheDocument();
-    expect(screen.getByText(STATE_TAX_NOT_COVERED)).toBeInTheDocument();
+    expect(screen.getByText("2044 → not before 2051")).toBeInTheDocument();
+    expect(screen.getByText("You plan to retire in 2051.")).toBeInTheDocument();
+    for (const line of [
+      RELOCATION_DOLLARS,
+      STATE_TAX_NOT_COVERED,
+      RETIREMENT_SPENDS_ITS_BUDGET,
+    ])
+      expect(screen.getByText(line)).toBeInTheDocument();
+  });
+
+  it("a household already retired has no FI year to move", () => {
+    render(page({ projectionRows: [] }));
+    expect(screen.getByText("Already retired")).toBeInTheDocument();
+    expect(screen.queryByText(/not before/)).toBeNull();
   });
 
   it("with no planned year, recommends the earliest move instead of judging a typed one", () => {
-    render(
-      <RelocationMetricsAndBanner
-        result={result}
-        engineResult={engineResult}
-        moveYear={null}
-      />,
-    );
+    render(page());
     expect(screen.getByText("Recommendation:")).toBeInTheDocument();
+    expect(screen.getByText("$900,000.00")).toBeInTheDocument();
     expect(screen.queryByText(/^Move in /)).toBeNull();
   });
 
-  it("never mixes the two sources: the engine's covered side stays with no target", () => {
-    render(
-      <RelocationMetricsAndBanner
-        result={result}
-        engineResult={{ ...engineResult, currentFiTarget: null }}
-        moveYear={null}
-      />,
-    );
+  it("a side Social Security covers shows no target", () => {
+    render(page({ currentFiTarget: null, fiTargetAdded: 1200000 }));
     expect(screen.getByText("+$1,200,000.00")).toBeInTheDocument();
-    expect(screen.queryByText(/Target: \$1,000,000/)).toBeNull();
-  });
-
-  it("the nest egg card waits for the projection; with none, it reads the calculator's targets", () => {
-    const card = (engine: Props["engineResult"]) => (
-      <RelocationMetricsAndBanner
-        result={result}
-        engineResult={engine}
-        moveYear={null}
-      />
-    );
-    const { rerender } = render(card(undefined));
-    expect(screen.queryByText(/^Target: /)).toBeNull();
-    rerender(card(null));
     expect(
-      screen.getByText(/Target: \$1,000,000\.00 → \$1,150,000\.00/),
+      screen.getByText("covered by Social Security → $1,200,000.00"),
     ).toBeInTheDocument();
   });
 
-  it("the balance card follows the move shown: the planned year's, else the earliest, else a move now", () => {
-    // Staying ends at $1,500,000, a move now at $1,200,000 and the shown move at $1,300,000.
-    const card = (
-      engine: Partial<typeof engineResult>,
-      year: number | null,
-    ) => (
+  it("the cards wait for the projection; with none, they show no figure", () => {
+    const { container, rerender } = render(page(null));
+    rerender(
       <RelocationMetricsAndBanner
-        result={result}
-        engineResult={{ ...engineResult, ...engine }}
-        moveYear={year}
-      />
-    );
-    const shown = () => ({
-      earliest: screen.queryByText("Portfolio at Retirement") !== null,
-      planned: screen.queryByText("Balance at Retirement (Move 2030)") !== null,
-      balances: screen.getByText(/^\$1,500,000\.00 → /).textContent,
-    });
-    const { rerender } = render(card({}, null));
-    expect(shown()).toEqual({
-      earliest: true,
-      planned: false,
-      balances: "$1,500,000.00 → $1,300,000.00",
-    });
-    rerender(card({ move: { year: 2030, source: "planned" } }, 2030));
-    expect(shown()).toEqual({
-      earliest: false,
-      planned: true,
-      balances: "$1,500,000.00 → $1,300,000.00",
-    });
-    rerender(card({ move: null, blended: null }, null));
-    expect(shown()).toEqual({
-      earliest: true,
-      planned: false,
-      balances: "$1,500,000.00 → $1,200,000.00",
-    });
-  });
-
-  it("shows each calculator warning", () => {
-    render(
-      <RelocationMetricsAndBanner
-        result={result}
-        engineResult={engineResult}
+        payNotes={[]}
+        engineResult={undefined}
         moveYear={null}
       />,
     );
-    expect(screen.getByText("A calculator warning")).toBeInTheDocument();
+    expect(screen.queryAllByText("—")).toHaveLength(0);
+    rerender(page(null));
+    expect(screen.getAllByText("—")).toHaveLength(2);
+    expect(container.textContent).not.toMatch(/→/);
   });
 
-  it("adds what the engine runs left out to the warnings", () => {
-    render(
-      <RelocationMetricsAndBanner
-        result={result}
-        engineResult={{ ...engineResult, notes: ["An engine note"] }}
-        moveYear={null}
-      />,
-    );
-    expect(screen.getByText("A calculator warning")).toBeInTheDocument();
+  it("adds what the engine runs left out to the notes", () => {
+    render(page({ notes: ["An engine note"] }));
+    expect(screen.getByText("A raise note")).toBeInTheDocument();
     expect(screen.getByText("An engine note")).toBeInTheDocument();
   });
 
   it("judges a move year by whether the plan holds, not by a balance left at retirement", () => {
-    const moved = (problem: MoveProblem | null) => (
-      <RelocationMetricsAndBanner
-        result={result}
-        engineResult={{
-          ...engineResult,
-          blended: { rows: [], balanceAtRetirement: 400000, problem },
-        }}
-        moveYear={2030}
-      />
-    );
+    const moved = (
+      problem: MoveProblem | null,
+      rows: NonNullable<Engine["blended"]>["rows"] = [],
+    ) =>
+      page(
+        { blended: { rows, balanceAtRetirement: 400000, problem } },
+        { moveYear: 2030 },
+      );
     const { rerender } = render(moved("plan-fails"));
     expect(screen.getByText("Move in 2030 falls short:")).toBeInTheDocument();
     expect(screen.getByText(/your money runs out or/)).toBeInTheDocument();
@@ -209,79 +150,38 @@ describe("RelocationMetricsAndBanner", () => {
     // No working years (already retired): there is no balance at retirement to name.
     expect(screen.queryByText(/leaves you with/)).toBeNull();
     // Only that a working row exists matters to the banner.
-    rerender(
-      <RelocationMetricsAndBanner
-        result={result}
-        engineResult={{
-          ...engineResult,
-          blended: {
-            rows: [{ year: 2030 } as never],
-            balanceAtRetirement: 400000,
-            problem: null,
-          },
-        }}
-        moveYear={2030}
-      />,
-    );
+    rerender(moved(null, [{ year: 2030 } as never]));
     expect(screen.getByText(/leaves you with/)).toHaveTextContent(
       "at the start of 2051",
     );
   });
 
-  it("words each reason once, though the card and the engine both send it", () => {
-    const gap = {
-      kind: "year-adjustment-gap",
-      year: 2030,
-      gap: "no-column",
-    } as const;
-    const typed = {
-      kind: "typed-amount-below-zero",
-      side: "relocation",
-      monthly: -1,
-    } as const;
-    render(
-      <RelocationMetricsAndBanner
-        result={{ ...result, reasons: [gap] }}
-        engineResult={{ ...engineResult, reasons: [{ ...gap }, typed] }}
-        moveYear={null}
-      />,
-    );
-    expect(
-      screen.getAllByText(/^The 2030 year adjustment names a Budget Profile/),
-    ).toHaveLength(1);
-    expect(
-      screen.getByText(/^The Relocation Budget's custom amount/),
-    ).toBeInTheDocument();
-    expect(screen.getByText("A calculator warning")).toBeInTheDocument();
-  });
-
-  it("lists every reason, then the card's notes in their order, then the engine's, each once", () => {
-    const noTerm = {
-      kind: "large-purchase-no-loan-term",
+  it("lists every reason, then the pay notes, then the engine's notes, each once", () => {
+    const readTerm = {
+      kind: "large-purchase-field-read",
       name: "Boat",
-      year: 2030,
+      field: "loanTermYears",
+      stored: 51,
+      read: 50,
     } as const;
     const { container } = render(
-      <RelocationMetricsAndBanner
-        result={{
-          ...result,
-          warnings: ["A raise note", noTerm, "A rate note"],
-        }}
-        engineResult={{
-          ...engineResult,
-          reasons: [{ kind: "fi-not-reached-by-retirement", moveYear: null }],
-          notes: ["An engine note", { ...noTerm }],
-        }}
-        moveYear={null}
-      />,
+      page(
+        {
+          reasons: [
+            { kind: "fi-not-reached-by-retirement", moveYear: null },
+            { kind: "fi-not-reached-by-retirement", moveYear: null },
+          ],
+          notes: ["An engine note", "A raise note", readTerm],
+        },
+        { payNotes: ["A raise note"] },
+      ),
     );
     const notes = [...container.querySelectorAll(".text-amber-600")];
     expect(notes.map((n) => n.textContent?.slice(0, 20))).toEqual([
       "Moving now, the port",
       "A raise note",
-      'Large purchase "Boat',
-      "A rate note",
       "An engine note",
+      'Large purchase "Boat',
     ]);
   });
 });

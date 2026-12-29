@@ -55,38 +55,14 @@ const RELOCATIONS = {
   "Relocation, no changes": undefined,
   "Relocation, spending changed by year": "year-adjustments",
   "Relocation, large purchases": "large-purchases",
+  "Relocation, the earliest move": "earliest-move",
 };
 
 export function relocationPages(read: Read): Record<string, Page> {
   const pages: Record<string, Page> = {};
   for (const [name, variant] of Object.entries(RELOCATIONS))
-    pages[name] = {
-      ...relocationCosts(read, variant),
-      ...relocationPlan(read, variant),
-    };
-  // The costs are the other pages': only the plan is asked this way.
-  pages["Relocation, the earliest move"] = relocationPlan(
-    read,
-    "earliest-move",
-  );
+    pages[name] = relocationPlan(read, variant);
   return pages;
-}
-
-function relocationCosts(read: Read, variant: string | undefined) {
-  const analysis = read(
-    "projection.computeRelocationAnalysis",
-    variant,
-  )?.result;
-  return page({
-    "Spending now, a year": analysis?.current.annualExpenses,
-    "Spending after the move, a year": analysis?.relocation.annualExpenses,
-    "Change in yearly spending": analysis?.annualExpenseDelta,
-    "Change in monthly spending": analysis?.monthlyExpenseDelta,
-    "Left over now": analysis?.current.leftOverRate,
-    "Left over after the move": analysis?.relocation.leftOverRate,
-    "More nest egg needed": analysis?.additionalNestEggNeeded,
-    "Monthly cost of the purchases": analysis?.steadyStateMonthlyFromPurchases,
-  });
 }
 
 function relocationPlan(read: Read, variant: string | undefined) {
@@ -94,10 +70,9 @@ function relocationPlan(read: Read, variant: string | undefined) {
   return page({
     "FI target now": plan?.currentFiTarget,
     "FI target after the move": plan?.relocationFiTarget,
+    "FI target, what the move adds": plan?.fiTargetAdded,
     "FI year now": plan?.currentFiYear,
     "FI year after the move": plan?.relocationFiYear,
-    "Balance at retirement now": plan?.currentBalanceAtRetirement,
-    "Balance at retirement after the move": plan?.relocationBalanceAtRetirement,
     "Balance at retirement, moving when planned":
       plan?.blended?.balanceAtRetirement,
     "The planned move works": plan?.blended
@@ -106,8 +81,6 @@ function relocationPlan(read: Read, variant: string | undefined) {
     "Earliest year to move": plan?.earliestRelocateYear,
     "Money needed to move": plan?.recommendedPortfolioToRelocate,
     "Move year": plan?.move?.year,
-    "Purchases take from the balance": plan?.purchaseHit,
-    "Purchases cost a month": plan?.purchaseMonthlyCost,
     ...table(plan?.projectionRows, (y) => y.year, {
       "By year: balance now": (y) => y.currentBalance,
       "By year: balance after the move": (y) => y.relocationBalance,

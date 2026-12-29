@@ -1,18 +1,15 @@
 "use client";
 
 /** Relocation calculator's year-by-year projection table: staying beside the move shown (the
- *  planned year's, else the earliest that works, else a move now). */
+ *  planned year's, else the earliest that works, else a move now). The rows are in today's dollars. */
 
-import { useState } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { ScrollEdges } from "@/components/ui/scroll-edges";
 import { TABLE_FIXED_CARD } from "@/components/ui/table-frame";
 import { Toggle } from "@/components/ui/toggle";
 import { formatCurrency } from "@/lib/utils/format";
 import { purchasesOfMove } from "@/lib/pure/retirement/relocation-move-purchases";
-import { viewDeflator, type Deflate } from "@/lib/pure/simulation/dollars";
 import { FI_TARGET_RULE } from "@/lib/config/display-labels";
-import type { DollarBasis } from "@/lib/config/enum-values";
 import type {
   EngineProjectionRow,
   LargePurchaseRow,
@@ -50,9 +47,6 @@ export function RelocationProjectionTable({
   engineResult,
   moveYear,
 }: Props) {
-  const [dollarMode, setDollarMode] = useState<DollarBasis>("real");
-
-  const deflate = viewDeflator(dollarMode, engineResult);
   // The planned year, else the projection's earliest move. null: none works, or still loading.
   const shownYear = moveYear ?? engineResult?.move?.year ?? null;
 
@@ -68,22 +62,15 @@ export function RelocationProjectionTable({
               shownYear !== null
                 ? "Staying on your current budget, beside moving: your current budget and contributions until the move year, then the relocation's. With no Planned Move Year, the move is the earliest one that works."
                 : "Staying on your current budget, beside moving now to the relocation budget and Contribution Profile. The table shows a move now when no move year works.",
-              '"Today\'s $" deflates future balances by inflation so they\'re comparable to today\'s dollars. "All years" shows every projected year instead of just the highlighted ones.',
+              '"All years" shows every projected year instead of just the highlighted ones.',
             ]}
           />
         </span>
-        <div className="flex items-center gap-3">
-          <Toggle
-            label="Today's $"
-            isChecked={dollarMode === "real"}
-            onChange={(v) => setDollarMode(v ? "real" : "nominal")}
-          />
-          <Toggle
-            label="All years"
-            isChecked={showRelocAllYears}
-            onChange={setShowRelocAllYears}
-          />
-        </div>
+        <Toggle
+          label="All years"
+          isChecked={showRelocAllYears}
+          onChange={setShowRelocAllYears}
+        />
       </div>
 
       <ScrollEdges>
@@ -96,8 +83,6 @@ export function RelocationProjectionTable({
           displayAge={displayAge}
           ageTooltip={ageTooltip}
           engineResult={engineResult}
-          deflate={deflate}
-          dollarMode={dollarMode}
           moveYear={shownYear}
         />
       </ScrollEdges>
@@ -107,16 +92,8 @@ export function RelocationProjectionTable({
   );
 }
 
-/** The table's headings: each money column names the move it shows and its dollars. */
-function ComparisonHead({
-  several,
-  move,
-  dollars,
-}: {
-  several: boolean;
-  move: string;
-  dollars: string;
-}) {
+/** The table's headings: each money column names the move it shows. */
+function ComparisonHead({ several, move }: { several: boolean; move: string }) {
   return (
     <thead>
       <tr className="text-muted border-b">
@@ -130,10 +107,10 @@ function ComparisonHead({
           "Gap",
         ].map((heading) => (
           <th key={heading} className="py-1 pr-3 text-right">
-            {heading + dollars}
+            {heading}
           </th>
         ))}
-        <th className="py-1 text-right">{`Reloc Expenses${dollars}`}</th>
+        <th className="py-1 text-right">Reloc Expenses</th>
       </tr>
     </thead>
   );
@@ -148,8 +125,6 @@ function ComparisonTable({
   displayAge,
   ageTooltip,
   engineResult,
-  deflate,
-  dollarMode,
   moveYear,
 }: {
   rows: EngineProjectionRow[];
@@ -160,8 +135,6 @@ function ComparisonTable({
   displayAge: (year: number) => number | null;
   ageTooltip: (year: number) => string | undefined;
   engineResult?: RelocationEngineResult | null;
-  deflate: Deflate;
-  dollarMode: DollarBasis;
   moveYear: number | null;
 }) {
   // With a move to show, the Move columns read its path, so the gap is $0 until
@@ -169,12 +142,10 @@ function ComparisonTable({
   const blendedByYear = new Map(
     (engineResult?.blended?.rows ?? []).map((r) => [r.year, r]),
   );
-  const dollars = dollarMode === "real" ? " (today's $)" : "";
   const head = (
     <ComparisonHead
       several={(peopleLookup?.length ?? 0) > 1}
       move={moveYear === null ? "Move Path" : `Move ${moveYear}`}
-      dollars={dollars}
     />
   );
   if (rows.length === 0) {
@@ -246,13 +217,11 @@ function ComparisonTable({
               <td className="py-1 pr-3" title={ageTooltip(row.year)}>
                 {displayAge(row.year) ?? row.age}
                 {row.year === currentFiYear && (
-                  <span className="text-caption ml-1 text-green-600">
-                    Retire
-                  </span>
+                  <span className="text-caption ml-1 text-green-600">FI</span>
                 )}
                 {row.year === relocationFiYear && (
                   <span className="text-caption ml-1 text-purple-600">
-                    Retire (reloc)
+                    FI (relocation)
                   </span>
                 )}
                 {isMoveYear && (
@@ -260,35 +229,35 @@ function ComparisonTable({
                 )}
                 {isLastRow && currentFiYear === null && (
                   <span className="text-caption ml-1 text-red-500">
-                    No retire date
+                    FI not reached
                   </span>
                 )}
               </td>
               <td className="py-1 pr-3 text-right font-mono">
-                {formatCurrency(deflate(row.currentContribution, row.year))}
+                {formatCurrency(row.currentContribution)}
               </td>
               <td className="py-1 pr-3 text-right font-mono">
-                {formatCurrency(deflate(row.currentBalance, row.year, "end"))}
+                {formatCurrency(row.currentBalance)}
               </td>
               <td className="py-1 pr-3 text-right font-mono">
-                {formatCurrency(deflate(moveContribution, row.year))}
+                {formatCurrency(moveContribution)}
               </td>
               <td className="py-1 pr-3 text-right font-mono">
-                {formatCurrency(deflate(moveBalance, row.year, "end"))}
+                {formatCurrency(moveBalance)}
               </td>
               <td
                 className={`py-1 pr-3 text-right font-mono ${gap < 0 ? "text-red-600" : gap > 0 ? "text-green-600" : "text-muted"}`}
               >
                 {gap > 0 ? "+" : gap === 0 ? "" : ""}
-                {formatCurrency(deflate(gap, row.year, "end"))}
+                {formatCurrency(gap)}
               </td>
               <td className="py-1 text-right font-mono">
-                {formatCurrency(deflate(moveExpenses, row.year) / 12)}/mo
+                {formatCurrency(moveExpenses / 12)}/mo
                 {hasAdjustment && <span className="ml-1 text-blue-500">*</span>}
                 {largePurchaseImpact !== 0 && (
                   <span
                     className="ml-1 text-orange-500"
-                    title={`Portfolio: ${largePurchaseImpact > 0 ? "+" : ""}${formatCurrency(deflate(largePurchaseImpact, row.year))}${dollars}`}
+                    title={`Portfolio: ${largePurchaseImpact > 0 ? "+" : ""}${formatCurrency(largePurchaseImpact)}`}
                   >
                     $
                   </span>
@@ -307,8 +276,8 @@ function Legend({ isBlended }: { isBlended: boolean }) {
     <div className="text-caption text-faint mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
       <span className="flex items-center gap-1">
         <span className="inline-block h-2 w-2 shrink-0 rounded bg-green-200 dark:bg-green-800/60" />
-        <span className="font-medium text-green-600">Retire</span>
-        <span>Portfolio meets current expense target</span>
+        <span className="font-medium text-green-600">FI</span>
+        <span>Portfolio meets the current FI target</span>
         <HelpTip
           lines={[
             `First year the portfolio balance meets or exceeds the FI target, inflated each year. ${FI_TARGET_RULE}`,
@@ -318,8 +287,8 @@ function Legend({ isBlended }: { isBlended: boolean }) {
       </span>
       <span className="flex items-center gap-1">
         <span className="inline-block h-2 w-2 shrink-0 rounded bg-purple-200 dark:bg-purple-800/60" />
-        <span className="font-medium text-purple-600">Retire (reloc)</span>
-        <span>Portfolio meets relocation expense target</span>
+        <span className="font-medium text-purple-600">FI (relocation)</span>
+        <span>Portfolio meets the relocation FI target</span>
         <HelpTip
           lines={[
             "Same threshold calculation using relocation expenses. A cheaper move lowers the target; a more expensive one raises it.",

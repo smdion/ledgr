@@ -2,7 +2,7 @@ import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import { ageStepAt } from "@/server/services/projection/engine-payload/age-steps";
 import { moveProblem } from "@/lib/pure/retirement/relocation-move-verdict";
-import { calculateProjection, isWorkingYear } from "@/lib/pure/engine";
+import { calculateProjection } from "@/lib/pure/engine";
 import { planStartOf } from "@/lib/pure/household/household-timeline";
 import { toNumber } from "@/lib/utils/numbers";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
@@ -15,10 +15,8 @@ import {
 import { relocationFiTargets } from "@/lib/pure/net-worth/fi-target";
 import { activeFiSpendingMode } from "@/lib/pure/net-worth/fi-basis";
 import { fiSpendingFromPayload } from "@/server/services/net-worth/fi-spending";
-import {
-  precomputePurchases,
-  steadyStateMonthly,
-} from "@/lib/pure/retirement/relocation";
+import { runDeflator } from "@/lib/pure/simulation/dollars";
+import { precomputePurchases } from "@/lib/pure/retirement/relocation";
 import type * as Relocation from "@/lib/pure/retirement/relocation.types";
 import { earliestSafeMove } from "@/lib/pure/retirement/relocation-earliest-move";
 import { relocationMove } from "@/lib/pure/retirement/relocation-move";
@@ -35,6 +33,7 @@ import {
   annualScenarioAmounts,
   scenarioYearAdjustments,
 } from "./relocation-adjustments";
+import { refusedRelocation } from "./relocation-refusal";
 
 export async function computeRelocationFiProjection(
   ctx: { db: Db; scope: RequestScope },
@@ -51,6 +50,9 @@ export async function computeRelocationFiProjection(
     moveYear: number | null;
   },
 ) {
+  // A scenario Relocation doesn't cover has no result: the page shows why in its place.
+  const refused = await refusedRelocation(ctx.db, ctx.scope.asOf, input);
+  if (refused) return { refused };
   // Each scenario runs on its own Contribution Profile (null: the active one) and
   // the shared Salary Profile; its payload reads the ids its data was read under.
   const profilesFor = (contributionProfileId: number | null) => ({
@@ -148,8 +150,8 @@ export async function computeRelocationFiProjection(
       : [];
 
   // Moving partway: ONE run from today on the current scenario, switching at moveYear to the
-  // relocation's expenses and contribution profile, and (moving while working) its Retirement
-  // budget; so salary growth, inflation and year-0 contributions keep counting from today.
+  // relocation's expenses, contribution profile and Retirement budget; so salary growth, inflation
+  // and year-0 contributions keep counting from today.
   const currentBase = currentPayload.baseEngineInput;
   const movingCash = purchaseCash(typed.largePurchases, currentBase);
   // A ProfileSwitch doesn't carry routing/splits, so when the resolved relocation
@@ -187,9 +189,8 @@ export async function computeRelocationFiProjection(
         ageStepAt(relocPayload.activeAgeSteps, moveYear),
         ...(relocBase.profileSwitches ?? []).filter((ps) => ps.year > moveYear),
       ],
-      decumulationAnnualExpenses: isWorkingYear(currentBase, moveYear)
-        ? relocBase.decumulationAnnualExpenses
-        : currentBase.decumulationAnnualExpenses,
+      // Every move after year 0 is in a working year: relocationRefusal takes no later one.
+      decumulationAnnualExpenses: relocBase.decumulationAnnualExpenses,
       decumulationDefaults: relocDecumulationDefaults,
       ...movingCash.from(moveYear, withRelocationRouting(moveYear)),
       decumulationOverrides: dbDecumulationOverrides,
@@ -224,24 +225,21 @@ export async function computeRelocationFiProjection(
   const relocAccRows = relocResult.projectionByYear.filter(
     (r) => r.phase === "accumulation",
   );
-  const currentBalanceAtRetirement =
-    currentAccRows[currentAccRows.length - 1]?.retirementBalance ?? 0;
-  const relocationBalanceAtRetirement =
-    relocAccRows[relocAccRows.length - 1]?.retirementBalance ?? 0;
 
-  // Both arms from one function and the current arm's payload, so the added nest egg compares like figures.
+  // Both arms from one function and the current arm's payload, so the two targets compare like figures.
   const { allAppSettings, retProfiles: profiles } = currentData;
   const fiSpendingMode = activeFiSpendingMode(allAppSettings, profiles);
   const fiSpending = fiSpendingFromPayload(fiSpendingMode, currentPayload);
-  const fiTargetsFor = (purchaseMonthlyCost: number) => {
-    const relocation = relocationAnnualExpenses + purchaseMonthlyCost * 12;
+  const fiTargetsFor = (ongoingMonthly: number) => {
+    const relocation = relocationAnnualExpenses + ongoingMonthly * 12;
     const spending = { current: currentAnnualExpenses, relocation };
     return relocationFiTargets(spending, fiSpending, relocPayload.fiRate);
   };
-  // The search reads its target only when no move works: every purchase counts.
-  const { relocation: everyPurchaseTarget } = fiTargetsFor(
-    steadyStateMonthly(purchasePrecomp, purchasePrecomp),
-  );
+  // Every figure the page shows is in today's dollars, converted at these prices.
+  const prices = {
+    planStart: planStartOf(relocBase.asOfDate),
+    annualInflation: toNumber(currentPayload.settings.annualInflation),
+  };
 
   const isViableNow = moveWorks(engineBaseYear);
   const adjustmentYears = new Set(resolved.adjustments.map((a) => a.year));
@@ -266,7 +264,7 @@ export async function computeRelocationFiProjection(
       adjustments: resolved.adjustments,
       largePurchases: typed.largePurchases,
       relocProfileDiffers,
-      everyPurchaseTarget,
+      prices,
       isViableNow,
       currentAge,
       portfolioTotal: currentPayload.portfolioTotal,
@@ -275,14 +273,12 @@ export async function computeRelocationFiProjection(
       earliestSafeMove(
         moveWorks,
         currentAccRows,
-        everyPurchaseTarget,
         engineBaseYear,
         currentAge,
         currentPayload,
+        runDeflator(prices),
       ),
   );
-  const planStart = planStartOf(relocBase.asOfDate);
-  const annualInflation = toNumber(currentPayload.settings.annualInflation);
   const { reasons: moved, ...move } = relocationMove({
     plannedYear: input.moveYear,
     earliestYear: earliestRelocateYear,
@@ -295,21 +291,17 @@ export async function computeRelocationFiProjection(
     skippedBy: cash.skippedBy,
     purchases: purchasePrecomp,
     fiTargetsFor,
-    prices: { planStart, annualInflation },
+    prices,
   });
 
   // What building the two scenarios' inputs left out, each named once.
   const setup = setupNotes([currentBase, relocBase], settingNotes);
   return {
-    currentBalanceAtRetirement,
-    relocationBalanceAtRetirement,
     isViableNow,
     earliestRelocateAge,
     earliestRelocateYear,
     recommendedPortfolioToRelocate,
     ...move,
-    annualInflation,
-    planStart,
     notes: [...setup, ...typed.notes],
     reasons: [...typed.reasons, ...resolved.reasons, ...leftOut, ...moved],
   };

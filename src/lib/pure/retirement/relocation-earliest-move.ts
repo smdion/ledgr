@@ -2,21 +2,22 @@
  *  whose move works (`moveProblem`), each tried in order. A later move can be worse (it drops a sale's
  *  gain or a cheaper year dated before it), so no year is skipped. */
 import type { EngineYearProjection } from "@/lib/pure/engine/types/index";
-import { fiTargetNeed } from "@/lib/pure/net-worth/fi-target";
+import type { Deflate } from "@/lib/pure/simulation/dollars";
 
 /** The earliest year the household can move safely, its age then, and the
- *  portfolio it needs going into that year. `works` is the one verdict on a
- *  move in a year, the move year's banner's too. */
+ *  portfolio it has going into that year, in today's dollars; all null when no
+ *  year works. `works` is the one verdict on a move in a year, the move year's
+ *  banner's too. */
 export function earliestSafeMove(
   works: (moveYear: number) => boolean,
   currentAccRows: Pick<
     EngineYearProjection,
     "year" | "age" | "retirementBalance"
   >[],
-  relocationFiTarget: number | null,
   engineBaseYear: number,
   currentAge: number,
   currentPayload: { portfolioTotal: number },
+  inTodaysDollars: Deflate,
 ) {
   // "Now" is year 0, the snapshot's year, like every row the search returns.
   if (works(engineBaseYear))
@@ -33,14 +34,18 @@ export function earliestSafeMove(
     return {
       earliestRelocateYear: null,
       earliestRelocateAge: null,
-      recommendedPortfolioToRelocate: fiTargetNeed(relocationFiTarget),
+      recommendedPortfolioToRelocate: null,
     };
   const foundRow = currentAccRows[found]!;
+  // The move starts foundRow.year: what it starts with is the prior row's year-end balance.
+  const before = currentAccRows[found - 1]!;
   return {
     earliestRelocateYear: foundRow.year,
     earliestRelocateAge: Math.floor(foundRow.age),
-    // The move starts foundRow.year: what's needed is the prior row's year-end balance.
-    recommendedPortfolioToRelocate:
-      currentAccRows[found - 1]!.retirementBalance,
+    recommendedPortfolioToRelocate: inTodaysDollars(
+      before.retirementBalance,
+      before.year,
+      "end",
+    ),
   };
 }

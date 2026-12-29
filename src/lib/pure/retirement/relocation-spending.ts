@@ -1,4 +1,4 @@
-/** A relocation scenario's spending: today's, for the analysis card, and a year at a time, for the FI projection. */
+/** A relocation scenario's spending a year at a time, for the FI projection. */
 import type {
   BudgetYearOverride,
   ProjectionInput,
@@ -110,7 +110,7 @@ const PURCHASE_FIELD_READS: readonly [
 /**
  * Each large purchase as read, and a reason per field read differently. A stored purchase can hold
  * a value the save refuses; that field reads as the nearest value the save takes. A financed
- * purchase with no loan term (or a term of 0) has no payments to spread, so it reads as all cash.
+ * purchase with no loan term has no figure on the page: relocationRefusal refuses its scenario.
  */
 export function readLargePurchases(
   purchases: readonly RelocationLargePurchase[],
@@ -132,21 +132,12 @@ export function readLargePurchases(
         read: value,
       });
     }
-    const financed = (readPurchase.downPaymentPercent ?? 1) < 1;
-    if (financed && !readPurchase.loanTermYears) {
-      readPurchase.downPaymentPercent = 1;
-      reasons.push({
-        kind: "large-purchase-no-loan-term",
-        name: purchase.name,
-        year: purchase.purchaseYear,
-      });
-    }
     return readPurchase;
   });
   return { purchases: read, reasons };
 }
 
-/** A comparison's typed amounts and large purchases as both queries read them, the typed amounts' reasons, and the purchases' as `notes`, which the banner lists after every reason. */
+/** A comparison's typed amounts and large purchases as the projection reads them, the typed amounts' reasons, and the purchases' as `notes`, which the banner lists after every reason. */
 export function readScenarioAmounts(
   scenario: TypedAmounts & {
     largePurchases: readonly RelocationLargePurchase[];
@@ -161,18 +152,6 @@ export function readScenarioAmounts(
     reasons: typed.reasons,
     notes: purchases.reasons,
   };
-}
-
-/** A scenario's monthly spending today: its typed amount, else its profile's column; null when no profile has its id. */
-export function scenarioMonthlySpending(
-  totals: readonly ProfileColumnTotals[],
-  scenario: { profileId: number; column: number; typedMonthly: number | null },
-): number | null {
-  const profile = totals.find((p) => p.id === scenario.profileId);
-  if (!profile) return null;
-  return (
-    scenario.typedMonthly ?? profileColumnMonthly(profile, scenario.column)
-  );
 }
 
 /** A year adjustment's monthly spending, in today's dollars. */
