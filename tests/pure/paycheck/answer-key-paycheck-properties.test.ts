@@ -15,8 +15,7 @@
  * Not written here: PW-10.3 (nondecreasing withholding except at the
  * table seams), PW-10.5 (a § 125 dollar lowers all three wages) and
  * PW-10.6 (Step 3 never below Step 4(c)) aren't in the key's ready list;
- * PW-10.6 needs a W-4 Step 3 input (v0.11 Paycheck "No W-4 Step 3 / 4(a) /
- * 4(b) input").
+ * paycheck/C18 works PW-10.6 on one job.
  *
  * FAST_CHECK_NUM_RUNS=200 for a deeper run (default 20).
  */

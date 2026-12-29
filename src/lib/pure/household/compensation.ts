@@ -198,6 +198,7 @@ export function mergeSalaryProfileJobFields<J extends { id: number }>(
       budgetPeriodsPerMonth: entry?.budgetPeriodsPerMonth,
       w4FilingStatus: entry?.w4FilingStatus,
       w4Box2cChecked: entry?.w4Box2cChecked,
+      w4CreditsPerYear: entry?.w4CreditsPerYear,
       additionalFedWithholding: entry?.additionalFedWithholding,
       bonusMonth: entry?.bonusMonth,
       bonusDayOfMonth: entry?.bonusDayOfMonth,

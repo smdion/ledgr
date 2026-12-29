@@ -1,6 +1,7 @@
 /** What a working year's pay leaves short of spending: each paycheck's take-home, Social Security, contributions and tax. */
 import { roundToCents, safeDivide, sumBy } from "../../utils/math";
 import { paycheckAtPay, yearTakeHome } from "../paycheck/year-take-home";
+import { stillUnder17Share } from "../tax/child-tax-credit";
 import { socialSecurityForYear } from "./social-security-income";
 import { yearTaxRates } from "./bracket-growth";
 import { computeTaxableSS } from "./tax-estimation";
@@ -154,6 +155,13 @@ function paycheckTakeHome(
     warnings.push({ kind: "paycheck-missing", year, person });
     return [];
   });
+  // Today's W-4 claims stop as each child turns 17.
+  const creditsShare = input.paychecks
+    ? stillUnder17Share(input.paychecks.childBirthYears, {
+        today: input.asOfDate.getFullYear(),
+        year,
+      })
+    : 0;
   // The year's saving, shared by each paycheck's part of the pay.
   const total = sumBy(paid, (p) => p.pay);
   const years = paid.map(({ paycheck, pay, scale }) => {
@@ -164,6 +172,7 @@ function paycheckTakeHome(
         scale,
         { preTax: saving.preTax * share, hsa: saving.hsa * share },
         growth,
+        creditsShare,
       ),
     );
   });

@@ -14,7 +14,7 @@
         "authority": "Form 1040 and instructions (2025)",
         "status": "Verified",
         "tests": "4 test cases worked out by hand pass.",
-        "gaps": "No credits. No MFS, disclosed as unsupported. A person with no job who pays into an HSA themselves gets no deduction"
+        "gaps": "No credit but the child tax credit (TAX-34). No MFS, disclosed as unsupported. A person with no job who pays into an HSA themselves gets no deduction"
       },
       {
         "id": "TAX-02",
@@ -296,6 +296,15 @@
         "gaps": "A person counts as having a plan at work when money goes into a 401(k) or 403(b) of theirs this year, so someone covered only by a pension, or by a plan not entered in Ledgr, deducts too much. The income is wages only, so a year with other income can deduct too much. The part that can't be deducted isn't kept as after-tax money in the IRA. In the Projection, someone who retired earlier this year deducts nothing for what they put in before"
       },
       {
+        "id": "TAX-34",
+        "section": "Tax",
+        "computes": "Child tax credit: an amount for each child under 17 at the end of the year, less $50 for each $1,000 or part of it over the return's income line, never more than the tax owed",
+        "authority": "IRC § 24(a), (b)(1), (c)(1), (h)(2), (h)(3); Rev. Proc. 2025-32 § 4.05; Rev. Proc. 2026-35 § 3.05",
+        "status": "Verified",
+        "tests": "6 test cases worked out by hand pass.",
+        "gaps": "Nothing is taken off until the children's birth years are typed on Taxes. The part the law pays back past the tax owed isn't counted, nor the $500 for other dependents. The income is wages only. Every child typed counts as claimed on this return with a Social Security number. The Projection counts it only through a working year's withholding (ENG-15): a retired year takes no credit"
+      },
+      {
         "id": "PAY-01",
         "section": "Paycheck",
         "computes": "Gross pay per check",
@@ -346,8 +355,8 @@
         "computes": "Federal withholding per check, annualized percentage method",
         "authority": "Pub 15-T (2026, 2027) Worksheet 1A",
         "status": "Verified",
-        "tests": "8 test cases worked out by hand pass.",
-        "gaps": "No W-4 Step 3, 4(a), 4(b). The tables are the as-of year's unless a year is picked; an as-of year past every stored year reads the newest stored one, not grown. A year whose limits are stored before its Pub 15-T reads the newest complete year's withholding tables at or before it, else the oldest, not grown, with a note (TAX-24)"
+        "tests": "10 test cases worked out by hand pass.",
+        "gaps": "No W-4 Step 4(a), 4(b). The tables are the as-of year's unless a year is picked; an as-of year past every stored year reads the newest stored one, not grown. A year whose limits are stored before its Pub 15-T reads the newest complete year's withholding tables at or before it, else the oldest, not grown, with a note (TAX-24)"
       },
       {
         "id": "PAY-07",
@@ -599,7 +608,7 @@
         "authority": "IRC § 6654(e)(1) (the $1,000); Form W-4 (2026) Steps 2 and 4(c); Arithmetic on PAY-19, PAY-24 and TAX-01",
         "status": "Verified",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",
-        "gaps": "It counts today's pay and W-4 settings on every check since January. So a W-4 changed during the year reads as if it held all year. Tax credits aren't counted, nor W-4 Steps 3, 4(a) and 4(b) (PAY-06). The note says \"before any tax credits\". Income other than pay isn't counted. The law's other tests for a penalty (90% of this year's tax, or last year's tax) aren't worked out: the note says what is short, not whether a penalty is due. Additional Medicare has its own note (TAX-10). A job Ledgr can't price is left out of both amounts, so the gap can read too small; that job has its own note. Nothing is said when someone with pay isn't on the return, or when another tax year is picked"
+        "gaps": "It counts today's pay and W-4 settings on every check since January. So a W-4 changed during the year reads as if it held all year. What is owed counts the child tax credit (TAX-34) once the children are entered, and no other credit; until then the note says \"before any tax credits\". W-4 Steps 4(a) and 4(b) aren't counted (PAY-06). Income other than pay isn't counted. The law's other tests for a penalty (90% of this year's tax, or last year's tax) aren't worked out: the note says what is short, not whether a penalty is due. Additional Medicare has its own note (TAX-10). A job Ledgr can't price is left out of both amounts, so the gap can read too small; that job has its own note. Nothing is said when someone with pay isn't on the return, or when another tax year is picked"
       },
       {
         "id": "LIM-01",
@@ -1309,8 +1318,8 @@
         "computes": "A working year's draw: spending its pay and Social Security don't cover (\"a gap year\" in this file)",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "17 test cases worked out by hand pass. 1 more is known to fail today.",
-        "gaps": "Every working year is tested, whoever is at work. A year whose pay covers it draws nothing, and what's left isn't invested. With no budget there is no spending to fall short of. The year the last person stops work is a retirement year: its work months count pay as enough (ENG-05). The pay brings home each earner's paycheck net: the Paycheck page's own input (formula bonus) run through the paycheck calculation at the year's pay, a whole year of checks (salary ÷ its divisor), times the plan's share of the year. Its federal withholding, Social Security, Medicare and Additional Medicare are what the paycheck withholds, not what the return owes, and nothing trues them up: one earner over $200,000 over-withholds Additional Medicare, two under it each can under-withhold. A later year's withholding table grows from its own year, and its limits from theirs by the plan's inflation, even where a later year has its own stored tables: a gap row in the next year reads this year's paycheck grown one year, not that year's stored withholding (an approximation until a paycheck is built per stored year), as each return table grows from its own. All its dollar amounts grow by that one factor: brackets, line 1g adjustment, standard deduction and the Social Security wage base. The law indexes the wage base to average wages, not prices, so that one is an approximation. Additional Medicare's threshold, set in law, stays. Like the return tables, it grows unrounded, so the IRS's rounding of these figures isn't applied yet. Withholding knows nothing of the return's 65+ additions or senior deduction, so a gap year with someone 65+ withholds more than the return owes, with no true-up. The tax multiplier doesn't scale withholding. The paycheck's other pay grows with its pay (× the year's pay over today's); its deductions keep today's dollars. A Salary Profile switch changes neither. Its contribution rows give way to the engine's own pre-tax and HSA money for the year, so withholding reads what is saved. That money comes from the regular checks only, never a bonus check, and two earners share it by their parts of the pay. An earner with no paycheck input (no withholding table for its W-4 status) brings home $0, with a warning. The year takes a retired year's tax tables, 65+ deductions included (TAX-21); its senior deduction phases out on the year before's recorded modified adjusted gross income, or as the plan's first tax year on its own (TAX-22). When pay is short, saving paid from the bank and all Portfolio saving are cut first, each row by the same share; retirement saving taken from the paycheck, a workplace plan's always, goes on. A skipped part takes the same share of its match (a stock plan's discount), so where a match stops at a percent of pay, or the row is over its IRS limit, the match kept can read low. A gap year 0 applies the whole year's deduction and brackets to its part-year income, as a retired year 0 does (ENG-05), so its tax is understated. The tax that the wages and the Social Security they make taxable owe is priced as a retirement year's work months are, in cents. The Social Security beside the pay owes its own tax, stacked on the wages: that tax less the tax on the wages alone. The draw is a retirement year's draw, its tax stacked on the wages and the benefit: the solver sizes it (WDR-06), then it is routed and taken from each account. It never converts, and it always pays its own tax, whatever the gross-up setting. Every working year's draw stacks on the wages its record writes: a whole year's pay less a whole year's pre-tax and HSA payroll money only, and in a year 0 the plan joins partway through, the whole tax year's (ENG-05), less the Traditional IRA deduction (TAX-33); Section 125 premiums aren't subtracted"
+        "tests": "18 test cases worked out by hand pass. 1 more is known to fail today.",
+        "gaps": "Every working year is tested, whoever is at work. A year whose pay covers it draws nothing, and what's left isn't invested. With no budget there is no spending to fall short of. The year the last person stops work is a retirement year: its work months count pay as enough (ENG-05). The pay brings home each earner's paycheck net: the Paycheck page's own input (formula bonus) run through the paycheck calculation at the year's pay, a whole year of checks (salary ÷ its divisor), times the plan's share of the year. Its federal withholding, Social Security, Medicare and Additional Medicare are what the paycheck withholds, not what the return owes, and nothing trues them up: one earner over $200,000 over-withholds Additional Medicare, two under it each can under-withhold. A later year's withholding table grows from its own year, and its limits from theirs by the plan's inflation, even where a later year has its own stored tables: a gap row in the next year reads this year's paycheck grown one year, not that year's stored withholding (an approximation until a paycheck is built per stored year), as each return table grows from its own. All its dollar amounts grow by that one factor: brackets, line 1g adjustment, standard deduction and the Social Security wage base. The law indexes the wage base to average wages, not prices, so that one is an approximation. Additional Medicare's threshold, set in law, stays. Like the return tables, it grows unrounded, so the IRS's rounding of these figures isn't applied yet. Withholding knows nothing of the return's 65+ additions or senior deduction, so a gap year with someone 65+ withholds more than the return owes, with no true-up. A W-4's Step 3 counts by the share of today's children under 17 who still are in the year (TAX-34), and not at all until the children are entered; it isn't grown. The tax multiplier doesn't scale withholding. The paycheck's other pay grows with its pay (× the year's pay over today's); its deductions keep today's dollars. A Salary Profile switch changes neither. Its contribution rows give way to the engine's own pre-tax and HSA money for the year, so withholding reads what is saved. That money comes from the regular checks only, never a bonus check, and two earners share it by their parts of the pay. An earner with no paycheck input (no withholding table for its W-4 status) brings home $0, with a warning. The year takes a retired year's tax tables, 65+ deductions included (TAX-21); its senior deduction phases out on the year before's recorded modified adjusted gross income, or as the plan's first tax year on its own (TAX-22). When pay is short, saving paid from the bank and all Portfolio saving are cut first, each row by the same share; retirement saving taken from the paycheck, a workplace plan's always, goes on. A skipped part takes the same share of its match (a stock plan's discount), so where a match stops at a percent of pay, or the row is over its IRS limit, the match kept can read low. A gap year 0 applies the whole year's deduction and brackets to its part-year income, as a retired year 0 does (ENG-05), so its tax is understated. The tax that the wages and the Social Security they make taxable owe is priced as a retirement year's work months are, in cents. The Social Security beside the pay owes its own tax, stacked on the wages: that tax less the tax on the wages alone. The draw is a retirement year's draw, its tax stacked on the wages and the benefit: the solver sizes it (WDR-06), then it is routed and taken from each account. It never converts, and it always pays its own tax, whatever the gross-up setting. Every working year's draw stacks on the wages its record writes: a whole year's pay less a whole year's pre-tax and HSA payroll money only, and in a year 0 the plan joins partway through, the whole tax year's (ENG-05), less the Traditional IRA deduction (TAX-33); Section 125 premiums aren't subtracted"
       },
       {
         "id": "ENG-16",
@@ -2710,9 +2719,9 @@
     ],
     "notModelled": [
       {
-        "rule": "W-4 Step 3 credits, Step 4(a) other income, Step 4(b) deductions",
+        "rule": "W-4 Step 4(a) other income, Step 4(b) deductions",
         "authority": "Form W-4; Pub 15-T Worksheet 1A",
-        "affects": "Parents, anyone with W-4 entries"
+        "affects": "Anyone with those W-4 entries"
       },
       {
         "rule": "A second job at the same time; excess Social Security credit",
@@ -2740,9 +2749,9 @@
         "affects": "Workers whose only plan at work is one of those and who put money in a Traditional IRA"
       },
       {
-        "rule": "Tax credits (child tax credit and others)",
-        "authority": "IRC § 24 and others",
-        "affects": "Parents"
+        "rule": "Tax credits other than the child tax credit (TAX-34), and the part of that credit paid back past the tax owed",
+        "authority": "IRC §§ 24(d), 24(h)(4), 25A, 32 and others",
+        "affects": "Parents with little tax to take the credit off, people with other dependents, students, lower-income workers"
       },
       {
         "rule": "Senior deduction after the plan's first year: phased out on the year's own income, not the year before's (TAX-22)",
@@ -3392,14 +3401,14 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 300 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 301 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
       "heading": "Tested against outside sources",
       "text": [
-        "- 97 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 89 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 705 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
+        "- 98 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
+        "- 90 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 713 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },
@@ -3408,7 +3417,7 @@
       "text": [
         "- 152 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 43 more are plain arithmetic on the other figures, such as a total.",
-        "- 109 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 636 pass and 6 are known to fail today."
+        "- 109 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 637 pass and 6 are known to fail today."
       ]
     },
     {

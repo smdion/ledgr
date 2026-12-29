@@ -92,6 +92,7 @@ const baseJob = {
   personId: 1,
   w4FilingStatus: "married",
   w4Box2cChecked: false,
+  w4CreditsPerYear: 2_200 as number | undefined,
   additionalFedWithholding: 0,
   extraPaycheckRouting: null,
   startDate: "2020-01-01",

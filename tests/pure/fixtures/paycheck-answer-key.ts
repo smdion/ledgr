@@ -97,6 +97,10 @@ export function job(c: {
   period: PayPeriodType;
   status?: FilingStatusKey;
   checkbox?: boolean;
+  /** W-4 Step 3, dollars a year. */
+  w4Credits?: number;
+  /** W-4 Step 4(c), dollars a check. */
+  extraWithholding?: number;
   year?: Year;
   accounts?: ContributionAccountInput[];
   deductions?: DeductionLine[];
@@ -116,7 +120,8 @@ export function job(c: {
       rate: limit(year, "supplemental_mandatory_rate"),
       threshold: limit(year, "supplemental_mandatory_threshold"),
     },
-    additionalFedWithholding: 0,
+    w4CreditsPerYear: c.w4Credits ?? 0,
+    additionalFedWithholding: c.extraWithholding ?? 0,
     contributionAccounts: c.accounts ?? [],
     deductions: c.deductions ?? [],
     earnings: [],

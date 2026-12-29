@@ -22,6 +22,9 @@ describe("salaryEntryEdit — one parse for every salary editor", () => {
     expect(salaryEntryEdit("additionalFedWithholding", "25")).toEqual({
       additionalFedWithholding: 25,
     });
+    expect(salaryEntryEdit("w4CreditsPerYear", "4400")).toEqual({
+      w4CreditsPerYear: 4400,
+    });
   });
 
   it("the bonus date is one write of both fields", () => {
@@ -109,6 +112,7 @@ describe("salaryEntryEdit — the schema's limits", () => {
   it("refuses negative amounts and more than 12 bonus months", () => {
     expect(salaryEntryEdit("bonusPercent", "-0.1")).toBeNull();
     expect(salaryEntryEdit("additionalFedWithholding", "-1")).toBeNull();
+    expect(salaryEntryEdit("w4CreditsPerYear", "-1")).toBeNull();
     expect(salaryEntryEdit("monthsInBonusYear", "13")).toBeNull();
     expect(salaryEntryEdit("bonusOverride", "0")).toEqual({ bonusOverride: 0 });
   });

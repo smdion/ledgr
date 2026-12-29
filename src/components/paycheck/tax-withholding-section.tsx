@@ -24,6 +24,8 @@ export function TaxWithholdingSection({
   job: {
     w4FilingStatus: string;
     w4Box2cChecked: boolean;
+    /** Step 3, dollars a year; undefined when none is claimed. */
+    w4CreditsPerYear: number | undefined;
     additionalFedWithholding: number;
   };
   onUpdateJob: (field: string, value: string) => void;
@@ -52,6 +54,31 @@ export function TaxWithholdingSection({
               </option>
             ))}
           </select>
+        </FieldRow>
+        <FieldRow
+          label={
+            <>
+              Credits a year (Step 3)
+              <HelpTip text={PAYCHECK_TIPS.w4Credits} />
+            </>
+          }
+        >
+          <InlineEdit
+            value={
+              job.w4CreditsPerYear === undefined
+                ? ""
+                : String(job.w4CreditsPerYear)
+            }
+            onSave={(v) => onUpdateJob("w4CreditsPerYear", v)}
+            formatDisplay={(v) =>
+              v && Number(v) > 0 ? formatCurrency(Number(v)) : "—"
+            }
+            type="dollars"
+            className="font-medium"
+            isEditable={editable}
+            hideEditIcon
+            ariaLabel="W-4 Step 3 credits a year"
+          />
         </FieldRow>
         <FieldRow
           label={

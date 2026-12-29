@@ -33,6 +33,8 @@ export interface JobForPaycheckInput {
   bonusMonth: number | null | undefined;
   bonusDayOfMonth: number | null | undefined;
   additionalFedWithholding: string | number | null | undefined;
+  /** W-4 Step 3, a year; the entry leaves it out when nothing is claimed. */
+  w4CreditsPerYear?: number;
 }
 
 export interface ResolvedPaycheckInputs {
@@ -70,6 +72,8 @@ export function buildPaycheckInputForJob(
       "supplemental_tax_rate",
     ),
     supplementalMandatory: supplementalMandatoryOf(resolved.limitsMap),
+    w4CreditsPerYear:
+      job.w4CreditsPerYear === undefined ? 0 : job.w4CreditsPerYear,
     additionalFedWithholding: toNumber(
       job.additionalFedWithholding == null
         ? null
