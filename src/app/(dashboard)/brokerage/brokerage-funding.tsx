@@ -209,7 +209,7 @@ export function ByAccountSummary({
   if (accounts.length === 0) {
     return (
       <p className="text-faint text-sm">
-        No portfolio-category contribution accounts configured.
+        No Portfolio-category contribution accounts configured.
       </p>
     );
   }

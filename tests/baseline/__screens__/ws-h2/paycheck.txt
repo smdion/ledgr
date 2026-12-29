@@ -72,5 +72,5 @@ Retirement?
 $3,600.00
 Brokerage?
 $0.00
-Total Portfolio?
+Total Investments?
 $3,600.00

@@ -175,7 +175,7 @@ describe("ToolsPage smoke", () => {
 
     // Portfolio projection comparison table header
     expect(
-      screen.getByText("Portfolio Projection Comparison"),
+      screen.getByText("Investment Projection Comparison"),
     ).toBeInTheDocument();
   });
 
@@ -507,7 +507,7 @@ describe("ToolsPage smoke", () => {
     expect(screen.getByText("Boat")).toBeInTheDocument();
     expect(screen.queryByText("FI Target")).toBeNull();
     expect(screen.queryByText("FI Year")).toBeNull();
-    expect(screen.queryByText("Portfolio Projection Comparison")).toBeNull();
+    expect(screen.queryByText("Investment Projection Comparison")).toBeNull();
     expect(screen.getByLabelText("Planned Move Year")).toBeInTheDocument();
     expect(screen.getByText("+ Add Purchase")).toBeInTheDocument();
   });

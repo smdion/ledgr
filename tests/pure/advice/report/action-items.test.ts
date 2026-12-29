@@ -114,7 +114,7 @@ describe("buildActionItems", () => {
       decumYear({ rmdShortfallAmount: 5000 }),
     ]);
     expect(
-      result.items.some((i) => /Required Minimum Distribution/i.test(i.title)),
+      result.items.some((i) => /required withdrawals/i.test(i.title)),
     ).toBe(true);
   });
 

@@ -105,9 +105,11 @@ describe("IrmaaCliffAlert", () => {
         ]}
       />,
     );
-    expect(screen.getByText(/IRMAA\) surcharge exposure/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/2 years pay an IRMAA surcharge/i),
+      screen.getByText(/Medicare surcharge \(IRMAA\) exposure/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/2 years pay a Medicare surcharge/i),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/1 year had a Roth conversion capped/i),

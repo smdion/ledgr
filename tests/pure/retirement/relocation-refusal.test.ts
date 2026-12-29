@@ -31,9 +31,13 @@ describe("relocationRefusal", () => {
     });
   });
 
-  it("a retired household can still move now, and no later", () => {
+  it("a household already retired can move now or in a later year", () => {
     expect(refusal(2026, [], retired)).toBeNull();
-    expect(refusal(2028, [], retired)).toMatchObject({ latestYear: 2026 });
+    expect(refusal(2028, [], retired)).toBeNull();
+    // Retiring next year is still working: this year is the last one it takes.
+    const lastYear = { yearZero: 2026, retirementYear: 2027 };
+    expect(refusal(2026, [], lastYear)).toBeNull();
+    expect(refusal(2028, [], lastYear)).toMatchObject({ latestYear: 2026 });
   });
 
   it("with no Retirement Profile there is no retirement year to pass", () => {

@@ -210,7 +210,7 @@ const LATER_YEARS: Record<SpendingRule["laterYears"], string> = {
 export function spendingRuleText(rule: SpendingRule): string {
   const until =
     rule.budgetUntil === "rmd_age"
-      ? " Until each owner's RMD age, it spends the Retirement budget grown by inflation."
+      ? " Until each owner's required withdrawals (RMD) begin, it spends the Retirement budget grown by inflation."
       : "";
   return `${YEAR_ONE[rule.yearOne]} ${LATER_YEARS[rule.laterYears]}${until}`;
 }

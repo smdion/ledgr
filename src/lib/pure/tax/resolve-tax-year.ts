@@ -9,6 +9,7 @@ import {
 } from "@/lib/pure/tax/resolve-tax-params";
 import type { TaxYearInput } from "@/lib/pure/tax/distribution-tax-rates";
 import type { IrsLimitYears } from "@/lib/pure/tax/stored-tax-year";
+import { IRMAA_TABLES_LABEL } from "@/lib/config/settings-sections";
 import { HELD_LIMIT_KEYS } from "@/lib/config/tax-limit-keys";
 
 /**
@@ -46,7 +47,7 @@ export function resolveTaxYear(
   const sectionNames: Record<TaxSection, string> = {
     withholding: "withholding tables (Tax Brackets)",
     ltcg: "capital-gains brackets (LTCG Brackets)",
-    irmaa: "Medicare brackets (IRMAA Tables)",
+    irmaa: IRMAA_TABLES_LABEL,
   };
   const missingSections = resolvedTax.missing;
   const { sectionYears } = resolvedTax;

@@ -7,7 +7,7 @@ export function portfolioSummary(
 ) {
   const last = points.at(-1);
   return seriesSummary(
-    "Portfolio value",
+    "Investment value",
     points.map((p) => p.label),
     last?.total != null
       ? [["Total", formatCurrency(last.total)]]
@@ -24,7 +24,7 @@ export function stackedSummary(
 ) {
   const last = rows.at(-1);
   return seriesSummary(
-    "Portfolio value by account",
+    "Investment value by account",
     rows.map((r) => r.label),
     series.flatMap((s) => {
       const v = last?.[s.key];

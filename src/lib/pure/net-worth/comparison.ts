@@ -196,7 +196,7 @@ export function compareNetWorth(from: ComparisonPoint, to: ComparisonPoint) {
         ? null
         : safeDivide(absoluteChange, Math.abs(from.netWorth), 0),
     categories: [
-      row("Investment Portfolio", (p) => p.portfolioTotal),
+      row("Investments", (p) => p.portfolioTotal),
       row("Home Value", (p) => p.homeValue),
       row("Cash", (p) => p.cash),
       row("Other Assets", (p) => p.otherAssets),

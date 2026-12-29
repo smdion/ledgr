@@ -42,8 +42,8 @@ describe("buildYearTableRows", () => {
       ],
       noopDeflate,
     );
-    expect(rows[0]!.flags).toEqual(["RMD"]);
-    expect(rows[1]!.flags).toEqual(["RMD shortfall"]);
+    expect(rows[0]!.flags).toEqual(["Required withdrawal"]);
+    expect(rows[1]!.flags).toEqual(["Required withdrawal shortfall"]);
   });
 
   it("collects multiple flags for the same year", () => {
@@ -56,7 +56,7 @@ describe("buildYearTableRows", () => {
       ],
       noopDeflate,
     );
-    expect(rows[0]!.flags).toEqual(["IRMAA", "Roth conversion"]);
+    expect(rows[0]!.flags).toEqual(["Medicare surcharge", "Roth conversion"]);
   });
 
   it("produces no flags for an unremarkable year", () => {

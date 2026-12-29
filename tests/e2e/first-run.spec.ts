@@ -77,14 +77,14 @@ test.describe("First run on an empty install", () => {
         }),
       ).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 15_000 });
-    await expect(page.getByText("Step 2 of 5")).toBeVisible();
+    await expect(page.getByText("Step 2 of 6")).toBeVisible();
     await page.getByPlaceholder("Name").fill("Avery Example");
     await page.getByPlaceholder("Birth year").fill("1985");
     await page.getByRole("button", { name: "Add Person" }).click();
     await expect(page.getByText("(born 1985)")).toBeVisible();
-    // Without a filing status the last step asks for one instead of answering.
+    // The step can't be left without a filing status.
     await page
-      .getByLabel("Filing status on your tax return")
+      .getByLabel("Filing status on your tax return", { exact: true })
       .selectOption({ label: "Single" });
     await page.getByRole("button", { name: "Next" }).click();
 
@@ -99,6 +99,12 @@ test.describe("First run on an empty install", () => {
 
     // The Dashboard behind the wizard has a Retirement card and, once saved, the same notes.
     const wizard = page.getByRole("dialog", { name: "Set up Ledgr" });
+    // Savings left blank: the first answer below says none are entered.
+    await expect(
+      wizard.getByRole("heading", { name: "Savings", exact: true }),
+    ).toBeVisible();
+    await wizard.getByRole("button", { name: "Next", exact: true }).click();
+
     await expect(
       wizard.getByRole("heading", { name: "Retirement", exact: true }),
     ).toBeVisible();

@@ -56,7 +56,7 @@ export function describeBracketTargetQualitative(targetPct: number): string {
   return `This projection fills your Traditional withdrawals up to the ${formatPercent(
     targetPct,
     0,
-  )} tax bracket before drawing from any other account. The idea: your Traditional balance will eventually be taxed one way or another — either you withdraw it (or convert it to Roth) at a rate you choose now, or the IRS forces it out later as a Required Minimum Distribution, taxed at whatever your bracket happens to be at that point (often higher, once RMDs stack on top of other income). Filling to ${formatPercent(
+  )} tax bracket before drawing from any other account. The idea: your Traditional balance will eventually be taxed one way or another — either you withdraw it (or convert it to Roth) at a rate you choose now, or the IRS forces it out later as a required withdrawal (RMD), taxed at whatever your bracket happens to be at that point (often higher, once required withdrawals stack on top of other income). Filling to ${formatPercent(
     targetPct,
     0,
   )} now uses up that tax bracket while you control the amount; stopping there instead of going further into the next bracket avoids paying a higher rate today for savings that may not materialize.`;
@@ -132,7 +132,7 @@ export function describeBracketTargetChoice(
   const higher = index < sorted.length - 1 ? sorted[index + 1] : undefined;
 
   const parts: string[] = [
-    `This projection fills your Traditional withdrawals up to the ${formatPercent(currentTargetPercent, 0)} tax bracket before drawing from any other account — your Traditional balance is taxed either at a rate you choose now, or later as a Required Minimum Distribution taxed at whatever bracket you're in then.`,
+    `This projection fills your Traditional withdrawals up to the ${formatPercent(currentTargetPercent, 0)} tax bracket before drawing from any other account — your Traditional balance is taxed either at a rate you choose now, or later as a required withdrawal (RMD) taxed at whatever bracket you're in then.`,
   ];
   if (mathSentence) parts.push(mathSentence);
 

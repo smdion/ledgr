@@ -40,7 +40,7 @@ export const relocationProjectionRouter = createTRPCRouter({
       listRelocationScenarios(ctx.db),
     ),
     /** Save a Relocation comparison: a new one, or the one `id` names; returns the row. Refuses a
-     *  move after retirement, a purchase before the move and a purchase loan with no term. */
+     *  move after retirement while someone still works, a purchase before the move and a purchase loan with no term. */
     save: adminProcedure
       .input(
         z.object({

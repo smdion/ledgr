@@ -207,8 +207,10 @@ export function RothExplorer({ selection, conversionsOn }: RothExplorerProps) {
                     <th className="px-2 py-1.5 text-left">Year</th>
                     <th className="px-2 py-1.5">Converted</th>
                     <th className="px-2 py-1.5">Tax now</th>
-                    <th className="px-2 py-1.5">RMD reduction</th>
-                    <th className="px-2 py-1.5">IRMAA Δ</th>
+                    <th className="px-2 py-1.5">
+                      Required withdrawal (RMD) reduction
+                    </th>
+                    <th className="px-2 py-1.5">Medicare surcharge Δ</th>
                   </tr>
                 </thead>
                 <tbody>

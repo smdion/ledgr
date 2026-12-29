@@ -9,7 +9,7 @@ const lever = (
 ) => ({ label, successRate, successDelta, stabilityDelta });
 
 describe("rankStrategyLevers", () => {
-  it('ranks by Portfolio Survival, then by "vs budget"', () => {
+  it('ranks by Investment Survival, then by "vs budget"', () => {
     const ranked = rankStrategyLevers([
       lever("budget only", 0.95, 0, 0.3),
       lever("small survival", 0.88, 0.03, 0),

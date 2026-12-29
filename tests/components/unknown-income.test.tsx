@@ -137,7 +137,7 @@ describe("the spreadsheet's Financial Health Stats", () => {
         .map((c) => c.textContent);
     expect(cells("Wealth Score")).toEqual(["—", "50%"]);
     expect(cells("AAW Score")).toEqual(["—", "1.0"]);
-    expect(cells("Portfolio Contribution Rate")).toEqual(["—", "10.0%"]);
+    expect(cells("Investment Contribution Rate")).toEqual(["—", "10.0%"]);
     expect(cells("Retirement Contribution Rate")).toEqual(["—", "0.0%"]);
     expect(cells("Brokerage/ESPP Contribution Rate")).toEqual(["—", "0.0%"]);
   });

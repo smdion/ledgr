@@ -27,7 +27,7 @@ describe("buildWatchlist", () => {
   it("reports a clean plan with no items when nothing is flagged", () => {
     const w = buildWatchlist([decumYear()], noopDeflate);
     expect(w.items).toHaveLength(0);
-    expect(w.narrative).toMatch(/no medicare irmaa/i);
+    expect(w.narrative).toMatch(/no medicare surcharges \(IRMAA\)/i);
   });
 
   it("flags an RMD shortfall as a warning (real 25% excise tax exposure)", () => {
@@ -47,7 +47,7 @@ describe("buildWatchlist", () => {
     const w = buildWatchlist([decumYear({ irmaaCost: 1200 })], noopDeflate);
     expect(w.items).toHaveLength(1);
     expect(w.items[0]!.severity).toBe("info");
-    expect(w.items[0]!.detail).toMatch(/IRMAA/);
+    expect(w.items[0]!.detail).toMatch(/Medicare surcharge/);
   });
 
   // $5,400 in 2046, deflated 20 years at 3%, is about $2,990 of today's.
@@ -71,8 +71,8 @@ describe("buildWatchlist", () => {
       noopDeflate,
     );
     expect(w.items).toHaveLength(2);
-    expect(w.narrative).toMatch(/Required Minimum Distribution shortfall/i);
-    expect(w.narrative).toMatch(/IRMAA surcharge/i);
+    expect(w.narrative).toMatch(/required withdrawal \(RMD\) shortfall/);
+    expect(w.narrative).toMatch(/Medicare surcharge \(IRMAA\)/);
   });
 
   it("collapses a long run of consecutive same-condition years into one ranged entry, not one line per year", () => {
@@ -108,8 +108,8 @@ describe("buildWatchlist", () => {
     const w = buildWatchlist(years, noopDeflate);
     expect(w.items).toHaveLength(2);
     const details = w.items.map((i) => i.detail);
-    expect(details.some((d) => /^Required Minimum/.test(d))).toBe(true);
-    expect(details.some((d) => /^Medicare IRMAA/.test(d))).toBe(true);
+    expect(details.some((d) => /^Required withdrawal/.test(d))).toBe(true);
+    expect(details.some((d) => /^Medicare surcharge/.test(d))).toBe(true);
   });
 });
 
@@ -146,14 +146,15 @@ describe("answer key: a Medicare couple's report, awareness off", () => {
   it("ret/A31:irmaa [RET-14] awareness off: the report states the surcharge, no all-clear", () => {
     // Decision E1 (IRMAA always computed): the report states the computed
     // surcharge, 2,296.80 a year for the two, so it has an IRMAA item and
-    // no all-clear ("No Medicare IRMAA surcharges ... were found"). The
+    // no all-clear ("No Medicare surcharges (IRMAA) ... were found"). The
     // source's "doesn't say no IRMAA was found" becomes this (key, sources
     // that disagreed #11).
     const { items, narrative } = report();
     cents(
       {
-        irmaaItems: items.filter((i) => /IRMAA/.test(i.detail)).length,
-        allClear: /no medicare irmaa/i.test(narrative) ? 1 : 0,
+        irmaaItems: items.filter((i) => /Medicare surcharge/.test(i.detail))
+          .length,
+        allClear: /no medicare surcharge/i.test(narrative) ? 1 : 0,
       },
       { irmaaItems: 1, allClear: 0 },
     );

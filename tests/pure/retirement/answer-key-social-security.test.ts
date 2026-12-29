@@ -372,6 +372,7 @@ describe("answer key: spousal benefits", () => {
     ].map((p) => ({
       personId: p.id,
       name: `Person ${p.id}`,
+      isPrimary: p.id === 1,
       birthYear: p.birthYear,
       dateOfBirth: `${p.birthYear}-06-15`,
       socialSecurityPia: p.pia,

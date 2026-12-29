@@ -162,18 +162,17 @@ describe("soleBeneficiarySpouseAges — the spouse taken as sole beneficiary", (
   ]);
 
   it("on a joint return of two, each person's spouse's age this year", () => {
-    expect([...soleBeneficiarySpouseAges("MFJ", couple, 2026)]).toEqual([
+    expect([...soleBeneficiarySpouseAges("MFJ", couple, 1, 2026)]).toEqual([
       [1, 69],
       [2, 80],
     ]);
   });
 
   it("none on a one-person return, with no status, or with one person", () => {
-    expect(soleBeneficiarySpouseAges("Single", couple, 2026).size).toBe(0);
-    expect(soleBeneficiarySpouseAges("HOH", couple, 2026).size).toBe(0);
-    expect(soleBeneficiarySpouseAges(undefined, couple, 2026).size).toBe(0);
+    for (const status of ["Single", "HOH", undefined] as const)
+      expect(soleBeneficiarySpouseAges(status, couple, 1, 2026).size).toBe(0);
     const one = new Map([[1, { birthYear: 1946 }]]);
-    expect(soleBeneficiarySpouseAges("MFJ", one, 2026).size).toBe(0);
+    expect(soleBeneficiarySpouseAges("MFJ", one, 1, 2026).size).toBe(0);
   });
 
   it("with a grandchild listed too, the couple's ages", () => {
@@ -182,7 +181,7 @@ describe("soleBeneficiarySpouseAges — the spouse taken as sole beneficiary", (
       [2, { birthYear: 1957 }],
       [3, { birthYear: 2012 }],
     ]);
-    expect([...soleBeneficiarySpouseAges("MFJ", three, 2026)]).toEqual([
+    expect([...soleBeneficiarySpouseAges("MFJ", three, 1, 2026)]).toEqual([
       [1, 69],
       [2, 80],
     ]);

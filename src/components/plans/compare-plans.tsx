@@ -100,7 +100,9 @@ function PlanColumn({
   const yearOne = result && yearOneWithdrawal(result);
   const run = projection.data;
   const lasts =
-    run?.result && "people" in run ? moneyLasts(run.result, run.people) : null;
+    run?.result && "perPersonSettings" in run
+      ? moneyLasts(run.result, run.perPersonSettings)
+      : null;
   const mark =
     run && "perPersonSettings" in run
       ? socialSecurityMark(run.perPersonSettings)

@@ -22,6 +22,8 @@ import { carPaymentShare, checkCarLoan } from "@/lib/pure/debts/debt-rules";
 import {
   meetsMoneyGuyRate,
   meetsRateTarget,
+  NO_DEBTS_ENTERED,
+  noDebtsEntered,
   result,
 } from "@/lib/pure/advice/milestones/milestones.shared";
 import type {
@@ -75,6 +77,7 @@ export function studentLoans(input: MilestoneInput): MilestoneResult {
       headline: "Needs the debts list",
     });
   }
+  if (noDebtsEntered(input)) return result("studentLoans", NO_DEBTS_ENTERED);
   if (b.studentLoans.length === 0) {
     return result("studentLoans", {
       status: b.jointStudentLoans > 0 ? "unknown" : "reached",
@@ -321,6 +324,7 @@ export function carRule(
       headline: "Needs the debts list",
     });
   }
+  if (noDebtsEntered(input)) return result("carRule", NO_DEBTS_ENTERED);
   if (loans.length === 0) {
     return result("carRule", { status: "reached", headline: "No car loan" });
   }

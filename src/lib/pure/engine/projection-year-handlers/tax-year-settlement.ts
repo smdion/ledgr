@@ -177,6 +177,7 @@ export function yearRothConversion(
       spouses: soleBeneficiarySpouseAges(
         filingStatus,
         rmdStartAgeByPerson,
+        ctx.primaryPersonId,
         year,
       ),
       householdTraditionalBalance: balances.preTax,

@@ -36,7 +36,7 @@ export function missingFigures(year: TaxYearRows): string[] {
       rows: year.tax_brackets.filter((t) => t.w4Checkbox),
     },
     { name: "capital gains table", rows: year.ltcg_brackets },
-    { name: "IRMAA table", rows: year.irmaa_brackets },
+    { name: "Medicare surcharge (IRMAA) table", rows: year.irmaa_brackets },
   ];
   return [
     ...TAX_LIMIT_KEYS.filter((k) => !limits.has(k.key)).map(

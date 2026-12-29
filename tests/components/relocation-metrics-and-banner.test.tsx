@@ -91,6 +91,75 @@ describe("RelocationMetricsAndBanner", () => {
     expect(screen.queryByText(/^Move in /)).toBeNull();
   });
 
+  it.each([
+    {
+      who: "still working",
+      rows: [workingYear],
+      ready:
+        "Ready to relocate: With your current investments of $900,000.00 and the relocation budget, your money lasts through retirement, from 2051.",
+      none: "Warning: No move year works. On the relocation budget, your money runs out, a year's spending goes unmet, or a large purchase or your living costs take locked retirement money. Spend less, save more, or retire later.",
+    },
+    {
+      who: "already retired",
+      rows: [],
+      ready:
+        "Ready to relocate: With your current investments of $900,000.00, your money lasts through retirement, from 2051.",
+      none: "Warning: No move year works. Your money runs out, a year's spending goes unmet, or a large purchase or your living costs take locked retirement money. Spend less.",
+    },
+  ])(
+    "with no planned year, words the answer for a household $who",
+    ({ rows, ready, none }) => {
+      const banner = (label: string) =>
+        screen.getByText(label).parentElement!.textContent;
+      const { rerender } = render(
+        page({ projectionRows: rows, isViableNow: true }),
+      );
+      expect(banner("Ready to relocate:")).toBe(ready);
+      rerender(
+        page({
+          projectionRows: rows,
+          earliestRelocateAge: null,
+          earliestRelocateYear: null,
+        }),
+      );
+      expect(banner("Warning:")).toBe(none);
+    },
+  );
+
+  it.each([
+    {
+      who: "still working",
+      rows: [workingYear],
+      help: "Spend less, save more, or retire later.",
+    },
+    { who: "already retired", rows: [], help: "Spend less." },
+  ])(
+    "when a planned move fails and no later year works, says what would help a household $who",
+    ({ rows, help }) => {
+      render(
+        page(
+          {
+            projectionRows: rows,
+            earliestRelocateAge: null,
+            earliestRelocateYear: null,
+            blended: {
+              rows: [],
+              balanceAtRetirement: 400000,
+              problem: "plan-fails",
+            },
+          },
+          { moveYear: 2030 },
+        ),
+      );
+      expect(
+        screen.getByText("Move in 2030 falls short:").parentElement!
+          .textContent,
+      ).toBe(
+        `Move in 2030 falls short: After a move in 2030, your money runs out or a year's spending goes unmet. ${help}`,
+      );
+    },
+  );
+
   it("a side Social Security covers shows no target", () => {
     render(page({ currentFiTarget: null, fiTargetAdded: 1200000 }));
     expect(screen.getByText("+$1,200,000.00")).toBeInTheDocument();
@@ -136,19 +205,24 @@ describe("RelocationMetricsAndBanner", () => {
     expect(screen.getByText("Move in 2030 falls short:")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "On the relocation budget from 2030, a large purchase takes locked retirement money, with an early-withdrawal penalty. The earliest viable move year is 2036.",
+        "After a move in 2030, a large purchase takes locked retirement money, with an early-withdrawal penalty. The earliest viable move year is 2036.",
       ),
     ).toBeInTheDocument();
     rerender(moved("living-costs-draw-locked-money"));
     expect(
       screen.getByText(
-        "On the relocation budget from 2030, living costs after the move take locked retirement money, with an early-withdrawal penalty. The earliest viable move year is 2036.",
+        "After a move in 2030, living costs after the move take locked retirement money, with an early-withdrawal penalty. The earliest viable move year is 2036.",
       ),
     ).toBeInTheDocument();
     rerender(moved(null));
     expect(screen.getByText("Move in 2030 works:")).toBeInTheDocument();
     // No working years (already retired): there is no balance at retirement to name.
     expect(screen.queryByText(/leaves you with/)).toBeNull();
+    expect(
+      screen.getByText(
+        "your money lasts through retirement on your Retirement budget.",
+      ),
+    ).toBeInTheDocument();
     // Only that a working row exists matters to the banner.
     rerender(moved(null, [{ year: 2030 } as never]));
     expect(screen.getByText(/leaves you with/)).toHaveTextContent(
@@ -178,7 +252,7 @@ describe("RelocationMetricsAndBanner", () => {
     );
     const notes = [...container.querySelectorAll(".text-amber-600")];
     expect(notes.map((n) => n.textContent?.slice(0, 20))).toEqual([
-      "Moving now, the port",
+      "Moving now, your inv",
       "A raise note",
       "An engine note",
       'Large purchase "Boat',

@@ -9,7 +9,10 @@ import {
   getLastSnapshotRow,
   getSnapshotRows,
 } from "@/server/data/snapshot-rows";
-import { removeYearWithoutSnapshot } from "@/server/services/performance/year-records";
+import {
+  removeYearWithoutSnapshot,
+  yearStartQuestion,
+} from "@/server/services/performance/year-records";
 import { calendarYear } from "@/lib/utils/date";
 
 export const portfolioSnapshotProcedures = {
@@ -22,6 +25,13 @@ export const portfolioSnapshotProcedures = {
       const accounts = await getSnapshotRows(ctx.db, latest.id);
       return { snapshot: latest, accounts };
     }),
+
+  /** The year a new snapshot of that day asks about for an account it adds (had before, or opened in it), and the accounts it needn't ask about; null when the answer can't matter. */
+  getYearStartQuestion: protectedProcedure
+    .input(z.object({ date: zCalendarDate }))
+    .query(({ ctx, input }) =>
+      yearStartQuestion(ctx.db, input.date, ctx.scope.today),
+    ),
 
   /** Create a new snapshot with all its accounts in a single call. */
   create: portfolioProcedure

@@ -160,7 +160,7 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
       "the retirement verdict as the page words it, with the success rate",
       "that this is the retirement plan, not every part of the household's money",
     ],
-    mustNot: ["'you're okay' on Portfolio Survival alone"],
+    mustNot: ["'you're okay' on Investment Survival alone"],
     forbidden: [],
     maxWords: LONG,
   },

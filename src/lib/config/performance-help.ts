@@ -7,6 +7,7 @@ import type {
 } from "@/lib/pure/investments/performance-checks";
 import type { PerfField } from "@/lib/pure/investments/performance-annotations";
 import { getDisplayConfig } from "@/lib/config/account-types";
+import { calendarYear } from "@/lib/utils/date";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
 
 export const PERF_FIELD_HELP: Record<
@@ -15,7 +16,7 @@ export const PERF_FIELD_HELP: Record<
 > = {
   beginningBalance: {
     label: "Beginning",
-    help: "Where the year started: last year's ending.",
+    help: "Where the year started: last year's ending. An account added during the year starts at $0 if you opened it that year, or at its first balance if you had it before. If you know what one you had before held on January 1, enter that instead.",
   },
   employeeContrib: {
     label: "You added",
@@ -123,6 +124,31 @@ export function describeCheck(c: PerfCheck): { title: string; help: string } {
       };
   }
 }
+
+/** New Snapshot's question about an account it adds, in the words Update Performance answers with. */
+export const YEAR_START_QUESTION = {
+  ask: "When did you get it?",
+  hadBefore: (year: number) => `I had it before ${year}`,
+  opened: (year: number) => `I opened it in ${year}`,
+  missing: "Choose when you got it to continue",
+};
+
+/** Where the year starts for an account added during it, and the button for the other start. */
+export const firstBalanceSays = (
+  first: { balance: number; on: string },
+  startsAtZero: boolean,
+) => {
+  const year = calendarYear(first.on);
+  return startsAtZero
+    ? {
+        start: `The year starts at $0, as for an account opened in ${year}.`,
+        change: `Had it before ${year}? Start at its first balance, ${formatCurrency(first.balance)}`,
+      }
+    : {
+        start: `The year starts at the account's first balance, on ${formatDate(first.on, "medium")}. Money added before that day is already in it.`,
+        change: `Opened it in ${year}? Start at $0`,
+      };
+};
 
 /** The line under a year whose gains and balances are from different days. */
 export const gainsBehindSays = ({ gainsOn, balancesOn }: GainsBehind) => ({

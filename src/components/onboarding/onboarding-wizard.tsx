@@ -3,6 +3,7 @@
 import { useState, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { Modal } from "@/components/ui/modal";
+import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import {
   FIRST_RETIREMENT_VALUES,
   type FirstRetirementValues,
@@ -11,6 +12,8 @@ import {
   type PersonDraft,
   type JobDraft,
   type AdminDraft,
+  type SavingsDraft,
+  NO_SAVINGS,
   STEPS,
   type Step,
 } from "./wizard-state";
@@ -45,7 +48,11 @@ export function OnboardingWizard({
     confirmPassword: "",
   });
   const [people, setPeople] = useState<PersonDraft[]>([]);
+  const [filingStatus, setFilingStatus] = useState<ReturnFilingStatus | null>(
+    null,
+  );
   const [jobs, setJobs] = useState<JobDraft[]>([]);
+  const [savings, setSavings] = useState<SavingsDraft>(NO_SAVINGS);
   const [retirement, setRetirement] = useState<FirstRetirementValues>(
     FIRST_RETIREMENT_VALUES,
   );
@@ -90,27 +97,43 @@ export function OnboardingWizard({
     );
   }
 
-  const { goNext, goBack, skipIncome, skipRetirement } = wizardNavigation({
-    adminNeeded,
-    admin,
-    isAdminValid,
-    createLocalAdmin,
-    firstRun,
-    utils,
-    people,
-    retirement,
-    saveHousehold: (answers, onSaved) => {
-      onSaveStart();
-      return save({ people, jobs, taxDataSync, retirement: answers }, onSaved);
-    },
-    onComplete,
-    currentStep,
-    steps,
-    step,
-    setCurrentStep,
-    setError,
-    setStepError,
-  });
+  const { addAccount, goNext, goBack, skipIncome, skipRetirement } =
+    wizardNavigation({
+      adminNeeded,
+      admin,
+      isAdminValid,
+      createLocalAdmin,
+      firstRun,
+      utils,
+      people,
+      filingStatus,
+      savings,
+      setSavings,
+      retirement,
+      saveHousehold: async (answers, onSaved) => {
+        // The People step can't be left without one.
+        if (filingStatus === null) return;
+        onSaveStart();
+        return save(
+          {
+            people,
+            filingStatus,
+            jobs,
+            savings,
+            taxDataSync,
+            retirement: answers,
+          },
+          onSaved,
+        );
+      },
+      onComplete,
+      currentStep,
+      steps,
+      step,
+      setCurrentStep,
+      setError,
+      setStepError,
+    });
 
   return (
     <Modal
@@ -133,21 +156,26 @@ export function OnboardingWizard({
       />
 
       <WizardBody
+        addAccount={addAccount}
         admin={admin}
         currentStep={currentStep}
         // Not while /login still offers the first admin: a look round would leave it open longer.
         demoAvailable={demoAvailable && firstRun.data?.adminNeeded === false}
         error={error}
+        filingStatus={filingStatus}
         goNext={goNext}
         handleRestore={handleRestore}
         isRestoring={isRestoring}
         jobs={jobs}
         people={people}
         retirement={retirement}
+        savings={savings}
         setAdmin={setAdmin}
+        setFilingStatus={setFilingStatus}
         setJobs={setJobs}
         setPeople={setPeople}
         setRetirement={setRetirement}
+        setSavings={setSavings}
         setTaxDataSync={setTaxDataSync}
         stepError={stepError}
         taxDataSync={taxDataSync}

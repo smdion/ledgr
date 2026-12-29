@@ -93,6 +93,7 @@ The Retirement page calls `projection.computeProjection`. The path is:
 - **The profile.** The Retirement Profile and its settings row ([Profiles and Plans](#profiles-and-plans)).
 - **The start date.** The plan starts on the date of the snapshot it reads: the selected one, else the latest. A snapshot is a dated set of account balances. With no snapshot, the plan starts today.
 - **The jobs.** `plannedJobs` (`src/lib/pure/household/profiles.ts`) takes every job that hasn't ended by the household's today, whatever the snapshot's date. Each one pays in the months between its own dates, so a person can change jobs, hold two, or start one later. The rule is one file, `src/lib/pure/household/job-pay.ts`: a month a job starts or ends in counts by its days. The engine pays each year from it (`payInYear`), and the contributions are sized on the same pay.
+- **The people.** `planPeople` (`src/lib/pure/household/plan-people.ts`) says who the plan is for: the household's couple, and any other adult with a job. Only their retirement ages, end ages and Social Security count. A child, or a parent with no job, takes no part. On Head of household or Qualifying surviving spouse there is no partner: another adult without a job is the filer's dependent, such as a child in college.
 - **The dates.** `householdTimeline` gives the retirement year and the end year. Withdrawals start when the last person with a job retires.
 - **The pay.** `payByJob` and `salariesByPerson` (`engine-payload/pay.ts`), with each person's raise. A raise nobody typed follows inflation: the plan's rate, and in the Simulation each run's own. A typed 0% means no raise.
 - **This year's contributions.** The paycheck's own totals per account type (`baseYearContributions`, `baseYearEmployerMatch`).
@@ -250,7 +251,8 @@ Around them sit stored totals. `annual_performance` holds a row per category and
 **Year records.** An account has a record in every open year whose last snapshot lists it (`src/server/services/performance/year-records.ts`, rules in `src/lib/pure/investments/year-records.ts`).
 
 - The open years run from the one after the last closed year to this year. With none closed they start at last year, the oldest a close has figures for.
-- A new record begins at the account's ending in the year before. Without one, it begins at the last snapshot before the year; an account that snapshot doesn't list was opened since, and begins at $0. With no snapshot before the year, it begins at the account's own first balance in it. Until someone types into the record, that beginning follows the snapshots as they are corrected or added. Money in, withdrawals, fees and gain start at $0.
+- A new record begins at the account's ending in the year before. Without one, it begins at the last snapshot before the year; an account that snapshot doesn't list begins at $0. With no snapshot before the year, it begins at the account's own first balance in it. Until someone types into the record, that beginning follows the snapshots as they are corrected or added. Money in, withdrawals, fees and gain start at $0.
+- "+ Add account" on New Snapshot asks whether the household had the account before the snapshot's year or opened it in that year, where the answer matters (`yearStartQuestion`). Had it before: the year begins at the account's first balance, so adding it is no gain. Opened that year: it begins at $0. The beginning itself is the answer: for an account added during the year, a $0 beginning stays $0 and any other follows its first balance. Update Performance offers the other start in one click.
 - While a year is open, and when it closes, the next year's records begin at its endings. A typed record that balanced stays balanced.
 - The year Performance is on is the first open year with a record. It is worked out on each read. The stored `is_current_year` mark is no longer read.
 - Until someone types into one of a year's records, that year has balances alone (`untypedYears`). Performance shows its money in and out, fees, gain and return as "—", and the lifetime totals too while no year has any. Net Worth, Compare Years and Benchmarks leave them out as missing. Once one figure in the year is typed, the rest of its $0s are real.
@@ -486,8 +488,8 @@ Some rules come from no law. Ledgr chose them. This part states each one as the 
 - A job counts in a year when it is held on any day of it (`heldInYear` for the limits, `workedInYear` for a year close). It counts only the paychecks it pays inside the year.
 - Wage AGI is wages less pre-tax payroll money, HSA money paid outside payroll and the Traditional IRA deduction. It is wages only, by choice.
 - The effective rate is federal income tax over wage AGI. Social Security and Medicare are their own line.
-- A household is one or two adults on one return. With three or more adults, or two adults with pay on a one-person status, `returnNotCovered` (`src/lib/pure/tax/return-coverage.ts`) says "not covered". Taxes, the Dashboard and the chat then give the reason in place of the year's tax. The Projection keeps its figures and lists the reason with its notes. On a joint return the couple is the two oldest people listed (`spousePair`).
-- This year's filing status is the household setting, else the active Retirement Profile's. A W-4 never stands in (`src/server/services/tax/filing-status.ts`). With none set, Ledgr asks and guesses nothing: `returnNotCovered` gives the reason in place of the year's tax, and the Projection doesn't run (`no_filing_status`, `src/lib/pure/simulation/not-configured.ts`).
+- A household is one or two adults on one return. With a third adult who has pay, or two adults with pay on a one-person status, `returnCoverage` (`src/lib/pure/tax/return-coverage.ts`) says "not covered". Taxes, the Dashboard and the chat then give the reason in place of the year's tax. The Projection keeps its figures and lists the reason with its notes. It lists one too for two retired partners on a one-person status, who have no pay to tax this year. A third adult without pay, such as a parent, leaves the tax as it is, with one line beside it that their own return isn't included. On a joint return the couple is the primary person and whoever is nearest their age (`spousePair`).
+- This year's filing status is the household setting, else the active Retirement Profile's. A W-4 never stands in (`src/server/services/tax/filing-status.ts`). With none set, Ledgr asks and guesses nothing: `returnCoverage` gives the reason in place of the year's tax, and the Projection doesn't run (`no_filing_status`, `src/lib/pure/simulation/not-configured.ts`).
 - Roth IRA income is wage AGI, with the Traditional IRA deduction added back, plus taxable dividends and interest read from the bank feeds (`buildRothIraView`). The "contribute directly or backdoor" verdict keeps a margin, the setting `roth_ira_direct_margin`.
 
 ### One source for each shared figure
@@ -532,7 +534,7 @@ Two more facts. An account type is stored as text and checked against the config
 - Balances change only through `balance-utils.ts`, `balance-deduction.ts` and `individual-accounts/`.
 - Code outside the engine reaches it only through `engine/index.ts`, and its types through `engine/types/index.ts`. `pnpm check:layers` holds that. Two old exceptions are listed.
 - A spending strategy is one module and one entry in `STRATEGY_DISPATCH`. A strategy that reads a balance reads the retirement balance at the last year-end.
-- A Roth conversion fills the room under a bracket ceiling, and its tax is paid from Retirement brokerage money only. RMD Smoothing sizes conversions to shrink later required withdrawals (`rmd-smoothing.ts`). **Changes.**
+- A Roth conversion fills the room under a bracket ceiling, and its tax is paid from Retirement brokerage money only. Required Withdrawal Smoothing sizes conversions to shrink later required withdrawals (`rmd-smoothing.ts`). **Changes.**
 
 ### Small figure rules
 
@@ -608,7 +610,7 @@ These nine choices say how a stock plan's statement becomes Performance figures.
 - A purchase has one shape and one calculation path (`RelocationLargePurchase`, `src/lib/pure/retirement/relocation.ts`).
 - In its year, retirement money pays the cash part of the price and receives any sale proceeds. The draw pays its own tax.
 - Loan payments join the relocation's spending from the purchase year, for the loan's term.
-- Three shapes aren't covered: a purchase dated before the planned move, a move after retirement, and a purchase loan with no term. The save refuses each. A scenario already saved in one opens with one message that names the field to fix, and shows no result until it is fixed (`relocationRefusal`).
+- Three shapes aren't covered: a purchase dated before the planned move, a move after retirement while someone still works, and a purchase loan with no term. The save refuses each. A household already retired can plan a move for any year. A scenario already saved in one opens with one message that names the field to fix, and shows no result until it is fixed (`relocationRefusal`).
 - Ongoing costs join from the purchase year on. They are typed in today's dollars and grow with inflation.
 - The FI target rises by the ongoing costs. Loan payments stay out, because they end: they count in whether the money lasts.
 - The page shows three effects: on the FI target, on the FI year beside the year the plan retires, and on whether the money lasts. Every figure is in today's dollars, except a purchase's typed price and sale proceeds, which are in its year's.
@@ -670,7 +672,7 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 - Removed from the Projection: the Roth Bracket Overlay switch, the Gross-Up switch, the Discretionary Withdrawal Order and the recommended-strategy star.
 - Also removed: the lump sum's second Year box, the working-year routing change, and the Simulation's return limits and inflation spread.
-- RMD Smoothing, Roth Conversions and the IRMAA switch become one control.
+- Required Withdrawal Smoothing, Roth Conversions and the Medicare surcharge conversion limit become one control.
 - The five "Social Security comes out of this amount" switches become one. The unsaved withdrawal routing folds into the saved one. The contribution-rate setting is worded as a cap.
 - **One growth choice per profile.** The Fixed-return plan and the Simulation both read it; the Simulation is the plan with swings. A new profile starts on the Balanced mix. The upgrade asks which choice each existing profile gets. A mix keeps its return source: history or Vanguard's forecast.
 - The "Money Guy" choice is one rate for the whole plan, set by the primary person's age today, as Money Guy publishes it. Balanced supplies its swings.

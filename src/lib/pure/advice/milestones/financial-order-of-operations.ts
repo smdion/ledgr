@@ -13,6 +13,8 @@ import { UNTIL_FILING_DEADLINE } from "@/lib/config/display-labels";
 import {
   definition,
   meetsMoneyGuyRate,
+  NO_DEBTS_ENTERED,
+  noDebtsEntered,
   result,
 } from "@/lib/pure/advice/milestones/milestones.shared";
 import type {
@@ -270,6 +272,8 @@ function highInterestDebtStep(
       impact: interest > 0 ? { kind: "perYear", amount: interest } : null,
     });
   }
+  if (noDebtsEntered(input))
+    return result("foo3", { ...NO_DEBTS_ENTERED, note: cardsNote });
   if (manual > 0 || noRate.length > 0)
     return result("foo3", {
       status: "unknown",
@@ -324,6 +328,8 @@ function debtFreeStep(
   }
   const open = debts.filter((d) => d.open);
   const manual = input.otherDebt?.manual ?? 0;
+  if (!mortgage && noDebtsEntered(input))
+    return result("foo9", NO_DEBTS_ENTERED);
   if (!mortgage && open.length === 0 && manual <= 0)
     return result("foo9", {
       status: "reached",

@@ -47,7 +47,7 @@ export function YoYTable({
                 Net Worth
               </th>
               <th className="text-muted px-3 py-2 text-right font-medium">
-                Portfolio
+                Investments
               </th>
               {hasHouse && (
                 <th className="text-muted px-3 py-2 text-right font-medium">

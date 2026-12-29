@@ -91,6 +91,14 @@ function partsOf(year: EngineYearProjection, portfolio: boolean) {
   );
 }
 
+/** Each owner's RMD in a year's row. */
+function rmdsOf(year: EngineYearProjection) {
+  return (
+    (year.phase === "accumulation" ? year.rmd?.byPerson : year.rmdByPerson) ??
+    []
+  );
+}
+
 const DOLLAR = 1;
 const portfolioMoney = fc.record({
   brokerage: fc.integer({ min: 1_000, max: 500_000 }),
@@ -153,7 +161,10 @@ describe("two owners' accounts held in parts, Retirement and Portfolio", () => {
     );
   });
 
-  it("owner 2's starting parts never move owner 1's before retirement", () => {
+  // The household files one return, so two owners' RMDs share one tax bill, and what is left is
+  // split by what each drew: from the first year both have taken one, owner 2's money rightly
+  // moves the tax rate owner 1 pays. Up to then nothing is shared, to the cent.
+  it("before retirement, owner 2's starting parts never move owner 1's until both have taken an RMD", () => {
     fc.assert(
       fc.property(
         arbitraryPartsHousehold(),
@@ -183,8 +194,13 @@ describe("two owners' accounts held in parts, Retirement and Portfolio", () => {
             years.filter((y) => y.year < input.retirementYear);
           const base = before(calculateProjection(input).projectionByYear);
           const moved = before(calculateProjection(scaled).projectionByYear);
-          expect(base.length).toBeGreaterThan(0);
-          base.forEach((year, i) => {
+          const tookRmd = new Set<number>();
+          let compared = 0;
+          for (const [i, year] of base.entries()) {
+            for (const rmd of [...rmdsOf(year), ...rmdsOf(moved[i]!)])
+              tookRmd.add(rmd.personId);
+            if (tookRmd.size === 2) break;
+            compared++;
             const other = new Map(
               ownerOnes(moved[i]!).map((a) => [a.accountKey, a.balance]),
             );
@@ -194,8 +210,9 @@ describe("two owners' accounts held in parts, Retirement and Portfolio", () => {
               expect(
                 Math.abs((other.get(part.accountKey) ?? NaN) - part.balance),
                 `${year.year} ${part.accountKey}`,
-              ).toBeLessThanOrEqual(DOLLAR);
-          });
+              ).toBe(0);
+          }
+          expect(compared, "years compared").toBeGreaterThan(0);
         },
       ),
       { numRuns: NUM_RUNS },

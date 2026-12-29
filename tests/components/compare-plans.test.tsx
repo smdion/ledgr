@@ -61,7 +61,7 @@ function figures() {
   setQuery(BUDGET, { netMonthlyIncome: 5000, weightedAnnualTotal: 48000 });
   setQuery(PROJECTION, {
     result: { sustainableWithdrawal: 80000, projectionByYear: [] },
-    people: [],
+    perPersonSettings: [],
   });
 }
 
@@ -193,9 +193,9 @@ describe("ComparePlans", () => {
           },
         ],
       },
-      people: [
-        { id: 1, name: "Alex", birthYear: 1980 },
-        { id: 2, name: "Sam", birthYear: 1984 },
+      perPersonSettings: [
+        { name: "Alex", birthYear: 1980, socialSecurityPia: "2000" },
+        { name: "Sam", birthYear: 1984, socialSecurityPia: "2000" },
       ],
     });
     render(<ComparePlans />);
@@ -214,7 +214,6 @@ describe("ComparePlans", () => {
     setQuery(BUDGET, { netMonthlyIncome: 5000, weightedAnnualTotal: 48000 });
     setQuery(PROJECTION, {
       result: { sustainableWithdrawal: 80000, projectionByYear: [] },
-      people: [],
       perPersonSettings: [
         { name: "Alex", socialSecurityPia: "0.00" },
         { name: "Sam", socialSecurityPia: null },

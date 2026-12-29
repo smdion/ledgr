@@ -292,7 +292,7 @@ describe("netWorth router", () => {
       });
       expect(result.categories.length).toBeGreaterThanOrEqual(4);
       const portfolio = result.categories.find(
-        (c) => c.label === "Investment Portfolio",
+        (c) => c.label === "Investments",
       );
       expect(portfolio).toBeDefined();
       expect(portfolio!.delta).toBeCloseTo(30000, 0);

@@ -518,6 +518,8 @@ export const SKIPPED: Record<string, string> = {
     "no household here has a bank connection; routers/simplefin-readded.test.ts covers it",
   "retirement.projectionOverrides.listUnknownTypeNotes":
     "no household here saves an account type this version doesn't know; routers/unknown-account-type.test.ts covers it",
+  "netWorth.portfolioSnapshots.getYearStartQuestion":
+    "what a form asks, no household figure; routers/year-records.test.ts covers it",
   "growthModel.get": "routers/growth-model-edit.test.ts covers it",
   "systemGlidePaths.list": "routers/system-growth-edit.test.ts covers it",
   "growthRates.get": "routers/system-growth-edit.test.ts covers it",

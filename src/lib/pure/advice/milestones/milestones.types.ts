@@ -333,7 +333,12 @@ export type MilestoneInput = {
   /** The Liabilities debts list; null/absent before it's loaded. */
   debts?: MilestoneDebt[] | null;
   /** Other debt that isn't itemized: the typed lump, and credit cards mapped from the budget. */
-  otherDebt?: { manual: number; creditCardMapped: number } | null;
+  otherDebt?: {
+    manual: number;
+    /** False when no lump was ever typed; a typed 0 says there is no other debt. */
+    manualEntered: boolean;
+    creditCardMapped: number;
+  } | null;
   checklist: MilestoneChecklist;
   customGoals: CustomGoal[];
   /** Which income-multiple checkpoints the household follows. */

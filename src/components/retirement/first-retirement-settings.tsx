@@ -62,8 +62,8 @@ const isWholeWithin = (typed: string, min: number, max: number) =>
   Number(typed) <= max;
 
 /** What is wrong with the values, in words; null when they can be sent. The ranges are
- *  `retirementSettingsInput`'s: setup saves the people first, so a refusal after that is late.
- *  The server takes a last age at or below the retirement age; no plan can use one. */
+ *  `retirementSettingsInput`'s, so its refusal is said in words before sending. The server takes a
+ *  last age at or below the retirement age; no plan can use one. */
 export function firstRetirementProblem(
   values: FirstRetirementValues,
 ): string | null {
@@ -88,28 +88,37 @@ export function firstRetirementProblem(
   return null;
 }
 
+/** The checked values as a save sends them: the first settings row, and the profile's budget. */
+export const firstRetirementAnswers = (values: FirstRetirementValues) => ({
+  settings: {
+    retirementAge: Number(values.retirementAge),
+    endAge: Number(values.endAge),
+    // Every row stores one; no projection reads it (growth comes from
+    // the profile's growth model).
+    returnAfterRetirement: String(DEFAULT_RETURN_RATE),
+    annualInflation: wholeToDecimal(values.inflation) ?? undefined,
+    // Blank is left out: the saver's row stores no amount ("Not entered"). A typed 0 is sent.
+    socialSecurityPia: values.socialSecurityPia || undefined,
+  },
+  // Blank is left out here too: the profile then reads the active Budget profile.
+  retirementBudgetAmount:
+    values.retirementBudget === ""
+      ? undefined
+      : Number(values.retirementBudget),
+});
+
 /** Saves `values` as the household's first Retirement Profile, through the primary person. */
 export function useFirstRetirementSave() {
   const createSettings =
     trpc.retirement.retirementSettings.upsert.useMutation();
   const updateProfile = trpc.retirement.retirementProfiles.update.useMutation();
   return async (personId: number, values: FirstRetirementValues) => {
-    const saved = await createSettings.mutateAsync({
-      personId,
-      retirementAge: Number(values.retirementAge),
-      endAge: Number(values.endAge),
-      // Every row stores one; no projection reads it (growth comes from
-      // the profile's growth model).
-      returnAfterRetirement: String(DEFAULT_RETURN_RATE),
-      annualInflation: wholeToDecimal(values.inflation) ?? undefined,
-      // Blank is left out: the saver's row stores no amount ("Not entered"). A typed 0 is sent.
-      socialSecurityPia: values.socialSecurityPia || undefined,
-    });
-    // Blank is left out here too: the profile then reads the active Budget profile.
-    if (values.retirementBudget !== "" && saved?.profileId != null)
+    const { settings, retirementBudgetAmount } = firstRetirementAnswers(values);
+    const saved = await createSettings.mutateAsync({ personId, ...settings });
+    if (retirementBudgetAmount !== undefined && saved?.profileId != null)
       await updateProfile.mutateAsync({
         id: saved.profileId,
-        retirementBudgetAmount: Number(values.retirementBudget),
+        retirementBudgetAmount,
       });
   };
 }

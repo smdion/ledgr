@@ -43,7 +43,7 @@ import { ProjectionYearTooltip } from "./projection-year-tooltip";
 import { useState } from "react";
 import * as Example from "./example-run-lines";
 
-// Sporadic strategy adjustments worth marking; RMD-Based and Spending-Decline act every year.
+// Sporadic strategy adjustments worth marking; Required Withdrawal and Spending-Decline act every year.
 const STRATEGY_EVENT_KEYS = [
   "increase",
   "decrease",
@@ -655,7 +655,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                 className="h-0.5 w-3 rounded"
                 style={{ backgroundColor: c.rmdMarker }}
               />
-              RMD Start
+              Required withdrawals (RMD) start
             </span>
           )}
         {shortfallEvents.length > 0 && (

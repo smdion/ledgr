@@ -9,6 +9,7 @@ import {
   numericCell,
   type BracketRow,
 } from "./bracket-table-editor";
+import { IRMAA_TABLES_LABEL } from "@/lib/config/settings-sections";
 
 /** A tier as listed; its Part B/Part D split goes back with a save (the server keeps it while
  *  the parts still sum to the surcharge). */
@@ -35,8 +36,8 @@ export function IrmaaBracketsSettings({ year }: { year: number }) {
 
   return (
     <BracketTableEditor<IrmaaEntry>
-      title="IRMAA Tables"
-      noun="IRMAA"
+      title={IRMAA_TABLES_LABEL}
+      noun="Medicare surcharge"
       year={year}
       admin={admin}
       query={query}
@@ -44,16 +45,16 @@ export function IrmaaBracketsSettings({ year }: { year: number }) {
       entryKey={(e) => e.magiThreshold}
       intro={
         <>
-          IRMAA uses a 2-year MAGI lookback — {year} premiums are based on{" "}
-          {year - 2} MAGI. Surcharges are per-person (Part B + Part D combined,
-          above the standard premium). Brackets are cliff-based — going $1 over
-          triggers the full surcharge.
+          The surcharge looks back 2 years — {year} premiums are based on{" "}
+          {year - 2} income for this limit (MAGI). Surcharges are per-person
+          (Part B + Part D combined, above the standard premium). Brackets are
+          cliff-based — going $1 over triggers the full surcharge.
         </>
       }
       sourceNote="Source: CMS Medicare Part B/D premium adjustments. Surcharges are per person per year."
       columns={[
         {
-          header: "MAGI Over",
+          header: "Income Over",
           cell: numericCell<IrmaaEntry>({
             value: (e) => e.magiThreshold,
             display: (e) => formatCurrency(e.magiThreshold),

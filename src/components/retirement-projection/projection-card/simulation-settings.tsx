@@ -34,7 +34,7 @@ export function SimulationSettings({ state }: { state: ProjectionState }) {
             lines={[
               <span key="simple">
                 <strong className="text-blue-300">Simple</strong> — Single
-                portfolio, no tax. Comparable to cFIREsim/FireCalc.
+                balance, no tax. Comparable to cFIREsim/FireCalc.
               </span>,
               <span key="advanced">
                 <strong className="text-orange-300">Advanced</strong> — Full

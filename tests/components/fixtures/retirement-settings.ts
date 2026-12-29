@@ -82,6 +82,7 @@ export function makePersonSettings(
   return {
     personId: 1,
     name: "Avery",
+    isPrimary: true,
     birthYear: 1980,
     dateOfBirth: "1980-04-02",
     retirementAge: 65,

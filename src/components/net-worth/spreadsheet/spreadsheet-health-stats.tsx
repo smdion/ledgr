@@ -53,7 +53,7 @@ const STAT_ROWS: RowDef[] = [
   },
   rateRow("Brokerage/ESPP Contribution Rate", "brokerage"),
   rateRow("Retirement Contribution Rate", "retirement"),
-  rateRow("Portfolio Contribution Rate", "portfolio"),
+  rateRow("Investment Contribution Rate", "portfolio"),
 ];
 
 export function SpreadsheetHealthStats({

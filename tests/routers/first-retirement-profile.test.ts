@@ -1,9 +1,8 @@
 /**
  * An install's first Retirement profile (adoptFirstRetirementProfile): made
- * by the first retirement settings save or onboarding completion, once, and
- * never on an install that already has a profile. An install that saved
- * settings before profiles could be made in-app (rows with no profile) is
- * adopted on its next save.
+ * by the first retirement settings save, once, and never on an install that
+ * already has a profile. An install that saved settings before profiles could
+ * be made in-app (rows with no profile) is adopted on its next save.
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
@@ -20,12 +19,10 @@ import {
   FIRST_RETIREMENT_PROFILE_NAME,
 } from "@/server/services/profiles/first-retirement-profile";
 import { retirementRouter } from "@/server/routers/retirement";
-import { settingsRouter } from "@/server/routers/settings";
 import { projectionRouter } from "@/server/routers/projection";
 
 const createTestCaller = createTestCallerFor({
   retirement: retirementRouter,
-  settings: settingsRouter,
   projection: projectionRouter,
 });
 
@@ -302,12 +299,11 @@ describe("first Retirement profile", () => {
     expect(settings().every((r) => r.profileId == null)).toBe(true);
   });
 
-  it("onboarding completion after the first save adds no profile, nor does the next save", async () => {
+  it("the save after the first adds no profile", async () => {
     await ctx.caller.retirement.retirementSettings.upsert({
       personId: primary,
       ...anchor,
     });
-    await ctx.caller.settings.completeOnboarding();
     await ctx.caller.retirement.retirementSettings.upsert({
       personId: primary,
       ...anchor,
@@ -358,12 +354,6 @@ describe("first Retirement profile", () => {
     expect(raise()).toBeNull();
   });
 
-  it("onboarding completion before any settings makes no profile", async () => {
-    await ctx.caller.settings.completeOnboarding();
-    expect(profiles()).toHaveLength(0);
-    expect(activeSetting()).toBeUndefined();
-  });
-
   it("leaves an install that already has a profile untouched", async () => {
     const existing = await seedRetirementProfile(ctx.db, "Our Plan");
     // A stray row with no profile stays as it is.
@@ -374,7 +364,6 @@ describe("first Retirement profile", () => {
       profileId: null,
       ...anchor,
     });
-    await ctx.caller.settings.completeOnboarding();
     expect(profiles().map((p) => [p.id, p.name])).toEqual([
       [existing, "Our Plan"],
     ]);

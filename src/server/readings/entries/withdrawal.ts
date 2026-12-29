@@ -21,7 +21,7 @@ import {
 
 const SHOWN_ON = { page: "Dashboard", card: "Retirement" };
 /** The Retirement page card whose Run button runs the Simulation. */
-const RUN_CARD = "Portfolio Survival";
+const RUN_CARD = "Investment Survival";
 
 const today = { today: true } as const;
 const period = "in the first retirement year";

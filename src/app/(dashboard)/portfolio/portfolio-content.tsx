@@ -63,7 +63,7 @@ export function PortfolioContent() {
     return (
       <QueryBoundary
         query={summary}
-        what="portfolio data"
+        what="your investments"
         fallback={
           <div className="space-y-4">
             <Skeleton className="h-8 w-1/3" />
@@ -77,8 +77,8 @@ export function PortfolioContent() {
   if (!data) {
     return (
       <EmptyState
-        message="No portfolio data available."
-        hint="Create a new snapshot to start tracking your portfolio."
+        message="No investments recorded yet."
+        hint="Create a new snapshot to start tracking your investments."
       />
     );
   }

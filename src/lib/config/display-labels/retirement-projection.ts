@@ -58,7 +58,7 @@ export const HOUSEHOLD_DRAW_NOTE = {
   tax: "Household tax on its draws",
   short: "The household drew less than its target",
   others:
-    "Social Security, RMD, unmet need, budget and lump sums here are the household's",
+    "Social Security, required withdrawal, unmet need, budget and lump sums here are the household's",
 } as const;
 
 /** The projection table's salary cell in a retirement year: no pay, a split

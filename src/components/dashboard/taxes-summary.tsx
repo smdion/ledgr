@@ -7,7 +7,10 @@
  */
 import { HelpTip } from "@/components/ui/help-tip";
 import { DASHBOARD_TIPS } from "@/lib/config/display-labels/dashboard";
-import { RETURN_NOT_COVERED } from "@/lib/config/plan-exclusions";
+import {
+  RETURN_NOT_COVERED,
+  THIRD_ADULT_LEFT_OUT,
+} from "@/lib/config/plan-exclusions";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { householdWithheldSoFar } from "@/lib/pure/paycheck/year-schedule";
 import type { RouterOutputs } from "@/lib/trpc";
@@ -80,6 +83,9 @@ export function TaxesSummary({
           </span>
         )}
       </div>
+      {data?.thirdAdultLeftOut && !isYtd && (
+        <p className="text-faint mt-0.5">{THIRD_ADULT_LEFT_OUT}</p>
+      )}
     </div>
   );
 }

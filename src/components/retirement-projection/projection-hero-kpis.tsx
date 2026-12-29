@@ -30,7 +30,7 @@ import {
 } from "@/lib/config/display-labels/retirement-projection";
 
 export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
-  // The plan verdict: the main view's Portfolio Survival and Funding Duration word it.
+  // The plan verdict: the main view's Investment Survival and Funding Duration word it.
   const verdict = usePlanVerdict(
     state.simulationQueryInput,
     state.mcQuery.dataUpdatedAt,
@@ -172,7 +172,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
             isPersonFiltered
               ? `${personFilterName}'s Nest Egg`
               : alreadyRetired
-                ? "Portfolio at Year End"
+                ? "Investments at Year End"
                 : "Nest Egg at Retirement"
           }
           note={
@@ -250,7 +250,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
           isPersonFiltered
             ? `${personFilterName}'s Nest Egg`
             : alreadyRetired
-              ? "Portfolio at Year End"
+              ? "Investments at Year End"
               : "Nest Egg at Retirement"
         }
         note={

@@ -34,7 +34,7 @@ export const TAX_DATA_SECTIONS: readonly TaxDataSection[] = [
   },
   {
     table: "irmaa_brackets",
-    label: "Medicare (IRMAA) brackets",
+    label: "Medicare surcharge (IRMAA) brackets",
     usually: "Medicare publishes them in November",
     due: { month: 12, day: 31 },
   },

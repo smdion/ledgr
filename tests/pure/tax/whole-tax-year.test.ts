@@ -73,9 +73,9 @@ describe("missingFigures", () => {
       "Single withholding table",
       "Single withholding table (W-4 box 2(c))",
       "Married filing jointly capital gains table",
-      "Married filing jointly IRMAA table",
-      "Single IRMAA table",
-      "Head of household IRMAA table",
+      "Married filing jointly Medicare surcharge (IRMAA) table",
+      "Single Medicare surcharge (IRMAA) table",
+      "Head of household Medicare surcharge (IRMAA) table",
     ]);
   });
 

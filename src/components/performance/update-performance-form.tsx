@@ -14,8 +14,10 @@ import {
   CASH_BASIS_HELP,
   combineCashBasisGainLoss,
 } from "@/lib/config/display-labels";
+import { Button } from "@/components/ui/button";
 import { HelpTip } from "@/components/ui/help-tip";
 import {
+  firstBalanceSays,
   PERF_FIELD_HELP,
   performanceTips,
 } from "@/lib/config/performance-help";
@@ -112,6 +114,7 @@ export function UpdatePerformanceForm({
           const chain = a.checks?.find((c) => c.kind === "chain");
           return chain?.kind === "chain" ? chain.previousEnding : null;
         })(),
+        firstBalance: a.firstBalance,
         employeeContrib: String(employeeContrib),
         employerContributions: String(a.employerContributions),
         distributions: String(a.distributions),
@@ -505,6 +508,35 @@ export function UpdatePerformanceForm({
   );
 }
 
+/** Where the year starts for an account added during it, and the other start in one click: only the
+ *  household knows whether it was opened that year. Gone once another start is typed. */
+function FirstBalanceNote({
+  beginning,
+  first,
+  startAt,
+}: {
+  beginning: number;
+  first: UpdateFormRow["firstBalance"];
+  startAt: (balance: number) => void;
+}) {
+  if (!first || first.balance === 0) return null;
+  if (beginning !== 0 && beginning !== first.balance) return null;
+  const says = firstBalanceSays(first, beginning === 0);
+  return (
+    <p className="text-caption text-muted mb-1">
+      {says.start}{" "}
+      <Button
+        type="button"
+        variant="secondary"
+        size="xs"
+        onClick={() => startAt(beginning === 0 ? first.balance : 0)}
+      >
+        {says.change}
+      </Button>
+    </p>
+  );
+}
+
 /** Individual account row within the form. */
 function AccountFormRow({
   row,
@@ -618,6 +650,13 @@ function AccountFormRow({
             </button>
           </p>
         )}
+      <FirstBalanceNote
+        beginning={parseFloat(row.beginningBalance)}
+        first={row.firstBalance}
+        startAt={(balance) =>
+          onFieldChange(id, "beginningBalance", balance.toFixed(2))
+        }
+      />
       {/* Total contributions read-only display */}
       <div className="text-caption text-muted mb-2">
         Total Contributions:{" "}

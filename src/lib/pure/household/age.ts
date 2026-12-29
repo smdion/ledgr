@@ -22,6 +22,11 @@ export function reachesAgeRule(
   return ageInYear(birthYear, year) >= AGE_RULES[rule].age;
 }
 
+/** Whether someone born in `birthYear` counts as an adult in `year`: from the year they turn 18.
+ *  Anyone younger is a child, who can be listed in People but has no return or plan of their own. */
+export const isAdult = (birthYear: number, year: number) =>
+  ageInYear(birthYear, year) >= 18;
+
 /**
  * How many people meet `rule` in `year`. Without per-person birth years,
  * the household's one representative age (already the age in `year`)

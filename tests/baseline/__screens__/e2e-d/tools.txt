@@ -27,14 +27,14 @@ FI Year?
 Already retired
 After you retire, the plan spends your Retirement budget, not the new city's cost. If the move changes what you'll spend in retirement, change your Retirement budget.
 State and local income tax is left out: every tax figure is federal.
-Warning: No move year works. On the relocation budget, your money runs out, a year's spending goes unmet, or a large purchase or your living costs take locked retirement money. Spend less, save more, or retire later.
+Warning: No move year works. Your money runs out, a year's spending goes unmet, or a large purchase or your living costs take locked retirement money. Spend less.
 Sam IRA (Schwab) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.
 Alex IRA (Schwab) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.
 Large Purchases?
 + Add Purchase
 Year-by-Year Expense Adjustments
 + Add Adjustment
-Portfolio Projection Comparison
+Investment Projection Comparison
 ?
 All years
 Year
@@ -45,4 +45,4 @@ Move Path Contributions
 Move Path Balance
 Gap
 Reloc Expenses
-FIPortfolio meets the current FI target?FI (relocation)Portfolio meets the relocation FI target?MOVEEarliest year to relocate and still retire on budget?*Custom expense amount applies this year?$A large purchase hits this year?
+FIInvestments meet the current FI target?FI (relocation)Investments meet the relocation FI target?MOVEEarliest year to relocate and still retire on budget?*Custom expense amount applies this year?$A large purchase hits this year?

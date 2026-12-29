@@ -450,7 +450,7 @@ export const taxLimitsProcedures = {
           })
           .where(eq(schema.irmaaBrackets.id, id))
           .returning()
-          .then(writtenRow("IRMAA table"));
+          .then(writtenRow("Medicare surcharge table"));
       }),
     /** Hand a shipped figure back: the reconcile restores the shipped value now and keeps it current. */
     resetToShipped: adminProcedure

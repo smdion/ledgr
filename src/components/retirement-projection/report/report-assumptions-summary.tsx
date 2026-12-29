@@ -230,7 +230,7 @@ export function ReportAssumptionsSummary({
 
       <Section title="Healthcare & Medicare">
         <Row
-          label="IRMAA surcharge"
+          label="Medicare surcharge"
           value={
             settings.irmaaOnTopOfBudget
               ? "On top of the budget"
@@ -242,8 +242,8 @@ export function ReportAssumptionsSummary({
       {rmdExcessYears > 0 && (
         <p className="text-faint mt-2 text-xs">
           Note: {rmdExcessYears} year{rmdExcessYears === 1 ? "" : "s"} in this
-          projection {rmdExcessYears === 1 ? "has" : "have"} Required Minimum
-          Distributions exceeding this projection&apos;s stated spending need —
+          projection {rmdExcessYears === 1 ? "has" : "have"} required
+          withdrawals exceeding this projection&apos;s stated spending need —
           {settings.rmdExcessHandling === "spend"
             ? " the excess is treated as spent, not reinvested."
             : " the excess is reinvested into a taxable brokerage account."}{" "}
@@ -257,9 +257,9 @@ export function ReportAssumptionsSummary({
           {irmaaCappedRothYears === 1 ? "" : "s"} in this projection{" "}
           {irmaaCappedRothYears === 1 ? "had a" : "had"} Roth conversion
           {irmaaCappedRothYears === 1 ? "" : "s"} capped to stay below the next
-          IRMAA (Medicare premium) threshold — converting more would have
-          crossed a surcharge cliff. The Roth &amp; conversions page flags the
-          affected years.
+          Medicare surcharge threshold — converting more would have crossed a
+          surcharge cliff. The Roth &amp; conversions page flags the affected
+          years.
         </p>
       )}
     </div>

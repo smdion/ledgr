@@ -37,7 +37,7 @@ import {
 
 const SHOWN_ON = { page: "Retirement", card: "Retirement Projection" };
 /** The Retirement page card whose Run button runs the Simulation. */
-const RUN_CARD = "Portfolio Survival";
+const RUN_CARD = "Investment Survival";
 
 const today = { today: true } as const;
 const spec =

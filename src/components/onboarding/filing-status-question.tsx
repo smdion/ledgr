@@ -1,23 +1,20 @@
-"use client";
-
-/**
- * The first-run wizard's filing status question: saved as the household's
- * return status as soon as it's picked. Left unanswered, the Taxes and
- * Paycheck pages ask later.
- */
-import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
-import { SK_TAX_FILING_STATUS } from "@/lib/constants/settings-keys";
+/** The first-run wizard's filing status question. It has no default: Ledgr asks, never guesses,
+ *  and the People step can't be left without an answer. */
 import {
   FILING_STATUS_ORDER,
   parseReturnFilingStatus,
+  type ReturnFilingStatus,
 } from "@/lib/config/filing-status";
 import { filingStatusLabel } from "@/lib/config/display-labels";
 
-export function FilingStatusQuestion() {
-  const [status, setStatus] = usePersistedSetting<string | null>(
-    SK_TAX_FILING_STATUS,
-    null,
-  );
+export function FilingStatusQuestion({
+  status,
+  setStatus,
+}: {
+  /** Null until one is chosen. */
+  status: ReturnFilingStatus | null;
+  setStatus: (status: ReturnFilingStatus | null) => void;
+}) {
   return (
     <label className="flex flex-col gap-1">
       <span className="text-primary font-medium">
@@ -29,7 +26,7 @@ export function FilingStatusQuestion() {
       </span>
       <select
         aria-label="Filing status on your tax return"
-        value={parseReturnFilingStatus(status) ?? ""}
+        value={status ?? ""}
         onChange={(e) => setStatus(parseReturnFilingStatus(e.target.value))}
         className="bg-surface-primary text-primary border-default w-full rounded-lg border px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none sm:w-72"
       >

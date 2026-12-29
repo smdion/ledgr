@@ -95,7 +95,7 @@ export const BLENDED_RETURN_TILE = {
     `${GROWTH_RATE_TODAY.means} Today's mix:`,
   ],
   tipTail:
-    "Same for every trial and every withdrawal strategy: strategies decide how much gets spent, not how the portfolio itself performs.",
+    "Same for every trial and every withdrawal strategy: strategies decide how much gets spent, not how your investments perform.",
 } as const;
 
 /** The growth figure for the whole plan: the typical run's yearly rates compounded from now to the

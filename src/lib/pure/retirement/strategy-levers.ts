@@ -3,7 +3,7 @@ import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
 /** A lever is recommended only when it moves a rate by more than 2 points. */
 export const MEANINGFUL_CHANGE = 0.02;
 
-/** A lever's run: its Portfolio Survival, that rate's change, and the "vs budget" change. */
+/** A lever's run: its Investment Survival, that rate's change, and the "vs budget" change. */
 type LeverResult = {
   successRate: number;
   successDelta: number;
@@ -12,7 +12,7 @@ type LeverResult = {
 
 const SAME = 1e-9;
 
-/** The strategy advisor's top 3 levers, by Portfolio Survival, then "vs budget". A lever is
+/** The strategy advisor's top 3 levers, by Investment Survival, then "vs budget". A lever is
  *  kept when it raises survival meaningfully, or raises "vs budget" meaningfully while its
  *  run still clears the one Simulation bar. */
 export function rankStrategyLevers<T extends LeverResult>(results: T[]): T[] {

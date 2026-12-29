@@ -31,6 +31,7 @@ export function rmdIncomeByOwner(
     const spouseAges = soleBeneficiarySpouseAges(
       input.filingStatus,
       rmdStartAgeByPerson,
+      ctx.primaryPersonId,
       year,
     );
     for (const [personId, { startAge, birthYear }] of rmdStartAgeByPerson) {

@@ -156,16 +156,8 @@ export function ToolsContent() {
   const { salaryProfileId: effectiveSalaryProfileId } =
     useEffectiveSalaryProfileId();
 
-  // People for age display: the primary person's age, everyone's on hover.
+  // The primary person's age in a year.
   const { data: people } = trpc.people.list.useQuery();
-  const peopleLookup = useMemo(
-    () =>
-      people?.map((p) => ({
-        name: p.name,
-        birthYear: calendarYear(p.dateOfBirth),
-      })),
-    [people],
-  );
   const planBirthYear = useMemo(() => {
     const primary = getPrimaryPerson(people ?? []);
     return primary ? calendarYear(primary.dateOfBirth) : null;
@@ -173,13 +165,6 @@ export function ToolsContent() {
   const displayAge = useCallback(
     (year: number) => (planBirthYear !== null ? year - planBirthYear : null),
     [planBirthYear],
-  );
-  const ageTooltip = useCallback(
-    (year: number) =>
-      peopleLookup && peopleLookup.length > 1
-        ? planYear(year, peopleLookup).label
-        : undefined,
-    [peopleLookup],
   );
 
   // What the queries and a save send; null until the profiles and both columns are known.
@@ -324,6 +309,12 @@ export function ToolsContent() {
     !("refused" in relocFiState)
       ? relocFiState
       : null;
+  // On hover, the age of everyone the plan is for.
+  const relocPeople = relocFi?.people;
+  const ageTooltip = (year: number) =>
+    relocPeople && relocPeople.length > 1
+      ? planYear(year, relocPeople).label
+      : undefined;
   // The last answer stays held while the next loads; the cards and the table don't show it.
   const engineResult =
     relocFiQuery.isPending || relocFiQuery.isFetching ? undefined : relocFi;
@@ -483,7 +474,7 @@ export function ToolsContent() {
                 setShowRelocAllYears={setShowRelocAllYears}
                 relocYearAdjustments={relocYearAdjustments}
                 relocLargePurchases={relocLargePurchases}
-                peopleLookup={peopleLookup}
+                peopleLookup={relocPeople}
                 displayAge={displayAge}
                 ageTooltip={ageTooltip}
                 engineResult={engineResult}

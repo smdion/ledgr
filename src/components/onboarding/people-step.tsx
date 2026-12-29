@@ -2,15 +2,22 @@
 import { useState } from "react";
 import { FormError } from "@/components/ui/form-error";
 import { Badge } from "@/components/ui/badge";
+import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import type { PersonDraft } from "./wizard-state";
 import { FilingStatusQuestion } from "./filing-status-question";
 
 export function PeopleStep({
   people,
   setPeople,
+  removePerson,
+  filingStatus,
+  setFilingStatus,
 }: {
   people: PersonDraft[];
   setPeople: (p: PersonDraft[]) => void;
+  removePerson: (index: number) => void;
+  filingStatus: ReturnFilingStatus | null;
+  setFilingStatus: (status: ReturnFilingStatus | null) => void;
 }) {
   const [name, setName] = useState("");
   const [birthYear, setBirthYear] = useState("");
@@ -53,15 +60,6 @@ export function PeopleStep({
     setBirthYear("");
     setNameError(null);
     setBirthYearError(null);
-  };
-
-  const removePerson = (index: number) => {
-    const updated = people.filter((_, i) => i !== index);
-    // Ensure first person is still primary
-    if (updated.length > 0 && !updated.some((p) => p.isPrimaryUser)) {
-      updated[0] = { ...updated[0]!, isPrimaryUser: true };
-    }
-    setPeople(updated);
   };
 
   return (
@@ -140,7 +138,7 @@ export function PeopleStep({
           Add Person
         </button>
       </div>
-      <FilingStatusQuestion />
+      <FilingStatusQuestion status={filingStatus} setStatus={setFilingStatus} />
     </div>
   );
 }

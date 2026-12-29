@@ -111,7 +111,10 @@ export const irmaaBracketsSchema = z
       b.every((e) => e.magiThreshold >= 0 && e.annualSurcharge >= 0) &&
       nonDecreasing(b.map((e) => e.magiThreshold)) &&
       nonDecreasing(b.map((e) => e.annualSurcharge)),
-    { message: "IRMAA thresholds and surcharges must be positive and go up" },
+    {
+      message:
+        "Medicare surcharge thresholds and amounts must be positive and go up",
+    },
   );
 
 // ── fpl_by_household ────────────────────────────────────────────

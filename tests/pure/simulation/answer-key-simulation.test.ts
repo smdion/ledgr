@@ -311,9 +311,9 @@ describe("answer key: the plan judge and today's dollars", () => {
       ).toBe("depleted@65");
     });
 
-    // Every trial is the same path (no volatility), and every one fails at 65, so Portfolio
+    // Every trial is the same path (no volatility), and every one fails at 65, so Investment
     // Survival is 0 of 5. Social Security is $0, so nothing is delivered: "vs budget" 0 of 5.
-    it("sim/K17:simulation [SIM-10] a balance-sized strategy's Simulation: Portfolio Survival 0, vs budget 0", () => {
+    it("sim/K17:simulation [SIM-10] a balance-sized strategy's Simulation: Investment Survival 0, vs budget 0", () => {
       expect(
         Object.fromEntries(BALANCE_SIZED.map((s) => [s, simulate(NONE, s)])),
       ).toEqual(
@@ -324,7 +324,7 @@ describe("answer key: the plan judge and today's dollars", () => {
     });
 
     // With 5,000 at a flat 6%, each balance-sized strategy draws a share of the balance (VPW's
-    // share stops at its cap, at most 20%), so the money never runs out: Portfolio Survival
+    // share stops at its cap, at most 20%), so the money never runs out: Investment Survival
     // 5 of 5. Its spending far under the budget is what "vs budget" shows. Fixed draws the
     // whole 5,000 in 2026 with 40,000 due: 0 of 5.
     it("sim/K17:5k [SIM-10] with 5,000, the money lasts under a balance-sized strategy and not under Fixed", () => {

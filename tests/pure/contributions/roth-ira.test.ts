@@ -414,7 +414,9 @@ describe("rothIraSummary", () => {
         .spouses;
     expect(spousesOf("MFJ", people)).toEqual([1, 2]);
     expect(spousesOf("Single", people)).toEqual([]);
-    expect(spousesOf("MFJ", [child, ...people])).toEqual([1, 2]);
+    const [first, second] = people;
+    const listed = [child, { ...first!, isPrimary: true }, second!];
+    expect(spousesOf("MFJ", listed)).toEqual([1, 2]);
   });
 
   it("phase-out for the filing status; compensation net of pre-tax money; limit by age; employer plan", () => {

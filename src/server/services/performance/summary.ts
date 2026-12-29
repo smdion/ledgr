@@ -19,8 +19,10 @@ import { withRetirementRollup } from "@/lib/pure/investments/retirement-rollup";
 import { flagUncountedRows } from "@/lib/pure/investments/uncounted-rows";
 import {
   currentRecordYear,
+  firstBalanceOf,
   untypedYears,
 } from "@/lib/pure/investments/year-records";
+import { loadYearStarts } from "@/server/services/net-worth/year-end-snapshots";
 import { calendarYear } from "@/lib/utils/date";
 import {
   performanceAnnualRows,
@@ -95,6 +97,17 @@ export async function computePerformanceSummary(db: Db, reads: RequestScope) {
   // Reconciliation checks (one path: also what "accept this gap" reads).
   const checksByRow = await loadPerformanceChecks(db, accounts);
 
+  // For the current year only: Update Performance asks about it there.
+  const starts =
+    currentYear === null ? null : await loadYearStarts(db, currentYear);
+  const firstBalances = new Map(
+    accounts.map((r) => [
+      r.id,
+      starts && r.year === currentYear
+        ? firstBalanceOf(r, accounts, starts)
+        : null,
+    ]),
+  );
   const accountRows = performanceAccountRows(
     accounts,
     perfLookups,
@@ -102,7 +115,11 @@ export async function computePerformanceSummary(db: Db, reads: RequestScope) {
     basisByKey,
     peopleMap,
     checksByRow,
-  ).accountRows.map((r) => ({ ...r, annualReturnPct: returnOf(r) }));
+  ).accountRows.map((r) => ({
+    ...r,
+    annualReturnPct: returnOf(r),
+    firstBalance: firstBalances.get(r.id)!,
+  }));
 
   // Lifetime totals: the most recent Portfolio row's
   const portfolioRows = categoryRows

@@ -336,7 +336,7 @@ describe("decumulation row view model", () => {
     });
     expect(reinvestedItems(yr(1000, 600), deflate)).toEqual([
       {
-        label: "RMD excess reinvested",
+        label: "Required withdrawal excess reinvested",
         amount: 500,
         prefix: "+",
         color: "amber",
@@ -350,7 +350,7 @@ describe("decumulation row view model", () => {
     ]);
     expect(reinvestedItems(yr(0, 0), deflate)).toEqual([
       {
-        label: "RMD excess spent (not reinvested)",
+        label: "Required withdrawal excess spent (not reinvested)",
         amount: 500,
         color: "gray",
       },

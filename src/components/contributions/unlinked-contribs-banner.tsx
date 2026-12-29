@@ -68,8 +68,8 @@ export function UnlinkedContributionsBanner({
     <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
       <p className="font-medium text-amber-800">
         {unlinkedContributions.length} contribution
-        {unlinkedContributions.length > 1 ? "s" : ""} not linked to a portfolio
-        account
+        {unlinkedContributions.length > 1 ? "s" : ""} not linked to an
+        investment account
       </p>
       <p className="mt-1 text-xs text-amber-700">
         Unlinked contributions are projected as accounts of their own.{" "}

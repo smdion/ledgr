@@ -1,6 +1,6 @@
 "use client";
 
-/** The hero's Portfolio Survival card, the ring every hero card draws, and the hero's skeleton. */
+/** The hero's Investment Survival card, the ring every hero card draws, and the hero's skeleton. */
 import { successPercentPoints } from "@/lib/utils/format";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { longHorizonTip } from "@/lib/config/display-labels";
@@ -118,7 +118,7 @@ export function PortfolioSurvivalCard({
     <FigureTile
       boxed
       centered
-      name="Portfolio Survival"
+      name="Investment Survival"
       reading="planVerdict"
       help={[
         `Percentage of simulated futures where every retirement year is funded — money doesn't run out or fall short — funded from age ${engineSettings.retirementAge} through age ${engineSettings.endAge}. This is the industry-standard metric (Trinity Study, cFIREsim).`,

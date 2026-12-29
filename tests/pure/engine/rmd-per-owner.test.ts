@@ -121,7 +121,7 @@ describe("per-owner RMDs through the engine", () => {
     expect(person(year, 1)!.shortfall).toBeUndefined();
     expect(year.rmdShortfallAmount).toBe(0);
     const warned = noteTexts(year.warnings);
-    expect(warned.filter((w) => w.includes("RMD SHORTFALL"))).toEqual([]);
+    expect(warned.filter((w) => w.includes("(RMD) shortfall"))).toEqual([]);
     const portfolioBrokerage = year.individualAccountBalances.filter(
       (a) => a.category === "brokerage" && a.parentCategory === "Portfolio",
     );

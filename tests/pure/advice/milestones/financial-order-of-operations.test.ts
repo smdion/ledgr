@@ -172,7 +172,45 @@ describe("FOO steps 3 and 9 with the debts list", () => {
     paidOffYear: null,
     ...o,
   });
-  const otherDebt = { manual: 0, creditCardMapped: 0 };
+  /** Nothing typed for the debts that aren't listed. */
+  const otherDebt = { manual: 0, manualEntered: false, creditCardMapped: 0 };
+  const typedZero = { ...otherDebt, manualEntered: true };
+
+  it("no debts entered isn't no debt, until a debt or a typed 0 says so", () => {
+    const notEntered = {
+      status: "unknown",
+      headline: "No debts entered",
+      nextStep:
+        "List your debts on Liabilities. If you have none, type 0 for other debts on Net Worth",
+    };
+    const steps = (o: Parameters<typeof run>[0]) => {
+      const years = makeInput().years.map((y) => ({
+        ...y,
+        mortgageBalance: 0,
+      }));
+      const results = run({ mortgage: null, years, ...o });
+      return [byId(results, "foo3"), byId(results, "foo9")];
+    };
+    expect(steps({ debts: [], otherDebt })).toMatchObject([
+      notEntered,
+      notEntered,
+    ]);
+    expect(steps({ debts: [], otherDebt: typedZero })).toMatchObject([
+      { status: "reached", headline: "No debt besides the mortgage" },
+      { status: "reached", headline: "Debt-free" },
+    ]);
+    const paidOff = debt({
+      name: "Car",
+      kind: "auto_loan",
+      open: false,
+      balance: 0,
+      paidOffYear: 2020,
+    });
+    expect(steps({ debts: [paidOff], otherDebt })).toMatchObject([
+      { status: "reached" },
+      { status: "reached", headline: "Debt-free" },
+    ]);
+  });
 
   it("step 3 judges each debt against Money Guy's line for its owner's age", () => {
     // 5.5% student loan: below the 6% line in your 20s, above 5% in your 30s.
@@ -220,7 +258,7 @@ describe("FOO steps 3 and 9 with the debts list", () => {
       note: "No rate yet for Visa (interest not counted)",
     });
     const mapped = byId(
-      run({ debts: [], otherDebt: { manual: 0, creditCardMapped: 900 } }),
+      run({ debts: [], otherDebt: { ...typedZero, creditCardMapped: 900 } }),
       "foo3",
     );
     expect(mapped).toMatchObject({
@@ -242,7 +280,7 @@ describe("FOO steps 3 and 9 with the debts list", () => {
     ).toMatchObject({ status: "unknown", headline: "No rate for Loan" });
     expect(
       byId(
-        run({ debts: [], otherDebt: { manual: 2400, creditCardMapped: 0 } }),
+        run({ debts: [], otherDebt: { ...typedZero, manual: 2400 } }),
         "foo3",
       ).headline,
     ).toBe("$2,400.00 of other debt not itemized");

@@ -8,7 +8,7 @@ const BUDGET_USE_WORDS: Record<BudgetUse, string> = {
   year_one:
     "spends your Retirement budget in year 1, then grows it with inflation less its decline rate",
   before_rmd_age:
-    "spends your Retirement budget until the RMD age, then sizes spending from your balance",
+    "spends your Retirement budget until required withdrawals begin, then sizes spending from your balance",
   reference:
     'sizes spending from your balance; your Retirement budget is what "vs budget" and Coast FIRE measure against',
 };
@@ -24,7 +24,7 @@ export const NO_RAISE_WORDS: Record<
 > = {
   year_one: "grows with inflation less its decline rate",
   before_rmd_age:
-    "grows with inflation until the RMD age, then is sized from your balance",
+    "grows with inflation until required withdrawals begin, then is sized from your balance",
   reference: "is sized from your balance",
 };
 

@@ -13,7 +13,7 @@ export const PERFORMANCE_MEANINGS = {
   },
   beginningBalance: {
     label: "Beginning",
-    means: `The category's balance at the start of the year. ${OF_ROW}`,
+    means: `The category's balance at the start of the year. An account added during the year counts at its first balance if the household had it before, so the total can be above last year's ending. One opened that year adds nothing to it. ${OF_ROW}`,
     calculation: "HH-09",
   },
   totalContributions: {
@@ -57,13 +57,13 @@ export const PERFORMANCE_MEANINGS = {
     calculation: "HH-07",
   },
   portfolioValue: {
-    label: "Portfolio Value",
+    label: "Investment Value",
     means:
       "Every investment account's balance in the latest portfolio snapshot, Retirement and Portfolio money together. It can differ from the current year's Ending, which is as of the last Performance update.",
     calculation: "HH-09",
   },
   portfolioValueFromRecords: {
-    label: "Portfolio Value",
+    label: "Investment Value",
     means:
       "No portfolio snapshot is recorded, so the card shows the latest Performance row's Ending for all accounts.",
     calculation: "HH-09",

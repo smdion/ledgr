@@ -1,4 +1,4 @@
-import type { Db, DbOrTx } from "@/lib/db";
+import type { DbOrTx } from "@/lib/db";
 import { returnFilingStatusSchema } from "@/lib/config/filing-status.schema";
 import { eq, and, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
@@ -195,7 +195,7 @@ function newRowFields(sent: z.output<typeof retirementSettingsInput>) {
 
 /** Unspent RMD money is retirement money: only an active Retirement
  *  brokerage may receive it. */
-async function assertRmdExcessTarget(db: Db, accountId: number) {
+async function assertRmdExcessTarget(db: DbOrTx, accountId: number) {
   const [target] = await db
     .select()
     .from(schema.performanceAccounts)
@@ -226,7 +226,7 @@ async function fillEmptyFiRate(tx: DbOrTx, profileId: number) {
 }
 
 export async function upsertRetirementSettings(
-  ctx: { db: Db; scope: { asOf: Date } },
+  ctx: { db: DbOrTx; scope: { asOf: Date } },
   input: z.output<typeof retirementSettingsInput>,
 ) {
   if (input.rmdExcessTargetPerformanceAccountId != null)

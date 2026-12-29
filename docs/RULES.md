@@ -41,7 +41,7 @@ for. It does not cover everyone. "Ledgr doesn't cover this" is a good answer.
 **Not covered.** Each of these is one line on the page where the number is, and no code:
 
 - State and local income tax. Itemized deductions. Married filing separately. Self-employment.
-- Three or more adults. Two unmarried earners on separate returns.
+- A third adult with pay. Two unmarried earners on separate returns.
 - 457(b), SIMPLE and SEP accounts. The total limit on employer and employee money. The Roth-only catch-up for high
   earners.
 - Roth conversion ladders, 72(t) payments and the five-year clocks. Marketplace premium subsidies. Charitable gifts
@@ -95,7 +95,7 @@ what we remove.
 11. **Every profile is its own world.** A profile's settings and its changes by year belong to that profile. Money
     never crosses an account's category. An account held in parts is handled part by part, each with its owner.
 12. **One growth choice per profile.** The Fixed-return plan and the Simulation both obey it. The Simulation is the
-    plan with market swings. One bar judges the Simulation: 0.90, on Portfolio Survival.
+    plan with market swings. One bar judges the Simulation: 0.90, on Investment Survival.
 13. **A date for the whole plan shows the year. An age names whose it is.** Retirement logic never averages ages.
     A figure defined on age, such as the income multiples and the accumulator score, uses the household's average
     age. The Money Guy rate uses the primary person's age.

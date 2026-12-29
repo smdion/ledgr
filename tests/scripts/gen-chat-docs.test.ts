@@ -31,6 +31,10 @@ describe("householdText", () => {
     expect(householdText("Last year's MAGI sets the tier")).toBe(
       "Last year's modified adjusted gross income sets the tier",
     );
+    // In brackets, the plain name is already before it.
+    expect(householdText("Your income for this limit (MAGI) is up")).toBe(
+      "Your income for this limit (MAGI) is up",
+    );
     // The glossary's term stays as the screens write it.
     expect(
       chatGlossary(
@@ -119,7 +123,7 @@ describe("the extract", () => {
     ];
     for (const text of texts) {
       expect(text).not.toMatch(CONTRIBUTOR_REFERENCE);
-      expect(text.replace(/^- MAGI:/, "")).not.toMatch(
+      expect(text.replace(/^- MAGI:|\(MAGI\)/g, "")).not.toMatch(
         /\bregister\b|\bMAGI\b|owner design/i,
       );
     }

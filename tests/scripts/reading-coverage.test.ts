@@ -11,7 +11,7 @@ import { READINGS } from "@/server/readings/registry";
 import readingGaps from "../../readings-gaps.json";
 
 const pages = [
-  { page: "Retirement", cards: ["Coast FIRE", "Portfolio Survival"] },
+  { page: "Retirement", cards: ["Coast FIRE", "Investment Survival"] },
 ];
 const coast: Entry = {
   key: "coastFire",
@@ -77,9 +77,9 @@ describe("coverageProblems", () => {
   });
 
   it("fails a marker on another card", () => {
-    const wrong = { ...marked, label: "Portfolio Survival" };
+    const wrong = { ...marked, label: "Investment Survival" };
     expect(problems({ markers: [wrong] }).join()).toMatch(
-      /is on the "Portfolio Survival" card/,
+      /is on the "Investment Survival" card/,
     );
   });
 

@@ -16,7 +16,7 @@ export function netWorthLineSummary(rows: readonly HistoryRow[]) {
     last
       ? [
           ["Net Worth", formatCurrency(last.netWorth)],
-          ["Portfolio", formatCurrency(last.portfolioTotal)],
+          ["Investments", formatCurrency(last.portfolioTotal)],
           ["House", formatCurrency(last.houseValue)],
           ["Cash", currencyOrDash(enteredCash(last))],
           ["Liabilities", formatCurrency(last.totalLiabilities)],

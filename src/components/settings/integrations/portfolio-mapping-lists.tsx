@@ -26,7 +26,7 @@ function localOptionGroups(
 ): { title: string; accounts: LocalOption[] }[] {
   return [
     {
-      title: "Portfolio Accounts",
+      title: "Investment Accounts",
       accounts: portfolio.localAccounts.map((a) => ({
         ...a,
         localId: `performance:${a.performanceAccountId}`,

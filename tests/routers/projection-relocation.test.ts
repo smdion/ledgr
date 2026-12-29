@@ -1056,6 +1056,71 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
     });
   });
 
+  it("a retired household moving in two years: only the house changes what the plan pays", async () => {
+    // By hand. A $300,000 house, 20% down: $60,000 in 2028. The $240,000 loan at 6% over 30 years
+    // is $1,438.92 a month, $17,267.06 a year to 2057. Upkeep of $400 a month grows 3% a year from
+    // 2026: $5,092.32 in 2028, $5,245.09 in 2029, $12,360.40 in 2058.
+    const byHand = { 2028: 82_359.38, 2029: 22_512.14, 2058: 12_360.4 };
+    await withCaller(createTestCaller, async ({ caller, db }) => {
+      const { currentProfileId, relocProfileId } =
+        await seedRelocationDataset(db);
+      db.delete(schema.jobs).run();
+      db.update(schema.people).set({ dateOfBirth: "1970-06-15" }).run();
+      db.update(schema.retirementProfilePeople)
+        .set({ retirementAge: 55 })
+        .run();
+      db.update(schema.portfolioSnapshots)
+        .set({ snapshotDate: "2026-01-01" })
+        .run();
+      const spy = vi.spyOn(engine, "calculateProjection");
+      try {
+        const result = await caller.projection.computeRelocationFiProjection({
+          currentProfileId,
+          currentBudgetColumn: 0,
+          currentExpenseOverride: null,
+          currentContributionProfileId: null,
+          relocationProfileId: relocProfileId,
+          relocationBudgetColumn: 0,
+          relocationExpenseOverride: 4000,
+          relocationContributionProfileId: null,
+          yearAdjustments: [],
+          largePurchases: [
+            {
+              name: "House",
+              purchaseYear: 2028,
+              purchasePrice: 300_000,
+              downPaymentPercent: 0.2,
+              loanRate: 0.06,
+              loanTermYears: 30,
+              ongoingMonthlyCost: 400,
+            },
+          ],
+          moveYear: 2028,
+        });
+        assert(result && "projectionRows" in result);
+        // ($4,000 + $400) × 12 ÷ 4%, whatever the loan.
+        expect(result.relocationFiTarget).toBeCloseTo(1_320_000, 0);
+        expect(result.move).toEqual({ year: 2028, source: "planned" });
+        expect(result.blended?.rows).toEqual([]);
+
+        const stay = spy.mock.calls[0]![0];
+        const move = spy.mock.calls.at(-1)![0];
+        const paid = new Map(
+          move.oneTimeExpenses!.map((e) => [e.year, e.amount]),
+        );
+        expect(Math.min(...paid.keys())).toBe(2028);
+        for (const [year, amount] of Object.entries(byHand))
+          expect(paid.get(Number(year))).toBeCloseTo(amount, 1);
+        expect(move.budgetOverrides).toEqual(stay.budgetOverrides);
+        expect(move.decumulationAnnualExpenses).toBe(
+          stay.decumulationAnnualExpenses,
+        );
+      } finally {
+        spy.mockRestore();
+      }
+    });
+  });
+
   it("runs a stored purchase a save refuses as the values it reads, and names each field", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       const { currentProfileId, relocProfileId } =

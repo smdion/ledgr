@@ -114,7 +114,7 @@ export function RetirementProfileManager({
           />
         )
       }
-      help="Tax law is the tax year whose figures (brackets, limits, LTCG, IRMAA) price this profile's projections. Latest (auto) follows the newest data as it's added each year. Choose a year to keep this profile's numbers the same after a newer year is added."
+      help="Tax law is the tax year whose figures (brackets, limits, LTCG, Medicare surcharge) price this profile's projections. Latest (auto) follows the newest data as it's added each year. Choose a year to keep this profile's numbers the same after a newer year is added."
       list={
         <div className="space-y-1.5">
           <ProfileSidebarHeader

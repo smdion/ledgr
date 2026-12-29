@@ -179,7 +179,7 @@ export function planFigures(read: Read) {
 export function simulationFigures(read: Read) {
   const result = read("projection.computeSimulation")?.result;
   return page({
-    "Portfolio Survival": result?.successRate,
+    "Investment Survival": result?.successRate,
     "Lifetime Stability": result?.budgetStabilityRate,
     "Runs that fail, by reason": result?.failureReasonRates,
     "Age a failing run fails, middle": result?.distributions.failureAge?.median,

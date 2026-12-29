@@ -2,7 +2,7 @@ Retirement Projection
 Budget scenario: Standard
 Projection
 Projection Health
-Portfolio Survival?
+Investment Survival?
 100%
 through 2081
 Lifetime Stability?
@@ -94,7 +94,7 @@ Example runs?
 On
 Off
 $Balance Projection
-Traditional Roth HSA Sim. median Middle 50% of runsSS StartRMD Start
+Traditional Roth HSA Sim. median Middle 50% of runsSS StartRequired withdrawals (RMD) start
 Contributions
 Account
 Tax Type
@@ -346,7 +346,7 @@ Accumulation Engine?
 Routes contributions across 401k, IRA, HSA, and brokerage using waterfall, percentage, or per-account specs. Handles IRS limit growth, catch-up contributions (SECURE 2.0), employer matches, Roth/Traditional splits, and overflow to brokerage.
 Full methodology →
 Decumulation Engine?
-Computes annual need (budget × inflation − Social Security from each person's start age), grosses up for taxes, and routes withdrawals via bracket filling (Traditional to bracket cap, then whichever of Roth or Brokerage is cheaper that year, HSA last). Enforces RMDs, optional Roth conversions, 8 dynamic spending strategies (Morningstar), and IRMAA cliff awareness.
+Computes annual need (budget × inflation − Social Security from each person's start age), grosses up for taxes, and routes withdrawals via bracket filling (Traditional to bracket cap, then whichever of Roth or Brokerage is cheaper that year, HSA last). Enforces required withdrawals, optional Roth conversions, 8 dynamic spending strategies (Morningstar), and Medicare surcharge cliff awareness.
 Full methodology →
 Why Trust These Numbers?
 Calibrated against the Trinity Study, cFIREsim backtesting, the IRS's published tax tables, and institutional asset data. Backed by thousands of automated tests, including mathematical invariants checked against random inputs.
@@ -379,7 +379,7 @@ From 2026, high earners' 401(k) and 403(b) catch-up must go in as Roth. Ledgr ke
 When an HSA job ends, its limit ends too, even if other coverage goes on. Each spouse's share of a family limit isn't worked out.
 Plans Ledgr can't see: money put in at an employer you haven't entered doesn't count against this year's limit, and a pension or such a plan doesn't shrink the IRA deduction.
 Ages: the Money Guy rule and the built-in mixes use the primary person's age, and count the household retired when the last earner retires.
-A second tax return: two people with pay who aren't married, or three or more adults, aren't covered.
+A second tax return: two people with pay who aren't married, or a third adult with pay, aren't covered.
 Brokerage cost basis by lot: a sale takes its share of the account's whole gain (average cost), and losses aren't realized.
 Fund fees: returns are before fees. A 0.05% yearly fee takes about 1.5% off the balance over 30 years, and 0.5% about 14%.
 The Social Security earnings limit: no benefit is held back if you claim early and keep working.
