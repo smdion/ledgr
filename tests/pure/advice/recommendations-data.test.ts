@@ -1,6 +1,26 @@
 import { describe, it, expect } from "vitest";
-import { recommendationsFromDataSources } from "@/lib/pure/advice/recommendations-data";
+import {
+  recommendationsFromDataSources,
+  recommendationsFromSocialSecurity,
+} from "@/lib/pure/advice/recommendations-data";
 import { evaluateDataSources } from "@/lib/pure/sync/data-freshness";
+
+describe("recommendationsFromSocialSecurity", () => {
+  it("asks for a missing amount, and nothing once it is entered or before the plan loads", () => {
+    expect(
+      recommendationsFromSocialSecurity("Social Security not entered"),
+    ).toEqual([
+      expect.objectContaining({
+        id: "data:socialSecurity",
+        area: "data",
+        context: "Social Security not entered",
+        impact: null,
+      }),
+    ]);
+    expect(recommendationsFromSocialSecurity(null)).toEqual([]);
+    expect(recommendationsFromSocialSecurity(undefined)).toEqual([]);
+  });
+});
 
 describe("Keep data current recommendations", () => {
   it("lists only the sources the freshness check flagged", () => {

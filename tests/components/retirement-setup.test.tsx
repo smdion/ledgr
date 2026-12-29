@@ -93,16 +93,19 @@ describe("Profiles Retirement tab with no retirement settings", () => {
     ]);
   });
 
-  it("saves the Social Security typed", () => {
+  it.each(["1500", "0"])("saves the Social Security typed: %s", (typed) => {
     renderWithApp(ui(), { role });
+    expect(
+      screen.getByLabelText(/Monthly benefit at full retirement age/),
+    ).toHaveValue(null);
     fill(/Retirement age/, "62");
     fill(/Projection through age/, "93");
-    fill(/Monthly benefit at full retirement age/, "1500");
+    fill(/Monthly benefit at full retirement age/, typed);
     fireEvent.click(
       screen.getByRole("button", { name: "Create retirement settings" }),
     );
     expect(mutationCalls("retirement.retirementSettings.upsert")).toEqual([
-      expect.objectContaining({ socialSecurityPia: "1500" }),
+      expect.objectContaining({ socialSecurityPia: typed }),
     ]);
   });
 

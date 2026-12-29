@@ -6,7 +6,7 @@ import type { FiSpendingMode } from "@/lib/config/fi-spending";
 import {
   RAISE_WORDS,
   SOCIAL_SECURITY_AMOUNT_LABEL,
-  SOCIAL_SECURITY_NOT_SET,
+  SOCIAL_SECURITY_NOT_ENTERED,
   socialSecurityPaysText,
   spendingRaiseText,
 } from "@/lib/config/display-labels/retirement-projection";
@@ -220,7 +220,7 @@ export function ReportAssumptionsSummary({
               }
               value={
                 p.socialSecurityMonthlyAtStart == null
-                  ? SOCIAL_SECURITY_NOT_SET
+                  ? SOCIAL_SECURITY_NOT_ENTERED
                   : `${formatCurrency(Number(p.socialSecurityPia))}. ${socialSecurityPaysText(
                       formatCurrency(p.socialSecurityMonthlyAtStart),
                       p.ssStartAge,

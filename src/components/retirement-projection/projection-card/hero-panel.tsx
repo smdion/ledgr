@@ -1,3 +1,5 @@
+import { socialSecurityMark } from "@/lib/config/display-labels/retirement-projection";
+import { EngineWarnings } from "../engine-warnings";
 import { ProjectionHeroKpis } from "../projection-hero-kpis";
 import type { ProjectionState, ReportMode } from "../projection-table-types";
 import { WhyResultsDiffer } from "../why-results-differ";
@@ -11,6 +13,7 @@ export function HeroKpisPanel({
   engineQuery: ProjectionState["engineQuery"];
   state: ProjectionState;
 }) {
+  const mark = socialSecurityMark(state.enginePerPersonSettings ?? []);
   return (
     <div className={reportMode === "advisor" ? undefined : "print:hidden"}>
       {engineQuery.isLoading ? (
@@ -29,6 +32,12 @@ export function HeroKpisPanel({
         </div>
       ) : (
         <ProjectionHeroKpis state={state} />
+      )}
+      {mark && (
+        // The printed report has it on its cover.
+        <div className="mt-3 print:hidden">
+          <EngineWarnings warnings={[mark]} />
+        </div>
       )}
       <WhyResultsDiffer viewSimulation={state.viewSimulation} />
     </div>

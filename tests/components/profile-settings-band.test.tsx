@@ -68,7 +68,7 @@ describe("ProfileSettingsBand", () => {
       locked = isLocked;
       band([ALEX, SAM]);
       expect(chip("Alex's SS")).toBe("Alex's SS$2,000.00/mo");
-      expect(chip("Sam's SS")).toBe("Sam's SSNot set");
+      expect(chip("Sam's SS")).toBe("Sam's SSNot entered");
       expect(chip("SS Start Age")).toBe("SS Start AgeAlex67Sam70");
       expect(screen.queryByText(/▼|▲/)).toBeNull();
     },
@@ -143,13 +143,17 @@ describe("ProfileSettingsBand", () => {
       fireEvent.change(input, { target: { value: typed } });
       fireEvent.blur(input);
     };
-    edit("Not set", "1200");
+    edit("Not entered", "1200");
+    edit("Not entered", "0"); // a typed $0 is an amount
+    edit("$2,000.00/mo", ""); // cleared: not entered again
     edit("70", "68");
     edit("67", "75"); // past the last claiming age: refused
     expect(
       mutationCalls("retirement.retirementProfilePeople.upsertPerson"),
     ).toEqual([
       { profileId: 1, personId: 2, socialSecurityPia: "1200" },
+      { profileId: 1, personId: 2, socialSecurityPia: "0" },
+      { profileId: 1, personId: 1, socialSecurityPia: null },
       { profileId: 1, personId: 2, ssStartAge: 68 },
     ]);
   });

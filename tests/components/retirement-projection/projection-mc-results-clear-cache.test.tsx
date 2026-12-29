@@ -13,6 +13,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { McResultsSection } from "@/components/retirement-projection/simulation/projection-mc-results";
 import type { ProjectionState } from "@/components/retirement-projection/projection-table-types";
+import { socialSecurityMark } from "@/lib/config/display-labels/retirement-projection";
 import { resetTrpcMock, utilsCalls } from "../trpc-mock";
 
 vi.mock("@/lib/hooks/use-high-income-line", () => ({
@@ -95,6 +96,20 @@ describe("McResultsSection — Clear Cache client-invalidation", () => {
     render(<McResultsSection state={baseState()} />);
     expect(screen.getByRole("button", { name: "Re-run" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Clear Cache" })).toBeNull();
+  });
+
+  it("leaves the Social Security mark to the headline cards above, and keeps the other warnings", () => {
+    const people = [{ name: "Alex", socialSecurityPia: null }];
+    // eslint-disable-next-line no-restricted-syntax -- only the fields the mark reads
+    const fields = { enginePerPersonSettings: people } as unknown;
+    const state = baseState(fields as Partial<ProjectionState>);
+    state.mcQuery.data!.result!.warnings = [
+      socialSecurityMark(people)!,
+      "Another warning",
+    ];
+    render(<McResultsSection state={state} />);
+    expect(screen.getByText("Another warning")).toBeInTheDocument();
+    expect(screen.queryByText(/Social Security not entered/)).toBeNull();
   });
 
   it("invalidates the client-side projection query cache once the server-side clear succeeds", () => {

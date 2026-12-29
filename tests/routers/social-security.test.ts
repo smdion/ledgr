@@ -254,6 +254,44 @@ describe("projection router — computeSocialSecurityClaimingSweep, MFJ two-pers
   });
 });
 
+describe("a Social Security amount not entered, on the plan's readings", () => {
+  /** The three plan readings with this amount stored: their notes, and the rest. */
+  const readingsWith = (pia: string | null) =>
+    withCaller(createTestCaller, async ({ caller, db }) => {
+      seedFullProjectionData(db, SINGLE_NO_RAISE_STORED);
+      db.update(schema.retirementProfilePeople)
+        .set({ socialSecurityPia: pia })
+        .run();
+      const { readings } = caller.projection;
+      const all = [
+        await readings.getPlanVerdict(),
+        await readings.getNestEgg(),
+        await readings.getPlanSettings(),
+      ];
+      return {
+        marks: all.map(
+          ({ notes }) =>
+            notes.filter((n) => n.startsWith("Social Security not entered"))
+              .length,
+        ),
+        figures: all.map(({ notes: _notes, ...figures }) => figures),
+      };
+    });
+
+  it("each carries the mark once, on the same figures as a typed $0, which carries none", async () => {
+    const missing = await readingsWith(null);
+    const zero = await readingsWith("0.00");
+    expect(missing.marks).toEqual([1, 1, 1]);
+    expect(zero.marks).toEqual([0, 0, 0]);
+    const [verdict, nestEgg, settings] = missing.figures;
+    expect([
+      verdict,
+      nestEgg,
+      { ...settings, socialSecurityMark: null },
+    ]).toEqual(zero.figures);
+  });
+});
+
 describe("projection router — computeSocialSecurityClaimingSweep", () => {
   it("returns null result when no retirement data is seeded", async () => {
     await withCaller(createTestCaller, async ({ caller }) => {

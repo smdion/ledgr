@@ -197,6 +197,11 @@ export const AFTER = CASES.map((c) => ({
   start: c.start,
 }));
 
+/** The same rows once every later tag has run: tag 0013 makes a stored $0 "not entered". */
+export const AFTER_ALL = AFTER.map((r) =>
+  r.pia === 0 ? { ...r, pia: null } : r,
+);
+
 /** Stored rows as AFTER reads them. */
 export const amounts = (rows: readonly Record<string, unknown>[]) =>
   rows

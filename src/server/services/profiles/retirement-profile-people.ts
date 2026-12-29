@@ -15,7 +15,7 @@ export const retirementProfilePersonInput = z.object({
   personId: zId,
   retirementAge: z.number().int().min(18).max(100).optional(),
   endAge: z.number().int().min(30).max(120).optional(),
-  // The monthly benefit at full retirement age. null clears it back to "Not set".
+  // The monthly benefit at full retirement age. null clears it back to "Not entered".
   socialSecurityPia: zNonNegativeDecimal.nullable().optional(),
   ssStartAge: z.number().int().min(62).max(70).optional(),
   ruleOf55Override: z.boolean().nullable().optional(),

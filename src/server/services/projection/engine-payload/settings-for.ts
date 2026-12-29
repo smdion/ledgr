@@ -5,7 +5,7 @@
 import { MONTHS_PER_YEAR } from "@/lib/constants";
 import { finiteNumberOrNull, toNumber } from "@/lib/utils/numbers";
 import { zDecimal } from "@/lib/utils/zod-fields";
-import { missingSocialSecurityNote } from "@/lib/config/display-labels/retirement-projection";
+import { socialSecurityMark } from "@/lib/config/display-labels/retirement-projection";
 import {
   fraBirthYear,
   fullRetirementStartAge,
@@ -67,18 +67,15 @@ export const householdPersonValues = (profile: ActiveProfileRows) =>
 /**
  * Each person's retirement settings in the active profile (per-person
  * age display and editing), with the what-if retirement age applied, and
- * a note naming each person with no benefit stored.
+ * the mark naming whose Social Security isn't entered as a note.
  */
 export function perPersonSettingsFor(
   people: RetirementData["people"],
   activeProfileRows: ActiveProfileRows,
   opts: { retirementAgeDelta?: number },
 ) {
-  const notes: string[] = [];
   const perPersonSettings = people.map((p) => {
     const own = settingsFor(p.id, activeProfileRows);
-    if (own.socialSecurityPia == null)
-      notes.push(missingSocialSecurityNote(p.name));
     const ssStartAge = own.ssStartAge ?? fullRetirementStartAge(p.dateOfBirth);
     return {
       personId: p.id,
@@ -124,5 +121,7 @@ export function perPersonSettingsFor(
     ssStartAge: perPersonSettings.find((p) => p.personId === householdId)!
       .ssStartAge,
   };
+  const mark = socialSecurityMark(perPersonSettings);
+  const notes = mark === null ? [] : [mark];
   return { perPersonSettings, enginePeople, notes, householdPerson };
 }

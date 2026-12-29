@@ -106,7 +106,7 @@ describe("retirement.retirementSettings", () => {
       expect(result).toBeDefined();
       expect(result!.personId).toBe(personId);
       // The first save makes the saver's per-person row from the sent ages;
-      // Social Security starts "Not set", never a made-up amount or claiming age.
+      // Social Security starts "Not entered", never a made-up amount or claiming age.
       expect(ownAges()).toEqual([65, 95, null, null]);
     });
 

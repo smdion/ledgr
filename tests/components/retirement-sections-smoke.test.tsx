@@ -221,7 +221,7 @@ describe("SocialSecuritySection smoke", () => {
     });
   });
 
-  it("one person with no amount: 'Not set', no 'Pays' line and no claiming-age explorer", () => {
+  it("one person with no amount: 'Not entered', no 'Pays' line and no claiming-age explorer", () => {
     render(
       <SocialSecuritySection
         settings={baseSettings}
@@ -235,7 +235,7 @@ describe("SocialSecuritySection smoke", () => {
         isEditable={true}
       />,
     );
-    expect(screen.getByText("Not set")).toBeInTheDocument();
+    expect(screen.getByText("Not entered")).toBeInTheDocument();
     expect(screen.queryByText(/^Pays/)).toBeNull();
     expect(screen.queryByText(/Compare claiming ages/)).toBeNull();
     // The explorer never mounts, so its useQuery call never happens at all.

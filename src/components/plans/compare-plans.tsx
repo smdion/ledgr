@@ -13,6 +13,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Card } from "@/components/ui/card";
 import { FieldRow } from "@/components/ui/field-row";
 import { HelpTip } from "@/components/ui/help-tip";
+import { EngineWarnings } from "@/components/retirement-projection/engine-warnings";
+import { socialSecurityMark } from "@/lib/config/display-labels/retirement-projection";
 import { SAVINGS_TIPS } from "@/lib/config/display-labels/savings";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils/format";
@@ -99,6 +101,10 @@ function PlanColumn({
   const run = projection.data;
   const lasts =
     run?.result && "people" in run ? moneyLasts(run.result, run.people) : null;
+  const mark =
+    run && "perPersonSettings" in run
+      ? socialSecurityMark(run.perPersonSettings)
+      : null;
   const money = (v: number | null) =>
     v == null ? (budget.isLoading ? "…" : "—") : formatCurrency(v, 0);
 
@@ -165,6 +171,7 @@ function PlanColumn({
             {lasts ? lasts.text : projection.isLoading ? "…" : "—"}
           </span>
         </FieldRow>
+        <EngineWarnings warnings={mark ? [mark] : []} />
         {onApply && !inUse && (
           <div className="pt-2 text-right">
             <Button
