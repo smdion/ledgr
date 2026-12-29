@@ -29,19 +29,7 @@ export const RETURN_FILER_TITLE =
 /** Settings → People's Tax return section: its title, and its body when it has nothing to show. */
 export const RETURN_SETUP_TITLE = "Tax return";
 export const RETURN_SETUP_NOTHING_TO_SET =
-  "Nothing to set: neither this year's return nor the Retirement Profile's is a one-person return, and no spouses need choosing.";
-
-/** Choosing a joint return's spouses: the Spouse column's picker (`people.setSpouse`, admin only). */
-const CHOOSE_SPOUSES: Remedy = {
-  gate: "admin",
-  how: "Choose each spouse in the Spouse column.",
-  what: "choose them",
-};
-
-/** A joint return of three or more people with no spouse pair chosen: what it leaves out. */
-export function chooseSpousesHint(canTake: CanTake): string {
-  return `The spouses on your joint return aren't chosen. Until they are, Ledgr counts no spousal IRA room, no spousal Social Security, no RMD spouse table and no one's 65+ deduction amounts. ${remedyText(CHOOSE_SPOUSES, canTake)}`;
-}
+  "Nothing to set: neither this year's return nor the Retirement Profile's is a one-person return.";
 
 /** Beside Primary User in the form of a person stored as primary whom Ledgr doesn't use
  *  (the box starts unchecked). */

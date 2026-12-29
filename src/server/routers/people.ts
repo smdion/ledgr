@@ -13,7 +13,6 @@ import {
   getAllPeople,
   lockPeopleRows,
 } from "@/server/data/people";
-import { storeSpousePair } from "@/server/services/household/spouse-pair";
 import {
   loadReturnSetup,
   storeReturnFiler,
@@ -24,10 +23,7 @@ import { updateInputOf, zCalendarDate, zId } from "@/lib/utils/zod-fields";
 import { speculativeJobValues } from "@/server/data/jobs";
 import { writtenRow } from "@/server/data/written-row";
 import { latchOnboardingFlag } from "@/server/data/first-run";
-import {
-  netPayInputChanged,
-  renewedAfter,
-} from "@/server/services/paycheck/net-pay-renewal";
+import { netPayInputChanged } from "@/server/services/paycheck/net-pay-renewal";
 
 // --- Zod schemas ---
 
@@ -112,21 +108,6 @@ export const peopleProcedures = {
         await netPayInputChanged(ctx);
         return saved;
       }),
-    /**
-     * Stores (or with null clears) a person's spouse on the household's joint return: one pair,
-     * each row naming the other; linking replaces any earlier pair. Returns everyone.
-     */
-    setSpouse: adminProcedure
-      .input(
-        z.object({
-          id: zId,
-          spousePersonId: zId.nullable(),
-        }),
-      )
-      // The pair on a married return shares one family HSA limit, which can cap a contribution.
-      .mutation(({ ctx, input: { id, spousePersonId } }) =>
-        renewedAfter(ctx, storeSpousePair(ctx.db, id, spousePersonId)),
-      ),
     /** This year's return status, the active Retirement Profile's, and who files a one-person
      *  return (null: the primary person). */
     getReturnSetup: protectedProcedure.query(({ ctx }) =>
@@ -202,7 +183,6 @@ export const peopleProcedures = {
             tx,
             speculative.map((j) => j.id),
           );
-          // Deleting them unlinks their spouse's row too (ON DELETE SET NULL).
           await lockPeopleRows(tx);
           // The household's own retirement settings live on the primary person's rows: someone
           // else must be primary first. Read under the lock a save that changes the mark takes.

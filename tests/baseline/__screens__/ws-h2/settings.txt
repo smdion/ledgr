@@ -16,7 +16,6 @@ ID
 Name
 Date of Birth
 Primary
-Spouse
 Medicare Part D
 Actions
 1

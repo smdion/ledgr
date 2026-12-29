@@ -486,6 +486,7 @@ Some rules come from no law. Ledgr chose them. This part states each one as the 
 - A job counts in a year when it is held on any day of it (`heldInYear` for the limits, `workedInYear` for a year close). It counts only the paychecks it pays inside the year.
 - Wage AGI is wages less pre-tax payroll money, HSA money paid outside payroll and the Traditional IRA deduction. It is wages only, by choice.
 - The effective rate is federal income tax over wage AGI. Social Security and Medicare are their own line.
+- A household is one or two adults on one return. With three or more adults, or two adults with pay on a one-person status, `returnNotCovered` (`src/lib/pure/tax/return-coverage.ts`) says "not covered". Taxes, the Dashboard and the chat then give the reason in place of the year's tax. The Projection keeps its figures and lists the reason with its notes. On a joint return the couple is the two oldest people listed (`spousePair`).
 - This year's filing status is the household setting, else the active Retirement Profile's. A W-4 never stands in (`src/server/services/tax/filing-status.ts`). With none known, a fixed fallback applies and Ledgr asks. **Changes.**
 - Roth IRA income is wage AGI, with the Traditional IRA deduction added back, plus taxable dividends and interest read from the bank feeds (`buildRothIraView`). The "contribute directly or backdoor" verdict keeps a margin, the setting `roth_ira_direct_margin`.
 
@@ -645,7 +646,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 - HSA withdrawals in retirement are assumed medical and untaxed.
 - A home gets its own record, so a home with no mortgage counts.
-- A household is one or two adults on one return. Anything else gets a clear "not covered" message, and the spouse picker goes.
 - Ledgr says where it stops, on the page where the number is. That covers state income tax, the Roth-only catch-up for high earners, and the total limit on an after-tax 401(k).
 - The marketplace subsidy check and "Maximize QCD" are removed.
 - Relocation keeps the earliest safe move year. It shows three effects: on the FI target, on the retirement year, and on whether the money lasts.

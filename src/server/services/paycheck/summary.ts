@@ -259,6 +259,7 @@ export async function computePaycheckSummary(
     householdIncome,
     householdFilingStatus,
     householdTax,
+    returnNotCovered,
     rothIra,
     hsaBuffers,
   } = householdTotals(
@@ -277,6 +278,8 @@ export async function computePaycheckSummary(
     jointContribs,
     householdIncome,
     householdTax,
+    /** Why there is no household tax when the household doesn't fit on one return; null: it does. */
+    returnNotCovered,
     /** The tax-return filing status the household tax was figured for
      *  (null: none saved, and the active Retirement Profile is on Auto). */
     filingStatus: householdFilingStatus,

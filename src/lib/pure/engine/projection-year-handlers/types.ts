@@ -196,11 +196,8 @@ export type ProjectionContext = {
   // Engine config
   firstYearFraction: number;
   rmdStartAge: number | null;
-  /** Each of `people`: RMD start age, birth year and stored spouse (their Social Security entry's). */
-  rmdStartAgeByPerson: Map<
-    number,
-    { startAge: number; birthYear: number; spousePersonId?: number }
-  >;
+  /** Each of `people`: RMD start age and birth year. */
+  rmdStartAgeByPerson: Map<number, { startAge: number; birthYear: number }>;
   /** Whose RMD an account with no owner counts toward (rmdOwnerOf): the
    *  household's primary person. */
   primaryPersonId: number | null;

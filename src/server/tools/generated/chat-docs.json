@@ -14,7 +14,7 @@
         "authority": "Form 1040 and instructions (2025)",
         "status": "Verified",
         "tests": "4 test cases worked out by hand pass.",
-        "gaps": "No credit but the child tax credit (TAX-34). No MFS, disclosed as unsupported. A person with no job who pays into an HSA themselves gets no deduction"
+        "gaps": "No credit but the child tax credit (TAX-34). No MFS, disclosed as unsupported. One return of one or two adults: with three or more adults, or two adults with pay on a one-person status, no tax is shown, only why; the Projection keeps its figures and says the same. A person with no job who pays into an HSA themselves gets no deduction"
       },
       {
         "id": "TAX-02",
@@ -193,8 +193,8 @@
         "computes": "Extra standard deduction at 65+",
         "authority": "IRC § 63(f); Rev. Proc. 2025-32, Rev. Proc. 2026-35 § 3.15(3)",
         "status": "Verified",
-        "tests": "7 test cases worked out by hand pass. 1 more is known to fail today.",
-        "gaps": "Only the people on the return count toward its 65+ figures. A joint return of three or more people with no spouse pair chosen counts nobody, which understates. A one-person return counts its filer, chosen in Settings → People, else the primary person. With no known filing status, everyone in the household counts, which overstates. The 65 test reads the birth year, not the full date. No blindness add-on: no input asks for it"
+        "tests": "6 test cases worked out by hand pass. 1 more is known to fail today.",
+        "gaps": "Only the people on the return count toward its 65+ figures. A joint return counts the two oldest people listed: anyone younger is a child, since a household with a third adult isn't covered (TAX-01). A one-person return counts its filer, chosen in Settings → People, else the primary person. With no known filing status, everyone in the household counts, which overstates. The 65 test reads the birth year, not the full date. No blindness add-on: no input asks for it"
       },
       {
         "id": "TAX-22",
@@ -679,7 +679,7 @@
         "computes": "HSA limit: self-only or family, shared by the joint return's spouses",
         "authority": "IRC § 223(b)(2), (b)(5), (b)(8); Pub 969 (2025); Rev. Proc. 2025-19, Rev. Proc. 2026-24",
         "status": "Verified",
-        "tests": "16 test cases worked out by hand pass.",
+        "tests": "13 test cases worked out by hand pass.",
         "gaps": "Covered months come from the HSA jobs' dates: COBRA or a spouse's coverage after a job ends isn't known, nor the testing period after a last-month year. A spouse whose HSA job ends before Dec 1 isn't held to their own months' share of the family limit (§ 223(b)(5)), and an ended job's HSA money over the limit on its own is held to that spouse's own base and catch-up"
       },
       {
@@ -896,7 +896,7 @@
         "authority": "Treas. Reg. § 1.401(a)(9)-9(c), (d), -5(c)(2); Pub 590-B (2025) Tables II, III",
         "status": "Verified",
         "tests": "10 test cases worked out by hand pass.",
-        "gaps": "No beneficiary input: on a joint return the other spouse (the chosen pair, else the two people) is taken as the sole beneficiary. Every run, with or without accounts entered, prices and draws on account parts; a plan with no accounts entered, and Simple mode, runs on synthetic Retirement-parented parts with no owner, so its RMD is the household's, on Table III only"
+        "gaps": "No beneficiary input: on a joint return the other spouse is taken as the sole beneficiary. Every run, with or without accounts entered, prices and draws on account parts; a plan with no accounts entered, and Simple mode, runs on synthetic Retirement-parented parts with no owner, so its RMD is the household's, on Table III only"
       },
       {
         "id": "RET-03",
@@ -1157,7 +1157,7 @@
         "authority": "42 USC § 402(b), (c), (k)(3); 20 CFR § 404.407(a); SSA POMS RS 00615.020",
         "status": "Verified",
         "tests": "13 test cases worked out by hand pass.",
-        "gaps": "With three or more people, only a spouse pair chosen in Settings → People gets it; none chosen, none"
+        "gaps": "The spouses are the joint return's couple"
       },
       {
         "id": "RET-32",
@@ -3416,7 +3416,7 @@
       "heading": "Tested against outside sources",
       "text": [
         "- 99 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 91 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 719 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
+        "- 91 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 715 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },

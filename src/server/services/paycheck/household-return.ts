@@ -74,7 +74,7 @@ export function householdReturnTax(
   results: {
     person: Pick<
       typeof schema.people.$inferSelect,
-      "id" | "dateOfBirth" | "spousePersonId" | "isPrimaryUser"
+      "id" | "dateOfBirth" | "isPrimaryUser"
     >;
     earnings: Earnings | null;
   }[],
@@ -102,7 +102,7 @@ export function householdReturnTax(
   const people = results.map((r) => r.person);
   const onReturn = returnPersonIds(
     status,
-    people.map((p) => ({ id: p.id, spouseId: p.spousePersonId })),
+    people.map((p) => ({ id: p.id, birthYear: calendarYear(p.dateOfBirth) })),
     [household.returnFilerId, getPrimaryPerson(people)?.id],
   );
   const over65 = people.filter(

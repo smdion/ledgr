@@ -317,26 +317,25 @@ describe("answer key: whose deductions an engine year counts", () => {
 
   // The 65+ amounts count the people on the return only (IRC 63(f)(1),
   // 151(d)(5)(C)): a joint return's two spouses, a one-person return's
-  // filer. A parent of 76 (born 1950) lives with them and files their own
-  // return. 2026, A's IRA, spending 60,000 (40,000 Single); nobody has an
+  // filer. Beside a one-person return, a parent of 76 (born 1950) with no
+  // pay isn't on it. 2026, A's IRA, spending 60,000 (40,000 Single); nobody has an
   // RMD, and every MAGI is under the senior amount's phase-out. Each W
   // solves W = need + tax(W).
   const parent = { birthYear: 1950 };
 
   describe("tax/TXC-PAIR [TAX-21]", () => {
-    // MFJ, A and B born 1960 (66), stored as each other's spouse: 32,200 +
-    // 2 × 1,650 + 2 × 6,000 senior = 47,500 (three people 65+ would be
-    // 55,150); tax = 10% × (W − 47,500) = 0.1W − 4,750; W = 55,250 / 0.9 =
-    // 61,388.89, tax 1,388.89.
-    it("tax/TXC-PAIR [TAX-21] a parent of 76 beside a stored pair: 47,500", () => {
+    // MFJ, A and B born 1960 (66), and a grandchild born 2012: 32,200 +
+    // 2 × 1,650 + 2 × 6,000 senior = 47,500; tax = 10% × (W − 47,500) =
+    // 0.1W − 4,750; W = 55,250 / 0.9 = 61,388.89, tax 1,388.89.
+    it("tax/TXC-PAIR [TAX-21] a grandchild listed beside the couple: 47,500", () => {
       cents(
         year(
           {
             status: "MFJ",
             people: [
-              { birthYear: 1960, spouse: 2 },
-              { birthYear: 1960, spouse: 1 },
-              parent,
+              { birthYear: 1960 },
+              { birthYear: 1960 },
+              { birthYear: 2012 },
             ],
             traditionalIra: 2_000_000,
             spending: 60_000,
@@ -345,28 +344,6 @@ describe("answer key: whose deductions an engine year counts", () => {
           2026,
         )(),
         { withdrawal: 61_388.89, tax: 1_388.89, deductions: 47_500 },
-        GROSS_UP,
-      );
-    });
-  });
-
-  describe("tax/TXC-NOPAIR [TAX-21]", () => {
-    // MFJ, the same three people with no pair stored: the return's spouses
-    // are unknown, so nobody's add-on counts (understated): 32,200; tax = 0.12W − 4,360; W = 55,640 / 0.88 = 63,227.27,
-    // tax 3,227.27.
-    it("tax/TXC-NOPAIR [TAX-21] three people, no pair stored: 32,200", () => {
-      cents(
-        year(
-          {
-            status: "MFJ",
-            people: [{ birthYear: 1960 }, { birthYear: 1960 }, parent],
-            traditionalIra: 2_000_000,
-            spending: 60_000,
-            endYear: 2027,
-          },
-          2026,
-        )(),
-        { withdrawal: 63_227.27, tax: 3_227.27, deductions: 32_200 },
         GROSS_UP,
       );
     });

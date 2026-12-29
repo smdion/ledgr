@@ -10,7 +10,6 @@ type ReturnInput = Pick<
   | "people"
   | "primaryPersonId"
   | "returnFilerPersonId"
-  | "socialSecurityEntries"
   | "perPersonBirthYears"
 >;
 
@@ -24,14 +23,13 @@ const returnPeopleOf = new WeakMap<
 >();
 
 /** The people on the return; a one-person return's filer is the chosen one, else the primary
- *  person. Each stored spouse comes from their Social Security entry. */
+ *  person. */
 export function returnPeople(input: ReturnInput): ReturnPeople {
   const from = [
     input.filingStatus,
     input.people,
     input.primaryPersonId,
     input.returnFilerPersonId,
-    input.socialSecurityEntries,
   ];
   const kept = returnPeopleOf.get(input);
   if (kept?.from.every((value, i) => value === from[i])) return kept.people;
@@ -41,18 +39,9 @@ export function returnPeople(input: ReturnInput): ReturnPeople {
 }
 
 function readReturnPeople(input: ReturnInput): ReturnPeople {
-  const spouseOf = new Map(
-    (input.socialSecurityEntries ?? []).map((e) => [
-      e.personId,
-      e.spousePersonId,
-    ]),
-  );
   const ids = returnPersonIds(
     input.filingStatus,
-    input.people.map((p) => ({
-      id: p.personId,
-      spouseId: spouseOf.get(p.personId) ?? null,
-    })),
+    input.people.map((p) => ({ id: p.personId, birthYear: p.birthYear })),
     [input.returnFilerPersonId, input.primaryPersonId],
   );
   return input.people.filter((p) => ids.includes(p.personId));

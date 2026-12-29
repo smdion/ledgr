@@ -159,24 +159,16 @@ function personNameLookup(
     parts.find((a) => a.ownerPersonId === personId)?.ownerName;
 }
 
-/** Each person's RMD start age, from their birth year in `people`; the spouse
- *  link from their Social Security entry (two or more people send one each). */
+/** Each person's RMD start age, from their birth year in `people`. */
 function rmdStartAges(
   input: ProjectionInput,
 ): ProjectionContext["rmdStartAgeByPerson"] {
-  const spouseOf = new Map(
-    (input.socialSecurityEntries ?? []).map((e) => [
-      e.personId,
-      e.spousePersonId,
-    ]),
-  );
   return new Map(
     input.people.map((p) => [
       p.personId,
       {
         startAge: getRmdStartAge(p.birthYear),
         birthYear: p.birthYear,
-        spousePersonId: spouseOf.get(p.personId),
       },
     ]),
   );

@@ -712,20 +712,20 @@ describe("limits: IRA", () => {
     cents(both.lower, 1_000);
   });
 
-  // 219(c) joins the pay of the two spouses on the joint return only. An
-  // adult parent in the household files their own return: 219(b)(1).
-  it("limits/LMd-a [LIM-11] a parent's pay doesn't fund the spouse's IRA (2026 MFJ, spouses pay 10,000 / none, IRA 7,500; parent pay 50,000): 2,500", () => {
-    // B: min(7,500, 0 + 10,000 − 7,500) = 2,500. The parent's 50,000 isn't
+  // 219(c) joins the pay of the two spouses on the joint return only. A
+  // child with a job files their own return: 219(b)(1).
+  it("limits/LMd-a [LIM-11] a child's pay doesn't fund the spouse's IRA (2026 MFJ, spouses pay 10,000 / none, IRA 7,500; child pay 50,000): 2,500", () => {
+    // B: min(7,500, 0 + 10,000 − 7,500) = 2,500. The child's 50,000 isn't
     // a spouse's pay.
     cents(householdOfThree(50_000).spouse, 2_500);
   });
-  it("limits/LMd-b [LIM-11] a parent's unknown pay leaves the spouses' bound (2026 MFJ, as LMd-a, parent pay unknown): 2,500", () => {
+  it("limits/LMd-b [LIM-11] a child's unknown pay leaves the spouses' bound (2026 MFJ, as LMd-a, child pay unknown): 2,500", () => {
     // The couple's pay is known, so B is held as in LMd-a.
     cents(householdOfThree(null).spouse, 2_500);
   });
-  it("limits/LMd-c [LIM-11] the parent is held to their own pay (2026, parent 75, pay 3,000, IRA 7,500): 3,000", () => {
-    // 219(b)(1): min(8,600, 3,000) = 3,000. No spouse's pay joins theirs.
-    cents(householdOfThree(3_000, 7_500).parent, 3_000);
+  it("limits/LMd-c [LIM-11] the child is held to their own pay (2026, child 17, pay 3,000, IRA 7,500): 3,000", () => {
+    // 219(b)(1): min(7,500, 3,000) = 3,000. No spouse's pay joins theirs.
+    cents(householdOfThree(3_000, 7_500).child, 3_000);
   });
   it("limits/LMd-d [LIM-13] the Roth room of a spouse with no pay leaves out a parent's pay (2026 MFJ, spouses pay 10,000 / none; parent pay 50,000; MAGI 60,000): 2,500", () => {
     // No IRA rows, so the judge sizes each room from pay. Under the range:
@@ -749,20 +749,20 @@ describe("limits: IRA", () => {
 });
 
 /**
- * A couple on a joint return, linked as spouses: A (pay 10,000) puts 7,500
- * in an IRA, B has no pay. With them lives a parent (75) who files their
- * own return. B's most, and the parent's IRA money as capped.
+ * A couple on a joint return: A (pay 10,000) puts 7,500 in an IRA, B has no
+ * pay. With them lives a child (17) who has a job and files their own
+ * return. B's most, and the child's IRA money as capped.
  */
-function householdOfThree(parentPay: number | null, parentIra = 0) {
+function householdOfThree(childPay: number | null, childIra = 0) {
   const a = row({ personId: 1, accountType: "ira", employeeAnnual: 7_500 });
   const b = row({ personId: 2, accountType: "ira", employeeAnnual: 0 });
-  const c = row({ personId: 3, accountType: "ira", employeeAnnual: parentIra });
+  const c = row({ personId: 3, accountType: "ira", employeeAnnual: childIra });
   const capped = cap(
     2026,
     [
-      { ...person(1, 2026, 45, 10_000), spouseId: 2 },
-      { ...person(2, 2026, 45, 0), spouseId: 1 },
-      person(3, 2026, 75, parentPay),
+      person(1, 2026, 45, 10_000),
+      person(2, 2026, 45, 0),
+      person(3, 2026, 17, childPay),
     ],
     [a, b, c],
     "MFJ",
@@ -770,7 +770,7 @@ function householdOfThree(parentPay: number | null, parentIra = 0) {
   expect(capped.get(a.id)!.cappedAnnual, "A is held to own pay").toBe(7_500);
   return {
     spouse: capped.get(b.id)!.maxEmployee!,
-    parent: capped.get(c.id)!.cappedAnnual,
+    child: capped.get(c.id)!.cappedAnnual,
   };
 }
 
@@ -1041,33 +1041,6 @@ function coupleHsa(
 const total = (xs: (number | null)[]) =>
   xs.reduce<number>((s, x) => s + (x ?? 0), 0);
 
-/**
- * 2026 MFJ: spouses A and B (40, linked) and a parent (60) who files their own return, an HSA
- * row each ([A, B, parent]); `months` = the spouses' covered months. Capped, as [A, B, parent].
- */
-function householdHsa(
-  coverages: [string, string, string],
-  amounts: [number, number, number],
-  months?: number,
-): number[] {
-  const made = coverages.map((c, k) =>
-    row({
-      personId: k + 1,
-      accountType: "hsa",
-      hsaCoverageType: c,
-      employeeAnnual: amounts[k]!,
-    }),
-  );
-  const spouse = (id: number, spouseId: number) => ({
-    ...person(id, 2026, 40, 150_000),
-    spouseId,
-    coveredMonths: months,
-  });
-  const people = [spouse(1, 2), spouse(2, 1), person(3, 2026, 60, 150_000)];
-  const capped = cap(2026, people, made, "MFJ");
-  return made.map((r) => capped.get(r.id)!.cappedAnnual);
-}
-
 describe("limits: HSA", () => {
   it("limits/C118 [LIM-08] self-only (2026, 54): 4,400", () => {
     // Rev. Proc. 2025-19 § 2.01(1): 4,400. Under 55, no catch-up.
@@ -1197,60 +1170,20 @@ describe("limits: HSA", () => {
     cents(a!, 8_750);
   });
 
-  it("limits/HSp-a [LIM-08] a parent's HSA stays out of the spouses' family limit (2026 MFJ, spouses 40 family 8,000 each; parent 60 self-only 4,000): 8,750 + 4,000", () => {
-    // Only spouses share a family limit (223(b)(5)): A and B share 8,750;
-    // the parent keeps their own self-only 4,400 + 1,000 catch-up = 5,400.
-    const [a, b, parent] = householdHsa(
-      [FAMILY, FAMILY, SELF],
-      [8_000, 8_000, 4_000],
-    );
-    cents(
-      { spouses: a! + b!, parent: parent! },
-      { spouses: 8_750, parent: 4_000 },
-    );
-  });
-
-  it("limits/HSp-b [LIM-08] a parent's family coverage doesn't make the spouses share (2026 MFJ, spouses self-only 4,400 each; parent family 5,000): 4,400 / 4,400 / 5,000", () => {
-    // Neither spouse has family coverage: 4,400 each (223(b)(2)(A)). The
-    // parent's own family limit is 8,750 + 1,000 = 9,750.
-    const [a, b, parent] = householdHsa(
-      [SELF, SELF, FAMILY],
-      [4_400, 4_400, 5_000],
-    );
-    cents(
-      { a: a!, b: b!, parent: parent! },
-      { a: 4_400, b: 4_400, parent: 5_000 },
-    );
-  });
-
-  it("limits/HSp-c [LIM-08] the shared limit's months are the spouses' (2026 MFJ, spouses family Jan–Jun 8,000 each; parent self-only all year 1,000): 4,375 + 1,000", () => {
-    // 223(b)(2): 8,750 × 6/12 = 4,375 for the couple, whatever months the
-    // parent is covered.
-    const [a, b, parent] = householdHsa(
-      [FAMILY, FAMILY, SELF],
-      [8_000, 8_000, 1_000],
-      0x3f,
-    );
-    cents(
-      { spouses: a! + b!, parent: parent! },
-      { spouses: 4_375, parent: 1_000 },
-    );
-  });
-
-  it("limits/HSp-d [LIM-08] a joint family HSA row is the spouses' (2026 MFJ, spouses 40 with no own HSA; parent 60 with no HSA; joint 20,000): 8,750", () => {
+  it("limits/HSp-d [LIM-08] a joint family HSA row is the spouses' (2026 MFJ, spouses 40 with no own HSA; child 12; joint 20,000): 8,750", () => {
     // The joint row holds the spouses' shared family limit, 8,750
-    // (223(b)(5)); a parent with no HSA adds no room to it.
+    // (223(b)(5)); a child listed with them adds no room to it.
     const joint = row({
       personId: null,
       accountType: "hsa",
       hsaCoverageType: FAMILY,
       employeeAnnual: 20_000,
     });
-    const spouse = (id: number, spouseId: number) => ({
-      ...person(id, 2026, 40, 150_000),
-      spouseId,
-    });
-    const people = [spouse(1, 2), spouse(2, 1), person(3, 2026, 60, 150_000)];
+    const people = [
+      person(1, 2026, 40, 150_000),
+      person(2, 2026, 40, 150_000),
+      person(3, 2026, 12, 0),
+    ];
     cents(cap(2026, people, [joint], "MFJ").get(joint.id)!.cappedAnnual, 8_750);
   });
 

@@ -39,6 +39,8 @@ $5,226.72
 Withholding (W-4)
 Filing status
 [Married filing jointly]
+Credits a year (Step 3)?
+—
 Extra withholding?
 —
 Multiple jobs or spouse works (Step 2c)
@@ -124,6 +126,8 @@ $2,355.15
 Withholding (W-4)
 Filing status
 [Married filing jointly]
+Credits a year (Step 3)?
+—
 Extra withholding?
 —
 Multiple jobs or spouse works (Step 2c)

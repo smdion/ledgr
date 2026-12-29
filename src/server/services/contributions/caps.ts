@@ -42,7 +42,6 @@ export async function loadCapHousehold(
     id: number;
     dateOfBirth: string;
     isPrimaryUser: boolean;
-    spousePersonId: number | null;
   }[],
   limits: Record<string, number> | null, // null: the tax year's
   asOf: Date,
@@ -60,7 +59,6 @@ export async function loadCapHousehold(
   return {
     people: people.map((p) => ({
       id: p.id,
-      spouseId: p.spousePersonId,
       birthYear: Number(p.dateOfBirth.slice(0, 4)),
     })),
     limits: limits ?? (await loadYearIrsLimits(reads, taxYear, settings)),

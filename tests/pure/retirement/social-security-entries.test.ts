@@ -112,7 +112,7 @@ describe("buildSocialSecurityEntries", () => {
     });
   });
 
-  it("does not apply spousal math for Single / HOH / 3+ people", () => {
+  it("does not apply spousal math on a one-person return, or to a couple's child", () => {
     const single = buildSocialSecurityEntries(
       [
         person({ personId: 1, socialSecurityPia: "4000" }),
@@ -126,11 +126,17 @@ describe("buildSocialSecurityEntries", () => {
       [
         person({ personId: 1, socialSecurityPia: "4000" }),
         person({ personId: 2, socialSecurityPia: "1800" }),
-        person({ personId: 3, socialSecurityPia: "1000" }),
+        person({
+          personId: 3,
+          birthYear: 1995,
+          dateOfBirth: "1995-06-15",
+          socialSecurityPia: "1000",
+        }),
       ],
-      "MFJ", // MFJ but 3 people -> no spousal
+      "MFJ",
     );
-    expect(three[1]!.annualAmount).toBe(21_600);
+    // Half of 4,000 is 2,000 a month for the spouse; the child keeps their own 1,000.
+    expect(three.map((e) => e.annualAmount)).toEqual([48_000, 24_000, 12_000]);
   });
 
   it("ssStartAgeDelta shifts every claiming age (clamped at 70) and re-derives amounts", () => {

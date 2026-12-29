@@ -147,9 +147,9 @@ describe("limitCoverage", () => {
 describe("personLimitCoverage", () => {
   const rows = [hsa(1, "self_only"), hsa(2, "family"), hsa(3, "self_only")];
   const people = [
-    { id: 1, spouseId: 2 },
-    { id: 2, spouseId: 1 },
-    { id: 3, spouseId: null },
+    { id: 1, birthYear: 1984 },
+    { id: 2, birthYear: 1985 },
+    { id: 3, birthYear: 2010 },
   ];
 
   it("is the coverage the person's limit is sized at, the spouse's rows included", () => {
@@ -199,9 +199,9 @@ describe("othersSoFar", () => {
     taxYear: 2026,
     limits: { hsa_family_limit: 8000, hsa_catchup_limit: 1200 },
     people: [
-      { id: 1, spouseId: 2, birthYear: 1984 },
-      { id: 2, spouseId: 1, ...spouse },
-      { id: 3, spouseId: null, birthYear: 1984 },
+      { id: 1, birthYear: 1984 },
+      { id: 2, ...spouse },
+      { id: 3, birthYear: 2010 },
     ],
     soFar,
   });
@@ -220,7 +220,9 @@ describe("othersSoFar", () => {
   it("is unknown with no money in anywhere, or with the spouse's age unknown", () => {
     const nothingIn = household({ birthYear: 1985 }, new Map());
     expect(othersSoFar("hsa", nothingIn)).toBeNull();
-    expect(othersSoFar("hsa", household({ birthYear: null }))).toBeNull();
+    const unknownAge = household({ birthYear: null });
+    const couple = { ...unknownAge, people: unknownAge.people.slice(0, 2) };
+    expect(othersSoFar("hsa", couple)).toBeNull();
   });
 });
 
@@ -244,9 +246,9 @@ describe("othersPriorYear", () => {
     rows,
     filingStatus,
     people: [
-      { id: 1, spouseId: 2 },
-      { id: 2, spouseId: 1 },
-      { id: 3, spouseId: null },
+      { id: 1, birthYear: 1984 },
+      { id: 2, birthYear: Number(samBirth.slice(0, 4)) },
+      { id: 3, birthYear: 2010 },
     ],
     personId: 1 as number | null,
     priorYear: {
@@ -255,7 +257,7 @@ describe("othersPriorYear", () => {
       people: [
         { id: 1, dateOfBirth: "1984-06-01" },
         { id: 2, dateOfBirth: samBirth },
-        { id: 3, dateOfBirth: "1965-06-01" },
+        { id: 3, dateOfBirth: "2010-06-01" },
       ],
     },
   });
@@ -268,7 +270,7 @@ describe("othersPriorYear", () => {
     expect(othersPriorYear("hsa", household(rows))).toBe(2500);
   });
 
-  it("counts only the return's spouses: a parent's money stays out, and the parent shares none", () => {
+  it("counts only the return's spouses: a child's money stays out, and the child shares none", () => {
     const rows = [
       withPriorYear(hsa(1, "self_only"), "1000"),
       withPriorYear(hsa(2, "family"), "2500"),

@@ -38,7 +38,7 @@ import type {
 } from "./decumulation";
 import type {
   ReturnFilingStatus,
-  SpouseLink,
+  ReturnPerson,
 } from "@/lib/config/filing-status";
 import type { RunAccountFacts, YearRowBase } from "./year-account-view";
 
@@ -126,7 +126,7 @@ export type ProjectionInput = {
     /** The household's filing status: married filers share a family HSA limit and can fund a
      *  spousal IRA. Required here even where the engine's own `filingStatus` is left out. */
     filingStatus: string;
-    people: (SpouseLink & { birthYear: number | null })[];
+    people: ReturnPerson[];
     accounts: {
       personId: number | null;
       accountType: string;
@@ -210,8 +210,6 @@ export type ProjectionInput = {
     birthYear: number;
     /** From the worker's claim month (`month` 1–12) on, in place of `annualAmount`: own plus a spousal excess (42 USC 402(b), (r)). */
     fromSpouseFiling?: { year: number; month: number; annualAmount: number };
-    /** Their stored spouse (people.spouse_person_id), for the RMD's `spousePair`; absent = none. */
-    spousePersonId?: number;
   }[];
   /** The primary person's birth year, for the RMD start age (SECURE 2.0); omitted, no RMDs. */
   birthYear?: number;

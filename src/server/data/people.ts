@@ -1,4 +1,4 @@
-import { and, asc, eq, ne, or } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
@@ -30,8 +30,7 @@ export async function loadMarkedPrimaryPerson(reads: Reads) {
   return primary?.isPrimaryUser ? primary : null;
 }
 
-/** Taken first by a save that writes more than one person's row (marking a person primary,
- *  linking or unlinking a spouse), so such saves run one at a time and never lock rows crosswise. */
+/** Taken first by a save that writes more than one person's row (marking a person primary), so such saves run one at a time and never lock rows crosswise. */
 export function lockPeopleRows(tx: DbOrTx): Promise<void> {
   return lockForTransaction(tx, "people-rows");
 }
@@ -51,36 +50,4 @@ export async function clearOtherPrimaryPeople(
         ne(schema.people.id, personId),
       ),
     );
-}
-
-/** Stores a person's spouse on the joint return (one pair per household: linking clears every
- *  other link, then each row names the other), or with null unlinks them and whoever named
- *  them. The caller checks both people exist and differ. */
-export async function setSpouse(
-  db: DbOrTx,
-  personId: number,
-  spouseId: number | null,
-): Promise<void> {
-  if (spouseId === null) {
-    await db
-      .update(schema.people)
-      .set({ spousePersonId: null })
-      .where(
-        or(
-          eq(schema.people.id, personId),
-          eq(schema.people.spousePersonId, personId),
-        ),
-      );
-    return;
-  }
-  // Every row, no WHERE on the link: a concurrent link's rows wait here and are cleared too.
-  await db.update(schema.people).set({ spousePersonId: null });
-  for (const [id, other] of [
-    [personId, spouseId],
-    [spouseId, personId],
-  ] as const)
-    await db
-      .update(schema.people)
-      .set({ spousePersonId: other })
-      .where(eq(schema.people.id, id));
 }

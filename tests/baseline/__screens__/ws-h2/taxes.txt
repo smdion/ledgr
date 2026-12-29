@@ -9,6 +9,8 @@ Pre-tax money?−$6,480.00
 AGI (wages)$65,520.00
 Filing status?
 [Head of household (the Retirement Profile's)]
+Children's birth years?
+Not entered
 Taxable income$41,370.00
 Federal income tax$4,610.40
 Social Security$4,285.44

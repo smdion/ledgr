@@ -34,6 +34,8 @@ $2,317.58
 Withholding (W-4)
 Filing status
 [Head of household]
+Credits a year (Step 3)?
+—
 Extra withholding?
 —
 Multiple jobs or spouse works (Step 2c)
