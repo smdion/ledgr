@@ -60,7 +60,7 @@ export const PLAN_EXCLUSIONS: readonly string[] = [
   // TAX-33; CALCULATIONS § Rules Ledgr doesn't model: IRC 219(g).
   "Plans Ledgr can't see: money put in at an employer you haven't entered doesn't count against this year's limit, and a pension or such a plan doesn't shrink the IRA deduction.",
   // `household-timeline.ts`: ages count from the primary person.
-  "Ages: the Money Guy rule and the built-in mixes use the primary person's age, and count the household retired when the last earner retires.",
+  "Ages: Money Guy's growth rate and the built-in mixes use the primary person's age. The mixes count the household retired when the last earner retires.",
   // `limitCoverage`; `chooseSpousesHint` in display-labels/people.ts.
   "With three or more people, each spouse gets the full family HSA limit until you choose the spouses in Settings → People.",
   // ENG-20 Gaps: average cost.

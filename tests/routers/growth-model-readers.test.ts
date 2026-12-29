@@ -236,7 +236,7 @@ describe("a profile's glide path reaches the readers of its mix", () => {
     expect(await first(customProfile)).not.toBe(await first(moderateProfile));
   });
 
-  it("on Money Guy, a run centres on its own plan's rates, a later retirement's included", async () => {
+  it("on Money Guy, a run centres on its plan's rate, which a later retirement keeps", async () => {
     const payloadFor = async (retirementAgeDelta: number) =>
       (await buildEnginePayload(rawDb, await fetchRetirementData(rawDb, {}), {
         asOf: new Date(),
@@ -250,7 +250,7 @@ describe("a profile's glide path reaches the readers of its mix", () => {
       return rates![0]!.rate;
     };
     choose("moneyGuy");
-    expect(await firstRate(2)).toBeGreaterThan(await firstRate(0));
+    expect(await firstRate(2)).toBe(await firstRate(0));
     choose("default");
   });
 
@@ -261,6 +261,10 @@ describe("a profile's glide path reaches the readers of its mix", () => {
       .where(eq(schema.retirementProfiles.id, moderateProfile))
       .run();
 
+  /** The published rate at 20 to 65, 10% less 0.1 point a year of age, compounded monthly. */
+  const moneyGuyRate = (age: number) =>
+    (1 + (0.1 - 0.001 * (age - 20)) / 12) ** 12 - 1;
+
   describe("on the Money Guy choice", () => {
     afterEach(() => choose("default"));
 
@@ -269,12 +273,12 @@ describe("a profile's glide path reaches the readers of its mix", () => {
       const balanced = await simulate(moderateProfile);
       choose("moneyGuy");
       const inputs = (await simulate(moderateProfile)).simulationInputs!;
-      // 10% at 20, sliding evenly to 5.5% at this profile's 65.
-      const rate = 0.1 - (0.045 * (inputs.currentAge - 20)) / (65 - 20);
+      const rate = moneyGuyRate(inputs.currentAge);
       expect(inputs.blendedMedianRate).toBeCloseTo(rate, 5);
       const { returnRates } = (await payloadOf(moderateProfile))
         .baseEngineInput;
-      expect(returnRates[0]!.rate).toBeCloseTo(rate, 5);
+      expect(returnRates).toHaveLength(1);
+      expect(returnRates[0]!.rate).toBeCloseTo(rate, 9);
       expect(inputs.glidePath).toEqual(balanced.simulationInputs!.glidePath);
     });
 
@@ -308,32 +312,26 @@ describe("a profile's glide path reaches the readers of its mix", () => {
       const { ownRates } = await screenOf("moneyGuy");
       const today = ownRates!.today!;
       expect(today.retirementAge).toBe(65);
-      // 10% at 20, sliding evenly to 5.5% at 65.
-      expect(today.rate).toBeCloseTo(
-        0.1 - (0.045 * (today.age - 20)) / (65 - 20),
-        6,
-      );
+      expect(today.rate).toBeCloseTo(0.1 - 0.001 * (today.age - 20), 9);
+      expect(today.growsInAYear).toBeCloseTo(moneyGuyRate(today.age), 9);
       expect(today.mixRates!.now).toBeCloseTo(
         balanced.simulationInputs!.blendedMedianRate,
         9,
       );
     });
 
-    it("past years' ranges centre on Money Guy's line from age 0; Balanced's don't", async () => {
-      const ratesOn = async (
-        growthChoice: "default" | "moneyGuy",
-        retirementAge: number,
-      ) => {
+    it("past years' ranges centre on Money Guy's rate for today's age; Balanced's don't", async () => {
+      const ratesOn = async (growthChoice: "default" | "moneyGuy") => {
         choose(growthChoice);
         return pastYearRates(
-          await loadGrowthModel(rawDb, moderateProfile, retirementAge),
-          retirementAge,
+          await loadGrowthModel(rawDb, moderateProfile, 60),
+          40,
         );
       };
-      expect(await ratesOn("default", 60)).toBeUndefined();
-      const line = await ratesOn("moneyGuy", 60);
-      expect(line![0]).toEqual({ label: "Age 0", rate: 0.1 });
-      expect(line!.at(-1)).toEqual({ label: "Age 60", rate: 0.055 });
+      expect(await ratesOn("default")).toBeUndefined();
+      expect(await ratesOn("moneyGuy")).toEqual([
+        { label: "Age 0", rate: expect.closeTo(moneyGuyRate(40), 9) },
+      ]);
     });
   });
 
@@ -389,15 +387,12 @@ describe("a profile's glide path reaches the readers of its mix", () => {
       const plan = (await project(moderateProfile)).result!.projectionByYear;
       const bands = (await simulate(moderateProfile)).result!.percentileBands;
       expect(bands.length).toBeGreaterThan(50);
-      // Money Guy's 5.5% puts a year's growth on an exact half cent, which the last bit of the
-      // centred rate rounds either way: a cent then, grown to 3 cents by the last year.
-      const apart = growthChoice === "moneyGuy" ? 3 : 0;
       for (const key of ["p5", "p50", "p95"] as const)
         bands.forEach((band, i) =>
           expect(
-            Math.abs(cents(band[key]) - cents(plan[i]!.retirementBalance)),
+            cents(band[key]),
             `${growthChoice} ${key} ${plan[i]!.year}`,
-          ).toBeLessThanOrEqual(apart),
+          ).toBe(cents(plan[i]!.retirementBalance)),
         );
       expect(bands).toHaveLength(plan.length);
     }

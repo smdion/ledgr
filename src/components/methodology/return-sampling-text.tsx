@@ -17,8 +17,9 @@ export function ReturnSamplingText() {
         Each profile has one growth choice, and the fixed-return plan and the
         Simulation both use it. On a mix, the plan grows each year at the rate a
         typical run of that mix compounds at, plus the plan&apos;s inflation. On
-        Money Guy, the plan grows at yearly rates based on Money Guy&apos;s, and
-        each year&apos;s blended return is scaled so that a typical run
+        Money Guy, the plan grows at one rate every year: Money Guy&apos;s
+        published rate for the primary person&apos;s age today, compounded
+        monthly. Each year&apos;s blended return is scaled so that a typical run
         compounds at the same rate.
       </p>
       <ClassCorrelationsText />

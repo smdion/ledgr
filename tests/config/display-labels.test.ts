@@ -267,16 +267,14 @@ describe("glidePathDescription", () => {
     );
   });
 
-  it("Money Guy is named alone, and its description says whose swings it has", () => {
+  it("Money Guy is named alone, and its description says what sets its rate and whose swings it has", () => {
     expect(glidePathName("moneyGuy")).toBe("Money Guy");
     expect(glidePathDescription("moneyGuy")).toBe(
-      "Money Guy grows at yearly rates based on Money Guy's, with Balanced's swings.",
+      "Money Guy grows at one rate for the whole plan, set by the primary person's age today, with Balanced's swings.",
     );
     const tip = (preset: "default" | "moneyGuy") =>
       blendedReturnRow({ preset, blendedMedianRate: 0.07 }).tip;
-    expect(tip("moneyGuy")).toContain(
-      "Centred on yearly rates based on Money Guy's",
-    );
+    expect(tip("moneyGuy")).toContain("Centred on Money Guy's rate");
     expect(tip("default")).not.toContain("Centred on");
     expect(YOUR_RATE_NOTE).toContain("swing around the same rate");
   });

@@ -1,11 +1,7 @@
 // The growth choice's own words, apart from the pickers' so the server's model reads them without
 // the class history they show.
 import type { SimulationPresetKey } from "@/lib/constants";
-import {
-  MONEY_GUY_BASED_RATES,
-  glidePathMixName,
-  pickHasNoMixOfItsOwn,
-} from "./glide-path-names";
+import { glidePathMixName, pickHasNoMixOfItsOwn } from "./glide-path-names";
 
 /** A Retirement profile's one growth setting, on its card, its chip and the report. */
 export const GROWTH_CHOICE_NAME = "Growth choice";
@@ -26,7 +22,7 @@ export const GROWTH_QUESTION = {
     typedRates: boolean;
   }) =>
     [
-      `Until now, its plan grew at ${before.typedRates ? "the growth rates you typed in Settings" : MONEY_GUY_BASED_RATES}`,
+      `Until now, its plan grew at ${before.typedRates ? "the growth rates you typed in Settings" : "yearly rates based on Money Guy's"}`,
       before.simulation === null
         ? "."
         : `, and its Simulation ran on ${pickHasNoMixOfItsOwn(before.simulation.key) ? "" : "the "}${glidePathMixName(before.simulation.name, before.simulation.key)}.`,

@@ -589,7 +589,7 @@ These nine choices say how a stock plan's statement becomes Performance figures.
 - With inflation risk on, each year draws one independent shock. **Changes.**
 - A band is a percentile of one year's retirement balance across all trials. Failed trials stay in at the balance they have left, which is $0 once the money has run out. Today's dollars use each trial's own prices.
 - The Fixed-return plan grows at the profile's growth choice (`growth-model.ts`, `growthLine`). A mix grows at the rate its classes compound at together, at each age, with the plan's inflation on top (`mix-rates.ts`). So higher inflation moves the plan and the Simulation the same way.
-- The "Money Guy" choice grows at the shipped rule in `reference-data/return-rates.json`: one rate at 20, sliding evenly to a lower rate at the plan's retirement age. Its Simulation takes its swings from Balanced's mix, scaled to that rate (`glide-path-picks.ts`, `return-centre.ts`). **Changes.**
+- The "Money Guy" choice grows at one rate for the whole plan, as Money Guy publishes it: the primary person's age today sets it, and it compounds monthly. The rule is in `reference-data/return-rates.json`. Its Simulation takes its swings from Balanced's mix, scaled to that rate (`glide-path-picks.ts`, `return-centre.ts`).
 
 ### Milestones
 
@@ -678,7 +678,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 - Also removed: the lump sum's second Year box, the working-year routing change, and the Simulation's return limits and inflation spread.
 - RMD Smoothing, Roth Conversions and the IRMAA switch become one control.
 - The five "Social Security comes out of this amount" switches become one. The unsaved withdrawal routing folds into the saved one. The contribution-rate setting is worded as a cap.
-- The "Money Guy" choice is one rate for the whole plan, set by the primary person's age today, as Money Guy publishes it. Balanced supplies its swings.
 - The Simulation runs 1,000 trials on one seed per plan, if they fit in the 30-second limit; if not, the largest round count that does. The headline and the strategy comparison share one run.
 - Changes by year belong to the profile.
 - The Wealth Score goes, and Money Guy's accumulator score (today's AAW score) takes its place.

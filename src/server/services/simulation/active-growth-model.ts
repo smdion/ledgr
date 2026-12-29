@@ -18,34 +18,34 @@ import {
 import { householdAssumptionsFrom } from "./household-assumptions";
 import { runAssetClasses } from "./run-asset-classes";
 
-/** The active Retirement Profile and the plan's retirement age and inflation rate under it (null
- *  with no profile or no plan). */
+/** The active Retirement Profile and the plan's age today, retirement age and inflation rate under
+ *  it (null with no profile or no plan). */
 async function activeProfilePlan(db: Db, asOf: Date, reads: Reads) {
   const profile = await loadActiveRetirementProfile(reads);
   const plan = profile && (await profilePlanAges(db, asOf, profile.id, reads));
   return {
     profile,
+    currentAge: plan && plan.currentAge,
     retirementAge: plan && planWithdrawalsStartAge(plan),
     inflationRate: plan ? plan.inflationRate : null,
   };
 }
 
-/** The active Retirement Profile's growth model and its plan's own inflation rate (null with no
- *  plan): the ones Investments reads. */
+/** The active Retirement Profile's growth model, and its plan's age today and own inflation rate
+ *  (null with no plan): the ones Investments reads. */
 export async function loadActiveGrowthModel(
   db: Db,
   asOf: Date,
   reads: Reads,
-): Promise<GrowthModel & { inflationRate: number | null }> {
-  const { profile, retirementAge, inflationRate } = await activeProfilePlan(
-    db,
-    asOf,
-    reads,
-  );
+): Promise<
+  GrowthModel & { currentAge: number | null; inflationRate: number | null }
+> {
+  const { profile, currentAge, retirementAge, inflationRate } =
+    await activeProfilePlan(db, asOf, reads);
   const model = await loadGrowthModel(db, profile?.id ?? null, retirementAge, {
     allAppSettings: await reads.load(listAppSettings),
   });
-  return { ...model, inflationRate };
+  return { ...model, currentAge, inflationRate };
 }
 
 /** The active Retirement Profile (id and name) and its glide path alone, for Benchmarks' target:

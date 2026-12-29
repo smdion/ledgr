@@ -15,11 +15,13 @@ import type { Db } from "@/lib/db";
 import * as stored from "@/server/data/asset-class-correlations";
 import {
   planEndAge,
-  planWithdrawalsStartAge,
   type PlanAges,
   type PlanYears,
 } from "@/lib/pure/household/household-timeline";
-import { ruleLine } from "@/lib/pure/simulation/growth-rule";
+import {
+  compoundedMonthly,
+  publishedRateAtAge,
+} from "@/lib/pure/simulation/growth-rule";
 import { shippedGrowthRates } from "@/server/data/shipped-growth-rates";
 import { simulationNotConfigured } from "@/lib/pure/simulation/monte-carlo";
 import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
@@ -122,7 +124,7 @@ export function growthChoiceOf(
   return model.growthChoice;
 }
 
-/** Whether the choice grows at yearly rates of its own (Money Guy's), not at its mix's returns. */
+/** Whether the choice grows at a rate of its own (Money Guy's), not at its mix's returns. */
 export const growsAtOwnRates = (choice: GlidePathKey | null) =>
   choice !== null && GLIDE_PATH_PICKS[choice].growsAt === "rule";
 
@@ -244,9 +246,15 @@ export const returnsOf = (
   unusedBecause: growsAtOwnRates(model.growthChoice) ? "ownRates" : null,
 });
 
-/** Money Guy's yearly rates for a plan withdrawing from `retirementAge`, by age from 0. */
-export const ownRateLine = (retirementAge: number): ReturnBand[] =>
-  ruleLine(shippedGrowthRates(), retirementAge);
+/** Money Guy's one rate for a plan of a household at `currentAge` today, the same at every age. */
+export const ownRateLine = (currentAge: number): ReturnBand[] => [
+  {
+    age: 0,
+    rate: compoundedMonthly(
+      publishedRateAtAge(shippedGrowthRates(), currentAge),
+    ),
+  },
+];
 
 /** The rates the profile's choice grows at, by age from 0 to the plan's end, or why there are none.
  *  A mix that can't be used stops the plan as it stops the Simulation; under a choice with rates of
@@ -257,10 +265,7 @@ export function growthLine(
   inflationRate: number,
 ): { line: ReturnBand[]; notConfigured: SimulationNotConfigured | null } {
   if (growsAtOwnRates(model.growthChoice))
-    return {
-      line: ownRateLine(planWithdrawalsStartAge(plan)),
-      notConfigured: null,
-    };
+    return { line: ownRateLine(plan.currentAge), notConfigured: null };
   if (model.notConfigured)
     return { line: [], notConfigured: model.notConfigured };
   const line = mixRateLine({

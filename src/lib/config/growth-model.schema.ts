@@ -96,19 +96,23 @@ const limitedAgesSchema = z
   .object({ from: z.number(), to: z.number() })
   .nullable();
 
-/** A choice that grows at published yearly rates of its own (Money Guy), as fractions. `today` is null
- *  with no plan; `mixRates`, what the pick's mix alone would compound at, is null when it can't run.
- *  `onForecasts`: every asset class holds the published forecast. */
+/** A choice that grows at a published rate of its own (Money Guy): the rule by the age today, rates as
+ *  fractions. `today` is null with no plan: its `rate` is the published yearly one, `growsInAYear`
+ *  what that earns in a year compounded monthly, and `mixRates`, what the pick's mix alone would
+ *  compound at, is null when it can't run. `onForecasts`: every asset class holds the published
+ *  forecast. */
 const ownRatesSchema = z.object({
   source: mixSourceSchema,
   startAge: z.number(),
   startRate: z.number(),
+  endAge: z.number(),
   endRate: z.number(),
   today: z
     .object({
       age: z.number(),
       retirementAge: z.number(),
       rate: z.number(),
+      growsInAYear: z.number(),
       mixRates: z
         .object({ now: z.number(), atRetirement: z.number() })
         .nullable(),

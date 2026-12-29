@@ -283,25 +283,21 @@ describe("growth model", () => {
     expect(grown.rates.length).toBeGreaterThan(0);
   });
 
-  it("Money Guy's rates slide to 5.5% at the plan's retirement age, whatever inflation is", async () => {
+  it("Money Guy is one rate for the whole plan, whatever inflation or the retirement age is", async () => {
     const m = await modelOf(profile("GM Money Guy rates", "moneyGuy"));
     const { rates } = planGrowth(m, plan, INFLATION);
-    // Retiring at 60 (2046): 7.75% at 40, one row a year, 5.5% from 60.
-    expect(rates).toHaveLength(21);
-    expect(rates[0]).toEqual({ label: "Age 40", rate: 0.0775 });
-    expect(rates[10]).toEqual({ label: "Age 50", rate: 0.06625 });
-    expect(rates.at(-1)).toEqual({ label: "Age 60", rate: 0.055 });
-    expect(planGrowth(m, plan, 0.05).rates).toEqual(rates);
-    // Retiring at 65 the same profile reads 8.0% today.
-    const at65 = { ...plan, retirementYear: 2051 };
-    expect(planGrowth(m, at65, INFLATION).rates[0]).toEqual({
-      label: "Age 40",
-      rate: 0.08,
-    });
-    // Already retired: the floor row, 5.5%.
-    const retired = { ...plan, retirementYear: 2020 };
-    expect(planGrowth(m, retired, INFLATION).rates).toEqual([
-      { label: "Age 34", rate: 0.055 },
+    // At 40, 8% compounded monthly: (1 + .08 ÷ 12)^12 − 1.
+    expect(rates).toEqual([
+      { label: "Age 0", rate: expect.closeTo(0.0829995, 6) },
     ]);
+    expect(planGrowth(m, plan, 0.05).rates).toEqual(rates);
+    for (const retirementYear of [2020, 2051])
+      expect(
+        planGrowth(m, { ...plan, retirementYear }, INFLATION).rates,
+      ).toEqual(rates);
+    // A year older: 7.9%.
+    expect(
+      planGrowth(m, { ...plan, currentAge: 41 }, INFLATION).rates[0]!.rate,
+    ).toBeCloseTo((1 + 0.079 / 12) ** 12 - 1, 9);
   });
 });

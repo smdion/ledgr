@@ -201,8 +201,7 @@ list in the change that makes it true.
 - **Every profile is its own world.** Lump sums, routing and salary changes by year are still household-wide.
 - **The Projection.** One-person and two-person households use different input fields.
 - **Levers.** The removed and combined levers listed in DECISIONS.md are still on screen.
-- **Money Guy.** The growth rate still falls each year, and Net Worth still shows Ledgr's own Wealth
-  Score beside Money Guy's.
+- **Money Guy.** Net Worth still shows Ledgr's own Wealth Score beside Money Guy's.
 - **Security.** There are nine permissions, not two roles. A non-admin can still export and restore; such a
   restore keeps today's logins, access settings, chat settings and credentials, and keeps links only where they
   name the same row. An admin's restore still replaces who can sign in. The one-time setup code isn't built, so

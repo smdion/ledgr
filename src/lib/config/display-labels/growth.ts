@@ -1,10 +1,9 @@
 import type { MixSource } from "@/lib/config/published-mix";
-import { formatPercent } from "@/lib/utils/percent";
-import { MONEY_GUY_BASED_RATES } from "./glide-path-names";
+import { formatPercent, formatPoints } from "@/lib/utils/percent";
 
 const percent = (rate: number) => formatPercent(rate, 1);
 
-/** Where the Money Guy rates come from. Its page shows no date, so the line says when they were
+/** Where the Money Guy rate comes from. Its page shows no date, so the line says when it was
  *  read. */
 export const ownRatesSource = (file: {
   sourceName: string;
@@ -12,7 +11,7 @@ export const ownRatesSource = (file: {
   readOn: string;
 }): MixSource => ({
   publisher: "Money Guy",
-  product: "yearly growth rates by age",
+  product: "growth rate by age",
   document: file.sourceName,
   date: `read on ${file.readOn}`,
   url: file.sourceUrl,
@@ -22,18 +21,24 @@ export const ownRatesSource = (file: {
 /** The Money Guy pick's own lines (rates are fractions). `compared`: what its mix alone would grow
  *  at, today and when the plan retires. */
 export const OWN_RATES_TEXT = {
-  rule: (rule: { startAge: number; startRate: number; endRate: number }) =>
-    `The plan grows at ${MONEY_GUY_BASED_RATES}, which include inflation, and the Simulation's returns swing around them: ${percent(rule.startRate)} up to age ${rule.startAge}, sliding evenly to ${percent(rule.endRate)} when the plan retires, and ${percent(rule.endRate)} after.`,
-  today: (today: { age: number; retirementAge: number; rate: number }) =>
-    today.age < today.retirementAge
-      ? `On this profile that is ${percent(today.rate)} a year now, at age ${today.age}. The slide ends at age ${today.retirementAge}.`
-      : `This plan has retired, so that is ${percent(today.rate)} a year from now on.`,
+  rule: (rule: {
+    startAge: number;
+    startRate: number;
+    endAge: number;
+    endRate: number;
+  }) =>
+    `The plan grows at one rate every year, before and after retirement, and the Simulation's returns swing around it. The primary person's age today sets it: ${percent(rule.startRate)} at ${rule.startAge} or younger, ${formatPoints((rule.startRate - rule.endRate) / (rule.endAge - rule.startAge))} lower for each year of age, ${percent(rule.endRate)} at ${rule.endAge} or older. It includes inflation.`,
+  today: (
+    today: { age: number; rate: number; growsInAYear: number },
+    rule: { startAge: number; endAge: number },
+  ) =>
+    `At age ${today.age} that is ${percent(today.rate)}, compounded monthly, which grows ${percent(today.growsInAYear)} in a year.${today.age >= rule.startAge && today.age < rule.endAge ? ` Each January the rate for the whole plan drops, until age ${rule.endAge}.` : ""}`,
   compared: (
     plan: { age: number; retirementAge: number },
     mixRates: { now: number; atRetirement: number },
     onForecasts: boolean,
   ) =>
-    `These rates are based on Money Guy's, not on a forecast. ${onForecasts ? "On market history" : "On your asset class figures"}, the Balanced mix would grow at about ${percent(mixRates.now)} a year now${plan.age < plan.retirementAge ? ` and ${percent(mixRates.atRetirement)} at age ${plan.retirementAge}` : ""}, including your plan's inflation.`,
+    `This is Money Guy's published rate, not a forecast. ${onForecasts ? "On market history" : "On your asset class figures"}, the Balanced mix would grow at about ${percent(mixRates.now)} a year now${plan.age < plan.retirementAge ? ` and ${percent(mixRates.atRetirement)} at age ${plan.retirementAge}` : ""}, including your plan's inflation.`,
   swings: "The swings from year to year come from the Balanced mix below.",
 } as const;
 

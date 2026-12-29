@@ -17,10 +17,8 @@ import * as schema from "@/lib/db/schema-sqlite";
 import { clearSimulationPresets } from "../helpers/db-harness";
 import { seedFullProjectionData } from "../helpers/projection-seed";
 import { withCaller } from "../helpers/with-caller";
-import { ruleRateAtAge } from "@/lib/pure/simulation/growth-rule";
 import { interpolateAllocations } from "@/lib/pure/simulation/random";
 import * as simpleTaxModule from "@/lib/pure/tax/simple-tax-mode";
-import { shippedGrowthRates } from "@/server/data/shipped-growth-rates";
 import {
   createTestCaller,
   setRetirementBudget,
@@ -432,20 +430,17 @@ describe("projection router — computeStrategyAnalysis", () => {
     return { base, later };
   }
 
-  const ageOf = (label: string) => Number(label.replace("Age ", ""));
-
-  it("retire later on Money Guy: the rates slide to 5.5% at the later age", async () => {
+  it("retire later on Money Guy: the plan keeps the rate today's age sets", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       const { base, later } = await retireLaterRuns(caller, db, "moneyGuy");
-      const rule = shippedGrowthRates();
-      expect(base.returnRates.at(-1)).toEqual({ label: "Age 65", rate: 0.055 });
-      expect(later.returnRates.at(-1)).toEqual({
-        label: "Age 67",
-        rate: 0.055,
-      });
-      for (const { label, rate } of later.returnRates)
-        expect(rate).toBe(ruleRateAtAge(rule, 67, ageOf(label)));
+      expect(base.returnRates).toHaveLength(1);
+      // At 35, 8.5% compounded monthly.
+      expect(base.returnRates[0]!.rate).toBeCloseTo(
+        (1 + 0.085 / 12) ** 12 - 1,
+        9,
+      );
+      expect(later.returnRates).toEqual(base.returnRates);
       expect(later.stockShareByAge).toEqual(base.stockShareByAge);
     });
   });

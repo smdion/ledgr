@@ -162,7 +162,7 @@ describe("ProfileGrowthChips while editing", () => {
     edit();
     expect(screen.getByRole("combobox", { name: "Returns" })).toBeDisabled();
     expect(
-      screen.getByText(/Not used: Money Guy grows at its own rates\./),
+      screen.getByText(/Not used: Money Guy grows at its own rate\./),
     ).toBeTruthy();
   });
 

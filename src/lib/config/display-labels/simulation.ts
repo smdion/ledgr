@@ -4,7 +4,6 @@ import type { DollarBasis } from "@/lib/config/enum-values";
 import { formatPercent } from "@/lib/utils/percent";
 import {
   glidePathMixName,
-  MONEY_GUY_BASED_RATES,
   MONEY_GUY_PICK_SENTENCE,
   pickHasNoMixOfItsOwn,
 } from "./glide-path-names";
@@ -22,7 +21,7 @@ import {
   FIRST_YEAR_WITHDRAWAL_LABEL,
 } from "./withdrawal";
 
-/** The pick grows at its own yearly rates (Money Guy's), not at its mix's returns. */
+/** The pick grows at a rate of its own (Money Guy's), not at its mix's returns. */
 const growsAtOwnRates = pickHasNoMixOfItsOwn;
 
 /** What "Your rate" is beside the Simulation's median, said once in the Simulation panel. */
@@ -67,7 +66,7 @@ export const blendedReturnRow = (run: {
   label: GROWTH_RATE_TODAY.label,
   tip: `${GROWTH_RATE_TODAY.means} At today's mix a typical run compounds at about ${formatPercent(run.blendedMedianRate, 1)} a year, including your plan's inflation. Typical range of the average: 5-10% (bonds-heavy to equity-heavy).${
     growsAtOwnRates(run.preset)
-      ? ` Centred on ${MONEY_GUY_BASED_RATES}, so a typical run compounds at them. Every asset class moves by the same amount, which changes with age.`
+      ? ` Centred on Money Guy's rate, so a typical run compounds at it. Every asset class moves by the same amount, which changes with age.`
       : ""
   }`,
 });

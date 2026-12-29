@@ -10,7 +10,6 @@ import {
   WITHDRAWALS_START_LABEL,
 } from "@/lib/config/display-labels/withdrawal";
 import { WORST_RUNS } from "@/lib/config/display-labels/simulation-runs";
-import { MONEY_GUY_BASED_RATES } from "@/lib/config/display-labels/glide-path-names";
 import { GROWTH_CHOICE_NAME } from "@/lib/config/display-labels/growth-choice";
 import type { Meaning } from "@/server/tools/figures";
 
@@ -123,7 +122,7 @@ export const PLAN_SETTINGS_MEANINGS = {
   },
   growthChoice: {
     label: GROWTH_CHOICE_NAME,
-    means: `The active Retirement Profile's one growth choice: the fixed-return plan grows at its rate, and the Simulation's returns swing around the same rate. A mix grows at its own typical rate, plus the plan's inflation; Custom is the profile's own mix. Money Guy grows at ${MONEY_GUY_BASED_RATES}, which are not a forecast, and holds Balanced's mix, which sets only its swings.`,
+    means: `The active Retirement Profile's one growth choice: the fixed-return plan grows at its rate, and the Simulation's returns swing around the same rate. A mix grows at its own typical rate, plus the plan's inflation; Custom is the profile's own mix. Money Guy grows at one published rate for the whole plan, set by the primary person's age today, which is not a forecast. It holds Balanced's mix, which sets only its swings.`,
     calculation: "SIM-31",
   },
   mixWeight: {

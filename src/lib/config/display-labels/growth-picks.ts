@@ -7,7 +7,6 @@ import {
   HISTORY_LAST_YEAR,
 } from "@/lib/config/class-history";
 import {
-  MONEY_GUY_BASED_RATES,
   MONEY_GUY_PICK_SENTENCE,
   SIMULATION_PRESET_LABELS,
   pickHasNoMixOfItsOwn,
@@ -46,10 +45,10 @@ export const RETURNS_PICK_LABELS = {
     forecast: "Vanguard's forecast",
   } satisfies Record<ReturnSource, string>,
   unusedBecause: {
-    ownRates: "Not used: Money Guy grows at its own rates.",
+    ownRates: "Not used: Money Guy grows at its own rate.",
   },
   /** What the Simulation bar names instead while the run doesn't take the pick. */
   centredOn: {
-    ownRates: `Centred on ${MONEY_GUY_BASED_RATES}`,
+    ownRates: "Centred on Money Guy's rate",
   },
 } as const;

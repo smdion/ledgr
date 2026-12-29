@@ -133,7 +133,8 @@ describe("projection router — computeSimulation", () => {
   });
 
   it("on Money Guy, a typical run compounds at Money Guy's rate for today's age", async () => {
-    // At 35, retiring at 65: 10% less 0.1 of a point for each of the 15 years since 20.
+    // At 35: 10% less 0.1 of a point for each of the 15 years since 20 is 8.5%, compounded monthly.
+    const yearly = (1 + 0.085 / 12) ** 12 - 1;
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
@@ -146,11 +147,11 @@ describe("projection router — computeSimulation", () => {
         seed: 42,
       });
       expect(response.simulationInputs!.blendedMedianRate).toBeCloseTo(
-        0.085,
+        yearly,
         6,
       );
       const [today] = response.result!.deterministicProjection.projectionByYear;
-      expect(today!.returnRate).toBeCloseTo(0.085, 6);
+      expect(today!.returnRate).toBeCloseTo(yearly, 6);
     });
   });
 

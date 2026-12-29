@@ -193,7 +193,7 @@ export type ProjectionInput = {
   inflationShocks?: readonly number[];
   /** The returns a trial expects, by age (forecast-returns.ts); absent = `returnRates`. */
   forecastReturns?: ReadonlyMap<number, number>;
-  /** Age-indexed return rates (from return_rate_table). */
+  /** The profile's growth choice as yearly rates by age, inflation included. */
   returnRates: { label: string; rate: number }[];
   /** Social Security annual income from ssStartAge; ignored with socialSecurityEntries. */
   socialSecurityAnnual: number;

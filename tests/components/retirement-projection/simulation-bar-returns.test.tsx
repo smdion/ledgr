@@ -107,8 +107,6 @@ describe("the Simulation bar's top line", () => {
     expect(
       screen.queryByText(new RegExp(`^${RETURNS_PICK_LABELS.returns}:`)),
     ).toBeNull();
-    expect(
-      screen.getByText("Centred on yearly rates based on Money Guy's"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Centred on Money Guy's rate")).toBeInTheDocument();
   });
 });

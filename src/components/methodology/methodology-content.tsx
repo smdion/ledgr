@@ -152,7 +152,7 @@ export function MethodologyContent() {
           same for every glide path. Returns are growth above inflation, and
           each year&apos;s inflation goes on top, so a higher rate raises
           spending and returns alike, in the plan and the Simulation. On Money
-          Guy, growth keeps Money Guy&apos;s rates, which include inflation.
+          Guy, growth keeps Money Guy&apos;s rate, which includes inflation.
         </p>
 
         <AssetClassFiguresText />

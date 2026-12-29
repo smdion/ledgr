@@ -81,7 +81,7 @@ describe("ProfileGrowthCard", () => {
       ownRates: {
         source: {
           publisher: "Money Guy",
-          product: "yearly growth rates by age",
+          product: "growth rate by age",
           document: "Invented tool",
           date: "read on January 1, 2026",
           url: "https://example.test/tool",
@@ -89,11 +89,13 @@ describe("ProfileGrowthCard", () => {
         },
         startAge: 20,
         startRate: 0.1,
+        endAge: 65,
         endRate: 0.055,
         today: {
           age: 40,
           retirementAge: 60,
-          rate: 0.0775,
+          rate: 0.08,
+          growsInAYear: 0.083,
           mixRates: { now: 0.066, atRetirement: 0.061 },
         },
         onForecasts: true,
@@ -115,14 +117,14 @@ describe("ProfileGrowthCard", () => {
       name: "Money Guy",
     });
     expect(mix).toHaveTextContent(
-      "The plan grows at yearly rates based on Money Guy's, which include inflation, and the Simulation's returns swing around them: 10.0% up to age 20, sliding evenly to 5.5% when the plan retires, and 5.5% after. On this profile that is 7.8% a year now, at age 40. The slide ends at age 60.",
+      "The plan grows at one rate every year, before and after retirement, and the Simulation's returns swing around it. The primary person's age today sets it: 10.0% at 20 or younger, 0.1 pts lower for each year of age, 5.5% at 65 or older. It includes inflation. At age 40 that is 8.0%, compounded monthly, which grows 8.3% in a year. Each January the rate for the whole plan drops, until age 65.",
     );
     expect(mix).toHaveTextContent(
-      "These rates are based on Money Guy's, not on a forecast. On market history, the Balanced mix would grow at about 6.6% a year now and 6.1% at age 60, including your plan's inflation.",
+      "This is Money Guy's published rate, not a forecast. On market history, the Balanced mix would grow at about 6.6% a year now and 6.1% at age 60, including your plan's inflation.",
     );
     expect(mix).toHaveTextContent("swings from year to year come from");
     expect(mix).toHaveTextContent(
-      "Source: Money Guy, yearly growth rates by age. Invented tool, read on January 1, 2026. The page shows no date.",
+      "Source: Money Guy, growth rate by age. Invented tool, read on January 1, 2026. The page shows no date.",
     );
     // The mix underneath keeps its own source.
     expect(
@@ -136,12 +138,19 @@ describe("ProfileGrowthCard", () => {
         ...moneyGuy,
         ownRates: {
           ...moneyGuy.ownRates!,
-          today: { age: 70, retirementAge: 62, rate: 0.055, mixRates: null },
+          today: {
+            age: 70,
+            retirementAge: 62,
+            rate: 0.055,
+            growsInAYear: 0.056,
+            mixRates: null,
+          },
           onForecasts: false,
         },
       }),
     );
-    expect(mix).toHaveTextContent("This plan has retired, so that is 5.5%");
+    expect(mix).toHaveTextContent("At age 70 that is 5.5%, compounded monthly");
+    expect(mix).not.toHaveTextContent("Each January");
     expect(mix).not.toHaveTextContent("would grow at about");
   });
 
@@ -195,7 +204,7 @@ describe("ProfileGrowthCard", () => {
       }),
     );
     expect(
-      screen.getByText("Not used: Money Guy grows at its own rates."),
+      screen.getByText("Not used: Money Guy grows at its own rate."),
     ).toBeTruthy();
     onPickReturns.mockClear();
     fireEvent.click(screen.getByText("Vanguard's forecast"));
