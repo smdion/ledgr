@@ -8,6 +8,134 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 # v0.12
 
+## [0.12.2] - 2026-12-28
+
+v0.12.2 fixes answers that went wrong where two right steps didn't fit together. The plan now follows each job's dates, lets pay keep up with inflation, and draws savings in any year pay falls short. Each person has one Social Security amount. Money that is locked until 59½ is spent last, with its penalty shown. **Your plan's figures will probably change.** It upgrades from v0.12.1, v0.12.0, v0.11.4 or v0.11.3.
+
+### Upgrading
+
+**Before you upgrade:**
+
+1. **Back up the database itself.** On PostgreSQL, make a `pg_dump -Fc` dump. On SQLite, stop Ledgr and copy the database file, with any `-wal` or `-shm` file beside it.
+2. **Coming from an older version?** Read the Upgrading notes of each version in between too. If you run something older than v0.11.3, start v0.11.3 once first.
+
+**After you upgrade:**
+
+1. **Check each person's Social Security amount on Retirement.** It is now the monthly benefit at full retirement age, from your statement at ssa.gov. Ledgr converted the old "Benefit" as the check you expect from your start age. If you had typed the statement's full-age amount there, type it again.
+   - If a spouse's amount already held a spousal benefit, type only the benefit from that person's own work. Ledgr adds the spouse's part itself.
+2. **Check your jobs' first and last days.** The plan now pays each job between them, second jobs included. A job with no last day stops at the retirement age.
+3. **Check Pre-Retirement Raise.** Left blank, pay now follows inflation. Type 0% if you really expect no raises.
+4. **Check years you closed after a job change.** Ledgr recorded the last job's full-year pay. Compare Gross income on Historical with your W-2s, and type over it if it is wrong.
+5. **The first projection and Simulation take longer,** because Ledgr calculates them again.
+
+**What the database step does.** Coming from v0.12.1, Ledgr runs one step on start.
+
+- **Tag 0012: keeps one Social Security amount for each person.** It converts a stored "Benefit" to the amount at full retirement age that pays the same from the same start age, to within a few cents a year. An amount already stored for full retirement age is kept. If the step fails, nothing is changed and Ledgr doesn't start. The container log says why.
+
+**To go back:** stop Ledgr, restore the dump or copy you made, then start your old version. On SQLite, first remove any `-wal` or `-shm` file the upgraded database left.
+
+### Changed figures
+
+In each entry the new figure is the right one. All the households are made up.
+
+**Pay and saving in the plan**
+
+- **With no raise typed, pay follows inflation.** It stayed flat for life while prices rose. A single person of 28 on $65,000 read $656,317 at retirement, in today's dollars, and now reads $790,324. Their success rate goes from 95.2% to 98.2%. A raise you typed, 0% included, stays as typed.
+- **The plan pays every job between its first and last day.** It read one job for each person. Take a couple of 58 and 56, where one changes jobs in July. Their pay from the second year read $60,000 and now reads $206,000. Their success rate goes from 38.4% to 61.4%.
+- **A working year that pay doesn't cover now draws savings.** Ledgr said nothing about the shortfall. Take a couple where one has retired and the other earns $60,000. They were $46,610 short in 2026, and the plan showed $0 drawn.
+  - In such a year, IRA and other saving you pay from the bank stops first. Saving taken from your paycheck goes on.
+  - If you typed a 0% raise, pay can fall behind your budget later in the plan. Those years now draw savings too, so your success rate can drop.
+- **Each employer match stays with the contribution that earns it.** Two people with a 401(k) shared one pool. One earned $3,800 and read $0, while the other read $6,600 and had earned $2,800. The household's total doesn't change.
+- **A flat employer amount goes on when you put in nothing yourself.** If your spouse had a match, it stopped after the plan's first year. One couple's employer money from 2027 read $2,800 a year, and now reads $4,600.
+- **A stock plan's discount no longer counts on ordinary brokerage money at the same job.** With $10,000 a year in a 15% plan and $5,000 in a brokerage, it read $2,647.06. It now reads $1,764.71.
+
+**Retirement income and spending**
+
+- **Social Security follows your start age.** The "Benefit" was paid as typed at any age. $3,000 a month at full retirement age, started at 62, read $36,000 a year and now reads $25,200.
+- **A spouse with little or no benefit of their own gets up to half of the other's.** With $3,000 a month for one and none for the other, both starting at 67, the spouse read $0. They now read $18,000 a year.
+- **Money locked until 59½ is spent last, with its 10% penalty shown.** Before, the plan could leave spending unpaid instead. A person retired at 49 with all their money locked read 0% success. They now read 100%, with $3,994 of penalty in the first year.
+  - An HSA can now pay for living costs before 65, with its 20% penalty. It sat locked while the plan ran out of money.
+  - Retirement money opens in the year its owner turns 60. Converted Roth money counts as locked until then.
+- **A mortgage payment linked to a budget line stays flat until it is paid off.** It rose with inflation. A retired couple with $2,000 a month for 12 more years ended with $1,882,711, and now ends with $2,061,679.
+
+**Relocation**
+
+- **A move isn't safe if it makes you draw locked retirement money.** That covers a large purchase, and living costs after the move. Say someone of 26 on $58,000 moves to a place that costs more than their take-home pay. The earliest safe year read 2026 and now reads 2049.
+- **The balance after a move now includes a purchase paid from locked money.** It was left unpaid, so the balance read too high.
+
+**Taxes and pay**
+
+- **A Traditional IRA contribution is deducted when the law allows it.** Ledgr took no deduction. A married couple with one earner on $110,000 and $7,500 in the other spouse's IRA read $7,520 of federal tax. They now read $6,620.
+  - With a plan at work, the deduction shrinks as income rises. Someone single on $95,000 with 10% in a 401(k) deducts $4,130 of $7,500 in 2026, and pays $908.60 less.
+- **Paydays follow "A known payday".** Someone paid on the 15th and the last day read 12 checks by June 20, and now reads 11. Year-to-date pay and the next pay date follow.
+- **Salary Profile's household income leaves out a job that has ended.** One couple read $195,000 after one of them stopped work, and now reads $90,000.
+
+**This year's income**
+
+- **A year with a job change counts both jobs.** $120,000 until June and $140,000 from July read $140,000, and now reads $130,000. Two jobs at once are added together. Historical, Net Worth, Milestones, Compare Years, the chat and the Close year window follow.
+  - If your first job this year isn't in Ledgr, this year reads only the months you entered. Add the earlier job, or type the year's salary on Historical.
+- **In January, Net Worth's yearly comparison no longer counts last year's paychecks.** On January 10, one 401(k) row read $11,538.46 behind, and now reads $461.54 behind.
+
+**The Dashboard, Contributions and Net Worth**
+
+- **The Dashboard's savings target uses the household's average age,** as Benchmarks does. For a couple of 42 and 40 on $110,000 it read $407,000, and now reads $368,500.
+- **With no Performance record, what is in so far is counted to today.** On March 7, one couple's first 401(k) read the whole year's $24,000. It now reads $4,339.73.
+- **The year-end estimate counts yearly amounts that aren't in yet.** An IRA with $271.23 in, of $1,500 planned, read $271.23. It now reads $1,500.
+- **Contributions' Year-end counts the checks paid since Performance was last updated.** This moves for people without the Portfolio permission, and for accounts marked inactive on Performance. One read $4,230.77, and now reads $5,000.
+- **A household with no pay gets no accumulator or Wealth Score.** A retired couple with $1,290,000 read "Under Accumulator". They now see a dash.
+- **Portfolio's Quick Look no longer counts deposits as gains.** With $34,900 put in and a flat market, this year's gain read $34,900. It now reads $0.
+- **A new account joins Performance at its next snapshot.** An account opened after your first closed year was left out of Performance, and of the next close.
+
+**Mortgages**
+
+- **Months left, payoff date and interest start from your lender's balance,** if you link one. A loan the lender put at $300,000 and the schedule at $317,637 read 324 months left. It now reads 283.
+  - The refinance comparison follows. In that case it read $22,473 saved, and now reads $45,075 more in cost.
+
+### Added
+
+- **Performance starts by itself.** Save a snapshot on Portfolio, and this year appears with its Update and Close buttons. Before, a new install had no way to start it.
+- **Taxes shows a "Traditional IRA deduction" line,** and Reference Data shows the income ranges for 2025 to 2027.
+- **A job with no last day gets a note under the Projection,** asking for the day.
+- **A "Follow inflation" button clears a typed raise.**
+
+### Changed
+
+- **Performance shows "—", not $0, for a year nobody has typed into.**
+- **The Projection's tooltips name the owner of each account,** and list Roth and Traditional money apart.
+- **The plan's "doesn't include" list now names** Roth conversion ladders, 72(t) payments and the five-year clocks.
+- **"Pay doesn't cover spending" replaces "A paycheck is gone",** and "Start of year" and "End of year" replace BoY and EoY.
+- **Many tips and instructions are corrected,** on Retirement, Savings, Benchmarks and Settings.
+
+### Removed
+
+- **"Withdraw what pay doesn't cover",** under Retirement Profile → Timeline. Every year now follows one rule.
+- **"Allow early-withdrawal penalty on this account",** on Contributions. The plan always spends open money first.
+- **"Latest conversion year",** on Tax Buckets and Performance. Nothing in the plan needs it now.
+- **The "Historical (already paid)" tick on extra mortgage payments.**
+- **Eight Quick Look figures that counted deposits,** such as the 52-week change, best month and volatility.
+
+### Fixed
+
+- **Pages no longer ask for data you may not see.** Without the Portfolio permission, Portfolio, Net Worth, the Dashboard and other pages made calls that failed.
+- **18 packages are updated.**
+
+### If you run your own scripts
+
+This is only for scripts that call `/api/trpc`. `docs/API_ROUTERS.md` lists today's procedures.
+
+- `retirementSettings.upsert` and `retirementProfilePeople.upsertPerson` no longer take `socialSecurityMonthly`. `socialSecurityPia` is the one amount. `projection.computeProjection` adds `socialSecurityMonthlyAtStart` for each person.
+- `performance.performanceAccounts.create` and `update` ignore `allowPenalizedWithdrawals`.
+- The projection's settings and answers no longer have `avoidPenalizedWithdrawals`, `penaltyAvoidedShortfall` or `penaltyLockedStillExcluded`.
+- `projection.computeRelocationFiProjection`: `blended.problem` replaces `blended.succeeds`. It is null when the move works, and otherwise says why not.
+- `performance.createAccount` is removed. Saving a snapshot makes the record.
+- `performance.computeSummary`: its yearly rows gain `nothingTyped`. Its lifetime `gains`, `contributions`, `match`, `fees` and `distributions` can be null.
+- `projection.readings.getPerformance`: each year's money in and out, fees and gain are in `flows`, null when nobody typed into the year.
+- `latestConversionYear` is no longer returned by `performance.computeSummary`, `projection.readings.getTaxBuckets` or `investments.listBasisSuggestions`. `taxBuckets.updateRothBasis` and `batchUpdateRothBasis` ignore it.
+- `netWorth.computeDetailedHistory`: `ytdRatio` is null, not 0, for the year in progress when no job has pay.
+- `contribution.computeSummary` no longer returns `ytdDataStale` on its account types.
+
+---
+
 ## [0.12.1] - 2026-12-28
 
 v0.12.1 is a small release that corrects figures. The plan now handles Medicare, the senior deduction and ESPP shares better, and asks for a Retirement budget before it gives a verdict. Relocation describes one move throughout. Contributions counts a 27th payday, after-tax 401(k) money and what an ESPP discount is really worth. "→ Fund" keeps a budget item's amount. **It upgrades from v0.12.0, v0.11.4 or v0.11.3.**
