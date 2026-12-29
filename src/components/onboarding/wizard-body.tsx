@@ -1,5 +1,11 @@
 import { WelcomeStep } from "@/components/onboarding/welcome-step";
-import type { PersonDraft, JobDraft, AdminDraft, Step } from "./wizard-state";
+import {
+  withoutPerson,
+  type PersonDraft,
+  type JobDraft,
+  type AdminDraft,
+  type Step,
+} from "./wizard-state";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import type { FirstRetirementValues } from "@/components/retirement/first-retirement-settings";
 import { AdminStep } from "./admin-step";
@@ -71,6 +77,11 @@ export function WizardBody({
         <PeopleStep
           people={people}
           setPeople={setPeople}
+          removePerson={(index) => {
+            const left = withoutPerson({ people, jobs }, index);
+            setPeople(left.people);
+            setJobs(left.jobs);
+          }}
           filingStatus={filingStatus}
           setFilingStatus={setFilingStatus}
         />

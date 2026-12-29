@@ -1,10 +1,17 @@
 /**
- * Onboarding router tests — getOnboardingStatus, completeOnboarding,
+ * Onboarding router tests — getOnboardingStatus, saveSetup's gate (what it
+ * stores is in fresh-install-cases.ts, on both databases),
  * getFirstRunState, createLocalAdmin, getOidcStatus.
  */
 import "./setup-mocks";
 import { vi, describe, it, expect, afterEach } from "vitest";
-import { createTestCallerFor, seedPerson, seedAppSetting } from "./setup";
+import {
+  createTestCallerFor,
+  createViewerSessionWithPermissions,
+  seedPerson,
+  seedAppSetting,
+} from "./setup";
+import { PERMISSIONS } from "@/lib/config/permissions";
 import { settingsRouter } from "@/server/routers/settings";
 import { withCaller } from "../helpers/with-caller";
 
@@ -48,27 +55,94 @@ describe("settings.getOnboardingStatus", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// completeOnboarding
+// saveSetup: who may call it, and the first-admin gate
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe("settings.completeOnboarding", () => {
-  it("sets onboarding_completed and returns { ok: true }", async () => {
-    await withCaller(createTestCaller, async ({ caller }) => {
-      const result = await caller.settings.completeOnboarding();
-      expect(result).toEqual({ ok: true });
+/** The least setup can save: one person and a filing status, every other step skipped. */
+const oneSaver: Parameters<
+  Awaited<
+    ReturnType<typeof createTestCaller>
+  >["caller"]["settings"]["saveSetup"]
+>[0] = {
+  people: [{ name: "Robin", dateOfBirth: "1985-01-01", isPrimaryUser: true }],
+  filingStatus: "Single",
+  jobs: [],
+  retirement: null,
+  taxDataSync: false,
+};
 
-      // Now getOnboardingStatus should return true
-      const check = await caller.settings.getOnboardingStatus();
-      expect(check.complete).toBe(true);
+describe("settings.saveSetup", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("completes setup", async () => {
+    await withCaller(createTestCaller, async ({ caller }) => {
+      await caller.settings.saveSetup(oneSaver);
+      expect(await caller.settings.getOnboardingStatus()).toEqual({
+        complete: true,
+      });
     });
   });
 
-  it("is idempotent — calling twice doesn't throw", async () => {
+  it.each([
+    ["signed out", null],
+    [
+      "from a viewer who holds every permission",
+      createViewerSessionWithPermissions([...PERMISSIONS]),
+    ],
+  ])("is refused %s, and stores nothing", async (_who, session) => {
+    const { caller, db, cleanup } = await createTestCaller(session);
+    try {
+      await expect(caller.settings.saveSetup(oneSaver)).rejects.toThrow();
+      const sqliteSchema = await import("@/lib/db/schema-sqlite");
+      expect(db.select().from(sqliteSchema.people).all()).toEqual([]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("refuses a household with nobody in it, and a job for nobody", async () => {
     await withCaller(createTestCaller, async ({ caller }) => {
-      await caller.settings.completeOnboarding();
-      await caller.settings.completeOnboarding();
-      const check = await caller.settings.getOnboardingStatus();
-      expect(check.complete).toBe(true);
+      await expect(
+        caller.settings.saveSetup({ ...oneSaver, people: [] }),
+      ).rejects.toThrow();
+      await expect(
+        caller.settings.saveSetup({
+          ...oneSaver,
+          jobs: [
+            {
+              personIndex: 1,
+              employerName: "Example Works",
+              salary: 85_000,
+              payPeriod: "biweekly",
+            },
+          ],
+        }),
+      ).rejects.toThrow(/isn't in the list/);
+      expect(await caller.settings.getOnboardingStatus()).toEqual({
+        complete: false,
+      });
+    });
+  });
+
+  it("is refused once setup is complete", async () => {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
+      seedAppSetting(db, "onboarding_completed", true);
+      await expect(caller.settings.saveSetup(oneSaver)).rejects.toThrow(
+        /already saved/,
+      );
+    });
+  });
+
+  it("leaves the first-admin gate open while nobody could sign in", async () => {
+    vi.stubEnv("AUTH_AUTHENTIK_ISSUER", "");
+    await withCaller(createTestCaller, async ({ caller, db }) => {
+      seedAppSetting(db, "onboarding_completed", false);
+      await caller.settings.saveSetup(oneSaver);
+      expect(await caller.settings.getFirstRunState()).toEqual({
+        adminNeeded: true,
+      });
     });
   });
 });
@@ -124,7 +198,7 @@ describe("settings.getFirstRunState", () => {
 
   it("says no once onboarding is complete under OIDC, with no local admin", async () => {
     await withCaller(createTestCaller, async ({ caller }) => {
-      await caller.settings.completeOnboarding();
+      await caller.settings.saveSetup(oneSaver);
       expect(await caller.settings.getFirstRunState()).toEqual({
         adminNeeded: false,
       });

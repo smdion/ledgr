@@ -80,43 +80,47 @@ export function runMigrator(env: Record<string, string> = {}): void {
   if (result.status !== 0) throw childFailure("db-migrate.ts", result);
 }
 
-/** The wizard's steps (createLocalAdmin, then Finish), then saving the
- *  Retirement settings. Returns the household's one person. */
-async function firstRun(install: FreshInstall): Promise<number> {
-  await install.caller(null).settings.createLocalAdmin({
+type SetupAnswers = Parameters<Caller["settings"]["saveSetup"]>[0];
+
+/** What setup collects from one saver, Robin, who left the Retirement budget and Social
+ *  Security blank. */
+const answers = {
+  people: [{ name: "Robin", dateOfBirth: "1985-06-15", isPrimaryUser: true }],
+  filingStatus: "HOH",
+  jobs: [
+    {
+      personIndex: 0,
+      employerName: "Employer",
+      salary: 90_000,
+      payPeriod: "monthly",
+    },
+  ],
+  retirement: {
+    settings: {
+      retirementAge: 65,
+      endAge: 95,
+      returnAfterRetirement: "0.05",
+      annualInflation: "0.025",
+    },
+  },
+  taxDataSync: false,
+} satisfies SetupAnswers;
+
+/** The wizard's two saves: the first admin, then everything it asked. */
+async function firstRun(
+  install: FreshInstall,
+  sent: SetupAnswers = answers,
+): Promise<void> {
+  await createFirstAdmin(install);
+  await install.caller(firstAdminSession).settings.saveSetup(sent);
+}
+
+const createFirstAdmin = (install: FreshInstall) =>
+  install.caller(null).settings.createLocalAdmin({
     name: "First Admin",
     email: "admin@fresh.local",
     password: "Fresh-install-pass-1",
   });
-  const admin = install.caller(firstAdminSession);
-  const person = await admin.people.create({
-    name: "Robin",
-    dateOfBirth: "1985-06-15",
-    isPrimaryUser: true,
-  });
-  const job = await admin.jobs.create({
-    personId: person!.id,
-    employerName: "Employer",
-    startDate: "2026-01-05",
-  });
-  const [baseline] = await admin.salaryProfile.list();
-  await admin.salaryProfile.update({
-    id: baseline!.id,
-    salaries: {
-      ...baseline!.salaries,
-      [String(job!.id)]: { ...BLANK_SALARY_ENTRY, salary: 90_000 },
-    },
-  });
-  await admin.settings.completeOnboarding();
-  await admin.retirement.retirementSettings.upsert({
-    personId: person!.id,
-    retirementAge: 65,
-    endAge: 95,
-    returnAfterRetirement: "0.05",
-    annualInflation: "0.025",
-  });
-  return person!.id;
-}
 
 /** Register every case. `fresh` returns a newly migrated empty database. */
 export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
@@ -158,15 +162,6 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
         id: profile!.id,
         retirementBudgetAmount: 48_000,
       });
-      // It skipped the filing status question too.
-      expect(await admin.projection.computeProjection({})).toEqual({
-        result: null,
-        notConfigured: "no_filing_status",
-      });
-      await admin.settings.appSettings.upsert({
-        key: SK_TAX_FILING_STATUS,
-        value: "Single",
-      });
       const { result } = await admin.projection.computeCoastFireSimulation({});
       expect(result).not.toBeNull();
       expect(result!.probesRun).toBeGreaterThan(0);
@@ -206,17 +201,104 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
   );
 
   it(
-    "first run (admin, onboarding, retirement settings) leaves a Retirement profile",
+    "setup stores the people, their pay with the W-4 box, the filing status and a Retirement profile",
     async () => {
       const install = await fresh();
-      const personId = await firstRun(install);
+      await firstRun(install, {
+        ...answers,
+        people: [
+          { name: "Sasha", dateOfBirth: "1987-01-01" },
+          ...answers.people,
+        ],
+      });
       const admin = install.caller(firstAdminSession);
+      const people = await admin.people.list();
+      expect(people.map((p) => [p.name, p.isPrimaryUser])).toEqual([
+        ["Sasha", false],
+        ["Robin", true],
+      ]);
+      const jobs = (await admin.jobs.list()).filter((j) => !j.isSpeculative);
+      expect(jobs).toMatchObject([
+        { personId: people[0]!.id, employerName: "Employer" },
+      ]);
+      const [salaryProfile] = await admin.salaryProfile.list();
+      expect(salaryProfile!.salaries).toEqual({
+        [String(jobs[0]!.id)]: {
+          ...BLANK_SALARY_ENTRY,
+          salary: 90_000,
+          payPeriod: "monthly",
+          w4FilingStatus: "HOH",
+        },
+      });
+      const settings = await admin.settings.appSettings.list();
+      expect(settings.find((s) => s.key === SK_TAX_FILING_STATUS)?.value).toBe(
+        "HOH",
+      );
       const profiles = await admin.retirement.retirementProfiles.list();
       expect(profiles).toHaveLength(1);
       const rows = await admin.retirement.retirementSettings.list();
-      expect(rows.find((r) => r.personId === personId)?.profileId).toBe(
-        profiles[0]!.id,
+      expect(rows.map((r) => [r.personId, r.profileId])).toEqual(
+        people.map((p) => [p.id, profiles[0]!.id]),
       );
+    },
+    timeout,
+  );
+
+  it(
+    "setup with its Income and Retirement steps skipped makes no job and no Retirement profile",
+    async () => {
+      const install = await fresh();
+      await firstRun(install, { ...answers, jobs: [], retirement: null });
+      const admin = install.caller(firstAdminSession);
+      expect(await admin.people.list()).toHaveLength(1);
+      expect((await admin.jobs.list()).filter((j) => !j.isSpeculative)).toEqual(
+        [],
+      );
+      expect(await admin.retirement.retirementProfiles.list()).toEqual([]);
+    },
+    timeout,
+  );
+
+  it(
+    "a setup save that fails near its end stores nothing; sent again it saves once, even twice at once",
+    async () => {
+      const install = await fresh();
+      await createFirstAdmin(install);
+      const admin = install.caller(firstAdminSession);
+      const stored = async () => ({
+        people: await install.count("people"),
+        jobs: await install.count("jobs"),
+        settings: await install.count("app_settings"),
+        salaries: (await admin.salaryProfile.list()).map((p) => p.salaries),
+        retirement: await install.count("retirement_settings"),
+      });
+      const before = await stored();
+      // Refused where the retirement settings are written, after the people and jobs.
+      const { annualInflation: _left, ...noInflation } =
+        answers.retirement.settings;
+      await expect(
+        admin.settings.saveSetup({
+          ...answers,
+          retirement: { settings: noInflation },
+        }),
+      ).rejects.toThrow(/needs its inflation rate/);
+      expect(await stored()).toEqual(before);
+      expect(await admin.settings.getOnboardingStatus()).toEqual({
+        complete: false,
+      });
+
+      const both = await Promise.allSettled([
+        admin.settings.saveSetup(answers),
+        admin.settings.saveSetup(answers),
+      ]);
+      expect(both.map((r) => r.status).sort()).toEqual([
+        "fulfilled",
+        "rejected",
+      ]);
+      await expect(admin.settings.saveSetup(answers)).rejects.toThrow(
+        /already saved/,
+      );
+      expect((await admin.people.list()).map((p) => p.name)).toEqual(["Robin"]);
     },
     timeout,
   );
@@ -225,20 +307,11 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
     "a typed Retirement budget gives setup its first answer, marked for the Social Security not entered",
     async () => {
       const install = await fresh();
-      await firstRun(install);
+      await firstRun(install, {
+        ...answers,
+        retirement: { ...answers.retirement, retirementBudgetAmount: 48_000 },
+      });
       const admin = install.caller(firstAdminSession);
-      const [profile] = await admin.retirement.retirementProfiles.list();
-      await admin.retirement.retirementProfiles.update({
-        id: profile!.id,
-        retirementBudgetAmount: 48_000,
-      });
-      // Skipping the filing status question leaves the answer step asking for it.
-      const unasked = await admin.projection.readings.getPlanVerdict();
-      expect(unasked.baseline).toMatchObject({ why: "no_filing_status" });
-      await admin.settings.appSettings.upsert({
-        key: SK_TAX_FILING_STATUS,
-        value: "Single",
-      });
       const { baseline, notes } =
         await admin.projection.readings.getPlanVerdict();
       // Nothing saved, so the first retirement year (born 1985, retiring at 65) has no money.

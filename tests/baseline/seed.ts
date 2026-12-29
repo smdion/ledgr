@@ -349,7 +349,6 @@ export async function seedHousehold(
     endAge,
   });
   await replaceReturnRates(call, h.returnRates);
-  await call.settings.completeOnboarding();
 
   return {
     people,

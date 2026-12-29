@@ -9,10 +9,11 @@ import * as schema from "@/lib/db/schema";
 import { hashPassword } from "@/lib/auth/password";
 import { onboardingWizardDone, firstRunState } from "@/server/data/first-run";
 import { lockForTransaction } from "@/server/data/lock-row";
-import { adoptFirstRetirementProfile } from "@/server/services/profiles/first-retirement-profile";
+import {
+  firstHouseholdInput,
+  saveFirstHousehold,
+} from "@/server/services/household/first-household";
 import type { DbOrTx } from "@/lib/db";
-import { upsertSetting } from "@/server/data/settings";
-import { SK_ONBOARDING_COMPLETED } from "@/lib/constants/settings-keys";
 
 /** Refuse unless the install still needs its first admin (first-run.ts). */
 async function requireAdminNeeded(db: DbOrTx): Promise<void> {
@@ -33,16 +34,12 @@ export const onboardingProcedures = {
   }),
 
   /**
-   * Mark onboarding done; retirement settings saved during it become the first Retirement
-   * profile, "Current Retirement", made active.
+   * First-time setup's one save: the people, filing status, jobs with their pay, first Retirement
+   * profile and tax-data choice, all or nothing. Refused once a person exists or setup is complete.
    */
-  completeOnboarding: adminProcedure.mutation(async ({ ctx }) => {
-    await upsertSetting(ctx.db, SK_ONBOARDING_COMPLETED, true);
-    // A no-op in practice: the wizard's first settings save made the first profile.
-    // With no ages to give, it refuses a settings row still outside a profile.
-    await adoptFirstRetirementProfile(ctx.db);
-    return { ok: true };
-  }),
+  saveSetup: adminProcedure
+    .input(firstHouseholdInput)
+    .mutation(({ ctx, input }) => saveFirstHousehold(ctx, input)),
 
   /** Signed-out callers read this too: /login and the wizard offer
    *  "Create the first admin" only while it says so. */

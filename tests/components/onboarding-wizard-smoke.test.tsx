@@ -41,8 +41,7 @@ beforeEach(() => {
   onComplete.mockClear();
   onSaveStart.mockClear();
   setQuery("settings.getFirstRunState", { adminNeeded: false });
-  // A fresh install has one baseline Salary Profile with no entries.
-  setQuery("salaryProfile.list", [{ id: 1, name: "Baseline", salaries: {} }]);
+  setQuery("settings.getOnboardingStatus", { complete: false });
   setQuery(VERDICT, {
     baseline: {
       holds: false,
@@ -55,13 +54,10 @@ beforeEach(() => {
     },
     notes: [MARK],
   });
-  let nextPersonId = 41;
-  setMutationResult("people.create", () => ({ id: nextPersonId++ }));
-  let nextJobId = 51;
-  setMutationResult("jobs.create", () => ({ id: nextJobId++ }));
   setMutationResult("settings.createLocalAdmin", { id: 1 });
-  setMutationResult("retirement.retirementSettings.upsert", { profileId: 7 });
 });
+
+const saves = () => mutationCalls("settings.saveSetup");
 
 const click = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole("button", { name }));
@@ -183,7 +179,7 @@ describe("first-run setup", () => {
     fill(/Projection through age/, "93");
     fill(/Retirement budget/, "60000");
     expect(onSaveStart).not.toHaveBeenCalled();
-    expect(mutationCalls("people.create")).toEqual([]);
+    expect(saves()).toEqual([]);
     click("See your first answer");
 
     expect(
@@ -198,41 +194,40 @@ describe("first-run setup", () => {
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
     expect(onSaveStart).toHaveBeenCalledTimes(1);
 
-    expect(mutationCalls("settings.appSettings.upsert")).toEqual([
-      { key: "tax_filing_status", value: "MFJ" },
-    ]);
-    expect(mutationCalls("people.create")).toMatchObject([
-      { name: "Robin", dateOfBirth: expect.stringMatching(/^1984/) },
-      { name: "Sasha", dateOfBirth: expect.stringMatching(/^1986/) },
-    ]);
-    expect(mutationCalls("jobs.create")).toMatchObject([
-      { personId: 41, employerName: "Northwind Clinic" },
-      { personId: 42, employerName: "Harbor Schools" },
-    ]);
-    // Salaries go into the baseline Salary Profile, one entry per new job,
-    // each its own patch (the profile's other entries stay as stored).
-    expect(mutationCalls("salaryProfile.patchEntry")).toEqual([
-      { id: 1, jobId: 51, fields: expect.objectContaining({ salary: 98000 }) },
-      { id: 1, jobId: 52, fields: expect.objectContaining({ salary: 71000 }) },
-    ]);
-    expect(mutationCalls("salaryProfile.update")).toEqual([]);
-    // The blank Social Security isn't sent: it stays "not entered".
-    expect(mutationCalls("retirement.retirementSettings.upsert")).toEqual([
+    expect(saves()).toEqual([
       {
-        personId: 41,
-        retirementAge: 65,
-        endAge: 93,
-        returnAfterRetirement: "0.07",
-        annualInflation: "0.03",
+        people: [
+          { name: "Robin", dateOfBirth: "1984-01-01", isPrimaryUser: true },
+          { name: "Sasha", dateOfBirth: "1986-01-01", isPrimaryUser: false },
+        ],
+        filingStatus: "MFJ",
+        jobs: [
+          {
+            personIndex: 0,
+            employerName: "Northwind Clinic",
+            salary: 98000,
+            payPeriod: "biweekly",
+          },
+          {
+            personIndex: 1,
+            employerName: "Harbor Schools",
+            salary: 71000,
+            payPeriod: "biweekly",
+          },
+        ],
+        // The blank Social Security isn't sent: it stays "not entered".
+        retirement: {
+          settings: {
+            retirementAge: 65,
+            endAge: 93,
+            returnAfterRetirement: "0.07",
+            annualInflation: "0.03",
+          },
+          retirementBudgetAmount: 60000,
+        },
+        taxDataSync: true,
       },
     ]);
-    expect(mutationCalls("retirement.retirementProfiles.update")).toEqual([
-      { id: 7, retirementBudgetAmount: 60000 },
-    ]);
-    expect(mutationCalls("settings.taxDataSync.setEnabled")).toEqual([
-      { enabled: true },
-    ]);
-    expect(mutationCalls("settings.completeOnboarding")).toHaveLength(1);
 
     expect(onComplete).not.toHaveBeenCalled();
     click("Go to Dashboard");
@@ -248,7 +243,7 @@ describe("first-run setup", () => {
     fill(/Projection through age/, "60");
     click("See your first answer");
     expect(screen.getByRole("alert")).toHaveTextContent(/above the retirement/);
-    expect(mutationCalls("people.create")).toEqual([]);
+    expect(saves()).toEqual([]);
   });
 
   it("without a Retirement budget, the answer says what it needs", async () => {
@@ -264,7 +259,9 @@ describe("first-run setup", () => {
     expect(
       await screen.findByRole("link", { name: "Set the amount" }),
     ).toBeInTheDocument();
-    expect(mutationCalls("retirement.retirementProfiles.update")).toEqual([]);
+    expect(saves()).toMatchObject([
+      { retirement: { retirementBudgetAmount: undefined } },
+    ]);
   });
 
   it("skipping Retirement saves the rest and goes to the Dashboard", async () => {
@@ -272,9 +269,32 @@ describe("first-run setup", () => {
     await toRetirement();
     click("Skip");
     await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
-    expect(mutationCalls("people.create")).toHaveLength(1);
-    expect(mutationCalls("retirement.retirementSettings.upsert")).toEqual([]);
-    expect(mutationCalls("settings.completeOnboarding")).toHaveLength(1);
+    expect(saves()).toMatchObject([
+      { people: [{ name: "Robin" }], retirement: null },
+    ]);
+  });
+
+  it("someone removed after the Income step takes their jobs with them", async () => {
+    renderWizard();
+    click("Get Started");
+    addPerson("Robin", "1984");
+    addPerson("Sasha", "1986");
+    files("Single");
+    next();
+    addJob("0", "Northwind Clinic", "98000");
+    addJob("1", "Harbor Schools", "71000");
+    click("Back");
+    fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[0]!);
+    next();
+    next();
+    click("Skip");
+    await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
+    expect(saves()).toMatchObject([
+      {
+        people: [{ name: "Sasha", isPrimaryUser: true }],
+        jobs: [{ personIndex: 0, employerName: "Harbor Schools" }],
+      },
+    ]);
   });
 
   it("keeps its buttons off until the Dashboard has closed it, so nothing saves twice", async () => {
@@ -289,7 +309,7 @@ describe("first-run setup", () => {
     expect(screen.getByRole("button", { name: "Skip" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Saving..." })).toBeDisabled();
     click("Skip");
-    expect(mutationCalls("people.create")).toHaveLength(1);
+    expect(saves()).toHaveLength(1);
     close();
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Skip" })).toBeEnabled(),
@@ -297,7 +317,7 @@ describe("first-run setup", () => {
   });
 
   it("a failed save stays on the step and says why", async () => {
-    setMutationError("people.create", new Error("The database is locked"));
+    setMutationError("settings.saveSetup", new Error("The database is locked"));
     renderWizard();
     await toRetirement();
     fill(/Retirement age/, "65");
@@ -312,17 +332,17 @@ describe("first-run setup", () => {
     expect(onComplete).not.toHaveBeenCalled();
   });
 
-  it("each new job's W-4 box starts from the filing status the household gave", async () => {
+  it("moves on when the save was stored but its answer was lost", async () => {
+    setMutationError("settings.saveSetup", new Error("Failed to fetch"));
+    setQuery("settings.getOnboardingStatus", { complete: true });
     renderWizard();
     await toRetirement();
-    click("Skip");
-    await waitFor(() => expect(onComplete).toHaveBeenCalled());
-    expect(mutationCalls("salaryProfile.patchEntry")).toEqual([
-      {
-        id: 1,
-        jobId: 51,
-        fields: expect.objectContaining({ w4FilingStatus: "Single" }),
-      },
-    ]);
+    fill(/Retirement age/, "65");
+    fill(/Projection through age/, "93");
+    click("See your first answer");
+    expect(
+      await screen.findByText(/^With no savings entered yet/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Failed to fetch")).toBeNull();
   });
 });

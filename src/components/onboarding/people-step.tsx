@@ -9,11 +9,13 @@ import { FilingStatusQuestion } from "./filing-status-question";
 export function PeopleStep({
   people,
   setPeople,
+  removePerson,
   filingStatus,
   setFilingStatus,
 }: {
   people: PersonDraft[];
   setPeople: (p: PersonDraft[]) => void;
+  removePerson: (index: number) => void;
   filingStatus: ReturnFilingStatus | null;
   setFilingStatus: (status: ReturnFilingStatus | null) => void;
 }) {
@@ -58,15 +60,6 @@ export function PeopleStep({
     setBirthYear("");
     setNameError(null);
     setBirthYearError(null);
-  };
-
-  const removePerson = (index: number) => {
-    const updated = people.filter((_, i) => i !== index);
-    // Ensure first person is still primary
-    if (updated.length > 0 && !updated.some((p) => p.isPrimaryUser)) {
-      updated[0] = { ...updated[0]!, isPrimaryUser: true };
-    }
-    setPeople(updated);
   };
 
   return (
