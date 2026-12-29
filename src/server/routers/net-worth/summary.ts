@@ -152,9 +152,8 @@ export const summaryProcedures = {
             totalLiabilities: mortgageBalance + otherLiabilities,
             wealthScoreMarket: currentRow.wealthScoreMarket,
             wealthScoreCostBasis: currentRow.wealthScoreCostBasis,
-            aawScoreMarket: currentRow.aawScoreMarket,
-            aawScoreCostBasis: currentRow.aawScoreCostBasis,
             scoreIncomeNeeded: currentRow.scoreIncomeNeeded,
+            vsIncomeEarned: currentRow.vsIncomeEarned,
             fiProgress: currentRow.fiProgress,
             homeValueConservative: currentRow.houseValueCostBasis,
           }

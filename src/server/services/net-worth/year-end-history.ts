@@ -389,8 +389,7 @@ async function computeYearEndHistory(
       // Placeholders — computed in final pass
       wealthScoreMarket: 0,
       wealthScoreCostBasis: 0,
-      aawScoreMarket: 0,
-      aawScoreCostBasis: 0,
+      vsIncomeEarned: { market: null, costBasis: null, years: 0, needed: [] },
       fiProgress: null,
       fiTarget: null,
       fiTargetNotRecorded: false,
@@ -399,14 +398,13 @@ async function computeYearEndHistory(
       houseValueCostBasis: 0, // overwritten in final pass
       averageAge: 0,
       effectiveIncome: 0,
-      lifetimeEarnings: 0,
       annualExpenses: 0,
       fiRate: 0,
       fiRateIsDefault: false,
     });
   }
 
-  yearEndWealthMetrics(history, settings, people, mortgageLoans, fiBasis);
+  yearEndWealthMetrics(history, people, mortgageLoans, fiBasis);
   const fiCovers = applyRecordedFiTargets(history, nwRows, currentYear);
   return {
     rows: history,

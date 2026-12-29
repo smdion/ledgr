@@ -62,14 +62,12 @@ export const historyProcedures = {
         // Pre-computed metrics (single computation path)
         wealthScoreMarket: row.wealthScoreMarket,
         wealthScoreCostBasis: row.wealthScoreCostBasis,
-        aawScoreMarket: row.aawScoreMarket,
-        aawScoreCostBasis: row.aawScoreCostBasis,
+        vsIncomeEarned: row.vsIncomeEarned,
         fiProgress: row.fiProgress,
         fiTarget: row.fiTarget,
         fiTargetNotRecorded: row.fiTargetNotRecorded,
         averageAge: row.averageAge,
         effectiveIncome: row.effectiveIncome,
-        lifetimeEarnings: row.lifetimeEarnings,
       }));
 
       return { years: history, primaryBirthYear };

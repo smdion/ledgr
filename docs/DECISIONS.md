@@ -77,6 +77,8 @@ Settled product and architecture choices. A changed decision replaces its entry;
 ## Money Guy
 
 - **AAW and PAW keep their names.** (12-21)
+- **The Wealth Score is Money Guy's accumulator score,** with their bands and a three-year average income. No score shows without income. (12-27)
+- **Net Worth keeps the share of income earned beside it,** under its own name and with the years on record. (12-29)
 - **Money Guy's and Fidelity's checkpoint tables both stay.** (11-02)
 
 ## Code and releases
@@ -171,7 +173,6 @@ All 12-27 unless dated.
 
 - Where Ledgr mirrors Money Guy, it matches what they publish.
 - Growth follows Know Your Number: one rate, set by the primary person's age today. Balanced supplies the swings.
-- The Wealth Score becomes Money Guy's accumulator score, with their bands and a three-year average income. No score shows without income.
 - The savings target and a couple's accumulator score use the household's average age.
 - A card shows Money Guy's five levels of wealth above the Order of Operations. Money Guy's names are credited. The tests Money Guy doesn't publish are stated on the card as Ledgr's own.
 

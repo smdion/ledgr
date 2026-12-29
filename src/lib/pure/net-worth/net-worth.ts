@@ -1,10 +1,8 @@
 /**
  * Net worth with the home at market value (NW+) or cost + improvements (NW-), plus
- * Wealth Score (NW ÷ lifetime earnings), AAW (Money Guy's expected NW; ≥2 PAW,
- * ≤0.5 UAW) and FI Progress (NW ÷ expenses/FI rate).
+ * the Wealth Score (NW ÷ Money Guy's expected NW) and FI Progress (NW ÷ expenses/FI rate).
  */
 import type { NetWorthInput, NetWorthResult } from "./net-worth.types";
-import { safeDivide } from "../../utils/math";
 import { toNumber } from "../../utils/numbers";
 import { expectedNetWorth } from "./expected-net-worth";
 import { computeFiTarget, fiProgressAgainst } from "./fi-target";
@@ -20,7 +18,7 @@ export function profileFiRate(profile: { fiRate: string | null } | undefined) {
 }
 
 /**
- * A year's income for the wealth formula and lifetime earnings: gross pretax, else AGI
+ * A year's income for the wealth formula: gross pretax, else AGI
  * (it nets out pre-tax deferrals, shrinking the target for the biggest savers), else 0
  * where $0 was recorded and null where the income isn't known.
  */
@@ -65,7 +63,6 @@ export function calculateNetWorth(input: NetWorthInput): NetWorthResult {
     otherLiabilities,
     averageAge,
     effectiveIncome,
-    lifetimeEarnings,
     annualExpenses,
     fiRate,
     fiSpending,
@@ -98,26 +95,12 @@ export function calculateNetWorth(input: NetWorthInput): NetWorthResult {
   const netWorth = netWorthMarket;
   const totalAssets = liquidAssets + homeValueEstimated;
 
-  // Wealth Score: net worth as % of lifetime earnings (savings efficiency)
-  // Computed for both market and cost basis views; null when the earnings aren't known, or
-  // there are none: a score measures net worth against pay.
-  const scoreAgainst = (netWorthView: number, divisor: number | null) =>
-    divisor === null ? null : safeDivide(netWorthView, divisor, null);
-  const wealthScoreMarket = scoreAgainst(netWorthMarket, lifetimeEarnings);
-  const wealthScoreCostBasis = scoreAgainst(
-    netWorthCostBasis,
-    lifetimeEarnings,
-  );
-
-  // AAW Score: Money Guy formula — (avgAge × income) / (10 + yearsUntil40)
-  // Score >= 2.0 = PAW, 1.0 = AAW, <= 0.5 = UAW (thresholds, not in formula)
-  // Computed for both market and cost basis views; null with no income, or none known
-  const expected =
-    effectiveIncome === null
-      ? null
-      : expectedNetWorth(averageAge, effectiveIncome);
-  const aawScoreMarket = scoreAgainst(netWorthMarket, expected);
-  const aawScoreCostBasis = scoreAgainst(netWorthCostBasis, expected);
+  // Wealth Score, for the market and cost basis views; null with no income, or none known
+  const expected = expectedNetWorth(averageAge, effectiveIncome);
+  const wealthScoreMarket =
+    expected === null ? null : netWorthMarket / expected;
+  const wealthScoreCostBasis =
+    expected === null ? null : netWorthCostBasis / expected;
 
   const fiTarget = computeFiTarget(annualExpenses, fiSpending, fiRate);
   const fiProgress = fiProgressAgainst(fiTarget, portfolioTotal + cash);
@@ -130,8 +113,6 @@ export function calculateNetWorth(input: NetWorthInput): NetWorthResult {
     totalLiabilities,
     wealthScoreMarket,
     wealthScoreCostBasis,
-    aawScoreMarket,
-    aawScoreCostBasis,
     fiProgress,
     fiTarget,
     warnings,

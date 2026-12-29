@@ -8,7 +8,7 @@ export const NET_WORTH_TIPS = {
   lineChart:
     "Multi-line view: Net Worth (thick indigo line), Portfolio (red line), House (blue line), Cash (amber line), Liabilities (dashed purple line). Current year marked with *.",
   journeyToAbundance:
-    "From The Millionaire Next Door, with Money Guy's change below 40. Average Accumulator of Wealth = age × average income ÷ (10 + the years left until 40). From 40 on, that is ÷ 10. Age is your household's average. Prodigious = 2x that. Lines show your portfolio and net worth against these benchmarks.",
+    "From The Millionaire Next Door, with Money Guy's change below 40. Average Accumulator of Wealth = age × income ÷ (10 + the years left until 40). From 40 on, that is ÷ 10. Age is your household's average. Income is its average over the last three years. Prodigious = 2x that. Lines show your portfolio and net worth against these benchmarks.",
   yearOverYear:
     "Net worth breakdown by year with dollar and percentage changes",
   taxLocationPie:
@@ -26,7 +26,9 @@ export const FINANCIAL_INDEPENDENCE_TIPS = {
 /** The metrics row's tips. */
 export const NET_WORTH_METRICS_TIPS = {
   wealthScore:
-    "Wealth Score = net worth as % of lifetime earnings. AAW Score = net worth ÷ the Money Guy wealth formula (age × gross income ÷ (10 + years until 40)): 2.0+ = PAW, 0.5 or less = UAW, average in between.",
+    "Money Guy's score. It compares your net worth with what's typical for your age and income, averaged over the last three years. 1× is average, 2× is prodigious.",
+  vsIncomeEarned:
+    "Your net worth as a share of all the income on record. It depends on how many years you've entered, so compare it with your own past years, not with other people.",
   marketVsCost:
     "The two views differ only in the home. Market value counts its estimated value. Cost basis counts its purchase price plus improvements.",
 };

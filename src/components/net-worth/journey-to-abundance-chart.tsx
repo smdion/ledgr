@@ -25,17 +25,6 @@ import { journeySummary } from "./journey-to-abundance-chart.summary";
 
 import type { ChartXAxisMode } from "./net-worth-line-chart";
 
-/** The AAW Score's expected net worth, at the row's own average age and income. Null where
- *  the income isn't known: a gap in both benchmark lines. */
-function benchmarkWealth(h: HistoryRow, displayAge: number): number | null {
-  if (h.effectiveIncome === null) return null;
-  if (h.effectiveIncome <= 0) return 0;
-  return expectedNetWorth(
-    h.averageAge > 0 ? h.averageAge : displayAge,
-    h.effectiveIncome,
-  );
-}
-
 export function JourneyToAbundanceChart({
   history,
   primaryBirthYear,
@@ -49,7 +38,8 @@ export function JourneyToAbundanceChart({
   const chartData = useMemo(() => {
     return history.map((h) => {
       const displayAge = h.year - primaryBirthYear; // X-axis: primary person's age
-      const avgWealth = benchmarkWealth(h, displayAge);
+      // The Wealth Score's own benchmark. No score that year: a gap in both benchmark lines.
+      const avgWealth = expectedNetWorth(h.averageAge, h.effectiveIncome);
       return {
         year: h.year,
         age: displayAge,
@@ -65,9 +55,7 @@ export function JourneyToAbundanceChart({
   if (chartData.length < 2) return null;
 
   // Check if we have income data for the benchmarks
-  const hasIncome = chartData.some(
-    (d) => d.avgWealth !== null && d.avgWealth > 0,
-  );
+  const hasIncome = chartData.some((d) => d.avgWealth !== null);
 
   return (
     <Card

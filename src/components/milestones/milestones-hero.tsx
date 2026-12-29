@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { Card, ProgressBar } from "@/components/ui/card";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { formatCurrency, formatNumber } from "@/lib/utils/format";
+import {
+  formatCurrency,
+  formatNumber,
+  formatWealthScore,
+} from "@/lib/utils/format";
 import {
   milestoneTimeline,
   nextUpMilestones,
@@ -153,11 +157,11 @@ export function MilestonesHero({
               )}
               {since.wealthScore && (
                 <div className="flex justify-between gap-2">
-                  <dt className="text-muted">Wealth score</dt>
+                  <dt className="text-muted">Wealth Score</dt>
                   <dd className="tabular-nums">
-                    {formatNumber(since.wealthScore[0], 2)}× →{" "}
+                    {formatWealthScore(since.wealthScore[0])} →{" "}
                     <span className="text-primary font-medium">
-                      {formatNumber(since.wealthScore[1], 2)}×
+                      {formatWealthScore(since.wealthScore[1])}
                     </span>
                   </dd>
                 </div>

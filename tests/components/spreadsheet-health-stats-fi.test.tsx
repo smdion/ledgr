@@ -38,14 +38,12 @@ const year = (
   ytdRatio: 1,
   wealthScoreMarket: 0.5,
   wealthScoreCostBasis: 0.5,
-  aawScoreMarket: 1,
-  aawScoreCostBasis: 1,
+  vsIncomeEarned: { market: 1.2, costBasis: 1.1, years: 3, needed: [] },
   fiProgress: 0.25,
   fiTarget: 400000,
   fiTargetNotRecorded: false,
   averageAge: 40,
   effectiveIncome: 80000,
-  lifetimeEarnings: 800000,
   ...fields,
 });
 

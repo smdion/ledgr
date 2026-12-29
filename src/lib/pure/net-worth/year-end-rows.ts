@@ -99,14 +99,19 @@ export type YearEndRow = {
    *  for the year in progress with no job's pay (`paidShareOfYear`). */
   ytdRatio: number | null;
   // Computed wealth metrics (single computation path — all consumers read these)
-  /** Net worth / lifetime earnings (savings efficiency %): market value, cost basis. */
+  /** The Wealth Score, Money Guy's accumulator score: market value, cost basis. */
   wealthScoreMarket: number | null;
   wealthScoreCostBasis: number | null;
-  /** Money Guy's enhanced Millionaire Next Door score: market value, cost basis. */
-  aawScoreMarket: number | null;
-  aawScoreCostBasis: number | null;
-  /** The years whose unknown income leaves each score null; absent when neither is. */
-  scoreIncomeNeeded?: { wealth: number[]; aaw: number[] };
+  /** The years whose unknown income leaves the score null; absent when none does. */
+  scoreIncomeNeeded?: number[];
+  /** Net worth ÷ all the income on record through this year (`netWorthVsIncomeEarned`): market
+   *  value and cost basis, the years with pay behind it, and the years whose income it needs. */
+  vsIncomeEarned: {
+    market: number | null;
+    costBasis: number | null;
+    years: number;
+    needed: number[];
+  };
   /** (portfolioTotal + cash) / fiTarget; null with no target. */
   fiProgress: number | null;
   /** computeFiTarget's; null when Social Security covers the Retirement budget.
@@ -123,10 +128,8 @@ export type YearEndRow = {
   // Inputs used for computed metrics (for display / debugging)
   /** Average age across all household members for this year. */
   averageAge: number;
-  /** Gross pretax income (AGI where gross wasn't recorded), optionally 3yr averaged; null: unknown. */
+  /** The income the Wealth Score measures against, a three-year average; null: unknown. */
   effectiveIncome: number | null;
-  /** Cumulative gross income (AGI where gross wasn't recorded) through this year; null: unknown. */
-  lifetimeEarnings: number | null;
   /** Annual expenses from budget. */
   annualExpenses: number;
   /** The active Retirement Profile's FI rate. */
@@ -485,8 +488,7 @@ export function storedYearEndRows({
       // Placeholders — set by yearEndWealthMetrics once all rows are built
       wealthScoreMarket: 0,
       wealthScoreCostBasis: 0,
-      aawScoreMarket: 0,
-      aawScoreCostBasis: 0,
+      vsIncomeEarned: { market: null, costBasis: null, years: 0, needed: [] },
       fiProgress: null,
       fiTarget: null,
       fiTargetNotRecorded: false,
@@ -495,7 +497,6 @@ export function storedYearEndRows({
       houseValueCostBasis: 0, // overwritten by yearEndWealthMetrics
       averageAge: 0,
       effectiveIncome: 0,
-      lifetimeEarnings: 0,
       annualExpenses: 0,
       fiRate: 0,
       fiRateIsDefault: false,

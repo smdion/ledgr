@@ -5,10 +5,17 @@
 
 import { useMemo } from "react";
 import { Card } from "@/components/ui/card";
-import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
+import {
+  formatCurrency,
+  formatDate,
+  formatPercent,
+  formatWealthScore,
+} from "@/lib/utils/format";
 import { PERFORMANCE_STALE_DAYS } from "@/lib/constants";
 import {
   FI_TARGET_LABELS,
+  VS_INCOME_EARNED_LABEL,
+  WEALTH_SCORE_LABEL,
   PERF_CATEGORY_DEFAULT,
   PERF_CATEGORY_BROKERAGE,
   FI_TARGET_NOT_RECORDED_LABEL,
@@ -33,7 +40,7 @@ type RowDef = {
   isFlowMetric: boolean;
   /** When set, the accessor above is ignored and this pair of market/cost-basis
    *  accessors is used instead, chosen by the `useMarketValue` toggle. Drives
-   *  the Wealth/AAW score rows without branching on `row.label` in the renderer. */
+   *  the two score rows without branching on `row.label` in the renderer. */
   accessorCostBasis?: {
     market: (row: DetailedHistoryRow) => number | null;
     costBasis: (row: DetailedHistoryRow) => number | null;
@@ -42,8 +49,8 @@ type RowDef = {
 
 const STAT_ROWS: RowDef[] = [
   {
-    label: "Wealth Score",
-    format: (v) => formatPercent(v),
+    label: WEALTH_SCORE_LABEL,
+    format: formatWealthScore,
     accessor: (r) => r.wealthScoreMarket,
     isFlowMetric: false,
     accessorCostBasis: {
@@ -52,13 +59,13 @@ const STAT_ROWS: RowDef[] = [
     },
   },
   {
-    label: "AAW Score",
-    format: (v) => v.toFixed(1),
-    accessor: (r) => r.aawScoreMarket,
+    label: VS_INCOME_EARNED_LABEL,
+    format: (v) => formatPercent(v),
+    accessor: (r) => r.vsIncomeEarned.market,
     isFlowMetric: false,
     accessorCostBasis: {
-      market: (r) => r.aawScoreMarket,
-      costBasis: (r) => r.aawScoreCostBasis,
+      market: (r) => r.vsIncomeEarned.market,
+      costBasis: (r) => r.vsIncomeEarned.costBasis,
     },
   },
   {

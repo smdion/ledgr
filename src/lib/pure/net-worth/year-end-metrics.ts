@@ -1,49 +1,75 @@
+import { WEALTH_FORMULA_INCOME_YEARS } from "@/lib/constants";
 import { parseLocalDateOnly } from "@/lib/utils/date";
-import { parseAppSettings } from "@/lib/pure/household/app-settings";
 import { homeValueAtCostBasis } from "./home-value";
 import { calculateNetWorth, wealthFormulaIncome } from "./net-worth";
 import type { YearEndRow } from "./year-end-rows";
 import type { FiBasis } from "./fi-basis";
 import { householdAverageAge } from "@/lib/pure/household/age";
 
-/** The years' income added up; null when any year's isn't known. */
-const totalIncome = (years: readonly YearEndRow[]) =>
-  years.reduce<number | null>((sum, year) => {
+/** The income a year's Wealth Score measures against: Money Guy's average of the last three
+ *  years, or of those on record. 0 in a year with no pay, which has no score. Null while any of
+ *  the years averaged isn't known: `needed` names them. */
+function wealthScoreIncome(
+  row: YearEndRow,
+  history: readonly YearEndRow[],
+): { income: number | null; needed: number[] } {
+  if (wealthFormulaIncome(row) === 0) return { income: 0, needed: [] };
+  const averaged = history.filter(
+    (h) =>
+      h.year <= row.year && h.year > row.year - WEALTH_FORMULA_INCOME_YEARS,
+  );
+  const needed: number[] = [];
+  let total = 0;
+  for (const year of averaged) {
     const income = wealthFormulaIncome(year);
-    return sum === null || income === null ? null : sum + income;
-  }, 0);
+    if (income === null) needed.push(year.year);
+    else total += income;
+  }
+  return {
+    income: needed.length > 0 ? null : total / averaged.length,
+    needed,
+  };
+}
 
-const unknownIncomeYears = (years: readonly YearEndRow[]) =>
-  years.filter((y) => wealthFormulaIncome(y) === null).map((y) => y.year);
+/** Net worth as a share of all the income on record through a year. `years` counts the years
+ *  with pay behind it: the share depends on how far back the record goes. Both shares are null
+ *  with no pay on record, or while a year's income isn't known (`needed` names those years). */
+export function netWorthVsIncomeEarned(
+  row: Pick<YearEndRow, "year" | "netWorthMarket" | "netWorthCostBasis">,
+  history: readonly YearEndRow[],
+): YearEndRow["vsIncomeEarned"] {
+  const needed: number[] = [];
+  let earned = 0;
+  let years = 0;
+  for (const past of history) {
+    if (past.year > row.year) continue;
+    const income = wealthFormulaIncome(past);
+    if (income === null) needed.push(past.year);
+    else if (income > 0) {
+      earned += income;
+      years += 1;
+    }
+  }
+  const known = needed.length === 0 && earned > 0;
+  return {
+    market: known ? row.netWorthMarket / earned : null,
+    costBasis: known ? row.netWorthCostBasis / earned : null,
+    years,
+    needed,
+  };
+}
 
 export function yearEndWealthMetrics(
   history: YearEndRow[],
-  settings: { key: string; value: unknown }[],
   people: { dateOfBirth: string }[],
   mortgageLoans: { isActive: boolean; propertyValuePurchase: string | null }[],
   basis: FiBasis,
 ) {
-  const setting = parseAppSettings(settings);
-  const useSalaryAverage = setting("use_salary_average_3_year", 0) === 1;
-
-  // Sort by year for cumulative lifetime earnings
   history.sort((a, b) => a.year - b.year);
-  for (const [index, row] of history.entries()) {
+  for (const row of history) {
     const averageAge = householdAverageAge(people, row.year);
-
-    // One income for the wealth formula and lifetime earnings. An unknown year takes its
-    // place in the average, and leaves it and every later year's lifetime earnings unknown.
-    const soFar = history.slice(0, index + 1);
-    const recent = useSalaryAverage
-      ? soFar.filter((h) => wealthFormulaIncome(h) !== 0).slice(-3)
-      : [];
-    const averaged = recent.length > 0 ? recent : [row];
-    const total = totalIncome(averaged);
-    const effectiveIncome = total === null ? null : total / averaged.length;
-    const lifetimeEarnings = totalIncome(soFar);
-    const wealth = unknownIncomeYears(soFar);
-    if (wealth.length > 0)
-      row.scoreIncomeNeeded = { wealth, aaw: unknownIncomeYears(averaged) };
+    const { income: effectiveIncome, needed } = wealthScoreIncome(row, history);
+    if (needed.length > 0) row.scoreIncomeNeeded = needed;
 
     const houseValueCostBasis = homeValueAtCostBasis(
       mortgageLoans,
@@ -68,7 +94,6 @@ export function yearEndWealthMetrics(
       otherLiabilities: row.otherLiabilities,
       averageAge,
       effectiveIncome,
-      lifetimeEarnings,
       annualExpenses: basis.annualExpenses,
       fiRate: basis.fiRate,
       asOfDate: parseLocalDateOnly(row.yearEndDate),
@@ -77,16 +102,14 @@ export function yearEndWealthMetrics(
 
     row.wealthScoreMarket = result.wealthScoreMarket;
     row.wealthScoreCostBasis = result.wealthScoreCostBasis;
-    row.aawScoreMarket = result.aawScoreMarket;
-    row.aawScoreCostBasis = result.aawScoreCostBasis;
     row.fiProgress = result.fiProgress;
     row.fiTarget = result.fiTarget;
     row.netWorthMarket = result.netWorthMarket;
     row.netWorthCostBasis = netWorthCostBasis;
+    row.vsIncomeEarned = netWorthVsIncomeEarned(row, history);
     row.houseValueCostBasis = houseValueCostBasis;
     row.averageAge = averageAge;
     row.effectiveIncome = effectiveIncome;
-    row.lifetimeEarnings = lifetimeEarnings;
     row.annualExpenses = basis.annualExpenses;
     row.fiRate = basis.fiRate;
     row.fiRateIsDefault = basis.fiRateIsDefault;

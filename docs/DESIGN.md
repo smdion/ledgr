@@ -281,7 +281,6 @@ The history is one reader, `buildYearEndHistory` (`src/server/services/net-worth
 
 - **A home with no mortgage counts as $0**, because the value has no place to live without a loan row.
 - `net_worth_annual` is not the single source for a closed year. The reader prefers the account rows for the investment total, the loan's schedule for the mortgage, and the property-tax table for that figure. Some of its columns have no reader.
-- The Wealth Score divides by lifetime earnings, so it is wrong until every working year is entered. A second score beside it uses a different formula.
 
 ## The budget and the two budget apps
 
@@ -600,7 +599,8 @@ These nine choices say how a stock plan's statement becomes Performance figures.
 - Where two published sources differ, a household setting picks one for every surface: the checkpoints by age, and the savings-rate target.
 - The savings-rate milestone counts the employer match below a high-income line and leaves it out above. It is judged to whole percents, so 14.5% meets 15% (`meetsRateTarget`).
 - The savings target uses the household's average age, on the Dashboard and on Milestones.
-- Net Worth shows two scores: the Wealth Score, net worth over lifetime earnings, and the AAW score, Money Guy's formula on the household's average age. Neither shows without income. The Milestones card named "Wealth Score" shows the AAW score. **Changes.**
+- The Wealth Score is Money Guy's accumulator score, on the household's average age and its income averaged over the last three years. Net Worth, the Dashboard and Milestones read one figure. It doesn't show without income.
+- Net Worth shows a second figure, Net worth vs. income earned: net worth as a share of all the income on record. It depends on how many years are entered, so it says how many, and no milestone reads it.
 
 ### Relocation's purchases
 
@@ -680,7 +680,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 - The "Money Guy" choice is one rate for the whole plan, set by the primary person's age today, as Money Guy publishes it. Balanced supplies its swings.
 - The Simulation runs 1,000 trials on one seed per plan, if they fit in the 30-second limit; if not, the largest round count that does. The headline and the strategy comparison share one run.
 - Changes by year belong to the profile.
-- The Wealth Score goes, and Money Guy's accumulator score (today's AAW score) takes its place.
 - A Milestones card shows Money Guy's five levels of wealth. The tests Money Guy does not publish are named on the card as Ledgr's own.
 - The Projection's notes say what the plan did. Notes about unreadable stored values go at the stop.
 - The tax lines behind a year are shown to everyone, not only in an admin mode.

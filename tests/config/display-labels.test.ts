@@ -6,6 +6,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { wealthScoreTier, withHsaCoverage } from "@/lib/config/display-labels";
+import { formatWealthScore } from "@/lib/utils/format";
 import {
   BLENDED_RETURN_TILE,
   blendedReturnRow,
@@ -61,29 +62,27 @@ describe("wealthScoreTier", () => {
     expect(result.tier).toBe("paw");
   });
 
-  it("returns AAW between the UAW and PAW bands", () => {
-    const result = wealthScoreTier(1.5);
+  it("returns close from 1.5 to under 2", () => {
+    expect(wealthScoreTier(1.5).tier).toBe("close");
+    expect(wealthScoreTier(1.99).tier).toBe("close");
+  });
+
+  it("returns AAW from 1 to under 1.5", () => {
+    const result = wealthScoreTier(1);
     expect(result.tier).toBe("aaw");
     expect(result.label).toContain("AAW");
     expect(result.shortLabel).toContain("AAW");
+    expect(wealthScoreTier(1.49).tier).toBe("aaw");
   });
 
-  it("returns AAW just above one half", () => {
-    expect(wealthScoreTier(0.51).tier).toBe("aaw");
-    expect(wealthScoreTier(0.9).tier).toBe("aaw");
+  it("returns below under 1, zero and negative net worth included", () => {
+    for (const score of [0.99, 0.5, 0, -0.4])
+      expect(wealthScoreTier(score).tier).toBe("below");
   });
+});
 
-  it("returns UAW at one half or less", () => {
-    const result = wealthScoreTier(0.5);
-    expect(result.tier).toBe("uaw");
-    expect(result.label).toContain("UAW");
-    expect(result.shortLabel).toContain("UAW");
-  });
-
-  it("returns UAW at zero", () => {
-    const result = wealthScoreTier(0);
-    expect(result.tier).toBe("uaw");
-  });
+it("formatWealthScore keeps two decimals, so 1.96 doesn't read as 2", () => {
+  expect(formatWealthScore(1.96)).toBe("1.96×");
 });
 
 describe("unresolvedLumpSumNote", () => {

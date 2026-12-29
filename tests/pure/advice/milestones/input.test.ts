@@ -36,7 +36,7 @@ describe("input builders", () => {
       // Employer money included: $25,000 of their own and a $5,000 match.
       perfContributions: 30_000,
       perfGainLoss: 18_000,
-      aawScoreMarket: 1.1,
+      wealthScoreMarket: 1.1,
       fiProgress: 0.16,
       mortgageBalance: 210_000,
       otherLiabilities: 0,
@@ -91,7 +91,7 @@ describe("input builders", () => {
       grossIncome: 90_000,
       perfContributions: null,
       perfGainLoss: null,
-      aawScoreMarket: 1,
+      wealthScoreMarket: 1,
       fiProgress: 0.05,
       mortgageBalance: 0,
       otherLiabilities: 0,

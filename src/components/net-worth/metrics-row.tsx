@@ -3,55 +3,78 @@
 import { Card, Metric, ProgressBar } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
 import { NET_WORTH_METRICS_TIPS } from "@/lib/config/display-labels/net-worth";
-import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import {
+  formatCurrency,
+  formatPercent,
+  formatWealthScore,
+} from "@/lib/utils/format";
 import {
   FI_TARGET_LABELS,
   FI_TARGET_RULE,
+  VS_INCOME_EARNED_LABEL,
+  WEALTH_SCORE_LABEL,
+  incomeOnRecordNote,
   scoreNeedsIncomeNote,
   wealthScoreTier,
 } from "@/lib/config/display-labels";
 import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 
-/** Why a score is a dash; nothing when it has every year's income. */
-function NeedsIncome({ score, years }: { score: string; years?: number[] }) {
-  if (!years || years.length === 0) return null;
-  return (
-    <p className="text-muted text-xs">{scoreNeedsIncomeNote(score, years)}</p>
-  );
-}
-
-function AawBar({ score }: { score: number }) {
-  const tier = wealthScoreTier(score);
+function WealthScoreBar({ score }: { score: number }) {
+  const { tier, label } = wealthScoreTier(score);
   return (
     <div className="mt-2">
       <ProgressBar
         value={Math.min(score, 4) / 4}
-        label={tier.label}
-        variant={
-          tier.tier === "uaw"
-            ? "danger"
-            : tier.tier === "paw" || score >= 1
-              ? "success"
-              : "warning"
-        }
+        label={label}
+        variant={tier === "below" ? "warning" : "success"}
       />
     </div>
   );
 }
 
+/** One score with its own tip: its value, or a dash and the years whose income it needs. */
+function ScoreLine({
+  label,
+  tip,
+  value,
+  incomeNeeded = [],
+}: {
+  label: string;
+  tip: string;
+  value: string | null;
+  incomeNeeded: number[] | undefined;
+}) {
+  return (
+    <>
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-muted text-sm">
+          {label} <HelpTip text={tip} />
+        </span>
+        <span className="text-2xl font-bold">{value ?? "—"}</span>
+      </div>
+      {incomeNeeded.length > 0 && (
+        <p className="text-muted text-xs">
+          {scoreNeedsIncomeNote(label, incomeNeeded)}
+        </p>
+      )}
+    </>
+  );
+}
+
 export function MetricsRow({
   wealthScore,
-  aawScore,
   scoreIncomeNeeded,
+  vsIncomeEarned,
   fiProgress,
   fiTarget,
   netWorthMarket,
   netWorthCostBasis,
 }: {
   wealthScore: number | null;
-  aawScore: number | null;
-  /** The years whose unknown income leaves a score null. */
-  scoreIncomeNeeded: { wealth: number[]; aaw: number[] } | undefined;
+  /** The years whose unknown income leaves the score null. */
+  scoreIncomeNeeded: number[] | undefined;
+  /** Net worth ÷ the income on record, the years behind it, and those it still needs. */
+  vsIncomeEarned: { share: number | null; years: number; needed: number[] };
   fiProgress: number | null;
   fiTarget: number | null;
   netWorthMarket: number;
@@ -59,30 +82,31 @@ export function MetricsRow({
 }) {
   return (
     <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-3">
-      <Card
-        title={
-          <>
-            Wealth Metrics <HelpTip text={NET_WORTH_METRICS_TIPS.wealthScore} />
-          </>
-        }
-      >
-        <div className="space-y-2">
-          <div className="flex items-baseline justify-between">
-            <span className="text-muted text-sm">Wealth Score</span>
-            <span className="text-2xl font-bold">
-              {wealthScore === null ? "—" : formatPercent(wealthScore)}
-            </span>
-          </div>
-          <NeedsIncome score="Wealth Score" years={scoreIncomeNeeded?.wealth} />
-          <div className="flex items-baseline justify-between">
-            <span className="text-muted text-sm">AAW Score</span>
-            <span className="text-2xl font-bold">
-              {aawScore === null ? "—" : `${aawScore.toFixed(1)}x`}
-            </span>
-          </div>
-          <NeedsIncome score="AAW Score" years={scoreIncomeNeeded?.aaw} />
+      <Card title="Wealth Metrics">
+        <ScoreLine
+          label={WEALTH_SCORE_LABEL}
+          tip={NET_WORTH_METRICS_TIPS.wealthScore}
+          value={wealthScore === null ? null : formatWealthScore(wealthScore)}
+          incomeNeeded={scoreIncomeNeeded}
+        />
+        {wealthScore !== null && <WealthScoreBar score={wealthScore} />}
+        <div className="mt-3">
+          <ScoreLine
+            label={VS_INCOME_EARNED_LABEL}
+            tip={NET_WORTH_METRICS_TIPS.vsIncomeEarned}
+            value={
+              vsIncomeEarned.share === null
+                ? null
+                : formatPercent(vsIncomeEarned.share)
+            }
+            incomeNeeded={vsIncomeEarned.needed}
+          />
+          {vsIncomeEarned.share !== null && (
+            <p className="text-muted text-xs">
+              {incomeOnRecordNote(vsIncomeEarned.years)}
+            </p>
+          )}
         </div>
-        {aawScore !== null && <AawBar score={aawScore} />}
       </Card>
 
       <Card

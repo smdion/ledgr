@@ -1,30 +1,40 @@
 // Wealth progress labels: the wealth score's tiers and milestone statuses.
 
-import { WEALTH_TIER_PAW_MIN, WEALTH_TIER_UAW_MAX } from "@/lib/constants";
+import {
+  WEALTH_TIER_AVERAGE_MIN,
+  WEALTH_TIER_CLOSE_MIN,
+  WEALTH_TIER_PAW_MIN,
+} from "@/lib/constants";
 import { formatList } from "@/lib/utils/format-list";
 
 // ---------------------------------------------------------------------------
 // Wealth score tier labels (shared by MetricsRow + Financial Checkup)
 // ---------------------------------------------------------------------------
 
-type WealthTier = "paw" | "aaw" | "uaw";
+type WealthTier = "paw" | "close" | "aaw" | "below";
 
-/** Derive the wealth tier and display label from a wealth-formula score
- *  (net worth ÷ expected net worth). PAW at 2× or more, UAW at ½ or less,
- *  AAW in between — The Millionaire Next Door's bands. */
-export function wealthScoreTier(aawScore: number): {
+/** The band a Wealth Score (net worth ÷ expected net worth) falls in, and its label.
+ *  The bands are Money Guy's: 2× Prodigious, 1.5× close to it, 1× Average, and under 1×. */
+export function wealthScoreTier(score: number): {
   tier: WealthTier;
   label: string;
   shortLabel: string;
 } {
-  if (aawScore >= WEALTH_TIER_PAW_MIN) {
+  if (score >= WEALTH_TIER_PAW_MIN) {
     return {
       tier: "paw",
       label: "PAW — Prodigious Accumulator",
       shortLabel: "PAW — Prodigious",
     };
   }
-  if (aawScore > WEALTH_TIER_UAW_MAX) {
+  if (score >= WEALTH_TIER_CLOSE_MIN) {
+    return {
+      tier: "close",
+      label: "Close to Prodigious",
+      shortLabel: "Close to Prodigious",
+    };
+  }
+  if (score >= WEALTH_TIER_AVERAGE_MIN) {
     return {
       tier: "aaw",
       label: "AAW — Average Accumulator",
@@ -32,15 +42,23 @@ export function wealthScoreTier(aawScore: number): {
     };
   }
   return {
-    tier: "uaw",
-    label: "UAW — Under Accumulator",
-    shortLabel: "UAW — Under",
+    tier: "below",
+    label: "Below average",
+    shortLabel: "Below average",
   };
 }
 
 /** Beside a finalized year's FI target when none was recorded at finalize. */
 export const FI_TARGET_NOT_RECORDED_LABEL =
   "Today's target: not recorded at finalize";
+
+/** Net Worth's two scores, as every surface names them. */
+export const WEALTH_SCORE_LABEL = "Wealth Score";
+export const VS_INCOME_EARNED_LABEL = "Net worth vs. income earned";
+
+/** Under Net worth vs. income earned: how much of a working life the share covers. */
+export const incomeOnRecordNote = (years: number) =>
+  `Over ${years} ${years === 1 ? "year" : "years"} of income on record`;
 
 /** Under a score's dash: the years whose gross income it needs. */
 export const scoreNeedsIncomeNote = (score: string, years: readonly number[]) =>
