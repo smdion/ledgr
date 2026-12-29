@@ -339,7 +339,7 @@ export const partYearFields = (
 };
 
 /** An over-limit row's value and yearly money as configured (the cap pass cut it): the engine
- *  caps the configured money each year and overflows the rest. */
+ *  caps the configured money each year. */
 export function configuredFields(
   row: Pick<CappedRowFields, "cap"> & {
     contributionValue: string | number | null;

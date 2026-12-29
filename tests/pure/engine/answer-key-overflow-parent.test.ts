@@ -1,12 +1,12 @@
 /**
- * Answer key, the year's overflow by parent (ENG-10, ENG-12): money over its
- * IRS limit or account cap is still its parent's money, so Portfolio's goes
+ * Answer key, the year's overflow by parent (ENG-10, ENG-12): money over the
+ * household's own account cap is still its parent's money, so Portfolio's goes
  * to a Portfolio brokerage (a projected one when the household has none) and
- * Retirement's to a Retirement brokerage. The rate ceiling scales Retirement
- * money only, a gap year cuts Portfolio's as Portfolio saving, and a slot
- * too small for the overflow trims Retirement's part first. Through the
- * engine, the 60-63 catch-up (LIM-04) ends at 64, and that year is the
- * first overflow year. Invented households only.
+ * Retirement's to a Retirement brokerage. Money over an IRS limit goes to
+ * neither. The rate ceiling scales Retirement money only, a gap year cuts
+ * Portfolio's as Portfolio saving, and a slot too small for the overflow trims
+ * Retirement's part first. Through the engine, the 60-63 catch-up (LIM-04)
+ * ends at 64. Invented households only.
  */
 import { assert, describe, expect, it } from "vitest";
 import { cents } from "../../fixtures/answer-key";
@@ -45,7 +45,7 @@ import {
   portfolioSavingSpecs,
 } from "../fixtures/gap-year-couple";
 import { acct, household } from "../fixtures/two-person-household";
-import { withAccountId } from "../fixtures/engine-input";
+import { type FixtureInput, withAccountId } from "../fixtures/engine-input";
 
 /** Limits far above any amount here, but the 401(k)'s own. */
 const limitsWith401k = (limit: number) => ({
@@ -149,9 +149,12 @@ function route(
   };
 }
 
-/** The year routed under a 23,500 401(k) limit and no account cap. */
-const underLimit = (specs: ContributionSpec[]) =>
-  route(specs, makeAccumulationConfig(), limitsWith401k(23_500));
+/** The year routed under the household's own 23,500 cap on its 401(k)s. */
+function underCap(specs: ContributionSpec[]) {
+  const config = makeAccumulationConfig();
+  config.accountCaps["401k"] = 23_500;
+  return route(specs, config);
+}
 
 /** The year's spread to `parts`: each one's contribution and overflow. */
 function spread(
@@ -195,9 +198,9 @@ function spread(
 }
 
 describe("answer key: the year's overflow by parent", () => {
-  it("eng/OF-1 [ENG-12] Portfolio Roth 30,000 over a 23,500 limit, with a Portfolio brokerage: its 6,500 lands there", () => {
+  it("eng/OF-1 [ENG-12] Portfolio Roth 30,000 over a 23,500 cap, with a Portfolio brokerage: its 6,500 lands there", () => {
     const specs = [spec401k(1, 30_000, portfolio401k)];
-    const routed = underLimit(specs);
+    const routed = underCap(specs);
     const brokerageSlot = routed.slots.find((s) =>
       isOverflowTarget(s.category),
     )!;
@@ -222,12 +225,13 @@ describe("answer key: the year's overflow by parent", () => {
     );
   });
 
-  it("eng/OF-2 [ENG-12] a Portfolio Roth IRA of 20,000 a year with no Portfolio brokerage: a projected Portfolio brokerage takes its overflow", () => {
+  it("eng/OF-2 [ENG-12] a Portfolio Roth IRA over a 1,000 cap with no Portfolio brokerage: a projected Portfolio brokerage takes its overflow", () => {
     const input = couple(
       {
         contributionSpecs: [
-          { ...portfolioSavingSpecs[0]!, value: 20_000, baseAnnual: 20_000 },
+          { ...portfolioSavingSpecs[0]!, value: 6_000, baseAnnual: 6_000 },
         ],
+        accumulationOverrides: [{ year: 2026, accountCaps: { ira: 1_000 } }],
       },
       [
         annRoth(),
@@ -286,9 +290,24 @@ describe("answer key: the year's overflow by parent", () => {
     );
   });
 
-  it("eng/OF-4 [ENG-12] Retirement Traditional 30,000 over a 23,500 limit: its 6,500 lands in the Retirement brokerage, none in the Portfolio one", () => {
+  it("eng/OF-9 [ENG-12] 30,000 over a 23,500 IRS limit: 23,500 saved, and nothing goes to a brokerage", () => {
+    const limits = limitsWith401k(23_500);
+    for (const into of [portfolio401k, retirement401k]) {
+      const { slots, overflow } = route(
+        [spec401k(1, 30_000, into)],
+        makeAccumulationConfig(),
+        limits,
+      );
+      expect(slots.map((s) => [s.category, s.employeeContrib])).toEqual([
+        ["401k", 23_500],
+      ]);
+      expect(overflow).toEqual({ Retirement: 0, Portfolio: 0 });
+    }
+  });
+
+  it("eng/OF-4 [ENG-12] Retirement Traditional 30,000 over a 23,500 cap: its 6,500 lands in the Retirement brokerage, none in the Portfolio one", () => {
     const specs = [spec401k(2, 30_000, retirement401k)];
-    const routed = underLimit(specs);
+    const routed = underCap(specs);
     const of = spread(specs, routed, routed.overflow);
     cents(
       {
@@ -339,10 +358,10 @@ describe("answer key: the year's overflow by parent", () => {
 
   it("eng/OF-6 [ENG-10] a gap year whose pay covers 27,000 of Portfolio's 30,000: its overflow is cut as Portfolio saving", () => {
     // Portfolio saving is 30,000 (23,500 in the 401(k), 6,500 over the
-    // limit); the pay covers 27,000, so the spec keeps 0.9 of itself:
+    // cap); the pay covers 27,000, so the spec keeps 0.9 of itself:
     // 27,000, of which 3,500 overflows.
     const specs = [spec401k(1, 30_000, portfolio401k)];
-    const sizeFor = (s: ContributionSpec[] | undefined) => underLimit(s ?? []);
+    const sizeFor = (s: ContributionSpec[] | undefined) => underCap(s ?? []);
     const needOf = ({ slots }: { slots: AccumulationSlot[] }) =>
       Math.max(
         0,
@@ -392,10 +411,8 @@ describe("answer key: the year's overflow by parent", () => {
 // catch-up of 7,500, or 11,250 at 60-63 in its place (IRC § 414(v)(2)(E)),
 // with 0% limit growth. Ages 60-63 (2026-2029): 23,500 + 11,250 = 34,750,
 // so all of it fits. At 64 (2030) the limit is 23,500 + 7,500 = 31,000, and
-// 3,750 is over. It is wages, taxed at this household's flat 20% (it states
-// no income tax brackets): 750, so 3,000 overflows to the brokerage. So 2030
-// is the first overflow year, at 64, for 3,000.
-function catchUpRun() {
+// the other 3,750 stays in the pay.
+function catchUpRun(overrides: Partial<FixtureInput> = {}) {
   const own401k = withAccountId(acct("A 401k", "401k", 0, 1));
   const spec: ContributionSpec = {
     category: "401k",
@@ -432,6 +449,7 @@ function catchUpRun() {
       currentSalary: 150_000,
       salaryByPerson: { 1: 150_000 },
       contributionSpecs: [spec],
+      ...overrides,
     }),
   );
   const year = (y: number) => {
@@ -447,7 +465,7 @@ function catchUpRun() {
 }
 
 describe("answer key through the engine: the 60-63 catch-up and the first overflow year", () => {
-  it("limits/LIM04-ENG [LIM-04] 60-63 holds 34,750 in the 401(k); at 64 it holds 31,000 and 3,750 less its tax overflows", () => {
+  it("limits/LIM04-ENG [LIM-04] 60-63 holds 34,750 in the 401(k); at 64 it stops at 31,000", () => {
     const { year } = catchUpRun();
     cents(
       { ...year(2026), ...year(2029), ...year(2030), ...year(2031) },
@@ -457,15 +475,19 @@ describe("answer key through the engine: the 60-63 catch-up and the first overfl
         contribution2029: 34_750,
         overflow2029: 0,
         contribution2030: 31_000,
-        overflow2030: 3_000,
+        overflow2030: 0,
         contribution2031: 31_000,
-        overflow2031: 3_000,
+        overflow2031: 0,
       },
     );
   });
 
+  // Their own cap of 27,250 from 2030, under the 31,000 limit: 3,750 over, taxed
+  // at this household's flat 20% (it states no income tax brackets): 3,000.
   it("eng/OF-8 [ENG-12] the first overflow year is 2030, at 64, for 3,750 less its tax", () => {
-    const { result } = catchUpRun();
+    const { result } = catchUpRun({
+      accumulationOverrides: [{ year: 2030, accountCaps: { "401k": 27_250 } }],
+    });
     cents(
       {
         year: result.firstOverflowYear ?? NaN,

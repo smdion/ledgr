@@ -310,12 +310,8 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
   // Over the limit: configured 40,000 a year against the 23,500 limit (no
   // catch-up here), nine work months. Payroll takes 40,000 × 9/12 = 30,000
   // by the end of September but stops at the limit: min(23,500, 30,000) =
-  // 23,500 (the limit prorated would be 17,625). The other 30,000 − 23,500 =
-  // 6,500 is wages (IRC § 402(g)(1)). Bo's nine months pay 75,000, so wages
-  // are 75,000 − 23,500 = 51,500, all in the 10% band: 650 of tax, and
-  // 5,850 overflows to a brokerage (decision C4). The work months put in
-  // 23,500 + 5,850 = 29,350 of employee money.
-  it("engine/D3-work-contributions-limit [ENG-05] nine work months of a 40,000 row stop at the 23,500 limit: min(23,500, 30,000), and 6,500 less its tax overflows", () => {
+  // 23,500 (the limit prorated would be 17,625). The other 6,500 stays pay.
+  it("engine/D3-work-contributions-limit [ENG-05] nine work months of a 40,000 row stop at the 23,500 limit: min(23,500, 30,000)", () => {
     const y = workMonths({
       retirementYearWorkMonths: { 2: 9 },
       contributionSpecs: [
@@ -336,7 +332,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
         currentAge: 78,
       }),
     });
-    cents(saved(y).employee, 29_350);
+    cents(saved(y).employee, 23_500);
   });
 
   // The match follows year 0's rule: two 401(k) rows of 13,000 a year, each

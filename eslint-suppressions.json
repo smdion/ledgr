@@ -2950,11 +2950,6 @@
       "count": 1
     }
   },
-  "src/lib/pure/engine/projection-year-handlers/decumulation-spec-contributions.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 1
-    }
-  },
   "src/lib/pure/engine/projection-year-handlers/decumulation-year.ts": {
     "ratchet/no-abbreviation": {
       "count": 5

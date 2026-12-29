@@ -143,7 +143,7 @@ export type ProjectionInput = {
   // --- Per-account contribution specs (from paycheck/contributions page) ---
   /**
    * Per-account contribution specs; years 1+ then compute per account: percent_of_salary follows
-   * salary, fixed ones IRS limit growth; tax-advantaged ones cap at IRS limits, overflow to brokerage.
+   * salary, fixed ones IRS limit growth; tax-advantaged ones stop at IRS limits.
    */
   contributionSpecs?: ContributionSpec[];
 

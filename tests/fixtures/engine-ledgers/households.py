@@ -103,7 +103,7 @@ HOUSEHOLDS = [
   endYear=2054),
 
  dict(COMMON, id="H5", name="Single, retires mid-plan at 60",
-  purpose="Deferral limit binds and overflows to a Retirement brokerage, catch-up at 50, lump sum, Portfolio savings, "
+  purpose="Deferral limit binds and the rest stays pay, catch-up at 50, lump sum, Portfolio savings, "
           "return rate step at 60, full phase change in 2039, designated Roth exempt from RMD, first RMD at 75.",
   filingStatus="Single",
   people=[dict(id="A", primary=True, birthDate="1979-01-15", ssAnnualToday=30000, ssStartAge=67,
@@ -116,7 +116,6 @@ HOUSEHOLDS = [
   ],
   contributions=[
    dict(person="A", account="A-401k-roth", kind="fixed", value=36000, payroll="roth", group="401k",
-        overflowTo="A-brokerage",
         match=dict(rate="1", capPercent="0.03", account="A-401k-trad"),
         note="Fixed dollars above the limit on purpose. All deferrals are Roth, so the mandatory Roth catch-up is satisfied."),
    dict(person="A", account="P-brokerage", kind="fixed", value=6000, payroll="aftertax", group=None),

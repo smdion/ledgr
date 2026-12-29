@@ -43,8 +43,8 @@ export function AccumulationMethodologyContent() {
           </li>
           <li>
             <strong>Contribution routing</strong> — money goes to each account
-            as you entered it (see below). What can&apos;t fit in tax-advantaged
-            accounts spills to brokerage.
+            as you entered it (see below), up to its IRS limit. What is over the
+            limit isn&apos;t saved: it stays in pay.
           </li>
           <li>
             <strong>Employer match</strong> — applied per account and grows with
@@ -61,9 +61,9 @@ export function AccumulationMethodologyContent() {
         </h4>
         <p>
           Each account takes the dollar amount or share of salary entered for
-          it, with its own Roth share. What is over a limit goes to brokerage.
-          Only when no contributions are entered does one of these two rules
-          split the target contribution instead.
+          it, with its own Roth share, and stops at its IRS limit. Only when no
+          contributions are entered does one of these two rules split the target
+          contribution instead.
         </p>
         <ul className="list-disc space-y-2 pl-5">
           <li>
@@ -327,15 +327,16 @@ export function AccumulationMethodologyContent() {
 
         <h4 className="text-secondary mt-4 font-semibold">Overflow handling</h4>
         <p>
-          When a contribution exceeds an account&apos;s effective limit (the
-          lesser of the IRS limit and any artificial cap), the excess overflows
-          to the next account in waterfall mode, or redistributes proportionally
-          in percentage mode. Brokerage is always the final unlimited overflow
-          target — any contribution that can&apos;t fit elsewhere lands here.
-          Overflow stays in its parent category: Retirement overflow goes to a
-          Retirement brokerage (a projected $0 one if there is none). Portfolio
-          savings — the Brokerage page&apos;s contributions, yearly increase and
-          lump sums — stay in Portfolio accounts.
+          A contribution you entered stops at its IRS limit, and only an
+          artificial cap sends the rest to brokerage. When a target contribution
+          is split instead, what an account can&apos;t take (the lesser of its
+          IRS limit and any artificial cap) goes to the next account in
+          waterfall mode, or is shared in proportion in percentage mode.
+          Brokerage takes what is left. Overflow stays in its parent category:
+          Retirement overflow goes to a Retirement brokerage (a projected $0 one
+          if there is none). Portfolio savings — the Brokerage page&apos;s
+          contributions, yearly increase and lump sums — stay in Portfolio
+          accounts.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">

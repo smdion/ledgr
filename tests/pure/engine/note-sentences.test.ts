@@ -19,10 +19,7 @@ import {
   enforceOwnerRmds,
   enforceRmd,
 } from "@/lib/pure/engine/rmd-enforcement";
-import {
-  paycheckYearSpill,
-  routeFromSpecs,
-} from "@/lib/pure/engine/spec-routing";
+import { overLimitNotes, routeFromSpecs } from "@/lib/pure/engine/spec-routing";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { pastTargetWarning } from "@/lib/pure/engine/withdrawal-routing/caps";
 import { routeWithdrawalsPercentage } from "@/lib/pure/engine/withdrawal-routing/percentage";
@@ -202,11 +199,9 @@ describe("a working year's notes", () => {
         ownerName,
       });
     expect(
-      noteTexts(
-        paycheckYearSpill([hsa(1, "Ann"), hsa(2)], [300.25, 200]).warnings,
-      ),
+      noteTexts(overLimitNotes([hsa(1, "Ann"), hsa(2)], [300.25, 200])),
     ).toEqual([
-      "HSA contributions over the IRS limit (Ann, joint) — $500.25 overflow → brokerage, less any income tax on pre-tax pay in it",
+      "HSA contributions over the IRS limit (Ann, joint) — they stop at the limit, so $500.25 isn't saved",
     ]);
   });
 

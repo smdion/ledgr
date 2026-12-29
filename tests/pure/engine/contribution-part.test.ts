@@ -39,7 +39,7 @@ describe("partOverLimit, money over the limit in the year's part (decision C4)",
     cents(over ?? Number.NaN, 11_500);
   });
 
-  it("year 0 by checks, 20 of 26 paid: the limit is used up (36,000 × 20/26 = 27,692.31), so all of 36,000 × 6/26 = 8,307.69 overflows", () => {
+  it("year 0 by checks, 20 of 26 paid: the limit is used up (36,000 × 20/26 = 27,692.31), so all of 36,000 × 6/26 = 8,307.69 is over", () => {
     const [over] = partOverLimit(
       [{ partYear: { 2026: { share: 6 / 26, left: 0 } } }],
       { year: 2026, proRate: 0.25 },
@@ -59,7 +59,7 @@ describe("partOverLimit, money over the limit in the year's part (decision C4)",
     cents(over ?? Number.NaN, 6_500);
   });
 
-  it("a row under its limit overflows nothing in a part year", () => {
+  it("a row under its limit has nothing over in a part year", () => {
     const [over] = partOverLimit(
       [{ partYear: { 2026: { share: 0.5 } } }],
       { year: 2026, proRate: 0.75 },
@@ -130,8 +130,8 @@ describe("cutsInYearMoney", () => {
   // A row whose configured money outgrew its cap by more than in year 0 (a
   // catch-up started, say): 48,000 configured, 27,000 capped, half the year's
   // checks. The part holds min(27,000, 48,000 × 0.5) = 24,000, under the
-  // limit, so nothing overflows (partOverLimit: 24,000 − 24,000).
-  it("half the checks of 48,000 configured, 27,000 capped: the part holds 24,000 and overflows nothing", () => {
+  // limit, so nothing is over (partOverLimit: 24,000 − 24,000).
+  it("half the checks of 48,000 configured, 27,000 capped: the part holds 24,000, nothing over", () => {
     const specs = [{ partYear: { 2027: { share: 0.5 } } }];
     const [cut] = cutsInYearMoney(specs, { year: 2027, proRate: 0.5 }, [
       { cappedAnnual: 27_000, annual: 48_000 },

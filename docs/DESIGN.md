@@ -112,7 +112,7 @@ The result is cached. `projectionResultFor` (`projection-result.ts`, with the re
 **A working year** is `runAccumulationYear`:
 
 1. `sizeYearContributions` sizes the year's contributions and the employer match, and holds them to the limits (`capSpecs`, the same limit rule the pages call).
-2. Money over a limit goes to a brokerage account of the same parent category, after income tax.
+2. A contribution stops at its IRS limit, and the rest stays pay. Money over the household's own account cap goes to a brokerage account of the same parent category, after income tax.
 3. `runWorkingYearFlows` credits lump sums and contributions to the account parts, then grows every part (`growYear`).
 4. `closeYearAccounts` writes the year's rows.
 
@@ -546,7 +546,7 @@ Each of these settles one figure that could reasonably have gone another way.
 - Guardrails' capital-preservation cut stops in the Projection's final 15 years. It counts back from the Projection's last year, not from anyone's age (`guyton-klinger.ts`).
 - With pay and no contributions entered, a household saves nothing. The 25% default is used only when there are contributions and no pay is known (`profileSwitchFrom`).
 - When a changed contribution rate has no contribution to follow, its money goes to Retirement accounts of that kind, by balance. With $0 in them, it follows each person's other part of the same account, then goes in equal shares (`partShares`).
-- A contribution that runs into a retirement year and passes its limit is listed as overflow, as in a working year. It is reported and never added to a balance (`decumulation-spec-contributions.ts`).
+- A contribution that runs into a retirement year stops at its limit, as in a working year. It is reported and never added to a balance (`decumulation-spec-contributions.ts`).
 - Spending stability compares what a year delivered with its Retirement budget, never with the balance left (`stability-reading.ts`).
 - A goal's sale is taxed on the year's own return, standard deduction included (`yearGainsTax`).
 
@@ -668,10 +668,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 **A tax year is whole, or it is not used**
 
 - One check runs when a tax year is saved. The several ways of handling a missing figure go.
-
-**One rule for room in a limited account**
-
-- Money over a limit stops at the limit. It no longer flows to a brokerage account.
 
 **Levers**
 

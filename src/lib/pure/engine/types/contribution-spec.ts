@@ -54,9 +54,10 @@ export type ContributionSpec = {
   /** HSA coverage type (sizes the HSA limit); null/absent = none given. */
   hsaCoverageType?: string | null;
   /** Over its IRS limit: `value` and `baseAnnual` as configured (the spec's are capped), capped each
-   *  year, the rest overflowing; with no `partYear`, year 0's late-year rule reads it. */
+   *  year; with no `partYear`, year 0's late-year rule reads it. */
   configured?: { value: number; baseAnnual: number };
-  /** Part years: the checks' `share`, year 0's checks `paid`; in `baseAnnual`'s money, `left` and `over`. */
+  /** Part years: the checks' `share`, year 0's checks `paid`; in `baseAnnual`'s money, `left`, and
+   *  `over`, what the limits took off it. */
   partYear?: Partial<
     Record<
       number,

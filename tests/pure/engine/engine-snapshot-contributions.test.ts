@@ -113,7 +113,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(30456088.29);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(30456087.11);
     expect(metrics).toMatchSnapshot();
   });
 

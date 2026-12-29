@@ -551,7 +551,7 @@ describe("answer key: a cut gap year 0's paychecks save what the cut slots hold"
             contributionScaling: "fixed_amount",
             // The checks left, as the payload gives them: 12,000 less 7 checks paid.
             partYear: {
-              2026: { share: 5 / 12, paid: 7 / 12, left: 5_000, over: 0 },
+              2026: { share: 5 / 12, paid: 7 / 12, left: 5_000 },
             },
             contributionAccountId: 1,
             account: paysInto(withAccountId(portfolio401k)),

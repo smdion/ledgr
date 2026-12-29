@@ -101,10 +101,8 @@ describe("planYearSaving", () => {
     expect(saving(input)?.yearly).toBe(14_000);
   });
 
-  // Ann sets 30,000 and her limit keeps 23,500: the plan saves the other
-  // 6,500 in a brokerage account. 30,000 + 3,000 + 6,000 = 39,000. The
-  // Projection takes the 20% income tax on the 6,500 first: 1,300 less.
-  it("counts money over a limit, before its income tax", () => {
+  // Ann sets 30,000 and her limit keeps 23,500: 23,500 + 3,000 + 6,000 = 32,500.
+  it("stops at a limit, as the Projection does", () => {
     const over = { configured: { value: 30_000, baseAnnual: 30_000 } };
     const input = household(
       {
@@ -113,10 +111,10 @@ describe("planYearSaving", () => {
       },
       [row(1, 23_500, 0.25, over), row(2, 3_000, 0.75)],
     );
-    expect(saving(input)?.yearly).toBe(39_000);
+    expect(saving(input)?.yearly).toBe(32_500);
     const [first] = calculateProjection(input).projectionByYear;
     if (first?.phase !== "accumulation") throw new Error("year 0 is retired");
-    expect(first.totalEmployee + first.totalEmployer).toBe(37_700);
+    expect(first.totalEmployee + first.totalEmployer).toBe(32_500);
   });
 
   // Without Bo: 5,000 + 25% of 6,000 = 6,500.

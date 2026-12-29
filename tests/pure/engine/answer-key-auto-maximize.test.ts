@@ -104,11 +104,9 @@ describe("answer key: an Auto Maximize row takes its room each year (N47; owner 
   // it takes the room: 8,500 in 2027 and 8,670 in 2028, nothing over.
   it("limits/N47 [LIM-27] a maximize row takes its room: 8,500, then 8,670", () => {
     const ys = years([tradRow(8_000)]);
-    const over = (year: number) => {
-      const y = ys.find((r) => r.year === year);
-      if (y?.phase !== "accumulation") throw new Error(`${year} isn't working`);
-      return y.overflowToBrokerage;
-    };
+    // A year's notes: one for money over a limit.
+    const over = (year: number) =>
+      ys.find((r) => r.year === year)!.warnings.length;
     cents(
       {
         y2027: saved(ys, 2027, "Ann IRA"),
@@ -211,8 +209,8 @@ describe("answer key: an Auto Maximize row takes its room each year (N47; owner 
 
   // Pay 30,000. A maximized pre-tax 401(k) takes its 20,000 + 5,000 catch-up room,
   // which leaves 30,000 − 25,000 = 5,000 of pay for the maximized IRA (IRC
-  // 219(b)(1)(B)): 25,000 and 5,000 in 2027, and nothing over to brokerage.
-  it("limits/N47:pay [LIM-27] a maximize row's room is never overflow: 25,000 and 5,000, 0 over", () => {
+  // 219(b)(1)(B)): 25,000 and 5,000 in 2027, and no note of money over a limit.
+  it("limits/N47:pay [LIM-27] a maximize row's room is never over: 25,000 and 5,000, no note", () => {
     const ann401k = withAccountId(acct("Ann 401k", "401k", 0, 1));
     const k401 = tradRow(1_000, {
       category: "401k",
@@ -245,12 +243,11 @@ describe("answer key: an Auto Maximize row takes its room each year (N47; owner 
       [ann401k, annIra],
     );
     const y = ys.find((r) => r.year === 2027)!;
-    if (y.phase !== "accumulation") throw new Error("2027 isn't working");
     cents(
       {
         k401: saved(ys, 2027, "Ann 401k"),
         ira: saved(ys, 2027, "Ann IRA"),
-        over: y.overflowToBrokerage,
+        over: y.warnings.length,
       },
       { k401: 25_000, ira: 5_000, over: 0 },
     );

@@ -167,7 +167,7 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
     // Jan 8, 22, … Dec 31: 26 checks, 1 paid. Nothing is recorded, so what is
     // in is the plan's, held to the limit: 23,500 × 1/26 = 903.85, and
     // 22,596.15 is left. The configured 30% (36,000) rides along: the engine
-    // caps it each year and the rest overflows (decision C4).
+    // caps it each year.
     expect(spec.configured).toEqual({
       value: expect.closeTo(0.3, 6),
       baseAnnual: expect.closeTo(CONFIGURED, 2),
@@ -178,7 +178,7 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
         // The 1 check paid by the as-of day, of the year's 26.
         paid: expect.closeTo(1 / 26, 6),
         left: expect.closeTo(22596.15, 2),
-        // 36,000 × 25/26 = 34,615.38 still to come less 22,596.15.
+        // The 25 checks left ask 34,615.38.
         over: expect.closeTo(12019.23, 2),
       },
     });
