@@ -1,4 +1,5 @@
-import { loadCapHousehold } from "@/server/services/contributions/caps";
+import { loadCapHousehold } from "@/server/services/contributions/cap-household";
+import { loadKnownYear } from "@/server/services/contributions/known-year";
 import { capForRequest } from "@/lib/pure/contributions/cap-request";
 import { listPaycheckEarnings } from "@/server/data/paycheck-earnings";
 import { getAllPeople, listJobs } from "@/server/data/people";
@@ -177,6 +178,7 @@ export async function computeJobNetPayPerCheck(
       mergeSalaryProfileJobFields(allJobs, salaryProfileActiveMap),
       salaryProfileActiveMap,
       new Map(),
+      await loadKnownYear(db, asOfDate, reads),
     ).map((c) => [c.id, c]),
   );
   const cappedRows = <T extends { id: number }>(rows: T[]) =>

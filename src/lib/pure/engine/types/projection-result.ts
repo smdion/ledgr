@@ -126,7 +126,7 @@ export type ProjectionInput = {
     /** The household's filing status: married filers share a family HSA limit and can fund a
      *  spousal IRA. Required here even where the engine's own `filingStatus` is left out. */
     filingStatus: string;
-    people: (SpouseLink & { birthYear: number | null })[];
+    people: (SpouseLink & { birthYear: number })[];
     accounts: {
       personId: number | null;
       accountType: string;

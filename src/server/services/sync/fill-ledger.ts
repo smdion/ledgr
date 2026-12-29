@@ -51,7 +51,7 @@ async function readLedger(db: DbOrTx): Promise<Ledger> {
 }
 
 export async function loadFillRecord(
-  db: Db,
+  db: DbOrTx,
   scope: FillScope,
   year: number,
 ): Promise<FillRecord> {

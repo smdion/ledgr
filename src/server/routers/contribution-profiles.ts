@@ -6,9 +6,9 @@
 import {
   switchProfileLimitWarning,
   capResolvedProfile,
-  loadCapHousehold,
   touchedContribAccounts,
 } from "@/server/services/contributions/caps";
+import { loadCapHousehold } from "@/server/services/contributions/cap-household";
 import { getAllPeople } from "@/server/data/people";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { z } from "zod/v4";

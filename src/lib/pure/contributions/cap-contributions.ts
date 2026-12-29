@@ -12,6 +12,7 @@ import {
 } from "@/lib/pure/contributions/cap-pass";
 import type { ContributionRow } from "@/lib/pure/contributions/contribution-rows";
 import { withLeftThisYear } from "@/lib/pure/contributions/cap-request";
+import type { KnownYear } from "@/lib/pure/contributions/year-so-far";
 import { isCountedRow } from "@/lib/pure/contributions/row-pay";
 import type { CapJob, JobYearPay } from "@/lib/pure/contributions/job-year-pay";
 import {
@@ -38,6 +39,8 @@ export function capContributions<
     jobSalaries: JobYearPay[];
     endedThisYear: (JobYearPay & { job: CapJob })[];
   },
+  /** The money in so far; absent: the plan's on the checks paid. */
+  known?: KnownYear,
 ) {
   const { jobSalaries, endedThisYear } = pay;
   const currentYear = asOf.getFullYear();
@@ -52,7 +55,7 @@ export function capContributions<
   // each profile switch's), so every figure reads the capped value.
   const irsLimitPeople = people.map((p) => ({
     id: p.id,
-    birthYear: birthYearByPersonId.get(p.id) ?? null,
+    birthYear: birthYearByPersonId.get(p.id)!,
     // The stored spouse, only when one is stored (spousePair falls back without it).
     ...(p.spousePersonId != null && { spouseId: p.spousePersonId }),
   }));
@@ -83,6 +86,7 @@ export function capContributions<
       rows: allContributions.filter((c) =>
         endedThisYear.some((e) => e.job.id === c.jobId),
       ),
+      known,
     },
   );
   // Who holds which limited account, and each limit group's household

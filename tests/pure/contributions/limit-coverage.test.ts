@@ -187,7 +187,7 @@ describe("othersSoFar", () => {
   });
   /** Made-up 2026 limits: family 8,000, catch-up 1,200. Person 2 is the other spouse. */
   const household = (
-    spouse: { birthYear: number | null; coveredMonths?: number },
+    spouse: { birthYear: number; coveredMonths?: number },
     soFar = new Map([
       [12, money(4000, 1000)],
       [13, money(3000)],
@@ -217,10 +217,9 @@ describe("othersSoFar", () => {
     expect(othersSoFar("hsa", household(halfYear))).toBe(4400);
   });
 
-  it("is $0 with no money in, and unknown with the spouse's age unknown", () => {
+  it("is $0 with no money in", () => {
     const nothingIn = household({ birthYear: 1985 }, new Map());
     expect(othersSoFar("hsa", nothingIn)).toBe(0);
-    expect(othersSoFar("hsa", household({ birthYear: null }))).toBeNull();
   });
 });
 

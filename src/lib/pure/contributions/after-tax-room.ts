@@ -58,17 +58,19 @@ export function afterTaxRoom(
   };
 }
 
-/** A job as a plan's employer: its name, and the after-tax money stored with its tax year. */
-type PlanJob = JobRef & {
-  employerName: string;
+/** The after-tax money stored on a job, with its tax year. */
+export type JobAfterTax = {
   afterTaxContributionAmount: string | null;
   afterTaxContributionYear: number | null;
 };
 
+/** A job as a plan's employer. */
+type PlanJob = JobRef & JobAfterTax & { employerName: string };
+
 /** The after-tax money entered for `taxYear`: an amount stored for another year isn't this one's. */
-const enteredFor = (job: PlanJob, taxYear: number) =>
+export const enteredFor = (job: Partial<JobAfterTax>, taxYear: number) =>
   job.afterTaxContributionYear === taxYear &&
-  job.afterTaxContributionAmount !== null
+  job.afterTaxContributionAmount != null
     ? toNumber(job.afterTaxContributionAmount)
     : null;
 

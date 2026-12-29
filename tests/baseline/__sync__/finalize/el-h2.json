@@ -266,17 +266,17 @@
        "taxes": "federal",
        "taxYear": 2025,
        "gross": 195000,
-       "regular": 150816.64,
+       "regular": 115806.6,
        "bonus": 0,
        "people": [
         {
          "person": "Robin",
-         "regular": 87621.82,
+         "regular": 61881.82,
          "bonus": 0
         },
         {
          "person": "Quinn",
-         "regular": 63194.82,
+         "regular": 53924.78,
          "bonus": 0
         }
        ],

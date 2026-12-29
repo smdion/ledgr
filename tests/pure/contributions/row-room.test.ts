@@ -16,16 +16,12 @@ const byRow = new Map([
   [2, { annual: 6_000, maxEmployee: 4_500 }],
   [3, { annual: 3_000, maxEmployee: 4_500 }],
 ]);
-const units = new Map([
-  [2, 600],
-  [3, 0],
+const toCome = new Map([
+  [1, { money: 0, value: 10, unit: 0 }],
+  [2, { money: 6_000, value: 10, unit: 600 }],
+  [3, { money: 3_000, value: 0, unit: 0 }],
 ]);
-const roomOf = rowRooms(
-  rows,
-  byRow,
-  (id) => units.get(id)!,
-  (r) => r.id === 1,
-);
+const roomOf = rowRooms(rows, byRow, (id) => toCome.get(id)!);
 
 describe("rowRooms", () => {
   it("takes off the other rows still paid, not the money already in again", () => {
@@ -36,6 +32,17 @@ describe("rowRooms", () => {
       yearUnit: 600,
       maxValue: 2.5,
     });
+  });
+
+  it("a once-a-year amount partly in takes the rest from the room", () => {
+    // $6,000 a year, $2,000 of it in: $4,000 to come. A room of $5,500 takes it to $7,500.
+    const ira = { id: 1, ...own, accountType: "ira" };
+    const of = rowRooms(
+      [ira],
+      new Map([[1, { annual: 6_000, maxEmployee: 5_500 }]]),
+      () => ({ money: 4_000, value: 6_000, unit: 1 }),
+    );
+    expect(of(ira)).toMatchObject({ room: 5_500, maxValue: 7_500 });
   });
 
   it("carries the unit, so a value times it is the money put in this year", () => {
@@ -65,12 +72,10 @@ describe("rowRooms", () => {
         { annual, maxEmployee: 7_500 },
       ]),
     );
-    const of = rowRooms(
-      jointRows,
-      verdicts,
-      () => 1,
-      () => false,
-    );
+    const of = rowRooms(jointRows, verdicts, (id) => {
+      const { annual } = verdicts.get(id)!;
+      return { money: annual, value: annual, unit: 1 };
+    });
     expect(jointRows.map((r) => of(r).maxValue)).toEqual([5_500, 4_500, 7_500]);
     expect(jointRows.map((r) => of(r).othersInGroup)).toEqual([
       2_000, 3_000, 0,

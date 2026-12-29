@@ -8,7 +8,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
 import { createTestCallerFor, seedJob, seedPerson, TEST_NOW } from "./setup";
-import { loadCapHousehold } from "@/server/services/contributions/caps";
+import { loadCapHousehold } from "@/server/services/contributions/cap-household";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { FILING_STATUS_IF_UNKNOWN } from "@/lib/pure/tax/filing-status";

@@ -229,12 +229,12 @@
        "taxes": "federal",
        "taxYear": 2025,
        "gross": 72000,
-       "regular": 55410,
+       "regular": 54838.08,
        "bonus": 0,
        "people": [
         {
          "person": "Taylor",
-         "regular": 55410,
+         "regular": 54838.08,
          "bonus": 0
         }
        ],

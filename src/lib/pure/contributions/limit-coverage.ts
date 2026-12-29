@@ -164,10 +164,9 @@ export function othersSoFar(
 ): number | null {
   const { taxYear, limits, people, soFar } = household;
   const inYear = new Map(
-    people.flatMap(({ id, birthYear, coveredMonths }) =>
-      birthYear === null
-        ? []
-        : [[id, { age: taxYear - birthYear, coveredMonths }] as const],
+    people.map(
+      ({ id, birthYear, coveredMonths }) =>
+        [id, { age: taxYear - birthYear, coveredMonths }] as const,
     ),
   );
   return othersPastCatchUp(

@@ -1,6 +1,6 @@
 import { sumBy } from "@/lib/utils/math";
 import type { CapContext, CapRow } from "./contribution-caps.types";
-import { isAlreadyIn } from "./already-in";
+import { type HeldMoney, heldYear } from "./already-in";
 
 /** Holds each limit group's IRA rows (`bounded`) to taxable compensation:
  *  own pay, and for a spouse with less pay the other spouse's room (`spouses`, returnSpouses). */
@@ -11,11 +11,11 @@ export function holdIraRowsToCompensation(
   rows: readonly CapRow[],
   holdTo: (index: readonly number[], room: number) => void,
   /** Each row's employee money as held so far (holdTo updates it). */
-  kept: readonly number[],
+  kept: HeldMoney,
 ): void {
   /** Their IRA money in the group so far (a higher earner's is already held). */
   const iraMoney = (index: readonly number[], pid: number) =>
-    sumBy(index, (i) => (rows[i]!.personId === pid ? kept[i]! : 0));
+    sumBy(index, (i) => (rows[i]!.personId === pid ? heldYear(kept, i) : 0));
   for (const index of bounded.values()) {
     // Each person is held to their own pay, the higher earner first; the
     // spouse with less pay adds the other's pay less the other's IRA money
@@ -36,14 +36,9 @@ export function holdIraRowsToCompensation(
         spouse !== undefined && theirs > own
           ? Math.max(0, theirs - iraMoney(index, spouse))
           : 0;
-      // Money already in is held alone first; the rows still being paid take the room it leaves.
-      const mine = index.filter((i) => rows[i]!.personId === pid);
-      const ended = mine.filter((i) => isAlreadyIn(rows[i]!));
-      holdTo(ended, own + spouseRoom);
-      const left = own + spouseRoom - sumBy(ended, (i) => kept[i]!);
       holdTo(
-        mine.filter((i) => !isAlreadyIn(rows[i]!)),
-        Math.max(0, left),
+        index.filter((i) => rows[i]!.personId === pid),
+        own + spouseRoom,
       );
     }
   }
@@ -52,7 +47,7 @@ export function holdIraRowsToCompensation(
 export function compensationOf(
   ctx: CapContext,
   rows: readonly CapRow[],
-  kept: readonly number[],
+  kept: HeldMoney,
 ) {
   const compensation = new Map(
     ctx.people.map((p) => [
@@ -66,7 +61,7 @@ export function compensationOf(
                 rows.flatMap((r, i) =>
                   r.personId === p.id && r.reducesCompensation ? [i] : [],
                 ),
-                (i) => kept[i]!,
+                (i) => heldYear(kept, i),
               ),
           ),
     ]),

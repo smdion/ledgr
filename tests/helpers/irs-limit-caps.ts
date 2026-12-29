@@ -42,16 +42,12 @@ export function capsFromBaseLimits(legacy: {
   /** The one person's age now, when there are no participants. */
   currentAge?: number;
 }): ProjectionInput["irsLimitCaps"] {
-  const byId = new Map<number, number | null>();
+  const byId = new Map<number, number>();
   for (const list of Object.values(legacy.catchupGroupParticipants ?? {}))
     for (const p of list) byId.set(p.personId, p.birthYear);
+  // No age yet: 40 until withCapsAge sizes the finished input.
   if (byId.size === 0)
-    byId.set(
-      1,
-      legacy.currentAge === undefined
-        ? null
-        : new Date().getFullYear() - legacy.currentAge,
-    );
+    byId.set(1, new Date().getFullYear() - (legacy.currentAge ?? 40));
   const limits: Record<string, number> = {};
   for (const [group, keys] of Object.entries(KEYS)) {
     for (const k of keys.base) limits[k] = legacy.baseLimits[group] ?? 0;

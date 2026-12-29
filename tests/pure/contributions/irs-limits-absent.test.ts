@@ -73,27 +73,6 @@ describe("a missing catch-up is an absent limit, not a $0 catch-up", () => {
     expect(out.reason).toBe("no-limit-data");
   });
 
-  it("an unknown age: the largest catch-up is unknown too", () => {
-    const r: CapRow = {
-      id: 2,
-      personId: 1,
-      accountType: "401k",
-      hsaCoverageType: null,
-      employeeAnnual: 25000,
-      employerAnnual: 0,
-      reducesCompensation: false,
-    };
-    const { "401k_super_catchup_limit": _s, ...noSuper } = full;
-    const out = capContributionsByLimitGroup([r], {
-      taxYear: TAX_YEAR,
-      filingStatus: "Single",
-      limits: noSuper,
-      people: [{ id: 1, birthYear: null, wages: 100000 }],
-    }).byRow.get(2)!;
-    expect(out.cappedAnnual).toBe(25000);
-    expect(out.reason).toBe("no-limit-data");
-  });
-
   it("a joint row asks for the limit before its owner", () => {
     const r: CapRow = {
       id: 3,

@@ -1,4 +1,5 @@
-import { loadCapHousehold } from "@/server/services/contributions/caps";
+import { loadCapHousehold } from "@/server/services/contributions/cap-household";
+import { loadKnownYear } from "@/server/services/contributions/known-year";
 import { capForRequest } from "@/lib/pure/contributions/cap-request";
 import { getAllPeople, listJobs } from "@/server/data/people";
 import { computeValue } from "@/lib/pure/contributions/contribution-caps";
@@ -103,6 +104,7 @@ export async function resolveLinkedBudgetItemAmounts<
     profileResult.jobs,
     salaryProfileActiveMap,
     effectiveSalaryMap,
+    await loadKnownYear(db, scope.asOf, reads),
   );
   const activeContributionIds = new Set(activeContributions.map((c) => c.id));
   const activeJobs = filterActiveJobs(profileResult.jobs, scope.asOf);

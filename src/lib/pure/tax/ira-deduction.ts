@@ -39,7 +39,7 @@ type IraDeductionReturn = {
   /** null: not known, so nothing is deducted. */
   filingStatus: ReturnFilingStatus | null;
   limits: Readonly<Record<string, number>>;
-  people: readonly (SpouseLink & { birthYear: number | null })[];
+  people: readonly (SpouseLink & { birthYear: number })[];
 };
 
 /** The deduction at an income figured before it (219(g)(3)(A)(ii)). */
@@ -82,7 +82,7 @@ export function iraDeductionOf(
         !r.leftOutOfWages,
     );
     const contributed = sumBy(own, (r) => r.employee);
-    if (contributed <= 0 || birthYear === null) return [];
+    if (contributed <= 0) return [];
     const limit = irsLimitOrNull(
       own[0]!.accountType,
       ageInYear(birthYear, taxYear),

@@ -8,10 +8,19 @@ import {
   type computeAnnualEarnings,
   sumHouseholdIncome,
 } from "@/lib/pure/household/household-income";
+import { sumBy } from "@/lib/utils/math";
 import type { IraDeductionRow } from "@/lib/pure/tax/ira-deduction";
-import type { loadCapHousehold } from "@/server/services/contributions/caps";
+import type { loadCapHousehold } from "@/server/services/contributions/cap-household";
 import type { ContribRowWithActiveFields } from "@/server/services/contributions/profile";
 import { householdReturnTax } from "@/server/services/paycheck/household-return";
+
+/** The most a person's rows of one limit can put in over the year: the money in, and the most still
+ *  to come; null with no bound. */
+function yearRoomOf(rows: readonly CapPassed[]): number | null {
+  const caps = rows.flatMap((c) => c.cap ?? []);
+  const most = caps[0]?.maxEmployee ?? null;
+  return most === null ? null : most + sumBy(caps, (cap) => cap.moneyIn);
+}
 
 export function householdTotals(
   results: {
@@ -66,9 +75,9 @@ export function householdTotals(
       jobAccountTypes: r.rawContribs
         .filter((c) => c.jobId !== null)
         .map((c) => c.accountType),
-      iraRoom:
-        r.rawContribs.find((c) => isRothIncomeLimited(c.accountType) && c.cap)
-          ?.cap?.maxEmployee ?? null,
+      iraRoom: yearRoomOf(
+        r.rawContribs.filter((c) => isRothIncomeLimited(c.accountType)),
+      ),
       rothRoute: rothIraRouteOf(r.rawContribs),
     })),
   });

@@ -265,12 +265,12 @@
        "taxes": "federal",
        "taxYear": 2025,
        "gross": 58000,
-       "regular": 43907.76,
+       "regular": 45287.84,
        "bonus": 0,
        "people": [
         {
          "person": "Avery",
-         "regular": 43907.76,
+         "regular": 45287.84,
          "bonus": 0
         }
        ],

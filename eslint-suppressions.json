@@ -2642,7 +2642,7 @@
       "count": 2
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 2
+      "count": 1
     }
   },
   "src/lib/pure/contributions/category-totals.ts": {
@@ -2655,9 +2655,6 @@
       "count": 7
     },
     "ratchet/no-abbreviation": {
-      "count": 1
-    },
-    "ratchet/no-guarded-division": {
       "count": 1
     },
     "ratchet/no-string-closed-set-field": {

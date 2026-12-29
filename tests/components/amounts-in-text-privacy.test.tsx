@@ -31,6 +31,7 @@ const overLimit = {
     group: "401k",
     annual: 30_000,
     cappedAnnual: 24_500,
+    moneyIn: 0,
     overBy: 5_500,
     limit: 24_500,
     maxEmployee: 24_500,

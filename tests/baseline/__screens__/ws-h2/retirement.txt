@@ -299,6 +299,7 @@ The senior deduction after the first year is phased out on the year before's inc
 Tax credits, such as the child tax credit: none is subtracted, so the tax shown can be more than you'd owe.
 If you reach the 401(k) limit before December and your employer doesn't true up, you can lose match. Ledgr spreads contributions over every paycheck, so it doesn't show this.
 From 2026, high earners' 401(k) and 403(b) catch-up must go in as Roth. Ledgr keeps it in the account type you chose, so split the row yourself.
+Ledgr doesn't check the IRS limit on your money and your employer's together in one 401(k) or 403(b). Only a very large employer contribution reaches it.
 When an HSA job ends, its limit ends too, even if other coverage goes on. Each spouse's share of a family limit isn't worked out.
 Plans Ledgr can't see: money put in at an employer you haven't entered doesn't count against this year's limit, and a pension or such a plan doesn't shrink the IRA deduction.
 Ages: the Money Guy rule and the built-in mixes use the primary person's age, and count the household retired when the last earner retires.

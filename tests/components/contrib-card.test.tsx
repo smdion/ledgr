@@ -53,6 +53,19 @@ vi.mock("@/components/contributions/inline-account-type", () => ({
   InlineAccountType: ({ value }: { value: string }) => <span>{value}</span>,
 }));
 
+/** The cap pass's verdict on a 401(k) under its limit: its year's money, `moneyIn` of it in. */
+const capOf = (annual: number, moneyIn = 0) => ({
+  group: "401k",
+  annual,
+  cappedAnnual: annual,
+  moneyIn,
+  overBy: 0,
+  limit: 23_000,
+  maxEmployee: 23_000 - moneyIn,
+  othersShare: 0,
+  reason: null,
+});
+
 const baseContrib: RawContrib = {
   id: 1,
   jobId: 10,
@@ -78,6 +91,7 @@ const baseContrib: RawContrib = {
   notes: null,
   performanceAccountId: null,
   // The cap pass's room: 23% of $100,000 fills the $23,000 limit.
+  cap: capOf(5_000),
   maxValue: 23,
   yearUnit: 1_000,
   othersInGroup: 0,
@@ -183,6 +197,7 @@ describe("ContribCard", () => {
             group: "401k",
             annual: 5_000,
             cappedAnnual: 5_000,
+            moneyIn: 0,
             overBy: 0,
             limit: null,
             maxEmployee: null,
@@ -237,6 +252,7 @@ describe("ContribCard", () => {
       ...baseContrib,
       contributionMethod: "fixed_per_period" as const,
       contributionValue: "500",
+      cap: capOf(13_000),
       maxValue: 23000 / 26,
       yearUnit: 26,
     };
@@ -271,17 +287,22 @@ describe("ContribCard", () => {
   });
 
   it("shows the money put in this year, not a whole year at the rate", () => {
-    // $20,000 already in; $60,000 of pay left (a unit of $600) leaves room for 7% = $4,200,
-    // and 7.5% of room less 7% leaves $300 under the limit.
+    // $18,500 is in, and $60,000 of pay is left (a unit of $600): 5% brings $3,000 more. The
+    // $4,500 of room is 7.5%, so 7% brings $4,200, $300 under the limit.
     render(
       <ContributionCard
         {...defaultProps}
-        contrib={{ ...baseContrib, maxValue: 7.5, yearUnit: 600 }}
+        contrib={{
+          ...baseContrib,
+          cap: capOf(21_500, 18_500),
+          maxValue: 7.5,
+          yearUnit: 600,
+        }}
       />,
     );
-    expect(screen.getByText("5% ($3,000 this year)")).toBeInTheDocument();
+    expect(screen.getByText("5% ($21,500 this year)")).toBeInTheDocument();
     expect(
-      screen.getByText("7% ($4,200 this year), $300 under the limit"),
+      screen.getByText("7% ($22,700 this year), $300 under the limit"),
     ).toBeInTheDocument();
   });
 

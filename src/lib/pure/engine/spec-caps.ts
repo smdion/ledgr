@@ -138,18 +138,17 @@ export function capAfterHeld(
   wanted: readonly number[],
   year: YearCapInput,
 ): number[] {
-  const rows = specs.flatMap((spec, i) => {
-    // A spec's two rows are one account, tracked or not (no tracked id is below 0).
-    const account = trackedAccountOf(spec) ?? -1 - i;
-    const row = (id: number, money: number) => ({
-      ...capRowOf(spec, id, money, year),
-      account,
-    });
-    return [
-      { ...row(2 * i, held[i]!), alreadyIn: true as const },
-      { ...row(2 * i + 1, wanted[i]!), employerAnnual: 0 },
-    ];
+  const rows = specs.map((spec, i) => {
+    const row = capRowOf(spec, i, wanted[i]!, year);
+    const moneyIn = {
+      employee: roundToCents(held[i]!),
+      employer: row.employerAnnual,
+    };
+    return { ...row, employerAnnual: 0, moneyIn };
   });
   const { byRow } = capContributionsByLimitGroup(rows, capContext(year));
-  return specs.map((_, i) => byRow.get(2 * i + 1)!.cappedAnnual);
+  return specs.map((_, i) => {
+    const { cappedAnnual, moneyIn } = byRow.get(i)!;
+    return roundToCents(cappedAnnual - moneyIn);
+  });
 }

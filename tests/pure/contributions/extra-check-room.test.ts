@@ -12,6 +12,7 @@ const cap = (maxEmployee: number | null): CappedContribution => ({
   group: "401k",
   annual: 12_500,
   cappedAnnual: 12_500,
+  moneyIn: 0,
   overBy: 0,
   limit: 24_500,
   maxEmployee,

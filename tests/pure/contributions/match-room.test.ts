@@ -214,7 +214,7 @@ describe("buildContribAccounts — the match available within the IRS room", () 
     expect(b!.fullMatchShareOfPay).toBeCloseTo(10000 / 150000, 6);
   });
 
-  it("an HSA match counts toward its limit: available where employee + match fill it", () => {
+  it("an HSA's employer money comes off its limit: available on the room it leaves", () => {
     const [a] = accounts(
       [
         contrib({
@@ -224,13 +224,13 @@ describe("buildContribAccounts — the match available within the IRS room", () 
           hsaCoverageType: "self_only",
           contributionMethod: "fixed_annual",
           contributionValue: "1000",
-          employerMaxMatchPct: "0.03",
+          employerMaxMatchPct: "0.05",
         }),
       ],
       { jobs: [{ pay: 100000, share: 1 }] },
     );
-    // 2,000 employee + 2,000 match = the 4,000 limit (the 3,000 cap isn't reachable).
-    expect(a!.employerMatchAvailable).toBeCloseTo(2000, 0);
+    // 4,000 − the 1,000 match = 3,000 of employee money at most, under the match's 5,000 cap.
+    expect(a!.employerMatchAvailable).toBeCloseTo(3000, 0);
   });
 });
 

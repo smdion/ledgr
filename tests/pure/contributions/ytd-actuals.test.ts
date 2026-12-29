@@ -132,6 +132,19 @@ describe("splitYtdActuals", () => {
     expect(soFar.get(2)).toEqual(recorded(2000, 400));
   });
 
+  it("keeps the split of 15% and 5% once the limit stops both", () => {
+    // $24,500 in one account: three quarters and one quarter, though neither takes any more.
+    const { soFar } = splitOnPay(
+      [
+        contrib({ id: 1, contributionValue: "15", cappedValue: 0 }),
+        contrib({ id: 2, contributionValue: "5", cappedValue: 0 }),
+      ],
+      holds(24_500),
+    );
+    expect(soFar.get(1)).toEqual(recorded(18_375));
+    expect(soFar.get(2)).toEqual(recorded(6_125));
+  });
+
   it("weighs a non-percent row by its own annual amount over the same checks", () => {
     // 6% of $130,000 = $7,800/yr = $300 a check; $100 a check fixed: 3:1.
     const { soFar } = splitOnPay(

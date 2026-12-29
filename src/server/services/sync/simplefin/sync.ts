@@ -89,7 +89,9 @@ async function setInvestmentsSyncedAt(db: Db, at: Date): Promise<void> {
 }
 
 /** When the household's first complete ingest ran, and the earliest day it asked for. */
-async function firstIngest(db: Db): Promise<{ at: Date; since: Date } | null> {
+async function firstIngest(
+  db: DbOrTx,
+): Promise<{ at: Date; since: Date } | null> {
   const rows = await db
     .select({ value: schema.appSettings.value })
     .from(schema.appSettings)
@@ -114,7 +116,9 @@ export async function getTransactionCoverageStart(
 
 /** The first day each feed's stored transactions reach (feedCoverageStart), by feed. Empty before
  *  any ingest. */
-export async function loadFeedCoverage(db: Db): Promise<Map<number, string>> {
+export async function loadFeedCoverage(
+  db: DbOrTx,
+): Promise<Map<number, string>> {
   const b = schema.simplefinAccountBalances;
   const t = schema.investmentTransactions;
   const [first, feeds, balances, sent] = await Promise.all([

@@ -29,11 +29,11 @@ import {
   loadClassifiedTransactions,
   loadFeedContext,
 } from "@/server/data/investments";
-import type { Db } from "@/lib/db";
+import type { Db, DbOrTx } from "@/lib/db";
 import type { Reads } from "@/server/data/request-scope";
 
 /** The year's transactions (voided ones too, so a fill can take them back out). */
-export async function loadYearRows(db: Db, year: number, reads: Reads) {
+export async function loadYearRows(db: DbOrTx, year: number, reads: Reads) {
   const rows = await loadClassifiedTransactions(db, reads, {
     since: `${year}-01-01`,
     includeVoided: true,
@@ -43,7 +43,7 @@ export async function loadYearRows(db: Db, year: number, reads: Reads) {
 
 /** The plan's parts as set up on each of `days`, looked up by the day. */
 export async function loadPlansOn(
-  db: Db,
+  db: DbOrTx,
   days: Iterable<string>,
   year: number,
   reads: Reads,
@@ -118,7 +118,7 @@ const noRecord = (
  * transactions a saved fill counted say what day a feed's money is known through.
  */
 export async function loadRecordMoney(
-  db: Db,
+  db: DbOrTx,
   year: number,
   asOf: Date,
   reads: Reads,

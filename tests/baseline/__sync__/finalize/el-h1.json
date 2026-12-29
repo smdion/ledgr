@@ -393,12 +393,12 @@
        "taxes": "federal",
        "taxYear": 2025,
        "gross": 120000,
-       "regular": 74639.5,
+       "regular": 63199.5,
        "bonus": 0,
        "people": [
         {
          "person": "Dana",
-         "regular": 74639.5,
+         "regular": 63199.5,
          "bonus": 0
         }
        ],

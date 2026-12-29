@@ -208,8 +208,12 @@ Every account has a **parent category**: Retirement or Portfolio. Retirement mon
 - the limit group: a 401(k) and a 403(b) share one limit;
 - the age at December 31, for catch-ups;
 - the family HSA limit that a couple shares, and the months an HSA covers;
-- the IRA's limit to pay: the person's own, plus the spouse's unused pay on a joint return;
-- money already in through a job that ended this year.
+- the IRA's limit to pay: the person's own from every job held in the year, plus the spouse's unused pay on a joint return;
+- the money in so far this year, and what the plan still brings.
+
+**One rule for the room.** Room is the limit, less the money in so far, less the money planned on the paychecks left. Only the money to come gives way. Money in that is over the limit by itself shows as over. Contributions, Paycheck, the save check, Auto Maximize and the Projection's first year all read it.
+
+The money in is the one figure below ("Money in so far this year"). `loadKnownYear` (`src/server/services/contributions/known-year.ts`) reads it, and `yearSoFar` (`year-so-far.ts`) splits it among the contributions. It counts an ended job's money, and the money in an account whose contribution is switched off. It counts the bank feeds for every viewer, so a limit is the same for everyone. Where nothing is recorded, it is the plan on the checks paid. A Projection run from an older snapshot reads the plan too.
 
 It doesn't check the total limit on employee and employer money in one employer's plan (415(c)). Only the after-tax room reads that limit (`after-tax-room.ts`).
 
@@ -231,11 +235,8 @@ Performance, Net Worth and Historical show the record alone. The Paycheck page's
 
 **Odd today.**
 
-- The save check and the Auto Maximize card price every check of the year, past ones too, at today's rate. They count an ended job's planned money, but not what is recorded as gone in.
-- After a job change, the one yearly 401(k) limit counts the old job's planned contribution, not what is recorded as gone in. An old contribution that is switched off or not entered is not counted.
-- A biweekly year with a 27th payday takes no contribution to a limited account from that check. A payroll contribution with no IRS limit, such as an ESPP, is still taken.
-
-All three are in [Not true yet](#not-true-yet).
+- A biweekly year with a 27th payday takes no contribution to a limited account from that check. A payroll contribution with no IRS limit, such as an ESPP, is still taken. It is in [Not true yet](#not-true-yet).
+- When nothing is recorded and no bank feed is linked, the money in so far is an estimate at today's rate. Raising the rate late in the year raises that estimate too.
 
 ## Performance, snapshots and closing a year
 
@@ -670,7 +671,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 **One rule for room in a limited account**
 
-- Room is the limit, less the money in so far, less the money planned on the paychecks left. After a job change, one limit counts what went in at the old job. An IRA's pay limit reads all of a person's pay for the year.
 - Money over a limit stops at the limit. It no longer flows to a brokerage account.
 
 **Levers**

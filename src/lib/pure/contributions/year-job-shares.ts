@@ -6,7 +6,8 @@ import {
   type CapRequestHousehold,
   capEffectiveContribs,
 } from "./cap-pass";
-import { heldInYear, splitYearShare, withLeftThisYear } from "./cap-request";
+import { splitYearShare, withLeftThisYear } from "./cap-request";
+import { heldInYear } from "./job-in-year";
 import type { CapJob, JobYearPay } from "./job-year-pay";
 import { lastJobBefore } from "@/lib/pure/household/job-pay";
 import type { SplitYear } from "@/lib/pure/household/work-months";

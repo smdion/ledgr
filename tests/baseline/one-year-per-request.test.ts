@@ -131,12 +131,16 @@ const WRITES: WriteCase[] = [
       }),
   },
   {
-    name: "a 401(k) raise past the limit is refused with the year's limit",
+    // A once-a-year amount: on Dec 31 no paycheck is left for a rate to pass the limit on.
+    name: "an HSA amount past the limit is refused with the year's limit",
     write: (caller, ids) =>
       caller.contributionProfile.setAccountActiveFields({
         profileId: ids.contributionProfile,
-        accountId: ids.contrib[0]!,
-        fields: { contributionValue: "60" },
+        accountId: ids.contrib[1]!,
+        fields: {
+          contributionValue: "9000",
+          contributionMethod: "fixed_annual",
+        },
       }),
   },
   {
@@ -219,9 +223,9 @@ describe(`one year per write: ${KEY}`, () => {
       ),
     );
     expect(saved).not.toMatch(/^threw/);
-    // 2026's 401(k) limit is $24,500: 60% of $140,000 is $59,500 over it.
+    // 2026's family HSA limit is $8,750, less the employer's $950: $9,000 is $1,200 over $7,800.
     expect(refused).toBe(
-      "threw: Cameron 401k: $59,500 over the IRS limit — set it to at most 17.5% of pay.",
+      "threw: Cameron HSA: $1,200 over the IRS limit — set it to at most $7,800.00 a year.",
     );
   });
 });

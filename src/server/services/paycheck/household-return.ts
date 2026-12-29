@@ -5,10 +5,10 @@ import {
   filingRules,
   parseReturnFilingStatus,
 } from "@/lib/config/filing-status";
-import type { loadCapHousehold } from "@/server/services/contributions/caps";
+import type { loadCapHousehold } from "@/server/services/contributions/cap-household";
 import { reachesAgeRule } from "@/lib/pure/household/age";
 import type { PaycheckData } from "@/server/services/paycheck/paycheck-setup";
-import { heldInYear } from "@/lib/pure/contributions/cap-request";
+import { heldInYear } from "@/lib/pure/contributions/job-in-year";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { calendarYear } from "@/lib/utils/date";

@@ -162,13 +162,12 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
     );
     const spec = payload.contributionSpecs.find((s) => s.category === "401k")!;
     expect(spec.baseAnnual).toBeCloseTo(LIMIT_2025, 2);
-    // A row on a job's schedule: year 0's money left is the capped amount
-    // less the configured amount's paid checks (LM3Y), not the configured
-    // amount sent to the engine. As of the 2025-01-15 snapshot, the job
-    // (biweekly from its 2020-01-01 start) pays Jan 8, 22, … Dec 31: 26
-    // checks, 1 paid. 23,500 − 36,000 × 1/26 = 22,115.38. The configured
-    // 30% (36,000) rides along: the engine caps it each year and the rest
-    // overflows (decision C4).
+    // Year 0's money left is the limit less the money in (LM3Y). As of the
+    // 2025-01-15 snapshot, the job (biweekly from its 2020-01-01 start) pays
+    // Jan 8, 22, … Dec 31: 26 checks, 1 paid. Nothing is recorded, so what is
+    // in is the plan's, held to the limit: 23,500 × 1/26 = 903.85, and
+    // 22,596.15 is left. The configured 30% (36,000) rides along: the engine
+    // caps it each year and the rest overflows (decision C4).
     expect(spec.configured).toEqual({
       value: expect.closeTo(0.3, 6),
       baseAnnual: expect.closeTo(CONFIGURED, 2),
@@ -178,9 +177,9 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
         share: expect.closeTo(25 / 26, 6),
         // The 1 check paid by the as-of day, of the year's 26.
         paid: expect.closeTo(1 / 26, 6),
-        left: expect.closeTo(22115.38, 2),
-        // 36,000 × 25/26 = 34,615.38 still to come less 22,115.38 = 12,500.
-        over: expect.closeTo(12500, 2),
+        left: expect.closeTo(22596.15, 2),
+        // 36,000 × 25/26 = 34,615.38 still to come less 22,596.15.
+        over: expect.closeTo(12019.23, 2),
       },
     });
   });

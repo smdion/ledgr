@@ -10,7 +10,7 @@ import { jobCheckShare } from "@/lib/pure/paycheck/job-last-check";
 import type { PayCalendarDay } from "@/lib/utils/date";
 import { safeDivide, sumBy } from "@/lib/utils/math";
 import type { AccountMoney } from "./account-money-shares";
-import { partYearJob, yearLeft } from "./cap-request";
+import { partYearJob, yearLeft } from "./job-in-year";
 import { everyCheckOf } from "./extra-check-room";
 import type { CapJob } from "./job-year-pay";
 import { rowPaySchedule } from "./row-pay";
@@ -27,12 +27,50 @@ export type YearPlan = {
   scheduled: AccountMoney;
 };
 
-type Row = Parameters<typeof yearLeft>[0] & {
+type ScheduledRow = Parameters<typeof yearLeft>[0] & {
+  contributionMethod: string;
+};
+
+type Row = ScheduledRow & {
   id: number;
   isActive: boolean;
   performanceAccountId: number | null;
-  contributionMethod: string;
 };
+
+/** What a row's schedule still brings after `asOf`: `ofYear`, the share of a whole year's amount
+ *  (contribRemainingFraction); `regular`, of the money its job's checks bring this year; `bonus`, of
+ *  its bonus check's money. `moneyThrough`: the day its account's latest contribution arrived. */
+export function scheduleLeft(
+  row: ScheduledRow,
+  jobs: readonly CapJob[],
+  asOf: PayCalendarDay,
+  moneyThrough?: string,
+) {
+  const { periodsPerYear } = rowPaySchedule(row, jobs);
+  const ofYear = contribRemainingFraction(row.contributionMethod, {
+    ...yearLeft(
+      row,
+      jobs,
+      asOf,
+      periodsPerYear || DEFAULT_PAY_PERIODS_PER_YEAR,
+    ),
+    monthsElapsed: monthsDoneYtd(asOf, moneyThrough),
+  });
+  // Its money covers the checks its job pays this year; `ofYear` is of a whole year's.
+  const job = partYearJob(row, jobs, asOf.getFullYear());
+  const everyCheck = everyCheckOf(row, job, asOf);
+  const yearShare = job?.payPeriod
+    ? jobCheckShare(job, job.payPeriod, asOf, { everyCheck }).share
+    : 1;
+  const regular = safeDivide(ofYear, yearShare, 0);
+  // The bonus check's part is to come until its payday (unknown date: like the paychecks).
+  const bonusDate = job ? jobBonusPayday(job, asOf) : null;
+  return {
+    ofYear,
+    regular,
+    bonus: bonusDate ? Number(bonusDate > asOf) : regular,
+  };
+}
 
 /** Each tracked account's contributions as YearPlans on `asOf`, the day its money so far runs to. A
  *  row of a job that isn't active plans nothing more, so it has none. */
@@ -53,33 +91,19 @@ export function yearPlansByAccount(
     if (!row.isActive || accountId === null || !money) continue;
     if (row.jobId !== null && !activeJobs.some((j) => j.id === row.jobId))
       continue;
-    const { periodsPerYear } = rowPaySchedule(row, activeJobs);
-    const remaining = contribRemainingFraction(row.contributionMethod, {
-      ...yearLeft(
-        row,
-        activeJobs,
-        asOf,
-        periodsPerYear || DEFAULT_PAY_PERIODS_PER_YEAR,
-      ),
-      monthsElapsed: monthsDoneYtd(asOf, contributedThrough?.get(accountId)),
-    });
-    // Its money covers the checks its job pays this year; `remaining` is of a whole year's.
-    const job = partYearJob(row, activeJobs, asOf.getFullYear());
-    const everyCheck = everyCheckOf(row, job, asOf);
-    const yearShare = job?.payPeriod
-      ? jobCheckShare(job, job.payPeriod, asOf, { everyCheck }).share
-      : 1;
-    const toCome = safeDivide(remaining, yearShare, 0);
-    // The bonus check's part is to come until its payday (unknown date: like the paychecks).
-    const bonusDate = job ? jobBonusPayday(job, asOf) : null;
-    const bonusToCome = bonusDate ? Number(bonusDate > asOf) : toCome;
+    const left = scheduleLeft(
+      row,
+      activeJobs,
+      asOf,
+      contributedThrough?.get(accountId),
+    );
     const scheduled = (all: number, onBonus: number) =>
-      (all - onBonus) * toCome + onBonus * bonusToCome;
+      (all - onBonus) * left.regular + onBonus * left.bonus;
     const mine = plans.get(accountId) ?? [];
     mine.push({
       contribId: row.id,
       onceAYear: row.contributionMethod === "fixed_annual",
-      remaining,
+      remaining: left.ofYear,
       planned: { contributions: money.employee, employerMatch: money.match },
       scheduled: {
         contributions: scheduled(money.employee, money.bonus),

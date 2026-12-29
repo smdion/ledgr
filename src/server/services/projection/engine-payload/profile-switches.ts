@@ -23,7 +23,7 @@ import type { PayInput } from "@/lib/pure/engine";
 import type { ProfileSwitch } from "@/lib/pure/engine/types";
 import { payRateSteps } from "@/lib/pure/household/job-pay";
 import type { RetirementData } from "./load";
-import { profileYearSteps } from "./age-steps";
+import { type ProfileStepsHousehold, profileYearSteps } from "./age-steps";
 import { planJobsOn } from "./pay";
 import { missingSwitchProfileWarnings } from "@/lib/pure/retirement/missing-switch-profiles";
 import type { Db } from "@/lib/db";
@@ -115,7 +115,7 @@ export function buildProfileSwitches<TJob extends CapJob>({
   profileContribCtx: Parameters<typeof buildProfileContribData>[3];
   /** The household's cap context — each switch's rows are capped like the
    *  active profile's, on that profile's pay. */
-  capHousehold: CapRequestHousehold;
+  capHousehold: CapRequestHousehold & Pick<ProfileStepsHousehold, "ended">;
 }) {
   const { salaryOverrideRows } = data;
   const currentYear = capHousehold.asOf.getFullYear();
