@@ -1,7 +1,7 @@
 {
   "$schema": "../schema/year.schema.json",
-  "revision": 6,
-  "source": "IRS Notice 2024-80; IRS Rev. Proc. 2024-25; IRC 223(b)(3); IRS Publication 15 (2025); Treas. Reg. 31.3402(g)-1; IRC 1(j); OBBBA §70102; IRC 63(c); IRC 3101(b)(2); IRS Rev. Proc. 2024-40; OBBBA §70103; IRS Publication 15-T (2025); CMS 2025 Medicare Parts A & B Premiums and Deductibles; HHS 2024 Poverty Guidelines",
+  "revision": 7,
+  "source": "IRS Notice 2024-80; IRS Rev. Proc. 2024-25; IRC 223(b)(3); IRS Publication 15 (2025); Treas. Reg. 31.3402(g)-1; IRC 1(j); OBBBA §70102; IRC 63(c); IRC 3101(b)(2); IRS Rev. Proc. 2024-40; OBBBA §70103; IRC 24; IRS Publication 15-T (2025); CMS 2025 Medicare Parts A & B Premiums and Deductibles; HHS 2024 Poverty Guidelines",
   "limits": {
     "401k_employee_limit": {
       "value": 23500,
@@ -235,6 +235,26 @@
       "value": 2028,
       "source": "OBBBA §70103",
       "notes": "Last tax year the senior deduction applies (it covers years before 2029)"
+    },
+    "child_tax_credit_per_child": {
+      "value": 2200,
+      "source": "IRC 24",
+      "notes": "Child tax credit, per child under 17 at the end of the year (IRC 24(h)(2))"
+    },
+    "child_tax_credit_phaseout_start_mfj": {
+      "value": 400000,
+      "source": "IRC 24",
+      "notes": "Child tax credit AGI phase-out start, joint return (IRC 24(h)(3)); not indexed"
+    },
+    "child_tax_credit_phaseout_start_other": {
+      "value": 200000,
+      "source": "IRC 24",
+      "notes": "Child tax credit AGI phase-out start, any other return, a surviving spouse's included (IRC 24(h)(3)); not indexed"
+    },
+    "child_tax_credit_phaseout_per_1000": {
+      "value": 50,
+      "source": "IRC 24",
+      "notes": "Taken off the credit for each $1,000 of AGI over the start, or part of it (IRC 24(b)(1)); not indexed"
     },
     "qcd_annual_limit": {
       "value": 108000,
@@ -777,7 +797,8 @@
     "CMS 2025 Medicare Parts A & B Premiums and Deductibles": "https://www.cms.gov/newsroom/fact-sheets/2025-medicare-parts-b-premiums-and-deductibles",
     "HHS 2024 Poverty Guidelines": "https://www.govinfo.gov/content/pkg/FR-2024-01-17/html/2024-00796.htm",
     "Treas. Reg. 31.3402(g)-1": "https://www.law.cornell.edu/cfr/text/26/31.3402(g)-1",
-    "IRC 1(j)": "https://www.law.cornell.edu/uscode/text/26/1"
+    "IRC 1(j)": "https://www.law.cornell.edu/uscode/text/26/1",
+    "IRC 24": "https://www.law.cornell.edu/uscode/text/26/24"
   },
   "notes": "Revision 2: capital-gains brackets corrected to Rev. Proc. 2024-40 (they held the 2024 figures). Revision 3: IRMAA brackets (CMS 2025) and poverty guidelines (HHS 2024, for the 2025 ACA coverage year) added — the year was incomplete without them."
 }

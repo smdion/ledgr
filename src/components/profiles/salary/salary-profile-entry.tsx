@@ -44,6 +44,7 @@ export function detailForJob(sd: Detail, jobId: number): Detail {
     budgetPeriodsPerMonth: opt.budgetPeriodsPerMonth,
     w4FilingStatus: opt.w4FilingStatus,
     w4Box2cChecked: opt.w4Box2cChecked,
+    w4CreditsPerYear: opt.w4CreditsPerYear,
     additionalFedWithholding: opt.additionalFedWithholding,
     bonusMonth: opt.bonusMonth,
     bonusDayOfMonth: opt.bonusDayOfMonth,
@@ -198,7 +199,7 @@ export function EntrySections({
           readOnly={!editable}
         />
         <TaxWithholdingSection
-          job={sd}
+          job={{ ...sd, w4CreditsPerYear: sd.w4CreditsPerYear }}
           onUpdateJob={onUpdate}
           readOnly={!editable}
         />

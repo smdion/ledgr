@@ -133,6 +133,7 @@ export function PersonPaycheck({
     personId: number;
     w4FilingStatus: string;
     w4Box2cChecked: boolean;
+    w4CreditsPerYear: number | undefined;
     additionalFedWithholding: number;
     payPeriod: string;
     salaryDivisor?: SalaryDivisor;

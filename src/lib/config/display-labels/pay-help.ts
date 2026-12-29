@@ -56,6 +56,8 @@ export const PAY_SCHEDULE_TIPS = {
 /** The Paycheck card's other tips. */
 export const PAYCHECK_TIPS = {
   ficaShare: "Your share of FICA",
+  w4Credits:
+    "W-4 Step 3: the total you claimed for children and other credits, for the whole year. Each paycheck withholds its share less. Also enter your children's birth years on Taxes, so the tax you owe counts the credit too.",
   extraWithholding:
     "W-4 Step 4(c) — a flat extra amount added to federal withholding each paycheck, on top of the bracket calculation.",
   otherPay:

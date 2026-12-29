@@ -34,6 +34,8 @@ export function switchedEntry(
     budgetPeriodsPerMonth: nonComp("budgetPeriodsPerMonth"),
     w4FilingStatus: nonComp("w4FilingStatus"),
     w4Box2cChecked: nonComp("w4Box2cChecked"),
+    // Absent is an answer (none claimed), not a blank to fill from the live entry.
+    w4CreditsPerYear: own.w4CreditsPerYear,
     additionalFedWithholding: nonComp("additionalFedWithholding"),
     bonusMonth: nonComp("bonusMonth"),
     bonusDayOfMonth: nonComp("bonusDayOfMonth"),

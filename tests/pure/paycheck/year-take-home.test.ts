@@ -41,6 +41,7 @@ const paycheck = (
   anchorPayDate: new Date("2026-01-30"),
   supplementalTaxRate: 0.22,
   supplementalMandatory: null,
+  w4CreditsPerYear: 0,
   additionalFedWithholding: 0,
   contributionAccounts: rows,
   deductions: [],
@@ -88,6 +89,7 @@ describe("a year of a paycheck's take-home", () => {
       1,
       { preTax: 0, hsa: 0 },
       { table: 1.1, limits: 1.2 },
+      1,
     ).taxBrackets;
     expect(grown.brackets[1]!.min).toBeCloseTo(11_000, 6);
     expect(grown.brackets[0]!.max).toBeCloseTo(11_000, 6);
@@ -115,9 +117,23 @@ describe("a year of a paycheck's take-home", () => {
       1.5,
       { preTax: 0, hsa: 0 },
       SAME_TABLE,
+      1,
     );
     expect(atPay.earnings).toEqual([{ ...stipend, amount: 150 }]);
     expect(yearTakeHome(atPay).takeHome).toBeCloseTo(83_619.96, 2);
+  });
+
+  it("takes the share of W-4 Step 3 still claimed off the withholding: half of 2,400 is 100 a check", () => {
+    // No rows: 5,000 a year withheld, 416.67 a check. Step 3 at 1,200 for the year leaves
+    // 3,800, 316.67 a check: net 4,683.33, and 12 × = 56,199.96.
+    const atPay = paycheckAtPay(
+      { ...paycheck([]), w4CreditsPerYear: 2_400 },
+      1,
+      { preTax: 0, hsa: 0 },
+      SAME_TABLE,
+      0.5,
+    );
+    expect(yearTakeHome(atPay).takeHome).toBeCloseTo(56_199.96, 2);
   });
 
   it("adds its contributions back, check by check to the cent", () => {
@@ -149,6 +165,7 @@ describe("a year of a paycheck's take-home", () => {
       1.03,
       { preTax: 3_000, hsa: 0 },
       SAME_TABLE,
+      1,
     );
     const saved = atPay.contributionAccounts.map((a) => a.annualContribution);
     expect(saved).toEqual([3_000, 0]);
@@ -169,6 +186,7 @@ describe("a year of a paycheck's take-home", () => {
       1,
       { preTax: 6_000, hsa: 0 },
       SAME_TABLE,
+      1,
     );
     expect(yearTakeHome(atPay).takeHome).toBeCloseTo(60_279.96, 2);
   });

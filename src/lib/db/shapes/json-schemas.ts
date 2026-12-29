@@ -230,6 +230,9 @@ export const salaryEntrySchema = z
     budgetPeriodsPerMonth: z.number().positive().nullable(),
     w4FilingStatus: w4FilingStatusSchema,
     w4Box2cChecked: z.boolean(),
+    /** W-4 Step 3 (child and other credits), dollars a year. Absent = none claimed, so older
+     *  entries need no backfill. */
+    w4CreditsPerYear: z.number().nonnegative().optional(),
     additionalFedWithholding: z.number().nonnegative(),
     /** 1-12, month when bonus is typically paid (null = unknown/spread). */
     bonusMonth: z.number().int().min(1).max(12).nullable(),

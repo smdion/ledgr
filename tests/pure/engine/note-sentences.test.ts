@@ -232,7 +232,7 @@ describe("a working year's notes", () => {
       yearNotes(
         couple({
           brokerageContributionRamp: 1_000,
-          paychecks: { byPerson: {} } as never,
+          paychecks: { childBirthYears: null, byPerson: {} } as never,
         }),
         2031,
       ),
@@ -245,7 +245,7 @@ describe("a working year's notes", () => {
   it("pay with no paycheck and no name to give it", () => {
     const unnamed = couple(
       {
-        paychecks: { byPerson: {} } as never,
+        paychecks: { childBirthYears: null, byPerson: {} } as never,
         socialSecurityEntries: people.map(({ personName: _, ...p }) => p),
       } as never,
       [annRoth()],
