@@ -17,6 +17,7 @@ import {
   RELOCATION_DOLLARS,
   RELOCATION_METRIC_TIPS,
   RETIREMENT_SPENDS_ITS_BUDGET,
+  moneyLastsHelp,
   relocationReasonText,
 } from "@/lib/config/display-labels/relocation";
 import { STATE_TAX_NOT_COVERED } from "@/lib/config/plan-exclusions";
@@ -245,7 +246,7 @@ function BlendedBanner({
         {engineResult.earliestRelocateYear != null &&
         engineResult.earliestRelocateYear > moveYear
           ? ` The earliest viable move year is ${engineResult.earliestRelocateYear}.`
-          : ` ${help}`}
+          : ` ${help(alreadyRetired(engineResult))}`}
       </span>
     </div>
   );
@@ -312,8 +313,7 @@ function RecommendationBanner({ engineResult }: Pick<Props, "engineResult">) {
         No move year works.{" "}
         {retired ? "Your" : "On the relocation budget, your"} money runs out, a
         year&apos;s spending goes unmet, or a large purchase or your living
-        costs take locked retirement money.{" "}
-        {retired ? "Spend less." : "Spend less, save more, or retire later."}
+        costs take locked retirement money. {moneyLastsHelp(retired)}
       </span>
     </div>
   );

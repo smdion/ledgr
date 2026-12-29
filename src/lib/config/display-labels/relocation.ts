@@ -137,23 +137,30 @@ export function relocationReasonText(reason: RelocationReason): string {
   }
 }
 
+/** What would help when the money doesn't last after a move. A household already retired has no pay
+ *  to save from and no later year to retire in. */
+export const moneyLastsHelp = (retired: boolean) =>
+  retired ? "Spend less." : "Spend less, save more, or retire later.";
+
 /** The move year banner's words for a move that doesn't work: what goes wrong after
  *  it, and what would help when no later year works either. */
 export const MOVE_PROBLEM_TEXT: Record<
   MoveProblem,
-  { what: string; help: string }
+  { what: string; help: (retired: boolean) => string }
 > = {
   "plan-fails": {
     what: "your money runs out or a year's spending goes unmet.",
-    help: "Spend less, save more, or retire later.",
+    help: moneyLastsHelp,
   },
   "purchase-draws-locked-money": {
     what: "a large purchase takes locked retirement money, with an early-withdrawal penalty.",
-    help: "Put less cash into the purchase, or save more outside locked accounts.",
+    help: () =>
+      "Put less cash into the purchase, or save more outside locked accounts.",
   },
   "living-costs-draw-locked-money": {
     what: "living costs after the move take locked retirement money, with an early-withdrawal penalty.",
-    help: "Spend less after the move, or save more outside locked accounts.",
+    help: () =>
+      "Spend less after the move, or save more outside locked accounts.",
   },
 };
 

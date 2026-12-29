@@ -126,6 +126,40 @@ describe("RelocationMetricsAndBanner", () => {
     },
   );
 
+  it.each([
+    {
+      who: "still working",
+      rows: [workingYear],
+      help: "Spend less, save more, or retire later.",
+    },
+    { who: "already retired", rows: [], help: "Spend less." },
+  ])(
+    "when a planned move fails and no later year works, says what would help a household $who",
+    ({ rows, help }) => {
+      render(
+        page(
+          {
+            projectionRows: rows,
+            earliestRelocateAge: null,
+            earliestRelocateYear: null,
+            blended: {
+              rows: [],
+              balanceAtRetirement: 400000,
+              problem: "plan-fails",
+            },
+          },
+          { moveYear: 2030 },
+        ),
+      );
+      expect(
+        screen.getByText("Move in 2030 falls short:").parentElement!
+          .textContent,
+      ).toBe(
+        `Move in 2030 falls short: After a move in 2030, your money runs out or a year's spending goes unmet. ${help}`,
+      );
+    },
+  );
+
   it("a side Social Security covers shows no target", () => {
     render(page({ currentFiTarget: null, fiTargetAdded: 1200000 }));
     expect(screen.getByText("+$1,200,000.00")).toBeInTheDocument();
