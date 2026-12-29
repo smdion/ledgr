@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { assert, describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { renderWithApp, type AppUser } from "../helpers/render-with-app";
 
@@ -36,6 +36,7 @@ import {
   FI_SPENDING_BASIS,
   fiSpendingNoProjectionNote,
 } from "@/lib/config/display-labels";
+import { socialSecurityMark } from "@/lib/config/display-labels/retirement-projection";
 import type { FiSpendingBasis } from "@/lib/pure/net-worth/fi-target";
 
 let projectedFi: {
@@ -191,6 +192,7 @@ describe("FinancialIndependenceCard smoke", () => {
       mode: "todays_budget",
       noProjection: false,
       budgetIssues: [],
+      socialSecurityMark: null,
     } satisfies FiSpendingBasis,
   };
 
@@ -246,6 +248,7 @@ describe("FinancialIndependenceCard smoke", () => {
           mode: "retirement_budget",
           noProjection: true,
           budgetIssues: ["profile_gone", "amount_unreadable"],
+          socialSecurityMark: null,
         }}
       />
     );
@@ -271,6 +274,31 @@ describe("FinancialIndependenceCard smoke", () => {
         /An admin can add a primary person, Retirement settings and a Retirement budget/,
       ),
     ).toBeInTheDocument();
+  });
+
+  it("shows the mark when the target reads a Social Security amount nobody entered", () => {
+    const mark = socialSecurityMark([
+      { name: "Alex", socialSecurityPia: null },
+    ]);
+    assert(mark);
+    const { unmount } = renderWithApp(
+      <FinancialIndependenceCard {...baseProps} />,
+      ADMIN,
+    );
+    expect(screen.queryByText(/Social Security not entered/)).toBeNull();
+    unmount();
+    renderWithApp(
+      <FinancialIndependenceCard
+        {...baseProps}
+        fiSpending={{
+          ...baseProps.fiSpending,
+          mode: "retirement_budget",
+          socialSecurityMark: mark,
+        }}
+      />,
+      ADMIN,
+    );
+    expect(screen.getByText(mark)).toBeInTheDocument();
   });
 
   it("asks for a retirement setup when there's no projection yet", () => {

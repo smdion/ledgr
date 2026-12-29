@@ -222,6 +222,7 @@ const basis = (fields: Partial<FiSpendingBasis>): FiSpendingBasis => ({
   mode: "retirement_budget",
   noProjection: false,
   budgetIssues: [],
+  socialSecurityMark: null,
   ...fields,
 });
 
@@ -271,6 +272,33 @@ describe("Net Worth's summary names the spending its FI target covers, never its
       );
       expect(summary.fiTarget).toBeCloseTo(TODAYS_BUDGET / 0.04, 2);
     }
+  });
+
+  it("marks a Social Security amount nobody entered, and moves no figure", async () => {
+    const withSocialSecurity = (
+      mode: FiSpendingMode,
+      socialSecurityPia: string | null,
+    ) =>
+      readSummary(mode, (db) => {
+        db.update(schema.retirementProfilePeople)
+          .set({ socialSecurityPia })
+          .run();
+      });
+    const missing = await withSocialSecurity("retirement_budget", null);
+    expect(missing.fiSpending).toEqual(
+      basis({
+        socialSecurityMark:
+          "Social Security not entered, so the plan counts no benefit at all. An admin can enter the amount, or 0 for none, on the Retirement page.",
+      }),
+    );
+    const typedZero = await withSocialSecurity("retirement_budget", "0");
+    expect(typedZero.fiSpending).toEqual(basis({}));
+    expect(missing.fiTarget).toBeCloseTo(60000 / 0.04, 2);
+    expect(typedZero.fiTarget).toBe(missing.fiTarget);
+
+    // Today's Budget reads no Social Security, so it has nothing to mark.
+    const todays = await withSocialSecurity("todays_budget", null);
+    expect(todays.fiSpending).toEqual(basis({ mode: "todays_budget" }));
   });
 
   it("keeps a typed Retirement budget of $0 as the household's answer", async () => {
