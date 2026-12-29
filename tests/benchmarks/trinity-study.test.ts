@@ -8,7 +8,7 @@
  * - Our engine uses log-normal MC (not historical sequences)
  * - Log-normal has slightly different tail behavior
  *
- * The cases, their trials and the bounds each accepts live in
+ * The cases, their trials, results and the bounds each accepts live in
  * src/lib/config/validation-benchmarks.ts, which Methodology → Validation shows.
  */
 import { describe, it, expect } from "vitest";
@@ -25,7 +25,7 @@ import {
   trinityHorizon,
   benchmarkMCInput,
   benchmarkRunName,
-  expectWithin,
+  expectSuccessRate,
 } from "./benchmark-helpers";
 
 // Thousands of trials a test: load-sensitive, so a timeout of its own
@@ -57,7 +57,7 @@ describe("Trinity Study — 4% rule validation", { timeout: 60_000 }, () => {
       "%s",
       (_name, c) => {
         const result = calculateMonteCarlo(benchmarkMCInput(c));
-        expectWithin(result.successRate, c.accepts);
+        expectSuccessRate(result.successRate, c);
       },
     );
   });

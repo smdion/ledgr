@@ -21,6 +21,7 @@ import type {
   AcceptedRange,
   BenchmarkDraw,
   BenchmarkRun,
+  SuccessRateCase,
 } from "@/lib/config/validation-benchmarks";
 
 export const AS_OF = new Date("2026-03-01");
@@ -558,4 +559,11 @@ export function expectWithin(value: number, range: AcceptedRange): void {
   if (range.below !== undefined) expect(value).toBeLessThan(range.below);
   if (range.atMost !== undefined)
     expect(value).toBeLessThanOrEqual(range.atMost);
+}
+
+/** Asserts a success rate meets its case's bounds and is the result the
+ *  validation page shows. */
+export function expectSuccessRate(rate: number, c: SuccessRateCase): void {
+  expectWithin(rate, c.accepts);
+  expect(Number(rate.toFixed(4)), `${c.id}: the page's result`).toBe(c.result);
 }

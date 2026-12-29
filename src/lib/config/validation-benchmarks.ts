@@ -1,6 +1,6 @@
 /** The benchmark cases Methodology → Validation lists. The benchmark tests
  *  (tests/benchmarks/) build each case's run from these fields and assert its
- *  bounds, so the page shows what the tests check. */
+ *  result and its bounds, so the page shows what the tests found. */
 
 /** Bounds on a result: every limit given must hold. */
 export type AcceptedRange = {
@@ -42,6 +42,9 @@ export type SuccessRateCase = BenchmarkRun & {
   published: string | null;
   /** The success rates (shares) the test accepts. */
   accepts: AcceptedRange;
+  /** The success rate the seeded run gives, to four decimals. The test fails
+   *  when the engine gives another one, so the page can't show an old result. */
+  result: number;
 };
 
 const CFIRESIM_INFLATION = { meanRate: 0.03, stdDev: 0.012 };
@@ -90,7 +93,7 @@ const sensitivityHorizonRun = (years: number): BenchmarkRun => ({
   draw: "default",
 });
 
-/** Every success-rate bound the benchmark tests assert, in page order. */
+/** Every success-rate case the benchmark tests run, in page order. */
 export const SUCCESS_RATE_CASES: readonly SuccessRateCase[] = [
   {
     id: "trinity-4",
@@ -98,6 +101,7 @@ export const SUCCESS_RATE_CASES: readonly SuccessRateCase[] = [
     ...trinity(0.04, 0.5, "default"),
     published: "~95%",
     accepts: { above: 0.82, atMost: 1 },
+    result: 0.971,
   },
   {
     id: "trinity-3",
@@ -105,6 +109,7 @@ export const SUCCESS_RATE_CASES: readonly SuccessRateCase[] = [
     ...trinity(0.03, 0.5, "brokerageOnly"),
     published: "~100%",
     accepts: { atLeast: 0.97 },
+    result: 0.9994,
   },
   {
     id: "trinity-6",
@@ -112,6 +117,7 @@ export const SUCCESS_RATE_CASES: readonly SuccessRateCase[] = [
     ...trinity(0.06, 0.5, "brokerageOnly"),
     published: "~55–70%",
     accepts: { atLeast: 0.35, below: 0.93 },
+    result: 0.5514,
   },
   {
     id: "trinity-4-75",
@@ -119,6 +125,7 @@ export const SUCCESS_RATE_CASES: readonly SuccessRateCase[] = [
     ...trinity(0.04, 0.75, "default"),
     published: "~95–96%",
     accepts: { above: 0.85, atMost: 1 },
+    result: 0.9456,
   },
   {
     id: "cfiresim-4",
@@ -128,6 +135,7 @@ export const SUCCESS_RATE_CASES: readonly SuccessRateCase[] = [
     inflationRisk: CFIRESIM_INFLATION,
     published: "~95–96%",
     accepts: { above: 0.87, atMost: 1 },
+    result: 0.9432,
   },
   {
     id: "cfiresim-325-40",
@@ -139,6 +147,7 @@ export const SUCCESS_RATE_CASES: readonly SuccessRateCase[] = [
     start: { age: 55, balance: 2_770_000 },
     published: "~96–98%",
     accepts: { above: 0.88 },
+    result: 0.961,
   },
   {
     id: "sweep-4",
@@ -146,6 +155,7 @@ export const SUCCESS_RATE_CASES: readonly SuccessRateCase[] = [
     ...sweep(0.04),
     published: "~95–96%",
     accepts: { above: 0.87, atMost: 1 },
+    result: 0.9456,
   },
   {
     id: "sweep-5",
@@ -153,6 +163,7 @@ export const SUCCESS_RATE_CASES: readonly SuccessRateCase[] = [
     ...sweep(0.05),
     published: "~76–82%",
     accepts: { above: 0.68, below: 0.9 },
+    result: 0.8248,
   },
   {
     id: "sweep-6",
@@ -160,6 +171,7 @@ export const SUCCESS_RATE_CASES: readonly SuccessRateCase[] = [
     ...sweep(0.06),
     published: "~52–60%",
     accepts: { above: 0.44, below: 0.68 },
+    result: 0.6488,
   },
   {
     id: "shipped-3",
@@ -167,6 +179,7 @@ export const SUCCESS_RATE_CASES: readonly SuccessRateCase[] = [
     ...shipped(0.03),
     published: null,
     accepts: { above: 0.85 },
+    result: 0.9924,
   },
   {
     id: "shipped-4",
@@ -174,6 +187,7 @@ export const SUCCESS_RATE_CASES: readonly SuccessRateCase[] = [
     ...shipped(0.04),
     published: null,
     accepts: { above: 0.5, below: 1 },
+    result: 0.9266,
   },
   {
     id: "sensitivity-rate-3",
@@ -181,6 +195,7 @@ export const SUCCESS_RATE_CASES: readonly SuccessRateCase[] = [
     ...sensitivityRateRun(0.03),
     published: null,
     accepts: { above: 0.97 },
+    result: 0.9927,
   },
   {
     id: "sensitivity-rate-4",
@@ -188,6 +203,7 @@ export const SUCCESS_RATE_CASES: readonly SuccessRateCase[] = [
     ...sensitivityRateRun(0.04),
     published: null,
     accepts: { above: 0.85 },
+    result: 0.9463,
   },
   {
     id: "sensitivity-rate-6",
@@ -195,6 +211,7 @@ export const SUCCESS_RATE_CASES: readonly SuccessRateCase[] = [
     ...sensitivityRateRun(0.06),
     published: null,
     accepts: { below: 0.9 },
+    result: 0.654,
   },
   {
     id: "sensitivity-years-20",
@@ -202,6 +219,7 @@ export const SUCCESS_RATE_CASES: readonly SuccessRateCase[] = [
     ...sensitivityHorizonRun(20),
     published: null,
     accepts: { above: 0.95 },
+    result: 0.9943,
   },
   {
     id: "sensitivity-years-40",
@@ -209,6 +227,7 @@ export const SUCCESS_RATE_CASES: readonly SuccessRateCase[] = [
     ...sensitivityHorizonRun(40),
     published: null,
     accepts: { above: 0.7 },
+    result: 0.8983,
   },
 ];
 
@@ -220,7 +239,8 @@ export function successRateCases(
 }
 
 /** The fixed-return checks against hand-worked formulas. `expected` is the
- *  formula's answer; `accepts` bounds the engine's figure, in `unit`s. */
+ *  formula's answer; `accepts` bounds the engine's figure, in `unit`s, and
+ *  `result` is that figure to the whole unit, which the test holds. */
 export const FINANCIAL_MATH_CASES = [
   {
     id: "compound-growth",
@@ -232,6 +252,7 @@ export const FINANCIAL_MATH_CASES = [
       above: 100000 * Math.pow(1.07, 10) * 0.95,
       below: 100000 * Math.pow(1.07, 10) * 1.05,
     },
+    result: 194509,
   },
   {
     id: "rule-of-72",
@@ -240,6 +261,7 @@ export const FINANCIAL_MATH_CASES = [
     unit: "dollars",
     expected: 200000,
     accepts: { above: 180000, below: 220000 },
+    result: 210981,
   },
   {
     id: "salary-growth",
@@ -251,6 +273,7 @@ export const FINANCIAL_MATH_CASES = [
       above: 150000 * Math.pow(1.03, 30) * 0.97,
       below: 150000 * Math.pow(1.03, 30) * 1.03,
     },
+    result: 353485,
   },
   {
     id: "expense-inflation",
@@ -262,6 +285,7 @@ export const FINANCIAL_MATH_CASES = [
       above: 72000 * Math.pow(1.025, 30) * 0.95,
       below: 72000 * Math.pow(1.025, 30) * 1.05,
     },
+    result: 151025,
   },
   {
     id: "simple-depletion",
@@ -270,6 +294,7 @@ export const FINANCIAL_MATH_CASES = [
     unit: "age",
     expected: 90,
     accepts: { atLeast: 88, atMost: 92 },
+    result: 90,
   },
 ] as const satisfies readonly {
   id: string;
@@ -278,6 +303,7 @@ export const FINANCIAL_MATH_CASES = [
   unit: "dollars" | "age";
   expected: number;
   accepts: AcceptedRange;
+  result: number;
 }[];
 
 /** The Simulation's statistical checks that carry a bound. */

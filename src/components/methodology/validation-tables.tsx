@@ -40,7 +40,11 @@ function scenarioText(c: SuccessRateCase) {
   return `${formatTrimmedPercent(c.withdrawalRate)} SWR, ${mix}, ${c.years}yr${start}`;
 }
 
-/** One row per case: scenario, the published rate, what the test accepts, trials. */
+/** A case's result as the page states it: "94.6%". */
+const resultText = (c: SuccessRateCase) => formatPercent(c.result, 1);
+
+/** One row per case: scenario, the published rate, Ledgr's result, what the
+ *  test accepts, trials. */
 export function SuccessRateTable({
   cases,
   publishedHeader,
@@ -55,6 +59,7 @@ export function SuccessRateTable({
           headers={[
             "Scenario",
             ...(publishedHeader ? [publishedHeader] : []),
+            "Ledgr's result",
             "Test accepts",
             "Trials",
           ]}
@@ -66,6 +71,7 @@ export function SuccessRateTable({
               {publishedHeader && (
                 <td className="pr-3">{c.published ?? "—"}</td>
               )}
+              <td className="pr-3">{resultText(c)}</td>
               <td className="pr-3">{rangeText(c.accepts, formatPercent)}</td>
               <td>{formatNumber(c.trials)}</td>
             </tr>
@@ -76,23 +82,33 @@ export function SuccessRateTable({
   );
 }
 
-/** Each case's bounds at its point: "3%: > 97%; 4%: > 85%". */
+/** Each case's result and bounds at its point: "20yr: 99.4% (test accepts > 95%)". */
 export function sensitivityText(
   cases: readonly SuccessRateCase[],
   point: (c: SuccessRateCase) => string,
 ) {
   return cases
-    .map((c) => `${point(c)}: ${rangeText(c.accepts, formatPercent)}`)
+    .map(
+      (c) =>
+        `${point(c)}: ${resultText(c)} (test accepts ${rangeText(c.accepts, formatPercent)})`,
+    )
     .join("; ");
 }
 
-/** The formula cases: each formula's answer and the engine figures its test accepts. */
+/** The formula cases: each formula's answer, the engine's figure and the figures
+ *  its test accepts. */
 export function FinancialMathTable() {
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-xs">
         <MethodologyTableHead
-          headers={["Formula", "Input", "Expected", "Test accepts"]}
+          headers={[
+            "Formula",
+            "Input",
+            "Expected",
+            "Ledgr's result",
+            "Test accepts",
+          ]}
         />
         <tbody className="divide-y">
           {FINANCIAL_MATH_CASES.map((c) => {
@@ -105,6 +121,7 @@ export function FinancialMathTable() {
                 <td className="py-1.5 pr-3">{c.label}</td>
                 <td className="pr-3">{c.input}</td>
                 <td className="pr-3">{show(c.expected)}</td>
+                <td className="pr-3">{show(c.result)}</td>
                 <td>{rangeText(c.accepts, show)}</td>
               </tr>
             );

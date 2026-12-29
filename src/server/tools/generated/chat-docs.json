@@ -1904,7 +1904,7 @@
         "authority": "Cooley, Hubbard & Walz, AAII Journal Feb 1998; cFIREsim",
         "status": "Verified",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "The page shows the tests' allowed ranges as if they were measured results"
+        "gaps": "The statistics table shows the tests' allowed ranges, not measured results"
       },
       {
         "id": "SIM-23",
@@ -3115,7 +3115,7 @@
       "section": "How It Works",
       "heading": null,
       "text": [
-        "The Simulation runs 1000 possible futures for the portfolio by default. Instead of assuming one fixed return every year, each trial draws random annual returns from a model built on market history, or Vanguard's forecasts if a profile picks them. The result is a fan chart showing the range of outcomes and a success rate — the percentage of trials where your portfolio lasted through retirement."
+        "The Simulation runs 1,000 possible futures for the portfolio by default. Instead of assuming one fixed return every year, each trial draws random annual returns from a model built on market history, or Vanguard's forecasts if a profile picks them. The result is a fan chart showing the range of outcomes and a success rate — the percentage of trials where your portfolio lasted through retirement."
       ]
     },
     {
@@ -3421,7 +3421,7 @@
       "text": [
         "- The Projection and the Simulation are forecasts. They work from your data and settings, and from assumptions such as return and inflation rates.",
         "- They show what follows if those assumptions hold. Markets, laws and your life will differ, so no figure is a promise.",
-        "- The Simulation’s success rate is the share of its random-return trials where retirement money lasts as long as it is needed and no year’s spending goes unmet. By default the Simulation runs 1000 trials. The rate holds only as far as those trials resemble the years ahead."
+        "- The Simulation’s success rate is the share of its random-return trials where retirement money lasts as long as it is needed and no year’s spending goes unmet. By default the Simulation runs 1,000 trials. The rate holds only as far as those trials resemble the years ahead."
       ]
     }
   ]

@@ -112,7 +112,9 @@ describe("Accumulation sanity — deterministic math", () => {
   it.each(FINANCIAL_MATH_CASES.map((c) => [`${c.label}: ${c.input}`, c]))(
     "%s",
     (_name, c) => {
-      expectWithin(ENGINE_FIGURE[c.id](), c.accepts);
+      const figure = ENGINE_FIGURE[c.id]();
+      expectWithin(figure, c.accepts);
+      expect(Math.round(figure), "the page's result").toBe(c.result);
     },
   );
 
