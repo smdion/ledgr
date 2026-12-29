@@ -91,7 +91,6 @@ function makeMainHousehold(
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
           rothBracketTarget: currentTarget,
           taxBrackets: brackets,
@@ -289,7 +288,6 @@ function makeDepletionHousehold(
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
           rothBracketTarget: currentTarget,
           taxBrackets: CLIFF_BRACKETS,
@@ -377,9 +375,11 @@ describe("optimizeRothBracketTarget", () => {
     const at24 = result.candidates.find((c) => c.target === 0.24)!;
     // Each conversion's tax includes the tax on the gains its own brokerage
     // sale realizes, and the 24% path's IRMAA counts with awareness off.
-    expect(at12.afterTaxValue).toBeCloseTo(4447147, -1);
-    expect(at22.afterTaxValue).toBeCloseTo(4415192, -1);
-    expect(at24.afterTaxValue).toBeCloseTo(4376216, -1);
+    // Each value holds the never-drawn HSA whole: $13,987 is the 22% it lost
+    // before its money counted as medical.
+    expect(at12.afterTaxValue).toBeCloseTo(4461134, -1);
+    expect(at22.afterTaxValue).toBeCloseTo(4429179, -1);
+    expect(at24.afterTaxValue).toBeCloseTo(4390203, -1);
     expect(result.recommendedTarget).toBe(0.12);
   });
 
@@ -563,7 +563,7 @@ describe("optimizeRothBracketTarget", () => {
     // logic genuinely didn't fire.
     const at22 = result.candidates.find((c) => c.target === 0.22)!;
     // Includes its IRMAA ($4,593.60 over the plan), counted with awareness off.
-    expect(at22.afterTaxValue).toBeCloseTo(4369951, -1);
+    expect(at22.afterTaxValue).toBeCloseTo(4383939, -1);
     expect(result.recommendedTarget).toBe(0.22);
   });
 

@@ -475,7 +475,7 @@ Some rules come from no law. Ledgr chose them. This part states each one as the 
   - Traditional IRA: locked until 59½. The Rule of 55 never opens an IRA.
   - Roth IRA: the owner's own contributions are always open. Converted money and growth are locked until 59½.
   - 401(k) and 403(b), either tax type: locked until 59½, or open when the owner left that plan's job in or after the year they turned 55 (the Rule of 55). Before then, the share of a Roth plan's draw that is the owner's own contributions bears no penalty.
-  - HSA: locked at 20% through the year of 65.
+  - HSA: locked through the year the owner turns 65, when a draw is taxed as income plus 20%. After it, a draw is assumed to pay medical costs and is untaxed.
   - 59½ counts as met from the year the owner turns 60. A Roth's growth is tax-free by the same test.
   - Roth ladders, 72(t) payments and the five-year clocks are not covered (`plan-exclusions.ts`).
 
@@ -642,7 +642,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 **What Ledgr covers**
 
 - The child tax credit and W-4 Step 3 are covered.
-- HSA withdrawals in retirement are assumed medical and untaxed.
 - A home gets its own record, so a home with no mortgage counts.
 - A household is one or two adults on one return. Anything else gets a clear "not covered" message, and the spouse picker goes.
 - Ledgr says where it stops, on the page where the number is. That covers state income tax, the Roth-only catch-up for high earners, and the total limit on an after-tax 401(k).

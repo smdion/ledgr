@@ -13,7 +13,7 @@ export function bracketInfoAfter(
   drawn: readonly DecumulationSlot[],
 ): RouteBracketInfo {
   const ordinary = sumBy(drawn, (s) => s.traditionalWithdrawal);
-  // An HSA's draw is ordinary income, but an HSA can't be converted.
+  // A locked HSA's draw is ordinary income, but an HSA can't be converted.
   const convertible = sumBy(
     drawn.filter((s) => getAccountTypeConfig(s.category).supportsRothSplit),
     (s) => s.traditionalWithdrawal,

@@ -121,7 +121,6 @@ describe("what RMD smoothing expects later years to draw", () => {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0,
           roth: 0,
-          hsa: 0,
           brokerage: 0,
           grossUpForTaxes: false,
         },

@@ -47,7 +47,6 @@ describe("a second overflow-target category", () => {
         taxRates: {
           traditionalFallbackRate: 0.15,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
           ltcgBrackets: shippedTaxTables().ltcgBrackets,
         },
@@ -80,7 +79,6 @@ describe("a second overflow-target category", () => {
       taxRates: {
         traditionalFallbackRate: 0.15,
         roth: 0,
-        hsa: 0,
         brokerage: 0.15,
         ltcgBrackets: shippedTaxTables().ltcgBrackets,
       },

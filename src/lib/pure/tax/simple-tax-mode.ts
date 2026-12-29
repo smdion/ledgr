@@ -83,7 +83,6 @@ export function toSimpleTaxMode(
         ...input.decumulationDefaults.distributionTaxRates,
         traditionalFallbackRate: 0,
         roth: 0,
-        hsa: 0,
         brokerage: 0,
         grossUpForTaxes: false,
       },

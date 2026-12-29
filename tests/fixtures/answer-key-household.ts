@@ -99,7 +99,6 @@ function taxRates(h: KeyHousehold, limits: Record<string, number>) {
       distributionTaxRateTraditional: "0",
       distributionTaxRateBrokerage: "0.15",
       distributionTaxRateRoth: "0",
-      distributionTaxRateHsa: "0",
       taxMultiplier: "1",
       grossUpForTaxes: true,
       rothBracketTarget: "0.12",

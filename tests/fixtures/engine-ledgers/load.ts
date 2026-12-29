@@ -206,7 +206,6 @@ function taxRates(
       distributionTaxRateTraditional: "0",
       distributionTaxRateBrokerage: "0.15",
       distributionTaxRateRoth: "0",
-      distributionTaxRateHsa: "0",
       taxMultiplier: String(h.taxMultiplier),
       grossUpForTaxes: true,
       rothBracketTarget: "0.12",

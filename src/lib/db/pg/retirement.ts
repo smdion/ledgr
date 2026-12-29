@@ -246,6 +246,7 @@ export const retirementSettings = pgTable(
       precision: 8,
       scale: 6,
     }),
+    /** A flat extra rate on HSA draws: nothing reads it, and the bridge release drops it. */
     distributionTaxRateHsa: decimal("distribution_tax_rate_hsa", {
       precision: 8,
       scale: 6,

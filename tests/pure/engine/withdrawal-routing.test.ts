@@ -199,15 +199,23 @@ describe("waterfall routing", () => {
     expect(slots.every((s) => s.withdrawal === 0)).toBe(true);
   });
 
-  it("handles HSA as single_bucket (pre-tax for tax purposes)", () => {
+  it.each([
+    ["open: untaxed", false, 0],
+    ["locked: ordinary income, booked as Traditional", true, 5000],
+  ])("handles HSA as single_bucket, %s", (_label, hsaTaxed, traditional) => {
     const config = makeDecumulationConfig({
       withdrawalOrder: ["hsa"],
     });
     const balances = makeAccountBalances({ hsa: 10000 });
-    const { slots } = routeWithdrawalsWaterfall(5000, config, balances);
+    const { slots } = routeWithdrawalsWaterfall(
+      5000,
+      config,
+      balances,
+      hsaTaxed,
+    );
     const sHsa = slotFor(slots, "hsa")!;
     expect(sHsa.withdrawal).toBe(5000);
-    expect(sHsa.traditionalWithdrawal).toBe(5000); // HSA is "traditional" for tax
+    expect(sHsa.traditionalWithdrawal).toBe(traditional);
     expect(sHsa.rothWithdrawal).toBe(0);
   });
 

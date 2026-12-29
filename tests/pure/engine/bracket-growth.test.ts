@@ -269,7 +269,6 @@ function makeInput(
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
           rothBracketTarget: 0.12,
           taxBrackets: MFJ_2025_SCHEDULE,
@@ -445,7 +444,6 @@ function makeLtcgHeavyInput(
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.1,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
           rothBracketTarget: 0.1, // small target -> lots of discretionary need
           taxBrackets: MFJ_2025_SCHEDULE,
@@ -852,7 +850,6 @@ function makeIrmaaHouseholdInput(): ProjectionInput {
           irmaaBrackets: IRMAA_MECHANISM_BRACKETS,
           traditionalFallbackRate: 0.15,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
           rothBracketTarget: 0.24,
           taxBrackets: MFJ_2025_SCHEDULE,
@@ -1021,7 +1018,6 @@ describe("yearTaxRates — a year reads its own stored tax year", () => {
   const rates = {
     traditionalFallbackRate: 0.1,
     roth: 0,
-    hsa: 0,
     brokerage: 0.15,
     rothBracketOverlay: false,
     taxMultiplier: 1,

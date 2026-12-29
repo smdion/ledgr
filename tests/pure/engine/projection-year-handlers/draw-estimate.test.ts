@@ -40,7 +40,6 @@ const run = (rate: number, afterTaxNeed: number) => {
       taxRates: {
         traditionalFallbackRate: rate,
         roth: 0,
-        hsa: 0,
         brokerage: 0.15,
       },
       tables: {

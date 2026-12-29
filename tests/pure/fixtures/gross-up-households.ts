@@ -101,7 +101,6 @@ export function buildHousehold(r: Shape): ProjectionInput {
         ...shippedTaxTables(),
         traditionalFallbackRate: 0.2,
         roth: 0,
-        hsa: 0,
         brokerage: 0.15,
         grossUpForTaxes: true,
         rothBracketTarget: r.bracketCeiling,

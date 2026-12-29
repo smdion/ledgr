@@ -18,11 +18,13 @@ import type { RouteResult } from "./types";
 /**
  * Route withdrawals from accounts for one year.
  * Draws from accounts in withdrawal order, respecting caps and tax preferences.
+ * `hsaTaxed`: `RouteBracketInfo.hsaTaxed`.
  */
 export function routeWithdrawalsWaterfall(
   targetWithdrawal: number,
   config: ResolvedDecumulationConfig,
   balances: AccountBalances,
+  hsaTaxed = false,
 ): RouteResult {
   const warnings: RouteResult["warnings"] = [];
   let remaining = targetWithdrawal;
@@ -55,10 +57,10 @@ export function routeWithdrawalsWaterfall(
     let cappedByTaxType = false;
 
     if (getAccountTypeConfig(category).balanceStructure === "single_bucket") {
-      // Single bucket (e.g. HSA): always pre-tax withdrawal
+      // Single bucket (an HSA): untaxed, or all income
       const available = getTotalBalance(balances[category]);
       withdrawal = roundToCents(Math.min(maxFromAccount, available));
-      tradWithdrawal = withdrawal; // HSA withdrawals are "traditional" for tax purposes
+      tradWithdrawal = hsaTaxed ? withdrawal : 0;
     } else if (isOverflowTarget(category)) {
       // Overflow target (e.g. brokerage): single bucket, after-tax
       const available = getTotalBalance(balances[category]);

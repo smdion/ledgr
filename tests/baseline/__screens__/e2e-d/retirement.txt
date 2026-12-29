@@ -236,7 +236,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$844,978.88
+$844,978.89
 1 warning
 2060
 DRAW
@@ -251,7 +251,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$480,774.50
+$480,774.51
 1 warning
 2065
 DRAW
@@ -266,7 +266,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$46,805.91
+$46,805.92
 1 warning
 2070
 DRAW
@@ -298,7 +298,7 @@ $0.00
 $0.00
 $0.00
 1 warning
-Lifetime Tax Paid (Retirement)$53,893.63(2.3% effective)
+Lifetime Tax Paid (Retirement)$50,256.00(2.1% effective)
 How contributions & distributions are projected
 How Contributions Are Projected?
 Account
@@ -342,7 +342,7 @@ Pensions, annuities, dividends and interest aren't counted as income. A brokerag
 A first death: both spouses are planned to the end, with no survivor benefit, lower spending or single-filer tax.
 An heir's step-up in basis: strategy rankings tax a brokerage's gain left at the end as if sold.
 Roth conversion ladders, 72(t) payments and the five-year clocks: Ledgr counts money converted to a Roth account (a backdoor Roth included) as locked until 59½. If you plan to use one of these, the penalty shown can be too high.
-Medical use of HSA money in retirement: Ledgr taxes every HSA withdrawal as non-medical, so the tax shown can be high.
+HSA withdrawals after the year the owner turns 65 are assumed to pay medical costs, so they aren't taxed. Before that, an HSA is drawn last, and taxed as income plus a 20% penalty.
 Timing inside a year: contributions earn a full year of growth, and retirement withdrawals leave in January.
 In the year the last of you retires, pay is taken to cover spending in the months you work, even if you spend more.
 Itemized deductions: every year takes the standard deduction.

@@ -44,6 +44,9 @@ export interface RouteBracketInfo {
   discretionaryWithdrawalOrder?: "roth_first" | "brokerage_first";
   /** The tax multiplier the walk prices with (`DrawState.taxMultiplier`). */
   taxMultiplier?: number;
+  /** This pass draws HSA money still locked at its owner's age, which is taxed as income.
+   *  Omitted: open HSA money, assumed to pay medical costs and untaxed. */
+  hsaTaxed?: boolean;
 }
 
 export type RouteResult = {

@@ -84,12 +84,12 @@ describe("formatDiscretionaryTierBreakdown — 'why this rate' explanations (fou
     expect(result).toMatch(/not your tax-free contributions/i);
   });
 
-  it("explains a nonzero HSA entry as a non-medical withdrawal's tax per dollar", () => {
+  it("explains a nonzero HSA entry as money taken before 65, by its tax per dollar", () => {
     const result = formatDiscretionaryTierBreakdown([
       { source: "hsa", costRate: 0.222, amount: 1000 },
     ])!;
     expect(result).toMatch(/about 22\.2¢ of tax per dollar drawn/);
-    expect(result).toMatch(/non-medical HSA withdrawal/i);
+    expect(result).toMatch(/HSA money taken before 65 is taxed as income/);
   });
 
   it("states a brokerage entry's cost per dollar withdrawn, not a rate on its gains", () => {

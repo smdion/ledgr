@@ -44,6 +44,8 @@ function startState(s: Start): DrawState {
     standardDeduction: STD_MFJ_2026,
     brokerageBasisRatio: s.basisRatio,
     rothProRataTaxableShare: 0,
+    // A locked HSA: its dollar stands for any ordinary-income one.
+    hsaTaxed: true,
     taxMultiplier: s.multiplier,
     ...(ss > 0 && {
       socialSecurity: { gross: ss, provisionalIncome: s.traditional + ss / 2 },
@@ -84,7 +86,6 @@ function settledTax(s: Start, ordinaryDrawn: number, brokerageDrawn: number) {
     taxRates: {
       traditionalFallbackRate: 0,
       roth: 0,
-      hsa: 0,
       brokerage: 0,
       taxBrackets: MFJ_2026,
       taxMultiplier: s.multiplier,

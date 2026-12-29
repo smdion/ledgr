@@ -257,7 +257,7 @@ function ScoreNote() {
   return (
     <p className="text-faint mb-1 text-[11px]">
       Every marginal bracket rate, scored on spending in retirement plus the
-      money left after tax (Traditional and HSA at{" "}
+      money left after tax (Traditional at{" "}
       {formatPercent(ASSUMED_TERMINAL_RATE, 0)}, brokerage gains at{" "}
       {formatPercent(ASSUMED_TERMINAL_GAIN_RATE, 0)}), in today&apos;s dollars.
       The money left is valued as if sold, so an heir&apos;s step-up in basis

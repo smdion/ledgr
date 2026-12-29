@@ -2,14 +2,14 @@
   "calculations": 299,
   "verified": 96,
   "unverified": 8,
-  "lawHandWorked": 88,
+  "lawHandWorked": 89,
   "ruleHandWorked": 109,
-  "lawPassingCases": 692,
+  "lawPassingCases": 695,
   "lawExpectedFailures": 4,
-  "rulePassingCases": 636,
+  "rulePassingCases": 637,
   "ruleExpectedFailures": 6,
   "ownRules": 152,
   "arithmetic": 43,
-  "ownOutputOnly": 88,
+  "ownOutputOnly": 87,
   "notModelled": 24
 }

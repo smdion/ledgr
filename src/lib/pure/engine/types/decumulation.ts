@@ -42,13 +42,12 @@ export type DecumulationDefaults = {
 
   /**
    * Distribution tax: `taxBrackets` (× `taxMultiplier`) price Traditional draws, else the flat
-   * `traditionalFallbackRate`; `roth` applies to qualified dollars only, `hsa` is an extra rate,
-   * `brokerage` the LTCG rate. Early-withdrawal penalties are priced separately, never here.
+   * `traditionalFallbackRate`; `roth` applies to qualified dollars only,
+   * `brokerage` is the LTCG rate. Early-withdrawal penalties are priced separately, never here.
    */
   distributionTaxRates: {
     traditionalFallbackRate: number;
     roth: number;
-    hsa: number;
     brokerage: number;
     /** W-4 withholding brackets (from DB, person's filing status), sorted by threshold ascending. */
     taxBrackets?: {

@@ -191,6 +191,7 @@ export const retirementSettings = sqliteTable(
       "distribution_tax_rate_traditional",
     ),
     distributionTaxRateRoth: decimalText("distribution_tax_rate_roth"),
+    /** A flat extra rate on HSA draws: nothing reads it, and the bridge release drops it. */
     distributionTaxRateHsa: decimalText("distribution_tax_rate_hsa"),
     distributionTaxRateBrokerage: decimalText(
       "distribution_tax_rate_brokerage",

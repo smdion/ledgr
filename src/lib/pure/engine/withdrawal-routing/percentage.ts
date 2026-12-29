@@ -20,11 +20,12 @@ import {
 
 /** Route withdrawals by percentage split across accounts: each account's share of the need is its
  *  split's part of the year's splits (`splitShares`). If an account has insufficient funds, its
- *  shortfall redistributes proportionally. */
+ *  shortfall redistributes proportionally. `hsaTaxed`: `RouteBracketInfo.hsaTaxed`. */
 export function routeWithdrawalsPercentage(
   targetWithdrawal: number,
   config: ResolvedDecumulationConfig,
   balances: AccountBalances,
+  hsaTaxed = false,
 ): Pick<RouteResult, "slots" | "warnings" | "unmetNeed"> {
   const warnings: RouteResult["warnings"] = [];
   const shares = splitShares(config.withdrawalSplits, warnings);
@@ -111,7 +112,7 @@ export function routeWithdrawalsPercentage(
       let cappedByTaxType = false;
 
       if (getAccountTypeConfig(category).balanceStructure === "single_bucket") {
-        tradWithdrawal = withdrawal;
+        tradWithdrawal = hsaTaxed ? withdrawal : 0;
       } else if (getAccountTypeConfig(category).supportsRothSplit) {
         const balance = balances[category];
         const tradBalance = getTraditionalBalance(balance);

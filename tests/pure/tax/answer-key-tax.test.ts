@@ -186,7 +186,6 @@ function yearTax(c: {
     taxRates: {
       traditionalFallbackRate: 0,
       roth: 0,
-      hsa: 0,
       brokerage: 0,
       taxBrackets: withholding(c.year, c.status),
       ltcgBrackets: ltcgBrackets(c.year),

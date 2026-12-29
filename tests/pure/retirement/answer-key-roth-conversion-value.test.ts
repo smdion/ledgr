@@ -2,8 +2,9 @@
  * Answer key: a Roth conversion is judged by the after-tax value it leaves, in today's dollars.
  * Worked by hand from the conversion rule (IRC § 408A(d)(3): a conversion only moves the date the
  * tax is paid), on a fictional household. $100,000 of Traditional money grows 7% a year for 20
- * years: 100,000 × 1.07^20 = $386,968.45. The terminal frame: Traditional and HSA money at 22%,
- * a brokerage's gain at 15%, Roth whole, every figure divided by the year's price level.
+ * years: 100,000 × 1.07^20 = $386,968.45. The terminal frame: Traditional money at 22%, a
+ * brokerage's gain at 15%, Roth and HSA money whole (medical use is assumed, § 223(f)(1)), every
+ * figure divided by the year's price level.
  */
 import { describe, expect, it } from "vitest";
 import { afterTaxValueByYear } from "@/lib/pure/retirement/after-tax-value";
@@ -71,12 +72,12 @@ describe("Roth conversion value (answer key)", () => {
     );
   });
 
-  it("ret/RC4 [RET-12] a brokerage loses 15% of its gain and an HSA 22%: 91,000 and 7,800", () => {
+  it("ret/RC4 [RET-12] a brokerage loses 15% of its gain and an HSA nothing: 91,000 and 10,000", () => {
     cents(
       afterTaxValue([endRow({ afterTax: 100_000, afterTaxBasis: 40_000 })]),
       91_000,
     );
-    cents(afterTaxValue([endRow({ hsa: 10_000 })]), 7_800);
+    cents(afterTaxValue([endRow({ hsa: 10_000 })]), 10_000);
   });
 
   it("ret/RC5 [RET-12] each year's spending counts in today's dollars: 50,000 and 51,500 at 3% are 100,000", () => {

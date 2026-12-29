@@ -4,6 +4,10 @@ import type {
   EligibilityReason,
   EligibilityLockedGate,
 } from "@/lib/config/eligibility-reason";
+import {
+  HSA_NON_MEDICAL_PENALTY_AGE,
+  HSA_NON_MEDICAL_PENALTY_RATE,
+} from "@/lib/constants";
 import { nonMedicalPenaltyRate } from "@/lib/config/account-types";
 import { earlyWithdrawalPenaltyRate } from "@/lib/config/early-withdrawal-penalty-rate";
 import { formatPercent } from "@/lib/utils/percent";
@@ -12,6 +16,10 @@ import { formatPercent } from "@/lib/utils/percent";
  *  Retirement page, and beside a penalty they could lower. */
 export const EARLY_ACCESS_NOT_COVERED =
   "Roth conversion ladders, 72(t) payments and the five-year clocks: Ledgr counts money converted to a Roth account (a backdoor Roth included) as locked until 59½. If you plan to use one of these, the penalty shown can be too high.";
+
+/** How Ledgr treats an HSA withdrawal: the one sentence every screen shows, and a line in the
+ *  list of what the plan leaves out (docs/CALCULATIONS.md RET-23). */
+export const HSA_DRAW_TREATMENT = `HSA withdrawals after the year the owner turns ${HSA_NON_MEDICAL_PENALTY_AGE} are assumed to pay medical costs, so they aren't taxed. Before that, an HSA is drawn last, and taxed as income plus a ${formatPercent(HSA_NON_MEDICAL_PENALTY_RATE)} penalty.`;
 
 /** What a locked account waits for, by gate. */
 const LOCKED_UNTIL: Record<EligibilityLockedGate, string> = {

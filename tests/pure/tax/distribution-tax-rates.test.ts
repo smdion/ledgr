@@ -20,7 +20,6 @@ const settings = {
   distributionTaxRateTraditional: "0.2",
   distributionTaxRateBrokerage: "0.15",
   distributionTaxRateRoth: "0",
-  distributionTaxRateHsa: null,
   taxMultiplier: "1",
   grossUpForTaxes: true,
   rothBracketTarget: "0.12",
@@ -58,7 +57,6 @@ describe("buildDistributionTaxRates", () => {
     const r = buildDistributionTaxRates(base);
     expect(r.traditionalFallbackRate).toBe(0.2);
     expect(r.brokerage).toBe(0.15);
-    expect(r.hsa).toBe(0);
     expect(r.taxBrackets).toBeUndefined();
     expect(r.standardDeduction).toBe(30000);
     expect(r.additionalStdDeduction65PerSenior).toBe(1500);

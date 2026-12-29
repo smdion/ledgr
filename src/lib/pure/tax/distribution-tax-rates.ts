@@ -37,7 +37,6 @@ type DistributionTaxRateInput = TaxYearInput & {
     distributionTaxRateTraditional: Decimal;
     distributionTaxRateBrokerage: Decimal;
     distributionTaxRateRoth: Decimal;
-    distributionTaxRateHsa: Decimal;
     taxMultiplier: Decimal;
     grossUpForTaxes: boolean;
     rothBracketTarget: Decimal;
@@ -172,10 +171,6 @@ export function buildDistributionTaxRates({
     roth:
       settings.distributionTaxRateRoth != null
         ? toNumber(settings.distributionTaxRateRoth)
-        : 0,
-    hsa:
-      settings.distributionTaxRateHsa != null
-        ? toNumber(settings.distributionTaxRateHsa)
         : 0,
     brokerage: effectiveBrokerageRate,
     ...yearTables(newest, filingStatus),

@@ -61,7 +61,7 @@ function ValueNote() {
     <p className="text-muted text-xs">
       The strategy that leaves the most after-tax value wins: retirement
       spending plus the money left at the end, in today&apos;s dollars. That
-      money is valued as if sold (Traditional and HSA at{" "}
+      money is valued as if sold (Traditional at{" "}
       {formatPercent(ASSUMED_TERMINAL_RATE, 0)}, brokerage gains at{" "}
       {formatPercent(ASSUMED_TERMINAL_GAIN_RATE, 0)}), so an heir&apos;s step-up
       in basis isn&apos;t counted. Lifetime tax = federal + NIIT + IRMAA +

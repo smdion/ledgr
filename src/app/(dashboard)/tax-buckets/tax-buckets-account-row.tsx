@@ -13,7 +13,10 @@ import {
   getDisplayConfig,
 } from "@/lib/config/account-types";
 import { slicePenaltyBadge } from "@/lib/config/display-labels/early-withdrawal";
-import { EARLY_ACCESS_NOT_COVERED } from "@/lib/config/eligibility-labels";
+import {
+  EARLY_ACCESS_NOT_COVERED,
+  HSA_DRAW_TREATMENT,
+} from "@/lib/config/eligibility-labels";
 import { hasEditableRothBasis } from "./roth-basis-editable";
 import { RuleOf55Badge } from "./tax-buckets-account-badges";
 import { RothBasisStatus } from "./roth-basis-status";
@@ -88,7 +91,7 @@ export function AccountDetailRow({
           <HelpTip
             text={
               hasEarlyAccessRule(entry.category, "hsa_non_medical")
-                ? "From the year after you turn 65 (the year you turn 65 counts as before it), non-medical HSA withdrawals stop incurring the 20% penalty — ordinary income tax still applies. Qualified medical withdrawals are always penalty-free and tax-free at any age."
+                ? `${HSA_DRAW_TREATMENT} What you take for medical costs is untaxed at any age.`
                 : `From the year you turn 60, Ledgr counts 59½ as reached and withdrawals as penalty-free. The Rule of 55 never opens an IRA. Not covered: ${EARLY_ACCESS_NOT_COVERED}`
             }
           />

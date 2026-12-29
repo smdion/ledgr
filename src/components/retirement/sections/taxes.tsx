@@ -19,7 +19,7 @@ import { useId } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { MAX_TAX_MULTIPLIER } from "@/lib/constants";
 import { readTaxMultiplier } from "@/lib/pure/tax/tax-multiplier";
-import { HSA_DRAW_TREATMENT } from "@/lib/pure/accounts/early-access";
+import { HSA_DRAW_TREATMENT } from "@/lib/config/eligibility-labels";
 import { RunBadge } from "../run-badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatPercent } from "@/lib/utils/format";
@@ -144,7 +144,9 @@ export function TaxesSection({
         </div>
         <div className="flex items-baseline gap-1.5">
           <span className="text-muted">HSA</span>
-          <span className="font-medium text-blue-600">Varies</span>
+          <span className={`font-medium ${taxTypeTextColor("taxFree")}`}>
+            0% after 65
+          </span>
           <HelpTip text={HSA_DRAW_TREATMENT} />
         </div>
         <div className="flex items-baseline gap-1.5">

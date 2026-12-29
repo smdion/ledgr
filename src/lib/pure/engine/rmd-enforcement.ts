@@ -97,8 +97,8 @@ export function enforceRmd(input: RmdEnforcementInput): RmdEnforcementResult {
       const rmdRequired = input.overrideRmdRequired ?? computedRmd!;
       rmdAmount = rmdRequired;
       const toDraw = roundToCents(rmdRequired);
-      // Only Traditional money meets an RMD: an HSA draw also sits in the
-      // total (single-bucket, pre-tax) but doesn't count toward it.
+      // Only Traditional money meets an RMD: a locked HSA's taxed draw
+      // also sits in the total but doesn't count toward it.
       const routedTraditional = routedTraditionalDraw(slots);
       if (routedTraditional < toDraw) {
         const rmdShortfall = roundToCents(toDraw - routedTraditional);
