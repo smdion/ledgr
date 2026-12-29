@@ -60,9 +60,12 @@ export function UpdatePerformanceForm({
   const [rows, setRows] = useState<UpdateFormRow[] | null>(null);
   const [fill, setFill] = useState<{
     year: number;
-    baselines: Record<string, string>;
     counted: Record<string, string>;
-    estimatedThrough: Record<string, string>;
+    /** Row id → what the fill put in, and the day it runs through. */
+    filled: Record<
+      string,
+      { through: string; employee: number; employer: number }
+    >;
   } | null>(null);
   const [fillNotes, setFillNotes] = useState<Map<number, string>>(new Map());
   const didInit = useRef(false);
@@ -188,11 +191,10 @@ export function UpdatePerformanceForm({
       found.accounts.map((a) => [a.accountPerformanceId, a]),
     );
     const notes = new Map<number, string>();
-    const record = {
+    const record: NonNullable<typeof fill> = {
       year: found.year,
-      baselines: {} as Record<string, string>,
-      counted: {} as Record<string, string>,
-      estimatedThrough: {} as Record<string, string>,
+      counted: {},
+      filled: {},
     };
     setRows(
       rows.map((r) => {
@@ -212,10 +214,12 @@ export function UpdatePerformanceForm({
           );
           return { ...r, endingBalance: shownEnding };
         }
-        record.baselines[r.accountPerformanceId] = s.baseline;
+        record.filled[r.accountPerformanceId] = {
+          through: s.filledThrough,
+          employee: s.suggested.employeeContrib,
+          employer: s.suggested.employerContributions,
+        };
         Object.assign(record.counted, s.counted);
-        if (s.estimate)
-          record.estimatedThrough[r.accountPerformanceId] = s.estimate.through;
         const untouched = (field: keyof typeof r.original, value: string) =>
           (parseFloat(value) || 0) === r.original[field];
         const fill = (
@@ -326,9 +330,24 @@ export function UpdatePerformanceForm({
         yearlyGainLoss: gainLoss.toFixed(2),
       };
     });
+    // A row typed over after the fill runs through today, not through the fill's day.
+    const asFilled = rows.flatMap((r) => {
+      const f = fill?.filled[r.accountPerformanceId];
+      return f &&
+        (parseFloat(r.employeeContrib) || 0) === f.employee &&
+        (parseFloat(r.employerContributions) || 0) === f.employer
+        ? [[r.accountPerformanceId, f.through] as const]
+        : [];
+    });
     batchMutation.mutate({
       accounts,
-      simplefinFill: fill ?? undefined,
+      simplefinFill: fill
+        ? {
+            year: fill.year,
+            counted: fill.counted,
+            filled: Object.fromEntries(asFilled),
+          }
+        : undefined,
     });
   };
 

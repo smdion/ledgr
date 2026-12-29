@@ -145,8 +145,8 @@ export function othersPriorYear(
   );
 }
 
-/** The household as the room so far reads it: the cap pass's, and each row's share of its
- *  account's money so far (splitYtdActuals; empty: the household has none). */
+/** The household as the room so far reads it: the cap pass's, and each row's money so far
+ *  (splitYtdActuals). */
 type SoFarHousehold = Pick<CapContext, "taxYear" | "limits"> &
   Omit<CoverageHousehold, "rows" | "people"> & {
     people: readonly Omit<CapPerson, "wages">[];
@@ -158,13 +158,12 @@ type SoFarHousehold = Pick<CapContext, "taxYear" | "limits"> &
 export type RoomHousehold = Omit<PriorYearHousehold, "people"> & SoFarHousehold;
 
 /** Others' money so far held against a person's limit (othersPastCatchUp), employer money too
- *  when it counts. Null as well when the household has none: every view is then the planned year. */
+ *  when it counts. */
 export function othersSoFar(
   accountType: string,
   household: SoFarHousehold,
 ): number | null {
   const { taxYear, limits, people, soFar } = household;
-  if (soFar.size === 0) return null;
   const inYear = new Map(
     people.flatMap(({ id, birthYear, coveredMonths }) =>
       birthYear === null

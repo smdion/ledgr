@@ -203,7 +203,6 @@ describe("a person's own percent-of-pay row (no job of its own)", () => {
     expect(own.employeePreTax).toBeGreaterThan(0);
     expect(own.employeePreTax).toBeCloseTo(jobRow.employeePreTax, 2);
     expect(own.remainingThisYear).toBeCloseTo(jobRow.remainingThisYear, 2);
-    expect(own.jobParts).toEqual(jobRow.jobParts);
   });
 
   it("plans $0 when the person's job has no pay recorded", async () => {

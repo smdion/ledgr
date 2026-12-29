@@ -2,6 +2,7 @@ import type { RouterOutputs } from "@/lib/trpc";
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import { formatCurrency } from "@/lib/utils/format";
 import { JointAccountBar } from "./joint-account-bar";
+import { isNotRecorded, SoFarMoney } from "./so-far-money";
 
 type JointCard =
   RouterOutputs["contribution"]["computeSummary"]["jointAccountTypes"][number];
@@ -21,8 +22,10 @@ export function renderJointAccount(
     <div className="mb-3">
       <div className="flex items-baseline justify-between text-sm">
         <span className="font-medium">
-          {formatCurrency(account.employeeContrib * householdMult)}
-          {suffix}
+          <SoFarMoney card={card} viewMode={viewMode}>
+            {formatCurrency(account.employeeContrib * householdMult)}
+            {suffix}
+          </SoFarMoney>
         </span>
         {account.employerMatch > 0 && (
           <span className="text-muted text-sm">
@@ -33,12 +36,14 @@ export function renderJointAccount(
           </span>
         )}
       </div>
-      <JointAccountBar
-        account={account}
-        multiplier={householdMult}
-        suffix={suffix}
-        valueLabel="Total value"
-      />
+      {!isNotRecorded(card, viewMode) && (
+        <JointAccountBar
+          account={account}
+          multiplier={householdMult}
+          suffix={suffix}
+          valueLabel="Total value"
+        />
+      )}
     </div>
   );
 }

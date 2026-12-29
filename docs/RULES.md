@@ -189,9 +189,8 @@ don't add to it. **Don't remove an old protection early either: it stays until i
 the lenient readers and converters, the backup rules for non-admins, and the first-admin gate. Each item leaves this
 list in the change that makes it true.
 
-- **One calculation per figure** is broken in four places: "money in so far this year" has ten readings; income tax
-  is reached three ways that agree; Performance totals are stored and also rebuilt; the plan and the Simulation
-  grow at different rates.
+- **One calculation per figure** is broken in three places: income tax is reached three ways that agree;
+  Performance totals are stored and also rebuilt; the plan and the Simulation grow at different rates.
 - **Coverage.** A home with no mortgage is not built. Code still exists for
   several "not covered" items, and some have no "not covered" line yet.
 - **Missing is missing.** Some totals and calculations still count a missing figure as $0. FALLBACKS.md lists them.

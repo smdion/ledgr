@@ -1,12 +1,12 @@
 /**
- * Which SimpleFIN transactions a saved Performance / basis fill already counted: one app setting
- * per scope and year, each row's baseline day (fixed at its first fill) and counted ids with how.
+ * Which SimpleFIN transactions a saved Performance / basis fill already counted, and how: one app
+ * setting per scope and year. A basis row's baseline day is fixed at its first fill; a Performance
+ * row stores its own day (`figures_through`).
  */
 import { z } from "zod/v4";
 import { zYear } from "@/lib/utils/zod-fields";
 import { and, eq, gte, inArray, lte } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
-import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { mergeSettingAtomically } from "@/server/data/settings";
 import type { Db, DbOrTx } from "@/lib/db";
 
@@ -15,13 +15,10 @@ const FILL_LEDGER_KEY = "simplefin_fill_ledger";
 type FillScope = "performance" | "basis";
 
 type FillRecord = {
-  /** Row id → the day its stored figures ran through before the first fill. */
+  /** Basis row id → the day its stored figures ran through before the first fill. */
   baselines: Record<string, string>;
   /** Transaction id → how it was counted ("removed" once taken back out). */
   counted: Record<string, string>;
-  /** Row id → last day an estimate from the paycheck setup covered (rows
-   *  with no feed); later fills, and any feed linked later, start after it. */
-  estimatedThrough?: Record<string, string>;
 };
 
 type Ledger = Partial<Record<FillScope, Record<string, FillRecord>>>;
@@ -29,14 +26,19 @@ type Ledger = Partial<Record<FillScope, Record<string, FillRecord>>>;
 const day = z.iso.date();
 
 /** What a form sends back with a save made from a fill. */
-export const zFillRecord = z.object({
+const zFill = z.object({
   year: zYear,
-  baselines: z.record(z.string(), day),
   counted: z.record(
     z.string(),
     z.string().regex(/^(?:[a-z_]+(?::conversion)?|removed)$/),
   ),
-  estimatedThrough: z.record(z.string(), day).optional(),
+});
+export const zBasisFill = zFill.extend({
+  baselines: z.record(z.string(), day),
+});
+export const zPerformanceFill = zFill.extend({
+  /** Row id → the day the filled figures run through, for each row saved as it was filled. */
+  filled: z.record(z.string(), day),
 });
 
 async function readLedger(db: DbOrTx): Promise<Ledger> {
@@ -57,7 +59,6 @@ export async function loadFillRecord(
   return {
     baselines: r?.baselines ?? {},
     counted: r?.counted ?? {},
-    estimatedThrough: r?.estimatedThrough ?? {},
   };
 }
 
@@ -69,8 +70,7 @@ export async function loadFillRecord(
 export async function recordFill(
   tx: DbOrTx,
   scope: FillScope,
-  fill: z.infer<typeof zFillRecord>,
-  asOf: Date,
+  fill: z.infer<typeof zFill> & Partial<z.infer<typeof zBasisFill>>,
 ) {
   const ids = Object.keys(fill.counted).map(Number).filter(Number.isInteger);
   const known = ids.length
@@ -94,7 +94,7 @@ export async function recordFill(
     const scoped = (ledger[scope] ??= {});
     // The year's first fill finds no record.
     const record = (scoped[fill.year] ??= { baselines: {}, counted: {} });
-    for (const [row, baseline] of Object.entries(fill.baselines))
+    for (const [row, baseline] of Object.entries(fill.baselines ?? {}))
       if (
         record.baselines[row] === undefined &&
         baseline >= `${fill.year - 1}-12-31` &&
@@ -102,16 +102,6 @@ export async function recordFill(
       )
         record.baselines[row] = baseline;
     for (const { id } of known) record.counted[id] = fill.counted[id]!;
-    // Only forward, and never past today or the year.
-    const today = calendarDateOf(asOf);
-    const through = (record.estimatedThrough ??= {});
-    for (const [row, d] of Object.entries(fill.estimatedThrough ?? {}))
-      if (
-        d <= today &&
-        d <= `${fill.year}-12-31` &&
-        d > (through[row] ?? `${fill.year - 1}-12-31`)
-      )
-        through[row] = d;
     return ledger;
   });
 }

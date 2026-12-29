@@ -169,27 +169,25 @@ export function routeYearSlots(
     specOverflow = routed.overflow;
     capUntaxed = scaleOverflow(routed.capUntaxed, proRate);
 
-    // Pro-rate a part year's spec-based employee money (routeFromSpecs computes full-year amounts)
-    if (proRate < 1) {
-      for (const slot of slots) {
-        // The part's cut (negative: more left than the months give); the tax parts follow its ratio.
-        const full = slot.employeeContrib;
-        slot.employeeContrib = roundToCents(
-          Math.max(0, full * proRate - lateYearCut[slot.category]),
-        );
-        const partRatio =
-          lateYearCut[slot.category] !== 0 && full > 0
-            ? slot.employeeContrib / full
-            : proRate;
-        slot.rothContrib = roundToCents(slot.rothContrib * partRatio);
-        slot.traditionalContrib = roundToCents(
-          slot.traditionalContrib * partRatio,
-        );
-        Object.assign(slot, proRatedPortfolioParts(slot, partRatio));
-        slot.remainingSpace = remainingRoom(slot, slot.employeeContrib);
-      }
-      specOverflow = scaleOverflow(specOverflow, proRate);
+    // Pro-rate a part year's spec-based employee money (routeFromSpecs computes full-year amounts).
+    // Year 0 opened by January 15 has all its months, and a row can still hold less: checks
+    // already paid, or a job that starts or ends in the year.
+    for (const slot of slots) {
+      // The part's cut (negative: more left than the months give); the tax parts follow its ratio.
+      const cut = lateYearCut[slot.category];
+      if (proRate === 1 && cut === 0) continue;
+      const full = slot.employeeContrib;
+      slot.employeeContrib = roundToCents(Math.max(0, full * proRate - cut));
+      const partRatio =
+        cut !== 0 && full > 0 ? slot.employeeContrib / full : proRate;
+      slot.rothContrib = roundToCents(slot.rothContrib * partRatio);
+      slot.traditionalContrib = roundToCents(
+        slot.traditionalContrib * partRatio,
+      );
+      Object.assign(slot, proRatedPortfolioParts(slot, partRatio));
+      slot.remainingSpace = remainingRoom(slot, slot.employeeContrib);
     }
+    specOverflow = scaleOverflow(specOverflow, proRate);
 
     // The retirement-rate ceiling on the spec slots.
     const ceiling = applyRateCeiling(

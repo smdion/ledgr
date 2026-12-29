@@ -6,7 +6,6 @@
 import type { InvestmentTransactionKind } from "@/lib/config/enum-values";
 import { roundToCents } from "@/lib/utils/math";
 import type { YearPlan } from "@/lib/pure/contributions/yearly-amounts-left";
-import type { YearPart } from "./planned-since";
 
 export type FlowRow = {
   id: number;
@@ -112,7 +111,8 @@ const fresh = (): FlowTotals => ({ ...ZERO });
 /**
  * Net change since the last saved fill for one row's feeds (uncounted rows past
  * the baseline; counted rows re-kinded or voided are taken back out), plus ledger
- * entries to save. Pass voided rows too; pending ones wait until they settle.
+ * entries to save. A row posted by the baseline is in the stored figures, counted or not, so it
+ * neither adds nor takes back. Pass voided rows too; pending ones wait until they settle.
  */
 export function flowsSinceFill(
   rows: readonly (FlowRow & { pending: boolean; voided: boolean })[],
@@ -122,11 +122,11 @@ export function flowsSinceFill(
   const t = fresh();
   const next: Record<string, string> = {};
   for (const r of rows) {
-    if (r.pending) continue;
+    if (r.pending || r.posted <= baseline) continue;
     const was = counted[r.id];
     const now = r.voided || !COUNTED_KINDS.has(r.kind) ? null : countedAs(r);
     if (was === undefined || was === "removed") {
-      if (now === null || r.posted <= baseline) continue;
+      if (now === null) continue;
       addRow(t, r, 1);
       next[r.id] = now;
     } else if (was !== now) {
@@ -147,8 +147,6 @@ export type ContributionMix = {
   employer: number;
   /** The Roth part of `employer` (plans that match into Roth). */
   employerRoth: number;
-  /** The parts a job pays, each with its first day of pay (null: no check paid yet). */
-  jobParts?: { from: string | null; employee: number; employer: number }[];
 };
 
 type ContributionSplit = {
@@ -313,39 +311,6 @@ export function initialBaseline(
   return savedOn < start ? start : savedOn > end ? end : savedOn;
 }
 
-/**
- * What the paycheck setup should have sent to an account with no feed after `from`, through
- * `to`: pro-rated by day, none for days before a job began. Pay dates and raises aren't
- * modelled, so it's always labelled an estimate.
- */
-export function estimateFromPaycheck(
-  mix: ContributionMix,
-  from: string,
-  to: string,
-): { employee: number; employer: number } {
-  const daysSince = (day: string) =>
-    (Date.parse(`${day}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
-    86_400_000;
-  const days = daysSince(to);
-  if (!(days > 0)) return { employee: 0, employer: 0 };
-  const year = Number(to.slice(0, 4));
-  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
-  const share = days / (leap ? 366 : 365);
-  /** What the jobs' parts would add for the window's days before each one's first day. */
-  const beforeJobs = (who: "employee" | "employer") =>
-    (mix.jobParts ?? []).reduce((t, p) => {
-      const before = p.from === null ? days : daysSince(p.from) - 1;
-      return t + p[who] * share * (Math.min(days, Math.max(0, before)) / days);
-    }, 0);
-  return {
-    employee: roundToCents(
-      (mix.employeePreTax + mix.employeeRoth + mix.employeeOther) * share -
-        beforeJobs("employee"),
-    ),
-    employer: roundToCents(mix.employer * share - beforeJobs("employer")),
-  };
-}
-
 /** An account's mix in total and per person whose paycheck feeds it. */
 export type AccountContributionMix = ContributionMix & {
   byPerson: Map<number, ContributionMix>;
@@ -353,8 +318,6 @@ export type AccountContributionMix = ContributionMix & {
   remainingThisYear: number;
   /** What its once-a-year amounts still bring is read off these (yearlyAmountsLeft). */
   yearPlans: readonly YearPlan[];
-  /** The year's plan contribution by contribution (plannedSince reads them). */
-  yearParts: YearPart[];
   /** One contribution's worth of the plan (a paycheck, or a month) — the pace allowance. */
   perContribution: number;
   /** A contribution paid by no job, or by one held this year (an ended one too), pays into it. */

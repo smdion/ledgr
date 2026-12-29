@@ -18,7 +18,7 @@ const counted = Object.fromEntries(
     "contributions",
   ]),
 );
-const simplefinFill = { year: 2026, baselines: {}, counted };
+const fill = { year: 2026, counted };
 
 export const LARGEST_SAVES: Readonly<Record<string, unknown>> = {
   // 300 budget items in 12 columns.
@@ -91,7 +91,12 @@ export const LARGEST_SAVES: Readonly<Record<string, unknown>> = {
       endingBalance: MONEY,
       yearlyGainLoss: "0",
     })),
-    simplefinFill,
+    simplefinFill: {
+      ...fill,
+      filled: Object.fromEntries(
+        times(150, (i) => [String(10_000 + i), "2026-12-31"]),
+      ),
+    },
   },
   "taxBuckets.batchUpdateRothBasis": {
     entries: times(100, (i) => ({
@@ -101,7 +106,7 @@ export const LARGEST_SAVES: Readonly<Record<string, unknown>> = {
       contributionBasis: MONEY,
       conversionBasis: MONEY,
     })),
-    simplefinFill,
+    simplefinFill: { ...fill, baselines: {} },
   },
   "sync.updateAccountMappings": {
     service: "ynab",

@@ -232,6 +232,9 @@ export const accountPerformance = sqliteTable(
     fees: decimalText("fees").notNull().default("0"),
     distributions: decimalText("distributions").notNull().default("0"),
     rollovers: decimalText("rollovers").notNull().default("0"),
+    /** The day the row's contributions and employer money run through. Null: nothing recorded yet,
+     *  so the year's money is known through December 31 of the year before. */
+    figuresThrough: text("figures_through"),
     parentCategory: text("parent_category").notNull(),
     isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
     isFinalized: integer("is_finalized", { mode: "boolean" })

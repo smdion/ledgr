@@ -79,6 +79,7 @@ async function yearEnd(anchorPayDate: string | null) {
           beginningBalance: "10000",
           totalContributions: soFar,
           employerContributions: "0",
+          figuresThrough: TODAY,
           yearlyGainLoss: "0",
           endingBalance: String(10_000 + Number(soFar)),
           performanceAccountId: id,
@@ -140,8 +141,9 @@ async function yearEnd(anchorPayDate: string | null) {
       t.rawDb,
       new Date(),
       readsOf(t.rawDb),
+      true,
     );
-    const pace = savingsPace(live.map(toPaceInput));
+    const pace = savingsPace(live.accounts.map(toPaceInput), 0);
     const expected = (id: number) =>
       pace.accounts.find((a) => a.performanceAccountId === id)!.yearEnd;
     const { householdTax } = await t.caller.paycheck.computeSummary({

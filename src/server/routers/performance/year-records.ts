@@ -31,7 +31,11 @@ import {
 import { zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
 import { isRollupCategory } from "@/lib/config/display-labels";
 import { ROLLUP_SENT } from "@/lib/db/shapes/finalize-year-input";
-import { recordFill, zFillRecord } from "@/server/services/sync/fill-ledger";
+import { figuresThroughAfter } from "@/lib/pure/investments/year-records";
+import {
+  recordFill,
+  zPerformanceFill,
+} from "@/server/services/sync/fill-ledger";
 import type { DbOrTx } from "@/lib/db";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
 import { definedFields } from "@/lib/utils/defined-fields";
@@ -135,7 +139,10 @@ export const yearRecordProcedures = {
           if (!set) throw rowGone();
         }
         return Object.keys(edit).length > 0
-          ? editAccountRow(tx, id, edit, { chainNextYear })
+          ? editAccountRow(tx, id, edit, {
+              chainNextYear,
+              today: ctx.scope.today,
+            })
           : null;
       };
       if (dryRun) {
@@ -249,7 +256,7 @@ export const yearRecordProcedures = {
         ),
         /** Set when the figures were filled from SimpleFIN: what they
          *  counted, so the next fill adds only what's new. */
-        simplefinFill: zFillRecord.optional(),
+        simplefinFill: zPerformanceFill.optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -301,7 +308,15 @@ export const yearRecordProcedures = {
                 estimatedFields: parseEstimatedFields(account.estimatedFields),
               }),
               ...(account.note !== undefined && { note: account.note || null }),
-              ...(row && endedAcceptance({ ...row, ...figures })),
+              ...(row && {
+                figuresThrough: figuresThroughAfter(
+                  row,
+                  figures,
+                  ctx.scope.today,
+                  input.simplefinFill?.filled[account.id],
+                ),
+                ...endedAcceptance({ ...row, ...figures }),
+              }),
             })
             .where(eq(schema.accountPerformance.id, account.id))
             .returning()
@@ -310,12 +325,7 @@ export const yearRecordProcedures = {
         for (const b of before) await syncYearRollups(tx, b);
         await stampPerformanceUpdated(tx);
         if (input.simplefinFill)
-          await recordFill(
-            tx,
-            "performance",
-            input.simplefinFill,
-            ctx.scope.asOf,
-          );
+          await recordFill(tx, "performance", input.simplefinFill);
       });
       return { ok: true };
     }),

@@ -1,5 +1,5 @@
-/** An ended job's money gets its own line, beside the current job's card of the same type, and
- *  counts toward that type's one limit. Invented figures only. */
+/** An ended job's money, or a switched-off contribution's, gets its own line beside the current
+ *  job's card of the same type, and counts toward that type's one limit. Invented figures only. */
 import { describe, expect, it } from "vitest";
 import { accountTypeSnapshots } from "@/lib/pure/contributions/account-type-snapshots";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
@@ -8,7 +8,7 @@ import {
   newGroupEntry,
   type ContributionGroupEntry,
 } from "@/lib/pure/contributions/contribution-group";
-import { addEndedJobLines } from "@/lib/pure/contributions/ended-job-lines";
+import { addPastMoneyLines } from "@/lib/pure/contributions/ended-job-lines";
 
 const row = (
   id: number,
@@ -46,6 +46,7 @@ const row = (
 const money = (contributions: number, employerMatch: number) => ({
   contributions,
   employerMatch,
+  known: "recorded" as const,
 });
 
 // Job 1 is current and job 2 ended: $2,000 so far in the new 401(k), $1,500 in the old one.
@@ -54,16 +55,20 @@ const oldTrad = row(2, 2);
 const oldRoth = row(3, 2, { taxTreatment: "tax_free" });
 const rows = [current, oldTrad, oldRoth];
 
-function cards(moneySoFar: Parameters<typeof addEndedJobLines>[3]) {
+/** `past`: the rows with money no current contribution takes. */
+function cards(
+  moneySoFar: Parameters<typeof addPastMoneyLines>[3],
+  past = [oldTrad, oldRoth],
+) {
   const categoryMap = new Map<string, ContributionGroupEntry>();
   const group = contributionGroup(current, null);
   categoryMap.set(group.groupKey, {
-    ...newGroupEntry(group, current, null),
+    ...newGroupEntry(group, current),
     employee: 6000,
     ytd: money(2000, 0),
     blendedEmployee: 6000,
   });
-  addEndedJobLines(categoryMap, rows, new Set([2]), moneySoFar, new Map());
+  addPastMoneyLines(categoryMap, past, new Set([2]), moneySoFar, new Map());
   return accountTypeSnapshots(
     [current],
     () => 20_000,
@@ -84,7 +89,7 @@ function cards(moneySoFar: Parameters<typeof addEndedJobLines>[3]) {
   ).accountTypes;
 }
 
-describe("addEndedJobLines", () => {
+describe("addPastMoneyLines", () => {
   const soFar = new Map([
     [1, money(2000, 0)],
     [2, money(1000, 300)],
@@ -139,7 +144,7 @@ describe("addEndedJobLines", () => {
       [4, money(2000, 0)],
       [5, money(1300, 200)],
     ]);
-    addEndedJobLines(categoryMap, [hsa], new Set([2]), soFarHsa, new Map());
+    addPastMoneyLines(categoryMap, [hsa], new Set([2]), soFarHsa, new Map());
     const [line] = accountTypeSnapshots(
       [],
       () => 8750,
@@ -163,6 +168,21 @@ describe("addEndedJobLines", () => {
     ).accountTypes;
     expect(line!.views.ytd.fundingMissing).toBe(5250);
     expect(line!.views.blended.fundingMissing).toBe(2750);
+  });
+
+  it("names a switched-off contribution's line apart from an ended job's", () => {
+    // The current job's Roth contribution, switched off after $400 went in.
+    const off = row(6, 1, { taxTreatment: "tax_free" });
+    const [, ...lines] = cards(
+      new Map([...soFar, [6, money(400, 0)] as const]),
+      [oldTrad, off],
+    );
+    expect(lines.map((l) => [l.accountType, l.views.ytd.totalContrib])).toEqual(
+      [
+        ["401k (ended job)", 1300],
+        ["401k (switched off)", 400],
+      ],
+    );
   });
 
   it("has no line for a share of $0 or none", () => {

@@ -13,11 +13,8 @@ import type { PayCalendarDay } from "@/lib/utils/date";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
 import { jointRowAmounts } from "@/lib/pure/contributions/row-amounts";
-import {
-  NOTHING,
-  nothingSoFar,
-  type AccountMoney,
-} from "./account-money-shares";
+import { NOTHING, type AccountMoney } from "./account-money-shares";
+import type { MoneySoFar } from "./money-so-far";
 
 /** The household's joint rows, one card per group (contributionGroup's
  *  groupKey, as a person's rows are grouped into their entries). */
@@ -26,10 +23,12 @@ export function jointAccountRows(
   jobs: Parameters<typeof jointRowAmounts>[1],
   perfLabelMap: Map<number, string>,
   asOfDate: PayCalendarDay,
-  contributionActualMap: ReadonlyMap<number, AccountMoney>,
+  /** Each active row's money so far (splitYtdActuals). */
+  moneySoFar: ReadonlyMap<number, MoneySoFar>,
   /** What each once-a-year amount still brings (yearlyAmountsLeft). */
   yearlyLeft: ReadonlyMap<number, AccountMoney>,
-  /** The share of a year's amount each row's schedule still brings (YearPlan's `remaining`). */
+  /** The share of a year's amount each row's schedule still brings (YearPlan's `remaining`): only
+   *  for a row whose tracked account has money in. */
   remainingByRow: ReadonlyMap<number, number>,
   limitsRecord: Record<string, number>,
   jointAccountTypes: AccountTypeSnapshot[],
@@ -42,7 +41,6 @@ export function jointAccountRows(
     rows.map((r) => groupableMatchRow(r.row, r.annual, r.salary, null)),
     limitsRecord,
   );
-  const startsAt = nothingSoFar(contributionActualMap);
   const groups = new Map<string, JointGroup>();
   for (const { row: c, annual } of rows) {
     // computeGroupedEmployerMatch sets every row it is given.
@@ -52,7 +50,7 @@ export function jointAccountRows(
       : null;
     const group = contributionGroup(c, linkedPerfLabel);
     const g = groups.get(group.groupKey) ?? {
-      entry: newGroupEntry(group, c, startsAt, true),
+      entry: newGroupEntry(group, c, true),
       rows: [],
     };
     groups.set(group.groupKey, g);
@@ -66,24 +64,25 @@ export function jointAccountRows(
     if (isPaidThroughPayroll(c)) e.payrollDeducted += annual;
     else e.nonPayroll += annual;
 
-    // Actuals (live, or stored for a viewer without the portfolio permission): YTD is the row's
-    // share of its account's money (splitYtdActuals); Year-End adds the rest on its own schedule.
     const accountId = c.performanceAccountId;
     if (accountId != null) e.performanceAccountIds.add(accountId);
-    const actual = contributionActualMap.get(c.id);
-    if (accountId == null || !actual) {
-      const planned = { contributions: annual, employerMatch: matchAnnual };
-      addRowMoney(e, c, undefined, planned);
-      continue;
-    }
-    const remaining = remainingByRow.get(c.id)!;
+    // Year-End: the money so far and the rest on the row's own schedule, or the whole plan while
+    // no tracked account has its money.
+    const soFar = moneySoFar.get(c.id)!;
+    const remaining = remainingByRow.get(c.id);
     const left = yearlyLeft.get(c.id) ?? NOTHING;
-    addRowMoney(e, c, actual, {
-      contributions:
-        actual.contributions + annual * remaining + left.contributions,
-      employerMatch:
-        actual.employerMatch + matchAnnual * remaining + left.employerMatch,
-    });
+    const yearEnd =
+      remaining === undefined
+        ? { contributions: annual, employerMatch: matchAnnual }
+        : {
+            contributions:
+              soFar.contributions + annual * remaining + left.contributions,
+            employerMatch:
+              soFar.employerMatch +
+              matchAnnual * remaining +
+              left.employerMatch,
+          };
+    addRowMoney(e, c, soFar, yearEnd);
   }
   // The coverage the cap sizes the row's owner at (Family on a shared limit), else the row's own.
   const coverageOf = (r: ContributionAccountRow) =>

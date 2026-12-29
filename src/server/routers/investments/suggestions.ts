@@ -16,7 +16,14 @@ import { getTransactionCoverageStart } from "@/server/services/sync/simplefin/sy
 import { addDays } from "@/lib/utils/date";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { mixFor } from "@/lib/pure/investments/flow-suggestions";
+import { plannedSince } from "@/lib/pure/investments/planned-since";
 import {
+  accountTotal,
+  NOTHING,
+} from "@/lib/pure/contributions/account-money-shares";
+import { sumBy } from "@/lib/utils/math";
+import {
+  reportedDay,
   rowsPerAccount,
   snapshotNewMoney,
   suggestBasisRow,
@@ -42,6 +49,7 @@ import {
 } from "@/server/services/investments/live-contributions";
 import {
   loadPerformanceSuggestions,
+  loadPlansOn,
   loadYearRows,
 } from "@/server/services/investments/fill-suggestions";
 
@@ -86,6 +94,20 @@ export const investmentSuggestionsRouter = createTRPCRouter({
         )
       : [];
     const typeOf = new Map(perfAccounts.map((p) => [p.id, p.accountType]));
+    // A feed's balance is from its own day, so the plan is read on each of them.
+    const wholeFeeds = (accountId: number) =>
+      feeds.filter((f) => f.performanceAccountId === accountId && !f.subKey);
+    const reported = (accountId: number) =>
+      reportedDay(wholeFeeds(accountId), today);
+    const plansOn =
+      snapshotDate !== null && !snapshotTooOld
+        ? await loadPlansOn(
+            ctx.db,
+            [snapshotDate, ...perfAccounts.map((p) => reported(p.id))],
+            ctx.scope.asOf.getFullYear(),
+            ctx.scope,
+          )
+        : null;
 
     const {
       amounts,
@@ -97,9 +119,11 @@ export const investmentSuggestionsRouter = createTRPCRouter({
       (performanceAccountId) => {
         // A feed that now sends only a balance counts as balance-only here,
         // even if it sent transactions before.
-        const whole = feeds.filter(
-          (f) => f.performanceAccountId === performanceAccountId && !f.subKey,
-        );
+        const whole = wholeFeeds(performanceAccountId);
+        const partsOn = (day: string) =>
+          plansOn?.(day).filter(
+            (p) => p.performanceAccountId === performanceAccountId,
+          ) ?? [];
         return snapshotNewMoney({
           mix: mix.get(performanceAccountId),
           snapshotDate,
@@ -111,6 +135,15 @@ export const investmentSuggestionsRouter = createTRPCRouter({
             recentSince,
           ),
           contributions,
+          plannedThrough: (day) =>
+            snapshotDate === null
+              ? NOTHING
+              : plannedSince(
+                  partsOn(snapshotDate),
+                  partsOn(day),
+                  snapshotDate,
+                  day,
+                ),
           today,
         });
       },
@@ -155,13 +188,14 @@ export const investmentSuggestionsRouter = createTRPCRouter({
    * Saved so far this year against the paycheck plan, per tracked account
    * and for the household (Dashboard).
    */
-  computeSavingsThisYear: portfolioProcedure.query(async ({ ctx }) =>
-    savingsPace(
-      (await loadLiveContributions(ctx.db, ctx.scope.asOf, ctx.scope)).map(
-        toPaceInput,
-      ),
-    ),
-  ),
+  computeSavingsThisYear: portfolioProcedure.query(async ({ ctx }) => {
+    const { db, scope } = ctx;
+    const live = await loadLiveContributions(db, scope.asOf, scope, true);
+    return savingsPace(
+      live.accounts.map(toPaceInput),
+      sumBy([...live.unlinked.values()], accountTotal),
+    );
+  }),
 
   /**
    * The year's Roth basis rows plus Roth contributions and conversions no saved fill

@@ -301,7 +301,12 @@ describe("answer key: this year's pay on the contribution summary", () => {
     const views = computeViewAwareTotals({
       projected: saved,
       blended: saved,
-      ytdActuals: null,
+      ytdActuals: {
+        retirement: 0,
+        retirementMatch: 0,
+        portfolio: 0,
+        portfolioMatch: 0,
+      },
       pay: { projected: 110_000, blended: 110_000, ytd: 110_000 },
     });
     const rate = personSavingsRate(personSavedIn(views.projected), {

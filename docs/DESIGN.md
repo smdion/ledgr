@@ -217,23 +217,23 @@ The employer match terms sit on the contribution row, and a Contribution Profile
 
 When a contribution account is created already linked to a tracked account, inactive rows are made for the account type's other tax sides. Linking an existing one later makes none.
 
-**"Money in so far this year" has no single figure.** Each page works it out its own way:
+**Money in so far this year.** Each account has one figure (`src/lib/pure/contributions/money-so-far.ts`, built by `loadLiveContributions` in `src/server/services/investments/live-contributions.ts`). Contributions, the Dashboard and the fill suggestions read it.
 
-- Performance, Net Worth and Historical show only what was typed into the account's year record.
-- The Dashboard and Contributions add bank-feed deposits or an estimate. `loadLiveContributions` (`src/server/services/investments/live-contributions.ts`) builds that.
-- The Paycheck page shows the plan times the paychecks paid. It reads no record.
-- With nothing recorded, Contributions and the Dashboard show the whole year's plan as year to date.
+- **What is recorded.** The year record's figures, and the deposits its bank feed sent after the record's day. `account_performance.figures_through` holds that day, one per record. Typing contributions sets it to today, and a fill to the day the fill runs through. Changing only a withdrawal, a transfer or a fee leaves it. Closing the year sets December 31. Blank means nothing is recorded.
+- **Then the plan.** The planned contributions on the paychecks and months after that day, or after the feed's latest transaction when that is later, through today (`plannedSince`). This part is marked "estimated".
+- **The year-end** is the money so far and the plan after today.
+- **A contribution linked to no account** has its plan so far, estimated. It reads "Not recorded" when it is a once-a-year amount, or when the household tracks an open account of the same type it may be in: the same person's or a joint one. "Not recorded" adds nothing to a total.
+- **A contribution switched off** keeps a line for the money its account already holds, when nothing else pays into that account.
 
-Each reading also has its own idea of the day the figures are known through.
+Performance, Net Worth and Historical show the record alone. The Paycheck page's schedule shows the plan by paycheck, and reads no record.
 
 **Odd today.**
 
 - The save check and the Auto Maximize card price every check of the year, past ones too, at today's rate. They count an ended job's planned money, but not what is recorded as gone in.
 - After a job change, the one yearly 401(k) limit counts the old job's planned contribution, not what is recorded as gone in. An old contribution that is switched off or not entered is not counted.
-- Once any account has recorded money, a contribution with no record of its own shows $0 so far.
 - A biweekly year with a 27th payday takes no contribution to a limited account from that check. A payroll contribution with no IRS limit, such as an ESPP, is still taken.
 
-All four are in [Not true yet](#not-true-yet).
+All three are in [Not true yet](#not-true-yet).
 
 ## Performance, snapshots and closing a year
 
@@ -662,10 +662,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 **A tax year is whole, or it is not used**
 
 - One check runs when a tax year is saved. The several ways of handling a missing figure go.
-
-**One "money in so far this year"**
-
-- Each account has one figure: what is recorded, with the day it is known through, then the plan on the paychecks since. Every page reads it.
 
 **One rule for room in a limited account**
 

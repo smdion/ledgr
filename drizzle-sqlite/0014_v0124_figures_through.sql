@@ -1,0 +1,1 @@
+ALTER TABLE `account_performance` ADD `figures_through` text;

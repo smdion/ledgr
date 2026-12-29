@@ -1062,7 +1062,7 @@
   },
   "src/components/performance/update-performance-form.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 5
+      "count": 2
     },
     "ratchet/no-abbreviation": {
       "count": 1
@@ -2590,9 +2590,6 @@
     },
     "ratchet/no-abbreviation": {
       "count": 4
-    },
-    "ratchet/no-unregistered-fallback": {
-      "count": 2
     }
   },
   "src/lib/pure/contributions/accumulation-order.ts": {
@@ -2793,11 +2790,6 @@
   "src/lib/pure/contributions/view-metrics.ts": {
     "ratchet/no-abbreviation": {
       "count": 2
-    }
-  },
-  "src/lib/pure/contributions/ytd-actuals.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 3
     }
   },
   "src/lib/pure/debts/debt-rules.ts": {
@@ -3873,7 +3865,7 @@
   },
   "src/server/services/contributions/summary.ts": {
     "ratchet/no-abbreviation": {
-      "count": 8
+      "count": 5
     }
   },
   "src/server/services/debts/other-liabilities.ts": {
@@ -3896,16 +3888,6 @@
   },
   "src/server/services/investments/current-balances.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "src/server/services/investments/fill-suggestions.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 1
-    }
-  },
-  "src/server/services/investments/live-contributions.ts": {
-    "ratchet/no-guarded-division": {
       "count": 1
     }
   },
@@ -4236,11 +4218,6 @@
   "tests/routers/account-insights.test.ts": {
     "ratchet/no-lint-violation-ok": {
       "count": 1
-    }
-  },
-  "tests/routers/investment-suggestions.test.ts": {
-    "ratchet/no-lint-violation-ok": {
-      "count": 2
     }
   },
   "tests/routers/investments.test.ts": {

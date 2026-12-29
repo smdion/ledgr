@@ -174,12 +174,6 @@ describe("computeViewAwareAccountMetrics", () => {
     expect(v.ytd.fundingPct).toBeCloseTo(7000 / 24500, 4);
   });
 
-  it("ytdActual=null falls back to projected for all views", () => {
-    const v = computeViewAwareAccountMetrics({ ...base, ytdActual: null });
-    expect(v.blended).toEqual(v.projected);
-    expect(v.ytd).toEqual(v.projected);
-  });
-
   it("limit=0 returns zero metrics for all views", () => {
     const v = computeViewAwareAccountMetrics({ ...base, limit: 0 });
     expect(v.projected.fundingPct).toBe(0);
@@ -244,12 +238,6 @@ describe("computeViewAwareTotals", () => {
     expect(v.ytd.totalWithMatch).toBeCloseTo(13000, 0);
     expect(v.ytd.compensation).toBe(85000);
     expect(v.blended.compensation).toBe(160000);
-  });
-
-  it("no ytdActuals falls back to the projected money, over each view's own pay", () => {
-    const v = computeViewAwareTotals({ ...base, ytdActuals: null });
-    expect(v.blended).toEqual({ ...v.projected, compensation: 160000 });
-    expect(v.ytd).toEqual({ ...v.projected, compensation: 85000 });
   });
 
   it("ytdActuals of $0 read $0, over the pay so far", () => {

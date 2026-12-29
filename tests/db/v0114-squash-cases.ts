@@ -27,6 +27,14 @@ import {
   PROFILES as SS_PROFILES,
   SETTINGS as SS_SETTINGS,
 } from "./social-security-amount-cases";
+import {
+  ACCOUNT as FIGURES_ACCOUNT,
+  AFTER as FIGURES_AFTER,
+  days,
+  RECORDS as FIGURES_RECORDS,
+  SETTINGS as FIGURES_SETTINGS,
+  TAG as FIGURES_TAG,
+} from "./figures-through-cases";
 
 type Row = Record<string, unknown>;
 type Entry = { idx: number; tag: string; when: number };
@@ -293,6 +301,49 @@ export function squashCases(db: SquashDatabase): void {
         SS_AFTER.map((r) => (r.id === 23 ? { ...r, pia: 0 } : r)),
       );
     });
+
+    // The tag right before it too: its journal time must be the later one, or the migrator skips it.
+    it.each([
+      ["a v0.11.3 install", () => install(lineHashes)],
+      [
+        "an install at the tag before",
+        () =>
+          installThrough(
+            shippedEntries.findIndex((e) => e.tag === FIGURES_TAG),
+          ),
+      ],
+    ])(
+      "%s: each Performance row gets the day its money runs through, and a second start changes none",
+      async (_from, start) => {
+        await start();
+        const insert = (table: string, row: Row) => {
+          const cells = Object.values(row).map((v) =>
+            typeof v === "string" ? `'${v}'` : String(v),
+          );
+          return db.exec(
+            `INSERT INTO "${table}" (${Object.keys(row)
+              .map((c) => `"${c}"`)
+              .join(", ")}) VALUES (${cells.join(", ")})`,
+          );
+        };
+        await insert("performance_accounts", FIGURES_ACCOUNT);
+        for (const record of FIGURES_RECORDS)
+          await insert("account_performance", record);
+        for (const [key, value] of Object.entries(FIGURES_SETTINGS))
+          await insert("app_settings", { key, value: JSON.stringify(value) });
+        const stored = async () =>
+          days(
+            // As text: PostgreSQL's driver answers a date column with a Date.
+            await db.rows(
+              `SELECT "id", CAST("figures_through" AS TEXT) AS "figures_through" FROM "account_performance"`,
+            ),
+          );
+        await db.migrate();
+        expect(await stored()).toEqual(FIGURES_AFTER);
+        await db.migrate();
+        expect(await stored()).toEqual(FIGURES_AFTER);
+      },
+    );
 
     it("a v0.11.3 install moves onto the journal, backed up, every row kept; a second start changes nothing", async () => {
       await install(lineHashes);

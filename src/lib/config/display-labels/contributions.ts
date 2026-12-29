@@ -112,6 +112,16 @@ export function endedJobLineLabel(card: string): string {
   return `${card} (ended job)`;
 }
 
+/** The money a contribution put in before it was switched off: its line on that person's cards. */
+export function switchedOffLineLabel(card: string): string {
+  return `${card} (switched off)`;
+}
+
+/** Beside money so far that counts the plan since the last day its account is known through. */
+export const ESTIMATED_MARK = "estimated";
+/** Beside money so far that leaves out a contribution Ledgr has no figure for. */
+export const PART_NOT_RECORDED_MARK = "part not recorded";
+
 /** The Roth IRA advice's step in a few words: the dashboard line. */
 export const ROTH_IRA_STEP_SHORT_LABELS: Record<RothIraStep, string> = {
   switchToDirect: "Switch to direct",

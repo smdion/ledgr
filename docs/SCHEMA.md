@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0013_v0123_social_security_not_entered`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0014_v0124_figures_through`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                              | PostgreSQL | SQLite |
 | ---- | --------------------------------- | ---------- | ------ |
@@ -24,6 +24,7 @@
 | 0011 | v0121_after_tax_contribution      | yes        | yes    |
 | 0012 | v0122_one_social_security_amount  | yes        | yes    |
 | 0013 | v0123_social_security_not_entered | yes        | yes    |
+| 0014 | v0124_figures_through             | yes        | yes    |
 
 ## Relations
 
@@ -59,6 +60,7 @@ erDiagram
     numeric_14_2 fees
     numeric_14_2 distributions
     numeric_14_2 rollovers
+    date figures_through
     text parent_category
     boolean is_active
     boolean is_finalized
@@ -1052,6 +1054,7 @@ erDiagram
 | fees                   | numeric(14, 2) | yes      | `'0'`   |                                                   |
 | distributions          | numeric(14, 2) | yes      | `'0'`   |                                                   |
 | rollovers              | numeric(14, 2) | yes      | `'0'`   |                                                   |
+| figures_through        | date           |          |         |                                                   |
 | parent_category        | text           | yes      |         |                                                   |
 | is_active              | boolean        | yes      | `true`  |                                                   |
 | is_finalized           | boolean        | yes      | `false` |                                                   |

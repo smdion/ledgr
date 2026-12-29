@@ -171,6 +171,7 @@ describe("investment suggestions", () => {
           beginningBalance: "10000",
           totalContributions: "1000",
           employerContributions: "200",
+          figuresThrough: "2026-03-01",
           yearlyGainLoss: "0",
           endingBalance: "11000",
           parentCategory: "Retirement",
@@ -259,7 +260,7 @@ describe("investment suggestions", () => {
     // Alice: $500 deposited; the conversion is a move within her own row.
     expect(by.get(ap.alice!)).toMatchObject({
       feed: "linked",
-      baseline: "2026-03-01",
+      since: "2026-03-01",
       suggested: {
         employeeContrib: 1300,
         employerContributions: 200,
@@ -297,8 +298,9 @@ describe("investment suggestions", () => {
       const row = pace.accounts.find(
         (a) => a.performanceAccountId === brokerage.performanceAccountId,
       )!;
-      // Recorded $1,000 ($800 + $200 employer) + the $1,000 deposit not yet filled.
-      expect(row).toMatchObject({ recorded: 1000, pending: 1000, saved: 2000 });
+      // Recorded $1,000 ($800 + $200 employer) + the $1,000 deposit not yet filled. The plan is
+      // once a year, so none of it is due since.
+      expect(row).toMatchObject({ saved: 2000, estimated: 0 });
       expect(row.planYear).toBeGreaterThan(0);
       // The total covers the accounts with a paycheck plan.
       expect(pace.total.saved).toBeCloseTo(
@@ -333,8 +335,8 @@ describe("investment suggestions", () => {
       ],
       simplefinFill: {
         year: 2026,
-        baselines: { [ap.bob!]: bobRow.baseline },
         counted: { ...bobRow.counted, 999999: "contribution" },
+        filled: { [ap.bob!]: bobRow.filledThrough },
       },
     });
     // A row that arrives afterwards, dated before the save.
@@ -344,8 +346,8 @@ describe("investment suggestions", () => {
       year: 2026,
     });
     const bob = after.accounts.find((a) => a.accountPerformanceId === ap.bob)!;
-    // The save moved "last updated" to today, but the row keeps its baseline.
-    expect(bob.baseline).toBe("2026-03-01");
+    // The save moved "last updated" to today, but the row keeps its day.
+    expect(bob.since).toBe("2026-03-01");
     expect(bob.added).toMatchObject({ contributions: 40, count: 1 });
   });
 
@@ -471,6 +473,7 @@ describe("investment suggestions", () => {
         beginningBalance: "1000",
         totalContributions: "300",
         employerContributions: "0",
+        figuresThrough: "2026-03-01",
         yearlyGainLoss: "0",
         endingBalance: "1300",
         parentCategory: "Retirement",
@@ -498,32 +501,24 @@ describe("investment suggestions", () => {
       contributionAccounts: Record<string, Record<string, unknown>>;
     };
     fields.contributionAccounts[contrib] = {
-      contributionMethod: "fixed_annual",
-      contributionValue: "3650",
+      contributionMethod: "fixed_monthly",
+      contributionValue: "100",
     };
     db.update(sqliteSchema.contributionProfiles)
       .set({ contributionActiveFields: fields })
       .where(eq(sqliteSchema.contributionProfiles.id, profile.id))
       .run();
 
-    // An earlier save stamped "last updated" today; start this row in March.
-    db.update(sqliteSchema.appSettings)
-      .set({ value: "2026-03-01T12:00:00Z" })
-      .where(eq(sqliteSchema.appSettings.key, "performance_last_updated"))
-      .run();
     const s = await ctx.caller.investments.listPerformanceSuggestions({
       year: 2026,
     });
     const hsaRow = s.accounts.find((a) => a.accountPerformanceId === row)!;
-    const to =
-      new Date().toISOString().slice(0, 10) < "2026-12-31" // lint-violation-ok: compared as UTC days, as the router does
-        ? new Date().toISOString().slice(0, 10) // lint-violation-ok: UTC day key
-        : "2026-12-31";
-    const days = (Date.parse(to) - Date.parse(hsaRow.since)) / 86_400_000;
-    expect(hsaRow.feed).toBe("none");
-    expect(hsaRow.estimate).toMatchObject({ through: to });
-    expect(hsaRow.estimate!.employee).toBeCloseTo(days * 10, 2);
-    expect(hsaRow.suggested.employeeContrib).toBeCloseTo(300 + days * 10, 2);
+    // Known through Mar 1: March to December are ten months of $100.
+    expect(hsaRow).toMatchObject({
+      feed: "none",
+      estimate: { employee: 1000, employer: 0, through: "2026-12-19" },
+      suggested: { employeeContrib: 1300 },
+    });
 
     // Saved: a second fill doesn't estimate the same days again.
     await ctx.caller.performance.batchUpdateAccounts({
@@ -541,9 +536,8 @@ describe("investment suggestions", () => {
       ],
       simplefinFill: {
         year: 2026,
-        baselines: { [row]: hsaRow.baseline },
         counted: {},
-        estimatedThrough: { [row]: hsaRow.estimate!.through },
+        filled: { [row]: hsaRow.filledThrough },
       },
     });
     const again = await ctx.caller.investments.listPerformanceSuggestions({
@@ -566,9 +560,9 @@ describe("investment suggestions", () => {
         linkedPerformanceAccountId: hsa,
       })
       .run();
-    // Forget the saved estimate so this fill starts from the row's baseline.
-    db.delete(sqliteSchema.appSettings)
-      .where(eq(sqliteSchema.appSettings.key, "simplefin_fill_ledger"))
+    db.update(sqliteSchema.accountPerformance)
+      .set({ figuresThrough: "2026-03-01" })
+      .where(eq(sqliteSchema.accountPerformance.id, row))
       .run();
     const linked = (
       await ctx.caller.investments.listPerformanceSuggestions({ year: 2026 })
@@ -576,9 +570,9 @@ describe("investment suggestions", () => {
     expect(linked).toMatchObject({
       feed: "linked",
       balanceOnly: true,
+      estimate: { employee: 1000 },
       suggested: { endingBalance: 4321 },
     });
-    expect(linked.estimate).not.toBeNull();
   });
 
   it("ignores an unchecked account everywhere while keeping its link", async () => {
@@ -607,7 +601,7 @@ describe("investment suggestions", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-12T12:00:00"));
     try {
-      const { loadLiveContributions, liveYearToDate } =
+      const { loadLiveContributions } =
         await import("@/server/services/investments/live-contributions");
       const perf = await ctx.caller.investments.listPerformanceSuggestions({
         year: 2026,
@@ -615,23 +609,22 @@ describe("investment suggestions", () => {
       const row = perf.accounts.find(
         (a) => a.accountPerformanceId === ap.brokerage,
       )!;
-      const live = (
-        await loadLiveContributions(ctx.rawDb, new Date(), readsOf(ctx.rawDb))
-      ).find((c) => c.performanceAccountId === row.performanceAccountId)!;
-      // Performance's figures split employee / employer, plus exactly what
-      // the Performance fill would add now (the same loader).
-      expect(live.recorded.employer).toBeGreaterThan(0);
-      expect(live.pending).toEqual({
-        employee: row.added.employee,
-        employer: row.added.employer,
+      const { accounts } = await loadLiveContributions(
+        ctx.rawDb,
+        new Date(),
+        readsOf(ctx.rawDb),
+        true,
+      );
+      const live = accounts.find(
+        (c) => c.performanceAccountId === row.performanceAccountId,
+      )!;
+      // $800 and $200 in Performance, plus exactly what the Performance fill would add now.
+      expect(live.recorded).toEqual({
+        contributions: 800 + row.added.employee,
+        employerMatch: 200 + row.added.employer,
       });
-      const ytd = liveYearToDate(live);
-      expect(ytd.contributions).toBeCloseTo(
-        live.recorded.employee + live.pending.employee + live.unposted.employee,
-      );
-      expect(ytd.employerMatch).toBeCloseTo(
-        live.recorded.employer + live.pending.employer + live.unposted.employer,
-      );
+      expect(row.added.employee + row.added.employer).toBe(1000);
+      expect(live.estimated).toEqual({ contributions: 0, employerMatch: 0 });
     } finally {
       vi.useRealTimers();
     }

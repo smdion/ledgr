@@ -76,7 +76,7 @@ function payOn(
   );
   const pay = pays[0]!;
   const day = payCalendarDay(asOf);
-  const view = payByView({ job, pay }, day, 0, true);
+  const view = payByView({ job, pay }, day, 0);
   // Net Worth's pay so far for the same job on the same day.
   const terms = { salary: 78_000, bonusGross: opts.bonus ?? 0, earnings: [] };
   const netWorth =

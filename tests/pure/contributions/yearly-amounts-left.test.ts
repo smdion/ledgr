@@ -73,7 +73,7 @@ describe("yearPlansByAccount", () => {
   const yearMoney = new Map([
     [1, { employee: 6_000, match: 1_200, ...noBonus }],
   ]);
-  const asOf = () => payCalendarDayOf("2026-03-20");
+  const asOf = payCalendarDayOf("2026-03-20");
 
   it("has a December bonus still to come in full, beside half the paychecks", () => {
     // 26 checks from Jan 9: 13 by Jun 26. Half of $6,000, and the $1,000 bonus.
@@ -94,7 +94,7 @@ describe("yearPlansByAccount", () => {
       [{ ...paid, contributionMethod: "percent_of_salary" as const }],
       [job],
       new Map([[1, { ...money401k, matchOnBonus: 0 }]]),
-      () => payCalendarDayOf("2026-06-26"),
+      payCalendarDayOf("2026-06-26"),
     );
     expect(plans.get(7)![0]!.scheduled.contributions).toBeCloseTo(4_000, 2);
   });

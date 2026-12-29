@@ -19,7 +19,8 @@ import {
   type AccountViewMetrics,
 } from "./view-metrics";
 import type { ExtraPayday, ViewMode } from "./view-mode";
-import { addMoney, type AccountMoney } from "./account-money-shares";
+import { addMoney, type AccountMoney, NOTHING } from "./account-money-shares";
+import type { MoneySoFar } from "./money-so-far";
 import { noTaxSideMoney, type TaxSideMoney } from "./tax-side-money";
 
 type GroupRow = Pick<
@@ -62,9 +63,10 @@ export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   allocationPriority: number;
   priorYearAmount: number;
   priorYearContributions: { id: number; amount: number }[];
-  /** The rows' shares of their accounts' money so far: $0 for a row with none (nothingSoFar), and
-   *  null when no row of the household has one. */
-  ytd: AccountMoney | null;
+  /** The rows' money so far; one that isn't recorded adds nothing. */
+  ytd: AccountMoney;
+  /** What is known of each row's money so far. */
+  soFarKnown: MoneySoFar["known"][];
   blendedEmployee: number;
   blendedMatch: number;
   /** The rows' own money in `ytd` and in `blendedEmployee`, by tax side (addRowMoney). */
@@ -77,7 +79,7 @@ export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   /** What the bonus check takes for it (bonusCheckContribution). */
   bonus: number;
   fullMatchShareOfPay: number | null;
-  /** Only on an ended job's line (addEndedJobLines). */
+  /** Only on the line of an ended job, or of a contribution switched off (addPastMoneyLines). */
   endedJob?: true;
   /** The part of its planned year and of its year-end an extra payday adds (addExtraPayday). */
   extraPayday?: ExtraPayday;
@@ -91,17 +93,18 @@ export function taxSideOf(taxTreatment: TaxTreatment): keyof TaxSideMoney {
   return isHsaTreatment(taxTreatment) ? "hsa" : "preTax";
 }
 
-/** Adds one row's money to its group: its share so far (none: no figures of its own), and its
- *  year-end. Its own money lands on its tax side in both. */
+/** Adds one row's money to its group: its money so far, and its year-end. Its own money lands on its
+ *  tax side in both. */
 export function addRowMoney(
   entry: ContributionGroupEntry,
   row: { taxTreatment: TaxTreatment },
-  soFar: AccountMoney | undefined,
+  soFar: MoneySoFar,
   yearEnd: AccountMoney,
 ) {
   const side = taxSideOf(row.taxTreatment);
   entry.ytd = addMoney(entry.ytd, soFar);
-  entry.soFarBySide[side] += soFar ? soFar.contributions : 0;
+  entry.soFarKnown.push(soFar.known);
+  entry.soFarBySide[side] += soFar.contributions;
   entry.blendedEmployee += yearEnd.contributions;
   entry.blendedMatch += yearEnd.employerMatch;
   entry.yearEndBySide[side] += yearEnd.contributions;
@@ -112,15 +115,13 @@ export function newCategoryMap() {
   return { categoryMap: new Map<string, ContributionGroupEntry>() };
 }
 
-/** A group's entry before its rows' money (`ytd`: nothingSoFar's): its target, priority and labels
- *  are its first row's. */
+/** A group's entry before its rows' money: its target, priority and labels are its first row's. */
 export function newGroupEntry(
   group: ContributionGroup,
   row: Pick<
     ContributionAccountRow,
     "accountType" | "subType" | "targetAnnual" | "allocationPriority"
   >,
-  ytd: AccountMoney | null,
   isJoint = false,
 ): ContributionGroupEntry {
   const display = getDisplayConfig(row.accountType, row.subType);
@@ -144,7 +145,8 @@ export function newGroupEntry(
     allocationPriority: row.allocationPriority,
     priorYearAmount: 0,
     priorYearContributions: [],
-    ytd,
+    ytd: NOTHING,
+    soFarKnown: [],
     blendedEmployee: 0,
     blendedMatch: 0,
     soFarBySide: noTaxSideMoney(),
@@ -165,6 +167,7 @@ export type ViewSums = Pick<
   | "blendedEmployee"
   | "blendedMatch"
   | "ytd"
+  | "soFarKnown"
   | "priorYearAmount"
   | "priorYearContributions"
 >;
@@ -181,7 +184,8 @@ export function typeSums(
     bonus: 0,
     blendedEmployee: 0,
     blendedMatch: 0,
-    ytd: null,
+    ytd: NOTHING,
+    soFarKnown: [],
     priorYearAmount: 0,
     priorYearContributions: [],
   };
@@ -193,6 +197,7 @@ export function typeSums(
     sums.blendedEmployee += d.blendedEmployee;
     sums.blendedMatch += d.blendedMatch;
     sums.ytd = addMoney(sums.ytd, d.ytd);
+    sums.soFarKnown.push(...d.soFarKnown);
     sums.priorYearAmount += d.priorYearAmount;
     sums.priorYearContributions.push(...d.priorYearContributions);
   }
@@ -229,7 +234,7 @@ export function groupViews(
       employeeContrib: roundToCents(sums.blendedEmployee) + others.thisYear,
       employerMatch: roundToCents(sums.blendedMatch),
     },
-    ytdActual: sums.ytd && {
+    ytdActual: {
       contributions: sums.ytd.contributions + others.soFar,
       employerMatch: sums.ytd.employerMatch,
     },

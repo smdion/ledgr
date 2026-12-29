@@ -7,6 +7,10 @@ import {
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
 import { showsMatch } from "@/components/contributions/shown-people";
+import {
+  isNotRecorded,
+  SoFarMoney,
+} from "@/components/contributions/so-far-money";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 import { MATCH_TRUE_UP_NOT_COVERED } from "@/lib/config/plan-exclusions";
 import type {
@@ -100,6 +104,7 @@ function MatchRow({
   viewMode,
 }: View & { a: AccountTypeSnapshot; owner: string | null; checks: number }) {
   const { employeeContrib, employerMatch, totalContrib } = a.views[viewMode];
+  const hasFigure = !isNotRecorded(a, viewMode);
   const money = (annual: number) =>
     formatCurrency(toContributionPeriod(annual, checks, period));
   return (
@@ -116,11 +121,17 @@ function MatchRow({
           )}
         </span>
       </td>
-      <td className="py-1.5 text-right">{money(employeeContrib)}</td>
-      <td className="py-1.5 text-right text-emerald-600">
-        {money(employerMatch)}
+      <td className="py-1.5 text-right">
+        <SoFarMoney card={a} viewMode={viewMode}>
+          {money(employeeContrib)}
+        </SoFarMoney>
       </td>
-      <td className="py-1.5 text-right font-medium">{money(totalContrib)}</td>
+      <td className="py-1.5 text-right text-emerald-600">
+        {hasFigure && money(employerMatch)}
+      </td>
+      <td className="py-1.5 text-right font-medium">
+        {hasFigure && money(totalContrib)}
+      </td>
     </tr>
   );
 }
