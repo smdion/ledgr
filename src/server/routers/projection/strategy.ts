@@ -26,15 +26,7 @@ export const strategyRouter = createTRPCRouter({
    * varying only withdrawalStrategy + strategyParams.
    */
   computeStrategyComparison: protectedProcedure
-    .input(
-      z
-        .strictObject({
-          ...strategyScopeInput,
-          /** Bypass the projection cache and force a fresh comparison — the explicit "Refresh" action, not the default query path. */
-          forceRefresh: z.boolean().optional(),
-        })
-        .optional(),
-    )
+    .input(z.strictObject(strategyScopeInput).optional())
     .query(({ ctx, input }) => computeStrategyComparison(ctx, input)),
 
   /** Analyze the active strategy — run what-if MC scenarios and return ranked recommendations. */

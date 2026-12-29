@@ -16,7 +16,7 @@ import {
 import {
   benchmarkMCInput,
   benchmarkRunName,
-  expectWithin,
+  expectSuccessRate,
 } from "./benchmark-helpers";
 
 const successRate = (run: BenchmarkRun) =>
@@ -46,7 +46,7 @@ describe("Withdrawal rate sensitivity", () => {
     it.each(named(cases))("%s", (_name, c) => {
       const point = results.find((r) => r.swr === c.withdrawalRate);
       expect(point, "each case is a grid point").toBeDefined();
-      expectWithin(point!.successRate, c.accepts);
+      expectSuccessRate(point!.successRate, c);
     });
   });
 
@@ -70,7 +70,7 @@ describe("Withdrawal rate sensitivity", () => {
     it.each(named(cases))("%s", (_name, c) => {
       const point = results.find((r) => r.years === c.years);
       expect(point, "each case is a grid point").toBeDefined();
-      expectWithin(point!.successRate, c.accepts);
+      expectSuccessRate(point!.successRate, c);
     });
   });
 });

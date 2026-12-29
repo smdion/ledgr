@@ -255,7 +255,7 @@ docker compose restart ledgr
 - Listens on port **3000** by default.
 - Built-in healthcheck hits `/api/health` every 30 seconds.
 - Memory limit of **1 GB** is set in `docker-compose.yml`.
-- For HTTPS, put a reverse proxy (NGINX, Caddy, Traefik, …) in front and set `NEXTAUTH_URL` to your public URL and `AUTH_TRUST_HOST=true`.
+- For HTTPS, put a reverse proxy (NGINX, Caddy, Traefik, …) in front and set `NEXTAUTH_URL` to your public URL and `AUTH_TRUST_HOST=true`. NGINX's default time limits are fine; if your proxy holds an answer back until it is complete, or limits a request's total time, let it pass answers on as they arrive and allow at least 10 minutes, because a long Simulation can take several.
 - **SQLite mode:** the `ledgr_data` volume persists the database file across restarts. **PostgreSQL mode:** data lives in the PostgreSQL instance; the `ledgr_data` volume keeps the migrator's pre-upgrade backups.
 
 ### Schema migrations

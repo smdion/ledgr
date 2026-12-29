@@ -10,6 +10,7 @@ import type { Session } from "next-auth";
 import { headers } from "next/headers";
 import { auth } from "./auth";
 import { type Permission, PERMISSIONS } from "@/lib/config/permissions";
+import { STREAM_PING_MS } from "@/lib/http/keep-alive";
 import { db, pool } from "@/lib/db";
 import { serializeQueries } from "@/lib/db/serial-client";
 import { isPostgres } from "@/lib/db/dialect";
@@ -107,6 +108,9 @@ const t = initTRPC
   .context<Context>()
   .meta<ProcedureMeta>()
   .create({
+    // A streamed query sends a space while it works, so a proxy doesn't take the silence of a
+    // long Simulation for a dead connection. The client reads past it.
+    jsonl: { pingMs: STREAM_PING_MS },
     // For the client's global error handling (providers.tsx): Zod input
     // failures as `data.zodError`; a failed service as `data.externalError`
     // and its sentence, `data.userMessage`; `data.demoSessionEnded`.

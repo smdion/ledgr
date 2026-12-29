@@ -19,6 +19,7 @@ import {
 } from "./validation-tables";
 
 const { spread, convergence } = SIMULATION_STATISTICS;
+const cfiresimCases = successRateCases("cfiresim");
 const sensitivityRates = successRateCases("sensitivityRate");
 const sensitivityYears = successRateCases("sensitivityYears");
 /** The convergence check's bound on the success-rate gap: "< 3.0 pts". */
@@ -62,15 +63,13 @@ export function ValidationContent() {
           FIRE backtesting tool, using historical stock returns (Damodaran,
           S&amp;P 500 1928&ndash;2025) for apples-to-apples comparison:
         </p>
-        <SuccessRateTable
-          cases={successRateCases("cfiresim")}
-          publishedHeader="cFIREsim"
-        />
+        <SuccessRateTable cases={cfiresimCases} publishedHeader="cFIREsim" />
         <p className="mt-2">
           The test bounds leave room for a difference in method: cFIREsim
-          replays ~98 historical 30-year windows, while these tests draw
-          thousands of sequences from a statistical distribution. At moderate
-          withdrawal rates (3&ndash;4%) the methods converge closely.
+          replays ~98 historical 30-year windows, while each of these tests
+          draws {formatNumber(cfiresimCases[0]!.trials)} sequences from a
+          statistical distribution. At moderate withdrawal rates (3&ndash;4%)
+          the methods converge closely.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">

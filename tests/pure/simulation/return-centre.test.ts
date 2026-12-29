@@ -244,8 +244,6 @@ describe("centred draws", () => {
       assetClasses: ASSET_CLASSES,
       correlations: CORRELATIONS,
       glidePath: CURRENT_GLIDE_PATH,
-      clampMin: -0.5,
-      clampMax: 1,
       inflationRate: 0,
     };
     const plain = yearReturnRanges(common)[0]!;
@@ -297,7 +295,7 @@ describe("the three shipped glide paths, centred", { timeout: 60_000 }, () => {
       returnRates,
       inflationRate: 0,
     });
-  /** One centred draw, unclamped. */
+  /** One centred draw. */
   const centredDraw = (
     rng: ReturnType<typeof createPRNG>,
     glidePath: ReturnType<typeof glidePathOf>,
@@ -420,14 +418,13 @@ describe("the centre line on the Simulation's input", () => {
     );
   });
 
-  it("centred, every unclamped draw sits at ln k from the uncentred one", () => {
+  it("centred, every draw sits at ln k from the uncentred one", () => {
     const setup = trialSetup({ ...base, centreRates }, []);
     const plain = draws(undefined);
     const centred = draws(centreRates);
     expect(setup.returnScales).toHaveLength(plain.length);
     plain.forEach((year, yi) =>
       year.forEach((raw, t) => {
-        if (raw <= setup.clampMin || raw >= setup.clampMax) return;
         expect(Math.log(1 + centred[yi]![t]!) - Math.log(1 + raw)).toBeCloseTo(
           Math.log(setup.returnScales![yi]!),
           12,
@@ -459,7 +456,7 @@ describe("the centre line on the Simulation's input", () => {
     );
   });
 
-  it("a line at or below -100% puts every year on the clamp floor", () => {
+  it("a line at or below -100% loses everything every year, never more", () => {
     const years = runTrials(
       trialSetup(
         {
@@ -471,7 +468,7 @@ describe("the centre line on the Simulation's input", () => {
       ),
       undefined,
     ).returnsByYear;
-    for (const year of years) for (const r of year) expect(r).toBe(-0.5);
+    for (const year of years) for (const r of year) expect(r).toBe(-1);
   });
 
   it("the bands' assumptions carry the centred mean and deviation", () => {
@@ -515,16 +512,13 @@ describe("a trial's returns include its own inflation", () => {
   const draws = (input: ReturnType<typeof inputAt>) =>
     runTrials(trialSetup(input, []), undefined).returnsByYear;
 
-  it("at the plan's rate: every unclamped year is the same draw with the rate on top", () => {
+  it("at the plan's rate: every year is the same draw with the rate on top", () => {
     const flat = draws(inputAt(0));
     const hot = draws(inputAt(0.04));
-    const setup = trialSetup(inputAt(0.04), []);
     flat.forEach((year, yi) =>
-      year.forEach((r, t) => {
-        const want = (1 + r) * 1.04 - 1;
-        if (want <= setup.clampMin || want >= setup.clampMax) return;
-        expect(hot[yi]![t]!).toBeCloseTo(want, 12);
-      }),
+      year.forEach((r, t) =>
+        expect(hot[yi]![t]!).toBeCloseTo((1 + r) * 1.04 - 1, 12),
+      ),
     );
   });
 

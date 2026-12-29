@@ -1,6 +1,5 @@
 /**
- * What a glide path means by its key, one definition: its system rows and the household's
- * clamp. A run's asset-class changes beat the household's saved ones, which beat
+ * What a glide path means by its key, one definition: its system rows. A run's asset-class changes beat the household's saved ones, which beat
  * the stored table.
  */
 import "./setup-mocks";
@@ -70,13 +69,12 @@ describe("glide paths by key", () => {
   });
   afterAll(() => ctx.cleanup());
 
-  it("sim/GP1 [SIM-16] a system glide path: its own rows, the household's clamp and the table's figures", async () => {
+  it("sim/GP1 [SIM-16] a system glide path: its own rows and the table's figures", async () => {
     const p = presetOf(
       await loadGrowthModel(ctx.rawDb, null, 65, undefined, "default"),
     );
     expect(p.found).toBe(true);
     expect(p.glidePath[0]!.allocations[stocks]).toBeCloseTo(0.6);
-    expect([p.returnClampMin, p.returnClampMax]).toEqual([-0.5, 1]);
     const inputs = simulationInputsOf(
       await loadGrowthModel(ctx.rawDb, null, 65, undefined, "default"),
     );

@@ -177,8 +177,10 @@ describe("projection router — computeStrategyComparison", () => {
 
 describe("projection router — computeStrategyComparison cache", () => {
   cannedSimulation();
+  /** The comparison's own row and the active strategy's Simulation, which the page's card reads. */
+  const ROWS_PER_COMPARISON = 2;
 
-  it("a second identical call is served from cache (same result, one cache row)", async () => {
+  it("a second identical call is served from cache (same result, no new row)", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
@@ -194,7 +196,7 @@ describe("projection router — computeStrategyComparison cache", () => {
       expect(runsAfterFirst).toBeGreaterThan(0);
       expect(mcRuns.count).toBe(runsAfterFirst);
       const rows = db.select().from(schema.projectionCache).all();
-      expect(rows).toHaveLength(1);
+      expect(rows).toHaveLength(ROWS_PER_COMPARISON);
     });
   });
 
@@ -211,7 +213,7 @@ describe("projection router — computeStrategyComparison cache", () => {
       });
 
       const rows = db.select().from(schema.projectionCache).all();
-      expect(rows).toHaveLength(2);
+      expect(rows).toHaveLength(2 * ROWS_PER_COMPARISON);
     });
   });
 
@@ -230,7 +232,7 @@ describe("projection router — computeStrategyComparison cache", () => {
 
       const first = await caller.projection.computeStrategyComparison();
       assert("run" in first);
-      expect(first.run).toEqual({ taxMode: "simple" });
+      expect(first.run).toEqual({ numTrials: 1000, taxMode: "simple" });
       // The plan's own input is unchanged; only Simple's pot is $1,000 larger.
       spy.mockImplementation((input, parts) =>
         real(input, {
@@ -244,36 +246,11 @@ describe("projection router — computeStrategyComparison cache", () => {
       await caller.projection.computeStrategyComparison();
 
       const rows = db.select().from(schema.projectionCache).all();
-      expect(rows).toHaveLength(2);
+      expect(rows).toHaveLength(2 * ROWS_PER_COMPARISON);
     } finally {
       spy.mockRestore();
       cleanup();
     }
-  });
-
-  it("forceRefresh bypasses an existing cache hit and recomputes", async () => {
-    await withCaller(createTestCaller, async ({ caller, db }) => {
-      seedFullProjectionData(db);
-      seedAssetClasses(db);
-      seedCorrelations(db);
-      seedGlidePath(db);
-
-      const runsAtStart = mcRuns.count;
-      await caller.projection.computeStrategyComparison();
-      const before = db.select().from(schema.projectionCache).all();
-      expect(before).toHaveLength(1);
-      const runsBefore = mcRuns.count;
-      expect(runsBefore).toBeGreaterThan(runsAtStart);
-
-      await caller.projection.computeStrategyComparison({
-        forceRefresh: true,
-      });
-
-      const after = db.select().from(schema.projectionCache).all();
-      expect(after).toHaveLength(1);
-      // The refresh ran every strategy's simulation again.
-      expect(mcRuns.count - runsBefore).toBe(runsBefore - runsAtStart);
-    });
   });
 
   // The key hashes the resolved decumulation defaults, so a saved routing
@@ -292,7 +269,7 @@ describe("projection router — computeStrategyComparison cache", () => {
       await caller.projection.computeStrategyComparison();
 
       const rows = db.select().from(schema.projectionCache).all();
-      expect(rows).toHaveLength(2);
+      expect(rows).toHaveLength(2 * ROWS_PER_COMPARISON);
     });
   });
 
@@ -312,7 +289,7 @@ describe("projection router — computeStrategyComparison cache", () => {
       await caller.projection.computeStrategyComparison();
 
       const rows = db.select().from(schema.projectionCache).all();
-      expect(rows).toHaveLength(2);
+      expect(rows).toHaveLength(2 * ROWS_PER_COMPARISON);
     });
   });
 
@@ -334,7 +311,7 @@ describe("projection router — computeStrategyComparison cache", () => {
       await caller.projection.computeStrategyComparison();
 
       const rows = db.select().from(schema.projectionCache).all();
-      expect(rows).toHaveLength(2);
+      expect(rows).toHaveLength(2 * ROWS_PER_COMPARISON);
     });
   });
 });

@@ -241,7 +241,8 @@ export function SimulationRunCount({
 }
 
 export type SimulationRunControlsProps = {
-  handleRerun: ProjectionState["runMonteCarlo"];
+  /** Unset while the Simulation runs by itself: a run of the same plan gives the same figures. */
+  handleRerun?: ProjectionState["runMonteCarlo"];
   isRerunning: ProjectionState["isRerunning"];
   handleClearCache: () => void;
   clearProjectionCacheMutation: ProjectionState["clearProjectionCacheMutation"];
@@ -259,14 +260,16 @@ export function SimulationRunControls({
   const canClearCache = isAdmin(useUser());
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button
-        variant="secondary"
-        size="sm"
-        onClick={handleRerun}
-        disabled={isRerunning}
-      >
-        {isRerunning ? "Running…" : "Re-run"}
-      </Button>
+      {handleRerun && (
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={handleRerun}
+          disabled={isRerunning}
+        >
+          {isRerunning ? "Running…" : "Re-run"}
+        </Button>
+      )}
       {canClearCache && (
         <Button
           variant="secondary"

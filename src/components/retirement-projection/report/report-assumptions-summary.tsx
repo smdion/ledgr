@@ -63,12 +63,15 @@ function Section({
 
 export function ReportAssumptionsSummary({
   settings,
+  retirementBudget,
   fiSpending,
   perPersonSettings,
   rmdExcessYears = 0,
   irmaaCappedRothYears = 0,
 }: {
   settings: ReportEngineSettings | undefined;
+  /** A year's Retirement budget as the projection ran it, in today's dollars. */
+  retirementBudget: number | null;
   /** The profile's FI target spending; undefined until its row loads. */
   fiSpending?: FiSpendingMode;
   /** Per-person retirement settings: each person's raise and Social Security. Undefined until
@@ -186,6 +189,14 @@ export function ReportAssumptionsSummary({
       </Section>
 
       <Section title="Withdrawal Strategy">
+        <Row
+          label="Retirement budget"
+          value={
+            retirementBudget === null
+              ? "—"
+              : `${formatCurrency(retirementBudget)}/yr in today's dollars`
+          }
+        />
         <Row label="Strategy" value={strategyLabel} />
         {strategyParamRows}
         <Row label="FI rate" value={formatPercent(settings.fiRate, 1)} />

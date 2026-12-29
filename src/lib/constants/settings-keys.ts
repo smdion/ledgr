@@ -115,8 +115,6 @@ export const SK_TAX_DATA_LAST_CHECK = "tax_data_last_check";
 /** Onboarding finished (true), or the first-admin gate is open (false): first-run.ts. */
 export const SK_ONBOARDING_COMPLETED = "onboarding_completed";
 
-/** Custom Simulation return clamps: { returnClampMin, returnClampMax }. */
-export const SK_SIMULATION_CUSTOM_CLAMP_BOUNDS = "mc_custom_clamp_bounds";
 /** The Simulation centres its trials on the growth rate table (true), or draws from the glide
  *  path's own returns. Unset = off. */
 export const SK_SIMULATION_CENTRE_ON_RATE_TABLE =

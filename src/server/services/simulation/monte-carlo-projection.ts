@@ -14,12 +14,9 @@ import {
 } from "@/server/services/simulation/household-assumptions";
 import { assertActiveAssetClasses } from "./asset-class-overrides";
 import { growthToday } from "./growth-today";
-import {
-  calculateMonteCarlo,
-  simulationNotConfigured,
-} from "@/lib/pure/simulation/monte-carlo";
-import { runPageSimulation } from "@/server/services/simulation/shared-simulation-run";
-import { centreRatesFor } from "./simulation-centre";
+import { simulationNotConfigured } from "@/lib/pure/simulation/monte-carlo";
+import { peekSimulation, sharedSimulation } from "./shared-simulation-run";
+import { simulationInputOf } from "./mc-inputs";
 import { simulationEngineInput } from "./simulation-engine-input";
 import { retirementSpendingGrowth } from "@/lib/pure/engine";
 import { sumBy } from "@/lib/utils/math";
@@ -32,11 +29,6 @@ import {
 import { resolveInflationRisk } from "@/lib/pure/simulation/inflation-risk";
 import { gkAnchorRangeOf, gkBandOf } from "@/lib/pure/simulation/anchor-range";
 import { glidePathDescription } from "@/lib/config/display-labels/simulation";
-import {
-  hashEngineInput,
-  readProjectionCache,
-  generateSeed,
-} from "@/server/services/projection/projection-cache";
 
 export async function computeMonteCarloProjection(
   ctx: { db: Db; scope: RequestScope; signal?: AbortSignal },
@@ -52,7 +44,6 @@ export async function computeMonteCarloProjection(
     decumulationOverrides?: z.output<typeof decumulationOverrideArraySchema>;
     inflationRisk?: { stdDev: number };
     snapshotId?: number;
-    forceRefresh?: boolean;
     peekOnly?: boolean;
     runId?: string;
   },
@@ -113,77 +104,33 @@ export async function computeMonteCarloProjection(
     saved: model.savedInflationOverrides,
   });
 
-  const { returnClampMin, returnClampMax } = model;
-
   // The run's fixed-return line always grows at the plan's own rates, whatever the trials do.
   const mcEngineInput = await simulationEngineInput(
     ctx.db,
     run.engineInput,
     mcGlidePath,
   );
-  const centreRates = centreRatesFor(model)(mcEngineInput);
-
-  // Cache key covers every trial input plus an explicit client seed's value: the same
-  // explicit seed hits cache, and an unseeded request reuses the seed already minted.
-  const simulationInputHash = hashEngineInput("monteCarlo", {
-    mcEngineInput,
-    numTrials: run.numTrials,
-    mcAssetClasses,
-    mcCorrelations,
-    mcGlidePath,
-    inflationRisk: effectiveInflationRisk,
-    returnClampMin,
-    returnClampMax,
-    centreRates,
-    explicitSeed: input.seed ?? null,
-  });
-  // peekOnly always reads the cache, even with forceRefresh: it never runs trials.
-  const simulationCached =
-    input.forceRefresh && !input.peekOnly
-      ? null
-      : await readProjectionCache<ReturnType<typeof calculateMonteCarlo>>(
-          ctx.db,
-          simulationInputHash,
-        );
-
-  let result: ReturnType<typeof calculateMonteCarlo> | null;
-  let usedSeed: number | null;
-  let computedAt: Date | null;
-  if (simulationCached) {
-    result = simulationCached.result;
-    usedSeed = simulationCached.seed ?? input.seed ?? generateSeed();
-    computedAt = simulationCached.computedAt;
-  } else if (input.peekOnly) {
-    // Cache-read-only path for dashboard tiles: never runs the expensive
-    // trials, just reports whether a recent run already exists.
-    result = null;
-    usedSeed = null;
-    computedAt = null;
-  } else {
-    ({ result, usedSeed, computedAt } = await runPageSimulation(
-      ctx,
-      simulationInputHash,
-      {
-        engineInput: mcEngineInput,
-        numTrials: run.numTrials,
-        seed: input.seed,
-        assetClasses: mcAssetClasses,
-        correlations: mcCorrelations,
-        glidePath: mcGlidePath,
-        inflationRisk: effectiveInflationRisk,
-        returnClampMin,
-        returnClampMax,
-        centreRates,
-      },
-      input,
-    ));
-  }
+  const simulationInput = simulationInputOf(
+    model,
+    { engineInput: mcEngineInput, numTrials: run.numTrials },
+    {
+      seed: input.seed,
+      assetClasses: mcAssetClasses,
+      inflationRisk: effectiveInflationRisk,
+    },
+  );
+  const { seed, centreRates } = simulationInput;
+  // A peek (a dashboard tile's) reads a finished run and never starts one.
+  const finished = input.peekOnly
+    ? await peekSimulation(ctx.db, simulationInput)
+    : await sharedSimulation(ctx, simulationInput, input.runId);
+  const result = finished?.result ?? null;
 
   return {
     result,
     simulationInputs: {
-      seed: usedSeed,
-      computedAt: computedAt?.toISOString() ?? null,
+      seed,
+      computedAt: finished?.computedAt.toISOString() ?? null,
       currentAge: age,
       retirementAge: planWithdrawalsStartAge,
       endAge: planEndAge,
@@ -203,6 +150,8 @@ export async function computeMonteCarloProjection(
           (v) => v,
         ),
       annualExpenses: accumulationExpenses,
+      /** The Retirement budget for a year: the amount set, else its Budget Profile's total. */
+      retirementBudget: payload.decumulationExpenses,
       // The rates, as the engine runs them, that trials vary around (inflation risk is the spread).
       inflationRate: mcEngineInput.inflationRate,
       spendingRaiseRate: retirementSpendingGrowth(mcEngineInput),
@@ -230,8 +179,6 @@ export async function computeMonteCarloProjection(
         overrides: input.assetClassOverrides,
       }),
       correlations: mcCorrelations,
-      returnClampMin,
-      returnClampMax,
     },
     savedOverrides,
   };

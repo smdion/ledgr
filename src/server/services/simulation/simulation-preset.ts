@@ -1,6 +1,6 @@
 /**
- * A growth model as the preset-shaped readers take it: its mix, with the household-wide clamp.
- * A glide path is only a mix; no market tweak belongs to it.
+ * A growth model as the preset-shaped readers take it. A glide path is only a mix; no market
+ * tweak belongs to it.
  */
 import type { GlidePathEntry } from "@/lib/pure/simulation/random";
 import type { SimulationPresetKey } from "@/lib/constants";
@@ -12,8 +12,6 @@ export type SimulationPreset = {
   /** Custom always; a system glide path only while its row exists. */
   found: boolean;
   label: string;
-  returnClampMin: number;
-  returnClampMax: number;
   glidePath: GlidePathEntry[];
 };
 
@@ -23,7 +21,5 @@ export const presetOf = (model: GrowthModel): SimulationPreset => ({
   isCustom: model.glidePath === "custom",
   found: model.found,
   label: model.label,
-  returnClampMin: model.returnClampMin,
-  returnClampMax: model.returnClampMax,
   glidePath: model.mix,
 });

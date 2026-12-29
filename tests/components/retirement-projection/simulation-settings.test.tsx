@@ -40,6 +40,18 @@ describe("SimulationSettings: Trials and Tax Mode, saved for the household", () 
     expect(mutate).toHaveBeenLastCalledWith({ taxMode: "advanced" });
   });
 
+  it("says a count above the default takes a few minutes", () => {
+    renderWith();
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual([
+      "500",
+      "1,000",
+      "2,500 (takes a few minutes)",
+      "5,000 (takes a few minutes)",
+    ]);
+  });
+
   it("a viewer without the Plan permission sees the values read-only", () => {
     user = { role: "viewer" };
     renderWith();

@@ -77,7 +77,7 @@ export const budgetApiCache = pgTable(
 /**
  * Server-side cache of projection results (deterministic, Simulation, Coast FIRE Simulation),
  * apart from budgetApiCache (whose clear re-pulls a remote mirror) with its own eviction. `seed`
- * is stored with the result it produced; a miss (new inputs, or "Re-run") gets a fresh seed.
+ * is the one the stored result was drawn on.
  */
 export const projectionCache = pgTable(
   "projection_cache",

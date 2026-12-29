@@ -18,7 +18,6 @@ import { readStoredStrategy } from "@/lib/db/stored-strategy-key";
 import { calculateProjection, spendingYears } from "@/lib/pure/engine";
 import { yearlyDraw, yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
-import type { MonteCarloInput } from "@/lib/pure/simulation/monte-carlo.types";
 import { simulationEngineInput } from "@/server/services/simulation/simulation-engine-input";
 import { roundToCents, safeDivide } from "@/lib/utils/math";
 import {
@@ -52,7 +51,7 @@ function average(values: readonly number[]): number {
 
 export async function computeStrategyComparison(
   ctx: { db: Db; scope: RequestScope; signal?: AbortSignal },
-  input: (StrategyScope & { forceRefresh?: boolean }) | undefined,
+  input: StrategyScope | undefined,
 ) {
   const plan = await strategyComparisonPlan(ctx, input);
   if (!plan.ready)
@@ -77,7 +76,6 @@ export async function computeStrategyComparison(
     growthModel,
   } = plan;
 
-  // Every strategy's run draws on `COMPARISON_SEED` (common random numbers), so no seed is stored.
   type StrategyComparisonResult = {
     /** Why the Success and Stability columns are empty (simulationNotConfigured), or null. */
     notConfigured: SimulationNotConfigured | null;
@@ -86,9 +84,10 @@ export async function computeStrategyComparison(
     retirementAge: number;
     run: typeof plan.compared.run;
   };
-  const cached = input?.forceRefresh
-    ? null
-    : await readProjectionCache<StrategyComparisonResult>(ctx.db, inputHash);
+  const cached = await readProjectionCache<StrategyComparisonResult>(
+    ctx.db,
+    inputHash,
+  );
   if (cached) return { ...cached.result, ...uncached };
 
   function buildStrategyResults() {
@@ -124,15 +123,16 @@ export async function computeStrategyComparison(
         );
         const avgWithdrawal = average(withdrawals);
 
-        // The comparison's own Simulation (comparisonTrials) for success rate + spending stability
+        // Every strategy faces the same simulated markets; the active one's run is the page's own.
         let successRate: number | null = null;
         let budgetStabilityRate: number | null = null;
         if (hasSimulation) {
           const mcResult = await compareSimulation(
+            ctx,
             run,
             { ...simulationBaseInput, decumulationDefaults, ...saved },
             growthModel,
-            ctx.signal,
+            { isOwnPlan: strategyKey === activeStrategy },
           );
           successRate = mcResult.successRate;
           budgetStabilityRate = mcResult.budgetStabilityRate;
@@ -252,9 +252,13 @@ export async function analyzeStrategy(
   };
 
   // --- Run baseline MC ---
-  const compare = (input: MonteCarloInput["engineInput"], on = growthModel) =>
-    compareSimulation(run, input, on, ctx.signal);
-  const baselineSimulation = await compare(simulationBaseEngineInput);
+  const baselineSimulation = await compareSimulation(
+    ctx,
+    run,
+    simulationBaseEngineInput,
+    growthModel,
+    { isOwnPlan: true },
+  );
   const baseline = {
     successRate: baselineSimulation.successRate,
     stabilityRate: baselineSimulation.budgetStabilityRate,
@@ -447,7 +451,13 @@ export async function analyzeStrategy(
       }
     }
 
-    const variantSimulation = await compare(variantInput, runsOn);
+    const variantSimulation = await compareSimulation(
+      ctx,
+      run,
+      variantInput,
+      runsOn,
+      { isOwnPlan: false },
+    );
     const variantStability = variantSimulation.budgetStabilityRate;
 
     // Format display values

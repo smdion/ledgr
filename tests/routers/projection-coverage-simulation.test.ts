@@ -36,28 +36,27 @@ describe("projection router — computeSimulation", () => {
     });
   });
 
-  it("Custom's clamp bounds are saved and the simulation reads them", async () => {
-    await withCaller(createTestCaller, async ({ caller, db }) => {
-      seedFullProjectionData(db);
-      seedAssetClasses(db);
-      seedCorrelations(db);
-      seedGlidePath(db);
-      await caller.projection.updateClampBounds({
-        preset: "custom",
-        returnClampMin: -0.2,
-        returnClampMax: 0.4,
+  it.each<[string, number | null, number]>([
+    // The seeded budget's lines: (2,000 + 600 + 200) × 12.
+    ["its Budget Profile's total", null, 33_600],
+    ["the amount set", 48_000, 48_000],
+  ])(
+    "reports the Retirement budget it ran on: %s",
+    async (_name, set, want) => {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
+        seedFullProjectionData(db);
+        seedAssetClasses(db);
+        seedCorrelations(db);
+        seedGlidePath(db);
+        if (set !== null) setRetirementBudget(db, set);
+        const { simulationInputs } = await caller.projection.computeSimulation({
+          numTrials: 100,
+          taxMode: "simple",
+        });
+        expect(simulationInputs!.retirementBudget).toBe(want);
       });
-      const response = await caller.projection.computeSimulation({
-        numTrials: 100,
-        taxMode: "simple",
-        seed: 42,
-      });
-      expect(response.simulationInputs).toMatchObject({
-        returnClampMin: -0.2,
-        returnClampMax: 0.4,
-      });
-    });
-  });
+    },
+  );
 
   it("runs the Simulation on the profile's own Custom glide path", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
@@ -200,7 +199,6 @@ describe("projection router — computeSimulation", () => {
           numTrials: 100,
           taxMode,
           seed: 42,
-          forceRefresh: true,
         });
       const before = await run("simple");
 

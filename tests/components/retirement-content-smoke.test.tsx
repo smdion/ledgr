@@ -203,7 +203,23 @@ describe("RetirementContent smoke", () => {
     expect(
       screen.getByRole("link", { name: "Set growth rates" }),
     ).toHaveAttribute("href", expect.stringContaining("section=returns"));
-    expect(screen.queryByText(/Loading strategy comparison/)).toBeNull();
+    expect(screen.queryByTestId("skeleton")).toBeNull();
+  });
+
+  it("the comparison tab says a run that was cut off failed, and offers Retry", async () => {
+    setQuery(COMPARISON, undefined);
+    setQueryState(COMPARISON, {
+      isError: true,
+      error: new Error("network error"),
+    });
+    const { RetirementContent } =
+      await import("@/app/(dashboard)/retirement/retirement-content");
+    renderWithApp(<RetirementContent />, { role: "admin" });
+    fireEvent.click(screen.getByRole("tab", { name: "Strategy Comparison" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Couldn't load the strategy comparison. Try again.",
+    );
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });
 
   it("names a saved snapshot pick its run can't read", async () => {

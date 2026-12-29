@@ -234,7 +234,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
         {/* Coast FIRE */}
         <CoastFireCard
           input={debouncedBaseInput}
-          coastFireSimulationLoading={coastFireSimulationQuery.isFetching}
+          run={coastFireSimulationQuery}
           onRunSimulation={state.startCoastFireRun}
         />
       </div>

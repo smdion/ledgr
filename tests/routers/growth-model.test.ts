@@ -108,7 +108,7 @@ describe("growth model", () => {
   });
   afterAll(() => ctx.cleanup());
 
-  it("a system glide path: its own rows, the table's classes and the household's spread and clamp", async () => {
+  it("a system glide path: its own rows, the table's classes and the household's spread", async () => {
     const m = await modelOf(onModerate);
     expect(m.glidePath).toBe("default");
     expect(m.found).toBe(true);
@@ -118,7 +118,6 @@ describe("growth model", () => {
       stdDev: 0.16,
     });
     expect(m.inflationRisk.stdDev).toBe(0.012);
-    expect([m.returnClampMin, m.returnClampMax]).toEqual([-0.5, 1]);
     expect(m.notConfigured).toBeNull();
   });
 
@@ -224,10 +223,6 @@ describe("growth model", () => {
           value: [{ id: stocks, meanReturn: 0.1 }],
         },
         { key: "mc_inflation_overrides", value: { stdDev: 0.02 } },
-        {
-          key: "mc_custom_clamp_bounds",
-          value: { returnClampMin: -0.4, returnClampMax: 0.8 },
-        },
       ])
       .run();
     for (const id of [onModerate, onCustom]) {
@@ -237,7 +232,6 @@ describe("growth model", () => {
         0.09,
       );
       expect(m.inflationRisk.stdDev).toBe(0.02);
-      expect([m.returnClampMin, m.returnClampMax]).toEqual([-0.4, 0.8]);
     }
     ctx.db
       .delete(sqlite.appSettings)
@@ -246,10 +240,6 @@ describe("growth model", () => {
     ctx.db
       .delete(sqlite.appSettings)
       .where(eq(sqlite.appSettings.key, "mc_inflation_overrides"))
-      .run();
-    ctx.db
-      .delete(sqlite.appSettings)
-      .where(eq(sqlite.appSettings.key, "mc_custom_clamp_bounds"))
       .run();
   });
 

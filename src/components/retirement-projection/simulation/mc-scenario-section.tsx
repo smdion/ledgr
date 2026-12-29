@@ -1,7 +1,11 @@
 import type { SimulationInputs } from "./mc-simulation-types";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { AssumptionRow } from "./assumption-row";
-import { InflationRiskRow, strategyRows } from "./mc-scenario-inputs";
+import {
+  InflationRiskRow,
+  RetirementBudgetRow,
+  strategyRows,
+} from "./mc-scenario-inputs";
 import type { Dispatch, SetStateAction } from "react";
 import { SpendingRaiseRow } from "./simulation-raise";
 import { ScenarioYears } from "./scenario-years";
@@ -58,10 +62,11 @@ export function ScenarioInputs({
           value={formatCurrency(inputs.annualContributions)}
         />
         <AssumptionRow
-          label="Annual Expenses"
+          label="Budget (working years)"
           value={formatCurrency(inputs.annualExpenses)}
           highlight={inputs.accumulationExpenseOverride != null}
         />
+        <RetirementBudgetRow inputs={inputs} />
         <AssumptionRow
           {...YOUR_INFLATION_ROW}
           value={formatPercent(inputs.inflationRate, 1)}
