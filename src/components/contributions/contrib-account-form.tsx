@@ -17,8 +17,12 @@ import {
   getDefaultTaxTreatment,
   getDisplayConfig,
   getParentCategory,
+  PARENT_CATEGORY_VALUES,
 } from "@/lib/config/account-types";
-import type { AccountCategory } from "@/lib/config/account-types";
+import type {
+  AccountCategory,
+  ParentCategory,
+} from "@/lib/config/account-types";
 import {
   TAX_TREATMENT_LABELS as TAX_LABELS,
   EMPLOYER_MATCH_LABELS as MATCH_LABELS,
@@ -52,7 +56,8 @@ export type ContribAccountFormValues = {
   personId: number | null;
   jobId: number | null;
   accountType: AccountCategory;
-  parentCategory: "Retirement" | "Portfolio";
+  /** Unset until chosen, when the type has none of its own. */
+  parentCategory?: ParentCategory;
   performanceAccountId: number | null;
   label: string | null;
   subType: string | null;
@@ -79,7 +84,7 @@ function defaultsFor(
     personId: null,
     jobId: null,
     accountType,
-    parentCategory: getParentCategory(accountType),
+    parentCategory: getParentCategory(accountType) ?? undefined,
     performanceAccountId: null,
     label: null,
     subType: null,
@@ -174,7 +179,7 @@ export function ContributionAccountForm({
       personId: match.personId,
       jobId: match.jobId,
       accountType: match.accountType as AccountCategory,
-      parentCategory: match.parentCategory as "Retirement" | "Portfolio",
+      parentCategory: match.parentCategory as ParentCategory,
       performanceAccountId: match.performanceAccountId,
       label: match.label,
       subType: match.subType,
@@ -196,14 +201,21 @@ export function ContributionAccountForm({
     setMatchCapPercent(capForForm(match.employerMaxMatchPct));
   };
 
-  const canSubmit = v.ownership === "joint" || effectivePersonId != null;
+  // Asked only of a new account no tracked account answers for.
+  const asksCategory =
+    getParentCategory(v.accountType) === null &&
+    v.performanceAccountId == null &&
+    linkedExistingId == null;
+  const canSubmit =
+    (v.ownership === "joint" || effectivePersonId != null) &&
+    (!asksCategory || v.parentCategory != null);
 
   const handleAccountTypeChange = (next: AccountCategory) => {
     const nextCfg = ACCOUNT_TYPE_CONFIG[next];
     setV((prev) => ({
       ...prev,
       accountType: next,
-      parentCategory: getParentCategory(next),
+      parentCategory: getParentCategory(next) ?? undefined,
       taxTreatment: (
         nextCfg.supportedTaxTreatments as readonly string[]
       ).includes(prev.taxTreatment)
@@ -341,6 +353,27 @@ export function ContributionAccountForm({
           value={v.performanceAccountId}
           onChange={(id) => set("performanceAccountId", id)}
         />
+
+        {asksCategory && (
+          <FormField label="Category">
+            <FormSelect
+              value={v.parentCategory ?? ""}
+              onChange={(e) =>
+                set(
+                  "parentCategory",
+                  PARENT_CATEGORY_VALUES.find((c) => c === e.target.value),
+                )
+              }
+            >
+              <option value="">Select...</option>
+              {PARENT_CATEGORY_VALUES.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+            </FormSelect>
+          </FormField>
+        )}
 
         <FormField label="Label">
           <FormInput

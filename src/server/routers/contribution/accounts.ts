@@ -17,9 +17,9 @@ import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import {
   accountCategoryEnum,
   getAccountTypeConfig,
-  getParentCategory,
   parentCategoryEnum,
 } from "@/lib/config/account-types";
+import { categoryForNewAccount } from "@/server/services/household/category-for-new-account";
 import type { AccountCategory } from "@/lib/config/account-types";
 import {
   TAX_TREATMENT_VALUES,
@@ -60,8 +60,8 @@ export const contributionAccountInput = z.object({
   accountType: z.enum(accountCategoryEnum()),
   subType: z.string().nullable().optional(),
   label: z.string().nullable().optional(),
-  /** Omitted: a new account takes its type's; an edit keeps the stored one. A linked performance
-   *  account's wins. */
+  /** Omitted: a new account takes its type's (refused when the type has none); an edit keeps
+   *  the stored one. A linked performance account's wins. */
   parentCategory: z.enum(parentCategoryEnum()).optional(),
   taxTreatment: z.enum(TAX_TREATMENT_VALUES),
   employerMatchType: z.enum(EMPLOYER_MATCH_TYPE_VALUES),
@@ -120,13 +120,13 @@ export const contributionAccountsProcedures = {
       .mutation(async ({ ctx, input }) => {
         assertSavedAccount({ ...input, jobId: input.jobId ?? null });
         await personForSave(ctx.db, { sent: input.personId }, savedAccount);
-        // When linked to a master account, sync parentCategory from its parentCategory
-        let resolvedParentCategory =
-          input.parentCategory ?? getParentCategory(input.accountType);
+        // A linked master account's category wins over the one sent.
         const master = await trackedAccount(ctx.db, input.performanceAccountId);
-        if (master)
-          resolvedParentCategory = master.parentCategory as
-            "Retirement" | "Portfolio";
+        const resolvedParentCategory = categoryForNewAccount(
+          input.accountType,
+          (master?.parentCategory as "Retirement" | "Portfolio" | undefined) ??
+            input.parentCategory,
+        );
         const match = accountMatchWrite(
           {
             accountType: input.accountType,

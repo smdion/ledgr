@@ -354,6 +354,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       amount: "137000",
       label: null,
       ownerPersonName: "Jordan",
+      parentCategory: "Portfolio" as const,
       performanceAccountLabel: "Brokerage",
     },
   ],

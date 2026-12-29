@@ -258,8 +258,8 @@ describe("getParentCategory", () => {
     expect(getParentCategory("hsa")).toBe("Retirement");
   });
 
-  it("brokerage maps to Portfolio", () => {
-    expect(getParentCategory("brokerage")).toBe("Portfolio");
+  it("brokerage has none of its own, so it is asked", () => {
+    expect(getParentCategory("brokerage")).toBeNull();
   });
 });
 

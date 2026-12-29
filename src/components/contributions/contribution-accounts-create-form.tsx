@@ -7,12 +7,10 @@ import {
   ACCOUNT_TYPE_CONFIG,
   getAllCategories,
   getParentCategory,
+  PARENT_CATEGORY_VALUES,
   type AccountCategory,
+  type ParentCategory,
 } from "@/lib/config/account-types";
-import {
-  PERF_CATEGORY_RETIREMENT,
-  PERF_CATEGORY_ALL,
-} from "@/lib/config/display-labels";
 
 export function CreateAccountForm({
   people,
@@ -41,7 +39,7 @@ export function CreateAccountForm({
   isPending: boolean;
 }) {
   const [institution, setInstitution] = useState("");
-  const [accountType, setAccountType] = useState(
+  const [accountType, setAccountType] = useState<AccountCategory>(
     defaultAccountType ?? getAllCategories()[0]!,
   );
   const [subType, setSubType] = useState("");
@@ -51,13 +49,10 @@ export function CreateAccountForm({
   const [ownershipType, setOwnershipType] = useState<"individual" | "joint">(
     "individual",
   );
-  // Category follows the account type (e.g. Brokerage -> Portfolio) until the
-  // user sets it, so accounts aren't mistagged, which would skew the
-  // savings-rate breakdown in computeContributionSummary.
-  const [parentCategory, setParentCategory] = useState<
-    "Retirement" | "Portfolio"
-  >(getParentCategory(accountType));
-  const [categoryTouched, setCategoryTouched] = useState(false);
+  // Category follows the account type until the user sets it. A type with none
+  // of its own (brokerage) starts unpicked and can't be created so.
+  const [chosenCategory, setChosenCategory] = useState<ParentCategory>();
+  const parentCategory = chosenCategory ?? getParentCategory(accountType);
 
   const typeOptions = getAllCategories().map((c) => ({
     value: c,
@@ -83,11 +78,7 @@ export function CreateAccountForm({
           <span className="text-muted text-xs">Account Type</span>
           <select
             value={accountType}
-            onChange={(e) => {
-              const next = e.target.value as AccountCategory;
-              setAccountType(next);
-              if (!categoryTouched) setParentCategory(getParentCategory(next));
-            }}
+            onChange={(e) => setAccountType(e.target.value as AccountCategory)}
             className="border-strong mt-1 block w-full rounded border px-2 py-1.5 text-sm"
           >
             {typeOptions.map((o) => (
@@ -152,17 +143,18 @@ export function CreateAccountForm({
         <label className="block">
           <span className="text-muted text-xs">Category</span>
           <select
-            value={parentCategory}
-            onChange={(e) => {
-              setParentCategory(e.target.value as "Retirement" | "Portfolio");
-              setCategoryTouched(true);
-            }}
+            value={parentCategory ?? ""}
+            onChange={(e) =>
+              setChosenCategory(e.target.value as ParentCategory)
+            }
             className="border-strong mt-1 block w-full rounded border px-2 py-1.5 text-sm"
           >
-            <option value={PERF_CATEGORY_RETIREMENT}>
-              {PERF_CATEGORY_RETIREMENT}
-            </option>
-            <option value={PERF_CATEGORY_ALL}>{PERF_CATEGORY_ALL}</option>
+            {!parentCategory && <option value="">Select...</option>}
+            {PARENT_CATEGORY_VALUES.map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
           </select>
         </label>
         <label className="block">
@@ -179,6 +171,7 @@ export function CreateAccountForm({
       <div className="flex gap-2">
         <button
           onClick={() =>
+            parentCategory &&
             onSubmit({
               institution,
               accountType,
@@ -192,7 +185,9 @@ export function CreateAccountForm({
               displayOrder: 0,
             })
           }
-          disabled={isPending || !institution || !accountType}
+          disabled={
+            isPending || !institution || !accountType || !parentCategory
+          }
           className="rounded-md bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
         >
           {isPending ? "Creating..." : "Create Account"}

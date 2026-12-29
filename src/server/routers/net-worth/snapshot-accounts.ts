@@ -9,6 +9,7 @@ import {
   getLatestSnapshotHead,
 } from "@/server/data/snapshots";
 import { refuseTaxTypeEdit, refuseUnheldTaxType } from "./snapshot-tax-types";
+import { categoryForNewAccount } from "@/server/services/household/category-for-new-account";
 import { personForSave } from "@/server/services/household/person-for-save";
 import { personForUpdate } from "@/server/services/household/person-for-update";
 import { refreshSnapshotYearDerivatives } from "@/server/services/net-worth/snapshot-derivatives";
@@ -17,7 +18,6 @@ import { writtenRow } from "@/server/data/written-row";
 import { zDecimal, zId } from "@/lib/utils/zod-fields";
 import {
   accountCategoryEnum,
-  getParentCategory,
   parentCategoryEnum,
 } from "@/lib/config/account-types";
 import { PORTFOLIO_TAX_TYPE_VALUES } from "@/lib/config/enum-values";
@@ -30,7 +30,7 @@ const snapshotAccountInput = z.object({
   accountType: z.enum(accountCategoryEnum()),
   subType: z.string().nullable().optional(),
   label: z.string().trim().nullable().optional(),
-  /** Omitted: the account type's parent category. */
+  /** Omitted: the account type's parent category; refused when it has none. */
   parentCategory: z.enum(parentCategoryEnum()).optional(),
   ownerPersonId: zId.nullable().optional(),
   performanceAccountId: zId.nullable().optional(),
@@ -185,8 +185,7 @@ export const snapshotAccountProcedures = {
       // A row linked to a master takes the master's parent category, as
       // every other write does, so Net Worth and Performance group it
       // the same way.
-      let parentCategory: string =
-        input.parentCategory ?? getParentCategory(input.accountType);
+      let masterCategory: string | undefined;
       if (input.performanceAccountId != null) {
         const [master] = await ctx.db
           .select({
@@ -205,8 +204,12 @@ export const snapshotAccountProcedures = {
               "Cannot add a balance row for a closed account. Reopen the account first.",
           });
         }
-        if (master) parentCategory = master.parentCategory;
+        masterCategory = master?.parentCategory;
       }
+      const parentCategory = categoryForNewAccount<string>(
+        input.accountType,
+        masterCategory ?? input.parentCategory,
+      );
       const row = await ctx.db.transaction(async (tx) => {
         const [inserted] = await tx
           .insert(schema.portfolioAccounts)

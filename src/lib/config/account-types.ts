@@ -281,7 +281,7 @@ export const ACCOUNT_TYPE_CONFIG = {
     isPayrollDeductible: false,
     payrollFicaExempt: false,
     supportsPriorYearContrib: false,
-    parentCategory: "Portfolio",
+    parentCategory: null,
     displayGroup: "taxable",
     participatesInEngine: true,
     engineParent: null,
@@ -579,8 +579,10 @@ export function parentCategoryEnum(): typeof PARENT_CATEGORY_VALUES {
   return PARENT_CATEGORY_VALUES;
 }
 
-/** Get the parent category for classification. */
-export function getParentCategory(category: AccountCategory): ParentCategory {
+/** The type's own parent category; null when a new account's must be chosen. */
+export function getParentCategory(
+  category: AccountCategory,
+): ParentCategory | null {
   return ACCOUNT_TYPE_CONFIG[category].parentCategory;
 }
 

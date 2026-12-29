@@ -1745,6 +1745,7 @@ describe("contribution.accounts.setActive", () => {
     const acct = await caller.contribution.accounts.create({
       personId,
       accountType: "brokerage",
+      parentCategory: "Portfolio",
       taxTreatment: "after_tax",
       employerMatchType: "none",
       isActive: false,
