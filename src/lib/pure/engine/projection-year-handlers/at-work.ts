@@ -205,11 +205,15 @@ export function payInYear(
       other: inYear((job) => job.otherWages),
     };
   });
-  const named = paid.flatMap((p) =>
-    p.id === null ? [] : [{ ...p, id: p.id }],
+  const named = paid.filter(
+    (p): p is typeof p & { id: number } => p.id !== null,
   );
-  const mapOf = (of: (p: (typeof named)[number]) => number) =>
-    new Map(named.map((p) => [p.id, of(p)] as const));
+  // A plain loop: these maps are built in every projected year.
+  const mapOf = (of: (p: (typeof named)[number]) => number) => {
+    const map = new Map<number, number>();
+    for (const p of named) map.set(p.id, of(p));
+    return map;
+  };
   return {
     salary: sumBy(paid, (p) => p.pay),
     byPerson: rules.hasPerPersonSalary ? mapOf((p) => p.pay) : new Map(),
