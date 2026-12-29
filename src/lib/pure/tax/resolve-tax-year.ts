@@ -131,11 +131,12 @@ function everyTableYear(
 
 /** The filing status's withholding table, read as the paycheck reads it (a
  *  negative rate reads as 0% with a note, the stored table kept); null when
- *  the year has none. */
+ *  the year has none. No status set: an empty table, and no projection runs. */
 function statusWithholding(
   resolved: ReturnType<typeof resolveYear>,
   filingStatus: ReturnType<typeof retirementFilingStatus>,
 ) {
+  if (filingStatus === null) return { bracketData: [], rateNotes: [] };
   const withholding =
     resolved.withholdingBrackets?.[filingRules(filingStatus).survivorRow]
       ?.false;

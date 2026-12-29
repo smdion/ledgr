@@ -665,7 +665,6 @@
     "src/lib/pure/tax/data-status.ts:isUnconfirmedCopy",
     "src/lib/pure/tax/data-status.ts:taxDataStatus",
     "src/lib/pure/tax/data-status.ts:taxYearDeadline",
-    "src/lib/pure/tax/filing-status.ts:FILING_STATUS_IF_UNKNOWN",
     "src/lib/pure/tax/filing-status.ts:retirementFilingStatus",
     "src/lib/pure/tax/roth-distribution-tax.ts:isQualifiedRothOwner",
     "src/lib/pure/tax/tax-limits.ts:requireLimit"

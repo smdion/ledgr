@@ -47,6 +47,10 @@ describe("filing status", () => {
     expect(retirementFilingStatus(null, "HOH")).toBe("HOH");
   });
 
+  it("with no status anywhere the projection has none, never a guess", () => {
+    expect(retirementFilingStatus(null, null)).toBeNull();
+  });
+
   it("reads each status's own tax-table row for both kinds of rule", () => {
     const table = { MFJ: "m", Single: "s", HOH: "h" } as const;
     for (const status of ["MFJ", "Single", "HOH"] as const) {

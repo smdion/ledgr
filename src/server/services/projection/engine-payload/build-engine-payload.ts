@@ -136,7 +136,7 @@ export async function buildEnginePayload(
   if (!profileRows) return null;
 
   // This year's return, and retirement years' (the profile's, or "Auto": this year's). Nothing
-  // known: the cautious fallback, and the household is asked (lib/pure/tax/filing-status.ts).
+  // known: null, and the payload is not configured (`no_filing_status`).
   const profileStatus = readProfileFilingStatus(settings.filingStatus).value;
   const thisYearFiling = thisYearFilingStatus(allAppSettings, profileStatus);
   const filingStatus = retirementFilingStatus(
@@ -340,7 +340,7 @@ export async function buildEnginePayload(
   });
   inputWarnings.push(...years.notes, ...typed.notes, ...retirementBudget.notes);
   inputWarnings.push(...notes);
-  // The plan's own status; unknown stays unknown (`filingStatus` falls back to Single).
+  // The plan's own status, QSS included (`filingStatus` files those years as Single).
   const notCovered = returnNotCovered(
     profileStatus ?? thisYearFiling.status,
     enginePeople.map((p) => ({
@@ -351,7 +351,8 @@ export async function buildEnginePayload(
     })),
     currentYear,
   );
-  if (notCovered) inputWarnings.push(projectionNotCovered(notCovered));
+  if (notCovered && notCovered !== "noFilingStatus")
+    inputWarnings.push(projectionNotCovered(notCovered));
   const expenseEndings = await loadExpenseEndings(db, {
     items: allBudgetItems,
     accumulation: {
@@ -560,7 +561,7 @@ export async function buildEnginePayload(
     irsLimitCaps: {
       ...irsLimitYears,
       people: irsLimitPeople,
-      filingStatus,
+      filingStatus: filingStatus ?? "", // as loadCapHousehold: unknown, married rules off
       accounts: irsLimitAccounts,
     },
     limitGrowthRate: rises.irsLimitGrowthRate,
@@ -598,7 +599,8 @@ export async function buildEnginePayload(
     socialSecurityEntries:
       perPersonSettings.length > 1 ? socialSecurity : undefined,
     birthYear: calendarYear(primaryPerson.dateOfBirth),
-    filingStatus,
+    // Always there when the plan runs: without one the payload is not configured.
+    ...(filingStatus && { filingStatus }),
     enableIrmaaAwareness: settings.enableIrmaaAwareness,
     irmaaOnTopOfBudget: settings.irmaaOnTopOfBudget,
     gapYearStopSaving: settings.gapYearStopSaving,
@@ -658,11 +660,15 @@ export async function buildEnginePayload(
       .filter((v, i, a) => a.indexOf(v) === i)
       .sort((a, b) => a - b),
     relevantReturnRates: growth.rates,
-    /** Why projections can't run: no growth rate covers the current age, or no Retirement
-     *  budget says what to spend. */
+    /** Why projections can't run: no growth rate covers the current age, no Retirement
+     *  budget says what to spend, or no filing status says how the household files. */
     notConfigured:
       growth.notConfigured ??
-      (noRetirementBudget ? ("no_retirement_budget" as const) : null),
+      (noRetirementBudget
+        ? ("no_retirement_budget" as const)
+        : filingStatus === null
+          ? ("no_filing_status" as const)
+          : null),
     noRetirementBudget,
     growthModel,
     displayContribRate,

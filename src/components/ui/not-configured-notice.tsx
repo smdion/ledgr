@@ -31,6 +31,13 @@ export function NotConfiguredNotice({
             Set the amount
           </Link>
         </>
+      ) : reason === "no_filing_status" ? (
+        <>
+          {PROJECTION_NOT_CONFIGURED_MESSAGE.no_filing_status}{" "}
+          <Link href="/taxes" className="underline">
+            Choose it on Taxes
+          </Link>
+        </>
       ) : (
         SIMULATION_NOT_CONFIGURED_MESSAGE[reason]
       )}

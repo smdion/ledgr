@@ -45,7 +45,7 @@ describe("paycheck: a household that doesn't fit on one return", () => {
     vi.useRealTimers();
   });
 
-  const taxFiling = async (value: "Single" | "HOH" | "MFJ") => {
+  const taxFiling = async (value: "Single" | "HOH" | "MFJ" | null) => {
     await ctx.caller.settings.appSettings.upsert({
       key: "tax_filing_status",
       value,
@@ -54,6 +54,13 @@ describe("paycheck: a household that doesn't fit on one return", () => {
       await ctx.caller.paycheck.computeSummary({ taxYearOverride: 2026 });
     return { tax: householdTax?.federalTax ?? null, returnNotCovered };
   };
+
+  it("no filing status set: no tax, and why", async () => {
+    expect(await taxFiling(null)).toEqual({
+      tax: null,
+      returnNotCovered: "noFilingStatus",
+    });
+  });
 
   it("two earners on a one-person status: no tax, and why", async () => {
     for (const status of ["Single", "HOH"] as const)

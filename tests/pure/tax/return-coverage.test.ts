@@ -37,9 +37,10 @@ describe("returnNotCovered: one or two adults on one return", () => {
     expect(returnNotCovered("HOH", parentAndTeen, YEAR)).toBeNull();
   });
 
-  it("with no status known, two earners aren't judged", () => {
-    expect(
-      returnNotCovered(null, [person(1985), person(1987)], YEAR),
-    ).toBeNull();
+  it("with no status set there is no return to work out, for one person or two", () => {
+    for (const people of [[person(1985)], [person(1985), person(1987, false)]])
+      expect(returnNotCovered(null, people, YEAR)).toBe("noFilingStatus");
+    // Nobody entered yet: nothing to ask about.
+    expect(returnNotCovered(null, [], YEAR)).toBeNull();
   });
 });

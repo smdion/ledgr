@@ -183,30 +183,33 @@ describe("HouseholdIncomeCard", () => {
     }
   });
 
-  it("a household that doesn't fit on one return: the reason, never a tax; YTD keeps what was withheld", () => {
-    setQuery("paycheck.computeSummary", {
-      ...summary,
-      householdTax: null,
-      rothIra: null,
-      returnNotCovered: "twoReturns",
-    });
-    const sentence = RETURN_NOT_COVERED.twoReturns;
-    for (const mode of ["projected", "blended"]) {
-      viewMode = mode;
+  it.each(["twoReturns", "noFilingStatus"] as const)(
+    "no one return to work out (%s): the reason, never a tax; YTD keeps what was withheld",
+    (reason) => {
+      setQuery("paycheck.computeSummary", {
+        ...summary,
+        householdTax: null,
+        rothIra: null,
+        returnNotCovered: reason,
+      });
+      const sentence = RETURN_NOT_COVERED[reason];
+      for (const mode of ["projected", "blended"]) {
+        viewMode = mode;
+        const { unmount } = renderWithApp(<HouseholdIncomeCard />, user);
+        expect(screen.getByText(sentence)).toBeInTheDocument();
+        expect(screen.queryByText("AGI from wages (est.)")).toBeNull();
+        unmount();
+      }
+      viewMode = "ytd";
       const { unmount } = renderWithApp(<HouseholdIncomeCard />, user);
-      expect(screen.getByText(sentence)).toBeInTheDocument();
-      expect(screen.queryByText("AGI from wages (est.)")).toBeNull();
+      expect(screen.queryByText(sentence)).toBeNull();
       unmount();
-    }
-    viewMode = "ytd";
-    const { unmount } = renderWithApp(<HouseholdIncomeCard />, user);
-    expect(screen.queryByText(sentence)).toBeNull();
-    unmount();
-    renderWithApp(<TaxesContent />, user);
-    expect(screen.getByRole("note")).toHaveTextContent(sentence);
-    expect(screen.queryByText("Federal income tax")).toBeNull();
-    expect(screen.queryByText(/No one has a paycheck set up/)).toBeNull();
-  });
+      renderWithApp(<TaxesContent />, user);
+      expect(screen.getByRole("note")).toHaveTextContent(sentence);
+      expect(screen.queryByText("Federal income tax")).toBeNull();
+      expect(screen.queryByText(/No one has a paycheck set up/)).toBeNull();
+    },
+  );
 
   it("without portfolio access: the wage AGI, no Roth verdict", () => {
     renderWithApp(<HouseholdIncomeCard />, user);

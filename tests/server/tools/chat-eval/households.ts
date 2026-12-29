@@ -446,6 +446,7 @@ export async function single(db: Db) {
 /** One retired person with no job, on RMD-Based Spending. */
 export async function retired(db: Db) {
   const alex = person(db, { name: "Alex", born: "1955-03-01" }, true);
+  seedAppSetting(db, SK_TAX_FILING_STATUS, "Single");
   budget(db);
   accounts(db, 1_500_000, PORTFOLIO_MONEY);
   plan(db, alex, { retirementAge: 65, withdrawalStrategy: "rmd_spending" });

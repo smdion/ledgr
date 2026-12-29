@@ -5,8 +5,6 @@
  */
 import type { DataSourceStatus } from "@/lib/pure/sync/data-freshness";
 import type { Recommendation } from "@/lib/pure/advice/recommendations";
-import { filingStatusLabel } from "@/lib/config/display-labels";
-import { FILING_STATUS_IF_UNKNOWN } from "@/lib/pure/tax/filing-status";
 
 export function recommendationsFromDataSources(
   statuses: readonly DataSourceStatus[],
@@ -37,7 +35,7 @@ export function recommendationsFromDataSources(
 }
 
 /** Nothing says how the household files (no setting, no Retirement
- *  Profile status, no W-4): Ledgr uses the cautious fallback until it's
+ *  Profile status): Ledgr works out no tax and no projection until it's
  *  set. `filingStatus` undefined = not loaded yet (no item). */
 export function recommendationsFromFilingStatus(
   filingStatus: string | null | undefined,
@@ -50,7 +48,8 @@ export function recommendationsFromFilingStatus(
       urgency: "soon",
       title: "Filing status",
       action: "Set your tax filing status on the Taxes page",
-      context: `Nothing says how you file (no setting and no W-4), so Ledgr figures your taxes and Social Security as ${filingStatusLabel(FILING_STATUS_IF_UNKNOWN)} — the highest tax and no spousal benefits — until you do.`,
+      context:
+        "Until you do, Ledgr shows no federal tax for the year and no Projection.",
       impact: null,
       focus: { topic: "filingStatus" },
       source: "ledgr",

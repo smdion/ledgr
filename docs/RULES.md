@@ -196,7 +196,7 @@ list in the change that makes it true.
   taxed as non-medical. Code still exists for
   several "not covered" items, and some have no "not covered" line yet.
 - **Defaults.** A blank Social Security amount counts as $0; a new brokerage account defaults to Portfolio
-  money; an unset filing status is taxed as Single.
+  money.
 - **Missing is missing.** About 40 places on pages still show $0 for a missing figure.
 - **Bad data stops.** Stored data is still read leniently, with notes, until the bridge release.
 - **A tax year is whole.** A hand-edited year can still lack a figure.

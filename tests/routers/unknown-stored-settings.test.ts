@@ -8,9 +8,11 @@ import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
 import { eq } from "drizzle-orm";
 import {
   createTestCallerFor,
+  seedAppSetting,
   seedFirstProfileWithRaise,
   seedStandardDataset,
 } from "./setup";
+import { SK_TAX_FILING_STATUS } from "@/lib/constants/settings-keys";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as schema from "@/lib/db/schema-sqlite";
 import { contributionRouter } from "@/server/routers/contribution";
@@ -165,6 +167,8 @@ describe("a stored Retirement Profile filing status this version doesn't know", 
     ({ ctx, personId } = await householdWith({
       filingStatus: "MFS" as never,
     }));
+    // This year's status, which Auto reads.
+    seedAppSetting(ctx.db, SK_TAX_FILING_STATUS, "MFJ");
   });
   afterAll(() => ctx.cleanup());
 
