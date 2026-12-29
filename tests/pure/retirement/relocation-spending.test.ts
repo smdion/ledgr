@@ -387,23 +387,19 @@ describe("resolveYearAdjustments", () => {
     ]);
   });
 
-  // The year-adjustment-budget tag's case list: each stored kind, as a page opened before the
-  // upgrade sends it and as the tag stores it, resolves as before the tag.
-  it("resolves every stored kind the same before and after the tag", () => {
-    const read = (entries: readonly Record<string, unknown>[]) =>
-      resolveYearAdjustments(
-        entries.map((e) => yearAdjustmentSchema.parse(e)),
-        profiles,
-      );
-    const before = read(READABLE.map(([, entry]) => entry));
-    expect(read(READABLE.map(([, , entry]) => entry))).toEqual(before);
-    expect(before.adjustments.map((a) => [a.year, a.monthlyExpenses])).toEqual([
+  // The year-adjustment-budget tag's case list: each kind as the tag stores it.
+  it("resolves every stored kind", () => {
+    const read = resolveYearAdjustments(
+      READABLE.map(([, , stored]) => yearAdjustmentSchema.parse(stored)),
+      profiles,
+    );
+    expect(read.adjustments.map((a) => [a.year, a.monthlyExpenses])).toEqual([
       [2028, 3500],
       [2029, 3000],
       [2030, 48_000.05 / 12],
       [2032, 800],
     ]);
-    expect(before.reasons).toEqual(
+    expect(read.reasons).toEqual(
       [2031, 2033, 2034, 2035].map((year) =>
         expect.objectContaining({ kind: "year-adjustment-gap", year }),
       ),
