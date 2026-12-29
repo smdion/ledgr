@@ -6,6 +6,7 @@ import { IconButton } from "@/components/ui/button";
 import { TextAction } from "@/components/ui/text-action";
 import { BudgetItemRow } from "./budget-item-row";
 import { AddItemForm } from "./add-item-form";
+import { CountsAsSelect, type CountsAsChoice } from "./counts-as-controls";
 import type { RawItem } from "./types";
 import {
   TABLE_FIXED_CELL,
@@ -22,6 +23,8 @@ export type BudgetRowActions = {
   onConvertToGoal?: (id: number, name: string) => void;
   onReorderItem: (id: number, direction: "up" | "down") => void;
   onReorderCategory: (category: string, direction: "up" | "down") => void;
+  /** Saves what each line counts as, all in one save. */
+  onSetCountsAs: (items: CountsAsChoice[]) => void;
   onAddItem: (
     category: string,
     subcategory: string,
@@ -46,6 +49,8 @@ type BudgetCategoryRowProps = BudgetRowActions & {
   categoryNames: string[];
   activeColumn: number;
   canEdit?: boolean;
+  /** The connected budget app; null with none. */
+  apiService?: string | null;
   apiActualsMap?: Map<
     number,
     { activity: number; balance: number; budgeted: number }
@@ -73,6 +78,7 @@ export function BudgetCategoryRow({
   onConvertToGoal,
   onReorderItem,
   onReorderCategory,
+  onSetCountsAs,
   isFirstCategory,
   isLastCategory,
   onAddItem,
@@ -84,11 +90,14 @@ export function BudgetCategoryRow({
   matchContribution,
   activeColumn,
   canEdit = true,
+  apiService = null,
   apiActualsMap,
   showApiColumn,
   nameColWidth,
   amountsOnly = false,
 }: BudgetCategoryRowProps) {
+  // A line linked to a contribution counts as that contribution.
+  const ownItems = items.filter((i) => i.contributionAccountId == null);
   const allEssential = items.every((i) => i.isEssential);
   const allDiscretionary = items.every((i) => !i.isEssential);
 
@@ -170,6 +179,20 @@ export function BudgetCategoryRow({
             )}
           </span>
         </td>
+        {!amountsOnly && (
+          <td className="px-3 py-1.5">
+            {canEdit && ownItems.length > 0 && (
+              <CountsAsSelect
+                label={`Set all in ${categoryName}`}
+                placeholder="Set all…"
+                value={null}
+                onChoose={(countsAs) =>
+                  onSetCountsAs(ownItems.map(({ id }) => ({ id, countsAs })))
+                }
+              />
+            )}
+          </td>
+        )}
         {catTotals.map((total, i) => (
           <td
             // eslint-disable-next-line react/no-array-index-key -- positional column totals have no stable identity
@@ -191,7 +214,7 @@ export function BudgetCategoryRow({
             onAdd={onAddItem}
             onCancel={() => onSetAddingItemToCategory(null)}
             isPending={addItemPending}
-            numCols={numCols}
+            numCols={numCols + 1}
             error={addItemError}
           />
         )}
@@ -211,6 +234,8 @@ export function BudgetCategoryRow({
           onDeleteItem={onDeleteItem}
           onConvertToGoal={onConvertToGoal}
           onReorderItem={onReorderItem}
+          onSetCountsAs={onSetCountsAs}
+          apiService={apiService}
           categoryNames={categoryNames}
           currentCategory={categoryName}
           contributionMonthly={

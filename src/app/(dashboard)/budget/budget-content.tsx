@@ -19,6 +19,7 @@ import { SK_BUDGET_NAME_COL_WIDTH } from "@/lib/constants/settings-keys";
 import { BudgetEmptyState } from "@/components/budget/budget-empty-state";
 import { BudgetProfileList } from "@/components/budget/budget-profile-list";
 import type { ColumnResult } from "@/components/budget";
+import type { CountsAsChoice } from "@/components/budget/counts-as-controls";
 import { BudgetPushYnabModal } from "@/components/budget/budget-push-ynab-modal";
 import { BudgetPullYnabModal } from "@/components/budget/budget-pull-ynab-modal";
 import { BudgetSummaryBar } from "@/components/budget/budget-summary-bar";
@@ -109,6 +110,7 @@ export function BudgetContent() {
     moveItem,
     reorderItem,
     reorderCategory,
+    updateItemsCountsAs,
     createItem,
     convertToGoal,
   } = useBudgetItemMutations({ selectedColumnRef });
@@ -253,6 +255,8 @@ export function BudgetContent() {
         direction,
         ...(displayProfileId != null ? { profileId: displayProfileId } : {}),
       }),
+    onSetCountsAs: (items: CountsAsChoice[]) =>
+      updateItemsCountsAs.mutate({ items }),
     onDeleteItem: (id: number) => deleteItem.mutate({ id }),
     onConvertToGoal: hasPermission(user, "savings") ? convertToFund : undefined,
     onAddItem: (category: string, subcategory: string, isEssential: boolean) =>

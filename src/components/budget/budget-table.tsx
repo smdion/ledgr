@@ -104,6 +104,14 @@ export function BudgetTable({
                 </span>
               </span>
             </th>
+            {!amountsOnly && (
+              <th
+                className="text-muted px-3 py-2 text-left font-medium whitespace-nowrap"
+                style={{ width: 130 }}
+              >
+                Counts as
+              </th>
+            )}
             {cols.map((label, colIndex) => (
               <th
                 key={label}
@@ -152,6 +160,8 @@ export function BudgetTable({
               onConvertToGoal={rowHandlers.onConvertToGoal}
               onReorderItem={rowHandlers.onReorderItem}
               onReorderCategory={rowHandlers.onReorderCategory}
+              onSetCountsAs={rowHandlers.onSetCountsAs}
+              apiService={apiService}
               isFirstCategory={categoryNames[0] === catName}
               isLastCategory={
                 categoryNames[categoryNames.length - 1] === catName
@@ -174,7 +184,9 @@ export function BudgetTable({
           {hasMoreCategories && (
             <tr ref={sentinelRef} aria-hidden="true">
               <td
-                colSpan={numCols + (showApiColumn ? 2 : 1)}
+                colSpan={
+                  numCols + (showApiColumn ? 2 : 1) + (amountsOnly ? 0 : 1)
+                }
                 className="text-muted py-3 text-center text-xs"
               >
                 Loading more categories...

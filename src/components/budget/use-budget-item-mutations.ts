@@ -175,6 +175,9 @@ export function useBudgetItemMutations({ selectedColumnRef }: Options) {
   const reorderCategory = trpc.budget.reorderCategory.useMutation({
     onSuccess: invalidateSummary,
   });
+  const updateItemsCountsAs = trpc.budget.updateItemsCountsAs.useMutation({
+    onSuccess: invalidateSummary,
+  });
   const createItem = trpc.budget.createItem.useMutation({
     onSuccess: invalidateSummary,
   });
@@ -191,6 +194,7 @@ export function useBudgetItemMutations({ selectedColumnRef }: Options) {
     moveItem,
     reorderItem,
     reorderCategory,
+    updateItemsCountsAs,
     createItem,
     convertToGoal,
   };
