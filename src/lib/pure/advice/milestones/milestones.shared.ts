@@ -190,6 +190,23 @@ export function result(
   };
 }
 
+/** Whether the household has said nothing about its debts: none listed, paid off or not, and no
+ *  figure typed for the rest. A typed 0 says there are none. */
+export const noDebtsEntered = ({
+  debts,
+  otherDebt,
+}: Pick<MilestoneInput, "debts" | "otherDebt">) =>
+  debts?.length === 0 && !otherDebt?.manualEntered;
+
+/** What every debt milestone says while `noDebtsEntered`. */
+export const NO_DEBTS_ENTERED = {
+  status: "unknown",
+  headline: "No debts entered",
+  nextStep:
+    "List your debts on Liabilities. If you have none, type 0 for other debts on Net Worth",
+  nextStepFocus: { topic: "debts" },
+} as const;
+
 /** What "Hide not enough data" hides: a milestone that can't be judged and has no note to show. */
 export function hiddenAsNoData(r: Pick<MilestoneResult, "status" | "note">) {
   return r.status === "unknown" && r.note === null;

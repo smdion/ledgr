@@ -327,6 +327,23 @@ describe("borrowing: 20/3/8 and student loans", () => {
     expect(r.headline).toBe("Within 20/3/8 — car payments 6.0% of gross pay");
   });
 
+  it("no debts entered isn't no loans, until a debt or a typed 0 says so", () => {
+    const habits = (manualEntered: boolean) => {
+      const results = run({
+        borrowing: borrowing(),
+        debts: [],
+        otherDebt: { manual: 0, manualEntered, creditCardMapped: 0 },
+      });
+      return [byId(results, "carRule"), byId(results, "studentLoans")];
+    };
+    const notEntered = { status: "unknown", headline: "No debts entered" };
+    expect(habits(false)).toMatchObject([notEntered, notEntered]);
+    expect(habits(true)).toMatchObject([
+      { status: "reached", headline: "No car loan" },
+      { status: "reached", headline: "No student loans" },
+    ]);
+  });
+
   it("a long term and a heavy payment are behind, each named", () => {
     const r = byId(
       run({

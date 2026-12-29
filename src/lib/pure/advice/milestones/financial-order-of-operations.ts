@@ -14,6 +14,8 @@ import { UNTIL_FILING_DEADLINE } from "@/lib/config/display-labels";
 import {
   definition,
   meetsMoneyGuyRate,
+  NO_DEBTS_ENTERED,
+  noDebtsEntered,
   result,
 } from "@/lib/pure/advice/milestones/milestones.shared";
 import type {
@@ -225,19 +227,6 @@ export function foo(
   out.push(debtFreeStep(input, now));
   return out;
 }
-
-/** Whether the household has said nothing about its debts: none listed, paid off or not, and no
- *  figure typed for the rest. A typed 0 says there are none. */
-const noDebtsEntered = ({ debts, otherDebt }: MilestoneInput) =>
-  debts?.length === 0 && !otherDebt?.manualEntered;
-
-const NO_DEBTS_ENTERED = {
-  status: "unknown",
-  headline: "No debts entered",
-  nextStep:
-    "List your debts on Liabilities. If you have none, type 0 for other debts on Net Worth",
-  nextStepFocus: { topic: "debts" },
-} as const;
 
 /** FOO step 3: each debt against Money Guy's line for its owner's age. Budget-mapped
  *  card balances aren't judged (usually paid in full); a listed card is carried debt. */
