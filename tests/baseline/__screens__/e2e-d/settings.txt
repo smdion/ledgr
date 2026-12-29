@@ -8,7 +8,6 @@ Debug
 People
 Household
 Retirement
-Living Costs Mapping
 Data Sources
 People
 Add
@@ -40,65 +39,3 @@ The Simulation
 500 random futures (the Trials setting on Retirement), run after the projection. Off: you start it yourself.
 The Coast FIRE Simulation
 Runs each time you open Retirement, which makes the page slower. Off: it runs when you pick As early as possible, or press Run.
-Living Costs Mapping
-Map your budget categories to Ledgr's guideline spending ranges. The dashboard Living Costs card uses this mapping.
-Save
-Housing25%–35% of income
-+ Add
-Housing
-×
-Water/Sewer
-×
-Food10%–15% of income
-+ Add
-Food
-×
-Transportation10%–15% of income
-+ Add
-Transportation
-×
-Utilities5%–10% of income
-+ Add
-Utilities
-×
-Insurance10%–25% of income
-+ Add
-Insurance
-×
-Savings10%–15% of income
-+ Add
-Savings
-×
-Not in Emergency Fund
-×
-Retirement
-×
-Contributions
-×
-Education
-×
-Personal10%–15% of income
-+ Add
-Personal
-×
-Personal Care
-×
-Recreation5%–10% of income
-+ Add
-Fun Money
-×
-Recreation
-×
-Travel
-×
-Giving10%–15% of income
-+ Add
-Giving
-×
-House Upkeep5%–10% of income
-+ Add
-House Upkeep
-×
-Maintenance
-×
-Unmapped categories: Health, Lifestyle

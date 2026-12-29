@@ -54,20 +54,17 @@ New roof$0.00
 $18,000.00 short by Jun 2028
 Monthly pool$0.00/mo
 Budget & Spending?
-4 of 4 at or under range · Household budget · full-year view
+Household budget · full-year view
 $5,200.00/monthEssential $3,900.00 · Discretionary $1,300.00
 % of:
 Net ($215,242.05)
 Gross ($300,000.00)
 0%20%40%60%
-Housing2% / 25%-35%
-Food6% / 10%-15%
-Transportation3% / 10%-15%
-Insurance1% / 10%-25%
+Not sorted yet29% ($62,400.00)
 Portfolio6% ($12,000.00)
 Unallocated65% ($140,842.05)
-Total: 84% of net
-On target Below Above Target?
+Total: 100% of net
+?
 Contributions
 Per paycheck
 Monthly

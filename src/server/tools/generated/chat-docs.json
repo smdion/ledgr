@@ -2305,11 +2305,11 @@
       {
         "id": "HH-31",
         "section": "Household math",
-        "computes": "Living costs against guideline ranges",
-        "authority": "Ledgr's own rule: every range is Ledgr's own. Ramsey's budget percentages give housing at most 25% and giving 10% of take-home, and saving 15% of gross",
-        "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Housing reads on target up to 35% of take-home, past Ramsey's 25% (on $6,000 take-home: $2,100 against $1,500). On gross income it can disagree with Milestones' housing rule (Money Guy, 25% of gross). Categories outside the groups drop off the card"
+        "computes": "The budget by what each line counts as, as shares of income, against Ramsey's ranges of take-home pay",
+        "authority": "Dave Ramsey, \"Recommended Percentages\" (the ranges) and \"Monthly Cash Flow Plan\" (what goes in each category), both read 2026-12-29. Reading Giving and Saving as goals and the rest as limits is Ledgr's own rule",
+        "status": "Verified",
+        "tests": "A test compares it with an expected value worked out apart from Ledgr.",
+        "gaps": "Ramsey's newer advice keeps housing at 25% of take-home or less, where this form allows 35% (on $6,000 take-home: $1,500 against $2,100); the card's tip says so. Housing can disagree with Milestones' housing rule (Money Guy, 25% of gross). A share of gross pay is shown without a range"
       },
       {
         "id": "HH-32",
@@ -3403,7 +3403,7 @@
     {
       "heading": "Tested against outside sources",
       "text": [
-        "- 98 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
+        "- 99 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
         "- 90 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 699 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
@@ -3411,7 +3411,7 @@
     {
       "heading": "Ledgr’s own rules",
       "text": [
-        "- 151 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
+        "- 150 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 43 more are plain arithmetic on the other figures, such as a total.",
         "- 109 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 637 pass and 6 are known to fail today."
       ]
@@ -3419,7 +3419,7 @@
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 86 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 85 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },

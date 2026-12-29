@@ -4,6 +4,7 @@ import {
   type BetterSQLite3Database,
 } from "drizzle-orm/better-sqlite3";
 import { eq } from "drizzle-orm";
+import type { CountsAs } from "@/lib/config/enum-values";
 import * as schema from "@/lib/db/schema-sqlite";
 import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
 
@@ -196,25 +197,26 @@ function seed(db: Db): void {
     })
     .returning()
     .get();
-  const lines: [string, string, number, boolean][] = [
-    ["Housing", "Rent", 1900, true],
-    ["Food", "Groceries", 600, true],
-    ["Transportation", "Car and gas", 350, true],
-    ["Lifestyle", "Misc", 300, false],
+  const lines: [string, string, number, boolean, CountsAs | null][] = [
+    ["Housing", "Rent", 1900, true, "housing"],
+    ["Food", "Groceries", 600, true, "food"],
+    ["Transportation", "Car and gas", 350, true, "transportation"],
+    ["Lifestyle", "Misc", 300, false, null],
   ];
-  lines.forEach(([category, subcategory, monthly, isEssential], sortOrder) =>
-    db
-      .insert(schema.budgetItems)
+  lines.forEach((line, sortOrder) => {
+    const [category, subcategory, monthly, isEssential, countsAs] = line;
+    db.insert(schema.budgetItems)
       .values({
         profileId: budget.id,
         category,
         subcategory,
         amounts: [monthly],
         isEssential,
+        countsAs,
         sortOrder,
       })
-      .run(),
-  );
+      .run();
+  });
 
   // A fund part way to its target, with money going in each month.
   const fund = db

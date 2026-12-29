@@ -288,6 +288,8 @@ The history is one reader, `buildYearEndHistory` (`src/server/services/net-worth
 
 The Retirement budget is chosen on the Retirement Profile: a Budget profile and column, or a typed yearly amount (`resolveRetirementBudget`, `src/lib/pure/budget/retirement-budget.ts`).
 
+**What a line counts as.** `counts_as` on a budget line is one of the 12 categories of Dave Ramsey's budget forms, "not compared", or empty until somebody sorts it. The Dashboard's Budget & Spending card adds the lines up by it (`budgetByCountsAs`) and compares each share of take-home pay with his range (`src/lib/config/counts-as.ts`). The category's name plays no part, so renaming one changes nothing. A line linked to a contribution isn't counted: the contribution is.
+
 Savings goals are in `savings_goals`, with monthly balances, planned transactions and per-profile funding beside them. The emergency fund is the goal marked as one.
 
 **The one calculation.** `calculateBudget` (`src/lib/pure/budget/budget.ts`) totals a column. `computeBudgetAnnualTotal` turns it into a year. A budget line linked to a contribution takes its amount from that contribution, held to the IRS limits, not from the stored array (`resolveLinkedBudgetItemAmounts`). Monthly take-home is `netMonthlyTakeHome` (`src/lib/pure/paycheck/monthly-take-home.ts`). The Savings page's figures are `computeSavingsSummary` (`src/server/services/savings/summary.ts`).

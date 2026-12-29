@@ -13,6 +13,7 @@ const item = (amounts: unknown): RawItem => ({
   subcategory: "Snacks",
   amounts: amounts as number[],
   isEssential: false,
+  countsAs: "food",
 });
 
 describe("BudgetAmountText", () => {
