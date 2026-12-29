@@ -114,7 +114,7 @@ describe("RelocationProjectionTable", () => {
     expect(marked()).toEqual({ row: false, cash: false });
   });
 
-  it("with a planned move year, the legend names the switch year and keeps the Retire markers' key", () => {
+  it("with a planned move year, the legend names the switch year and keeps the FI markers' key", () => {
     const { rerender } = render(table(null));
     const legend = () => ({
       earliest:
@@ -125,11 +125,11 @@ describe("RelocationProjectionTable", () => {
         screen.queryByText(
           "Year the path switches to the relocation budget",
         ) !== null,
-      retire: screen.queryAllByText("Retire (reloc)").length > 0,
+      fi: screen.queryAllByText("FI (relocation)").length > 0,
     });
-    expect(legend()).toEqual({ earliest: true, planned: false, retire: true });
+    expect(legend()).toEqual({ earliest: true, planned: false, fi: true });
     rerender(table(2030));
-    expect(legend()).toEqual({ earliest: false, planned: true, retire: true });
+    expect(legend()).toEqual({ earliest: false, planned: true, fi: true });
   });
 
   it("marks a year adjustment only when the move shown makes it", () => {
@@ -213,8 +213,8 @@ describe("RelocationProjectionTable", () => {
 
   it("marks each side's FI year from the projection", () => {
     render(table(2027, false, { currentFiYear: 2030, relocationFiYear: 2031 }));
-    expect(within(rowOf(2030)).queryByText("Retire")).not.toBeNull();
-    expect(within(rowOf(2031)).queryByText("Retire (reloc)")).not.toBeNull();
-    expect(within(rowOf(2031)).queryByText("No retire date")).toBeNull();
+    expect(within(rowOf(2030)).queryByText("FI")).not.toBeNull();
+    expect(within(rowOf(2031)).queryByText("FI (relocation)")).not.toBeNull();
+    expect(within(rowOf(2031)).queryByText("FI not reached")).toBeNull();
   });
 });

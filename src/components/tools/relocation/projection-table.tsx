@@ -246,13 +246,11 @@ function ComparisonTable({
               <td className="py-1 pr-3" title={ageTooltip(row.year)}>
                 {displayAge(row.year) ?? row.age}
                 {row.year === currentFiYear && (
-                  <span className="text-caption ml-1 text-green-600">
-                    Retire
-                  </span>
+                  <span className="text-caption ml-1 text-green-600">FI</span>
                 )}
                 {row.year === relocationFiYear && (
                   <span className="text-caption ml-1 text-purple-600">
-                    Retire (reloc)
+                    FI (relocation)
                   </span>
                 )}
                 {isMoveYear && (
@@ -260,7 +258,7 @@ function ComparisonTable({
                 )}
                 {isLastRow && currentFiYear === null && (
                   <span className="text-caption ml-1 text-red-500">
-                    No retire date
+                    FI not reached
                   </span>
                 )}
               </td>
@@ -307,8 +305,8 @@ function Legend({ isBlended }: { isBlended: boolean }) {
     <div className="text-caption text-faint mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
       <span className="flex items-center gap-1">
         <span className="inline-block h-2 w-2 shrink-0 rounded bg-green-200 dark:bg-green-800/60" />
-        <span className="font-medium text-green-600">Retire</span>
-        <span>Portfolio meets current expense target</span>
+        <span className="font-medium text-green-600">FI</span>
+        <span>Portfolio meets the current FI target</span>
         <HelpTip
           lines={[
             `First year the portfolio balance meets or exceeds the FI target, inflated each year. ${FI_TARGET_RULE}`,
@@ -318,8 +316,8 @@ function Legend({ isBlended }: { isBlended: boolean }) {
       </span>
       <span className="flex items-center gap-1">
         <span className="inline-block h-2 w-2 shrink-0 rounded bg-purple-200 dark:bg-purple-800/60" />
-        <span className="font-medium text-purple-600">Retire (reloc)</span>
-        <span>Portfolio meets relocation expense target</span>
+        <span className="font-medium text-purple-600">FI (relocation)</span>
+        <span>Portfolio meets the relocation FI target</span>
         <HelpTip
           lines={[
             "Same threshold calculation using relocation expenses. A cheaper move lowers the target; a more expensive one raises it.",

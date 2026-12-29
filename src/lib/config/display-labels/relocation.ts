@@ -181,6 +181,10 @@ export const LARGE_PURCHASE_TIPS = {
     "One-time purchases tied to the relocation — home, car, furniture, etc. The cash part comes out of retirement money. Loan payments and upkeep add to spending. While you work, they add to the relocation budget. Once you retire, they come on top of your Retirement budget. If a budget already includes this purchase, it counts twice.",
 };
 
+/** Under the figure cards: what the move doesn't change in the plan. */
+export const RETIREMENT_SPENDS_ITS_BUDGET =
+  "After you retire, the plan spends your Retirement budget, not the new city's cost. If the move changes what you'll spend in retirement, change your Retirement budget.";
+
 /** The relocation tool's figure tips. */
 export const RELOCATION_METRIC_TIPS = {
   monthlyDelta:

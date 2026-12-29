@@ -15,6 +15,7 @@ import type { RelocationNote } from "@/lib/config/relocation-reasons";
 import {
   MOVE_PROBLEM_TEXT,
   RELOCATION_METRIC_TIPS,
+  RETIREMENT_SPENDS_ITS_BUDGET,
   relocationReasonText,
 } from "@/lib/config/display-labels/relocation";
 import { STATE_TAX_NOT_COVERED } from "@/lib/config/plan-exclusions";
@@ -107,6 +108,7 @@ export function RelocationMetricsAndBanner({
 
         <BalanceCard engineResult={engineResult} />
       </div>
+      <p className="text-faint text-xs">{RETIREMENT_SPENDS_ITS_BUDGET}</p>
       <p className="text-faint text-xs">{STATE_TAX_NOT_COVERED}</p>
 
       {blended && engineResult ? (
