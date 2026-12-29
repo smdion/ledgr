@@ -136,7 +136,9 @@ export type AccountTypeConfig = {
   payrollFicaExempt: boolean;
 
   // --- Classification ---
-  parentCategory: "Retirement" | "Portfolio";
+  /** The category a new account of this type takes. Null: the type doesn't say
+   *  whether the money is for retirement, so creating one asks, with no default. */
+  parentCategory: "Retirement" | "Portfolio" | null;
   displayGroup: DisplayGroup;
   participatesInEngine: boolean;
   engineParent: string | null; // sub-types roll up (ESPP → brokerage)

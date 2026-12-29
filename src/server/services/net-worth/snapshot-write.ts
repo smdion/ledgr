@@ -21,6 +21,7 @@ import {
   resolveSnapshotAccountAmounts,
   takesLinkedBalances,
 } from "@/lib/pure/accounts/portfolio";
+import { categoryForNewAccount } from "@/server/services/household/category-for-new-account";
 
 export async function createPortfolioSnapshot(
   ctx: { db: Db; scope: { today: string } },
@@ -109,7 +110,10 @@ export async function createPortfolioSnapshot(
             accountType: a.accountType,
             subType: a.subType ?? null,
             label: a.label ?? null,
-            parentCategory: resolveSnapshotParentCategory(a, perfCatMap),
+            parentCategory: categoryForNewAccount(
+              a.accountType,
+              resolveSnapshotParentCategory(a, perfCatMap, previousRows),
+            ),
             amount: a.amount,
             ownerPersonId: a.ownerPersonId,
             performanceAccountId: a.performanceAccountId ?? null,

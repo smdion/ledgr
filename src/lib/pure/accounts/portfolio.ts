@@ -8,6 +8,7 @@ import {
   type AccountCategory,
   type ParentCategory,
 } from "@/lib/config/account-types";
+import type { PortfolioTaxType } from "@/lib/config/enum-values";
 
 /** A snapshot row's sub-account identity (see {@link snapshotAccountKey}). */
 type SubAccountIdentity = {
@@ -96,19 +97,46 @@ export function takesLinkedBalances(
   return snapshotDate >= today;
 }
 
+/** A row of the snapshot before, its type and category as the stored text. */
+type HeldRow<Stored> = SubAccountIdentity & {
+  institution: string;
+  accountType: Stored;
+  parentCategory: Stored;
+};
+
 /** A snapshot account's parent category: its linked master record's, else the one
- *  sent, else its account type's own (never a fixed default). */
-export function resolveSnapshotParentCategory(
+ *  sent, else its account type's own, else the one this row had in `previousRows`
+ *  (never a fixed default). Null: a new row that needs one. */
+export function resolveSnapshotParentCategory<Stored extends string>(
   account: {
     parentCategory?: ParentCategory;
+    institution: string;
+    taxType: PortfolioTaxType;
     accountType: AccountCategory;
+    subType?: string | null;
+    ownerPersonId: number | null;
     performanceAccountId?: number | null;
   },
   perfCatMap: Map<number, string>,
-): string {
-  const sent = account.parentCategory ?? getParentCategory(account.accountType);
-  if (account.performanceAccountId) {
-    return perfCatMap.get(account.performanceAccountId) ?? sent;
-  }
-  return sent;
+  previousRows: readonly HeldRow<Stored>[],
+): string | null {
+  const linked = account.performanceAccountId
+    ? perfCatMap.get(account.performanceAccountId)
+    : undefined;
+  const own =
+    linked ?? account.parentCategory ?? getParentCategory(account.accountType);
+  if (own) return own;
+  // The institution and type tell apart the rows no tracked account holds.
+  const key = snapshotAccountKey({
+    ...account,
+    subType: account.subType ?? null,
+    performanceAccountId: account.performanceAccountId ?? null,
+  });
+  const held = previousRows.find(
+    (row) =>
+      row.institution === account.institution &&
+      row.accountType === account.accountType &&
+      snapshotAccountKey(row) === key,
+  );
+  return held?.parentCategory ?? null;
 }

@@ -209,40 +209,55 @@ describe("resolveSnapshotParentCategory", () => {
     [2, "Portfolio"],
   ]);
 
+  const row = {
+    institution: "Fidelity",
+    taxType: "preTax" as const,
+    ownerPersonId: null,
+  };
   const account = (
     performanceAccountId: number | null,
     parentCategory?: ParentCategory,
-  ) => ({ accountType: "401k" as const, parentCategory, performanceAccountId });
+  ) => ({
+    ...row,
+    accountType: "401k" as const,
+    parentCategory,
+    performanceAccountId,
+  });
+  const resolve = (sent: Parameters<typeof resolveSnapshotParentCategory>[0]) =>
+    resolveSnapshotParentCategory(sent, perfCatMap, []);
 
   it("uses master category when performanceAccountId is linked", () => {
-    const linked = account(1, "Portfolio");
-    expect(resolveSnapshotParentCategory(linked, perfCatMap)).toBe(
-      "Retirement",
-    );
+    expect(resolve(account(1, "Portfolio"))).toBe("Retirement");
   });
 
   it("falls back to input when no performanceAccountId", () => {
-    const unlinked = account(null, "Portfolio");
-    expect(resolveSnapshotParentCategory(unlinked, perfCatMap)).toBe(
-      "Portfolio",
-    );
+    expect(resolve(account(null, "Portfolio"))).toBe("Portfolio");
   });
 
   it("falls back to input when perfId not in map", () => {
-    const unknown = account(99, "Portfolio");
-    expect(resolveSnapshotParentCategory(unknown, perfCatMap)).toBe(
-      "Portfolio",
-    );
+    expect(resolve(account(99, "Portfolio"))).toBe("Portfolio");
   });
 
-  it("with none sent, takes the account type's own parent category, never a fixed one", () => {
-    const brokerage = { accountType: "brokerage" as const };
-    expect(resolveSnapshotParentCategory(brokerage, perfCatMap)).toBe(
-      "Portfolio",
-    );
-    expect(resolveSnapshotParentCategory(account(null), perfCatMap)).toBe(
-      "Retirement",
-    );
+  it("with none sent, takes the type's own, else the one the row had, never a fixed one", () => {
+    const brokerage = { ...row, accountType: "brokerage" as const };
+    const held = (institution: string) => [
+      {
+        ...row,
+        institution,
+        accountType: "brokerage",
+        subType: null,
+        performanceAccountId: null,
+        parentCategory: "Retirement",
+      },
+    ];
+    expect(resolve(brokerage)).toBeNull();
+    expect(
+      resolveSnapshotParentCategory(brokerage, perfCatMap, held("Fidelity")),
+    ).toBe("Retirement");
+    expect(
+      resolveSnapshotParentCategory(brokerage, perfCatMap, held("Elsewhere")),
+    ).toBeNull();
+    expect(resolve(account(null))).toBe("Retirement");
   });
 });
 

@@ -11,6 +11,7 @@ import {
   getParentCategory,
   getDefaultTaxTreatment,
 } from "@/lib/config/account-types";
+import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels/performance";
 import {
   type SalaryProfileActiveMap,
   mergeSalaryProfileJobFields,
@@ -136,7 +137,9 @@ export function applyContribActiveFields<
 }
 
 /** A What-If hypothetical account (no DB row; negative `id`, never colliding), with
- *  the defaults `contributionAccountInput` uses for a new real row. */
+ *  the defaults `contributionAccountInput` uses for a new real row. A type with no
+ *  category of its own previews as Portfolio, outside every retirement answer;
+ *  making it real asks. */
 export function buildSandboxContribRow(
   addition: {
     personId: number;
@@ -154,7 +157,8 @@ export function buildSandboxContribRow(
     subType: null,
     label: null,
     trackedLabel: null,
-    parentCategory: getParentCategory(addition.accountType),
+    parentCategory:
+      getParentCategory(addition.accountType) ?? PERF_CATEGORY_ALL,
     taxTreatment: getDefaultTaxTreatment(addition.accountType) as TaxTreatment,
     contributionMethod: addition.contributionMethod,
     contributionValue: addition.contributionValue,

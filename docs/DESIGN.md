@@ -189,13 +189,12 @@ A typed salary crosses many files and changes shape many times before it reaches
 
 There is no table of parts. `snapshotAccountKey` (`src/lib/pure/accounts/portfolio.ts`) builds a part's identity from the tracked account, tax type, kind and owner. One tracked account can hold two people's parts, and each part is handled on its own.
 
-Every account has a **parent category**: Retirement or Portfolio. Retirement money funds retirement. Portfolio money never does: the Projection never spends it on living costs, and no retirement answer counts it. It does pay for savings goals and planned brokerage withdrawals, and a Portfolio Traditional part still takes its required withdrawal. Read the category through `isRetirementMoney` and its sibling predicates in `src/lib/config/account-types.ts`.
+Every account has a **parent category**: Retirement or Portfolio. Retirement money funds retirement. Portfolio money never does: the Projection never spends it on living costs, and no retirement answer counts it. It does pay for savings goals and planned brokerage withdrawals, and a Portfolio Traditional part still takes its required withdrawal. Read the category through `isRetirementMoney` and its sibling predicates in `src/lib/config/account-types.ts`. A new account takes its type's category; a brokerage account has none, so creating one asks, with no default (`categoryForNewAccount`).
 
 **The one calculation.** There is none of its own. `ACCOUNT_TYPE_CONFIG` in the same file declares how each account type behaves: its limit group, tax sides, catch-up ages, labels and colours. Code reads those fields and never compares against a type's name. The engine tracks each part as an `IndividualAccountInput` and credits, grows and draws parts in `engine/individual-accounts/`.
 
 **Odd today.**
 
-- A new brokerage account defaults to Portfolio. A household that leaves the default has that money left out of every retirement answer. Roth conversions then find no account to pay their tax, and convert nothing.
 - Some config fields mark exactly one account type. The engine's tax code finds the HSA by asking for the "single-bucket" account, and brokerage by "overflow target". A new account type is one config entry only when it behaves like an existing one.
 - The engine prices every Retirement brokerage's gains at one basis ratio.
 

@@ -764,8 +764,8 @@ describe("portfolioSnapshots.create", () => {
         accounts: [
           {
             institution: "Vanguard",
-            taxType: "afterTax",
-            accountType: "brokerage",
+            taxType: "preTax",
+            accountType: "ira",
             amount: "500",
             ownerPersonId: null,
           },
@@ -777,7 +777,7 @@ describe("portfolioSnapshots.create", () => {
         .select()
         .from(schema.portfolioAccounts)
         .where(eq(schema.portfolioAccounts.snapshotId, result.id));
-      expect(created?.parentCategory).toBe("Portfolio");
+      expect(created?.parentCategory).toBe("Retirement");
     });
   });
 
