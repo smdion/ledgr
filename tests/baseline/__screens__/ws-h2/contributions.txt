@@ -42,6 +42,7 @@ Total
 $3,600.00
 $0.00
 Savings rate: 5% (w/ match)
+From 2026, high earners' 401(k) and 403(b) catch-up must go in as Roth. Ledgr keeps it in the account type you chose, so split the row yourself.
 Profile Comparison
 Metric
 Current

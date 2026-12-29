@@ -736,8 +736,7 @@ describe("projection.computeRelocationAnalysis -- different profiles for current
         {
           year: 2030,
           monthlyExpenses: 0,
-          profileId: expensiveProfileId,
-          budgetColumn: 1,
+          budget: { profileId: expensiveProfileId, column: 1 },
         },
       ],
     });
@@ -795,14 +794,14 @@ describe("projection.computeRelocationAnalysis -- year adjustments", () => {
     expect(result.result).not.toBeNull();
   });
 
-  it("year adjustments can reference a profileId+column", async () => {
+  it("year adjustments can name a Budget Profile and column", async () => {
     const result = await caller.projection.computeRelocationAnalysis({
       currentProfileId: profileId,
       currentBudgetColumn: 0,
       relocationProfileId: profileId,
       relocationBudgetColumn: 0,
       yearAdjustments: [
-        { year: 2027, monthlyExpenses: 0, profileId, budgetColumn: 0 },
+        { year: 2027, monthlyExpenses: 0, budget: { profileId, column: 0 } },
       ],
     });
     expect(result.result).not.toBeNull();

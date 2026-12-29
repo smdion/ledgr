@@ -607,23 +607,6 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         1200 * 12 * inflationAtNextYear,
         1, // the engine's rows are whole cents
       );
-
-      // A page opened before the upgrade sends the profile and column as two keys; both read alike.
-      const stale = {
-        ...input,
-        yearAdjustments: [
-          {
-            year: nextYear,
-            monthlyExpenses: 0,
-            profileId: leanId,
-            budgetColumn: 1,
-          },
-        ],
-      };
-      const staleResult =
-        await caller.projection.computeRelocationFiProjection(stale);
-      assert(staleResult && !("notConfigured" in staleResult));
-      expect(staleResult.projectionRows).toEqual(result.projectionRows);
     });
   });
 
@@ -645,8 +628,7 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
           {
             year: nextYear,
             monthlyExpenses: 0,
-            profileId: 99_999,
-            budgetColumn: 0,
+            budget: { profileId: 99_999, column: 0 },
           },
         ],
         largePurchases: [],
@@ -689,7 +671,11 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         relocationProfileId: relocProfileId,
         relocationBudgetColumn: 0,
         yearAdjustments: [
-          { year: nextYear, monthlyExpenses: 0, profileId: relocProfileId },
+          {
+            year: nextYear,
+            monthlyExpenses: 0,
+            budget: { profileId: relocProfileId, column: null },
+          },
         ],
         moveYear: null,
       });
@@ -1431,13 +1417,6 @@ describe("projection.relocationScenarios additional", () => {
       true,
     ],
     ["a typed amount", {}, true],
-    // A page opened before the upgrade sends the two keys.
-    ["a profile id alone, as two keys", { profileId: 4 }, false],
-    [
-      "a profile id and its column, as two keys",
-      { profileId: 4, budgetColumn: 0 },
-      true,
-    ],
   ])("a saved year adjustment naming %s", async (_, source, accepted) => {
     await withCaller(createTestCaller, async (ctx) => {
       const saved = ctx.caller.projection.relocationScenarios.save({
@@ -1451,16 +1430,10 @@ describe("projection.relocationScenarios additional", () => {
         await expect(saved).rejects.toThrow(/yearAdjustments/);
         return;
       }
-      // Stored as one budget value, whichever shape was sent.
       const row = await saved;
       assert(row);
-      const [stored] = row.params.yearAdjustments;
-      expect(stored).not.toHaveProperty("profileId");
-      expect(stored).not.toHaveProperty("budgetColumn");
-      expect(stored?.budget).toEqual(
-        Object.keys(source).length === 0
-          ? undefined
-          : { profileId: 4, column: 0 },
+      expect(row.params.yearAdjustments[0]?.budget).toEqual(
+        "budget" in source ? source.budget : undefined,
       );
     });
   });

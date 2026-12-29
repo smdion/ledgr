@@ -1,7 +1,7 @@
 /**
  * Tag 0033's entry map, frozen: a year adjustment's Budget Profile and column, stored as two keys,
- * as one `budget` value. The Relocation inputs read it for a page opened before the upgrade, and
- * never change it to suit them. No imports: the migrator bundle reads this file.
+ * as one `budget` value. Only the tag's converter reads it (upgrade and restore).
+ * No imports: the migrator bundle reads this file.
  */
 
 type Entry = Record<string, unknown>;

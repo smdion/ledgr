@@ -31,6 +31,7 @@ Left Over After Spending?
 Portfolio at Retirement?
 +$0.00
 $3,759,715.13 → $3,759,715.13
+State and local income tax is left out: every tax figure is federal.
 Ready to relocate: With your current portfolio of $618,000.00 and the relocation budget, your money lasts through retirement, from 2046.
 Riley IRA (Vanguard) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.
 Large Purchases?

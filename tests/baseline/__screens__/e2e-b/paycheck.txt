@@ -146,6 +146,7 @@ Bonus %
 0.0%
 Check against a pay stub
 Contribution Accounts?(1)
+State and local income tax is left out: every tax figure is federal.
 Household Contribution Snapshot
 Per paycheck
 Monthly
@@ -174,6 +175,7 @@ Covered via Jordan
 Joint Brokerage(Joint)
 $12,000.00/yr
 No IRS limit
+If you reach the 401(k) limit before December and your employer doesn't true up, you can lose match. Ledgr spreads contributions over every paycheck, so it doesn't show this.
 Retirement?
 $28,000.00$38,100.00 w/ match
 Brokerage?

@@ -56,6 +56,7 @@ Bonus %
 0.0%
 Check against a pay stub
 Contribution Accounts?(1)
+State and local income tax is left out: every tax figure is federal.
 Household Contribution Snapshot
 Per paycheck
 Monthly
