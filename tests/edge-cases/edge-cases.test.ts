@@ -34,6 +34,7 @@ describe("paycheck edge cases", () => {
     anchorPayDate: new Date("2025-01-03"),
     supplementalTaxRate: 0.22,
     supplementalMandatory: null,
+    w4CreditsPerYear: 0,
     additionalFedWithholding: 0,
     contributionAccounts: [],
     deductions: [],

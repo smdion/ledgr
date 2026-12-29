@@ -94,7 +94,6 @@ All 12-27 unless dated.
 
 **Coverage**
 
-- Cover the child tax credit, W-4 Step 3 and the Traditional IRA deduction.
 - HSA withdrawals in retirement count as medical and untaxed.
 - Cover one or two adults on one return.
 - Before 59½, use brokerage and cash first. Locked money pays the 10% penalty.

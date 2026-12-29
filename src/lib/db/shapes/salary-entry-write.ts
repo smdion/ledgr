@@ -63,6 +63,7 @@ export const salaryEntryWriteSchema = salaryEntrySchema.extend({
     .positive()
     .max(PERIODS_PER_MONTH_MAX)
     .nullable(),
+  w4CreditsPerYear: zCentsNumber.min(0).optional(),
   additionalFedWithholding: zCentsNumber.min(0),
   extraPaycheckRouting: extraPaycheckRoutingWriteSchema.nullable(),
   otherEarnings: z

@@ -161,6 +161,35 @@ const OTHER_KEYS: TaxLimitKey[] = [
     kind: "statutory",
     format: "year",
   },
+  // Child tax credit (IRC 24): only the amount per child is indexed
+  {
+    key: "child_tax_credit_per_child",
+    label: "Per child under 17",
+    group: "Child tax credit",
+    kind: "indexed",
+    format: "currency",
+  },
+  {
+    key: "child_tax_credit_phaseout_start_mfj",
+    label: "Phase-out starts, married filing jointly",
+    group: "Child tax credit",
+    kind: "statutory",
+    format: "currency",
+  },
+  {
+    key: "child_tax_credit_phaseout_start_other",
+    label: "Phase-out starts, every other return",
+    group: "Child tax credit",
+    kind: "statutory",
+    format: "currency",
+  },
+  {
+    key: "child_tax_credit_phaseout_per_1000",
+    label: "Taken off per $1,000 of income over the start, or part of it",
+    group: "Child tax credit",
+    kind: "statutory",
+    format: "currency",
+  },
   // Social Security & Medicare
   {
     key: "ss_wage_base",

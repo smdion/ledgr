@@ -87,6 +87,8 @@ const summary = {
     agiBeforeIraDeduction: 63000,
     taxableIncome: 47250,
     additionalMedicare: 0,
+    taxBeforeCredits: 4000,
+    childTaxCredit: 0,
     federalTax: 4000,
     ficaSS: 4092,
     ficaMedicare: 957,
@@ -99,6 +101,7 @@ const summary = {
   defaultTaxYear: 2026,
   filingStatus: "Single",
   filingStatusSource: "retirementProfile" as const,
+  childBirthYears: null as number[] | null,
   // Fictional phase-out range.
   rothIra: {
     filingStatus: "Single",
@@ -316,6 +319,31 @@ describe("Taxes page", () => {
     // A viewer sees the filing status; an admin gets the editor.
     expect(screen.getByText("Filing status")).toBeInTheDocument();
     expect(screen.getAllByText("Single").length).toBeGreaterThan(0);
+  });
+
+  it("shows the child tax credit between the tax before it and the tax owed, only when there is one", () => {
+    const { unmount } = renderWithApp(<TaxesContent />, user);
+    expect(screen.queryByText("Child tax credit")).not.toBeInTheDocument();
+    unmount();
+    setQuery("paycheck.computeSummary", {
+      ...summary,
+      childBirthYears: [2015],
+      householdTax: {
+        ...summary.householdTax,
+        childTaxCredit: 2200,
+        federalTax: 1800,
+      },
+    });
+    renderWithApp(<TaxesContent />, user);
+    expect(screen.getByText("2015")).toBeInTheDocument();
+    for (const [label, amount] of [
+      ["Income tax before credits", "$4,000.00"],
+      ["Child tax credit", "−$2,200.00"],
+      ["Federal income tax", "$1,800.00"],
+    ] as const)
+      expect(screen.getByText(label).parentElement).toHaveTextContent(
+        `${label}${amount}`,
+      );
   });
 
   it("names the tax year picked on the Paycheck page, and only then", () => {

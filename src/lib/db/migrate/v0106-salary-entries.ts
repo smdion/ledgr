@@ -132,6 +132,8 @@ export const SALARY_ENTRY_FIELDS: Fields = {
   },
   w4FilingStatus: { check: oneOf(W4_STATUSES) },
   w4Box2cChecked: { check: isBoolean },
+  // A key a later release added, optional.
+  w4CreditsPerYear: { check: atLeastZero, optional: true },
   additionalFedWithholding: { check: atLeastZero },
   bonusMonth: { check: nullable(numberIn(1, 12, true)) },
   bonusDayOfMonth: { check: nullable(numberIn(1, 31, true)) },

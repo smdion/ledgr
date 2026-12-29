@@ -285,6 +285,8 @@ export async function computePaycheckSummary(
     filingStatusSource: householdFilingStatus
       ? capHousehold.filingStatusSource
       : null,
+    /** The children the credit counts, by birth year; null: not entered. */
+    childBirthYears: capHousehold.childBirthYears,
     rothIra,
     hsaBuffers,
     unknownTypeNotes: [

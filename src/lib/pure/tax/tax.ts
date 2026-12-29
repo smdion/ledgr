@@ -10,6 +10,7 @@ import {
 } from "../paycheck/additional-medicare";
 import { roundToCents, safeDivide, sumBy } from "../../utils/math";
 import { formatCurrency } from "../../utils/format";
+import type { ChildTaxCreditOn } from "./child-tax-credit";
 import type { IraDeductionOn } from "./ira-deduction";
 import { sumBracketTax } from "./tax-brackets";
 import {
@@ -45,6 +46,8 @@ type HouseholdTaxInput = {
   };
   /** The year's Traditional IRA deduction (iraDeductionOf). */
   iraDeductionOn: IraDeductionOn;
+  /** The year's child tax credit (childTaxCreditOf). Absent: no children entered. */
+  childTaxCreditOn?: ChildTaxCreditOn;
 };
 
 type HouseholdTaxResult = {
@@ -57,6 +60,12 @@ type HouseholdTaxResult = {
    *  (Pub 590-A Worksheet 2-1 line 4). */
   agiBeforeIraDeduction: number;
   taxableIncome: number;
+  /** Income tax on taxable income, before the child tax credit (Form 1040 line 16). */
+  taxBeforeCredits: number;
+  /** The child tax credit taken: no more than the tax it comes off. The part the law pays back
+   *  past that isn't covered (`PLAN_EXCLUSIONS`). */
+  childTaxCredit: number;
+  /** Income tax owed, after the child tax credit. */
   federalTax: number;
   marginalRate: number;
   ficaSS: number;
@@ -96,7 +105,11 @@ export function calculateHouseholdTax(
     wageAgi - standardDeduction - seniorDeduction,
   );
   const bracketResult = sumBracketTax(taxableIncome, taxBrackets.brackets);
-  const federalTax = roundToCents(bracketResult.total);
+  const taxBeforeCredits = roundToCents(bracketResult.total);
+  const childTaxCredit = input.childTaxCreditOn
+    ? Math.min(taxBeforeCredits, input.childTaxCreditOn(wageAgi))
+    : 0;
+  const federalTax = roundToCents(taxBeforeCredits - childTaxCredit);
 
   // ── Social Security: per person, capped at the wage base ──
   // (A person with two employers can have more withheld; the excess is a
@@ -156,6 +169,8 @@ export function calculateHouseholdTax(
     iraDeduction,
     agiBeforeIraDeduction: roundToCents(agiBeforeIraDeduction),
     taxableIncome: roundToCents(taxableIncome),
+    taxBeforeCredits,
+    childTaxCredit,
     federalTax,
     marginalRate: bracketResult.marginalRate,
     ficaSS,

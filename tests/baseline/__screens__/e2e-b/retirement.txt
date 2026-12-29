@@ -373,7 +373,7 @@ Itemized deductions: every year takes the standard deduction.
 Standard Medicare Part B and D premiums: only the income surcharge is counted, so put them in your Retirement budget.
 Health insurance before 65: Ledgr doesn't price it, or a marketplace (ACA) subsidy, so put the premium you expect to pay in your Retirement budget.
 The senior deduction after the first year is phased out on the year before's income, so tax can read high the year after you stop work.
-Tax credits, such as the child tax credit: none is subtracted, so the tax shown can be more than you'd owe.
+Tax credits other than the child tax credit, and that credit in retired years or as a refund: tax can read higher than you'd owe.
 If you reach the 401(k) limit before December and your employer doesn't true up, you can lose match. Ledgr spreads contributions over every paycheck, so it doesn't show this.
 From 2026, high earners' 401(k) and 403(b) catch-up must go in as Roth. Ledgr keeps it in the account type you chose, so split the row yourself.
 When an HSA job ends, its limit ends too, even if other coverage goes on. Each spouse's share of a family limit isn't worked out.

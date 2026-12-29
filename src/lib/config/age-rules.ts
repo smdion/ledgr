@@ -14,6 +14,8 @@ export const AGE_RULES = {
   /** A return's 65+ deductions: the IRC §63(f)(1) add-on and the senior
    *  deduction (§151(d)(5)(C)), each per person 65+ on the return. */
   taxAge65: { age: 65 },
+  /** The child tax credit stops in the year a child turns 17 (IRC §24(c)(1)). */
+  childCreditEnds: { age: 17 },
 } as const satisfies Record<string, AgeRule>;
 
 export type AgeRuleKey = keyof typeof AGE_RULES;

@@ -65,6 +65,7 @@ export function fixturePaychecks(
     anchorPayDate: input.asOfDate,
     supplementalTaxRate: 0.22,
     supplementalMandatory: null,
+    w4CreditsPerYear: 0,
     additionalFedWithholding: 0,
     contributionAccounts: (input.contributionSpecs ?? [])
       .filter(
@@ -122,6 +123,7 @@ export function fixturePaychecks(
   });
   // The table is the fixture's brackets, so it grows from their year.
   return {
+    childBirthYears: null,
     taxYear: taxTableYears(rates).brackets,
     byPerson: Object.fromEntries(
       earners.map(([personId, salary]) => [

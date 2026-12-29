@@ -48,8 +48,8 @@ export const PLAN_EXCLUSIONS: readonly string[] = [
   "Health insurance before 65: Ledgr doesn't price it, or a marketplace (ACA) subsidy, so put the premium you expect to pay in your Retirement budget.",
   // TAX-22; CALCULATIONS § Rules Ledgr doesn't model: later years' senior deduction.
   "The senior deduction after the first year is phased out on the year before's income, so tax can read high the year after you stop work.",
-  // TAX-01 Gaps: no credits.
-  "Tax credits, such as the child tax credit: none is subtracted, so the tax shown can be more than you'd owe.",
+  // TAX-34 Gaps: working years only, capped at the tax owed; no other credit.
+  "Tax credits other than the child tax credit, and that credit in retired years or as a refund: tax can read higher than you'd owe.",
   // LIM-06, LIM-18 Gaps.
   MATCH_TRUE_UP_NOT_COVERED,
   // CALCULATIONS § Rules Ledgr doesn't model: IRC 414(v)(7).
