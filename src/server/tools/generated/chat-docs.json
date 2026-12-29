@@ -2863,7 +2863,7 @@
       "heading": "What it computes each year",
       "text": [
         "- Salary — grows by your configured salary growth rate, capped at the salary ceiling if set. Per-person salaries are tracked independently for joint households.",
-        "- Target contribution — your contribution rate (e.g. 25%) applied to gross salary. In year 0, contributions are pro-rated to the remaining months in the calendar year.",
+        "- Target contribution — the contributions entered for the year. With none entered, your contribution rate (e.g. 25%) applied to gross salary. In year 0, contributions are pro-rated to the remaining months in the calendar year.",
         "- IRS limit growth — each account's IRS contribution limit grows by the IRS limit growth rate. Catch-up contributions apply at age 50+, with SECURE 2.0 super catch-up for ages 60-63.",
         "- Contribution routing — money goes to each account as you entered it (see below), up to its IRS limit. What is over the limit isn't saved: it stays in pay.",
         "- Employer match — applied per account and grows with salary. Always goes to the traditional (pre-tax) side.",
@@ -2935,10 +2935,10 @@
     {
       "page": "Accumulation Methodology",
       "section": "Technical Details",
-      "heading": "Contribution ceiling",
+      "heading": "Retirement contribution cap",
       "text": [
-        "The engine derives a retirement contribution rate from your current contributions to retirement accounts divided by total compensation — savings into Portfolio accounts don't count and are never scaled. For example, a household that contributes $81k to retirement accounts on a $280k salary has a rate of ~29%. This becomes a ceiling: each projected year, retirement contributions cannot exceed salary × contribution rate.",
-        "When the sum of all per-account contributions exceeds this ceiling, every account is scaled down proportionally to fit. This prevents the projection from assuming you'll save more than you currently do. You can change this rate for any future year in the Changes by year panel."
+        "Each projected year saves the contributions entered for it. A retirement contribution cap, set for a year in the Changes by year panel, holds the household's own contributions to retirement accounts to salary × contribution rate from that year on. The first projection year follows the paychecks, not the cap. Employer money and savings into Portfolio accounts don't count and are never scaled. For example, a household that contributes $81k to retirement accounts on a $280k salary saves ~29%. A cap of 20% holds it to $56k; a cap of 35% changes nothing.",
+        "When those contributions come to more than the cap, each is scaled down proportionally to fit. Below the cap, saving follows the contributions entered, so a higher cap doesn't add any. With no contributions entered, the rate is what the plan saves, not a cap."
       ]
     },
     {

@@ -34,7 +34,7 @@ export function pushAccumOverrideItems(
     const o = state.accumOverrides[i]!;
     const parts: string[] = [];
     if (o.contributionRate != null)
-      parts.push(`Rate: ${formatPercent(o.contributionRate, 1)}`);
+      parts.push(`Contribution cap: ${formatPercent(o.contributionRate, 1)}`);
     if (o.routingMode) parts.push(`Mode: ${o.routingMode}`);
     if (o.lumpSums?.length)
       parts.push(

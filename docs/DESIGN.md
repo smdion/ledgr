@@ -324,7 +324,7 @@ The active Salary, Contribution and Retirement profile ids are app settings (`sr
 
 **Changes by year** are settings that change from a year onward and stay until the next change. A lump sum is the exception: it happens once, in its year. The panel (`src/components/retirement-projection/overrides/`) offers six, and a seventh choice, "Back to profile settings", that ends them:
 
-- the retirement contribution rate;
+- the retirement contribution cap: the most of pay that goes to Retirement accounts;
 - a lump sum;
 - a salary change or a switch of Contribution Profile;
 - the Retirement budget;
@@ -672,7 +672,7 @@ These changes are decided and not built. Until each lands, the sections above ar
 - Removed from the Projection: the Roth Bracket Overlay switch, the Gross-Up switch, the Discretionary Withdrawal Order and the recommended-strategy star.
 - Also removed: the lump sum's second Year box, the working-year routing change, and the Simulation's return limits and inflation spread.
 - RMD Smoothing, Roth Conversions and the IRMAA switch become one control.
-- The five "Social Security comes out of this amount" switches become one. The unsaved withdrawal routing folds into the saved one. The contribution-rate setting is worded as a cap.
+- The five "Social Security comes out of this amount" switches become one. The unsaved withdrawal routing folds into the saved one.
 - **One growth choice per profile.** The Fixed-return plan and the Simulation both read it; the Simulation is the plan with swings. A new profile starts on the Balanced mix. The upgrade asks which choice each existing profile gets. A mix keeps its return source: history or Vanguard's forecast.
 - The "Money Guy" choice is one rate for the whole plan, set by the primary person's age today, as Money Guy publishes it. Balanced supplies its swings.
 - The Simulation runs 1,000 trials on one seed per plan, if they fit in the 30-second limit; if not, the largest round count that does. The headline and the strategy comparison share one run.
