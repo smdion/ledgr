@@ -103,7 +103,7 @@ export function ContributionSnapshot() {
     },
     {
       key: "total",
-      label: includePortfolio ? "Total Portfolio" : "Total (retirement only)",
+      label: includePortfolio ? "Total Investments" : "Total (retirement only)",
       help: includePortfolio
         ? "All contributions combined: Retirement + Brokerage."
         : "Retirement accounts only — Brokerage is switched off in the savings rate.",

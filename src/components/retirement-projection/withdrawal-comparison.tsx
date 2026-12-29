@@ -132,7 +132,7 @@ export function WithdrawalComparisonCard({
                 </span>
               </th>
               <th className="px-2 py-1.5 text-right font-medium">
-                <span title="Withdrawn from the portfolio in the first retirement year — strategies with Social Security on top withdraw more than ones it comes out of">
+                <span title="Withdrawn from your investments in the first retirement year — strategies with Social Security on top withdraw more than ones it comes out of">
                   Year 1
                 </span>
               </th>

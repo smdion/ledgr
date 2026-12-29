@@ -158,7 +158,7 @@ export const PAGE_CONTENTS = [
     cards: [
       "Profile",
       "Retirement Projection",
-      "Portfolio Survival",
+      "Investment Survival",
       "Coast FIRE",
       "Nest Egg at Retirement",
       "Peak Balance",

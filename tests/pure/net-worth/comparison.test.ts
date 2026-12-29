@@ -154,7 +154,7 @@ describe("compareNetWorth", () => {
     expect(result.absoluteChange).toBeNull();
     expect(result.percentChange).toBeNull();
     expect(result.categories[0]).toEqual({
-      label: "Investment Portfolio",
+      label: "Investments",
       from: null,
       to: null,
       delta: null,
@@ -177,7 +177,7 @@ describe("compareNetWorth", () => {
     expect(result.percentChange).toBeCloseTo(42 / 113, 10);
     const deltas = result.categories.map((c) => [c.label, c.delta]);
     expect(deltas).toEqual([
-      ["Investment Portfolio", 20_000],
+      ["Investments", 20_000],
       ["Home Value", 0],
       ["Cash", 20_000],
       ["Other Assets", 4_000],

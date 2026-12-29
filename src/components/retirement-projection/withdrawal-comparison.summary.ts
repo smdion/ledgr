@@ -11,7 +11,7 @@ export function strategyLinesSummary(
   const last = rows.at(-1);
   return seriesSummary(
     metric === "retirementBalance"
-      ? "Portfolio balance by strategy"
+      ? "Investment balance by strategy"
       : "Annual withdrawal by strategy",
     rows.map((r) => String(r.year)),
     strategies.flatMap((s) => {

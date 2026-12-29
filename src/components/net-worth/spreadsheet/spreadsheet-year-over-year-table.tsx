@@ -145,17 +145,17 @@ function buildRowConfigs(
   // Portfolio total (all accounts combined)
   rows.push(
     {
-      label: "Portfolio Value",
+      label: "Investment Value",
       accessor: (r) => r.portfolioTotal,
       flowType: "balance",
     },
     {
-      label: "Portfolio - Contributions",
+      label: "Investments - Contributions",
       accessor: (r) => r.perfContributions,
       flowType: "contribution",
     },
     {
-      label: "Portfolio - Gains/Losses",
+      label: "Investments - Gains/Losses",
       accessor: (r) => r.perfGainLoss,
       flowType: "market",
     },

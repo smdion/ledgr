@@ -28,7 +28,7 @@ export function ReportRiskAnalysisSection({
         <ReportRiskBandChart points={bandPoints} />
       </div>
       <p className="text-muted text-xs">
-        Shaded range: portfolio balance, {SIMULATION_BANDS["p10-p90"].name}{" "}
+        Shaded range: investment balance, {SIMULATION_BANDS["p10-p90"].name}{" "}
         across simulated market conditions (today&apos;s dollars). Line: median.
       </p>
     </section>

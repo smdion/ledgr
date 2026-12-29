@@ -2,13 +2,13 @@ Retirement Projection
 Budget scenario: Standard
 Projection
 Projection Health
-Portfolio Survival?
+Investment Survival?
 30%
 runs out ~2062
 Lifetime Stability?
 30%
 vs budget
-Portfolio at Year End
+Investments at Year End
 $2,408,275.11
 Range $2,380,557.42 – $2,432,747.36
 Fixed-return plan: $2,290,416.67

@@ -30,7 +30,7 @@ import {
   simulationMissing,
 } from "@/server/readings/envelopes/missing";
 
-const SAVED_CARD = { page: "Retirement", card: "Portfolio Survival" };
+const SAVED_CARD = { page: "Retirement", card: "Investment Survival" };
 const NEST_EGG_CARD = { page: "Retirement", card: "Nest Egg at Retirement" };
 const END_CARD = { page: "Retirement", card: "End Balance" };
 const today = { today: true } as const;

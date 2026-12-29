@@ -261,7 +261,7 @@ function RecommendationBanner({ engineResult }: Pick<Props, "engineResult">) {
       <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
         <span className="font-semibold text-amber-800">Note:</span>{" "}
         <span className="text-amber-700">
-          Retirement settings are required to project portfolio outcomes.
+          Retirement settings are required to project your investments.
           Configure your retirement age and settings to see the full analysis.
         </span>
       </div>
@@ -272,7 +272,7 @@ function RecommendationBanner({ engineResult }: Pick<Props, "engineResult">) {
       <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm">
         <span className="font-semibold text-green-800">Ready to relocate:</span>{" "}
         <span className="text-green-700">
-          With your current portfolio of{" "}
+          With your current investments of{" "}
           <strong>
             {currencyOrDash(engineResult.recommendedPortfolioToRelocate)}
           </strong>{" "}
@@ -288,11 +288,11 @@ function RecommendationBanner({ engineResult }: Pick<Props, "engineResult">) {
         <span className="font-semibold text-blue-800">Recommendation:</span>{" "}
         <span className="text-blue-700">
           Save until <strong>{engineResult.earliestRelocateYear}</strong> — at
-          that point your portfolio of{" "}
+          that point your investments of{" "}
           <strong>
             {currencyOrDash(engineResult.recommendedPortfolioToRelocate)}
           </strong>{" "}
-          lasts through retirement, from {engineResult.retirementYear}, on the
+          last through retirement, from {engineResult.retirementYear}, on the
           relocation budget.
         </span>
       </div>
@@ -323,9 +323,9 @@ function EarliestViableHint({ engineResult }: FiguresProps) {
       <span className="text-secondary font-medium">
         {engineResult.earliestRelocateYear}
       </span>{" "}
-      — portfolio of{" "}
-      {currencyOrDash(engineResult.recommendedPortfolioToRelocate)} lasts
-      through retirement.
+      — investments of{" "}
+      {currencyOrDash(engineResult.recommendedPortfolioToRelocate)} last through
+      retirement.
     </div>
   );
 }

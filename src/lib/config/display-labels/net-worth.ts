@@ -3,16 +3,16 @@
 /** The Trends page's chart and table tips. */
 export const NET_WORTH_TIPS = {
   locationPie:
-    "Where your net worth is held: portfolio investments, real estate, cash, and other assets",
+    "Where your net worth is held: investments, real estate, cash, and other assets",
   composition: "How your net worth breaks down between assets and liabilities",
   lineChart:
-    "Multi-line view: Net Worth (thick indigo line), Portfolio (red line), House (blue line), Cash (amber line), Liabilities (dashed purple line). Current year marked with *.",
+    "Multi-line view: Net Worth (thick indigo line), Investments (red line), House (blue line), Cash (amber line), Liabilities (dashed purple line). Current year marked with *.",
   journeyToAbundance:
-    "From The Millionaire Next Door, with Money Guy's change below 40. Average Accumulator of Wealth = age × average income ÷ (10 + the years left until 40). From 40 on, that is ÷ 10. Age is your household's average. Prodigious = 2x that. Lines show your portfolio and net worth against these benchmarks.",
+    "From The Millionaire Next Door, with Money Guy's change below 40. Average Accumulator of Wealth = age × average income ÷ (10 + the years left until 40). From 40 on, that is ÷ 10. Age is your household's average. Prodigious = 2x that. Lines show your investments and net worth against these benchmarks.",
   yearOverYear:
     "Net worth breakdown by year with dollar and percentage changes",
   taxLocationPie:
-    "How your investment portfolio is distributed across tax treatments: Traditional (pre-tax), Roth (tax-free), HSA, and After-tax (brokerage)",
+    "How your investments are distributed across tax treatments: Traditional (pre-tax), Roth (tax-free), HSA, and After-tax (brokerage)",
 };
 
 /** The Financial Independence card's tips. */

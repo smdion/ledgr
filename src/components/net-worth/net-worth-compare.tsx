@@ -275,7 +275,7 @@ export function NetWorthCompare({
           {data.portfolioBreakdown.length > 0 && (
             <div className="border-subtle border-t pt-3">
               <p className="text-muted mb-2 text-xs font-medium tracking-wide uppercase">
-                Portfolio by Tax Type
+                Investments by Tax Type
               </p>
               <div className="space-y-1">
                 {data.portfolioBreakdown.map((pb) => (

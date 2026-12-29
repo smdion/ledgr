@@ -20,7 +20,7 @@ const SHOWN_ON = { page: "Retirement", card: "Nest Egg at Retirement" };
 const END_CARD = { page: "Retirement", card: "End Balance" };
 const PEAK_CARD = { page: "Retirement", card: "Peak Balance" };
 /** The Retirement page card whose Run button runs the Simulation. */
-const RUN_CARD = "Portfolio Survival";
+const RUN_CARD = "Investment Survival";
 
 const today = { today: true } as const;
 const fixed = { basis: "fixedReturns" } as const;

@@ -30,7 +30,7 @@ const PROJECTION = { page: "Retirement", card: "Retirement Projection" };
 const RETURN_TABLE = { page: "Settings", card: "Growth rate" };
 const RECOMMENDATIONS = { page: "Recommendations", card: "What to Do" };
 /** The Retirement page card whose Run button runs the Simulation. */
-const RUN_CARD = "Portfolio Survival";
+const RUN_CARD = "Investment Survival";
 
 const fixed = (
   meaning: FigureSpec["meaning"],

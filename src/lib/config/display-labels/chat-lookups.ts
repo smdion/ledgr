@@ -104,7 +104,7 @@ export const CHAT_LOOKUPS_SEND = [
     lookup: "Investment returns",
     tools: ["investment_performance"],
     sends:
-      "each recorded year's return, gain or loss, contributions, employer match, distributions, rollovers, fees and start and end balance, for all accounts or one category. Also the lifetime gains, contributions, match and fees, the portfolio's value and the day of the latest snapshot. When the Performance account totals and the snapshot's differ, both totals. A note the page shows about a record it can't read can name its account.",
+      "each recorded year's return, gain or loss, contributions, employer match, distributions, rollovers, fees and start and end balance, for all accounts or one category. Also the lifetime gains, contributions, match and fees, the investments' value and the day of the latest snapshot. When the Performance account totals and the snapshot's differ, both totals. A note the page shows about a record it can't read can name its account.",
   },
   {
     lookup: "Account balances",

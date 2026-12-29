@@ -6,7 +6,7 @@
  * - A figure is shown in today's dollars at its own date's prices: a flow at
  *   its year's, a balance at its year's close (CALCULATIONS SIM-24). So each
  *   year is deflated before an average, a smallest or a largest is taken.
- * - The advisor ranks levers by Portfolio Survival's gain, then by the "vs
+ * - The advisor ranks levers by Investment Survival's gain, then by the "vs
  *   budget" gain. A "vs budget" gain keeps a lever only while the lever's run
  *   clears the one Simulation bar, 90% (RULES § How Ledgr calculates 12). A gain
  *   counts when it is more than 2 points, and 3 levers show at most. Two

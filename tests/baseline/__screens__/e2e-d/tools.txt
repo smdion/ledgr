@@ -34,7 +34,7 @@ Large Purchases?
 + Add Purchase
 Year-by-Year Expense Adjustments
 + Add Adjustment
-Portfolio Projection Comparison
+Investment Projection Comparison
 ?
 All years
 Year
@@ -45,4 +45,4 @@ Move Path Contributions
 Move Path Balance
 Gap
 Reloc Expenses
-FIPortfolio meets the current FI target?FI (relocation)Portfolio meets the relocation FI target?MOVEEarliest year to relocate and still retire on budget?*Custom expense amount applies this year?$A large purchase hits this year?
+FIInvestments meet the current FI target?FI (relocation)Investments meet the relocation FI target?MOVEEarliest year to relocate and still retire on budget?*Custom expense amount applies this year?$A large purchase hits this year?

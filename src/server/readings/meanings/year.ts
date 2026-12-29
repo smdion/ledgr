@@ -160,7 +160,7 @@ export const YEAR_MEANINGS = {
   unmetNeed: money("Unmet need", "Spending left unfunded this year."),
   unmetNeedBeforeTax: money(
     `Unmet need${unmetBasisNote("before_tax")}`,
-    "The portfolio withdrawal this year couldn't make, before tax: a strategy sized the year's withdrawal from the balance.",
+    "The withdrawal from your investments that this year couldn't make, before tax: a strategy sized the year's withdrawal from the balance.",
   ),
   unmetNonRetirement: money(
     `Unmet need: ${UNMET_PART_LABEL.nonRetirement} could cover`,

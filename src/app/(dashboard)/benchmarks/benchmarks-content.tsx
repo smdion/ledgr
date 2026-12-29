@@ -18,7 +18,7 @@ export function BenchmarksContent() {
         <PageHeader title="Benchmarks" />
         <EmptyState
           message="You don't have permission to view Benchmarks."
-          hint="Ask an admin to grant portfolio access."
+          hint="Ask an admin to grant Portfolio access."
         />
       </div>
     );

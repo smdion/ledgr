@@ -183,7 +183,7 @@ describe("RelocationMetricsAndBanner", () => {
     );
     const notes = [...container.querySelectorAll(".text-amber-600")];
     expect(notes.map((n) => n.textContent?.slice(0, 20))).toEqual([
-      "Moving now, the port",
+      "Moving now, your inv",
       "A raise note",
       "An engine note",
       'Large purchase "Boat',

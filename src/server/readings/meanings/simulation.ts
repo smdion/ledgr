@@ -5,7 +5,7 @@ import type { Meaning } from "@/server/tools/figures";
 
 export const SIMULATION_MEANINGS = {
   successRate: {
-    label: "Portfolio Survival",
+    label: "Investment Survival",
     means:
       "The share of the Simulation's trials (random returns) in which retirement money lasts while it's needed and every year's spending is met. The Retirement page's headline, from the last run for today's saved settings at the default Simulation settings, as the dashboard's Retirement card reads it.",
     glossary: "Success rate",
@@ -14,7 +14,7 @@ export const SIMULATION_MEANINGS = {
   meetsBar: {
     label: "Clears Ledgr's bar",
     means:
-      "Yes when Portfolio Survival is at or above Ledgr's bar. It is the Simulation's half of the verdict only; the page's colours are notes, not verdicts.",
+      "Yes when Investment Survival is at or above Ledgr's bar. It is the Simulation's half of the verdict only; the page's colours are notes, not verdicts.",
     glossary: "Success rate",
     calculation: "SIM-09",
   },

@@ -75,7 +75,7 @@ export const SAVINGS_RATE_ROW = "Savings rate";
 
 /** What the savings rate divides, and why a year in progress can read high. */
 export const savingsRateSays = (yearSoFar: number | undefined) => [
-  "Savings rate is the money put into investment accounts, the employer's included, divided by gross pay. Net Worth calls it Portfolio Contribution Rate.",
+  "Savings rate is the money put into investment accounts, the employer's included, divided by gross pay. Net Worth calls it Investment Contribution Rate.",
   ...(yearSoFar === undefined
     ? []
     : [

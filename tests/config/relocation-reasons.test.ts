@@ -73,11 +73,11 @@ describe("relocationReasonText", () => {
     ],
     [
       { kind: "fi-not-reached-by-retirement", moveYear: null } as const,
-      "Moving now, the portfolio doesn't reach the relocation FI target by retirement.",
+      "Moving now, your investments don't reach the relocation FI target by retirement.",
     ],
     [
       { kind: "fi-not-reached-by-retirement", moveYear: 2030 } as const,
-      "Moving in 2030, the portfolio doesn't reach the relocation FI target by retirement.",
+      "Moving in 2030, your investments don't reach the relocation FI target by retirement.",
     ],
     [
       leftOut(["Hut"], 2070, -500),

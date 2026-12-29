@@ -118,7 +118,7 @@ function portfolioBalanceTooltip(
   });
   return renderTooltip({
     kind: "money",
-    header: "Portfolio Balance",
+    header: "Investment Balance",
     items,
     proRate: proRateShown(yearRow, personFilter, contributionSpecs, deflate),
   });

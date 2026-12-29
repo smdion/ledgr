@@ -64,7 +64,7 @@ export function balanceTooltip({
 }): TooltipData {
   return {
     kind: "money",
-    header: `${label}: ${percent}% of portfolio`,
+    header: `${label}: ${percent}% of investments`,
     meta: `${yearRow.year} · ${returnText(yearRow)}`,
     meta2: `Start of year: ${formatCurrency(column.startBalance)} → End of year: ${formatCurrency(column.endBalance)}`,
     items: items.length > 0 ? items : undefined,

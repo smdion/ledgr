@@ -59,7 +59,7 @@ export function ReportRiskBandChart({ points }: { points: RiskBandPoint[] }) {
     .join(" ");
 
   const summary = riskBandSummary(
-    `Portfolio balance range across simulated market conditions, ${SIMULATION_BANDS["p10-p90"].name}, with median`,
+    `Investment balance range across simulated market conditions, ${SIMULATION_BANDS["p10-p90"].name}, with median`,
     minYear,
     maxYear,
     maxValue,

@@ -24,7 +24,7 @@ export function NetWorthLocationPie({
   const data = useMemo(() => {
     const items = [
       {
-        name: "Portfolio",
+        name: "Investments",
         value: portfolioTotal,
         color: CHART_COLORS.piPortfolio,
       },

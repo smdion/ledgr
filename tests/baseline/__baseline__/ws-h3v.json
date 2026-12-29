@@ -375,7 +375,7 @@
   "By account: open without a penalty": null
  },
  "Simulation": {
-  "Portfolio Survival": 0,
+  "Investment Survival": 0,
   "Lifetime Stability": 0,
   "Runs that fail, by reason": {"depleted":1,"shortfall":0},
   "Age a failing run fails, middle": 65,

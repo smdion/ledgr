@@ -123,7 +123,7 @@ function decumPortfolioBalanceTooltip(
   });
   return renderTooltip({
     kind: "money",
-    header: "Portfolio Balance",
+    header: "Investment Balance",
     items,
     growth:
       Math.abs(totalGrowth) > 1

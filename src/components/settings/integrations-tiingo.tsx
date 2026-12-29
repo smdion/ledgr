@@ -62,7 +62,7 @@ export function TiingoCard() {
           >
             Tiingo
           </a>{" "}
-          for historical index and fund prices, used to compare your portfolio
+          for historical index and fund prices, used to compare your investments
           against market benchmarks. Read-only — the free tier is enough.
         </p>
 

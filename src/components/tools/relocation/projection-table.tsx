@@ -55,7 +55,7 @@ export function RelocationProjectionTable({
       <div className="mb-2 flex items-center justify-between">
         <span className="flex items-center gap-1.5">
           <h4 className="text-secondary text-sm font-medium">
-            Portfolio Projection Comparison
+            Investment Projection Comparison
           </h4>
           <HelpTip
             lines={[
@@ -257,7 +257,7 @@ function ComparisonTable({
                 {largePurchaseImpact !== 0 && (
                   <span
                     className="ml-1 text-orange-500"
-                    title={`Portfolio: ${largePurchaseImpact > 0 ? "+" : ""}${formatCurrency(largePurchaseImpact)}`}
+                    title={`Investments: ${largePurchaseImpact > 0 ? "+" : ""}${formatCurrency(largePurchaseImpact)}`}
                   >
                     $
                   </span>
@@ -277,10 +277,10 @@ function Legend({ isBlended }: { isBlended: boolean }) {
       <span className="flex items-center gap-1">
         <span className="inline-block h-2 w-2 shrink-0 rounded bg-green-200 dark:bg-green-800/60" />
         <span className="font-medium text-green-600">FI</span>
-        <span>Portfolio meets the current FI target</span>
+        <span>Investments meet the current FI target</span>
         <HelpTip
           lines={[
-            `First year the portfolio balance meets or exceeds the FI target, inflated each year. ${FI_TARGET_RULE}`,
+            `First year your investments meet or exceed the FI target, inflated each year. ${FI_TARGET_RULE}`,
             "This is a simple threshold — it does not simulate full retirement sustainability. Use the banner recommendation for the engine-backed answer.",
           ]}
         />
@@ -288,7 +288,7 @@ function Legend({ isBlended }: { isBlended: boolean }) {
       <span className="flex items-center gap-1">
         <span className="inline-block h-2 w-2 shrink-0 rounded bg-purple-200 dark:bg-purple-800/60" />
         <span className="font-medium text-purple-600">FI (relocation)</span>
-        <span>Portfolio meets the relocation FI target</span>
+        <span>Investments meet the relocation FI target</span>
         <HelpTip
           lines={[
             "Same threshold calculation using relocation expenses. A cheaper move lowers the target; a more expensive one raises it.",
@@ -312,7 +312,7 @@ function Legend({ isBlended }: { isBlended: boolean }) {
                   "Years before this row use the current budget and contributions.",
                 ]
               : [
-                  "Engine-calculated: the earliest year where relocating (switching to the relocation budget and contribution profile) still leaves the portfolio sustainable through your configured retirement age.",
+                  "Engine-calculated: the earliest year where relocating (switching to the relocation budget and contribution profile) still leaves your investments sustainable through your configured retirement age.",
                   "Uses the full retirement projection engine — more accurate than a simple threshold check. The banner shows the same result with full details.",
                 ]
           }

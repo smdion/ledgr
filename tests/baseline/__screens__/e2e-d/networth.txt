@@ -9,7 +9,7 @@ Year
 Age
 Net Worth Comparison ?
 Net Worth Location ?
-Portfolio
+Investments
 98%$2,390,000.00
 Cash
 2%$50,000.00
@@ -24,12 +24,12 @@ HSA
 2%$40,000.00
 Net Worth Composition ?
 Assets$2,440,000.00
-Portfolio98%
+Investments98%
 Cash2%
 Liabilities$0.00
 Net Worth$2,440,000.00
 Assets
-Investment Portfolioⓘ$2,390,000.00
+Investmentsⓘ$2,390,000.00
 By Tax Type
 After-tax$1,500,000.00
 Traditional$650,000.00

@@ -62,12 +62,12 @@ export function DecumulationMethodologyContent() {
           </li>
           <li>
             <strong>
-              Portfolio-derived spending (balance-based strategies)
+              Spending from the balance (balance-based strategies)
             </strong>{" "}
             — Required Withdrawal, Constant Percentage, Endowment, Vanguard
             Dynamic and VPW compute the year&apos;s spending from the current
-            portfolio balance (or a rolling average, for Endowment) each year —
-            the Retirement budget is not spent by these five, only measured;
+            balance (or a rolling average, for Endowment) each year — the
+            Retirement budget is not spent by these five, only measured;
             it&apos;s replaced outright by each strategy&apos;s own formula, not
             adjusted from it. Required Withdrawal falls back to budget-seeded
             spending only before those withdrawals begin (at 73, or 75 if born
@@ -148,13 +148,13 @@ export function DecumulationMethodologyContent() {
           Based on Morningstar&apos;s &ldquo;State of Retirement Income:
           2025&rdquo; research. The SWR (starting safe withdrawal rate) shown is
           the highest starting rate each strategy supports in 90% of its
-          simulated trials over 30 years with a 40/60 portfolio.
+          simulated trials over 30 years with 40% in stocks and 60% in bonds.
         </p>
 
         <div className="mb-3 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800">
           <strong>Why do dynamic strategies often last longer?</strong> Fixed
-          has no feedback loop — if the portfolio drops 40%, the withdrawal
-          stays the same dollar amount, which can deplete it. Most dynamic
+          has no feedback loop — if the investments drop 40%, the withdrawal
+          stays the same dollar amount, which can deplete them. Most dynamic
           strategies spend less after a drop. Forgo Inflation After Loss only
           skips a raise, and Spending Decline ignores the market. The trade-off:
           your spending varies from year to year. {STRATEGY_LASTING_NOTE}
@@ -165,7 +165,7 @@ export function DecumulationMethodologyContent() {
             <strong>Fixed (SWR ~3.9%)</strong> — year 1 spends the Retirement
             budget; each year after grows it by the Spending raise, in dollars,
             whatever the market does. No feedback loop — spending never changes
-            based on how the portfolio is doing.
+            based on how your investments are doing.
             <br />
             <span className="text-faint text-label">
               Best for: retirees who need perfectly predictable income and are
@@ -176,9 +176,9 @@ export function DecumulationMethodologyContent() {
           <li>
             <strong>Forgo Inflation After Loss (SWR ~4.4%)</strong> — identical
             to Fixed, except the Spending raise is skipped in any year following
-            a negative portfolio return. A minimal feedback mechanism — spending
-            doesn&apos;t increase after bad years, giving the portfolio time to
-            recover.
+            a negative investment return. A minimal feedback mechanism —
+            spending doesn&apos;t increase after bad years, giving your
+            investments time to recover.
             <br />
             <span className="text-faint text-label">
               Best for: retirees who want mostly stable income but are willing
@@ -191,29 +191,29 @@ export function DecumulationMethodologyContent() {
             each year based on the IRS factor for required withdrawals at each
             owner&apos;s age, scaled by a configurable multiplier. Before they
             begin, spends the Retirement budget, grown with inflation.
-            Withdrawals scale with the portfolio and increase as a percentage in
-            later years (the IRS table assumes you&apos;ll spend it down).
+            Withdrawals scale with your investments and increase as a percentage
+            in later years (the IRS table assumes you&apos;ll spend them down).
             <br />
             <span className="text-faint text-label">
               Best for: retirees who want a simple, IRS-aligned rule that
-              naturally scales with their portfolio. Good if you plan to spend
+              naturally scales with their investments. Good if you plan to spend
               more in early retirement and don&apos;t need to leave a large
               legacy.
             </span>
           </li>
           <li>
             <strong>Guardrails / Guyton-Klinger (SWR ~5.2%)</strong> — dynamic
-            spending that responds to portfolio performance. When your current
-            withdrawal rate drops below the upper guardrail (portfolio grew),
-            spending increases. When it rises above the lower guardrail
-            (portfolio shrank), spending decreases, until the Projection&apos;s
-            last 15 years. After a loss year, the withdrawal rule skips the
-            Spending raise if the rate would top the anchor rate, the rate it
-            starts from. The withdrawal rate is spending less Social Security,
-            with tax left out, over the portfolio&apos;s balance at the end of
-            last year. A raise or cut is 10% of that amount. When Social
-            Security starts (or changes), the anchor rate moves by the same
-            step: it&apos;s not market news, so it neither raises nor cuts
+            spending that responds to how the investments do. When your current
+            withdrawal rate drops below the upper guardrail (the investments
+            grew), spending increases. When it rises above the lower guardrail
+            (the investments shrank), spending decreases, until the
+            Projection&apos;s last 15 years. After a loss year, the withdrawal
+            rule skips the Spending raise if the rate would top the anchor rate,
+            the rate it starts from. The withdrawal rate is spending less Social
+            Security, with tax left out, over the investments&apos; balance at
+            the end of last year. A raise or cut is 10% of that amount. When
+            Social Security starts (or changes), the anchor rate moves by the
+            same step: it&apos;s not market news, so it neither raises nor cuts
             spending by itself. Morningstar&apos;s 5.2% tests it with no
             withdrawal rule.
             <br />
@@ -228,8 +228,8 @@ export function DecumulationMethodologyContent() {
             <strong>Spending Decline (SWR ~5.0%)</strong> — annual real spending
             declines by a fixed rate (default 2%), reflecting actual reduced
             consumption in later retirement (Morningstar, from EBRI data). Not
-            market-responsive — the decline is predetermined regardless of
-            portfolio performance.
+            market-responsive — the decline is predetermined regardless of how
+            your investments do.
             <br />
             <span className="text-faint text-label">
               Best for: retirees who expect to spend less as they age (less
@@ -240,10 +240,10 @@ export function DecumulationMethodologyContent() {
           </li>
           <li>
             <strong>Constant Percentage (SWR ~5.7%)</strong> — withdraw a fixed
-            percentage of the current portfolio balance each year. A floor
-            (default 90% of initial amount) prevents severe cuts. The portfolio
-            only runs out if the floor holds withdrawals up — otherwise you take
-            a percentage of what&apos;s left.
+            percentage of the investments&apos; current balance each year. A
+            floor (default 90% of initial amount) prevents severe cuts. The
+            investments only run out if the floor holds withdrawals up —
+            otherwise you take a percentage of what&apos;s left.
             <br />
             <span className="text-faint text-label">
               Best for: retirees comfortable with spending that rises and falls
@@ -254,9 +254,9 @@ export function DecumulationMethodologyContent() {
           </li>
           <li>
             <strong>Endowment (SWR ~5.7%)</strong> — like Constant Percentage,
-            but uses a rolling N-year average of portfolio balance instead of
-            the current balance. This smooths out market swings — a single bad
-            year doesn&apos;t immediately slash your income.
+            but uses a rolling N-year average of the investments&apos; balance
+            instead of the current balance. This smooths out market swings — a
+            single bad year doesn&apos;t immediately slash your income.
             <br />
             <span className="text-faint text-label">
               Best for: retirees who want the high starting rate of Constant
@@ -267,13 +267,13 @@ export function DecumulationMethodologyContent() {
           </li>
           <li>
             <strong>Vanguard Dynamic Floor &amp; Ceiling (SWR ~4.7%)</strong> —
-            withdraw a base percentage of last year-end&apos;s portfolio, but
-            cap year-over-year changes in inflation-adjusted spending: maximum
-            5% increase (ceiling) and maximum 2.5% decrease (floor), with the
+            withdraw a base percentage of last year-end&apos;s balance, but cap
+            year-over-year changes in inflation-adjusted spending: maximum 5%
+            increase (ceiling) and maximum 2.5% decrease (floor), with the
             year&apos;s inflation added on top, as the published method does.
             Your spending adjusts with the market but can never swing wildly in
             either direction. In a long bad stretch the floor holds withdrawals
-            up, so the portfolio can run out before the Projection ends: the
+            up, so your investments can run out before the Projection ends: the
             price of its smooth income.
             <br />
             <span className="text-faint text-label">
@@ -287,7 +287,7 @@ export function DecumulationMethodologyContent() {
             <strong>Variable Percentage Withdrawal (VPW)</strong> — the
             Bogleheads method: each year withdraw a percentage of the balance
             set by the age (the younger spouse&apos;s, for a couple) and the
-            stock share — the payment that would spend the portfolio by age{" "}
+            stock share — the payment that would spend it all by age{" "}
             {vpw.endAge} at {formatPercent(vpw.stockReturn)} real for stocks and{" "}
             {formatPercent(vpw.bondReturn, 1)} for bonds. With the defaults it
             matches the published VPW table to the tenth of a percent, and the
@@ -304,15 +304,15 @@ export function DecumulationMethodologyContent() {
           </li>
         </ul>
         <p>
-          <strong>Social Security and the portfolio-sized strategies.</strong>{" "}
+          <strong>Social Security and the balance-based strategies.</strong>{" "}
           Constant Percentage, Endowment, Vanguard Dynamic, Required Withdrawal
-          (once those begin) and VPW size what leaves the portfolio. As
+          (once those begin) and VPW size what leaves your investments. As
           published, that amount is the withdrawal: tax comes out of it and
           Social Security comes on top, so you spend the withdrawal after tax
           plus Social Security. Each has a switch, &ldquo;Social Security comes
           out of this amount,&rdquo; for treating the amount as your spending
-          instead — Social Security then pays part of it and less leaves the
-          portfolio once it starts (how Ledgr ran them before v0.9.5, and what
+          instead — Social Security then pays part of it and less leaves your
+          investments once it starts (how Ledgr ran them before v0.9.5, and what
           profiles from before keep). With the switch off, the &ldquo;gross up
           for taxes&rdquo; setting has no effect: nothing is grossed up. Roth
           conversion tax is paid from brokerage either way, outside the
@@ -483,7 +483,7 @@ export function DecumulationMethodologyContent() {
                 <td className="text-label pr-3 font-mono">upperGuardrail</td>
                 <td className="pr-3">0.80</td>
                 <td>
-                  If current rate &lt; anchor rate × 0.80 (portfolio grew),
+                  If current rate &lt; anchor rate × 0.80 (investments grew),
                   increase spending
                 </td>
               </tr>
@@ -492,7 +492,7 @@ export function DecumulationMethodologyContent() {
                 <td className="text-label pr-3 font-mono">lowerGuardrail</td>
                 <td className="pr-3">1.20</td>
                 <td>
-                  If current rate &gt; anchor rate × 1.20 (portfolio shrank),
+                  If current rate &gt; anchor rate × 1.20 (investments shrank),
                   decrease spending
                 </td>
               </tr>
@@ -786,19 +786,19 @@ export function DecumulationMethodologyContent() {
         </h4>
         <p>
           Social Security benefits reduce the amount you need to withdraw from
-          your portfolio. The engine applies the IRS provisional income formula
-          for Social Security taxation: up to 85% of benefits may be taxable
-          depending on the total income. The three-tier formula (0%/50%/85%
-          taxable) is computed against combined income (AGI + tax-exempt
-          interest + half of SS benefits), counting Traditional withdrawals,
-          taxable Roth growth and realized brokerage gains. The tax on that
-          taxable share is charged like the rest of your ordinary income; a
-          benefit above your spending pays it first, and a withdrawal covers the
-          rest. SS benefits start at the configured start age (default 67). You
-          enter them in today&apos;s dollars and they grow with your Inflation
-          rate every year — wage indexing up to claiming, approximately, and the
-          cost-of-living adjustment after — so in today&apos;s dollars a benefit
-          stays what you entered.
+          your investments. The engine applies the IRS provisional income
+          formula for Social Security taxation: up to 85% of benefits may be
+          taxable depending on the total income. The three-tier formula
+          (0%/50%/85% taxable) is computed against combined income (AGI +
+          tax-exempt interest + half of SS benefits), counting Traditional
+          withdrawals, taxable Roth growth and realized brokerage gains. The tax
+          on that taxable share is charged like the rest of your ordinary
+          income; a benefit above your spending pays it first, and a withdrawal
+          covers the rest. SS benefits start at the configured start age
+          (default 67). You enter them in today&apos;s dollars and they grow
+          with your Inflation rate every year — wage indexing up to claiming,
+          approximately, and the cost-of-living adjustment after — so in
+          today&apos;s dollars a benefit stays what you entered.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -848,7 +848,7 @@ export function DecumulationMethodologyContent() {
         <p>
           When an account balance reaches zero, it&apos;s recorded with the
           depletion year and the remaining withdrawal need shifts to other
-          accounts. If all accounts deplete, the portfolio has failed for that
+          accounts. If all accounts deplete, the money has run out in that
           simulation trial. The engine tracks per-account depletion separately,
           which is visible in the year-by-year projection table.
         </p>

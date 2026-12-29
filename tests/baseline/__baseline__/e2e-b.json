@@ -174,9 +174,9 @@
   "Wealth score at cost basis": 2.672013,
   "Accumulator score": 0.716751,
   "Accumulator score at cost basis": 0.65171,
-  "Compared with January 1: then": {"Investment Portfolio":618000},
-  "Compared with January 1: now": {"Investment Portfolio":618000,"Home Value":680000,"Cash":40000,"Other Assets":0,"Mortgage":-456396.14,"Other Liabilities":0},
-  "Compared with January 1: change": {"Investment Portfolio":0},
+  "Compared with January 1: then": {"Investments":618000},
+  "Compared with January 1: now": {"Investments":618000,"Home Value":680000,"Cash":40000,"Other Assets":0,"Mortgage":-456396.14,"Other Liabilities":0},
+  "Compared with January 1: change": {"Investments":0},
   "By year: net worth": {"2026":881603.86},
   "By year: assets": {"2026":1338000},
   "By year: liabilities": {"2026":456396.14},
@@ -478,7 +478,7 @@
   }
  },
  "Simulation": {
-  "Portfolio Survival": 1,
+  "Investment Survival": 1,
   "Lifetime Stability": 1,
   "Runs that fail, by reason": {"depleted":0,"shortfall":0},
   "Age a failing run fails, middle": null,

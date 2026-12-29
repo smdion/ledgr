@@ -187,7 +187,7 @@ describe("WithdrawalComparisonCard", () => {
     expect(screen.getAllByText("—")).toHaveLength(1);
   });
 
-  it("toggles the chart metric between Portfolio Balance and Annual Withdrawal", () => {
+  it("toggles the chart metric between Investment Balance and Annual Withdrawal", () => {
     render(<WithdrawalComparisonCard {...baseProps()} />);
     const withdrawalBtn = screen.getByText("Annual Withdrawal");
     fireEvent.click(withdrawalBtn);

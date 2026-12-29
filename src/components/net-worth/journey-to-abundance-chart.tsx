@@ -149,7 +149,7 @@ export function JourneyToAbundanceChart({
           <Line
             type="monotone"
             dataKey="portfolio"
-            name="Portfolio"
+            name="Investments"
             stroke={c.portfolio}
             strokeWidth={2}
             dot={{ r: 3 }}

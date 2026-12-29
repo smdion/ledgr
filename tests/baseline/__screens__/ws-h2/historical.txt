@@ -14,14 +14,14 @@ Year-end snapshots
 Year-End History
 Net Worth
 Performance
-Portfolio Breakdown
+Investment Breakdown
 Assets
 Liabilities
 Income & Tax
 Salary
 Net Worth
 Performance(updated Mar 7)
-Portfolio Breakdown
+Investment Breakdown
 Assets
 Liabilities
 Income & Tax
@@ -37,7 +37,7 @@ Employer Match
 Gain/Loss
 End Bal
 Return %
-Portfolio
+Investments
 401k
 Cash
 House

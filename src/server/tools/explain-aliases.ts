@@ -4,6 +4,7 @@
 export const CALCULATION_ALIASES: Readonly<Record<string, readonly string[]>> =
   {
     "success rate": ["SIM-09", "SIM-10"],
+    "investment survival": ["SIM-09", "SIM-10"],
     "portfolio survival": ["SIM-09", "SIM-10"],
     "on track": ["SIM-09", "SIM-10"],
     "plan holds": ["SIM-10", "ENG-24"],

@@ -50,7 +50,7 @@ export default function DemoPage() {
                   <span className="text-faint">{p.keyStats.income}</span>
                 </span>
                 <span>
-                  Portfolio:{" "}
+                  Investments:{" "}
                   <span className="text-faint">{p.keyStats.portfolioSize}</span>
                 </span>
                 <span>

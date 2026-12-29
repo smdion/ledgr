@@ -1,5 +1,5 @@
 Assets
-Non-Portfolio Assets ?
+Non-Investment Assets ?
 $50,000.00
 2026 (YTD)
 Cash ?
@@ -15,4 +15,4 @@ $50,000.00
 Other Assets
 + Add
 No other assets tracked. Click "+ Add" to track vehicles, jewelry, or other valuables.
-Non-Portfolio Assets (before mortgage)$50,000.00
+Non-Investment Assets (before mortgage)$50,000.00

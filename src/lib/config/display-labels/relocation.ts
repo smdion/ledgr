@@ -126,8 +126,8 @@ export function relocationReasonText(reason: RelocationReason): string {
       return yearAdjustmentGapText(reason.year, reason.gap);
     case "fi-not-reached-by-retirement":
       return reason.moveYear === null
-        ? "Moving now, the portfolio doesn't reach the relocation FI target by retirement."
-        : `Moving in ${reason.moveYear}, the portfolio doesn't reach the relocation FI target by retirement.`;
+        ? "Moving now, your investments don't reach the relocation FI target by retirement."
+        : `Moving in ${reason.moveYear}, your investments don't reach the relocation FI target by retirement.`;
     case "large-purchase-left-out":
       return largePurchaseLeftOutNote(reason);
     case "large-purchase-before-move":
@@ -188,7 +188,7 @@ export const RELOCATION_DOLLARS =
 /** The relocation tool's figure tips. */
 export const RELOCATION_METRIC_TIPS = {
   fiTarget:
-    "The portfolio that covers a year's spending at your FI rate, now and after the move. A purchase's upkeep counts. Its loan payments don't, because they end: they count in whether your money lasts.",
+    "The investments that cover a year's spending at your FI rate, now and after the move. A purchase's upkeep counts. Its loan payments don't, because they end: they count in whether your money lasts.",
   fiYear:
-    "The first year your portfolio reaches the FI target: staying, then on the move shown. It doesn't change the year you plan to retire.",
+    "The first year your investments reach the FI target: staying, then on the move shown. It doesn't change the year you plan to retire.",
 };

@@ -92,7 +92,7 @@ export function AssetsLiabilitiesCards({
         <div className="space-y-2 text-sm">
           <div className="group border-subtle relative flex cursor-default justify-between border-b py-1">
             <span className="text-muted">
-              Investment Portfolio
+              Investments
               <span className="text-faint ml-1 text-xs opacity-0 transition-opacity group-hover:opacity-100">
                 &#9432;
               </span>

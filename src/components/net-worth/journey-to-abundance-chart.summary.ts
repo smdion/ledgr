@@ -34,7 +34,7 @@ export function journeySummary(
     );
   if (last)
     values.push(
-      ["Portfolio", formatCurrency(last.portfolio)],
+      ["Investments", formatCurrency(last.portfolio)],
       ["Net Worth", formatCurrency(last.netWorth)],
     );
   return seriesSummary(

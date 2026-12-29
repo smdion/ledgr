@@ -47,7 +47,9 @@ describe("hand-drawn charts", () => {
         ]}
       />,
     );
-    const chart = screen.getByRole("img", { name: /^Portfolio balance range/ });
+    const chart = screen.getByRole("img", {
+      name: /^Investment balance range/,
+    });
     expect(chart).toHaveAccessibleDescription(
       /, 2040 to 2080, on a scale from \$0 to /,
     );

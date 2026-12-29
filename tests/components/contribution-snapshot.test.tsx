@@ -247,7 +247,7 @@ describe("ContributionSnapshot", () => {
     renderWithApp(<ContributionSnapshot />, VIEWER);
     expect(screen.getByText("Retirement")).toBeInTheDocument();
     expect(screen.getByText("Brokerage")).toBeInTheDocument();
-    expect(screen.getByText("Total Portfolio")).toBeInTheDocument();
+    expect(screen.getByText("Total Investments")).toBeInTheDocument();
   });
 
   it.each([

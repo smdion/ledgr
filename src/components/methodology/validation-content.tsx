@@ -332,7 +332,7 @@ export function ValidationContent() {
               <tr>
                 <td className="py-1.5 pr-3">Edge cases</td>
                 <td>
-                  Zero income, empty portfolio, boundary dates across all
+                  Zero income, no investments, boundary dates across all
                   calculators
                 </td>
               </tr>

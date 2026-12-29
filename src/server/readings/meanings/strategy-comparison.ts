@@ -43,22 +43,22 @@ export const STRATEGY_COMPARISON_MEANINGS = {
   },
   year1Withdrawal: {
     label: "First-year withdrawal",
-    means: `Withdrawn from the portfolio in the first retirement year (the table's first withdrawal column). A strategy with Social Security on top withdraws more than one it comes out of. ${ROW}`,
+    means: `Withdrawn from your investments in the first retirement year (the table's first withdrawal column). A strategy with Social Security on top withdraws more than one it comes out of. ${ROW}`,
     calculation,
   },
   avgWithdrawal: {
     label: "Avg/yr",
-    means: `Withdrawn from the portfolio on average a year in retirement; each year is put in the figure's dollars before averaging. ${ROW}`,
+    means: `Withdrawn from your investments on average a year in retirement; each year is put in the figure's dollars before averaging. ${ROW}`,
     calculation,
   },
   minWithdrawal: {
     label: "Min/yr",
-    means: `The smallest yearly withdrawal from the portfolio in retirement. ${ROW}`,
+    means: `The smallest yearly withdrawal from your investments in retirement. ${ROW}`,
     calculation,
   },
   maxWithdrawal: {
     label: "Max/yr",
-    means: `The largest yearly withdrawal from the portfolio in retirement. ${ROW}`,
+    means: `The largest yearly withdrawal from your investments in retirement. ${ROW}`,
     calculation,
   },
   legacy: {

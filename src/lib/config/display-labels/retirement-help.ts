@@ -16,7 +16,7 @@ export const HEALTHCARE_TIPS = {
   irmaa:
     "Medicare adds a surcharge to Part B and Part D when your income for Medicare's limits (MAGI) goes over a cliff. Crossing a cliff by $1 costs $1,000-$6,900+/year per person. The projection charges each retired person the surcharge from the month they turn 65, whether this is on or off. Simple tax mode has no filing status and charges none. On: Roth conversions stop below the next cliff.",
   irmaaSurcharge:
-    "Covers only the income-based surcharge. Standard Part B and D premiums aren't modeled: put them in your budget. On top of your budget, the surcharge raises what the year needs from the portfolio; with a percentage-of-balance strategy it comes out of what the withdrawal delivers, and Guyton-Klinger's withdrawal rate doesn't count it.",
+    "Covers only the income-based surcharge. Standard Part B and D premiums aren't modeled: put them in your budget. On top of your budget, the surcharge raises what the year needs from your investments; with a percentage-of-balance strategy it comes out of what the withdrawal delivers, and Guyton-Klinger's withdrawal rate doesn't count it.",
 };
 
 /** The Retirement budget section's tips. */

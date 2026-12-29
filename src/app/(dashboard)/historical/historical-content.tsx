@@ -417,7 +417,7 @@ function HistoricalTable({
                 colSpan={1 + portfolioBreakdownCols.length}
               >
                 <span className="inline-flex items-center gap-1">
-                  Portfolio Breakdown
+                  Investment Breakdown
                   <ColumnGroupLink
                     href="/brokerage"
                     title="View Portfolio page"
@@ -514,7 +514,7 @@ function HistoricalTable({
             )}
             {showPortfolio && (
               <>
-                <ColHeader border>Portfolio</ColHeader>
+                <ColHeader border>Investments</ColHeader>
                 {portfolioBreakdownCols.map((col) => (
                   <ColHeader key={col.key}>{col.label}</ColHeader>
                 ))}
@@ -588,7 +588,7 @@ function HistoricalTable({
                           side="bottom"
                           maxWidth={300}
                           lines={[
-                            `Portfolio: ${formatCurrency(row.portfolioTotal)}`,
+                            `Investments: ${formatCurrency(row.portfolioTotal)}`,
                             `Cash: ${currencyOrDash(enteredCash(row))}`,
                             `House: ${formatCurrency(row.houseValue)}`,
                             ...(row.otherAssets > 0

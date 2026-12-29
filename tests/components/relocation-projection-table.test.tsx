@@ -96,7 +96,7 @@ const homeRow = () =>
   screen.getByRole("cell", { name: String(HOME_YEAR) }).closest("tr")!;
 const marked = () => ({
   row: homeRow().className.includes("bg-orange-50"),
-  cash: screen.queryByTitle(/^Portfolio: /) !== null,
+  cash: screen.queryByTitle(/^Investments: /) !== null,
 });
 
 describe("RelocationProjectionTable", () => {
@@ -190,8 +190,8 @@ describe("RelocationProjectionTable", () => {
     expect(within(homeRow()).getAllByRole("cell")[7]!.textContent).toBe(
       "$4,000.00/mo$",
     );
-    expect(screen.getByTitle(/^Portfolio: /).title).toBe(
-      "Portfolio: -$60,000.00",
+    expect(screen.getByTitle(/^Investments: /).title).toBe(
+      "Investments: -$60,000.00",
     );
     expect(screen.queryByRole("switch", { name: "Today's $" })).toBeNull();
   });

@@ -161,9 +161,9 @@
   "Wealth score at cost basis": 0.534722,
   "Accumulator score": 0.337719,
   "Accumulator score at cost basis": 0.337719,
-  "Compared with January 1: then": {"Investment Portfolio":76500,"Home Value":0,"Cash":6000,"Other Assets":0,"Mortgage":0,"Other Liabilities":-14000},
-  "Compared with January 1: now": {"Investment Portfolio":85000,"Home Value":0,"Cash":6000,"Other Assets":0,"Mortgage":0,"Other Liabilities":-14000},
-  "Compared with January 1: change": {"Investment Portfolio":8500,"Home Value":0,"Cash":0,"Other Assets":0,"Mortgage":0,"Other Liabilities":0},
+  "Compared with January 1: then": {"Investments":76500,"Home Value":0,"Cash":6000,"Other Assets":0,"Mortgage":0,"Other Liabilities":-14000},
+  "Compared with January 1: now": {"Investments":85000,"Home Value":0,"Cash":6000,"Other Assets":0,"Mortgage":0,"Other Liabilities":-14000},
+  "Compared with January 1: change": {"Investments":8500,"Home Value":0,"Cash":0,"Other Assets":0,"Mortgage":0,"Other Liabilities":0},
   "By year: net worth": {"2025":68500,"2026":77000},
   "By year: assets": {"2025":82500,"2026":91000},
   "By year: liabilities": {"2025":14000,"2026":14000},
@@ -401,7 +401,7 @@
   }
  },
  "Simulation": {
-  "Portfolio Survival": 1,
+  "Investment Survival": 1,
   "Lifetime Stability": 0,
   "Runs that fail, by reason": {"depleted":0,"shortfall":0},
   "Age a failing run fails, middle": null,
