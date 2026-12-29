@@ -30,18 +30,14 @@ import { NIIT_RATE, NIIT_THRESHOLDS } from "@/lib/config/niit";
 import { computeNiit } from "@/lib/pure/tax/niit";
 import { SS_TAX_THRESHOLDS } from "@/lib/config/ss-tax";
 import { getIrmaaCost, getNextIrmaaCliff } from "@/lib/config/irmaa-tables";
-import { getAcaSubsidyCliff } from "@/lib/config/aca-tables";
 import {
   UNIFORM_LIFETIME_TABLE,
   getRmdStartAge,
 } from "@/lib/config/rmd-tables";
 
 /** The shipped tables these values come from (tax-data/us-federal/). */
-const {
-  ltcgBrackets: LTCG_BRACKETS,
-  irmaaBrackets: IRMAA_BRACKETS,
-  fplByHousehold: FPL_BY_HOUSEHOLD,
-} = shippedTaxTables(2026);
+const { ltcgBrackets: LTCG_BRACKETS, irmaaBrackets: IRMAA_BRACKETS } =
+  shippedTaxTables(2026);
 
 // ============================================================================
 // Part 1: Freshness checks — do any parameters need updating?
@@ -66,7 +62,6 @@ describe("Tax parameter freshness", () => {
       "Tax-data file (brackets, limits, deductions, LTCG)",
     );
     expect(names).toContain("IRMAA brackets (seed)");
-    expect(names).toContain("ACA Federal Poverty Level");
     expect(names).toContain("SS taxation thresholds");
     expect(names).toContain("RMD Uniform Lifetime Table");
     expect(names).toContain("RMD start age rules (SECURE 2.0)");
@@ -401,29 +396,6 @@ describe("IRMAA bracket values", () => {
 
   it("getNextIrmaaCliff returns null when above all tiers", () => {
     expect(getNextIrmaaCliff(800000, "MFJ", IRMAA_BRACKETS)).toBeNull();
-  });
-});
-
-describe("ACA FPL values", () => {
-  // Source: HHS Federal Register (2026 projected)
-  it("single person FPL = $15,650", () => {
-    expect(FPL_BY_HOUSEHOLD[1]).toBe(15650);
-  });
-
-  it("2-person FPL = $21,150", () => {
-    expect(FPL_BY_HOUSEHOLD[2]).toBe(21150);
-  });
-
-  it("FPL increases by ~$5,500 per additional person", () => {
-    for (let size = 2; size <= 8; size++) {
-      const diff = FPL_BY_HOUSEHOLD[size]! - FPL_BY_HOUSEHOLD[size - 1]!;
-      expect(diff).toBeGreaterThan(5000);
-      expect(diff).toBeLessThan(6000);
-    }
-  });
-
-  it("400% FPL cliff for 2-person household = $84,600", () => {
-    expect(getAcaSubsidyCliff(2, FPL_BY_HOUSEHOLD)).toBe(21150 * 4);
   });
 });
 

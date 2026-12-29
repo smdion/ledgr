@@ -17,7 +17,6 @@ function decumYear(
     rmdOverrodeRouting: false,
     rmdShortfallAmount: 0,
     irmaaCost: 0,
-    acaStatus: "kept",
     rothConversionAmount: 0,
     ...overrides,
   } as unknown as EngineDecumulationYear;
@@ -52,13 +51,12 @@ describe("buildYearTableRows", () => {
       [
         decumYear({
           irmaaCost: 500,
-          acaStatus: "lost",
           rothConversionAmount: 10000,
         }),
       ],
       noopDeflate,
     );
-    expect(rows[0]!.flags).toEqual(["IRMAA", "ACA lost", "Roth conversion"]);
+    expect(rows[0]!.flags).toEqual(["IRMAA", "Roth conversion"]);
   });
 
   it("produces no flags for an unremarkable year", () => {

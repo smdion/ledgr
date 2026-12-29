@@ -116,8 +116,7 @@ export const irmaaBracketsSchema = z
 
 // ── fpl_by_household ────────────────────────────────────────────
 
-/** fpl_by_household.amounts: FPL dollars by household size, all 8 keys required since
- *  getAcaSubsidyCliff throws on a missing size. */
+/** fpl_by_household.amounts: poverty-level (FPL) dollars by household size, all 8 as published. */
 export const fplByHouseholdAmountsSchema = z.object({
   "1": z.number(),
   "2": z.number(),

@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**446 procedures across 33 routers.**
+**441 procedures across 33 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -465,11 +465,6 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `settings.contributionLimits.resetToShipped` | mutation | `adminTaxTableProcedure` | `settings/tax-limits.ts`    | Hand a shipped figure back: the reconcile restores the shipped value now and keeps it current.                                                              |
 | `settings.contributionLimits.update`         | mutation | `adminTaxTableProcedure` | `settings/tax-limits.ts`    | Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone.                                                     |
 | `settings.createLocalAdmin`                  | mutation | `publicProcedure`        | `settings/onboarding.ts`    | Create the first local admin. Public (no session yet); allowed only while `firstRunState` says one is needed, rechecked under a transaction lock.           |
-| `settings.fplByHousehold.create`             | mutation | `adminProcedure`         | `settings/tax-limits.ts`    | A new figure: carried when `carried`, else the household's own, confirmed.                                                                                  |
-| `settings.fplByHousehold.delete`             | mutation | `adminProcedure`         | `settings/tax-limits.ts`    | Refused for a figure Ledgr ships (Reset to default instead).                                                                                                |
-| `settings.fplByHousehold.list`               | query    | `protectedProcedure`     | `settings/tax-limits.ts`    | Every poverty-level (FPL) row, each marked whether Ledgr ships it.                                                                                          |
-| `settings.fplByHousehold.resetToShipped`     | mutation | `adminProcedure`         | `settings/tax-limits.ts`    | Hand a shipped figure back: the reconcile restores the shipped value now and keeps it current.                                                              |
-| `settings.fplByHousehold.update`             | mutation | `adminProcedure`         | `settings/tax-limits.ts`    | Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone.                                                     |
 | `settings.getDataFreshness`                  | query    | `protectedProcedure`     | `settings/admin.ts`         | The latest snapshot's date and the performance and basis last-updated stamps.                                                                               |
 | `settings.getFirstRunState`                  | query    | `publicProcedure`        | `settings/onboarding.ts`    | Signed-out callers read this too: /login and the wizard offer "Create the first admin" only while it says so.                                               |
 | `settings.getOidcStatus`                     | query    | `publicProcedure`        | `settings/onboarding.ts`    | Test whether OIDC (Authentik) is configured and reachable. Checks env vars and fetches the issuer's well-known endpoint.                                    |

@@ -33,17 +33,14 @@ export function drawNiit(
   wagesAndTaxableSS: number,
   filingStatus: ReturnFilingStatus | null | undefined,
 ): number {
-  const magi = yearMagi(
-    {
-      wages: 0,
-      traditionalDraws: draw.totalTraditionalWithdrawal,
-      rothTaxableGrowth: draw.rothTaxableGrowth,
-      rothConversions: 0,
-      realizedGains: draw.brokerageGainsPortion,
-      socialSecurity: { taxable: wagesAndTaxableSS },
-    },
-    "niit",
-  );
+  const magi = yearMagi({
+    wages: 0,
+    traditionalDraws: draw.totalTraditionalWithdrawal,
+    rothTaxableGrowth: draw.rothTaxableGrowth,
+    rothConversions: 0,
+    realizedGains: draw.brokerageGainsPortion,
+    socialSecurity: { taxable: wagesAndTaxableSS },
+  });
   return filingStatus
     ? computeNiit(magi, draw.brokerageGainsPortion, filingStatus)
     : 0;

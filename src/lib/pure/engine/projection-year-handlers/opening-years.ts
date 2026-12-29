@@ -43,7 +43,7 @@ export function runOpeningYears(
     const [income] = state.taxYears.values();
     if (!income) return { state, next };
     const opening = next - 1;
-    const due = seniorDeductionOn(opening, yearMagi(income, "seniorDeduction"));
+    const due = seniorDeductionOn(opening, yearMagi(income));
     const gap = due - taken;
     if (!closest || Math.abs(gap) < Math.abs(closest.gap))
       closest = { gap, ran: { state, next } };

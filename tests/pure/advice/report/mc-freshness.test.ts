@@ -28,7 +28,7 @@ describe("checkReportGate", () => {
     expect(result).toEqual({ ok: false, failure: "not-baseline-scenario" });
   });
 
-  it("blocks Simple tax mode (no RMDs/Roth conversions/ACA-IRMAA effects modeled at all under Simple)", () => {
+  it("blocks Simple tax mode (no RMDs/Roth conversions/IRMAA effects modeled at all under Simple)", () => {
     const result = checkReportGate(baseInput({ simulationTaxMode: "simple" }));
     expect(result).toEqual({ ok: false, failure: "simple-tax-mode" });
   });

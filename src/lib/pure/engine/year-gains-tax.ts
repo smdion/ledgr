@@ -78,7 +78,7 @@ export function yearGainsTax(year: GainsYear, gains: number): number {
   const taxAt = (sold: number) => {
     const income = incomeAt(year, sold);
     // The year's ordinary income: its AGI less its gains.
-    const ordinary = yearMagi({ ...income, realizedGains: 0 }, "niit");
+    const ordinary = yearMagi({ ...income, realizedGains: 0 });
     return (
       ordinaryTax(ordinary) +
       scheduleDGainsTax(
@@ -88,7 +88,7 @@ export function yearGainsTax(year: GainsYear, gains: number): number {
         taxRates,
         estimateEffectiveTaxRate,
       ) +
-      computeNiit(yearMagi(income, "niit"), sold, filingStatus)
+      computeNiit(yearMagi(income), sold, filingStatus)
     );
   };
   const before = year.income.realizedGains;

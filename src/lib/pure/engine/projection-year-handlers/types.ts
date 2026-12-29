@@ -273,7 +273,6 @@ export type YearTaxTables = {
   grownLtcgBrackets: ReturnType<typeof growLtcgBrackets>;
   grownIrmaaBracketsForCheck: ReturnType<typeof growIrmaaBrackets>;
   grownIrmaaBracketsForCap: ReturnType<typeof growIrmaaBrackets>;
-  fplGrowthFactor: number;
 };
 
 /** A decumulation year's facts, settled before its first draw: each stage

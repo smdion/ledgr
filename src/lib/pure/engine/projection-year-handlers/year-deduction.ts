@@ -14,7 +14,7 @@ export function yearStandardDeduction(
   taxGrowth: number,
 ) {
   const last = [...state.taxYears.values()].at(-1);
-  const magi = last ? yearMagi(last, "seniorDeduction") : 0;
+  const magi = last ? yearMagi(last) : 0;
   const onMagi = deductionsOnMagi(input, of, magi);
   const seniorDeduction = last
     ? onMagi.seniorDeduction

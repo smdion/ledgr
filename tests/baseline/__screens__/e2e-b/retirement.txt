@@ -346,7 +346,7 @@ Accumulation Engine?
 Routes contributions across 401k, IRA, HSA, and brokerage using waterfall, percentage, or per-account specs. Handles IRS limit growth, catch-up contributions (SECURE 2.0), employer matches, Roth/Traditional splits, and overflow to brokerage.
 Full methodology →
 Decumulation Engine?
-Computes annual need (budget × inflation − Social Security from each person's start age), grosses up for taxes, and routes withdrawals via bracket filling (Traditional to bracket cap, then whichever of Roth or Brokerage is cheaper that year, HSA last). Enforces RMDs, optional Roth conversions, 8 dynamic spending strategies (Morningstar), and IRMAA/ACA cliff awareness.
+Computes annual need (budget × inflation − Social Security from each person's start age), grosses up for taxes, and routes withdrawals via bracket filling (Traditional to bracket cap, then whichever of Roth or Brokerage is cheaper that year, HSA last). Enforces RMDs, optional Roth conversions, 8 dynamic spending strategies (Morningstar), and IRMAA cliff awareness.
 Full methodology →
 Why Trust These Numbers??
 Calibrated against the Trinity Study, cFIREsim backtesting, the IRS's published tax tables, and institutional asset data. Backed by thousands of automated tests, including mathematical invariants checked against random inputs.
@@ -371,6 +371,7 @@ Timing inside a year: contributions earn a full year of growth, and retirement w
 In the year the last of you retires, pay is taken to cover spending in the months you work, even if you spend more.
 Itemized deductions: every year takes the standard deduction.
 Standard Medicare Part B and D premiums: only the income surcharge is counted, so put them in your Retirement budget.
+Health insurance before 65: Ledgr doesn't price it, or a marketplace (ACA) subsidy, so put the premium you expect to pay in your Retirement budget.
 The senior deduction after the first year is phased out on the year before's income, so tax can read high the year after you stop work.
 Tax credits, such as the child tax credit: none is subtracted, so the tax shown can be more than you'd owe.
 If you reach the 401(k) limit before December and your employer doesn't true up, you can lose match. Ledgr spreads contributions over every paycheck, so it doesn't show this.

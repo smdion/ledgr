@@ -46,9 +46,8 @@ const base = {
     ],
   },
   irmaaBracketData: { MFJ: [{ magiThreshold: 200000, annualSurcharge: 1000 }] },
-  fplByHousehold: { 1: 15000, 2: 20000 },
   latestTaxYear: 2026,
-  sectionYears: { withholding: 2026, ltcg: 2026, irmaa: 2026, fpl: 2026 },
+  sectionYears: { withholding: 2026, ltcg: 2026, irmaa: 2026 },
   taxParamsVersion: 1,
   accumulationExpenses: 80000,
   decumulationExpenses: 80000,
@@ -185,7 +184,6 @@ describe("buildDistributionTaxRates", () => {
             withholding: 2025,
             ltcg: 2025,
             irmaa: 2025,
-            fpl: 2025,
           },
         },
       ],
@@ -240,7 +238,6 @@ describe("answer key: buildDistributionTaxRates per status, shipped 2026 limits"
       )!.brackets,
       ltcgBracketData: tables.ltcgBrackets,
       irmaaBracketData: tables.irmaaBrackets,
-      fplByHousehold: tables.fplByHousehold,
     });
 
   // Standard deduction: RP25 § 4.14(1) (16,100 / 32,200 / 24,150). Age

@@ -158,9 +158,7 @@ describe("projection router — computeTaxProjection", () => {
   });
 
   // The figures that move, by name, and the ones that don't, once. The
-  // 401k saves 20% of pay until 65. This household has ACA awareness off, so
-  // every row is "not checked" with no "ACA lost" flag (verdict N8;
-  // answer-key ret/A31, `tests/pure/advice/report/aca-irmaa-narrative.test.ts`).
+  // 401k saves 20% of pay until 65.
   it("every TaxYearRow's figures, by name", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedTaxOptHousehold(db);
@@ -184,16 +182,12 @@ describe("projection router — computeTaxProjection", () => {
       // What holds on every row.
       for (const r of res.rows) {
         expect(r).toMatchObject({
-          acaMagiHeadroom: 0,
-          acaSubsidyPreserved: false,
-          acaStatus: "not_checked",
           irmaaSurcharge: 0,
           qcdAmount: 0,
           rmdShortfall: 0,
           unmetNeed: 0,
           balanceByTaxType: { hsa: 0 },
         });
-        expect(r.flags).not.toContain("ACA lost");
       }
       // 2057 is the claim year: Social Security from the June birth month,
       // 77,252.48 × 7/12 = 45,063.95.

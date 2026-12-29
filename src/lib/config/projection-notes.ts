@@ -129,14 +129,6 @@ export type ProjectionReason =
       surcharge: number;
       magiYear: number;
       magi: number;
-    }
-  /** MAGI over the ACA subsidy cliff; `brokerageCovers`: less brokerage gain would avoid it. */
-  | {
-      kind: "aca-subsidy-lost";
-      magi: number;
-      cliff: number;
-      over: number;
-      brokerageCovers: boolean;
     };
 
 /** A run's or a year's note: the engine's own reason, or a sentence the input's builder wrote. */

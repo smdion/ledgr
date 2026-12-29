@@ -39,7 +39,6 @@ describe("retiredGoalDraws: a year with no goal", () => {
   it("adds nothing to the row and records the year as priced", () => {
     const { drawn, taxYears } = run(1);
     expect(drawn.onRow).toEqual({});
-    expect(drawn.income).toEqual(income);
     expect(taxYears.get(2027)).toEqual(income);
     expect(drawn.taxYear).toEqual({
       year: 2027,

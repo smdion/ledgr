@@ -53,13 +53,5 @@ export function buildActionItems(
     });
   }
 
-  const acaLostYears = decumulationYears.filter((y) => y.acaStatus === "lost");
-  if (acaLostYears.length > 0) {
-    items.push({
-      title: "Review income timing around your ACA subsidy cliff",
-      detail: `Your ACA premium subsidy is projected to be lost in ${acaLostYears.length} year${acaLostYears.length !== 1 ? "s" : ""}. Adjusting withdrawal timing, Roth conversion amounts, or capital-gains realization in those years could help preserve it.`,
-    });
-  }
-
   return { items, disclosures: [...projectionResult.warnings] };
 }

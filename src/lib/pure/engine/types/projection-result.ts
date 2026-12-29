@@ -234,14 +234,9 @@ export type ProjectionInput = {
   returnFilerPersonId?: number;
   /** When true, cap Roth conversions to stay below the next IRMAA cliff (default: true when IRMAA awareness is on). */
   irmaaAwareRothConversions?: boolean;
-  /** Enable ACA subsidy awareness (pre-65): report MAGI headroom below the subsidy cliff and warn when a year crosses it; never caps MAGI. */
-  enableAcaAwareness?: boolean;
-  /** Household size for ACA FPL calculation (none sent: `acaHouseholdSize`). */
-  householdSize?: number;
   /** The household's people, one person included; EnginePerson says each field. */
   people: EnginePerson[];
-  /** Per-person birth years (IRMAA when ANY is ≥65, ACA when ALL are <65);
-   *  without them, ages come from `currentAge`. */
+  /** Per-person birth years (IRMAA when ANY is ≥65); without them, ages come from `currentAge`. */
   perPersonBirthYears?: number[];
   /** The Retirement budget (today's $): spending resets to it, inflated, at retirement. */
   decumulationAnnualExpenses: number;
@@ -490,15 +485,9 @@ export type EngineDecumulationYear = YearRowBase & {
   irmaaCost: number;
   /** What of `irmaaCost` is charged on top of the budget (a part the year can't pay is in `unmetNeed`); absent when none. */
   irmaaPaid?: number;
-  // --- ACA fields ---
-  acaStatus: "kept" | "lost" | "not_checked";
-  /** @deprecated `acaStatus === "kept"`, kept for API clients; read `acaStatus`. */
-  acaSubsidyPreserved: boolean;
-  /** MAGI headroom below ACA cliff ($0 if not applicable). */
-  acaMagiHeadroom: number;
   /** The year's savings goals, drawn from Portfolio money (`retiredGoalDraws`); absent with none. */
   brokerageGoalWithdrawals?: BrokerageGoalDraw[];
-  /** Per-year notes (cap hits, RMDs, ACA); never the year's unmet need (`unmetNeed`). */
+  /** Per-year notes (cap hits, RMDs, IRMAA); never the year's unmet need (`unmetNeed`). */
   warnings: ProjectionNote[];
 };
 

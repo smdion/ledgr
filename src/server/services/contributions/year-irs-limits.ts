@@ -52,7 +52,6 @@ export async function readYearsIrsLimits(
         withholdingBrackets: [],
         ltcgBrackets: [],
         irmaaBrackets: [],
-        fpl: [],
       },
       year,
     );

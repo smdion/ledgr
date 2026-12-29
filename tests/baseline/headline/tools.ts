@@ -150,7 +150,6 @@ export function taxOptimizationFigures(read: Read) {
       "Income from other accounts": (y) => y.income.otherWithdrawal,
       "Income from required withdrawals": (y) =>
         y.income.requiredMinimumDistribution,
-      "Room under the marketplace limit": (y) => y.acaMagiHeadroom,
     }),
     "Conversion bracket suggested": bracket?.recommendedTarget,
     "Conversion bracket now": bracket?.currentTarget,

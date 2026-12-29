@@ -28,7 +28,6 @@ export type TaxYearInput = {
   bracketData: { threshold: number; baseWithholding: number; rate: number }[];
   ltcgBracketData: NonNullable<ResolvedTax["ltcgByStatus"]>;
   irmaaBracketData: NonNullable<ResolvedTax["irmaaByStatus"]>;
-  fplByHousehold: NonNullable<ResolvedTax["fplByHousehold"]>;
   latestTaxYear: number;
   /** The year each table came from (resolveTaxParams `sectionYears`, every table complete). */
   sectionYears: Record<TaxSection, number>;
@@ -77,7 +76,6 @@ function yearTables(
     bracketData,
     ltcgBracketData,
     irmaaBracketData,
-    fplByHousehold,
     latestTaxYear,
     sectionYears,
   }: TaxYearInput,
@@ -90,12 +88,10 @@ function yearTables(
     taxBrackets: bracketData.length > 0 ? bracketData : undefined,
     ltcgBrackets: ltcgBracketData,
     irmaaBrackets: irmaaBracketData,
-    fplByHousehold: fplByHousehold,
     // Each table's own year (taxTableYears grows each from it).
     taxBracketsYear: sectionYears.withholding,
     ltcgBracketsYear: sectionYears.ltcg,
     irmaaBracketsYear: sectionYears.irmaa,
-    fplYear: sectionYears.fpl,
     // Paired with `ltcgStackBase` (tax/ltcg.ts): LTCG lookups need taxable income. From
     // `contribution_limits`; undefined when not seeded, and the LTCG helper subtracts 0.
     standardDeduction: deductionTerms.basic,

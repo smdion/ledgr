@@ -1,5 +1,4 @@
 import type { Db, DbOrTx } from "@/lib/db";
-import { HOUSEHOLD_SIZE_MAX } from "@/lib/config/aca-tables";
 import { returnFilingStatusSchema } from "@/lib/config/filing-status.schema";
 import { eq, and, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
@@ -29,7 +28,6 @@ import {
 import { formatPercent } from "@/lib/utils/percent";
 import { formatList } from "@/lib/utils/format-list";
 import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
-import { listAppSettings } from "@/server/data/settings";
 import {
   adoptFirstRetirementProfile,
   lockFirstRetirementProfile,
@@ -43,7 +41,6 @@ import { withStoredUnknownEntries } from "@/server/services/projection/saved-ove
 import {
   DEFAULT_IRMAA_ON_TOP_OF_BUDGET,
   DEFAULT_ROTH_BRACKET_OVERLAY,
-  newRowAcaHouseholdSize,
   type RetirementSettingsInsert,
 } from "@/server/services/profiles/retirement-settings-row";
 
@@ -121,8 +118,6 @@ export const retirementSettingsInput = z.object({
   /** IRMAA surcharges on top of the budget rather than inside it. */
   irmaaOnTopOfBudget: z.boolean().optional(),
   gapYearStopSaving: z.boolean().optional(),
-  enableAcaAwareness: z.boolean().optional(),
-  householdSize: z.number().int().min(1).max(HOUSEHOLD_SIZE_MAX).optional(),
   filingStatus: returnFilingStatusSchema.nullable().optional(),
 });
 
@@ -291,16 +286,6 @@ export async function upsertRetirementSettings(
           ? (existing[0]?.filingStatus ?? null)
           : input.filingStatus,
     };
-    const newRowHouseholdSize =
-      existing.length > 0 || resolvedInput.householdSize !== undefined
-        ? resolvedInput.householdSize
-        : newRowAcaHouseholdSize({
-            rowStatus: resolvedInput.filingStatus,
-            people: await tx
-              .select({ id: schema.people.id })
-              .from(schema.people),
-            appSettings: await listAppSettings(tx),
-          });
     const saved =
       existing.length > 0
         ? await tx
@@ -319,7 +304,6 @@ export async function upsertRetirementSettings(
             .values({
               ...resolvedInput,
               ...newRowFields(input),
-              householdSize: newRowHouseholdSize,
               rothBracketOverlay:
                 resolvedInput.rothBracketOverlay ??
                 DEFAULT_ROTH_BRACKET_OVERLAY,

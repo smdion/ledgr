@@ -70,8 +70,6 @@ export function makeSettings(overrides: Partial<Settings> = {}): Settings {
     enableIrmaaAwareness: false,
     irmaaOnTopOfBudget: false,
     gapYearStopSaving: false,
-    enableAcaAwareness: false,
-    householdSize: 1,
     filingStatus: "Single",
     filingStatusExplicit: null,
     standardDeduction: null,

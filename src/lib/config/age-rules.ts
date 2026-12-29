@@ -26,6 +26,6 @@ export const AGE_RULES = {
 
 export type AgeRuleKey = keyof typeof AGE_RULES;
 
-/** Medicare's age (Social Security Act §226): IRMAA starts, ACA subsidies end.
+/** Medicare's age (Social Security Act §226): IRMAA starts.
  *  It runs from a month, not a year: lib/pure/household/medicare.ts. */
 export const MEDICARE_AGE = 65;

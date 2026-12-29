@@ -111,7 +111,7 @@ export function ContributionMethodologySection({
                       ? `waterfall (${withdrawalOrder.map((c) => getAccountTypeConfig(c).displayLabel).join(" →")})`
                       : "percentage split"}
                   . Enforces RMDs, optional Roth conversions, 8 dynamic spending
-                  strategies (Morningstar), and IRMAA/ACA cliff awareness.
+                  strategies (Morningstar), and IRMAA cliff awareness.
                 </p>
                 <button
                   type="button"

@@ -18,10 +18,13 @@ import {
 
 /** Columns the upsert doesn't take: the row id, the distribution tax
  *  rates, which only a copied or restored row carries, and the gap-year draw
- *  switch, which nothing reads (the column stays until the bridge release). */
+ *  switch and the marketplace check's two settings, which nothing reads (the
+ *  columns stay until the bridge release). */
 const NOT_UPSERTED = [
   "id",
   "gapYearDraws",
+  "enableAcaAwareness",
+  "householdSize",
   "distributionTaxRateTraditional",
   "distributionTaxRateRoth",
   "distributionTaxRateHsa",

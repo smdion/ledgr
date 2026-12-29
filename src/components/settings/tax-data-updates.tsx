@@ -156,9 +156,9 @@ function HowItWorks() {
           <strong>Where the figures come from.</strong> Every yearly figure
           Ledgr&apos;s tax math uses — IRS contribution limits and other yearly
           amounts, withholding tables (Publication 15-T), capital-gains and
-          Medicare (IRMAA) brackets, ACA poverty levels — is taken from the
-          published IRS, Social Security, Medicare and HHS notices. Ledgr keeps
-          them in its tax-data file, each figure with its source.
+          Medicare (IRMAA) brackets — is taken from the published IRS, Social
+          Security and Medicare notices. Ledgr keeps them in its tax-data file,
+          each figure with its source.
         </p>
         <p>
           <strong>When they arrive.</strong> Each time Ledgr starts, it checks

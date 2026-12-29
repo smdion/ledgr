@@ -10,7 +10,6 @@ import {
 import * as schema from "@/lib/db/schema";
 import { zNonNegativeDecimalFor } from "@/lib/db/column-bounds";
 import {
-  fplByHouseholdAmountsWriteSchema,
   irmaaBracketsWriteSchema,
   ltcgBracketsWriteSchema,
   taxBracketsWriteSchema,
@@ -67,20 +66,14 @@ const irmaaBracketInput = z.object({
   brackets: irmaaBracketsWriteSchema,
 });
 
-const fplByHouseholdInput = z.object({
-  taxYear: z.number().int().min(2000).max(2100),
-  amounts: fplByHouseholdAmountsWriteSchema,
-});
-
 // --- Procedures ---
 
-/** The five yearly tables, as the status and Add year see them. */
+/** The four yearly tables, as the status and Add year see them. */
 const YEARLY_TABLES = {
   contribution_limits: schema.contributionLimits,
   tax_brackets: schema.taxBrackets,
   ltcg_brackets: schema.ltcgBrackets,
   irmaa_brackets: schema.irmaaBrackets,
-  fpl_by_household: schema.fplByHousehold,
 } as const;
 type YearlyTable = keyof typeof YEARLY_TABLES;
 const yearlyTableSchema = z.enum(
@@ -91,7 +84,6 @@ const yearlyTableSchema = z.enum(
 function carriedName(table: YearlyTable, row: Record<string, unknown>) {
   if (table === "contribution_limits")
     return taxLimitKey(String(row.limitType))?.label ?? String(row.limitType);
-  if (table === "fpl_by_household") return "Poverty levels by household size";
   const status = String(row.filingStatus);
   if (table === "tax_brackets")
     return `${status} withholding${row.w4Checkbox ? " (W-4 box 2(c))" : ""}`;
@@ -547,88 +539,6 @@ export const taxLimitsProcedures = {
           .update(schema.irmaaBrackets)
           .set({ origin: "seed", sourceVersion: 0, confirmedAt: null })
           .where(eq(schema.irmaaBrackets.id, input.id));
-        await reconcileReferenceData(ctx.db);
-      }),
-  }),
-
-  fplByHousehold: createTRPCRouter({
-    /** Every poverty-level (FPL) row, each marked whether Ledgr ships it. */
-    list: protectedProcedure.query(async ({ ctx }) => {
-      const rows = await ctx.db
-        .select()
-        .from(schema.fplByHousehold)
-        .orderBy(asc(schema.fplByHousehold.taxYear));
-      const shipped = await shippedData(ctx.db);
-      return rows.map((r) => ({
-        ...r,
-        shipped: isShipped("fpl_by_household", r, shipped),
-      }));
-    }),
-    /** A new figure: carried when `carried`, else the household's own, confirmed. */
-    create: adminProcedure
-      .input(fplByHouseholdInput.extend(carriedInput))
-      .mutation(({ ctx, input: { carried, ...input } }) =>
-        ctx.db
-          .insert(schema.fplByHousehold)
-          .values({ ...input, ...createProvenance(carried) })
-          .returning()
-          .then(firstRow),
-      ),
-    /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
-    update: adminProcedure
-      .input(updateInputOf(fplByHouseholdInput))
-      .mutation(async ({ ctx, input: { id, ...data } }) => {
-        const [before] = await ctx.db
-          .select()
-          .from(schema.fplByHousehold)
-          .where(eq(schema.fplByHousehold.id, id));
-        return ctx.db
-          .update(schema.fplByHousehold)
-          .set({
-            ...data,
-            ...editProvenance(
-              SHIPPED_KEY.fpl_by_household,
-              before,
-              data.amounts,
-            ),
-          })
-          .where(eq(schema.fplByHousehold.id, id))
-          .returning()
-          .then(writtenRow("Poverty level table"));
-      }),
-    /** Refused for a figure Ledgr ships (Reset to default instead). */
-    delete: adminProcedure
-      .input(z.object({ id: zId }))
-      .mutation(async ({ ctx, input }) => {
-        const [row] = await ctx.db
-          .select()
-          .from(schema.fplByHousehold)
-          .where(eq(schema.fplByHousehold.id, input.id));
-        await refuseShippedDelete(ctx.db, "fpl_by_household", row);
-        return ctx.db
-          .delete(schema.fplByHousehold)
-          .where(eq(schema.fplByHousehold.id, input.id));
-      }),
-    /** Hand a shipped figure back: the reconcile restores the shipped value now and keeps it current. */
-    resetToShipped: adminProcedure
-      .input(z.object({ id: zId }))
-      .mutation(async ({ ctx, input }) => {
-        const [row] = await ctx.db
-          .select()
-          .from(schema.fplByHousehold)
-          .where(eq(schema.fplByHousehold.id, input.id));
-        if (
-          !row ||
-          !isShipped("fpl_by_household", row, await shippedData(ctx.db))
-        )
-          throw new TRPCError({
-            code: "BAD_REQUEST",
-            message: "Ledgr doesn't ship this figure.",
-          });
-        await ctx.db
-          .update(schema.fplByHousehold)
-          .set({ origin: "seed", sourceVersion: 0, confirmedAt: null })
-          .where(eq(schema.fplByHousehold.id, input.id));
         await reconcileReferenceData(ctx.db);
       }),
   }),

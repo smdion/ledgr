@@ -52,7 +52,7 @@ export const retirementSettings = sqliteTable(
     /** Withdrawal/spending strategy (see withdrawal-strategies.ts registry). */
     withdrawalStrategy: text("withdrawal_strategy").notNull().default("fixed"),
     /** Within the cost-ranked tier, whether Roth basis or brokerage 0%-LTCG room drains first.
-     *  "brokerage_first" is a household opt-in: those gains still count toward MAGI for ACA/IRMAA,
+     *  "brokerage_first" is a household opt-in: those gains still count toward MAGI for IRMAA,
      *  trading that cost for using the annual 0%-LTCG room sooner. */
     discretionaryWithdrawalOrder: text("discretionary_withdrawal_order")
       .notNull()
@@ -164,11 +164,11 @@ export const retirementSettings = sqliteTable(
     irmaaOnTopOfBudget: integer("irmaa_on_top_of_budget", { mode: "boolean" })
       .notNull()
       .default(false),
-    /** Enable ACA subsidy awareness (pre-65): report MAGI headroom below the subsidy cliff and warn when a year crosses it; never caps MAGI. */
+    /** The removed marketplace (ACA) check's switch: nothing reads it, and the bridge release drops it. */
     enableAcaAwareness: integer("enable_aca_awareness", { mode: "boolean" })
       .notNull()
       .default(false),
-    /** Household size for ACA FPL calculation. */
+    /** The same check's household size: nothing reads it, and the bridge release drops it. */
     householdSize: integer("household_size").notNull().default(2),
     /** Filing status for retirement projections. Null = "Auto": follow
      *  this year's filing status (lib/pure/tax/filing-status.ts — the household

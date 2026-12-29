@@ -3,7 +3,7 @@
  * and year 0 read by later years as a whole tax year. The household and
  * year 0's share are in `answer-key-behaviors.test.ts`'s docblock.
  */
-import { describe, expect, it } from "vitest";
+import { describe, it } from "vitest";
 import { cents } from "../../fixtures/answer-key";
 import { calculateProjection, firstSpendingYear } from "@/lib/pure/engine";
 import { meetsFirstYearNeed } from "@/lib/pure/retirement/coast-fire";
@@ -303,39 +303,6 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
       noTax,
     );
     cents({ y2: retiredRow(ys, 2028).irmaaCost }, { y2: 2_296.8 });
-  });
-
-  // Both 60 (born 1966), on the ACA, no tax: need 100,000, so year 0 draws
-  // 100,000 × 3/12 = 25,000, a rate of 100,000 a year. The ACA credit's
-  // cliff reads the coverage year's whole MAGI against 400% of the
-  // two-person poverty line, 4 × 21,150 = 84,600 (IRC 36B(c)(1)(A)):
-  // 100,000 is over it, so year 0's credit is lost, as 2027's is (the
-  // months left's 25,000 would keep it).
-  it("engine/D2-retired-aca-whole-year [RET-16] year 0's ACA cliff reads its whole year, 100,000 over 84,600: lost", () => {
-    const under65 = [1966, 1966];
-    const ys = years(
-      {
-        decumulationAnnualExpenses: 100_000,
-        asOfDate: OCTOBER,
-        currentAge: 60,
-        birthYear: 1966,
-        perPersonBirthYears: under65,
-        socialSecurityEntries: under65.map((birthYear, i) => ({
-          personId: i + 1,
-          personName: i === 0 ? "Ann" : "Bo",
-          birthYear,
-          startAge: 70,
-          annualAmount: 0,
-        })),
-        enableAcaAwareness: true,
-      },
-      BO_IRA(),
-      noTax,
-    );
-    expect([
-      retiredRow(ys, 2026).acaStatus,
-      retiredRow(ys, 2027).acaStatus,
-    ]).toEqual(["lost", "lost"]);
   });
 
   // A gap year 0 as of December 20 has no months left either: it records

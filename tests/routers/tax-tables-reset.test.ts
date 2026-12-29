@@ -1,5 +1,5 @@
 /**
- * Reset to default, for the four bracket tables (the contribution limits'
+ * Reset to default, for the three bracket tables (the contribution limits'
  * own case is in tax-limits.test.ts): a shipped 2026 row the household
  * changed becomes the household's; Reset to default hands it back to the
  * tax-data file, which puts the shipped figures back. On SQLite, like every
@@ -16,11 +16,6 @@ const createTestCaller = createTestCallerFor({
 });
 
 vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
-
-type Caller = Awaited<ReturnType<typeof createTestCaller>>["caller"];
-type FplAmounts = Parameters<
-  Caller["settings"]["fplByHousehold"]["update"]
->[0]["amounts"];
 
 describe("Reset to default puts each table's shipped figures back", () => {
   it("settings.taxBrackets", () =>
@@ -89,26 +84,5 @@ describe("Reset to default puts each table's shipped figures back", () => {
         origin: "seed",
         brackets: shipped,
       });
-    }));
-
-  it("settings.fplByHousehold", () =>
-    withCaller(createTestCaller, async ({ caller }) => {
-      const find = async () =>
-        (await caller.settings.fplByHousehold.list()).find(
-          (r) => r.taxYear === 2026,
-        )!;
-      const row = await find();
-      const shipped = row.amounts;
-      await caller.settings.fplByHousehold.update({
-        id: row.id,
-        taxYear: 2026,
-        amounts: {
-          ...(shipped as FplAmounts),
-          "1": (shipped as FplAmounts)["1"] + 1,
-        },
-      });
-      expect(await find()).toMatchObject({ origin: "user" });
-      await caller.settings.fplByHousehold.resetToShipped({ id: row.id });
-      expect(await find()).toMatchObject({ origin: "seed", amounts: shipped });
     }));
 });

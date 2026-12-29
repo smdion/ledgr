@@ -26,7 +26,7 @@ export function retiredGoalDraws(
   const income = sold.income ?? before.income;
   const { goalWithdrawals, brokerageWithdrawals } = sold;
   return {
-    ...recordRetiredTaxYear(state, year, { ...before, income }),
+    taxYear: recordRetiredTaxYear(state, year, { ...before, income }),
     onRow: {
       ...(goalWithdrawals.length > 0
         ? { brokerageGoalWithdrawals: goalWithdrawals }

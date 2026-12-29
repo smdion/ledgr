@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * "Reference Data" settings shell. The 5 yearly tax tables share a year toggle listing the union
- * of their years, annotated with coverage ("2027 · 3/5") since each table is resolved separately;
+ * "Reference Data" settings shell. The 4 yearly tax tables share a year toggle listing the union
+ * of their years, annotated with coverage ("2027 · 3/4") since each table is resolved separately;
  * Growth and glide paths and Fixed by Law have no year axis, so the toggle hides for them.
  */
 import { useState } from "react";
@@ -22,7 +22,6 @@ import { ContributionLimitsSettings } from "@/components/settings/contribution-l
 import { TaxBracketsSettings } from "@/components/settings/tax-brackets";
 import { LtcgBracketsSettings } from "@/components/settings/ltcg-brackets";
 import { IrmaaBracketsSettings } from "@/components/settings/irmaa-brackets";
-import { FplByHouseholdSettings } from "@/components/settings/fpl-by-household";
 import { IrsLimitGrowthSetting } from "./irs-limit-growth";
 import { GrowthSettings } from "@/components/growth/growth-settings";
 import { FixedByLaw } from "./fixed-by-law";
@@ -39,11 +38,14 @@ import {
 const SECTIONS = TAX_DATA_SECTIONS;
 type SectionKey = TaxDataSectionKey;
 const SECTION_KEYS = SECTIONS.map((s) => s.key);
+/** A stored section still on the page; one that is gone opens the first. */
+const isSectionKey = (value: string): value is SectionKey =>
+  SECTION_KEYS.some((key) => key === value);
 type TaxYearSectionKey = (typeof TAX_YEAR_SECTIONS)[number]["key"];
 
 /** Top-level tab keys SK_SETTINGS_ACTIVE_TAB may still hold; they seed
- *  SK_SETTINGS_TAX_DATA_SECTION (see settings-content.tsx). Kept apart from SectionKey on purpose,
- *  though the keys are the same. */
+ *  SK_SETTINGS_TAX_DATA_SECTION (see settings-content.tsx). Kept apart from SectionKey on purpose:
+ *  a stored key can name a section that is gone (the poverty levels'). */
 export const OLD_TAX_TAB_KEYS: readonly string[] = [
   "limits",
   "tax",
@@ -64,21 +66,23 @@ export function TaxDataSettings() {
   const { data: taxData } = trpc.settings.taxBrackets.list.useQuery();
   const { data: ltcgData } = trpc.settings.ltcgBrackets.list.useQuery();
   const { data: irmaaData } = trpc.settings.irmaaBrackets.list.useQuery();
-  const { data: fplData } = trpc.settings.fplByHousehold.list.useQuery();
 
   const yearsByTable: Record<TaxYearSectionKey, Set<number>> = {
     limits: new Set((limitsData ?? []).map((r) => r.taxYear)),
     tax: new Set((taxData ?? []).map((r) => r.taxYear)),
     ltcg: new Set((ltcgData ?? []).map((r) => r.taxYear)),
     irmaa: new Set((irmaaData ?? []).map((r) => r.taxYear)),
-    fpl: new Set((fplData ?? []).map((r) => r.taxYear)),
   };
   const tableCount = TAX_YEAR_SECTIONS.length;
 
-  const [section, setSection] = useDeepLinkParam(
+  const [stored, setStored] = useViewChoice<string>(
+    SK_SETTINGS_TAX_DATA_SECTION,
+    "limits",
+  );
+  const [section, setSection] = useDeepLinkParam<SectionKey>(
     SETTINGS_SECTION_PARAM,
     SECTION_KEYS,
-    useViewChoice<SectionKey>(SK_SETTINGS_TAX_DATA_SECTION, "limits"),
+    [isSectionKey(stored) ? stored : "limits", setStored],
   );
   // The growth section and Fixed by Law have no year axis.
   const isYearSection = TAX_YEAR_SECTIONS.some((s) => s.key === section);
@@ -202,14 +206,6 @@ export function TaxDataSettings() {
             className="text-caption text-faint mb-2 block"
           />
           <IrmaaBracketsSettings year={activeYear} />
-        </div>
-        <div className={section === "fpl" ? "" : "hidden"}>
-          <SourceLinks
-            citations={sectionSources?.[String(activeYear)]?.fpl ?? []}
-            label="Source:"
-            className="text-caption text-faint mb-2 block"
-          />
-          <FplByHouseholdSettings year={activeYear} />
         </div>
         <div className={section === "returns" ? "" : "hidden"}>
           <GrowthSettings />

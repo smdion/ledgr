@@ -61,10 +61,6 @@ function seedRows(overrides: Partial<TaxParamsRowSets> = {}): TaxParamsRowSets {
     irmaaBrackets: parseBracketMaps(
       "magiThreshold",
     ) as TaxParamsRowSets["irmaaBrackets"],
-    fpl: [
-      { taxYear: 2025, amounts: { "1": 15650, "2": 21150 } },
-      { taxYear: 2026, amounts: { "1": 15650, "2": 21150 } },
-    ],
     ...overrides,
   };
 }
@@ -213,7 +209,6 @@ describe("resolveTaxParams — onMissing contract", () => {
       withholdingBrackets: [],
       ltcgBrackets: [],
       irmaaBrackets: [],
-      fpl: [],
     };
     expect(() => resolveTaxParams(empty, 2026)).toThrow(
       /no tax reference data/,
@@ -348,7 +343,6 @@ describe("resolveTaxParams — synthetic future year structural invariants", () 
     )
       .filter((b) => b.taxYear === 2026)
       .map((b) => ({ ...b, taxYear: 2027 })),
-    fpl: [{ taxYear: 2027, amounts: { "1": 16000 } }],
   });
 
   const r = resolveTaxParams(synthetic2027, 2027, { onMissing: "throw" });
@@ -413,7 +407,7 @@ describe("resolveTaxParams — no tax_params rows (old-backup restore)", () => {
 
 describe("resolveTaxParams — sectionYears", () => {
   // 2027 IRS limits published; 2027 withholding only partly entered (MFJ
-  // only), no 2027 LTCG/IRMAA/FPL yet.
+  // only), no 2027 LTCG/IRMAA yet.
   const limits2027 = parseLimits()
     .filter((r) => r.taxYear === 2026)
     .map((r) => ({ ...r, taxYear: 2027 }));
@@ -433,7 +427,6 @@ describe("resolveTaxParams — sectionYears", () => {
       withholding: 2026,
       ltcg: 2026,
       irmaa: 2026,
-      fpl: 2026,
     });
     expect(r.missing).toEqual([]);
     expect(r.withholdingBrackets?.Single?.false?.length).toBeGreaterThan(0);
@@ -441,9 +434,7 @@ describe("resolveTaxParams — sectionYears", () => {
   });
 
   it("a profile pinned below every section year uses the oldest complete year", () => {
-    const rows = seedRows({
-      fpl: [{ taxYear: 2026, amounts: { "1": 15650 } }],
-    });
+    const rows = seedRows();
     const r = resolveTaxParams(
       {
         ...rows,
@@ -452,10 +443,7 @@ describe("resolveTaxParams — sectionYears", () => {
       2025,
     );
     expect(r.resolvedYear).toBe(2025);
-    // Only 2026 FPL exists here: use it, don't fall to code.
-    expect(r.sectionYears.fpl).toBe(2026);
-    expect(r.fplByHousehold).toEqual({ 1: 15650 });
-    // Only 2026 IRMAA here too.
+    // Only 2026 IRMAA exists here: use it, don't fall to code.
     expect(r.sectionYears.irmaa).toBe(2026);
   });
 

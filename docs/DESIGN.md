@@ -137,7 +137,7 @@ The first year of a plan is a part year: it counts the months left from the star
 6. The routing: which accounts the withdrawal comes from (`withdrawal-routing/`). Bracket Filling is the default. The required withdrawals are taken first.
 7. The year's tax, priced on what was drawn.
 8. A Roth conversion, when one is set; then the tax is priced again.
-9. Savings-goal draws come out of Portfolio money. The Medicare and marketplace checks run.
+9. Savings-goal draws come out of Portfolio money. The Medicare check runs.
 10. Any unmet need is recorded, and money past the need is reinvested. (The extra from a required withdrawal is reinvested before step 8.) Then the parts grow and the year's row is built.
 
 `assessPlan` (`src/lib/pure/retirement/plan-outcome.ts`) judges the finished run: does retirement money last, and is every year's spending met.
@@ -648,7 +648,7 @@ These changes are decided and not built. Until each lands, the sections above ar
 - A home gets its own record, so a home with no mortgage counts.
 - A household is one or two adults on one return. Anything else gets a clear "not covered" message, and the spouse picker goes.
 - Ledgr says where it stops, on the page where the number is. That covers state income tax, the Roth-only catch-up for high earners, and the total limit on an after-tax 401(k).
-- The marketplace subsidy check and "Maximize QCD" are removed.
+- "Maximize QCD" is removed.
 - Relocation keeps the earliest safe move year. It shows three effects: on the FI target, on the retirement year, and on whether the money lasts.
 - Relocation refuses three shapes at save: a purchase dated before the move, a move after retirement, and a purchase loan with no term. A scenario already saved in one of those shapes opens with a message that names the field to fix, and shows no result. Two wrong figures are fixed: a short loan that counts toward the FI target for ever, and a headline in future dollars beside a table in today's.
 - Each person gets one optional Medicare start month. Blank means the month of the 65th birthday.

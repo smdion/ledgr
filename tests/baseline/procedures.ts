@@ -132,7 +132,6 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "settings.taxBrackets.list" },
   { path: "settings.ltcgBrackets.list" },
   { path: "settings.irmaaBrackets.list" },
-  { path: "settings.fplByHousehold.list" },
   { path: "settings.getDataFreshness" },
   { path: "settings.appSettings.list" },
   { path: "settings.rbacGroups.get" },
