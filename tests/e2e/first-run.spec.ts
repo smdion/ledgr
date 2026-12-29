@@ -93,24 +93,28 @@ test.describe("First run on an empty install", () => {
     await expect(page.getByText("Example Works")).toBeVisible();
     await page.getByRole("button", { name: "Next" }).click();
 
+    // The Dashboard behind the wizard has a Retirement card and, once saved, the same notes.
+    const wizard = page.getByRole("dialog", { name: "Set up Ledgr" });
     await expect(
-      page.getByRole("heading", { name: "Retirement", exact: true }),
+      wizard.getByRole("heading", { name: "Retirement", exact: true }),
     ).toBeVisible();
-    await page.getByLabel("Retirement age").fill("65");
-    await page.getByLabel("Projection through age").fill("95");
-    await page.getByLabel("Retirement budget").fill("48000");
+    await wizard.getByLabel("Retirement age").fill("65");
+    await wizard.getByLabel("Projection through age").fill("95");
+    await wizard.getByLabel("Retirement budget").fill("48000");
     // No weekly request to GitHub from a CI run.
-    await page.getByRole("checkbox").uncheck();
-    await page.getByRole("button", { name: "See your first answer" }).click();
+    await wizard.getByRole("checkbox").uncheck();
+    await wizard.getByRole("button", { name: "See your first answer" }).click();
 
     // Saved, and still open: born 1985 and retiring at 65 with nothing saved.
     await expect(
-      page.getByText(
+      wizard.getByText(
         "With no savings entered yet, your money runs out in 2050 (Avery Example 65).",
       ),
     ).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText(/^Social Security not entered/)).toBeVisible();
-    await page.getByRole("button", { name: "Go to Dashboard" }).click();
+    await expect(
+      wizard.getByText(/^Social Security not entered/),
+    ).toBeVisible();
+    await wizard.getByRole("button", { name: "Go to Dashboard" }).click();
     await expect(page.getByText("Your first answer")).toBeHidden({
       timeout: 30_000,
     });
