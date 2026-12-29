@@ -46,9 +46,10 @@ export function scopedBalances(
 
 /** Deep-copy AccountBalances. */
 export function cloneAccountBalances(a: AccountBalances): AccountBalances {
-  return Object.fromEntries(
-    getAllCategories().map((cat) => [cat, cloneBalance(a[cat])]),
-  ) as AccountBalances;
+  // A plain loop: routing copies the balances several times in every projected year.
+  const copy = {} as AccountBalances;
+  for (const cat of getAllCategories()) copy[cat] = cloneBalance(a[cat]);
+  return copy;
 }
 
 /**
