@@ -4,6 +4,7 @@
  */
 
 import { checksPerMonth } from "@/lib/pure/paycheck/monthly-take-home";
+import { daysInMonth } from "@/lib/utils/date";
 
 /** A savings goal's planned-transaction row; recurring rows repeat
  *  every `recurrenceMonths`. */
@@ -252,7 +253,7 @@ export function upcomingOccurrences(
     for (let k = 0; ; k += every) {
       const y = first.getFullYear();
       const m = first.getMonth() + k;
-      const lastDay = new Date(y, m + 1, 0).getDate();
+      const lastDay = daysInMonth(y + Math.floor(m / 12), (m % 12) + 1);
       const date = new Date(y, m, Math.min(first.getDate(), lastDay));
       // Not `>=`: an unreadable date must end the loop, not repeat forever.
       if (!(date < end)) break;
