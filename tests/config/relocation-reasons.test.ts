@@ -4,8 +4,10 @@ import {
   YEAR_ADJUSTMENT_GAPS,
   type LargePurchaseReadField,
   type RelocationReason,
+  type RelocationRefusal,
 } from "@/lib/config/relocation-reasons";
 import {
+  relocationRefusalText,
   relocationReasonText,
   yearAdjustmentGapLabel,
 } from "@/lib/config/display-labels/relocation";
@@ -45,11 +47,6 @@ const fieldRead = (
   stored,
   read,
 });
-const noLoanTerm = (name: string, year: number): RelocationReason => ({
-  kind: "large-purchase-no-loan-term",
-  name,
-  year,
-});
 const fix = "To change it, remove the purchase and add it again.";
 
 describe("relocationReasonText", () => {
@@ -81,10 +78,6 @@ describe("relocationReasonText", () => {
     [
       { kind: "fi-not-reached-by-retirement", moveYear: 2030 } as const,
       "Moving in 2030, the portfolio doesn't reach the relocation FI target by retirement.",
-    ],
-    [
-      { kind: "move-after-retirement", moveYear: 2060 } as const,
-      "A move in 2060 comes after retirement starts, so the projection keeps today's Retirement budget and counts only the move's large purchases.",
     ],
     [
       leftOut(["Hut"], 2070, -500),
@@ -130,12 +123,32 @@ describe("relocationReasonText", () => {
       fieldRead("Boat", "loanTermYears", -1, 0),
       `Large purchase "Boat", Loan Term: -1 year. A term is a whole number of years from 0 to 50, so it counts as 0 years. ${fix}`,
     ],
-    [
-      noLoanTerm("Boat", 2030),
-      'Large purchase "Boat" is financed with no Loan Term, so it counts as paid in full in 2030. To spread its cost, remove the purchase and add it again with a Loan Term.',
-    ],
   ])("words %j", (reason, text) => {
     expect(relocationReasonText(reason)).toBe(text);
+  });
+});
+
+describe("relocationRefusalText", () => {
+  it.each<[RelocationRefusal, string]>([
+    [
+      {
+        kind: "move-after-retirement",
+        moveYear: 2060,
+        retirementYear: 2055,
+        latestYear: 2054,
+      },
+      "Planned Move Year: 2060 isn't before you retire in 2055, and Relocation doesn't cover a move after retirement. Enter 2054 or earlier, or clear it.",
+    ],
+    [
+      { kind: "purchase-before-move", name: "Hut", year: 2029, moveYear: 2030 },
+      'Purchase Year: Large purchase "Hut" is dated 2029, before the Planned Move Year, 2030. Remove it and add it again dated 2030 or later, or plan the move for 2029 or earlier.',
+    ],
+    [
+      { kind: "purchase-loan-no-term", name: "Boat", year: 2030 },
+      'Loan Term: Large purchase "Boat" is financed with no term. Remove it and add it again with a term of 1 year or more.',
+    ],
+  ])("names the field to fix: %j", (refusal, text) => {
+    expect(relocationRefusalText(refusal)).toBe(text);
   });
 });
 
@@ -162,7 +175,6 @@ describe("every relocation reason", () => {
     leftOut(["Car"], 2040, -1),
     beforeMove("Car", 2029, 2030),
     fieldRead("Car", "loanRate", 2, 1),
-    noLoanTerm("Car", 2030),
   ];
 
   it("has its own sentence, for each side, each gap, the FI target and each large purchase note", () => {

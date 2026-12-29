@@ -38,6 +38,7 @@ import {
   DEFAULT_LOAN_RATE,
   DEFAULT_LOAN_TERM_YEARS,
 } from "@/lib/constants";
+import { relocationRefusalText } from "@/lib/config/display-labels/relocation";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
 import { useCurrentArmColumn } from "./use-current-arm-column";
 import { useRelocationArmBudget } from "./use-relocation-arm-budget";
@@ -315,8 +316,14 @@ export function ToolsContent() {
     relocFiState && "notConfigured" in relocFiState
       ? relocFiState.notConfigured
       : null;
+  const relocRefused =
+    relocFiState && "refused" in relocFiState ? relocFiState.refused : null;
   const relocFi =
-    relocFiState && !("notConfigured" in relocFiState) ? relocFiState : null;
+    relocFiState &&
+    !("notConfigured" in relocFiState) &&
+    !("refused" in relocFiState)
+      ? relocFiState
+      : null;
   // The last answer stays held while the next loads; the cards and the table don't show it.
   const engineResult =
     relocFiQuery.isPending || relocFiQuery.isFetching ? undefined : relocFi;
@@ -438,14 +445,23 @@ export function ToolsContent() {
                 )}
             </div>
 
-            <RelocationMetricsAndBanner
-              result={relocQuery.data.result}
-              engineResult={engineResult}
-              moveYear={relocMoveYear}
-            />
+            {relocRefused ? (
+              <p
+                role="note"
+                className="rounded bg-amber-50 px-3 py-2 text-sm text-amber-600"
+              >
+                {relocationRefusalText(relocRefused)}
+              </p>
+            ) : (
+              <RelocationMetricsAndBanner
+                result={relocQuery.data.result}
+                engineResult={engineResult}
+                moveYear={relocMoveYear}
+              />
+            )}
 
             <RelocationLargePurchases
-              result={relocQuery.data.result}
+              result={relocRefused ? null : relocQuery.data.result}
               engineResult={engineResult}
               relocLargePurchases={relocLargePurchases}
               setRelocLargePurchases={setRelocLargePurchases}
@@ -463,17 +479,19 @@ export function ToolsContent() {
               setRelocAdjForm={setRelocAdjForm}
             />
 
-            <RelocationProjectionTable
-              showRelocAllYears={showRelocAllYears}
-              setShowRelocAllYears={setShowRelocAllYears}
-              relocYearAdjustments={relocYearAdjustments}
-              relocLargePurchases={relocLargePurchases}
-              peopleLookup={peopleLookup}
-              displayAge={displayAge}
-              ageTooltip={ageTooltip}
-              engineResult={engineResult}
-              moveYear={relocMoveYear}
-            />
+            {!relocRefused && (
+              <RelocationProjectionTable
+                showRelocAllYears={showRelocAllYears}
+                setShowRelocAllYears={setShowRelocAllYears}
+                relocYearAdjustments={relocYearAdjustments}
+                relocLargePurchases={relocLargePurchases}
+                peopleLookup={peopleLookup}
+                displayAge={displayAge}
+                ageTooltip={ageTooltip}
+                engineResult={engineResult}
+                moveYear={relocMoveYear}
+              />
+            )}
           </div>
         ) : (
           <RelocationNotReady query={relocQuery} />

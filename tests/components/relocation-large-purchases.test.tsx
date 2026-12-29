@@ -12,7 +12,7 @@ vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 
 type Props = ComponentProps<typeof RelocationLargePurchases>;
 
-const result: Props["result"] = {
+const result: NonNullable<Props["result"]> = {
   current: {
     annualExpenses: 48000,
     leftOverRate: 0.25,

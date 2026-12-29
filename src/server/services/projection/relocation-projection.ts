@@ -2,7 +2,7 @@ import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import { ageStepAt } from "@/server/services/projection/engine-payload/age-steps";
 import { moveProblem } from "@/lib/pure/retirement/relocation-move-verdict";
-import { calculateProjection, isWorkingYear } from "@/lib/pure/engine";
+import { calculateProjection } from "@/lib/pure/engine";
 import { planStartOf } from "@/lib/pure/household/household-timeline";
 import { toNumber } from "@/lib/utils/numbers";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
@@ -35,6 +35,7 @@ import {
   annualScenarioAmounts,
   scenarioYearAdjustments,
 } from "./relocation-adjustments";
+import { refusedRelocation } from "./relocation-refusal";
 
 export async function computeRelocationFiProjection(
   ctx: { db: Db; scope: RequestScope },
@@ -51,6 +52,9 @@ export async function computeRelocationFiProjection(
     moveYear: number | null;
   },
 ) {
+  // A scenario Relocation doesn't cover has no result: the page shows why in its place.
+  const refused = await refusedRelocation(ctx.db, ctx.scope.asOf, input);
+  if (refused) return { refused };
   // Each scenario runs on its own Contribution Profile (null: the active one) and
   // the shared Salary Profile; its payload reads the ids its data was read under.
   const profilesFor = (contributionProfileId: number | null) => ({
@@ -148,8 +152,8 @@ export async function computeRelocationFiProjection(
       : [];
 
   // Moving partway: ONE run from today on the current scenario, switching at moveYear to the
-  // relocation's expenses and contribution profile, and (moving while working) its Retirement
-  // budget; so salary growth, inflation and year-0 contributions keep counting from today.
+  // relocation's expenses, contribution profile and Retirement budget; so salary growth, inflation
+  // and year-0 contributions keep counting from today.
   const currentBase = currentPayload.baseEngineInput;
   const movingCash = purchaseCash(typed.largePurchases, currentBase);
   // A ProfileSwitch doesn't carry routing/splits, so when the resolved relocation
@@ -187,9 +191,8 @@ export async function computeRelocationFiProjection(
         ageStepAt(relocPayload.activeAgeSteps, moveYear),
         ...(relocBase.profileSwitches ?? []).filter((ps) => ps.year > moveYear),
       ],
-      decumulationAnnualExpenses: isWorkingYear(currentBase, moveYear)
-        ? relocBase.decumulationAnnualExpenses
-        : currentBase.decumulationAnnualExpenses,
+      // Every move after year 0 is in a working year: relocationRefusal takes no later one.
+      decumulationAnnualExpenses: relocBase.decumulationAnnualExpenses,
       decumulationDefaults: relocDecumulationDefaults,
       ...movingCash.from(moveYear, withRelocationRouting(moveYear)),
       decumulationOverrides: dbDecumulationOverrides,

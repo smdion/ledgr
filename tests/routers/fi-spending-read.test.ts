@@ -126,7 +126,7 @@ async function readFiTargets(opts: Parameters<typeof seed>[1]) {
       moveYear: null,
     });
     assert(analysis.result);
-    assert(projection && !("notConfigured" in projection));
+    assert(projection && "projectionRows" in projection);
     return {
       netWorth: summary.fiTarget,
       analysis: [

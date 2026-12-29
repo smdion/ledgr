@@ -878,32 +878,6 @@ describe("projection.computeRelocationAnalysis -- large purchases", () => {
     );
   });
 
-  it("a financed purchase with a loan term of 0 counts as paid in full in its year, with a note", async () => {
-    const result = await caller.projection.computeRelocationAnalysis({
-      currentProfileId: profileId,
-      currentBudgetColumn: 0,
-      relocationProfileId: profileId,
-      relocationBudgetColumn: 0,
-      largePurchases: [
-        {
-          name: "Car",
-          purchasePrice: 30000,
-          downPaymentPercent: 0.2,
-          loanRate: 0.06,
-          loanTermYears: 0,
-          purchaseYear: 2027,
-        },
-      ],
-    });
-    const r = result.result!;
-    expect(r.steadyStateMonthlyFromPurchases).toBe(0);
-    expect(r.warnings).toContainEqual({
-      kind: "large-purchase-no-loan-term",
-      name: "Car",
-      year: 2027,
-    });
-  });
-
   it("runs a stored purchase a save refuses as the values it reads, and names each field", async () => {
     const purchase = {
       name: "House",

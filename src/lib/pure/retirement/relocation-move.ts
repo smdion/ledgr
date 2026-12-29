@@ -2,7 +2,6 @@
  *  the earliest safe move), and the figures read from the runs its table's columns show. */
 import type { RelocationReason } from "@/lib/config/relocation-reasons";
 import { firstProjectedYear } from "@/lib/pure/advice/milestones/milestones.shared";
-import { isWorkingYear } from "@/lib/pure/engine";
 import type {
   EngineAccumulationYear,
   ProjectionInput,
@@ -126,7 +125,6 @@ export function shownMove(
  *  It holds working years only, so cash after retirement isn't in the purchases' figure. */
 export function relocationMoveFigures(input: {
   move: ReturnType<typeof shownMove>;
-  run: { yearZero: number; retirementYear: number };
   rows: readonly (Year & {
     currentBalance: number;
     relocationBalance: number;
@@ -153,13 +151,6 @@ export function relocationMoveFigures(input: {
       kind: "fi-not-reached-by-retirement",
       moveYear: move?.year ?? null,
     });
-  // A move by year 0 runs on the relocation run from its first year, so only a later one is late.
-  if (
-    move !== null &&
-    move.year > input.run.yearZero &&
-    !isWorkingYear(input.run, move.year)
-  )
-    reasons.push({ kind: "move-after-retirement", moveYear: move.year });
   return {
     currentFiYear: yearAtTarget(currentPath, fiTargets.current, prices),
     relocationFiYear,
@@ -222,13 +213,13 @@ export function relocationMove(input: {
         );
   const figures = relocationMoveFigures({
     move,
-    run: { yearZero: input.yearZero, retirementYear: input.run.retirementYear },
     rows: projectionRows,
     blendedRows: blended?.rows ?? null,
     fiTargets,
     prices: input.prices,
   });
-  const skipped = input.skippedBy(plannedYear, earliestYear);
+  // A planned move that skips a purchase is refused (relocationRefusal); the earliest one can.
+  const skipped = input.skippedBy(earliestYear);
   return {
     projectionRows,
     blended,

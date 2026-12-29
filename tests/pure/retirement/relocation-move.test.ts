@@ -23,7 +23,6 @@ const prices = {
   planStart: { year: 2026, yearShareLeft: 0 },
   annualInflation: 0.1,
 };
-const run = { yearZero: 2026, retirementYear: 2030 };
 
 const row = (
   year: number,
@@ -52,7 +51,6 @@ const planned = (year: number) => shownMove(year, null);
 
 const base = {
   move: null,
-  run,
   rows: [row(2026, 900, 900), row(2027, 1100, 1000), row(2028, 1300, 1250)],
   blendedRows: null,
   fiTargets: { current: 1000, relocation: 1000 },
@@ -160,22 +158,6 @@ describe("relocationMoveFigures", () => {
         }).reasons,
       ).toEqual([{ kind: "fi-not-reached-by-retirement", moveYear: 2028 }]);
     expect(relocationMoveFigures({ ...base, rows: [] }).reasons).toEqual([]);
-  });
-
-  it("names a planned year after retirement starts; one by year 0 or while working is fine", () => {
-    const reasons = (plannedYear: number, yearZero = 2026) =>
-      relocationMoveFigures({
-        ...base,
-        move: planned(plannedYear),
-        run: { ...run, yearZero },
-        blendedRows: base.rows.map((r) => blendedRow(r.year, r.currentBalance)),
-      }).reasons;
-    expect(reasons(2030)).toEqual([
-      { kind: "move-after-retirement", moveYear: 2030 },
-    ]);
-    expect(reasons(2029)).toEqual([]);
-    // Already retired: a move by year 0 runs on the relocation run from its first year.
-    expect(reasons(2031, 2031)).toEqual([]);
   });
 });
 

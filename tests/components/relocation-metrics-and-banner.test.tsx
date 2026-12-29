@@ -257,9 +257,11 @@ describe("RelocationMetricsAndBanner", () => {
 
   it("lists every reason, then the card's notes in their order, then the engine's, each once", () => {
     const noTerm = {
-      kind: "large-purchase-no-loan-term",
+      kind: "large-purchase-field-read",
       name: "Boat",
-      year: 2030,
+      field: "loanTermYears",
+      stored: 51,
+      read: 50,
     } as const;
     const { container } = render(
       <RelocationMetricsAndBanner

@@ -38,8 +38,6 @@ export type RelocationReason =
   | { kind: "year-adjustment-gap"; year: number; gap: YearAdjustmentGap }
   /** The shown move's path never meets its FI target before retirement (null: no move works, so moving now). */
   | { kind: "fi-not-reached-by-retirement"; moveYear: number | null }
-  /** A planned move year after retirement starts: the run keeps today's Retirement budget. */
-  | { kind: "move-after-retirement"; moveYear: number }
   /** A purchase year past the projection's last year: its net cash is in no balance. */
   | {
       kind: "large-purchase-left-out";
@@ -61,9 +59,25 @@ export type RelocationReason =
       field: LargePurchaseReadField;
       stored: number;
       read: number;
+    };
+
+/** A scenario Relocation doesn't cover: the save refuses it, and a query shows no result. */
+export type RelocationRefusal =
+  /** `latestYear` is the last move year it takes. */
+  | {
+      kind: "move-after-retirement";
+      moveYear: number;
+      retirementYear: number;
+      latestYear: number;
     }
-  /** A financed purchase with no loan term: paid in full in its year. */
-  | { kind: "large-purchase-no-loan-term"; name: string; year: number };
+  /** A purchase dated before the planned move year. */
+  | {
+      kind: "purchase-before-move";
+      name: string;
+      year: number;
+      moveYear: number;
+    }
+  | { kind: "purchase-loan-no-term"; name: string; year: number };
 
 /** A note the banner lists: a setting's note the server words, or a reason the page words. */
 export type RelocationNote = string | RelocationReason;

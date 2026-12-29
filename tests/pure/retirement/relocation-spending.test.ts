@@ -177,7 +177,7 @@ describe("readLargePurchases", () => {
         purchaseYear: 2031,
       },
       { ...house, downPaymentPercent: -0.2, loanRate: 6.5, loanTermYears: 51 },
-      { ...house, name: "Boat", loanTermYears: -1 },
+      { ...house, name: "Boat", downPaymentPercent: 1, loanTermYears: -1 },
     ]);
     expect(read.purchases).toEqual([
       {
@@ -217,29 +217,6 @@ describe("readLargePurchases", () => {
       fieldRead("House", "loanRate", 6.5, 1),
       fieldRead("House", "loanTermYears", 51, 50),
       fieldRead("Boat", "loanTermYears", -1, 0),
-      { kind: "large-purchase-no-loan-term", name: "Boat", year: 2030 },
-    ]);
-  });
-
-  it("reads a financed purchase with no loan term, or a term of 0, as paid in full in its year, and names it", () => {
-    const car = {
-      name: "Car",
-      purchasePrice: 30_000,
-      downPaymentPercent: 0.2,
-      loanRate: 0.06,
-      purchaseYear: 2030,
-    };
-    const van = { ...car, name: "Van", loanTermYears: 0, purchaseYear: 2031 };
-    const cash = { ...car, name: "Cash", downPaymentPercent: 1 };
-    const read = readLargePurchases([car, van, cash]);
-    expect(read.purchases).toEqual([
-      { ...car, downPaymentPercent: 1 },
-      { ...van, downPaymentPercent: 1 },
-      cash,
-    ]);
-    expect(read.reasons).toEqual([
-      { kind: "large-purchase-no-loan-term", name: "Car", year: 2030 },
-      { kind: "large-purchase-no-loan-term", name: "Van", year: 2031 },
     ]);
   });
 });

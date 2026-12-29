@@ -477,6 +477,53 @@ describe("ToolsPage smoke", () => {
       expect(new Set(queryCalls(path))).toEqual(new Set([skipToken]));
   });
 
+  it("a scenario it doesn't cover shows one message in place of the result, and stays editable", async () => {
+    setQuery("projection.computeRelocationFiProjection", {
+      refused: { kind: "purchase-loan-no-term", name: "Boat", year: 2030 },
+    });
+    setQuery("projection.relocationScenarios.list", [
+      {
+        id: 5,
+        name: "Coast",
+        params: {
+          currentProfileId: 1,
+          currentBudgetColumn: 0,
+          currentExpenseOverride: null,
+          relocationProfileId: 1,
+          relocationBudgetColumn: 0,
+          relocationExpenseOverride: null,
+          yearAdjustments: [],
+          largePurchases: [
+            {
+              name: "Boat",
+              purchasePrice: 30000,
+              downPaymentPercent: 0.2,
+              purchaseYear: 2030,
+            },
+          ],
+          currentContributionProfileId: null,
+          relocationContributionProfileId: null,
+          moveYear: null,
+        },
+      },
+    ]);
+    const { ToolsContent } =
+      await import("@/app/(dashboard)/tools/tools-content");
+    renderWithApp(<ToolsContent />, { role: "admin" });
+    fireEvent.change(screen.getByLabelText("Saved scenario"), {
+      target: { value: "5" },
+    });
+    expect(
+      screen.getByText(/^Loan Term: Large purchase "Boat"/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Boat")).toBeInTheDocument();
+    expect(screen.queryByText("Monthly Cost from Purchases")).toBeNull();
+    expect(screen.queryByText("Additional Nest Egg Needed")).toBeNull();
+    expect(screen.queryByText("Portfolio Projection Comparison")).toBeNull();
+    expect(screen.getByLabelText("Planned Move Year")).toBeInTheDocument();
+    expect(screen.getByText("+ Add Purchase")).toBeInTheDocument();
+  });
+
   it("invokes the save-scenario mutation path", async () => {
     const { ToolsContent } =
       await import("@/app/(dashboard)/tools/tools-content");

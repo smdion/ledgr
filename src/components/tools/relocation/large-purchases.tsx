@@ -30,7 +30,8 @@ import {
 export type { PurchaseFormState } from "./large-purchase-fields";
 
 type Props = {
-  result: RelocationResult;
+  /** null: the scenario is refused, so its purchases can be edited but have no figures. */
+  result: RelocationResult | null;
   /** undefined = still loading; null = no projection. */
   engineResult: RelocationEngineResult | null | undefined;
   relocLargePurchases: LargePurchaseRow[];
@@ -96,10 +97,10 @@ export function RelocationLargePurchases({
   setPurchaseForm,
 }: Props) {
   const [showPurchaseForm, setShowPurchaseForm] = useState(false);
-  const figures = purchaseFigures(result, engineResult);
+  const figures = result && purchaseFigures(result, engineResult);
   return (
     <>
-      {relocLargePurchases.length > 0 && (
+      {result && relocLargePurchases.length > 0 && (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
           <PurchaseCard
             title="Portfolio Hit from Purchases"
