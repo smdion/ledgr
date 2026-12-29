@@ -32,7 +32,7 @@ export function TrialsSelect({ state, readOnly }: TrialsSelectProps) {
       >
         {SIMULATION_TRIAL_CHOICES.map((n) => (
           <option key={n} value={n}>
-            {n.toLocaleString()}
+            {LABELS.trialsChoice(n)}
           </option>
         ))}
       </LabeledSelect>

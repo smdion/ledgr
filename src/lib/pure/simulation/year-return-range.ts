@@ -12,7 +12,7 @@ import {
 import { centredReturn, centredReturnScales } from "./return-centre";
 import { clampInflationRate } from "./inflation-rate";
 import type { SimulationNotConfigured } from "./not-configured";
-import { COMPARISON_SEED } from "../../constants";
+import { SIMULATION_SEED } from "../../constants";
 
 /** Enough that the range's edges settle to a tenth of a point. */
 const DRAWS = 5_000;
@@ -54,7 +54,7 @@ export function yearReturnRanges(args: {
       })
     : undefined;
   return args.ages.map((age, index) => {
-    const rng = createPRNG(COMPARISON_SEED + age);
+    const rng = createPRNG(SIMULATION_SEED + age);
     const draws = Array.from({ length: DRAWS }, () =>
       Math.min(
         clampMax,

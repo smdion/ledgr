@@ -103,7 +103,7 @@ export function StrategyAnalyzer({
           </div>
           <p className="text-caption mt-3">
             Full engine assumptions used with only the stated change.{" "}
-            {comparisonRunWords(data.run.taxMode)}.
+            {comparisonRunWords(data.run)}.
           </p>
         </Callout>
       ) : analyzerQuery.data?.diagnosis === "healthy" ? (

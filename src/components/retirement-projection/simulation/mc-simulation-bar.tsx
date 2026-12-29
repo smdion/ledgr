@@ -30,7 +30,7 @@ export type SimulationBarProps = {
   result: ProjectionState["result"];
   deflate: ProjectionState["deflate"];
   dollarMode: ProjectionState["dollarMode"];
-  handleRerun: ProjectionState["runMonteCarlo"];
+  handleRerun?: ProjectionState["runMonteCarlo"];
   isRerunning: ProjectionState["isRerunning"];
   handleClearCache: () => void;
   clearProjectionCacheMutation: ProjectionState["clearProjectionCacheMutation"];

@@ -152,7 +152,9 @@ The Simulation is the same loop, run many times with random returns. It adds no 
 - The trials run off the server's main thread, in `src/workers/monte-carlo-worker.ts`. The worker is a bundle of the same pure code.
 - The result holds each year's balance at several percentiles and the success rate: the share of trials `assessPlan` passes. One bar judges it, `SIMULATION_CONFIDENCE_THRESHOLD`.
 
-The run is cached in `projection_cache` with its seed. The default trial count is `SIMULATION_DEFAULT_TRIALS`. A new seed is drawn when an input changes. The strategy comparison and Coast FIRE run on a fixed seed, and the comparison has its own trial count.
+Every Simulation of every plan draws on one seed, `SIMULATION_SEED`. The same plan always gives the same rate, and two plans face the same simulated markets, so their rates differ by the change and not by luck. The trial count is the saved Trials, or `SIMULATION_DEFAULT_TRIALS`.
+
+The run is cached in `projection_cache` (`sharedSimulation`, in `shared-simulation-run.ts`). The page, the strategy comparison and the strategy analysis read one run of the household's plan. The comparison's other strategies run at the same trial count, behind the page's run.
 
 **Odd today.** The Fixed-return plan and the Simulation can grow at different rates on one page. The plan reads the growth rate table, or a shipped rule by age while the table is empty. A typical Simulation run grows at its glide path's own returns: market history or Vanguard's forecast, as the profile picks. Two cases differ. The Money Guy pick runs at the shipped rule's rates. With the household's switch on, every other pick is "centred" on the plan's growth rates. Several settings pick between these (see [Not true yet](#not-true-yet)).
 
@@ -586,7 +588,7 @@ These nine choices say how a stock plan's statement becomes Performance figures.
 - Correlations come from the same history, on 12-month returns, with shorter histories joined to longer ones (`class-correlations.ts`). They apply through one Cholesky factor per run.
 - The year's mix is the glide path at the primary person's age. The built-in mixes are published ones and follow the plan's retirement age (`reference-data/simulation-presets.json`, `published-mix.ts`).
 - Every account earns the year's one blended return. A year's return is the draw above inflation, times that trial's inflation.
-- Trial `i` draws from the run's seed plus `i`. The page's run takes a random seed; the strategy comparison and Coast FIRE take a fixed one. **Changes.**
+- Trial `i` draws from the run's seed plus `i`. Every run takes the same seed, whatever the plan.
 - With inflation risk on, each year draws one independent shock. **Changes.**
 - A band is a percentile of one year's retirement balance across all trials. Failed trials stay in at the balance they have left, which is $0 once the money has run out. Today's dollars use each trial's own prices.
 - The Fixed-return plan grows at the growth rate table. While the table is empty it grows at the shipped rule in `reference-data/return-rates.json`. That rule is one rate at 20, sliding evenly to a lower rate at the plan's retirement age. **Changes.**

@@ -6,9 +6,9 @@ import {
 import { SK_SIMULATION_RUN_SETTINGS } from "@/lib/constants/settings-keys";
 
 describe("readSimulationRunSettings", () => {
-  it("an install that never saved one runs 500 trials on Advanced, with nothing to note", () => {
+  it("an install that never saved one runs 1,000 trials on Advanced, with nothing to note", () => {
     expect(readSimulationRunSettings(null)).toEqual({
-      numTrials: 500,
+      numTrials: 1000,
       taxMode: "advanced",
       unreadable: [],
     });
@@ -21,7 +21,7 @@ describe("readSimulationRunSettings", () => {
       unreadable: [],
     });
     expect(readSimulationRunSettings({ taxMode: "simple" })).toMatchObject({
-      numTrials: 500,
+      numTrials: 1000,
       taxMode: "simple",
     });
   });
@@ -30,7 +30,7 @@ describe("readSimulationRunSettings", () => {
     expect(
       readSimulationRunSettings({ numTrials: 7000, taxMode: "flat", later: 1 }),
     ).toEqual({
-      numTrials: 500,
+      numTrials: 1000,
       taxMode: "advanced",
       unreadable: ["numTrials", "taxMode"],
     });
@@ -43,9 +43,9 @@ describe("readSimulationRunSettings", () => {
   it("finds the setting among the rows a page or request has read", () => {
     const rows = [
       { key: "other", value: { numTrials: 5000 } },
-      { key: SK_SIMULATION_RUN_SETTINGS, value: { numTrials: 1000 } },
+      { key: SK_SIMULATION_RUN_SETTINGS, value: { numTrials: 2500 } },
     ];
-    expect(simulationRunSettingsFrom(rows).numTrials).toBe(1000);
-    expect(simulationRunSettingsFrom([]).numTrials).toBe(500);
+    expect(simulationRunSettingsFrom(rows).numTrials).toBe(2500);
+    expect(simulationRunSettingsFrom([]).numTrials).toBe(1000);
   });
 });

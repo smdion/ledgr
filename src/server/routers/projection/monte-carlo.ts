@@ -13,7 +13,7 @@ import {
   expensiveRateLimitMiddleware,
 } from "../../trpc";
 import { assetClassOverrideSchema } from "@/lib/db/shapes/asset-class-override";
-import { getMonteCarloProgress } from "@/server/services/simulation/monte-carlo-worker-client";
+import { simulationProgress } from "@/server/services/simulation/shared-simulation-run";
 import {
   accumulationOverrideSchema,
   decumulationOverrideSchema,
@@ -28,6 +28,7 @@ import { computeMonteCarloProjection } from "@/server/services/simulation/monte-
 export const simulationInputSchema = z.strictObject({
   /** Unsent, as the pages send it: the household's saved Trials. */
   numTrials: z.number().int().min(100).max(10000).optional(),
+  /** Unsent, as the pages send it: `SIMULATION_SEED`. Ledgr's own recorded baselines send theirs. */
   seed: z.number().int().optional(),
   /** Unsent: the saved Tax Mode. 'simple' is one tax-free pot (cFIREsim-comparable), 'advanced' every account. */
   taxMode: z.enum(SIMULATION_TAX_MODES).optional(),
@@ -50,12 +51,10 @@ export const simulationInputSchema = z.strictObject({
   inflationRisk: z.object({ stdDev: z.number().min(0).max(0.1) }).optional(),
   /** Optional snapshot ID — use a historical portfolio snapshot instead of the latest. */
   snapshotId: zId.optional(),
-  /** Bypass the projection cache and force a fresh run with a new seed — the explicit "Run Monte Carlo" action, not the default query path. */
-  forceRefresh: z.boolean().optional(),
   /** Read-only cache peek — never runs the (expensive) trials, just returns a cache hit or a null result. For cheap dashboard-tile display of "whatever the last real run found." */
   peekOnly: z.boolean().optional(),
   /** Optional client id (crypto.randomUUID()) to poll this run's progress under
-   *  via `getSimulationProgress` (see monte-carlo-worker-client.ts). */
+   *  via `getSimulationProgress` (see shared-simulation-run.ts). */
   runId: z.string().optional(),
 });
 
@@ -77,7 +76,7 @@ export const monteCarloRouter = createTRPCRouter({
   getSimulationProgress: protectedProcedure
     .input(z.object({ runId: z.string() }))
     .query(({ input }) => {
-      return getMonteCarloProgress(input.runId);
+      return simulationProgress(input.runId);
     }),
 
   // --- Mutations for editing projection assumptions ---

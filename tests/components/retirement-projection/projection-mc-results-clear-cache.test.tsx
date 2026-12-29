@@ -94,8 +94,20 @@ describe("McResultsSection — Clear Cache client-invalidation", () => {
   it("offers a viewer no Clear Cache button", () => {
     user.current = { name: "Alex", role: "viewer", permissions: [] };
     render(<McResultsSection state={baseState()} />);
-    expect(screen.getByRole("button", { name: "Re-run" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /View Assumptions/ }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Clear Cache" })).toBeNull();
+  });
+
+  it("offers Re-run only while the Simulation does not run by itself", () => {
+    const { unmount } = render(
+      <McResultsSection state={baseState({ mcAutoloadEnabled: false })} />,
+    );
+    expect(screen.getByRole("button", { name: "Re-run" })).toBeInTheDocument();
+    unmount();
+    render(<McResultsSection state={baseState({ mcAutoloadEnabled: true })} />);
+    expect(screen.queryByRole("button", { name: "Re-run" })).toBeNull();
   });
 
   it("leaves the Social Security mark to the headline cards above, and keeps the other warnings", () => {

@@ -155,9 +155,10 @@ export const DEFAULT_SIMULATION_INFLATION_RISK = { stdDev: 0.012 };
  *  a wild draw from reaching zero or below — not a floor on inflation, which would bias it up. */
 export const SIMULATION_INFLATION_GROWTH_FLOOR = 0.5;
 
-/** Default number of trials for a Monte Carlo simulation run. A true 90% success rate carries
- *  about ±1.3 points of noise at 500 trials, fine for a figure shown to whole points. */
-export const SIMULATION_DEFAULT_TRIALS = 500;
+/** The trials a Simulation runs until a household saves its own count: the largest round number
+ *  that fits the page's 30 seconds with room to spare. At a true 90% success rate, 95 runs in
+ *  100 on other draws would land within 1.9 points; `SIMULATION_SEED` keeps one plan on one. */
+export const SIMULATION_DEFAULT_TRIALS = 1000;
 
 /** Most Simulation worker threads, whatever the CPU count: each holds its own engine. */
 export const SIMULATION_MAX_WORKERS = 8;
@@ -175,17 +176,16 @@ export const SIMULATION_PRESET_KEYS = [
 export type SimulationPresetKey = (typeof SIMULATION_PRESET_KEYS)[number];
 
 /** The Simulation's defaults: Trials and Tax Mode until a household saves its own
- *  (run-settings.ts), and the strategy comparison's own fixed count. */
+ *  (run-settings.ts). */
 export const DEFAULT_SIMULATION = {
   numTrials: SIMULATION_DEFAULT_TRIALS,
-  comparisonTrials: 200,
   preset: "default",
   taxMode: "advanced",
 } as const;
 
-/** The seed of compared runs (Coast FIRE probes, strategy variants, a
- *  year's return range): a difference is the change, not the draws. */
-export const COMPARISON_SEED = 42;
+/** The seed of every Simulation, whatever the plan: each one faces the same simulated markets, so
+ *  the same plan gives the same rate and two plans differ by the change, not the draws. */
+export const SIMULATION_SEED = 42;
 
 /** React Query staleTime for projection queries (1 minute). */
 export const PROJECTION_STALE_TIME_MS = 60_000;

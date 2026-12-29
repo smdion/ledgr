@@ -20,6 +20,7 @@ import { DEFAULT_SIMULATION } from "@/lib/constants";
 import { defaultDecumulationConfig } from "@/lib/config/account-types";
 import {
   createTestCaller,
+  setRetirementBudget,
   seedAssetClasses,
   seedCorrelations,
   seedGlidePath,
@@ -32,7 +33,7 @@ import {
 describe("projection router — computeSimulation cache", () => {
   fewTrialsForCacheTests();
 
-  it("a second identical unseeded call reuses the same minted seed and result", async () => {
+  it("a second identical call reads the first one's run", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
@@ -41,12 +42,36 @@ describe("projection router — computeSimulation cache", () => {
       const input = { numTrials: 100 };
 
       const first = await caller.projection.computeSimulation(input);
+      const runs = mcRuns.count;
       const second = await caller.projection.computeSimulation(input);
 
-      expect(second.simulationInputs!.seed).toBe(first.simulationInputs!.seed);
       expect(second.result).toEqual(first.result);
+      expect(mcRuns.count).toBe(runs);
       const rows = db.select().from(schema.projectionCache).all();
       expect(rows).toHaveLength(1);
+    });
+  });
+
+  it("the same plan gives the same result with nothing cached, and a changed plan faces the same draws", async () => {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
+      seedFullProjectionData(db);
+      seedAssetClasses(db);
+      seedCorrelations(db);
+      seedGlidePath(db);
+
+      const first = await caller.projection.computeSimulation({});
+      db.delete(schema.projectionCache).run();
+      const again = await caller.projection.computeSimulation({});
+      expect(again.result!.percentileBands).toEqual(
+        first.result!.percentileBands,
+      );
+
+      setRetirementBudget(db, 45000);
+      const changed = await caller.projection.computeSimulation({});
+      expect(changed.result!.percentileBands).not.toEqual(
+        first.result!.percentileBands,
+      );
+      expect(changed.simulationInputs!.seed).toBe(first.simulationInputs!.seed);
     });
   });
 
@@ -67,28 +92,6 @@ describe("projection router — computeSimulation cache", () => {
     });
   });
 
-  it("forceRefresh mints a new seed and writes a fresh row", async () => {
-    await withCaller(createTestCaller, async ({ caller, db }) => {
-      seedFullProjectionData(db);
-      seedAssetClasses(db);
-      seedCorrelations(db);
-      seedGlidePath(db);
-      const input = { numTrials: 100 };
-
-      const first = await caller.projection.computeSimulation(input);
-      const refreshed = await caller.projection.computeSimulation({
-        ...input,
-        forceRefresh: true,
-      });
-
-      const rows = db.select().from(schema.projectionCache).all();
-      expect(rows).toHaveLength(1);
-      expect(refreshed.simulationInputs!.seed).not.toBe(
-        first.simulationInputs!.seed,
-      );
-    });
-  });
-
   it("peekOnly returns a null result and never writes a cache row on a miss", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
@@ -102,7 +105,7 @@ describe("projection router — computeSimulation cache", () => {
       });
 
       expect(response.result).toBeNull();
-      expect(response.simulationInputs!.seed).toBeNull();
+      expect(response.simulationInputs!.computedAt).toBeNull();
       const rows = db.select().from(schema.projectionCache).all();
       expect(rows).toHaveLength(0);
     });
@@ -130,10 +133,6 @@ describe("projection router — computeSimulation cache", () => {
     });
   });
 
-  /**
-   * peekOnly reports what is cached and never computes. It reads the real
-   * cache even when the request also sets forceRefresh.
-   */
   it("the dashboard's peek finds the Retirement page's default run, with and without saved Changes by year", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
@@ -175,30 +174,6 @@ describe("projection router — computeSimulation cache", () => {
       expect((await dashboardPeek()).result).toEqual(withSaved.result);
     });
   });
-
-  it("peekOnly still returns the cached result even when forceRefresh is also set", async () => {
-    await withCaller(createTestCaller, async ({ caller, db }) => {
-      seedFullProjectionData(db);
-      seedAssetClasses(db);
-      seedCorrelations(db);
-      seedGlidePath(db);
-      const input = { numTrials: 100 };
-
-      const real = await caller.projection.computeSimulation(input);
-      const peeked = await caller.projection.computeSimulation({
-        ...input,
-        peekOnly: true,
-        forceRefresh: true,
-      });
-
-      expect(peeked.result).toEqual(real.result);
-      expect(peeked.simulationInputs!.seed).toBe(real.simulationInputs!.seed);
-      // Still exactly one row — peekOnly+forceRefresh together must not
-      // trigger a fresh computation/write.
-      const rows = db.select().from(schema.projectionCache).all();
-      expect(rows).toHaveLength(1);
-    });
-  });
 });
 
 describe("projection router — the saved Trials and Tax Mode feed every Simulation", () => {
@@ -214,21 +189,21 @@ describe("projection router — the saved Trials and Tax Mode feed every Simulat
     ...new Set(mcRuns.trialCounts.slice(index)),
   ];
 
-  it("never saved: the page's run, Coast FIRE and an age check all run 500 trials on Advanced", async () => {
+  it("never saved: the page's run, Coast FIRE and an age check all run 1,000 trials on Advanced", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedSimulation(db);
       const run = await caller.projection.computeSimulation({});
       expect(run.simulationInputs?.taxMode).toBe("advanced");
       await caller.projection.computeCoastFireSimulation({});
       await caller.projection.computeCoastFireProbe({ probeAge: 50 });
-      expect(runsFrom(0)).toEqual([500]);
+      expect(runsFrom(0)).toEqual([1000]);
     });
   });
 
   it("two saves merge, and every Simulation and the reading follow them", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedSimulation(db);
-      await caller.projection.updateSimulationRunSettings({ numTrials: 1000 });
+      await caller.projection.updateSimulationRunSettings({ numTrials: 2500 });
       await caller.projection.updateSimulationRunSettings({
         taxMode: "simple",
       });
@@ -239,7 +214,7 @@ describe("projection router — the saved Trials and Tax Mode feed every Simulat
       expect(verdict.run.status).toBe("ran");
       await caller.projection.computeCoastFireSimulation({});
       await caller.projection.computeCoastFireProbe({ probeAge: 50 });
-      expect(runsFrom(0)).toEqual([1000]);
+      expect(runsFrom(0)).toEqual([2500]);
     });
   });
 
@@ -247,9 +222,9 @@ describe("projection router — the saved Trials and Tax Mode feed every Simulat
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedSimulation(db);
       await caller.projection.computeCoastFireSimulation({});
-      const runsAt500 = mcRuns.count;
+      const runsAtDefault = mcRuns.count;
       await caller.projection.computeCoastFireSimulation({});
-      expect(mcRuns.count).toBe(runsAt500);
+      expect(mcRuns.count).toBe(runsAtDefault);
       const before = mcRuns.trialCounts.length;
       await caller.projection.updateSimulationRunSettings({ numTrials: 2500 });
       const again = await caller.projection.computeCoastFireSimulation({});
@@ -276,30 +251,58 @@ describe("projection router — the saved Trials and Tax Mode feed every Simulat
     });
   });
 
-  it("the strategy comparison keeps its 200 trials and follows the saved Tax Mode", async () => {
+  it("the strategy comparison follows the saved Trials and Tax Mode", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedSimulation(db);
       const comparisonFilings = () =>
-        mcRuns.engineInputs
-          .filter((_, i) => mcRuns.trialCounts[i] === 200)
-          .map((e) => (e as Record<string, unknown>).filingStatus);
+        mcRuns.engineInputs.map(
+          (e) => (e as Record<string, unknown>).filingStatus,
+        );
       mcRuns.engineInputs = [];
       await caller.projection.computeStrategyComparison();
-      expect(runsFrom(0)).toEqual([200]);
+      expect(runsFrom(0)).toEqual([1000]);
       expect(comparisonFilings().length).toBeGreaterThan(0);
       expect(comparisonFilings().every((f) => f !== undefined)).toBe(true);
 
+      await caller.projection.updateSimulationRunSettings({
+        numTrials: 2500,
+      });
       await caller.projection.updateSimulationRunSettings({
         taxMode: "simple",
       });
       mcRuns.trialCounts = [];
       mcRuns.engineInputs = [];
       await caller.projection.computeStrategyComparison();
-      expect(runsFrom(0)).toEqual([200]);
+      expect(runsFrom(0)).toEqual([2500]);
       expect(comparisonFilings().length).toBeGreaterThan(0);
       expect(comparisonFilings().every((f) => f === undefined)).toBe(true);
     });
   });
+
+  it.each(["advanced", "simple"] as const)(
+    "the page, the comparison and the analysis read one run of the household's plan, on %s",
+    async (taxMode) => {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
+        seedSimulation(db);
+        await caller.projection.updateSimulationRunSettings({ taxMode });
+        await caller.projection.computeSimulation({});
+        const pagePlan = mcRuns.engineInputs.at(-1);
+        const runs = mcRuns.count;
+
+        const { strategies } =
+          await caller.projection.computeStrategyComparison();
+        // Every strategy but the household's own ran: its row is the page's run.
+        expect(mcRuns.count - runs).toBe(strategies.length - 1);
+
+        // The analysis ran its changes only: its baseline is the page's run.
+        const compared = mcRuns.engineInputs.length;
+        await caller.projection.computeStrategyAnalysis();
+        const changes = mcRuns.engineInputs.slice(compared);
+        expect(changes.length).toBeGreaterThan(0);
+        expect(changes).not.toContainEqual(pagePlan);
+      });
+    },
+  );
 
   it("only someone with the scenario permission saves them, as the Simulation's other settings", async () => {
     const viewer = await createTestCaller(

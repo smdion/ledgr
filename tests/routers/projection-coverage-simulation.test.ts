@@ -200,7 +200,6 @@ describe("projection router — computeSimulation", () => {
           numTrials: 100,
           taxMode,
           seed: 42,
-          forceRefresh: true,
         });
       const before = await run("simple");
 

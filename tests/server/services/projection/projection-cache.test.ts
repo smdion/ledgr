@@ -8,7 +8,6 @@ import {
   hashEngineInput,
   readProjectionCache,
   writeProjectionCache,
-  generateSeed,
   PROJECTION_CACHE_ENGINE_VERSION,
 } from "@/server/services/projection/projection-cache";
 import { createTestDb, type TestDbContext } from "../../../helpers/db-harness";
@@ -101,7 +100,7 @@ describe("projection cache read/write lifecycle", () => {
 
   it("persists a seed and returns the same one on subsequent hits", async () => {
     const hash = hashEngineInput("monteCarlo", { numTrials: 1000 });
-    const seed = generateSeed();
+    const seed = 777;
     await writeProjectionCache(ctx.rawDb, hash, { successRate: 0.9 }, seed);
 
     const hit1 = await readProjectionCache(ctx.rawDb, hash);
@@ -199,18 +198,5 @@ describe("projection cache read/write lifecycle", () => {
 
     const hit = await readProjectionCache(ctx.rawDb, hash);
     expect(hit).toBeNull();
-  });
-});
-
-describe("generateSeed", () => {
-  it("returns a non-negative integer", () => {
-    const seed = generateSeed();
-    expect(Number.isInteger(seed)).toBe(true);
-    expect(seed).toBeGreaterThanOrEqual(0);
-  });
-
-  it("is not the same value every call (sanity, not a randomness proof)", () => {
-    const seeds = new Set(Array.from({ length: 20 }, () => generateSeed()));
-    expect(seeds.size).toBeGreaterThan(1);
   });
 });

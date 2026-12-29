@@ -65,7 +65,7 @@ export function McResultsSection({ state }: { state: ProjectionState }) {
               result={result}
               deflate={deflate}
               dollarMode={dollarMode}
-              handleRerun={runMonteCarlo}
+              handleRerun={state.mcAutoloadEnabled ? undefined : runMonteCarlo}
               isRerunning={isRerunning}
               handleClearCache={handleClearCache}
               clearProjectionCacheMutation={clearProjectionCacheMutation}

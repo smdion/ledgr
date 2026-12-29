@@ -43,7 +43,7 @@ function baseInputs(
   overrides: Partial<SimulationInputs> = {},
 ): SimulationInputs {
   return {
-    seed: null,
+    seed: 42,
     computedAt: null,
     withdrawalStrategy: "fixed",
     guardrails: null,

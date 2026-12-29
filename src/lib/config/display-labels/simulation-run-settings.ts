@@ -1,4 +1,5 @@
 // The Retirement page's Trials and Tax Mode: saved for the household, read by every Simulation.
+import { DEFAULT_SIMULATION } from "@/lib/constants";
 import type { SimulationTaxMode } from "@/lib/constants/simulation-tax-modes";
 import { PERMISSION_LABELS } from "./remedy";
 
@@ -16,6 +17,9 @@ const TAX_MODE_NAMES: Record<SimulationTaxMode, string> = {
 export const SIMULATION_RUN_SETTINGS_LABELS = {
   /** The Trials box's hover. */
   trialsTitle: `${FIELD_NAMES.numTrials} for every Simulation, Coast FIRE's included. Saved for the household.`,
+  /** One pick in the Trials box; a count above the default says what it costs. */
+  trialsChoice: (trials: number) =>
+    `${trials.toLocaleString("en-US")}${trials > DEFAULT_SIMULATION.numTrials ? " (takes a few minutes)" : ""}`,
   /** The Tax Mode's two picks. */
   taxModes: TAX_MODE_NAMES,
   /** Both boxes' hover for someone who can't change them. */
