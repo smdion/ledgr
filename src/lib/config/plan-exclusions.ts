@@ -24,12 +24,20 @@ export const ROTH_CATCHUP_NOT_COVERED =
 export type ReturnNotCovered =
   "noFilingStatus" | "thirdAdultWithPay" | "twoReturns";
 
+/** Why the Projection, which puts everyone's income on one return, is wrong for a household.
+ *  `twoRetired`: two adults without pay on a status that takes one person. There is no pay to tax
+ *  yet, so only the Projection says so. */
+export type ProjectionNotCovered =
+  Exclude<ReturnNotCovered, "noFilingStatus"> | "twoRetired";
+
+const ONE_RETURN_IF_MARRIED =
+  "Ledgr works out one federal return, for one or two adults. If you're married and file together, an admin can set the filing status to Married filing jointly.";
+
 /** In place of the household's tax: on Taxes, the Dashboard and in the chat. */
 export const RETURN_NOT_COVERED: Readonly<Record<ReturnNotCovered, string>> = {
   noFilingStatus:
     "No filing status is set, so Ledgr can't work out your federal tax. An admin can choose one on the Taxes page.",
-  twoReturns:
-    "Not covered: two people with pay who file separate tax returns. Ledgr works out one federal return, for one or two adults. If you're married and file together, an admin can set the filing status to Married filing jointly.",
+  twoReturns: `Not covered: two people with pay who file separate tax returns. ${ONE_RETURN_IF_MARRIED}`,
   thirdAdultWithPay:
     "Not covered: a third adult with pay. Ledgr works out one federal return, for one or two adults. If someone listed is your child or files their own return, an admin can remove them under Settings → People.",
 };
@@ -41,10 +49,12 @@ export const THIRD_ADULT_LEFT_OUT =
 
 /** With the Projection's notes: its figures still show, so the line says what is wrong with them.
  *  With no filing status there are none (`no_filing_status`, not-configured.ts). */
-export const projectionNotCovered = (
-  reason: Exclude<ReturnNotCovered, "noFilingStatus">,
-): string =>
-  `${RETURN_NOT_COVERED[reason]} This projection puts everyone's income on one return, so its tax, and how long the money lasts, can be badly wrong.`;
+export const projectionNotCovered = (reason: ProjectionNotCovered): string =>
+  `${
+    reason === "twoRetired"
+      ? `Not covered: two people who file separate tax returns. ${ONE_RETURN_IF_MARRIED}`
+      : RETURN_NOT_COVERED[reason]
+  } This projection puts everyone's income on one return, so its tax, and how long the money lasts, can be badly wrong.`;
 
 /** What the retirement plan doesn't include, one line each, listed under the
  *  projection on the Retirement page. A change that models one deletes its

@@ -338,7 +338,7 @@ export async function buildEnginePayload(
   inputWarnings.push(...years.notes, ...typed.notes, ...retirementBudget.notes);
   inputWarnings.push(...notes);
   // The plan's own status, QSS included (`filingStatus` files those years as Single).
-  const { notCovered } = returnCoverage(
+  const { projection: notCovered } = returnCoverage(
     profileStatus ?? thisYearFiling.status,
     enginePeople.map((p) => ({
       birthYear: p.birthYear,
@@ -349,8 +349,7 @@ export async function buildEnginePayload(
     })),
     currentYear,
   );
-  if (notCovered && notCovered !== "noFilingStatus")
-    inputWarnings.push(projectionNotCovered(notCovered));
+  if (notCovered) inputWarnings.push(projectionNotCovered(notCovered));
   const expenseEndings = await loadExpenseEndings(db, {
     items: allBudgetItems,
     accumulation: {

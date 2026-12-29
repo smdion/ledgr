@@ -7,7 +7,10 @@ import {
   type ReturnFilingStatus,
   type ReturnPerson,
 } from "@/lib/config/filing-status";
-import type { ReturnNotCovered } from "@/lib/config/plan-exclusions";
+import type {
+  ProjectionNotCovered,
+  ReturnNotCovered,
+} from "@/lib/config/plan-exclusions";
 
 /** From the year someone turns this age they count as an adult; anyone younger is a child, who
  *  can be listed in People without making the household one Ledgr doesn't cover. */
@@ -21,6 +24,8 @@ type CoveragePerson = Pick<ReturnPerson, "isPrimary"> & {
 type ReturnCoverage = {
   /** Why there is no return to work out; null when there is. */
   notCovered: ReturnNotCovered | null;
+  /** Why the Projection is wrong to put everyone's income on one return; null when it isn't. */
+  projection: ProjectionNotCovered | null;
   /** The return is worked out, and a third adult without pay isn't on it. */
   thirdAdultLeftOut: boolean;
 };
@@ -34,8 +39,17 @@ export function returnCoverage(
 ): ReturnCoverage {
   const adults = people.filter((p) => year - p.birthYear >= ADULT_AGE);
   const notCovered = whyNotCovered(status, people, adults);
+  const twoRetired =
+    status !== null &&
+    filingRules(status).peopleOnReturn === 1 &&
+    adults.length > 1 &&
+    !adults.some((p) => p.hasPay);
   return {
     notCovered,
+    projection:
+      notCovered === "noFilingStatus"
+        ? null
+        : (notCovered ?? (twoRetired ? "twoRetired" : null)),
     thirdAdultLeftOut: notCovered === null && adults.length > 2,
   };
 }

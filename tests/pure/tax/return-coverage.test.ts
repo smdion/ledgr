@@ -7,9 +7,18 @@ const primary = (birthYear: number, hasPay = true) => ({
   ...person(birthYear, hasPay),
   isPrimary: true,
 });
-const covered = { notCovered: null, thirdAdultLeftOut: false };
-const withoutThird = { notCovered: null, thirdAdultLeftOut: true };
-const not = (notCovered: string) => ({ notCovered, thirdAdultLeftOut: false });
+const covered = {
+  notCovered: null,
+  projection: null,
+  thirdAdultLeftOut: false,
+};
+const withoutThird = { ...covered, thirdAdultLeftOut: true };
+/** The Projection says the same, but with no status it doesn't run. */
+const not = (notCovered: string) => ({
+  notCovered,
+  projection: notCovered === "noFilingStatus" ? null : notCovered,
+  thirdAdultLeftOut: false,
+});
 
 describe("returnCoverage: one or two adults on one return", () => {
   it("two people with pay on a one-person status file two returns", () => {
@@ -43,6 +52,18 @@ describe("returnCoverage: one or two adults on one return", () => {
   it("two unmarried earners stay not covered with a parent listed", () => {
     const three = [primary(1985), person(1987), person(1955, false)];
     expect(returnCoverage("Single", three, YEAR)).toEqual(not("twoReturns"));
+  });
+
+  it("two retired partners who aren't married: only the Projection says so", () => {
+    const retired = [primary(1957, false), person(1959, false)];
+    expect(returnCoverage("Single", retired, YEAR)).toEqual({
+      ...covered,
+      projection: "twoRetired",
+    });
+    expect(returnCoverage("MFJ", retired, YEAR)).toEqual(covered);
+    // A retired grandparent and a child aren't two returns.
+    const withChild = [primary(1957, false), person(2012, false)];
+    expect(returnCoverage("HOH", withChild, YEAR)).toEqual(covered);
   });
 
   it("a child listed as a person is no adult until the year they turn 18", () => {
