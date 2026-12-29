@@ -301,12 +301,12 @@ export function reinvestedItems(
     items.push(
       reinvested.rmd === 0
         ? {
-            label: "RMD excess spent (not reinvested)",
+            label: "Required withdrawal excess spent (not reinvested)",
             amount: deflate(rmdExcessAmount, yearRow.year),
             color: "gray",
           }
         : {
-            label: "RMD excess reinvested",
+            label: "Required withdrawal excess reinvested",
             amount: deflate(rmdExcessAmount, yearRow.year),
             prefix: "+",
             color: "amber",

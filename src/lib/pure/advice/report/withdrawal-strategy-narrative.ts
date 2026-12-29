@@ -5,6 +5,7 @@ import type { EngineDecumulationYear } from "@/lib/pure/engine/types/index";
 import type { BracketOptimizerResult } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
 import type { WithdrawalSourceKind } from "@/lib/pure/engine";
 import { formatCurrency } from "@/lib/utils/format";
+import { REQUIRED_WITHDRAWALS_BEGIN } from "@/lib/config/display-labels/plain-names";
 import { isRothType } from "@/lib/config/account-types";
 import type { ReportWithdrawalStrategySection } from "./types";
 import {
@@ -148,7 +149,7 @@ export function buildWithdrawalStrategyNarrative(
   if (firstRmdYear) {
     highlights.push({
       year: firstRmdYear.year,
-      detail: `Required Minimum Distribution begins: ${formatRmdDivisorDetail(firstRmdYear, deflate, firstRmdYear.year)}`,
+      detail: `${REQUIRED_WITHDRAWALS_BEGIN}: ${formatRmdDivisorDetail(firstRmdYear, deflate, firstRmdYear.year)}`,
     });
   }
 

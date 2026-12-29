@@ -5,6 +5,7 @@
 "use client";
 
 import { HelpTip } from "@/components/ui/help-tip";
+import { MEDICARE_SURCHARGE } from "@/lib/config/display-labels/plain-names";
 import { HEALTHCARE_TIPS } from "@/lib/config/display-labels/retirement-help";
 import { RunBadge } from "../run-badge";
 import type { Settings, UpsertSettingsMutation, IsEditable } from "./types";
@@ -33,7 +34,7 @@ export function HealthcareSection({
       <div className="grid grid-cols-1 gap-x-4 text-sm @xl:grid-cols-3">
         <div>
           <span className="text-muted">
-            IRMAA conversion limit (65+)
+            {MEDICARE_SURCHARGE} conversion limit, 65+
             <HelpTip text={HEALTHCARE_TIPS.irmaa} />
           </span>
           <div className="font-medium">
@@ -58,7 +59,7 @@ export function HealthcareSection({
         </div>
         <div>
           <span className="text-muted">
-            IRMAA surcharge
+            Medicare surcharge
             <HelpTip text={HEALTHCARE_TIPS.irmaaSurcharge} />
           </span>
           <div className="font-medium">

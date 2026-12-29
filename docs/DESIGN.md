@@ -532,7 +532,7 @@ Two more facts. An account type is stored as text and checked against the config
 - Balances change only through `balance-utils.ts`, `balance-deduction.ts` and `individual-accounts/`.
 - Code outside the engine reaches it only through `engine/index.ts`, and its types through `engine/types/index.ts`. `pnpm check:layers` holds that. Two old exceptions are listed.
 - A spending strategy is one module and one entry in `STRATEGY_DISPATCH`. A strategy that reads a balance reads the retirement balance at the last year-end.
-- A Roth conversion fills the room under a bracket ceiling, and its tax is paid from Retirement brokerage money only. RMD Smoothing sizes conversions to shrink later required withdrawals (`rmd-smoothing.ts`). **Changes.**
+- A Roth conversion fills the room under a bracket ceiling, and its tax is paid from Retirement brokerage money only. Required Withdrawal Smoothing sizes conversions to shrink later required withdrawals (`rmd-smoothing.ts`). **Changes.**
 
 ### Small figure rules
 
@@ -675,7 +675,7 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 - Removed from the Projection: the Roth Bracket Overlay switch, the Gross-Up switch, the Discretionary Withdrawal Order and the recommended-strategy star.
 - Also removed: the lump sum's second Year box, the working-year routing change, and the Simulation's return limits and inflation spread.
-- RMD Smoothing, Roth Conversions and the IRMAA switch become one control.
+- Required Withdrawal Smoothing, Roth Conversions and the Medicare surcharge conversion limit become one control.
 - The five "Social Security comes out of this amount" switches become one. The unsaved withdrawal routing folds into the saved one. The contribution-rate setting is worded as a cap.
 - **One growth choice per profile.** The Fixed-return plan and the Simulation both read it; the Simulation is the plan with swings. A new profile starts on the Balanced mix. The upgrade asks which choice each existing profile gets. A mix keeps its return source: history or Vanguard's forecast.
 - The "Money Guy" choice is one rate for the whole plan, set by the primary person's age today, as Money Guy publishes it. Balanced supplies its swings.

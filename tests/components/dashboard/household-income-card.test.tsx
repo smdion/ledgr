@@ -258,7 +258,9 @@ describe("HouseholdIncomeCard", () => {
     // to call, and Pat's pre-tax IRA money rules out the backdoor.
     expect(screen.getByText("$67,500.00")).toBeInTheDocument();
     expect(screen.getByText("Wait for final income")).toBeInTheDocument();
-    expect(screen.getByText("Roth IRA MAGI (est.)")).toBeInTheDocument();
+    expect(
+      screen.getByText("Income for the Roth IRA limit (MAGI, est.)"),
+    ).toBeInTheDocument();
     // The detail is on the Taxes page, not the card.
     expect(screen.queryByText(/pre-tax in IRAs/)).not.toBeInTheDocument();
     expect(screen.queryByText(/range width/)).not.toBeInTheDocument();

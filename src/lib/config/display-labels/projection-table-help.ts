@@ -5,7 +5,7 @@ import type { WithdrawalRoutingMode } from "@/lib/config/withdrawal-routing";
 
 /** The tax summary card's tip on lifetime tax by decade. */
 export const TAX_BY_DECADE_TIP =
-  "Each decade's share of lifetime tax paid, and that decade's own weighted effective rate — useful for spotting whether RMDs push later decades to a noticeably higher rate than your bracket-filled early retirement years.";
+  "Each decade's share of lifetime tax paid, and that decade's own weighted effective rate — useful for spotting whether required withdrawals push later decades to a noticeably higher rate than your bracket-filled early retirement years.";
 
 /** The year table's column tips and its screen-reader caption. */
 export const PROJECTION_COLUMN_TIPS = {
@@ -36,5 +36,5 @@ export const METHODOLOGY_TIPS = {
   accumulation:
     "How salary, contributions, IRS limits, employer matches, and routing work during working years.",
   decumulation:
-    "How withdrawals, taxes, RMDs, Roth conversions, and dynamic spending work during retirement.",
+    "How withdrawals, taxes, required withdrawals, Roth conversions, and dynamic spending work during retirement.",
 };

@@ -5,7 +5,7 @@
 export const WITHDRAWAL_STRATEGY_NAMES = {
   fixed: { label: "Fixed", noSpendingRule: true },
   forgo_inflation_after_loss: { label: "Forgo Inflation After Loss" },
-  rmd_spending: { label: "RMD-Based Spending" },
+  rmd_spending: { label: "Required Withdrawal Spending (RMD)" },
   guyton_klinger: { label: "Guardrails (Guyton-Klinger)" },
   spending_decline: { label: "Spending Decline" },
   constant_percentage: { label: "Constant Percentage" },

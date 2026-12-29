@@ -64,7 +64,7 @@ describe("the Bracket Ceiling tip's Roth conversions", () => {
     [
       "off, smoothing follows the ceiling",
       saved({ rmdSmoothingEnabled: true }),
-      " RMD smoothing can convert up to this bracket.",
+      " Required Withdrawal Smoothing can convert up to this bracket.",
     ],
     [
       "off, smoothing's own ceiling above this one",
@@ -85,12 +85,12 @@ describe("the Bracket Ceiling tip's Roth conversions", () => {
     [
       "off, a higher rate still saved: smoothing still follows this one",
       saved({ rothConversionTarget: "0.24", rmdSmoothingEnabled: true }),
-      " RMD smoothing can convert up to this bracket.",
+      " Required Withdrawal Smoothing can convert up to this bracket.",
     ],
     [
       "off, a lower rate still saved: smoothing still follows this one",
       saved({ rothConversionTarget: "0.12", rmdSmoothingEnabled: true }),
-      " RMD smoothing can convert up to this bracket.",
+      " Required Withdrawal Smoothing can convert up to this bracket.",
     ],
     [
       "a rate of 0 stops smoothing's conversions too",
@@ -114,7 +114,7 @@ describe("the Bracket Ceiling tip's Roth conversions", () => {
         rothConversionTarget: "0.12",
         rmdSmoothingEnabled: true,
       }),
-      " Roth conversions have their own bracket. RMD smoothing can raise them to this one.",
+      " Roth conversions have their own bracket. Required Withdrawal Smoothing can raise them to this one.",
     ],
     [
       "on, a higher rate: smoothing tops out at the rate's bracket",

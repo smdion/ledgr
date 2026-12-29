@@ -132,13 +132,13 @@ export function ValidationContent() {
         </ul>
 
         <h4 className="text-secondary mt-4 font-semibold">
-          RMD factors (SECURE 2.0)
+          Required withdrawal (RMD) factors (SECURE 2.0)
         </h4>
         <p>
-          Required Minimum Distribution factors from the IRS Uniform Lifetime
-          Table are encoded and verified: Age 72 = 27.4, monotonically declining
-          to Age 100 = 6.4. The engine computes RMD = prior year traditional
-          balance &divide; factor, validated within 5% or $50.
+          Required withdrawal factors from the IRS Uniform Lifetime Table are
+          encoded and verified: Age 72 = 27.4, monotonically declining to Age
+          100 = 6.4. The engine computes the required withdrawal = prior year
+          traditional balance &divide; factor, validated within 5% or $50.
         </p>
       </ProseSection>
 
@@ -199,7 +199,7 @@ export function ValidationContent() {
         <ul className="list-disc space-y-1 pl-5">
           <li>Per-account contributions never exceed IRS limits</li>
           <li>Total withdrawals never exceed total balances</li>
-          <li>RMDs enforced when balance is sufficient</li>
+          <li>Required withdrawals enforced when balance is sufficient</li>
           <li>HSA employee + employer match &le; household annual max</li>
         </ul>
 

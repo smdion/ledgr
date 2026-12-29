@@ -80,7 +80,7 @@ export function fixedByLawGroups(): FixedByLawGroup[] {
           citation: "IRC §1411(a)",
         },
         {
-          label: "Net investment income tax applies above (MAGI)",
+          label: "Net investment income tax applies above this income (MAGI)",
           value: byStatus(NIIT_THRESHOLDS),
           citation: "IRC §1411(b) — not indexed",
         },
@@ -150,7 +150,7 @@ export function fixedByLawGroups(): FixedByLawGroup[] {
           citation: "IRC §63(f)",
         },
         {
-          label: "Medicare (and IRMAA) from",
+          label: "Medicare and its surcharge (IRMAA) from",
           value: `${MEDICARE_AGE}`,
           citation: "Social Security Act §226",
         },
@@ -160,7 +160,7 @@ export function fixedByLawGroups(): FixedByLawGroup[] {
           citation: "IRC §223(f)(4)(C)",
         },
         {
-          label: "Required minimum distributions start",
+          label: "Required withdrawals (RMD) start",
           value: `${getRmdStartAge(1950)} (born 1950 or earlier) · ${getRmdStartAge(1959)} (born 1951–1959) · ${getRmdStartAge(1960)} (born 1960 or later)`,
           citation: "IRC §401(a)(9)(C) (SECURE 2.0 §107)",
         },

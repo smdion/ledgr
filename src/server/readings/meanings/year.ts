@@ -5,6 +5,10 @@ import {
   YEAR_READING_LABELS as L,
 } from "@/lib/config/display-labels/retirement-projection";
 import { UNMET_PART_LABEL, unmetBasisNote } from "@/lib/config/display-labels";
+import {
+  REQUIRED_WITHDRAWAL,
+  REQUIRED_WITHDRAWALS_BEGIN,
+} from "@/lib/config/display-labels/plain-names";
 import { SIMULATION_BANDS } from "@/lib/config/display-labels/simulation-runs";
 import { RETIREMENT_PAGE_BAND } from "@/lib/config/retirement-page-view";
 import type { Meaning } from "@/server/tools/figures";
@@ -117,7 +121,7 @@ export const YEAR_MEANINGS = {
   ),
   gapFromAccounts: money(
     `${GAP}: in, from accounts`,
-    "The withdrawal from retirement accounts for spending and any RMD, before tax. A one-time expense's draw is not in it.",
+    "The withdrawal from retirement accounts for spending and any required withdrawal, before tax. A one-time expense's draw is not in it.",
   ),
   gapSaved: money(
     `${GAP}: out, into accounts (match included)`,
@@ -137,20 +141,20 @@ export const YEAR_MEANINGS = {
     calculation: "ENG-45",
   },
   rmd: money(
-    "RMD (required withdrawal)",
-    "The required minimum withdrawal this year. The withdrawal meets it in full unless an RMD shortfall is sent.",
+    REQUIRED_WITHDRAWAL,
+    "The withdrawal the IRS requires from Traditional money this year. The year's withdrawal meets it in full unless a required withdrawal shortfall is sent.",
   ),
   rmdStarts: {
-    label: "RMDs begin",
-    means: "Yes in the first year an RMD is required.",
+    label: REQUIRED_WITHDRAWALS_BEGIN,
+    means: "Yes in the first year the IRS requires a withdrawal.",
     calculation: "ENG-45",
   },
   rmdMet: money(
-    "RMD met",
-    "The part of this year's RMD the withdrawals met, sent when they met only part of it.",
+    "Required withdrawal met",
+    "The part of this year's required withdrawal the withdrawals met, sent when they met only part of it.",
   ),
   rmdShortfall: money(
-    "RMD shortfall",
+    "Required withdrawal shortfall",
     "Required withdrawal that couldn't be taken this year: it risks the IRS excise tax on a missed required withdrawal.",
   ),
   unmetNeed: money("Unmet need", "Spending left unfunded this year."),

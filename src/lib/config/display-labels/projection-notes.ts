@@ -12,6 +12,7 @@ import {
   type AccountCategory,
 } from "@/lib/config/account-types";
 import { formatPercent } from "@/lib/utils/percent";
+import { MEDICARE_SURCHARGE, REQUIRED_WITHDRAWAL } from "./plain-names";
 
 const dollars = (amount: number) => `$${amount.toLocaleString()}`;
 const wholeDollars = (amount: number) => dollars(Math.round(amount));
@@ -34,7 +35,7 @@ const rmdShortfallRest = (
   { shortfall, penalty }: { shortfall: number; penalty: number },
   rest: string,
 ) =>
-  `IRS penalty (25% excise tax) on the ${plain(shortfall)} shortfall would be ~${plain(penalty)}. ${rest} is held as Portfolio money, in accounts Ledgr doesn't draw for retirement — take it from there to meet the RMD.`;
+  `IRS penalty (25% excise tax) on the ${plain(shortfall)} shortfall would be ~${plain(penalty)}. ${rest} is held as Portfolio money, in accounts Ledgr doesn't draw for retirement — take it from there to meet the required withdrawal.`;
 
 function projectionReasonText(reason: ProjectionReason): string {
   switch (reason.kind) {
@@ -43,7 +44,7 @@ function projectionReasonText(reason: ProjectionReason): string {
       return `${reason.name} is saved below $0, and the other accounts of its type in the same Retirement or Portfolio group can't cover ${amount} of it, so the projection counts that ${amount} as $0.`;
     }
     case "owner-unknown":
-      return `Account "${reason.account}" names an owner who isn't among the household's people. No person's age rules apply to it: early-withdrawal age and RMDs. Its money still counts in the household's figures. Set its owner so its age rules apply.`;
+      return `Account "${reason.account}" names an owner who isn't among the household's people. No person's age rules apply to it: early-withdrawal age and required withdrawals (RMD). Its money still counts in the household's figures. Set its owner so its age rules apply.`;
     case "withdrawal-splits-missing":
       return `Percentage withdrawal mode selected but no withdrawal splits configured — each year is drawn from every account in proportion to what each can give. An admin can set the splits on ${RETIREMENT_PROFILE_PLACE}, under Taxes in Retirement.`;
     case "bracket-overlay-unset":
@@ -101,17 +102,17 @@ function projectionReasonText(reason: ProjectionReason): string {
       return `Individual-account shortfall: $${reason.amount.toFixed(2)} of ${reason.category}${reason.side ? side[reason.side] : ""} withdrawal could not be allocated to any tracked account`;
     }
     case "rmd-short":
-      return `RMD SHORTFALL: ${plain(reason.required)} of Traditional distribution still required this year but only ${plain(reason.met)} available. ${rmdShortfallRest(reason, "The rest of the balance")}`;
+      return `${REQUIRED_WITHDRAWAL} shortfall: ${plain(reason.required)} of Traditional distribution still required this year but only ${plain(reason.met)} available. ${rmdShortfallRest(reason, "The rest of the balance")}`;
     case "person-rmd-short":
-      return `RMD SHORTFALL: ${reason.person}'s accounts can pay ${plain(reason.met)} of the ${plain(reason.required)} Traditional distribution required this year. ${rmdShortfallRest(reason, `The rest of ${reason.person}'s balance`)}`;
+      return `${REQUIRED_WITHDRAWAL} shortfall: ${reason.person}'s accounts can pay ${plain(reason.met)} of the ${plain(reason.required)} Traditional distribution required this year. ${rmdShortfallRest(reason, `The rest of ${reason.person}'s balance`)}`;
     case "rmd-owner-missing":
-      return "A Traditional account has no owner — its RMD is counted with the primary person's. Give it an owner so the RMD falls on the right person.";
+      return "A Traditional account has no owner — its required withdrawal (RMD) is counted with the primary person's. Give it an owner so the required withdrawal falls on the right person.";
     case "irmaa-conversion-over-cliff":
-      return `IRMAA: the ${reason.magiYear} Roth conversion of ${plain(reason.conversion)} pushed ${reason.magiYear} MAGI over the ${dollars(reason.cliff)} cliff — adding ${dollars(reason.surcharge)}/yr to each person's surcharge`;
+      return `${MEDICARE_SURCHARGE}: the ${reason.magiYear} Roth conversion of ${plain(reason.conversion)} pushed ${reason.magiYear} income for this limit (MAGI) over the ${dollars(reason.cliff)} cliff — adding ${dollars(reason.surcharge)}/yr to each person's surcharge`;
     case "irmaa-part-split-missing":
-      return `IRMAA: the ${reason.magiYear} MAGI's tier has no Part B/Part D split, so the full surcharge is charged for ${reason.people === 1 ? "the person" : `the ${reason.people} people`} not on Part D`;
+      return `${MEDICARE_SURCHARGE}: the tier for ${reason.magiYear} income has no Part B/Part D split, so the full surcharge is charged for ${reason.people === 1 ? "the person" : `the ${reason.people} people`} not on Part D`;
     case "irmaa-from-working-year":
-      return `IRMAA ${reason.year}: ${wholeDollars(reason.surcharge)} surcharge from ${reason.magiYear} working-year income (${wholeDollars(reason.magi)} MAGI). Stopping work is a life-changing event: file Form SSA-44 and Social Security can use your lower income instead.`;
+      return `${MEDICARE_SURCHARGE} in ${reason.year}: ${wholeDollars(reason.surcharge)}, from ${reason.magiYear} working-year income (${wholeDollars(reason.magi)} for this limit, MAGI). Stopping work is a life-changing event: file Form SSA-44 and Social Security can use your lower income instead.`;
   }
 }
 

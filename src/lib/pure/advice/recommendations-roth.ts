@@ -58,7 +58,7 @@ export function recommendationsFromRothIra(
   // nothing when the route they use already fits this income.
   const advice = rothIraAdvice(view, deadline);
   // The figures behind it, for the household's own filing status.
-  const facts = `${filingStatusLabel(view.filingStatus)}: ${taxYear} income (MAGI) about ${formatCurrency(view.magi, 0)}, phase-out ${range}`;
+  const facts = `${filingStatusLabel(view.filingStatus)}: ${taxYear} income for this limit (MAGI) about ${formatCurrency(view.magi, 0)}, phase-out ${range}`;
   const context = advice?.detail ? `${advice.detail} ${facts}` : facts;
   const out: Recommendation[] = advice?.action
     ? [

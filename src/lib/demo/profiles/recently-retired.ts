@@ -157,7 +157,7 @@ export const recentlyRetiredProfile: DemoProfile = {
   slug: "recently-retired",
   name: "Recently Retired",
   description:
-    "Retired couple, $5M portfolio, delaying Social Security to 70, navigating RMDs and the Roth conversion window.",
+    "Retired couple, $5M portfolio, delaying Social Security to 70, navigating required withdrawals (RMD) and the Roth conversion window.",
   keyStats: { savingsRate: "N/A" },
 
   // ── People ────────────────────────────────────────────────────────────────

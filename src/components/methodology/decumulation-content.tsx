@@ -17,8 +17,9 @@ export function DecumulationMethodologyContent() {
   return (
     <div className="space-y-6">
       <p className="text-muted text-sm">
-        How the decumulation engine handles withdrawals, taxes, RMDs, Roth
-        conversions, and dynamic spending during retirement years.
+        How the decumulation engine handles withdrawals, taxes, required
+        withdrawals (RMD), Roth conversions, and dynamic spending during
+        retirement years.
       </p>
 
       <ProseSection title="How It Works" defaultOpen>
@@ -27,9 +28,9 @@ export function DecumulationMethodologyContent() {
           — from retirement age to the end of your projection. Each year it
           computes your expense need (inflation-adjusted), optionally applies
           dynamic spending guardrails, routes withdrawals across accounts with
-          tax awareness, enforces Required Minimum Distributions, performs Roth
-          conversions when beneficial, checks for IRMAA cliffs, and deducts
-          withdrawals from account balances.
+          tax awareness, enforces required withdrawals, performs Roth
+          conversions when beneficial, checks for Medicare surcharge (IRMAA)
+          cliffs, and deducts withdrawals from account balances.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -38,11 +39,12 @@ export function DecumulationMethodologyContent() {
         <p className="text-caption text-faint">
           Steps 1–2 below work differently depending on the selected strategy —
           4 of the 9 (Fixed, Forgo Inflation After Loss, Spending Decline,
-          Guardrails) start from the Retirement budget; the other 5 (RMD-Based,
-          Constant Percentage, Endowment, Vanguard Dynamic, VPW) size spending
-          from the balance (RMD-Based uses the budget until the RMD age). The
-          &ldquo;vs budget&rdquo; figures compare each one&apos;s spending with
-          the Retirement budget. Each strategy is described further down.
+          Guardrails) start from the Retirement budget; the other 5 (Required
+          Withdrawal, Constant Percentage, Endowment, Vanguard Dynamic, VPW)
+          size spending from the balance (Required Withdrawal uses the budget
+          until those withdrawals begin). The &ldquo;vs budget&rdquo; figures
+          compare each one&apos;s spending with the Retirement budget. Each
+          strategy is described further down.
         </p>
         <ol className="list-decimal space-y-1.5 pl-5">
           <li>
@@ -62,18 +64,19 @@ export function DecumulationMethodologyContent() {
             <strong>
               Portfolio-derived spending (balance-based strategies)
             </strong>{" "}
-            — RMD-Based Spending, Constant Percentage, Endowment, Vanguard
+            — Required Withdrawal, Constant Percentage, Endowment, Vanguard
             Dynamic and VPW compute the year&apos;s spending from the current
             portfolio balance (or a rolling average, for Endowment) each year —
             the Retirement budget is not spent by these five, only measured;
             it&apos;s replaced outright by each strategy&apos;s own formula, not
-            adjusted from it. RMD-Based falls back to budget-seeded spending
-            only before the RMD age (73, or 75 if born 1960 or later).
+            adjusted from it. Required Withdrawal falls back to budget-seeded
+            spending only before those withdrawals begin (at 73, or 75 if born
+            1960 or later).
           </li>
           <li>
-            <strong>RMDs first</strong> — the IRS Required Minimum Distribution
+            <strong>Required withdrawals first</strong> — what the IRS requires
             is drawn from Traditional money first and counts toward the
-            year&apos;s spending (see Required Minimum Distributions below).
+            year&apos;s spending (see Required withdrawals below).
           </li>
           <li>
             <strong>Tax estimation</strong> — the engine estimates the tax on
@@ -82,9 +85,9 @@ export function DecumulationMethodologyContent() {
             so you net your full need after taxes.
           </li>
           <li>
-            <strong>Withdrawal routing</strong> — what the RMD leaves of your
-            expense need (grossed up for taxes) is distributed across accounts
-            using one of three routing modes (see below).
+            <strong>Withdrawal routing</strong> — what the required withdrawal
+            leaves of your expense need (grossed up for taxes) is distributed
+            across accounts using one of three routing modes (see below).
           </li>
           <li>
             <strong>Roth conversions</strong> — if enabled, the engine converts
@@ -92,8 +95,8 @@ export function DecumulationMethodologyContent() {
             tax bracket, paying the tax from brokerage.
           </li>
           <li>
-            <strong>IRMAA</strong> — warns only when a Roth conversion crossed a
-            tier (SSA-44 noted for a working year).
+            <strong>Medicare surcharge</strong> — warns only when a Roth
+            conversion crossed a tier (SSA-44 noted for a working year).
           </li>
           <li>
             <strong>Balance deduction</strong> — withdrawals are subtracted from
@@ -120,8 +123,8 @@ export function DecumulationMethodologyContent() {
             brokerage gains would cost more than Roth growth, it flips back.
             This is a single-year decision, not a lifetime plan — it
             doesn&apos;t look ahead to how today&apos;s choice affects a future
-            Required Minimum Distribution. Requires tax brackets to be
-            configured; falls back to waterfall if not available.
+            required withdrawal. Requires tax brackets to be configured; falls
+            back to waterfall if not available.
           </li>
           <li>
             <strong>Waterfall</strong> — drains accounts in a fixed priority
@@ -184,12 +187,12 @@ export function DecumulationMethodologyContent() {
             </span>
           </li>
           <li>
-            <strong>RMD-Based Spending (SWR ~5.4%)</strong> — withdraw each year
-            based on the IRS Required Minimum Distribution factor for each
-            owner&apos;s age, scaled by a configurable multiplier. Before RMD
-            age, spends the Retirement budget, grown with inflation. Withdrawals
-            scale with the portfolio and increase as a percentage in later years
-            (the IRS table assumes you&apos;ll spend it down).
+            <strong>Required Withdrawal Spending (SWR ~5.4%)</strong> — withdraw
+            each year based on the IRS factor for required withdrawals at each
+            owner&apos;s age, scaled by a configurable multiplier. Before they
+            begin, spends the Retirement budget, grown with inflation.
+            Withdrawals scale with the portfolio and increase as a percentage in
+            later years (the IRS table assumes you&apos;ll spend it down).
             <br />
             <span className="text-faint text-label">
               Best for: retirees who want a simple, IRS-aligned rule that
@@ -302,16 +305,16 @@ export function DecumulationMethodologyContent() {
         </ul>
         <p>
           <strong>Social Security and the portfolio-sized strategies.</strong>{" "}
-          Constant Percentage, Endowment, Vanguard Dynamic, RMD Spending (from
-          the RMD age) and VPW size what leaves the portfolio. As published,
-          that amount is the withdrawal: tax comes out of it and Social Security
-          comes on top, so you spend the withdrawal after tax plus Social
-          Security. Each has a switch, &ldquo;Social Security comes out of this
-          amount,&rdquo; for treating the amount as your spending instead —
-          Social Security then pays part of it and less leaves the portfolio
-          once it starts (how Ledgr ran them before v0.9.5, and what profiles
-          from before keep). With the switch off, the &ldquo;gross up for
-          taxes&rdquo; setting has no effect: nothing is grossed up. Roth
+          Constant Percentage, Endowment, Vanguard Dynamic, Required Withdrawal
+          (once those begin) and VPW size what leaves the portfolio. As
+          published, that amount is the withdrawal: tax comes out of it and
+          Social Security comes on top, so you spend the withdrawal after tax
+          plus Social Security. Each has a switch, &ldquo;Social Security comes
+          out of this amount,&rdquo; for treating the amount as your spending
+          instead — Social Security then pays part of it and less leaves the
+          portfolio once it starts (how Ledgr ran them before v0.9.5, and what
+          profiles from before keep). With the switch off, the &ldquo;gross up
+          for taxes&rdquo; setting has no effect: nothing is grossed up. Roth
           conversion tax is paid from brokerage either way, outside the
           withdrawal.
         </p>
@@ -596,14 +599,17 @@ export function DecumulationMethodologyContent() {
               </tr>
               <tr>
                 <td className="py-1 pr-3 font-medium" colSpan={4}>
-                  RMD-Based Spending
+                  Required Withdrawal Spending
                 </td>
               </tr>
               <tr>
                 <td className="py-1 pr-3"></td>
                 <td className="text-label pr-3 font-mono">rmdMultiplier</td>
                 <td className="pr-3">1.0</td>
-                <td>Multiplier on IRS RMD amount (1.0 = standard RMD)</td>
+                <td>
+                  Multiplier on the IRS required withdrawal (1.0 = the standard
+                  amount)
+                </td>
               </tr>
             </tbody>
           </table>
@@ -693,7 +699,7 @@ export function DecumulationMethodologyContent() {
           draws to $50k/year)
           <br />
           Year 2050: rothConversionTarget → 0 (stop Roth conversions —
-          approaching IRMAA cliff)
+          approaching a Medicare surcharge cliff)
           <br />
           Year 2055: reset → true (revert everything to defaults)
         </p>
@@ -712,12 +718,12 @@ export function DecumulationMethodologyContent() {
           withholding tables or the fallback flat rate). For brokerage
           withdrawals, only gains are taxed, at the real progressive LTCG
           bracket rate (0%/15%/20%, stacked on top of other ordinary income —
-          not a flat rate) plus the 3.8% NIIT surtax once the MAGI is above its
-          threshold. Roth withdrawals are tax-free only up to the tracked
-          contribution/conversion basis; a non-qualified withdrawal of growth
-          beyond that basis is taxed as ordinary income (and may carry the 10%
-          early-withdrawal penalty pre-59½ — see the Withdrawal Ordering
-          methodology page). {HSA_DRAW_TREATMENT}
+          not a flat rate) plus the 3.8% NIIT surtax once the income for this
+          limit (MAGI) is above its threshold. Roth withdrawals are tax-free
+          only up to the tracked contribution/conversion basis; a non-qualified
+          withdrawal of growth beyond that basis is taxed as ordinary income
+          (and may carry the 10% early-withdrawal penalty pre-59½ — see the
+          Withdrawal Ordering methodology page). {HSA_DRAW_TREATMENT}
         </p>
         <p>
           Example: you need $40,000 after tax. At a 22% effective rate, the
@@ -743,35 +749,36 @@ export function DecumulationMethodologyContent() {
           and before any that is taxed. In every mode, open money comes first:
           money an early-withdrawal penalty is on is drawn only when nothing
           else is left, the 10% kind before an HSA&apos;s 20%. None of this
-          looks ahead to IRMAA cliffs or to future tax years — those are handled
-          by the separate checks below.
+          looks ahead to Medicare surcharge cliffs or to future tax years —
+          those are handled by the separate checks below.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
-          Required Minimum Distributions
+          Required withdrawals (RMD)
         </h4>
         <p>
           The engine divides the prior year-end Traditional balance by the IRS
           Uniform Lifetime Table factor for the owner&apos;s age (Joint Life
-          Table: a spouse on a joint return over 10 years younger). RMD start
+          Table: a spouse on a joint return over 10 years younger). The start
           age follows SECURE 2.0 rules: age 73 for those born 1951-1959, age 75
-          for those born 1960+. Each person&apos;s RMD comes from their own
-          Traditional accounts, by balance, before routing. It counts toward the
-          year&apos;s spending first, so routing draws only what the RMD leaves.
-          When the RMD alone is more than the year needs, it is drawn in full
-          and what is left after tax is reinvested (or spent, by your setting).
+          for those born 1960+. Each person&apos;s required withdrawal comes
+          from their own Traditional accounts, by balance, before routing. It
+          counts toward the year&apos;s spending first, so routing draws only
+          what it leaves. When it alone is more than the year needs, it is drawn
+          in full and what is left after tax is reinvested (or spent, by your
+          setting).
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">Roth conversions</h4>
         <p>
           When enabled, the engine performs bracket-filling Roth conversions
-          each year. After withdrawals and RMDs determine your taxable income,
-          the engine computes remaining room up to the target bracket threshold
-          and converts that amount from Traditional to Roth. The income tax on
-          the conversion is paid from brokerage (not from the converted amount).
-          When IRMAA awareness is enabled, the conversion amount is capped to
-          stay below the next IRMAA cliff (see below) — this defaults on
-          automatically whenever IRMAA awareness is on.
+          each year. After the year&apos;s withdrawals, required ones included,
+          determine your taxable income, the engine computes remaining room up
+          to the target bracket threshold and converts that amount from
+          Traditional to Roth. The income tax on the conversion is paid from
+          brokerage (not from the converted amount). When the Medicare surcharge
+          conversion limit is on, the conversion amount is capped to stay below
+          the next surcharge cliff (see below).
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -795,19 +802,21 @@ export function DecumulationMethodologyContent() {
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
-          IRMAA and health insurance before 65
+          Medicare surcharge (IRMAA) and health insurance before 65
         </h4>
         <p>
-          <strong>IRMAA</strong> (Income-Related Monthly Adjustment Amount) is a
-          Medicare Part B and D surcharge, set by MAGI two years prior. The
-          engine charges it for retired months from the month someone turns 65,
-          awareness on or off (not in Simple tax mode: no filing status). On, it
-          also caps a Roth conversion under the next tier. In Healthcare you
-          choose whether the surcharge is in your budget (nothing more is
-          withdrawn) or on top of it (it&apos;s added to what the year needs).
-          The first two retirement years read the last working years&apos;
-          wages, as Social Security does until a Form SSA-44 is filed. Standard
-          Part B and D premiums aren&apos;t modeled: put them in your budget.
+          <strong>The Medicare surcharge</strong> (Income-Related Monthly
+          Adjustment Amount) is added to Part B and D premiums, set by your
+          income for this limit (MAGI) two years prior. The engine charges it
+          for retired months from the month someone turns 65, with its
+          conversion limit on or off (not in Simple tax mode: no filing status).
+          On, the limit also caps a Roth conversion under the next tier. In
+          Healthcare you choose whether the surcharge is in your budget (nothing
+          more is withdrawn) or on top of it (it&apos;s added to what the year
+          needs). The first two retirement years read the last working
+          years&apos; wages, as Social Security does until a Form SSA-44 is
+          filed. Standard Part B and D premiums aren&apos;t modeled: put them in
+          your budget.
         </p>
         <p>
           <strong>Health insurance before 65</strong> isn&apos;t priced, and
@@ -815,23 +824,24 @@ export function DecumulationMethodologyContent() {
           pay in your Retirement budget.
         </p>
         <p className="text-faint mt-1 text-xs">
-          IRMAA&apos;s cliff is looked up two years ahead of the income that
-          triggers it (its real 2-year MAGI lookback), so the conversion cap
+          The surcharge&apos;s cliff is looked up two years ahead of the income
+          that triggers it (its real 2-year lookback), so the conversion cap
           compares this year&apos;s income against the threshold that will apply
           two years from now, not this year&apos;s.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">Threshold growth</h4>
         <p>
-          Federal tax brackets, standard deduction, LTCG brackets, and IRMAA
-          brackets are all legally inflation-indexed — the IRS and CMS raise
-          them most years. The engine grows each one forward from its own data
-          vintage using the configured inflation rate, the same way it grows the
-          spending need, instead of comparing a 40-year projection against a
-          single frozen year&apos;s numbers. (Two thresholds are deliberately
-          NOT grown: the 3.8% NIIT surtax threshold and the Social Security
-          taxation thresholds are genuinely fixed in nominal dollars by law and
-          have not been inflation-indexed since 1984 and 2013 respectively.)
+          Federal tax brackets, standard deduction, LTCG brackets, and Medicare
+          surcharge brackets are all legally inflation-indexed — the IRS and CMS
+          raise them most years. The engine grows each one forward from its own
+          data vintage using the configured inflation rate, the same way it
+          grows the spending need, instead of comparing a 40-year projection
+          against a single frozen year&apos;s numbers. (Two thresholds are
+          deliberately NOT grown: the 3.8% NIIT surtax threshold and the Social
+          Security taxation thresholds are genuinely fixed in nominal dollars by
+          law and have not been inflation-indexed since 1984 and 2013
+          respectively.)
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">Account depletion</h4>

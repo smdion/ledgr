@@ -124,7 +124,7 @@ All 12-27 unless dated.
 - A year with one spouse retired takes the year's tax, not the withholding.
 - A year's contributions have one path. The working-year routing lever goes.
 - A conversion's Medicare surcharge is charged once. A note says when no brokerage can pay its tax.
-- Remove RMD Smoothing, return limits, inflation spread and six small levers.
+- Remove Required Withdrawal Smoothing, return limits, inflation spread and six small levers.
 - Social Security is one amount, at full retirement age.
 - "Changes by year" belongs to the profile.
 - Everyone sees the tax behind a year. The Retirement page leads with the answer.

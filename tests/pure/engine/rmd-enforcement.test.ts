@@ -159,7 +159,7 @@ describe("enforceRmd", () => {
     expect(result.rmdAmount).toBe(30000); // requirement itself unaffected
     expect(result.totalTraditionalWithdrawal).toBe(20000); // capped to Retirement-only capacity
     expect(result.rmdShortfallAmount).toBe(10000); // 30000 - 20000
-    expect(noteTexts(result.warnings)[0]).toContain("RMD SHORTFALL");
+    expect(noteTexts(result.warnings)[0]).toContain("(RMD) shortfall");
   });
 
   it("the RMD REQUIREMENT itself stays computed off the full blended balance, not scoped by nonRetirement", () => {

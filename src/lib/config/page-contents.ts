@@ -189,7 +189,7 @@ export const PAGE_CONTENTS = [
       "Profile",
       "Roth conversion explorer",
       "Withdrawal-strategy comparison",
-      "Medicare (IRMAA) surcharge exposure",
+      "Medicare surcharge (IRMAA) exposure",
     ],
   },
   {

@@ -14,7 +14,7 @@ export const TIMELINE_TIPS = {
 /** The Healthcare section's tips. */
 export const HEALTHCARE_TIPS = {
   irmaa:
-    "Medicare Part B+D surcharges triggered by MAGI cliffs. Crossing a cliff by $1 costs $1,000-$6,900+/year per person. The projection charges each retired person the surcharge from the month they turn 65, whether this is on or off. Simple tax mode has no filing status and charges none. On: Roth conversions stop below the next cliff.",
+    "Medicare adds a surcharge to Part B and Part D when your income for Medicare's limits (MAGI) goes over a cliff. Crossing a cliff by $1 costs $1,000-$6,900+/year per person. The projection charges each retired person the surcharge from the month they turn 65, whether this is on or off. Simple tax mode has no filing status and charges none. On: Roth conversions stop below the next cliff.",
   irmaaSurcharge:
     "Covers only the income-based surcharge. Standard Part B and D premiums aren't modeled: put them in your budget. On top of your budget, the surcharge raises what the year needs from the portfolio; with a percentage-of-balance strategy it comes out of what the withdrawal delivers, and Guyton-Klinger's withdrawal rate doesn't count it.",
 };
@@ -29,7 +29,7 @@ export const RETIREMENT_BUDGET_TIPS = {
 
 /** The Roth conversions control's tip. */
 export const ROTH_CONVERSIONS_TIP =
-  "Automatically convert Traditional balances to Roth each year to fill the target bracket. Most valuable during the 'golden window' between retirement and RMD age. Tax on conversions is paid from brokerage; when brokerage can't pay it all, less is converted.";
+  "Automatically convert Traditional balances to Roth each year to fill the target bracket. Most valuable during the 'golden window' between retirement and the age required withdrawals begin. Tax on conversions is paid from brokerage; when brokerage can't pay it all, less is converted.";
 
 /** The withdrawal splits tip. */
 export const WITHDRAWAL_SPLITS_TIP =

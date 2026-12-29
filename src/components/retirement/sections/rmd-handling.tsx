@@ -1,5 +1,5 @@
 /**
- * RMD Handling panel: excess RMD reinvested (into a Retirement brokerage) or spent, and RMD
+ * Required Withdrawals panel: excess RMD reinvested (into a Retirement brokerage) or spent, and RMD
  * smoothing (pre-RMD-age Roth conversions). With no ceiling of its own saved, smoothing follows
  * the Bracket Ceiling.
  */
@@ -49,7 +49,7 @@ export function RmdHandlingSection({
     <div className="bg-surface-sunken rounded-lg p-3">
       <div className="mb-2 flex items-center gap-2">
         <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
-          RMD Handling
+          Required Withdrawals (RMD)
         </h4>
         <RunBadge both />
         <div className="flex-1 border-t" />
@@ -57,11 +57,11 @@ export function RmdHandlingSection({
       <div className="grid grid-cols-1 gap-x-4 gap-y-3 text-sm @lg:grid-cols-2">
         <div>
           <label htmlFor={`${id}-excess`} className="text-muted">
-            Excess RMD money
+            Excess required withdrawal money
             <HelpTip
               text={
-                "Required Minimum Distributions are forced out of Traditional accounts " +
-                "regardless of what your withdrawal strategy actually needs. When the RMD " +
+                "The IRS forces required withdrawals out of Traditional accounts " +
+                "regardless of what your withdrawal strategy actually needs. When one " +
                 "exceeds your stated spending need, this " +
                 "controls what happens to the leftover: reinvest it into a taxable brokerage " +
                 "account (the realistic default — the money stays yours, just taxable now), " +
@@ -94,7 +94,7 @@ export function RmdHandlingSection({
             Reinvested into
             <HelpTip
               text={
-                "Which retirement brokerage receives reinvested RMD money and Social Security " +
+                "Which retirement brokerage receives reinvested required withdrawal money and Social Security " +
                 "above your spending. It stays retirement money, so it never goes to a Portfolio " +
                 "account. By default it's spread across your Retirement " +
                 "brokerages by balance."
@@ -110,7 +110,7 @@ export function RmdHandlingSection({
             ) : (
               <select
                 value={rmdExcessTarget ?? ""}
-                aria-label="Reinvested RMD and Social Security money goes to"
+                aria-label="Reinvested required withdrawal and Social Security money goes to"
                 onChange={(e) => {
                   upsertSettings.mutate(
                     buildSettingsPatch(settings, {
@@ -135,11 +135,11 @@ export function RmdHandlingSection({
         </div>
         <div>
           <span className="text-muted">
-            RMD Smoothing
+            Required Withdrawal Smoothing
             <HelpTip
               text={
-                "Convert Traditional to Roth in the years before RMD age, so later " +
-                "RMDs are nearer what you need. It converts up to the limit you pick " +
+                "Convert Traditional to Roth in the years before required withdrawals begin, so " +
+                "later ones are nearer what you need. It converts up to the limit you pick " +
                 "here. With Roth Conversions on, it never lowers what they convert. " +
                 "“Same as Bracket Ceiling” follows that setting. If Roth " +
                 "Conversions already fills that bracket, smoothing " +
@@ -168,7 +168,7 @@ export function RmdHandlingSection({
             </button>
             {rmdSmoothingEnabled && (
               <select
-                aria-label="RMD smoothing bracket ceiling"
+                aria-label="Required withdrawal smoothing bracket ceiling"
                 value={savedRateValue(settings.rmdSmoothingMaxBracketTarget)}
                 onChange={(e) => {
                   upsertSettings.mutate(

@@ -93,9 +93,9 @@ export function RothIraSection({ summary }: { summary: PaycheckSummaryQuery }) {
       <div className="space-y-1 text-sm">
         <div className="flex justify-between">
           <span className="inline-flex items-center">
-            Roth IRA MAGI (est.)
+            Income for this limit (MAGI, est.)
             <HelpTip
-              text={`AGI before any Traditional IRA deduction: salary + bonus + other pay − pre-tax payroll money − HSA money paid outside payroll (${formatCurrency(view.parts.wageAgi)}), + taxable investment income (${formatCurrency(view.parts.investmentIncome)}: ${income ? BASIS_TEXT[income.basis] : "—"}). Roth conversions aren't counted, as the IRS's Roth IRA MAGI leaves them out. ${notCounted()}${coverageGaps.length ? ` Also missing: ${coverageGaps.join("; ")}.` : ""}`}
+              text={`AGI before any Traditional IRA deduction: salary + bonus + other pay − pre-tax payroll money − HSA money paid outside payroll (${formatCurrency(view.parts.wageAgi)}), + taxable investment income (${formatCurrency(view.parts.investmentIncome)}: ${income ? BASIS_TEXT[income.basis] : "—"}). Roth conversions aren't counted, as the IRS leaves them out of the income for this limit. ${notCounted()}${coverageGaps.length ? ` Also missing: ${coverageGaps.join("; ")}.` : ""}`}
               maxWidth={320}
             />
           </span>

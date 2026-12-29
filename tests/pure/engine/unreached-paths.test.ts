@@ -570,7 +570,7 @@ describe("an RMD paid whole from Portfolio money adds nothing to the draw (RX1)"
     expect(y.totalTraditionalWithdrawal).toBe(0);
     expect(y.niitAmount).toBeGreaterThan(0);
     expect(
-      noteTexts(y.warnings).some((w) => w.startsWith("RMD SHORTFALL")),
+      noteTexts(y.warnings).some((w) => w.includes("(RMD) shortfall")),
     ).toBe(false);
   });
 

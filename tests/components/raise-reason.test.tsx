@@ -11,7 +11,7 @@ vi.mock("@/components/ui/help-tip", () => ({
 describe("the raise's reason off a raise strategy", () => {
   it.each([
     ["spending_decline", "grows with inflation less its decline rate"],
-    ["rmd_spending", "grows with inflation until the RMD age"],
+    ["rmd_spending", "grows with inflation until required withdrawals begin"],
     ["constant_percentage", "is sized from your balance"],
   ])(
     "%s says how it grows spending, and that only the budget line reads the raise",

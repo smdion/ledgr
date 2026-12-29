@@ -182,7 +182,7 @@ function PersonForm({
         isChecked={partD}
         onChange={setPartD}
         label="On Medicare Part D"
-        title="From 65, someone not on Part D pays only the Part B part of the IRMAA surcharge"
+        title="From 65, someone not on Part D pays only the Part B part of the Medicare surcharge (IRMAA)"
       />
       <DataTableFormActions
         className="flex gap-2"

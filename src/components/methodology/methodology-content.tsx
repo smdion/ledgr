@@ -188,8 +188,7 @@ export function MethodologyContent() {
           <strong>Vanguard Dynamic</strong> (based on Morningstar&apos;s 2025
           retirement income research). Dynamic strategies support higher initial
           withdrawal rates with trade-offs in cash flow variability. Required
-          Minimum Distributions (RMDs) are enforced after age 73/75 per SECURE
-          2.0 rules.
+          withdrawals (RMD) are enforced after age 73/75 per SECURE 2.0 rules.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -349,7 +348,7 @@ export function MethodologyContent() {
                 <td>No</td>
               </tr>
               <tr>
-                <td className="py-1.5 pr-2">RMDs</td>
+                <td className="py-1.5 pr-2">Required withdrawals</td>
                 <td className="pr-2 font-medium">Yes (SECURE 2.0)</td>
                 <td className="pr-2">No</td>
                 <td className="pr-2">No</td>
@@ -375,7 +374,7 @@ export function MethodologyContent() {
                 <td>Fixed rate</td>
               </tr>
               <tr>
-                <td className="py-1.5 pr-2">IRMAA</td>
+                <td className="py-1.5 pr-2">Medicare surcharge (IRMAA)</td>
                 <td className="pr-2 font-medium">Yes (cliff awareness)</td>
                 <td className="pr-2">No</td>
                 <td className="pr-2">No</td>
@@ -420,8 +419,8 @@ export function MethodologyContent() {
             engine fills remaining bracket room with Traditional-to-Roth
             conversions each year, paying tax from brokerage. It does not yet
             optimize conversion timing across years or consider the interaction
-            between conversion amount and future RMDs. Changes by year can be
-            used to fine-tune.
+            between conversion amount and future required withdrawals. Changes
+            by year can be used to fine-tune.
           </li>
           <li>
             <strong>Social Security is modeled but simplified.</strong> You
@@ -433,12 +432,12 @@ export function MethodologyContent() {
             a survivor&apos;s benefit at the first death.
           </li>
           <li>
-            <strong>IRMAA awareness caps conversions.</strong> The engine
-            charges each retired person the IRMAA surcharge from the month they
-            turn 65, with awareness on or off. Simple tax mode (no filing
-            status) charges none. IRMAA awareness caps Roth conversions under
-            the next IRMAA cliff. It never reduces a Traditional withdrawal
-            amount.
+            <strong>The Medicare surcharge can cap conversions.</strong> The
+            engine charges each retired person the surcharge (IRMAA) from the
+            month they turn 65, with its conversion limit on or off. Simple tax
+            mode (no filing status) charges none. With the limit on, Roth
+            conversions stop under the next surcharge cliff. It never reduces a
+            Traditional withdrawal amount.
           </li>
           <li>
             <strong>Health insurance before 65 isn&apos;t priced.</strong> Put

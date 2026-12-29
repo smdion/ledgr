@@ -23,12 +23,12 @@ export function IrmaaCliffAlert({ rows }: { rows: TaxYearRow[] }) {
 
   return (
     <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-      <p className="font-semibold">Medicare (IRMAA) surcharge exposure</p>
+      <p className="font-semibold">Medicare surcharge (IRMAA) exposure</p>
       <ul className="mt-1 list-disc space-y-0.5 pl-4">
         {surchargeYears.length > 0 && (
           <li>
             {surchargeYears.length} year
-            {surchargeYears.length > 1 ? "s" : ""} pay an IRMAA surcharge (
+            {surchargeYears.length > 1 ? "s" : ""} pay a Medicare surcharge (
             {surchargeYears.at(0)?.year}–{surchargeYears.at(-1)?.year}),
             totalling {formatCurrency(totalSurcharge)} in future dollars.
           </li>
@@ -37,8 +37,8 @@ export function IrmaaCliffAlert({ rows }: { rows: TaxYearRow[] }) {
           <li>
             {cappedYears.length} year
             {cappedYears.length > 1 ? "s" : ""} had a Roth conversion capped to
-            stay below the next IRMAA threshold — converting more would have
-            crossed a premium cliff.
+            stay below the next Medicare surcharge threshold — converting more
+            would have crossed a premium cliff.
           </li>
         )}
       </ul>

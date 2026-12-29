@@ -58,7 +58,7 @@ describe("StrategyParamsSection number selects", () => {
         isEditable={true}
       />,
     );
-    const options = optionTexts("RMD Multiplier");
+    const options = optionTexts("Required Withdrawal Multiplier");
     expect(options[0]).toBe("0.5x");
     expect(options).toContain("1x");
   });

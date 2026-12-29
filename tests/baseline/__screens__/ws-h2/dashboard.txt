@@ -15,7 +15,7 @@ Taylor
 $72,000.00
 Net annual (after tax + deductions)$55,621.92
 Per-period take-home$2,317.58
-Roth IRA MAGI (est.)Direct OK$65,520.00
+Income for the Roth IRA limit (MAGI, est.)Direct OK$65,520.00
 Taxes (annual)$9,898.08
 Federal $4,610.40 · FICA $5,287.687.0% effective?· 12.0% marginal?
 Financial Checkup?

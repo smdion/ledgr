@@ -91,7 +91,7 @@ describe("one birth year per person", () => {
     expect(
       noteTexts(result.warnings).filter((w) => w.includes("Ann Roth IRA")),
     ).toEqual([
-      `Account "Ann Roth IRA" names an owner who isn't among the household's people. No person's age rules apply to it: early-withdrawal age and RMDs. Its money still counts in the household's figures. Set its owner so its age rules apply.`,
+      `Account "Ann Roth IRA" names an owner who isn't among the household's people. No person's age rules apply to it: early-withdrawal age and required withdrawals (RMD). Its money still counts in the household's figures. Set its owner so its age rules apply.`,
     ]);
     const firstRetired = result.projectionByYear.find(
       (y): y is EngineDecumulationYear => y.phase === "decumulation",

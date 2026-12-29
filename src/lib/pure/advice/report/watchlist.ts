@@ -1,6 +1,7 @@
 /** Advisor report risk watchlist: RMD shortfalls and IRMAA surcharges, from the engine's
  *  structured fields (never `warnings[]` text). Consecutive years with the same condition
  *  collapse into one range, which points to the year table instead of an amount. */
+import { MEDICARE_SURCHARGE } from "@/lib/config/display-labels/plain-names";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types/index";
 import { formatCurrency } from "@/lib/utils/format";
 
@@ -29,24 +30,25 @@ interface YearFlag {
 function singleYearDetail(flag: YearFlag): string {
   switch (flag.kind) {
     case "rmd-shortfall":
-      return `Required Minimum Distribution shortfall of ${formatCurrency(flag.amount)} — this portion couldn't be forced out as a real taxable distribution, which can trigger a 25% excise tax on the shortfall.`;
+      return `Required withdrawal shortfall of ${formatCurrency(flag.amount)} — this portion couldn't be forced out as a real taxable distribution, which can trigger a 25% excise tax on the shortfall.`;
     case "irmaa":
-      return `Medicare IRMAA surcharge of ${formatCurrency(flag.amount)} due to income two years earlier.`;
+      return `Medicare surcharge of ${formatCurrency(flag.amount)} due to income two years earlier.`;
   }
 }
 
 function rangeDetail(kind: FlagKind, yearCount: number): string {
   switch (kind) {
     case "rmd-shortfall":
-      return `Required Minimum Distribution shortfall in each of these ${yearCount} years — this can trigger a 25% excise tax on the shortfall each year. See the year-by-year table for exact amounts.`;
+      return `Required withdrawal shortfall in each of these ${yearCount} years — this can trigger a 25% excise tax on the shortfall each year. See the year-by-year table for exact amounts.`;
     case "irmaa":
-      return `Medicare IRMAA surcharge in each of these ${yearCount} years. See the year-by-year table for exact amounts.`;
+      return `Medicare surcharge in each of these ${yearCount} years. See the year-by-year table for exact amounts.`;
   }
 }
 
+/** Each with its short form: this can be the first place the report names them. */
 const KIND_LABEL: Record<FlagKind, string> = {
-  "rmd-shortfall": "a Required Minimum Distribution shortfall",
-  irmaa: "a Medicare IRMAA surcharge",
+  "rmd-shortfall": "a required withdrawal (RMD) shortfall",
+  irmaa: `a ${MEDICARE_SURCHARGE}`,
 };
 
 export function buildWatchlist(
@@ -120,7 +122,7 @@ export function buildWatchlist(
 
   const narrative =
     parts.length === 0
-      ? "No Medicare IRMAA surcharges or Required Minimum Distribution shortfalls were found in your projection."
+      ? "No Medicare surcharges (IRMAA) or required withdrawal (RMD) shortfalls were found in your projection."
       : `Across your retirement, this projection has ${parts.join(", ")}. See below for the specific years.`;
 
   return { items, narrative };

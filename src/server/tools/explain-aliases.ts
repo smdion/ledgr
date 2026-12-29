@@ -32,6 +32,8 @@ export const CALCULATION_ALIASES: Readonly<Record<string, readonly string[]>> =
     "monthly income": ["PAY-30", "HH-27"],
     "net worth": ["HH-22", "HH-21", "HH-23"],
     "home value": ["HH-23"],
+    "required withdrawal": ["RET-03", "RET-01"],
+    "medicare surcharge": ["RET-14", "RET-16"],
     "fi target": ["HH-26"],
     "today's dollars": ["SIM-24", "SIM-13"],
     percentile: ["SIM-12"],

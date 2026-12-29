@@ -504,7 +504,7 @@ export const taxLimitsProcedures = {
           })
           .where(eq(schema.irmaaBrackets.id, id))
           .returning()
-          .then(writtenRow("IRMAA table"));
+          .then(writtenRow("Medicare surcharge table"));
       }),
     /** Refused for a figure Ledgr ships (Reset to default instead). */
     delete: adminProcedure

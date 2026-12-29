@@ -110,8 +110,9 @@ export function ContributionMethodologySection({
                     : withdrawalRoutingMode === "waterfall"
                       ? `waterfall (${withdrawalOrder.map((c) => getAccountTypeConfig(c).displayLabel).join(" →")})`
                       : "percentage split"}
-                  . Enforces RMDs, optional Roth conversions, 8 dynamic spending
-                  strategies (Morningstar), and IRMAA cliff awareness.
+                  . Enforces required withdrawals, optional Roth conversions, 8
+                  dynamic spending strategies (Morningstar), and Medicare
+                  surcharge cliff awareness.
                 </p>
                 <button
                   type="button"

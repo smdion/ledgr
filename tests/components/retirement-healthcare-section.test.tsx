@@ -27,7 +27,7 @@ const renderWith = (settings: Record<string, unknown>) => {
 describe("HealthcareSection — IRMAA surcharge", () => {
   it("shown while IRMAA awareness is off", () => {
     renderWith({ enableIrmaaAwareness: false });
-    expect(screen.getByText("IRMAA surcharge")).toBeInTheDocument();
+    expect(screen.getByText("Medicare surcharge")).toBeInTheDocument();
   });
 
   it("in the budget by default; a click puts it on top", () => {

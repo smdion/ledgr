@@ -64,9 +64,9 @@ function ValueNote() {
       money is valued as if sold (Traditional at{" "}
       {formatPercent(ASSUMED_TERMINAL_RATE, 0)}, brokerage gains at{" "}
       {formatPercent(ASSUMED_TERMINAL_GAIN_RATE, 0)}), so an heir&apos;s step-up
-      in basis isn&apos;t counted. Lifetime tax = federal + NIIT + IRMAA +
-      Roth-conversion tax + early-withdrawal penalties, summed in each
-      year&apos;s own dollars.
+      in basis isn&apos;t counted. Lifetime tax = federal + NIIT + Medicare
+      surcharges + Roth-conversion tax + early-withdrawal penalties, summed in
+      each year&apos;s own dollars.
     </p>
   );
 }

@@ -503,7 +503,10 @@ describe("PerPhaseBudgetSection smoke", () => {
 
   it.each([
     ["fixed", "spends your Retirement budget; a Budget change"],
-    ["rmd_spending", "spends your Retirement budget until the RMD age"],
+    [
+      "rmd_spending",
+      "spends your Retirement budget until required withdrawals begin",
+    ],
     ["constant_percentage", 'what "vs budget" and Coast FIRE measure against'],
   ])(
     "%s: says how it spends, and never locks the budget",

@@ -133,7 +133,9 @@ describe("TaxesSection — withdrawal bracket optimizer recommendation", () => {
     expect(patch.rothBracketTarget).toBe("0.22");
     expect(patch.rothConversionTarget).toBeUndefined();
     expect(patch.rmdSmoothingMaxBracketTarget).toBeUndefined();
-    expect(screen.queryByText(/RMD Smoothing ceiling/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Required Withdrawal Smoothing ceiling/),
+    ).not.toBeInTheDocument();
   });
 
   it("Apply also sets rothConversionTarget when enableRothConversions is on and a rate is saved", () => {
@@ -164,7 +166,9 @@ describe("TaxesSection — withdrawal bracket optimizer recommendation", () => {
       },
       { recommendedTarget: 0.22, currentTarget: 0.12, candidates: [] },
     );
-    expect(screen.getByText(/RMD Smoothing ceiling/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Required Withdrawal Smoothing ceiling/),
+    ).toBeInTheDocument();
     screen.getByText("Apply").click();
     const patch = mutate.mock.calls[0]![0];
     expect(patch.rothBracketTarget).toBe("0.22");
@@ -177,7 +181,9 @@ describe("TaxesSection — withdrawal bracket optimizer recommendation", () => {
       { rmdSmoothingEnabled: true, rmdSmoothingMaxBracketTarget: null },
       { recommendedTarget: 0.22, currentTarget: 0.12, candidates: [] },
     );
-    expect(screen.queryByText(/RMD Smoothing ceiling/)).toBeNull();
+    expect(
+      screen.queryByText(/Required Withdrawal Smoothing ceiling/),
+    ).toBeNull();
     screen.getByText("Apply").click();
     const patch = mutate.mock.calls[0]![0];
     expect(patch.rothBracketTarget).toBe("0.22");

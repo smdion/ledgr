@@ -68,7 +68,7 @@ describe("recommendationsFromRothIra", () => {
   it("names the household's own filing status — no hedge about another one", () => {
     const mfj = recs(view(220_000), 2026, "2026-11-01")[0]!;
     expect(mfj.context).toMatch(
-      /Married filing jointly: 2026 income \(MAGI\) about \$220,000, phase-out \$200,000–\$210,000/,
+      /Married filing jointly: 2026 income for this limit \(MAGI\) about \$220,000, phase-out \$200,000–\$210,000/,
     );
     expect(mfj.context).not.toMatch(/separately/);
     const single = recs(

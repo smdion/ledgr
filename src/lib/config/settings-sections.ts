@@ -23,11 +23,14 @@ export const GENERAL_SECTIONS = [
   { key: "dataSources", label: "Data Sources" },
 ] as const;
 
+/** The Medicare surcharge section's name, in its link, its card and the missing-tables error. */
+export const IRMAA_TABLES_LABEL = "Medicare Surcharge (IRMAA) Tables";
+
 export const TAX_YEAR_SECTIONS = [
   { key: "limits", label: "IRS Limits" },
   { key: "tax", label: "Tax Brackets" },
   { key: "ltcg", label: "LTCG Brackets" },
-  { key: "irmaa", label: "IRMAA Tables" },
+  { key: "irmaa", label: IRMAA_TABLES_LABEL },
 ] as const;
 
 export const TAX_DATA_SECTIONS = [

@@ -153,9 +153,11 @@ describe("TaxDataSettings smoke", () => {
 
   it("shows an empty state for a section with no data for the active year", () => {
     renderWithApp(<TaxDataSettings />, { role: currentRole });
-    fireEvent.click(screen.getByRole("tab", { name: "IRMAA Tables" }));
+    fireEvent.click(
+      screen.getByRole("tab", { name: "Medicare Surcharge (IRMAA) Tables" }),
+    );
     expect(
-      screen.getByText(/No IRMAA brackets configured for 2025/),
+      screen.getByText(/No Medicare surcharge brackets configured for 2025/),
     ).toBeVisible();
   });
 

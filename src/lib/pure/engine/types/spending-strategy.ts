@@ -106,7 +106,7 @@ export interface SpendingStrategyResult {
 /** Forgo Inflation After Loss: no configurable params. */
 export type ForgoInflationParams = Record<string, never>;
 
-/** RMD-Based Spending params. */
+/** Required Withdrawal Spending params. */
 export interface RmdSpendingParams {
   rmdMultiplier: number;
   /** Social Security comes out of the amount (absent: it comes on top). */

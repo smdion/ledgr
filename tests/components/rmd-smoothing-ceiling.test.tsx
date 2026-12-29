@@ -29,7 +29,9 @@ function show(overrides: Partial<Settings>) {
   return mutate;
 }
 const list = () =>
-  screen.getByLabelText("RMD smoothing bracket ceiling") as HTMLSelectElement;
+  screen.getByLabelText(
+    "Required withdrawal smoothing bracket ceiling",
+  ) as HTMLSelectElement;
 const shown = () => list().options[list().selectedIndex]!.textContent;
 
 describe("RMD smoothing's ceiling", () => {

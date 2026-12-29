@@ -148,9 +148,7 @@ describe("buildWithdrawalStrategyNarrative", () => {
   it("does not mention RMDs for a pre-RMD-age household (no RMD years at all)", () => {
     const years = [decumYear({ year: 2040 })];
     const section = buildWithdrawalStrategyNarrative(years, noopDeflate);
-    expect(section.narrative).not.toMatch(
-      /required minimum distribution|IRS requires/i,
-    );
+    expect(section.narrative).not.toMatch(/required withdrawal|IRS requires/i);
   });
 
   it("includes an RMD highlight only for the first year with real divisor detail, not every year", () => {
@@ -169,7 +167,7 @@ describe("buildWithdrawalStrategyNarrative", () => {
     ];
     const section = buildWithdrawalStrategyNarrative(years, noopDeflate);
     const rmdHighlights = section.highlights.filter((h) =>
-      /Required Minimum/.test(h.detail),
+      /Required withdrawals begin/.test(h.detail),
     );
     expect(rmdHighlights).toHaveLength(1);
     expect(rmdHighlights[0]!.year).toBe(2041);
@@ -188,7 +186,7 @@ describe("buildWithdrawalStrategyNarrative", () => {
     ];
     const section = buildWithdrawalStrategyNarrative(years, noopDeflate);
     expect(section.narrative).toMatch(/22% tax bracket/);
-    expect(section.narrative).toMatch(/Required Minimum Distribution/i);
+    expect(section.narrative).toMatch(/required withdrawal \(RMD\)/);
     expect(section.narrative).toMatch(/avoids paying a higher rate today/i);
   });
 

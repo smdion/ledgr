@@ -56,7 +56,7 @@ export type SpendingRule = {
   /** Later years: last year's amount raised by the Spending raise; grown by inflation
    *  (less a decline); or re-sized from the balance. */
   laterYears: "raise" | "inflation" | "balance";
-  /** Until the RMD age it spends the Retirement budget grown by inflation (RMD-Based). */
+  /** Until the RMD age it spends the Retirement budget grown by inflation (Required Withdrawal). */
   budgetUntil?: "rmd_age";
 };
 
@@ -156,9 +156,9 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
 
   rmd_spending: {
     ...WITHDRAWAL_STRATEGY_NAMES.rmd_spending,
-    shortLabel: "RMD",
+    shortLabel: "Required Withdrawal",
     description:
-      "Withdraw based on IRS Required Minimum Distribution factor, scaled by a multiplier",
+      "Withdraw what the IRS factor for required withdrawals gives each year, scaled by a multiplier",
     morningstarRef: "Method 2",
     spendingRule: {
       yearOne: "formula",
@@ -170,14 +170,14 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       {
         key: "rmdMultiplier",
         column: "rmdMultiplier",
-        label: "RMD Multiplier",
+        label: "Required Withdrawal Multiplier",
         type: "number",
         min: 0.5,
         max: 3.0,
         step: 0.1,
         default: 1.0,
         tooltip:
-          "Multiplier applied to the IRS RMD amount. 1.0 = standard RMD.",
+          "Multiplier applied to the IRS required withdrawal. 1.0 = the standard amount.",
         lever: {
           delta: -0.2,
           unit: "relative",
@@ -196,21 +196,21 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       },
     ],
     guide: {
-      how: "From each person's RMD age (73, or 75 if born 1960 or later), withdraw their balance divided by the IRS life expectancy factor each year. An optional multiplier scales it. Before that age, a person's share of your Retirement budget, grown with inflation, is spent.",
+      how: "Once a person's required withdrawals begin (73, or 75 if born 1960 or later), withdraw their balance divided by the IRS life expectancy factor. An optional multiplier scales each year's amount. Before that age, a person's share of your Retirement budget, grown with inflation, is spent.",
       strengths: [
-        "Self-correcting from RMD age: a multiplier of 1 or less takes only a share of what's left each year. Above 1 it can run the portfolio out, and so can the budget-funded years before RMD age",
+        "Self-correcting once required withdrawals begin: a multiplier of 1 or less takes only a share of what's left each year. Above 1 it can run the portfolio out, and so can the budget-funded years before then",
         "Spending naturally increases as time horizon shortens (higher % in later years)",
         "Backed by actuarial tables designed for lifetime distribution",
       ],
       weaknesses: [
         "Spending swings year to year (directly tied to portfolio balance)",
-        "Early retirement gap — no RMD guidance before the RMD age, falls back to fixed spending",
+        "Early retirement gap — no guidance before required withdrawals begin, falls back to fixed spending",
         "Rising withdrawal percentages in very old age (10%+ at 95) may exceed needs",
       ],
       bestFor:
         "Retirees comfortable with variable income who want a rules-based, self-correcting approach.",
       stabilityNote:
-        'From each person\'s RMD age, their share of spending follows their balance, not your Retirement budget. A year below {stabilityFloor} of the budget counts against "vs budget".',
+        'Once each person\'s required withdrawals begin, their share of spending follows their balance, not your Retirement budget. A year below {stabilityFloor} of the budget counts against "vs budget".',
     },
   },
 

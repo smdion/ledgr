@@ -20,7 +20,7 @@ Effective · marginal?7.0% · 12.0%
 Withheld so far (federal + FICA)$2,062.10
 State and local income tax is left out: every tax figure is federal.
 Roth IRA
-Roth IRA MAGI (est.)?$65,520.00
+Income for this limit (MAGI, est.)?$65,520.00
 Phase-out $153,000–$168,000 (head of household)$87,480 below
 Direct Roth IRA contribution OK.
 Safety margin below the phase-out
