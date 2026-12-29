@@ -107,6 +107,7 @@ export async function seedProfile(
       category: bi.category,
       subcategory: bi.subcategory,
       isEssential: bi.isEssential,
+      countsAs: bi.countsAs,
       amounts: bi.amounts,
     });
   }

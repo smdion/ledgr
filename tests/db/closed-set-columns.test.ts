@@ -58,6 +58,7 @@ const UNION_TYPED: Record<UnionTypedColumn, "checked" | "not versioned"> = {
   "holdingPeriods.basis": "checked",
   "investmentTransactions.kindOverride": "checked",
   "budgetItems.apiSyncDirection": "checked",
+  "budgetItems.countsAs": "checked",
   "budgetItemCategoryLinks.service": "checked",
   "budgetItemCategoryLinks.syncDirection": "checked",
   "contributionAccounts.taxTreatment": "checked",

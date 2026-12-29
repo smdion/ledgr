@@ -12,6 +12,7 @@ import { snapshotColumns, UpgradePathError } from "../../db-migrate";
 import type { SquashedLine } from "@/lib/db/migrate/squashed-lines";
 import { sampleJournalPoints } from "../helpers/journal-sample";
 import { CASES, CLASSES, reading } from "./correlation-source-cases";
+import { CASES as COUNTS_AS_CASES, CATEGORIES } from "./counts-as-cases";
 import { addInventedTag, withoutColumn } from "./invented-tag";
 import {
   centsByYear,
@@ -293,6 +294,43 @@ export function squashCases(db: SquashDatabase): void {
         SS_AFTER.map((r) => (r.id === 23 ? { ...r, pia: 0 } : r)),
       );
     });
+
+    /** A household with one budget line per category, and Settings' stored mapping. */
+    async function installBudget(stored: string | null) {
+      await install(lineHashes);
+      await db.exec(
+        `INSERT INTO "budget_profiles" ("id", "name", "column_labels") VALUES (4, 'Example', '["Standard"]')`,
+      );
+      for (const [i, category] of CATEGORIES.entries())
+        await db.exec(
+          `INSERT INTO "budget_items" ("id", "profile_id", "category", "subcategory", "amounts") VALUES (${i + 1}, 4, '${category}', 'Line ${i + 1}', '[100]')`,
+        );
+      if (stored !== null)
+        await db.exec(
+          `INSERT INTO "app_settings" ("key", "value") VALUES ('living_cost_mapping', '${stored}')`,
+        );
+    }
+    const countsAs = async () =>
+      Object.fromEntries(
+        (
+          await db.rows(`SELECT "category", "counts_as" FROM "budget_items"`)
+        ).map((r) => [r["category"], r["counts_as"]]),
+      );
+
+    it.each(COUNTS_AS_CASES)(
+      "an install's budget lines say what they count as: %s",
+      async (_, stored, after) => {
+        await installBudget(stored);
+        await db.migrate();
+        expect(await countsAs()).toEqual(after);
+        // A line left unsorted after the upgrade stays unsorted.
+        await db.exec(`UPDATE "budget_items" SET "counts_as" = NULL`);
+        await db.migrate();
+        expect(new Set(Object.values(await countsAs()))).toEqual(
+          new Set([null]),
+        );
+      },
+    );
 
     it("a v0.11.3 install moves onto the journal, backed up, every row kept; a second start changes nothing", async () => {
       await install(lineHashes);

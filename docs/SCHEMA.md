@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0013_v0123_social_security_not_entered`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0014_v0125_budget_line_counts_as`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                              | PostgreSQL | SQLite |
 | ---- | --------------------------------- | ---------- | ------ |
@@ -24,6 +24,7 @@
 | 0011 | v0121_after_tax_contribution      | yes        | yes    |
 | 0012 | v0122_one_social_security_amount  | yes        | yes    |
 | 0013 | v0123_social_security_not_entered | yes        | yes    |
+| 0014 | v0125_budget_line_counts_as       | yes        | yes    |
 
 ## Relations
 
@@ -181,6 +182,7 @@ erDiagram
     integer contribution_account_id FK
     integer mortgage_loan_id FK
     boolean is_essential
+    text counts_as
     integer sort_order
   }
   budget_profiles {
@@ -1231,6 +1233,7 @@ erDiagram
 | contribution_account_id | integer                  |          |          | FK → contribution_accounts.id (on delete set null) |
 | mortgage_loan_id        | integer                  |          |          | FK → mortgage_loans.id (on delete set null)        |
 | is_essential            | boolean                  | yes      | `true`   |                                                    |
+| counts_as               | text                     |          |          |                                                    |
 | sort_order              | integer                  | yes      | `0`      |                                                    |
 
 - Unique: (profile_id, category, subcategory)

@@ -68,6 +68,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     {
       profileName: "Family Budget",
       category: "Housing",
+      countsAs: "housing",
       subcategory: "Mortgage",
       isEssential: true,
       amounts: [2100, 2100, 2100],
@@ -75,6 +76,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     {
       profileName: "Family Budget",
       category: "Housing",
+      countsAs: "housing",
       subcategory: "Property Tax",
       isEssential: true,
       amounts: [450, 450, 450],
@@ -82,6 +84,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     {
       profileName: "Family Budget",
       category: "Housing",
+      countsAs: "utilities",
       subcategory: "Utilities",
       isEssential: true,
       amounts: [250, 300, 350],
@@ -89,6 +92,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     {
       profileName: "Family Budget",
       category: "Housing",
+      countsAs: "insurance",
       subcategory: "Home Insurance",
       isEssential: true,
       amounts: [150, 150, 150],
@@ -96,6 +100,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     {
       profileName: "Family Budget",
       category: "Housing",
+      countsAs: "housing",
       subcategory: "Maintenance",
       isEssential: false,
       amounts: [100, 200, 350],
@@ -103,6 +108,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     {
       profileName: "Family Budget",
       category: "Food",
+      countsAs: "food",
       subcategory: "Groceries",
       isEssential: true,
       amounts: [600, 800, 1000],
@@ -110,6 +116,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     {
       profileName: "Family Budget",
       category: "Food",
+      countsAs: "food",
       subcategory: "Dining Out",
       isEssential: false,
       amounts: [100, 250, 400],
@@ -117,6 +124,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     {
       profileName: "Family Budget",
       category: "Transportation",
+      countsAs: "debts",
       subcategory: "Car Payments",
       isEssential: true,
       amounts: [550, 550, 550],
@@ -124,6 +132,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     {
       profileName: "Family Budget",
       category: "Transportation",
+      countsAs: "transportation",
       subcategory: "Gas & Insurance",
       isEssential: true,
       amounts: [300, 350, 400],
@@ -131,6 +140,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     {
       profileName: "Family Budget",
       category: "Children",
+      countsAs: "personal",
       subcategory: "Childcare",
       isEssential: true,
       amounts: [1200, 1200, 1200],
@@ -138,6 +148,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     {
       profileName: "Family Budget",
       category: "Children",
+      countsAs: "recreation",
       subcategory: "Activities",
       isEssential: false,
       amounts: [100, 200, 350],
@@ -145,6 +156,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     {
       profileName: "Family Budget",
       category: "Health",
+      countsAs: "insurance",
       subcategory: "Insurance Premium",
       isEssential: true,
       amounts: [400, 400, 400],
@@ -152,6 +164,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     {
       profileName: "Family Budget",
       category: "Health",
+      countsAs: "medical",
       subcategory: "Medical OOP",
       isEssential: false,
       amounts: [50, 100, 200],
@@ -159,6 +172,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     {
       profileName: "Family Budget",
       category: "Personal",
+      countsAs: "personal",
       subcategory: "Subscriptions",
       isEssential: false,
       amounts: [50, 80, 120],
@@ -166,6 +180,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     {
       profileName: "Family Budget",
       category: "Personal",
+      countsAs: "recreation",
       subcategory: "Entertainment",
       isEssential: false,
       amounts: [100, 200, 350],
@@ -173,6 +188,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     {
       profileName: "Family Budget",
       category: "Giving",
+      countsAs: "giving",
       subcategory: "Charitable",
       isEssential: false,
       amounts: [200, 400, 600],

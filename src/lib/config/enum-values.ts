@@ -194,6 +194,27 @@ export const DEFAULT_BONUS_DESTINATION: BonusDestination = "budget";
 export const API_SYNC_DIRECTION_VALUES = ["pull", "push", "both"] as const;
 export type ApiSyncDirection = (typeof API_SYNC_DIRECTION_VALUES)[number];
 
+// ── What a budget line counts as ──
+
+/** The 12 categories of Dave Ramsey's budget forms, in the order the Dashboard shows them, and
+ *  "not_compared" for a line the household keeps out of his ranges. */
+export const COUNTS_AS_VALUES = [
+  "housing",
+  "utilities",
+  "food",
+  "transportation",
+  "clothing",
+  "medical",
+  "insurance",
+  "personal",
+  "recreation",
+  "giving",
+  "saving",
+  "debts",
+  "not_compared",
+] as const;
+export type CountsAs = (typeof COUNTS_AS_VALUES)[number];
+
 // ── Portfolio Tax Type ──
 
 // ── Retirement Behavior ──

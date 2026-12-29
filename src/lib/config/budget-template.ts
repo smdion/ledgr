@@ -1,78 +1,71 @@
 // Default budget template — pre-populates new profiles with standard household categories.
 // Categories and subcategories mirror common budgeting frameworks (Dave Ramsey, YNAB).
 // All amounts default to 0; users fill in their own numbers after creation.
+import type { CountsAs } from "./enum-values";
 
 type BudgetTemplateItem = {
   category: string;
   subcategory: string;
   isEssential: boolean;
+  countsAs: CountsAs;
 };
 
+/** One category's lines: [name, what it counts as]. */
+const lines = (
+  category: string,
+  isEssential: boolean,
+  items: readonly (readonly [subcategory: string, countsAs: CountsAs])[],
+): BudgetTemplateItem[] =>
+  items.map(([subcategory, countsAs]) => ({
+    category,
+    subcategory,
+    isEssential,
+    countsAs,
+  }));
+
 export const BUDGET_TEMPLATE: BudgetTemplateItem[] = [
-  // Housing
-  { category: "Housing", subcategory: "Mortgage/Rent", isEssential: true },
-  { category: "Housing", subcategory: "Property Taxes", isEssential: true },
-  { category: "Housing", subcategory: "HOA", isEssential: true },
-
-  // Utilities
-  { category: "Utilities", subcategory: "Electric", isEssential: true },
-  { category: "Utilities", subcategory: "Gas", isEssential: true },
-  { category: "Utilities", subcategory: "Water/Sewer", isEssential: true },
-  { category: "Utilities", subcategory: "Internet", isEssential: true },
-  { category: "Utilities", subcategory: "Cell Phone", isEssential: true },
-
-  // Food
-  { category: "Food", subcategory: "Groceries", isEssential: true },
-  { category: "Food", subcategory: "Restaurants", isEssential: true },
-
-  // Transportation
-  { category: "Transportation", subcategory: "Fuel", isEssential: true },
-  {
-    category: "Transportation",
-    subcategory: "Car Maintenance",
-    isEssential: true,
-  },
-
-  // Insurance
-  { category: "Insurance", subcategory: "Car Insurance", isEssential: true },
-  {
-    category: "Insurance",
-    subcategory: "Homeowners Insurance",
-    isEssential: true,
-  },
-  { category: "Insurance", subcategory: "Life Insurance", isEssential: true },
-
-  // House Upkeep
-  {
-    category: "House Upkeep",
-    subcategory: "General Household",
-    isEssential: true,
-  },
-  {
-    category: "House Upkeep",
-    subcategory: "Home Improvement",
-    isEssential: true,
-  },
-  { category: "House Upkeep", subcategory: "Lawn/Garden", isEssential: true },
-
-  // Personal
-  { category: "Personal", subcategory: "Clothing", isEssential: true },
-  { category: "Personal", subcategory: "Self Care", isEssential: true },
-
-  // Fun Money
-  { category: "Fun Money", subcategory: "Subscriptions", isEssential: true },
-  { category: "Fun Money", subcategory: "Entertainment", isEssential: true },
-  { category: "Fun Money", subcategory: "Gifts", isEssential: true },
-
+  ...lines("Housing", true, [
+    ["Mortgage/Rent", "housing"],
+    ["Property Taxes", "housing"],
+    ["HOA", "housing"],
+  ]),
+  ...lines("Utilities", true, [
+    ["Electric", "utilities"],
+    ["Gas", "utilities"],
+    ["Water/Sewer", "utilities"],
+    ["Internet", "utilities"],
+    ["Cell Phone", "utilities"],
+  ]),
+  ...lines("Food", true, [
+    ["Groceries", "food"],
+    ["Restaurants", "food"],
+  ]),
+  ...lines("Transportation", true, [
+    ["Fuel", "transportation"],
+    ["Car Maintenance", "transportation"],
+  ]),
+  ...lines("Insurance", true, [
+    ["Car Insurance", "insurance"],
+    ["Homeowners Insurance", "insurance"],
+    ["Life Insurance", "insurance"],
+  ]),
+  ...lines("House Upkeep", true, [
+    ["General Household", "housing"],
+    ["Home Improvement", "housing"],
+    ["Lawn/Garden", "housing"],
+  ]),
+  ...lines("Personal", true, [
+    ["Clothing", "clothing"],
+    ["Self Care", "personal"],
+  ]),
+  ...lines("Fun Money", true, [
+    ["Subscriptions", "personal"],
+    ["Entertainment", "recreation"],
+    ["Gifts", "personal"],
+  ]),
   // Non-essential (not counted in emergency fund)
-  {
-    category: "Not in Emergency Fund",
-    subcategory: "Giving",
-    isEssential: false,
-  },
-  {
-    category: "Not in Emergency Fund",
-    subcategory: "Investments",
-    isEssential: false,
-  },
+  ...lines("Not in Emergency Fund", false, [
+    ["Giving", "giving"],
+    ["Investments", "saving"],
+  ]),
 ];

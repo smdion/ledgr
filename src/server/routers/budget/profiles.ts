@@ -56,6 +56,7 @@ export const profileProcedures = {
             subcategory: t.subcategory,
             amounts: zeroAmounts,
             isEssential: t.isEssential,
+            countsAs: t.countsAs,
             sortOrder: i,
           })),
         );
@@ -136,6 +137,7 @@ export const profileProcedures = {
                 amounts,
                 mortgageLoanId: i.mortgageLoanId,
                 isEssential: i.isEssential,
+                countsAs: i.countsAs,
                 sortOrder: i.sortOrder,
                 // API links and contribution links deliberately left unset.
               };
