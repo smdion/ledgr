@@ -61,6 +61,66 @@ describe("answer key: a later year's limits", () => {
     expect(capped[0]!.reason).toBeNull();
   });
 
+  it("limits/HSm-ENG [LIM-08] working past 65 with Medicare from March 2028: 5,400, then January and February's 900, then none (IRC 223(b)(7))", () => {
+    // Self-only at 55 or more: 4,400 + 1,000 = 5,400 a year, 450 a month.
+    const annHsa = withAccountId(acct("Ann HSA", "hsa", 0, 1, "hsa"));
+    const result = calculateProjection(
+      household([annHsa, annBrokerage], {
+        asOfDate: new Date("2026-01-01"),
+        currentAge: 65,
+        birthYear: 1961,
+        perPersonBirthYears: [1961],
+        socialSecurityEntries: [
+          {
+            personId: 1,
+            personName: "Ann",
+            birthYear: 1961,
+            startAge: 70,
+            annualAmount: 0,
+          },
+        ],
+        filingStatus: "Single",
+        retirementYear: 2031,
+        projectionEndYear: 2032,
+        currentSalary: 100_000,
+        salaryPersonId: 1,
+        irsLimitCaps: {
+          filingStatus: "Single",
+          limits: { hsa_individual_limit: 4_400, hsa_catchup_limit: 1_000 },
+          limitsYear: 2026,
+          earlierLimits: [],
+          held: [],
+          people: [
+            {
+              id: 1,
+              birthYear: 1961,
+              medicareStart: { year: 2028, month: 3 },
+            },
+          ],
+          accounts: [
+            { personId: 1, accountType: "hsa", hsaCoverageType: "self_only" },
+          ],
+        },
+        contributionSpecs: [
+          {
+            ...row(annHsa, "hsa", 5_400),
+            taxTreatment: "hsa",
+            hsaCoverageType: "self_only",
+          },
+        ],
+      }),
+    );
+    const saved = (year: number) =>
+      result.projectionByYear
+        .find((r) => r.year === year)!
+        .individualAccountBalances.find((a) => a.name === annHsa.name)!
+        .contribution;
+    cents(
+      { y2027: saved(2027), y2028: saved(2028), y2029: saved(2029) },
+      { y2027: 5_400, y2028: 900, y2029: 0 },
+    );
+  });
+
   it("limits/L219-ENG [LIM-06] a one-earner household's IRA stays within its pay (IRC 219(b)(1)): 5,000 of 7,000", () => {
     const pay = 5_000;
     const result = calculateProjection(

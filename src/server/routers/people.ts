@@ -20,7 +20,12 @@ import {
 } from "@/server/services/household/return-filer";
 import { lockFirstRetirementProfile } from "@/server/services/profiles/first-retirement-profile";
 import { addPersonToRetirementProfile } from "@/server/services/profiles/duplicate-retirement-profile";
-import { updateInputOf, zCalendarDate, zId } from "@/lib/utils/zod-fields";
+import {
+  updateInputOf,
+  zCalendarDate,
+  zId,
+  zMonthKey,
+} from "@/lib/utils/zod-fields";
 import { speculativeJobValues } from "@/server/data/jobs";
 import { writtenRow } from "@/server/data/written-row";
 import { latchOnboardingFlag } from "@/server/data/first-run";
@@ -38,6 +43,9 @@ const personInput = z.object({
   /** Enrolled in Medicare Part D. Left out: a new person is enrolled, an edit keeps what's
    *  stored. */
   medicarePartD: z.boolean().optional(),
+  /** The first month of their Medicare; null: the month they turn 65. Left out: a new person has
+   *  none entered, an edit keeps what's stored. */
+  medicareStart: zMonthKey.nullable().optional(),
 });
 
 export const peopleProcedures = {
@@ -108,7 +116,7 @@ export const peopleProcedures = {
           if (data.isPrimaryUser) await clearOtherPrimaryPeople(tx, person.id);
           return person;
         });
-        // A birth date sets catch-up limits, which can cap a contribution.
+        // A birth date sets catch-up limits and a Medicare month an HSA's: both cap a contribution.
         await netPayInputChanged(ctx);
         return saved;
       }),

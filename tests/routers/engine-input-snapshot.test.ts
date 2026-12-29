@@ -315,7 +315,12 @@ describe("engine input snapshot guard", () => {
     expect(bei.irsLimitCaps.held).toEqual(HELD_LIMIT_KEYS);
     expect(bei.irsLimitCaps.held).toContain("hsa_catchup_limit");
     expect(bei.irsLimitCaps.people).toEqual([
-      { id: 1, birthYear: bei.birthYear },
+      // Medicare in the month they turn 65 (born in June), with none entered.
+      {
+        id: 1,
+        birthYear: bei.birthYear,
+        medicareStart: { year: bei.birthYear + 65, month: 6 },
+      },
     ]);
 
     // contributionSpecs — derived from the seeded 401k account

@@ -245,7 +245,6 @@ export async function buildEnginePayload(
     accountNoteAt,
     addAccountNotes,
     personNameById,
-    birthYearByPersonId,
     individualAccounts,
   } = startingAccounts(data, {
     settings,
@@ -273,7 +272,6 @@ export async function buildEnginePayload(
     irsLimitYears,
     rises.irsLimitGrowthRate,
     people,
-    birthYearByPersonId,
     thisYearFiling,
     asOfDate,
     allContribs,

@@ -19,6 +19,7 @@ const person = (id: number, name: string, medicarePartD: boolean) => ({
   isPrimaryUser: id === 1,
   spousePersonId: null,
   medicarePartD,
+  medicareStart: null,
 });
 
 /** A person's row, by the Name cell (the Spouse cell names the other). */
@@ -56,6 +57,7 @@ describe("PeopleSettings Medicare Part D", () => {
         dateOfBirth: "1958-01-01",
         isPrimaryUser: false,
         medicarePartD: true,
+        medicareStart: null,
       },
     ]);
   });

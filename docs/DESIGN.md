@@ -207,7 +207,7 @@ Every account has a **parent category**: Retirement or Portfolio. Retirement mon
 
 - the limit group: a 401(k) and a 403(b) share one limit;
 - the age at December 31, for catch-ups;
-- the family HSA limit that a couple shares, and the months an HSA covers;
+- the family HSA limit that a couple shares, and the months an HSA covers, up to the month that person's Medicare starts (blank in Settings → People: the month they turn 65);
 - the IRA's limit to pay: the person's own from every job held in the year, plus the spouse's unused pay on a joint return;
 - the money in so far this year, and what the plan still brings.
 
@@ -638,7 +638,7 @@ These changes are decided and not built. Until each lands, the sections above ar
 - Take-home pay in a year one spouse has retired comes from the year's tax, not from withholding.
 - A plan that starts retired charges a conversion's Medicare surcharge once. A year notes when conversions cannot run because no brokerage can pay the tax.
 - "Scales with salary" goes as a choice for a 401(k), IRA or HSA amount. It stays for brokerage.
-- The Medicare surcharge reads retired years only. It starts in the same Medicare month as the HSA limit.
+- The Medicare surcharge reads retired years only.
 - Household brokerage money is taken from the parts by balance, not owner first.
 - The Salary Cap is in today's dollars. A lump sum in a retirement year covers that year's need first.
 - The pay-stub check compares a stub with Ledgr's paycheck and suggests no cause.
@@ -653,7 +653,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 - The marketplace subsidy check and "Maximize QCD" are removed.
 - Relocation keeps the earliest safe move year. It shows three effects: on the FI target, on the retirement year, and on whether the money lasts.
 - Relocation refuses three shapes at save: a purchase dated before the move, a move after retirement, and a purchase loan with no term. A scenario already saved in one of those shapes opens with a message that names the field to fix, and shows no result. Two wrong figures are fixed: a short loan that counts toward the FI target for ever, and a headline in future dollars beside a table in today's.
-- Each person gets one optional Medicare start month. Blank means the month of the 65th birthday.
 - Only a brokerage account can be Portfolio money. Every other account type is Retirement money.
 - Paycheck and Contributions say, beside the match, that contributions are spread over the year and a true-up is not checked.
 - Later, and small: a partner's death, as one switch. The survivor files single, keeps the larger benefit, and spends a percentage of the budget or a Budget profile.

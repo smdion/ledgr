@@ -7,7 +7,10 @@ import {
   getLimitGroup,
   type AccountCategory,
 } from "@/lib/config/account-types";
-import { LIMIT_NOT_SIZED } from "@/lib/config/display-labels/irs-limit-notes";
+import {
+  LIMIT_NOT_SIZED,
+  medicareLimitNote,
+} from "@/lib/config/display-labels/irs-limit-notes";
 import { returnSpouses } from "@/lib/config/filing-status";
 import {
   irsLimitBaseKey,
@@ -26,6 +29,7 @@ import {
   type Holder,
   holdToLimit,
   holdWithin,
+  hsaMonths,
   type LimitSize,
   monthsFor,
   mostFor,
@@ -35,6 +39,7 @@ import {
 import { householdOf, holdJointRows } from "./joint-caps";
 import { limitCoverage } from "./limit-coverage";
 import type { RowRoom } from "./row-room";
+import type { CalendarMonth } from "@/lib/pure/retirement/social-security-start";
 
 type CapReason =
   /** Cut to the IRS limit. */
@@ -76,6 +81,8 @@ export type CappedContribution = {
   othersShare: number;
   /** Why the row was cut, bounded or left uncapped; null = within its limit or no IRS limit. */
   reason: CapReason | null;
+  /** On their HSA rows, when Medicare takes months off the person's limit: its first month. */
+  medicareStart?: CalendarMonth;
 };
 
 /** A person's base limit and catch-up on top for a limited type, or why it can't be sized.
@@ -139,6 +146,7 @@ export function capContributionsByLimitGroup(
   const othersOf = rows.map(() => 0);
   const reasonOf: (CapReason | null)[] = rows.map(() => null);
   const householdLimitOf: { householdLimit?: number }[] = rows.map(() => ({}));
+  const medicareOf: (CalendarMonth | undefined)[] = rows.map(() => undefined);
   const birthYearOf = new Map(ctx.people.map((p) => [p.id, p.birthYear]));
   const groupLimits = new Map<string, number>();
   const flag = (index: readonly number[], reason: CapReason) =>
@@ -153,7 +161,7 @@ export function capContributionsByLimitGroup(
     const cfg = getAccountTypeConfig(type);
     const coverage = limitCoverage(type, ctx.filingStatus, rows, spouses);
     const { matters: coverageMatters, sharedFamily, pooled } = coverage;
-    const held = monthsFor(coverage, ctx.people, byPerson);
+    const held = monthsFor(coverage, ctx, byPerson);
     const sizeFor = (pid: number, cov = coverage.limitFor(pid)) =>
       held(
         sizeLimit(
@@ -230,6 +238,10 @@ export function capContributionsByLimitGroup(
     // Joint rows: each account held to one owner's room after everyone's own rows (flagged to
     // choose an owner), or not held when the tax data lacks someone's limit. On a shared family
     // limit they are the spouses': anyone else counts only with HSA rows.
+    if (coverageMatters)
+      for (const p of ctx.people)
+        for (const i of byPerson.get(p.id) ?? [])
+          medicareOf[i] = hsaMonths(p, ctx.taxYear).medicareStart;
     if (joint.length === 0) continue;
     const counted = ctx.people.filter(
       (p) => !sharedFamily || inPool(p.id) || byPerson.has(p.id),
@@ -292,6 +304,7 @@ export function capContributionsByLimitGroup(
       maxEmployee: maxOf[i] === null ? null : roundToCents(maxOf[i]!),
       othersShare: roundToCents(othersOf[i]!),
       reason: reasonOf[i] ?? (overBy > 0 ? "over-limit" : null),
+      ...(medicareOf[i] && { medicareStart: medicareOf[i] }),
     });
   });
   return { byRow: out, groupLimits };
@@ -375,28 +388,40 @@ function capMaxLabel(method: string | null, cappedValue: number): string {
   }
 }
 
-/** What's wrong with a row's contribution and how to fix it — the same
- *  words on the page and in a refused save. null = nothing to fix. */
-export function capMessage(row: {
+/** A row as its message reads it. */
+type MessageRow = {
   contributionMethod: string | null;
-  cap?: CappedContribution;
   maxValue?: number;
   othersInGroup?: number;
-}): string | null {
+};
+
+/** How far a row is over its limit, and the most it can be set to. */
+function overLimitMessage(cap: CappedContribution, row: MessageRow): string {
+  const over = `$${Math.ceil(cap.overBy).toLocaleString("en-US")}`;
+  if (row.maxValue === undefined || floorTo2(row.maxValue) <= 0)
+    return (row.othersInGroup ?? 0) > 0
+      ? `${over} over the IRS limit — the other contributions that share this limit already fill it: lower those first.`
+      : `${over} over the IRS limit — set it to 0.`;
+  const most = capMaxLabel(row.contributionMethod, row.maxValue);
+  if (cap.reason === "over-compensation")
+    return `${over} more than taxable pay allows — set it to at most ${most}.`;
+  if (cap.reason === "employer-over-limit")
+    return `Employer money alone fills the IRS limit — set it to ${most}.`;
+  return `${over} over the IRS limit — set it to at most ${most}.`;
+}
+
+/** What's wrong with a row's contribution and how to fix it — the same
+ *  words on the page and in a refused save. null = nothing to fix. */
+export function capMessage(
+  row: MessageRow & { cap?: CappedContribution },
+): string | null {
   const cap = row.cap;
   if (!cap) return null;
-  const at = (v: number) => `$${Math.ceil(v).toLocaleString("en-US")}`;
   if (cap.overBy >= 0.01) {
-    if (row.maxValue === undefined || floorTo2(row.maxValue) <= 0)
-      return (row.othersInGroup ?? 0) > 0
-        ? `${at(cap.overBy)} over the IRS limit — the other contributions that share this limit already fill it: lower those first.`
-        : `${at(cap.overBy)} over the IRS limit — set it to 0.`;
-    const most = capMaxLabel(row.contributionMethod, row.maxValue);
-    if (cap.reason === "over-compensation")
-      return `${at(cap.overBy)} more than taxable pay allows — set it to at most ${most}.`;
-    if (cap.reason === "employer-over-limit")
-      return `Employer money alone fills the IRS limit — set it to ${most}.`;
-    return `${at(cap.overBy)} over the IRS limit — set it to at most ${most}.`;
+    const message = overLimitMessage(cap, row);
+    return cap.medicareStart
+      ? `${message} ${medicareLimitNote(cap.medicareStart)}`
+      : message;
   }
   return (cap.reason && LIMIT_NOT_SIZED[cap.reason]) ?? null;
 }

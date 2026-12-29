@@ -1177,6 +1177,55 @@ describe("limits: HSA", () => {
     // 8,750 − 1,500 = 7,250 left for the person.
     cents(hsaLimit(2026, 40, FAMILY, 1_500), 7_250);
   });
+
+  // The limit is $0 for each month someone is entitled to Medicare (223(b)(7)), and the rest
+  // counts month by month (223(b)(1), (2)). At 65 in 2026: 4,400 + 1,000 = 5,400 a year.
+  it.each([
+    ["HSm-a", "Medicare from June, Jan–May left", 2026, 6, 2_250],
+    ["HSm-b", "Medicare from January", 2026, 1, 0],
+    ["HSm-c", "Medicare from December", 2026, 12, 4_950],
+    ["HSm-d", "Medicare since the year before", 2025, 6, 0],
+    ["HSm-e", "Medicare from the next year", 2027, 1, 5_400],
+  ])(
+    "limits/%s [LIM-08] %s (2026, self-only, 65; from %i-%i): %d",
+    (_case, _what, year, month, limit) => {
+      const r = row({
+        personId: 1,
+        accountType: "hsa",
+        hsaCoverageType: SELF,
+        employeeAnnual: 20_000,
+      });
+      const alex = {
+        ...person(1, 2026, 65, 150_000),
+        medicareStart: { year, month },
+      };
+      cents(cap(2026, [alex], [r]).get(r.id)!.cappedAnnual, limit);
+    },
+  );
+
+  it("limits/HSm-f [LIM-08] Medicare takes a spouse's catch-up months, not the other's family limit (2026 MFJ, 65 from June and 60, family): 8,750 + 416.67 + 1,000", () => {
+    // The spouse still covered keeps the whole 8,750 (Pub 969); each catch-up is their own:
+    // 1,000 × 5/12 = 416.67, and 1,000.
+    const rows = [1, 2].map((personId) =>
+      row({
+        personId,
+        accountType: "hsa",
+        hsaCoverageType: FAMILY,
+        employeeAnnual: 20_000,
+      }),
+    );
+    const people = [
+      {
+        ...person(1, 2026, 65, 150_000),
+        spouseId: 2,
+        medicareStart: { year: 2026, month: 6 },
+      },
+      { ...person(2, 2026, 60, 150_000), spouseId: 1 },
+    ];
+    const capped = cap(2026, people, rows, "MFJ");
+    const saved = rows.map((r) => capped.get(r.id)!.cappedAnnual);
+    cents(total(saved), 10_166.67);
+  });
 });
 
 // ---------------------------------------------------------------------------

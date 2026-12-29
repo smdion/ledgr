@@ -3,7 +3,7 @@
  * on the paychecks left. Also an HSA limit held to the months it covers.
  */
 import { safeDivide, sumBy } from "@/lib/utils/math";
-import type { CapPerson, CapRow } from "./contribution-caps.types";
+import type { CapContext, CapPerson, CapRow } from "./contribution-caps.types";
 
 /** Every month of the year, as a covered-months mask. */
 export const WHOLE_YEAR = 0xfff;
@@ -15,19 +15,37 @@ export function monthShare(mask: number): number {
   return months / 12;
 }
 
+/** The months of `taxYear` a person can put money in an HSA, as a mask: those it covers, less every
+ *  month on Medicare (IRC 223(b)(7)). `medicareStart`: only when Medicare takes some of them. */
+export function hsaMonths(
+  {
+    coveredMonths = WHOLE_YEAR,
+    medicareStart,
+  }: Pick<CapPerson, "coveredMonths" | "medicareStart">,
+  taxYear: number,
+): { months: number } & Pick<CapPerson, "medicareStart"> {
+  if (!medicareStart || medicareStart.year > taxYear)
+    return { months: coveredMonths };
+  const before =
+    medicareStart.year < taxYear ? 0 : (1 << (medicareStart.month - 1)) - 1;
+  const months = coveredMonths & before;
+  return months === coveredMonths ? { months } : { months, medicareStart };
+}
+
 /** A person's limit: its base and the catch-up on top. */
 export type LimitSize = { base: number; catchup: number };
 
-/** A limit held to the months an HSA covers (IRC 223(b)(2)): the catch-up at the person's own
- *  months; the base at theirs, or for a spouse on a shared family limit (223(b)(5)) at the months
- *  any spouse with HSA rows is covered (both when neither has rows). No coverage variant: as is. */
+/** A limit held to the months an HSA covers (IRC 223(b)(2); `hsaMonths`): the catch-up at the
+ *  person's own months; the base at theirs, or for a spouse on a shared family limit (223(b)(5)) at
+ *  the months any spouse with HSA rows is covered (both when neither has rows). No coverage variant:
+ *  as is. */
 export function monthsFor(
   coverage: {
     matters: boolean;
     sharedFamily: boolean;
     pooled: (personId: number) => boolean;
   },
-  people: readonly CapPerson[],
+  { people, taxYear }: Pick<CapContext, "people" | "taxYear">,
   byPerson: ReadonlyMap<number, unknown>,
 ) {
   const { matters: coverageMatters, sharedFamily, pooled } = coverage;
@@ -35,7 +53,7 @@ export function monthsFor(
   const withRows = spouses.filter((id) => byPerson.has(id));
   const family = withRows.length > 0 ? withRows : spouses;
   const mask = (id: number) =>
-    people.find((p) => p.id === id)?.coveredMonths ?? WHOLE_YEAR;
+    hsaMonths(people.find((p) => p.id === id) ?? {}, taxYear).months;
   return <Unsized extends string>(
     size: LimitSize | Unsized,
     pid: number,

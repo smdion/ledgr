@@ -19,6 +19,7 @@ export type AccountTypeSnapshot = {
   hsaCoverageType: string | null;
   overBy: number; // how much the configured contributions are over the IRS limit (the figures show the capped amounts)
   capMessages: string[]; // what to fix on this type's contributions (capMessage), if anything
+  medicareNote?: string; // why `limit` is lower, when Medicare takes months off it (medicareLimitNote)
   isLimitMissing: boolean; // a row went uncapped: the year's tax data lacks a limit it needs
   employeeContrib: number;
   employerMatch: number;

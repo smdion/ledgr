@@ -1,4 +1,5 @@
 import type { SpouseLink } from "@/lib/config/filing-status";
+import type { CalendarMonth } from "@/lib/pure/retirement/social-security-start";
 
 export type CapRow = {
   id: number;
@@ -23,6 +24,8 @@ export type CapPerson = SpouseLink & {
   wages: number | null;
   /** The months an HSA covers (12-bit mask, bit 0 = January); absent = the whole year. */
   coveredMonths?: number;
+  /** The first month of their Medicare (`capPersonOf`): no HSA money from then on. Absent: none. */
+  medicareStart?: CalendarMonth;
 };
 
 export type CapContext = {

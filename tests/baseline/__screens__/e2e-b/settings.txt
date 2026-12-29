@@ -18,6 +18,7 @@ Date of Birth
 Primary
 Spouse
 Medicare Part D
+Medicare starts
 Actions
 1
 Jordan
@@ -25,6 +26,7 @@ Jordan
 Yes
 Riley (if filing jointly)
 Yes
+At 65
 Edit
 Delete
 2
@@ -32,6 +34,7 @@ Riley
 1986-09-05
 Jordan (if filing jointly)
 Yes
+At 65
 Edit
 Delete
 Tax return

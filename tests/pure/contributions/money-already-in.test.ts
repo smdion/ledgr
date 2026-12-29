@@ -305,8 +305,12 @@ function firstYear(
   const { activeContribs } = capContributions(
     { limits, limitsYear: YEAR, earlierLimits: [], held: [] },
     0.02,
-    h.people.map((p) => ({ id: p.id, spousePersonId: null })),
-    new Map(h.people.map((p) => [p.id, p.birthYear])),
+    h.people.map((p) => ({
+      id: p.id,
+      spousePersonId: null,
+      dateOfBirth: `${p.birthYear}-06-15`,
+      medicareStart: null,
+    })),
     { status: h.filingStatus },
     h.asOf,
     h.rows,

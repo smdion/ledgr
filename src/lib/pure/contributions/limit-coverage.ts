@@ -14,7 +14,7 @@ import { roundToCents, sumBy } from "@/lib/utils/math";
 import { toNumber } from "@/lib/utils/numbers";
 import type { CapContext, CapPerson, CapRow } from "./contribution-caps.types";
 import type { AccountMoney } from "./account-money-shares";
-import { monthShare, WHOLE_YEAR } from "./already-in";
+import { hsaMonths, monthShare, WHOLE_YEAR } from "./already-in";
 import { irsLimitBaseKey, irsLimitOrNull } from "./irs-limits";
 
 /** Family if any of the coverages is, else the first one given. */
@@ -165,8 +165,14 @@ export function othersSoFar(
   const { taxYear, limits, people, soFar } = household;
   const inYear = new Map(
     people.map(
-      ({ id, birthYear, coveredMonths }) =>
-        [id, { age: taxYear - birthYear, coveredMonths }] as const,
+      ({ id, birthYear, ...hsa }) =>
+        [
+          id,
+          {
+            age: taxYear - birthYear,
+            coveredMonths: hsaMonths(hsa, taxYear).months,
+          },
+        ] as const,
     ),
   );
   return othersPastCatchUp(

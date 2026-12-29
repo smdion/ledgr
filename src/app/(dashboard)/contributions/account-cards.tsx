@@ -12,6 +12,7 @@ import {
   isNotRecorded,
   SoFarMoney,
 } from "@/components/contributions/so-far-money";
+import { categoriesWithIrsLimit } from "@/lib/config/account-types";
 import { LIMIT_MISSING_LABEL } from "@/lib/config/display-labels/irs-limit-notes";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 import type {
@@ -138,6 +139,11 @@ function AccountCells({
 function PersonAccountRow({ a, view }: { a: AccountTypeSnapshot; view: View }) {
   const { preTax, taxFree } = a.taxSides[view.viewMode];
   const { fundingPct } = a.views[view.viewMode];
+  // By type, not amount: $0 is a limit too (Medicare all year).
+  const hasLimit = categoriesWithIrsLimit().some(
+    (type) => type === a.categoryKey,
+  );
+  const limit = hasLimit ? a.limit : null;
   const utilPercent = fundingPct * 100;
   const barColor =
     utilPercent >= 95
@@ -158,10 +164,10 @@ function PersonAccountRow({ a, view }: { a: AccountTypeSnapshot; view: View }) {
         )}
       </AccountCells>
       <td className="text-muted py-2 text-right">
-        {a.limit ? formatCurrency(a.limit) : "—"}
+        {limit === null ? "—" : formatCurrency(limit)}
       </td>
       <td className="py-2 pl-4">
-        {isNotRecorded(a, view.viewMode) ? null : a.limit ? (
+        {isNotRecorded(a, view.viewMode) ? null : limit !== null ? (
           <div className="flex items-center gap-2">
             <div className="bg-surface-elevated h-2 flex-1 overflow-hidden rounded-full">
               <div
@@ -214,6 +220,13 @@ export function PersonAccountsCard({
       {person.accountTypes.map((a) => (
         <React.Fragment key={a.groupKey}>
           <PersonAccountRow a={a} view={view} />
+          {a.medicareNote && (
+            <tr className="border-subtle border-b">
+              <td colSpan={5} className="text-caption text-muted py-1">
+                {a.medicareNote}
+              </td>
+            </tr>
+          )}
           <PriorYearRow
             a={a}
             fieldName={priorYearFieldName(

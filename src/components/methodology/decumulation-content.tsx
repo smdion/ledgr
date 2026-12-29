@@ -802,14 +802,15 @@ export function DecumulationMethodologyContent() {
         <p>
           <strong>IRMAA</strong> (Income-Related Monthly Adjustment Amount) is a
           Medicare Part B and D surcharge, set by MAGI two years prior. The
-          engine charges it for retired months from the month someone turns 65,
-          awareness on or off (not in Simple tax mode: no filing status). On, it
-          also caps a Roth conversion under the next tier. In Healthcare you
-          choose whether the surcharge is in your budget (nothing more is
-          withdrawn) or on top of it (it&apos;s added to what the year needs).
-          The first two retirement years read the last working years&apos;
-          wages, as Social Security does until a Form SSA-44 is filed. Standard
-          Part B and D premiums aren&apos;t modeled: put them in your budget.
+          engine charges it for retired months from the month Medicare starts
+          (65, unless another is set in Settings), awareness on or off (not in
+          Simple tax mode: no filing status). On, it also caps a Roth conversion
+          under the next tier. In Healthcare you choose whether the surcharge is
+          in your budget (nothing more is withdrawn) or on top of it (it&apos;s
+          added to what the year needs). The first two retirement years read the
+          last working years&apos; wages, as Social Security does until a Form
+          SSA-44 is filed. Standard Part B and D premiums aren&apos;t modeled:
+          put them in your budget.
         </p>
         <p>
           <strong>ACA</strong> (Affordable Care Act) subsidy cliffs apply before

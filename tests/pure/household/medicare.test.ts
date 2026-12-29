@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { medicareShareOfYear } from "@/lib/pure/household/medicare";
+import {
+  medicareShareOfYear,
+  medicareStartMonth,
+} from "@/lib/pure/household/medicare";
 
 describe("medicareShareOfYear: from the month someone turns 65", () => {
   it.each([
@@ -13,5 +16,26 @@ describe("medicareShareOfYear: from the month someone turns 65", () => {
     expect(medicareShareOfYear({ birthYear: 1961, birthMonth }, year)).toBe(
       share,
     );
+  });
+});
+
+describe("a month entered for someone's Medicare", () => {
+  const born = { birthYear: 1961, birthMonth: 6 };
+
+  it("is when it starts; none entered is the month they turn 65", () => {
+    expect(medicareStartMonth({ ...born, medicareStart: "2028-03" })).toEqual({
+      year: 2028,
+      month: 3,
+    });
+    expect(medicareStartMonth({ ...born, medicareStart: null })).toEqual({
+      year: 2026,
+      month: 6,
+    });
+  });
+
+  it("the surcharge's months follow it: March 2028 on is 10 months of 2028, none of 2027", () => {
+    const later = { ...born, medicareStart: "2028-03" };
+    expect(medicareShareOfYear(later, 2027)).toBe(0);
+    expect(medicareShareOfYear(later, 2028)).toBeCloseTo(10 / 12, 12);
   });
 });

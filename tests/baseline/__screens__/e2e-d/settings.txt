@@ -18,6 +18,7 @@ Date of Birth
 Primary
 Spouse
 Medicare Part D
+Medicare starts
 Actions
 1
 Sam
@@ -25,6 +26,7 @@ Sam
 Yes
 Alex (if filing jointly)
 Yes
+At 65
 Edit
 Delete
 2
@@ -32,6 +34,7 @@ Alex
 1978-06-20
 Sam (if filing jointly)
 Yes
+At 65
 Edit
 Delete
 Tax return

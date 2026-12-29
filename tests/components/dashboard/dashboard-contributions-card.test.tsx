@@ -369,6 +369,30 @@ describe("ContributionsCard smoke", () => {
     expect(shown.map((line) => line.textContent)).toEqual(lines);
   });
 
+  it("a $0 HSA limit, on Medicare all year, is a limit and says why", () => {
+    const note = "With Medicare from June 2026, this limit is lower.";
+    const hsa = {
+      ...acct401k,
+      accountType: "HSA",
+      categoryKey: "hsa",
+      limit: 0,
+      medicareNote: note,
+      views: { ...acct401k.views, projected: view(5000, 0, 0) },
+    };
+    contribQueryIs({
+      data: {
+        ...mockData,
+        people: [{ ...mockData.people[0], accountTypes: [hsa] }],
+      },
+      isLoading: false,
+      error: null,
+    });
+    renderWithApp(<ContributionsCard />, { role: "viewer" });
+    expect(screen.getByText(/of \$0\.00/)).toBeInTheDocument();
+    expect(screen.getByText(note)).toBeInTheDocument();
+    expect(screen.queryByText(/No IRS limit/)).toBeNull();
+  });
+
   it("shows the 'Over' badge when funding exceeds the over-limit threshold", () => {
     const overAccount = {
       ...acct401k,

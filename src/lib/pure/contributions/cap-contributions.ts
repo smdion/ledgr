@@ -19,6 +19,32 @@ import {
   type IrsLimitYears,
   yearIrsLimits,
 } from "@/lib/pure/tax/stored-tax-year";
+import { medicareStartMonth } from "@/lib/pure/household/medicare";
+import { calendarMonth, calendarYear } from "@/lib/utils/date";
+
+/** A person as stored, as far as a limit reads them. */
+type StoredPerson = {
+  id: number;
+  spousePersonId: number | null;
+  dateOfBirth: string;
+  medicareStart: string | null;
+};
+
+/** A stored person as the cap pass reads them, for this year and every projected one. */
+export const capPersonOf = (p: StoredPerson) => {
+  const birthYear = calendarYear(p.dateOfBirth);
+  return {
+    id: p.id,
+    birthYear,
+    // The stored spouse, only when one is stored (spousePair falls back without it).
+    ...(p.spousePersonId != null && { spouseId: p.spousePersonId }),
+    medicareStart: medicareStartMonth({
+      birthYear,
+      birthMonth: calendarMonth(p.dateOfBirth),
+      medicareStart: p.medicareStart,
+    }),
+  };
+};
 
 /**
  * This year's active contribution rows, capped at the IRS limits, with
@@ -29,8 +55,7 @@ export function capContributions<
 >(
   irsLimitYears: IrsLimitYears,
   limitGrowthRate: number,
-  people: readonly { id: number; spousePersonId: number | null }[],
-  birthYearByPersonId: Map<number, number>,
+  people: readonly StoredPerson[],
   thisYearFiling: { status: string | null },
   asOf: Date,
   allContributions: readonly Row[],
@@ -53,12 +78,7 @@ export function capContributions<
 
   // The IRS-limit cap pass runs on every set of effective rows (these and
   // each profile switch's), so every figure reads the capped value.
-  const irsLimitPeople = people.map((p) => ({
-    id: p.id,
-    birthYear: birthYearByPersonId.get(p.id)!,
-    // The stored spouse, only when one is stored (spousePair falls back without it).
-    ...(p.spousePersonId != null && { spouseId: p.spousePersonId }),
-  }));
+  const irsLimitPeople = people.map(capPersonOf);
   // This year's caps follow this year's return (the household setting),
   // as the paycheck's do; the projection's brackets keep the profile's.
   const capFilingStatus = thisYearFiling.status ?? "";
