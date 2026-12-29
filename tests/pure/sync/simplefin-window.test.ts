@@ -38,9 +38,8 @@ describe("feedCoverageStart", () => {
     expect(start("2026-09-01", "2026-09-04")).toBe("2026-08-27");
   });
 
-  it("is its first transaction when that is earlier", () => {
+  it("is its first transaction when that sync asked for longer", () => {
     expect(start("2026-09-01", "2026-07-24")).toBe("2026-07-24");
-    expect(start(null, "2025-11-28")).toBe("2025-11-28");
   });
 });
 
