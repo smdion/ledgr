@@ -367,6 +367,9 @@ describe("Compare Years", () => {
     serve([]);
     render(<CompareContent />);
     expect(screen.getByText(YEAR_COMPARE_WORDS.noYears)).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: /Add a portfolio snapshot/ }),
+    ).toHaveAttribute("href", "/portfolio");
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.queryByRole("button", { name: "Print" })).toBeNull();
   });

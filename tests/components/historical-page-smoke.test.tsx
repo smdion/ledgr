@@ -129,4 +129,23 @@ describe("Historical page", () => {
     expect(row.queryByText("Not closed yet")).toBeNull();
     expect(row.queryAllByTitle("Double-click to edit")).toEqual([]);
   });
+
+  // Last: it empties the household the tests above share.
+  it("with no history, links to Portfolio and keeps Job History in reach", async () => {
+    const { db } = page.household();
+    db.delete(schema.portfolioSnapshots).run();
+    db.delete(schema.netWorthAnnual).run();
+    db.delete(schema.annualPerformance).run();
+    db.delete(schema.accountPerformance).run();
+    clearSharedBuilds();
+    page.fresh();
+    await page.mount();
+    expect(
+      screen.getByRole("link", { name: /Add a portfolio snapshot/ }),
+    ).toHaveAttribute("href", "/portfolio");
+    // Paycheck sends a household with no job here to add one.
+    expect(
+      screen.getByRole("button", { name: /Job History/ }),
+    ).toBeInTheDocument();
+  });
 });

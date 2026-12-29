@@ -1,2 +1,3 @@
 Expenses
-Connect and sync a budget API to view expense data.
+No expense data yet.
+Connect a budget app in Settings → Integrations →

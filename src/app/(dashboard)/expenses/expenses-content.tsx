@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { Card, ProgressBar } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
 import { ExpandRowButton } from "@/components/ui/expand-row-button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
@@ -281,7 +282,10 @@ export function ExpensesContent() {
     return (
       <div>
         <PageHeader title="Expenses" />
-        <EmptyState message="Connect and sync a budget API to view expense data." />
+        <EmptyState
+          message="No expense data yet."
+          link={EMPTY_PAGE_LINKS.budgetApp}
+        />
       </div>
     );
   }
