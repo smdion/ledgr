@@ -1,6 +1,12 @@
 /** The pay of a person in a year, from their jobs' dates: a job pays in the months between its own
  *  dates. The one rule for the engine's pay and for the contribution rows sized on it. */
 import { MONTHS_PER_YEAR } from "@/lib/constants";
+import {
+  calendarDayOfMonth,
+  calendarMonth,
+  calendarYear,
+  daysInMonth,
+} from "@/lib/utils/date";
 import { safeDivide, sumBy } from "@/lib/utils/math";
 import { planMonthsLeft } from "./household-timeline";
 
@@ -24,18 +30,16 @@ export const wholeYear = (year: number): YearMonths => ({
   end: MONTHS_PER_YEAR,
 });
 
-const dayParts = (date: string) => {
-  const [year, month, day] = date.slice(0, 10).split("-").map(Number);
-  return { year: year!, month: month!, day: day! };
-};
-
 /** Where a day begins or ends, in months from the start of `year`: each day is its share of its
  *  own month, so June 10 ends at 5⅓. */
 function monthsInto(year: number, date: string, edge: "begins" | "ends") {
-  const { year: y, month, day } = dayParts(date);
-  const daysInMonth = new Date(Date.UTC(y, month, 0)).getUTCDate();
+  const y = calendarYear(date);
+  const month = calendarMonth(date);
+  const day = calendarDayOfMonth(date);
   const days = edge === "begins" ? day - 1 : day;
-  return (y - year) * MONTHS_PER_YEAR + month - 1 + days / daysInMonth;
+  return (
+    (y - year) * MONTHS_PER_YEAR + month - 1 + days / daysInMonth(y, month)
+  );
 }
 
 /** The part of `months` a job is held in, or null when it is held in none. */
@@ -180,7 +184,7 @@ export const lastJobBefore = <J extends JobDates>(
   jobs: readonly J[],
   retirementYear: number,
 ): J | undefined =>
-  lastJob(jobs.filter((job) => dayParts(job.startDate).year <= retirementYear));
+  lastJob(jobs.filter((job) => calendarYear(job.startDate) <= retirementYear));
 
 /** Whether a salary change stands for a job nobody entered: the latest one from the plan's first
  *  year to `year`, set in a year the person isn't at work, is above $0. */

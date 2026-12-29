@@ -2,7 +2,9 @@ import { afterEach, describe, it, expect } from "vitest";
 import {
   isPriorYearContributionWindow,
   ageInYear,
+  calendarDayOfMonth,
   calendarYear,
+  daysInMonth,
   parseLocalDateOnly,
   localMidnight,
   payCalendarDay,
@@ -25,6 +27,28 @@ describe("ageInYear", () => {
     // 59 (2025) even though they turn 59.5 partway through 2025.
     expect(ageInYear(1966, 2025) >= PENALTY_FREE_AGE).toBe(false);
     expect(ageInYear(1966, 2026) >= PENALTY_FREE_AGE).toBe(true);
+  });
+});
+
+describe("daysInMonth", () => {
+  it("is 29 for February in a leap year: every fourth, centuries only every 400th", () => {
+    expect([2026, 2028, 2000, 2100].map((y) => daysInMonth(y, 2))).toEqual([
+      28, 29, 29, 28,
+    ]);
+  });
+
+  it("reads each other month's length", () => {
+    const months = [1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    expect(months.map((m) => daysInMonth(2026, m))).toEqual([
+      31, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31,
+    ]);
+  });
+});
+
+describe("calendarDayOfMonth", () => {
+  it("reads the day from the text, time part or not", () => {
+    expect(calendarDayOfMonth("2026-06-09")).toBe(9);
+    expect(calendarDayOfMonth("2026-12-31T00:00:00Z")).toBe(31);
   });
 });
 
