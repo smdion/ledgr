@@ -31,12 +31,11 @@
  * PW-3.15).
  *
  * Not written here, on purpose:
- * - C01, C02 (Pub 15 § 7 Ex. 1, a pre-2020 W-4 with allowances): Ledgr
- *   has no allowance field; decided 2026-11-02 to disclose, v0.12 UI
- *   "Disclosure list additions".
- * - C03, C05 (the aggregate method): Ledgr withholds bonuses at the flat
- *   rate only (U5); closed, v0.12 UI "Disclosure list additions".
- * - C18, HW-H2b, C52, C53: blocked, below as `it.todo`.
+ * - Not covered: C01, C02 (Pub 15 § 7 Ex. 1, a pre-2020 W-4 with
+ *   allowances); C03, C05 (the aggregate method: Ledgr withholds bonuses at
+ *   the flat rate); C52, C53 (bonuses past $1,000,000 in a year, counted
+ *   over several checks).
+ * - C18, HW-H2b: blocked, below as `it.todo`.
  * - C48's bonus-check split (a $20,000 bonus after regular pay used the
  *   whole base): written below on its year totals only (owner,
  *   2026-11-03). The bonus's own FICA and net on its check (spec
@@ -782,11 +781,5 @@ describe("paycheck: blocked cases", () => {
   );
   it.todo(
     'paycheck/HW-H2b: blocked on v0.11 Paycheck "No W-4 Step 3 / 4(a) / 4(b) input" (HOH, Step 3 $2,200: federal 100.43, net 2,409.25)',
-  );
-  it.todo(
-    'paycheck/C52: blocked on v0.11 Paycheck "37% supplemental over $1M" (needs earlier supplemental wages this year, $900,000)',
-  );
-  it.todo(
-    'paycheck/C53: blocked on v0.11 Paycheck "37% supplemental over $1M" (needs earlier supplemental wages this year, exactly $1,000,000)',
   );
 });

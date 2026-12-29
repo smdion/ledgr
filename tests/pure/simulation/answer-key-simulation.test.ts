@@ -8,11 +8,9 @@
  * The slow statistical and replay cases (K2, K12, K13a, K13b, K14, K15)
  * run in the benchmark project:
  * `tests/benchmarks/answer-key-simulation-reference.test.ts`.
- *
- * Not written as figures: K7 and K9 are blocked (the `it.todo`s at the
- * end name what unblocks them).
  */
 import { describe, expect, it } from "vitest";
+import { cents } from "../../fixtures/answer-key";
 import {
   ALL_IN_ONE,
   NO_CLAMP,
@@ -361,6 +359,33 @@ describe("answer key: the plan judge and today's dollars", () => {
       expect(r.percentileBands[0]!.p50).toBe(1_038_240);
       expect(r.today.percentileBands[0]!.p50).toBe(1_008_000);
     });
+  });
+
+  it("sim/K9 [SIM-13] each trial is deflated by its own inflation: no spread left in today's dollars", () => {
+    // SP-24. Each trial draws its own inflation around 3% (deviation 2%).
+    // Roth 1,000,000, spending 40,000 a year that rises with the trial's
+    // inflation, a return that only matches it. So every trial has the same
+    // money in today's dollars: 1,000,000 − 40,000 × years, 960,000 at the
+    // first close and 600,000 at the tenth, at every percentile. Deflating
+    // the nominal percentiles by one price level would leave them apart.
+    const r = calculateMonteCarlo({
+      ...flatSimulation(
+        { start: 1_000_000, spend: 40_000, years: 10, inflation: 0.03 },
+        0,
+      ),
+      numTrials: 40,
+      inflationRisk: { stdDev: 0.02 },
+    });
+    for (const [index, left] of [
+      [0, 960_000],
+      [9, 600_000],
+    ] as const) {
+      const nominal = r.percentileBands[index]!;
+      expect(nominal.p95 - nominal.p5).toBeGreaterThan(10_000);
+      const { p5, p50, p95 } = r.today.percentileBands[index]!;
+      // A cent of rounding a year.
+      cents({ p5, p50, p95 }, { p5: left, p50: left, p95: left }, 0.1);
+    }
   });
 });
 
@@ -735,8 +760,8 @@ describe("answer key: the shipped presets", () => {
       name: c.name,
     }));
     const idOf = (name: string) => classes.find((c) => c.name === name)!.id;
-    const mixAt = (key: SystemGlidePathKey, retireAt: number) => {
-      const glidePath = publishedMix(presets.built_in_mixes, key, retireAt).map(
+    const glidePathOf = (key: SystemGlidePathKey, retireAt: number) =>
+      publishedMix(presets.built_in_mixes, key, retireAt).map(
         ({ age, shares }) => ({
           age,
           allocations: Object.fromEntries(
@@ -744,6 +769,8 @@ describe("answer key: the shipped presets", () => {
           ),
         }),
       );
+    const mixAt = (key: SystemGlidePathKey, retireAt: number) => {
+      const glidePath = glidePathOf(key, retireAt);
       return (age: number) => {
         const at = interpolateAllocations(glidePath, age);
         const share = (name: string) => at[idOf(name)] ?? 0;
@@ -820,6 +847,45 @@ describe("answer key: the shipped presets", () => {
         expect(all).toBeCloseTo(1, 9);
       },
     );
+
+    it("sim/K7 [SIM-18] Balanced at 65: mean 4.82%, volatility 9.60%, not the 13.03% of the classes' own added up", () => {
+      // K5's formula on the shipped classes. Weights: stocks 50% split 60/40,
+      // TIPS 8%, the other 42% split 70/30: .30, .20, .294, .126, .08.
+      // Yearly averages (SM5) .078699, .062066, .027747, .017483, .022273:
+      // mean .023610 + .012413 + .008158 + .002203 + .001782 = .048165.
+      // Log deviations √ln(1 + s²/(1 + a)²): .153900, .190341, .085468,
+      // .054016, .080085. Var = Σ wᵢ²sᵢ² + 2 Σ wᵢwⱼ(1 + aᵢ)(1 + aⱼ) ×
+      // (exp(ρσᵢσⱼ) − 1), in millionths:
+      //   own: 2,510.0 + 1,664.6 + 669.4 + 48.0 + 43.0 = 4,935.1
+      //   US stocks with international stocks (.67) 2,724.9, US bonds (.14)
+      //   360.5, international bonds (.11) 75.9, TIPS (.33) 215.7;
+      //   international stocks with US bonds (.05) 104.5, international
+      //   bonds (.08) 44.8, TIPS (.32) 169.9; US bonds with international
+      //   bonds (.68) 243.6, TIPS (.87) 295.2; international bonds with TIPS
+      //   (.54) 49.0: 4,284.0
+      // .0092191; √ = .09602. Σ w·s = .0501 + .0408 + .025872 + .00693 +
+      // .00656 = .1303.
+      const stats = blendedReturnStats(
+        presets.asset_class_params.map((c) => ({
+          id: idOf(c.name),
+          name: c.name,
+          meanReturn: arithmeticMean(c.mean_return, c.std_dev),
+          stdDev: c.std_dev,
+        })),
+        buildCorrelationMatrix(
+          classes,
+          presets.asset_class_correlations.map((c) => ({
+            classAId: idOf(c.class_a),
+            classBId: idOf(c.class_b),
+            correlation: c.correlation,
+          })),
+        ),
+        glidePathOf("default", 65),
+        65,
+      )!;
+      expect(Math.abs(stats.expectedReturn - 0.048165)).toBeLessThan(5e-6);
+      expect(Math.abs(stats.volatility - 0.09602)).toBeLessThan(1e-5);
+    });
 
     // The Vanguard paths move with the retirement date and Bogle's rule goes
     // by age. Retiring at 55, Balanced is 50% at 55, 30% from 62. The rule
@@ -908,25 +974,4 @@ describe("answer key: the worst 5% sentence", () => {
       expect(age).toBe(91);
     });
   });
-});
-
-// ---------------------------------------------------------------------------
-// Not written yet
-// ---------------------------------------------------------------------------
-
-describe("answer key: Simulation cases waiting on an item", () => {
-  // K7: displayed volatility on the Default preset at 65 (weights
-  // .40/.20/.25/.09/.06) by the blendedReturnStats formula, worked by hand
-  // on the shipped rows (US stocks 6.0% compounded / 16.8%). K5 covers the
-  // formula on invented rows meanwhile.
-  it.todo(
-    "sim/K7: blocked on working the Default mix at 65 by hand on the re-sourced rows",
-  );
-  // K9 (SP-24): three trials, nominal 100 / 200 / 400 at index 4 / 1 / 2,
-  // give real 25 / 200 / 200: median 200 (the forbidden median-then-
-  // deflate gives 200 / 2 = 100). The percentile-of-real step isn't
-  // reachable from a test.
-  it.todo(
-    'sim/K9: blocked on v0.11 Simulation "Simulation tests that can\'t fail for their rule" (a percentile-of-real seam)',
-  );
 });

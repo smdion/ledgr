@@ -13,26 +13,19 @@
  * Ages are the age reached by Dec 31 of the tax year (IRC 414(v)(5)(A);
  * the cap pass takes the birth year and works it out, LIM-05).
  *
- * Not written here (one header for the bulk group, as the key lists it):
- * blocked on inputs Ledgr has no field for, all under v0.11 Limits
- * "Answer key, limits bulk group" (`plans/todo/v0.11.x.md` § Limits), by
- * cause:
- * - C19 (457(b)/SIMPLE/SEP type), C21, C22 (403(b) 15-year catch-up),
- *   C46 (plan-allows-after-tax flag): disclosed (v0.12 list, decided
- *   2026-11-02).
- * - C23–C34: prior-year W-2 box 3 wages per employer and "plan offers
- *   Roth" → v0.11 Limits "Mandatory Roth catch-up (SECURE 2.0 § 603) not
- *   modelled".
- * - C131–C133, C138, C142, C143: HSA coverage by month and Medicare start
- *   → HSA part-year coverage in v0.11 Tax "Absent rules", with the HSA
- *   Medicare check (Advice).
- * - C135–C137: HSA testing-period failure: disclosed (v0.12 list).
- * - C144: HSA dependent flag: disclosed (v0.12 list).
- * - C59: MFS, lived together: closed (MFS unsupported, decision B2).
- * - C90–C114: the Traditional IRA deduction, in
- *   `tests/pure/tax/answer-key-ira-deduction.test.ts`.
- * - C115–C117: pro-rata fraction → v0.11 Retirement rules "No IRA
- *   basis input".
+ * C90–C114, the Traditional IRA deduction, are in
+ * `tests/pure/tax/answer-key-ira-deduction.test.ts`.
+ *
+ * Not covered, so not written:
+ * - A 457(b), SIMPLE or SEP: C19. The 403(b) 15-year catch-up: C21, C22.
+ * - The Roth-only catch-up for high earners: C23–C34
+ *   (`ROTH_CATCHUP_NOT_COVERED` says so on Contributions).
+ * - Whether a plan takes after-tax money: C46.
+ * - Married filing separately, living together: C59.
+ * - After-tax money in a Traditional IRA: C115–C117.
+ * - HSA: failing the testing period, C135–C137; coverage that changes from
+ *   family to self-only during the year, C138; someone claimed as a
+ *   dependent, C144.
  *
  * Ledgr has no QSS or MFS filing status, so C79–C84 and C89 test the
  * phase-out range function only, with the range (or a net MAGI) fed in.
@@ -43,12 +36,14 @@ import type {
   CapPerson,
   CapRow,
 } from "@/lib/pure/contributions/contribution-caps.types";
+import { capForRequest } from "@/lib/pure/contributions/cap-request";
 import { resolveIrsLimit } from "@/lib/pure/contributions/irs-limits";
 import { reducedIraLimit } from "@/lib/pure/contributions/ira-phase-out";
 import { judgeRothIra } from "@/lib/pure/contributions/roth-ira-judge";
 import { iraMoney } from "@/lib/pure/contributions/roth-ira-summary";
 import { afterTaxRoom } from "@/lib/pure/contributions/after-tax-room";
 import { computeGroupedEmployerMatch } from "@/lib/pure/contributions/employer-match";
+import { salaryEntry } from "../../helpers/salary-entry";
 import { taxDataLimitMap } from "../../helpers/tax-data";
 import { cents } from "../../fixtures/answer-key";
 
@@ -1068,6 +1063,62 @@ function householdHsa(
   return made.map((r) => capped.get(r.id)!.cappedAnnual);
 }
 
+/**
+ * This year's HSA money for a household whose jobs, and the coverage with them, all end on
+ * `lastDay`: one monthly-paid job and one HSA row a person (`ages`), each putting in 2,000 a
+ * check, far over any limit. Read on June 1, while the jobs still pay, summed over the rows.
+ */
+function hsaOfJobsEnding(
+  year: number,
+  ages: number[],
+  coverage: string,
+  lastDay: string,
+  filingStatus = "Single",
+): number {
+  const jobs = ages.map((_, k) => ({
+    id: k + 1,
+    personId: k + 1,
+    payPeriod: "monthly" as const,
+    startDate: `${year - 5}-01-01`,
+    endDate: `${year}-${lastDay}`,
+    isSpeculative: false,
+    anchorPayDate: null,
+    bonusMonth: null,
+    bonusDayOfMonth: null,
+  }));
+  const rows = jobs.map((job) => ({
+    id: job.id,
+    personId: job.personId,
+    jobId: job.id,
+    performanceAccountId: null,
+    accountType: "hsa",
+    contributionMethod: "fixed_per_period" as const,
+    contributionValue: "2000",
+    taxTreatment: "hsa",
+    employerMatchType: null,
+    employerMatchValue: null,
+    employerMaxMatchPct: null,
+    isPayrollDeducted: true,
+    hsaCoverageType: coverage,
+    ownership: "individual" as const,
+  }));
+  const capped = capForRequest(
+    rows,
+    {
+      people: ages.map((age, k) => ({ id: k + 1, birthYear: year - age })),
+      limits: limitsFor(year),
+      filingStatus,
+      taxYear: year,
+      asOf: new Date(year, 5, 1),
+      earnings: [],
+    },
+    jobs,
+    new Map(jobs.map((job) => [job.id, salaryEntry({ salary: 120_000 })])),
+    new Map(),
+  );
+  return total(capped.map((r) => r.cap?.cappedAnnual ?? null));
+}
+
 describe("limits: HSA", () => {
   it("limits/C118 [LIM-08] self-only (2026, 54): 4,400", () => {
     // Rev. Proc. 2025-19 § 2.01(1): 4,400. Under 55, no catch-up.
@@ -1252,6 +1303,39 @@ describe("limits: HSA", () => {
     });
     const people = [spouse(1, 2), spouse(2, 1), person(3, 2026, 60, 150_000)];
     cents(cap(2026, people, [joint], "MFJ").get(joint.id)!.cappedAnnual, 8_750);
+  });
+
+  // A year with fewer than 12 covered months allows a twelfth of the year's limit, the 55+
+  // catch-up included, for each month covered on its first day (223(b)(1), (b)(2), (b)(3)).
+  it("limits/C131 [LIM-08] self-only until the job ends August 31 (2026, 40): 2,933.33", () => {
+    // 8 × 4,400 / 12.
+    cents(hsaOfJobsEnding(2026, [40], SELF, "08-31"), 2_933.33);
+  });
+
+  it("limits/C132 [LIM-09] the same at 55: 3,600", () => {
+    // 8 × (4,400 + 1,000) / 12.
+    cents(hsaOfJobsEnding(2026, [55], SELF, "08-31"), 3_600);
+  });
+
+  it("limits/C133 [LIM-09] 65 in July and on Medicare from July, the job ends June 30 (Pub 969; 2025, self-only): 2,650", () => {
+    // 6 × (4,300 + 1,000) / 12. Ledgr reads the months from the job's end,
+    // not from Medicare's start.
+    cents(hsaOfJobsEnding(2025, [65], SELF, "06-30"), 2_650);
+  });
+
+  it("limits/C142 [LIM-08] spouses with family coverage until August 31 (2026, both 40): 5,833.33 between them", () => {
+    // 8 × 8,750 / 12. Shared while the jobs pay: once both have ended, Ledgr
+    // holds each one's money to the limit on its own (`participantOf`).
+    cents(
+      hsaOfJobsEnding(2026, [40, 40], FAMILY, "08-31", "MFJ"),
+      5_833.33,
+      0.01,
+    );
+  });
+
+  it("limits/C143 [LIM-09] the catch-up counts by month too (2026, married, 55, family until August 31): 6,500", () => {
+    // 8 × 8,750 / 12 = 5,833.33, plus 8 × 1,000 / 12 = 666.67.
+    cents(hsaOfJobsEnding(2026, [55], FAMILY, "08-31", "MFJ"), 6_500);
   });
 
   it("limits/C134 [LIM-08] last-month rule, December coverage fed in (Pub 969 Ex. 1; 2025, family from Dec 1, 53): 8,550", () => {

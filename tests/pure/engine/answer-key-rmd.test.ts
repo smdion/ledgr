@@ -53,7 +53,13 @@
  * - ret/R1 (born before 7/1/1949: 70½), ret/R8, ret/R10 (the still-working
  *   deferral): not as printed (verdict); Ledgr has no still-working input
  *   and no one born before 1949 reaches a first RMD in a projection.
- * Blocked with an item that unblocks them: the `it.todo`s at the end.
+ * - ret/R23 (a much younger spouse dies: the table changes the next year):
+ *   not covered by the switch for a partner's death.
+ * - ret/R32 (the rest of a dead owner's RMD): the same rule as ret/D3, which
+ *   waits for that switch in
+ *   `tests/pure/retirement/answer-key-social-security.test.ts`.
+ * - ret/Q1 (a gift dated the day before 70½), ret/Q12 (2027's gift limit):
+ *   charitable gifts from an IRA aren't covered.
  */
 import { describe, expect, it } from "vitest";
 import { cents, runOneYear } from "../../fixtures/answer-key";
@@ -551,17 +557,6 @@ describe("answer key: QCD at 70½", () => {
     );
   });
 
-  // ret/Q1 [RET-09]: same owner as Q2, QCD on 2026-02-14, a day before
-  // 70½: not a QCD, the 5,000 is a taxable distribution
-  // (408(d)(8)(B)(ii)); decided 0, Ledgr gives 5,000 today. Not an
-  // `it.fails`: its engine input is Q2's (birth year 1955, 2026), and Ledgr
-  // has no QCD date, so no fix to the age gate alone could make it give 0
-  // (owner rule 2026-11-02: a case that can't fail for the right reason is
-  // an `it.todo` until its input exists).
-  it.todo(
-    'ret/Q1: blocked on v0.11 Retirement rules "Add: survivor benefit and first death" (its "a chosen QCD amount", with the QCD date), then v0.11 "Retirement rules the skeptic confirmed" (K-C)',
-  );
-
   it("ret/Q3 [RET-09] DOB 1956-11-20, QCD in December 2026 (70, not yet 70½): no QCD", () => {
     // 70 on 2026-11-20, 70½ only on 2027-05-20, so no December 2026 QCD
     // (408(d)(8)(B)(ii)). The year model's "70 in the year" passed it (a
@@ -752,24 +747,4 @@ describe("answer key: the RMD excess is what the RMD added (D1)", () => {
     );
     cents(indBalance.get(indKey(brokerage))!, 0.01);
   });
-});
-
-// ── Blocked, with an item that unblocks them ────────────────────────────
-
-describe("answer key: RMD and QCD cases blocked on a feature", () => {
-  // Inputs and figures for each are in the answer key's Retirement rules.
-  const FIRST_DEATH =
-    'v0.11 Retirement rules "Add: survivor benefit and first death"';
-  // ret/R23: owner 80, spouse 65 (sole beneficiary) dies March 2026: 2026
-  // stays on Table II 23.8 (marital status is set on January 1, Reg.
-  // -5(c)(2)(iii)); 2027 Table III at 81, 19.4. Needs a death date.
-  it.todo(`ret/R23: blocked on ${FIRST_DEATH} (a spouse's death date)`);
-  // ret/R32: owner dies June 2026 after the RBD, RMD 15,000, 5,000 taken: the
-  // beneficiary takes 10,000 in 2026 (spec FD-3).
-  it.todo(`ret/R32: blocked on ${FIRST_DEATH}`);
-  // Q12: the 2027 QCD limit isn't published; Ledgr grows 2026's. No
-  // figure until the notice posts (don't estimate).
-  it.todo(
-    'ret/Q12: blocked on [tax-data] "2027 tax data" (the 2027 QCD limit, when its notice posts)',
-  );
 });

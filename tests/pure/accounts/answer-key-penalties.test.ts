@@ -39,7 +39,11 @@
  * - E22, E23 (an HSA draw for medical costs, an HSA owner who is
  *   disabled): closed by decision, every HSA draw is projected as
  *   non-medical (RET-23).
- * Blocked with an item that unblocks them: the `it.todo`s at the end.
+ * - After-tax money in a Traditional IRA: E3, P6, E16: not covered.
+ * - D2 (a surviving spouse with a child at home), D4 (Medicare's two-year
+ *   look back after a death), D6 (a survivor under 59½): not covered by the
+ *   switch for a partner's death. D1, D3 and D5 wait for it in
+ *   `tests/pure/retirement/answer-key-social-security.test.ts`.
  */
 import { describe, expect, it } from "vitest";
 import { cents } from "../../fixtures/answer-key";
@@ -443,33 +447,4 @@ describe("answer key: Roth ordering", () => {
       { penalty: 1_000, penaltyFree: 0 },
     );
   });
-});
-
-// ── Blocked, with an item that unblocks them ────────────────────────────
-
-describe("answer key: retirement penalty cases blocked on a feature", () => {
-  // Inputs and figures for each are in the answer key's Retirement rules.
-  const IRA_BASIS = 'v0.11 Retirement rules "No IRA basis input"';
-  // E3: IRA 20,000 at 45 with 25% basis pro rata: 1,500. P6: Amy's QCD
-  // from an IRA of 30,000 with 10,000 basis (taxable first): 20,000.
-  it.todo(`ret/E3: blocked on ${IRA_BASIS}`);
-  it.todo(`ret/P6: blocked on ${IRA_BASIS}`);
-  // E16: a 2023 conversion of 30,000 of which 10,000 was nontaxable, 52,
-  // takes 25,000 in 2026: 2,000 (the taxable part first, ROTH-2; only it
-  // is charged, 408A(d)(3)(F)(ii); verdict N6). Ledgr's Roth basis has no
-  // field for a conversion's nontaxable part, which comes from IRA basis,
-  // so the case has no input to carry it (checked on its first run, as
-  // the plan asked).
-  it.todo(`ret/E16: blocked on ${IRA_BASIS}`);
-
-  // D1-D6: a spouse's death (filing status, inherited RMDs, the survivor's
-  // benefit, the death exception); D7 above is the one that needs none.
-  const FIRST_DEATH =
-    'v0.11 Retirement rules "Add: survivor benefit and first death"';
-  it.todo(`ret/D1: blocked on ${FIRST_DEATH}`);
-  it.todo(`ret/D2: blocked on ${FIRST_DEATH}`);
-  it.todo(`ret/D3: blocked on ${FIRST_DEATH}`);
-  it.todo(`ret/D4: blocked on ${FIRST_DEATH}`);
-  it.todo(`ret/D5: blocked on ${FIRST_DEATH}`);
-  it.todo(`ret/D6: blocked on ${FIRST_DEATH}`);
 });
