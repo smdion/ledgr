@@ -115,6 +115,7 @@ export function closedSetColumns(): ClosedSetColumn[] {
     ...columnsOf(
       s.retirementProfiles,
       {
+        growthChoice: SIMULATION_PRESET_KEYS,
         glidePath: SIMULATION_PRESET_KEYS,
         growth: GROWTH_CHOICES,
         returnSource: RETURN_SOURCES,

@@ -294,6 +294,34 @@ export function squashCases(db: SquashDatabase): void {
       );
     });
 
+    it("an install's profiles have no growth choice yet, whatever their Simulation ran on; an answer stays", async () => {
+      await install(lineHashes);
+      await db.exec(
+        `INSERT INTO "retirement_profiles" ("id", "name", "glide_path") VALUES (1, 'Example 1', 'default'), (2, 'Example 2', 'conservative'), (3, 'Example 3', 'moneyGuy')`,
+      );
+      const stored = async () =>
+        (
+          await db.rows(
+            `SELECT "id", "growth_choice", "glide_path" FROM "retirement_profiles" ORDER BY "id"`,
+          )
+        ).map((r) => [r["growth_choice"], r["glide_path"]]);
+      await db.migrate();
+      expect(await stored()).toEqual([
+        [null, "default"],
+        [null, "conservative"],
+        [null, "moneyGuy"],
+      ]);
+      await db.exec(
+        `UPDATE "retirement_profiles" SET "growth_choice" = 'aggressive' WHERE "id" = 2`,
+      );
+      await db.migrate();
+      expect(await stored()).toEqual([
+        [null, "default"],
+        ["aggressive", "conservative"],
+        [null, "moneyGuy"],
+      ]);
+    });
+
     it("a v0.11.3 install moves onto the journal, backed up, every row kept; a second start changes nothing", async () => {
       await install(lineHashes);
       const before = await dump();

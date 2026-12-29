@@ -45,9 +45,14 @@ export const retirementProfiles = sqliteTable(
     ).references(() => budgetProfiles.id, { onDelete: "set null" }),
     retirementBudgetColumn: integer("retirement_budget_column"),
     retirementBudgetAmount: decimalText("retirement_budget_amount"),
-    /** The profile's one glide path (SIMULATION_PRESET_KEYS): a system one (`default` = Balanced),
-     *  `moneyGuy` (Balanced's mix, grown at Money Guy's rates) or `custom` (its own rows in
-     *  `retirement_profile_glide_paths`). */
+    /** The profile's one growth choice (GLIDE_PATH_KEYS), which the plan and the Simulation both
+     *  read: a built-in mix (`default` = Balanced), `moneyGuy` (Money Guy's rate, with Balanced's
+     *  swings) or `custom` (its own rows in `retirement_profile_glide_paths`). Null = not answered:
+     *  the plan asks for it. No database default, so a row from a backup without this column asks
+     *  too. */
+    growthChoice: text("growth_choice").$type<SimulationPresetKey>(),
+    /** What the profile's Simulation ran on before `growth_choice`. Never written; only the
+     *  question that asks for the growth choice reads it. */
     glidePath: text("glide_path")
       .notNull()
       .default("default")
