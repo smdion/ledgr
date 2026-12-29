@@ -28,7 +28,7 @@ export function DecumulationMethodologyContent() {
           computes your expense need (inflation-adjusted), optionally applies
           dynamic spending guardrails, routes withdrawals across accounts with
           tax awareness, enforces Required Minimum Distributions, performs Roth
-          conversions when beneficial, checks for IRMAA/ACA cliffs, and deducts
+          conversions when beneficial, checks for IRMAA cliffs, and deducts
           withdrawals from account balances.
         </p>
 
@@ -92,9 +92,8 @@ export function DecumulationMethodologyContent() {
             tax bracket, paying the tax from brokerage.
           </li>
           <li>
-            <strong>IRMAA/ACA cliff checks</strong> — IRMAA warns only when a
-            Roth conversion crossed a tier (SSA-44 noted for a working year);
-            ACA (if on) warns in years with retired months before Medicare.
+            <strong>IRMAA</strong> — warns only when a Roth conversion crossed a
+            tier (SSA-44 noted for a working year).
           </li>
           <li>
             <strong>Balance deduction</strong> — withdrawals are subtracted from
@@ -744,8 +743,8 @@ export function DecumulationMethodologyContent() {
           non-qualified Roth growth. In every mode, open money comes first:
           money an early-withdrawal penalty is on is drawn only when nothing
           else is left, the 10% kind before an HSA&apos;s 20%. None of this
-          looks ahead to IRMAA or ACA cliffs, or to future tax years — those are
-          handled by the separate checks below.
+          looks ahead to IRMAA cliffs or to future tax years — those are handled
+          by the separate checks below.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -772,8 +771,7 @@ export function DecumulationMethodologyContent() {
           the conversion is paid from brokerage (not from the converted amount).
           When IRMAA awareness is enabled, the conversion amount is capped to
           stay below the next IRMAA cliff (see below) — this defaults on
-          automatically whenever IRMAA awareness is on. ACA awareness does not
-          cap conversions; it only reports how close you are to the cliff.
+          automatically whenever IRMAA awareness is on.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -797,7 +795,7 @@ export function DecumulationMethodologyContent() {
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
-          IRMAA and ACA awareness
+          IRMAA and health insurance before 65
         </h4>
         <p>
           <strong>IRMAA</strong> (Income-Related Monthly Adjustment Amount) is a
@@ -812,13 +810,9 @@ export function DecumulationMethodologyContent() {
           Part B and D premiums aren&apos;t modeled: put them in your budget.
         </p>
         <p>
-          <strong>ACA</strong> (Affordable Care Act) subsidy cliffs apply before
-          age 65 for buyers of marketplace insurance. Income above 400% of the
-          Federal Poverty Level eliminates premium tax credits entirely. With
-          ACA awareness on, the engine warns when income crosses this cliff in a
-          year when anyone has a retired month before Medicare. Unlike IRMAA, it
-          never caps a conversion or withdrawal; it&apos;s reporting-only. Use
-          the warning to adjust by hand with a change by year.
+          <strong>Health insurance before 65</strong> isn&apos;t priced, and
+          neither is a marketplace (ACA) subsidy. Put the premium you expect to
+          pay in your Retirement budget.
         </p>
         <p className="text-faint mt-1 text-xs">
           IRMAA&apos;s cliff is looked up two years ahead of the income that
@@ -829,16 +823,15 @@ export function DecumulationMethodologyContent() {
 
         <h4 className="text-secondary mt-4 font-semibold">Threshold growth</h4>
         <p>
-          Federal tax brackets, standard deduction, LTCG brackets, IRMAA
-          brackets, and the ACA subsidy cliff are all legally inflation-indexed
-          — the IRS/CMS/HHS raise them most years. The engine grows each one
-          forward from its own data vintage using the configured inflation rate,
-          the same way it grows the spending need, instead of comparing a
-          40-year projection against a single frozen year&apos;s numbers. (Two
-          thresholds are deliberately NOT grown: the 3.8% NIIT surtax threshold
-          and the Social Security taxation thresholds are genuinely fixed in
-          nominal dollars by law and have not been inflation-indexed since 1984
-          and 2013 respectively.)
+          Federal tax brackets, standard deduction, LTCG brackets, and IRMAA
+          brackets are all legally inflation-indexed — the IRS and CMS raise
+          them most years. The engine grows each one forward from its own data
+          vintage using the configured inflation rate, the same way it grows the
+          spending need, instead of comparing a 40-year projection against a
+          single frozen year&apos;s numbers. (Two thresholds are deliberately
+          NOT grown: the 3.8% NIIT surtax threshold and the Social Security
+          taxation thresholds are genuinely fixed in nominal dollars by law and
+          have not been inflation-indexed since 1984 and 2013 respectively.)
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">Account depletion</h4>

@@ -598,12 +598,6 @@ export function DecumulationRow({
                     `IRMAA: ${formatCurrency(deflate(dyr.irmaaCost, yearRow.year))}/yr surcharge (${dyr.irmaaPaid ? "on top of your budget" : "in your budget"})`,
                   ]
                 : []),
-              ...(dyr.acaStatus === "kept"
-                ? [
-                    `ACA: subsidy preserved (${formatCurrency(deflate(dyr.acaMagiHeadroom, yearRow.year))} headroom)`,
-                  ]
-                : []),
-              ...(dyr.acaStatus === "lost" ? [`ACA: subsidy lost`] : []),
             ]}
             side="left"
             maxWidth={320}

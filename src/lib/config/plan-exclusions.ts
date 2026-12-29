@@ -41,6 +41,8 @@ export const PLAN_EXCLUSIONS: readonly string[] = [
   "Itemized deductions: every year takes the standard deduction.",
   // CALCULATIONS § Rules Ledgr doesn't model: Medicare Part B and D base premiums.
   "Standard Medicare Part B and D premiums: only the income surcharge is counted, so put them in your Retirement budget.",
+  // CALCULATIONS § Rules Ledgr doesn't model: IRC 36B.
+  "Health insurance before 65: Ledgr doesn't price it, or a marketplace (ACA) subsidy, so put the premium you expect to pay in your Retirement budget.",
   // TAX-22; CALCULATIONS § Rules Ledgr doesn't model: later years' senior deduction.
   "The senior deduction after the first year is phased out on the year before's income, so tax can read high the year after you stop work.",
   // TAX-01 Gaps: no credits.

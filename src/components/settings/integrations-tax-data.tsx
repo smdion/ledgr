@@ -35,7 +35,7 @@ export function TaxDataSyncCard() {
     <Card title="Tax Data Updates">
       <div className="space-y-4">
         <p className="text-muted text-xs">
-          New tax figures (IRS limits, brackets, Medicare and poverty levels)
+          New tax figures (IRS limits, tax brackets and Medicare surcharges)
           reach Ledgr with each update. Turn this on to also get them in
           between: once a week Ledgr checks the project&apos;s signed tax-data
           release on GitHub. Nothing about your household is sent, and nothing

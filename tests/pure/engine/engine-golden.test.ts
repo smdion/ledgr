@@ -18,7 +18,7 @@
  *   (start + contributions − draws) × (1 + return).
  *
  * Invented households only (`answer-key-household.ts`: the shipped 2026
- * tax tables, waterfall routing, no conversions, IRMAA and ACA off), the
+ * tax tables, waterfall routing, no conversions, IRMAA off), the
  * plan starting 2026-01-01 (a whole year 0). Every draw below is tax-free
  * by construction (a brokerage sold under the 0% capital-gains band and
  * the standard deduction, or Social Security under the $25,000 provisional

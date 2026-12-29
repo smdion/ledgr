@@ -354,7 +354,7 @@ describe("engine snapshot parity", () => {
   });
 
   it("fixture 29: Roth conversion + ACA subsidy window (pre-65)", () => {
-    // Early retiree age 55, no SS yet, ACA-sensitive income window
+    // Early retiree age 55, no SS yet
     const input = makeInput({
       currentAge: 50,
       retirementYear: AS_OF.getFullYear() + 5,

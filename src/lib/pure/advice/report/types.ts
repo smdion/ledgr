@@ -38,7 +38,7 @@ export interface ReportNarrative {
   withdrawalStrategy: ReportWithdrawalStrategySection;
   risk: import("./risk-narrative").RiskNarrative;
   riskBandPoints: import("./risk-narrative").RiskBandPoint[];
-  watchlist: import("./aca-irmaa-narrative").WatchlistSection;
+  watchlist: import("./watchlist").WatchlistSection;
   actionItems: import("./action-items").ActionItemsSection;
   yearTableRows: import("./year-table").YearTableRow[];
   /** Retirement years with an RMD excess, a QCD, or an IRMAA-capped Roth conversion. */

@@ -1,7 +1,6 @@
 /**
  * Answer key, retirement: the year someone turns 65. The IRMAA surcharge
- * counts their Medicare months only, and the ACA cliff still counts their
- * months before it.
+ * counts their Medicare months only.
  *
  * Every figure is worked by hand from the published rule, never read from
  * `src/`:
@@ -12,12 +11,9 @@
  *   each enrolled person.
  * - CMS 2026, a month: joint first tier 95.70; joint second tier 240.40,
  *   202.90 of it Part B; Single over 205,000 (fourth tier) 529.60.
- * - IRC 36B(c)(2)(A), (B): the credit goes month by month, and a month on
- *   Medicare has none. 36B(d)(2): income is the whole year's. 2026's cliff
- *   for one is 400% × 15,650 = 62,600 (HHS 2025 guidelines).
  * - Owner design: a retirement year is charged for its retired months only.
  */
-import { describe, expect, it } from "vitest";
+import { describe, it } from "vitest";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { settleIrmaaCharge } from "@/lib/pure/engine/projection-year-handlers/irmaa-charge";
 import { cents, runOneYear } from "../../fixtures/answer-key";
@@ -121,81 +117,5 @@ describe("answer key: a part retirement year and a part Medicare year", () => {
       { birthMonth: 10, medicarePartD: false },
     ];
     cents(charge("MFJ", people, 12), 2_291.5);
-  });
-});
-
-describe("answer key through the engine: the ACA cliff in the year of turning 65", () => {
-  // Single, one IRA. Spending 80,000 draws more than 80,000 of income,
-  // over the 62,600 cliff in every case below.
-  const alone = (
-    birthMonth: number,
-    birthYear = 1961,
-    changes: Partial<ProjectionInput> = {},
-  ) => {
-    const h = engineHousehold({
-      status: "Single",
-      people: [{ birthYear }],
-      traditionalIra: 2_000_000,
-      spending: 80_000,
-      endYear: 2027,
-    });
-    const input = { ...h, enableAcaAwareness: true, ...changes };
-    return retired2026(bornIn(input, birthMonth)).acaStatus;
-  };
-  /** Work months in 2026, on pay of 200,000 a year. */
-  const worked = (months: number) => ({
-    currentSalary: 200_000,
-    retirementYearWorkMonths: { 1: months },
-  });
-
-  it("ret/M65-6 [RET-17] retired all year: checked when a month comes before Medicare", () => {
-    // 65 in June: January–May have no Medicare. 65 in January: none does.
-    expect([alone(6), alone(12), alone(1), alone(6, 1960)]).toEqual([
-      "lost",
-      "lost",
-      "not_checked",
-      "not_checked",
-    ]);
-  });
-
-  it("ret/M65-7 [RET-17] 65 in June, retired mid-year: checked when a retired month comes before June", () => {
-    // Works through April: May is retired and before Medicare. Works
-    // through May: Medicare covers every retired month.
-    expect([alone(6, 1961, worked(4)), alone(6, 1961, worked(5))]).toEqual([
-      "lost",
-      "not_checked",
-    ]);
-  });
-
-  it("ret/M65-8 [RET-17] a plan that starts retired in July: the whole tax year counts, January–May included", () => {
-    // Income is the whole year's, so later draws can cost the credit of
-    // the months already gone.
-    const july = { asOfDate: new Date(Date.UTC(2026, 6, 1, 12)) };
-    expect(alone(6, 1961, july)).toBe("lost");
-  });
-
-  it("ret/M65-9 [RET-17] a job still held on the plan's day, no whole month of it left: the months before were worked", () => {
-    // June 20, last day June 30, 65 in June: January–May were worked, and
-    // July–December are on Medicare.
-    const june = {
-      asOfDate: new Date(Date.UTC(2026, 5, 20, 12)),
-      ...worked(0),
-    };
-    // December 20, last day December 31, born 1966: worked all year.
-    const december = {
-      asOfDate: new Date(Date.UTC(2026, 11, 20, 12)),
-      ...worked(0),
-    };
-    expect([alone(6, 1961, june), alone(6, 1966, december)]).toEqual([
-      "not_checked",
-      "not_checked",
-    ]);
-  });
-
-  it("ret/M65-10 [RET-17] 60, worked through December: no month without the job, not checked; through November: checked", () => {
-    expect([alone(6, 1966, worked(12)), alone(6, 1966, worked(11))]).toEqual([
-      "not_checked",
-      "lost",
-    ]);
   });
 });

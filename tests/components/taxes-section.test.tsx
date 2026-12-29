@@ -403,10 +403,9 @@ describe("TaxesSection — labels", () => {
 });
 
 describe("TaxesSection — brokerage-first note", () => {
-  it("shows the MAGI note for brokerage-first with ACA and IRMAA awareness off", () => {
+  it("shows the MAGI note for brokerage-first with IRMAA awareness off", () => {
     renderTaxesSection({
       discretionaryWithdrawalOrder: "brokerage_first",
-      enableAcaAwareness: false,
       enableIrmaaAwareness: false,
     });
     expect(screen.getByText(BROKERAGE_FIRST_MAGI_NOTE)).toBeInTheDocument();
@@ -415,7 +414,6 @@ describe("TaxesSection — brokerage-first note", () => {
   it("shows no note for Roth-first", () => {
     renderTaxesSection({
       discretionaryWithdrawalOrder: "roth_first",
-      enableAcaAwareness: true,
       enableIrmaaAwareness: true,
     });
     expect(

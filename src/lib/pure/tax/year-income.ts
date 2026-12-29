@@ -1,9 +1,8 @@
 /**
- * One year's income, by stream, and the MAGI each rule reads from it
- * (`MAGI_DEFINITIONS`). The caller supplies the taxable share of Social
- * Security; MAGI is a reading of these streams, never a hand sum.
+ * One year's income, by stream, and its MAGI (`yearMagi`). The caller
+ * supplies the taxable share of Social Security; MAGI is a reading of these
+ * streams, never a hand sum.
  */
-import { MAGI_DEFINITIONS, type MagiRule } from "../../config/magi-definitions";
 import { roundToCents } from "../../utils/math";
 
 export type YearIncome = {
@@ -23,33 +22,23 @@ export type YearIncome = {
  *  and Social Security. */
 export type IncomeBesideWages = Omit<YearIncome, "wages" | "rothConversions">;
 
-type SocialSecurityFor<R extends MagiRule> =
-  (typeof MAGI_DEFINITIONS)[R]["socialSecurity"];
-
-/** The streams a rule's MAGI reads: Social Security only in its reading. */
-export type MagiIncome<R extends MagiRule> = Omit<
-  YearIncome,
-  "socialSecurity"
-> & {
-  readonly socialSecurity: Pick<
-    YearIncome["socialSecurity"],
-    SocialSecurityFor<R>
-  >;
+/** What MAGI reads of a year's income: of Social Security, the taxable share. */
+type MagiIncome = Omit<YearIncome, "socialSecurity"> & {
+  readonly socialSecurity: Pick<YearIncome["socialSecurity"], "taxable">;
 };
 
-/** The year's MAGI under `rule`, to the cent: the edges it meets (IRMAA
- *  tiers, the ACA cliff) are stated in dollars, so a sum's term order can't decide. */
-export function yearMagi<R extends MagiRule>(
-  income: MagiIncome<R>,
-  rule: R,
-): number {
-  const reading: SocialSecurityFor<R> = MAGI_DEFINITIONS[rule].socialSecurity;
+/** The year's MAGI, one figure for every rule that reads it: IRMAA (20 CFR
+ *  § 418.1010), NIIT (IRC § 1411(d)) and the senior deduction's phase-out
+ *  (IRC § 151(d)(5)(C)). They add tax-exempt interest or excluded foreign
+ *  income to AGI, and Ledgr models neither. To the cent: the edges it meets
+ *  (IRMAA's tiers) are stated in dollars, so a sum's term order can't decide. */
+export function yearMagi(income: MagiIncome): number {
   return roundToCents(
     income.wages +
       income.traditionalDraws +
       income.rothTaxableGrowth +
       income.rothConversions +
       income.realizedGains +
-      income.socialSecurity[reading],
+      income.socialSecurity.taxable,
   );
 }

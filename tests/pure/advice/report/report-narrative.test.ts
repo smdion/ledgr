@@ -62,8 +62,6 @@ function decumYear(
     qcdAmount: 0,
     rothConversionIrmaaCapped: false,
     irmaaCost: 0,
-    acaStatus: "kept",
-    acaMagiHeadroom: 0,
     rothConversionAmount: 0,
     config: {},
     ...overrides,

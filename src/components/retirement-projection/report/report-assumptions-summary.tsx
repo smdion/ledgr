@@ -120,7 +120,6 @@ export function ReportAssumptionsSummary({
   const retirementAge = num(settings.retirementAge);
   const endAge = num(settings.endAge);
   const retirementYear = num(settings.retirementYear);
-  const householdSize = num(settings.householdSize);
   const annualInflation = num(settings.annualInflation);
   const spendingRaise = num(settings.spendingRaise);
   const salaryAnnualIncrease = num(settings.salaryAnnualIncrease);
@@ -151,9 +150,6 @@ export function ReportAssumptionsSummary({
               : "—"
           }
         />
-        {householdSize != null && (
-          <Row label="Household size" value={String(householdSize)} />
-        )}
         {settings.filingStatus && (
           <Row
             label="Tax filing status"
@@ -244,9 +240,6 @@ export function ReportAssumptionsSummary({
               : "In the budget"
           }
         />
-        {settings.enableAcaAwareness && (
-          <Row label="ACA subsidy awareness" value="Enabled" />
-        )}
       </Section>
 
       {rmdExcessYears > 0 && (

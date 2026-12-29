@@ -4,10 +4,7 @@ import { eq } from "drizzle-orm";
 import type { DemoProfile } from "@/lib/demo";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
-import {
-  NEW_HOUSEHOLD_ROW,
-  newRowAcaHouseholdSize,
-} from "@/server/services/profiles/retirement-settings-row";
+import { NEW_HOUSEHOLD_ROW } from "@/server/services/profiles/retirement-settings-row";
 import type { RetirementSettingsInsert } from "@/server/services/profiles/retirement-settings-row";
 import { adoptFirstRetirementProfile } from "@/server/services/profiles/first-retirement-profile";
 
@@ -23,11 +20,6 @@ export async function seedRetirementSettings(
   people: readonly { id: number; name: string }[],
 ) {
   const personIdByName = new Map(people.map((p) => [p.name, p.id]));
-  const householdSize = newRowAcaHouseholdSize({
-    rowStatus: NEW_HOUSEHOLD_ROW.filingStatus,
-    people,
-    appSettings: profile.appSettings,
-  });
   const rs = profile.retirementSettings;
   const personId = personIdByName.get(rs.personName)!;
   await db.insert(schema.retirementSettings).values({
@@ -36,7 +28,6 @@ export async function seedRetirementSettings(
     annualInflation: rs.annualInflation,
     withdrawalStrategy: rs.withdrawalStrategy,
     ...NEW_HOUSEHOLD_ROW,
-    householdSize,
   } satisfies RetirementSettingsInsert);
   // Each settings row's person's values, for their per-person row.
   const own = (p: Omit<PerPersonValues, "personName">) => ({
@@ -56,7 +47,6 @@ export async function seedRetirementSettings(
           annualInflation: rs.annualInflation,
           withdrawalStrategy: rs.withdrawalStrategy,
           ...NEW_HOUSEHOLD_ROW,
-          householdSize,
         } satisfies RetirementSettingsInsert);
         values.set(prsPersonId, own(prs));
       }

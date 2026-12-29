@@ -157,12 +157,10 @@ describe("buildEnginePayload — tax_params_year profile pin", () => {
     const r = payload!.distributionTaxRates;
     expect(r.taxBracketsYear).toBe(2025);
     expect(r.ltcgBracketsYear).toBe(2025);
-    // 2025's own IRMAA and poverty tables (the fallback to the oldest
-    // complete year is covered in tests/pure/tax/resolve-tax-params.test.ts).
+    // 2025's own IRMAA table (the fallback to the oldest complete year is
+    // covered in tests/pure/tax/resolve-tax-params.test.ts).
     expect(r.irmaaBracketsYear).toBe(2025);
-    expect(r.fplYear).toBe(2025);
     expect(r.irmaaBrackets).toBeDefined();
-    expect(r.fplByHousehold).toBeDefined();
   });
 
   // resolveTaxParams's candidateYears() is

@@ -5,8 +5,8 @@ import { renderWithApp } from "../helpers/render-with-app";
 import { resetTrpcMock, setQuery } from "./trpc-mock";
 
 // Smoke tests for src/components/settings/tax-data.tsx — the shell that
-// consolidates IRS Limits / Tax Brackets / LTCG Brackets / IRMAA Tables /
-// ACA-FPL behind one left-column sub-nav + one shared year toggle. The 5
+// consolidates IRS Limits / Tax Brackets / LTCG Brackets / IRMAA Tables
+// behind one left-column sub-nav + one shared year toggle. The 4
 // underlying child components are rendered for real (unmocked), same
 // pattern as settings-contribution-limits.test.tsx — only trpc and
 // usePersistedSetting are mocked; the user is signed in through
@@ -18,8 +18,8 @@ let currentRole: "admin" | "viewer" = "admin";
 // actually persist across re-renders within a test, matching the real
 // hook's contract (unlike the fixed-initial-value mock some other smoke
 // tests use, which would make the section/year toggles inert here).
+const store = vi.hoisted(() => new Map<string, unknown>());
 vi.mock("@/lib/hooks/use-persisted-setting", () => {
-  const store = new Map<string, unknown>();
   return {
     usePersistedSetting: <T,>(key: string, initial: T) => {
       const [value, setValue] = React.useState<T>(
@@ -35,8 +35,8 @@ vi.mock("@/lib/hooks/use-persisted-setting", () => {
 });
 
 // The tables' rows, registered with the tRPC stand-in in beforeEach.
-const { limits2025, taxBrackets2025, taxBrackets2024, ltcg2025, fpl2025 } =
-  vi.hoisted(() => ({
+const { limits2025, taxBrackets2025, taxBrackets2024, ltcg2025 } = vi.hoisted(
+  () => ({
     // One row of 2025 data per table (enough for each child to render its
     // "has data" branch), plus a second 2024 row on Tax Brackets only — so
     // the union toggle shows two years with different coverage, and IRMAA
@@ -77,14 +77,15 @@ const { limits2025, taxBrackets2025, taxBrackets2024, ltcg2025, fpl2025 } =
         brackets: [{ threshold: 0, rate: 0 }],
       },
     ],
-    fpl2025: [{ id: 1, taxYear: 2025, amounts: { "1": 15000 } }],
-  }));
+  }),
+);
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
 
 import { TaxDataSettings } from "@/components/settings/tax-data";
+import { SK_SETTINGS_TAX_DATA_SECTION } from "@/lib/constants/settings-keys";
 
 describe("TaxDataSettings smoke", () => {
   beforeEach(() => {
@@ -99,7 +100,16 @@ describe("TaxDataSettings smoke", () => {
     ]);
     setQuery("settings.ltcgBrackets.list", ltcg2025);
     setQuery("settings.irmaaBrackets.list", []);
-    setQuery("settings.fplByHousehold.list", fpl2025);
+  });
+
+  it("opens the first section when the stored one is gone", () => {
+    store.set(SK_SETTINGS_TAX_DATA_SECTION, "fpl");
+    renderWithApp(<TaxDataSettings />, { role: currentRole });
+    expect(screen.getByRole("tab", { name: "IRS Limits" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    store.delete(SK_SETTINGS_TAX_DATA_SECTION);
   });
 
   it("defaults to the IRS Limits section", () => {
@@ -136,9 +146,9 @@ describe("TaxDataSettings smoke", () => {
   it("shows per-year coverage counts on the shared year toggle", () => {
     renderWithApp(<TaxDataSettings />, { role: currentRole });
     // 2025 has a row in every table except IRMAA (empty, tests the
-    // empty-year state below) = 4/5; 2024 only in Tax Brackets = 1/5.
-    expect(screen.getByText(/4\/5/)).toBeInTheDocument();
-    expect(screen.getByText(/1\/5/)).toBeInTheDocument();
+    // empty-year state below) = 3/4; 2024 only in Tax Brackets = 1/4.
+    expect(screen.getByText(/3\/4/)).toBeInTheDocument();
+    expect(screen.getByText(/1\/4/)).toBeInTheDocument();
   });
 
   it("shows an empty state for a section with no data for the active year", () => {

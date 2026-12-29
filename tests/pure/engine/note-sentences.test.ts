@@ -5,7 +5,6 @@
  */
 import { describe, expect, it } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
-import { checkAca, type AcaInput } from "@/lib/pure/engine/aca-check";
 import {
   routePercentage,
   routeWaterfall,
@@ -430,7 +429,7 @@ describe("a retired year's RMD notes", () => {
   });
 });
 
-describe("a retired year's Medicare and ACA notes", () => {
+describe("a retired year's Medicare notes", () => {
   const irmaa = {
     filingStatus: "MFJ",
     irmaaBrackets: shippedTaxTables(2026).irmaaBrackets,
@@ -488,37 +487,4 @@ describe("a retired year's Medicare and ACA notes", () => {
       "IRMAA 2028: $6,355 surcharge from 2026 working-year income ($300,000 MAGI). Stopping work is a life-changing event: file Form SSA-44 and Social Security can use your lower income instead.",
     ]);
   });
-
-  it.each([
-    [
-      80_000,
-      5_000,
-      "ACA: MAGI $85000 exceeds $84,600 cliff by $400 — subsidy lost — sourcing $400 less from brokerage (and more from Roth) would keep MAGI under the cliff",
-    ],
-    [
-      84_700,
-      0,
-      "ACA: MAGI $84700 exceeds $84,600 cliff by $100 — subsidy lost",
-    ],
-  ])(
-    "income over the ACA cliff: %i drawn, %i of gains",
-    (traditionalDraws, realizedGains, sentence) => {
-      const input: AcaInput = {
-        enableAcaAwareness: true,
-        monthBeforeMedicare: true,
-        householdSize: 2,
-        fplGrowthFactor: 1,
-        fplByHousehold: shippedTaxTables().fplByHousehold,
-        income: {
-          traditionalDraws,
-          realizedGains,
-          rothTaxableGrowth: 0,
-          rothConversions: 0,
-          wages: 0,
-          socialSecurity: { gross: 0 },
-        },
-      };
-      expect(noteTexts(checkAca(input).warnings)).toEqual([sentence]);
-    },
-  );
 });

@@ -1,7 +1,7 @@
 /** Risk-watchlist section of the advisor report: RMD shortfall/excise
- *  exposure + ACA/IRMAA cliff proximity, aggregated across years — see
- *  lib/pure/advice/report/aca-irmaa-narrative.ts. Presentational only. */
-import type { WatchlistSection } from "@/lib/pure/advice/report/aca-irmaa-narrative";
+ *  exposure and IRMAA surcharges, aggregated across years — see
+ *  lib/pure/advice/report/watchlist.ts. Presentational only. */
+import type { WatchlistSection } from "@/lib/pure/advice/report/watchlist";
 import { maskAmountsInText } from "@/lib/utils/format";
 import { STATUS_COLORS } from "@/lib/utils/colors";
 

@@ -8,7 +8,7 @@ export function listContributionLimits(db: DbOrTx) {
 }
 
 /** The rows a paycheck is priced on, as resolvePaycheckTaxParams takes them: limits and
- *  withholding. A paycheck reads no capital gains, IRMAA or poverty-line table. */
+ *  withholding. A paycheck reads no capital gains or IRMAA table. */
 export async function loadPaycheckTaxRows(db: DbOrTx) {
   const [vintage, contributionLimits, withholdingBrackets] = await Promise.all([
     db.select().from(schema.taxParams),
@@ -21,6 +21,5 @@ export async function loadPaycheckTaxRows(db: DbOrTx) {
     withholdingBrackets,
     ltcgBrackets: [],
     irmaaBrackets: [],
-    fpl: [],
   };
 }

@@ -28,7 +28,6 @@ export const TAX_YEAR_SECTIONS = [
   { key: "tax", label: "Tax Brackets" },
   { key: "ltcg", label: "LTCG Brackets" },
   { key: "irmaa", label: "IRMAA Tables" },
-  { key: "fpl", label: "ACA/FPL" },
 ] as const;
 
 export const TAX_DATA_SECTIONS = [

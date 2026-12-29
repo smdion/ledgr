@@ -4,11 +4,7 @@
 import { z } from "zod/v4";
 import { zCentsNumber } from "@/lib/utils/zod-fields";
 import { irmaaPartsSplitSurcharge } from "@/lib/config/irmaa-tables";
-import {
-  fplByHouseholdAmountsSchema,
-  irmaaBracketsSchema,
-  ltcgBracketsSchema,
-} from "./json-schemas";
+import { irmaaBracketsSchema, ltcgBracketsSchema } from "./json-schemas";
 
 const atLeastZero = (field: string) =>
   `A withholding table's ${field} can't be below 0.`;
@@ -49,16 +45,3 @@ export const irmaaBracketsWriteSchema = z
       ),
   )
   .pipe(irmaaBracketsSchema);
-
-/** fpl_by_household.amounts as saved: every household size's dollars. */
-export const fplByHouseholdAmountsWriteSchema =
-  fplByHouseholdAmountsSchema.extend({
-    "1": dollars,
-    "2": dollars,
-    "3": dollars,
-    "4": dollars,
-    "5": dollars,
-    "6": dollars,
-    "7": dollars,
-    "8": dollars,
-  });

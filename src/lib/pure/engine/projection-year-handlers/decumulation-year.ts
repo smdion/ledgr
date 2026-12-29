@@ -18,9 +18,8 @@ import { takeYearDraw } from "./draw-flow";
 import { yearDrawNeed } from "./expense-need";
 import { growYearTaxTables } from "./year-tax-tables";
 import { decumulationPortfolioContributions } from "./portfolio-contributions";
-import { yearCliffChecks } from "./year-cliffs";
 import { retiredGoalDraws } from "./retired-goal-draws";
-import { yearStartIrmaaCharge } from "./irmaa-charge";
+import { settleIrmaaCharge, yearStartIrmaaCharge } from "./irmaa-charge";
 import { creditWorkMonths, yearIncomeBesideDraw } from "./year-start";
 import { closeDecumulationYear } from "./year-end";
 import { decumulationYearRow } from "./decumulation-row";
@@ -105,14 +104,19 @@ export function runDecumulationYear(
     estTraditionalPortion,
     priorYearEndTradBalance: state.priorYearEndTradBalance,
   };
-  const irmaa = yearStartIrmaaCharge(ctx, state, thisYear);
-  const need = yearDrawNeed(ctx, state, thisYear, { irmaa, pay, ...floor });
+  const startIrmaa = yearStartIrmaaCharge(ctx, state, thisYear);
+  const need = yearDrawNeed(ctx, state, thisYear, {
+    irmaa: startIrmaa,
+    pay,
+    ...floor,
+  });
   const drawnFlow = { need, ...takeYearDraw(ctx, state, thisYear, need, rmds) };
   const taxed = settleYearTax(ctx, state, thisYear, drawnFlow);
   const flow = { ...drawnFlow, ...taxed };
   const goals = retiredGoalDraws(ctx, state, thisYear, flow);
-  const cliffs = yearCliffChecks(ctx, thisYear, flow, irmaa, goals);
-  const shortfall = fundingShortfallForYear(state, thisYear, flow, cliffs);
+  const irmaa = startIrmaa ?? settleIrmaaCharge(ctx, thisYear, goals.taxYear);
+  flow.route.routeWarnings.push(...irmaa.warnings);
+  const shortfall = fundingShortfallForYear(state, thisYear, flow, { irmaa });
   const settle = reinvestYearSurplus(ctx, state, thisYear, flow, shortfall);
   const contributions = decumulationPortfolioContributions(ctx, state, {
     yearIndex,
@@ -128,7 +132,7 @@ export function runDecumulationYear(
       qcd,
       settle,
       shortfall,
-      cliffs,
+      irmaa,
       closed,
     }),
     ...goals.onRow,

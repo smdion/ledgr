@@ -11,7 +11,7 @@ import {
 } from "./executive-summary";
 import { buildWithdrawalStrategyNarrative } from "./withdrawal-strategy-narrative";
 import { buildRiskNarrative, buildRiskBandPoints } from "./risk-narrative";
-import { buildWatchlist } from "./aca-irmaa-narrative";
+import { buildWatchlist } from "./watchlist";
 import { buildActionItems } from "./action-items";
 import { buildYearTableRows } from "./year-table";
 import type { ReportNarrative } from "./types";

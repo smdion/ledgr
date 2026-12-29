@@ -101,7 +101,6 @@ export async function buildEnginePayload(
     allTaxBrackets,
     allLtcgBrackets,
     allIrmaaBrackets,
-    allFplByHousehold,
     allTaxParams,
     brokerageGoalRows,
     allAppSettings,
@@ -153,7 +152,6 @@ export async function buildEnginePayload(
     irsLimitYears,
     ltcgBracketData,
     irmaaBracketData,
-    fplByHouseholdData,
     bracketData,
     missingLimitsWarning,
     rateNotes,
@@ -166,7 +164,6 @@ export async function buildEnginePayload(
     allTaxBrackets,
     allLtcgBrackets,
     allIrmaaBrackets,
-    allFplByHousehold,
     currentYear,
   );
 
@@ -501,7 +498,6 @@ export async function buildEnginePayload(
     bracketData,
     ltcgBracketData,
     irmaaBracketData,
-    fplByHousehold: fplByHouseholdData,
     latestTaxYear,
     sectionYears: resolvedTax.sectionYears,
     earlierTaxYears,
@@ -590,8 +586,6 @@ export async function buildEnginePayload(
     gapYearStopSaving: settings.gapYearStopSaving,
     primaryPersonId: primaryPerson.id,
     ...(returnFilerId !== null && { returnFilerPersonId: returnFilerId }),
-    enableAcaAwareness: settings.enableAcaAwareness,
-    householdSize: settings.householdSize,
     people: enginePeople,
     perPersonBirthYears: enginePeople.map((p) => p.birthYear),
     stockShareByAge:

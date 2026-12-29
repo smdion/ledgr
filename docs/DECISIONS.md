@@ -98,7 +98,7 @@ All 12-27 unless dated.
 - Cover one or two adults on one return.
 - Before 59½, use brokerage and cash first. Locked money pays the 10% penalty.
 - Later, one switch covers a partner's death: the survivor files single, keeps the larger benefit, and spends a percentage of the budget or a Budget Profile.
-- Remove the ACA check and "Maximize QCD".
+- Remove "Maximize QCD".
 - Say "not covered" where it matters: state tax, Roth-only catch-up, Roth ladders, 72(t), five-year clocks, self-employment, qualifying surviving spouse.
 - Relocation shows the earliest safe move year and three effects: FI target, retirement year, whether money lasts. It refuses three rare purchase shapes when they are saved; one already saved opens with a message and no result.
 

@@ -112,12 +112,6 @@ function projectionReasonText(reason: ProjectionReason): string {
       return `IRMAA: the ${reason.magiYear} MAGI's tier has no Part B/Part D split, so the full surcharge is charged for ${reason.people === 1 ? "the person" : `the ${reason.people} people`} not on Part D`;
     case "irmaa-from-working-year":
       return `IRMAA ${reason.year}: ${wholeDollars(reason.surcharge)} surcharge from ${reason.magiYear} working-year income (${wholeDollars(reason.magi)} MAGI). Stopping work is a life-changing event: file Form SSA-44 and Social Security can use your lower income instead.`;
-    case "aca-subsidy-lost": {
-      const advice = reason.brokerageCovers
-        ? ` — sourcing ${plain(reason.over)} less from brokerage (and more from Roth) would keep MAGI under the cliff`
-        : "";
-      return `ACA: MAGI ${plain(reason.magi)} exceeds ${wholeDollars(reason.cliff)} cliff by ${plain(reason.over)} — subsidy lost${advice}`;
-    }
   }
 }
 

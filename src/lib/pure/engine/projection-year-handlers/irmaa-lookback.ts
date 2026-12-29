@@ -32,7 +32,7 @@ export function irmaaLookbackYear(
 /** A year's income as the tax year IRMAA reads. */
 export const irmaaTaxYear = (year: number, income: YearIncome) => ({
   year,
-  magi: yearMagi(income, "irmaa"),
+  magi: yearMagi(income),
   rothConversion: income.rothConversions,
   worked: income.wages > 0,
 });

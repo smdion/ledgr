@@ -18,7 +18,7 @@
  * tests/config/tax-data-file.test.ts. The IRMAA and poverty-guideline
  * cells are the data checks behind retirement I1-I13, I15 and I21
  * (Retirement "Data tests per shipped table"; those cases are written
- * with the IRMAA and ACA functions).
+ * with the IRMAA functions).
  */
 import * as fs from "fs";
 import * as path from "path";
@@ -220,7 +220,7 @@ for (const [y, p] of Object.entries(PUBLISHED)) {
       });
     }
 
-    it(`${y} poverty guidelines, sizes 1-8 = ${p.fpl.cite} [RET-17]`, () => {
+    it(`${y} poverty guidelines, sizes 1-8 = ${p.fpl.cite}`, () => {
       expect(year(y).fpl?.amounts).toEqual(p.fpl.value);
     });
   });

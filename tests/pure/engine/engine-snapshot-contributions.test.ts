@@ -239,7 +239,7 @@ describe("engine snapshot parity", () => {
   });
 
   it("fixture 40: Simple mode — collapsed single-balance input (no filing status, no tax features)", () => {
-    // Minimal input: no filingStatus, no birthYear, no IRMAA, no ACA
+    // Minimal input: no filingStatus, no birthYear, no IRMAA
     const input = makeInput({
       currentAge: 40,
       retirementYear: AS_OF.getFullYear() + 25,

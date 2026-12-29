@@ -10,8 +10,8 @@
  *
  * Flat on purpose, so a year's figures read straight off the tables: 0%
  * return, 0% inflation and 0% limit growth (the 2026 tables hold in every
- * year), waterfall routing, no Roth conversions, IRMAA and ACA awareness
- * off, the 12% Roth bracket target the builder always sets left unset.
+ * year), waterfall routing, no Roth conversions, IRMAA awareness off, the
+ * 12% Roth bracket target the builder always sets left unset.
  * The plan starts 2026-01-01, so 2026 is a whole year.
  */
 import { buildDistributionTaxRates } from "@/lib/pure/tax/distribution-tax-rates";
@@ -115,9 +115,8 @@ function taxRates(h: KeyHousehold, limits: Record<string, number>) {
     }[],
     ltcgBracketData: tables.ltcgBrackets as never,
     irmaaBracketData: tables.irmaaBrackets as never,
-    fplByHousehold: tables.fplByHousehold as never,
     latestTaxYear: YEAR,
-    sectionYears: { withholding: YEAR, ltcg: YEAR, irmaa: YEAR, fpl: YEAR },
+    sectionYears: { withholding: YEAR, ltcg: YEAR, irmaa: YEAR },
     taxParamsVersion: d.revision,
     accumulationExpenses: h.spending,
     decumulationExpenses: h.spending,
@@ -397,8 +396,6 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
     irmaaOnTopOfBudget: false,
     gapYearStopSaving: false,
     primaryPersonId: 1,
-    enableAcaAwareness: false,
-    householdSize: people.length,
     perPersonBirthYears: people.map((p) => p.birthYear),
     asOfDate: new Date(Date.UTC(YEAR, 0, 1, 12)),
   };

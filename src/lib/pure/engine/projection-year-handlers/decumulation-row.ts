@@ -7,7 +7,7 @@ import type { qcdStep } from "./year-rmd-qcd";
 import type { reinvestYearSurplus } from "./tax-settlement";
 import type { fundingShortfallForYear } from "./funding-shortfall";
 import { withYearFunding } from "./year-funding";
-import type { yearCliffChecks } from "./year-cliffs";
+import type { IrmaaCharge } from "./irmaa-charge";
 import type { closeDecumulationYear } from "./year-end";
 import type { RepricedFlow } from "./conversion-year-reprice";
 import { shareOfYearReturn } from "./stated-need";
@@ -24,7 +24,7 @@ export type DecumulationRowParts = {
   qcd: ReturnType<typeof qcdStep>;
   settle: ReturnType<typeof reinvestYearSurplus>;
   shortfall: ReturnType<typeof fundingShortfallForYear>;
-  cliffs: ReturnType<typeof yearCliffChecks>;
+  irmaa: IrmaaCharge;
   closed: ReturnType<typeof closeDecumulationYear>;
 };
 
@@ -61,7 +61,7 @@ export function decumulationYearRow(
   const { nonRetirementShortfall } = parts.shortfall;
   const { paid } = parts.shortfall.irmaaPayment;
   const leftAfterRmd = deliveredAfterTax - paid - reinvested.rmd;
-  const { irmaa, acaStatus, acaMagiHeadroom } = parts.cliffs;
+  const { irmaa } = parts;
 
   return withYearFunding(parts.shortfall, {
     year,
@@ -138,9 +138,6 @@ export function decumulationYearRow(
     niitAmount,
     irmaaCost: irmaa.cost,
     ...(irmaa.onTop > 0 ? { irmaaPaid: irmaa.onTop } : {}),
-    acaStatus,
-    acaSubsidyPreserved: acaStatus === "kept",
-    acaMagiHeadroom,
     warnings: routeWarnings,
   });
 }

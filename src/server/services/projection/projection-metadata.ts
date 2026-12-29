@@ -110,8 +110,6 @@ export function projectionSettings(payload: Payload) {
     enableIrmaaAwareness: settings.enableIrmaaAwareness,
     irmaaOnTopOfBudget: settings.irmaaOnTopOfBudget,
     gapYearStopSaving: settings.gapYearStopSaving,
-    enableAcaAwareness: settings.enableAcaAwareness,
-    householdSize: settings.householdSize,
     filingStatus,
     filingStatusExplicit: settings.filingStatus ?? null,
     standardDeduction: distributionTaxRates.standardDeduction ?? null,

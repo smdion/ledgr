@@ -4,21 +4,12 @@
  * then checked as their read schemas check them. Stored rows still read.
  */
 import { describe, it, expect } from "vitest";
+import { ltcgBracketsSchema } from "@/lib/db/shapes/json-schemas";
 import {
-  fplByHouseholdAmountsSchema,
-  ltcgBracketsSchema,
-} from "@/lib/db/shapes/json-schemas";
-import {
-  fplByHouseholdAmountsWriteSchema,
   irmaaBracketsWriteSchema,
   ltcgBracketsWriteSchema,
   taxBracketsWriteSchema,
 } from "@/lib/db/shapes/tax-bracket-write";
-
-const fpl = (dollars: number) =>
-  Object.fromEntries(
-    ["1", "2", "3", "4", "5", "6", "7", "8"].map((size) => [size, dollars]),
-  );
 
 describe("tax tables as a save writes them", () => {
   it("rounds a withholding row's dollars to cents and keeps its rate", () => {
@@ -64,17 +55,7 @@ describe("tax tables as a save writes them", () => {
     ).toBe(false);
   });
 
-  it("refuses an FPL amount past a money column, and takes every size", () => {
-    expect(fplByHouseholdAmountsWriteSchema.safeParse(fpl(1e13)).success).toBe(
-      false,
-    );
-    expect(fplByHouseholdAmountsWriteSchema.parse(fpl(15_650.004))).toEqual(
-      fpl(15_650),
-    );
-  });
-
   it("a stored row past these ranges still reads", () => {
-    expect(fplByHouseholdAmountsSchema.safeParse(fpl(1e13)).success).toBe(true);
     expect(
       ltcgBracketsSchema.safeParse([{ threshold: null, rate: 0.2 }]).success,
     ).toBe(true);

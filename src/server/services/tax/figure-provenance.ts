@@ -58,7 +58,7 @@ type Shipped = {
   /** By year: each table section's citations (withholding, ltcg, …). */
   sectionCitations: Record<string, Partial<Record<TaxDataSection, Citation[]>>>;
 };
-type TaxDataSection = "withholding" | "ltcg" | "irmaa" | "fpl";
+type TaxDataSection = "withholding" | "ltcg" | "irmaa";
 const linked = (
   source: string,
   links: Record<string, string> | undefined,
@@ -111,8 +111,8 @@ export async function shippedData(db: Db): Promise<Shipped> {
               Object.entries(f.years).map(([y, d]) => [
                 y,
                 Object.fromEntries(
-                  (["withholding", "ltcg", "irmaa", "fpl"] as const).flatMap(
-                    (s) => (d[s] ? [[s, linked(d[s]!.source, d.sources)]] : []),
+                  (["withholding", "ltcg", "irmaa"] as const).flatMap((s) =>
+                    d[s] ? [[s, linked(d[s]!.source, d.sources)]] : [],
                   ),
                 ),
               ]),

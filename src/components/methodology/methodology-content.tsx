@@ -375,7 +375,7 @@ export function MethodologyContent() {
                 <td>Fixed rate</td>
               </tr>
               <tr>
-                <td className="py-1.5 pr-2">IRMAA / ACA</td>
+                <td className="py-1.5 pr-2">IRMAA</td>
                 <td className="pr-2 font-medium">Yes (cliff awareness)</td>
                 <td className="pr-2">No</td>
                 <td className="pr-2">No</td>
@@ -433,16 +433,16 @@ export function MethodologyContent() {
             a survivor&apos;s benefit at the first death.
           </li>
           <li>
-            <strong>
-              ACA awareness is reporting-only; IRMAA caps conversions.
-            </strong>{" "}
-            The engine charges each retired person the IRMAA surcharge from the
-            month they turn 65, with awareness on or off. Simple tax mode (no
-            filing status) charges none. ACA awareness reports how close years
-            with retired months before Medicare come to the subsidy cliff. IRMAA
-            awareness caps Roth conversions under the next IRMAA cliff. ACA
-            never caps a conversion or withdrawal: adjust by hand with a change
-            by year. Neither ever reduces a Traditional withdrawal amount.
+            <strong>IRMAA awareness caps conversions.</strong> The engine
+            charges each retired person the IRMAA surcharge from the month they
+            turn 65, with awareness on or off. Simple tax mode (no filing
+            status) charges none. IRMAA awareness caps Roth conversions under
+            the next IRMAA cliff. It never reduces a Traditional withdrawal
+            amount.
+          </li>
+          <li>
+            <strong>Health insurance before 65 isn&apos;t priced.</strong> Put
+            the premium you expect to pay in your Retirement budget.
           </li>
           <li>
             <strong>Parametric vs historical.</strong> Log-normal returns can

@@ -296,7 +296,7 @@ export function DecumulationConfig({
               <div className="mt-3 border-t pt-3">
                 <SectionHeader
                   title="Discretionary Withdrawal Order"
-                  help="Beyond the Traditional bracket target, which free source drains first: Roth basis, or brokerage's 0%-capital-gains room. Brokerage-first uses that room up sooner, but a brokerage gain still counts toward MAGI for ACA/IRMAA even at 0% federal tax — Roth withdrawals never touch MAGI."
+                  help="Beyond the Traditional bracket target, which free source drains first: Roth basis, or brokerage's 0%-capital-gains room. Brokerage-first uses that room up sooner, but a brokerage gain still counts toward MAGI for IRMAA even at 0% federal tax — Roth withdrawals never touch MAGI."
                 />
                 <div className="text-caption">
                   <span className="text-foreground font-medium">

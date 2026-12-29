@@ -303,8 +303,8 @@ describe("answer key: the 2025 table and IRMAA's MAGI", () => {
   });
 
   it("ret/I24 [RET-14] Single AGI 100,000 with 15,000 of nontaxable Social Security: MAGI 100,000, 0", () => {
-    // IM-3: nontaxable Social Security isn't added (it is for the ACA,
-    // ret/A26). Adding it would give 115,000 and 1,148.40.
+    // IM-3: nontaxable Social Security isn't added. Adding it would give
+    // 115,000 and 1,148.40.
     cents(irmaa(100_000, "Single"), 0);
   });
 });

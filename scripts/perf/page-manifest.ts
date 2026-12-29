@@ -545,7 +545,6 @@ export const PAGES: ManifestPage[] = [
           "settings.taxBrackets.list",
           "settings.ltcgBrackets.list",
           "settings.irmaaBrackets.list",
-          "settings.fplByHousehold.list",
           "settings.taxDataSync.getStatus",
           "settings.taxDataSync.computePreview",
           "settings.getOidcStatus",

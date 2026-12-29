@@ -94,8 +94,8 @@ export const TAX_PARAMETER_REGISTRY: TaxFreshnessEntry[] = [
   // The tax-data file's yearly tables (withholding brackets, limits,
   // deductions, LTCG) are one entry: `pnpm check:tax-params` and
   // tax-data-file.test.ts check each individually on every run, so this is
-  // a once-a-year "I checked this" attestation. IRMAA and the ACA poverty
-  // levels keep their own entries (different publishers and timing).
+  // a once-a-year "I checked this" attestation. IRMAA keeps its own entry
+  // (a different publisher and timing).
   {
     name: "Tax-data file (brackets, limits, deductions, LTCG)",
     validThrough: 2026,
@@ -114,23 +114,6 @@ export const TAX_PARAMETER_REGISTRY: TaxFreshnessEntry[] = [
     location: "tax-data/us-federal/ → irmaa_brackets",
     changeFrequency: "annual",
   },
-  {
-    name: "ACA Federal Poverty Level",
-    // `validThrough` names the COVERAGE year -- NOT the HHS publication
-    // year. Per 26 CFR
-    // §1.36B-1(h), a coverage year's PTC eligibility uses the guidelines
-    // HHS published the PRIOR calendar year, so this table's actual
-    // source data was published in (validThrough - 1).
-    validThrough: 2026,
-    source:
-      "HHS Federal Register (guidelines published 2025, for 2026 coverage)",
-    updateUrl:
-      "https://aspe.hhs.gov/topics/poverty-economic-mobility/hhs-poverty-guidelines",
-    location: "tax-data/us-federal/ → fpl_by_household",
-    changeFrequency: "annual",
-  },
-  // (The "ACA premium estimates" entry was removed along with
-  // its dead `estimateAcaSubsidyValue` function — see aca-tables.ts.)
 
   // --- Structurally stable (rarely change) ---
   {
