@@ -56,7 +56,7 @@ export async function addPersonToRetirementProfile(
       ...perPersonFields
     } = sourcePersonRow;
     // A raise rate and a Social Security benefit are each person's own: a row
-    // copied from someone else's has none ("Not set").
+    // copied from someone else's has none ("Not entered").
     const notOwn = sourcePersonId !== personId && {
       salaryAnnualIncrease: null,
       socialSecurityPia: null,

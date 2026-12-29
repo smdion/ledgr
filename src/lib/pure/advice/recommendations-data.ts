@@ -57,3 +57,24 @@ export function recommendationsFromFilingStatus(
     },
   ];
 }
+
+/** Someone's Social Security amount isn't entered (the plan settings reading's mark, null or
+ *  undefined for no item). */
+export function recommendationsFromSocialSecurity(
+  mark: string | null | undefined,
+): Recommendation[] {
+  if (!mark) return [];
+  return [
+    {
+      id: "data:socialSecurity",
+      area: "data",
+      urgency: "soon",
+      title: "Social Security",
+      action: "Enter the Social Security benefit from your ssa.gov statement",
+      context: mark,
+      impact: null,
+      focus: { topic: "retirementProjection" },
+      source: "ledgr",
+    },
+  ];
+}

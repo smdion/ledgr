@@ -110,11 +110,11 @@ describe("the money tag's per-person retirement rows", () => {
         .map(({ id: _id, ...r }) => withoutRate(r)),
     ).toEqual(
       // The v0.12.2 tag turns each Benefit into the full-age amount that pays it (full
-      // retirement age 67: ÷ 1.24 at 70, as it is at 67).
+      // retirement age 67: ÷ 1.24 at 70, as it is at 67). The v0.12.3 tag makes a $0 not entered.
       ADDED.map(({ social_security_monthly: _benefit, ...r }, i) =>
         withoutRate({
           ...r,
-          social_security_pia: ["1629.03", "2030.00", "0.00", "2050.00"][i],
+          social_security_pia: ["1629.03", "2030.00", null, "2050.00"][i],
         }),
       ),
     );

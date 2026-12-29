@@ -8,10 +8,13 @@ export function ReportCover({
   peopleNames,
   generatedAt,
   verdict,
+  socialSecurityMark,
 }: {
   peopleNames: string[];
   generatedAt: Date;
   verdict: ReportVerdict;
+  /** Whose Social Security isn't entered, under the verdict; null when none is missing. */
+  socialSecurityMark: string | null;
 }) {
   return (
     <div>
@@ -25,6 +28,9 @@ export function ReportCover({
       >
         {verdict.headline}
       </div>
+      {socialSecurityMark && (
+        <p className="mt-2 text-sm">{socialSecurityMark}</p>
+      )}
     </div>
   );
 }

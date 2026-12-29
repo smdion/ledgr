@@ -16,6 +16,7 @@ import { pgJournal, sqliteJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import {
   AFTER,
+  AFTER_ALL,
   amounts,
   CASES,
   PEOPLE,
@@ -108,7 +109,7 @@ describe("the one-Social-Security-amount tag", () => {
         dialect,
         "2026-06-15T12:00:00.000Z",
       );
-      expect(amounts(personRows(tables))).toEqual(AFTER);
+      expect(amounts(personRows(tables))).toEqual(AFTER_ALL);
       for (const row of personRows(tables))
         expect(row).not.toHaveProperty("social_security_monthly");
     },

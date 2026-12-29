@@ -1,5 +1,6 @@
 /** What a reading weighs for one plan input: the Projection at fixed returns with the settings
  *  it ran on, the Simulation's cached run, and the saved plan's input when none is sent. */
+import { socialSecurityMark } from "@/lib/config/display-labels/retirement-projection";
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import {
   prepareEngineInput,
@@ -40,8 +41,10 @@ async function runBaseline(
     return { result: null, notes, notConfigured: payload.notConfigured };
   const engineInput = await prepareEngineInput(ctx, payload, input);
   const result = await projectionResultFor(ctx, engineInput);
+  const mark = socialSecurityMark(payload.perPersonSettings);
   return {
-    notes,
+    // Every reading of the plan carries the mark, not only those that send the warnings.
+    notes: mark === null ? notes : [...notes, mark],
     warnings: projectionWarnings(payload, result.warnings),
     result,
     settings: projectionSettings(payload),

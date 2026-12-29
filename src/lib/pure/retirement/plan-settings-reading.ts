@@ -2,6 +2,7 @@
  *  the fixed-return figures they explain (when Retirement money runs out, each account emptied,
  *  the first retirement year's budget). Settings, so no answer leads. */
 import { getDisplayConfig } from "@/lib/config/account-types";
+import { socialSecurityMark } from "@/lib/config/display-labels/retirement-projection";
 import { taxTreatmentToShortLabel } from "@/lib/config/display-labels/tax-treatments";
 import { parseReturnFilingStatus } from "@/lib/config/filing-status";
 import { GLIDE_PATH_PICKS } from "@/lib/config/glide-path-picks";
@@ -37,6 +38,7 @@ type Settings = Readonly<Record<string, unknown>> &
 type Person = PlanPerson & {
   retirementAge: number;
   salaryAnnualIncrease: string | null;
+  socialSecurityPia: string | null;
 };
 
 /** The Projection at fixed returns with its settings, people and return table, or why it isn't
@@ -166,7 +168,10 @@ export function planSettingsReadingOf(
     !peek.inputs && peek.notConfigured
       ? { absent: "notConfigured" as const, why: peek.notConfigured }
       : null;
-  const notes = [...(baseline.notes ?? []), ...(baseline.warnings ?? [])];
+  // The Social Security mark is both a note and a warning: each once.
+  const notes = [
+    ...new Set([...(baseline.notes ?? []), ...(baseline.warnings ?? [])]),
+  ];
   const first = years[0];
   const common = {
     topic: "planSettings" as const,
@@ -174,6 +179,10 @@ export function planSettingsReadingOf(
     sentence: null,
     simulation,
     simulationAbsent,
+    /** Whose Social Security amount isn't entered; null when none is missing. */
+    socialSecurityMark: baseline.result
+      ? socialSecurityMark(baseline.perPersonSettings)
+      : null,
     notes,
   };
   if (!baseline.result || !first)

@@ -14,6 +14,7 @@ import { useDataSourceStatuses } from "@/lib/hooks/use-data-source-statuses";
 import {
   recommendationsFromDataSources,
   recommendationsFromFilingStatus,
+  recommendationsFromSocialSecurity,
 } from "@/lib/pure/advice/recommendations-data";
 import { useHouseholdIncomeSummary } from "@/lib/hooks/use-household-income-summary";
 import { budgetApiServiceLabel } from "@/lib/config/display-labels";
@@ -70,6 +71,7 @@ export function useRecommendations(): Omit<
         : s.source.label,
     ),
     ...recommendationsFromFilingStatus(income.data?.filingStatus),
+    ...recommendationsFromSocialSecurity(plan.data?.socialSecurityMark),
     ...recommendationsFromRothIra(
       roth.view,
       roth.taxYear ?? Number(today.slice(0, 4)),

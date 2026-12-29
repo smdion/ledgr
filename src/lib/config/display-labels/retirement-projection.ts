@@ -138,8 +138,21 @@ export function retirementBudgetIssueNote(
   return `The Retirement budget ${part} saved in Retirement Profile "${profileName}" can't be read, so ${reads}. An admin can set it again on ${RETIREMENT_PROFILE_PLACE}.`;
 }
 
-/** A Social Security amount with none stored, where a screen shows the amount. */
-export const SOCIAL_SECURITY_NOT_SET = "Not set";
+/** A Social Security amount nobody entered, where a screen shows the amount. A typed $0 shows as $0. */
+export const SOCIAL_SECURITY_NOT_ENTERED = "Not entered";
+
+/** The mark every retirement answer carries while a person's Social Security amount isn't entered
+ *  (null: the plan counts none of their own), naming whose in a household of two or more. Null once
+ *  everyone's is entered, a typed $0 included. */
+export function socialSecurityMark(
+  people: readonly { name: string; socialSecurityPia: string | null }[],
+): string | null {
+  const missing = people.filter((p) => p.socialSecurityPia === null);
+  if (missing.length === 0) return null;
+  const alone = people.length === 1;
+  const whose = alone ? "" : ` for ${formatList(missing.map((p) => p.name))}`;
+  return `Social Security not entered${whose}, so the plan counts no benefit ${alone ? "at all" : "of their own"}. An admin can enter the amount, or 0 for none, on the Retirement page.`;
+}
 
 /** The one Social Security amount a person types, wherever it is typed or printed. */
 export const SOCIAL_SECURITY_AMOUNT_LABEL =
@@ -276,10 +289,6 @@ export const LOST_MONEY_LABEL = "Runs with a negative return";
 /** That share in one year, as the year hover says it. */
 export const lostMoneyText = (year: number, share: number) =>
   `${LOST_MONEY_LABEL} in ${year}: ${formatPercent(share, 0)}`;
-
-/** The note for a person with no Social Security amount stored: they get no benefit of their own. */
-export const missingSocialSecurityNote = (name: string) =>
-  `${name} has no Social Security benefit set in this retirement profile, so the projection counts no benefit of their own. An admin can set it on the Retirement page.`;
 
 /** The note for budget figures typed for years before the projection's first year: it never
  *  spends them. */

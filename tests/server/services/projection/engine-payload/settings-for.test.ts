@@ -5,7 +5,6 @@ import {
   perPersonSettingsFor,
   type ActiveProfileRows,
 } from "@/server/services/projection/engine-payload/settings-for";
-import { missingSocialSecurityNote } from "@/lib/config/display-labels/retirement-projection";
 import { buildSocialSecurityEntries } from "@/lib/pure/retirement/social-security-entries";
 
 // An invented household: profile 1 is active, profile 2 is another one.
@@ -141,7 +140,9 @@ describe("settingsFor", () => {
       profile,
       {},
     );
-    expect(notes).toContain(missingSocialSecurityNote("Blake"));
+    expect(notes).toEqual([
+      expect.stringMatching(/^Social Security not entered for Blake,/),
+    ]);
     const entries = buildSocialSecurityEntries(perPersonSettings, "Single");
     expect(entries[1]!.annualAmount).toBe(0);
   });
@@ -232,13 +233,35 @@ describe("perPersonSettingsFor", () => {
       rows({ profilePeople: [own, blake], household: own }),
       {},
     );
-    expect(notes).toContain(missingSocialSecurityNote("Blake"));
-    expect(notes).not.toContain(missingSocialSecurityNote("Avery"));
+    expect(notes).toEqual([
+      expect.stringMatching(/^Social Security not entered for Blake,/),
+    ]);
     // Born 1960 or later: a full retirement age of 67.
     expect(perPersonSettings[1]).toMatchObject({
       socialSecurityPia: null,
       socialSecurityMonthlyAtStart: null,
       ssStartAge: 67,
+    });
+  });
+
+  it("a typed $0 is an amount: the plan pays none, the same as not entered, with no note", () => {
+    const people = [
+      { id: 1, name: "Avery", dateOfBirth: "1980-04-02" },
+    ] as Parameters<typeof perPersonSettingsFor>[0];
+    const run = (socialSecurityPia: string | null) => {
+      const own = { ...household, socialSecurityPia };
+      const { perPersonSettings, notes } = perPersonSettingsFor(
+        people,
+        rows({ profilePeople: [own], household: own }),
+        {},
+      );
+      const [entry] = buildSocialSecurityEntries(perPersonSettings, "Single");
+      return { annual: entry!.annualAmount, notes };
+    };
+    expect(run("0.00")).toEqual({ annual: 0, notes: [] });
+    expect(run(null)).toEqual({
+      annual: 0,
+      notes: [expect.stringMatching(/^Social Security not entered,/)],
     });
   });
 });

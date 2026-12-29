@@ -2413,7 +2413,7 @@
       {
         "id": "HH-43",
         "section": "Household math",
-        "computes": "Recommendations ranking",
+        "computes": "Recommendations ranking, and the item asking for a Social Security amount not entered",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",

@@ -93,7 +93,7 @@ function FirstSettingsForm({ personId }: { personId: number }) {
             // the profile's growth model).
             returnAfterRetirement: String(DEFAULT_RETURN_RATE),
             annualInflation,
-            // Blank is left out: the saver's row stores no amount ("Not set").
+            // Blank is left out: the saver's row stores no amount ("Not entered"). A typed 0 is sent.
             socialSecurityPia: values.socialSecurityPia || undefined,
           });
       }}
@@ -110,8 +110,10 @@ function FirstSettingsForm({ personId }: { personId: number }) {
       ))}
       <p className="text-faint text-sm">
         Everyone starts with these ages and inflation. The Social Security
-        amount is yours only. Your statement at ssa.gov shows it. Leave it blank
-        if you don&apos;t know it yet.
+        amount is yours only. Your statement at ssa.gov shows it. If you
+        don&apos;t know it yet, leave it blank: the plan then says &ldquo;Social
+        Security not entered&rdquo; until you enter it. Type 0 if you will get
+        none.
       </p>
       <Button type="submit" size="sm" disabled={!complete || create.isPending}>
         Create retirement settings
