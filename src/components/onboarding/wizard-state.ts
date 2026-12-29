@@ -1,5 +1,12 @@
 /** The first-run wizard's drafts and its step list. */
-import type { SavingsDraft } from "./savings-draft";
+import type {
+  AccountBalanceDraft,
+  AccountOwners,
+} from "@/components/accounts/account-balance-draft";
+
+/** Setup's one savings account. A blank balance is "not entered" and sends nothing, whatever else
+ *  is filled in. */
+export type SavingsDraft = AccountBalanceDraft;
 
 export interface PersonDraft {
   name: string;
@@ -13,6 +20,10 @@ export interface JobDraft {
   annualSalary: string;
   payPeriod: "weekly" | "biweekly" | "semimonthly" | "monthly";
 }
+
+/** The people an account can belong to, by their place in the list: nobody has an id yet. */
+export const ownersOf = (people: readonly PersonDraft[]): AccountOwners =>
+  people.map(({ name }, id) => ({ id, name }));
 
 /** The drafts that name people by their place in the list. */
 type PeopleDrafts = {

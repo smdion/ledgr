@@ -4,13 +4,13 @@ import {
   type PersonDraft,
   type JobDraft,
   type AdminDraft,
+  type SavingsDraft,
   type Step,
 } from "./wizard-state";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import type { FirstRetirementValues } from "@/components/retirement/first-retirement-settings";
 import { AdminStep } from "./admin-step";
 import { PeopleStep } from "./people-step";
-import type { SavingsDraft } from "./savings-draft";
 import { SavingsStep } from "./savings-step";
 import { IncomeStep } from "./income-step";
 import { RetirementStep } from "./retirement-step";

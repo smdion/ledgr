@@ -18,10 +18,7 @@ import type { CalendarDate } from "@/lib/utils/calendar-date";
 import { calendarYear } from "@/lib/utils/date";
 import { zInt4, zNonNegativeDecimal } from "@/lib/utils/zod-fields";
 import { insertPortfolioSnapshot } from "@/server/services/net-worth/snapshot-write";
-import {
-  createPerformanceAccount,
-  performanceAccountInput,
-} from "@/server/services/performance/create-account";
+import { performanceAccountInput } from "@/server/services/performance/create-account";
 import { lockOpenYears } from "@/server/services/performance/year-records";
 import { lockedRow } from "@/server/data/lock-row";
 import { lockPeopleRows } from "@/server/data/people";
@@ -157,18 +154,6 @@ async function addSavings(
   savings: NonNullable<FirstHousehold["savings"]>,
 ) {
   const { accountType, taxType, institution, ownerIndex, balance } = savings;
-  const ownerPersonId = ownerIndex === null ? null : people[ownerIndex]!.id;
-  const account = await createPerformanceAccount(
-    tx,
-    performanceAccountInput.parse({
-      institution,
-      accountType,
-      ownerPersonId,
-      ownershipType: ownerIndex === null ? "joint" : "individual",
-      // Setup asks for retirement savings: the plan never spends Portfolio money.
-      parentCategory: "Retirement",
-    }),
-  );
   await insertPortfolioSnapshot(
     tx,
     {
@@ -178,9 +163,11 @@ async function addSavings(
           institution,
           accountType,
           taxType,
-          ownerPersonId,
+          ownerPersonId: ownerIndex === null ? null : people[ownerIndex]!.id,
           amount: balance,
-          performanceAccountId: account!.id,
+          newAccount: true,
+          // Setup asks for retirement savings: the plan never spends Portfolio money.
+          parentCategory: "Retirement",
         },
       ],
     },

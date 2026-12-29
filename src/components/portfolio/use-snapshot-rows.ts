@@ -68,6 +68,11 @@ export function useSnapshotRows({
       setEdits((prev) =>
         new Map(prev).set(row.key, { ...row, amount, filled: undefined }),
       ),
+    /** Puts an account typed in the form in the list; `removeAdded` takes it out again. */
+    addRow: (row: AccountRow) =>
+      setEdits((prev) => new Map(prev).set(row.key, row)),
+    removeAdded: (row: AccountRow) =>
+      setEdits((prev) => new Map([...prev].filter(([key]) => key !== row.key))),
     start: start?.snapshot,
     latest: latest?.snapshot,
     isLoading: before.isLoading || newest.isLoading,

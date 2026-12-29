@@ -4,8 +4,10 @@ import "./setup-mocks";
 import { describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
+import type { Permission } from "@/lib/config/permissions";
 import {
   createTestCallerFor,
+  createViewerSessionWithPermissions,
   seedPerformanceAccount,
   seedSnapshot,
 } from "./setup";
@@ -22,6 +24,46 @@ const row = {
   amount: "5000",
   accountType: "401k" as const,
 };
+
+describe("portfolioSnapshots.create with a new account", () => {
+  const withNew = {
+    snapshotDate: "2025-07-01",
+    accounts: [{ ...row, ownerPersonId: null, newAccount: true }],
+  };
+
+  it("needs the permission that adding an account needs", async () => {
+    const as = (permissions: Permission[]) => () =>
+      createTestCaller(createViewerSessionWithPermissions(permissions));
+    await withCaller(as(["portfolio"]), async ({ caller, db }) => {
+      const { create } = caller.netWorth.portfolioSnapshots;
+      await expect(create(withNew)).rejects.toThrow(
+        /performance permission required/,
+      );
+      expect(db.select().from(schema.performanceAccounts).all()).toEqual([]);
+    });
+    await withCaller(
+      as(["portfolio", "performance"]),
+      async ({ caller, db }) => {
+        await caller.netWorth.portfolioSnapshots.create(withNew);
+        expect(
+          db.select().from(schema.performanceAccounts).all(),
+        ).toMatchObject([
+          { accountLabel: "Joint 401k (Fidelity)", ownershipType: "joint" },
+        ]);
+      },
+    );
+  });
+
+  it("refuses one that names a closed account, and stores nothing", async () => {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
+      seedPerformanceAccount(db, { isActive: false });
+      await expect(
+        caller.netWorth.portfolioSnapshots.create(withNew),
+      ).rejects.toThrow(/is closed\. Reopen it/);
+      expect(db.select().from(schema.portfolioSnapshots).all()).toEqual([]);
+    });
+  });
+});
 
 describe("portfolioSnapshots.createAccount", () => {
   it("refuses an older snapshot", async () => {

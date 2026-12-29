@@ -1,5 +1,8 @@
 import type { RouterOutputs } from "@/lib/trpc";
+import type { typedAccountOf } from "@/components/accounts/account-balance-draft";
+import type { ParentCategory } from "@/lib/config/account-types";
 import { snapshotAccountKey } from "@/lib/pure/accounts/portfolio";
+import { trackedAccountOf } from "@/lib/pure/accounts/typed-account";
 
 type PortfolioTaxType = "preTax" | "taxFree" | "hsa" | "afterTax";
 type PortfolioAccountType = string; // Derived from DB text column; validated by ACCOUNT_TYPE_CONFIG
@@ -24,6 +27,9 @@ export type AccountRow = {
   startsBlank: boolean;
   /** Set when the amount came from a SimpleFIN fill. */
   filled?: true;
+  /** Set on an account typed in this form, with the category chosen where its type leaves one
+   *  open. With no `performanceAccountId`, saving adds the account. */
+  added?: { parentCategory?: ParentCategory };
 };
 
 type RowIdentity = Pick<
@@ -41,20 +47,22 @@ type StoredRow = NonNullable<
   RouterOutputs["netWorth"]["portfolioSnapshots"]["getLatest"]
 >["accounts"][number];
 
-/** Each row with its part's identity. An unlinked row has only its own words
- *  to go by, and rows sharing an identity are told apart by their order. */
+/** A row's part identity. An unlinked row has only its own words to go by. */
+const partOf = (r: RowIdentity): string =>
+  r.performanceAccountId === null
+    ? JSON.stringify([
+        r.institution,
+        r.accountType,
+        r.label,
+        snapshotAccountKey(r),
+      ])
+    : snapshotAccountKey(r);
+
+/** Each row with its part's identity; rows sharing one are told apart by their order. */
 function keyedRows<T extends RowIdentity>(rows: readonly T[]): [string, T][] {
   const seen = new Map<string, number>();
   return rows.map((r) => {
-    const part =
-      r.performanceAccountId === null
-        ? JSON.stringify([
-            r.institution,
-            r.accountType,
-            r.label,
-            snapshotAccountKey(r),
-          ])
-        : snapshotAccountKey(r);
+    const part = partOf(r);
     const nth = (seen.get(part) ?? 0) + 1;
     seen.set(part, nth);
     return [`${part}#${nth}`, r];
@@ -101,6 +109,50 @@ export function startRows(
       .map((r) => toRow(r, true))
       .filter((row) => !row.isClosedAccount),
   ];
+}
+
+/** The accounts a form's row can be linked to. */
+export type TrackedAccounts = readonly (Parameters<
+  typeof trackedAccountOf
+>[1][number] & { id: number })[];
+
+/** An added row on the tracked account it names, once there is one: a draft can be older than it. */
+const linkedToTracked = <
+  Row extends RowIdentity & { added?: AccountRow["added"] },
+>(
+  row: Row,
+  accounts: TrackedAccounts,
+): Row =>
+  row.added && row.performanceAccountId === null
+    ? {
+        ...row,
+        performanceAccountId: trackedAccountOf(row, accounts)?.id ?? null,
+      }
+    : row;
+
+/** The row for an account typed in the form: the tracked account it names, or a new one. */
+export function addedRow(
+  typed: NonNullable<ReturnType<typeof typedAccountOf>>,
+  accounts: TrackedAccounts,
+): AccountRow {
+  const row = linkedToTracked(
+    {
+      institution: typed.institution,
+      accountType: typed.accountType,
+      subType: null,
+      label: null,
+      taxType: typed.taxType,
+      ownerPersonId: typed.owner,
+      performanceAccountId: null,
+      amount: typed.balance,
+      previousAmount: 0,
+      isClosedAccount: false,
+      startsBlank: true,
+      added: { parentCategory: typed.parentCategory },
+    },
+    accounts,
+  );
+  return { key: `${partOf(row)}#1`, ...row };
 }
 
 /** The user's typed and filled amounts, each as its whole row, by row key. */
@@ -155,6 +207,7 @@ type SnapshotDraft = {
   rows: (RowIdentity & {
     amount: string;
     filled?: true;
+    added?: AccountRow["added"];
     /** Whether the user set the amount: a row they didn't follows the date's
      *  start. Absent in a draft from a version that didn't record it. */
     edited?: boolean;
@@ -225,6 +278,7 @@ export const draftRows = (
     ownerPersonId: r.ownerPersonId,
     amount: r.amount,
     filled: r.filled,
+    added: r.added,
     edited: edits.has(r.key),
   }));
 
@@ -236,12 +290,14 @@ export type OfferedDraft = SnapshotDraft & { edits: RowEdits };
 export function offeredDraft(
   date: string,
   starts: readonly AccountRow[],
+  accounts: TrackedAccounts,
 ): OfferedDraft | null {
   const draft = readDraft(date);
   if (!draft || draft.rows.length === 0) return null;
   const byKey = new Map(starts.map((row) => [row.key, row]));
   const edits = new Map<string, AccountRow>();
-  for (const [key, { edited, ...row }] of keyedRows(draft.rows)) {
+  const drafted = draft.rows.map((row) => linkedToTracked(row, accounts));
+  for (const [key, { edited, ...row }] of keyedRows(drafted)) {
     const start = byKey.get(key);
     if (edited ?? (start && Number(row.amount) !== Number(start.amount)))
       edits.set(key, {

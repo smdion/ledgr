@@ -17,8 +17,12 @@ import { useToday } from "@/lib/hooks/use-today";
 import { snapshotAccountKey } from "@/lib/pure/accounts/portfolio";
 import { snapshotRowLabel } from "@/lib/pure/accounts/snapshot-row-label";
 import { TrendingUp, TrendingDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { SettingsLink } from "@/components/ui/settings-link";
 import { PortfolioAccountsLink } from "@/components/portfolio/portfolio-accounts-link";
+import type { AccountBalanceDraft } from "@/components/accounts/account-balance-draft";
+import { AddSnapshotAccount } from "@/components/portfolio/add-snapshot-account";
+import { hasPermission, useUser } from "@/lib/context/user-context";
 import { SimplefinFillNote } from "@/components/portfolio/simplefin-fill-note";
 import { SnapshotDateAndNotes } from "@/components/portfolio/snapshot-date-and-notes";
 import { SnapshotStartNote } from "@/components/portfolio/snapshot-start-note";
@@ -172,12 +176,19 @@ export function NewSnapshotForm({
     if (didInit.current || !firstReady || loadingPerfAccounts) return;
     didInit.current = true;
 
-    const draft = offeredDraft(firstDate, form.starts);
+    const draft = offeredDraft(firstDate, form.starts, perfAccounts ?? []);
     if (draft && !snapshotTotals?.some((s) => s.date === firstDate)) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time init: surface a localStorage draft
       setPendingDraft(draft);
     }
-  }, [firstReady, loadingPerfAccounts, snapshotTotals, firstDate, form.starts]);
+  }, [
+    firstReady,
+    loadingPerfAccounts,
+    perfAccounts,
+    snapshotTotals,
+    firstDate,
+    form.starts,
+  ]);
 
   const resumeDraft = () => {
     if (!pendingDraft) return;
@@ -230,6 +241,10 @@ export function NewSnapshotForm({
     );
   };
 
+  const [adding, setAdding] = useState<AccountBalanceDraft | null>(null);
+  // Closing a year lists that year's accounts only. Saving a new one adds a performance account.
+  const canAdd = hasPermission(useUser(), "performance") && !closing;
+
   const savedRows = rows.filter(isSavedRow);
   const handleSave = () => {
     const accounts = savedRows.map((r) => ({
@@ -242,6 +257,11 @@ export function NewSnapshotForm({
       amount: r.amount,
       ownerPersonId: r.ownerPersonId,
       performanceAccountId: r.performanceAccountId,
+      ...(r.added &&
+        r.performanceAccountId === null && {
+          newAccount: true,
+          parentCategory: r.added.parentCategory,
+        }),
     }));
     createMutation.mutate({
       snapshotDate,
@@ -467,6 +487,17 @@ export function NewSnapshotForm({
                                   CLOSED
                                 </span>
                               )}
+                              {row.added && (
+                                <Button
+                                  type="button"
+                                  variant="danger-ghost"
+                                  size="xs"
+                                  className="ml-2"
+                                  onClick={() => form.removeAdded(row)}
+                                >
+                                  Remove
+                                </Button>
+                              )}
                             </span>
                             <div className="flex flex-col items-end gap-0.5">
                               <div
@@ -511,6 +542,16 @@ export function NewSnapshotForm({
               </div>
             );
           },
+        )}
+        {canAdd && isReady && (
+          <AddSnapshotAccount
+            owners={people ?? []}
+            accounts={perfAccounts ?? []}
+            rows={rows}
+            draft={adding}
+            setDraft={setAdding}
+            onAdd={form.addRow}
+          />
         )}
         {/* Total */}
         <div className="border-strong mt-2 flex items-center gap-3 border-t-2 py-2">
@@ -562,7 +603,10 @@ export function NewSnapshotForm({
           type="button"
           onClick={handleSave}
           disabled={
-            createMutation.isPending || !isReady || savedRows.length === 0
+            createMutation.isPending ||
+            !isReady ||
+            adding !== null ||
+            savedRows.length === 0
           }
           className="rounded bg-blue-600 px-4 py-1.5 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
         >

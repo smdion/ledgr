@@ -414,6 +414,110 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
   );
 
   it(
+    "savings left blank in setup: the first snapshot adds the account and its balance, and the answer counts it",
+    async () => {
+      const install = await fresh();
+      await firstRun(install, {
+        ...answers,
+        retirement: { ...answers.retirement, retirementBudgetAmount: 48_000 },
+      });
+      const admin = install.caller(firstAdminSession);
+      const { create, getLatest } = admin.netWorth.portfolioSnapshots;
+      const verdictYear = async () => {
+        const { baseline } = await admin.projection.readings.getPlanVerdict();
+        return "failure" in baseline ? baseline.failure?.year : undefined;
+      };
+      expect(await getLatest()).toBeNull();
+      expect(await verdictYear()).toBe(2050);
+
+      const [robin] = await admin.people.list();
+      const year = new Date().getFullYear();
+      const part = {
+        institution: "Example Funds",
+        accountType: "401k",
+        ownerPersonId: robin!.id,
+        newAccount: true,
+      } as const;
+      // One account in two parts: Traditional and Roth.
+      await create({
+        snapshotDate: `${year - 1}-12-30`,
+        accounts: [
+          { ...part, taxType: "preTax", amount: "200000" },
+          { ...part, taxType: "taxFree", amount: "50000" },
+        ],
+      });
+      const [account, twin] =
+        await admin.performance.performanceAccounts.list();
+      expect(twin).toBeUndefined();
+      expect(account).toMatchObject({
+        accountLabel: "Robin 401k (Example Funds)",
+        parentCategory: "Retirement",
+      });
+      const linked = { performanceAccountId: account!.id };
+      expect((await getLatest())!.accounts).toMatchObject([linked, linked]);
+      expect(await verdictYear()).toBeGreaterThan(2050);
+
+      // Added later: the brokerage needs its category, and is a new account beside the first.
+      const brokerage = {
+        institution: "Example Brokers",
+        accountType: "brokerage",
+        taxType: "afterTax",
+        ownerPersonId: null,
+        amount: "40000",
+        newAccount: true,
+      } as const;
+      const today = {
+        snapshotDate: `${year}-01-02`,
+        accounts: [
+          // The same name in other letters links the account it has.
+          {
+            ...part,
+            institution: "example funds",
+            taxType: "preTax",
+            amount: "205000",
+          },
+          brokerage,
+        ],
+      } as const;
+      await expect(
+        create({ ...today, accounts: [...today.accounts] }),
+      ).rejects.toThrow(/Choose a Category/);
+      expect(await install.count("performance_accounts")).toBe(1);
+      await create({
+        ...today,
+        accounts: [
+          today.accounts[0],
+          { ...brokerage, parentCategory: "Portfolio" },
+        ],
+      });
+      expect(
+        (await admin.performance.performanceAccounts.list()).map((a) => [
+          a.accountLabel,
+          a.parentCategory,
+        ]),
+      ).toEqual([
+        ["Robin 401k (Example Funds)", "Retirement"],
+        ["Joint Brokerage (Example Brokers)", "Portfolio"],
+      ]);
+      // Its money isn't a gain.
+      const { accountRows } = await admin.performance.computeSummary();
+      expect(
+        accountRows.find(
+          (r) => r.year === year && r.accountType === "brokerage",
+        ),
+      ).toMatchObject({ yearlyGainLoss: 0, endingBalance: 40_000 });
+
+      await expect(
+        create({
+          snapshotDate: `${year}-01-03`,
+          accounts: [{ ...brokerage, parentCategory: "Retirement" }],
+        }),
+      ).rejects.toThrow(/its category is Portfolio/);
+    },
+    timeout,
+  );
+
+  it(
     "setup refuses a kind of money the account can't hold, and an owner who isn't in the list",
     async () => {
       const install = await fresh();

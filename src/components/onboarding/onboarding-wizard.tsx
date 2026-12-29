@@ -12,10 +12,11 @@ import {
   type PersonDraft,
   type JobDraft,
   type AdminDraft,
+  type SavingsDraft,
   STEPS,
   type Step,
 } from "./wizard-state";
-import { NO_SAVINGS, type SavingsDraft } from "./savings-draft";
+import { NO_ACCOUNT } from "@/components/accounts/account-balance-draft";
 import { WizardNav } from "./wizard-nav";
 import { restoreFromBackup, useHouseholdSave } from "./wizard-saves";
 import { wizardNavigation } from "./wizard-navigation";
@@ -51,7 +52,7 @@ export function OnboardingWizard({
     null,
   );
   const [jobs, setJobs] = useState<JobDraft[]>([]);
-  const [savings, setSavings] = useState<SavingsDraft>(NO_SAVINGS);
+  const [savings, setSavings] = useState<SavingsDraft>(NO_ACCOUNT);
   const [retirement, setRetirement] = useState<FirstRetirementValues>(
     FIRST_RETIREMENT_VALUES,
   );

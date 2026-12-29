@@ -22,6 +22,7 @@ import {
   takesLinkedBalances,
 } from "@/lib/pure/accounts/portfolio";
 import { categoryForNewAccount } from "@/server/services/household/category-for-new-account";
+import { linkNewAccounts } from "@/server/services/performance/track-new-accounts";
 
 type NewSnapshot = {
   snapshotDate: string;
@@ -36,6 +37,8 @@ type NewSnapshot = {
     amount: string;
     ownerPersonId: number | null;
     performanceAccountId?: number | null;
+    /** The row names an account: link the tracked one, or add it (`linkNewAccounts`). */
+    newAccount?: boolean;
   }[];
 };
 
@@ -56,11 +59,12 @@ export async function insertPortfolioSnapshot(
     })
     .returning();
   const snap = rows[0]!;
+  const accounts = await linkNewAccounts(tx, input.accounts);
 
   // perfId → parentCategory (synced from the master) and the set of open
   // masters, resolved once for both the account insert and the ending
   // balances, so the snapshot has one view of its accounts.
-  const perfIds = input.accounts
+  const perfIds = accounts
     .map((a) => a.performanceAccountId)
     .filter((id): id is number => id != null);
   const perfCatMap = new Map<number, string>();
@@ -82,7 +86,7 @@ export async function insertPortfolioSnapshot(
   // A closed master's account keeps its row with a zeroed balance (see
   // resolveSnapshotAccountAmounts: omitting it breaks period conservation).
   const resolvedAccounts = resolveSnapshotAccountAmounts(
-    input.accounts,
+    accounts,
     activeMasterIds,
   );
 

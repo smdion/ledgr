@@ -22,6 +22,9 @@ export const portfolioSnapshotInput = z.object({
       amount: zDecimalFor(schema.portfolioAccounts.amount),
       ownerPersonId: zId.nullable(),
       performanceAccountId: zId.nullable().optional(),
+      /** An account typed in the form: linked to the tracked one it names, or added. Needs the
+       *  Performance permission, as adding an account does. */
+      newAccount: z.boolean().optional(),
     }),
   ),
 });

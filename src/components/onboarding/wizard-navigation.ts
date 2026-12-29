@@ -5,8 +5,14 @@ import {
   type FirstRetirementValues,
 } from "@/components/retirement/first-retirement-settings";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
-import { savingsProblem, type SavingsDraft } from "./savings-draft";
-import type { PersonDraft, AdminDraft, Step } from "./wizard-state";
+import { accountProblem } from "@/components/accounts/account-balance-draft";
+import {
+  ownersOf,
+  type PersonDraft,
+  type AdminDraft,
+  type SavingsDraft,
+  type Step,
+} from "./wizard-state";
 import type { Dispatch, SetStateAction } from "react";
 
 type WizardNavigationParts = {
@@ -94,8 +100,8 @@ export function wizardNavigation({
       return "Add at least one household member to continue";
     if (currentStep === "People" && filingStatus === null)
       return "Choose how your household files its tax return to continue";
-    if (currentStep === "Savings")
-      return savingsProblem(savings, people.length);
+    if (currentStep === "Savings" && savings.balance !== "")
+      return accountProblem(savings, ownersOf(people), { withCategory: false });
     if (currentStep === "Retiring") return firstRetirementProblem(retirement);
     return null;
   };
