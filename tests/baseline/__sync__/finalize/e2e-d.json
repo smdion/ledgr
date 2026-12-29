@@ -304,38 +304,31 @@
       "targetMix": {
        "status": "recorded",
        "glidePath": {
-        "key": "default",
-        "label": "Balanced",
-        "source": {
-         "publisher": "Vanguard",
-         "product": "Target Retirement Funds",
-         "document": "Vanguard Target Retirement Funds prospectus",
-         "date": "January 28, 2026",
-         "url": "https://personal.vanguard.com/pub/Pdf/p308.pdf",
-         "note": "These are Vanguard's standard funds, not its Growth trusts."
-        }
+        "key": "custom",
+        "label": "Custom",
+        "source": null
        },
        "age": 49,
        "classes": [
         {
          "name": "US Equities",
-         "target": 0.2828571428571428
+         "target": 1
         },
         {
          "name": "International Equities",
-         "target": 0.18857142857142858
+         "target": 0
         },
         {
          "name": "US Bonds",
-         "target": 0.3052
+         "target": 0
         },
         {
          "name": "International Bonds",
-         "target": 0.1308
+         "target": 0
         },
         {
          "name": "TIPS",
-         "target": 0.09257142857142858
+         "target": 0
         },
         {
          "name": "Cash",
@@ -733,38 +726,31 @@
       "targetMix": {
        "status": "recorded",
        "glidePath": {
-        "key": "default",
-        "label": "Balanced",
-        "source": {
-         "publisher": "Vanguard",
-         "product": "Target Retirement Funds",
-         "document": "Vanguard Target Retirement Funds prospectus",
-         "date": "January 28, 2026",
-         "url": "https://personal.vanguard.com/pub/Pdf/p308.pdf",
-         "note": "These are Vanguard's standard funds, not its Growth trusts."
-        }
+        "key": "custom",
+        "label": "Custom",
+        "source": null
        },
        "age": 49,
        "classes": [
         {
          "name": "US Equities",
-         "target": 0.2828571428571428
+         "target": 1
         },
         {
          "name": "International Equities",
-         "target": 0.18857142857142858
+         "target": 0
         },
         {
          "name": "US Bonds",
-         "target": 0.3052
+         "target": 0
         },
         {
          "name": "International Bonds",
-         "target": 0.1308
+         "target": 0
         },
         {
          "name": "TIPS",
-         "target": 0.09257142857142858
+         "target": 0
         },
         {
          "name": "Cash",

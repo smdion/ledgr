@@ -27,6 +27,7 @@ import {
   seedAssetClasses,
   seedCorrelations,
   seedGlidePath,
+  setProfileGrowth,
   type Caller,
 } from "./projection-coverage-helpers";
 
@@ -50,10 +51,21 @@ describe("projection router — computeStrategyComparison", () => {
     });
   });
 
-  it("returns strategy comparison with seeded data (no MC data)", async () => {
+  it("says why when the profile's mix is missing: neither the plan nor the Simulation runs", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       clearSimulationPresets(db);
+      const response = await caller.projection.computeStrategyComparison();
+      expect(response).toMatchObject({
+        strategies: [],
+        notConfigured: "no_presets",
+      });
+    });
+  });
+
+  it("returns strategy comparison with seeded data", async () => {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
+      seedFullProjectionData(db);
 
       const response = await caller.projection.computeStrategyComparison();
 
@@ -73,8 +85,6 @@ describe("projection router — computeStrategyComparison", () => {
           strat.maxAnnualWithdrawal,
         );
         expect(strat.yearByYear.length).toBeGreaterThan(0);
-        // Without MC data, successRate should be null
-        expect(strat.successRate).toBeNull();
       }
     });
   });
@@ -100,9 +110,6 @@ describe("projection router — computeStrategyComparison", () => {
   it("strategy comparison with expense overrides", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
-      // year1Withdrawal comes from the deterministic projection: no
-      // simulation needs to run.
-      clearSimulationPresets(db);
 
       const base = await caller.projection.computeStrategyComparison();
       setRetirementBudget(db, 45000);
@@ -121,9 +128,6 @@ describe("projection router — computeStrategyComparison", () => {
   it("strategy comparison with snapshot override", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       const { perfAcctId, snapId } = seedFullProjectionData(db);
-      // endRetirementBalance comes from the deterministic projection: no
-      // simulation needs to run.
-      clearSimulationPresets(db);
 
       // A newer $300k snapshot is the default; snapshotId picks the $100k one.
       seedSnapshot(db, "2025-06-01", [
@@ -152,9 +156,6 @@ describe("projection router — computeStrategyComparison", () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedActiveContributions(db, "20");
-      // endRetirementBalance comes from the deterministic projection: no
-      // simulation needs to run.
-      clearSimulationPresets(db);
       const fixedEnd = async () =>
         (await caller.projection.computeStrategyComparison()).strategies.find(
           (st) => st.strategy === "fixed",
@@ -413,12 +414,12 @@ describe("projection router — computeStrategyAnalysis", () => {
   async function retireLaterRuns(
     caller: Caller,
     db: BetterSQLite3Database<typeof sqliteSchema>,
-    pick: { emptyTable: boolean },
+    growthChoice: "default" | "moneyGuy",
   ) {
     seedAssetClasses(db);
     seedGlidePath(db);
     seedCorrelations(db);
-    if (pick.emptyTable) db.delete(schema.returnRateTable).run();
+    setProfileGrowth(db, { growthChoice });
     mcRuns.engineInputs = [];
     // The lever runs whether or not it ranks as a recommendation.
     const response = await caller.projection.computeStrategyAnalysis();
@@ -433,12 +434,10 @@ describe("projection router — computeStrategyAnalysis", () => {
 
   const ageOf = (label: string) => Number(label.replace("Age ", ""));
 
-  it("retire later on the growth rule: the rates slide to 5.5% at the later age", async () => {
+  it("retire later on Money Guy: the rates slide to 5.5% at the later age", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
-      const { base, later } = await retireLaterRuns(caller, db, {
-        emptyTable: true,
-      });
+      const { base, later } = await retireLaterRuns(caller, db, "moneyGuy");
       const rule = shippedGrowthRates();
       expect(base.returnRates.at(-1)).toEqual({ label: "Age 65", rate: 0.055 });
       expect(later.returnRates.at(-1)).toEqual({
@@ -484,12 +483,10 @@ describe("projection router — computeStrategyAnalysis", () => {
     });
   });
 
-  it("retire later on a typed table: the same rates", async () => {
+  it("retire later on the household's own version of a mix: the same rates", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
-      const { base, later } = await retireLaterRuns(caller, db, {
-        emptyTable: false,
-      });
+      const { base, later } = await retireLaterRuns(caller, db, "default");
       expect(later.returnRates).toEqual(base.returnRates);
       expect(later.stockShareByAge).toEqual(base.stockShareByAge);
     });

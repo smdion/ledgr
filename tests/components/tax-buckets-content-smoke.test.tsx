@@ -335,10 +335,10 @@ describe("TaxBucketsContent smoke", () => {
   });
 
   it("At Retirement gives the reason the projection isn't set up", () => {
-    setAtRetirement(null, PRICES, { notConfigured: "no_return_rate" });
+    setAtRetirement(null, PRICES, { notConfigured: "no_growth_choice" });
     openAtRetirement();
     expect(document.body).toHaveTextContent(
-      PROJECTION_NOT_CONFIGURED_MESSAGE.no_return_rate,
+      PROJECTION_NOT_CONFIGURED_MESSAGE.no_growth_choice,
     );
     expect(noYear()).toBeNull();
   });

@@ -225,6 +225,8 @@ async function seedFullHousehold(db: FenceDb["db"]) {
     overrideType: "accumulation",
     overrides: [{ year: 2030, contributionRate: 0.1 }],
   });
+  // Typed in an older version: nothing writes one now, and a backup still carries it.
+  await db.insert(s.returnRateTable).values({ age: 40, rateOfReturn: "0.06" });
   await db.insert(s.retirementProfileGlidePaths).values({
     profileId: retirementProfileId,
     age: 40,

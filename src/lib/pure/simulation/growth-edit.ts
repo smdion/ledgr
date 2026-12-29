@@ -1,11 +1,8 @@
 /**
- * The pure parts of editing a growth model: a mix as the wire carries it and as stored, the
- * classes a save must list, the rate rows a save keeps, and the rates shown before any person has
- * an age. `services/simulation/growth-model-edit.ts` uses them.
+ * The pure parts of editing a growth model: a mix as the wire carries it and as stored, and the
+ * classes a save must list. `services/simulation/growth-model-edit.ts` uses them.
  */
-import type { GrowthRatesView } from "./growth-model";
 import type { GlidePathEntry } from "./random";
-import { redundantReturnRateIds } from "./return-rate-breakpoints";
 
 /** One age as the wire carries it (`storedRowSchema` in config/growth-model.schema.ts). */
 export type WireMixRow = {
@@ -25,7 +22,7 @@ export function wireMix(mix: readonly GlidePathEntry[]): WireMixRow[] {
     }));
 }
 
-/** The allocation and rate columns hold 6 decimals. */
+/** The allocation column holds 6 decimals. */
 const STORED_DECIMALS = 6;
 const storedText = (value: number) => value.toFixed(STORED_DECIMALS);
 
@@ -38,19 +35,6 @@ export function storedMixRows(rows: readonly WireMixRow[]) {
       allocation: storedText(a.share),
     })),
   );
-}
-
-/** Rate rows as a save keeps them: by age, without a row that repeats the rate before it. */
-export function distinctRates<R extends { age: number; rate: string }>(
-  rows: readonly R[],
-): R[] {
-  const sorted = [...rows].sort((a, b) => a.age - b.age);
-  const repeats = new Set(
-    redundantReturnRateIds(
-      sorted.map((r, id) => ({ id, age: r.age, rateOfReturn: r.rate })),
-    ),
-  );
-  return sorted.filter((_, id) => !repeats.has(id));
 }
 
 /** Why a glide path may not be saved, or null: every age must list exactly the active asset
@@ -67,17 +51,4 @@ export function refusedMixClasses(
       return `Age ${r.age} must list every active asset class`;
   }
   return null;
-}
-
-/** The growth rates when no person gives the plan an age: the table's rows as they are, and no
- *  line from the rule (it needs the plan's ages). */
-export function ratesWithoutAges(
-  table: readonly { age: number; rate: number }[],
-): GrowthRatesView {
-  return {
-    rateSource: table.length > 0 ? "table" : "rule",
-    points: [...table]
-      .sort((a, b) => a.age - b.age)
-      .map((r) => ({ age: r.age, rate: storedText(r.rate) })),
-  };
 }

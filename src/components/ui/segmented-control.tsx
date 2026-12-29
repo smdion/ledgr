@@ -56,6 +56,7 @@ export function segmentedClasses(
 /**
  * The one control for choosing between a few options. Arrow keys, Home and
  * End move the choice; Tab reaches only the chosen option, or the first.
+ * A null `value` is a choice not made yet: no option is chosen.
  * `reselect` also calls onChange on a click on the chosen option.
  */
 export function SegmentedControl<T extends string | number>({
@@ -68,7 +69,7 @@ export function SegmentedControl<T extends string | number>({
   fill = false,
   reselect = false,
 }: {
-  value: T;
+  value: T | null;
   options: readonly { value: T; label: string; title?: string }[];
   onChange: (value: T) => void;
   disabled?: boolean;
@@ -78,7 +79,7 @@ export function SegmentedControl<T extends string | number>({
   reselect?: boolean;
 }) {
   const values = options.map((o) => o.value);
-  const chosen = values.indexOf(value);
+  const chosen = value === null ? -1 : values.indexOf(value);
   return (
     <div
       role="radiogroup"

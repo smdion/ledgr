@@ -1,16 +1,19 @@
 /**
- * A Retirement Profile's growth model as its screen reads and edits it: the pick and the
- * profile's own Custom rows. Each write holds the profile row's lock and returns
- * the model as read after it; only the Custom rows' save checks the read's revision.
+ * A Retirement Profile's growth model as its screen reads and edits it: its growth choice and the
+ * profile's own Custom rows, and the profiles whose choice isn't made. Each write holds the profile
+ * row's lock and returns the model as read after it; only the Custom rows' save checks the read's
+ * revision.
  */
 import { createHash } from "crypto";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
-import type {
-  ProfileGrowthModel,
-  saveCustomGlidePathInputSchema,
-  setGlidePathInputSchema,
-  setReturnSourceInputSchema,
+import {
+  glidePathKeySchema,
+  type ProfileGrowthModel,
+  type saveCustomGlidePathInputSchema,
+  type setGrowthChoiceInputSchema,
+  type setReturnSourceInputSchema,
+  type UnansweredGrowth,
 } from "@/lib/config/growth-model.schema";
 import type { z } from "zod/v4";
 import type { Db, DbOrTx } from "@/lib/db";
@@ -19,7 +22,6 @@ import { GLIDE_PATH_PICKS } from "@/lib/config/glide-path-picks";
 import type { GlidePathKey } from "@/lib/constants/glide-path";
 import type { GlidePathEntry } from "@/lib/pure/simulation/random";
 import {
-  ratesWithoutAges,
   refusedMixClasses,
   storedMixRows,
   wireMix,
@@ -36,7 +38,7 @@ import type { RequestScope } from "@/server/data/request-scope";
 import { profilePlanAges } from "@/server/services/profiles/plan-ages";
 import { planWithdrawalsStartAge } from "@/lib/pure/household/household-timeline";
 import { publishedLimit } from "./built-in-mix";
-import { growthModelView, loadGrowthModel, returnsOf } from "./growth-model";
+import { growthLine, loadGrowthModel, returnsOf } from "./growth-model";
 import { pickOwnRates } from "./pick-own-rates";
 
 /** What a read needs of the request: its database and scope. */
@@ -118,11 +120,33 @@ function customRowsOf(db: DbOrTx, profileId: number) {
   return db.select().from(c).where(eq(c.profileId, profileId));
 }
 
-/** What a stale tab is refused by: the pick and the Custom rows as stored. */
+/** What a stale tab is refused by: the choice and the Custom rows as stored. */
 const profileRevision = (
-  row: { glidePath: string },
+  row: { growthChoice: string | null },
   custom: readonly WireMixRow[],
-) => revisionOf({ glidePath: row.glidePath, custom });
+) => revisionOf({ growthChoice: row.growthChoice, custom });
+
+/** The Retirement Profiles with no growth choice, by name, each with the mix its Simulation ran on
+ *  until now, and whether the household typed the growth rates its plans grew at. */
+export async function listUnansweredGrowth(db: Db): Promise<UnansweredGrowth> {
+  const r = schema.retirementProfiles;
+  const t = schema.returnRateTable;
+  const [profiles, typed] = await Promise.all([
+    db
+      .select({ id: r.id, name: r.name, glidePath: r.glidePath })
+      .from(r)
+      .where(isNull(r.growthChoice))
+      .orderBy(asc(r.name), asc(r.id)),
+    db.select({ id: t.id }).from(t).limit(1),
+  ]);
+  return {
+    profiles: profiles.map(({ id, name, glidePath }) => {
+      const before = glidePathKeySchema.safeParse(glidePath);
+      return { id, name, simulation: before.success ? before.data : null };
+    }),
+    typedRates: typed.length > 0,
+  };
+}
 
 /** The profile's growth model as its screen reads it. */
 export async function getProfileGrowthModel(
@@ -146,16 +170,17 @@ export async function getProfileGrowthModel(
   ]);
   const custom = wireMix(glidePathFromRows(stored));
   const rows = wireMix(model.mix);
-  const { mixFrom } = GLIDE_PATH_PICKS[model.glidePath];
+  const mixFrom =
+    model.growthChoice && GLIDE_PATH_PICKS[model.growthChoice].mixFrom;
   return {
     retirementProfileId: profileId,
-    glidePath: model.glidePath,
+    growthChoice: model.growthChoice,
     assetClasses: editorClasses(classes, rows, custom),
     rows,
     customRows: custom.length > 0 ? custom : null,
     source: model.source,
     limitedAges:
-      model.source && mixFrom !== "profile"
+      model.source && mixFrom && mixFrom !== "profile"
         ? publishedLimit(mixFrom, plan)
         : null,
     ownRates: pickOwnRates(model, plan),
@@ -165,12 +190,8 @@ export async function getProfileGrowthModel(
           plan.currentAge,
         )
       : null,
-    ...(plan
-      ? growthModelView(model, plan)
-      : {
-          mixIssue: model.mixIssue,
-          rates: ratesWithoutAges(model.returnTable),
-        }),
+    mixIssue: model.mixIssue,
+    rates: plan ? growthLine(model, plan, plan.inflationRate).line : [],
     notes: model.unreadable,
     revision: profileRevision(row, custom),
     returns: returnsOf(model),
@@ -185,16 +206,16 @@ async function lockedProfile(tx: DbOrTx, profileId: number) {
   return { row, mix, custom: wireMix(mix) };
 }
 
-/** The pick can run today: Custom's rows add up with today's classes; a system glide path's
+/** The choice can run today: Custom's rows add up with today's classes; a system glide path's
  *  row exists. */
 async function assertPickable(
   tx: DbOrTx,
-  glidePath: GlidePathKey,
+  growthChoice: GlidePathKey,
   custom: readonly GlidePathEntry[],
 ) {
   const refuse = (message: string) =>
     new TRPCError({ code: "PRECONDITION_FAILED", message });
-  const { mixFrom } = GLIDE_PATH_PICKS[glidePath];
+  const { mixFrom } = GLIDE_PATH_PICKS[growthChoice];
   if (mixFrom === "profile") {
     const active = activeIdsOf(await loadGrowthClasses(tx));
     if (mixIssueOf(custom, active) !== "none")
@@ -209,24 +230,24 @@ async function assertPickable(
     throw refuse("This glide path is missing. Restart Ledgr to restore it.");
 }
 
-/** Picks a system glide path or Custom; refused when the pick can't run today. */
-export async function setProfileGlidePath(
+/** Makes the profile's growth choice; refused when it can't run today. */
+export async function setProfileGrowthChoice(
   ctx: Ctx,
-  input: z.infer<typeof setGlidePathInputSchema>,
+  input: z.infer<typeof setGrowthChoiceInputSchema>,
 ) {
   const id = input.retirementProfileId;
   await ctx.db.transaction(async (tx) => {
     const { mix } = await lockedProfile(tx, id);
-    await assertPickable(tx, input.glidePath, mix);
+    await assertPickable(tx, input.growthChoice, mix);
     await tx
       .update(schema.retirementProfiles)
-      .set({ glidePath: input.glidePath })
+      .set({ growthChoice: input.growthChoice })
       .where(eq(schema.retirementProfiles.id, id));
   });
   return getProfileGrowthModel(ctx, id);
 }
 
-/** Picks where the profile's Simulation takes its returns. */
+/** Picks where the profile's mix takes its returns. */
 export async function setProfileReturnSource(
   ctx: Ctx,
   input: z.infer<typeof setReturnSourceInputSchema>,
@@ -259,7 +280,7 @@ export async function saveCustomGlidePath(
       .values(storedMixRows(input.rows).map((r) => ({ ...r, profileId: id })));
     await tx
       .update(schema.retirementProfiles)
-      .set({ glidePath: "custom" })
+      .set({ growthChoice: "custom" })
       .where(eq(schema.retirementProfiles.id, id));
   });
   return getProfileGrowthModel(ctx, id);

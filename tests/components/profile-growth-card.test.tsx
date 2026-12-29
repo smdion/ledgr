@@ -2,10 +2,11 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { ProfileGrowthCard } from "@/components/growth/profile-growth-card";
 import type { ProfileGrowthModel } from "@/lib/config/growth-model.schema";
+import { FIXED_RETURN_PLAN } from "@/lib/config/display-labels/retirement-projection";
 
 const model: ProfileGrowthModel = {
   retirementProfileId: 1,
-  glidePath: "default",
+  growthChoice: "default",
   assetClasses: [
     { id: 1, name: "Stocks", isActive: true },
     { id: 2, name: "Bonds", isActive: true },
@@ -31,17 +32,14 @@ const model: ProfileGrowthModel = {
   limitedAges: null,
   stocksNowPercent: 90,
   mixIssue: "none",
-  rates: {
-    rateSource: "table",
-    points: [],
-  },
+  rates: [],
   notes: [],
   revision: "r",
   returns: { source: "history", unusedBecause: null },
 };
 
 describe("ProfileGrowthCard", () => {
-  it("labels the picks, shows the mix read-only, has no growth choice and sends the pick", () => {
+  it("is one Growth choice for the plan and the Simulation, shows the mix read-only and sends the pick", () => {
     const onPick = vi.fn();
     render(
       <ProfileGrowthCard
@@ -63,10 +61,9 @@ describe("ProfileGrowthCard", () => {
     );
     expect(screen.queryByText(/^Your own version/)).toBeNull();
     expect(screen.queryByText("Save")).toBeNull();
-    expect(screen.queryByRole("radiogroup", { name: "Growth" })).toBeNull();
     // A built-in mix is picked here and edited only in Settings.
-    expect(screen.getByRole("heading", { name: "Mix" })).toBeTruthy();
-    expect(screen.getByText("Simulation")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Growth choice" })).toBeTruthy();
+    expect(screen.getByText(`${FIXED_RETURN_PLAN} + Simulation`)).toBeTruthy();
     expect(screen.queryByText("Edit this glide path")).toBeNull();
     expect(
       screen
@@ -80,7 +77,7 @@ describe("ProfileGrowthCard", () => {
   it("Money Guy shows its rates and their source, what Balanced alone would grow at, and nothing to edit", () => {
     const moneyGuy: ProfileGrowthModel = {
       ...model,
-      glidePath: "moneyGuy",
+      growthChoice: "moneyGuy",
       ownRates: {
         source: {
           publisher: "Money Guy",
@@ -118,7 +115,7 @@ describe("ProfileGrowthCard", () => {
       name: "Money Guy",
     });
     expect(mix).toHaveTextContent(
-      "grows at yearly rates based on Money Guy's, which include inflation: 10.0% up to age 20, sliding evenly to 5.5% when the plan retires, and 5.5% after. On this profile that is 7.8% a year now, at age 40. The slide ends at age 60.",
+      "The plan grows at yearly rates based on Money Guy's, which include inflation, and the Simulation's returns swing around them: 10.0% up to age 20, sliding evenly to 5.5% when the plan retires, and 5.5% after. On this profile that is 7.8% a year now, at age 40. The slide ends at age 60.",
     );
     expect(mix).toHaveTextContent(
       "These rates are based on Money Guy's, not on a forecast. On market history, the Balanced mix would grow at about 6.6% a year now and 6.1% at age 60, including your plan's inflation.",
@@ -127,18 +124,16 @@ describe("ProfileGrowthCard", () => {
     expect(mix).toHaveTextContent(
       "Source: Money Guy, yearly growth rates by age. Invented tool, read on January 1, 2026. The page shows no date.",
     );
-    expect(mix).toHaveTextContent("Your growth rate table sets only");
     // The mix underneath keeps its own source.
     expect(
       screen.getByRole("link", { name: "Invented prospectus" }),
     ).toBeTruthy();
     expect(screen.queryByText(/edited in Settings/)).toBeNull();
 
-    // Retired, with own class figures and no typed table.
+    // Retired, with own class figures.
     view.rerender(
       show({
         ...moneyGuy,
-        rates: { rateSource: "rule", points: [] },
         ownRates: {
           ...moneyGuy.ownRates!,
           today: { age: 70, retirementAge: 62, rate: 0.055, mixRates: null },
@@ -148,7 +143,30 @@ describe("ProfileGrowthCard", () => {
     );
     expect(mix).toHaveTextContent("This plan has retired, so that is 5.5%");
     expect(mix).not.toHaveTextContent("would grow at about");
-    expect(mix).not.toHaveTextContent("Your growth rate table sets only");
+  });
+
+  it("with no choice made, no pick is marked and there is no mix to show", () => {
+    render(
+      <ProfileGrowthCard
+        model={{
+          ...model,
+          growthChoice: null,
+          rows: [],
+          source: null,
+          mixIssue: "no_choice",
+        }}
+        settingsHref="/settings"
+        editable
+        pending={false}
+        onPick={vi.fn()}
+        onPickReturns={vi.fn()}
+        onSaveCustom={vi.fn()}
+      />,
+    );
+    const choice = screen.getByRole("radiogroup", { name: "Growth choice" });
+    expect(choice.querySelector('[aria-checked="true"]')).toBeNull();
+    expect(screen.queryByText(/glide path/)).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("picks the profile's returns, and greys them with a note when the run doesn't take them", () => {
@@ -172,7 +190,7 @@ describe("ProfileGrowthCard", () => {
     view.rerender(
       card({
         ...model,
-        glidePath: "moneyGuy",
+        growthChoice: "moneyGuy",
         returns: { source: "history", unusedBecause: "ownRates" },
       }),
     );
@@ -185,7 +203,7 @@ describe("ProfileGrowthCard", () => {
   });
 
   it("a lock taken mid-edit hides the Custom editor and keeps the typing for the unlock", () => {
-    const custom = { ...model, glidePath: "custom" as const };
+    const custom = { ...model, growthChoice: "custom" as const };
     const card = (editable: boolean) => (
       <ProfileGrowthCard
         model={custom}

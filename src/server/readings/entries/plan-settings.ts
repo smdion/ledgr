@@ -4,7 +4,6 @@ import { z } from "zod/v4";
 import type { PlanSettingsReading } from "@/lib/pure/retirement/plan-settings-reading";
 import {
   PLAN_SETTINGS_MEANINGS as M,
-  simulationCentreLabel,
   spendingRuleText,
 } from "@/server/readings/meanings/plan-settings";
 import { filingStatusLabel } from "@/lib/config/display-labels";
@@ -27,7 +26,7 @@ import { LABEL_LIMIT, untrusted } from "@/server/tools/privacy";
 
 const SHOWN_ON = { page: "Retirement", card: "Simulation Assumptions" };
 const PROJECTION = { page: "Retirement", card: "Retirement Projection" };
-const RETURN_TABLE = { page: "Settings", card: "Growth rate" };
+const GROWTH_BY_AGE = { page: "Profiles", card: "Projection Assumptions" };
 const RECOMMENDATIONS = { page: "Recommendations", card: "What to Do" };
 /** The Retirement page card whose Run button runs the Simulation. */
 const RUN_CARD = "Portfolio Survival";
@@ -58,7 +57,7 @@ const SPECS = {
   spendingRaise: fixed(M.spendingRaise),
   returnNow: fixed(M.returnNow),
   returnInRetirement: fixed(M.returnAfterStart),
-  returnTableRow: fixed(M.returnTableRow, { shownOn: RETURN_TABLE }),
+  returnTableRow: fixed(M.returnTableRow, { shownOn: GROWTH_BY_AGE }),
   firstYearRate: fixed(M.firstYearRate, {
     shownOn: { page: "Retirement", card: "Projection Health" },
   }),
@@ -78,8 +77,7 @@ const SPECS = {
   budgetYearOneNominal: fixed(M.retirementBudgetYear1Nominal, {
     period: { every: "year", said: "a year at the start of retirement" },
   }),
-  glidePath: simulated(M.glidePath),
-  simulationCentre: simulated(M.simulationCentre),
+  growthChoice: simulated(M.growthChoice),
   mixWeight: simulated(M.mixWeight),
   blendedReturn: simulated(M.blendedReturn),
   blendedVolatility: simulated(M.blendedVolatility),
@@ -200,8 +198,7 @@ function simulationAnswer(f: F, s: NonNullable<Reading["simulation"]>): Answer {
     basis: "simulation",
     leads: false,
     figures: [
-      f.text("glidePath", ledgr(s.glidePathLabel)),
-      f.text("simulationCentre", ledgr(simulationCentreLabel(s))),
+      f.text("growthChoice", ledgr(s.growthChoice)),
       ...s.mix.map((c) =>
         f.rate("mixWeight", c.weight, { row: untrusted(c.name, LABEL_LIMIT) }),
       ),
@@ -250,7 +247,7 @@ export const planSettings = defineReading({
   figures: SPECS,
   tool: {
     name: "plan_settings",
-    answers: `Call this for the settings today's saved plan runs on: when withdrawals start and each person retires, salary raises, inflation, the spending raise, the return rates and growth rate table, the withdrawal strategy and its settings, the filing status, and the Simulation's preset, what its returns centre on, mix, blended return, volatility and inflation spread. It has what the Retirement budget buys in the plan's last year. Under a strategy that raises spending each year, it also has how far spending fell below the budget in ${WORST_RUNS}. It also has the year Retirement money runs out at fixed returns, each account emptied, and the first retirement year's Retirement budget. Its notes are the warnings the Retirement page shows for the plan.`,
+    answers: `Call this for the settings today's saved plan runs on: when withdrawals start and each person retires, salary raises, inflation, the spending raise, the profile's growth choice and the return rates it gives by age, the withdrawal strategy and its settings, the filing status, and the Simulation's mix, blended return, volatility and inflation spread. It has what the Retirement budget buys in the plan's last year. Under a strategy that raises spending each year, it also has how far spending fell below the budget in ${WORST_RUNS}. It also has the year Retirement money runs out at fixed returns, each account emptied, and the first retirement year's Retirement budget. Its notes are the warnings the Retirement page shows for the plan.`,
     notFor:
       "It says nothing about whether the plan is on track (retirement_verdict does) or the nest egg (nest_egg does).",
     input: z.strictObject({}),

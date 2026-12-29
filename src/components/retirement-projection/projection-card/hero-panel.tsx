@@ -2,7 +2,6 @@ import { socialSecurityMark } from "@/lib/config/display-labels/retirement-proje
 import { EngineWarnings } from "../engine-warnings";
 import { ProjectionHeroKpis } from "../projection-hero-kpis";
 import type { ProjectionState, ReportMode } from "../projection-table-types";
-import { WhyResultsDiffer } from "../why-results-differ";
 
 export function HeroKpisPanel({
   reportMode,
@@ -39,7 +38,6 @@ export function HeroKpisPanel({
           <EngineWarnings warnings={[mark]} />
         </div>
       )}
-      <WhyResultsDiffer viewSimulation={state.viewSimulation} />
     </div>
   );
 }

@@ -5,12 +5,10 @@ import { getDisplayConfig } from "@/lib/config/account-types";
 import { socialSecurityMark } from "@/lib/config/display-labels/retirement-projection";
 import { taxTreatmentToShortLabel } from "@/lib/config/display-labels/tax-treatments";
 import { parseReturnFilingStatus } from "@/lib/config/filing-status";
-import { GLIDE_PATH_PICKS } from "@/lib/config/glide-path-picks";
 import {
   runningStrategyConfig,
   runningStrategyKey,
 } from "@/lib/config/stored-withdrawal-strategy";
-import type { GlidePathKey } from "@/lib/constants/glide-path";
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import { runDeflator, type PlanPrices } from "@/lib/pure/simulation/dollars";
 import { clampPostRetirementRaise } from "@/lib/pure/simulation/inflation-rate";
@@ -41,7 +39,7 @@ type Person = PlanPerson & {
   socialSecurityPia: string | null;
 };
 
-/** The Projection at fixed returns with its settings, people and return table, or why it isn't
+/** The Projection at fixed returns with its settings, people and growth rates, or why it isn't
  *  set up; the run's notes and the Projection's warnings (the page's own words). */
 export type PlanSettingsBaseline = {
   notes?: readonly string[];
@@ -70,12 +68,8 @@ export type PlanSettingsBaseline = {
 /** The Simulation's inputs, present whenever it is set up, run or not, and its cached run. */
 export type PlanSettingsPeek = {
   inputs: {
-    /** The name of the profile's glide path the Simulation runs on. */
+    /** The name of the profile's growth choice. */
     presetLabel: string;
-    preset: GlidePathKey;
-    /** The trials centre on yearly rates: the pick's own, or the growth rate table's (the
-     *  household's setting). */
-    centred: boolean;
     assetClasses: readonly { id: number; name: string }[];
     currentAllocation: Readonly<Record<number, number>>;
     blendedReturn: number;
@@ -90,7 +84,7 @@ export type PlanSettingsPeek = {
   notConfigured?: SimulationNotConfigured;
 };
 
-/** The Simulation's settings: glide path, its centre, today's mix (classes above 0), blended
+/** The Simulation's settings: the profile's growth choice, today's mix (classes above 0), blended
  *  return and volatility, inflation and its spread, and the budget's buying power in the plan's
  *  last year. Under a raise strategy, once run, also the deepest cut. */
 function simulationOf(
@@ -112,12 +106,7 @@ function simulationOf(
   const { from: retired, to: last } = span;
   const raise = inputs.spendingRaiseRate;
   return {
-    glidePathLabel: inputs.presetLabel,
-    centred: inputs.centred,
-    /** The centre is the glide path's own yearly rates (Money Guy's); absent on the others. */
-    ...(GLIDE_PATH_PICKS[inputs.preset].growsAt === "rule" && {
-      ownRates: true as const,
-    }),
+    growthChoice: inputs.presetLabel,
     mix,
     blendedReturn: inputs.blendedReturn,
     blendedVolatility: inputs.blendedVol,

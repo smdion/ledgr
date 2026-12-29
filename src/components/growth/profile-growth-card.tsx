@@ -6,10 +6,11 @@ import {
   glidePathName,
 } from "@/lib/config/display-labels/glide-path-names";
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
+import type { GlidePathKey } from "@/lib/constants/glide-path";
 import type { ProfileGrowthModel } from "@/lib/config/growth-model.schema";
 import { GROWTH_CARD_ANCHOR } from "@/lib/config/growth-links";
 import {
-  MIX_CHIP_LABELS,
+  GROWTH_CHIP_LABELS,
   RETURNS_PICK_LABELS,
 } from "@/lib/config/display-labels/growth-picks";
 import { RETURN_SOURCES } from "@/lib/constants/return-source";
@@ -21,19 +22,19 @@ import { OwnRatesAbout } from "./own-rates-about";
 
 export type ProfileGrowthCardProps = {
   model: ProfileGrowthModel;
-  /** Where Settings edits the system paths and the table, for the Edit links. */
+  /** Where Settings edits the system paths, for the Edit links. */
   settingsHref: string;
   editable: boolean;
   pending: boolean;
-  onPick: (glidePath: ProfileGrowthModel["glidePath"]) => void;
+  onPick: (growthChoice: GlidePathKey) => void;
   onPickReturns: (source: ProfileGrowthModel["returns"]["source"]) => void;
   /** The editor stays open until the returned save settles, so a failed save keeps the typing. */
   onSaveCustom: (rows: MixSaveRows) => void | Promise<unknown>;
 };
 
-/** A Retirement profile's Mix section: it picks one of the five mixes and edits only Custom's
- *  rows. The three built-in mixes are edited in Settings, and Money Guy has nothing to edit. The
- *  mix drives only the Simulation. */
+/** A Retirement profile's growth choice: one of the five, with only Custom's rows edited here. The
+ *  three built-in mixes are edited in Settings, and Money Guy has nothing to edit. The plan and the
+ *  Simulation both grow at it. */
 export function ProfileGrowthCard({
   model,
   settingsHref,
@@ -43,25 +44,25 @@ export function ProfileGrowthCard({
   onPickReturns,
   onSaveCustom,
 }: ProfileGrowthCardProps) {
-  const isCustom = model.glidePath === "custom";
-  const { ownRates, returns } = model;
+  const { growthChoice, ownRates, returns } = model;
+  const isCustom = growthChoice === "custom";
   return (
     <section
       id={GROWTH_CARD_ANCHOR}
-      aria-label={MIX_CHIP_LABELS.mix}
+      aria-label={GROWTH_CHIP_LABELS.label}
       className="space-y-3"
     >
       <div className="flex items-center gap-2">
         <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
-          {MIX_CHIP_LABELS.mix}
+          {GROWTH_CHIP_LABELS.label}
         </h4>
-        <RunBadge simulationOnly />
+        <RunBadge both />
         <div className="flex-1 border-t" />
       </div>
       <div>
         <SegmentedControl
-          ariaLabel="Glide path"
-          value={model.glidePath}
+          ariaLabel={GROWTH_CHIP_LABELS.label}
+          value={growthChoice}
           disabled={!editable || pending}
           options={SIMULATION_PRESET_KEYS.map((key) => ({
             value: key,
@@ -69,12 +70,12 @@ export function ProfileGrowthCard({
           }))}
           onChange={onPick}
         />
-        {!isCustom && !ownRates && (
+        {growthChoice !== null && !isCustom && !ownRates && (
           <a
             href={settingsHref}
             className="text-caption text-muted ml-2 underline"
           >
-            {MIX_CHIP_LABELS.builtInEditedInSettings}
+            {GROWTH_CHIP_LABELS.builtInEditedInSettings}
           </a>
         )}
       </div>
@@ -107,19 +108,14 @@ export function ProfileGrowthCard({
           pending={pending}
           onSave={onSaveCustom}
         />
-      ) : (
+      ) : growthChoice === null ? null : (
         <GlidePathMixEditor
-          title={glidePathName(model.glidePath)}
+          title={glidePathName(growthChoice)}
           assetClasses={model.assetClasses}
           rows={model.rows}
           about={
             <>
-              {ownRates && (
-                <OwnRatesAbout
-                  ownRates={ownRates}
-                  typedTable={model.rates.rateSource === "table"}
-                />
-              )}
+              {ownRates && <OwnRatesAbout ownRates={ownRates} />}
               {model.rows.length > 0 && (
                 <BuiltInMixAbout
                   source={model.source}

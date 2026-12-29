@@ -321,13 +321,6 @@ export const singleIncomeProfile: DemoProfile = {
     ssStartAge: 67,
   },
 
-  returnRates: [
-    { age: 25, rateOfReturn: "0.08" },
-    { age: 50, rateOfReturn: "0.07" },
-    { age: 62, rateOfReturn: "0.06" },
-    { age: 75, rateOfReturn: "0.05" },
-  ],
-
   debts: [],
 
   mortgageLoans: [],

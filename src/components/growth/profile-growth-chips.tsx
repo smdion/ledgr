@@ -8,11 +8,12 @@ import {
   pickHasNoMixOfItsOwn,
 } from "@/lib/config/display-labels/glide-path-names";
 import {
-  MIX_CHIP_LABELS,
+  GROWTH_CHIP_LABELS,
   RETURNS_PICK_LABELS,
   glidePathStocksText,
   stocksNowText,
 } from "@/lib/config/display-labels/growth-picks";
+import { NO_GROWTH_CHOICE_LABEL } from "@/lib/config/display-labels/growth-choice";
 import { RETURN_SOURCES } from "@/lib/constants/return-source";
 import { GROWTH_CARD_HREF } from "@/lib/config/growth-links";
 import { SettingChip, chipSelectCls } from "@/components/ui/setting-chip";
@@ -28,7 +29,8 @@ function ChipSelect<K extends string>({
   onChange,
 }: {
   label: string;
-  value: K;
+  /** Null: not chosen yet, which the picker says and can't be chosen. */
+  value: K | null;
   keys: readonly K[];
   labels: Record<K, string>;
   disabled: boolean;
@@ -37,7 +39,7 @@ function ChipSelect<K extends string>({
   return (
     <select
       aria-label={label}
-      value={value}
+      value={value ?? ""}
       disabled={disabled}
       onChange={(e) => {
         const key = keys.find((k) => k === e.target.value);
@@ -45,6 +47,11 @@ function ChipSelect<K extends string>({
       }}
       className={chipSelectCls}
     >
+      {value === null && (
+        <option value="" disabled>
+          {NO_GROWTH_CHOICE_LABEL}
+        </option>
+      )}
       {keys.map((key) => (
         <option key={key} value={key}>
           {labels[key]}
@@ -54,8 +61,8 @@ function ChipSelect<K extends string>({
   );
 }
 
-/** The Profile settings band's Mix and Returns chips: the glide path with its stock share today,
- *  and where its returns come from. Editing, each is a picker that saves as the profile's growth
+/** The Profile settings band's Growth choice and Returns chips: the choice with its stock share
+ *  today, and where its returns come from. Editing, each is a picker that saves as the profile's growth
  *  card does; locked, text. Custom's rows are edited only in the profile. */
 export function ProfileGrowthChips({
   retirementProfileId,
@@ -77,25 +84,31 @@ export function ProfileGrowthChips({
 
   return (
     <>
-      <SettingChip label={MIX_CHIP_LABELS.mix} tip={MIX_CHIP_LABELS.tip}>
+      <SettingChip
+        label={GROWTH_CHIP_LABELS.label}
+        tip={GROWTH_CHIP_LABELS.tip}
+      >
         {editable ? (
           <>
             <ChipSelect
-              label={MIX_CHIP_LABELS.mix}
-              value={data.glidePath}
+              label={GROWTH_CHIP_LABELS.label}
+              value={data.growthChoice}
               keys={SIMULATION_PRESET_KEYS}
               labels={SIMULATION_PRESET_LABELS}
               disabled={writes.pending || growth.isPlaceholderData}
               onChange={writes.pick}
             />
             {data.stocksNowPercent !== null &&
-              !pickHasNoMixOfItsOwn(data.glidePath) && (
+              data.growthChoice !== null &&
+              !pickHasNoMixOfItsOwn(data.growthChoice) && (
                 <span>· {stocksNowText(data.stocksNowPercent)}</span>
               )}
           </>
         ) : (
           <span>
-            {glidePathStocksText(data.glidePath, data.stocksNowPercent)}
+            {data.growthChoice === null
+              ? NO_GROWTH_CHOICE_LABEL
+              : glidePathStocksText(data.growthChoice, data.stocksNowPercent)}
           </span>
         )}
       </SettingChip>
@@ -125,12 +138,12 @@ export function ProfileGrowthChips({
           </span>
         )}
       </SettingChip>
-      {editable && (data.glidePath === "custom" || writes.error) && (
+      {editable && (data.growthChoice === "custom" || writes.error) && (
         <Link
           href={GROWTH_CARD_HREF}
           className="text-caption text-blue-600 underline"
         >
-          {MIX_CHIP_LABELS.editCustom}
+          {GROWTH_CHIP_LABELS.editCustom}
         </Link>
       )}
       {editable && writes.error && (

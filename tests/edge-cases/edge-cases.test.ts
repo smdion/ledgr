@@ -899,7 +899,7 @@ describe("retirement projection edge cases", () => {
           returnRates: [],
         }),
       ),
-    ).toThrow("No return rate configured");
+    ).toThrow("No growth rate for age");
   });
 
   it("refuses an age or birth year that isn't a number", () => {

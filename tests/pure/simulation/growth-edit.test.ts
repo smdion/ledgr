@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  distinctRates,
-  ratesWithoutAges,
   refusedMixClasses,
   storedMixRows,
   wireMix,
@@ -38,41 +36,5 @@ describe("growth model edits", () => {
     expect(
       refusedMixClasses([row(50, [1, 0.5], [2, 0.4], [9, 0.1])], active),
     ).toBe("Age 50 names an asset class that doesn't exist or is turned off");
-  });
-
-  it("distinctRates sorts by age and drops a row that repeats the rate before it", () => {
-    expect(
-      distinctRates([
-        { age: 50, rate: "0.060000" },
-        { age: 0, rate: "0.07" },
-        { age: 30, rate: "0.070000" },
-        { age: 70, rate: "0.07" },
-      ]),
-    ).toEqual([
-      { age: 0, rate: "0.07" },
-      { age: 50, rate: "0.060000" },
-      { age: 70, rate: "0.07" },
-    ]);
-  });
-
-  it("ratesWithoutAges keeps the table and gives no rate today or from the mix", () => {
-    const table = [
-      { age: 50, rate: 0.06 },
-      { age: 0, rate: 0.1 },
-    ];
-    expect(ratesWithoutAges(table)).toEqual({
-      rateSource: "table",
-      points: [
-        { age: 0, rate: "0.100000" },
-        { age: 50, rate: "0.060000" },
-      ],
-    });
-  });
-
-  it("ratesWithoutAges on an empty table names the rule, with no line (it needs the plan's ages)", () => {
-    expect(ratesWithoutAges([])).toMatchObject({
-      rateSource: "rule",
-      points: [],
-    });
   });
 });

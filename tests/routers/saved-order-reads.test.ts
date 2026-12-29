@@ -238,7 +238,11 @@ async function seedPickLists() {
   ];
   t.db
     .insert(schema.retirementProfiles)
-    .values({ name: "Invented", retirementBudgetProfileId: budgets[1]! })
+    .values({
+      name: "Invented",
+      retirementBudgetProfileId: budgets[1]!,
+      growthChoice: "default",
+    })
     .run();
   const salaryProfileId = seedSalaryProfile(t.db, { name: "Invented" });
   const contributionProfileId = seedContributionProfile(t.db);

@@ -1,16 +1,13 @@
 /**
- * The household-wide parts of the growth model as Settings reads and edits them: the three system
- * glide paths and the fixed-rate table, each with a way back to the published one. Each write
- * checks the read's revision under a row lock and replaces the rows whole.
+ * The household-wide part of the growth model as Settings reads and edits it: the three system
+ * glide paths, each with a way back to the published one. Each write checks the read's revision
+ * under a row lock and replaces the rows whole.
  */
-import { asc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import type { z } from "zod/v4";
 import type {
-  GrowthRates,
-  resetGrowthRatesInputSchema,
   resetSystemGlidePathInputSchema,
-  saveGrowthRatesInputSchema,
   saveSystemGlidePathInputSchema,
   SystemGlidePath,
 } from "@/lib/config/growth-model.schema";
@@ -20,10 +17,8 @@ import {
 } from "@/lib/constants/glide-path";
 import { GLIDE_PATH_PICKS } from "@/lib/config/glide-path-picks";
 import type { Db, DbOrTx } from "@/lib/db";
-import { shippedGrowthRates } from "@/server/data/shipped-growth-rates";
 import * as schema from "@/lib/db/schema";
 import {
-  distinctRates,
   storedMixRows,
   wireMix,
   type WireMixRow,
@@ -35,21 +30,17 @@ import {
   planWithdrawalsStartAge,
   type PlanYears,
 } from "@/lib/pure/household/household-timeline";
-import { ruleLine } from "@/lib/pure/simulation/growth-rule";
-import { lockedRow, lockReturnRates } from "@/server/data/lock-row";
+import { lockedRow } from "@/server/data/lock-row";
 import type { RequestScope } from "@/server/data/request-scope";
 import { loadActiveRetirementProfile } from "@/server/data/active-retirement-profile";
 import { profilePlanAges } from "@/server/services/profiles/plan-ages";
-import { upsertSetting } from "@/server/data/settings";
-import { SK_SIMULATION_CENTRE_ON_RATE_TABLE } from "@/lib/constants/settings-keys";
 import {
   ownVersionRows,
   publishedLimit,
   publishedMixes,
   publishedRows,
 } from "./built-in-mix";
-import { readPick } from "./growth-model";
-import { loadHouseholdAssumptions } from "./household-assumptions";
+import { readGrowthChoice } from "./growth-model";
 import {
   activeIdsOf,
   assertActiveClasses,
@@ -63,11 +54,13 @@ type Classes = Awaited<ReturnType<typeof loadGrowthClasses>>;
 /** What a read or write needs of the request: its database and scope. */
 type Ctx = { db: Db; scope: RequestScope };
 
-/** Each profile's pick as the readers take it. */
-async function profilePicks(db: DbOrTx) {
+/** Each profile's growth choice as the readers take it; a profile with none is left out. */
+async function profileChoices(db: DbOrTx) {
   const r = schema.retirementProfiles;
-  const rows = await db.select({ glidePath: r.glidePath }).from(r);
-  return rows.map((row) => readPick(row));
+  const rows = await db.select({ growthChoice: r.growthChoice }).from(r);
+  return rows
+    .map((row) => readGrowthChoice(row).growthChoice)
+    .filter((choice) => choice !== null);
 }
 
 const activeOf = (classes: Classes) => classes.filter((c) => c.isActive);
@@ -108,9 +101,9 @@ async function systemGlidePaths(
   keys: readonly SystemGlidePathKey[],
 ) {
   const profile = await loadActiveRetirementProfile(scope);
-  const [classes, picks, plan] = await Promise.all([
+  const [classes, choices, plan] = await Promise.all([
     loadGrowthClasses(db),
-    profilePicks(db),
+    profileChoices(db),
     profile && profilePlanAges(db, scope.asOf, profile.id, scope),
   ]);
   return Promise.all(
@@ -119,8 +112,7 @@ async function systemGlidePaths(
         db,
         key,
         classes,
-        picks.filter((p) => GLIDE_PATH_PICKS[p.glidePath].mixFrom === key)
-          .length,
+        choices.filter((c) => GLIDE_PATH_PICKS[c].mixFrom === key).length,
         plan,
       ),
     ),
@@ -198,108 +190,4 @@ export function resetSystemGlidePath(
       });
     return [];
   });
-}
-
-// ── The fixed-rate table ──
-
-const rateText = (rate: string | number) => Number(rate).toFixed(6);
-
-async function storedRates(db: DbOrTx) {
-  const t = schema.returnRateTable;
-  const rows = await db.select().from(t).orderBy(asc(t.age));
-  return rows.map((r) => ({ age: r.age, rate: rateText(r.rateOfReturn) }));
-}
-
-/** The fixed rates: the typed table, or while it is empty the shipped rule with the active
- *  profile's line; the rule's source, the profiles, and whether the Simulation centres on it. */
-export async function getGrowthRates(
-  db: Db,
-  scope: RequestScope,
-): Promise<GrowthRates> {
-  const [rows, picks, profile, assumptions] = await Promise.all([
-    storedRates(db),
-    profilePicks(db),
-    loadActiveRetirementProfile(scope),
-    loadHouseholdAssumptions(db),
-  ]);
-  const plan =
-    rows.length > 0 || profile === null
-      ? null
-      : await profilePlanAges(db, scope.asOf, profile.id, scope);
-  const rule = shippedGrowthRates();
-  const retirementAge = plan && planWithdrawalsStartAge(plan);
-  const line =
-    rows.length > 0 || retirementAge === null
-      ? rows
-      : ruleLine(rule, retirementAge).map((r) => ({
-          age: r.age,
-          rate: rateText(r.rate),
-        }));
-  return {
-    source: rows.length > 0 ? "table" : "rule",
-    line,
-    retirementAge,
-    rule: {
-      name: rule.sourceName,
-      url: rule.sourceUrl,
-      startAge: rule.startAge,
-      startRate: rateText(rule.startRate),
-      endRate: rateText(rule.endRate),
-    },
-    usedBy: picks.length,
-    centreSimulation: assumptions.centreOnRateTable,
-    revision: revisionOf(rows),
-  };
-}
-
-/** Turns Settings' switch that centres every Simulation on the table on or off. */
-export async function setSimulationCentre(
-  db: Db,
-  scope: RequestScope,
-  on: boolean,
-) {
-  await upsertSetting(db, SK_SIMULATION_CENTRE_ON_RATE_TABLE, on);
-  return getGrowthRates(db, scope);
-}
-
-/** Replaces the whole table under the return rates' lock; a row that repeats the rate before
- *  it goes. No rows: back to the shipped rule. */
-async function writeRates(
-  db: Db,
-  scope: RequestScope,
-  expectedRevision: string | undefined,
-  rows: readonly { age: number; rate: string }[],
-) {
-  await db.transaction(async (tx) => {
-    const t = schema.returnRateTable;
-    await lockReturnRates(tx);
-    checkRevision(expectedRevision, revisionOf(await storedRates(tx)));
-    await tx.delete(t);
-    if (rows.length > 0)
-      await tx.insert(t).values(
-        distinctRates(rows).map((r) => ({
-          age: r.age,
-          rateOfReturn: rateText(r.rate),
-        })),
-      );
-  });
-  return getGrowthRates(db, scope);
-}
-
-/** Saves the fixed-rate table: every profile's Fixed-return plan changes. */
-export function saveGrowthRates(
-  db: Db,
-  scope: RequestScope,
-  input: z.infer<typeof saveGrowthRatesInputSchema>,
-) {
-  return writeRates(db, scope, input.expectedRevision, input.rows);
-}
-
-/** Back to the shipped rule: the table is emptied in one transaction. */
-export function resetGrowthRates(
-  db: Db,
-  scope: RequestScope,
-  input: z.infer<typeof resetGrowthRatesInputSchema>,
-) {
-  return writeRates(db, scope, input.expectedRevision, []);
 }

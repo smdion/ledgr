@@ -8,7 +8,6 @@ import {
   loadCapHousehold,
 } from "@/server/services/contributions/caps";
 import type { CapPassed } from "@/lib/pure/contributions/contribution-caps";
-import { loadAverageGrowthRate } from "@/server/services/simulation/growth-model";
 import { listPerformanceAccounts } from "@/server/data/account-names";
 import { listBudgetItems, listBudgetProfiles } from "@/server/data/budget-rows";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
@@ -250,14 +249,6 @@ export async function computeRelocationAnalysis(
     plannedYear !== null
       ? age + plannedYear - year
       : householdPersonValues(profileRows).retirementAge;
-  const growth = await loadAverageGrowthRate(
-    ctx.db,
-    referenceDate,
-    age,
-    retirementAge,
-  );
-  if ("notConfigured" in growth)
-    return { result: null, scenarios: null, ...growth };
 
   const result = calculateRelocation({
     current: {

@@ -264,7 +264,7 @@ export async function seedRetirementProfile(
 ): Promise<number> {
   const profile = db
     .insert(sqliteSchema.retirementProfiles)
-    .values({ name })
+    .values({ name, growthChoice: "default" })
     .returning({ id: sqliteSchema.retirementProfiles.id })
     .get();
   db.update(sqliteSchema.retirementSettings)
@@ -294,7 +294,7 @@ export function seedFirstProfileWithRaise(
 ): number {
   const { id: profileId } = db
     .insert(sqliteSchema.retirementProfiles)
-    .values({ name: "Current Plan" })
+    .values({ name: "Current Plan", growthChoice: "default" })
     .returning({ id: sqliteSchema.retirementProfiles.id })
     .get();
   db.update(sqliteSchema.retirementSettings).set({ profileId }).run();

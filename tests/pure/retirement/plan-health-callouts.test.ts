@@ -9,7 +9,6 @@ const quiet: PlanHealthInput = {
   accumulationOrder: [],
   currentAge: 40,
   currentStockAllocationPercent: null,
-  growthAboveShipped: null,
   growingPay: [],
   inflationRate: 0.03,
   retirementHorizonYears: 30,
@@ -23,23 +22,12 @@ describe("planHealthCallouts", () => {
     expect(planHealthCallouts(quiet)).toEqual([]);
   });
 
-  it("flags growth and low inflation for a household with no stored raise", () => {
-    const callouts = planHealthCallouts({
-      ...quiet,
-      growthAboveShipped: {
-        age: 51,
-        rate: 0.07,
-        shipped: 0.069,
-        sourceName: "A Published Table",
-      },
-      inflationRate: 0.02,
-    });
+  it("flags low inflation for a household with no stored raise", () => {
+    const callouts = planHealthCallouts({ ...quiet, inflationRate: 0.02 });
     expect(callouts.map((c) => [c.kind, c.severity])).toEqual([
       ["assumptions", "warn"],
-      ["assumptions", "warn"],
     ]);
-    expect(callouts[0]?.message).toMatch(/fixed growth rate at age 51/);
-    expect(callouts[1]?.message).toMatch(/inflation assumption \(2\.0%\)/);
+    expect(callouts[0]?.message).toMatch(/inflation assumption \(2\.0%\)/);
   });
 
   it("flags the raise of the person it belongs to, not the household person's", () => {

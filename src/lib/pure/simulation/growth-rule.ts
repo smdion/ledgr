@@ -1,7 +1,7 @@
 /**
  * The shipped growth rule (reference-data/return-rates.json): a yearly rate up to a start age,
- * sliding evenly to an end rate at the plan's retirement age, and flat after. A household grows
- * at it while its return rate table is empty; each profile's line follows its own plan.
+ * sliding evenly to an end rate at the plan's retirement age, and flat after. A profile that
+ * chose Money Guy grows at it.
  */
 import type { ReturnBand } from "./return-rate-breakpoints";
 
@@ -11,8 +11,7 @@ export type GrowthRule = {
   endRate: number;
 };
 
-/** A rate at the return table's precision (decimal(8,6)), so a line typed into the table from
- *  the rule grows the same. */
+/** A rate to 6 decimals, so an age whose rate repeats the one before starts no row. */
 const atTablePrecision = (rate: number) => Number(rate.toFixed(6));
 
 /** The rule's rate at `age` for a plan retiring at `retirementAge`. From the retirement age on

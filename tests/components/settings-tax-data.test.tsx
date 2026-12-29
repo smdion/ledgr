@@ -166,12 +166,10 @@ describe("TaxDataSettings smoke", () => {
     expect(screen.getByText(/No limits configured for 2024 yet/)).toBeVisible();
   });
 
-  it("hides the year toggle on the growth section (no year axis)", () => {
+  it("hides the year toggle on the glide paths section (no year axis)", () => {
     renderWithApp(<TaxDataSettings />, { role: currentRole });
     expect(screen.getByRole("tab", { name: /2025/ })).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole("tab", { name: "Growth and glide paths" }),
-    );
+    fireEvent.click(screen.getByRole("tab", { name: "Glide paths" }));
     expect(screen.queryByRole("tab", { name: /2025/ })).toBeNull();
   });
 });

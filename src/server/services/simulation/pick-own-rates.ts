@@ -1,6 +1,5 @@
 /** The yearly rates a pick grows at when they are its own (Money Guy), as its screen says them:
  *  the published rule, its source, its rate today, and what its mix alone would grow at. */
-import { GLIDE_PATH_PICKS } from "@/lib/config/glide-path-picks";
 import { ownRatesSource } from "@/lib/config/display-labels/growth";
 import type { PickOwnRates } from "@/lib/config/growth-model.schema";
 import { planWithdrawalsStartAge } from "@/lib/pure/household/household-timeline";
@@ -10,7 +9,7 @@ import { shownReturnStats } from "@/lib/pure/simulation/shown-return";
 import { shippedGrowthRates } from "@/server/data/shipped-growth-rates";
 import type { ProfilePlan } from "@/server/services/profiles/plan-ages";
 import { classFigures } from "./class-figures";
-import type { GrowthModel } from "./growth-model";
+import { growsAtOwnRates, type GrowthModel } from "./growth-model";
 
 /** What a run on the pick's mix compounds at when nothing centres it, with the plan's own
  *  inflation, as the rule's rates include it. */
@@ -29,11 +28,12 @@ export function pickOwnRates(
   model: GrowthModel,
   plan: ProfilePlan | null,
 ): PickOwnRates | undefined {
-  if (GLIDE_PATH_PICKS[model.glidePath].growsAt !== "rule") return undefined;
-  const { startAge, startRate, endRate } = model.rule;
+  if (!growsAtOwnRates(model.growthChoice)) return undefined;
+  const rule = shippedGrowthRates();
+  const { startAge, startRate, endRate } = rule;
   const retirementAge = plan && planWithdrawalsStartAge(plan);
   return {
-    source: ownRatesSource(shippedGrowthRates()),
+    source: ownRatesSource(rule),
     startAge,
     startRate,
     endRate,
@@ -42,7 +42,7 @@ export function pickOwnRates(
         ? {
             age: plan.currentAge,
             retirementAge,
-            rate: ruleRateAtAge(model.rule, retirementAge, plan.currentAge),
+            rate: ruleRateAtAge(rule, retirementAge, plan.currentAge),
             mixRates: model.notConfigured
               ? null
               : {

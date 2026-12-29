@@ -33,13 +33,6 @@ beforeEach(async () => {
   ctx = await createTestCaller();
   ({ personId: primary } = seedStandardDataset(ctx.db));
   partner = await seedPerson(ctx.db, "Alex", "1978-06-20");
-  ctx.db
-    .insert(schema.returnRateTable)
-    .values([
-      { age: 0, rateOfReturn: "0.07" },
-      { age: 65, rateOfReturn: "0.05" },
-    ])
-    .run();
 });
 afterEach(() => ctx.cleanup());
 

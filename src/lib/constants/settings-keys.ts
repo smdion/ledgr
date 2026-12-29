@@ -115,10 +115,6 @@ export const SK_ONBOARDING_COMPLETED = "onboarding_completed";
 
 /** Custom Simulation return clamps: { returnClampMin, returnClampMax }. */
 export const SK_SIMULATION_CUSTOM_CLAMP_BOUNDS = "mc_custom_clamp_bounds";
-/** The Simulation centres its trials on the growth rate table (true), or draws from the glide
- *  path's own returns. Unset = off. */
-export const SK_SIMULATION_CENTRE_ON_RATE_TABLE =
-  "simulation_centre_on_rate_table";
 /** The Trials and Tax Mode every Simulation runs on: `{ numTrials?, taxMode? }` (run-settings.ts). */
 export const SK_SIMULATION_RUN_SETTINGS = "simulation_run_settings";
 

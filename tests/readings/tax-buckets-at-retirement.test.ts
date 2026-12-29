@@ -160,7 +160,7 @@ describe("tax_buckets_at_retirement meets the reading contract", () => {
   });
 
   it("says why it isn't set up, never that there is no year ahead", () => {
-    const sentence = (notConfigured: "no_return_rate" | null) =>
+    const sentence = (notConfigured: "no_growth_choice" | null) =>
       taxBucketsAtRetirementReadingOf({
         projection: null,
         prices: null,
@@ -169,8 +169,8 @@ describe("tax_buckets_at_retirement meets the reading contract", () => {
         people: [],
         notes: [],
       }).sentence;
-    expect(sentence("no_return_rate")).toBe(
-      PROJECTION_NOT_CONFIGURED_MESSAGE.no_return_rate,
+    expect(sentence("no_growth_choice")).toBe(
+      PROJECTION_NOT_CONFIGURED_MESSAGE.no_growth_choice,
     );
     expect(sentence(null)).toBe("No retirement data available.");
   });

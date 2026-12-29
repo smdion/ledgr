@@ -14,13 +14,12 @@ export function ReturnSamplingText() {
         bonds move mostly on their own, as they have since 1961.
       </p>
       <p>
-        By default a typical run compounds at the glide path&apos;s own median
-        rate. When the Simulation is centred on the growth rate table, each
-        year&apos;s blended return is scaled so that a typical run compounds at
-        the table&apos;s rate, as the fixed-return plan does. On the Money Guy
-        mix it is always scaled this way, to yearly rates based on Money
-        Guy&apos;s. The fixed-return plan grows at the table. Until you type
-        one, the table holds those same rates.
+        Each profile has one growth choice, and the fixed-return plan and the
+        Simulation both use it. On a mix, the plan grows each year at the rate a
+        typical run of that mix compounds at, plus the plan&apos;s inflation. On
+        Money Guy, the plan grows at yearly rates based on Money Guy&apos;s, and
+        each year&apos;s blended return is scaled so that a typical run
+        compounds at the same rate.
       </p>
       <ClassCorrelationsText />
     </>

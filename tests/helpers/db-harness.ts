@@ -96,19 +96,6 @@ export function clearSimulationPresets(
     db.run(sql.raw(`DELETE FROM ${t}`));
 }
 
-/** Leave the household with no growth rate at any plan age: a typed table whose one row starts
- *  at 120 (an empty table grows at the shipped rule). */
-export function noGrowthRateToday(
-  db: BetterSQLite3Database<typeof sqliteSchema>,
-): void {
-  db.run(sql.raw("DELETE FROM return_rate_table"));
-  db.run(
-    sql.raw(
-      "INSERT INTO return_rate_table (age, rate_of_return) VALUES (120, '0.050000')",
-    ),
-  );
-}
-
 /** A SQLite handle as the app's db: the transactions a SQLite install runs
  *  (real commit and rollback), and the same db typed for PostgreSQL, as the
  *  routers and services take it. */

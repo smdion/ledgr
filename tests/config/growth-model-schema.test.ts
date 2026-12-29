@@ -3,7 +3,6 @@ import {
   glidePathRowsSchema,
   profileGrowthModelSchema,
   saveCustomGlidePathInputSchema,
-  saveGrowthRatesInputSchema,
   systemGlidePathKeySchema,
 } from "@/lib/config/growth-model.schema";
 
@@ -59,26 +58,10 @@ describe("growth model contract", () => {
     ).toBe(false);
   });
 
-  it("takes a rate only as a bounded fraction, never empty", () => {
-    const save = (rate: string) =>
-      saveGrowthRatesInputSchema.safeParse({ rows: [{ age: 20, rate }] })
-        .success;
-    expect(save("0.07")).toBe(true);
-    expect(save("0.055")).toBe(true);
-    expect(save("")).toBe(false);
-    expect(save("abc")).toBe(false);
-    expect(save("7")).toBe(false);
-    expect(save("1e5")).toBe(false);
-    expect(save("0.1234567")).toBe(false);
-    expect(saveGrowthRatesInputSchema.safeParse({ rows: [] }).success).toBe(
-      false,
-    );
-  });
-
   it("reads stored data leniently", () => {
     const model = profileGrowthModelSchema.safeParse({
       retirementProfileId: 1,
-      glidePath: "custom",
+      growthChoice: "custom",
       assetClasses: [{ id: 1, name: "Stocks", isActive: true }],
       rows: [{ age: 130, allocations: [{ assetClassId: 9, share: 1.2 }] }],
       customRows: null,
@@ -86,12 +69,9 @@ describe("growth model contract", () => {
       limitedAges: null,
       stocksNowPercent: null,
       mixIssue: "off_100",
-      rates: {
-        rateSource: "table",
-        points: [{ age: 20, rate: "" }],
-      },
+      rates: [],
       notes: [
-        'This profile\'s glide path "newer" is not one this version knows',
+        'This profile\'s return source "newer" is not one this version knows',
       ],
       revision: "r1",
       returns: { source: "forecast", unusedBecause: "ownRates" },

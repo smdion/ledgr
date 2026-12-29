@@ -3,17 +3,18 @@
 import { trpc } from "@/lib/trpc";
 import { useRefreshMix } from "@/lib/hooks/use-refresh-mix";
 import type { ProfileGrowthModel } from "@/lib/config/growth-model.schema";
+import type { GlidePathKey } from "@/lib/constants/glide-path";
 import type { MixSaveRows } from "./growth-draft";
 
-/** A Retirement profile's growth-model writes: its glide path pick, its returns and its Custom
- *  rows, each refreshing what reads the growth model. The profile's growth card and the
- *  Retirement page's Profile settings band both save through this, so they save alike. */
+/** A Retirement profile's growth-model writes: its growth choice, its returns and its Custom rows,
+ *  each refreshing what reads the growth model. The profile's growth card, the growth question and
+ *  the Retirement page's Profile settings band all save through this, so they save alike. */
 export function useProfileGrowthWrites(retirementProfileId: number) {
   const utils = trpc.useUtils();
   const refreshMix = useRefreshMix();
   const afterWrite = () =>
     Promise.all([refreshMix(), utils.projection.invalidate()]);
-  const pick = trpc.growthModel.setGlidePath.useMutation({
+  const pick = trpc.growthModel.setGrowthChoice.useMutation({
     onSuccess: afterWrite,
   });
   const saveCustom = trpc.growthModel.saveCustomGlidePath.useMutation({
@@ -29,9 +30,9 @@ export function useProfileGrowthWrites(retirementProfileId: number) {
     pending: writes.some((w) => w.isPending),
     /** The latest write's error, while it stands; the screen shows it. */
     error: writes.find((w) => w.error)?.error ?? null,
-    pick: (glidePath: ProfileGrowthModel["glidePath"]) => {
+    pick: (growthChoice: GlidePathKey) => {
       clear();
-      pick.mutate({ retirementProfileId, glidePath });
+      pick.mutate({ retirementProfileId, growthChoice });
     },
     pickReturns: (returnSource: ProfileGrowthModel["returns"]["source"]) => {
       clear();

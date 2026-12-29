@@ -32,7 +32,7 @@ export const TAX_YEAR_SECTIONS = [
 
 export const TAX_DATA_SECTIONS = [
   ...TAX_YEAR_SECTIONS,
-  { key: "returns", label: "Growth and glide paths" },
+  { key: "returns", label: "Glide paths" },
   { key: "law", label: "Fixed by Law" },
 ] as const;
 

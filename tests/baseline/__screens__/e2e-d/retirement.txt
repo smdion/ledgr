@@ -3,25 +3,24 @@ Budget scenario: Standard
 Projection
 Projection Health
 Portfolio Survival?
-30%
-runs out ~2062
+10%
+runs out ~2053
 Lifetime Stability?
-30%
+10%
 vs budget
 Portfolio at Year End
-$2,408,275.11
-Range $2,380,557.42 – $2,432,747.36
+$2,412,515.39
+Range $2,322,799.21 – $2,437,088.15 · Custom glide path
 Fixed-return plan: $2,290,416.67
 End Balance
 $0.00
-Range $0.00 – $1,025,006.66 in 2073
+Range $0.00 – $0.00 in 2073
 Fixed-return plan: $0.00
 Coast FIRE?
 Not reachable
 Already retired: the plan doesn't pass.
 Simulated: not run yet
 Run
-The Fixed-return plan grows at your growth rates, about 0.0% a year. A typical Simulation run grows at about 4.2%, from market history. Both include inflation.
 Profile— your saved settings·Current Retirement
 View only — unlock to edit
 When
@@ -33,18 +32,18 @@ Inflation?0.00%
 Print Chart & Table
 Print Full Report
 Simulation— what was run
-Balanced mix?Returns: Market history (1961–2026)Tax-aware?10 trials?last run just now
+Custom mix?Returns: Market history (1961–2026)Tax-aware?Your figures?10 trials?last run just now
 Re-run
 Clear Cache
 View Assumptions →
 Growth today?
-4.15%
+0.00%
 inflation included
 Growth to 2073?
-3.59%
+0.00%
 inflation included
 Swings?
-9.00%
+16.70%
 typical 8–19%
 Inflation?
 0.00%
@@ -135,7 +134,7 @@ $200,000.00
 $40,000.00
 $1,400,416.67
 $2,290,416.67
-$2,408,275.11
+$2,412,515.39
 2030
 DRAW
 ---
@@ -149,7 +148,7 @@ $200,000.00
 $40,000.00
 $949,155.77
 $1,839,155.77
-$2,136,673.59
+$2,026,011.73
 2035
 DRAW
 ---
@@ -163,7 +162,7 @@ $200,000.00
 $40,000.00
 $411,405.77
 $1,301,405.77
-$2,171,035.43
+$2,012,711.74
 2040
 DRAW
 ---
@@ -177,7 +176,7 @@ $200,000.00
 $40,000.00
 $411,405.77
 $763,655.77
-$1,813,193.89
+$1,579,738.36
 ~$8,410.00 tax (7.8% eff.)
 2045
 DRAW
@@ -192,7 +191,7 @@ $0.00
 $40,000.00
 $185,905.77
 $225,905.77
-$1,490,864.46
+$775,951.51
 2048
 DRAW
 ---
@@ -206,7 +205,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$1,368,122.10
+$511,982.65
 1 warning
 2050
 DRAW
@@ -221,7 +220,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$1,212,582.78
+$415,758.05
 1 warning
 2055
 DRAW
@@ -236,7 +235,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$844,978.89
+$41,774.96
 1 warning
 2060
 DRAW
@@ -251,7 +250,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$480,774.51
+$0.00
 1 warning
 2065
 DRAW
@@ -266,7 +265,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$46,805.92
+$0.00
 1 warning
 2070
 DRAW

@@ -1,33 +1,27 @@
 /**
- * The growth model's procedures (config/growth-model.schema.ts): a profile's glide path pick
- * and Custom rows; the three system glide paths; the fixed-rate table. Profile
- * writes need the scenario permission; the household-wide ones are admin's.
+ * The growth model's procedures (config/growth-model.schema.ts): a profile's growth choice and
+ * Custom rows, and the three system glide paths. Profile writes need the scenario permission; the
+ * household-wide ones are admin's.
  */
 import {
   profileGrowthModelInputSchema,
-  resetGrowthRatesInputSchema,
   resetSystemGlidePathInputSchema,
   saveCustomGlidePathInputSchema,
-  saveGrowthRatesInputSchema,
   saveSystemGlidePathInputSchema,
-  setGlidePathInputSchema,
+  setGrowthChoiceInputSchema,
   setReturnSourceInputSchema,
-  setSimulationCentreInputSchema,
 } from "@/lib/config/growth-model.schema";
 import {
   getProfileGrowthModel,
+  listUnansweredGrowth,
   saveCustomGlidePath,
-  setProfileGlidePath,
+  setProfileGrowthChoice,
   setProfileReturnSource,
 } from "@/server/services/simulation/growth-model-edit";
 import {
-  getGrowthRates,
   listSystemGlidePaths,
-  resetGrowthRates,
   resetSystemGlidePath,
-  saveGrowthRates,
   saveSystemGlidePath,
-  setSimulationCentre,
 } from "@/server/services/simulation/system-growth-edit";
 import {
   adminProcedure,
@@ -37,22 +31,25 @@ import {
 } from "../trpc";
 
 export const growthModelRouter = createTRPCRouter({
-  /** A profile's glide path pick, mix in effect, Custom rows, stock share and rates. */
+  /** A profile's growth choice, mix in effect, Custom rows, stock share and rates. */
   get: protectedProcedure
     .input(profileGrowthModelInputSchema)
     .query(({ ctx, input }) =>
       getProfileGrowthModel(ctx, input.retirementProfileId),
     ),
-  /** Picks a system glide path or Custom; refused when the pick can't run today. */
-  setGlidePath: scenarioProcedure
-    .input(setGlidePathInputSchema)
-    .mutation(({ ctx, input }) => setProfileGlidePath(ctx, input)),
-  /** Picks where the profile's Simulation takes its returns: market history or Vanguard's
-   *  forecast. */
+  /** The profiles whose growth choice isn't made, with what each ran on until now. */
+  listUnanswered: protectedProcedure.query(({ ctx }) =>
+    listUnansweredGrowth(ctx.db),
+  ),
+  /** Makes a profile's growth choice; refused when it can't run today. */
+  setGrowthChoice: scenarioProcedure
+    .input(setGrowthChoiceInputSchema)
+    .mutation(({ ctx, input }) => setProfileGrowthChoice(ctx, input)),
+  /** Picks where the profile's mix takes its returns: market history or Vanguard's forecast. */
   setReturnSource: scenarioProcedure
     .input(setReturnSourceInputSchema)
     .mutation(({ ctx, input }) => setProfileReturnSource(ctx, input)),
-  /** Replaces the profile's Custom rows and picks Custom; a stale revision is a CONFLICT. */
+  /** Replaces the profile's Custom rows and chooses Custom; a stale revision is a CONFLICT. */
   saveCustomGlidePath: scenarioProcedure
     .input(saveCustomGlidePathInputSchema)
     .mutation(({ ctx, input }) => saveCustomGlidePath(ctx, input)),
@@ -70,24 +67,4 @@ export const systemGlidePathsRouter = createTRPCRouter({
   reset: adminProcedure
     .input(resetSystemGlidePathInputSchema)
     .mutation(({ ctx, input }) => resetSystemGlidePath(ctx, input)),
-});
-
-export const growthRatesRouter = createTRPCRouter({
-  /** The fixed rates: the typed table, or the shipped rule with the active profile's line; the
-   *  rule's source, the profiles, and whether the Simulation centres on them. */
-  get: protectedProcedure.query(({ ctx }) => getGrowthRates(ctx.db, ctx.scope)),
-  /** Replaces the table every Fixed-return plan grows at; a stale revision is a CONFLICT. */
-  save: adminProcedure
-    .input(saveGrowthRatesInputSchema)
-    .mutation(({ ctx, input }) => saveGrowthRates(ctx.db, ctx.scope, input)),
-  /** Turns on or off the centring of every Simulation on the table. */
-  setSimulationCentre: adminProcedure
-    .input(setSimulationCentreInputSchema)
-    .mutation(({ ctx, input }) =>
-      setSimulationCentre(ctx.db, ctx.scope, input.on),
-    ),
-  /** Empties the table: every Fixed-return plan grows at the shipped rule. */
-  reset: adminProcedure
-    .input(resetGrowthRatesInputSchema)
-    .mutation(({ ctx, input }) => resetGrowthRates(ctx.db, ctx.scope, input)),
 });

@@ -3,7 +3,7 @@ import { formatPercent } from "@/lib/utils/format";
 import { Callout } from "@/components/ui/callout";
 import {
   growthRateToday,
-  yourRateNote,
+  YOUR_RATE_NOTE,
 } from "@/lib/config/display-labels/simulation";
 import { SIMULATION_BANDS } from "@/lib/config/display-labels/simulation-runs";
 import { SIMULATION_RUN_SETTINGS_LABELS } from "@/lib/config/display-labels/simulation-run-settings";
@@ -69,7 +69,7 @@ export function AssumptionsOverview({
           SIMULATION_BANDS[fanBandRange === "off" ? "p25-p75" : fanBandRange]
             .name
         }
-        . {yourRateNote(inputs.preset)}
+        . {YOUR_RATE_NOTE}
       </div>
 
       {activeOverrides.length > 0 && (

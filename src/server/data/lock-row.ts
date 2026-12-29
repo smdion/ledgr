@@ -34,12 +34,6 @@ export function lockAccountMappings(tx: DbOrTx): Promise<void> {
   return lockForTransaction(tx, "account-mappings");
 }
 
-/** Every write of the return rate table holds this one lock, an empty table included: a check
- *  over the whole table (a stale save is refused) runs one at a time. */
-export function lockReturnRates(tx: DbOrTx): Promise<void> {
-  return lockForTransaction(tx, "return-rates");
-}
-
 /** Moving or clearing the emergency fund mark, and nesting one fund in another, hold this one
  *  lock: the active marked fund neither holds goals nor is inside a fund, whichever commits first. */
 export function lockSavingsFunds(tx: DbOrTx): Promise<void> {

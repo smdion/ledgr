@@ -492,7 +492,7 @@ describe("each retirement profile stands alone", () => {
       (name) =>
         anyDb
           .insert(schema.retirementProfiles)
-          .values({ name })
+          .values({ name, growthChoice: "default" })
           .returning({ id: schema.retirementProfiles.id })
           .get().id as number,
     );
@@ -535,7 +535,7 @@ describe("the planned retirement year reads each age as the engine does", () => 
     const anyDb = db as any;
     const profileId = anyDb
       .insert(schema.retirementProfiles)
-      .values({ name: "Plan" })
+      .values({ name: "Plan", growthChoice: "default" })
       .returning({ id: schema.retirementProfiles.id })
       .get().id as number;
     await seedRetirementSettings(db, alex, { profileId });
@@ -646,7 +646,7 @@ describe("buildEnginePayload — a budget figure typed before the projection's f
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     activeProfileId = (db as any)
       .insert(schema.retirementProfiles)
-      .values({ name: "Current Plan" })
+      .values({ name: "Current Plan", growthChoice: "default" })
       .returning({ id: schema.retirementProfiles.id })
       .get().id;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -151,8 +151,8 @@ export function MethodologyContent() {
           {SIMULATION_METHOD_FIGURES.inflationSpread} std dev by default, the
           same for every glide path. Returns are growth above inflation, and
           each year&apos;s inflation goes on top, so a higher rate raises
-          spending and returns alike. A run centred on growth rates, Money
-          Guy&apos;s included, keeps those rates, which include inflation.
+          spending and returns alike, in the plan and the Simulation. On Money
+          Guy, growth keeps Money Guy&apos;s rates, which include inflation.
         </p>
 
         <AssetClassFiguresText />

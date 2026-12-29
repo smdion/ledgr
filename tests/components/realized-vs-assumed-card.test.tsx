@@ -40,7 +40,7 @@ beforeEach(() => {
     ],
   });
   setQuery("growthModel.get", {
-    rates: { points: [{ age: 30, rate: "0.08" }] },
+    rates: [{ age: 30, rate: 0.08 }],
   });
   setQuery("people.list", [{ id: 1, dateOfBirth: "1985-01-01" }]);
 });

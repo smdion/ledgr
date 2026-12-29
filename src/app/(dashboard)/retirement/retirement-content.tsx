@@ -5,7 +5,6 @@
  *  expensive query before rendering this. */
 
 import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
-import { isProjectionNotConfigured } from "@/lib/pure/simulation/not-configured";
 import { useFocusedState } from "@/lib/hooks/use-focus";
 import type { FocusStateValue } from "@/lib/config/focus-topics";
 import { useState, useMemo, type ComponentProps } from "react";
@@ -289,12 +288,6 @@ export function RetirementContent() {
             <Skeleton className="h-4 w-1/2" />
             <Skeleton className="h-4 w-3/4" />
           </div>
-        ) : comparisonData &&
-          "notConfigured" in comparisonData &&
-          isProjectionNotConfigured(comparisonData.notConfigured) ? (
-          <div className="p-4">
-            <NotConfiguredNotice reason={comparisonData.notConfigured} />
-          </div>
         ) : comparisonData && "retirementAge" in comparisonData ? (
           <WithdrawalComparisonCard
             comparison={comparisonData}
@@ -304,6 +297,10 @@ export function RetirementContent() {
             annualInflation={parseFloat(settings.annualInflation)}
             analyzerInput={baseInput}
           />
+        ) : comparisonData && "notConfigured" in comparisonData ? (
+          <div className="p-4">
+            <NotConfiguredNotice reason={comparisonData.notConfigured} />
+          </div>
         ) : (
           <div className="text-muted p-4 text-center text-xs">
             Loading strategy comparison...

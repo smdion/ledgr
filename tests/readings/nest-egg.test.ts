@@ -150,7 +150,7 @@ describe("nest_egg meets the reading contract", () => {
 
   it("names the missing Projection when there is none", async () => {
     const reading = nestEggReadingOf(
-      { result: null, notConfigured: "no_return_rate" },
+      { result: null, notConfigured: "no_growth_choice" },
       noRun,
     );
     const envelope = await envelopeFor(reading);

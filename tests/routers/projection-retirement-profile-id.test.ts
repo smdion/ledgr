@@ -80,19 +80,13 @@ describe("projection router — retirementProfileId (view a non-active Retiremen
         filingStatus: "MFJ",
       })
       .run();
-    db.insert(schema.returnRateTable)
-      .values({ age: 35, rateOfReturn: "0.07" })
-      .run();
-    db.insert(schema.returnRateTable)
-      .values({ age: 65, rateOfReturn: "0.05" })
-      .run();
 
     // First profile — migration-style backfill (real installs get this
     // from drizzle/0032; tests bootstrap it the same way, see
     // seedRetirementProfile's own docblock).
     firstProfileId = db
       .insert(schema.retirementProfiles)
-      .values({ name: "Current Plan" })
+      .values({ name: "Current Plan", growthChoice: "default" })
       .returning({ id: schema.retirementProfiles.id })
       .get().id;
     db.update(schema.retirementSettings)

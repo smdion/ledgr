@@ -7,7 +7,7 @@ import "./projection-coverage-mocks";
 import { describe, it, expect } from "vitest";
 import { seedJob } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
-import { noGrowthRateToday } from "../helpers/db-harness";
+import { noGrowthChoice } from "../helpers/growth-seed";
 import { seedFullProjectionData } from "../helpers/projection-seed";
 import { withCaller } from "../helpers/with-caller";
 import {
@@ -32,15 +32,15 @@ describe("projection router — computeStressTest", () => {
     });
   });
 
-  it("no return rate: says so, with no rows", async () => {
+  it("no growth choice: asks for one, with no rows", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
-      noGrowthRateToday(db);
+      noGrowthChoice(db);
       expect(await caller.projection.computeStressTest()).toEqual({
         plan: null,
         scenarios: [],
         retirementAge: null,
-        notConfigured: "no_return_rate",
+        notConfigured: "no_growth_choice",
       });
     });
   });

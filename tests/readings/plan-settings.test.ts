@@ -72,8 +72,6 @@ const baseline = {
 const peek: PlanSettingsPeek = {
   inputs: {
     presetLabel: "Conservative",
-    preset: "conservative",
-    centred: false,
     assetClasses: [
       { id: 1, name: "Stocks" },
       { id: 2, name: "Bonds" },
@@ -139,7 +137,7 @@ describe("plan_settings meets the reading contract", () => {
       "follows inflation",
     );
     expect(k["planSettings.returnTableRow"]).toMatchObject([
-      { display: "7.00%", row: "Age 60", shownOn: { page: "Settings" } },
+      { display: "7.00%", row: "Age 60", shownOn: { page: "Profiles" } },
       { display: "5.00%", row: "Age 66" },
     ]);
     expect(k["planSettings.strategy"]?.[0]?.display).toBe(
@@ -149,28 +147,12 @@ describe("plan_settings meets the reading contract", () => {
     expect(k["planSettings.filingStatus"]?.[0]?.display).toBe(
       "Married filing jointly",
     );
-    expect(k["planSettings.glidePath"]?.[0]?.display).toBe("Conservative");
-    expect(k["planSettings.simulationCentre"]?.[0]?.display).toBe(
-      "Your glide path's own returns",
-    );
+    expect(k["planSettings.growthChoice"]?.[0]?.display).toBe("Conservative");
     expect(k["planSettings.mixWeight"]).toMatchObject([
       { display: "60%", row: { untrusted: "Stocks" } },
       { display: "40%", row: { untrusted: "Bonds" } },
     ]);
     expect(k["planSettings.inflationSpread"]?.[0]?.display).toBe("1.0%");
-  });
-
-  it("names what the Simulation centres on: Money Guy's own rates, or the household's table", async () => {
-    const centreOn = async (preset: "conservative" | "moneyGuy") => {
-      const inputs = { ...peek.inputs!, preset, centred: true };
-      const reading = planSettingsReadingOf(baseline, { ...peek, inputs });
-      const k = byKey(await envelopeFor(reading));
-      return k["planSettings.simulationCentre"]?.[0]?.display;
-    };
-    expect(await centreOn("moneyGuy")).toBe(
-      "Yearly rates based on Money Guy's",
-    );
-    expect(await centreOn("conservative")).toBe("Your growth rate table");
   });
 
   it("carries when Retirement money runs out, each account emptied and year 1's budget", async () => {
@@ -342,9 +324,9 @@ describe("plan_settings meets the reading contract", () => {
     expect(envelope.missing).toEqual([]);
   });
 
-  it("with no return rate, names the Projection's setup only: the Simulation has no inputs", async () => {
+  it("with no growth choice, names the Projection's setup only: the Simulation has no inputs", async () => {
     const reading = planSettingsReadingOf(
-      { result: null, notConfigured: "no_return_rate" },
+      { result: null, notConfigured: "no_growth_choice" },
       { inputs: null },
     );
     const envelope = await envelopeFor(reading);
@@ -354,7 +336,7 @@ describe("plan_settings meets the reading contract", () => {
 
   it("names a missing Projection and a Simulation that isn't set up", async () => {
     const reading = planSettingsReadingOf(
-      { result: null, notConfigured: "no_return_rate" },
+      { result: null, notConfigured: "no_growth_choice" },
       { inputs: null, notConfigured: "no_asset_classes" },
     );
     const envelope = await envelopeFor(reading);
