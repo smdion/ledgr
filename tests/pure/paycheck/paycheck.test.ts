@@ -650,7 +650,7 @@ describe("contribution schedule helpers", () => {
     });
   });
 
-  it("counts a 27th payday only for a row whose covered checks are given", () => {
+  it("counts a 27th payday as a check, over the checks the row's money covers", () => {
     // Biweekly from Jan 1 2026 pays 27 times, the last on Dec 31; 7 are paid by Apr 8.
     const job = {
       anchorPayDate: "2026-01-01",
@@ -659,7 +659,6 @@ describe("contribution schedule helpers", () => {
       payPeriod: "biweekly" as const,
     };
     const asOf = payCalendarDayOf("2026-04-08");
-    expect(rowYearLeft(job, asOf, 26).checksLeft).toBeCloseTo(19 / 26);
     const over26 = rowYearLeft(job, asOf, 26, 26);
     expect(over26.checksLeft).toBeCloseTo(20 / 26);
     // The 27th of 26 checks is still in December.
@@ -813,22 +812,6 @@ describe("a job ending this year", () => {
         endDate: null,
       }),
     ).toEqual({ beforeStart: 11, lastCheck: 26, total: 15 });
-  });
-
-  it("counted up to a last check given (the cap pass's periods)", () => {
-    const started = {
-      ...input,
-      startDate: new Date("2025-06-02"),
-      endDate: null,
-    };
-    const asOf = { ...started, asOfDate: payCalendarDayOf("2025-08-01") };
-    expect(jobChecksThisYear(asOf, 20)).toEqual({
-      beforeStart: 11,
-      lastCheck: 20,
-      total: 9,
-    });
-    // Before its start: none, never a negative count.
-    expect(jobChecksThisYear(asOf, 5).total).toBe(0);
   });
 
   it("the paydays after its last day are empty, as the paydays before a start are", () => {

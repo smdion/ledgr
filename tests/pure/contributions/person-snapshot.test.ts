@@ -116,6 +116,48 @@ describe("contributionAccountsFor reads each figure from its own field", () => {
   });
 });
 
+describe("contributionAccountsFor in a year of 27 paydays (from January 1, 2026)", () => {
+  // 100,000 ÷ 26 = 3,846.15 a check, 103,846.15 over 27.
+  const paid27 = { ...job, anchorPayDate: "2026-01-01" };
+  const yearOf = (row: Partial<ContributionAccountRow>) => {
+    const { yearAccounts, result } = snapshot({
+      jobs: [paid27],
+      activeJob: paid27,
+      effectiveContributions: [{ ...base, ...row }],
+    });
+    const { annualContribution, employerMatch } = yearAccounts[0]!;
+    expect(result.totalEmployeeOnly).toBeCloseTo(annualContribution, 2);
+    return { annualContribution, employerMatch };
+  };
+
+  it("a percent held to the limit: the year is the limit, not 26/27 of it", () => {
+    // 24,500 over 103,846.15 of pay is 23.5926%. Half of it is matched, on at most 6% of pay:
+    // 6,230.77 × 50% = 3,115.38.
+    const money = yearOf({
+      contributionValue: "30",
+      cappedValue: (24_500 / ((100_000 / 26) * 27)) * 100,
+      employerMatchType: "percent_of_contribution",
+      employerMatchValue: "50",
+      employerMaxMatchPct: "0.06",
+    });
+    expect(money.annualContribution).toBeCloseTo(24_500, 2);
+    expect(money.employerMatch).toBeCloseTo(3_115.38, 2);
+  });
+
+  it("$100 a check: 2,700; $6,000 a year stays 6,000", () => {
+    const each = yearOf({
+      contributionMethod: "fixed_per_period",
+      contributionValue: "100",
+    });
+    expect(each.annualContribution).toBe(2_700);
+    const yearly = yearOf({
+      contributionMethod: "fixed_annual",
+      contributionValue: "6000",
+    });
+    expect(yearly.annualContribution).toBe(6_000);
+  });
+});
+
 describe("contributionAccountsFor for a person with no current job", () => {
   const noJob = {
     jobs: [{ ...job, endDate: "2026-02-13" }],

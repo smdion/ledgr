@@ -14,7 +14,7 @@ import {
 } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { contributionRouter } from "@/server/routers/contribution";
-import { savedIn, shownPeople } from "@/components/contributions/shown-people";
+import { shownPeople } from "@/components/contributions/shown-people";
 import { savingsRateReadingOf } from "@/lib/pure/contributions/savings-rate-reading";
 
 const createTestCaller = createTestCallerFor({
@@ -538,8 +538,8 @@ describe("the Per paycheck view in a year of 27 paydays (January 1 to December 3
     viewMode: "projected" | "blended" | "ytd" = "projected",
   ) {
     const p = await summaryFor({ ...biweekly, ...job }, rows);
-    const shown = shownPeople([p], viewMode, "paycheck");
-    const reading = savingsRateReadingOf(
+    const shown = shownPeople([p], viewMode);
+    const { withMatch, withoutMatch } = savingsRateReadingOf(
       { people: [p], jointAccountTypes: [], unknownTypeNotes: [] },
       {
         match: "include",
@@ -549,7 +549,6 @@ describe("the Per paycheck view in a year of 27 paydays (January 1 to December 3
       },
       { viewMode },
     );
-    const { withMatch, withoutMatch } = savedIn(reading, "paycheck");
     const [own] = shown.people;
     const cardOf = (key: string) => {
       const card = own!.accountTypes.find((a) => a.categoryKey === key);
@@ -602,9 +601,9 @@ describe("the Per paycheck view in a year of 27 paydays (January 1 to December 3
     expect(yearEnd.brokerage).toBe(300);
     expect(yearEnd.total).toBe(600);
     expect(yearEnd.household).toBe(600);
-    // Money so far is divided as it is: 1,500 ÷ 26.
+    // Money so far is divided as it is: 1,500 ÷ 27.
     const soFar = await perPaycheck({}, rows, "ytd");
-    expect(soFar.brokerage).toBe(57.69);
+    expect(soFar.brokerage).toBe(55.56);
   });
 
   it("a job started February 1", async () => {
@@ -621,7 +620,7 @@ describe("the Per paycheck view in a year of 27 paydays (January 1 to December 3
     expect(await perPaycheck(paydays, [brokerage])).toEqual(alone);
   });
 
-  it("a flat employer amount is no part of the extra payday", async () => {
+  it("a flat employer amount is the year's, over its 27 checks", async () => {
     const flat = {
       ...brokerage,
       row: {
@@ -631,8 +630,9 @@ describe("the Per paycheck view in a year of 27 paydays (January 1 to December 3
         employerMatchValue: "2600",
       },
     };
+    // 2,600 ÷ 27.
     const each = await perPaycheck({}, [flat]);
-    expect([each.brokerage, each.match]).toEqual([300, 100]);
+    expect([each.brokerage, each.match]).toEqual([300, 96.3]);
   });
 
   it("a monthly row alone, its match held at 3% of pay: one check's $90", async () => {
@@ -647,7 +647,8 @@ describe("the Per paycheck view in a year of 27 paydays (January 1 to December 3
         contributionValue: "500",
       },
     };
+    // $6,000 a year ÷ 27.
     const each = await perPaycheck({}, [monthly]);
-    expect([each.brokerage, each.match]).toEqual([230.77, 90]);
+    expect([each.brokerage, each.match]).toEqual([222.22, 90]);
   });
 });

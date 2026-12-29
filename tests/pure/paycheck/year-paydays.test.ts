@@ -56,15 +56,17 @@ describe("yearPaydays", () => {
   });
 });
 
-describe("a job's checks, counted up to the periods (the cap pass)", () => {
-  it("27 paydays: 26 for the cap pass, 27 for pay", () => {
+describe("a job's checks this year", () => {
+  it("27 paydays: 27 checks, or the ones after its start", () => {
     const input = {
       ...at("biweekly", "2026-01-01"),
       startDate: new Date("2020-01-01"),
       endDate: null,
     };
     expect(jobChecksThisYear(input).total).toBe(27);
-    expect(jobChecksThisYear(input, 26).total).toBe(26);
+    // From Sunday March 1: Jan 1, 15, 29, Feb 12 and 26 were before it.
+    const fromMarch = { ...input, startDate: new Date("2026-03-01") };
+    expect(jobChecksThisYear(fromMarch).total).toBe(22);
   });
 });
 

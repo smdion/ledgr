@@ -364,12 +364,12 @@
        "taxes": "federal",
        "taxYear": 2025,
        "gross": 161000,
-       "regular": 93962.44,
+       "regular": 94052.4,
        "bonus": 14773.5,
        "people": [
         {
          "person": "Cameron",
-         "regular": 93962.44,
+         "regular": 94052.4,
          "bonus": 14773.5
         }
        ],
@@ -816,12 +816,12 @@
        "taxes": "federal",
        "taxYear": 2026,
        "gross": 166384.62,
-       "regular": 98410.98,
+       "regular": 97963.56,
        "bonus": 14773.5,
        "people": [
         {
          "person": "Cameron",
-         "regular": 98410.98,
+         "regular": 97963.56,
          "bonus": 14773.5
         }
        ],

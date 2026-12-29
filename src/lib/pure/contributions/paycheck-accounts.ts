@@ -16,7 +16,7 @@ import {
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { payrollFicaExemptCap } from "@/lib/pure/contributions/irs-limits";
 import type { CheckBasis } from "@/lib/pure/paycheck/year-paydays";
-import { extraCheckFields } from "./extra-check-room";
+import { coveredChecks } from "./row-checks";
 import {
   matchPayGroupsWithBonus,
   matchGroupKey,
@@ -93,10 +93,11 @@ export function buildContribAccounts(
   const accounts = allContributions.map((c) => {
     const contributionValue = computeValue(c);
     const annual = annualById.get(c.id)!;
+    const covered = coveredChecks(c, basis);
     const perPeriod =
       c.contributionMethod === "fixed_per_period"
         ? contributionValue
-        : safeDivide(annual, basis.salaryDivisor, 0);
+        : safeDivide(annual, covered, 0);
 
     const match = matchByRow.get(c.id)!;
 
@@ -106,7 +107,10 @@ export function buildContribAccounts(
     return {
       id: c.id,
       name: c.subType || c.label || c.accountType,
-      annualContribution: roundToCents(annual),
+      // What a year of every payday takes: 27 checks' in a year of 27.
+      annualContribution: roundToCents(
+        annual * safeDivide(basis.paydays, covered, 1),
+      ),
       perPeriodContribution: roundToCents(perPeriod),
       rateOfGross:
         c.contributionMethod === "percent_of_salary"
@@ -135,7 +139,6 @@ export function buildContribAccounts(
               ficaContext.limits,
               match.matchAnnual,
             ),
-      ...extraCheckFields(c, basis),
     };
   });
   return accounts;

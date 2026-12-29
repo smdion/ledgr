@@ -7,10 +7,7 @@ import type {
   ContributionAccountInput,
   DeductionLine,
 } from "@/lib/pure/paycheck/paycheck.types";
-import type {
-  ContributionCut,
-  PaycheckResult,
-} from "@/lib/pure/paycheck/paycheck.types";
+import type { PaycheckResult } from "@/lib/pure/paycheck/paycheck.types";
 import { bonusCheckContribution } from "@/lib/pure/paycheck/bonus";
 import { bonusCheckNet, yearTotals } from "@/lib/pure/paycheck/year-totals";
 import { isPreTax } from "@/lib/pure/paycheck/taxable-wages";
@@ -66,7 +63,6 @@ export function computeAnnualEarnings(args: {
 }): AnnualEarnings {
   const { salaryDivisor, paycheck } = args;
   const checks = args.checks ?? paycheck.periodsPerYear;
-  const share = checkShare(checks, salaryDivisor);
   const bonusPaid = args.bonusPaid ?? true;
   const bonusEstimate = paycheck.bonusEstimate;
   const terms = {
@@ -77,27 +73,13 @@ export function computeAnnualEarnings(args: {
   const pay = payOnChecks(terms, checks, salaryDivisor, bonusPaid);
   const { salary, bonus, otherCashPay, imputedIncome } = pay;
 
-  // What the job's checks past an account's covered ones didn't take (an IRS-limited row's money).
-  const yearCut = (pick: (cut: ContributionCut) => number) =>
-    sumBy(
-      paycheck.yearSchedule.slice(
-        paycheck.periodsBeforeStart,
-        paycheck.periodsBeforeStart + checks,
-      ),
-      (r) => (r.contributionCut ? pick(r.contributionCut) : 0),
-    );
-  const preTaxContributions =
-    sumBy(
-      args.contributionAccounts.filter(
-        (ca) => ca.isPayrollDeducted && isPreTax(ca.taxTreatment),
-      ),
-      (ca) =>
-        ca.annualContribution *
-          (ca.extraCheck === undefined
-            ? share
-            : checks / ca.extraCheck.coveredChecks) +
-        bonusCheckContribution(ca, bonus),
-    ) - yearCut((c) => c.preTax);
+  const share = checkShare(checks, paycheck.periodsPerYear); // of the year's paydays
+  const preTaxContributions = sumBy(
+    args.contributionAccounts.filter(
+      (ca) => ca.isPayrollDeducted && isPreTax(ca.taxTreatment),
+    ),
+    (ca) => ca.annualContribution * share + bonusCheckContribution(ca, bonus),
+  );
   const preTaxDeductions =
     sumBy(
       args.deductions.filter((d) => isPreTax(d.taxTreatment)),
@@ -123,7 +105,6 @@ export function computeAnnualEarnings(args: {
     // plus the bonus check's — built from explicit parts, never from salary.
     ficaWages: roundToCents(
       paycheck.ficaWages * checks +
-        yearCut((c) => c.ficaExempt) +
         (bonusPaid ? bonusEstimate.bonusFicaWages : 0),
     ),
     federalWithheld: roundToCents(year.federal + year.bonusFederal),

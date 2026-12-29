@@ -188,7 +188,7 @@ describe("contribution.ts — PG string mode", () => {
       [row],
       [],
       100000,
-      { periodsPerYear: 26, salaryDivisor: 26 },
+      { periodsPerYear: 26, salaryDivisor: 26, paydays: 26 },
       {
         limits: {},
         ageAtYearEnd: 40,

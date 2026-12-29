@@ -9,7 +9,7 @@ import {
 } from "./account-money-shares";
 import type { CapJob, JobYearPay } from "./job-year-pay";
 import { rowCard } from "./row-pay";
-import { rowChecksLeft } from "./extra-check-room";
+import { rowChecksLeft } from "./row-checks";
 
 type Row = Parameters<typeof rowCard>[0] &
   Parameters<typeof rowChecksLeft>[0] &

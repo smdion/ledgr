@@ -6,12 +6,7 @@ import {
 import type { CapPassed } from "./contribution-caps";
 import type { ContributionRow } from "./contribution-rows";
 import { matchDollarsRow } from "./groupable-match-row";
-import {
-  type RowChecks,
-  rowAmountsOverChecks,
-  withoutExtraCheck,
-} from "./this-year-amounts";
-import type { AccountMoney } from "./account-money-shares";
+import { type RowChecks, rowAmountsOverChecks } from "./this-year-amounts";
 
 type RowAmounts = {
   annualById: ReadonlyMap<number, number>;
@@ -52,8 +47,6 @@ export type RowYearMoney = {
   match: number;
   matchOnBonus: number;
   matchAvailable: number;
-  /** The part an extra payday adds; absent for a row it adds nothing to. */
-  extraPayday?: AccountMoney;
 };
 
 /** Each row's money over the pass's checks (`all`, rowAmountsOverChecks), cut by `factorOf`:
@@ -86,22 +79,6 @@ export function rowYearMoney(
     ctx.limits,
     () => null,
   )(factorOf);
-  // An extra payday's part: the regular checks' money less the same rows' without that check.
-  const fewer = withoutExtraCheck(rows, noBonus);
-  const fewerAmounts = fewer && rowAmountsOverChecks(rows, fewer);
-  const fewerMatch =
-    fewerAmounts &&
-    matchWithCuts(rows, fewerAmounts, ctx.limits, () => null)(factorOf);
-  const extraPaydayOf = (id: number, factor: number) => {
-    if (!fewerAmounts || !fewerMatch) return {};
-    const own = regular.annualById.get(id)! - fewerAmounts.annualById.get(id)!;
-    const contributions = own * factor;
-    const employerMatch =
-      regularMatch.get(id)!.matchAnnual - fewerMatch.get(id)!.matchAnnual;
-    return contributions === 0 && employerMatch === 0
-      ? {}
-      : { extraPayday: { contributions, employerMatch } };
-  };
   return new Map(
     rows.map((r) => {
       const factor = factorOf(r.id);
@@ -115,7 +92,6 @@ export function rowYearMoney(
           match: matchAnnual,
           matchOnBonus: matchAnnual - regularMatch.get(r.id)!.matchAnnual,
           matchAvailable: matchAvailableAnnual,
-          ...extraPaydayOf(r.id, factor),
         },
       ];
     }),

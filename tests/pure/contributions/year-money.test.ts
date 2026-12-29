@@ -62,7 +62,7 @@ const ctx = {
       job: { id: 1, personId: 1 },
       salary: 120_000,
       bonusGross: 12_000,
-      share: 0.5,
+      checks: { periodsPerYear: 12, salaryDivisor: 12, paydays: 12, total: 6 },
     },
   ],
   limits: {},

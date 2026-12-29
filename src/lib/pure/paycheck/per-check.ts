@@ -194,7 +194,6 @@ export function calculatePaycheck(input: PaycheckInput): PaycheckResult {
       preTax: totalPreTax,
       postTax: totalPostTax,
       ficaBase,
-      federalTaxableGross,
       federalWithholding,
     },
     bonusEstimate,

@@ -105,6 +105,8 @@ function contrib(
   } satisfies ContributionRow & Record<string, unknown>;
 }
 
+const BIWEEKLY = { periodsPerYear: 26, salaryDivisor: 26, paydays: 26 };
+
 /** The cap pass's context for person 1 at `age`, paid by each of `jobs` (ids 10, 20, …)
  *  for its `share` of the year. */
 function passContext({ age = 40, jobs = [{ pay: 300000, share: 1 }] }) {
@@ -112,7 +114,7 @@ function passContext({ age = 40, jobs = [{ pay: 300000, share: 1 }] }) {
     job: { id: 10 * (i + 1), personId: 1 },
     salary: pay,
     totalComp: pay * share,
-    share,
+    checks: { ...BIWEEKLY, total: BIWEEKLY.paydays * share },
   }));
   return {
     activeJobs: jobSalaries.map(({ job }) => ({
@@ -141,7 +143,7 @@ function accounts(
       capped.filter((c) => c.jobId === job.id) as never,
       [],
       salary,
-      { periodsPerYear: 26, salaryDivisor: 26 },
+      BIWEEKLY,
       { limits, ageAtYearEnd: age },
     ),
   );
