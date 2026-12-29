@@ -98,9 +98,16 @@ test.describe("First run on an empty install", () => {
     await expect(
       wizard.getByRole("heading", { name: "Retirement", exact: true }),
     ).toBeVisible();
-    await wizard.getByLabel("Retirement age").fill("65");
-    await wizard.getByLabel("Projection through age").fill("95");
-    await wizard.getByLabel("Retirement budget").fill("48000");
+    // Exact: the Social Security field's label says "retirement age" too.
+    await wizard.getByLabel("Retirement age", { exact: true }).fill("65");
+    await wizard
+      .getByLabel("Projection through age", { exact: true })
+      .fill("95");
+    await wizard
+      .getByLabel("Retirement budget: yearly, in today's dollars", {
+        exact: true,
+      })
+      .fill("48000");
     // No weekly request to GitHub from a CI run.
     await wizard.getByRole("checkbox").uncheck();
     await wizard.getByRole("button", { name: "See your first answer" }).click();
