@@ -3,6 +3,7 @@
  * the household changed, and seeds the Simulation presets into empty preset tables. One code
  * path for both dialects (a tiny SQL adapter); values are compared parsed, not as stored text.
  */
+import { storedYearOf } from "../../pure/tax/stored-year";
 import * as withholdingTables from "../../pure/tax/withholding-tables";
 import { checkShippedClass } from "./shipped-asset-class";
 import type { ShippedAssetClass } from "./shipped-asset-class";
@@ -451,23 +452,27 @@ function* reconcileSteps(
     }
   }
 
-  // With `carryForward` (only for the last file applied), a household year past the file's
-  // newest gets each figure it lacks from the newest shipped year, as carried; its rows stand.
-  const fileYears = Object.keys(file.years).map(Number);
+  // With `carryForward` (only for the last file applied), a household year the file doesn't have
+  // gets each limit it lacks from the nearest shipped year (the newest before it, else the oldest),
+  // as carried; its own rows stand. So a stored year has every limit this version knows.
+  const fileYears = Object.keys(file.years)
+    .map(Number)
+    .sort((a, b) => a - b);
   if (carryForward && fileYears.length > 0) {
-    const newest = Math.max(...fileYears);
-    const newestLimits = file.years[String(newest)]!.limits;
     const have = new Map<number, Set<string>>();
     for (const row of yield query(
-      "SELECT tax_year, limit_type FROM contribution_limits WHERE tax_year > ?",
-      [newest],
+      "SELECT tax_year, limit_type FROM contribution_limits",
     )) {
       const y = Number(row.tax_year);
+      if (fileYears.includes(y)) continue;
       if (!have.has(y)) have.set(y, new Set());
       have.get(y)!.add(String(row.limit_type));
     }
-    for (const [year, keys] of have)
-      for (const [type, l] of Object.entries(newestLimits)) {
+    for (const [year, keys] of have) {
+      const from = storedYearOf(fileYears, year);
+      for (const [type, l] of Object.entries(
+        file.years[String(from)]!.limits,
+      )) {
         if (keys.has(type)) continue;
         yield query(
           "INSERT INTO contribution_limits (tax_year, limit_type, value, notes, origin) VALUES (?, ?, ?, ?, 'carried')",
@@ -482,6 +487,7 @@ function* reconcileSteps(
           to: l.value,
         });
       }
+    }
   }
   return { inserted, updated, changes };
 }

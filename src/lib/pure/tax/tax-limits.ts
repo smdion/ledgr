@@ -3,7 +3,7 @@
  * Throws if the key is missing — limits must exist in contribution_limits table.
  */
 export function requireLimit(
-  limits: Record<string, number> | Map<string, number>,
+  limits: Readonly<Record<string, number>> | Map<string, number>,
   key: string,
 ): number {
   const v = limits instanceof Map ? limits.get(key) : limits[key];

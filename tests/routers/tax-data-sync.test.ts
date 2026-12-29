@@ -98,8 +98,6 @@ describe("settings.taxDataSync", () => {
       const row = await ira2026(caller);
       await caller.settings.contributionLimits.update({
         id: row.id,
-        taxYear: 2026,
-        limitType: "ira_limit",
         value: "9000",
         notes: row.notes,
       });

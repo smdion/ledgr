@@ -140,11 +140,6 @@ async function irsLimitJudge(
       : {};
   }
   const household = await loadCapHousehold(db, people, null, asOf);
-  if (Object.keys(household.limits).length === 0)
-    throw new TRPCError({
-      code: "PRECONDITION_FAILED",
-      message: `The ${asOf.getFullYear()} IRS contribution limits aren't in the tax data yet, so this contribution can't be checked against them.`,
-    });
   const jobs = mergeSalaryProfileJobFields(allJobs, salaryMap);
   const nameOf = new Map(people.map((p) => [p.id, p.name]));
   return (agesAsOf) => {

@@ -191,8 +191,8 @@ describe("afterTaxPlans", () => {
 });
 
 describe("afterTaxRoom", () => {
-  // Without the pay or a limit row the room can't be told: never the full limit.
-  it("is unknown with no pay or no limit row", () => {
+  // Without the pay the room can't be told: never the full limit.
+  it("is unknown with no pay", () => {
     const plan = {
       accountType: "401k",
       pay: 150_000,
@@ -203,9 +203,5 @@ describe("afterTaxRoom", () => {
     const unknown = { room: null, over: null, limit: null };
     for (const pay of [null, 0])
       expect(afterTaxRoom({ ...plan, pay }, LIMITS)).toEqual(unknown);
-    expect(afterTaxRoom(plan, {})).toEqual(unknown);
-    expect(
-      afterTaxRoom(plan, { "401k_total_additions_limit": 72_000 }),
-    ).toEqual(unknown);
   });
 });

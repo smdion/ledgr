@@ -28,11 +28,12 @@ export function withholdingContinuityBreaks(
   });
 }
 
-/** A save's written row with `warning` (continuityWarning) for the table
- *  that save sent: `.then(withContinuityWarning(input))` on that row. */
-export const withContinuityWarning =
-  (table: Parameters<typeof continuityWarning>[0]) =>
-  <R extends object>(row: R) => ({ ...row, warning: continuityWarning(table) });
+/** A saved table with its `warning` (continuityWarning). */
+export const withContinuityWarning = <
+  R extends Parameters<typeof continuityWarning>[0],
+>(
+  table: R,
+) => ({ ...table, warning: continuityWarning(table) });
 
 /** The warning naming a saved table's first row that doesn't continue, or
  *  null when every row does. */

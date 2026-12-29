@@ -18,7 +18,7 @@ import {
   phaseOutRange,
   reducedIraLimit,
 } from "@/lib/pure/contributions/ira-phase-out";
-import { irsLimitOrNull } from "@/lib/pure/contributions/irs-limits";
+import { resolveIrsLimit } from "@/lib/pure/contributions/irs-limits";
 import { ageInYear } from "@/lib/utils/date";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 
@@ -58,8 +58,8 @@ function phaseOutKeysFor(
   return spouseCovered ? rothIraPhaseoutKeys("MFJ") : "none";
 }
 
-/** The return's deduction as a function of its income. A person whose limit or range the tax data
- *  doesn't hold deducts nothing, never the whole contribution. */
+/** The return's deduction as a function of its income. A person whose age isn't known deducts
+ *  nothing, never the whole contribution. */
 export function iraDeductionOf(
   rows: readonly IraDeductionRow[],
   { taxYear, filingStatus: status, limits, people }: IraDeductionReturn,
@@ -83,13 +83,8 @@ export function iraDeductionOf(
     );
     const contributed = sumBy(own, (r) => r.employee);
     if (contributed <= 0 || birthYear === null) return [];
-    const limit = irsLimitOrNull(
-      own[0]!.accountType,
-      ageInYear(birthYear, taxYear),
-      null,
-      { ...limits },
-    );
-    if (limit === null) return [];
+    const age = ageInYear(birthYear, taxYear);
+    const limit = resolveIrsLimit(own[0]!.accountType, age, null, limits);
     const keys = phaseOutKeysFor(
       status,
       covered.has(id),
@@ -97,7 +92,6 @@ export function iraDeductionOf(
     );
     if (keys === "none") return [() => Math.min(contributed, limit)];
     const range = phaseOutRange(limits, keys);
-    if (!range) return [];
     return [
       (income: number) =>
         Math.min(contributed, reducedIraLimit(income, range, limit)),

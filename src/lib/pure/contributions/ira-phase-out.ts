@@ -4,18 +4,20 @@ import {
   IRA_REDUCED_LIMIT_FLOOR,
   IRA_REDUCED_LIMIT_ROUNDING,
 } from "@/lib/config/tax-params";
+import { requireLimit } from "@/lib/pure/tax/tax-limits";
 import { roundToCents } from "@/lib/utils/math";
 
 export type PhaseOutRange = { start: number; end: number };
 
-/** A range from its two rows in the year's tax data; null when either is missing. */
+/** A range from its two rows in the year's tax data. */
 export function phaseOutRange(
   limits: Readonly<Record<string, number>>,
   keys: { start: string; end: string },
-): PhaseOutRange | null {
-  const start = limits[keys.start];
-  const end = limits[keys.end];
-  return start !== undefined && end !== undefined ? { start, end } : null;
+): PhaseOutRange {
+  return {
+    start: requireLimit(limits, keys.start),
+    end: requireLimit(limits, keys.end),
+  };
 }
 
 /** What `income` leaves of the limit `base`: for a Roth IRA the smaller of the IRA limit and pay

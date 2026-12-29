@@ -8,7 +8,6 @@ import {
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
 import { showsMatch } from "@/components/contributions/shown-people";
-import { LIMIT_MISSING_LABEL } from "@/lib/config/display-labels/irs-limit-notes";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 import type {
   AccountTypeSnapshot,
@@ -78,15 +77,9 @@ function AccountsCard({
   );
 }
 
-/** In place of a limit bar: the limit is missing from the tax data (null), or none is drawn. */
-function NoLimitBar({ limit }: { limit: number | null }) {
-  return (
-    <span
-      className={`text-xs ${limit === null ? "text-amber-600" : "text-muted"}`}
-    >
-      {limit === null ? LIMIT_MISSING_LABEL : "No limit"}
-    </span>
-  );
+/** In place of a limit bar, where none is drawn. */
+function NoLimitBar() {
+  return <span className="text-muted text-xs">No limit</span>;
 }
 
 /** An account's name, own money and match; its row adds the limit and how full it is. */
@@ -168,7 +161,7 @@ function PersonAccountRow({ a, view }: { a: AccountTypeSnapshot; view: View }) {
             </span>
           </div>
         ) : (
-          <NoLimitBar limit={a.limit} />
+          <NoLimitBar />
         )}
       </td>
     </tr>
@@ -249,7 +242,7 @@ export function JointAccountsCard({
           <AccountCells a={a} view={view} />
           <td className="text-muted py-2 text-right">—</td>
           <td className="py-2 pl-4">
-            <NoLimitBar limit={a.limit} />
+            <NoLimitBar />
           </td>
         </tr>
       ))}

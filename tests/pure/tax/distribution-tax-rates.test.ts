@@ -55,12 +55,12 @@ const base = {
 };
 
 describe("buildDistributionTaxRates", () => {
-  it("uses the household's flat rates when no brackets are seeded", () => {
+  it("keeps the household's flat rate when the brackets estimate no tax", () => {
     const r = buildDistributionTaxRates(base);
     expect(r.traditionalFallbackRate).toBe(0.2);
-    expect(r.brokerage).toBe(0.15);
+    // 80,000 less the 30,000 deduction is under the 90,000 top of the 0% band.
+    expect(r.brokerage).toBe(0);
     expect(r.hsa).toBe(0);
-    expect(r.taxBrackets).toBeUndefined();
     expect(r.standardDeduction).toBe(30000);
     expect(r.additionalStdDeduction65PerSenior).toBe(1500);
     expect(r.taxDataYear).toBe(2026);
@@ -86,11 +86,11 @@ describe("buildDistributionTaxRates", () => {
       { threshold: 90000, baseWithholding: 2000, rate: 0.12 },
       { threshold: Infinity, baseWithholding: 10400, rate: 0.22 },
     ];
-    const rates = (taxMultiplier: string, bracketData = brackets) =>
+    const rates = (taxMultiplier: string) =>
       buildDistributionTaxRates({
         ...base,
         settings: { ...settings, taxMultiplier },
-        bracketData,
+        bracketData: brackets,
         decumulationExpenses: 130000,
       });
 
@@ -115,10 +115,6 @@ describe("buildDistributionTaxRates", () => {
         decumulationExpenses: 700000,
       });
       expect(r.brokerage).toBe(0.5);
-    });
-
-    it("leaves the household's typed rate as typed when no brackets are seeded", () => {
-      expect(rates("1.5", []).brokerage).toBe(0.15);
     });
   });
 

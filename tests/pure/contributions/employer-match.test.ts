@@ -8,6 +8,7 @@ import {
   storedMatchRate,
   type GroupableMatchRow,
 } from "@/lib/pure/contributions/employer-match";
+import { shippedLimits } from "../../helpers/tax-data";
 
 describe("computeEmployerMatch", () => {
   it("returns 0 for no match type", () => {
@@ -192,7 +193,7 @@ describe("computeGroupedEmployerMatch", () => {
             ...overrides,
           }),
         ],
-        {},
+        shippedLimits(),
       ).get(1)!;
 
     it.each([
@@ -299,7 +300,7 @@ describe("computeGroupedEmployerMatch", () => {
         }),
         makeRow({ id: 2, annual: 1200 }),
       ],
-      {},
+      shippedLimits(),
     );
     expect(capped.get(1)!.fullMatchShareOfPay).toBe(0.06);
     expect(capped.get(2)!.fullMatchShareOfPay).toBe(0.06);
@@ -312,13 +313,14 @@ describe("computeGroupedEmployerMatch", () => {
           employerMatchValue: 500,
         }),
       ],
-      {},
+      shippedLimits(),
     );
     expect(flat.get(3)!.fullMatchShareOfPay).toBeNull();
     expect(
-      computeGroupedEmployerMatch([makeRow({ id: 4, annual: 1000 })], {}).get(
-        4,
-      )!.fullMatchShareOfPay,
+      computeGroupedEmployerMatch(
+        [makeRow({ id: 4, annual: 1000 })],
+        shippedLimits(),
+      ).get(4)!.fullMatchShareOfPay,
     ).toBeNull();
   });
 
@@ -335,7 +337,7 @@ describe("computeGroupedEmployerMatch", () => {
         employerMaxMatchPct: 0.06,
       }),
     ];
-    const result = computeGroupedEmployerMatch(rows, {});
+    const result = computeGroupedEmployerMatch(rows, shippedLimits());
     // 120000 * min(0.10, 0.06) * 1.0 = 7200
     expect(result.get(1)!.matchAnnual).toBe(7200);
   });
@@ -355,7 +357,7 @@ describe("computeGroupedEmployerMatch", () => {
       }),
       makeRow({ id: 2, annual: 6000 }),
     ];
-    const result = computeGroupedEmployerMatch(rows, {});
+    const result = computeGroupedEmployerMatch(rows, shippedLimits());
     expect(result.get(1)!.matchAnnual).toBeCloseTo(4800);
     expect(result.get(2)!.matchAnnual).toBeCloseTo(2400);
     expect(result.get(1)!.matchAnnual + result.get(2)!.matchAnnual).toBeCloseTo(
@@ -376,7 +378,7 @@ describe("computeGroupedEmployerMatch", () => {
       }),
       makeRow({ id: 2, annual: 8_000, subType: "Rollover" }),
     ];
-    const result = computeGroupedEmployerMatch(rows, {});
+    const result = computeGroupedEmployerMatch(rows, shippedLimits());
     expect(result.get(1)!.matchAnnual).toBeCloseTo(720, 6);
     expect(result.get(2)!.matchAnnual).toBeCloseTo(2_880, 6);
   });
@@ -399,7 +401,7 @@ describe("computeGroupedEmployerMatch", () => {
       }),
       makeRow({ id: 2, annual: 12000 }),
     ];
-    const result = computeGroupedEmployerMatch(rows, {});
+    const result = computeGroupedEmployerMatch(rows, shippedLimits());
     const totalMatch = result.get(1)!.matchAnnual + result.get(2)!.matchAnnual;
     // Correct: 120000 * 0.06 * 1.0 = 7200.
     // The old buggy per-row computation would have produced 120000 * 0.025
@@ -424,7 +426,7 @@ describe("computeGroupedEmployerMatch", () => {
         employerMaxMatchPct: 0.06,
       }),
     ];
-    const result = computeGroupedEmployerMatch(rows, {});
+    const result = computeGroupedEmployerMatch(rows, shippedLimits());
     // Row 1's terms on the group's 18000 of 120000 pay: capped at 6% → 7200.
     expect(result.get(1)!.matchAnnual + result.get(2)!.matchAnnual).toBeCloseTo(
       7200,
@@ -491,7 +493,7 @@ describe("computeGroupedEmployerMatch", () => {
         employerMaxMatchPct: 0.08,
       }),
     ];
-    const result = computeGroupedEmployerMatch(rows, {});
+    const result = computeGroupedEmployerMatch(rows, shippedLimits());
     // Job 10: 100000 * min(0.05, 0.06) * 1.0 = 5000
     expect(result.get(1)!.matchAnnual).toBeCloseTo(5000);
     // Job 20: 80000 * min(0.075, 0.08) * 1.0 = 6000
@@ -511,7 +513,7 @@ describe("computeGroupedEmployerMatch", () => {
       });
     const apart = computeGroupedEmployerMatch(
       [joint(1, 101), joint(2, 102)],
-      {},
+      shippedLimits(),
     );
     expect(apart.get(1)!.matchAnnual).toBe(1000);
     expect(apart.get(2)!.matchAnnual).toBe(2000);
@@ -536,7 +538,7 @@ describe("computeGroupedEmployerMatch", () => {
       }),
       makeRow({ id: 2, annual: 6000 }),
     ];
-    const result = computeGroupedEmployerMatch(rows, {});
+    const result = computeGroupedEmployerMatch(rows, shippedLimits());
     const totalMatch = result.get(1)!.matchAnnual + result.get(2)!.matchAnnual;
     expect(totalMatch).toBe(3000);
   });
@@ -553,7 +555,7 @@ describe("computeGroupedEmployerMatch", () => {
       }),
       makeRow({ id: 2, annual: 12000, parentCategory: "Portfolio" }),
     ];
-    const result = computeGroupedEmployerMatch(rows, {});
+    const result = computeGroupedEmployerMatch(rows, shippedLimits());
     // Not combined — row 1 capped against only its own 2.5% (uncapped).
     // 120000 * 0.025 * 1.0 = 3000, and row 2 gets nothing (no match config,
     // and it's in a different group so it never sees row 1's config).
@@ -575,7 +577,7 @@ describe("computeGroupedEmployerMatch", () => {
       // winning config, since match tax character is a plan property.
       makeRow({ id: 2, annual: 6000, employerMatchTaxTreatment: "pre_tax" }),
     ];
-    const result = computeGroupedEmployerMatch(rows, {});
+    const result = computeGroupedEmployerMatch(rows, shippedLimits());
     expect(result.get(1)!.employerMatchTaxTreatment).toBe("tax_free");
     expect(result.get(2)!.employerMatchTaxTreatment).toBe("tax_free");
   });
@@ -592,7 +594,7 @@ describe("computeGroupedEmployerMatch", () => {
       }),
       makeRow({ id: 2, annual: 6000, salary: 90000 }),
     ];
-    expect(() => computeGroupedEmployerMatch(rows, {})).toThrow(
+    expect(() => computeGroupedEmployerMatch(rows, shippedLimits())).toThrow(
       /resolved to different salaries/,
     );
   });
@@ -608,7 +610,7 @@ describe("computeGroupedEmployerMatch", () => {
         employerMaxMatchPct: 0.06,
       }),
     ];
-    const result = computeGroupedEmployerMatch(rows, {}).get(1)!;
+    const result = computeGroupedEmployerMatch(rows, shippedLimits()).get(1)!;
     expect(result.matchAnnual).toBeCloseTo(4800);
     expect(result.matchAvailableAnnual).toBeCloseTo(7200);
   });
@@ -623,7 +625,7 @@ describe("computeGroupedEmployerMatch", () => {
         employerMaxMatchPct: 0.06,
       }),
     ];
-    const result = computeGroupedEmployerMatch(rows, {}).get(1)!;
+    const result = computeGroupedEmployerMatch(rows, shippedLimits()).get(1)!;
     expect(result.matchAvailableAnnual).toBeCloseTo(result.matchAnnual);
     expect(result.matchAvailableAnnual).toBeCloseTo(3600);
   });
@@ -639,7 +641,7 @@ describe("computeGroupedEmployerMatch", () => {
       }),
       makeRow({ id: 2, annual: 2400 }),
     ];
-    const result = computeGroupedEmployerMatch(rows, {});
+    const result = computeGroupedEmployerMatch(rows, shippedLimits());
     expect(result.get(1)!.matchAvailableAnnual).toBeCloseTo(3600);
     expect(result.get(2)!.matchAvailableAnnual).toBeCloseTo(3600);
   });
@@ -673,10 +675,7 @@ describe("computeGroupedEmployerMatch", () => {
       expect(r.matchAnnual).toBeCloseTo(15_000, 6);
     });
 
-    it("counts all of pay where the year keys no limit, or the plan has none (HSA)", () => {
-      expect(
-        computeGroupedEmployerMatch([over()], {}).get(1)!.matchAnnual,
-      ).toBeCloseTo(20_000, 6);
+    it("counts all of pay where the plan has no limit (HSA)", () => {
       expect(
         computeGroupedEmployerMatch([over({ accountType: "hsa" })], limits).get(
           1,

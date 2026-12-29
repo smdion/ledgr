@@ -38,11 +38,8 @@ export function monthsFor(
   const family = withRows.length > 0 ? withRows : spouses;
   const mask = (id: number) =>
     people.find((p) => p.id === id)?.coveredMonths ?? WHOLE_YEAR;
-  return <Unsized extends string>(
-    size: Size | Unsized,
-    pid: number,
-  ): Size | Unsized => {
-    if (typeof size === "string" || !coverageMatters) return size;
+  return (size: Size, pid: number): Size => {
+    if (!coverageMatters) return size;
     const base = sharedFamily && pooled(pid) ? family : [pid];
     return {
       base: size.base * monthShare(base.reduce((m, id) => m | mask(id), 0)),
@@ -60,10 +57,10 @@ export function participantOf(
   index: readonly number[],
   kept: number[],
   employerOf: (index: readonly number[], factor?: number) => number,
-  size: Size | undefined,
+  size: Size,
   family: boolean,
 ) {
-  const limit = size ? size.base + size.catchup : Infinity;
+  const limit = size.base + size.catchup;
   const ended = index.filter((i) => isAlreadyIn(rows[i]!));
   const rowIndex = index.filter((i) => !isAlreadyIn(rows[i]!));
   const endedEmployer = ended.length > 0 ? employerOf(ended) : 0;
@@ -77,6 +74,6 @@ export function participantOf(
     rowIndex,
     employee: sumBy(rowIndex, (i) => kept[i]!),
     employerAt: (f: number) => employerOf(rowIndex, f) + already,
-    ownRoom: family && size ? size.catchup : 0,
+    ownRoom: family ? size.catchup : 0,
   };
 }

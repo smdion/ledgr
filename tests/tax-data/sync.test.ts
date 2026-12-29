@@ -166,8 +166,6 @@ describe("checkForTaxDataUpdate", () => {
     await withCaller(setup, async ({ check }) => {
       const r = release((f) => {
         f.years["2026"]!.limits.ira_limit!.value = 7600;
-        // A new key starts in the newest year: an older year's key that a
-        // later year lacks is a dropped key, which the checks refuse.
         const newest =
           f.years[String(Math.max(...Object.keys(f.years).map(Number)))]!;
         newest.limits.some_future_limit = {

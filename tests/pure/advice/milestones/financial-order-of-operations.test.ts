@@ -128,26 +128,6 @@ describe("Financial Order of Operations", () => {
     expect(r.headline).toBe("$2,400.00 of other debt");
   });
 
-  it("can't judge steps 5 and 6 while a limit is missing, and says where to add it", () => {
-    const limits = [
-      {
-        fooStep5: true,
-        retirement: true,
-        owner: "Household",
-        label: "HSA",
-        contributed: 3_000,
-        limit: null,
-      },
-    ];
-    for (const id of ["foo5", "foo6"] as const)
-      expect(byId(run({ limits }), id)).toMatchObject({
-        status: "unknown",
-        headline: "This year's IRS limits aren't entered",
-      });
-    // No room is offered against it.
-    expect(JSON.stringify(run({ limits }))).not.toContain("of IRS room");
-  });
-
   it("can't judge step 5 without accounts (eligibility is invisible)", () => {
     const r = byId(run({ limits: [] }), "foo5");
     expect(r.status).toBe("unknown");

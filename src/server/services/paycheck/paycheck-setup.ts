@@ -183,11 +183,11 @@ export async function loadPaycheckData(
     ],
   };
   // The IRS-limit cap pass: every figure below reads the capped value. A
-  // picked year caps at its stored limits; none picked, at this year's.
+  // picked year caps at its stored limits; none picked or stored, at the priced year's.
   const capHousehold = await loadCapHousehold(
     ctx.db,
     people,
-    pickedYear == null ? null : limitsRecord,
+    pickedYear != null && resolvedTax ? resolvedTax.limits : null,
     asOfDate,
     pricedYear,
     ctx.scope,

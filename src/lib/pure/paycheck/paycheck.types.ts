@@ -135,8 +135,8 @@ export type PaycheckInput = {
   anchorPayDate: Date; // a known payday for this job, used to derive extra paycheck months
   supplementalTaxRate: number; // IRS supplemental withholding rate (e.g. 0.22)
   /** The mandatory rate on a year's supplemental pay over its threshold (Treas. Reg.
-   *  31.3402(g)-1(a)(2)); null where the year's limits don't key it. */
-  supplementalMandatory: { rate: number; threshold: number } | null;
+   *  31.3402(g)-1(a)(2)). */
+  supplementalMandatory: { rate: number; threshold: number };
   /** W-4 Step 3: dollars a YEAR taken off the withholding, spread over the year's checks. A bonus
    *  at the flat rate ignores it. */
   w4CreditsPerYear: number;

@@ -3,7 +3,7 @@
  *  newest with data; a missing requested year follows `onMissing`; no rows at all throws. */
 
 import { TAX_TABLE_ROWS } from "@/lib/config/filing-status";
-import { storedYearFor } from "./stored-tax-year";
+import { storedYearOf } from "./stored-year";
 
 /**
  * The three per-slice entry shapes, kept local so the resolver has no
@@ -130,16 +130,6 @@ function pickYear(
   }
   if (onMissing === "null") return null;
   return storedYearOf(years, requestedYear);
-}
-
-/** `storedYearFor` over sorted, non-empty `years`: the newest ≤ `year`, else the oldest. */
-function storedYearOf(years: readonly number[], year: number): number {
-  return storedYearFor(
-    years.slice(0, -1),
-    years[years.length - 1]!,
-    (y) => y,
-    year,
-  );
 }
 
 /**
@@ -290,15 +280,18 @@ export function readWithholdingTables<
   return { tables, rateNotes: [...noted.values()], rateNotesOf };
 }
 
-/** Years whose rows cover every required filing status (`keep` narrows
- *  which rows count — withholding's standard, non-2(c) table). */
-function completeYears<R extends { taxYear: number; filingStatus: string }>(
-  rows: readonly R[],
-  keep: (r: R) => boolean = () => true,
-): number[] {
+/** Years whose rows cover every required filing status, an empty table counting as none (`keep`
+ *  narrows which rows count — withholding's standard, non-2(c) table). */
+function completeYears<
+  R extends {
+    taxYear: number;
+    filingStatus: string;
+    brackets: readonly unknown[];
+  },
+>(rows: readonly R[], keep: (r: R) => boolean = () => true): number[] {
   const byYear = new Map<number, Set<string>>();
   for (const r of rows)
-    if (keep(r))
+    if (keep(r) && r.brackets.length > 0)
       (
         byYear.get(r.taxYear) ??
         byYear.set(r.taxYear, new Set()).get(r.taxYear)!

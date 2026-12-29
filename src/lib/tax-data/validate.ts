@@ -266,12 +266,20 @@ export function validateTaxDataFile(
   if (unknownKeys === "reject")
     for (const k of unknownTaxDataKeys(file)) add(`unknown key ${k}`);
 
-  const latest = file.years[years[years.length - 1]!]!.limits;
-  for (const k of TAX_LIMIT_KEYS)
-    if (!(k.key in latest)) add(`latest year is missing ${k.key}`);
+  // The senior deduction ends (OBBBA § 70103): a year past its last can leave its figures out.
+  const seniorLastYear = years
+    .map((y) => file.years[y]!.limits.obbba_senior_deduction_sunset_year?.value)
+    .find((v) => v !== undefined);
+  const hasEnded = (key: string, y: number) =>
+    key.startsWith("obbba_") &&
+    seniorLastYear !== undefined &&
+    y > seniorLastYear;
 
   for (const y of years) {
     const d = file.years[y]!;
+    for (const { key } of TAX_LIMIT_KEYS)
+      if (!(key in d.limits) && !hasEnded(key, y))
+        add(`${y} is missing ${key}`);
     if (!d.source?.trim()) add(`${y}: no source`);
     // Every citation links to its document: the year's `sources` map.
     if (citations === "strict") {
@@ -346,13 +354,6 @@ export function validateTaxDataFile(
     const after = b.limits;
     const olderYear = pairs.find(([, n]) => n === prev)?.[0];
     const older = olderYear === undefined ? undefined : file.years[olderYear];
-    const sunset = before.obbba_senior_deduction_sunset_year?.value;
-    for (const k of Object.keys(before))
-      if (
-        !(k in after) &&
-        !(k.startsWith("obbba_") && sunset !== undefined && next > sunset)
-      )
-        add(`${next}: dropped ${k}`);
     // An exception lets a figure move outside its bounds when it counts
     // (`exceptionCounts`): a limit's own, per limit; a section's for its
     // tables.

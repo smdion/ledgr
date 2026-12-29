@@ -11,14 +11,16 @@ const atLeastZero = (field: string) =>
 const dollars = zCentsNumber.min(0);
 const rate = z.number().min(0).max(1);
 
-/** tax_brackets.brackets as saved. */
-export const taxBracketsWriteSchema = z.array(
-  z.object({
-    threshold: zCentsNumber.min(0, atLeastZero("threshold")),
-    baseWithholding: zCentsNumber.min(0, atLeastZero("base withholding")),
-    rate: z.number().min(0, atLeastZero("rate")).max(1),
-  }),
-);
+/** tax_brackets.brackets as saved: at least one row, as the other two tables' read schemas ask. */
+export const taxBracketsWriteSchema = z
+  .array(
+    z.object({
+      threshold: zCentsNumber.min(0, atLeastZero("threshold")),
+      baseWithholding: zCentsNumber.min(0, atLeastZero("base withholding")),
+      rate: z.number().min(0, atLeastZero("rate")).max(1),
+    }),
+  )
+  .min(1);
 
 /** ltcg_brackets.brackets as saved, then checked as the read schema checks
  *  them (one open top, thresholds and rates that never go down). */

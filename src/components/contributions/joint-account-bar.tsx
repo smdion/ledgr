@@ -1,4 +1,3 @@
-import { LIMIT_MISSING_LABEL } from "@/lib/config/display-labels/irs-limit-notes";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 import {
@@ -20,7 +19,6 @@ export function JointAccountBar({
     hasDiscountBar: boolean;
     employeeContrib: number;
     employerMatch: number;
-    limit: number | null;
   };
   multiplier: number;
   suffix: string;
@@ -57,9 +55,7 @@ export function JointAccountBar({
             {valueLabel}: {money(total)}
           </span>
         ) : (
-          <span className="text-faint">
-            {account.limit === null ? LIMIT_MISSING_LABEL : "No IRS limit"}
-          </span>
+          <span className="text-faint">No IRS limit</span>
         )}
         {employerMatch > 0 && (
           <span className={`${textColor} font-medium`}>

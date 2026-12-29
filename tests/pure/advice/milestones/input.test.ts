@@ -306,23 +306,10 @@ describe("input builders", () => {
     expect(milestoneLimits(people, [joint], "MFJ")).toMatchObject([
       { owner: "Household", contributed: 10_500, limit: 15_000 },
     ]);
-    // The joint card's limit stands where a person's reads higher: $0 (not known) when a limit
-    // row is missing, and a part year's HSA.
-    for (const householdLimit of [0, 5_500])
-      expect(
-        milestoneLimits(people, [ira(1_000, householdLimit)], "MFJ"),
-      ).toMatchObject([
-        { owner: "Household", contributed: 10_500, limit: householdLimit },
-      ]);
-    // One missing limit leaves the household's missing, whichever card lacks it.
-    const [pat, sam] = people as [(typeof people)[0], (typeof people)[0]];
-    const missing = { ...ira(1_000, 0), limit: null };
-    expect(milestoneLimits(people, [missing], "MFJ")).toMatchObject([
-      { owner: "Household", limit: null },
+    // The joint card's limit stands where a person's reads higher: a part year's HSA.
+    expect(milestoneLimits(people, [ira(1_000, 5_500)], "MFJ")).toMatchObject([
+      { owner: "Household", contributed: 10_500, limit: 5_500 },
     ]);
-    expect(
-      milestoneLimits([{ ...pat, accountTypes: [missing] }, sam], [joint], ""),
-    ).toMatchObject([{ owner: "Household", limit: null }]);
     // With no joint account, each limit is a person's own.
     expect(milestoneLimits(people, [], "MFJ")).toMatchObject([
       { owner: "Pat", contributed: 7_500, limit: 7_500 },
@@ -406,35 +393,6 @@ describe("input builders", () => {
     const familyParent = who("Lee", hsa(2_000, "family", 9_750), false);
     const rows = milestoneLimits([...selfOnly, familyParent], [], "MFJ");
     expect(rows).toHaveLength(3);
-  });
-
-  it("a limited account with no limit entered is not enough data, not dropped", () => {
-    const rows = milestoneLimits(
-      [
-        {
-          name: "Pat",
-          spouse: false,
-          accountTypes: [
-            {
-              categoryKey: "401k",
-              accountType: "401k",
-              parentCategory: "Retirement",
-              limit: 0,
-              employeeContrib: 20_000,
-              totalContrib: 20_000,
-              payrollDeductedContrib: 0,
-              nonPayrollContrib: 0,
-              bonusContrib: 0,
-            },
-          ],
-        },
-      ],
-      [],
-    );
-    expect(rows).toHaveLength(1);
-    expect(
-      byId(evaluateMilestones(makeInput({ limits: rows })), "foo6").status,
-    ).toBe("unknown");
   });
 
   it("holdings shares are of the money whose mix is known", () => {

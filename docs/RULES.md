@@ -198,7 +198,8 @@ list in the change that makes it true.
 - **Defaults.** An unset filing status is taxed as Single.
 - **Missing is missing.** About 40 places on pages still show $0 for a missing figure.
 - **Bad data stops.** Stored data is still read leniently, with notes, until the bridge release.
-- **A tax year is whole.** A hand-edited year can still lack a figure.
+- **A tax year is whole.** A year added by hand in an earlier version can still lack a tax table until the bridge
+  release.
 - **Store what was typed.** Performance keeps about 36 saved copies and totals. Home value is stored on a loan.
 - **Every profile is its own world.** Lump sums, routing and salary changes by year are still household-wide.
 - **The Projection.** One-person and two-person households use different input fields.

@@ -4,7 +4,8 @@ import {
   getAccountTypeConfig,
   getLimitGroup,
 } from "@/lib/config/account-types";
-import { irsLimitOrNull } from "./irs-limits";
+import { largestCatchup, resolveIrsLimit } from "./irs-limits";
+import { requireLimit } from "@/lib/pure/tax/tax-limits";
 import { ageInYear } from "@/lib/utils/date";
 import { safeDivide, sumBy } from "@/lib/utils/math";
 import type { ContributionSpec } from "@/lib/pure/engine/types";
@@ -65,27 +66,17 @@ export function additionsKeys(type: string) {
 }
 
 /** The person's catch-up for a plan type at their Dec 31 age; unknown age: the largest any age
- *  gets. Null when the year's tax data lacks a catch-up row it needs. */
+ *  gets. */
 function catchupFor(
   type: string,
   birthYear: number | null,
-  ctx: CapContext,
-): number | null {
+  { limits, taxYear }: CapContext,
+): number {
   const keys = additionsKeys(type)!;
-  if (birthYear !== null) {
-    const limit = irsLimitOrNull(
-      type,
-      ageInYear(birthYear, ctx.taxYear),
-      null,
-      ctx.limits,
-    );
-    return limit === null ? null : limit - ctx.limits[keys.base]!;
-  }
-  const amounts = [keys.catchup, keys.superCatchup].flatMap((k) =>
-    k ? [ctx.limits[k]] : [],
-  );
-  const known = amounts.filter((a) => a !== undefined);
-  return known.length < amounts.length ? null : Math.max(0, ...known);
+  return birthYear === null
+    ? largestCatchup(keys, limits)
+    : resolveIrsLimit(type, ageInYear(birthYear, taxYear), null, limits) -
+        requireLimit(limits, keys.base);
 }
 
 /** The cap pass's running figures by row index: employee money kept, its factor on the configured
@@ -156,15 +147,13 @@ function holdPlans(
   for (const index of endedFirst) {
     const first = rows[index[0]!]!;
     const keys = additionsKeys(first.accountType)!;
-    const limit = ctx.limits[keys.totalAdditions];
-    if (limit === undefined || ctx.limits[keys.base] === undefined) continue;
+    const limit = requireLimit(ctx.limits, keys.totalAdditions);
     const pid = first.personId!;
     const pay = first.employer!.pay;
     const bound = pay === null ? limit : Math.min(limit, Math.max(0, pay));
     const birthYear = ctx.people.find((p) => p.id === pid)?.birthYear ?? null;
     const catchup =
       catchupLeft.get(pid) ?? catchupFor(first.accountType, birthYear, ctx);
-    if (catchup === null) continue;
     const kept = sumBy(index, (i) => state.kept[i]!);
     const f0 = state.factorOf[index[0]!]!;
     const ids = index.map((i) => rows[i]!.id);

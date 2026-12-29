@@ -21,7 +21,7 @@ export type LimitGrowth = (
 /**
  * Each dollar row's IRS-limit growth in `year`: its own limit's stored path, limit(year) ÷
  * limit(as-of year), grown at the rate past the newest stored year. A row whose type has no
- * IRS limit, or whose limit isn't stored, grows at the rate from the as-of year.
+ * IRS limit, or whose limit is $0, grows at the rate from the as-of year.
  */
 export function rowLimitGrowth(
   input: {
@@ -40,7 +40,7 @@ export function rowLimitGrowth(
     const key = irsLimitBaseKey(keys, spec.hsaCoverageType ?? null);
     const from = yearIrsLimit(caps, key, asOfYear, rate);
     const to = yearIrsLimit(caps, key, year, rate);
-    return from && to !== undefined ? to / from : flat;
+    return from > 0 ? to / from : flat;
   };
 }
 

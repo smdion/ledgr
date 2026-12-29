@@ -28,8 +28,6 @@ describe("settings.irmaaBrackets.update and the Part B/Part D split", () => {
       expect(row.brackets[1]).toMatchObject({ partB: 2434.8, partD: 450 });
       await caller.settings.irmaaBrackets.update({
         id: row.id,
-        taxYear: 2026,
-        filingStatus: "Single",
         brackets: row.brackets,
       });
       const after = await find(caller);
@@ -43,8 +41,6 @@ describe("settings.irmaaBrackets.update and the Part B/Part D split", () => {
       const row = await find(caller);
       await caller.settings.irmaaBrackets.update({
         id: row.id,
-        taxYear: 2026,
-        filingStatus: "Single",
         brackets: row.brackets.map((b, i) =>
           i === 0
             ? { ...b, magiThreshold: 110_000 }

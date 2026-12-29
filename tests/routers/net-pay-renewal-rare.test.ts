@@ -160,8 +160,6 @@ const lowerLimit = async (ctx: Ctx) => {
   const row = await limit401k(ctx);
   await ctx.caller.settings.contributionLimits.update({
     id: row.id,
-    taxYear: YEAR,
-    limitType: row.limitType,
     value: String(Number(row.value) - 1000),
     notes: row.notes,
   });
@@ -177,9 +175,6 @@ describe("tax tables", () => {
           if (row.taxYear === YEAR)
             await ctx.caller.settings.taxBrackets.update({
               id: row.id,
-              taxYear: YEAR,
-              filingStatus: row.filingStatus,
-              w4Checkbox: row.w4Checkbox,
               brackets: row.brackets.map((b) => ({
                 ...b,
                 rate: Math.min(1, b.rate + 0.02),

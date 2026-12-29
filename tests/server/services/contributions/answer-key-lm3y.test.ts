@@ -33,6 +33,8 @@ const limits = {
   "401k_employee_limit": 23500,
   "401k_catchup_limit": 7500,
   "401k_super_catchup_limit": 11250,
+  "401k_total_additions_limit": 72_000,
+  "401k_compensation_limit": 360_000,
   hsa_individual_limit: 4400,
   hsa_catchup_limit: 1000,
 };

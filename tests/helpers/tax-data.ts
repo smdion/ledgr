@@ -41,6 +41,15 @@ export function taxDataLimitMap(): Map<string, number> {
   );
 }
 
+/** One shipped year's limits, by name. */
+export function shippedLimits(year = 2026): Record<string, number> {
+  return Object.fromEntries(
+    taxDataLimits()
+      .filter((l) => l.taxYear === year)
+      .map((l) => [l.limitType, l.value]),
+  );
+}
+
 /** `tax_brackets` rows. */
 export function taxDataWithholding(): {
   taxYear: number;

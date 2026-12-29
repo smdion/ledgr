@@ -153,7 +153,6 @@ export async function buildEnginePayload(
     ltcgBracketData,
     irmaaBracketData,
     bracketData,
-    missingLimitsWarning,
     rateNotes,
   } = resolveTaxYear(
     filingStatus,
@@ -306,7 +305,7 @@ export async function buildEnginePayload(
   const { switchProfileMap, switchSalaryProfileMap, switchWarnings } =
     await loadSwitchProfiles(db, profileSwitchOverrides, data.allJobs);
   const typed = typedBudgets(budgetOverrideRows, activeProfileId, currentYear);
-  inputWarnings.push(...switchWarnings, ...missingLimitsWarning, ...rateNotes);
+  inputWarnings.push(...switchWarnings, ...rateNotes);
   inputWarnings.push(...contributionProfileNotes(data, switchProfileMap));
 
   inputWarnings.push(...growthModel.unreadable);

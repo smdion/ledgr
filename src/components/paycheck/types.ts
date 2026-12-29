@@ -97,7 +97,7 @@ export type ContributionCardProps = {
     performanceAccountId: number | null,
   ) => void;
   _methodLabel: (m: string) => string;
-  annualLimit?: number | null; // null: the year's tax data lacks it
+  annualLimit?: number;
   employerMatchAnnual?: number; // this account's employer match annual amount
   /** Sandbox/preview mode — in-place editing is disabled and the delete
    *  action is omitted entirely rather than rendered inert. */

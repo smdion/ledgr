@@ -122,23 +122,6 @@ describe("calculateHouseholdTax", () => {
     expect(r.warnings).toHaveLength(0);
   });
 
-  it("missing liability row: uses the withholding threshold and says so", () => {
-    const r = calculateHouseholdTax({
-      ageDeductions: NO_ONE_65,
-      iraDeductionOn: NO_IRA,
-      people: [wages(150_000), wages(140_000)],
-      taxBrackets: B,
-      medicareLiabilityThreshold: null,
-    });
-    expect(r.additionalMedicare).toBeCloseTo(
-      (290_000 - WITHHOLDING) * B.medicareAdditionalRate,
-      2,
-    );
-    expect(
-      r.warnings.some((w) => w.includes("no Additional Medicare liability")),
-    ).toBe(true);
-  });
-
   it("no income: all zero, no NaN", () => {
     const r = calculateHouseholdTax({
       ageDeductions: NO_ONE_65,

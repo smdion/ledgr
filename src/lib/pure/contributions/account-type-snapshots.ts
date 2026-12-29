@@ -65,7 +65,7 @@ export function accountTypeSnapshots(
       );
       // A shared family limit also holds the other spouse's prior-year money.
       const othersPrior = othersPriorYear(categoryKey, household);
-      if (pyLimit !== null && pyLimit > 0 && othersPrior !== null) {
+      if (pyLimit > 0 && othersPrior !== null) {
         const amount = roundToCents(ofType.priorYearAmount);
         priorYearSnapshot = {
           amount,

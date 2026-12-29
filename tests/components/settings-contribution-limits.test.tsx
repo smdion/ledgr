@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, fireEvent, waitFor } from "@testing-library/react";
+import { screen, fireEvent } from "@testing-library/react";
 import { renderWithApp, type AppUser } from "../helpers/render-with-app";
 
 // Smoke tests for src/components/settings/contribution-limits.tsx — IRS
@@ -76,7 +76,7 @@ beforeEach(() => {
     ...mockLimits2025,
     ...mockLimits2024,
   ]);
-  // Its old stand-in never settled; update/create/delete did.
+  // Its old stand-in never settled; update did.
   holdMutation("settings.contributionLimits.resetToShipped");
 });
 
@@ -117,15 +117,10 @@ describe("ContributionLimitsSettings smoke", () => {
     expect(screen.getByText("$168,600.00")).toBeInTheDocument();
   });
 
-  it("shows the Delete-year action for admins", () => {
-    renderWithApp(<ContributionLimitsSettings year={2025} />, user);
-    expect(screen.getByText("Delete 2025")).toBeInTheDocument();
-  });
-
-  it("hides admin-only controls (Delete year, edit affordances) for a viewer", () => {
+  it("offers a viewer no year to add", () => {
     user = { role: "viewer" };
-    renderWithApp(<ContributionLimitsSettings year={2025} />, user);
-    expect(screen.queryByText("Delete 2025")).toBeNull();
+    renderWithApp(<ContributionLimitsSettings year={2027} />, user);
+    expect(screen.queryByRole("button", { name: "Add 2027" })).toBeNull();
   });
 
   it("saves an edited limit via InlineEdit", () => {
@@ -139,7 +134,6 @@ describe("ContributionLimitsSettings smoke", () => {
     expect(mutationCalls("settings.contributionLimits.update")).toContainEqual(
       expect.objectContaining({
         id: 1,
-        limitType: "ss_wage_base",
         value: "180000",
       }),
     );
@@ -157,14 +151,6 @@ describe("ContributionLimitsSettings smoke", () => {
     expect(mutationCalls("settings.contributionLimits.update")).toEqual([]);
   });
 
-  it("+ Set adds a carried 0, which the real figure replaces when it ships", () => {
-    renderWithApp(<ContributionLimitsSettings year={2025} />, user);
-    fireEvent.click(screen.getAllByText("+ Set")[0]!);
-    expect(mutationCalls("settings.contributionLimits.create")).toEqual([
-      expect.objectContaining({ taxYear: 2025, value: "0", carried: true }),
-    ]);
-  });
-
   it("refuses a typed -5 for a percent limit", () => {
     renderWithApp(<ContributionLimitsSettings year={2025} />, user);
     fireEvent.click(screen.getByText("6.20%"));
@@ -174,32 +160,12 @@ describe("ContributionLimitsSettings smoke", () => {
     expect(mutationCalls("settings.contributionLimits.update")).toEqual([]);
   });
 
-  it("copies a year's limits Ledgr knows, leaving a key it doesn't know behind", async () => {
-    setQuery("settings.contributionLimits.list", [
-      ...mockLimits2025,
-      {
-        id: 9,
-        taxYear: 2025,
-        limitType: "household_own_cap",
-        value: "1000",
-        notes: null,
-        shippedSources: [],
-      },
-    ]);
-    renderWithApp(<ContributionLimitsSettings year={2026} />, user);
-    fireEvent.change(screen.getByLabelText("Copy from:"), {
-      target: { value: "2025" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
-    await waitFor(() =>
-      expect(mutationCalls("settings.contributionLimits.create")).toHaveLength(
-        mockLimits2025.length,
-      ),
-    );
+  it("offers a year with no limits whole: Add copies every figure", () => {
+    renderWithApp(<ContributionLimitsSettings year={2027} />, user);
     expect(
-      mutationCalls("settings.contributionLimits.create").map(
-        (c) => (c as { limitType: string }).limitType,
-      ),
-    ).toEqual(mockLimits2025.map((l) => l.limitType));
+      screen.getByText("No limits configured for 2027 yet."),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add 2027" }));
+    expect(mutationCalls("settings.taxData.addYear")).toEqual([{ year: 2027 }]);
   });
 });

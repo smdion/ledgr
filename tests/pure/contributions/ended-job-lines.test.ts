@@ -70,7 +70,7 @@ function cards(moneySoFar: Parameters<typeof addEndedJobLines>[3]) {
     categoryMap,
     100_000,
     false,
-    () => null,
+    () => 0,
     {
       filingStatus: "Single",
       people: [{ id: 1, birthYear: 1984 }],
@@ -146,7 +146,7 @@ describe("addEndedJobLines", () => {
       categoryMap,
       0,
       false,
-      () => null,
+      () => 0,
       {
         filingStatus: "MFJ",
         people: [

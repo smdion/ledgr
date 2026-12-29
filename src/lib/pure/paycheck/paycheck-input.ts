@@ -71,7 +71,13 @@ export function buildPaycheckInputForJob(
       resolved.limitsMap,
       "supplemental_tax_rate",
     ),
-    supplementalMandatory: supplementalMandatoryOf(resolved.limitsMap),
+    supplementalMandatory: {
+      rate: requireLimit(resolved.limitsMap, "supplemental_mandatory_rate"),
+      threshold: requireLimit(
+        resolved.limitsMap,
+        "supplemental_mandatory_threshold",
+      ),
+    },
     w4CreditsPerYear:
       job.w4CreditsPerYear === undefined ? 0 : job.w4CreditsPerYear,
     additionalFedWithholding: toNumber(
@@ -96,17 +102,6 @@ export function buildPaycheckInputForJob(
     // Its paydays are UTC days: the as-of is its local day on that calendar.
     asOfDate: payCalendarDay(resolved.asOfDate),
   };
-}
-
-/** The year's mandatory supplemental rate and its threshold; null unless both are keyed. */
-function supplementalMandatoryOf(
-  limits: Map<string, number>,
-): PaycheckInput["supplementalMandatory"] {
-  const rate = limits.get("supplemental_mandatory_rate");
-  const threshold = limits.get("supplemental_mandatory_threshold");
-  return rate === undefined || threshold === undefined
-    ? null
-    : { rate, threshold };
 }
 
 /** A job's dates as the paycheck reads them: the payday its calendar is counted from

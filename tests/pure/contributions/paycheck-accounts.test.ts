@@ -15,6 +15,7 @@ const limits = {
   hsa_family_limit: 8000,
   hsa_catchup_limit: 1000,
   "401k_employee_limit": 20000,
+  "401k_compensation_limit": 360_000,
 };
 
 function row(

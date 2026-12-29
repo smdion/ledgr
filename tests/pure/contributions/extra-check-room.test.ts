@@ -6,6 +6,7 @@ import type { CappedContribution } from "@/lib/pure/contributions/contribution-c
 import { capForRequestWithYearMoney } from "@/lib/pure/contributions/cap-request";
 import { cents } from "../../fixtures/answer-key";
 import { salaryEntry } from "../../helpers/salary-entry";
+import { shippedLimits } from "../../helpers/tax-data";
 
 const basis = { periodsPerYear: 26, salaryDivisor: 26, paydays: 27 };
 const cap = (maxEmployee: number | null): CappedContribution => ({
@@ -67,7 +68,7 @@ function rowsThisYear(
   }));
   const household = {
     people: [{ id: 1, birthYear: 1990 }],
-    limits: { "401k_employee_limit": 24_500 },
+    limits: shippedLimits(2026),
     filingStatus: "Single",
     taxYear: 2026,
     asOf: new Date(2026, 4, 15),

@@ -211,7 +211,7 @@ Every account has a **parent category**: Retirement or Portfolio. Retirement mon
 - the total limit on employee and employer money in one employer's plan;
 - money already in through a job that ended this year.
 
-`irsLimitOrNull` (`irs-limits.ts`) reads a limit and returns null when the year has none.
+`resolveIrsLimit` (`irs-limits.ts`) reads a limit with the age's catch-up. Every stored tax year has every limit, so a missing one is an error, never $0 or no limit.
 
 The employer match terms sit on the contribution row, and a Contribution Profile's entry can replace them. The match is worked out in `employer-match.ts`, in the same folder. In the Projection, a year's match goes to the account whose contribution earns it (`engine/individual-accounts/contributions.ts`). It always goes to the Traditional side; a Roth match isn't covered. On a stock plan the typed percent is the plan's discount off the share price, so it is worth paid × d ÷ (1 − d). The account type says which (`employerContribKind`), by the contribution's own sub-type or else its tracked account's (`contributionSubType`).
 
@@ -421,7 +421,9 @@ A migration that rewrites data runs a **converter**: a function in `src/lib/db/m
 
 **Data.** `tax-data/us-federal/<year>.json` holds one year's figures: contribution limits, the income tax rate table, capital gains brackets, Medicare surcharge tiers and the poverty line. Each figure names its source. `tax-data/us-federal/index.json` holds a data version. [`tax-data/README.md`](../tax-data/README.md) says how to add a year.
 
-At every start, `reconcileSteps` (`src/lib/db/migrate/reference-reconcile-core.ts`) loads the files into the database: `contribution_limits`, `tax_brackets`, `ltcg_brackets`, `irmaa_brackets`, `fpl_by_household` and `tax_params`. A shipped row older than the files' data version is updated. A row an admin edited is marked as the user's and is skipped.
+At every start, `reconcileSteps` (`src/lib/db/migrate/reference-reconcile-core.ts`) loads the files into the database: `contribution_limits`, `tax_brackets`, `ltcg_brackets`, `irmaa_brackets`, `fpl_by_household` and `tax_params`. A shipped row older than the files' data version is updated. A row an admin edited is marked as the user's and is skipped. A stored year the files don't have gets each limit it lacks from the nearest shipped year, marked as carried forward.
+
+**A year is whole.** `missingFigures` (`src/lib/pure/tax/whole-tax-year.ts`) names the figures a year lacks: every limit Ledgr knows, and each filing status's withholding, capital gains and Medicare surcharge tables. In Settings, "+ Year" copies every figure, a figure is edited in place, and a year is deleted whole. A save that would leave a year without a figure is refused and names it. So calculations don't handle a missing limit.
 
 **The one calculation.** `withholdingTablesFrom` (`src/lib/pure/tax/withholding-tables.ts`) derives each withholding table from the rate table and the standard deduction. Nobody keys a withholding table by hand. `resolveTaxYear` picks the Projection's base year: the profile's tax year, else the newest. A plan year before it reads its own stored year. A table missing from a year comes from the nearest complete year. The Paycheck reads the calendar year (`resolvePaycheckTaxParams`).
 
@@ -435,7 +437,7 @@ An install can also fetch a signed tax-data file between releases (`src/server/s
 
 **Odd today.**
 
-- A year can be half-entered in Settings. A missing figure is then handled in several different ways: a stop, no limit, $0, or an earlier year's table.
+- A year added by hand in an earlier version can lack a tax table. It then reads the nearest complete year's.
 - A withholding table edited by hand also changes retirement-year tax, because the engine reads the withholding table.
 - Grown limits are not rounded to the IRS's steps.
 

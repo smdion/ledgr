@@ -15,7 +15,8 @@ import { toNumber } from "@/lib/utils/numbers";
 import type { CapContext, CapPerson, CapRow } from "./contribution-caps.types";
 import type { AccountMoney } from "./account-money-shares";
 import { monthShare, WHOLE_YEAR } from "./already-in";
-import { irsLimitBaseKey, irsLimitOrNull } from "./irs-limits";
+import { requireLimit } from "@/lib/pure/tax/tax-limits";
+import { irsLimitBaseKey, resolveIrsLimit } from "./irs-limits";
 
 /** Family if any of the coverages is, else the first one given. */
 export function combinedCoverage(
@@ -186,7 +187,7 @@ export function othersSoFar(
 
 /** Others' money in one tax year held against a person's limit: the other spouse's past their own
  *  catch-up, under a family limit both share. 0 for anyone outside the return's spouses. Null
- *  when a limit row it needs is missing, or the spouse's age that year (`inYear`) is unknown. */
+ *  when the spouse's age that year (`inYear`) is unknown. */
 function othersPastCatchUp<R extends CoverageRow>(
   accountType: string,
   household: Omit<CoverageHousehold, "rows"> & { rows: readonly R[] },
@@ -205,9 +206,6 @@ function othersPastCatchUp<R extends CoverageRow>(
     return 0;
   const { irsLimitKeys: keys, matchCountsTowardLimit } =
     getAccountTypeConfig(type);
-  const base = keys
-    ? limits[irsLimitBaseKey(keys, HSA_FAMILY_COVERAGE)]
-    : undefined;
   const group = getLimitGroup(type);
   let others = 0;
   for (const id of spouses) {
@@ -220,11 +218,12 @@ function othersPastCatchUp<R extends CoverageRow>(
     );
     if (money === 0) continue;
     const spouse = inYear.get(id);
-    if (!spouse || base === undefined) return null;
+    if (!spouse) return null;
     const { age, coveredMonths = WHOLE_YEAR } = spouse;
-    const limit = irsLimitOrNull(type, age, HSA_FAMILY_COVERAGE, limits);
-    if (limit === null) return null;
-    const catchUp = (limit - base) * monthShare(coveredMonths);
+    const catchUp =
+      (resolveIrsLimit(type, age, HSA_FAMILY_COVERAGE, limits) -
+        requireLimit(limits, irsLimitBaseKey(keys!, HSA_FAMILY_COVERAGE))) *
+      monthShare(coveredMonths);
     others += Math.max(0, money - catchUp);
   }
   return roundToCents(others);

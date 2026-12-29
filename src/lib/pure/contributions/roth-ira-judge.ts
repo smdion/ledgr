@@ -10,16 +10,6 @@ import { sumBy } from "@/lib/utils/math";
 
 type RothIraVerdict = "direct" | "tooClose" | "backdoor";
 
-/** A person whose IRA limit for the year isn't known: their own room can't be told, but a spouse's
- *  pay still counts for the other's, less the IRA money they put in (IRC 219(c)). */
-type UnsizedPerson = {
-  personId: number;
-  compensation: number;
-  iraLimit: null;
-  /** This year's money into every IRA, Roth or not. */
-  iraContributions: number;
-};
-
 type RothIraPersonInput = {
   personId: number;
   name: string;
@@ -57,13 +47,13 @@ export type RothIraResult = {
 
 export function judgeRothIra(args: {
   magi: number;
-  /** null when the tax data lacks the year's phase-out rows → no verdict. */
+  /** null for a stored filing status Ledgr doesn't know → no verdict. */
   phaseOut: PhaseOutRange | null;
   /** Household setting; null = the phase-out range's width. */
   marginOverride: number | null;
   /** The two spouses whose combined compensation funds a spousal IRA (returnSpouses); none: []. */
   spouses: readonly number[];
-  people: (RothIraPersonInput | UnsizedPerson)[];
+  people: RothIraPersonInput[];
 }): RothIraResult | null {
   const { magi, phaseOut } = args;
   if (!phaseOut || phaseOut.end <= phaseOut.start) return null;
@@ -84,11 +74,6 @@ export function judgeRothIra(args: {
   for (const p of [...args.people].sort(
     (a, b) => b.compensation - a.compensation,
   )) {
-    if (p.iraLimit === null) {
-      if (isSpouse(p))
-        compensationLeft = Math.max(0, compensationLeft - p.iraContributions);
-      continue;
-    }
     const own = Math.max(0, p.compensation);
     const lower =
       isSpouse(p) && spouses.some((o) => o.compensation > p.compensation);
@@ -112,16 +97,10 @@ export function judgeRothIra(args: {
     margin,
     distanceToStart: phaseOut.start - magi,
     verdict,
-    people: args.people.flatMap((p) =>
-      p.iraLimit === null
-        ? []
-        : [
-            {
-              personId: p.personId,
-              name: p.name,
-              maxDirect: maxDirect.get(p.personId)!,
-            },
-          ],
-    ),
+    people: args.people.map((p) => ({
+      personId: p.personId,
+      name: p.name,
+      maxDirect: maxDirect.get(p.personId)!,
+    })),
   };
 }

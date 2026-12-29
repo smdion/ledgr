@@ -21,6 +21,7 @@ import {
 import { returnDeductionTerms } from "@/lib/pure/tax/return-deductions";
 import { returnPersonIds } from "@/lib/pure/tax/return-people";
 import { calculateHouseholdTax } from "@/lib/pure/tax/tax";
+import { requireLimit } from "@/lib/pure/tax/tax-limits";
 import { withholdingShortfallNote } from "@/lib/pure/paycheck/withholding-shortfall";
 import { sumBy } from "@/lib/utils/math";
 import { liabilityBracketInput } from "@/server/services/paycheck/liability-bracket-input";
@@ -117,8 +118,10 @@ export function householdReturnTax(
   const tax = calculateHouseholdTax({
     people: earners.map((e) => e.earnings),
     taxBrackets: liabilityBracketInput(bracketRow, limitsMap),
-    medicareLiabilityThreshold:
-      limitsRecord[medicareLiabilityKey(status)] ?? null,
+    medicareLiabilityThreshold: requireLimit(
+      limitsRecord,
+      medicareLiabilityKey(status),
+    ),
     ageDeductions: {
       terms: returnDeductionTerms(limitsRecord, status),
       over65,

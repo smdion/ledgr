@@ -72,7 +72,7 @@ function targetPreview(t: AutoMaxTarget): Preview {
 }
 
 /** The line under an auto-maxed contribution: its value, what it puts in this
- *  year, and the limit when the year's tax data has it. */
+ *  year, and the limit when the caller gives one. */
 function autoMaxedLine(
   method: string,
   currentValue: number,
@@ -80,7 +80,7 @@ function autoMaxedLine(
   annualLimit: ContributionCardProps["annualLimit"],
 ): string {
   const toward =
-    annualLimit == null
+    annualLimit === undefined
       ? ""
       : ` toward ${formatCurrency(annualLimit, 0)} limit`;
   // Without the cap pass's unit the money this year is unknown: the line names the value only.
@@ -151,7 +151,7 @@ export function AutoMax({
               {automaxPreview.target}
             </span>
           </div>
-          {annualLimit != null && (
+          {annualLimit !== undefined && (
             <p className="text-faint mt-0.5">
               IRS limit: {formatCurrency(annualLimit)}/yr
             </p>
