@@ -2,7 +2,13 @@
 import { annualRaiseLabel } from "@/lib/pure/household/raise-rates";
 import { fiTargetText, filingStatusLabel } from "@/lib/config/display-labels";
 import { WITHDRAWALS_START_LABEL } from "@/lib/config/display-labels/withdrawal";
+import { SIMULATION_PRESET_LABELS } from "@/lib/config/display-labels/glide-path-names";
+import {
+  GROWTH_CHOICE_NAME,
+  growthRateText,
+} from "@/lib/config/display-labels/growth-choice";
 import type { FiSpendingMode } from "@/lib/config/fi-spending";
+import type { GlidePathKey } from "@/lib/constants/glide-path";
 import {
   RAISE_WORDS,
   SOCIAL_SECURITY_AMOUNT_LABEL,
@@ -63,12 +69,20 @@ function Section({
 
 export function ReportAssumptionsSummary({
   settings,
+  growth,
   fiSpending,
   perPersonSettings,
   rmdExcessYears = 0,
   irmaaCappedRothYears = 0,
 }: {
   settings: ReportEngineSettings | undefined;
+  /** The profile's growth choice, and the yearly rate the plan grew at in its first and last
+   *  years; undefined until its row loads. */
+  growth?: {
+    choice: GlidePathKey;
+    first: { year: number; rate: number };
+    last: { year: number; rate: number };
+  };
   /** The profile's FI target spending; undefined until its row loads. */
   fiSpending?: FiSpendingMode;
   /** Per-person retirement settings: each person's raise and Social Security. Undefined until
@@ -156,6 +170,18 @@ export function ReportAssumptionsSummary({
       </Section>
 
       <Section title="Growth Assumptions">
+        {growth && (
+          <>
+            <Row
+              label={GROWTH_CHOICE_NAME}
+              value={SIMULATION_PRESET_LABELS[growth.choice]}
+            />
+            <Row
+              label="Growth rate"
+              value={growthRateText(growth.first, growth.last)}
+            />
+          </>
+        )}
         <Row
           label="Inflation"
           value={

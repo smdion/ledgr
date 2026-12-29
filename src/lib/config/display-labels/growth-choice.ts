@@ -1,10 +1,24 @@
 // The growth choice's own words, apart from the pickers' so the server's model reads them without
 // the class history they show.
 import type { SimulationPresetKey } from "@/lib/constants";
+import { formatPercent } from "@/lib/utils/percent";
 import { glidePathMixName, pickHasNoMixOfItsOwn } from "./glide-path-names";
 
 /** A Retirement profile's one growth setting, on its card, its chip and the report. */
 export const GROWTH_CHOICE_NAME = "Growth choice";
+
+/** The rate the plan grows at in its first and last years (fractions, inflation included): one
+ *  figure when it holds, both when a mix moves it with age. */
+export const growthRateText = (
+  first: { year: number; rate: number },
+  last: { year: number; rate: number },
+) => {
+  const [from, to] = [
+    formatPercent(first.rate, 1),
+    formatPercent(last.rate, 1),
+  ];
+  return `${from === to ? `${from} every year` : `${from} in ${first.year}, ${to} by ${last.year}`}, inflation included`;
+};
 
 /** A profile's growth choice by name while the household hasn't made it. */
 export const NO_GROWTH_CHOICE_LABEL = "Not chosen yet";

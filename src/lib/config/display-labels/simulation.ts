@@ -29,10 +29,10 @@ export const YOUR_RATE_NOTE =
   "Your rate is what your growth choice grows at, at each age. The Simulation's returns swing around the same rate.";
 
 /** The blended growth rate the Simulation card, its Assumptions row and sentence, and the chat's
- *  plan settings show: today's, at the current age, not a rate for the whole plan. */
+ *  plan settings show: today's, at the current age. On a mix it isn't a rate for the whole plan. */
 export const GROWTH_RATE_TODAY = {
   label: "Growth rate today",
-  means: `Today's growth rate, not a rate for the whole plan. It is the average yearly growth of the mix at your current age. The asset classes' returns are weighted by the glide path. ${MONEY_GUY_PICK_SENTENCE} It changes as the glide path shifts with age. A typical run and the plan compound below it, because yearly swings cost growth.`,
+  means: `Today's average yearly growth of the mix at your current age. The asset classes' returns are weighted by the glide path. On a mix it changes with age, so it is not a rate for the whole plan. ${MONEY_GUY_PICK_SENTENCE} A typical run and the plan compound below it, because yearly swings cost growth.`,
 } as const;
 /** The same label inside a sentence or under a figure. */
 export const growthRateToday = () => GROWTH_RATE_TODAY.label.toLowerCase();
