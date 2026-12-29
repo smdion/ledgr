@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0014_v0124_medicare_start`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0015_v0124_limited_account_scaling`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                             | PostgreSQL | SQLite |
 | ---- | -------------------------------- | ---------- | ------ |
@@ -25,6 +25,7 @@
 | 0012 | v0122_one_social_security_amount | yes        | yes    |
 | 0013 | v0124_figures_through            | yes        | yes    |
 | 0014 | v0124_medicare_start             | yes        | yes    |
+| 0015 | v0124_limited_account_scaling    | yes        | yes    |
 
 ## Relations
 

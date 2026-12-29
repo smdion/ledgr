@@ -5,6 +5,7 @@ import type { DbOrTx } from "@/lib/db";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { toNumber } from "@/lib/utils/numbers";
 import { getParentCategory } from "@/lib/config/account-types";
+import { contributionScalingFor } from "@/lib/config/contribution-scaling";
 import { accountMatchColumns } from "@/lib/pure/contributions/match-writes";
 import type { AccountCategory } from "@/lib/config/account-types";
 import {
@@ -164,6 +165,10 @@ export async function seedProfile(
         parentCategory: pa.parentCategory,
         label: pa.label,
         isActive: pa.isActive,
+        contributionScaling: contributionScalingFor(
+          pa.accountType,
+          "scales_with_salary",
+        ),
       })),
     )
     .returning();

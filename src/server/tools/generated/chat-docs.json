@@ -1526,7 +1526,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "6 test cases worked out by hand pass.",
-        "gaps": "A dollar row set to follow salary follows pay only on an account type whose fixed rows follow pay (the brokerage today); on any other type it grows with IRS limits. In retirement, a continuing row that follows pay starts from its owner's last paid year's money and grows from there at the limit growth rate (the brokerage has no IRS limit of its own). A split retirement year counts as paid only for an earner with work months in it. A joint row reads the household's last paid year. With no paid year in the plan, the row grows with its limit from its base."
+        "gaps": "A dollar row follows pay only on an account type whose fixed rows follow pay (the brokerage today); an account with an IRS limit can't be set to, and with no account linked its row grows with IRS limits. Where a year's cut leaves too little for every row, those that keep their dollars take theirs first and the rest share by weight. In retirement, a continuing row that follows pay starts from its owner's last paid year's money and grows from there at the limit growth rate (the brokerage has no IRS limit of its own). A split retirement year counts as paid only for an earner with work months in it. A joint row reads the household's last paid year. With no paid year in the plan, the row grows with its limit from its base."
       },
       {
         "id": "ENG-44",

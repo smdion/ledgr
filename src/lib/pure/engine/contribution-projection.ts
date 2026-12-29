@@ -236,12 +236,12 @@ export function specLimitGrowth(
     : limitGrowthFactor(spec);
 }
 
-/** A row whose account's scaling sets its money (with limits, or none), whatever its method:
- *  it takes that ahead of the rows that share a slot by weight. */
+/** A row whose account keeps the same dollars every year, whatever its method: it takes them ahead
+ *  of the rows that share a slot by weight. */
 export function setsItsDollars(
   spec: Pick<ContributionSpec, "contributionScaling">,
 ): boolean {
-  return scalingGrowth(spec.contributionScaling) !== "account_type";
+  return scalingGrowth(spec.contributionScaling) === "none";
 }
 
 /** What a row's yearly amount follows: pay, IRS limit growth, or nothing (the same dollars). A

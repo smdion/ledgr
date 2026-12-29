@@ -22,6 +22,7 @@ import {
   RETIREMENT_BEHAVIOR_VALUES,
   CONTRIBUTION_SCALING_VALUES,
 } from "@/lib/config/enum-values";
+import { contributionScalingFor } from "@/lib/config/contribution-scaling";
 import {
   captureYearRollups,
   syncYearRollups,
@@ -119,6 +120,10 @@ export const accountProcedures = {
           .insert(schema.performanceAccounts)
           .values({
             ...input,
+            contributionScaling: contributionScalingFor(
+              input.accountType,
+              input.contributionScaling,
+            ),
             accountLabel,
             ownerPersonId: input.ownerPersonId ?? null,
             subType: input.subType ?? null,
@@ -171,6 +176,13 @@ export const accountProcedures = {
             .update(schema.performanceAccounts)
             .set({
               ...data,
+              // Left out, the edit keeps what's stored.
+              ...(data.contributionScaling && {
+                contributionScaling: contributionScalingFor(
+                  data.accountType,
+                  data.contributionScaling,
+                ),
+              }),
               accountLabel,
               ownerPersonId: data.ownerPersonId ?? null,
               subType: data.subType ?? null,

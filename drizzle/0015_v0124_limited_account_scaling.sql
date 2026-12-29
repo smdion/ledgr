@@ -1,0 +1,4 @@
+-- v0.12.4 contribution scaling of accounts with an IRS limit. No schema change: the entry keeps both
+-- journals in step. The converter in src/lib/db/migrate/v0124-limited-account-scaling.ts runs after
+-- this SQL and on restore of an older backup. A 401(k), 403(b), IRA or HSA stored as "Scales with
+-- salary" becomes "Grows with limits", which is how it has always grown. No figure moves.

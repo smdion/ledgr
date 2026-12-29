@@ -15,6 +15,7 @@ import {
 } from "@/lib/pure/engine/individual-accounts/ledger";
 import { decumulationPortfolioContributions } from "@/lib/pure/engine/projection-year-handlers/portfolio-contributions";
 import { contributionGrowth } from "@/lib/pure/engine";
+import { setsItsDollars } from "@/lib/pure/engine/contribution-projection";
 import { decumulationSpecContributions } from "@/lib/pure/engine/projection-year-handlers/decumulation-spec-contributions";
 import type { ContributionSpec } from "@/lib/pure/engine/types";
 import {
@@ -441,6 +442,13 @@ describe("contributionGrowth", () => {
     expect(contributionGrowth(row("brokerage", "fixed_amount"))).toBe(
       "irs_limits",
     );
+  });
+
+  it("only fixed dollars come ahead of the rows that share a slot by weight", () => {
+    expect(setsItsDollars({ contributionScaling: "fixed_dollars" })).toBe(true);
+    // As "scales_with_salary" did, which a limited account no longer stores.
+    expect(setsItsDollars({ contributionScaling: "fixed_amount" })).toBe(false);
+    expect(setsItsDollars({})).toBe(false);
   });
 
   it("scales_with_salary, or none stored: the account type decides", () => {

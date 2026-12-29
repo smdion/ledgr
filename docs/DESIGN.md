@@ -637,7 +637,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 - Take-home pay in a year one spouse has retired comes from the year's tax, not from withholding.
 - A plan that starts retired charges a conversion's Medicare surcharge once. A year notes when conversions cannot run because no brokerage can pay the tax.
-- "Scales with salary" goes as a choice for a 401(k), IRA or HSA amount. It stays for brokerage.
 - The Medicare surcharge reads retired years only.
 - Household brokerage money is taken from the parts by balance, not owner first.
 - The Salary Cap is in today's dollars. A lump sum in a retirement year covers that year's need first.
