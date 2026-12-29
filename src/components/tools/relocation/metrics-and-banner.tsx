@@ -253,8 +253,9 @@ function RecommendationBanner({
       <span className="font-semibold text-amber-800">Warning:</span>{" "}
       <span className="text-amber-700">
         No move year works. On the relocation budget, your money runs out, a
-        year&apos;s spending goes unmet, or a large purchase takes locked
-        retirement money. Spend less, save more, or retire later.
+        year&apos;s spending goes unmet, or a large purchase or your living
+        costs take locked retirement money. Spend less, save more, or retire
+        later.
       </span>
     </div>
   );
