@@ -2,15 +2,20 @@
 import { useState } from "react";
 import { FormError } from "@/components/ui/form-error";
 import { Badge } from "@/components/ui/badge";
+import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import type { PersonDraft } from "./wizard-state";
 import { FilingStatusQuestion } from "./filing-status-question";
 
 export function PeopleStep({
   people,
   setPeople,
+  filingStatus,
+  setFilingStatus,
 }: {
   people: PersonDraft[];
   setPeople: (p: PersonDraft[]) => void;
+  filingStatus: ReturnFilingStatus | null;
+  setFilingStatus: (status: ReturnFilingStatus | null) => void;
 }) {
   const [name, setName] = useState("");
   const [birthYear, setBirthYear] = useState("");
@@ -140,7 +145,7 @@ export function PeopleStep({
           Add Person
         </button>
       </div>
-      <FilingStatusQuestion />
+      <FilingStatusQuestion status={filingStatus} setStatus={setFilingStatus} />
     </div>
   );
 }

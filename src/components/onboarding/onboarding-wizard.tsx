@@ -3,6 +3,7 @@
 import { useState, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { Modal } from "@/components/ui/modal";
+import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import {
   FIRST_RETIREMENT_VALUES,
   type FirstRetirementValues,
@@ -45,6 +46,9 @@ export function OnboardingWizard({
     confirmPassword: "",
   });
   const [people, setPeople] = useState<PersonDraft[]>([]);
+  const [filingStatus, setFilingStatus] = useState<ReturnFilingStatus | null>(
+    null,
+  );
   const [jobs, setJobs] = useState<JobDraft[]>([]);
   const [retirement, setRetirement] = useState<FirstRetirementValues>(
     FIRST_RETIREMENT_VALUES,
@@ -98,10 +102,16 @@ export function OnboardingWizard({
     firstRun,
     utils,
     people,
+    filingStatus,
     retirement,
-    saveHousehold: (answers, onSaved) => {
+    saveHousehold: async (answers, onSaved) => {
+      // The People step can't be left without one.
+      if (filingStatus === null) return;
       onSaveStart();
-      return save({ people, jobs, taxDataSync, retirement: answers }, onSaved);
+      return save(
+        { people, filingStatus, jobs, taxDataSync, retirement: answers },
+        onSaved,
+      );
     },
     onComplete,
     currentStep,
@@ -138,6 +148,7 @@ export function OnboardingWizard({
         // Not while /login still offers the first admin: a look round would leave it open longer.
         demoAvailable={demoAvailable && firstRun.data?.adminNeeded === false}
         error={error}
+        filingStatus={filingStatus}
         goNext={goNext}
         handleRestore={handleRestore}
         isRestoring={isRestoring}
@@ -145,6 +156,7 @@ export function OnboardingWizard({
         people={people}
         retirement={retirement}
         setAdmin={setAdmin}
+        setFilingStatus={setFilingStatus}
         setJobs={setJobs}
         setPeople={setPeople}
         setRetirement={setRetirement}

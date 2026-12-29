@@ -4,6 +4,7 @@ import {
   firstRetirementProblem,
   type FirstRetirementValues,
 } from "@/components/retirement/first-retirement-settings";
+import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import type { PersonDraft, AdminDraft, Step } from "./wizard-state";
 import type { Dispatch, SetStateAction } from "react";
 
@@ -20,6 +21,7 @@ type WizardNavigationParts = {
   >;
   utils: ReturnType<typeof trpc.useUtils>;
   people: PersonDraft[];
+  filingStatus: ReturnFilingStatus | null;
   retirement: FirstRetirementValues;
   /** Saves everything entered, with or without the retirement answers, then calls `onSaved`. */
   saveHousehold: (
@@ -45,6 +47,7 @@ export function wizardNavigation({
   firstRun,
   utils,
   people,
+  filingStatus,
   retirement,
   saveHousehold,
   onComplete,
@@ -86,6 +89,8 @@ export function wizardNavigation({
       return "Complete all fields to continue";
     if (currentStep === "People" && people.length === 0)
       return "Add at least one household member to continue";
+    if (currentStep === "People" && filingStatus === null)
+      return "Choose how your household files its tax return to continue";
     if (currentStep === "Retiring") return firstRetirementProblem(retirement);
     return null;
   };

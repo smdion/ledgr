@@ -1,5 +1,6 @@
 import { WelcomeStep } from "@/components/onboarding/welcome-step";
 import type { PersonDraft, JobDraft, AdminDraft, Step } from "./wizard-state";
+import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import type { FirstRetirementValues } from "@/components/retirement/first-retirement-settings";
 import { AdminStep } from "./admin-step";
 import { PeopleStep } from "./people-step";
@@ -14,6 +15,7 @@ export type WizardBodyProps = {
   currentStep: Step;
   demoAvailable: boolean;
   error: string | null;
+  filingStatus: ReturnFilingStatus | null;
   goNext: () => Promise<void>;
   handleRestore: () => void;
   isRestoring: boolean;
@@ -21,6 +23,7 @@ export type WizardBodyProps = {
   people: PersonDraft[];
   retirement: FirstRetirementValues;
   setAdmin: Dispatch<SetStateAction<AdminDraft>>;
+  setFilingStatus: Dispatch<SetStateAction<ReturnFilingStatus | null>>;
   setJobs: Dispatch<SetStateAction<JobDraft[]>>;
   setPeople: Dispatch<SetStateAction<PersonDraft[]>>;
   setRetirement: Dispatch<SetStateAction<FirstRetirementValues>>;
@@ -35,6 +38,7 @@ export function WizardBody({
   currentStep,
   demoAvailable,
   error,
+  filingStatus,
   goNext,
   handleRestore,
   isRestoring,
@@ -42,6 +46,7 @@ export function WizardBody({
   people,
   retirement,
   setAdmin,
+  setFilingStatus,
   setJobs,
   setPeople,
   setRetirement,
@@ -63,7 +68,12 @@ export function WizardBody({
         <AdminStep admin={admin} setAdmin={setAdmin} />
       )}
       {currentStep === "People" && (
-        <PeopleStep people={people} setPeople={setPeople} />
+        <PeopleStep
+          people={people}
+          setPeople={setPeople}
+          filingStatus={filingStatus}
+          setFilingStatus={setFilingStatus}
+        />
       )}
       {currentStep === "Income" && (
         <IncomeStep people={people} jobs={jobs} setJobs={setJobs} />

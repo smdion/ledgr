@@ -7,10 +7,13 @@ import {
 } from "@/components/retirement/first-retirement-settings";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { type PersonDraft, type JobDraft } from "./wizard-state";
+import { SK_TAX_FILING_STATUS } from "@/lib/constants/settings-keys";
 import { w4BoxSetting } from "@/lib/pure/tax/filing-status";
+import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 
 type HouseholdDraft = {
   people: PersonDraft[];
+  filingStatus: ReturnFilingStatus;
   jobs: JobDraft[];
   taxDataSync: boolean;
   /** Null: that step was skipped, so no Retirement Profile is made. */
@@ -24,6 +27,7 @@ export function useHouseholdSave(
 ) {
   const [isSaving, setIsSaving] = useState(false);
   const utils = trpc.useUtils();
+  const saveSetting = trpc.settings.appSettings.upsert.useMutation();
   const createPerson = trpc.people.create.useMutation();
   const createJob = trpc.jobs.create.useMutation();
   const patchEntry = trpc.salaryProfile.patchEntry.useMutation();
@@ -33,7 +37,9 @@ export function useHouseholdSave(
   const saveFirstRetirement = useFirstRetirementSave();
 
   const saveAll = async (draft: HouseholdDraft) => {
-    const { people, jobs, taxDataSync, retirement } = draft;
+    const { people, filingStatus, jobs, taxDataSync, retirement } = draft;
+    const statusSetting = { key: SK_TAX_FILING_STATUS, value: filingStatus };
+    await saveSetting.mutateAsync(statusSetting);
     const createdPeopleIds: number[] = [];
     for (const person of people) {
       const created = await createPerson.mutateAsync(person);
@@ -66,10 +72,7 @@ export function useHouseholdSave(
     if (Object.keys(jobEntries).length > 0) {
       const profiles = await utils.salaryProfile.list.fetch();
       const baseline = profiles[0];
-      const settings = await utils.settings.appSettings.list.fetch();
-      const w4Box = w4BoxSetting(
-        settings.map((r) => ({ key: r.key, value: r.value })),
-      );
+      const w4Box = w4BoxSetting([statusSetting]);
       // One entry each: the profile's other entries stay as stored.
       if (baseline)
         for (const [jobId, entry] of Object.entries(jobEntries))

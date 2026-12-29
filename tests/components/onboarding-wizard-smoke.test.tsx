@@ -43,7 +43,6 @@ beforeEach(() => {
   setQuery("settings.getFirstRunState", { adminNeeded: false });
   // A fresh install has one baseline Salary Profile with no entries.
   setQuery("salaryProfile.list", [{ id: 1, name: "Baseline", salaries: {} }]);
-  setQuery("settings.appSettings.list", []);
   setQuery(VERDICT, {
     baseline: {
       holds: false,
@@ -94,13 +93,17 @@ function addJob(personIndex: string | null, employer: string, salary: string) {
   click(/add job/i);
 }
 
-/** Welcome to the Retirement step, with Robin alone and one job. */
+const files = (status: string) =>
+  fill(/^Filing status on your tax return$/, status);
+
+/** Welcome to the Retirement step, with Robin alone, filing single, and one job. */
 async function toRetirement() {
   click("Get Started");
   await waitFor(() =>
     expect(screen.getByText("Step 2 of 5")).toBeInTheDocument(),
   );
   addPerson("Robin", "1984");
+  files("Single");
   next();
   addJob(null, "Northwind Clinic", "98000");
   next();
@@ -148,7 +151,7 @@ describe("first-run setup", () => {
     fireEvent.change(confirm!, { target: { value: "Smoke-admin-pass-1" } });
     next();
 
-    // People: can't continue empty.
+    // People: can't continue empty, nor without a filing status.
     await waitFor(() =>
       expect(
         screen.getByRole("heading", { name: "Household Members" }),
@@ -159,6 +162,11 @@ describe("first-run setup", () => {
     expect(screen.getByRole("alert")).toBeInTheDocument();
     addPerson("Robin", "1984");
     addPerson("Sasha", "1986");
+    next();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Choose how your household files its tax return to continue",
+    );
+    files("MFJ");
     next();
 
     addJob("0", "Northwind Clinic", "98000");
@@ -190,6 +198,9 @@ describe("first-run setup", () => {
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
     expect(onSaveStart).toHaveBeenCalledTimes(1);
 
+    expect(mutationCalls("settings.appSettings.upsert")).toEqual([
+      { key: "tax_filing_status", value: "MFJ" },
+    ]);
     expect(mutationCalls("people.create")).toMatchObject([
       { name: "Robin", dateOfBirth: expect.stringMatching(/^1984/) },
       { name: "Sasha", dateOfBirth: expect.stringMatching(/^1986/) },
@@ -302,9 +313,6 @@ describe("first-run setup", () => {
   });
 
   it("each new job's W-4 box starts from the filing status the household gave", async () => {
-    setQuery("settings.appSettings.list", [
-      { id: 1, key: "tax_filing_status", value: "Single" },
-    ]);
     renderWizard();
     await toRetirement();
     click("Skip");

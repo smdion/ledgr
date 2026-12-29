@@ -82,9 +82,9 @@ test.describe("First run on an empty install", () => {
     await page.getByPlaceholder("Birth year").fill("1985");
     await page.getByRole("button", { name: "Add Person" }).click();
     await expect(page.getByText("(born 1985)")).toBeVisible();
-    // Without a filing status the last step asks for one instead of answering.
+    // The step can't be left without a filing status.
     await page
-      .getByLabel("Filing status on your tax return")
+      .getByLabel("Filing status on your tax return", { exact: true })
       .selectOption({ label: "Single" });
     await page.getByRole("button", { name: "Next" }).click();
 
