@@ -8,6 +8,7 @@ import {
 } from "@/components/contributions/contrib-period-toggle";
 import { showsMatch } from "@/components/contributions/shown-people";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
+import { MATCH_TRUE_UP_NOT_COVERED } from "@/lib/config/plan-exclusions";
 import type {
   AccountTypeSnapshot,
   PersonSnapshot,
@@ -83,6 +84,9 @@ export function EmployerMatchCard({
           ))}
         </tbody>
       </table>
+      <p className="text-caption text-faint mt-2">
+        {MATCH_TRUE_UP_NOT_COVERED}
+      </p>
     </Card>
   );
 }

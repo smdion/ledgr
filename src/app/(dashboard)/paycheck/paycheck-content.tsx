@@ -38,6 +38,7 @@ import { salaryEntryEdit } from "@/lib/db/shapes/salary-entry-edit";
 import type { SalaryEntryWrite } from "@/lib/db/shapes/salary-entry-write";
 import { toast } from "@/lib/hooks/use-toast";
 import { TaxYearChips } from "@/components/paycheck/tax-year-chips";
+import { STATE_TAX_NOT_COVERED } from "@/lib/config/plan-exclusions";
 
 export function PaycheckContent() {
   const user = useUser();
@@ -601,6 +602,9 @@ export function PaycheckContent() {
             />
           ))}
         </div>
+      )}
+      {views.length > 0 && (
+        <p className="text-caption text-faint mt-3">{STATE_TAX_NOT_COVERED}</p>
       )}
 
       <ContributionSnapshot />

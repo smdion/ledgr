@@ -7,6 +7,7 @@ import type { ComponentProps } from "react";
 import { render, screen } from "@testing-library/react";
 import { RelocationMetricsAndBanner } from "@/components/tools/relocation/metrics-and-banner";
 import type { MoveProblem } from "@/lib/config/relocation-reasons";
+import { STATE_TAX_NOT_COVERED } from "@/lib/config/plan-exclusions";
 
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 
@@ -73,6 +74,7 @@ describe("RelocationMetricsAndBanner", () => {
       screen.getByText(/Target: \$1,000,000\.00 → \$1,200,000\.00/),
     ).toBeInTheDocument();
     expect(screen.getByText("Portfolio at Retirement")).toBeInTheDocument();
+    expect(screen.getByText(STATE_TAX_NOT_COVERED)).toBeInTheDocument();
   });
 
   it("with no planned year, recommends the earliest move instead of judging a typed one", () => {

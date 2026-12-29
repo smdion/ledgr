@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { FilingStatusRow } from "@/components/taxes/filing-status-row";
 import { OtherJobsNotes } from "@/components/taxes/other-jobs-note";
 import { HelpTip } from "@/components/ui/help-tip";
+import { STATE_TAX_NOT_COVERED } from "@/lib/config/plan-exclusions";
 import {
   formatCurrency,
   formatDate,
@@ -159,6 +160,7 @@ export function TaxBreakdown({ data }: { data: PaycheckSummary }) {
             {maskAmountsInText(w)}
           </p>
         ))}
+        <p className="text-faint pt-1 text-xs">{STATE_TAX_NOT_COVERED}</p>
       </div>
     </Card>
   );

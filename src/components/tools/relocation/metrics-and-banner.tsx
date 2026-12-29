@@ -17,6 +17,7 @@ import {
   RELOCATION_METRIC_TIPS,
   relocationReasonText,
 } from "@/lib/config/display-labels/relocation";
+import { STATE_TAX_NOT_COVERED } from "@/lib/config/plan-exclusions";
 import { fiTargetNeed } from "@/lib/pure/net-worth/fi-target";
 import { gainLossTextColor, overUnderTextColor } from "@/lib/utils/colors";
 import { RELOCATION_COVERED_ARM } from "@/lib/config/display-labels";
@@ -106,6 +107,7 @@ export function RelocationMetricsAndBanner({
 
         <BalanceCard engineResult={engineResult} />
       </div>
+      <p className="text-faint text-xs">{STATE_TAX_NOT_COVERED}</p>
 
       {blended && engineResult ? (
         <BlendedBanner
