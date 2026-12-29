@@ -2,7 +2,7 @@
  *  Performance fill suggests, and the live year to date. Also the year's transactions. */
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
-import { loadFeedCoverage } from "@/server/services/sync/simplefin/sync";
+import { loadFeedCoverage } from "@/server/services/sync/simplefin/coverage";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { payCalendarDayOf } from "@/lib/utils/date";
 import { mixFor } from "@/lib/pure/investments/flow-suggestions";

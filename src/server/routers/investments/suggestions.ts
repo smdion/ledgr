@@ -12,7 +12,7 @@ import {
   getEmployerMatchSubType,
   isTaxFreeBucket,
 } from "@/lib/config/account-types";
-import { getTransactionCoverageStart } from "@/server/services/sync/simplefin/sync";
+import { getTransactionCoverageStart } from "@/server/services/sync/simplefin/coverage";
 import { addDays } from "@/lib/utils/date";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { mixFor } from "@/lib/pure/investments/flow-suggestions";

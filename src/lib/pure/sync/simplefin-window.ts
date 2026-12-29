@@ -1,19 +1,13 @@
 /**
- * SimpleFIN's transaction window: the start a sync asks for, the accounts
- * that hold it back, and the warning for days it can't send any more.
+ * SimpleFIN's transaction window: the start a sync asks for, and the accounts
+ * that hold it back.
  */
-import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { addDays } from "@/lib/utils/date";
-import { formatDate } from "@/lib/utils/format";
 import { MS_PER_DAY } from "@/lib/constants";
-import {
-  unsyncedWindowWarning,
-  windowGapWarning,
-} from "@/lib/config/display-labels";
 import { countsAsFeed } from "./simplefin-feeds";
 
 /** Re-request this many days before the last complete sync, so late-posting rows are caught. */
-const WINDOW_OVERLAP_DAYS = 5;
+export const WINDOW_OVERLAP_DAYS = 5;
 /**
  * SimpleFIN keeps 90 days of transactions and an exact 90 can already be capped,
  * so ask for a day less; a smaller reported limit wins.
@@ -74,29 +68,5 @@ export function outFeeds(
       countsAsFeed({ ...a, isIncluded: true }) &&
       (response.accountIdsWithErrors.includes(a.externalAccountId) ||
         missing.some((m) => m.id === a.id)),
-  );
-}
-
-/**
- * When the window starts after the days the last complete sync left to fetch
- * (a partly fetched first one included): one warning per feed out this sync,
- * or one naming only the days when none is out.
- */
-export function windowGapWarnings(
-  lastSyncedAt: Date | null,
-  windowStart: Date,
-  out: readonly { orgName: string; accountName: string }[],
-): string[] {
-  if (!lastSyncedAt) return [];
-  const wanted = lastSyncedAt.getTime() - WINDOW_OVERLAP_DAYS * MS_PER_DAY;
-  if (wanted >= windowStart.getTime()) return [];
-  const from = formatDate(calendarDateOf(new Date(wanted)), "medium");
-  const through = formatDate(
-    calendarDateOf(new Date(windowStart.getTime() - 1)),
-    "medium",
-  );
-  if (out.length === 0) return [unsyncedWindowWarning(from, through)];
-  return out.map((a) =>
-    windowGapWarning(`${a.orgName} ${a.accountName}`.trim(), from, through),
   );
 }

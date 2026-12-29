@@ -3,7 +3,7 @@
 // budget app (`BudgetApiService`), so it reads api_connections directly.
 
 import "server-only";
-import { eq, min } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { countsInLiveBalance } from "@/lib/pure/sync/simplefin-feeds";
 import { applyLoanFeedBalances } from "@/server/services/sync/loan-feed";
@@ -19,7 +19,6 @@ import {
 import {
   pruneSimplefinRequestLog,
   recordSimplefinRequest,
-  SIMPLEFIN_MANUAL_SYNC_MIN_GAP_MS,
   simplefinRequestRecorder,
   stopAtSimplefinQuota,
 } from "@/lib/simplefin/request-log";
@@ -27,12 +26,15 @@ import { ingestInvestmentData, type IngestSummary } from "./ingest";
 import { reidentifySimplefinAccounts } from "./reidentify";
 import { upsertSimplefinAccounts } from "./accounts";
 import {
-  DEFAULT_MAX_WINDOW_DAYS,
-  feedCoverageStart,
+  getWindowLimitDays,
+  INVESTMENTS_FIRST_SYNCED_AT_KEY,
+  WINDOW_LIMIT_KEY,
+} from "./coverage";
+import {
   outFeeds,
   transactionWindowStart,
-  windowGapWarnings,
 } from "@/lib/pure/sync/simplefin-window";
+import { windowGapWarnings } from "@/lib/pure/sync/simplefin-window-warnings";
 import { toDecimalColumn } from "@/lib/utils/math";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import type { Db, DbOrTx } from "@/lib/db";
@@ -49,8 +51,6 @@ type SimplefinSyncResult = {
   investments?: Omit<IngestSummary, "warnings">;
 };
 
-const WINDOW_LIMIT_KEY = "simplefin_window_limit_days";
-
 const LAST_ERROR_SETTING_KEY = "simplefin_last_error";
 const PARTIAL_SYNC_STATE_KEY = "simplefin_partial_sync_state";
 /** Same-day retry cap for a partial sync (an account silently missing), so a
@@ -59,7 +59,6 @@ const PARTIAL_SYNC_STATE_KEY = "simplefin_partial_sync_state";
 export const MAX_PARTIAL_SYNC_RETRIES_PER_DAY = 3;
 
 const INVESTMENTS_SYNCED_AT_KEY = "simplefin_investments_synced_at";
-const INVESTMENTS_FIRST_SYNCED_AT_KEY = "simplefin_investments_first_synced_at";
 
 /** When holdings and transactions were last stored completely, or null if never. */
 export async function getInvestmentsSyncedAt(db: Db): Promise<Date | null> {
@@ -86,88 +85,6 @@ async function setInvestmentsSyncedAt(db: Db, at: Date): Promise<void> {
     .insert(schema.appSettings)
     .values({ key: INVESTMENTS_FIRST_SYNCED_AT_KEY, value: at.toISOString() })
     .onConflictDoNothing();
-}
-
-/** When the household's first complete ingest ran, and the earliest day it asked for. */
-async function firstIngest(
-  db: DbOrTx,
-): Promise<{ at: Date; since: Date } | null> {
-  const rows = await db
-    .select({ value: schema.appSettings.value })
-    .from(schema.appSettings)
-    .where(eq(schema.appSettings.key, INVESTMENTS_FIRST_SYNCED_AT_KEY));
-  const value = rows[0]?.value;
-  if (typeof value !== "string") return null;
-  const at = new Date(value);
-  if (Number.isNaN(at.getTime())) return null;
-  const since = transactionWindowStart(null, at, await getWindowLimitDays(db));
-  return { at, since };
-}
-
-/**
- * The earliest day stored transactions are complete from: SimpleFIN's
- * 90-day window before the first complete ingest. Null before any ingest.
- */
-export async function getTransactionCoverageStart(
-  db: Db,
-): Promise<Date | null> {
-  return (await firstIngest(db))?.since ?? null;
-}
-
-/** The first day each feed's stored transactions reach (feedCoverageStart), by feed. Empty before
- *  any ingest. */
-export async function loadFeedCoverage(
-  db: DbOrTx,
-): Promise<Map<number, string>> {
-  const b = schema.simplefinAccountBalances;
-  const t = schema.investmentTransactions;
-  const [first, feeds, balances, sent] = await Promise.all([
-    firstIngest(db),
-    db
-      .select({ id: schema.simplefinAccounts.id })
-      .from(schema.simplefinAccounts),
-    db
-      .select({ id: b.simplefinAccountId, at: min(b.createdAt) })
-      .from(b)
-      .groupBy(b.simplefinAccountId),
-    db
-      .select({ id: t.simplefinAccountId, day: min(t.posted) })
-      .from(t)
-      .groupBy(t.simplefinAccountId),
-  ]);
-  if (first === null) return new Map();
-  // What the first sync stored was stored before the next one could start.
-  const nextSync = first.at.getTime() + SIMPLEFIN_MANUAL_SYNC_MIN_GAP_MS;
-  const connectedLater = new Map(
-    balances.flatMap(({ id, at }) =>
-      at && new Date(at).getTime() >= nextSync
-        ? [[id, calendarDateOf(new Date(at))] as const]
-        : [],
-    ),
-  );
-  const firstSent = new Map(sent.map(({ id, day }) => [id, day]));
-  return new Map(
-    feeds.map(({ id }) => [
-      id,
-      feedCoverageStart({
-        householdStart: calendarDateOf(first.since),
-        connectedLater: connectedLater.get(id) ?? null,
-        firstSent: firstSent.get(id) ?? null,
-      }),
-    ]),
-  );
-}
-
-/** How many days of history to request: the default, or less if the provider said its limit is lower. */
-export async function getWindowLimitDays(db: Db): Promise<number> {
-  const rows = await db
-    .select({ value: schema.appSettings.value })
-    .from(schema.appSettings)
-    .where(eq(schema.appSettings.key, WINDOW_LIMIT_KEY));
-  const stored = Number(rows[0]?.value);
-  return Number.isFinite(stored) && stored > 0
-    ? Math.min(DEFAULT_MAX_WINDOW_DAYS, stored)
-    : DEFAULT_MAX_WINDOW_DAYS;
 }
 
 /** Remember a lower limit the provider reported (one day inside it, like the default). */

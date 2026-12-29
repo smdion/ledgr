@@ -4,8 +4,8 @@ import {
   feedCoverageStart,
   outFeeds,
   transactionWindowStart,
-  windowGapWarnings,
 } from "@/lib/pure/sync/simplefin-window";
+import { windowGapWarnings } from "@/lib/pure/sync/simplefin-window-warnings";
 
 const LAST = new Date("2026-01-10T12:00:00Z");
 const NOW = new Date("2026-04-21T12:00:00Z");
