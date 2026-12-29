@@ -213,7 +213,7 @@ describe("capEffectiveContribs", () => {
       [{ ...out!, isActive: true } as never],
       [],
       60000,
-      { periodsPerYear: 12, salaryDivisor: 12 },
+      { periodsPerYear: 12, salaryDivisor: 12, paydays: 12 },
       { limits, ageAtYearEnd: 40 },
       0,
     );
@@ -488,7 +488,7 @@ describe("withLeftThisYear — engine year 0 for a job starting or ending this y
   // in answer-key-lm3y.test.ts.
 });
 
-// The paycheck's extra-check rule reads `cap` as "the row is in an IRS limit group".
+// The paycheck reads `cap` as "held to an IRS limit": such a row's money is exempt from FICA in full.
 describe("the cap pass gives a row a verdict exactly when its type has a limit group", () => {
   it.each(getAllCategories())("%s", (accountType) => {
     const [out] = capEffectiveContribs(

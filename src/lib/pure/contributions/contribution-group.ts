@@ -18,7 +18,7 @@ import {
   computeViewAwareAccountMetrics,
   type AccountViewMetrics,
 } from "./view-metrics";
-import type { ExtraPayday, ViewMode } from "./view-mode";
+import type { ViewMode } from "./view-mode";
 import { addMoney, type AccountMoney, NOTHING } from "./account-money-shares";
 import type { MoneySoFar } from "./money-so-far";
 import { noTaxSideMoney, type TaxSideMoney } from "./tax-side-money";
@@ -81,8 +81,6 @@ export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   fullMatchShareOfPay: number | null;
   /** Only on the line of an ended job, or of a contribution switched off (addPastMoneyLines). */
   endedJob?: true;
-  /** The part of its planned year and of its year-end an extra payday adds (addExtraPayday). */
-  extraPayday?: ExtraPayday;
 };
 
 /** The side of the cards' four-way tax split a row's money lands on: after-tax and HSA money is

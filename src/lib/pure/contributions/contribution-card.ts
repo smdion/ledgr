@@ -3,7 +3,6 @@ import { capMessage } from "@/lib/pure/contributions/contribution-caps";
 import { combinedCoverage } from "@/lib/pure/contributions/limit-coverage";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import type { ContributionGroupEntry } from "@/lib/pure/contributions/contribution-group";
-import { cardExtraPayday } from "@/lib/pure/contributions/extra-payday-money";
 import { soFarMarks } from "@/lib/pure/contributions/money-so-far";
 import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
 import { taxSidesByView } from "@/lib/pure/contributions/tax-side-money";
@@ -66,6 +65,5 @@ export function contributionCard(
     targetAnnual: e.targetAnnual,
     allocationPriority: e.allocationPriority,
     ...(e.endedJob && { endedJob: true }),
-    ...cardExtraPayday(e),
   };
 }

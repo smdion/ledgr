@@ -19,7 +19,7 @@ import {
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
 import { CapNote, ToMaxNote } from "./cap-note";
-import { savedIn, showsMatch, shownPeople } from "./shown-people";
+import { showsMatch, shownPeople } from "./shown-people";
 import { LimitBar } from "./limit-bar";
 import { isNotRecorded, SoFarMoney } from "./so-far-money";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
@@ -67,7 +67,6 @@ export function ContributionSnapshot() {
   const { people: activePeople, avgPeriodsPerYear } = shownPeople(
     people,
     viewMode,
-    period,
   );
   if (activePeople.length === 0 && jointAccountTypes.length === 0) return null;
 
@@ -83,7 +82,7 @@ export function ContributionSnapshot() {
   const householdMult = getContributionMultiplier(period, avgPeriodsPerYear);
 
   // Household totals: the savings rate reading's, with and without the match.
-  const { withMatch, withoutMatch, switches } = savedIn(reading.data, period);
+  const { withMatch, withoutMatch, switches } = reading.data;
   const { excludeMatch, includePortfolio } = switches;
   const groupTotal = (sv: HouseholdSavings, g: SavingsGroup) =>
     sv.groups.find((x) => x.group === g)?.total ?? 0;

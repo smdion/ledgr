@@ -3,7 +3,7 @@ import type {
   AccountViewMetrics,
   ViewAwareTotals,
 } from "@/lib/pure/contributions/view-metrics";
-import type { ExtraPayday, ViewMode } from "./view-mode";
+import type { ViewMode } from "./view-mode";
 import type { SoFarMarks } from "./money-so-far";
 import type { TaxSideMoney } from "./tax-side-money";
 
@@ -27,7 +27,6 @@ export type AccountTypeSnapshot = {
   views: Record<ViewMode, AccountViewMetrics>;
   soFar: SoFarMarks; // what is known of the `ytd` view's money
   isMaxedOut: boolean; // the type's money so far fills its limit, none of it estimated
-  extraPayday?: ExtraPayday; // the part of `views` an extra payday adds; absent when none does
   /** The percent-of-pay election (whole number, e.g. 15); null for fixed-amount contributions. */
   currentPctOfSalary: number | null;
   /** The percent of pay (whole number) that gets the full employer match;
@@ -79,7 +78,7 @@ export type PersonSnapshot = {
   totalCompensation: number | null;
   bonusGross: number;
   periodsPerYear: number;
-  checksThisYear: number; // the job's regular checks this tax year (no extra payday): the per-paycheck divisor
+  checksThisYear: number; // the job's checks this tax year: the per-paycheck divisor
   checksLeft: number;
   accountTypes: AccountTypeSnapshot[];
   perContribData: PerContributionData[];

@@ -14,7 +14,7 @@ import {
 import type { CapJob, JobYearPay } from "./job-year-pay";
 import { type MoneySoFar, markedSoFar, NOT_RECORDED } from "./money-so-far";
 import { rowCard } from "./row-pay";
-import { rowChecksLeft } from "./extra-check-room";
+import { rowChecksLeft } from "./row-checks";
 
 type Row = Parameters<typeof rowCard>[0] &
   Parameters<typeof rowChecksLeft>[0] &

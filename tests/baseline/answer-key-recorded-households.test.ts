@@ -119,27 +119,27 @@ describe("ws-h1: single, $58,000, biweekly, health $60 pre-tax, Roth 401(k) 6%",
 
 describe("ws-h3: married, one earner, $140,000, 401(k) 10%, health and HSA, bonus", () => {
   // Per check: 140,000 / 26 = 5,384.62; pre-tax health 200, 401(k)
-  // 538.46 and HSA 300 leave 4,346.16. Withholding: x 26 = 113,000.16;
-  // less 12,900 = 100,100.16; 2,480 + 12% x (100,100.16 - 44,100) =
-  // 9,200.02; / 26 = 353.85.
+  // 538.46 and HSA 288 leave 4,358.16. Withholding: x 26 = 113,312.16;
+  // less 12,900 = 100,412.16; 2,480 + 12% x (100,412.16 - 44,100) =
+  // 9,237.46; / 26 = 355.29.
   it("baseline/ws-h3-withholding [PAY-06]", () => {
     cents(
       check("ws-h3", "gross", "federalTaxableGross", "federalWithholding"),
       {
         gross: 5384.62,
-        federalTaxableGross: 4346.16,
-        federalWithholding: 353.85,
+        federalTaxableGross: 4358.16,
+        federalWithholding: 355.29,
       },
     );
   });
 
-  // FICA wages keep the 401(k): 5,384.62 - 200 - 300 = 4,884.62;
+  // FICA wages keep the 401(k): 5,384.62 - 200 - 288 = 4,896.62;
   // x 6.2% and x 1.45%.
   it("baseline/ws-h3-fica [PAY-04]", () => {
     cents(check("ws-h3", "ficaWages", "ficaSS", "ficaMedicare"), {
-      ficaWages: 4884.62,
-      ficaSS: 302.85,
-      ficaMedicare: 70.83,
+      ficaWages: 4896.62,
+      ficaSS: 303.59,
+      ficaMedicare: 71,
     });
   });
 
@@ -244,14 +244,14 @@ describe("ws-h6 and ws-h6s: retired, RMDs at flat returns", () => {
 
 describe("take-home per check foots to the lines shown", () => {
   // ws-h1: 2,230.77 - 60 - 176.65 - 134.59 - 31.48 - 133.85 = 1,694.20.
-  // ws-h3: 5,384.62 - 1,038.46 - 353.85 - 302.85 - 70.83 = 3,618.63.
+  // ws-h3: 5,384.62 - 1,026.46 - 355.29 - 303.59 - 71.00 = 3,628.28.
   it("baseline/ws-take-home-foots [PAY-13]", () => {
     cents(
       {
         wsH1: check("ws-h1", "netPay").netPay!,
         wsH3: check("ws-h3", "netPay").netPay!,
       },
-      { wsH1: 1694.2, wsH3: 3618.63 },
+      { wsH1: 1694.2, wsH3: 3628.28 },
     );
   });
 });

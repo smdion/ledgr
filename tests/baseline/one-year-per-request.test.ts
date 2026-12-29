@@ -219,9 +219,10 @@ describe(`one year per write: ${KEY}`, () => {
       ),
     );
     expect(saved).not.toMatch(/^threw/);
-    // 2026's 401(k) limit is $24,500: 60% of $140,000 is $59,500 over it.
+    // 2026's 401(k) limit is $24,500. The job pays 27 checks of $5,384.62, $145,384.62: 60% of it
+    // is $87,230.77, $62,730.77 over, and $24,500 is 16.85% of it.
     expect(refused).toBe(
-      "threw: Cameron 401k: $59,500 over the IRS limit — set it to at most 17.5% of pay.",
+      "threw: Cameron 401k: $62,731 over the IRS limit — set it to at most 16.85% of pay.",
     );
   });
 });

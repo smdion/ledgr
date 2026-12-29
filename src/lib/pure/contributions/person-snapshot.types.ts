@@ -27,7 +27,11 @@ export type PersonContributionAccountsInput<R extends ContributionAccountRow> =
           bonusDayOfMonth?: number | null;
         } & Pick<
           JobForPaycheckInput,
-          "payPeriod" | "anchorPayDate" | "startDate"
+          | "payPeriod"
+          | "anchorPayDate"
+          | "startDate"
+          | "endDate"
+          | "salaryDivisor"
         >)
       | null;
     person: { id: number; dateOfBirth: string };

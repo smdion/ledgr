@@ -66,7 +66,7 @@ import {
   newGroupEntry,
   taxSideOf,
 } from "@/lib/pure/contributions/contribution-group";
-import { addExtraPayday } from "@/lib/pure/contributions/extra-payday-money";
+import { salaryThisYear } from "@/lib/pure/contributions/this-year-amounts";
 import { splitYtdActuals } from "@/lib/pure/contributions/ytd-actuals";
 import { addPastMoneyLines } from "@/lib/pure/contributions/ended-job-lines";
 import { switchedOffRows } from "@/lib/pure/contributions/switched-off-rows";
@@ -360,7 +360,6 @@ export async function computeContributionSummary(
           };
         }
         addRowMoney(entry, rawContribution, rowSoFar, yearEnd);
-        addExtraPayday(entry, money, yearEnd);
         const pyAmount =
           rawContribution.priorYearContribYear === priorYear
             ? toNumber(rawContribution.priorYearContribAmount)
@@ -408,7 +407,7 @@ export async function computeContributionSummary(
         rawContribs,
         resolveContributionLimit,
         categoryMap,
-        yearPay ? yearPay.salary * (yearPay.share ?? 1) : 0, // the salary on this year's contribution periods
+        yearPay ? salaryThisYear(yearPay) : 0,
         inPriorYearWindow,
         resolveContributionPriorYearLimit,
         household,

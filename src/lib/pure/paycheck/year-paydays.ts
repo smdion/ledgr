@@ -41,12 +41,11 @@ export function checkShare(checks: number, divisor: number): number {
 }
 
 /** A job's year of checks as its contributions read it: the pay schedule's periods (a year of
- *  contribution money) and the salary divisor (each check's share of the salary). */
+ *  per-check amounts), the salary divisor (each check's share of the salary) and the paydays. */
 export type CheckBasis = {
   periodsPerYear: number;
   salaryDivisor: number;
-  /** The year's paydays; absent: the periods (no check past them). */
-  paydays?: number;
+  paydays: number;
 };
 
 export function checkBasis(

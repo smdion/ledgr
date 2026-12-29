@@ -1,5 +1,5 @@
-/** Where a job's monthly rows stop (jobChecksLeft's `lastMonth`), in the cap pass's unit: 12 × the
- *  job's last check over the schedule's year of checks. And a row's year from its first paid day
+/** Where a job's monthly rows stop (jobChecksLeft's `lastMonth`): 12 × the job's last check over the
+ *  year's paydays. And a row's year from its first paid day
  *  (rowYearFromStart). Invented dates only. */
 import { describe, expect, it } from "vitest";
 import {
@@ -29,17 +29,17 @@ describe("a row's year from the first day it is paid, 27 biweekly paydays from J
     endDate: null,
     payPeriod: "biweekly" as const,
   };
-  const share = (startsOn: string | null, everyCheck?: number) =>
-    rowYearFromStart(job, AS_OF, 26, startsOn, everyCheck).checksLeft;
+  const share = (startsOn: string | null, covered?: number) =>
+    rowYearFromStart(job, AS_OF, 26, startsOn, covered).checksLeft;
 
-  it("a row an extra payday adds to plans all 27 checks; another plans 26", () => {
+  it("a percent of a salary paid over 26 plans 27/26; an amount spread over the 27, all of it", () => {
     expect(share(null, 26)).toBeCloseTo(27 / 26, 10);
-    expect(share(null)).toBe(1);
+    expect(share(null, 27)).toBe(1);
   });
 
   it("paid from July 1: the 14 checks after June 30's 13", () => {
     expect(share("2026-07-01", 26)).toBeCloseTo(14 / 26, 10);
-    expect(share("2026-07-01")).toBeCloseTo(13 / 26, 10);
+    expect(share("2026-07-01", 27)).toBeCloseTo(14 / 27, 10);
   });
 });
 
@@ -71,9 +71,13 @@ describe("a job's last month", () => {
     );
   });
 
-  it("a 27-payday year counts 26, as the cap pass does", () => {
-    // From Thursday January 1, 2026 the 27th payday is December 31.
+  it("a 27-payday year counts all 27", () => {
+    // From Thursday January 1, 2026 the 27th payday is December 31, and July 2 is the 14th.
     expect(lastMonth("biweekly", "2026-12-31", "2026-01-01")).toBe(12);
+    expect(lastMonth("biweekly", "2026-07-02", "2026-01-01")).toBeCloseTo(
+      (12 * 14) / 27,
+      10,
+    );
   });
 
   it("weekly from Friday January 2: 23 Fridays by Jun 10, of 52", () => {

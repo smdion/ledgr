@@ -1,9 +1,9 @@
 /** Which payroll money reduces federal taxable wages, and which FICA wages. */
 import type { PaycheckInput } from "./paycheck.types";
-import { moneyCarryingChecks } from "./job-last-check";
+import { spreadChecks } from "./job-last-check";
 
-/** A check's payroll money that isn't FICA wages: up to the FICA-exempt cap over the checks that
- *  carry it; 0 when it is FICA wages (cap null) or not payroll-deducted. */
+/** A check's payroll money that isn't FICA wages: up to the FICA-exempt cap over the job's checks;
+ *  0 when it is FICA wages (cap null) or not payroll-deducted. */
 export function regularFicaExemptPerPeriod(
   ca: PaycheckInput["contributionAccounts"][number],
   input: PaycheckInput,
@@ -15,8 +15,7 @@ export function regularFicaExemptPerPeriod(
   // No cap to spread, so no checks to count: counting walks the year's paydays, and a
   // Simulation asks this in every working year of every trial.
   if (cap === Infinity) return ca.perPeriodContribution;
-  const checks = moneyCarryingChecks(ca, input);
-  return Math.min(ca.perPeriodContribution, cap / checks);
+  return Math.min(ca.perPeriodContribution, cap / spreadChecks(input));
 }
 
 /** Pre-tax treatments: traditional 401k ('pre_tax') and HSA ('hsa') both reduce taxable income. */

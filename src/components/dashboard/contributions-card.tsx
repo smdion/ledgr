@@ -29,11 +29,7 @@ import {
 import { JointAccountBar } from "../contributions/joint-account-bar";
 import { isNotRecorded, SoFarMoney } from "../contributions/so-far-money";
 import { ToMaxNote } from "../contributions/cap-note";
-import {
-  savedIn,
-  showsMatch,
-  shownPeople,
-} from "../contributions/shown-people";
+import { showsMatch, shownPeople } from "../contributions/shown-people";
 import {
   getAllCategories,
   getAccountTypeConfig,
@@ -83,7 +79,6 @@ function ContributionsCardImpl() {
   const { people, avgPeriodsPerYear } = shownPeople(
     data?.people ?? [],
     viewMode,
-    period,
   );
 
   // The joint accounts with the view's money in place of the planned year's.
@@ -92,7 +87,7 @@ function ContributionsCardImpl() {
     ...a.views[viewMode],
   }));
   // Footer totals: the savings rate reading's, with and without the match.
-  const { withMatch, withoutMatch, switches } = savedIn(reading.data, period);
+  const { withMatch, withoutMatch, switches } = reading.data;
   const { excludeMatch, includePortfolio } = switches;
   const groupTotal = (sv: HouseholdSavings, g: SavingsGroup) =>
     sv.groups.find((x) => x.group === g)?.total ?? 0;

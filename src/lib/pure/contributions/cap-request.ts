@@ -35,7 +35,7 @@ import {
   thisYearJobPay,
 } from "@/lib/pure/household/compensation";
 import { jobCheckShare, rowYearLeft } from "@/lib/pure/paycheck/job-last-check";
-import { everyCheckOf, isPaidByCheck, rowChecksLeft } from "./extra-check-room";
+import { isPaidByCheck, rowChecksLeft, rowCoveredChecks } from "./row-checks";
 import { jobEarningLines } from "@/lib/pure/paycheck/paycheck-lines";
 import {
   type PayCalendarDay,
@@ -94,8 +94,8 @@ function coveredMonths(
 }
 
 /** The pass's this-year input (415(c), 219: this year's pay, Reg. 1.415(c)-2(e)): every job held in
- *  the tax year, current ones first, its pay on its checks this year (payOnYearChecks); each person's
- *  HSA months; and RowChecks' `rowShares` for rows an extra payday adds to (everyCheckOf). */
+ *  the tax year, current ones first, its pay on its checks this year (payOnYearChecks); and each
+ *  person's HSA months. */
 function thisYearInput(
   rows: readonly CapPassRow[],
   household: CapRequestHousehold,
@@ -124,15 +124,7 @@ function thisYearInput(
     const months = coveredMonths(rows, ordered, p.id, taxYear);
     return months === WHOLE_YEAR ? p : { ...p, coveredMonths: months };
   });
-  const rowShares = new Map<number, number>();
-  for (const r of rows) {
-    const job = ordered.find((j) => j.id === r.jobId);
-    const everyCheck = everyCheckOf(r, job, asOf);
-    if (!job?.payPeriod || everyCheck === undefined) continue;
-    const every = jobCheckShare(job, job.payPeriod, asOf, { everyCheck });
-    rowShares.set(r.id, every.share);
-  }
-  return { activeJobs: ordered, jobSalaries, people, rowShares };
+  return { activeJobs: ordered, jobSalaries, people };
 }
 
 /** The request's jobs held on its date in its tax year (else on Dec 31) and each job's pay
@@ -238,17 +230,16 @@ export function partYearJob<J extends JobRef & JobLike>(
   return row.jobId === null && ends ? undefined : job;
 }
 
-/** A row's year still to come (rowYearLeft) on the job whose checks it counts (partYearJob), an
- *  extra payday counted for a row it adds to (everyCheckOf). */
+/** A row's year still to come (rowYearLeft) on the job whose checks it counts (partYearJob). */
 export function yearLeft(
-  row: Parameters<typeof rowPaySchedule>[0] &
-    Parameters<typeof everyCheckOf>[0],
+  row: Parameters<typeof rowPaySchedule>[0],
   jobs: readonly CapJob[],
   asOf: PayCalendarDay,
   periodsPerYear: number,
 ) {
   const job = partYearJob(row, jobs, asOf.getFullYear());
-  return rowYearLeft(job, asOf, periodsPerYear, everyCheckOf(row, job, asOf));
+  const covered = rowCoveredChecks(row, job, asOf);
+  return rowYearLeft(job, asOf, periodsPerYear, covered);
 }
 
 /** The jobs that ended this year before the date, with their pay, and their rows. */
@@ -282,15 +273,14 @@ export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
   const heldJobs = [...jobs, ...ended.pay.map((js) => js.job)];
   const input = thisYearInput(counted, household, heldJobs, asOf, jobs, payOf);
   // A row with no job of its own, paid by the check, runs on the checks its person's job pays.
-  const rowShares = new Map(input.rowShares);
+  const rowChecks = new Map<number, number>();
   for (const r of rows) {
     const job = r.jobId === null ? partYearJob(r, jobs, year) : undefined;
     if (!job?.payPeriod || !isPaidByCheck(r)) continue;
-    const held = heldInYear(job, year);
-    const { share } = jobCheckShare(job, job.payPeriod, asOf);
-    rowShares.set(r.id, held ? share : 0);
+    const { total } = jobCheckShare(job, job.payPeriod, asOf);
+    rowChecks.set(r.id, heldInYear(job, year) ? total : 0);
   }
-  const context = { ...household, ...input, rowShares };
+  const context = { ...household, ...input, rowChecks };
   const thisYear = capEffectiveContribs(counted, context);
   return rows.map((r, k) => {
     const job = partYearJob(r, jobs, year);

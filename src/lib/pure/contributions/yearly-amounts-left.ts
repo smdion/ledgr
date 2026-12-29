@@ -11,8 +11,8 @@ import type { PayCalendarDay } from "@/lib/utils/date";
 import { safeDivide, sumBy } from "@/lib/utils/math";
 import type { AccountMoney } from "./account-money-shares";
 import { partYearJob, yearLeft } from "./cap-request";
-import { everyCheckOf } from "./extra-check-room";
 import type { CapJob } from "./job-year-pay";
+import { rowCoveredChecks } from "./row-checks";
 import { rowPaySchedule } from "./row-pay";
 import type { RowYearMoney } from "./year-money";
 
@@ -65,9 +65,9 @@ export function yearPlansByAccount(
     });
     // Its money covers the checks its job pays this year; `remaining` is of a whole year's.
     const job = partYearJob(row, activeJobs, asOf.getFullYear());
-    const everyCheck = everyCheckOf(row, job, asOf);
+    const covered = rowCoveredChecks(row, job, asOf);
     const yearShare = job?.payPeriod
-      ? jobCheckShare(job, job.payPeriod, asOf, { everyCheck }).share
+      ? jobCheckShare(job, job.payPeriod, asOf, { covered }).share
       : 1;
     const toCome = safeDivide(remaining, yearShare, 0);
     // The bonus check's part is to come until its payday (unknown date: like the paychecks).

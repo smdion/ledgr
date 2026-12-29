@@ -8,8 +8,8 @@ import {
   heldInYear,
   partYearJob,
 } from "@/lib/pure/contributions/cap-request";
-import { everyCheckOf } from "@/lib/pure/contributions/extra-check-room";
 import type { CapJob } from "@/lib/pure/contributions/job-year-pay";
+import { rowCoveredChecks } from "@/lib/pure/contributions/row-checks";
 import { listActiveContributionAccounts } from "@/server/data/contribution-accounts";
 import { getAllPeople, listJobs } from "@/server/data/people";
 import { readsOf, type Reads } from "@/server/data/request-scope";
@@ -107,7 +107,7 @@ function paysFrom(
 }
 
 /** Of a row's yearly amount, the share to come after `asOf`, as Contributions' Year-end estimate has
- *  it (partYearJob, everyCheckOf), and one paycheck's (`step`). `onJob`: that share, and all of it from
+ *  it (partYearJob, rowCoveredChecks), and one paycheck's (`step`). `onJob`: that share, and all of it from
  *  the job's first day (`planned`), on the checks of the job that pays it. */
 function yearShares(
   c: MixRow,
@@ -129,8 +129,10 @@ function yearShares(
     ? (job ?? allJobs.find((j) => j.id === c.jobId)) // one not started yet, too
     : undefined;
   const startsOn = payer ? paysFrom(c, payer, allJobs, asOf) : null;
+  const coveredOn = (schedule: typeof engineJob) =>
+    rowCoveredChecks(c, schedule, asOf);
   const left = (schedule: typeof engineJob) => ({
-    ...rowYearLeft(schedule, asOf, payPeriods, everyCheckOf(c, schedule, asOf)),
+    ...rowYearLeft(schedule, asOf, payPeriods, coveredOn(schedule)),
     monthsElapsed: monthsDoneYtd(asOf, latestContributionDay),
   });
   const engineLeft = left(engineJob);
@@ -139,7 +141,7 @@ function yearShares(
     asOf,
     payPeriods,
     startsOn,
-    everyCheckOf(c, payingJob, asOf),
+    coveredOn(payingJob),
   );
   // The bonus check's part is still to come until its payday (unknown date: like the paychecks).
   const bonusDate = job ? jobBonusPayday(job, asOf) : null;

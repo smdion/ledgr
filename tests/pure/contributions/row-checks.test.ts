@@ -1,0 +1,209 @@
+/** A year of 27 biweekly paydays: every payday is an ordinary check, so a percent or a per-check
+ *  amount is taken 27 times, an IRS limit holds across the 27, and an amount typed for the year is
+ *  spread over them. Worked by hand from the pay calendar: Thursday January 1, 2026, then every 14
+ *  days to Thursday December 31. */
+import { describe, expect, it } from "vitest";
+import { capForRequestWithYearMoney } from "@/lib/pure/contributions/cap-request";
+import { buildContribAccounts } from "@/lib/pure/contributions/paycheck-accounts";
+import { coveredChecks } from "@/lib/pure/contributions/row-checks";
+import { cents } from "../../fixtures/answer-key";
+import { salaryEntry } from "../../helpers/salary-entry";
+import { shippedLimits } from "../../helpers/tax-data";
+
+/** A row's money this year at a $78,000 biweekly job ($3,000 a check) paid from `firstPayday`. */
+const moneyThisYear = (
+  over: Record<string, unknown>,
+  firstPayday?: string,
+  terms?: { salaryDivisor: "paydays" },
+) => {
+  const { employee, match } = rowsThisYear([over], firstPayday, terms)[0]!;
+  return { employee, match };
+};
+
+/** Each row's money this year at that job, with `terms` over the job's own, and its check. */
+function rowsThisYear(
+  overs: Record<string, unknown>[],
+  firstPayday = "2026-01-01",
+  terms: { salaryDivisor?: "paydays" } = {},
+) {
+  const job = {
+    id: 1,
+    personId: 1,
+    payPeriod: "biweekly" as const,
+    anchorPayDate: firstPayday,
+    startDate: "2020-01-01",
+    endDate: null,
+    isSpeculative: false,
+    bonusMonth: null,
+    bonusDayOfMonth: null,
+    ...terms,
+  };
+  const rows = overs.map((over, i) => ({
+    id: i + 1,
+    personId: 1,
+    jobId: 1 as number | null,
+    performanceAccountId: null,
+    accountType: "401k",
+    subType: null,
+    label: null,
+    parentCategory: "Retirement",
+    contributionMethod: "percent_of_salary" as const,
+    contributionValue: "10",
+    taxTreatment: "pre_tax" as const,
+    employerMatchType: "percent_of_contribution" as const,
+    employerMatchValue: "15",
+    employerMatchRate: null,
+    employerMaxMatchPct: "0.10",
+    employerMatchTaxTreatment: "pre_tax" as const,
+    hsaCoverageType: null,
+    isPayrollDeducted: true,
+    fromBonus: false,
+    ownership: "individual" as const,
+    ...over,
+  }));
+  const limits = shippedLimits(2026);
+  const household = {
+    people: [{ id: 1, birthYear: 1990 }],
+    limits,
+    filingStatus: "Single",
+    taxYear: 2026,
+    asOf: new Date(2026, 4, 15),
+    earnings: [],
+  };
+  const entry = salaryEntry({ salary: 78_000, anchorPayDate: firstPayday });
+  const pass = capForRequestWithYearMoney(
+    rows,
+    household,
+    [job],
+    new Map([[1, entry]]),
+    new Map(),
+  );
+  const money = pass.yearMoney();
+  const paydays = firstPayday === "2026-01-01" ? 27 : 26;
+  const salaryDivisor = terms.salaryDivisor === "paydays" ? paydays : 26;
+  const accounts = buildContribAccounts(
+    pass.rows,
+    [],
+    78_000,
+    { periodsPerYear: 26, salaryDivisor, paydays },
+    { limits, ageAtYearEnd: 36 },
+  );
+  return pass.rows.map((row, i) => {
+    const { employee, match } = money.get(row.id)!;
+    const { perPeriodContribution, annualContribution } = accounts[i]!;
+    return {
+      employee,
+      match,
+      perCheck: perPeriodContribution,
+      year: annualContribution,
+      overBy: row.cap?.overBy ?? 0,
+    };
+  });
+}
+
+const noMatch = { employerMatchType: null, employerMatchValue: null };
+const perCheck = (value: string) => ({
+  contributionMethod: "fixed_per_period",
+  contributionValue: value,
+  ...noMatch,
+});
+
+describe("contrib/27-paydays [PAY-22] a year of 27 biweekly paydays (January 1 to December 31, 2026)", () => {
+  it("a 401(k) percent comes out of all 27 checks, its match too", () => {
+    // 10% of 3,000 = 300 a check × 27 = 8,100; 15% of it = 1,215.
+    cents(moneyThisYear({}), { employee: 8100, match: 1215 });
+  });
+
+  it("an HSA at $100 a check: 2,700", () => {
+    const hsa = { accountType: "hsa", taxTreatment: "hsa", ...perCheck("100") };
+    cents(moneyThisYear(hsa), { employee: 2700, match: 0 });
+  });
+
+  it("an IRA paid from the bank each payday, tied to no job: 50 × 27 = 1,350", () => {
+    const ira = {
+      jobId: null,
+      accountType: "ira",
+      isPayrollDeducted: false,
+      ...perCheck("50"),
+    };
+    cents(moneyThisYear(ira), { employee: 1350, match: 0 });
+  });
+
+  it("a payroll brokerage row counts the same 27", () => {
+    const brokerage = { accountType: "brokerage", taxTreatment: "after_tax" };
+    cents(moneyThisYear(brokerage), { employee: 8100, match: 1215 });
+  });
+
+  it("the limit holds across 27 checks: $925 each is 24,975, so the year stops at 24,500", () => {
+    // 26 × 925 = 24,050 is under the limit; the 27th check goes past it, by 475. Every check then
+    // takes the same: 24,500 ÷ 27 = 907.41, the last one too.
+    const [row] = rowsThisYear([perCheck("925")]);
+    cents(row!, {
+      employee: 24_500,
+      match: 0,
+      perCheck: 907.41,
+      year: 24_500,
+      overBy: 475,
+    });
+  });
+
+  it("an amount set for the year stays as entered, spread over the 27", () => {
+    // 6,000 ÷ 27 = 222.22 a check.
+    const yearly = { contributionMethod: "fixed_annual", ...noMatch };
+    const [row] = rowsThisYear([{ ...yearly, contributionValue: "6000" }]);
+    cents(row!, {
+      employee: 6000,
+      match: 0,
+      perCheck: 222.22,
+      year: 6000,
+      overBy: 0,
+    });
+  });
+
+  it("a monthly row matched with it: one match, on the pay of all 27 checks", () => {
+    // 10% of 78,000 ÷ 26 × 27 = 8,100, and 100 × 12 = 1,200: 9,300 put in. The match counts at
+    // most 10% of the 81,000 paid = 8,100; 15% of it = 1,215.
+    const monthly = { contributionMethod: "fixed_monthly" };
+    const rows = rowsThisYear([{}, { ...monthly, contributionValue: "100" }]);
+    expect(rows.map((r) => Math.round(r.employee))).toEqual([8100, 1200]);
+    expect(rows[0]!.match + rows[1]!.match).toBeCloseTo(1215, 2);
+  });
+
+  it("$300 a check, the salary over the year's 27 paydays: matched on that salary", () => {
+    // 300 × 27 = 8,100. The checks pay 78,000 ÷ 27 × 27 = 78,000, so the match counts at most
+    // 7,800; 15% of it = 1,170.
+    const each = {
+      contributionMethod: "fixed_per_period",
+      contributionValue: "300",
+    };
+    const money = moneyThisYear(each, undefined, { salaryDivisor: "paydays" });
+    cents(money, { employee: 8100, match: 1170 });
+  });
+
+  it("a year of 26 paydays: 26 checks", () => {
+    const money = moneyThisYear({}, "2026-01-02");
+    cents(money, { employee: 7800, match: 1170 });
+  });
+});
+
+describe("coveredChecks: the checks a row's yearly money covers", () => {
+  const basis = { periodsPerYear: 26, salaryDivisor: 26, paydays: 27 };
+  it.each([
+    ["percent_of_salary", 26],
+    [null, 26],
+    ["fixed_per_period", 26],
+    ["fixed_monthly", 27],
+    ["fixed_annual", 27],
+  ] as const)("%s: %s", (contributionMethod, checks) => {
+    expect(coveredChecks({ contributionMethod }, basis)).toBe(checks);
+  });
+
+  it("the salary over the paydays: a percent covers 27, a per-check amount still 26", () => {
+    const byPaydays = { ...basis, salaryDivisor: 27 };
+    const covered = (
+      contributionMethod: "percent_of_salary" | "fixed_per_period",
+    ) => coveredChecks({ contributionMethod }, byPaydays);
+    expect(covered("percent_of_salary")).toBe(27);
+    expect(covered("fixed_per_period")).toBe(26);
+  });
+});

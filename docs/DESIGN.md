@@ -231,9 +231,8 @@ Performance, Net Worth and Historical show the record alone. The Paycheck page's
 
 - The save check and the Auto Maximize card price every check of the year, past ones too, at today's rate. They count an ended job's planned money, but not what is recorded as gone in.
 - After a job change, the one yearly 401(k) limit counts the old job's planned contribution, not what is recorded as gone in. An old contribution that is switched off or not entered is not counted.
-- A biweekly year with a 27th payday takes no contribution to a limited account from that check. A payroll contribution with no IRS limit, such as an ESPP, is still taken.
 
-All three are in [Not true yet](#not-true-yet).
+Both are in [Not true yet](#not-true-yet).
 
 ## Performance, snapshots and closing a year
 
@@ -657,7 +656,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 - Setup asks for Social Security. Until it is answered, the retirement answer is marked "Social Security not entered".
 - A new brokerage account asks for its category when it is created.
-- A 27th biweekly payday is an ordinary paycheck.
 
 **A tax year is whole, or it is not used**
 

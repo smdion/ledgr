@@ -168,6 +168,19 @@ describe("materializeExtraPaycheckSavings", () => {
     expect(Number(rows[0]!.amount)).toBe(1000);
   });
 
+  it("a month with its own splits is written with no rule covering it; a month with neither isn't", async () => {
+    updateRouting({
+      rules: [{ from: "2028-01", to: null, splits: [{ goalId, pct: 100 }] }],
+      overrides: [{ month: "2026-07", splits: [{ goalId, pct: 100 }] }],
+      baseNetPayPerCheck: 1000,
+    });
+    await materializeExtraPaycheckSavings(ctx.db as never, new Date());
+    const rows = ruleRows();
+    expect(rows.map((r) => [r.transactionDate, Number(r.amount)])).toEqual([
+      ["2026-07-01", 1000],
+    ]);
+  });
+
   it("materializes nothing for a job paused via the Savings/Budget toggle (enabled: false), and cleans up rows from a prior enabled run", async () => {
     // First confirm rows exist while enabled (today's default).
     await materializeExtraPaycheckSavings(ctx.db as never, new Date());

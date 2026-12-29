@@ -319,7 +319,7 @@ describe("employer match — each account's own election", () => {
       ],
       [],
       SALARY,
-      { periodsPerYear: 26, salaryDivisor: 26 },
+      { periodsPerYear: 26, salaryDivisor: 26, paydays: 26 },
       { limits: LIMITS, ageAtYearEnd: 40 },
       BONUS,
     );
