@@ -20,6 +20,7 @@ import {
   resetTrpcMock,
   setMutationResult,
   setQuery,
+  setQueryState,
 } from "./trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
@@ -198,6 +199,10 @@ beforeEach(() => {
     { id: 2, personId: 2, employerName: "Harbor Schools" },
   ]);
   setQuery("settings.scenarios.list", []);
+  setQuery("contributionProfile.getComparisonData", {
+    profiles: [],
+    accounts: [],
+  });
 });
 
 describe("ContributionProfileManager smoke", () => {
@@ -214,6 +219,16 @@ describe("ContributionProfileManager smoke", () => {
     expect(screen.getByText("Dana 401(k)")).toBeInTheDocument();
     expect(screen.getByText("Eli 403(b)")).toBeInTheDocument();
     expect(screen.getByText("Dana Roth IRA")).toBeInTheDocument();
+  });
+
+  // The switch warns from these: the profiles' entries, and which one is active.
+  it.each([
+    "contributionProfile.getComparisonData",
+    "settings.appSettings.list",
+  ] as const)("offers no switch while %s is loading", (path) => {
+    setQueryState(path, { isLoading: true });
+    renderManager();
+    expect(screen.queryByRole("button", { name: /activate/i })).toBeNull();
   });
 
   it("manager: activating another profile writes the active-profile setting", async () => {

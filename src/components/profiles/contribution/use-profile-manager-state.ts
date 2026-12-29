@@ -12,8 +12,13 @@ export function useProfileManagerState() {
     useActiveContributionProfile();
   const profilesQuery = trpc.contributionProfile.list.useQuery();
   const { data: profiles } = profilesQuery;
-  const { data: compareData } =
-    trpc.contributionProfile.getComparisonData.useQuery();
+  // What the switch warning reads: every profile's entries, and the saved setting naming the
+  // active one. No switch is offered before both are in.
+  const compareQuery = trpc.contributionProfile.getComparisonData.useQuery();
+  const { data: compareData } = compareQuery;
+  const settingsQuery = trpc.settings.appSettings.list.useQuery(undefined, {
+    staleTime: 60_000,
+  });
   const [selectedProfileId, setSelectedProfileId] = useState<number | null>(
     null,
   );
@@ -83,6 +88,8 @@ export function useProfileManagerState() {
     profiles,
     profilesQuery,
     compareData,
+    compareQuery,
+    settingsQuery,
     setSelectedProfileId,
     creatingNew,
     setCreatingNew,
