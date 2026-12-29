@@ -117,11 +117,12 @@ describe("addPastMoneyLines", () => {
     expect(line!.views.blended.pctOfSalaryToMax).toBeNull();
   });
 
-  it("counts toward the type's one limit so far and at Year-end, not in Projected", () => {
+  it("counts toward the type's one limit in every view", () => {
     const [card] = cards(soFar);
     expect(card!.views.ytd.fundingPct).toBeCloseTo(3500 / 20_000, 10);
     expect(card!.views.blended.fundingPct).toBeCloseTo(7500 / 20_000, 10);
-    expect(card!.views.projected.fundingPct).toBeCloseTo(6000 / 20_000, 10);
+    // The $6,000 this year at the new job, and the $1,500 the old one took.
+    expect(card!.views.projected.fundingPct).toBeCloseTo(7500 / 20_000, 10);
   });
 
   it("leaves room for a spouse's money on a shared HSA limit when only the ended job paid one", () => {

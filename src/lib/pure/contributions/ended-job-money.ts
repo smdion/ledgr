@@ -5,7 +5,8 @@ import type { ViewMode } from "./view-mode";
  *  (addPastMoneyLines). */
 type Card = { endedJob?: true | undefined };
 
-/** The cards a view shows. Projected is the current jobs' year, so no ended job's line. */
+/** The cards a view shows. Projected is the current jobs' year, so no ended job's line;
+ *  its money still counts toward the limit there (typeSums). */
 export function cardsIn<C extends Card>(
   cards: readonly C[],
   viewMode: ViewMode,

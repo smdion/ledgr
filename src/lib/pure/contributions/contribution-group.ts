@@ -191,8 +191,9 @@ export function typeSums(
   };
   for (const d of categoryMap.values()) {
     if (d.categoryKey !== categoryKey) continue;
-    sums.employee += d.employee;
-    sums.match += d.match;
+    // An ended job's line plans $0, and its money so far still fills the year's limit.
+    sums.employee += d.endedJob ? d.blendedEmployee : d.employee;
+    sums.match += d.endedJob ? d.blendedMatch : d.match;
     sums.bonus += d.bonus;
     sums.blendedEmployee += d.blendedEmployee;
     sums.blendedMatch += d.blendedMatch;
