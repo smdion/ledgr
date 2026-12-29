@@ -5,9 +5,8 @@ import {
   type SalaryDivisor,
 } from "../../config/enum-values";
 import type { PaycheckInput } from "./paycheck.types";
-import { countPeriodsElapsed } from "./pay-periods-in-year";
+import { weeklyPaydaysInYear } from "./pay-periods-in-year";
 import { safeDivide } from "../../utils/math";
-import { payCalendarDayOf } from "../../utils/date";
 
 type PayCalendar = Pick<
   PaycheckInput,
@@ -19,10 +18,11 @@ type PayCalendar = Pick<
  *  weekly, in some years); the pay schedule's usual periods for the others. */
 export function yearPaydays(input: PayCalendar): number {
   const { asOfDate, payPeriod, anchorPayDate } = input;
-  if (payPeriod !== "biweekly" && payPeriod !== "weekly")
-    return getPeriodsPerYear(payPeriod);
-  const lastDay = payCalendarDayOf(`${asOfDate.getUTCFullYear()}-12-31`);
-  return countPeriodsElapsed(lastDay, payPeriod, anchorPayDate);
+  const year = asOfDate.getUTCFullYear();
+  return (
+    weeklyPaydaysInYear(payPeriod, anchorPayDate, year) ??
+    getPeriodsPerYear(payPeriod)
+  );
 }
 
 /** What the salary is divided by for each check: the pay schedule's usual periods (the

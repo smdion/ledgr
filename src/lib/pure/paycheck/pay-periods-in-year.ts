@@ -185,14 +185,42 @@ export function countPeriodsElapsed(
 ): number {
   const year = asOfDate.getUTCFullYear();
   const interval = WEEKLY_INTERVAL_DAYS[payPeriod];
-  if (interval !== undefined) {
-    const step = interval * MS_PER_DAY;
-    const first = firstOfYear(anchorPayDate, year, step);
-    return Math.max(0, Math.floor((asOfDate.getTime() - first) / step) + 1);
-  }
+  if (interval !== undefined)
+    return weeklyPaydaysThrough(
+      anchorPayDate,
+      year,
+      interval,
+      asOfDate.getTime(),
+    );
   return paydaysInYear(payPeriod, anchorPayDate, year).filter(
     (payday) => payday <= asOfDate,
   ).length;
+}
+
+/** How many of `year`'s paydays of a job paid every `interval` days fall at or before `time`. */
+function weeklyPaydaysThrough(
+  anchor: Date,
+  year: number,
+  interval: number,
+  time: number,
+): number {
+  const step = interval * MS_PER_DAY;
+  const first = firstOfYear(anchor, year, step);
+  return Math.max(0, Math.floor((time - first) / step) + 1);
+}
+
+/** The paydays in the whole of `year` of a job paid by the week (`paydaysInYear`'s count), or
+ *  null for one paid by the month. Counted, not listed, and without a `Date`: a Simulation asks
+ *  it in every working year of every trial. */
+export function weeklyPaydaysInYear(
+  payPeriod: string,
+  anchor: Date,
+  year: number,
+): number | null {
+  const interval = WEEKLY_INTERVAL_DAYS[payPeriod];
+  return interval === undefined
+    ? null
+    : weeklyPaydaysThrough(anchor, year, interval, Date.UTC(year, 11, 31));
 }
 
 /** The first payday after `asOfDate` (YYYY-MM-DD). */
