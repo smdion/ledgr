@@ -11,11 +11,8 @@ import * as schema from "@/lib/db/schema";
 import { saveAnthropicConnection } from "@/lib/anthropic/connection";
 import { upsertSetting } from "@/server/data/settings";
 import type { Context } from "@/server/trpc";
-import {
-  createChatRoute,
-  PING_MS,
-  type ChatSetup,
-} from "@/app/api/chat/handler";
+import { createChatRoute, type ChatSetup } from "@/app/api/chat/handler";
+import { STREAM_PING_MS } from "@/lib/http/keep-alive";
 import { POST } from "@/app/api/chat/route";
 import {
   CHAT_STREAM_TYPE,
@@ -687,7 +684,7 @@ describe("POST /api/chat streams the reply as it is written", () => {
     const { send } = await route(model);
     const response = await send(question);
     await vi.waitFor(() => expect(model.create).toHaveBeenCalled());
-    vi.advanceTimersByTime(PING_MS * 2);
+    vi.advanceTimersByTime(STREAM_PING_MS * 2);
     finish(text("Done."));
     expect((await eventsOf(response)).map((e) => e.type)).toEqual([
       "ping",

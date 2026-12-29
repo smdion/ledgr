@@ -4,6 +4,7 @@ import { appRouter } from "@/server/routers";
 import { createContext } from "@/server/trpc";
 import { withRequestWork } from "@/lib/perf/call-work";
 import { MAX_JSON_BODY_BYTES, withBodyLimit } from "@/lib/http/body-limit";
+import { UNBUFFERED_HEADERS } from "@/lib/http/keep-alive";
 
 /** tRPC reads the body with a call's input, so a longer one fails each call that takes one. */
 const limited = (req: Request) =>
@@ -23,6 +24,7 @@ const handler = (req: Request) =>
       req: limited(req),
       router: appRouter,
       createContext,
+      responseMeta: () => ({ headers: UNBUFFERED_HEADERS }),
     }),
   );
 
