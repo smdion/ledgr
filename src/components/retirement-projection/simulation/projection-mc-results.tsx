@@ -8,6 +8,7 @@ import type { ProjectionState } from "../projection-table-types";
 import { SimulationBar } from "./mc-simulation-bar";
 import { HELD_HEIGHT_PX, heldMarker } from "@/components/ui/held-heights";
 import { Callout } from "@/components/ui/callout";
+import { QueryBoundary } from "@/components/ui/query-boundary";
 
 /** Errors, warnings and the summary bar; while the engine or the Simulation loads, a blank holds the bar's loaded height. */
 export function McResultsSection({ state }: { state: ProjectionState }) {
@@ -36,15 +37,20 @@ export function McResultsSection({ state }: { state: ProjectionState }) {
   if (projectionMode !== "monteCarlo") return null;
   const holding = simulationLoading || !result;
   const mark = socialSecurityMark(state.enginePerPersonSettings ?? []);
+  // Stopping today has a run of its own; the Coast FIRE card shows its search's failure.
+  const runs =
+    state.projectionView === "coastFireToday"
+      ? [mcQuery, state.todayRunQuery]
+      : [mcQuery];
 
   return (
     <div className="space-y-3">
       {holding && (
         <div style={{ height: HELD_HEIGHT_PX.retirementSimulationBar }} />
       )}
-      {mcQuery.error && (
-        <div className="py-4 text-sm text-red-700">
-          Simulation failed: {mcQuery.error.message}
+      {runs.some((run) => run.error) && (
+        <div className="py-4">
+          <QueryBoundary query={runs} what="the Simulation" fallback={null} />
         </div>
       )}
       {notConfigured && !holding && (

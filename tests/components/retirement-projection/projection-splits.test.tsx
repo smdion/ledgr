@@ -8,7 +8,7 @@
  * representative state shapes. Verify correct text/elements appear.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { setQuery } from "../trpc-mock";
 import { HELD_HEIGHT_PX } from "@/components/ui/held-heights";
 import {
@@ -762,16 +762,34 @@ describe("McResultsSection", () => {
     },
   );
 
-  it("shows error message on MC failure", async () => {
-    const { McResultsSection } =
-      await import("@/components/retirement-projection/simulation/projection-mc-results");
-    const s = baseMockState({
-      projectionMode: "monteCarlo",
-      mcQuery: { data: null, error: { message: "Timeout" } },
-    });
-    render(<McResultsSection state={s} />);
-    expect(screen.getByText(/Simulation failed: Timeout/)).toBeInTheDocument();
-  });
+  it.each([
+    ["the main run", "baseline", "mcQuery"],
+    ["the run that stops saving today", "coastFireToday", "todayRunQuery"],
+  ])(
+    "says %s failed, and Retry runs it again",
+    async (_, projectionView, failed) => {
+      const { McResultsSection } =
+        await import("@/components/retirement-projection/simulation/projection-mc-results");
+      const refetch = vi.fn();
+      const s = baseMockState({
+        projectionMode: "monteCarlo",
+        projectionView,
+        mcQuery: { data: null, error: null, isLoading: false },
+        [failed]: {
+          data: null,
+          error: new Error("network error"),
+          isLoading: false,
+          refetch,
+        },
+      });
+      render(<McResultsSection state={s} />);
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Couldn't load the Simulation. Try again.",
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+      expect(refetch).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("shows no-data message when no MC results", async () => {
     const { McResultsSection } =

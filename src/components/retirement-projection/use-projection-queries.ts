@@ -570,6 +570,7 @@ export function useProjectionQueries(
     bracketOptimizerResult,
     coastFireSimulationQuery,
     coastFireSimulationQueryEnabled,
+    todayRunQuery,
     simulationProgressQuery,
     simulationPrefetchProgressQuery,
     coastFireSimulationProgressQuery,
