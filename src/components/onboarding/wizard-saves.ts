@@ -4,6 +4,7 @@ import {
   firstRetirementAnswers,
   type FirstRetirementValues,
 } from "@/components/retirement/first-retirement-settings";
+import { savingsAnswer, type SavingsDraft } from "./savings-draft";
 import { type PersonDraft, type JobDraft } from "./wizard-state";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 
@@ -11,6 +12,7 @@ type HouseholdDraft = {
   people: PersonDraft[];
   filingStatus: ReturnFilingStatus;
   jobs: JobDraft[];
+  savings: SavingsDraft;
   taxDataSync: boolean;
   /** Null: that step was skipped, so no Retirement Profile is made. */
   retirement: FirstRetirementValues | null;
@@ -26,7 +28,7 @@ export function useHouseholdSave(
   const saveSetup = trpc.settings.saveSetup.useMutation();
 
   const save = async (
-    { jobs, retirement, ...draft }: HouseholdDraft,
+    { jobs, savings, retirement, ...draft }: HouseholdDraft,
     onSaved: () => void | Promise<void>,
   ) => {
     setIsSaving(true);
@@ -39,6 +41,7 @@ export function useHouseholdSave(
             ...job,
             salary: Number(annualSalary),
           })),
+          savings: savingsAnswer(savings, draft.people.length),
           retirement: retirement && firstRetirementAnswers(retirement),
         });
       } catch (e) {

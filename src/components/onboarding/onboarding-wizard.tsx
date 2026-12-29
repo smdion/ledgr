@@ -15,6 +15,7 @@ import {
   STEPS,
   type Step,
 } from "./wizard-state";
+import { NO_SAVINGS, type SavingsDraft } from "./savings-draft";
 import { WizardNav } from "./wizard-nav";
 import { restoreFromBackup, useHouseholdSave } from "./wizard-saves";
 import { wizardNavigation } from "./wizard-navigation";
@@ -50,6 +51,7 @@ export function OnboardingWizard({
     null,
   );
   const [jobs, setJobs] = useState<JobDraft[]>([]);
+  const [savings, setSavings] = useState<SavingsDraft>(NO_SAVINGS);
   const [retirement, setRetirement] = useState<FirstRetirementValues>(
     FIRST_RETIREMENT_VALUES,
   );
@@ -103,13 +105,21 @@ export function OnboardingWizard({
     utils,
     people,
     filingStatus,
+    savings,
     retirement,
     saveHousehold: async (answers, onSaved) => {
       // The People step can't be left without one.
       if (filingStatus === null) return;
       onSaveStart();
       return save(
-        { people, filingStatus, jobs, taxDataSync, retirement: answers },
+        {
+          people,
+          filingStatus,
+          jobs,
+          savings,
+          taxDataSync,
+          retirement: answers,
+        },
         onSaved,
       );
     },
@@ -155,11 +165,13 @@ export function OnboardingWizard({
         jobs={jobs}
         people={people}
         retirement={retirement}
+        savings={savings}
         setAdmin={setAdmin}
         setFilingStatus={setFilingStatus}
         setJobs={setJobs}
         setPeople={setPeople}
         setRetirement={setRetirement}
+        setSavings={setSavings}
         setTaxDataSync={setTaxDataSync}
         stepError={stepError}
         taxDataSync={taxDataSync}

@@ -10,13 +10,18 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
 import { firstAnswerSentence } from "@/lib/config/display-labels/first-answer";
 
-export function AnswerStep() {
+export function AnswerStep({
+  savings,
+}: {
+  /** The balance typed in the Savings step; null when it was left blank. */
+  savings: number | null;
+}) {
   return (
     <div className="flex flex-col gap-6 py-4">
       <h2 className="text-primary text-center text-2xl font-bold">
         Your first answer
       </h2>
-      <FirstAnswer />
+      <FirstAnswer savings={savings} />
       <p className="text-muted text-center text-sm">
         To sign in with Authentik, open Access Control in Settings.
       </p>
@@ -24,7 +29,7 @@ export function AnswerStep() {
   );
 }
 
-function FirstAnswer() {
+function FirstAnswer({ savings }: { savings: number | null }) {
   const verdict = trpc.projection.readings.getPlanVerdict.useQuery();
   if (queryPending(verdict) || !verdict.data)
     return (
@@ -41,13 +46,19 @@ function FirstAnswer() {
   return (
     <>
       <p className="text-primary text-center text-lg">
-        {firstAnswerSentence(baseline)}
+        {firstAnswerSentence(baseline, savings)}
       </p>
       <p className="text-muted text-center text-sm">
-        Enter what you&apos;ve saved to see your own answer.{" "}
-        <Link href={snapshot.href} className={LINK_CLASS}>
-          {snapshot.label}
-        </Link>
+        {savings === null ? (
+          <>
+            Enter what you&apos;ve saved to see your own answer.{" "}
+            <Link href={snapshot.href} className={LINK_CLASS}>
+              {snapshot.label}
+            </Link>
+          </>
+        ) : (
+          "This counts only that account, and nothing you'll save from now on."
+        )}
       </p>
       <EngineWarnings warnings={notes} />
     </>

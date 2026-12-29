@@ -82,8 +82,8 @@ export function runMigrator(env: Record<string, string> = {}): void {
 
 type SetupAnswers = Parameters<Caller["settings"]["saveSetup"]>[0];
 
-/** What setup collects from one saver, Robin, who left the Retirement budget and Social
- *  Security blank. */
+/** What setup collects from one saver, Robin, who left the savings, the Retirement budget and
+ *  Social Security blank. */
 const answers = {
   people: [{ name: "Robin", dateOfBirth: "1985-06-15", isPrimaryUser: true }],
   filingStatus: "HOH",
@@ -95,6 +95,7 @@ const answers = {
       payPeriod: "monthly",
     },
   ],
+  savings: null,
   retirement: {
     settings: {
       retirementAge: 65,
@@ -105,6 +106,15 @@ const answers = {
   },
   taxDataSync: false,
 } satisfies SetupAnswers;
+
+/** Robin's one account, as the Savings step sends it. */
+const rothIra = {
+  accountType: "ira",
+  taxType: "taxFree",
+  institution: "Example Funds",
+  ownerIndex: 0,
+  balance: "250000",
+} satisfies SetupAnswers["savings"];
 
 /** The wizard's two saves: the first admin, then everything it asked. */
 async function firstRun(
@@ -271,14 +281,19 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
         settings: await install.count("app_settings"),
         salaries: (await admin.salaryProfile.list()).map((p) => p.salaries),
         retirement: await install.count("retirement_settings"),
+        accounts: await install.count("performance_accounts"),
+        snapshots: await install.count("portfolio_snapshots"),
+        balances: await install.count("portfolio_accounts"),
+        yearRecords: await install.count("account_performance"),
       });
       const before = await stored();
-      // Refused where the retirement settings are written, after the people and jobs.
+      // Refused where the retirement settings are written, after everything but the tax choice.
       const { annualInflation: _left, ...noInflation } =
         answers.retirement.settings;
       await expect(
         admin.settings.saveSetup({
           ...answers,
+          savings: rothIra,
           retirement: { settings: noInflation },
         }),
       ).rejects.toThrow(/needs its inflation rate/);
@@ -287,9 +302,10 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
         complete: false,
       });
 
+      const withSavings = { ...answers, savings: rothIra };
       const both = await Promise.allSettled([
-        admin.settings.saveSetup(answers),
-        admin.settings.saveSetup(answers),
+        admin.settings.saveSetup(withSavings),
+        admin.settings.saveSetup(withSavings),
       ]);
       expect(both.map((r) => r.status).sort()).toEqual([
         "fulfilled",
@@ -298,7 +314,12 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
       await expect(admin.settings.saveSetup(answers)).rejects.toThrow(
         /already saved/,
       );
-      expect((await admin.people.list()).map((p) => p.name)).toEqual(["Robin"]);
+      expect(await stored()).toMatchObject({
+        people: 1,
+        accounts: 1,
+        snapshots: 1,
+        balances: 1,
+      });
     },
     timeout,
   );
@@ -322,6 +343,92 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
       expect(notes).toEqual([
         expect.stringMatching(/^Social Security not entered/),
       ]);
+      // Blank savings are not entered: no account and no $0 snapshot.
+      expect(await install.count("performance_accounts")).toBe(0);
+      expect(await install.count("portfolio_snapshots")).toBe(0);
+    },
+    timeout,
+  );
+
+  it(
+    "setup's one savings account is today's snapshot, which Portfolio, Net Worth and the plan read",
+    async () => {
+      const install = await fresh();
+      await firstRun(install, {
+        ...answers,
+        savings: rothIra,
+        retirement: { ...answers.retirement, retirementBudgetAmount: 48_000 },
+      });
+      const admin = install.caller(firstAdminSession);
+      const [robin] = await admin.people.list();
+      const [account] = await admin.performance.performanceAccounts.list();
+      expect(account).toMatchObject({
+        accountLabel: "Robin IRA (Example Funds)",
+        ownerPersonId: robin!.id,
+        ownershipType: "individual",
+        parentCategory: "Retirement",
+      });
+      const latest = await admin.netWorth.portfolioSnapshots.getLatest();
+      expect(latest!.accounts).toMatchObject([
+        {
+          performanceAccountId: account!.id,
+          accountType: "ira",
+          taxType: "taxFree",
+          ownerPersonId: robin!.id,
+          parentCategory: "Retirement",
+        },
+      ]);
+      expect(Number(latest!.accounts[0]!.amount)).toBe(250_000);
+      const netWorth = await admin.netWorth.computeSummary({});
+      expect(netWorth.portfolioTotal).toBe(250_000);
+
+      const { result } = await admin.projection.computeProjection({});
+      const years = result!.projectionByYear;
+      // The answer says it counts nothing saved from now on.
+      for (const year of years)
+        if (year.phase === "accumulation")
+          expect(year.totalEmployee + year.totalEmployer, `${year.year}`).toBe(
+            0,
+          );
+      // All of it is Roth money, and it has grown by the last working year.
+      const lastWorking = years.findLast((y) => y.phase === "accumulation")!;
+      expect(lastWorking.balanceByTaxType.taxFree).toBeGreaterThan(250_000);
+      expect(lastWorking.balanceByTaxType.preTax).toBe(0);
+      const { baseline } = await admin.projection.readings.getPlanVerdict();
+      // With nothing entered it fails in 2050, the first year of retirement.
+      if (!("failure" in baseline) || !baseline.failure)
+        throw new Error("$250,000 can't pay $48,000 a year from 65 to 95");
+      expect(baseline.failure.year).toBeGreaterThan(2050);
+
+      // The first balance is where the year starts, not a gain.
+      const { accountRows } = await admin.performance.computeSummary();
+      expect(accountRows).toMatchObject([
+        {
+          beginningBalance: 250_000,
+          yearlyGainLoss: 0,
+          endingBalance: 250_000,
+        },
+      ]);
+    },
+    timeout,
+  );
+
+  it(
+    "setup refuses a kind of money the account can't hold, and an owner who isn't in the list",
+    async () => {
+      const install = await fresh();
+      await createFirstAdmin(install);
+      const { saveSetup } = install.caller(firstAdminSession).settings;
+      await expect(
+        saveSetup({
+          ...answers,
+          savings: { ...rothIra, accountType: "hsa" },
+        }),
+      ).rejects.toThrow(/doesn't hold that kind of money/);
+      await expect(
+        saveSetup({ ...answers, savings: { ...rothIra, ownerIndex: 1 } }),
+      ).rejects.toThrow(/isn't in the list/);
+      expect(await install.count("people")).toBe(0);
     },
     timeout,
   );

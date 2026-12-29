@@ -92,16 +92,29 @@ function addJob(personIndex: string | null, employer: string, salary: string) {
 const files = (status: string) =>
   fill(/^Filing status on your tax return$/, status);
 
-/** Welcome to the Retirement step, with Robin alone, filing single, and one job. */
+const alertText = () => screen.getByRole("alert").textContent;
+
+/** Welcome to the Savings step, with the named people and nobody's job. */
+function toSavings(...names: string[]) {
+  click("Get Started");
+  for (const name of names) addPerson(name, "1984");
+  files("Single");
+  next();
+  click("Skip");
+  expect(screen.getByRole("heading", { name: "Savings" })).toBeInTheDocument();
+}
+
+/** Welcome to the Retirement step, with Robin alone, filing single, one job and blank savings. */
 async function toRetirement() {
   click("Get Started");
   await waitFor(() =>
-    expect(screen.getByText("Step 2 of 5")).toBeInTheDocument(),
+    expect(screen.getByText("Step 2 of 6")).toBeInTheDocument(),
   );
   addPerson("Robin", "1984");
   files("Single");
   next();
   addJob(null, "Northwind Clinic", "98000");
+  next();
   next();
 }
 
@@ -111,7 +124,7 @@ describe("first-run setup", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.click(screen.getByRole("presentation"));
     expect(screen.getByRole("dialog", { name: "Set up Ledgr" })).toBeTruthy();
-    expect(screen.getByText("Step 1 of 5")).toBeInTheDocument();
+    expect(screen.getByText("Step 1 of 6")).toBeInTheDocument();
   });
 
   it("offers the demo only where it can run, once an admin exists", () => {
@@ -133,11 +146,11 @@ describe("first-run setup", () => {
   it("asks the household, pay and retirement, saves once, and ends on the first answer", async () => {
     setQuery("settings.getFirstRunState", { adminNeeded: true });
     const { container } = renderWizard();
-    expect(screen.getByText("Step 1 of 6")).toBeInTheDocument();
+    expect(screen.getByText("Step 1 of 7")).toBeInTheDocument();
     click("Get Started");
 
     // Admin: created before anything about the household is asked or saved.
-    expect(screen.getByText("Step 2 of 6")).toBeInTheDocument();
+    expect(screen.getByText("Step 2 of 7")).toBeInTheDocument();
     const [name, email, password, confirm] = Array.from(
       container.querySelectorAll("input:not([type=file])"),
     );
@@ -167,6 +180,10 @@ describe("first-run setup", () => {
 
     addJob("0", "Northwind Clinic", "98000");
     addJob("1", "Harbor Schools", "71000");
+    next();
+
+    // Savings: left blank, so none are sent.
+    expect(screen.getByLabelText(/^Balance today/)).toHaveValue(null);
     next();
 
     // Retirement: no amount is filled in for them.
@@ -215,6 +232,7 @@ describe("first-run setup", () => {
             payPeriod: "biweekly",
           },
         ],
+        savings: null,
         // The blank Social Security isn't sent: it stays "not entered".
         retirement: {
           settings: {
@@ -287,6 +305,7 @@ describe("first-run setup", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[0]!);
     next();
     next();
+    next();
     click("Skip");
     await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
     expect(saves()).toMatchObject([
@@ -295,6 +314,79 @@ describe("first-run setup", () => {
         jobs: [{ personIndex: 0, employerName: "Harbor Schools" }],
       },
     ]);
+  });
+
+  it("one savings account is saved with its kind and owner, and the answer counts it", async () => {
+    renderWizard();
+    toSavings("Robin");
+    // A household of one isn't asked whose it is.
+    expect(screen.queryByLabelText("Whose account")).toBeNull();
+    fill(/^Balance today/, "250000");
+    fill(/^Kind of account/, "ira:taxFree");
+    fill(/^Held at/, " Example Funds ");
+    next();
+    fill(/Retirement age/, "65");
+    fill(/Projection through age/, "93");
+    click("See your first answer");
+    expect(
+      await screen.findByText(
+        /^With the \$250,000 you entered, your money runs out in 2049/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "This counts only that account, and nothing you'll save from now on.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/no savings entered/)).toBeNull();
+    expect(saves()).toMatchObject([
+      {
+        savings: {
+          accountType: "ira",
+          taxType: "taxFree",
+          institution: "Example Funds",
+          ownerIndex: 0,
+          balance: "250000",
+        },
+      },
+    ]);
+  });
+
+  it("a balance needs its kind, where it's held and whose it is; a joint account has no one owner", async () => {
+    renderWizard();
+    toSavings("Robin", "Sasha");
+    fill(/^Balance today/, "40000");
+    next();
+    expect(alertText()).toBe("Choose the kind of account to continue");
+    fill(/^Kind of account/, "brokerage:afterTax");
+    next();
+    expect(alertText()).toBe("Enter where the account is held to continue");
+    fill(/^Held at/, "Example Funds");
+    next();
+    expect(alertText()).toBe("Choose whose account it is to continue");
+    fill(/^Whose account/, "joint");
+    next();
+    click("Skip");
+    await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
+    expect(saves()).toMatchObject([
+      { savings: { accountType: "brokerage", ownerIndex: null } },
+    ]);
+  });
+
+  it("removing the account's owner asks again whose it is", () => {
+    renderWizard();
+    toSavings("Robin", "Sasha", "Avery");
+    fill(/^Balance today/, "40000");
+    fill(/^Kind of account/, "ira:preTax");
+    fill(/^Held at/, "Example Funds");
+    fill(/^Whose account/, "0");
+    click("Back");
+    click("Back");
+    fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[0]!);
+    next();
+    next();
+    next();
+    expect(alertText()).toBe("Choose whose account it is to continue");
   });
 
   it("keeps its buttons off until the Dashboard has closed it, so nothing saves twice", async () => {

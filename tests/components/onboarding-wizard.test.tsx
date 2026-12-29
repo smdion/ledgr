@@ -65,18 +65,18 @@ describe("OnboardingWizard Admin step", () => {
   it("skips the Admin step when an admin exists", () => {
     setQuery(FIRST_RUN, { adminNeeded: false });
     renderWizard();
-    expect(screen.getByText("Step 1 of 5")).toBeInTheDocument();
+    expect(screen.getByText("Step 1 of 6")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Get Started" }));
     expect(peopleHeading()).toBeInTheDocument();
     expect(adminHeading()).not.toBeInTheDocument();
-    expect(screen.getByText("Step 2 of 5")).toBeInTheDocument();
+    expect(screen.getByText("Step 2 of 6")).toBeInTheDocument();
   });
 
   it("keeps the Admin step while the server says an admin is needed, then moves on", async () => {
     setQuery(FIRST_RUN, { adminNeeded: true });
     setMutationResult(CREATE_ADMIN, { id: 1 });
     const { container } = renderWizard();
-    expect(screen.getByText("Step 1 of 6")).toBeInTheDocument();
+    expect(screen.getByText("Step 1 of 7")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Get Started" }));
     expect(adminHeading()).toBeInTheDocument();
 
@@ -110,7 +110,7 @@ describe("OnboardingWizard Admin step", () => {
 
     await waitFor(() => expect(peopleHeading()).toBeInTheDocument());
     expect(screen.queryByText(/already exists/)).not.toBeInTheDocument();
-    expect(screen.getByText("Step 2 of 5")).toBeInTheDocument();
+    expect(screen.getByText("Step 2 of 6")).toBeInTheDocument();
   });
 
   it("waits for the server's answer before leaving Welcome", () => {

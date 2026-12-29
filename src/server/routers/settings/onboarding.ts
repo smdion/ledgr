@@ -34,8 +34,9 @@ export const onboardingProcedures = {
   }),
 
   /**
-   * First-time setup's one save: the people, filing status, jobs with their pay, first Retirement
-   * profile and tax-data choice, all or nothing. Refused once a person exists or setup is complete.
+   * First-time setup's one save: the people, filing status, jobs with their pay, one savings
+   * account with today's balance, first Retirement profile and tax-data choice, all or nothing.
+   * Refused once a person exists or setup is complete.
    */
   saveSetup: adminProcedure
     .input(firstHouseholdInput)

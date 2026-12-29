@@ -12,8 +12,17 @@ import { salaryEntryWriteSchema } from "@/lib/db/shapes/salary-entry-write";
 import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { w4BoxSetting } from "@/lib/pure/tax/filing-status";
-import { calendarDateOf } from "@/lib/utils/calendar-date";
-import { zInt4 } from "@/lib/utils/zod-fields";
+import { PORTFOLIO_TAX_TYPE_VALUES } from "@/lib/config/enum-values";
+import { taxTypesHeldBy } from "@/lib/config/tax-treatment-buckets";
+import type { CalendarDate } from "@/lib/utils/calendar-date";
+import { calendarYear } from "@/lib/utils/date";
+import { zInt4, zNonNegativeDecimal } from "@/lib/utils/zod-fields";
+import { insertPortfolioSnapshot } from "@/server/services/net-worth/snapshot-write";
+import {
+  createPerformanceAccount,
+  performanceAccountInput,
+} from "@/server/services/performance/create-account";
+import { lockOpenYears } from "@/server/services/performance/year-records";
 import { lockedRow } from "@/server/data/lock-row";
 import { lockPeopleRows } from "@/server/data/people";
 import { onboardingWizardDone } from "@/server/data/first-run";
@@ -52,6 +61,22 @@ export const firstHouseholdInput = z
         payPeriod: salaryEntryWriteSchema.shape.payPeriod,
       }),
     ),
+    /** One retirement account and its balance today. Null: not entered, so no account and no
+     *  snapshot are made. */
+    savings: z
+      .object({
+        accountType: performanceAccountInput.shape.accountType,
+        taxType: z.enum(PORTFOLIO_TAX_TYPE_VALUES),
+        institution: performanceAccountInput.shape.institution,
+        /** Null: held jointly. */
+        ownerIndex: zPersonIndex.nullable(),
+        balance: zNonNegativeDecimal,
+      })
+      .refine((s) => taxTypesHeldBy(s.accountType).includes(s.taxType), {
+        message: "That kind of account doesn't hold that kind of money",
+        path: ["taxType"],
+      })
+      .nullable(),
     /** Null: that step was skipped, so no Retirement Profile is made. */
     retirement: z
       .object({
@@ -72,10 +97,18 @@ export const firstHouseholdInput = z
   .refine(
     ({ people, jobs }) => jobs.every((j) => j.personIndex < people.length),
     { message: "A job names a person who isn't in the list", path: ["jobs"] },
+  )
+  .refine(
+    ({ people, savings }) =>
+      !savings?.ownerIndex || savings.ownerIndex < people.length,
+    {
+      message: "The savings name a person who isn't in the list",
+      path: ["savings"],
+    },
   );
 
 type FirstHousehold = z.output<typeof firstHouseholdInput>;
-type Write = { db: DbOrTx; scope: { asOf: Date } };
+type Write = { db: DbOrTx; scope: { asOf: Date; today: CalendarDate } };
 
 /** Each job, starting today, and its entry in the Salary Profile: no bonus, the return's W-4 box. */
 async function addJobs(
@@ -91,7 +124,7 @@ async function addJobs(
       jobs.map(({ personIndex, employerName }) => ({
         personId: people[personIndex]!.id,
         employerName,
-        startDate: calendarDateOf(scope.asOf),
+        startDate: scope.today,
       })),
     )
     .returning({ id: schema.jobs.id });
@@ -114,6 +147,45 @@ async function addJobs(
     ...stored,
     ...entries,
   }));
+}
+
+/** The account, and its balance in the first portfolio snapshot, dated today: where the plan,
+ *  Portfolio and Net Worth read every balance. */
+async function addSavings(
+  { db: tx, scope }: Write,
+  people: readonly { id: number }[],
+  savings: NonNullable<FirstHousehold["savings"]>,
+) {
+  const { accountType, taxType, institution, ownerIndex, balance } = savings;
+  const ownerPersonId = ownerIndex === null ? null : people[ownerIndex]!.id;
+  const account = await createPerformanceAccount(
+    tx,
+    performanceAccountInput.parse({
+      institution,
+      accountType,
+      ownerPersonId,
+      ownershipType: ownerIndex === null ? "joint" : "individual",
+      // Setup asks for retirement savings: the plan never spends Portfolio money.
+      parentCategory: "Retirement",
+    }),
+  );
+  await insertPortfolioSnapshot(
+    tx,
+    {
+      snapshotDate: scope.today,
+      accounts: [
+        {
+          institution,
+          accountType,
+          taxType,
+          ownerPersonId,
+          amount: balance,
+          performanceAccountId: account!.id,
+        },
+      ],
+    },
+    scope.today,
+  );
 }
 
 /** A new install's one Salary Profile, locked: the lock order puts it before the people. */
@@ -148,6 +220,8 @@ export async function saveFirstHousehold(
     const write = { db: tx, scope };
     const salaryProfileId =
       input.jobs.length > 0 ? await lockFirstSalaryProfile(tx) : null;
+    // The snapshot takes these too, but the lock order puts them before the people.
+    if (input.savings) await lockOpenYears(tx, calendarYear(scope.today), []);
     await lockPeopleRows(tx);
     if (await onboardingWizardDone(tx))
       throw new TRPCError({
@@ -161,6 +235,7 @@ export async function saveFirstHousehold(
       people.push(await createPerson(write, person));
     if (salaryProfileId !== null)
       await addJobs(write, salaryProfileId, people, input.jobs);
+    if (input.savings) await addSavings(write, people, input.savings);
 
     if (input.retirement) {
       const { settings, retirementBudgetAmount } = input.retirement;

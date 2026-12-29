@@ -1,4 +1,5 @@
 /** The first-run wizard's drafts and its step list. */
+import type { SavingsDraft } from "./savings-draft";
 
 export interface PersonDraft {
   name: string;
@@ -13,12 +14,28 @@ export interface JobDraft {
   payPeriod: "weekly" | "biweekly" | "semimonthly" | "monthly";
 }
 
+/** The drafts that name people by their place in the list. */
+type PeopleDrafts = {
+  people: PersonDraft[];
+  jobs: JobDraft[];
+  savings: SavingsDraft;
+};
+
+/** The savings with the person at `index` gone: nobody's when it was theirs, so setup asks again. */
+function savingsWithout(savings: SavingsDraft, index: number): SavingsDraft {
+  const { owner } = savings;
+  if (owner === index) return { ...savings, owner: null };
+  return typeof owner === "number" && owner > index
+    ? { ...savings, owner: owner - 1 }
+    : savings;
+}
+
 /** The drafts without the person at `index`: their jobs go with them, everyone else's jobs still
  *  name their own person, and someone left is primary. */
 export function withoutPerson(
-  { people, jobs }: { people: PersonDraft[]; jobs: JobDraft[] },
+  { people, jobs, savings }: PeopleDrafts,
   index: number,
-): { people: PersonDraft[]; jobs: JobDraft[] } {
+): PeopleDrafts {
   const left = people.filter((_, i) => i !== index);
   if (left.length > 0 && !left.some((p) => p.isPrimaryUser))
     left[0] = { ...left[0]!, isPrimaryUser: true };
@@ -31,6 +48,7 @@ export function withoutPerson(
           ? { ...job, personIndex: job.personIndex - 1 }
           : job,
       ),
+    savings: savingsWithout(savings, index),
   };
 }
 
@@ -50,6 +68,7 @@ export const STEPS = [
   "Admin",
   "People",
   "Income",
+  "Savings",
   "Retiring",
   "Answer",
 ] as const;

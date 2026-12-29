@@ -5,6 +5,7 @@ import {
   type FirstRetirementValues,
 } from "@/components/retirement/first-retirement-settings";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
+import { savingsProblem, type SavingsDraft } from "./savings-draft";
 import type { PersonDraft, AdminDraft, Step } from "./wizard-state";
 import type { Dispatch, SetStateAction } from "react";
 
@@ -22,6 +23,7 @@ type WizardNavigationParts = {
   utils: ReturnType<typeof trpc.useUtils>;
   people: PersonDraft[];
   filingStatus: ReturnFilingStatus | null;
+  savings: SavingsDraft;
   retirement: FirstRetirementValues;
   /** Saves everything entered, with or without the retirement answers, then calls `onSaved`. */
   saveHousehold: (
@@ -48,6 +50,7 @@ export function wizardNavigation({
   utils,
   people,
   filingStatus,
+  savings,
   retirement,
   saveHousehold,
   onComplete,
@@ -91,6 +94,8 @@ export function wizardNavigation({
       return "Add at least one household member to continue";
     if (currentStep === "People" && filingStatus === null)
       return "Choose how your household files its tax return to continue";
+    if (currentStep === "Savings")
+      return savingsProblem(savings, people.length);
     if (currentStep === "Retiring") return firstRetirementProblem(retirement);
     return null;
   };
@@ -130,7 +135,7 @@ export function wizardNavigation({
     setCurrentStep(steps[step - 1] ?? "Welcome");
   };
 
-  const skipIncome = () => setCurrentStep("Retiring");
+  const skipIncome = () => setCurrentStep("Savings");
   /** Without these there is no answer to show: save the rest and go to the Dashboard. */
   const skipRetirement = async () => {
     setStepError(null);

@@ -10,6 +10,8 @@ import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import type { FirstRetirementValues } from "@/components/retirement/first-retirement-settings";
 import { AdminStep } from "./admin-step";
 import { PeopleStep } from "./people-step";
+import type { SavingsDraft } from "./savings-draft";
+import { SavingsStep } from "./savings-step";
 import { IncomeStep } from "./income-step";
 import { RetirementStep } from "./retirement-step";
 import { AnswerStep } from "./answer-step";
@@ -28,11 +30,13 @@ export type WizardBodyProps = {
   jobs: JobDraft[];
   people: PersonDraft[];
   retirement: FirstRetirementValues;
+  savings: SavingsDraft;
   setAdmin: Dispatch<SetStateAction<AdminDraft>>;
   setFilingStatus: Dispatch<SetStateAction<ReturnFilingStatus | null>>;
   setJobs: Dispatch<SetStateAction<JobDraft[]>>;
   setPeople: Dispatch<SetStateAction<PersonDraft[]>>;
   setRetirement: Dispatch<SetStateAction<FirstRetirementValues>>;
+  setSavings: Dispatch<SetStateAction<SavingsDraft>>;
   setTaxDataSync: Dispatch<SetStateAction<boolean>>;
   stepError: string | null;
   taxDataSync: boolean;
@@ -51,11 +55,13 @@ export function WizardBody({
   jobs,
   people,
   retirement,
+  savings,
   setAdmin,
   setFilingStatus,
   setJobs,
   setPeople,
   setRetirement,
+  setSavings,
   setTaxDataSync,
   stepError,
   taxDataSync,
@@ -78,9 +84,10 @@ export function WizardBody({
           people={people}
           setPeople={setPeople}
           removePerson={(index) => {
-            const left = withoutPerson({ people, jobs }, index);
+            const left = withoutPerson({ people, jobs, savings }, index);
             setPeople(left.people);
             setJobs(left.jobs);
+            setSavings(left.savings);
           }}
           filingStatus={filingStatus}
           setFilingStatus={setFilingStatus}
@@ -88,6 +95,13 @@ export function WizardBody({
       )}
       {currentStep === "Income" && (
         <IncomeStep people={people} jobs={jobs} setJobs={setJobs} />
+      )}
+      {currentStep === "Savings" && (
+        <SavingsStep
+          people={people}
+          savings={savings}
+          setSavings={setSavings}
+        />
       )}
       {currentStep === "Retiring" && (
         <RetirementStep
@@ -99,7 +113,11 @@ export function WizardBody({
           setTaxDataSync={setTaxDataSync}
         />
       )}
-      {currentStep === "Answer" && <AnswerStep />}
+      {currentStep === "Answer" && (
+        <AnswerStep
+          savings={savings.balance === "" ? null : Number(savings.balance)}
+        />
+      )}
 
       {/* Restoring overlay */}
       {isRestoring && (
