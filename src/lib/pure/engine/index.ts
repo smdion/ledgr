@@ -8,14 +8,18 @@ export {
 } from "@/lib/pure/retirement/spending-years";
 export { isWorkingYear } from "./projection-year-handlers/year-phase";
 export { retiredShareOfYear } from "./projection-year-handlers/stated-need";
-export { workingYearsOf } from "./projection-year-handlers/at-work";
+export {
+  type PayInput,
+  todaysPayByYear,
+} from "./projection-year-handlers/at-work";
+export type { YearPay } from "./types/year-pay";
 export { planYearSaving } from "./plan-year-saving";
 export { openingParts, syntheticOpeningParts } from "./opening-parts";
 export { specOwners } from "./opening-state";
 export { conversionOff } from "./conversion-room";
 export { contributionGrowth } from "./contribution-projection";
 export { resolveDecumulationConfig } from "./override-resolution";
-export { budgetShareLeft } from "./expense-endings";
+export { growingBudget, loanPaymentsDue } from "./expense-endings";
 export { retirementSpendingGrowth } from "./inflation-path";
 
 export {

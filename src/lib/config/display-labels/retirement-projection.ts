@@ -1,5 +1,5 @@
 // Retirement projection labels: the projected brokerage, the table's notes (household
-// draw, pay left out, no raise rate, a budget typed too early), salary cell and unowned
+// draw, pay left out, a budget typed too early), salary cell and unowned
 // contribution line, the bridge's sources and an unmatched lump sum.
 import { STRESS_GROWTH_SHIFT } from "@/lib/config/rosy-assumptions";
 import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
@@ -138,11 +138,16 @@ export function retirementBudgetIssueNote(
   return `The Retirement budget ${part} saved in Retirement Profile "${profileName}" can't be read, so ${reads}. An admin can set it again on ${RETIREMENT_PROFILE_PLACE}.`;
 }
 
-/** A raise rate with none stored, where a screen shows the rate. */
-export const RAISE_RATE_NOT_SET = "Not set";
-
 /** A Social Security amount with none stored, where a screen shows the amount. */
 export const SOCIAL_SECURITY_NOT_SET = "Not set";
+
+/** The one Social Security amount a person types, wherever it is typed or printed. */
+export const SOCIAL_SECURITY_AMOUNT_LABEL =
+  "Monthly benefit at full retirement age";
+
+/** What that amount pays, beside it: the person's own benefit, before any spousal part. */
+export const socialSecurityPaysText = (amount: string, startAge: number) =>
+  `Pays ${amount}/mo from age ${startAge}`;
 
 /** What the spending raise grows under every strategy. */
 const RAISE_GROWS_BUDGET = `Under every strategy it grows the Retirement budget that "vs budget" measures against.`;
@@ -197,11 +202,11 @@ export const PROFILE_PANEL_LABELS = {
     },
     ssStartAge: {
       label: "SS Start Age",
-      tip: `The age each benefit starts, ${SS_CLAIMING_AGES.min} to ${SS_CLAIMING_AGES.max}. With a PIA set, a later start pays more. Without one, your typed amount isn't adjusted for age.`,
+      tip: `The age each benefit starts, ${SS_CLAIMING_AGES.min} to ${SS_CLAIMING_AGES.max}. A later start pays more each month.`,
     },
   },
   tips: {
-    socialSecurity: `Monthly benefit in today's dollars, from ssa.gov. It grows with Inflation. With a PIA set on ${RETIREMENT_PROFILE_PLACE}, the PIA sets the benefit instead.`,
+    socialSecurity: `${SOCIAL_SECURITY_AMOUNT_LABEL}, in today's dollars, from ssa.gov. Ledgr adjusts it for your start age. ${RETIREMENT_PROFILE_PLACE} shows what it pays.`,
     strategy: `How each year's spending is set. ${WITHDRAWAL_STRATEGY_NAMES.fixed.label} spends your Retirement budget, grown by the Spending raise. Each other strategy sets spending by its own rule: a cut after losses, a share of your balance, or a step down with age.`,
     inflation:
       "Prices rise this much a year: spending, tax brackets and Social Security grow with it. A Spending raise replaces it for the Retirement budget. The Simulation draws each year's rate around it.",
@@ -239,6 +244,7 @@ export const YEAR_READING_LABELS = {
   withdrawal: YEAR_WITHDRAWAL_LABEL,
   fixedReturnPlan: FIXED_RETURN_PLAN,
   yourRate: "Your rate",
+  payShort: "Pay doesn't cover spending",
   rates: {
     return: "Return",
     inflation: "Inflation",
@@ -271,11 +277,7 @@ export const LOST_MONEY_LABEL = "Runs with a negative return";
 export const lostMoneyText = (year: number, share: number) =>
   `${LOST_MONEY_LABEL} in ${year}: ${formatPercent(share, 0)}`;
 
-/** The note for a person with no raise rate stored: their pay grows by none. */
-export const missingRaiseRateNote = (name: string) =>
-  `${name} has no pre-retirement raise set in this retirement profile, so their pay doesn't grow. An admin can set it on ${RETIREMENT_PROFILE_PLACE}.`;
-
-/** The note for a person with no Social Security amount or PIA stored: they get no benefit of their own. */
+/** The note for a person with no Social Security amount stored: they get no benefit of their own. */
 export const missingSocialSecurityNote = (name: string) =>
   `${name} has no Social Security benefit set in this retirement profile, so the projection counts no benefit of their own. An admin can set it on the Retirement page.`;
 

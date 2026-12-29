@@ -286,7 +286,6 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
         endAge: 95,
         returnAfterRetirement: "0.04",
         annualInflation: "0.03",
-        salaryAnnualIncrease: "0.03",
       };
       await expect(
         caller.retirement.retirementSettings.upsert({

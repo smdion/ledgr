@@ -24,7 +24,7 @@ describe("engine snapshot parity", () => {
       filingStatus: "MFJ",
       socialSecurityAnnual: 48000,
       ssStartAge: 67,
-      annualExpenses: 70000,
+      annualExpenses: 0, // no pay and no budget until retirement: nothing drawn before it
       decumulationAnnualExpenses: 70000,
       currentSalary: 0,
       startingBalances: {
@@ -65,7 +65,7 @@ describe("engine snapshot parity", () => {
       filingStatus: "Single",
       socialSecurityAnnual: 24000,
       ssStartAge: 67,
-      annualExpenses: 55000,
+      annualExpenses: 0, // no pay and no budget until retirement: nothing drawn before it
       decumulationAnnualExpenses: 55000,
       currentSalary: 0,
       startingBalances: {
@@ -265,7 +265,7 @@ describe("engine snapshot parity", () => {
       projectionEndYear: AS_OF.getFullYear() + 35,
       filingStatus: "MFJ",
       currentSalary: 120000,
-      annualExpenses: 70000,
+      annualExpenses: 24000, // within the pay's take-home: nothing drawn before retirement
       decumulationAnnualExpenses: 70000,
       decumulationOverrides: [
         {
@@ -314,7 +314,7 @@ describe("engine snapshot parity", () => {
       currentSalary: 100000,
       socialSecurityAnnual: 36000,
       ssStartAge: 67,
-      annualExpenses: 65000,
+      annualExpenses: 24000, // within the pay's take-home: nothing drawn before retirement
       decumulationAnnualExpenses: 65000,
       decumulationOverrides: [
         {
@@ -414,7 +414,7 @@ describe("engine snapshot parity", () => {
       currentSalary: 80000,
       socialSecurityAnnual: 20000,
       ssStartAge: 67,
-      annualExpenses: 50000,
+      annualExpenses: 24000, // within the pay's take-home: nothing drawn before retirement
       decumulationAnnualExpenses: 50000,
       decumulationOverrides: [
         {

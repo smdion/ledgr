@@ -60,12 +60,6 @@ const SPECS = {
   successRate: simulation(C.successRate),
   stopNowSuccessRate: simulation(C.stopNowSuccessRate),
   bar: simulation(S.bar),
-  stopTodayShortRate: simulation(C.stopTodayShortRate),
-  stopTodayShortfall: simulation(
-    C.stopTodayShortfall,
-    today,
-    "in total before age 59½",
-  ),
 };
 
 type F = FigureBuilder<keyof typeof SPECS>;
@@ -139,7 +133,6 @@ function simulatedAnswer(f: F, r: Reading): Answer | null {
   if ("absent" in simulated) return null;
   const own = ownAnswer(f, r.simulatedAnswer, r.today, "simulated");
   const { retired, status } = simulated;
-  const gap = r.stopTodayGap;
   // A stop year's rate exists only when the run found one; retired, nothing is left to stop.
   const figures = [
     ...(!retired && status !== "unreachable"
@@ -149,12 +142,6 @@ function simulatedAnswer(f: F, r: Reading): Answer | null {
       ? []
       : [f.success("stopNowSuccessRate", simulated.stopNowSuccessRate)]),
     f.rate("bar", simulated.confidenceThreshold),
-    ...(gap && !retired
-      ? [
-          f.rate("stopTodayShortRate", gap.rate),
-          f.money("stopTodayShortfall", gap.shortfallToday),
-        ]
-      : []),
   ];
   return answer("simulation", r.leads === "simulated", own, figures);
 }

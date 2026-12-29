@@ -1,127 +1,74 @@
 /**
- * Early-withdrawal penalty cost: prices the dollars drawn beyond each
- * account's penalty-free amount in the eligibility record, at 10% (IRC
- * §72(t)) or the type's non-medical penalty (HSA's 20%, IRC §223(f)(4)).
+ * Early-withdrawal penalty cost: prices the locked dollars drawn from each account in the
+ * eligibility record, at 10% (IRC § 72(t)(1)) or the type's non-medical penalty (HSA's 20%,
+ * IRC § 223(f)(4)(A)).
  */
 import type {
   AccountEligibility,
   EligibilityRecord,
 } from "@/lib/pure/accounts/eligibility";
-import type { EligibilityReason } from "@/lib/config/eligibility-reason";
 import {
   getAccountTypeConfig,
-  isTaxFreeBucket,
+  type AccountCategory,
 } from "@/lib/config/account-types";
 import { earlyWithdrawalPenaltyRate } from "@/lib/config/early-withdrawal-penalty-rate";
 import type {
-  ConversionTaken,
+  IndividualAccountYearBalance,
   PenalizedDraw,
 } from "@/lib/pure/accounts/account-balances.types";
-import {
-  conversionsInClockTaken,
-  proRataBasisShare,
-  recapturedConversions,
-} from "@/lib/pure/accounts/roth-basis-tracking";
-import { roundToCents } from "@/lib/utils/math";
+import { proRataBasisShare } from "@/lib/pure/accounts/roth-basis-tracking";
+import { roundToCents, sumBy } from "@/lib/utils/math";
+
+/** A year's penalty under a dollar is rounding, not a warning. */
+const LEAST_PENALTY_NAMED = 1;
 
 type EarlyWithdrawalPenalty = {
   /** Sum of every account's penalty cost this year. */
   penaltyCost: number;
-  /** Sum of every account's penalized (penalty-exposed and actually
-   *  withdrawn) dollars this year. */
+  /** Sum of every account's penalized dollars this year. */
   penalizedAmount: number;
-  byKey: Map<
-    string,
-    { penalizedAmount: number; penaltyCost: number; reason?: EligibilityReason }
-  >;
+  /** Each penalized account's dollars and cost. */
+  byKey: Map<string, PenalizedDraw>;
 };
 
-/** What a draw bears the additional tax on, with the in-clock conversions it takes. In the
- *  year 59½ falls, the year's draws are spread over its months: the draw is priced as
- *  before 59½ and charged that share. Absent when no dollar is penalized. */
-export function penalizedDraw(
+/** What a draw past the open amount bears the penalty on. A workplace Roth's draw is part its
+ *  own contributions, which bear none (§ 72(t)(1) taxes income only; § 402A, § 72(e)(8)).
+ *  Converted money bears it in both kinds of Roth: the five-year clock that would free it
+ *  isn't modelled. */
+function penalizedAmountOf(
   account: AccountEligibility,
   withdrawn: number,
-): PenalizedDraw | undefined {
-  const before = account.beforeAge59Half;
-  if (!before) return penalizedPart(account, withdrawn);
-  const balance = account.penaltyFreeAmount + account.penaltyExposedAmount;
-  const part = penalizedPart(
-    {
-      ...account,
-      penaltyFreeAmount: before.penaltyFreeAmount,
-      penaltyExposedAmount: roundToCents(balance - before.penaltyFreeAmount),
-    },
-    withdrawn,
-  );
-  if (!part) return undefined;
-  const amount = roundToCents(part.amount * before.share);
-  if (amount <= 0) return undefined;
-  const conversions = part.conversions.map((layer) => ({
-    year: layer.year,
-    taken: roundToCents(layer.taken * before.share),
-  }));
-  return { amount, conversions };
-}
-
-/** What a draw past the penalty-free amount bears the additional tax on: a pro_rata Roth's
- *  income part (IRC § 72(t)(1)) plus its recaptured in-clock conversions, else all of it;
- *  with the in-clock conversions it takes. Absent when no dollar is penalized. */
-function penalizedPart(
-  account: AccountEligibility,
-  withdrawn: number,
-): PenalizedDraw | undefined {
-  const { category, taxType } = account;
+): number {
+  const { category, rothContributionBasis: contributions } = account;
   const drawn = Math.max(0, withdrawn - account.penaltyFreeAmount);
-  const rothBasis = isTaxFreeBucket(taxType) ? account.rothBasis : undefined;
-  let amount = drawn;
-  let conversions: ConversionTaken[] = [];
-  if (rothBasis && drawn > 0) {
-    if (getAccountTypeConfig(category).rothOrderingRules === "pro_rata") {
-      const balance = account.penaltyFreeAmount + account.penaltyExposedAmount;
-      // The basis share as its draws are taxed (`drawFromBasis`); Notice 2010-84 Q&A-13.
-      const basisPortion =
-        drawn * proRataBasisShare(rothBasis.remaining, balance);
-      amount =
-        drawn -
-        basisPortion +
-        recapturedConversions(basisPortion, rothBasis.byClock);
-      conversions = conversionsInClockTaken(basisPortion, rothBasis.byClock);
-    } else {
-      // Walks the whole draw: it agrees with `drawn` since the free amount stops at the first in-clock layer.
-      conversions = conversionsInClockTaken(withdrawn, rothBasis.byClock);
-    }
-  }
-  const penalized = roundToCents(amount);
-  return penalized > 0 ? { amount: penalized, conversions } : undefined;
+  const isProRata =
+    contributions !== undefined &&
+    getAccountTypeConfig(category).rothOrderingRules === "pro_rata";
+  if (!isProRata) return roundToCents(drawn);
+  const balance = account.penaltyFreeAmount + account.penaltyExposedAmount;
+  return roundToCents(drawn * (1 - proRataBasisShare(contributions, balance)));
 }
 
-/**
- * Per account: `penalizedDraw`'s amount, priced. The router excludes penalty-exposed money by
- * default, so it is 0 outside the year 59½ falls and accounts that allow penalized draws.
- */
+/** Per account: the locked dollars its draw took, priced. */
 export function computeEarlyWithdrawalPenalty(input: {
   exposure: EligibilityRecord;
-  withdrawnByKey: Map<string, number>;
+  withdrawnByKey: ReadonlyMap<string, number>;
 }): EarlyWithdrawalPenalty {
   const { exposure, withdrawnByKey } = input;
   const byKey: EarlyWithdrawalPenalty["byKey"] = new Map();
   let penaltyCost = 0;
   let penalizedAmount = 0;
 
-  for (const [key, accountExposure] of exposure.byKey) {
-    const withdrawn = withdrawnByKey.get(key) ?? 0;
-    if (withdrawn <= 0) continue;
-    const penalized = penalizedDraw(accountExposure, withdrawn)?.amount;
-    if (penalized == null) continue;
-    const rate = earlyWithdrawalPenaltyRate(accountExposure.category);
-    const cost = roundToCents(penalized * rate);
-    byKey.set(key, {
-      penalizedAmount: penalized,
-      penaltyCost: cost,
-      ...(accountExposure.reason ? { reason: accountExposure.reason } : {}),
-    });
-    penalizedAmount += penalized;
+  for (const [key, withdrawn] of withdrawnByKey) {
+    const account = exposure.byKey.get(key);
+    if (!account || account.penaltyExposedAmount <= 0) continue;
+    const amount = penalizedAmountOf(account, withdrawn);
+    if (amount <= 0) continue;
+    const cost = roundToCents(
+      amount * earlyWithdrawalPenaltyRate(account.category),
+    );
+    byKey.set(key, { amount, cost });
+    penalizedAmount += amount;
     penaltyCost += cost;
   }
 
@@ -129,5 +76,39 @@ export function computeEarlyWithdrawalPenalty(input: {
     penaltyCost: roundToCents(penaltyCost),
     penalizedAmount: roundToCents(penalizedAmount),
     byKey,
+  };
+}
+
+type YearDraws = {
+  individualAccountBalances: readonly Pick<
+    IndividualAccountYearBalance,
+    "category" | "draw"
+  >[];
+};
+
+const penalizedDraws = (year: YearDraws) =>
+  year.individualAccountBalances.flatMap((a) =>
+    a.draw?.penalized ? [{ ...a.draw.penalized, category: a.category }] : [],
+  );
+const costOf = (draws: readonly PenalizedDraw[]) => sumBy(draws, (d) => d.cost);
+
+/** Whether a projected year costs more penalty than the same year of another run. */
+export function addsPenalty(year: YearDraws, other: YearDraws): boolean {
+  const added = costOf(penalizedDraws(year)) - costOf(penalizedDraws(other));
+  return added >= LEAST_PENALTY_NAMED;
+}
+
+/** A projected year's penalty, in either phase: the locked dollars drawn, their cost and the
+ *  account types they came from. Null when there is none to speak of. */
+export function yearPenalty(
+  year: YearDraws,
+): (PenalizedDraw & { categories: AccountCategory[] }) | null {
+  const drawn = penalizedDraws(year);
+  const cost = costOf(drawn);
+  if (cost < LEAST_PENALTY_NAMED) return null;
+  return {
+    amount: sumBy(drawn, (d) => d.amount),
+    cost,
+    categories: drawn.map((d) => d.category),
   };
 }

@@ -12,6 +12,9 @@ export function regularFicaExemptPerPeriod(
   if (!ca.isPayrollDeducted || cap === null) return 0;
   // Only pre-tax money skips FICA: an after-tax row is FICA wages, as for deductions.
   if (!isPreTax(ca.taxTreatment)) return 0;
+  // No cap to spread, so no checks to count: counting walks the year's paydays, and a
+  // Simulation asks this in every working year of every trial.
+  if (cap === Infinity) return ca.perPeriodContribution;
   const checks = moneyCarryingChecks(ca, input);
   return Math.min(ca.perPeriodContribution, cap / checks);
 }

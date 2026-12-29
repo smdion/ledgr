@@ -73,7 +73,9 @@ The Paycheck page calls `paycheck.computeSummary`. The work is in `computePayche
 
 The year's tax return is a second calculation on the same income. `computeAnnualEarnings` (`src/lib/pure/household/household-income.ts`) sums every job a person holds in the year. `calculateHouseholdTax` (`src/lib/pure/tax/tax.ts`) then works out federal income tax with one standard deduction, plus Social Security and Medicare per person. The Paycheck and Taxes pages show both: what is withheld and what is owed.
 
-Federal tax only. No state tax, no child tax credit and no Traditional IRA deduction are in either figure today. Twice-a-month pay has one schedule, the 1st and the 15th (`pay-periods-in-year.ts`). Both are in [Not true yet](#not-true-yet).
+Federal tax only. No state tax and no child tax credit are in either figure today; see [Not true yet](#not-true-yet). The return takes off a Traditional IRA contribution, less as income rises for someone who has a plan at work, or whose spouse has one (`src/lib/pure/tax/ira-deduction.ts`). Withholding never reads it.
+
+"A known payday" sets the days a job pays on (`pay-periods-in-year.ts`): the 15th and the last day when it is a month's last day. With none, weekly and biweekly pay counts from the start date, twice-a-month pay is on the 1st and the 15th, and monthly pay is on the 1st.
 
 ### 3. How a job and its contributions become the Projection's input
 
@@ -90,18 +92,16 @@ The Retirement page calls `projection.computeProjection`. The path is:
 
 - **The profile.** The Retirement Profile and its settings row ([Profiles and Plans](#profiles-and-plans)).
 - **The start date.** The plan starts on the date of the snapshot it reads: the selected one, else the latest. A snapshot is a dated set of account balances. With no snapshot, the plan starts today.
-- **The jobs.** `projectionJobs` (`src/lib/pure/household/profiles.ts`) picks one job per person: the job held on the start date, else the next one to start. That job's end year ends the person's work.
+- **The jobs.** `plannedJobs` (`src/lib/pure/household/profiles.ts`) takes every job that hasn't ended by the household's today, whatever the snapshot's date. Each one pays in the months between its own dates, so a person can change jobs, hold two, or start one later. The rule is one file, `src/lib/pure/household/job-pay.ts`: a month a job starts or ends in counts by its days. The engine pays each year from it (`payInYear`), and the contributions are sized on the same pay.
 - **The dates.** `householdTimeline` gives the retirement year and the end year. Withdrawals start when the last person with a job retires.
-- **The pay.** `payByJob` and `salariesByPerson` (`engine-payload/pay.ts`), with each person's raise.
+- **The pay.** `payByJob` and `salariesByPerson` (`engine-payload/pay.ts`), with each person's raise. A raise nobody typed follows inflation: the plan's rate, and in the Simulation each run's own. A typed 0% means no raise.
 - **This year's contributions.** The paycheck's own totals per account type (`baseYearContributions`, `baseYearEmployerMatch`).
-- **Later years' contributions.** Each contribution row becomes a `ContributionSpec` (`buildProfileContribData`). `capContributions` holds the specs to the limits. `capAgeSteps` caps them again at each later age that changes a limit, and sends each result as a "profile switch".
+- **Later years' contributions.** Each contribution row becomes a `ContributionSpec` (`buildProfileContribData`). `capContributions` holds the specs to the limits. `profileYearSteps` builds them again for each later year whose jobs, pay or age limits differ, and sends each result as a "profile switch".
 - **The opening balances.** `startingAccounts` and `openingParts` turn the snapshot's rows into `individualAccounts`: one entry per account part.
 - **Tax tables.** `resolveTaxYear` picks the tax year and its tables (`src/lib/pure/tax/resolve-tax-year.ts`).
 - **Growth, budgets and Changes by year.** The growth rates by age, the budget for working years and the Retirement budget, and the saved Changes by year for salary, budget and profiles. `prepareEngineInput` adds the contribution and withdrawal ones.
 
 The result is cached. `projectionResultFor` (`projection-result.ts`, with the reads and writes in `projection-cache.ts`) keys the `projection_cache` table by a hash of the exact engine input and a hash of the engine's source. A changed input or a changed engine misses the cache.
-
-**Known wrong answer.** A job with a future start date counts on Paycheck and Taxes. The Projection drops it, because it follows the one job held on the start date. A job change entered ahead of time ends that person's work in the plan.
 
 ### 4. The yearly loop
 
@@ -116,16 +116,16 @@ The result is cached. `projectionResultFor` (`projection-result.ts`, with the re
 3. `runWorkingYearFlows` credits lump sums and contributions to the account parts, then grows every part (`growYear`).
 4. `closeYearAccounts` writes the year's rows.
 
-A working year does not look at spending. Pay is taken to cover the budget, and pay left over is not saved. Contributions, lump sums and gap-year draws move first, and then the year's growth is added: a whole year's, or the first year's part. Savings-goal draws and planned brokerage withdrawals come out after growth.
+A working year draws what its spending needs beyond take-home pay and Social Security (`gap-year-need.ts`, `gap-year-draw.ts`). The spending is the budget for the working years. The take-home pay is `calculatePaycheck`'s money lines again (`checkAmounts`), at that year's pay (`src/lib/pure/paycheck/year-take-home.ts`). The draw reuses the retirement year's sizing, routing and tax. When pay covers the budget nothing is drawn, and pay left over is not saved. With no budget there is nothing to draw for. Contributions, lump sums and that draw move first, and then the year's growth is added: a whole year's, or the first year's part. Savings-goal draws and planned brokerage withdrawals come out after growth.
 
 **The year someone retires** comes in two kinds.
 
-- **One person stops before the other.** The years between are still working years. They are "gap years" when the person who stopped has a job in Ledgr. A gap year draws what spending needs beyond take-home pay and Social Security (`gap-year-need.ts`, `gap-year-draw.ts`). The take-home pay is `calculatePaycheck` again, at that year's pay (`src/lib/pure/paycheck/year-take-home.ts`). The draw reuses the retirement year's sizing, routing and tax.
-- **The last person stops.** That year is a retirement year. The months worked in it are paid as wages (`work-pay.ts`), and the draw is taxed on top of them.
+- **One person stops before the other.** The years between are still working years, and draw as any working year does. A profile can stop all saving in the years someone has stopped (`gapYearStopSaving`).
+- **The last person stops.** That year is a retirement year. A job with a last day pays until that day, whatever retirement age is typed, so a later last day moves the retirement year (`stopsWorkingYear`). A job with no last day stops at the typed age. The months worked in it are paid as wages (`work-pay.ts`), and the draw is taxed on top of them.
 
 The first year of a plan is a part year: it counts the months left from the start date.
 
-**Known wrong answer.** A year before withdrawals start draws retirement money for spending only when it is a gap year, and only while the profile's gap-year switch is on. Otherwise it draws only a required withdrawal, a one-time expense, or Portfolio money for a goal or a planned withdrawal. A spouse who is retired with no job entered makes no gap year. Spending above the worker's pay is then not drawn and not reported.
+**Not drawn.** In the year the last person stops work, the months worked count their pay as covering the budget. A shortfall in them is not drawn.
 
 **A retirement year** is `runDecumulationYear`. It calls named stages in order; ARCHITECTURE.md lists all of them. In short:
 
@@ -175,7 +175,7 @@ A typed salary crosses many files and changes shape many times before it reaches
 - **One-person and two-person fields.** `ProjectionInput` (`engine/types/projection-result.ts`) has dozens of fields, most optional. With one earner it uses `salaryPersonId`; with two, `salaryByPerson`. With one person it uses `socialSecurityAnnual` and `ssStartAge`; with two, `socialSecurityEntries`. A couple with one earner uses one of each. A person's age has several copies. The engine branches on `hasPerPersonSalary` in many files.
 - **Three contribution paths.** One `if` in `contribution-slots.ts` picks. The first year reads the paycheck's totals. Later years read the specs. A household with no contribution rows gets a savings-rate split (`contribution-routing.ts`).
 - **Tax reached three ways.** The tax data holds the published rate table. Startup shifts it into a withholding table and stores that. This year's return shifts it back (`toTaxableIncomeBrackets`). The engine shifts the income (`deduction-residual.ts`) and walks the table with its own loop (`tax-estimation.ts`). All three give the same tax.
-- **Limits applied in three places.** On the pages (`capForRequest`), in the payload at each later age (`capAgeSteps`), and in the engine every year (`capSpecs`). The rule itself is shared.
+- **Limits applied in three places.** On the pages (`capForRequest`), in the payload for each later year that differs (`profileYearSteps`), and in the engine every year (`capSpecs`). The rule itself is shared.
 - **Long argument lists in the working year.** Its stages pass many positional arguments. The retirement year's stages pass one named object, which is easier to follow.
 - **Many words for a part year.** "Year 0", "part year", "split year", "work months", "pro rate" and "first-year fraction" name parts of one idea.
 
@@ -214,7 +214,7 @@ Every account has a **parent category**: Retirement or Portfolio. Retirement mon
 
 `irsLimitOrNull` (`irs-limits.ts`) reads a limit and returns null when the year has none.
 
-The employer match terms sit on the contribution row, and a Contribution Profile's entry can replace them. The match is worked out in `employer-match.ts`, in the same folder. It always goes to the Traditional side; a Roth match isn't covered. On a stock plan the typed percent is the plan's discount off the share price, so it is worth paid × d ÷ (1 − d). The account type says which (`employerContribKind`), by the contribution's own sub-type or else its tracked account's (`contributionSubType`).
+The employer match terms sit on the contribution row, and a Contribution Profile's entry can replace them. The match is worked out in `employer-match.ts`, in the same folder. In the Projection, a year's match goes to the account whose contribution earns it (`engine/individual-accounts/contributions.ts`). It always goes to the Traditional side; a Roth match isn't covered. On a stock plan the typed percent is the plan's discount off the share price, so it is worth paid × d ÷ (1 − d). The account type says which (`employerContribKind`), by the contribution's own sub-type or else its tracked account's (`contributionSubType`).
 
 When a contribution account is created already linked to a tracked account, inactive rows are made for the account type's other tax sides. Linking an existing one later makes none.
 
@@ -232,10 +232,9 @@ Each reading also has its own idea of the day the figures are known through.
 - The save check and the Auto Maximize card price every check of the year, past ones too, at today's rate. They count an ended job's planned money, but not what is recorded as gone in.
 - After a job change, the one yearly 401(k) limit counts the old job's planned contribution, not what is recorded as gone in. An old contribution that is switched off or not entered is not counted.
 - Once any account has recorded money, a contribution with no record of its own shows $0 so far.
-- In the Projection, a year's match is pooled per account type and spread over the Traditional parts by balance (`engine/individual-accounts/contributions.ts`). Household totals are right. Each spouse's balance is not.
 - A biweekly year with a 27th payday takes no contribution to a limited account from that check. A payroll contribution with no IRS limit, such as an ESPP, is still taken.
 
-All five are in [Not true yet](#not-true-yet).
+All four are in [Not true yet](#not-true-yet).
 
 ## Performance, snapshots and closing a year
 
@@ -248,12 +247,20 @@ Around them sit stored totals. `annual_performance` holds a row per category and
 
 **The one calculation.** The return is `computeReturn` (`src/lib/pure/investments/returns.ts`): gain over the year's starting balance plus half its net flows. Everything else is sums.
 
-**Code.** Saving a snapshot is `createPortfolioSnapshot` (`src/server/services/net-worth/snapshot-write.ts`). It also copies each account's total to its year record and rebuilds the category rows (`performance-rollups.ts`). Typing flows is in `src/server/routers/performance/year-records.ts`. Closing a year is `finalizePerformanceYear` (`src/server/services/performance/finalize-year.ts`). One close marks the year's rows, creates next year's rows, writes the `net_worth_annual` row and writes the close record. The page's rows are built in `src/lib/pure/investments/performance-annual-rows.ts`.
+**Code.** Saving a snapshot is `createPortfolioSnapshot` (`src/server/services/net-worth/snapshot-write.ts`). It also makes the missing year records, copies each account's total to its record and rebuilds the category rows (`performance-rollups.ts`). Typing flows is in `src/server/routers/performance/year-records.ts`. Closing a year is `finalizePerformanceYear` (`src/server/services/performance/finalize-year.ts`). One close makes the year's missing records, marks its rows, starts next year's, writes the `net_worth_annual` row and writes the close record. The page's rows are built in `src/lib/pure/investments/performance-annual-rows.ts`.
+
+**Year records.** An account has a record in every open year whose last snapshot lists it (`src/server/services/performance/year-records.ts`, rules in `src/lib/pure/investments/year-records.ts`).
+
+- The open years run from the one after the last closed year to this year. With none closed they start at last year, the oldest a close has figures for.
+- A new record begins at the account's ending in the year before. Without one, it begins at the last snapshot before the year; an account that snapshot doesn't list was opened since, and begins at $0. With no snapshot before the year, it begins at the account's own first balance in it. Until someone types into the record, that beginning follows the snapshots as they are corrected or added. Money in, withdrawals, fees and gain start at $0.
+- While a year is open, and when it closes, the next year's records begin at its endings. A typed record that balanced stays balanced.
+- The year Performance is on is the first open year with a record. It is worked out on each read. The stored `is_current_year` mark is no longer read.
+- Until someone types into one of a year's records, that year has balances alone (`untypedYears`). Performance shows its money in and out, fees, gain and return as "—", and the lifetime totals too while no year has any. Net Worth, Compare Years and Benchmarks leave them out as missing. Once one figure in the year is typed, the rest of its $0s are real.
+- An account marked closed gets no new record. A closed year, and any year before one, never gains a record: an account left out of it stays out.
+- Before any year is closed, a year whose last snapshot is deleted loses its records, unless someone typed into one. An account can be deleted while its records are open and nobody typed into them.
 
 **Odd today.**
 
-- **No screen creates an account's first year record.** Only a close creates next year's rows, and only for accounts that already have one. A new install therefore cannot start Performance, close a year, or build a Net Worth history.
-- For the same reason, an account opened later never joins Performance. Each closed year misses its balance.
 - One typed ending balance is stored in many places, and "is this year closed" in several. An edit to a closed year is carried into every later year's lifetime totals under locks.
 - The Performance page already rebuilds an open year's category rows from the account rows on every read. A closed year's category row is trusted as stored and can differ from its accounts.
 - A closed year keeps the split by tax type that was recorded at its close.
@@ -274,7 +281,6 @@ The history is one reader, `buildYearEndHistory` (`src/server/services/net-worth
 **Odd today.**
 
 - **A home with no mortgage counts as $0**, because the value has no place to live without a loan row.
-- A linked lender balance is shown, but months left, the payoff date and the refinance figures still come from the original schedule.
 - `net_worth_annual` is not the single source for a closed year. The reader prefers the account rows for the investment total, the loan's schedule for the mortgage, and the property-tax table for that figure. Some of its columns have no reader.
 - The Wealth Score divides by lifetime earnings, so it is wrong until every working year is entered. A second score beside it uses a different formula.
 
@@ -336,7 +342,6 @@ They are stored in three tables: `projection_overrides`, `retirement_salary_over
 - The engine's resolver accepts more by-year fields than any screen can set.
 - The Retirement page keeps an unsaved copy of the withdrawal routing beside the saved one. The unsaved copy wins.
 - The active profile ids and the JSON maps have no foreign keys. Deletes clean them up in code.
-- Social Security has two fields on each person's row: a monthly Benefit and an optional amount at full retirement age. Only the second is adjusted for the claiming age and feeds a spousal benefit.
 - With no Retirement budget chosen, the plan uses the active Budget profile. If there is none, or it adds up to $0, there is no Projection and no verdict: the page asks for a Retirement budget. The amount can be typed with no Budget profile. A typed $0 counts as an answer.
 
 ## The readings layer
@@ -402,7 +407,7 @@ A migration that rewrites data runs a **converter**: a function in `src/lib/db/m
 
 **Two rules that guard stored data, until the stop at v0.13.0.**
 
-- **What a converter can decide by.** A converter runs again on every restore, so it must write nothing when run on its own output (`tests/db/converter-replay.ts`). It decides by structure, such as a missing column, key or row, or by a value from a fixed list. It never infers a unit, or "already converted", from the size of a number. It reads only its own tables and its own constants, and deletes by an explicit list. Rows it cannot convert make it refuse (`converter-refusal.ts`): the upgrade changes nothing and names the rows.
+- **What a converter can decide by.** A converter runs again on every restore, so it must write nothing when run on its own output (`tests/db/converter-replay.ts`). It decides by structure, such as a missing column, key or row, or by a value from a fixed list. It never infers a unit, or "already converted", from the size of a number. It reads only its own tables and its own constants (Social Security's shares by claiming age are law, so the v0.12.2 converter reads the engine's in `lib/config/social-security.ts`), and deletes by an explicit list. Rows it cannot convert make it refuse (`converter-refusal.ts`): the upgrade changes nothing and names the rows.
 - **A backup's closed-set values.** A restore or import checks every text column that holds a value from a fixed set, before it writes anything (`src/lib/db/backup/closed-set-columns.ts`). A value outside its set takes the column's default where one is named, with a note. In any other column it refuses the whole restore, and today's data stays. A link whose parent row the backup lacks is cleared where a delete would have cleared it (`restore-dangling-links.ts`).
 
 **Locks.** A read-merge-write of stored JSON happens in one transaction, under a row lock or a named lock (`src/server/data/lock-row.ts`). PostgreSQL uses advisory locks. SQLite runs one transaction at a time.
@@ -463,19 +468,26 @@ Some rules come from no law. Ledgr chose them. This part states each one as the 
 - Money never crosses categories. A Retirement contribution's overflow and reinvested required withdrawals go to Retirement brokerage parts. Portfolio overflow, the brokerage ramp and Portfolio lump sums go to Portfolio parts.
 - Brokerage goals and planned withdrawals draw only from Portfolio brokerage accounts.
 - One coupling: a required withdrawal counts its owner's Portfolio-parented Traditional money. It is paid from that owner's Retirement accounts and never spills to a spouse (`enforceOwnerRmds`).
-- A gap year's draw covers spending only. Portfolio saving comes from the pay left after spending; the rest is skipped with a warning (`gap-year-saving.ts`). **Changes.**
+- A working year's draw covers spending only. Saving paid from the bank (an IRA, a brokerage account) and all Portfolio saving come from the pay left after spending. When that doesn't cover them, each is cut by the same share, and what is skipped gets a warning (`gap-year-saving.ts`). Retirement saving taken from the paycheck goes on.
 - One judge decides whether a plan works: `assessPlan`. Unmet spending under $50, or under 1% of the year's need, counts as met.
-- A Roth's growth is tax-free by age alone, from 59½. Before then, converted money unlocks five years after its conversion, by a stored ladder with one total a year (`account_basis`). The Roth's own five-year clock, which its growth also needs, is not modelled. **Changes.**
-- Social Security is typed in today's dollars, grows with inflation, and is paid from the claim month (`social-security-income.ts`). **Changes.**
+- Social Security is one amount per person, at full retirement age, typed in today's dollars. It is adjusted for the claiming age and feeds the spousal benefit. It grows with inflation and is paid from the claim month (`social-security-income.ts`).
+- Each dollar of an account is open or locked in a year (`computeWithdrawalEligibility`). `routeForMode` draws open money first, in the household's own order, then money locked at 10%, then an HSA's at 20%. The penalty shows on the year. "Unmet" means nothing is left to draw, a yearly cap and Portfolio money aside.
+  - Brokerage and cash: always open.
+  - Traditional IRA: locked until 59½. The Rule of 55 never opens an IRA.
+  - Roth IRA: the owner's own contributions are always open. Converted money and growth are locked until 59½.
+  - 401(k) and 403(b), either tax type: locked until 59½, or open when the owner left that plan's job in or after the year they turned 55 (the Rule of 55). Before then, the share of a Roth plan's draw that is the owner's own contributions bears no penalty.
+  - HSA: locked at 20% through the year of 65.
+  - 59½ counts as met from the year the owner turns 60. A Roth's growth is tax-free by the same test.
+  - Roth ladders, 72(t) payments and the five-year clocks are not covered (`plan-exclusions.ts`).
 
 ### This year's income and tax
 
-- Paycheck and tax read one model of the year's income: `computeAnnualEarnings`. It gives salary with the resolved bonus and other cash pay, the pre-tax money, and the FICA wages. Net Worth and the year close read a second one, `yearGrossIncome`: the typed income for the year, else each person's one current job.
+- Paycheck and tax read one model of the year's income: `computeAnnualEarnings`. It gives salary with the resolved bonus and other cash pay, the pre-tax money, and the FICA wages. Net Worth and the year close read `yearGrossIncome`: the typed income for the year, else every job's pay in it, on the same paychecks as `computeAnnualEarnings`.
 - A job counts in a year when it is held on any day of it (`heldInYear` for the limits, `workedInYear` for a year close). It counts only the paychecks it pays inside the year.
-- Wage AGI is wages less pre-tax payroll money and HSA money paid outside payroll. It is wages only, by choice.
+- Wage AGI is wages less pre-tax payroll money, HSA money paid outside payroll and the Traditional IRA deduction. It is wages only, by choice.
 - The effective rate is federal income tax over wage AGI. Social Security and Medicare are their own line.
 - This year's filing status is the household setting, else the active Retirement Profile's. A W-4 never stands in (`src/server/services/tax/filing-status.ts`). With none known, a fixed fallback applies and Ledgr asks. **Changes.**
-- Roth IRA income is wage AGI plus taxable dividends and interest read from the bank feeds (`buildRothIraView`). The "contribute directly or backdoor" verdict keeps a margin, the setting `roth_ira_direct_margin`.
+- Roth IRA income is wage AGI, with the Traditional IRA deduction added back, plus taxable dividends and interest read from the bank feeds (`buildRothIraView`). The "contribute directly or backdoor" verdict keeps a margin, the setting `roth_ira_direct_margin`.
 
 ### One source for each shared figure
 
@@ -528,8 +540,9 @@ Each of these settles one figure that could reasonably have gone another way.
 
 - A percent-of-pay contribution with no job of its own counts its person's pay when Ledgr weighs one contribution against another. The HSA limit used counts the employer's HSA money (`limitUsed`).
 - A job's extra paychecks fall only inside its own days, first to last (`findExtraPaycheckMonths`).
+- A budget line linked to a loan holds the loan's principal and interest flat in dollars, and drops it the year after payoff. The rest of the line, such as taxes and insurance, grows with the budget and stays. A budget typed as an amount has no lines, so all of it grows (`expense-endings.ts`).
 - Guardrails' capital-preservation cut stops in the Projection's final 15 years. It counts back from the Projection's last year, not from anyone's age (`guyton-klinger.ts`).
-- With pay and no contributions entered, a household saves nothing. The 25% default is used only when no pay is known (`profileSwitchFrom`).
+- With pay and no contributions entered, a household saves nothing. The 25% default is used only when there are contributions and no pay is known (`profileSwitchFrom`).
 - When a changed contribution rate has no contribution to follow, its money goes to Retirement accounts of that kind, by balance. With $0 in them, it follows each person's other part of the same account, then goes in equal shares (`partShares`).
 - A contribution that runs into a retirement year and passes its limit is listed as overflow, as in a working year. It is reported and never added to a balance (`decumulation-spec-contributions.ts`).
 - Spending stability compares what a year delivered with its Retirement budget, never with the balance left (`stability-reading.ts`).
@@ -587,8 +600,8 @@ These nine choices say how a stock plan's statement becomes Performance figures.
 - FI milestones count every account plus cash, Portfolio money included.
 - Where two published sources differ, a household setting picks one for every surface: the checkpoints by age, and the savings-rate target.
 - The savings-rate milestone counts the employer match below a high-income line and leaves it out above. It is judged to whole percents, so 14.5% meets 15% (`meetsRateTarget`).
-- The savings target uses the primary person's age on the Dashboard and the household's average age on Milestones. **Changes.**
-- Net Worth shows two scores: the Wealth Score, net worth over lifetime earnings, and the AAW score, Money Guy's formula on the household's average age. The Milestones card named "Wealth Score" shows the AAW score. **Changes.**
+- The savings target uses the household's average age, on the Dashboard and on Milestones.
+- Net Worth shows two scores: the Wealth Score, net worth over lifetime earnings, and the AAW score, Money Guy's formula on the household's average age. Neither shows without income. The Milestones card named "Wealth Score" shows the AAW score. **Changes.**
 
 ### Relocation's purchases
 
@@ -597,6 +610,7 @@ These nine choices say how a stock plan's statement becomes Performance figures.
 - Loan payments join the relocation's spending from the purchase year, for the loan's term. A financed purchase with no term counts as paid in full, with a note. **Changes.**
 - Ongoing costs join from the purchase year on. They are typed in today's dollars and grow with inflation.
 - The FI target rises by the ongoing costs, and by the payments of loans still running in the last purchase year. **Changes.**
+- A move is safe when its plan holds and it adds no early-withdrawal penalty. If a purchase or the living costs after the move draw locked retirement money, with more penalty in a year than staying pays, the move is unsafe, and the page says so (`moveProblem`). A penalty the household pays without moving doesn't count.
 - The page shows the planned move year, else the earliest safe one (`shownMove`).
 
 ### The financial philosophy and its stated deviations
@@ -619,29 +633,18 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 **The joins between steps**
 
-- **Performance gets a doorway.** An account's year record exists once a snapshot or a typed figure names it. The current year is read from the calendar, not stored.
-- **One reading of which jobs pay when.** A job pays in the months between its dates, read against today's date. Balances still come from the latest snapshot.
-- **Every year before withdrawals start draws what pay and Social Security do not cover.** Locked money is drawn last, with the 10% penalty shown on the year. "Unmet" means nothing is left. The gap-year special case, its switch and each account's own penalty switch go.
-- A mortgage line in the Retirement budget stays flat until payoff. Today it rises with inflation.
-- The employer match is credited to the account whose contribution earns it.
-- A Traditional IRA contribution is deducted from the year's tax, with the law's phase-out.
-- Mortgage payoff and refinance figures run from the linked lender balance.
-- Social Security is one amount per person at full retirement age. It is adjusted for the claiming age and feeds the spousal benefit.
-- Twice-a-month pay follows the "A known payday" setting.
 - Take-home pay in a year one spouse has retired comes from the year's tax, not from withholding.
 - A plan that starts retired charges a conversion's Medicare surcharge once. A year notes when conversions cannot run because no brokerage can pay the tax.
 - "Scales with salary" goes as a choice for a 401(k), IRA or HSA amount. It stays for brokerage.
 - The Medicare surcharge reads retired years only. It starts in the same Medicare month as the HSA limit.
 - Household brokerage money is taken from the parts by balance, not owner first.
 - The Salary Cap is in today's dollars. A lump sum in a retirement year covers that year's need first.
-- Portfolio Quick Look shows the gain without deposits.
 - The pay-stub check compares a stub with Ledgr's paycheck and suggests no cause.
 
 **What Ledgr covers**
 
 - The child tax credit and W-4 Step 3 are covered.
 - HSA withdrawals in retirement are assumed medical and untaxed.
-- Retiring before 59½ covers the simple case: each part is open or locked, and a locked part that is drawn pays the 10% penalty. Roth conversion ladders, 72(t) payments and the five-year clocks are "not covered", and the stored ladder goes.
 - A home gets its own record, so a home with no mortgage counts.
 - A household is one or two adults on one return. Anything else gets a clear "not covered" message, and the spouse picker goes.
 - Ledgr says where it stops, on the page where the number is. That covers state income tax, the Roth-only catch-up for high earners, and the total limit on an after-tax 401(k).
@@ -656,7 +659,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 **What a household that touches nothing gets**
 
 - Setup asks for Social Security. Until it is answered, the retirement answer is marked "Social Security not entered".
-- Raises follow the plan's inflation rate, shown as a setting.
 - A new brokerage account asks for its category when it is created.
 - An unset filing status stops and asks. Missing money shows a dash, not $0.
 - A 27th biweekly payday is an ordinary paycheck.
@@ -684,7 +686,7 @@ These changes are decided and not built. Until each lands, the sections above ar
 - The "Money Guy" choice is one rate for the whole plan, set by the primary person's age today, as Money Guy publishes it. Balanced supplies its swings.
 - The Simulation runs 1,000 trials on one seed per plan, if they fit in the 30-second limit; if not, the largest round count that does. The headline and the strategy comparison share one run.
 - Changes by year belong to the profile.
-- The Wealth Score goes, and Money Guy's accumulator score (today's AAW score) takes its place, with no score when there is no income. The savings target uses the household's average age, as that score already does.
+- The Wealth Score goes, and Money Guy's accumulator score (today's AAW score) takes its place.
 - A Milestones card shows Money Guy's five levels of wealth. The tests Money Guy does not publish are named on the card as Ledgr's own.
 - The Projection's notes say what the plan did. Notes about unreadable stored values go at the stop.
 - The tax lines behind a year are shown to everyone, not only in an admin mode.

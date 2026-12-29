@@ -8,19 +8,20 @@ import {
 } from "@/lib/pure/household/year-income";
 
 /** The gross income a year closes with unless someone types another: the total of `yearGrossIncome`'s
- *  people, or null (not known) while anyone who worked that year has no pay for it, or nobody has
- *  any. `known` and `missing` name who is in it and who isn't. */
+ *  people, or null (not known) while anyone who worked that year has no pay for it, or none for one
+ *  of their jobs, or nobody has any. `known` and `missing` name who is in it and who isn't. */
 export function closingIncome<P extends { id: number; name: string }>(
   perPerson: readonly { person: P; income: PersonYearIncome | null }[],
   worked: (person: P) => boolean,
 ) {
-  const known = perPerson.flatMap(({ person, income }) =>
-    income?.recorded
-      ? [{ name: person.name, amount: yearIncomeTotal(income) }]
-      : [],
-  );
+  const whole = (income: PersonYearIncome | null) =>
+    income?.recorded && !income.missingPay ? income : null;
+  const known = perPerson.flatMap(({ person, income }) => {
+    const pay = whole(income);
+    return pay ? [{ name: person.name, amount: yearIncomeTotal(pay) }] : [];
+  });
   const missing = perPerson
-    .filter(({ person, income }) => !income?.recorded && worked(person))
+    .filter(({ person, income }) => !whole(income) && worked(person))
     .map(({ person }) => person.name);
   const estimate =
     known.length > 0 && missing.length === 0

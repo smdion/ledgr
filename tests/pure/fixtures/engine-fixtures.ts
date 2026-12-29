@@ -111,7 +111,6 @@ export function makeDecumulationConfig(
     // Resolved defaults (resolveDecumulationConfig): the overlay on, as on
     // every install saved before its switch existed.
     rothBracketOverlay: true,
-    avoidPenalizedWithdrawals: true,
     rmdExcessHandling: "reinvest",
     qcdMaximize: false,
     rmdSmoothingEnabled: false,
@@ -332,6 +331,11 @@ export const retiredYearSetup = (year: number, spendingShare: number) => ({
   planShare: spendingShare,
   effectiveSalary: 0,
   effectiveSalaryByPerson: new Map<number, number>(),
+  jobsPay: {
+    total: 0,
+    byPerson: new Map<number, number>(),
+    otherByPerson: new Map<number, number>(),
+  },
 });
 
 // ---------------------------------------------------------------------------

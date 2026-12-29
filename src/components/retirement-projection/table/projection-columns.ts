@@ -1,4 +1,4 @@
-/** The projection table's account columns: a column key's category and Roth/Traditional side, its balance, the accounts it lists, and the contribution-fraction arithmetic. */
+/** The projection table's account columns: a column key's category and Roth/Traditional side, its balance, and the accounts it lists. */
 import {
   type AccountCategory,
   parseColumnKey,
@@ -16,7 +16,8 @@ import {
 import { safeDivide } from "@/lib/utils/math";
 import { partMoneyIn } from "@/lib/pure/retirement/own-saving";
 import type { IndividualAccountYearBalance } from "@/lib/pure/accounts/account-balances.types";
-import type { AccountSplit, SpecFracInput, MatchFracInput } from "../types";
+import type { AccountSplit } from "../types";
+import { ownerAccountLabel } from "./account-notes";
 
 export function itemTaxType(
   category: string,
@@ -71,21 +72,6 @@ export function proRateMonths(fraction: number): number {
   return Math.round(fraction * 12);
 }
 
-export function specFrac({
-  baseAnnual,
-  specTotal,
-  specCount,
-}: SpecFracInput): number {
-  return specTotal > 0 ? baseAnnual / specTotal : safeDivide(1, specCount, 1);
-}
-
-export function matchFracOf({
-  matchAnnual,
-  allMatchAnnual,
-}: MatchFracInput): number {
-  return safeDivide(matchAnnual, allMatchAnnual);
-}
-
 /** The accounts a balance tooltip lists: holding money, or moving over $1 this year (in, growth or out). */
 export function computeAccountSplits(
   accounts: IndividualAccountYearBalance[],
@@ -97,12 +83,15 @@ export function computeAccountSplits(
     const moved = Math.max(contribution, Math.abs(ia.growth), drawn);
     if (ia.balance > 0 || moved > 1) {
       splits.push({
-        name: ia.name,
+        // With its owner: a column adds both people's money, and an account's own
+        // name needn't say whose it is.
+        name: ownerAccountLabel(ia),
         category: ia.category,
         taxType: ia.taxType,
         balance: ia.balance,
         contribution: contribution,
         growth: ia.growth,
+        withdrawal: drawn,
       });
     }
   }

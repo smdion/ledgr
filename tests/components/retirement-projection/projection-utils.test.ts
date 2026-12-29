@@ -24,11 +24,8 @@ import {
   colBalance,
   percentOf,
   proRateMonths,
-  specFrac,
-  matchFracOf,
   computeAccountSplits,
 } from "@/components/retirement-projection/table/projection-columns";
-import { computeColumnChange } from "@/components/retirement-projection/table/column-year.model";
 import { filterSpecsForBucket } from "@/components/retirement-projection/table/bucket-slots";
 import { accountBalancesFromTaxBuckets } from "../../pure/fixtures/tax-bucket-split";
 import { getAllCategories } from "@/lib/config/account-types";
@@ -168,109 +165,6 @@ describe("proRateMonths", () => {
 });
 
 // ---------------------------------------------------------------------------
-// specFrac / matchFracOf
-// ---------------------------------------------------------------------------
-
-describe("specFrac", () => {
-  it("divides baseAnnual by specTotal when specTotal > 0", () => {
-    expect(specFrac({ baseAnnual: 25, specTotal: 100, specCount: 4 })).toBe(
-      0.25,
-    );
-  });
-
-  it("falls back to 1/specCount when specTotal is 0 but specCount > 0", () => {
-    expect(specFrac({ baseAnnual: 0, specTotal: 0, specCount: 4 })).toBe(0.25);
-  });
-
-  it("falls back to 1 when both specTotal and specCount are 0", () => {
-    expect(specFrac({ baseAnnual: 0, specTotal: 0, specCount: 0 })).toBe(1);
-  });
-});
-
-describe("matchFracOf", () => {
-  it("divides matchAnnual by allMatchAnnual", () => {
-    expect(matchFracOf({ matchAnnual: 25, allMatchAnnual: 100 })).toBe(0.25);
-  });
-
-  it("returns 0 when allMatchAnnual is 0", () => {
-    expect(matchFracOf({ matchAnnual: 25, allMatchAnnual: 0 })).toBe(0);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// computeColumnChange
-// ---------------------------------------------------------------------------
-
-describe("computeColumnChange", () => {
-  const identityDeflate = (v: number) => v;
-
-  it("computes displayChange as contrib + growth when there is no prior year", () => {
-    const result = computeColumnChange({
-      deflate: identityDeflate,
-      balance: 10000,
-      year: 2026,
-      prev: null,
-      splitContribution: 1000,
-      splitGrowth: 500,
-      splitWithdrawal: 0,
-    });
-    expect(result.displayChange).toBe(1500);
-    expect(result.displayContribution).toBe(1000);
-    expect(result.displayGrowth).toBe(500);
-    expect(result.boyBalance).toBe(8500);
-  });
-
-  it("computes displayChange as the balance delta when there is a prior year", () => {
-    const result = computeColumnChange({
-      deflate: identityDeflate,
-      balance: 12000,
-      year: 2027,
-      prev: { balance: 10000, year: 2026 },
-      splitContribution: 1500,
-      splitGrowth: 500,
-      splitWithdrawal: 0,
-    });
-    expect(result.displayChange).toBe(2000);
-    expect(result.boyBalance).toBe(10000);
-  });
-
-  it("takes money out of a year with no prior year, as a retirement year draws it", () => {
-    const result = computeColumnChange({
-      deflate: identityDeflate,
-      balance: 10000,
-      year: 2040,
-      prev: null,
-      splitContribution: 0,
-      splitGrowth: 600,
-      splitWithdrawal: 2000,
-    });
-    expect(result.displayChange).toBe(-1400);
-    expect(result.displayWithdrawal).toBe(2000);
-    expect(result.boyBalance).toBe(11400);
-  });
-
-  it("deflates a year's close by the date it closes, and with no year before, its start as the year's flows", () => {
-    const deflate = (v: number, year: number, at?: "end") =>
-      v / Math.pow(1.03, year - 2026 + (at === "end" ? 1 : 0));
-    const [balance, growth, withdrawal, year] = [
-      98765.43, 4321.09, 12345.67, 2041,
-    ];
-    const result = computeColumnChange({
-      deflate,
-      balance,
-      year,
-      prev: null,
-      splitContribution: 0,
-      splitGrowth: growth,
-      splitWithdrawal: withdrawal,
-    });
-    const start = deflate(balance - growth + withdrawal, year);
-    expect(result.boyBalance).toBe(start);
-    expect(result.displayChange).toBe(deflate(balance, year, "end") - start);
-  });
-});
-
-// ---------------------------------------------------------------------------
 // computeAccountSplits
 // ---------------------------------------------------------------------------
 
@@ -317,6 +211,30 @@ describe("computeAccountSplits", () => {
     >[0];
     expect(computeAccountSplits(accounts).map((s) => s.name)).toEqual([
       "Drawn IRA",
+    ]);
+  });
+
+  it("names each person's account with its owner, as two people's own names for them may not", () => {
+    const ira = (ownerName: string, name: string) => ({
+      accountKey: `${ownerName}:ira`,
+      name,
+      ownerName,
+      category: "ira",
+      taxType: "preTax",
+      balance: 1000,
+      contribution: 0,
+      employerMatch: 0,
+      growth: 0,
+    });
+    const accounts = [
+      ira("Alex", "Vanguard IRA"),
+      ira("Sam", "Vanguard IRA"),
+      ira("Sam", "Sam IRA (Schwab)"),
+    ] as unknown as Parameters<typeof computeAccountSplits>[0];
+    expect(computeAccountSplits(accounts).map((s) => s.name)).toEqual([
+      "Alex — Vanguard IRA",
+      "Sam — Vanguard IRA",
+      "Sam IRA (Schwab)",
     ]);
   });
 

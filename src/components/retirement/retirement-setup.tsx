@@ -15,6 +15,7 @@ import { SettingsLink } from "@/components/ui/settings-link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 import { DEFAULT_INFLATION_RATE, DEFAULT_RETURN_RATE } from "@/lib/constants";
+import { SOCIAL_SECURITY_AMOUNT_LABEL } from "@/lib/config/display-labels/retirement-projection";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { decimalToWhole, wholeToDecimal } from "./sections/helpers";
 
@@ -54,7 +55,10 @@ const FIELDS = [
   { key: "retirementAge", label: "Retirement age" },
   { key: "endAge", label: "Projection through age" },
   { key: "inflation", label: "Inflation (%)" },
-  { key: "socialSecurityMonthly", label: "Monthly Social Security" },
+  {
+    key: "socialSecurityPia",
+    label: `Social Security: ${SOCIAL_SECURITY_AMOUNT_LABEL}`,
+  },
 ] as const;
 
 function FirstSettingsForm({ personId }: { personId: number }) {
@@ -62,7 +66,7 @@ function FirstSettingsForm({ personId }: { personId: number }) {
     retirementAge: "",
     endAge: "",
     inflation: decimalToWhole(String(DEFAULT_INFLATION_RATE)),
-    socialSecurityMonthly: "",
+    socialSecurityPia: "",
   });
   const utils = trpc.useUtils();
   const create = trpc.retirement.retirementSettings.upsert.useMutation({
@@ -90,7 +94,7 @@ function FirstSettingsForm({ personId }: { personId: number }) {
             returnAfterRetirement: String(DEFAULT_RETURN_RATE),
             annualInflation,
             // Blank is left out: the saver's row stores no amount ("Not set").
-            socialSecurityMonthly: values.socialSecurityMonthly || undefined,
+            socialSecurityPia: values.socialSecurityPia || undefined,
           });
       }}
     >
@@ -106,7 +110,8 @@ function FirstSettingsForm({ personId }: { personId: number }) {
       ))}
       <p className="text-faint text-sm">
         Everyone starts with these ages and inflation. The Social Security
-        amount is yours only.
+        amount is yours only. Your statement at ssa.gov shows it. Leave it blank
+        if you don&apos;t know it yet.
       </p>
       <Button type="submit" size="sm" disabled={!complete || create.isPending}>
         Create retirement settings

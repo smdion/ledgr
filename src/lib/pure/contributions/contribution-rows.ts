@@ -4,6 +4,7 @@ import type {
   EmployerMatchType,
 } from "@/lib/config/enum-values";
 import { safeDivide } from "@/lib/utils/math";
+import { toNumber } from "@/lib/utils/numbers";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type { AccountOwnership } from "@/lib/config/enum-values";
 import { computeValue } from "./contribution-caps";
@@ -63,6 +64,13 @@ export function jobPayFor<T extends { job: { id: number; personId: number } }>(
     ? jobSalaries.find((x) => x.job.id === c.jobId)
     : personJobIn(jobSalaries, c.personId, (x) => x.job.personId);
 }
+
+/** Whether a contribution brings money in: the person's own (its configured amount) or their
+ *  employer's (`employerMoney` a year), which a flat amount pays on a contribution of $0 too. */
+export const bringsMoneyIn = (
+  row: { contributionValue: string | number | null },
+  employerMoney: number,
+) => toNumber(row.contributionValue) > 0 || employerMoney > 0;
 
 /** A contribution's yearly amount, the paycheck's way: regular paychecks plus the bonus check's
  *  share (bonusCheckContribution). Used by the summary and the projection; this year passes the

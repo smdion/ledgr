@@ -1,6 +1,6 @@
-/** A year's take-home from one paycheck at that year's pay: what a gap year's pay brings home. */
+/** A year's take-home from one paycheck at that year's pay: what a working year's pay brings home. */
 import type { ContributionAccountInput, PaycheckInput } from "./paycheck.types";
-import { calculatePaycheck } from "./per-check";
+import { checkAmounts } from "./per-check";
 import { salaryDivisor } from "./year-paydays";
 import { roundToCents, sumBy } from "../../utils/math";
 
@@ -72,22 +72,22 @@ export function paycheckAtPay(
  *  (the caller takes the year's own); `withheld`, federal tax, Social Security and Medicare;
  *  `deductions`, its other deductions less its other cash pay. */
 export function yearTakeHome(input: PaycheckInput) {
-  const paycheck = calculatePaycheck(input);
+  const check = checkAmounts(input);
   const checks = salaryDivisor(input);
   const contributions = sumBy(
     input.contributionAccounts.filter((a) => a.isPayrollDeducted),
     (a) => roundToCents(a.perPeriodContribution),
   );
-  const { federalWithholding, ficaSS, ficaMedicare } = paycheck;
-  const bonus = paycheck.bonusEstimate;
+  const taxes = [check.federalWithholding, check.ficaSS, check.ficaMedicare];
+  const bonus = check.bonusEstimate;
   return {
     takeHome: roundToCents(
-      (paycheck.netPay + contributions) * checks +
+      (check.netPay + contributions) * checks +
         bonus.bonusNet +
         bonus.bonusContributions,
     ),
     withheld: roundToCents(
-      (federalWithholding + ficaSS + ficaMedicare) * checks +
+      sumBy(taxes, roundToCents) * checks +
         bonus.bonusFederalWithholding +
         bonus.bonusFica,
     ),

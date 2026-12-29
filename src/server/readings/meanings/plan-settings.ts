@@ -43,7 +43,7 @@ export const PLAN_SETTINGS_MEANINGS = {
   salaryRaise: {
     label: RAISE_WORDS.salary,
     means:
-      "This person's yearly salary raise. Each person has their own. Not set: their salary doesn't grow.",
+      "This person's yearly salary raise. Each person has their own. \"follows inflation\": no raise is typed, so their salary grows with the plan's inflation, and in the Simulation with each run's own.",
     calculation: "ENG-08",
   },
   retirementBudgetYear1: budgetYearOne(TODAY),

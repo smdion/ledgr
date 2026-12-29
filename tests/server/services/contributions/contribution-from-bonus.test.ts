@@ -154,6 +154,34 @@ describe("projection specs (buildProfileContribData — profile switches use it 
     );
   });
 
+  it("a row says when the household pays it itself: no job and no payroll election", () => {
+    const outside = (
+      over: Parameters<typeof k401>[0],
+      accountType: AccountCategory = "ira",
+    ) =>
+      buildProfileContribData(
+        [
+          {
+            ...k401(over),
+            accountType,
+            employerMatchType: "none" as const,
+            performanceAccountId: null,
+            targetAnnual: null,
+            allocationPriority: 0,
+          },
+        ],
+        jobs,
+        [{ ...pay[0]!, totalComp: SALARY + BONUS }],
+        ctx,
+      ).contributionSpecs[0]!.outsidePayroll;
+    expect(outside({})).toBeUndefined();
+    expect(outside({ jobId: null })).toBe(true);
+    expect(outside({ isPayrollDeducted: false })).toBe(true);
+    expect(outside({ jobId: null, isPayrollDeducted: true })).toBeUndefined();
+    // A 401(k) is never paid from the bank, though its row names no job.
+    expect(outside({ jobId: null }, "401k")).toBeUndefined();
+  });
+
   it("a percent account with no job's pay this year keeps its spec, $0 now and flagged, for a later salary", () => {
     const data = buildProfileContribData(
       [

@@ -297,8 +297,6 @@ describe("computeWithdrawalEligibility", () => {
         year: 2024,
         contributionBasis: 20000,
         conversionBasis: 0,
-        latestConversionYear: null,
-        conversionLayers: [],
         isSeeded: false,
         updatedAt: new Date("2024-01-01"),
       },
@@ -312,18 +310,13 @@ describe("computeWithdrawalEligibility", () => {
       indBasis: new Map([[indKey(ia), basis]]),
     });
     const entry = record.byKey.get(indKey(ia))!;
-    // Contribution-basis slice ($20k) is always penalty-free; the $5k of
-    // growth behind it in the prefix is not — per-dollar partition, not the
-    // old binary "any penalty-free slice ⇒ whole account not locked" model.
+    // The $20k of contributions is open; the $5k of growth is locked.
     expect(entry.penaltyFreeAmount).toBe(20000);
     expect(entry.penaltyExposedAmount).toBe(5000);
-    // Balance ($25k) exceeds basis ($20k) — some growth is penalty-exposed,
-    // so the reason text says "Partially eligible", never plain "Eligible"
-    // (that would read as a free lunch on the $5k of growth).
     expect(words(entry.reason)).toBe(
-      "Partially eligible — $20,000.00 basis penalty-free, $5,000.00 growth locked until 59½",
+      "Partially eligible — $20,000.00 of its own contributions penalty-free, $5,000.00 of growth and converted money locked until 59½",
     );
-    expect(entry.rothBasis?.remaining).toBe(20000);
+    expect(entry.rothContributionBasis).toBe(20000);
   });
 
   it("a Roth IRA with zero basis (all growth) for a young owner IS locked", () => {
@@ -344,9 +337,9 @@ describe("computeWithdrawalEligibility", () => {
     expect(entry.penaltyExposedAmount).toBe(10000);
     expect(record.penaltyExposedRoth["ira"]).toBe(10000);
     expect(words(entry.reason)).toBe(
-      "Locked until age 59½ — no basis remaining",
+      "Locked until age 59½ — none of its own contributions left",
     );
-    expect(entry.rothBasis?.remaining).toBe(0);
+    expect(entry.rothContributionBasis).toBe(0);
   });
 
   // Basis above the balance (a loss since the stored row) is penalty-free
@@ -363,8 +356,6 @@ describe("computeWithdrawalEligibility", () => {
         year: 2026,
         contributionBasis: 60000,
         conversionBasis: 0,
-        latestConversionYear: null,
-        conversionLayers: [],
         isSeeded: false,
         updatedAt: new Date("2026-01-01"),
       },
@@ -402,13 +393,9 @@ describe("computeWithdrawalEligibility", () => {
     expect(entry.reason).toBeUndefined();
   });
 
-  describe("conversions in their five-year clocks", () => {
-    /** Age 50 in 2026, $10,000 contributions, one conversion. */
-    function rothWithConversion(
-      balance: number,
-      conversion: { amount: number; year: number | null },
-      contributionBasis = 10000,
-    ) {
+  describe("converted money", () => {
+    /** Age 50 in 2026, with one conversion of $20,000. */
+    function rothWithConversion(balance: number, contributionBasis = 10000) {
       const ia = account({
         name: "Roth IRA (converted)",
         category: "ira",
@@ -419,11 +406,7 @@ describe("computeWithdrawalEligibility", () => {
         {
           year: 2026,
           contributionBasis,
-          conversionBasis: conversion.amount,
-          latestConversionYear: conversion.year,
-          conversionLayers: [
-            { year: conversion.year ?? 2026, amount: conversion.amount },
-          ],
+          conversionBasis: 20000,
           isSeeded: false,
           updatedAt: new Date("2026-01-01"),
         },
@@ -438,62 +421,21 @@ describe("computeWithdrawalEligibility", () => {
       }).byKey.get(indKey(ia))!;
     }
 
-    it("a 2024 conversion waits apart from growth and frees in 2029", () => {
-      const entry = rothWithConversion(50000, { amount: 20000, year: 2024 });
+    it("is locked with the growth until 59½", () => {
+      const entry = rothWithConversion(50000);
       expect(entry.penaltyFreeAmount).toBe(10000);
+      expect(entry.penaltyExposedAmount).toBe(40000);
       expect(entry.reason).toEqual({
         kind: "basis_partial",
         basis: 10000,
-        growthLocked: 20000,
-        conversionWaiting: { amount: 20000, freeFromYear: 2029 },
-      });
-      expect(words(entry.reason)).toBe(
-        "Partially eligible — $10,000.00 basis penalty-free, $20,000.00 growth locked until 59½; $20,000.00 converted in the last five years, the first frees in 2029",
-      );
-    });
-
-    it("a seasoned 2020 conversion is penalty-free basis", () => {
-      const entry = rothWithConversion(50000, { amount: 20000, year: 2020 });
-      expect(entry.reason).toEqual({
-        kind: "basis_partial",
-        basis: 30000,
-        growthLocked: 20000,
+        lockedAmount: 40000,
       });
     });
 
-    it("with no contributions, a waiting conversion is no_basis that names it", () => {
-      const entry = rothWithConversion(30000, { amount: 20000, year: 2024 }, 0);
+    it("alone, with no contributions, leaves nothing open", () => {
+      const entry = rothWithConversion(30000, 0);
       expect(entry.locked).toBe(true);
-      expect(entry.reason).toEqual({
-        kind: "no_basis",
-        conversionWaiting: { amount: 20000, freeFromYear: 2029 },
-      });
-      expect(words(entry.reason)).toBe(
-        "Locked — no penalty-free basis; $20,000.00 converted in the last five years, the first frees in 2029",
-      );
-    });
-
-    it("a conversion with no year on record is dated at its 2026 row: frees in 2031", () => {
-      const entry = rothWithConversion(30000, { amount: 20000, year: null });
-      expect(entry.reason).toEqual({
-        kind: "basis_partial",
-        basis: 10000,
-        growthLocked: 0,
-        conversionWaiting: { amount: 20000, freeFromYear: 2031 },
-      });
-      expect(words(entry.reason)).toBe(
-        "Partially eligible — $10,000.00 basis penalty-free, $20,000.00 converted in the last five years, the first frees in 2031",
-      );
-    });
-
-    it("a waiting conversion past the balance waits only for what the balance holds", () => {
-      const entry = rothWithConversion(25000, { amount: 20000, year: 2024 });
-      expect(entry.reason).toEqual({
-        kind: "basis_partial",
-        basis: 10000,
-        growthLocked: 0,
-        conversionWaiting: { amount: 15000, freeFromYear: 2029 },
-      });
+      expect(entry.reason).toEqual({ kind: "no_basis" });
     });
   });
 
@@ -674,7 +616,7 @@ describe("computeWithdrawalEligibility — tracked basis (indBasis)", () => {
         key,
         {
           contributionBasis: 15000,
-          conversionLayers: [],
+          conversionBasis: 0,
           sourceYear: 2020,
           isSeeded: false,
           stale: true,
@@ -693,8 +635,10 @@ describe("computeWithdrawalEligibility — tracked basis (indBasis)", () => {
     // is still penalty-exposed.
     expect(entry.penaltyFreeAmount).toBe(15000);
     expect(entry.penaltyExposedAmount).toBe(5000);
-    expect(entry.rothBasis?.remaining).toBe(15000);
-    expect(words(entry.reason)).toContain("$15,000.00 basis penalty-free");
+    expect(entry.rothContributionBasis).toBe(15000);
+    expect(words(entry.reason)).toContain(
+      "$15,000.00 of its own contributions penalty-free",
+    );
   });
 
   it("throws for a Roth part with no tracked basis", () => {
@@ -734,7 +678,7 @@ describe("computeWithdrawalEligibility — tracked basis (indBasis)", () => {
           key,
           {
             contributionBasis: 5000,
-            conversionLayers: [],
+            conversionBasis: 0,
             sourceYear: 2020,
             isSeeded: false,
             stale: false,
@@ -760,83 +704,8 @@ describe("computeWithdrawalEligibility — tracked basis (indBasis)", () => {
     }).byKey.get(key)!;
     expect(basisExhausted.penaltyExposedAmount).toBe(5000);
     expect(words(basisExhausted.reason)).toBe(
-      "Locked until age 59½ — no basis remaining",
+      "Locked until age 59½ — none of its own contributions left",
     );
-  });
-
-  // Per-account penalty-allowance override
-  describe("allowPenalizedWithdrawals", () => {
-    it("defaults to false and leaves the *StillExcluded aggregates identical to the plain ones when no account opts in", () => {
-      const ia = account({
-        name: "Old Employer 401k",
-        ownerBirth: { year: 1990, month: 1 }, // age 36 in 2026
-        ruleOf55: {
-          eligible: false,
-          separationYear: 2020,
-          source: "derived",
-          knownFutureSeparationYear: null,
-        },
-      });
-      const record = computeWithdrawalEligibility({
-        year: 2026,
-        indAccounts: [ia],
-        indBalance: new Map([[indKey(ia), 100000]]),
-        indKey,
-        indBasis: new Map(),
-      });
-      const entry = record.byKey.get(indKey(ia))!;
-      expect(entry.allowPenalizedWithdrawals).toBe(false);
-      expect(record.penaltyExposedTradStillExcluded).toEqual(
-        record.penaltyExposedTrad,
-      );
-      expect(record.penaltyExposedRothStillExcluded).toEqual(
-        record.penaltyExposedRoth,
-      );
-      expect(record.penaltyExposedTotalStillExcluded).toEqual(
-        record.penaltyExposedTotal,
-      );
-    });
-
-    it("excludes an allowed account's exposed dollars from *StillExcluded while keeping a disallowed sibling's in both", () => {
-      const lockedRuleOf55 = {
-        eligible: false,
-        separationYear: 2020,
-        source: "derived" as const,
-        knownFutureSeparationYear: null,
-      };
-      const allowedAcct = account({
-        name: "Allowed 401k",
-        ownerBirth: { year: 1990, month: 1 },
-        ruleOf55: lockedRuleOf55,
-        allowPenalizedWithdrawals: true,
-      });
-      const disallowedAcct = account({
-        name: "Disallowed 401k",
-        ownerBirth: { year: 1990, month: 1 },
-        ruleOf55: lockedRuleOf55,
-      });
-      const record = computeWithdrawalEligibility({
-        year: 2026,
-        indAccounts: [allowedAcct, disallowedAcct],
-        indBalance: new Map([
-          [indKey(allowedAcct), 40000],
-          [indKey(disallowedAcct), 60000],
-        ]),
-        indKey,
-        indBasis: new Map(),
-      });
-      // Both accounts are fully penalty-exposed (Rule of 55 not met, under
-      // 59.5) -- the plain aggregate sums both.
-      expect(record.penaltyExposedTrad["401k"]).toBe(100000);
-      // The "still excluded" aggregate only counts the disallowed account.
-      expect(record.penaltyExposedTradStillExcluded["401k"]).toBe(60000);
-      expect(
-        record.byKey.get(indKey(allowedAcct))?.allowPenalizedWithdrawals,
-      ).toBe(true);
-      expect(
-        record.byKey.get(indKey(disallowedAcct))?.allowPenalizedWithdrawals,
-      ).toBe(false);
-    });
   });
 });
 
@@ -978,7 +847,6 @@ describe("computeWithdrawalEligibility — Portfolio-parented double-count guard
     // this account's dollars.
     expect(record.totalPenaltyExposed).toBe(0);
     expect(record.penaltyExposedTrad["401k"]).toBe(0);
-    expect(record.penaltyExposedTotalStillExcluded["401k"]).toBe(0);
-    expect(record.totalPenaltyExposedStillExcluded).toBe(0);
+    expect(record.penaltyExposedTotal["401k"]).toBe(0);
   });
 });

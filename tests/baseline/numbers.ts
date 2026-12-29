@@ -7,20 +7,20 @@
  * seeder's insertion order, not a figure), timestamps (keys ending in At,
  * and Date values) and timings (keys ending in Ms, e.g. computeTimeMs).
  *
- * The file holds the result's shape with only its numbers (`numberTree`):
- * object keys sorted, a branch with no number dropped, an array element
- * with no number kept as null so indexes stay put. Comparison is on
- * `flatten`, path by path, so a failure names the figure that moved.
+ * `numberTree` is the result's shape with only its numbers: object keys
+ * sorted, a branch with no number dropped, an array element with no number
+ * kept as null so indexes stay put. The frozen-backups test compares two
+ * databases with it. The baseline's own figures are named (headline/).
  */
 const NOT_A_FIGURE = /^id$|Id$|Ids$|At$|Ms$/;
-const NUMBER_TEXT = /^-?\d+(\.\d+)?$/;
+export const NUMBER_TEXT = /^-?\d+(\.\d+)?$/;
 
 export type NumberTree =
   number | string | null | NumberTree[] | { [key: string]: NumberTree };
 
 /** Six decimals: below any displayed figure (cents, a rate's basis point),
  *  above floating-point noise. NaN and ±Infinity are kept, as text. */
-function round(n: number): number | string {
+export function round(n: number): number | string {
   if (!Number.isFinite(n)) return String(n);
   const r = Math.round(n * 1e6) / 1e6;
   return Object.is(r, -0) ? 0 : r;

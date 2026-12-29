@@ -3,12 +3,12 @@ import { payCalendarDayOf } from "@/lib/utils/date";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
 import { withheldThroughPeriod } from "@/lib/pure/paycheck/year-schedule";
 import {
+  anchorPayday,
   countPeriodsElapsed,
   contribRemainingFraction,
   contribStepFraction,
   monthsDoneYtd,
   monthsElapsedYtd,
-  periodsElapsedYtd,
   periodsBeforeStart,
   checksPaidYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
@@ -120,8 +120,8 @@ describe("calculatePaycheck", () => {
   });
 
   describe("payFrequencyLabel", () => {
-    // The base is display-labels' PAY_PERIOD_LABELS; semimonthly's
-    // "(1st & 15th)" and biweekly's even/odd weeks are the paycheck's own.
+    // The base is display-labels' PAY_PERIOD_LABELS; the days of the month
+    // and biweekly's even/odd weeks are the paycheck's own.
     it("weekly", () => {
       const result = calculatePaycheck({
         ...PERSON_A_PAYCHECK_INPUT,
@@ -136,8 +136,9 @@ describe("calculatePaycheck", () => {
         ...PERSON_A_PAYCHECK_INPUT,
         payPeriod: "monthly",
         payWeek: "na",
+        anchorPayDate: new Date("2025-01-01"),
       });
-      expect(result.payFrequencyLabel).toBe("Monthly");
+      expect(result.payFrequencyLabel).toBe("Monthly (1st)");
     });
 
     it("semimonthly", () => {
@@ -145,6 +146,7 @@ describe("calculatePaycheck", () => {
         ...PERSON_A_PAYCHECK_INPUT,
         payPeriod: "semimonthly",
         payWeek: "na",
+        anchorPayDate: new Date("2025-01-15"),
       });
       expect(result.payFrequencyLabel).toBe("Semimonthly (1st & 15th)");
     });
@@ -416,12 +418,9 @@ describe("calculatePaycheck", () => {
 // ---------------------------------------------------------------------------
 // Anchor-payday date-walk pinned values
 //
-// Pinned ahead of consolidating the "align anchor date to on/after a
-// reference date" idiom, duplicated across findExtraPaycheckMonths,
-// countPeriodsElapsed (2 branches), getExtraPaycheckMonthKeys, and the
-// bonus's payday (bonusPayday). findNextPayDate uses a different (exclusive) boundary
-// and is deliberately NOT included in that consolidation — pinned here too
-// so any accidental behavior merge would be caught.
+// One calendar (paydaysInYear) gives the extra months, the paydays so far, the
+// next payday and the bonus's payday. Counted so far includes the day asked;
+// the next payday is after it.
 // ---------------------------------------------------------------------------
 
 describe("anchor-payday date-walk (pinned)", () => {
@@ -460,6 +459,7 @@ describe("anchor-payday date-walk (pinned)", () => {
     const result = calculatePaycheck({
       ...PERSON_A_PAYCHECK_INPUT,
       payPeriod: "semimonthly",
+      anchorPayDate: new Date("2025-01-15"),
     });
     expect(result.nextPayDate).toBe("2025-03-15");
   });
@@ -503,7 +503,7 @@ describe("anchor-payday date-walk (pinned)", () => {
       countPeriodsElapsed(
         payCalendarDayOf("2025-03-07"),
         "semimonthly",
-        new Date("2025-01-03"),
+        new Date("2025-01-15"),
       ),
     ).toBe(5);
   });
@@ -577,6 +577,7 @@ describe("anchor-payday date-walk (pinned)", () => {
     const base = {
       ...PERSON_A_PAYCHECK_INPUT,
       payPeriod: "semimonthly" as const,
+      anchorPayDate: new Date("2025-01-15"),
       bonusMonth: 6,
     };
     expect(
@@ -591,6 +592,7 @@ describe("anchor-payday date-walk (pinned)", () => {
     const result = calculatePaycheck({
       ...PERSON_A_PAYCHECK_INPUT,
       payPeriod: "monthly",
+      anchorPayDate: new Date("2025-01-01"),
       bonusMonth: 6,
       bonusDayOfMonth: null,
     });
@@ -599,16 +601,6 @@ describe("anchor-payday date-walk (pinned)", () => {
 });
 
 describe("contribution schedule helpers", () => {
-  it("walks paychecks from the anchor payday, else estimates from the month", () => {
-    const asOf = payCalendarDayOf("2026-10-12");
-    expect(periodsElapsedYtd(asOf, "biweekly", "2026-01-02", 26)).toBe(
-      countPeriodsElapsed(asOf, "biweekly", new Date("2026-01-02")),
-    );
-    expect(periodsElapsedYtd(asOf, "biweekly", null, 26)).toBe(
-      Math.round((asOf.getMonth() / 12) * 26),
-    );
-  });
-
   it("counts a month from the 15th", () => {
     expect(monthsElapsedYtd(payCalendarDayOf("2026-10-14"))).toBe(9);
     expect(monthsElapsedYtd(payCalendarDayOf("2026-10-15"))).toBe(10);
@@ -725,7 +717,6 @@ describe("a job started this year", () => {
         input.asOfDate,
         "biweekly",
         input.anchorPayDate,
-        26,
         input.startDate,
       ),
     ).toBe(5);
@@ -768,9 +759,11 @@ describe("a job started this year", () => {
 
   it("no anchor payday: the start date is one, as the paycheck uses", () => {
     // Every other Friday from Jun 6: five checks through Aug 1.
-    expect(
-      checksPaidYtd(input.asOfDate, "biweekly", null, 26, "2025-06-06"),
-    ).toBe(5);
+    const startDate = "2025-06-06";
+    const anchor = anchorPayday({ payPeriod: "biweekly", startDate });
+    expect(checksPaidYtd(input.asOfDate, "biweekly", anchor, startDate)).toBe(
+      5,
+    );
   });
 
   it("withheld so far is the checks this job paid", () => {

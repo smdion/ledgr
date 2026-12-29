@@ -67,13 +67,27 @@ describe("a working year's one-time expense", () => {
     ).toBeUndefined();
   });
 
-  it("money locked until 59½ can't pay it: an unmet need that fails the plan", () => {
+  it("money locked until 59½ pays it when nothing else can, its tax and 10% on top", () => {
     const locked = couple({ oneTimeExpenses: house(2028) }, [
       acct("Ann 401k", "401k", 400000, 1),
     ]);
-    const row = working(locked, 2028);
-    expect(row.oneTimeExpense?.unmetNeed).toBeGreaterThan(0);
-    const outcome = assessPlan(calculateProjection(locked));
+    const { oneTimeExpense } = working(locked, 2028);
+    expect(oneTimeExpense?.unmetNeed).toBe(0);
+    expect(oneTimeExpense!.withdrawal - oneTimeExpense!.taxCost).toBeCloseTo(
+      25000,
+      0,
+    );
+    expect(oneTimeExpense!.taxCost).toBeGreaterThan(
+      0.1 * oneTimeExpense!.withdrawal,
+    );
+  });
+
+  it("an expense past every account is an unmet need that fails the plan", () => {
+    const short = couple({ oneTimeExpenses: house(2028) }, [
+      acct("Ann 401k", "401k", 1000, 1),
+    ]);
+    expect(working(short, 2028).oneTimeExpense?.unmetNeed).toBeGreaterThan(0);
+    const outcome = assessPlan(calculateProjection(short));
     expect(outcome.succeeded).toBe(false);
     expect(outcome.failureYear).toBe(2028);
     expect(outcome.failureReason).toBe("shortfall");
@@ -123,26 +137,6 @@ describe("a gap year's one-time expense", () => {
       unmetNeed: 0,
       fromSocialSecurity: 0,
     });
-  });
-
-  it("is paid when the household doesn't draw in gap years; only the spending is cut", () => {
-    const input = couple({
-      gapYearDraws: false,
-      oneTimeExpenses: house(2031, 10000),
-    });
-    const row = working(input, 2031);
-    assert(row.gapDraw);
-    expect(row.gapDraw.withdrawal).toBe(0);
-    expect(row.gapDraw.unmetNeed).toBe(0);
-    expect(row.gapDraw.spendingCut).toBe(row.gapDraw.need);
-    expect(row.oneTimeExpense).toEqual({
-      need: 10000,
-      withdrawal: 10000,
-      taxCost: 0,
-      unmetNeed: 0,
-      fromSocialSecurity: 0,
-    });
-    expect(assessPlan(calculateProjection(input)).succeeded).toBe(true);
   });
 });
 

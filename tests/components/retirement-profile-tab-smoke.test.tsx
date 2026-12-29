@@ -73,7 +73,7 @@ const mockSettings = {
   withdrawalStrategy: "fixed",
   filingStatus: "single",
   spendingRaise: "0.03",
-  socialSecurityMonthly: "2000",
+  socialSecurityPia: "2000",
   ssStartAge: 67,
   taxMultiplier: "1.0",
 };
@@ -81,7 +81,7 @@ const mockSettings = {
 const mockProjectionData = {
   settings: mockSettings,
   people: [{ id: 1, name: "Alice", birthYear: 1990 }],
-  perPersonSettings: null,
+  perPersonSettings: [makePersonSettings()],
   // The server always sends a summary; an empty schedule is the least one.
   returnRateSummary: {
     currentRate: null,
@@ -502,7 +502,8 @@ describe("RetirementProfileTab: clearing a percent field", () => {
       await import("@/components/profiles/retirement/retirement-profile-tab");
     renderWithApp(<RetirementProfileTab locked={false} />, user);
     const field = within(screen.getByText(label).parentElement!);
-    fireEvent.click(field.getByRole("button"));
+    // The field itself comes first; a typed raise has its Follow inflation button after it.
+    fireEvent.click(field.getAllByRole("button")[0]!);
     const input = field.getByRole("spinbutton");
     fireEvent.change(input, { target: { value: "" } });
     fireEvent.blur(input);
@@ -513,8 +514,24 @@ describe("RetirementProfileTab: clearing a percent field", () => {
     async (label) => {
       await clearRaise(label);
       expect(mutationCalls("retirement.retirementSettings.upsert")).toEqual([]);
+      expect(
+        mutationCalls("retirement.retirementSettings.upsertPersonRaiseRate"),
+      ).toEqual([]);
     },
   );
+
+  it("Follow inflation clears a person's raise", async () => {
+    const { RetirementProfileTab } =
+      await import("@/components/profiles/retirement/retirement-profile-tab");
+    renderWithApp(<RetirementProfileTab locked={false} />, user);
+    const raise = within(
+      screen.getByText("Pre-Retirement Raise").parentElement!,
+    );
+    fireEvent.click(raise.getByRole("button", { name: "Follow inflation" }));
+    expect(
+      mutationCalls("retirement.retirementSettings.upsertPersonRaiseRate"),
+    ).toEqual([{ profileId: 1, personId: 1, salaryAnnualIncrease: null }]);
+  });
 
   it("two people: a cleared person's raise writes nothing", async () => {
     const people = [1, 2].map((personId) =>

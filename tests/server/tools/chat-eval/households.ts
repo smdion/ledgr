@@ -177,7 +177,7 @@ function plan(
   return seedFirstProfileWithRaise(db, "0.03", {
     retirementAge,
     endAge: 92,
-    socialSecurityMonthly: "0",
+    socialSecurityPia: "0",
   });
 }
 

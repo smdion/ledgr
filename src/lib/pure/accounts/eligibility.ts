@@ -1,7 +1,7 @@
 /**
- * Per projected year, which dollars in each account would draw the early-withdrawal penalty
- * (the penalty-free prefix of its `early-access.ts` slices). Computes the partition only;
- * the router decides policy. Reuses the leaf predicates and `projectRuleOf55` as-is.
+ * Before 59½ each dollar in an account part is open or locked: per projected year, how much of
+ * each part draws the early-withdrawal penalty (its `early-access.ts` slices). It computes the
+ * partition only; `routeForMode` draws open money first.
  */
 import type { AccountCategory } from "@/lib/config/account-types";
 import {
@@ -9,22 +9,17 @@ import {
   earlyAccessRuleOf,
   isRetirementMoney,
   getAllCategories,
-  getAccountTypeConfig,
 } from "@/lib/config/account-types";
 import {
-  basisByClockOf,
-  conversionBasisOf,
-  type BasisByClock,
+  earlyAccessSlices,
+  openAmount,
 } from "@/lib/pure/accounts/early-access";
-import { penaltyFreeThisYear } from "@/lib/pure/accounts/penalty-free-this-year";
-import {
-  ownedReason,
-  type OwnedFacts,
-} from "@/lib/pure/accounts/eligibility-reason-of";
+import { ownedReason } from "@/lib/pure/accounts/eligibility-reason-of";
 import { projectRuleOf55 } from "@/lib/pure/accounts/tax-buckets/tax-bucket-projection";
 import type { Birth } from "@/lib/pure/household/age";
 import type { RuleOf55Status } from "@/lib/pure/accounts/account-balances.types";
 import { HALF_CENT } from "@/lib/constants";
+import { ageInYear } from "@/lib/utils/date";
 import { roundToCents } from "@/lib/utils/math";
 import type { RothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
@@ -47,25 +42,21 @@ export type EligibilityAccountInput = {
   /** The owner's planned retirement year — caps when a still-active job is
    *  assumed to end (see `projectRuleOf55`'s `opts.ownerRetirementYear`). */
   ownerRetirementYear?: number;
-  /** Household accepts the penalty on this account (see
-   *  `IndividualAccountInput.allowPenalizedWithdrawals`); folded into the "still excluded"
-   *  aggregates that `subtractPenaltyExposed` acts on. */
-  allowPenalizedWithdrawals?: boolean;
   /** "Retirement" | "Portfolio" | undefined (= Retirement). Portfolio-parented exposure is
    *  left out of the category totals, since `computeNonRetirementExclusion` already excludes
    *  those accounts whole. */
   parentCategory?: string;
 };
 
-/** One account's penalty-free and penalty-exposed dollars this projected year;
- *  `penaltyFreeAmount + penaltyExposedAmount` always equals the balance. */
+/** One account's open (penalty-free) and locked (penalty-exposed) dollars this projected
+ *  year; the two always add to the balance. */
 export type AccountEligibility = {
   indKey: string;
   category: AccountCategory;
   taxType: string;
-  /** Dollars drawable this year with no penalty: see `penaltyFreePrefixAmount`. */
+  /** Dollars drawable this year with no penalty: `openAmount`. */
   penaltyFreeAmount: number;
-  /** Balance − penaltyFreeAmount. Every dollar here costs 10% if drawn. */
+  /** Balance − penaltyFreeAmount: drawn last, with the penalty. */
   penaltyExposedAmount: number;
   /** Every dollar is penalty-exposed: nothing drawable penalty-free and
    *  something exposed. */
@@ -73,39 +64,18 @@ export type AccountEligibility = {
   /** Which early-access rule decided the verdict above, with the age, year
    *  or basis that drove it; absent only where `ownedReason` gives none. */
   reason?: EligibilityReason;
-  /** A Roth part's start-of-year tracked basis (contribution + conversion), and the same
-   *  by this year's clocks. Absent (not zero) when unknown. */
-  rothBasis?: { remaining: number; byClock: BasisByClock };
-  /** In the year 59½ falls, what `penalizedDraw` charges the draw by. */
-  beforeAge59Half?: OwnedFacts["thisYear"]["beforeAge59Half"];
-  /** From the input's `allowPenalizedWithdrawals`, always present (default `false`):
-   *  an internal record, not a cache-hashed payload field. */
-  allowPenalizedWithdrawals: boolean;
+  /** A Roth part's own contributions at the year's start: the share of a workplace Roth's
+   *  draw the penalty is not on (`penalizedAmountOf`). Absent for any other part. */
+  rothContributionBasis?: number;
 };
 
 export type EligibilityRecord = {
   byKey: Map<string, AccountEligibility>;
-  /** Sum of every `penaltyExposedAmount`. Zero ⇒ every gate downstream is a
-   *  provable no-op — callers use this to skip the exclusion dispatch
-   *  entirely rather than running it to a no-op result. */
+  /** Sum of every retirement part's `penaltyExposedAmount`; at 0 nothing is locked. */
   totalPenaltyExposed: number;
   penaltyExposedTrad: Record<AccountCategory, number>;
   penaltyExposedRoth: Record<AccountCategory, number>;
   penaltyExposedTotal: Record<AccountCategory, number>;
-  /** The same aggregates without accounts that allow penalized withdrawals: what
-   *  `subtractPenaltyExposed` excludes from the routable pool. Equal to the above
-   *  when no account allows them. */
-  penaltyExposedTradStillExcluded: Record<AccountCategory, number>;
-  penaltyExposedRothStillExcluded: Record<AccountCategory, number>;
-  penaltyExposedTotalStillExcluded: Record<AccountCategory, number>;
-  /** Sum of `penaltyExposedTotalStillExcluded` over categories. `routeForMode` gates its
-   *  early-out and prices `penaltyAvoidedShortfall` off this, not `totalPenaltyExposed`,
-   *  so allowed accounts' dollars aren't blamed for a shortfall. */
-  totalPenaltyExposedStillExcluded: number;
-  /** Per category with tracked early-access retirement accounts: the most routing may draw
-   *  (their penalty-free money plus allowed penalized accounts). Category money no tracked
-   *  account holds isn't reachable penalty-free by default. */
-  reachableByCategory: Partial<Record<AccountCategory, number>>;
 };
 
 let zeroTemplate: Readonly<Record<string, number>> | undefined;
@@ -116,10 +86,71 @@ function zeroByCategory(): Record<AccountCategory, number> {
   return { ...zeroTemplate } as Record<AccountCategory, number>;
 }
 
+/** One part's open dollars this year, and why. With no owner (a joint account) there is no
+ *  age to gate on: all of it is open. */
+function partThisYear(
+  account: EligibilityAccountInput,
+  year: number,
+  balance: number,
+  basis: RothBasisState | undefined,
+): Pick<
+  AccountEligibility,
+  "penaltyFreeAmount" | "penaltyExposedAmount" | "locked" | "reason"
+> {
+  const birth = account.ownerBirth;
+  if (birth == null)
+    return {
+      penaltyFreeAmount: balance,
+      penaltyExposedAmount: 0,
+      locked: false,
+      reason: { kind: "no_owner" },
+    };
+  const rule = earlyAccessRuleOf(account.category);
+  const isRoth = isTaxFreeBucket(account.taxType);
+  const currentAge = ageInYear(birth.year, year);
+  // Rule of 55 in `year`: the Tax Buckets "at retirement" resolver.
+  const ruleOf55 =
+    rule === "employer_plan"
+      ? projectRuleOf55(account.ruleOf55 ?? null, year, birth.year, {
+          forceIneligible: account.ruleOf55ForceIneligible,
+          ownerRetirementYear: account.ownerRetirementYear,
+        })
+      : null;
+  const slices = earlyAccessSlices(rule, {
+    balance,
+    currentAge,
+    isRoth,
+    ruleOf55Met: ruleOf55?.eligible ?? false,
+    contributionBasis: basis?.contributionBasis ?? 0,
+    conversionBasis: basis?.conversionBasis ?? 0,
+  });
+  const penaltyFreeAmount = slices ? openAmount(slices) : balance;
+  const penaltyExposedAmount = roundToCents(
+    Math.max(0, balance - penaltyFreeAmount),
+  );
+  const partition = {
+    penaltyFreeAmount,
+    penaltyExposedAmount,
+    locked: penaltyFreeAmount <= HALF_CENT && penaltyExposedAmount > 0,
+  };
+  const reason = ownedReason(
+    {
+      rule,
+      isRoth,
+      currentAge,
+      ruleOf55,
+      ruleOf55ForceIneligible: account.ruleOf55ForceIneligible,
+      balance,
+    },
+    partition,
+  );
+  return { ...partition, ...(reason ? { reason } : {}) };
+}
+
 /**
- * Per-account, per-dollar penalty exposure for one year, from current `indBalance` and each
- * account's owner and "now" Rule of 55. Roth basis comes from tracked basis (the same figure
- * the UI shows); a Roth part with none tracked throws.
+ * Every part's open and locked dollars for one year, from its `indBalance`, its owner and its
+ * "now" Rule of 55. Roth basis comes from tracked basis (the same figure the UI shows); a Roth
+ * part with none tracked throws.
  */
 export function computeWithdrawalEligibility(input: {
   year: number;
@@ -133,119 +164,33 @@ export function computeWithdrawalEligibility(input: {
   const penaltyExposedTrad = zeroByCategory();
   const penaltyExposedRoth = zeroByCategory();
   const penaltyExposedTotal = zeroByCategory();
-  const penaltyExposedTradStillExcluded = zeroByCategory();
-  const penaltyExposedRothStillExcluded = zeroByCategory();
-  const penaltyExposedTotalStillExcluded = zeroByCategory();
   let totalPenaltyExposed = 0;
-  let totalPenaltyExposedStillExcluded = 0;
-  const reachableByCategory: Partial<Record<AccountCategory, number>> = {};
 
   for (const ia of indAccounts) {
     const key = indKey(ia);
-    const balance = indBalance.get(key) ?? 0;
-    const birth = ia.ownerBirth;
-
-    let owned: OwnedFacts | null = null;
-    let rothBasis: AccountEligibility["rothBasis"];
-    let beforeAge59Half: AccountEligibility["beforeAge59Half"];
-    let penaltyFreeAmount = balance; // no owner (joint): no age to gate on, as in Tax Buckets
-    const trackedBasis = indBasis.get(key);
-    if (isTaxFreeBucket(ia.taxType) && !trackedBasis)
+    const isRoth = isTaxFreeBucket(ia.taxType);
+    const basis = isRoth ? indBasis.get(key) : undefined;
+    if (isRoth && !basis)
       throw new Error(`Roth part ${key} has no tracked basis`);
-    const contributionBasis = trackedBasis?.contributionBasis ?? 0;
-    const conversionLayers = trackedBasis?.conversionLayers ?? [];
-    if (birth != null) {
-      const rule = earlyAccessRuleOf(ia.category);
-      const isRoth = isTaxFreeBucket(ia.taxType);
-      // Rule of 55 in `year`: the Tax Buckets "at retirement" resolver.
-      const projected =
-        rule === "employer_plan"
-          ? projectRuleOf55(ia.ruleOf55 ?? null, year, birth.year, {
-              forceIneligible: ia.ruleOf55ForceIneligible,
-              ownerRetirementYear: ia.ownerRetirementYear,
-            })
-          : null;
-      const ruleOf55Met = projected?.eligible ?? false;
-      const free = penaltyFreeThisYear(rule, {
-        balance,
-        birth,
-        currentYear: year,
-        isRoth,
-        ruleOf55Met,
-        contributionBasis,
-        conversionLayers,
-      });
-      ({ penaltyFreeAmount, beforeAge59Half } = free);
-      if (isRoth && (rule === "ira_59_half" || rule === "employer_plan")) {
-        const basis = { contributionBasis, conversionLayers };
-        rothBasis = {
-          remaining: roundToCents(contributionBasis + conversionBasisOf(basis)),
-          byClock: basisByClockOf(basis, year),
-        };
-      }
-      owned = {
-        rule,
-        isRoth,
-        thisYear: free,
-        ruleOf55: projected,
-        ruleOf55ForceIneligible: ia.ruleOf55ForceIneligible,
-        balance,
-        basis: trackedBasis,
-        year,
-      };
-    }
-
-    const penaltyExposedAmount = roundToCents(
-      Math.max(0, balance - penaltyFreeAmount),
-    );
-    // Locked: every dollar is penalty-exposed (a partly exposed account isn't).
-    const locked = penaltyFreeAmount <= HALF_CENT && penaltyExposedAmount > 0;
-    const reason: EligibilityReason | undefined = owned
-      ? ownedReason(owned, { penaltyFreeAmount, penaltyExposedAmount, locked })
-      : { kind: "no_owner" };
+    const part = partThisYear(ia, year, indBalance.get(key) ?? 0, basis);
     byKey.set(key, {
       indKey: key,
       category: ia.category,
       taxType: ia.taxType,
-      penaltyFreeAmount,
-      penaltyExposedAmount,
-      locked,
-      ...(reason ? { reason } : {}),
-      ...(rothBasis ? { rothBasis } : {}),
-      ...(beforeAge59Half ? { beforeAge59Half } : {}),
-      allowPenalizedWithdrawals: ia.allowPenalizedWithdrawals ?? false,
+      ...part,
+      ...(basis ? { rothContributionBasis: basis.contributionBasis } : {}),
     });
 
     // A Portfolio-parented account stays out of these aggregates:
     // computeNonRetirementExclusion excludes it wholesale, and counting it
     // here too would remove its dollars twice. Its `byKey` entry stays.
-    if (
-      isRetirementMoney(ia.parentCategory) &&
-      getAccountTypeConfig(ia.category).balanceStructure !== "basis_tracking"
-    )
-      reachableByCategory[ia.category] = roundToCents(
-        (reachableByCategory[ia.category] ?? 0) +
-          penaltyFreeAmount +
-          (ia.allowPenalizedWithdrawals ? penaltyExposedAmount : 0),
-      );
-    if (penaltyExposedAmount > 0 && isRetirementMoney(ia.parentCategory)) {
-      totalPenaltyExposed += penaltyExposedAmount;
-      penaltyExposedTotal[ia.category] += penaltyExposedAmount;
-      if (isTaxFreeBucket(ia.taxType)) {
-        penaltyExposedRoth[ia.category] += penaltyExposedAmount;
-      } else {
-        penaltyExposedTrad[ia.category] += penaltyExposedAmount;
-      }
-      if (!ia.allowPenalizedWithdrawals) {
-        totalPenaltyExposedStillExcluded += penaltyExposedAmount;
-        penaltyExposedTotalStillExcluded[ia.category] += penaltyExposedAmount;
-        if (isTaxFreeBucket(ia.taxType)) {
-          penaltyExposedRothStillExcluded[ia.category] += penaltyExposedAmount;
-        } else {
-          penaltyExposedTradStillExcluded[ia.category] += penaltyExposedAmount;
-        }
-      }
-    }
+    const { penaltyExposedAmount } = part;
+    if (penaltyExposedAmount <= 0 || !isRetirementMoney(ia.parentCategory))
+      continue;
+    totalPenaltyExposed += penaltyExposedAmount;
+    penaltyExposedTotal[ia.category] += penaltyExposedAmount;
+    const side = isRoth ? penaltyExposedRoth : penaltyExposedTrad;
+    side[ia.category] += penaltyExposedAmount;
   }
 
   return {
@@ -254,11 +199,6 @@ export function computeWithdrawalEligibility(input: {
     penaltyExposedTrad,
     penaltyExposedRoth,
     penaltyExposedTotal,
-    penaltyExposedTradStillExcluded,
-    penaltyExposedRothStillExcluded,
-    penaltyExposedTotalStillExcluded,
-    totalPenaltyExposedStillExcluded,
-    reachableByCategory,
   };
 }
 

@@ -1,8 +1,7 @@
 /** Months with 3 biweekly paydays instead of 2, walked from `anchorPayDate`
  *  (a known real payday), and whether that extra check stays budget income. */
-import { MS_PER_DAY } from "../../constants";
 import { utcDayOf } from "../../utils/date";
-import { alignPaydayOnOrAfter } from "./pay-periods-in-year";
+import { paydaysInYear } from "./pay-periods-in-year";
 import type { PaycheckInput } from "./paycheck.types";
 
 /** A job's own days, `YYYY-MM-DD`: its start through its last day entered (null: no bound).
@@ -79,15 +78,9 @@ export function getExtraPaycheckMonthKeys(
   const endYear = endDate.getUTCFullYear();
 
   for (let year = startYear; year <= endYear; year++) {
-    const jan1 = new Date(Date.UTC(year, 0, 1));
-    const december31 = new Date(Date.UTC(year, 11, 31));
-
-    let payday = alignPaydayOnOrAfter(anchorPayDate, jan1, 14);
-
     const counts = new Array(12).fill(0) as number[];
-    while (payday <= december31) {
+    for (const payday of paydaysInYear(payPeriod, anchorPayDate, year)) {
       if (paid(payday)) counts[payday.getUTCMonth()]!++;
-      payday = new Date(payday.getTime() + 14 * MS_PER_DAY);
     }
     for (let m = 0; m < 12; m++) {
       if ((counts[m] ?? 0) >= 3) {

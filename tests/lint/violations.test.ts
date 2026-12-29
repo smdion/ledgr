@@ -1058,14 +1058,8 @@ function findBroadCitationViolations(): Violation[] {
 //      UTC midnight, which reads back as the prior day (or prior YEAR at a
 //      Jan-1 boundary) in any US zone. Fix: `parseLocalDateOnly(...)` or an
 //      explicit `Date.UTC(...)`.
-// Both fixes live in `src/lib/utils/date.ts`. `date.ts` itself documents
-// the anti-patterns; `pay-periods-in-year.ts` builds payday strings with
-// `Date.UTC(...)` and reads them back the same way — internally
-// UTC-consistent, reviewed.
-const TZ_UNSAFE_DATE_EXEMPT = new Set<string>([
-  "src/lib/utils/date.ts",
-  "src/lib/pure/paycheck/pay-periods-in-year.ts",
-]);
+// Both fixes live in `src/lib/utils/date.ts`, which documents the anti-patterns.
+const TZ_UNSAFE_DATE_EXEMPT = new Set<string>(["src/lib/utils/date.ts"]);
 const TZ_UNSAFE_DATE_PATTERN =
   /\.toISOString\(\)\s*\.\s*(?:slice|substring)\(\s*0\s*,\s*(?:10|7)\s*\)|\.toISOString\(\)\s*\.\s*split\(\s*["']T["']\s*\)\s*\[\s*0\s*\]|new Date\(\s*["']\d{4}-\d{2}-\d{2}["']\s*\)/;
 function findTzUnsafeDateViolations(): Violation[] {
@@ -2286,12 +2280,10 @@ describe("one config entry adds an account type", () => {
           earlyAccessSlices(earlyAccessRuleOf(like), {
             balance,
             currentAge,
-            age59HalfMet: false,
-            currentYear: 2030,
             isRoth: false,
             ruleOf55Met: false,
             contributionBasis: 0,
-            conversionLayers: [],
+            conversionBasis: 0,
           });
         const { now, atRetirement } = syntheticTaxBucketEntries(like);
         expect(now.slices, like).toEqual(engineSlices(1000, 50));

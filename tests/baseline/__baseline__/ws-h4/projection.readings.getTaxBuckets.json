@@ -1,1 +1,0 @@
-{"accounts":[{"balance":95000,"slices":[{"amount":95000}]},{"balance":40000,"slices":[{"amount":40000}]}],"buckets":[{"amounts":{"accessible":0,"balance":135000,"excluded":0,"locked":135000},"entries":[{"balance":95000,"slices":[{"amount":95000}]},{"balance":40000,"slices":[{"amount":40000}]}]}],"household":{"accessible":0,"balance":135000,"excluded":0,"locked":135000}}

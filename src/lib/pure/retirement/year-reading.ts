@@ -21,7 +21,7 @@ export type BandRange = "p25-p75" | "p10-p90" | "p5-p95";
 /** A rate row: the plan's rate ("Your rate") and the Simulation's median draw that year. */
 export type YearRate = {
   key: "return" | "inflation" | "salaryRaise" | "spendingRaise";
-  /** Null: a spending raise that follows inflation, salary raises set by person, or none set. */
+  /** Null: a raise that follows inflation, or salary raises set by person (`perPerson`). */
   yourRate: number | null;
   /** Each person's salary raise, only when they differ. */
   perPerson?: SalaryRaises["perPerson"];
@@ -44,13 +44,8 @@ export type YearReading = PlanYear & {
     exampleRuns: ExampleRuns | null;
   } | null;
   rates: YearRate[];
-  /** A paycheck is gone and accounts paid or spending was cut: what came in and went out. */
-  gap: {
-    payIn: number;
-    fromAccounts: number;
-    saved: number;
-    spendingCut: number;
-  } | null;
+  /** A working year whose spending accounts helped pay: what came in and went out. */
+  gap: { payIn: number; fromAccounts: number; saved: number } | null;
   /** Retirement years only. Zero means none that year. */
   flows: {
     withdrawal: number;
@@ -61,13 +56,12 @@ export type YearReading = PlanYear & {
     qcd: number;
     /** Required withdrawal that couldn't be taken (excise tax exposure). */
     rmdShortfall: number;
-    /** A material unmet need, with the parts the routing left out (each ≤ the whole; null when
+    /** A material unmet need, with the part Portfolio money could cover (≤ the whole; null when
      *  the engine gives none). */
     unmetNeed: {
       amount: number;
       basis?: "before_tax" | "after_tax";
       nonRetirement: number | null;
-      penaltyAvoided: number | null;
     } | null;
     /** A strategy's guardrail or clamp action that year, as the engine names it. */
     strategyAction: string | null;
@@ -196,12 +190,11 @@ export function yearReadingsOf(plan: {
       gap:
         yearRow.phase === "accumulation" &&
         yearRow.gapDraw &&
-        (yearRow.gapDraw.withdrawal > 0 || yearRow.gapDraw.spendingCut > 0)
+        yearRow.gapDraw.withdrawal > 0
           ? {
               payIn: shown(yearRow.gapDraw.pay + yearRow.gapDraw.ssIncome),
               fromAccounts: shown(yearRow.gapDraw.withdrawal),
               saved: shown(yearRow.totalEmployee + yearRow.totalEmployer),
-              spendingCut: shown(yearRow.gapDraw.spendingCut),
             }
           : null,
       flows:
@@ -220,9 +213,6 @@ export function yearReadingsOf(plan: {
                       amount: shown(yearRow.unmetNeed),
                       basis: yearRow.unmetNeedBasis,
                       nonRetirement: shownPart(yearRow.nonRetirementShortfall),
-                      penaltyAvoided: shownPart(
-                        yearRow.penaltyAvoidedShortfall,
-                      ),
                     }
                   : null,
               strategyAction: yearRow.strategyAction,

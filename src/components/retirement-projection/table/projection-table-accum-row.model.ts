@@ -178,7 +178,7 @@ export function salaryTooltip(
     const raise = engineSettings.salaryAnnualIncrease;
     const shown = peopleShown(enginePerPersonSettings, personFilter);
     lines.push({
-      text: `Annual raise: ${annualRaiseLabel(raise == null ? null : Number(raise), shown)}/yr`,
+      text: `Annual raise: ${annualRaiseLabel(raise == null ? null : Number(raise), shown)}`,
       style: "meta",
     });
   }

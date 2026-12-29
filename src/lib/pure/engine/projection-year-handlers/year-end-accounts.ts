@@ -25,7 +25,7 @@ export function closeYearAccounts(
 ) {
   const { holdsRealAccount } = ctx;
   // A gap year's draw maps (withdrawal, basis draws, Roth tax) and eligibility.
-  const { eligibility, ...gapMaps } = gapRun?.accounts ?? {
+  const { eligibility, ...gapMaps } = gapRun.accounts ?? {
     eligibility: undefined,
   };
   const records = buildIndividualYearBalances(

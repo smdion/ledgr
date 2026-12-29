@@ -60,7 +60,6 @@ async function year(
       endAge: 95,
       returnAfterRetirement: "0.06",
       annualInflation: "0.03",
-      salaryAnnualIncrease: "0.03",
       filingStatus: status,
     });
     const s = await ctx.caller.paycheck.computeSummary(

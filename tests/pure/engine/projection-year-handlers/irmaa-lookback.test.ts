@@ -10,7 +10,6 @@ import { recordTaxYear } from "@/lib/pure/engine/projection-year-handlers/whole-
 import {
   fullYearWages as fullYearWagesOf,
   payrollTaxSkipped,
-  workedYearWages,
   workingYearIncome,
 } from "@/lib/pure/engine/projection-year-handlers/working-year-wages";
 import { getAllCategories } from "@/lib/config/account-types";
@@ -118,32 +117,6 @@ describe("fullYearWages", () => {
     const wages = (share: number) =>
       fullYearWages(100_000, used, 0.25, cut, cuts({ "401k": share }));
     expect([wages(1), wages(0.5)]).toEqual([76_500, 88_250]);
-  });
-
-  // As of April 1 (9 months left, 3 before the plan). Ann is paid 120,000
-  // all year; Bo 60,000 from March 1, 2 months in, so 10 months. The wages
-  // are 171,000, 95% of the pay: Ann's 120,000 + Bo's 60,000 × 10/12 =
-  // 170,000, 95% of it 161,500. Bo from June 1 (after the as-of day) counts
-  // the 9 months left: 120,000 + 45,000, 95% 156,750.
-  it("a working year 0 counts each earner's months from a job started in it", () => {
-    const pay = { 1: 120_000, 2: 60_000 };
-    const wages = (
-      starts: Record<number, number> | undefined,
-      share = 0.75,
-      paid: typeof pay | null = pay,
-    ) =>
-      workedYearWages(
-        { firstYearJobStarts: starts },
-        171_000,
-        share,
-        paid ?? undefined,
-      );
-    expect(wages({ 2: 2 })).toBe(161_500);
-    expect(wages({ 2: 5 })).toBe(156_750);
-    expect(wages(undefined)).toBe(171_000);
-    // A later year, or a year with no one's pay named, stands as it is.
-    expect(wages({ 2: 2 }, 1)).toBe(171_000);
-    expect(wages({ 2: 2 }, 0.75, null)).toBe(171_000);
   });
 
   it("is recorded as a worked tax year whose MAGI is its wages", () => {

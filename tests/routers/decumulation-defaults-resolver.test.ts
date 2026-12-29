@@ -12,7 +12,6 @@ import "./setup-mocks";
 import { describe, it, expect } from "vitest";
 import { shippedTaxTables } from "../helpers/tax-data";
 import { buildDecumulationDefaults } from "@/server/services/projection/projection-run";
-import { resolveDecumulationConfig } from "@/lib/pure/engine/override-resolution";
 import {
   decumulationDefaultsInputSchema,
   decumulationOverrideArraySchema,
@@ -120,39 +119,6 @@ describe("buildDecumulationDefaults — withdrawalOrder / withdrawalSplits resol
 });
 
 describe("the withdrawal settings' one schema", () => {
-  it("applies a sent avoidPenalizedWithdrawals: the defaults and a year's override", () => {
-    const client = decumulationDefaultsInputSchema.parse({
-      avoidPenalizedWithdrawals: false,
-    });
-    const defaults = buildDecumulationDefaults(makeSettings(), client, RATES);
-    expect(
-      resolveDecumulationConfig(2040, defaults, []).avoidPenalizedWithdrawals,
-    ).toBe(false);
-
-    const overrides = decumulationOverrideArraySchema.parse([
-      { year: 2045, avoidPenalizedWithdrawals: true },
-    ]);
-    expect(
-      resolveDecumulationConfig(2044, defaults, overrides)
-        .avoidPenalizedWithdrawals,
-    ).toBe(false);
-    expect(
-      resolveDecumulationConfig(2045, defaults, overrides)
-        .avoidPenalizedWithdrawals,
-    ).toBe(true);
-  });
-
-  it("leaves avoidPenalizedWithdrawals at its default (avoid) when not sent", () => {
-    const defaults = buildDecumulationDefaults(
-      makeSettings(),
-      NO_CLIENT,
-      RATES,
-    );
-    expect(
-      resolveDecumulationConfig(2040, defaults, []).avoidPenalizedWithdrawals,
-    ).toBe(true);
-  });
-
   it("drops a tax-preference key that names no account category, in both inputs, never refusing it", () => {
     const client = decumulationDefaultsInputSchema.parse({
       withdrawalTaxPreference: { "401k": "roth", "401(k)": "traditional" },

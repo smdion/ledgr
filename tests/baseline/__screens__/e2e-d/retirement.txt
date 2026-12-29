@@ -14,7 +14,7 @@ Range $2,380,557.42 – $2,432,747.36
 Fixed-return plan: $2,290,416.67
 End Balance
 $0.00
-Range $0.00 – $1,025,006.67 in 2073
+Range $0.00 – $1,025,006.66 in 2073
 Fixed-return plan: $0.00
 Coast FIRE?
 Not reachable
@@ -154,17 +154,16 @@ $2,136,673.59
 DRAW
 ---
 ---
--$107,550.00
 ---
 ---
 -$107,550.00
-$542,450.00
+-$107,550.00
+$650,000.00
 $200,000.00
 $40,000.00
-$518,955.77
+$411,405.77
 $1,301,405.77
 $2,171,035.43
-~$8,410.00 tax (7.8% eff.)
 2040
 DRAW
 ---
@@ -173,10 +172,10 @@ DRAW
 ---
 ---
 -$107,550.00
-$4,700.00
+$112,250.00
 $200,000.00
 $40,000.00
-$518,955.77
+$411,405.77
 $763,655.77
 $1,813,193.89
 ~$8,410.00 tax (7.8% eff.)
@@ -193,7 +192,7 @@ $0.00
 $40,000.00
 $185,905.77
 $225,905.77
-$1,490,864.43
+$1,490,864.46
 2048
 DRAW
 ---
@@ -207,7 +206,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$1,368,122.09
+$1,368,122.10
 1 warning
 2050
 DRAW
@@ -222,7 +221,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$1,212,582.75
+$1,212,582.78
 1 warning
 2055
 DRAW
@@ -237,7 +236,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$844,978.84
+$844,978.88
 1 warning
 2060
 DRAW
@@ -252,7 +251,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$480,774.45
+$480,774.50
 1 warning
 2065
 DRAW
@@ -267,7 +266,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$46,805.87
+$46,805.91
 1 warning
 2070
 DRAW
@@ -299,7 +298,7 @@ $0.00
 $0.00
 $0.00
 1 warning
-Lifetime Tax Paid (Retirement)$54,097.63(2.3% effective)
+Lifetime Tax Paid (Retirement)$53,893.63(2.3% effective)
 How contributions & distributions are projected
 How Contributions Are Projected?
 Account
@@ -343,21 +342,22 @@ Pensions, annuities, and the dividends and interest a taxable brokerage pays eac
 Yearly tax on a taxable brokerage's dividends and interest: Ledgr charges none, so a brokerage balance can read high. Ledgr also leaves that income out of the income tests for ACA premium credits, Medicare surcharges and the 3.8% net investment income tax.
 A first death: both spouses are planned to the end. Ledgr shows no survivor benefit and no lower spending. The survivor would file as single, so tax on the same income would be higher than shown.
 An heir's step-up in basis: the Bracket Ceiling and withdrawal-strategy rankings value the money left at the end as if sold. So a brokerage's gain left then is taxed.
+Roth conversion ladders, 72(t) payments and the five-year clocks: Ledgr counts money converted to a Roth account (a backdoor Roth included) as locked until 59½. If you plan to use one of these, the penalty shown can be too high.
 Medical use of HSA money in retirement: Ledgr taxes every HSA withdrawal as non-medical, so the tax shown can be high.
 Timing inside a year: each year's contributions earn a full year of growth, and each retirement year's withdrawals leave in January.
+Spending above your pay in the months you work in the year the last of you retires: Ledgr counts that pay as enough for those months.
 457(b), SIMPLE IRA and SEP IRA accounts: each has its own limit, so an account entered as another type gets the wrong limit.
 Itemized deductions: every year takes the standard deduction.
 Standard Medicare Part B and D premiums: only the income-based surcharge is counted, so put the premiums in your Retirement budget.
 The senior deduction after the plan's first year: Ledgr phases it out on the year before's income, so the tax can read high the year after you stop work.
 Married filing separately, which isn't a supported filing status.
 Tax credits, such as the child tax credit: none is subtracted, so the tax shown can be more than you'd owe.
-Two jobs at once for one person: the contribution limits and this year's taxes count every job, but the Projection follows one job per person.
 The extra standard deduction for blindness.
 Payroll stopping at the 401(k) limit, and an employer's match true-up: a year's contributions are spread over all its paychecks.
 HSA coverage after a job ends (COBRA or a spouse's plan): the HSA limit ends with the job's HSA.
 Each spouse's share of a family HSA limit when one spouse's HSA job ends during the year.
 Money you put in this year at an employer you haven't entered as a job: it isn't counted against this year's limit.
-The traditional IRA deduction: none is taken, so the tax shown can be more than you'd owe.
+A pension, or a plan you haven't entered, as a plan at work: the Traditional IRA deduction doesn't shrink for it, so the tax shown can be less than you'd owe.
 The required Roth catch-up for high earners from 2026: catch-up money stays in the account type you chose.
 The 403(b) 15-year catch-up.
 The Saver's Match.

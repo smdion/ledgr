@@ -21,15 +21,19 @@ export type YearPair<Row> = Record<"earlier" | "later", Row | null>;
 type InvestmentRow = keyof typeof ROWS;
 
 /** Start, flows, growth, end and return. Withdrawals, transfers and fees show when either year
- *  has any. */
-export function investmentRows({
-  earlier,
-  later,
-}: YearPair<PerformanceYear>): CompareRow<InvestmentRow>[] {
-  const both = (key: keyof PerformanceYear) => ({
-    earlier: earlier && earlier[key],
-    later: later && later[key],
-  });
+ *  has any. A `balancesOnly` year has its start and end; the rest is missing. */
+export function investmentRows(
+  { earlier, later }: YearPair<PerformanceYear>,
+  balancesOnly = { earlier: false, later: false },
+): CompareRow<InvestmentRow>[] {
+  const both = (key: keyof PerformanceYear) => {
+    const isBalance = key === "beginningBalance" || key === "endingBalance";
+    return {
+      earlier:
+        earlier && (isBalance || !balancesOnly.earlier) ? earlier[key] : null,
+      later: later && (isBalance || !balancesOnly.later) ? later[key] : null,
+    };
+  };
   const money = (name: InvestmentRow, key: keyof PerformanceYear) =>
     compareMoney(name, ROWS[name], both(key));
   const signed = (name: InvestmentRow, key: keyof PerformanceYear) =>
@@ -50,8 +54,9 @@ export function investmentRows({
       ...compareRate("yearReturn", ROWS.yearReturn, returns),
       // The year is recorded, but its capital gives no return.
       noFigure: {
-        earlier: earlier !== null && returns.earlier === null,
-        later: later !== null && returns.later === null,
+        earlier:
+          earlier !== null && !balancesOnly.earlier && returns.earlier === null,
+        later: later !== null && !balancesOnly.later && returns.later === null,
       },
     },
   ];

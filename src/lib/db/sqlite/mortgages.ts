@@ -90,6 +90,7 @@ export const mortgageExtraPayments = sqliteTable(
     startDate: text("start_date"),
     endDate: text("end_date"),
     amount: decimalText("amount").notNull(),
+    // Unused: nothing reads or writes it. Dropped at the bridge release.
     isActual: integer("is_actual", { mode: "boolean" })
       .notNull()
       .default(false),

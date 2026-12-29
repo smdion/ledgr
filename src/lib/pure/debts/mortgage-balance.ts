@@ -1,6 +1,7 @@
 /**
  * Mortgage balance computation helpers.
  */
+import { daysInMonth } from "../../utils/date";
 import { calculateMortgage } from "@/lib/pure/debts/mortgage";
 import { endReached, leftOutLoanNotes } from "@/lib/pure/debts/loan-dates";
 import type {
@@ -55,7 +56,7 @@ export function addMonthsClamped(start: Date, months: number): Date {
   const total = start.getUTCMonth() + months;
   const year = start.getUTCFullYear() + Math.floor(total / 12);
   const month = ((total % 12) + 12) % 12;
-  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const lastDay = daysInMonth(year, month + 1);
   const out = new Date(start);
   out.setUTCFullYear(year, month, Math.min(start.getUTCDate(), lastDay));
   return out;

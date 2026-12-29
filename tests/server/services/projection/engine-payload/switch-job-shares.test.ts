@@ -87,7 +87,7 @@ describe("a Contribution Profile switch counts each job's part of the year", () 
     seedFirstProfileWithRaise(db, null, {
       retirementAge: 65,
       endAge: 95,
-      socialSecurityMonthly: "2000",
+      socialSecurityPia: "2000",
       ssStartAge: 67,
     });
     const jobIds = jobs.map((job) =>
@@ -199,12 +199,12 @@ describe("a Contribution Profile switch counts each job's part of the year", () 
     expect(yearly(plan, 2045)).toBe(7200);
   });
 
-  it("a second current job counts whole years, though the years before follow one job", async () => {
+  it("a second current job counts whole years, before the switch and after", async () => {
     const plan = await planOf(
       [CURRENT, { startDate: "2021-01-01" }],
       [...BASE, { job: 1, value: "300" }],
     );
-    expect(firstYear(plan)).toBe(7200);
+    expect(firstYear(plan)).toBe(10800);
     expect(yearly(plan, 2030)).toBe(10800);
   });
 
@@ -237,8 +237,8 @@ describe("a Contribution Profile switch counts each job's part of the year", () 
       (s) => s.method === "percent_of_salary",
     )!;
     expect(percent.baseAnnual).toBe(1000);
-    // The engine applies the rate to Alex's followed pay: 20,000 of its 90,000.
-    expect(percent.salaryFraction * 90000).toBeCloseTo(20000, 6);
+    // The engine applies the rate to Alex's pay from both jobs: 20,000 of 110,000.
+    expect(percent.salaryFraction * 110000).toBeCloseTo(20000, 6);
   });
 
   it("a match runs on the part of the year, and its cap with it", async () => {
@@ -454,8 +454,9 @@ describe("a Contribution Profile switch counts each job's part of the year", () 
     expect(brokerageOf(plan, 2055)!.baseAnnual).toBe(1200);
   });
 
-  it("retired before the plan's year, counts a second job by its own dates", async () => {
-    // Alex is 68 in 2026, so retirement starts in the plan's year; the job ends June 30, 2027.
+  it("past the retirement age, counts a second job by its own dates", async () => {
+    // Alex is 68 in 2026 and the second job ends June 30, 2027: withdrawals start in 2027, and
+    // the entry holds 6 of its 12 months.
     const plan = await planOf(
       [CURRENT, { startDate: "2021-01-01", endDate: "2027-06-30" }],
       [...BASE, { job: 1, value: "300", type: "brokerage" }],
@@ -463,9 +464,12 @@ describe("a Contribution Profile switch counts each job's part of the year", () 
       undefined,
       "1958-03-01",
     );
-    expect(brokerageOf(plan, 2027)!.baseAnnual).toBe(1800);
-    expect(brokerageOf(plan, 2028)).toBeUndefined();
-    expect(brokerageOf(plan, 2040)).toBeUndefined();
+    const in2027 = brokerageOf(plan, 2027)!;
+    expect(in2027.baseAnnual).toBe(3600);
+    expect(in2027.partYear![2027]!.share).toBe(6 / 12);
+    // It is Alex's last job, so its Portfolio row goes on after retirement, as any last job's does.
+    expect(brokerageOf(plan, 2028)!.baseAnnual).toBe(3600);
+    expect(brokerageOf(plan, 2040)!.baseAnnual).toBe(3600);
   });
 
   it("gives an Auto Maximize job from July 1 the whole yearly room beside a 5,000 row", async () => {
@@ -514,16 +518,20 @@ describe("a Contribution Profile switch counts each job's part of the year", () 
     expect(yearly(plan, 2030)).toBe(7200 + 2000);
   });
 
-  it("a year with no pay counted for the person has no contributions, a next job's included", async () => {
-    // The projection follows Alex's current job, which ends in 2031. Its gap-year rule holds.
+  it("a next job's contributions go in from its start", async () => {
+    // Alex's current job ends with 2031, the next starts with 2032: no year without pay.
     const plan = await planOf(
       [{ ...CURRENT, endDate: "2031-12-31" }, { startDate: "2032-01-01" }],
       [...BASE, { job: 1, value: "400" }],
     );
     expect(yearly(plan, 2032)).toBe(6000);
     const years = calculateProjection(plan).projectionByYear;
-    const y2032 = years.find((y) => y.year === 2032)!;
-    expect("totalEmployee" in y2032 && y2032.totalEmployee).toBe(0);
+    const paidIn = (year: number) => {
+      const y = years.find((x) => x.year === year)!;
+      return "totalEmployee" in y ? y.totalEmployee : NaN;
+    };
+    // Dollar rows grow with pay and limits, so compare the years' ratio: 7,200, then 6,000.
+    expect(paidIn(2032) / paidIn(2031)).toBeCloseTo(6000 / 7200, 1);
   });
 
   it("the projection's own years carry the parts", async () => {

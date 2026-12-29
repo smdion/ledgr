@@ -59,7 +59,7 @@ describe("buildEligibilityNote", () => {
     expect(
       note(rothIra({ kind: "basis_remaining", basis: 10000 }, 1000)),
     ).toEqual({
-      note: "Eligible — $10,000.00 basis remaining, always penalty-free · basis $1,000.00 drawn",
+      note: "Eligible — $10,000.00 of its own contributions, always penalty-free · basis $1,000.00 drawn",
       noteLocked: false,
     });
   });
@@ -67,12 +67,14 @@ describe("buildEligibilityNote", () => {
   it("growth drawn before 59½ is taxable, and penalized as the engine states", () => {
     expect(
       note(
-        rothIra({ kind: "basis_remaining", basis: 10000 }, 1500, {
-          penalized: { amount: 500, conversions: [] },
-        }),
+        rothIra(
+          { kind: "basis_partial", basis: 1000, lockedAmount: 19000 },
+          1500,
+          { penalized: { amount: 500, cost: 50 } },
+        ),
       ).note,
     ).toBe(
-      "Partially eligible — $10,000.00 basis remaining, always penalty-free · basis $1,000.00 + growth $500.00 drawn, growth taxable (under 59½) · $500.00 penalized (under 59½)",
+      "Partially eligible — $1,000.00 of its own contributions penalty-free, $19,000.00 of growth and converted money locked until 59½ · basis $1,000.00 + growth $500.00 drawn, growth taxable (under 59½) · $500.00 drawn while locked: $50.00 penalty (10% before 59½)",
     );
   });
 
@@ -108,32 +110,27 @@ describe("buildEligibilityNote", () => {
     );
   });
 
-  it("a draw from a conversion in its five years is penalized, and the conversion named apart", () => {
-    // 50,000 held: 15,000 penalty-free (contributions and seasoned
-    // conversions); the 25,000 draw takes 10,000 of 2024's conversion.
-    const reason: EligibilityReason = {
-      kind: "basis_partial",
-      basis: 15000,
-      growthLocked: 15000,
-      conversionWaiting: { amount: 20000, freeFromYear: 2029 },
-    };
+  it("converted money drawn before 59½ is penalized, not taxed", () => {
+    // 50,000 held: 15,000 of contributions, 20,000 converted, 15,000 growth.
+    // The 25,000 draw takes the contributions and 10,000 of the converted money.
     expect(
       note(
-        rothIra(reason, 25000, {
-          basisDrawn: 25000,
-          penalized: {
-            amount: 10000,
-            conversions: [{ year: 2024, taken: 10000 }],
+        rothIra(
+          { kind: "basis_partial", basis: 15000, lockedAmount: 35000 },
+          25000,
+          {
+            basisDrawn: 25000,
+            penalized: { amount: 10000, cost: 1000 },
           },
-        }),
+        ),
       ).note,
     ).toBe(
-      "Partially eligible — $15,000.00 basis penalty-free, $15,000.00 growth locked until 59½; $20,000.00 converted in the last five years, the first frees in 2029 · basis $25,000.00 drawn · $10,000.00 penalized (under 59½) · drawn within five years of conversion: $10,000.00 (2024)",
+      "Partially eligible — $15,000.00 of its own contributions penalty-free, $35,000.00 of growth and converted money locked until 59½ · basis $25,000.00 drawn · $10,000.00 drawn while locked: $1,000.00 penalty (10% before 59½)",
     );
   });
 
-  it("a Roth 401(k)'s penalized amount and its conversion share are separate clauses", () => {
-    // ret/W5's draw: 10,000 penalized, 2,000 of the basis portion from 2024's conversion.
+  it("a Roth 401(k) states what it drew and, as its own clause, what was penalized", () => {
+    // Its own contributions, 2,000 of the draw, bear no penalty.
     expect(
       note(
         rothIra(
@@ -142,34 +139,51 @@ describe("buildEligibilityNote", () => {
           {
             eligibilityLocked: true,
             basisDrawn: 2000,
-            penalized: {
-              amount: 10000,
-              conversions: [{ year: 2024, taken: 2000 }],
-            },
+            penalized: { amount: 8000, cost: 800 },
           },
         ),
       ).note,
     ).toBe(
-      "Locked until Rule of 55 or age 59½ (currently 50) · basis $2,000.00 + growth $8,000.00 drawn, growth taxable (under 59½) · $10,000.00 penalized (under 59½) · drawn within five years of conversion: $2,000.00 (2024)",
+      "Locked until Rule of 55 or age 59½ (currently 50) · basis $2,000.00 + growth $8,000.00 drawn, growth taxable (under 59½) · $8,000.00 drawn while locked: $800.00 penalty (10% before 59½)",
     );
   });
 
-  it("two conversions in their clocks are each named, oldest first", () => {
+  it("an account with no Roth money states its penalty too: a Traditional IRA's 10%, an HSA's 20%", () => {
+    const drawn = (
+      category: "ira" | "hsa",
+      taxType: "preTax" | "hsa",
+      reason: EligibilityReason,
+      cost: number,
+    ): IndividualAccountYearBalance => {
+      const { roth: _roth, ...row } = rothIra(reason, 5000, {
+        eligibilityLocked: true,
+        penalized: { amount: 5000, cost },
+      });
+      return { ...row, category, taxType };
+    };
     expect(
       note(
-        rothIra({ kind: "no_basis" }, 8000, {
-          basisDrawn: 8000,
-          penalized: {
-            amount: 8000,
-            conversions: [
-              { year: 2037, taken: 3000 },
-              { year: 2038, taken: 5000 },
-            ],
-          },
-        }),
+        drawn(
+          "ira",
+          "preTax",
+          { kind: "locked", gate: "age_59_half", currentAge: 52 },
+          500,
+        ),
       ).note,
-    ).toContain(
-      "$8,000.00 penalized (under 59½) · drawn within five years of conversion: $3,000.00 (2037), $5,000.00 (2038)",
+    ).toBe(
+      "Locked until age 59½ (currently 52) · $5,000.00 drawn while locked: $500.00 penalty (10% before 59½)",
+    );
+    expect(
+      note(
+        drawn(
+          "hsa",
+          "hsa",
+          { kind: "locked", gate: "hsa_age_65", currentAge: 61 },
+          1000,
+        ),
+      ).note,
+    ).toBe(
+      "Locked through the year of age 65 — non-medical withdrawal penalty (currently 61) · $5,000.00 drawn while locked: $1,000.00 penalty (20% through the year of age 65)",
     );
   });
 
@@ -178,23 +192,22 @@ describe("buildEligibilityNote", () => {
   it("a partial basis reason and the penalized draw show real dollars", () => {
     const real = buildEligibilityNote(
       rothIra(
-        { kind: "basis_partial", basis: 10000, growthLocked: 4000 },
-        3000,
+        { kind: "basis_partial", basis: 10000, lockedAmount: 4000 },
+        12000,
         {
-          basisDrawn: 3000,
-          penalized: {
-            amount: 2000,
-            conversions: [{ year: 2038, taken: 2000 }],
-          },
+          basisDrawn: 12000,
+          penalized: { amount: 2000, cost: 200 },
         },
       ),
       { year: 2040 },
       (v) => v / 2,
     );
-    expect(real.note).toContain("$5,000.00 basis penalty-free");
-    expect(real.note).toContain("$2,000.00 growth locked");
     expect(real.note).toContain(
-      "$1,000.00 penalized (under 59½) · drawn within five years of conversion: $1,000.00 (2038)",
+      "$5,000.00 of its own contributions penalty-free",
+    );
+    expect(real.note).toContain("$2,000.00 of growth and converted money");
+    expect(real.note).toContain(
+      "$1,000.00 drawn while locked: $100.00 penalty (10% before 59½)",
     );
     expect(real.note).not.toContain("$10,000.00");
   });

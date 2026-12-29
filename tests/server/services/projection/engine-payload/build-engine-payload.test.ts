@@ -215,12 +215,14 @@ describe("buildEnginePayload — two-person household wiring", () => {
       (p) => p.birthYear + p.retirementAge,
     );
     expect(payload!.baseEngineInput.retirementYear).toBe(Math.max(...own));
-    // Each person's own raise rate reaches the engine.
+    // Each person's own raise rate reaches the engine; none typed stays blank, never 0.
     expect(payload!.baseEngineInput.salaryGrowthRateByPerson).toEqual(
       Object.fromEntries(
         payload!.perPersonSettings.map((p) => [
           p.personId,
-          Number(p.salaryAnnualIncrease),
+          p.salaryAnnualIncrease === null
+            ? null
+            : Number(p.salaryAnnualIncrease),
         ]),
       ),
     );
@@ -381,10 +383,12 @@ describe("buildEnginePayload — job dates bound the years worked", () => {
       asOf: new Date(),
     }))!;
     const bei = payload.baseEngineInput;
-    expect(bei.workingYearsByPerson).toEqual({
-      [personAId]: { start: null, end: 2030 },
-      [personBId]: { start: 2028, end: null },
-    });
+    expect(
+      bei.jobs.map((j) => [j.personId, j.pay, j.startDate, j.endDate]),
+    ).toEqual([
+      [personAId, 150_000, "2015-01-01", "2030-06-30"],
+      [personBId, 90_000, "2028-03-01", null],
+    ]);
     // Sam's job, salary and 401(k) are in the projection from the start.
     expect(
       Object.keys(bei.salaryByPerson ?? {})

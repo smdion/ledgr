@@ -17,17 +17,20 @@ import { todayFigures } from "@/components/net-worth/today-figures";
 import { NoSnapshotNote } from "@/components/net-worth/no-snapshot-note";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { useToday } from "@/lib/hooks/use-today";
+import { hasPermission, useUser } from "@/lib/context/user-context";
 
 function NetWorthCardImpl() {
   const today = useToday();
+  const user = useUser();
   const targeting = useYearEndTargetingInput();
   const summary = trpc.netWorth.computeSummary.useQuery(targeting);
   const { data } = summary;
   const { data: syncStatus } = trpc.sync.getSyncStatus.useQuery();
   // The snapshot plus what's changed since — the Current Balances card's
-  // figures (hidden, no error, without the portfolio permission).
+  // figures. Asked only with the portfolio permission its procedure checks.
   const { data: sinceSnapshot } =
     trpc.investments.getLiveSinceSnapshot.useQuery(undefined, {
+      enabled: hasPermission(user, "portfolio"),
       retry: false,
     });
   const [useMarket, setUseMarket] = useState(true);

@@ -4,12 +4,16 @@
  */
 import {
   getAllCategories,
-  hasEarlyAccessRule,
+  isEmployerPlanType,
   isRothIncomeLimited,
   isTaxFree,
 } from "@/lib/config/account-types";
 import type { RothIraRoute } from "@/lib/config/enum-values";
 import type { PaycheckContributionRow } from "@/lib/pure/contributions/paycheck-contribution-row";
+import {
+  phaseOutRange,
+  type PhaseOutRange,
+} from "@/lib/pure/contributions/ira-phase-out";
 import { irsLimitOrNull } from "@/lib/pure/contributions/irs-limits";
 import { ageInYear } from "@/lib/utils/date";
 import { sumBy } from "@/lib/utils/math";
@@ -22,7 +26,7 @@ import {
 export type RothIraSummary = {
   filingStatus: string;
   /** null when the tax data lacks the year's phase-out rows. */
-  phaseOut: { start: number; end: number } | null;
+  phaseOut: PhaseOutRange | null;
   /** The two spouses whose pay a spousal IRA joins (returnSpouses); none: []. */
   spouses: readonly number[];
   people: {
@@ -41,12 +45,6 @@ export type RothIraSummary = {
     rothRoute: RothIraRoute | null;
   }[];
 };
-
-/** A workplace retirement plan (the employer-plan early-access rule) —
- *  where a pre-tax IRA balance could be rolled to clear the pro-rata pool. */
-function isEmployerPlanType(accountType: string): boolean {
-  return hasEarlyAccessRule(accountType, "employer_plan");
-}
 
 /**
  * The year's Roth IRA inputs from reference data and earnings, read softly (missing keys hide
@@ -77,11 +75,9 @@ export function rothIraSummary(args: {
   // A stored status Ledgr doesn't know reads no range rather than a guessed one.
   const status = parseReturnFilingStatus(args.filingStatus);
   const keys = status ? rothIraPhaseoutKeys(status) : null;
-  const start = keys ? args.limits[keys.start] : undefined;
-  const end = keys ? args.limits[keys.end] : undefined;
   return {
     filingStatus: args.filingStatus,
-    phaseOut: start !== undefined && end !== undefined ? { start, end } : null,
+    phaseOut: keys && phaseOutRange(args.limits, keys),
     spouses: returnSpouses(
       args.filingStatus,
       args.people.map((p) => ({ id: p.personId, spouseId: p.spouseId })),

@@ -63,10 +63,9 @@ describe("retirement.retirementSettings", () => {
     endAge: 95,
     returnAfterRetirement: "0.04",
     annualInflation: "0.03",
-    salaryAnnualIncrease: "0.03",
   });
 
-  /** The person's per-person row's [retirementAge, endAge, socialSecurityMonthly, ssStartAge]. */
+  /** The person's per-person row's [retirementAge, endAge, socialSecurityPia, ssStartAge]. */
   const ownAges = () => {
     const row = db
       .select()
@@ -76,7 +75,7 @@ describe("retirement.retirementSettings", () => {
     return [
       row?.retirementAge,
       row?.endAge,
-      row?.socialSecurityMonthly,
+      row?.socialSecurityPia,
       row?.ssStartAge,
     ];
   };
@@ -90,17 +89,14 @@ describe("retirement.retirementSettings", () => {
   });
 
   describe("rates no plan can have", () => {
-    it.each([{ taxMultiplier: "-0.04" }, { salaryAnnualIncrease: "-1.5" }])(
-      "refuses %o",
-      async (rate) => {
-        await expect(
-          caller.retirement.retirementSettings.upsert({
-            ...baseSettings(),
-            ...rate,
-          }),
-        ).rejects.toThrow();
-      },
-    );
+    it("refuses a negative tax multiplier", async () => {
+      await expect(
+        caller.retirement.retirementSettings.upsert({
+          ...baseSettings(),
+          taxMultiplier: "-0.04",
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe("upsert (insert)", () => {
@@ -463,31 +459,6 @@ describe("retirement.retirementSettings", () => {
       expect(rows.length).toBeGreaterThanOrEqual(2);
       expect(rows.map((r) => r.endAge)).toEqual(rows.map(() => 95));
     });
-
-    it("does NOT fan out salaryAnnualIncrease — it is genuinely per-person", async () => {
-      // build-engine-payload.ts:1020-1025 reads this per person, and its
-      // docblock records that applying the primary's rate to everyone
-      // "silently produced the wrong number". Fanning it out would
-      // re-introduce an already-fixed bug.
-      await caller.retirement.retirementSettings.upsert({
-        ...baseSettings(),
-        personId: secondPersonId,
-        endAge: 90,
-        salaryAnnualIncrease: "0.07",
-      });
-      await caller.retirement.retirementSettings.upsert({
-        ...baseSettings(),
-        endAge: 90,
-        salaryAnnualIncrease: "0.02",
-      });
-
-      const rows = await caller.retirement.retirementProfilePeople.list();
-      const byPerson = new Map(
-        rows.map((r) => [r.personId, r.salaryAnnualIncrease]),
-      );
-      expect(byPerson.get(personId)).toBe("0.02");
-      expect(byPerson.get(secondPersonId)).toBe("0.07");
-    });
   });
 
   describe("ACA household size on a new row", () => {
@@ -731,7 +702,6 @@ describe("retirement.retirementProfiles", () => {
       endAge: 95,
       returnAfterRetirement: "0.06",
       annualInflation: "0.03",
-      salaryAnnualIncrease: "0.03",
     });
     await caller.retirement.retirementSettings.upsert({
       personId: personB,
@@ -740,7 +710,6 @@ describe("retirement.retirementProfiles", () => {
       returnAfterRetirement: "0.06",
       annualInflation: "0.03",
       taxMultiplier: "1.1",
-      salaryAnnualIncrease: "0.02",
     });
 
     // The first save made the first profile, with a row per person.
@@ -941,6 +910,16 @@ describe("retirement.retirementProfiles", () => {
             (s) => s.personId === personB && s.profileId === firstProfileId,
           )!.retirementAge,
         );
+      });
+
+      it("refuses a cut of more than all of the pay", async () => {
+        await expect(
+          caller.retirement.retirementSettings.upsertPersonRaiseRate({
+            profileId: firstProfileId,
+            personId: personA,
+            salaryAnnualIncrease: "-1.5",
+          }),
+        ).rejects.toThrow();
       });
 
       it("throws when no per-person row exists for that (profile, person)", async () => {

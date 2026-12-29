@@ -101,8 +101,8 @@ describe("splitRothWithdrawalForTax", () => {
     expect(PENALTY_FREE_AGE).toBe(59.5);
   });
 
-  it("in the year 59½ falls, the growth drawn before it is income: its share of the year's months", () => {
-    // Born May 1967: 59½ in November 2026, January–November before it.
+  it("the year the owner turns 59 counts as before 59½ even when the half-year birthday falls in it", () => {
+    // Born May 1967: 59½ in November 2026.
     const draws = new Map([["a", makeDraw({ growthDrawn: 1200 })]]);
     const result = splitRothWithdrawalForTax({
       accounts: [{ indKey: "a", ownerBirth: { year: 1967, month: 5 } }],
@@ -110,10 +110,10 @@ describe("splitRothWithdrawalForTax", () => {
       year: 2026,
     });
     expect(result.byKey.get("a")).toEqual({
-      taxableGrowth: 1100,
+      taxableGrowth: 1200,
       qualified: false,
     });
-    expect(result.taxFreeAmount).toBe(100);
+    expect(result.taxFreeAmount).toBe(0);
   });
 
   it("joint account (no ownerBirth) is treated as qualified", () => {
@@ -198,8 +198,8 @@ describe("Rule of 55 and Roth 401(k) earnings", () => {
     expect(r.byKey.get("roth-401k")?.qualified).toBe(false);
   });
 
-  it("in the year of 59½ (July 2046) January–July's growth is income; after that year, none", () => {
-    expect(split(2046).taxableGrowth).toBe(29166.67);
+  it("in the year of 59½ (July 2046) all of the growth is income; from the year of 60, none", () => {
+    expect(split(2046).taxableGrowth).toBe(50000);
     expect(split(2047).taxableGrowth).toBe(0);
   });
 });

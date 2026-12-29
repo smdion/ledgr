@@ -6,7 +6,7 @@
  *
  * The mapping fills the fields the way `build-engine-payload.ts` (the
  * only production caller, which needs a database) fills them for the same
- * household, with three exceptions the ledgers' README asks for:
+ * household, with two exceptions the ledgers' README asks for:
  *
  * - `rothBracketTarget` is left unset (the payload always sets 0.12, which
  *   replaces a waterfall's order; engine verdict E2). Single-year cases
@@ -15,8 +15,6 @@
  *   `baseYear` is asked for. The payload fills them, which sends year 0
  *   through the slot path (`accumulation-year.ts`); the ledgers match
  *   either way except for verdict E3, which only that path shows.
- * - `allowPenalizedWithdrawals` goes on every account only when asked for
- *   (H6: the default draws $0 before 59 1/2).
  *
  * The tax tables are the shipped 2026 file through the production
  * `buildDistributionTaxRates`. The plan starts 2026-01-01, so 2026 is a
@@ -44,6 +42,7 @@ import {
 } from "../../pure/fixtures/engine-input";
 import { paysInto } from "../../pure/fixtures/engine-fixtures";
 import { fixturePaychecks } from "../../pure/fixtures/fixture-paychecks";
+import { planJobs } from "../../pure/fixtures/plan-jobs";
 import { calendarMonth } from "@/lib/utils/date";
 import { HELD_LIMIT_KEYS } from "@/lib/config/tax-limit-keys";
 import {
@@ -159,8 +158,6 @@ export function rmdTotal(cell: string | undefined): number {
 }
 
 export interface LedgerInputOptions {
-  /** Every account allows penalized withdrawals (engine/H6). */
-  allowPenalizedWithdrawals?: boolean;
   /** Fill `baseYearContributions` / `baseYearEmployerMatch` as the payload
    *  does (E3). */
   baseYear?: boolean;
@@ -267,7 +264,6 @@ export function ledgerInput(
   const matchByCat = zero();
   const contribByCat = zero();
   const matchByAccount: Record<string, number> = {};
-  const matchByParent = new Map<AccountCategory, Map<string, number>>();
   const annual = (c: LedgerContribution) =>
     c.kind === "percent"
       ? Number(c.value) * salaryOf(person(c.person))
@@ -284,21 +280,24 @@ export function ledgerInput(
     const into = account(c.match.account);
     matchByCat[into.category] += m;
     matchByAccount[c.account] = m;
-    const byParent = matchByParent.get(into.category) ?? new Map();
-    byParent.set(into.parent, (byParent.get(into.parent) ?? 0) + m);
-    matchByParent.set(into.category, byParent);
   }
+
+  // A ledger lists one person's Traditional and Roth money of a type as two
+  // rows. In the app they are one account's two tax parts, so a Roth
+  // contribution's match lands in the same account's Traditional part.
+  const heldIn = (a: LedgerHousehold["accounts"][number]) =>
+    paysInto(
+      withAccountId<IndividualAccountInput>({
+        name: `${a.owner} ${a.category}`,
+        category: a.category,
+        taxType: TAX_TYPE[a.tax],
+        startingBalance: 0,
+        parentCategory: a.parent,
+      }),
+    );
 
   const specs: ContributionSpec[] = contributions.map((c, i) => {
     const a = account(c.account);
-    // The ledger names each contribution's account: it pays that one.
-    const paysTo = withAccountId<IndividualAccountInput>({
-      name: a.id,
-      category: a.category,
-      taxType: TAX_TYPE[a.tax],
-      startingBalance: 0,
-      parentCategory: a.parent,
-    });
     const p = person(c.person);
     const base = annual(c);
     contribByCat[a.category] += base;
@@ -315,7 +314,8 @@ export function ledgerInput(
       personId: PERSON_ID[c.person],
       ownerName: c.person,
       contributionAccountId: i + 1,
-      account: paysInto(paysTo),
+      // The ledger names each contribution's account: it pays that one.
+      account: heldIn(a),
       targetAnnual: null,
       allocationPriority: 0,
       parentCategory: a.parent,
@@ -342,8 +342,12 @@ export function ledgerInput(
 
   const individualAccounts: IndividualAccountInput[] = accounts.map((a) => {
     const owner = person(a.owner);
+    const held = heldIn(a);
     return {
       name: a.id,
+      ...(held.kind === "performance"
+        ? { performanceAccountId: held.performanceAccountId }
+        : {}),
       category: a.category,
       taxType: TAX_TYPE[a.tax],
       accountType: a.category,
@@ -354,9 +358,6 @@ export function ledgerInput(
       parentCategory: a.parent,
       ...(owner.jobs.length
         ? { ownerRetirementYear: lastJobYear(owner) + 1 }
-        : {}),
-      ...(opts.allowPenalizedWithdrawals
-        ? { allowPenalizedWithdrawals: true }
         : {}),
     } as IndividualAccountInput;
   });
@@ -490,6 +491,7 @@ export function ledgerInput(
     budgetContributionLines: 0,
     projectionEndYear: h.endYear,
     currentSalary: totalPay,
+    salaryPersonId: multi || !earners[0] ? undefined : PERSON_ID[earners[0].id],
     salaryGrowthRate: earners.length
       ? Number(earners[0]!.jobs[0]!.salaryGrowth)
       : 0,
@@ -507,14 +509,14 @@ export function ledgerInput(
       ? Object.fromEntries(earners.map((p) => [PERSON_ID[p.id], salaryOf(p)]))
       : undefined,
     perPersonSalaryOverrides: multi ? [] : undefined,
-    workingYearsByPerson: earners.length
-      ? Object.fromEntries(
-          earners.map((p) => [
-            PERSON_ID[p.id],
-            { start: null, end: lastJobYear(p) },
-          ]),
-        )
-      : undefined,
+    jobs: planJobs(
+      Object.fromEntries(
+        earners.map((p) => [
+          PERSON_ID[p.id],
+          { pay: salaryOf(p), end: lastJobYear(p) },
+        ]),
+      ),
+    ),
     budgetOverrides: [],
     irsLimitCaps: {
       filingStatus: h.filingStatus,
@@ -544,7 +546,6 @@ export function ledgerInput(
           baseYearEmployerMatch: matchByCat,
         }
       : {}),
-    employerMatchByParentCat: matchByParent,
     brokerageContributionRamp: 0,
     brokerageGoals: [],
     startingBalances: {
@@ -580,7 +581,6 @@ export function ledgerInput(
     enableIrmaaAwareness: false,
     irmaaOnTopOfBudget: false,
     gapYearStopSaving: false,
-    gapYearDraws: true,
     primaryPersonId: 1,
     enableAcaAwareness: false,
     householdSize: people.length,

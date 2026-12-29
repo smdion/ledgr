@@ -16,10 +16,12 @@ import {
   MIN_POST_RETIREMENT_RAISE,
 } from "@/lib/constants";
 
-/** Columns the upsert doesn't take: the row id, and the distribution tax
- *  rates, which only a copied or restored row carries. */
+/** Columns the upsert doesn't take: the row id, the distribution tax
+ *  rates, which only a copied or restored row carries, and the gap-year draw
+ *  switch, which nothing reads (the column stays until the bridge release). */
 const NOT_UPSERTED = [
   "id",
+  "gapYearDraws",
   "distributionTaxRateTraditional",
   "distributionTaxRateRoth",
   "distributionTaxRateHsa",
@@ -32,7 +34,7 @@ const TO_PERSON_ROW = [
   "salaryAnnualIncrease",
   "retirementAge",
   "endAge",
-  "socialSecurityMonthly",
+  "socialSecurityPia",
 ];
 
 const inputKeys = Object.keys(retirementSettingsInput.shape)

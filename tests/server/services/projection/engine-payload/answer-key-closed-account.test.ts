@@ -151,7 +151,7 @@ beforeAll(async () => {
       personId: alex,
       retirementAge: 65,
       endAge: 95,
-      socialSecurityMonthly: "0",
+      socialSecurityPia: "0",
       ssStartAge: 67,
     })
     .run();

@@ -25,7 +25,7 @@ const { RothIraSection } = await import("@/components/taxes/roth-ira-section");
 // useRothIra is mocked above, so the section reads only the summary's
 // household tax and people.
 const summary = {
-  data: { householdTax: { wageAgi: 120_000 }, people: [] },
+  data: { householdTax: { agiBeforeIraDeduction: 120_000 }, people: [] },
   // eslint-disable-next-line no-restricted-syntax -- an invented query result holds only the fields the section reads
 } as unknown as PaycheckSummaryQuery;
 

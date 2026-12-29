@@ -1,10 +1,7 @@
 /** The year reading: one calendar year of the plan as the Retirement page chart's year box shows
  *  it, the fixed-return plan beside the Simulation, in today's and that year's dollars. */
 import { z } from "zod/v4";
-import {
-  RAISE_RATE_NOT_SET,
-  RAISE_WORDS,
-} from "@/lib/config/display-labels/retirement-projection";
+import { RAISE_WORDS } from "@/lib/config/display-labels/retirement-projection";
 import type {
   Dollars,
   Missing,
@@ -71,8 +68,6 @@ const SPECS = {
   gapFromAccountsNominal: fixed(Y.gapFromAccounts),
   gapSaved: fixed(Y.gapSaved, today),
   gapSavedNominal: fixed(Y.gapSaved),
-  gapSpendingCut: fixed(Y.gapSpendingCut, today),
-  gapSpendingCutNominal: fixed(Y.gapSpendingCut),
   withdrawal: fixed(Y.withdrawal, today),
   withdrawalNominal: fixed(Y.withdrawal),
   socialSecurity: fixed(Y.socialSecurity, today),
@@ -93,8 +88,6 @@ const SPECS = {
   unmetNeedBeforeTaxNominal: fixed(Y.unmetNeedBeforeTax),
   unmetNonRetirement: fixed(Y.unmetNonRetirement, today),
   unmetNonRetirementNominal: fixed(Y.unmetNonRetirement),
-  unmetPenaltyAvoided: fixed(Y.unmetPenaltyAvoided, today),
-  unmetPenaltyAvoidedNominal: fixed(Y.unmetPenaltyAvoided),
   strategyAction: fixed(Y.strategyAction),
   median: simulation(Y.median, today),
   medianNominal: simulation(Y.median),
@@ -144,12 +137,9 @@ const DRAWN = {
 function planRate(f: F, rate: YearRate): FigureId[] {
   const name = `${rate.key}Rate` as const;
   if (rate.perPerson) return [];
-  if (rate.yourRate !== null) return [f.rateTenths(name, rate.yourRate)];
-  const words =
-    rate.key === "salaryRaise"
-      ? RAISE_RATE_NOT_SET
-      : RAISE_WORDS.followInflation;
-  return [f.text(name, ledgr(words))];
+  return rate.yourRate === null
+    ? [f.text(name, ledgr(RAISE_WORDS.followInflation))]
+    : [f.rateTenths(name, rate.yourRate)];
 }
 
 function gapOf(f: F, { today: t, nominal: n }: Views): FigureId[] {
@@ -162,9 +152,6 @@ function gapOf(f: F, { today: t, nominal: n }: Views): FigureId[] {
       pair("gapFromAccounts", g.fromAccounts, ng.fromAccounts),
     ),
     ...when(g.saved > 0, () => pair("gapSaved", g.saved, ng.saved)),
-    ...when(g.spendingCut > 0, () =>
-      pair("gapSpendingCut", g.spendingCut, ng.spendingCut),
-    ),
   ];
 }
 
@@ -173,16 +160,7 @@ function flowsOf(f: F, { today: t, nominal: n }: Views): FigureId[] {
   const [w, nw] = [t.flows, n.flows];
   const pair = pairOf(f, t.year);
   const unmet = w.unmetNeed;
-  const part = (
-    key: "nonRetirement" | "penaltyAvoided",
-    name: "unmetNonRetirement" | "unmetPenaltyAvoided",
-  ) => {
-    const amount = unmet?.[key];
-    const nominal = nw.unmetNeed?.[key];
-    return amount != null && nominal != null && amount > 0
-      ? pair(name, amount, nominal)
-      : [];
-  };
+  const portfolio = unmet?.nonRetirement ?? 0;
   return [
     ...when(w.withdrawal > 0, () =>
       pair("withdrawal", w.withdrawal, nw.withdrawal),
@@ -194,8 +172,13 @@ function flowsOf(f: F, { today: t, nominal: n }: Views): FigureId[] {
             unmet.amount,
             nw.unmetNeed.amount,
           ),
-          ...part("nonRetirement", "unmetNonRetirement"),
-          ...part("penaltyAvoided", "unmetPenaltyAvoided"),
+          ...when(portfolio > 0, () =>
+            pair(
+              "unmetNonRetirement",
+              portfolio,
+              nw.unmetNeed?.nonRetirement ?? 0,
+            ),
+          ),
         ]
       : []),
     ...when(w.socialSecurity > 0, () => [

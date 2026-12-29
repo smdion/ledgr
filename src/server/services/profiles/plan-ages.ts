@@ -3,7 +3,7 @@ import {
   householdTimeline,
   type PlanYears,
 } from "@/lib/pure/household/household-timeline";
-import { projectionJobs } from "@/lib/pure/household/profiles";
+import { plannedJobs } from "@/lib/pure/household/profiles";
 import { pickProfileSettingsRow } from "@/lib/pure/household/retirement-profile";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { calendarYear, parseLocalDateOnly } from "@/lib/utils/date";
@@ -23,8 +23,8 @@ export type ProfilePlan = PlanYears & { inflationRate: number };
 
 /**
  * The plan's first day, ages and retirement year under `profileId`, as the engine payload counts
- * them (householdTimeline, its earners from projectionJobs), without building one: from the latest
- * snapshot's day, else `asOf`. Null with no person, settings row or household row, as the payload.
+ * them (householdTimeline, its earners from plannedJobs on `asOf`), without building one: from the
+ * latest snapshot's day, else `asOf`. Null with no person, settings row or household row, as the payload.
  */
 export async function profilePlanAges(
   db: Db,
@@ -59,7 +59,7 @@ export async function profilePlanAges(
       ...settingsFor(p.id, rows),
     })),
     primaryPersonId: primary.id,
-    earnerIds: projectionJobs(jobs, asOfDate).map((j) => j.personId),
+    jobs: plannedJobs(jobs, asOf),
     baseYear: asOfDate.getFullYear(),
   });
   return {

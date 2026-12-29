@@ -47,6 +47,7 @@ const annualRows: AnnualRow[] = [
     isCurrentYear: true,
     isFinalized: false,
     uncountedByAccounts: false,
+    nothingTyped: false,
   },
 ];
 
@@ -77,7 +78,6 @@ const accountRows: AccountRow[] = [
     year: 2025,
     contributionBasis: null,
     conversionBasis: null,
-    latestConversionYear: null,
   },
 ];
 

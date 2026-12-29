@@ -23,8 +23,6 @@
 // First: the SQLite harness's mocks.
 import "../routers/setup-mocks";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import * as fs from "node:fs";
-import * as path from "node:path";
 import fc from "fast-check";
 
 /** Trials per Simulation: the baseline's 10, raised for the one long run. */
@@ -110,8 +108,12 @@ import type { Household } from "../baseline/seed";
 import { seedHousehold } from "../baseline/seed";
 import { BASELINE_NOW } from "../baseline/router-suite";
 import { PROCEDURES, callProcedure } from "../baseline/procedures";
-import { PIN_DIRS } from "../baseline/pin-runs";
-import { flatten, numberTree, type NumberTree } from "../baseline/numbers";
+import {
+  YEARS_PAGE,
+  projectionFigures,
+  type Projection,
+} from "../baseline/headline/plan";
+import { byName, savedFigures } from "../baseline/headline/saved";
 import {
   arbitraryInput,
   arbitraryRetiredInput,
@@ -146,21 +148,6 @@ const projection = PROCEDURES.find(
 const simulationProcedure = PROCEDURES.find(
   (p) => p.path === "projection.computeSimulation",
 )!;
-
-/** The household's pinned projection: the router baseline's file, or the
- *  conversion variant's. */
-function pinnedProjection(key: string): NumberTree {
-  const file =
-    key === "e2e-dc"
-      ? path.join(PIN_DIRS.sync, "conversion", `${key}.json`)
-      : path.join(
-          __dirname,
-          "../baseline/__baseline__",
-          key,
-          "projection.computeProjection.json",
-        );
-  return JSON.parse(fs.readFileSync(file, "utf8")) as NumberTree;
-}
 
 const runsOf = (t: Tally, cls: RunClass) => t.runs[cls] ?? 0;
 
@@ -204,15 +191,15 @@ describe("the baseline households", () => {
   }
 
   it.each(households.map((h) => [h.key, h] as const))(
-    "%s: its projection equals its pin, and it and its Simple-mode Simulation hold the ledger",
+    "%s: its projection gives the saved figures, and it and its Simple-mode Simulation hold the ledger",
     async (key, household) => {
       await withHousehold(household, async (call) => {
-        let output: unknown;
+        let output: { result: Projection } | undefined;
         const projected = await measure(async () => {
-          output = await call({});
+          output = (await call({})) as { result: Projection };
         });
-        expect(flatten(numberTree(output)!)).toEqual(
-          flatten(pinnedProjection(key)),
+        expect(byName(projectionFigures(output?.result))).toEqual(
+          byName(savedFigures(key)[YEARS_PAGE]!),
         );
         expect(runsOf(projected, "held") + runsOf(projected, "synthetic")).toBe(
           1,

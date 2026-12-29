@@ -8,7 +8,6 @@ import {
   HSA_NON_MEDICAL_PENALTY_RATE,
   PENALTY_FREE_AGE,
   RMD_EXCISE_TAX_RATE,
-  ROTH_CONVERSION_SEASONING_YEARS,
   RULE_OF_55_AGE,
 } from "@/lib/constants";
 import { AGE_RULES, MEDICARE_AGE } from "./age-rules";
@@ -22,8 +21,8 @@ import {
 import { getRmdStartAge } from "./rmd-tables";
 import {
   ROTH_IRA_MFS_PHASEOUT,
-  ROTH_IRA_REDUCED_LIMIT_FLOOR,
-  ROTH_IRA_REDUCED_LIMIT_ROUNDING,
+  IRA_REDUCED_LIMIT_FLOOR,
+  IRA_REDUCED_LIMIT_ROUNDING,
 } from "./tax-params";
 import {
   SS_EARLIEST_CLAIMING_AGE_MONTHS,
@@ -196,14 +195,9 @@ export function fixedByLawGroups(): FixedByLawGroup[] {
           citation: "IRC §6654(e)(1) — not indexed",
         },
         {
-          label: "Roth conversion waiting period (before age 59½)",
-          value: `${ROTH_CONVERSION_SEASONING_YEARS} years`,
-          citation: "IRC §408A(d)(3)(F)",
-        },
-        {
-          label: "Reduced Roth IRA limit",
-          value: `rounded up to the next ${money(ROTH_IRA_REDUCED_LIMIT_ROUNDING)}, at least ${money(ROTH_IRA_REDUCED_LIMIT_FLOOR)}`,
-          citation: "IRC §408A(c)(3)(A); Pub. 590-A",
+          label: "Reduced IRA limit (Roth, or the Traditional deduction)",
+          value: `rounded up to the next ${money(IRA_REDUCED_LIMIT_ROUNDING)}, at least ${money(IRA_REDUCED_LIMIT_FLOOR)}`,
+          citation: "IRC §408A(c)(3)(A), §219(g)(2); Pub. 590-A",
         },
         {
           label: "Roth IRA phase-out, married filing separately",

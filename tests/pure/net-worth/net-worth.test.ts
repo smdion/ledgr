@@ -86,14 +86,24 @@ describe("calculateNetWorth", () => {
   });
 
   describe("edge cases", () => {
-    it("handles zero income without error", () => {
-      const result = calculateNetWorth({
+    it("gives a retiree with no pay no score, never 0", () => {
+      const retired = {
         ...input,
+        portfolioTotal: 1290000,
+        averageAge: 67,
         effectiveIncome: 0,
+      };
+      const result = calculateNetWorth(retired);
+      expect(result.aawScoreMarket).toBeNull();
+      expect(result.aawScoreCostBasis).toBeNull();
+      // The years they worked still count toward lifetime earnings.
+      expect(result.wealthScoreMarket).toBeCloseTo(1600000 / 1700000, 6);
+      const noPayOnRecord = calculateNetWorth({
+        ...retired,
         lifetimeEarnings: 0,
       });
-      expect(result.wealthScoreMarket).toBe(0);
-      expect(result.aawScoreMarket).toBe(0);
+      expect(noPayOnRecord.wealthScoreMarket).toBeNull();
+      expect(noPayOnRecord.wealthScoreCostBasis).toBeNull();
     });
 
     it("handles zero expenses without error", () => {

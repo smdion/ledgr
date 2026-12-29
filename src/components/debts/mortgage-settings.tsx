@@ -18,7 +18,6 @@ const blankExtra = (loanId: number) => ({
   startDate: "",
   endDate: "",
   amount: "",
-  isActual: false,
   notes: "",
   isRange: false,
 });
@@ -127,7 +126,6 @@ export function MortgageSettings() {
       startDate: extraForm.isRange ? extraForm.startDate || null : null,
       endDate: extraForm.isRange ? extraForm.endDate || null : null,
       amount: extraForm.amount,
-      isActual: extraForm.isActual,
       notes: extraForm.notes || null,
     });
   };
@@ -429,15 +427,6 @@ export function MortgageSettings() {
                     setExtraForm({ ...extraForm, notes: e.target.value })
                   }
                 />
-                <label className="text-muted mt-1 flex items-center gap-1.5 text-xs">
-                  <Checkbox
-                    checked={extraForm.isActual}
-                    onChange={(e) =>
-                      setExtraForm({ ...extraForm, isActual: e.target.checked })
-                    }
-                  />
-                  Historical (already paid)
-                </label>
               </div>
             </div>
             <div className="mt-3 flex gap-2">
@@ -466,7 +455,6 @@ export function MortgageSettings() {
                 <th className="py-1 pr-2">Loan</th>
                 <th className="py-1 pr-2">Date</th>
                 <th className="py-1 pr-2 text-right">Amount</th>
-                <th className="py-1 pr-2">Type</th>
                 <th className="py-1 pr-2">Notes</th>
                 <th className="py-1" />
               </tr>
@@ -485,17 +473,6 @@ export function MortgageSettings() {
                     <td className="py-1 pr-2 text-xs">{dateStr}</td>
                     <td className="py-1 pr-2 text-right">
                       {formatCurrency(Number(ep.amount))}
-                    </td>
-                    <td className="py-1 pr-2">
-                      <span
-                        className={`text-caption rounded px-1.5 py-0.5 ${
-                          ep.isActual
-                            ? "bg-green-100 text-green-700"
-                            : "bg-surface-elevated text-muted"
-                        }`}
-                      >
-                        {ep.isActual ? "Historical" : "Planned"}
-                      </span>
                     </td>
                     <td className="text-muted py-1 pr-2 text-xs">
                       {ep.notes ?? ""}

@@ -4,7 +4,7 @@ import {
 } from "@/lib/pure/household/compensation";
 import type { JobLike } from "@/lib/pure/household/profiles";
 import { jobYears } from "@/lib/pure/household/work-months";
-import { followedOtherWages } from "@/lib/pure/household/followed-other-pay";
+import { jobOtherWages } from "@/lib/pure/household/job-other-wages";
 import { jobEarningLines } from "@/lib/pure/paycheck/paycheck-lines";
 import { salaryUnreadable } from "@/lib/db/stored-salary-entries";
 import { endedJobPay } from "@/lib/pure/paycheck/ended-job-pay";
@@ -18,20 +18,22 @@ import type { RetirementData } from "./load";
 
 type Job = JobLike & { id: number; employerName: string };
 
-/** The plan's job years (`jobYears`) and followed jobs' other pay (`followedOtherWages`) on the
- *  active Salary Profile, and a note per ended or followed job with no entry there: the Projection
- *  counts its pay as $0. An unreadable entry has its own note (`unreadableSalaryNotes`). */
-export function payloadJobYears<J extends Job>(
-  activeJobs: Parameters<typeof jobYears>[0],
+/** The plan's job years (`jobYears`) and planned jobs' other pay (`jobOtherWages`) on the active
+ *  Salary Profile, and a note per ended or planned job with no entry there: the Projection counts
+ *  its pay as $0. An unreadable entry has its own note (`unreadableSalaryNotes`). */
+export function payloadJobYears<
+  J extends Job & Parameters<typeof jobYears>[0][number],
+>(
+  planned: readonly J[],
   jobs: readonly J[],
-  dates: { retirementYear: number; asOf: Date },
+  dates: Parameters<typeof jobYears>[2],
   salaries: SalaryProfileActiveMap,
   data: Pick<RetirementData, "salaryProfileRow" | "allEarnings"> & {
     paycheckData: PaycheckData;
   },
 ) {
   const unreadable = data.salaryProfileRow?.unreadable;
-  const { retirementYear, asOf } = dates;
+  const { asOf } = dates;
   // Its entry's base salary, this year's bonus (the set one when there is one), other pay per
   // check (`jobEarningLines`, as Paycheck reads it) and pay calendar.
   const compOf = (id: number) => {
@@ -68,7 +70,7 @@ export function payloadJobYears<J extends Job>(
     const { wages, bonusUndated } = endedJobPay(terms, comp);
     return { wages, bonusUndated, grossOnly: true };
   };
-  const years = jobYears(activeJobs, jobs, retirementYear, asOf, endedPayOf);
+  const years = jobYears(planned, jobs, dates, endedPayOf);
   const named = (id: number) =>
     !(unreadable && salaryUnreadable(unreadable, id));
   const ended = years.unpricedJobs
@@ -77,11 +79,8 @@ export function payloadJobYears<J extends Job>(
       (job) =>
         `The job at ${job.employerName} (ended ${job.endDate}) has no salary in the active Salary Profile, so the Projection counts its pay this year as $0. Add its salary in Profiles → Salary.`,
     );
-  // A followed job (held now, or next to start) with no pay recorded counts as $0 (`countedPay`).
-  const followed = jobs.filter((job) =>
-    activeJobs.some((a) => a.id === job.id),
-  );
-  const held = followed
+  // A planned job (held now or later) with no pay recorded counts as $0 (`countedPay`).
+  const held = planned
     .filter((job) => !salaries.has(job.id) && named(job.id))
     .map(
       (job) =>
@@ -99,18 +98,14 @@ export function payloadJobYears<J extends Job>(
       "the Projection counts its pay this year before its pre-tax money",
     ),
   );
-  const other = followedOtherWages(followed, compOf);
+  const other = jobOtherWages(planned, compOf);
   const unsalaried = other.unsalaried.map(
     (job) =>
       `The job at ${job.employerName} has other pay but no salary in the active Salary Profile, so the Projection doesn't count its other pay. Add its salary in Profiles → Salary.`,
   );
-  const splitMonths = {
-    ...years.splitMonths,
-    ...(other.byPerson && { otherWagesByPerson: other.byPerson }),
-  };
   return {
     ...years,
-    splitMonths,
+    otherWages: other.byJob,
     notes: [...ended, ...held, ...undated, ...grossOnly, ...unsalaried],
   };
 }

@@ -32,7 +32,6 @@ export function performanceAnnualRows(
     lifetimeGains: string;
     lifetimeContributions: string;
     lifetimeMatch: string;
-    isCurrentYear: boolean;
     isFinalized: boolean;
   }[],
   accounts: (AccountLike & {
@@ -51,10 +50,8 @@ export function performanceAnnualRows(
       parentCategory: Parameters<typeof isRetirementParent>[0];
     }
   >,
+  currentYear: number | null,
 ) {
-  const currentYearRow = annual.find((r) => r.isCurrentYear);
-  const currentYear = currentYearRow?.year ?? null;
-
   const annualRows = annual.map((r) => ({
     id: r.id,
     year: r.year,
@@ -71,7 +68,7 @@ export function performanceAnnualRows(
     lifetimeGains: toNumber(r.lifetimeGains),
     lifetimeContributions: toNumber(r.lifetimeContributions),
     lifetimeMatch: toNumber(r.lifetimeMatch),
-    isCurrentYear: r.isCurrentYear,
+    isCurrentYear: r.year === currentYear,
     isFinalized: r.isFinalized,
   }));
   // Taken before the account rows replace open rows' flows below.
@@ -282,7 +279,7 @@ export function performanceAnnualRows(
     row.annualReturnPct = storedOrComputedReturn(row);
 
   fillPageLifetimes(annualRows, openings, noStoredLifetime);
-  return { currentYear, annualRows };
+  return { annualRows };
 }
 
 export function performanceCategories(

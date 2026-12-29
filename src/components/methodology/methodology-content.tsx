@@ -326,7 +326,7 @@ export function MethodologyContent() {
               </tr>
               <tr>
                 <td className="py-1.5 pr-2">Social Security</td>
-                <td className="pr-2 font-medium">Yes (flat benefit)</td>
+                <td className="pr-2 font-medium">Yes (with spousal)</td>
                 <td className="pr-2">Optional</td>
                 <td className="pr-2">Optional</td>
                 <td className="pr-2">Optional</td>
@@ -424,10 +424,10 @@ export function MethodologyContent() {
             used to fine-tune.
           </li>
           <li>
-            <strong>Social Security is modeled but simplified.</strong> If you
-            enter a PIA (the benefit at full retirement age), Ledgr adjusts it
-            for claiming early or late, and can add a spousal benefit. A typed
-            monthly amount is used as typed. Benefits grow with the plan&apos;s
+            <strong>Social Security is modeled but simplified.</strong> You
+            enter each person&apos;s monthly benefit at full retirement age.
+            Ledgr adjusts it for claiming early or late, and adds a spousal
+            benefit where the law gives one. Benefits grow with the plan&apos;s
             inflation, and up to 85% is taxed, by the IRS formula. The
             Retirement page can compare claiming ages. Ledgr doesn&apos;t raise
             a survivor&apos;s benefit at the first death.

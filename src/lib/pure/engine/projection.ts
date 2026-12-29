@@ -92,7 +92,7 @@ export function calculateProjection(
 
   const runYear = (state: ProjectionLoopState, y: number) => {
     const setup = runPreYearSetup(ctx, state, y);
-    recordPaidYear(ctx, state, setup);
+    recordPaidYear(state, setup);
 
     if (setup.isAccumulation) {
       runAccumulationYear(ctx, state, y, setup);

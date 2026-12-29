@@ -15,6 +15,8 @@ const ended = {
   startDate: "2010-01-01",
   endDate: "2026-02-28",
   isSpeculative: false,
+  payPeriod: "monthly" as const,
+  anchorPayDate: null,
 };
 
 describe("payloadJobYears: an ended job with no Paycheck job or person", () => {
@@ -32,7 +34,11 @@ describe("payloadJobYears: an ended job with no Paycheck job or person", () => {
     const years = payloadJobYears(
       [],
       [ended],
-      { retirementYear: 2030, asOf: new Date(2026, 7, 14, 12) },
+      {
+        retirementYear: 2030,
+        asOf: new Date(2026, 7, 14, 12),
+        today: new Date(2026, 7, 14, 12),
+      },
       salaries,
       { salaryProfileRow: null, allEarnings: [], paycheckData },
     );

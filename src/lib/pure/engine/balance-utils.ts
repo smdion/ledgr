@@ -17,7 +17,8 @@ import {
   setRoth,
   setBalance,
 } from "../accounts/account-balance";
-import { roundToCents, safeDivide } from "../../utils/math";
+import { roundToCents } from "../../utils/math";
+import { earlyWithdrawalPenaltyRate } from "@/lib/config/early-withdrawal-penalty-rate";
 import type {
   EligibilityRecord,
   NonRetirementExclusion,
@@ -45,86 +46,39 @@ export function scopedBalances(
 
 /** Deep-copy AccountBalances. */
 export function cloneAccountBalances(a: AccountBalances): AccountBalances {
-  return Object.fromEntries(
-    getAllCategories().map((cat) => [cat, cloneBalance(a[cat])]),
-  ) as AccountBalances;
-}
-
-/** @internal Only tests import it (knip --production).
- * Subtracts a record's penalty-exposed dollars per category, floored at 0. Derived by subtraction
- * from `accountBalance`, never by summing `indBalance`. */
-export function subtractPenaltyExposed(
-  balances: AccountBalances,
-  record: EligibilityRecord,
-): AccountBalances {
-  const result = cloneAccountBalances(balances);
-  for (const cat of getAllCategories()) {
-    const balance = result[cat];
-    if (balance.structure === "roth_traditional") {
-      setTraditional(
-        balance,
-        Math.max(
-          0,
-          balance.traditional - record.penaltyExposedTradStillExcluded[cat],
-        ),
-      );
-      setRoth(
-        balance,
-        Math.max(0, balance.roth - record.penaltyExposedRothStillExcluded[cat]),
-      );
-    } else {
-      setBalance(
-        balance,
-        Math.max(
-          0,
-          getTotalBalance(balance) -
-            record.penaltyExposedTotalStillExcluded[cat],
-        ),
-      );
-    }
-  }
-  return result;
+  // A plain loop: routing copies the balances several times in every projected year.
+  const copy = {} as AccountBalances;
+  for (const cat of getAllCategories()) copy[cat] = cloneBalance(a[cat]);
+  return copy;
 }
 
 /**
- * Subtracts still-excluded penalty exposure plus Portfolio-parented balances per category, one
- * floor at 0 each. The two never overlap (`computeWithdrawalEligibility` skips Portfolio
- * accounts' exposure). Exposure may be omitted.
+ * The money routing may draw at penalties up to `rate`: per category, less what is locked at a
+ * higher rate and less Portfolio-parented balances, one floor at 0 each. The two never overlap
+ * (`computeWithdrawalEligibility` skips Portfolio accounts' exposure). Exposure may be omitted.
  */
 export function subtractExcluded(
   balances: AccountBalances,
   exposure: EligibilityRecord | undefined,
   nonRetirement: NonRetirementExclusion,
+  rate: number,
 ): AccountBalances {
   const result = cloneAccountBalances(balances);
   for (const cat of getAllCategories()) {
     const balance = result[cat];
+    const locked =
+      earlyWithdrawalPenaltyRate(cat) > rate ? exposure : undefined;
     if (balance.structure === "roth_traditional") {
       const tradExcl =
-        (exposure?.penaltyExposedTradStillExcluded[cat] ?? 0) +
-        nonRetirement.trad[cat];
+        (locked?.penaltyExposedTrad[cat] ?? 0) + nonRetirement.trad[cat];
       const rothExcl =
-        (exposure?.penaltyExposedRothStillExcluded[cat] ?? 0) +
-        nonRetirement.roth[cat];
+        (locked?.penaltyExposedRoth[cat] ?? 0) + nonRetirement.roth[cat];
       setTraditional(balance, Math.max(0, balance.traditional - tradExcl));
       setRoth(balance, Math.max(0, balance.roth - rothExcl));
     } else {
       const totalExcl =
-        (exposure?.penaltyExposedTotalStillExcluded[cat] ?? 0) +
-        nonRetirement.total[cat];
+        (locked?.penaltyExposedTotal[cat] ?? 0) + nonRetirement.total[cat];
       setBalance(balance, Math.max(0, getTotalBalance(balance) - totalExcl));
-    }
-    // Never more than the category's tracked accounts can give: money no
-    // tracked account holds is not penalty-free by default
-    // (EligibilityRecord.reachableByCategory).
-    const reachable = exposure?.reachableByCategory[cat];
-    const total = getTotalBalance(balance);
-    if (reachable != null && total > reachable) {
-      const keep = safeDivide(Math.max(0, reachable), total, 0);
-      if (balance.structure === "roth_traditional") {
-        setTraditional(balance, roundToCents(balance.traditional * keep));
-        setRoth(balance, roundToCents(balance.roth * keep));
-      } else setBalance(balance, roundToCents(total * keep));
     }
   }
   return result;

@@ -21,7 +21,10 @@ import {
   describePenalizedDraw,
   describeRothDraw,
 } from "@/lib/config/eligibility-labels";
-import { formatDiscretionaryTierBreakdown } from "../projection-display";
+import {
+  catDisplayLabel,
+  formatDiscretionaryTierBreakdown,
+} from "../projection-display";
 
 /** One account's eligibility + tracked-basis tooltip note, every dollar
  *  deflated like the rest of the line. */
@@ -36,12 +39,7 @@ export function buildEligibilityNote(
   const drawn = ia.roth?.drawn;
   if (reason?.kind === "basis_remaining") {
     const flag = ia.roth?.basisUncertain ? " (est.)" : "";
-    // Growth drawn is never worded "Eligible".
-    const label =
-      (drawn?.growth ?? 0) > 0.01 ? "Partially eligible" : "Eligible";
-    parts.push(
-      `${label} — ${money(reason.basis)} basis remaining, always penalty-free${flag}`,
-    );
+    parts.push(`${describeEligibility(reason, money)}${flag}`);
   } else if (reason) {
     parts.push(describeEligibility(reason, money));
   }
@@ -49,8 +47,8 @@ export function buildEligibilityNote(
   if (drawn && drawn.basis > 0.01)
     parts.push(describeRothDraw(drawn, !!ia.roth?.basisUncertain, money));
   const penalized = ia.draw?.penalized;
-  if (ia.roth && penalized)
-    parts.push(...describePenalizedDraw(penalized, money));
+  if (penalized)
+    parts.push(describePenalizedDraw(ia.category, penalized, money));
   if (parts.length === 0) return {};
   return { note: parts.join(" · "), noteLocked: !!ia.draw?.eligibilityLocked };
 }
@@ -198,3 +196,14 @@ export function ownerAccountLabel(ia: {
   }
   return `${ia.ownerName} — ${ia.name}`;
 }
+
+/** A drawn account's label in its column's tooltip: its owner and name when the column holds
+ *  several accounts, else its type. Counted on what the column holds (`held`), not on what paid:
+ *  one person's IRA drawn out of two still has to say whose. */
+export const drawnAccountLabel = (
+  ia: IndividualAccountYearBalance,
+  held: readonly IndividualAccountYearBalance[],
+): string =>
+  held.length > 1
+    ? ownerAccountLabel(ia)
+    : (catDisplayLabel[ia.category] ?? ia.category);

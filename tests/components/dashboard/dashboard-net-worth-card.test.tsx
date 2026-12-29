@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { screen, fireEvent } from "@testing-library/react";
+import { renderWithApp } from "../../helpers/render-with-app";
+import type { Permission } from "@/lib/config/permissions";
 
 // Direct smoke test for src/components/dashboard/net-worth-card.tsx.
 // tests/components/dashboard/dashboard.test.tsx mocks out all dashboard cards at the
@@ -22,6 +24,7 @@ vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../trpc-mock")).trpc,
 }));
 import {
+  queryOptions,
   resetTrpcMock,
   setQuery,
   setQueryState,
@@ -45,6 +48,8 @@ function networth({
 
 beforeEach(() => resetTrpcMock());
 
+const renderCard = () => renderWithApp(<NetWorthCard />, { role: "admin" });
+
 import { NetWorthCard } from "@/components/dashboard/net-worth-card";
 
 const mockData = {
@@ -66,7 +71,7 @@ const mockData = {
 describe("NetWorthCard smoke", () => {
   it("renders a loading skeleton while the query is pending", () => {
     networth({ data: undefined, isLoading: true, error: null });
-    render(<NetWorthCard />);
+    renderCard();
     expect(screen.getByText("Net Worth")).toBeInTheDocument();
   });
 
@@ -76,7 +81,7 @@ describe("NetWorthCard smoke", () => {
       isLoading: false,
       error: new Error("x"),
     });
-    render(<NetWorthCard />);
+    renderCard();
     expect(
       screen.getByText("Couldn't load Net Worth. Try again."),
     ).toBeInTheDocument();
@@ -85,7 +90,7 @@ describe("NetWorthCard smoke", () => {
 
   it("renders the no-snapshot note when there is no data", () => {
     networth({ data: undefined, isLoading: false, error: null });
-    render(<NetWorthCard />);
+    renderCard();
     expect(screen.getByText("No portfolio snapshot yet.")).toBeInTheDocument();
   });
 
@@ -96,13 +101,13 @@ describe("NetWorthCard smoke", () => {
       isLoading: false,
       error: null,
     });
-    render(<NetWorthCard />);
+    renderCard();
     expect(screen.getByText(warnings[0]!)).toBeInTheDocument();
   });
 
   it("renders market net worth, home value, cash, and mortgage rows", () => {
     networth({ data: mockData, isLoading: false, error: null });
-    render(<NetWorthCard />);
+    renderCard();
     expect(screen.getByText("$670,000.00")).toBeInTheDocument();
     expect(screen.getByText("Home (est.)")).toBeInTheDocument();
     expect(screen.getByText("$400,000.00")).toBeInTheDocument();
@@ -112,7 +117,7 @@ describe("NetWorthCard smoke", () => {
 
   it("toggles to cost-basis net worth when the Market/Cost Basis button is clicked", () => {
     networth({ data: mockData, isLoading: false, error: null });
-    render(<NetWorthCard />);
+    renderCard();
     fireEvent.click(screen.getByRole("button", { name: "Market" }));
     expect(screen.getByText("$620,000.00")).toBeInTheDocument();
     expect(screen.getByText("Home (cost)")).toBeInTheDocument();
@@ -125,7 +130,7 @@ describe("NetWorthCard smoke", () => {
       isLoading: false,
       error: null,
     });
-    render(<NetWorthCard />);
+    renderCard();
     expect(screen.queryByText("Mortgage")).toBeNull();
   });
 
@@ -139,7 +144,24 @@ describe("NetWorthCard smoke", () => {
       lastSynced: "2026-08-07T10:00:00Z",
       service: "ynab",
     });
-    render(<NetWorthCard />);
+    renderCard();
     expect(screen.getByText(/YNAB synced/)).toBeInTheDocument();
   });
+
+  const liveCases: [Permission[], boolean][] = [
+    [[], false],
+    [["portfolio"], true],
+  ];
+  it.each(liveCases)(
+    "asks for current balances only with the Portfolio permission (%j)",
+    (permissions, asks) => {
+      networth({ data: mockData, isLoading: false, error: null });
+      renderWithApp(<NetWorthCard />, { role: "viewer", permissions });
+      const sent = queryOptions("investments.getLiveSinceSnapshot").map(
+        (o) => (o as { enabled?: boolean }).enabled !== false,
+      );
+      expect(sent.length).toBeGreaterThan(0);
+      expect(sent.every((s) => s === asks)).toBe(true);
+    },
+  );
 });

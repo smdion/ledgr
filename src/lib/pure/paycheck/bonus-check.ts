@@ -1,10 +1,10 @@
 /** The bonus check on the year schedule: which check pays it. */
 import type { PaycheckInput } from "./paycheck.types";
-import { MS_PER_DAY } from "../../constants";
-import { parseLocalDateOnly, utcDayOf } from "../../utils/date";
+import { daysInMonth, parseLocalDateOnly, utcDayOf } from "../../utils/date";
 import type { JobForPaycheckInput } from "./paycheck-input";
 import {
-  alignPaydayOnOrAfter,
+  anchorPayday,
+  paydaysInYear,
   periodsBeforeStart,
 } from "./pay-periods-in-year";
 import { lastCheckThisYear, lastDayThisYear } from "./job-last-check";
@@ -20,38 +20,9 @@ function bonusDate(input: BonusCalendar): Date | null {
   if (input.bonusMonth == null) return null;
   const year = input.asOfDate.getFullYear();
   const month = input.bonusMonth - 1;
-  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const lastDay = daysInMonth(year, month + 1);
   const day = Math.min(input.bonusDayOfMonth ?? 1, lastDay);
   return new Date(Date.UTC(year, month, day));
-}
-
-/** The year's paydays on the job's calendar: walked from the anchor (weekly, biweekly), the 1st
- *  and the 15th (semimonthly), the 1st (monthly). */
-function paydayDates(input: BonusCalendar): Date[] {
-  const year = input.asOfDate.getFullYear();
-  const { payPeriod } = input;
-  if (payPeriod === "biweekly" || payPeriod === "weekly") {
-    const step = (payPeriod === "biweekly" ? 14 : 7) * MS_PER_DAY;
-    const december31 = new Date(Date.UTC(year, 11, 31));
-    const jan1 = new Date(Date.UTC(year, 0, 1));
-    const out: Date[] = [];
-    let payday = alignPaydayOnOrAfter(
-      input.anchorPayDate,
-      jan1,
-      step / MS_PER_DAY,
-    );
-    for (; payday <= december31; payday = new Date(payday.getTime() + step))
-      out.push(payday);
-    return out;
-  }
-  const months = [...Array(12).keys()];
-  if (payPeriod === "semimonthly")
-    return months.flatMap((m) =>
-      [1, 15].map((d) => new Date(Date.UTC(year, m, d))),
-    );
-  if (payPeriod === "monthly")
-    return months.map((m) => new Date(Date.UTC(year, m, 1)));
-  return [];
 }
 
 /**
@@ -63,8 +34,10 @@ export function bonusPayday(
 ): { check: number; payday: Date; date: Date } | null {
   const date = bonusDate(input);
   if (!date) return null;
-  const paydays = paydayDates(input);
-  if (paydays.length === 0) return { check: 1, payday: date, date };
+  const { asOfDate, payPeriod, anchorPayDate } = input;
+  if (!payPeriod) return { check: 1, payday: date, date };
+  const year = asOfDate.getFullYear();
+  const paydays = paydaysInYear(payPeriod, anchorPayDate, year);
   const k = paydays.findIndex((p) => utcDayOf(p) >= utcDayOf(date));
   const check = k === -1 ? paydays.length : k + 1;
   return { check, payday: paydays[check - 1]!, date };
@@ -139,7 +112,7 @@ export function jobBonusPayday(
   const paid = bonusPayday({
     asOfDate,
     payPeriod: job.payPeriod ?? null,
-    anchorPayDate: new Date(job.anchorPayDate ?? job.startDate),
+    anchorPayDate: anchorPayday(job),
     bonusMonth: job.bonusMonth ?? null,
     bonusDayOfMonth: job.bonusDayOfMonth ?? null,
   });

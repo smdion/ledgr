@@ -113,11 +113,10 @@ function workMonthsContributions(
   const totals = yearContributionTotals(
     slots,
     false,
-    specs,
     specOverflow,
     state,
     setup.effectiveSalary,
-    input.currentSalary,
+    setup.jobsPay.total,
     ctx.TAX_ADVANTAGED,
     year,
     age,
@@ -139,9 +138,10 @@ function workMonthsContributions(
     false,
     totals.overflow,
     0,
-    sized.matchByParent,
+    sized.matchBySpec,
     state.indBasis,
   );
   settle(ctx, state, "decumulation.workMonthsContributions");
-  return { saving: { slots, credits }, workPart };
+  const { iraDeductionOn } = sized;
+  return { saving: { slots, iraDeductionOn, credits }, workPart };
 }

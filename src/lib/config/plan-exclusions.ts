@@ -1,3 +1,5 @@
+import { EARLY_ACCESS_NOT_COVERED } from "./eligibility-labels";
+
 /** What the retirement plan doesn't include, one line each, listed under the
  *  projection on the Retirement page. A change that models one deletes its
  *  line; each line's comment names the docs row that tracks it. */
@@ -12,10 +14,14 @@ export const PLAN_EXCLUSIONS: readonly string[] = [
   "A first death: both spouses are planned to the end. Ledgr shows no survivor benefit and no lower spending. The survivor would file as single, so tax on the same income would be higher than shown.",
   // RET-12, WDR-21 Gaps; CALCULATIONS § Rules Ledgr doesn't model: IRC 1014.
   "An heir's step-up in basis: the Bracket Ceiling and withdrawal-strategy rankings value the money left at the end as if sold. So a brokerage's gain left then is taxed.",
+  // RET-21: locked money is locked until 59½, or the Rule of 55 for the plan of the job left.
+  EARLY_ACCESS_NOT_COVERED,
   // RET-23: every HSA draw is priced as non-medical.
   "Medical use of HSA money in retirement: Ledgr taxes every HSA withdrawal as non-medical, so the tax shown can be high.",
   // ENG-07: contributions are credited before the year's growth; draws leave at its start.
   "Timing inside a year: each year's contributions earn a full year of growth, and each retirement year's withdrawals leave in January.",
+  // ENG-15 Gaps: the retirement year's work months aren't drawn for.
+  "Spending above your pay in the months you work in the year the last of you retires: Ledgr counts that pay as enough for those months.",
   // CALCULATIONS § Rules Ledgr doesn't model: 457(b), SIMPLE and SEP limits.
   "457(b), SIMPLE IRA and SEP IRA accounts: each has its own limit, so an account entered as another type gets the wrong limit.",
   // TAX-03; `lib/pure/tax/tax.ts`.
@@ -28,8 +34,6 @@ export const PLAN_EXCLUSIONS: readonly string[] = [
   "Married filing separately, which isn't a supported filing status.",
   // TAX-01 Gaps: no credits.
   "Tax credits, such as the child tax credit: none is subtracted, so the tax shown can be more than you'd owe.",
-  // LIM-06: the cap pass and this year's taxes count every job; the Projection follows one.
-  "Two jobs at once for one person: the contribution limits and this year's taxes count every job, but the Projection follows one job per person.",
   // TAX-03, TAX-21: the §63(f) blindness add-on.
   "The extra standard deduction for blindness.",
   // LIM-06, LIM-18 Gaps.
@@ -40,8 +44,8 @@ export const PLAN_EXCLUSIONS: readonly string[] = [
   "Each spouse's share of a family HSA limit when one spouse's HSA job ends during the year.",
   // LIM-06: no input for money put in at an employer that isn't a job.
   "Money you put in this year at an employer you haven't entered as a job: it isn't counted against this year's limit.",
-  // CALCULATIONS § Rules Ledgr doesn't model: IRC 219(g).
-  "The traditional IRA deduction: none is taken, so the tax shown can be more than you'd owe.",
+  // TAX-33; CALCULATIONS § Rules Ledgr doesn't model: IRC 219(g).
+  "A pension, or a plan you haven't entered, as a plan at work: the Traditional IRA deduction doesn't shrink for it, so the tax shown can be less than you'd owe.",
   // CALCULATIONS § Rules Ledgr doesn't model: IRC 414(v)(7).
   "The required Roth catch-up for high earners from 2026: catch-up money stays in the account type you chose.",
   // CALCULATIONS § Rules Ledgr doesn't model: IRC 402(g)(7).

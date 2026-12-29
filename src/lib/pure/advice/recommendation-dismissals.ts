@@ -4,6 +4,7 @@
  */
 import { z } from "zod/v4";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
+import { daysInMonth } from "@/lib/utils/date";
 import type {
   Recommendation,
   RecommendationUrgency,
@@ -92,6 +93,7 @@ export function snoozeUntil(today: string, months: number): string {
   const [y, m, d] = today.split("-").map(Number) as [number, number, number];
   // Clamp to the target month's last day: Jan 31 + 1 month is Feb 28/29,
   // not Mar 3 (Date rolls the overflow into the next month).
-  const lastDay = new Date(y, m - 1 + months + 1, 0).getDate();
-  return calendarDateOf(new Date(y, m - 1 + months, Math.min(d, lastDay)));
+  const target = m - 1 + months;
+  const lastDay = daysInMonth(y + Math.floor(target / 12), (target % 12) + 1);
+  return calendarDateOf(new Date(y, target, Math.min(d, lastDay)));
 }

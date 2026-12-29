@@ -2,7 +2,7 @@
  * Performance router integration tests.
  *
  * Tests computeSummary (empty + seeded), updateAnnual, updateAccount,
- * createAccount (account_performance), deleteAccount, and the
+ * deleteAccount, and the
  * performanceAccounts master-registry CRUD (list/create).
  *
  * finalizeYear runs end to end in performance-finalize.test.ts.
@@ -203,97 +203,60 @@ describe("performance router", () => {
     });
   });
 
-  // ── createAccount (account_performance via performance.createAccount) ──
+  // ── computeSummary (with account_performance data) ──
 
-  describe("performance.createAccount", () => {
-    let perfAccountId: number;
-
+  describe("computeSummary (with account data)", () => {
     beforeAll(() => {
-      // Seed a performance_accounts master record directly for use in account_performance
-      perfAccountId = seedPerformanceAccount(db, {
+      const performanceAccountId = seedPerformanceAccount(db, {
         institution: "Schwab",
         accountType: "401k",
         accountLabel: "Main 401k",
         parentCategory: "Retirement",
         ownershipType: "individual",
       });
-    });
-
-    it("creates an account_performance row for a given year", async () => {
-      const row = await caller.performance.createAccount({
-        year: 2024,
-        performanceAccountId: perfAccountId,
-        beginningBalance: "50000",
-        totalContributions: "10000",
-        yearlyGainLoss: "5000",
-        endingBalance: "65000",
-        employerContributions: "3000",
-        fees: "100",
+      const account = {
+        performanceAccountId,
+        institution: "Schwab",
+        accountLabel: "Main 401k",
+        parentCategory: "Retirement",
+        isActive: true,
+        employerContributions: "0",
+        fees: "0",
         distributions: "0",
-        rollovers: "0",
-      });
-
-      expect(row).toBeDefined();
-      expect(row!.year).toBe(2024);
-      expect(row!.institution).toBe("Schwab");
-      expect(row!.beginningBalance).toBe("50000");
-      expect(row!.totalContributions).toBe("10000");
-      expect(row!.yearlyGainLoss).toBe("5000");
-      expect(row!.endingBalance).toBe("65000");
-      expect(row!.employerContributions).toBe("3000");
-      expect(row!.fees).toBe("100");
-      expect(row!.performanceAccountId).toBe(perfAccountId);
+      };
+      db.insert(schema.accountPerformance)
+        .values([
+          {
+            ...account,
+            year: 2024,
+            beginningBalance: "50000",
+            totalContributions: "10000",
+            yearlyGainLoss: "5000",
+            endingBalance: "65000",
+            employerContributions: "3000",
+            fees: "100",
+          },
+          {
+            ...account,
+            year: 2023,
+            beginningBalance: "40000",
+            totalContributions: "8000",
+            yearlyGainLoss: "2000",
+            endingBalance: "50000",
+          },
+          {
+            ...account,
+            year: 2022,
+            beginningBalance: "30000",
+            totalContributions: "5000",
+            yearlyGainLoss: "-2000",
+            endingBalance: "33000",
+          },
+        ])
+        .run();
     });
 
-    it("denormalizes institution/label/owner from master record", async () => {
-      const row = await caller.performance.createAccount({
-        year: 2023,
-        performanceAccountId: perfAccountId,
-        beginningBalance: "40000",
-        totalContributions: "8000",
-        yearlyGainLoss: "2000",
-        endingBalance: "50000",
-      });
-
-      expect(row!.institution).toBe("Schwab");
-      expect(row!.accountLabel).toBe("Main 401k");
-      expect(row!.parentCategory).toBe("Retirement");
-    });
-
-    it("throws when performanceAccountId does not exist", async () => {
-      await expect(
-        caller.performance.createAccount({
-          year: 2024,
-          performanceAccountId: 99999,
-          beginningBalance: "0",
-          totalContributions: "0",
-          yearlyGainLoss: "0",
-          endingBalance: "0",
-        }),
-      ).rejects.toThrow(/not found/);
-    });
-
-    it("defaults optional fields to '0'", async () => {
-      const row = await caller.performance.createAccount({
-        year: 2022,
-        performanceAccountId: perfAccountId,
-        beginningBalance: "30000",
-        totalContributions: "5000",
-        yearlyGainLoss: "-2000",
-        endingBalance: "33000",
-      });
-
-      expect(row!.employerContributions).toBe("0");
-      expect(row!.fees).toBe("0");
-      expect(row!.distributions).toBe("0");
-      expect(row!.rollovers).toBe("0");
-    });
-  });
-
-  // ── computeSummary (with account_performance data) ──
-
-  describe("computeSummary (with account data)", () => {
-    it("accountRows reflect created account_performance records", async () => {
+    it("accountRows reflect stored account_performance records", async () => {
       const summary = await caller.performance.computeSummary();
       expect(summary.accountRows.length).toBeGreaterThanOrEqual(1);
 
@@ -865,45 +828,6 @@ describe("performance router", () => {
     });
   });
 
-  // ── computeSummary with currentYear ──
-
-  describe("computeSummary (currentYear detection)", () => {
-    beforeAll(() => {
-      // Clear isCurrentYear on all existing rows so only our new row has it
-      const allAnnual = db.select().from(schema.annualPerformance).all();
-      for (const row of allAnnual) {
-        if (row.isCurrentYear) {
-          db.update(schema.annualPerformance)
-            .set({ isCurrentYear: false })
-            .where(eq(schema.annualPerformance.id, row.id))
-            .run();
-        }
-      }
-
-      // Insert an annual row marked as current year
-      db.insert(schema.annualPerformance)
-        .values({
-          year: 2025,
-          category: "401k/IRA",
-          beginningBalance: "135000",
-          totalContributions: "5000",
-          yearlyGainLoss: "3000",
-          endingBalance: "143000",
-          lifetimeGains: "53000",
-          lifetimeContributions: "85000",
-          lifetimeMatch: "22000",
-          isCurrentYear: true,
-          isFinalized: false,
-        })
-        .run();
-    });
-
-    it("detects currentYear from annual_performance isCurrentYear flag", async () => {
-      const summary = await caller.performance.computeSummary();
-      expect(summary.currentYear).toBe(2025);
-    });
-  });
-
   // ── computeSummary with snapshot data ──
 
   describe("computeSummary (with snapshot)", () => {
@@ -1054,14 +978,13 @@ describe("performance router", () => {
           year: 2024,
           contributionBasis: "8000",
           conversionBasis: "1200",
-          latestConversionYear: 2024,
           isFinalized: true,
           isSeeded: false,
         })
         .run();
     });
 
-    it("attaches contributionBasis/conversionBasis/latestConversionYear for an exact (account, owner, year) match", async () => {
+    it("attaches contributionBasis/conversionBasis for an exact (account, owner, year) match", async () => {
       const summary = await caller.performance.computeSummary();
       const row = summary.accountRows.find(
         (r: { performanceAccountId: number | null; year: number }) =>
@@ -1070,7 +993,6 @@ describe("performance router", () => {
       expect(row).toBeDefined();
       expect(row!.contributionBasis).toBe(8000);
       expect(row!.conversionBasis).toBe(1200);
-      expect(row!.latestConversionYear).toBe(2024);
     });
 
     it("leaves basis fields null for a year with no matching account_basis row", async () => {
@@ -1082,7 +1004,6 @@ describe("performance router", () => {
       expect(row).toBeDefined();
       expect(row!.contributionBasis).toBeNull();
       expect(row!.conversionBasis).toBeNull();
-      expect(row!.latestConversionYear).toBeNull();
     });
 
     it("lists each person's basis on a joint account tracked as one row", async () => {
@@ -1122,7 +1043,6 @@ describe("performance router", () => {
             year: 2024,
             contributionBasis: contrib,
             conversionBasis: conv,
-            latestConversionYear: 2024,
           })
           .run();
       const summary = await caller.performance.computeSummary();
@@ -1154,9 +1074,22 @@ describe("performance router", () => {
 
   describe("computeSummary (Retirement rollup — no stale duplicate)", () => {
     beforeAll(() => {
-      // currentYear is 2025 from the "currentYear detection" block above,
-      // which also seeded a fullyRetirementCats ("401k/IRA") row for 2025 —
-      // that's what puts 2025 in the Retirement synthesis loop's retYears.
+      // A fullyRetirementCats ("401k/IRA") row for 2025 puts 2025 in the
+      // Retirement synthesis loop's retYears.
+      db.insert(schema.annualPerformance)
+        .values({
+          year: 2025,
+          category: "401k/IRA",
+          beginningBalance: "135000",
+          totalContributions: "5000",
+          yearlyGainLoss: "3000",
+          endingBalance: "143000",
+          lifetimeGains: "53000",
+          lifetimeContributions: "85000",
+          lifetimeMatch: "22000",
+          isFinalized: false,
+        })
+        .run();
       // The Portfolio-synthesis loop separately only runs for years with a
       // real account_performance row (allAccountYears), so seed one here
       // too — otherwise 2025 never gets a Portfolio row synthesized at all
@@ -1211,14 +1144,15 @@ describe("performance router", () => {
       expect(retirement2025.length).toBe(1);
     });
 
-    it("the Retirement row for the current year is never shadowed by a stale isCurrentYear=false row", async () => {
+    it("the Retirement row is never shadowed by a stale stored one", async () => {
       const summary = await caller.performance.computeSummary();
       const retirement2025 = summary.annualRows.find(
         (r: { year: number; category: string }) =>
           r.year === 2025 && r.category === "Retirement",
       );
       expect(retirement2025).toBeDefined();
-      expect(retirement2025!.isCurrentYear).toBe(true);
+      // The stale row says $1.
+      expect(retirement2025!.endingBalance).toBeGreaterThan(1);
     });
 
     it("Portfolio never sums the stale Retirement row on top of the real account-type categories (double-count regression)", async () => {

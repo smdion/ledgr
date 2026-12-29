@@ -1,0 +1,123 @@
+/** What a once-a-year amount still brings, read off its account. Invented figures, worked by hand. */
+import { describe, expect, it } from "vitest";
+import {
+  yearlyAmountsLeft,
+  yearPlansByAccount,
+  type YearPlan,
+} from "@/lib/pure/contributions/yearly-amounts-left";
+import { payCalendarDayOf } from "@/lib/utils/date";
+
+const money = (contributions: number, employerMatch = 0) => ({
+  contributions,
+  employerMatch,
+});
+const once = (contribId: number, amount: number, match = 0): YearPlan => ({
+  contribId,
+  onceAYear: true,
+  remaining: 0,
+  planned: money(amount, match),
+  scheduled: money(0),
+});
+
+describe("yearlyAmountsLeft", () => {
+  it("is what isn't in yet, never below $0", () => {
+    const ira = [once(1, 1_500)];
+    expect(yearlyAmountsLeft(ira, money(271.23)).get(1)!.contributions).toBe(
+      1_500 - 271.23,
+    );
+    expect(yearlyAmountsLeft(ira, money(2_000)).get(1)).toEqual(money(0));
+    expect(yearlyAmountsLeft(ira, money(-100)).get(1)).toEqual(money(1_500));
+  });
+
+  it("reads a lump beside $500 a month the same before and after it is paid in", () => {
+    // Three months are in, $1,500; nine are to come, $4,500. The year is $11,000 either way.
+    const monthly: YearPlan = {
+      contribId: 2,
+      onceAYear: false,
+      remaining: 9 / 12,
+      planned: money(6_000),
+      scheduled: money(4_500),
+    };
+    const plans = [once(1, 5_000), monthly];
+    expect([...yearlyAmountsLeft(plans, money(1_500))]).toEqual([
+      [1, money(5_000)],
+    ]);
+    expect([...yearlyAmountsLeft(plans, money(6_500))]).toEqual([
+      [1, money(0)],
+    ]);
+  });
+
+  it("keeps the employer's part apart, and shares what's left by size", () => {
+    const plans = [once(1, 4_000, 1_000), once(2, 1_000)];
+    expect([...yearlyAmountsLeft(plans, money(2_500))]).toEqual([
+      [1, money(2_000, 1_000)],
+      [2, money(500)],
+    ]);
+  });
+});
+
+describe("yearPlansByAccount", () => {
+  const row = {
+    id: 1,
+    isActive: true,
+    performanceAccountId: 7,
+    contributionMethod: "fixed_monthly" as const,
+    jobId: null as number | null,
+    personId: 1,
+    ownership: "individual" as const,
+    employerMatchType: null,
+    accountType: "brokerage" as const,
+    isPayrollDeducted: false,
+  };
+  const noBonus = { bonus: 0, matchOnBonus: 0 };
+  const yearMoney = new Map([
+    [1, { employee: 6_000, match: 1_200, ...noBonus }],
+  ]);
+  const asOf = () => payCalendarDayOf("2026-03-20");
+
+  it("has a December bonus still to come in full, beside half the paychecks", () => {
+    // 26 checks from Jan 9: 13 by Jun 26. Half of $6,000, and the $1,000 bonus.
+    const job = {
+      id: 5,
+      personId: 1,
+      payPeriod: "biweekly" as const,
+      anchorPayDate: "2026-01-09",
+      startDate: "2020-01-03",
+      endDate: null,
+      isSpeculative: false,
+      bonusMonth: 12,
+      bonusDayOfMonth: 15,
+    };
+    const paid = { ...row, jobId: 5, accountType: "401k" as const };
+    const money401k = { employee: 7_000, bonus: 1_000, match: 0 };
+    const plans = yearPlansByAccount(
+      [{ ...paid, contributionMethod: "percent_of_salary" as const }],
+      [job],
+      new Map([[1, { ...money401k, matchOnBonus: 0 }]]),
+      () => payCalendarDayOf("2026-06-26"),
+    );
+    expect(plans.get(7)![0]!.scheduled.contributions).toBeCloseTo(4_000, 2);
+  });
+
+  it("counts a monthly amount's nine months to come", () => {
+    const plans = yearPlansByAccount([row], [], yearMoney, asOf);
+    expect(plans.get(7)).toEqual([
+      {
+        contribId: 1,
+        onceAYear: false,
+        remaining: 9 / 12,
+        planned: money(6_000, 1_200),
+        scheduled: money(4_500, 900),
+      },
+    ]);
+  });
+
+  it("has none for a row that is off, untracked, or whose job isn't held", () => {
+    const rows = [
+      { ...row, isActive: false },
+      { ...row, performanceAccountId: null },
+      { ...row, jobId: 99 },
+    ];
+    expect(yearPlansByAccount(rows, [], yearMoney, asOf).size).toBe(0);
+  });
+});

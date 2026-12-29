@@ -1,9 +1,7 @@
-/** The accumulation row's contribution total and balance tooltips, from the engine's year. */
+/** The accumulation row's contribution total tooltip, from the engine's year. */
 import type { EngineAccumulationYear } from "@/lib/pure/engine/types";
 import type { ProjectionState } from "../projection-table-types";
 import type { TooltipLineItem } from "../types";
-import type { computeAccountSplits } from "./projection-columns";
-import type { columnChangeParts } from "./column-year.model";
 import {
   contributionTaxTypeTotals,
   gapDrawnItems,
@@ -14,8 +12,7 @@ import {
   ownTotalLabel,
   proRateShown,
 } from "./contribution-total.model";
-import { formatCurrency, returnText } from "@/lib/utils/format";
-import { itemTaxType, percentOf } from "./projection-columns";
+import { formatCurrency } from "@/lib/utils/format";
 import { gapUnmetNeedMaterial } from "@/lib/pure/engine";
 import { rowsShown, shownTotal } from "./parts-shown.model";
 import { spendingSourceLabel } from "./spending-source-label";
@@ -58,20 +55,17 @@ export function totalContributionTooltip(
       color: "green",
     });
   inOutItems.push(...contributionTaxTypeTotals(yearRow, personFilter, deflate));
-  // A year a paycheck is gone: money comes out as well as in. When the shown
+  // A year pay doesn't cover: money comes out as well as in. When the shown
   // accounts don't hold the whole draw, the household's figures are left out.
   const gap = yearRow.gapDraw;
   const gapScoped =
     !!gap && gapDrawnShown(yearRow, personFilter) < gap.withdrawal - 0.5;
   if (gap) inOutItems.push(...gapDrawnItems(yearRow, mine, deflate));
   const money = (v: number) => formatCurrency(deflate(v, yearRow.year));
-  const gapMeta = gap
-    ? gap.withdrawal > 0
-      ? `A paycheck is gone: pay ${money(gap.pay)}${gap.ssIncome > 0 ? ` and Social Security ${money(gap.ssIncome)}` : ""}, less ${money(gap.taxOnIncome)} tax${gap.paycheckDeductions > 0 ? `, ${money(gap.paycheckDeductions)} of paycheck deductions` : ""} and what's saved, leave spending ${money(gap.need)} short, so it's withdrawn`
-      : gap.spendingCut > 0
-        ? `A paycheck is gone: you chose not to withdraw, so spending runs ${money(gap.spendingCut)} under budget`
-        : undefined
-    : undefined;
+  const gapMeta =
+    gap && gap.withdrawal > 0
+      ? `Pay doesn't cover spending: pay ${money(gap.pay)}${gap.ssIncome > 0 ? ` and Social Security ${money(gap.ssIncome)}` : ""}, less ${money(gap.taxOnIncome)} tax${gap.paycheckDeductions > 0 ? `, ${money(gap.paycheckDeductions)} of paycheck deductions` : ""} and what's saved, leave spending ${money(gap.need)} short, so it's withdrawn`
+      : undefined;
   return renderTooltip({
     kind: "money",
     header: `${isPersonFiltered ? personFilterName : ownTotalLabel(yearRow, personFilter)}: ${formatCurrency(empAmount)}`,
@@ -106,76 +100,5 @@ export function totalContributionTooltip(
         ? `Changed this year: ${accumOverrideNotes}`
         : undefined,
     proRate: proRateShown(yearRow, personFilter, contributionSpecs, deflate),
-  });
-}
-
-/** One balance column's tooltip, per account. */
-export function accountBalanceTooltip(
-  colChangeParts: ReturnType<typeof columnChangeParts>,
-  splits: ReturnType<typeof computeAccountSplits>,
-  colSplitsTotal: number,
-  deflate: ProjectionState["deflate"],
-  yearRow: EngineAccumulationYear,
-  catKey: string,
-  renderTooltip: ProjectionState["renderTooltip"],
-  col: { key: string; val: number; color: string; label: string },
-  pct: number,
-  colBoyBalance: number,
-  colDeflatedBalance: number,
-  colDisplayChange: number,
-) {
-  const splitItems: TooltipLineItem[] = splits.map(
-    ({
-      name: accountName,
-      taxType: spTaxType,
-      balance: spBalance,
-      contribution: spContribution,
-      growth: spGrowth,
-    }) => {
-      const entryPercent = percentOf(spBalance, colSplitsTotal);
-      const subItems: TooltipLineItem[] = [];
-      if (spContribution > 1)
-        subItems.push({
-          label: "contrib",
-          amount: deflate(spContribution, yearRow.year),
-          prefix: "+",
-          color: "green",
-        });
-      if (Math.abs(spGrowth) > 1)
-        subItems.push({
-          label: "growth",
-          amount: deflate(spGrowth, yearRow.year),
-          prefix: spGrowth >= 0 ? "+" : undefined,
-          color: spGrowth >= 0 ? "blue" : "red",
-        });
-      return {
-        label: accountName,
-        amount: deflate(spBalance, yearRow.year, "end"),
-        percent: entryPercent,
-        taxType: itemTaxType(catKey, spTaxType),
-        sub: subItems.length > 0 ? subItems : undefined,
-      };
-    },
-  );
-  return renderTooltip({
-    kind: "money",
-    header: `${col.label}: ${pct}% of portfolio`,
-    meta: `${yearRow.year} · BoY: ${formatCurrency(colBoyBalance)} → EoY: ${formatCurrency(colDeflatedBalance)} · ${returnText(yearRow)}`,
-    items: splitItems,
-    yearChange: {
-      total: colDeflatedBalance,
-      change: colDisplayChange,
-      parts: colChangeParts.length > 0 ? colChangeParts : undefined,
-    },
-    legend: [
-      {
-        label: "Green = contributions",
-        color: "green",
-      },
-      {
-        label: "Blue = growth",
-        color: "blue",
-      },
-    ],
   });
 }

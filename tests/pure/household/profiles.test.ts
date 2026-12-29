@@ -15,9 +15,9 @@ import {
   otherCurrentJobs,
   filterActiveJobs,
   nextJob,
-  projectionJobs,
+  plannedJobs,
+  todaysJobs,
   workedInYear,
-  workingYears,
   jobYearsNote,
   canDeletePerformanceAccount,
   resolveContributionFieldDisplayState,
@@ -382,7 +382,7 @@ describe("filterActiveJobs", () => {
   });
 });
 
-describe("projectionJobs", () => {
+describe("plannedJobs and todaysJobs", () => {
   let nextId = 1;
   const job = (
     personId: number,
@@ -407,7 +407,14 @@ describe("projectionJobs", () => {
       job(2, "2029-03-01", null, "b-after"),
       job(3, "2010-01-01", "2020-01-01", "c-retired"),
     ];
-    expect(projectionJobs(jobs, TODAY).map((j) => j.name)).toEqual([
+    const planned = plannedJobs(jobs, TODAY);
+    expect(planned.map((j) => j.name)).toEqual([
+      "a-current",
+      "a-later",
+      "b-next",
+      "b-after",
+    ]);
+    expect(todaysJobs(planned, TODAY).map((j) => j.name)).toEqual([
       "a-current",
       "b-next",
     ]);
@@ -424,39 +431,51 @@ describe("projectionJobs", () => {
     expect(nextJob(jobs, 1, TODAY)?.name).toBe("first");
     const today = job(1, "2026-10-28", null, "today");
     expect(nextJob([today, ...jobs], 1, TODAY)?.name).toBe("first");
-    expect(projectionJobs([today, ...jobs], TODAY)).toEqual([today]);
-  });
-});
-
-describe("workingYears", () => {
-  it("whole years from a later start to the last day's year", () => {
-    expect(
-      workingYears({ startDate: "2027-03-01", endDate: "2031-06-30" }, TODAY),
-    ).toEqual({ start: 2027, end: 2031 });
+    const planned = plannedJobs([today, ...jobs], TODAY);
+    expect(planned.map((j) => j.name)).toEqual(["today", "first", "second"]);
+    expect(todaysJobs(planned, TODAY)).toEqual([today]);
   });
 
-  it("already working: no start; no end date: no end", () => {
-    expect(
-      workingYears({ startDate: "2020-01-01", endDate: "2026-12-15" }, TODAY),
-    ).toEqual({ start: null, end: 2026 });
-    expect(
-      workingYears({ startDate: "2020-01-01", endDate: null }, TODAY),
-    ).toBeNull();
+  it("a person's two current jobs are both today's; one that ended is in neither", () => {
+    const jobs = [
+      job(1, "2022-01-01", null, "second"),
+      job(1, "2020-01-01", null, "first"),
+      job(1, "2019-01-01", "2026-10-27", "ended"),
+      job(1, "2027-01-01", null, "later"),
+    ];
+    const planned = plannedJobs(jobs, TODAY);
+    expect(planned.map((j) => j.name)).toEqual(["first", "second", "later"]);
+    expect(todaysJobs(planned, TODAY).map((j) => j.name)).toEqual([
+      "first",
+      "second",
+    ]);
   });
 });
 
 describe("jobYearsNote", () => {
-  it("names each person's job dates, counted in whole years", () => {
-    const names: Record<number, string> = { 1: "Alex", 2: "Sam" };
+  const names: Record<number, string> = { 1: "Alex", 2: "Sam" };
+  const note = (jobs: Parameters<typeof jobYearsNote>[0]) =>
+    jobYearsNote(jobs, TODAY, (id) => names[id]!);
+
+  it("names each person's job dates", () => {
     expect(
-      jobYearsNote(
-        { 1: { start: null, end: 2027 }, 2: { start: 2028, end: null } },
-        (id) => names[id]!,
-      ),
+      note([
+        { personId: 1, startDate: "2020-01-01", endDate: "2027-06-30" },
+        { personId: 2, startDate: "2028-01-01", endDate: null },
+      ]),
     ).toBe(
-      "Alex's job ends in 2027; Sam's job starts in 2028 — counted in whole years, except a job ending in the retirement year, which counts its months.",
+      "Alex's job ends in 2027; Sam's job starts in 2028 — each job pays only between its first and last day.",
     );
-    expect(jobYearsNote({}, () => "")).toBeNull();
+  });
+
+  it("is absent when every job runs throughout, and after a job change", () => {
+    expect(note([])).toBeNull();
+    expect(
+      note([
+        { personId: 1, startDate: "2020-01-01", endDate: "2026-12-31" },
+        { personId: 1, startDate: "2027-01-01", endDate: null },
+      ]),
+    ).toBeNull();
   });
 });
 

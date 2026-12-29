@@ -3,10 +3,8 @@ import {
   buildRothIraView,
   backdoorPlanned,
 } from "@/lib/pure/contributions/roth-ira";
-import {
-  judgeRothIra,
-  rothIraAllowed,
-} from "@/lib/pure/contributions/roth-ira-judge";
+import { reducedIraLimit } from "@/lib/pure/contributions/ira-phase-out";
+import { judgeRothIra } from "@/lib/pure/contributions/roth-ira-judge";
 import {
   pendingConversion,
   preTaxIraByPerson,
@@ -24,29 +22,29 @@ import {
 const MFJ = { start: 200_000, end: 210_000 };
 const SINGLE = { start: 120_000, end: 135_000 };
 
-describe("rothIraAllowed (Pub 590-A Worksheet 2-2)", () => {
+describe("reducedIraLimit (Pub 590-A Worksheet 2-2)", () => {
   it("full limit below the start, nothing at or above the end", () => {
-    expect(rothIraAllowed(150_000, MFJ, 7000)).toBe(7000);
-    expect(rothIraAllowed(200_000, MFJ, 7000)).toBe(7000);
-    expect(rothIraAllowed(210_000, MFJ, 7000)).toBe(0);
+    expect(reducedIraLimit(150_000, MFJ, 7000)).toBe(7000);
+    expect(reducedIraLimit(200_000, MFJ, 7000)).toBe(7000);
+    expect(reducedIraLimit(210_000, MFJ, 7000)).toBe(0);
   });
 
   it("reduces linearly, rounding UP to the next $10", () => {
     // 7000 × (203,333 − 200,000) / 10,000 = 2333.1 → 4666.9 → 4670
-    expect(rothIraAllowed(203_333, MFJ, 7000)).toBe(4670);
+    expect(reducedIraLimit(203_333, MFJ, 7000)).toBe(4670);
     // Single range width 15k: 7000 × 7500/15000 = 3500 → 3500
-    expect(rothIraAllowed(127_500, SINGLE, 7000)).toBe(3500);
+    expect(reducedIraLimit(127_500, SINGLE, 7000)).toBe(3500);
   });
 
   it("reduces the smaller of the limit and compensation (Worksheet 2-2 line 6)", () => {
     // Base 4,000 (compensation) halfway through the range → 2,000.
-    expect(rothIraAllowed(205_000, MFJ, 4000)).toBe(2000);
-    expect(rothIraAllowed(150_000, MFJ, 0)).toBe(0);
+    expect(reducedIraLimit(205_000, MFJ, 4000)).toBe(2000);
+    expect(reducedIraLimit(150_000, MFJ, 0)).toBe(0);
   });
 
   it("$200 floor for any amount above zero", () => {
     // 7000 × 9,990 / 10,000 = 6993 → 7 → 10 → floored to 200
-    expect(rothIraAllowed(209_990, MFJ, 7000)).toBe(200);
+    expect(reducedIraLimit(209_990, MFJ, 7000)).toBe(200);
   });
 });
 

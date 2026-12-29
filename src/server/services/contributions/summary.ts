@@ -16,10 +16,10 @@ import {
   liveYearToDate,
 } from "@/server/services/investments/live-contributions";
 import {
-  contribRemainingFraction,
-  monthsDoneYtd,
-  checksPaidYtd,
-} from "@/lib/pure/paycheck/pay-periods-in-year";
+  yearlyAmountsLeft,
+  yearPlansByAccount,
+} from "@/lib/pure/contributions/yearly-amounts-left";
+import { recordedThrough } from "@/lib/pure/investments/recorded-through";
 import { jobChecksLeft } from "@/lib/pure/paycheck/job-last-check";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { accountDisplayName, shortAccountLabels } from "@/lib/utils/format";
@@ -64,10 +64,7 @@ import {
   incompleteRowNotes,
   loadPageContributionAccounts,
 } from "@/server/services/contributions/unknown-type-notes";
-import {
-  capForRequestWithYearMoney,
-  yearLeft,
-} from "@/lib/pure/contributions/cap-request";
+import { capForRequestWithYearMoney } from "@/lib/pure/contributions/cap-request";
 import { loadStoredStamp } from "@/lib/db/stored-setting";
 import {
   addRowMoney,
@@ -82,6 +79,7 @@ import { addEndedJobLines } from "@/lib/pure/contributions/ended-job-lines";
 import {
   addMoney,
   hasMoney,
+  NOTHING,
   nothingSoFar,
 } from "@/lib/pure/contributions/account-money-shares";
 
@@ -144,8 +142,8 @@ export async function computeContributionSummary(
     number,
     { contributions: number; employerMatch: number }
   >();
-  // Portfolio permission: actuals are live through today (investments/live-contributions), no gap
-  // fill. Without it, and for a `recordedOnly` account, they are the stored ones.
+  // Portfolio permission: actuals are live through today (investments/live-contributions).
+  // Without it, and for a `recordedOnly` account, they are the stored ones.
   const live = (
     ctx.scope.can("portfolio")
       ? await loadLiveContributions(ctx.db, ctx.scope.asOf, ctx.scope)
@@ -250,6 +248,26 @@ export async function computeContributionSummary(
   const startsAt = nothingSoFar(contributionActualMap);
   const endedPay = endedPayByCard(jobPay, jobsOnCards);
   const activeJobs = filterActiveJobs(effectiveJobs, asOfDate); // the engine's job list
+  // The day an account's money so far is known through: the last Performance update for stored
+  // actuals, today for live ones. The plan after it is still to come.
+  const storedDay = recordedThrough(dataDay, asOfDate);
+  const knownThrough = (accountId: number) =>
+    liveThroughToday.has(accountId) ? asOfDate : storedDay;
+  const plans = yearPlansByAccount(
+    effectiveContributions,
+    activeJobs,
+    yearMoney,
+    knownThrough,
+    contributedThrough,
+  );
+  const remainingByRow = new Map(
+    [...plans.values()].flat().map((p) => [p.contribId, p.remaining]),
+  );
+  const yearlyLeft = new Map(
+    [...plans].flatMap(([accountId, yearPlans]) => [
+      ...yearlyAmountsLeft(yearPlans, perfActualMap.get(accountId) ?? NOTHING),
+    ]),
+  );
   const results: PersonSnapshot[] = await Promise.all(
     people.map(async (person) => {
       const currentJob = findActiveJob(effectiveJobs, person.id, asOfDate);
@@ -350,68 +368,25 @@ export async function computeContributionSummary(
         );
         const withBonus = yearEmp + bonusEmp;
         let yearEnd = { contributions: withBonus, employerMatch: yearMatch };
-        // Blended = actual YTD + stale-gap fill + the rest on the row's job, as the engine picks it.
-        const left = {
-          ...yearLeft(rawContribution, activeJobs, asOfDate, periodsPerYear),
-          monthsElapsed: monthsDoneYtd(
-            asOfDate,
-            rawContribution.performanceAccountId != null
-              ? contributedThrough.get(rawContribution.performanceAccountId)
-              : null,
-          ),
-        };
-        const remaining = contribRemainingFraction(
-          rawContribution.contributionMethod,
-          left,
-        );
         if (contributionActual) {
-          // Stale gap since the performance date: payroll-cadence methods only (monthly, annual: own schedule).
-          let stalePeriods = 0;
-          const isPayrollCadence =
-            rawContribution.contributionMethod === "percent_of_salary" ||
-            rawContribution.contributionMethod === "fixed_per_period";
-          if (
-            isPayrollCadence &&
-            dataDay &&
-            payPeriod &&
-            activeJob?.anchorPayDate &&
-            !(
-              rawContribution.performanceAccountId != null &&
-              liveThroughToday.has(rawContribution.performanceAccountId)
-            )
-          ) {
-            // Checks paid since the data's day: none before a start this year.
-            const paid = (at: typeof asOfDate) =>
-              checksPaidYtd(
-                at,
-                payPeriod,
-                activeJob.anchorPayDate,
-                periodsPerYear,
-                activeJob.startDate,
-              );
-            stalePeriods = Math.max(0, paid(asOfDate) - paid(dataDay));
-          }
-          if (stalePeriods > 0) entry.ytdDataStale = true;
+          // Money so far, and the plan from the day it is known through to Dec 31.
           const regularMatch =
             account.employerMatch - account.employerMatchOnBonus;
-          const toCome = stalePeriods / left.periods + remaining;
-          const actualsThrough =
-            rawContribution.performanceAccountId != null &&
-            liveThroughToday.has(rawContribution.performanceAccountId)
-              ? asOfDate
-              : dataDay;
+          const toCome = remainingByRow.get(rawContribution.id)!;
+          const stillYearly = yearlyLeft.get(rawContribution.id) ?? NOTHING;
           const bonusInActuals =
             bonusDate !== null &&
-            actualsThrough != null &&
-            bonusDate <= actualsThrough;
+            bonusDate <= knownThrough(rawContribution.performanceAccountId!);
           yearEnd = {
             contributions:
               contributionActual.contributions +
               account.annualContribution * toCome +
+              stillYearly.contributions +
               (bonusInActuals ? 0 : bonusEmp),
             employerMatch:
               contributionActual.employerMatch +
               regularMatch * toCome +
+              stillYearly.employerMatch +
               (bonusInActuals ? 0 : bonusMatch),
           };
         }
@@ -525,7 +500,8 @@ export async function computeContributionSummary(
     perfLabelMap,
     asOfDate,
     contributionActualMap,
-    contributedThrough,
+    yearlyLeft,
+    remainingByRow,
     limitsRecord,
     jointAccountTypes,
     capHousehold,

@@ -89,14 +89,17 @@ const brokerageSpec = (amount: number) =>
     ownership: "joint",
   });
 
-/** One whole year: `spec` pays `amount` from its slot; each part's money in. */
+/** One whole year: `spec` pays `amount` from its slot; each part's money in. `roth`: the slot's
+ *  Roth money. `idle`: contributions of $0 beside it. */
 function spread(
   spec: ContributionSpec,
   amount: number,
   parts: IndividualAccountInput[],
+  { roth = 0, idle = [] }: { roth?: number; idle?: ContributionSpec[] } = {},
 ) {
+  const specs = [spec, ...idle];
   const { specToAccount, accountsWithSpecs } = buildSpecToAccountMapping(
-    [spec],
+    specs,
     parts,
     accountIdKeyOf,
   );
@@ -104,13 +107,15 @@ function spread(
     spec.category === "ira"
       ? makeAccumulationSlot("ira", {
           employeeContrib: amount,
-          traditionalContrib: amount,
+          traditionalContrib: amount - roth,
+          rothContrib: roth,
         })
       : makeAccumulationSlot("brokerage", { employeeContrib: amount });
   const { indContributions } = distributeContributions({
     slots: [slot],
-    contributionSpecs: [spec],
-    cappedAmounts: [amount],
+    contributionSpecs: specs,
+    cappedAmounts: [amount, ...idle.map(() => 0)],
+    matchBySpec: specs.map(() => 0),
     indAccounts: parts,
     indKey: accountIdKeyOf,
     indBalance: new Map(
@@ -121,7 +126,7 @@ function spread(
     ),
     specToAccount,
     accountsWithSpecs,
-    specCuts: [0],
+    specCuts: specs.map(() => 0),
     proRate: 1,
     useRealContributions: false,
     overflow: noOverflow(),
@@ -131,6 +136,28 @@ function spread(
 }
 
 describe("answer key: contributions spread per part (ENG-11)", () => {
+  // Person 1 saves 7,000 to Roth, and the year's Roth split is set to half. The other 3,500
+  // is still person 1's: person 2 puts in $0, so none of it is theirs.
+  it("engine/ENG11-idle [ENG-11] a contribution of $0 takes none of another person's money", () => {
+    const [ownRoth, ownTraditional, others] = spread(
+      iraSpec(7_000, { personId: 1, taxTreatment: "tax_free" }),
+      7_000,
+      [
+        iraPart("taxFree", 1, 10_000),
+        iraPart("preTax", 1, 10_000),
+        iraPart("preTax", 2, 10_000),
+      ],
+      {
+        roth: 3_500,
+        idle: [iraSpec(0, { personId: 2, contributionAccountId: 3 })],
+      },
+    );
+    cents(
+      { ownRoth: ownRoth!, ownTraditional: ownTraditional!, others: others! },
+      { ownRoth: 3_500, ownTraditional: 3_500, others: 0 },
+    );
+  });
+
   // Person 2's own 7,000 on an IRA held as A's 50,000 and B's 10,000: it
   // pays B's part only, whatever the balances.
   it("engine/ENG11-own [ENG-11] an owner's contribution pays only that owner's part", () => {

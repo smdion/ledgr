@@ -525,7 +525,14 @@ describe("transformBackupToCurrentSchema — v0.7.x Retirement Profiles backfill
 
   it("creates a 'Current Retirement' profile and points retirement_settings at it, when settings exist but no profile does", () => {
     const tables = makeBackup({
-      people: [{ id: 1, name: "Alice", is_primary_user: true }],
+      people: [
+        {
+          id: 1,
+          name: "Alice",
+          is_primary_user: true,
+          date_of_birth: "1980-01-02",
+        },
+      ],
       retirement_settings: [
         {
           id: 1,
@@ -560,8 +567,18 @@ describe("transformBackupToCurrentSchema — v0.7.x Retirement Profiles backfill
   it("creates a retirement_profile_people row for every person (completeness invariant), even one with no settings row of their own", () => {
     const tables = makeBackup({
       people: [
-        { id: 1, name: "Alice", is_primary_user: true },
-        { id: 2, name: "Bob", is_primary_user: false },
+        {
+          id: 1,
+          name: "Alice",
+          is_primary_user: true,
+          date_of_birth: "1980-01-02",
+        },
+        {
+          id: 2,
+          name: "Bob",
+          is_primary_user: false,
+          date_of_birth: "1982-03-04",
+        },
       ],
       retirement_settings: [
         {

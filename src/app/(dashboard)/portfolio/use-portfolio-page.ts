@@ -36,10 +36,11 @@ export function usePortfolioPage() {
   >(null);
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const snapshotPageSize = showAll ? 1000 : 52;
-  // Dashed live line after the latest snapshot — hidden (no error) without
-  // the portfolio permission it needs.
+  // Dashed live line after the latest snapshot. Asked only with the portfolio
+  // permission its procedure checks.
   const { data: liveSinceSnapshot } =
     trpc.investments.getLiveSinceSnapshot.useQuery(undefined, {
+      enabled: hasPermission(user, "portfolio"),
       retry: false,
     });
   const { data: snapshotTotals } = trpc.netWorth.listSnapshotTotals.useQuery(

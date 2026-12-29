@@ -135,6 +135,7 @@ describe("the brokerage ramp lands in Portfolio money", () => {
     const input = couple(
       {
         ...RAMP,
+        annualExpenses: 0, // the pay is all for saving: the ramp isn't cut
         accumulationDefaults: makeAccumulationDefaults({
           contributionRate: 0.5,
           accountSplits: { "401k": 1, "403b": 0, hsa: 0, ira: 0, brokerage: 0 },

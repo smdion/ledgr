@@ -14,12 +14,13 @@ import type {
 import { toNumber } from "@/lib/utils/numbers";
 import { payCalendarDay, payCalendarDayOf } from "@/lib/utils/date";
 import { requireLimit } from "@/lib/pure/tax/tax-limits";
+import { anchorPayday } from "@/lib/pure/paycheck/pay-periods-in-year";
 import { checkBasis } from "@/lib/pure/paycheck/year-paydays";
 
 /**
  * Fields from the resolved Salary Profile entry (`startDate` from the job). Callers pass only a
  * complete entry, so `undefined` means a broken upstream contract; `null` is a real value
- * (`anchorPayDate: null` = no anchor, use start date).
+ * (`anchorPayDate: null` = no known payday, see `anchorPayday`).
  */
 export interface JobForPaycheckInput {
   payPeriod: PaycheckInput["payPeriod"] | undefined;
@@ -104,14 +105,15 @@ function supplementalMandatoryOf(
     : { rate, threshold };
 }
 
-/** A job's dates as the paycheck reads them: a known payday (its start when none is set), its
- *  start, and its last day on the pay calendar (payCalendarDayOf). */
+/** A job's dates as the paycheck reads them: the payday its calendar is counted from
+ *  (`anchorPayday`), its start, and its last day on the pay calendar (payCalendarDayOf). */
 export function jobScheduleDates(
-  job: Pick<JobForPaycheckInput, "anchorPayDate" | "startDate" | "endDate">,
+  job: Pick<JobForPaycheckInput, "anchorPayDate" | "startDate" | "endDate"> & {
+    payPeriod: JobForPaycheckInput["payPeriod"] | null;
+  },
 ) {
   return {
-    // `null` = no anchor, use the start date; `undefined` can't reach here (JobForPaycheckInput).
-    anchorPayDate: new Date(job.anchorPayDate ?? job.startDate),
+    anchorPayDate: anchorPayday(job),
     startDate: new Date(job.startDate),
     endDate: job.endDate ? payCalendarDayOf(job.endDate) : null,
   };

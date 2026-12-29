@@ -1,6 +1,6 @@
 /** Whose pay the projection grows, at what raise: what Projection Health's salary growth
  *  callout judges. */
-import { workingYearsOf } from "@/lib/pure/engine";
+import { type PayInput, todaysPayByYear } from "@/lib/pure/engine";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { toNumberOrNull } from "@/lib/utils/numbers";
 
@@ -8,10 +8,10 @@ import { toNumberOrNull } from "@/lib/utils/numbers";
 export type GrowingPay = { name: string | null; rate: number };
 
 /** Each person with a current job, or a next one to start, whose pay is below the salary cap and
- *  who is paid in a year after this one, at their own stored raise (with none, left out). */
+ *  who is paid in a year after this one, at their own typed raise. With none typed, pay follows
+ *  inflation: no growth after inflation to judge, so left out. */
 export function growingPay(
-  input: Parameters<typeof workingYearsOf>[0] &
-    Pick<ProjectionInput, "asOfDate" | "salaryCap">,
+  input: PayInput & Pick<ProjectionInput, "salaryCap">,
   salaryByPerson: Readonly<Record<number, number>>,
   people: ReadonlyArray<{
     personId: number;
@@ -19,20 +19,23 @@ export function growingPay(
     salaryAnnualIncrease: string | null;
   }>,
 ): GrowingPay[] {
-  const working = workingYearsOf(input);
+  const payIn = todaysPayByYear(input);
+  // Pay stops the year before the plan retires, but for a job that ends in that year.
+  const paidIn = (personId: number, year: number) =>
+    !payIn(year).away.includes(personId) &&
+    (year < input.retirementYear ||
+      !!input.retirementYearWorkMonths?.[personId]);
+  const nextYear = input.asOfDate.getFullYear() + 1;
+  const laterYears = Array.from(
+    { length: Math.max(0, input.retirementYear - nextYear + 1) },
+    (_, i) => nextYear + i,
+  );
   return people.flatMap(({ personId, name, salaryAnnualIncrease }) => {
     const pay = salaryByPerson[personId];
     const rate = toNumberOrNull(salaryAnnualIncrease);
     if (pay === undefined || pay <= 0 || rate === null) return [];
     if (input.salaryCap !== null && pay >= input.salaryCap) return [];
-    // Pay stops the year before the plan retires, but for a job that ends in that year.
-    const { start, end } = working[personId] ?? { start: null, end: null };
-    const lastPaidYear =
-      end !== null && end <= input.retirementYear
-        ? end
-        : input.retirementYear - 1;
-    if (lastPaidYear <= input.asOfDate.getFullYear()) return [];
-    if (start !== null && start > lastPaidYear) return [];
+    if (!laterYears.some((year) => paidIn(personId, year))) return [];
     return [{ name: people.length > 1 ? name : null, rate }];
   });
 }

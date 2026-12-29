@@ -238,11 +238,10 @@ export function computeTaxBucketProjection(input: {
       {
         balance,
         currentAge: ageAtTransition,
-        currentYear: transitionYear,
         isRoth,
         ruleOf55Met: ruleOf55?.eligible ?? false,
         contributionBasis: basis.contributionBasis,
-        conversionLayers: basis.conversionLayers,
+        conversionBasis: basis.conversionBasis,
       },
       costBasis,
     );

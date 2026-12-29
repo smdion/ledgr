@@ -303,12 +303,10 @@ describe("mortgage.mortgageExtraPayments", () => {
         loanId,
         paymentDate: "2023-06-15",
         amount: "5000",
-        isActual: true,
         notes: "Bonus payment",
       });
       expect(created).toBeDefined();
       expect(created!.amount).toBe("5000");
-      expect(created!.isActual).toBe(true);
       paymentId = created!.id;
     });
 
@@ -318,7 +316,6 @@ describe("mortgage.mortgageExtraPayments", () => {
         startDate: "2024-01-01",
         endDate: "2024-12-01",
         amount: "200",
-        isActual: false,
       });
       expect(created!.startDate).toBe("2024-01-01");
       expect(created!.endDate).toBe("2024-12-01");
@@ -335,7 +332,6 @@ describe("mortgage.mortgageExtraPayments", () => {
         loanId,
         paymentDate: "2023-07-15",
         amount: "7500",
-        isActual: true,
         notes: "Updated bonus",
       });
       expect(updated!.amount).toBe("7500");

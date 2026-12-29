@@ -9,6 +9,10 @@ import fc from "fast-check";
 import { routeForMode } from "@/lib/pure/engine/withdrawal-routing";
 import { getAllCategories } from "@/lib/config/account-types";
 import type { AccountCategory } from "@/lib/config/account-types";
+import {
+  getTotalBalance,
+  getTraditionalBalance,
+} from "@/lib/pure/accounts/account-balance";
 import type { EligibilityRecord } from "@/lib/pure/accounts/eligibility";
 import {
   makeAccountBalances,
@@ -26,25 +30,15 @@ const byCategory = (amount: number, cat: AccountCategory = "401k") =>
     getAllCategories().map((c) => [c, c === cat ? amount : 0]),
   ) as Record<AccountCategory, number>;
 
-/** The 401k's Traditional money behind the penalty: excluded, or allowed as a
- *  last resort (the two-pass path). */
-function lockedTraditional(
-  amount: number,
-  allowed: boolean,
-): EligibilityRecord {
-  const exposed = byCategory(amount);
-  const still = byCategory(allowed ? 0 : amount);
+/** The 401k's Traditional money locked at 10% and the HSA's at 20%: with
+ *  both, a target past the open money takes three passes. */
+function locked(traditional: number, hsa: number): EligibilityRecord {
   return {
     byKey: new Map(),
-    totalPenaltyExposed: amount,
-    penaltyExposedTrad: exposed,
+    totalPenaltyExposed: traditional + hsa,
+    penaltyExposedTrad: byCategory(traditional),
     penaltyExposedRoth: byCategory(0),
-    penaltyExposedTotal: exposed,
-    penaltyExposedTradStillExcluded: still,
-    penaltyExposedRothStillExcluded: byCategory(0),
-    penaltyExposedTotalStillExcluded: still,
-    totalPenaltyExposedStillExcluded: allowed ? 0 : amount,
-    reachableByCategory: {},
+    penaltyExposedTotal: { ...byCategory(traditional), hsa },
   };
 }
 
@@ -60,7 +54,7 @@ const routing = fc.record({
   hsa: cents(20_000),
   afterTax: cents(100_000),
   target: cents(400_000),
-  lock: fc.constantFrom("none", "excluded", "lastResort"),
+  lock: fc.constantFrom("none", "401k", "401k and HSA"),
   lockShare: fc.double({ min: 0, max: 1, noNaN: true }),
 });
 
@@ -82,15 +76,15 @@ describe("routing places the whole target", () => {
             getAllCategories().map((c, i) => [c, r.splits[i]! / 10]),
           ) as Record<AccountCategory, number>,
         });
-        const locked = Math.floor(
-          balances["401k"].structure === "roth_traditional"
-            ? balances["401k"].traditional * 100 * r.lockShare
-            : 0,
-        );
+        const share = (balance: number) =>
+          Math.floor(balance * 100 * r.lockShare) / 100;
         const exposure =
-          r.lock === "none" || locked === 0
+          r.lock === "none"
             ? undefined
-            : lockedTraditional(locked / 100, r.lock === "lastResort");
+            : locked(
+                share(getTraditionalBalance(balances["401k"])),
+                r.lock === "401k" ? 0 : share(getTotalBalance(balances.hsa)),
+              );
         const result = routeForMode(
           r.target / 100,
           config,

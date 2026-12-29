@@ -35,17 +35,6 @@ export const COAST_MEANINGS = {
     glossary: "Success rate",
     calculation: "ENG-31",
   },
-  stopTodayShortRate: {
-    label: "Trials short before 59½",
-    means:
-      "Of the trials that stop contributions today, the share short of money before 59½ because savings with an early-withdrawal penalty stay untouched.",
-    calculation: "ENG-31",
-  },
-  stopTodayShortfall: {
-    label: "Median shortfall before 59½",
-    means: "The median shortfall among those trials.",
-    calculation: "ENG-31",
-  },
   sustainableWithdrawal: {
     label: `${FIRST_YEAR_WITHDRAWAL_LABEL}, Coast FIRE run`,
     means: `The first retirement year's withdrawal from retirement accounts in ${THE_FIXED_RETURN_PLAN}'s Coast FIRE run: ${FIRST_YEAR_WITHDRAWAL_BASIS}. Given only when the plan has a year of withdrawals.`,

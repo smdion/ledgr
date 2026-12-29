@@ -83,6 +83,8 @@ const summary = {
   },
   householdTax: {
     wageAgi: 63000,
+    iraDeduction: 0,
+    agiBeforeIraDeduction: 63000,
     taxableIncome: 47250,
     additionalMedicare: 0,
     federalTax: 4000,

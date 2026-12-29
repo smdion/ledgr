@@ -7,7 +7,8 @@ import { MAGI_DEFINITIONS, type MagiRule } from "../../config/magi-definitions";
 import { roundToCents } from "../../utils/math";
 
 export type YearIncome = {
-  /** W-2 wages (box 1): pay less the payroll money income tax skips. */
+  /** W-2 wages (box 1), pay less the payroll money income tax skips, less the Traditional IRA
+   *  deduction: every MAGI read from here is after it. */
   readonly wages: number;
   readonly traditionalDraws: number;
   readonly rothConversions: number;

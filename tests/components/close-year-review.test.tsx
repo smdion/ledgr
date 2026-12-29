@@ -43,6 +43,7 @@ function annual(
     isCurrentYear: true,
     isFinalized: false,
     uncountedByAccounts: false,
+    nothingTyped: false,
   };
 }
 
@@ -78,7 +79,6 @@ const account: AccountRow = {
   year: 2026,
   contributionBasis: null,
   conversionBasis: null,
-  latestConversionYear: null,
   checks: [],
   estimatedFields: [],
 };

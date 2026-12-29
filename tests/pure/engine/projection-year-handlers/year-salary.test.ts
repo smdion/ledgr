@@ -1,11 +1,13 @@
-/** A year's salary before anyone away is taken out: the year's override, else a raise after
- *  year 0 (capped). */
+/** A year's pay by job before the months each is held are counted: the year's salary change, else a
+ *  raise after year 0 (capped). */
 import { describe, expect, it } from "vitest";
 import {
-  projectSalary,
-  startingSalary,
+  projectPay,
+  startingPay,
 } from "@/lib/pure/engine/projection-year-handlers/year-salary";
+import { buildInflationPath } from "@/lib/pure/engine/inflation-path";
 import { household } from "../../fixtures/two-person-household";
+import { planJobs } from "../../fixtures/plan-jobs";
 
 const ctx = (
   perPerson: boolean,
@@ -13,59 +15,113 @@ const ctx = (
     salaryOverrideMap?: Map<number, number>;
     perPersonSalaryOverrides?: Map<number, Map<number, number>>;
     salaryCap?: number | null;
-    rate?: number;
-    rateByPerson?: Record<number, number>;
+    rate?: number | null;
+    rateByPerson?: Record<number, number | null>;
+    /** The plan's inflation is 3%; each year's shock moves it. */
+    shocks?: number[];
   } = {},
 ) => ({
   input: household([], {
-    currentSalary: 100_000,
     salaryCap: more.salaryCap ?? null,
-    ...(perPerson && { salaryByPerson: { 1: 60_000, 2: 40_000 } }),
     salaryGrowthRateByPerson: more.rateByPerson,
   }),
-  salaryGrowthRate: more.rate ?? 0.1,
+  jobs: perPerson
+    ? planJobs({ 1: { pay: 60_000 }, 2: { pay: 40_000 } })
+    : planJobs({ 1: { pay: 100_000 } }),
+  salaryGrowthRate: more.rate === undefined ? 0.1 : more.rate,
+  inflation: buildInflationPath({
+    inflationRate: 0.03,
+    postRetirementRaise: undefined,
+    baseYear: 2026,
+    shocks: more.shocks,
+  }),
   salaryOverrideMap: more.salaryOverrideMap ?? new Map<number, number>(),
   perPersonSalaryOverrides:
     more.perPersonSalaryOverrides ?? new Map<number, Map<number, number>>(),
   hasPerPersonSalary: perPerson,
 });
 
-describe("projectSalary", () => {
-  it("year 0 keeps the starting salary; a later year takes its raise, capped", () => {
+describe("projectPay", () => {
+  it("year 0 keeps the starting pay; a later year takes its raise, capped", () => {
     const c = ctx(false, { salaryCap: 105_000 });
-    const start = startingSalary(c);
-    expect(projectSalary(c, start, 2026, 0).salary).toBe(100_000);
-    expect(projectSalary(c, start, 2027, 1).salary).toBe(105_000);
+    const start = startingPay(c);
+    expect(projectPay(c, start, 2026, 0).byJob).toEqual([100_000]);
+    expect(projectPay(c, start, 2027, 1).byJob).toEqual([105_000]);
   });
 
-  it("a year's override wins, floored at $0", () => {
+  it("a year's change is kept beside the job's own pay, floored at $0", () => {
     const c = ctx(false, { salaryOverrideMap: new Map([[2026, -5]]) });
-    expect(projectSalary(c, startingSalary(c), 2026, 0).salary).toBe(0);
+    const pay = projectPay(c, startingPay(c), 2026, 0);
+    expect(pay.typed.get(null)).toBe(0);
+    expect(pay.byJob).toEqual([100_000]);
   });
 
-  it("per person, each one's own override or raise; the household's is their sum", () => {
+  it("per person, each one's own change or raise, and the change grows after its year", () => {
     const c = ctx(true, {
-      perPersonSalaryOverrides: new Map([[2027, new Map([[2, 0]])]]),
+      perPersonSalaryOverrides: new Map([[2027, new Map([[2, 50_000]])]]),
     });
-    const next = projectSalary(c, startingSalary(c), 2027, 1);
-    expect(next.byPerson.get(1)).toBeCloseTo(66_000, 6);
-    expect(next.byPerson.get(2)).toBe(0);
-    expect(next.salary).toBeCloseTo(66_000, 6);
+    const y1 = projectPay(c, startingPay(c), 2027, 1);
+    expect(y1.byJob[0]).toBeCloseTo(66_000, 6);
+    expect([...y1.typed]).toEqual([[2, 50_000]]);
+    expect(projectPay(c, y1, 2028, 2).typed.get(2)).toBeCloseTo(55_000, 6);
   });
 
   it("a negative raise lowers pay each year after year 0: 95,000, then 90,250", () => {
     const c = ctx(false, { rate: -0.05 });
-    const y1 = projectSalary(c, startingSalary(c), 2027, 1);
-    expect(y1.salary).toBeCloseTo(95_000, 6);
-    expect(projectSalary(c, y1, 2028, 2).salary).toBeCloseTo(90_250, 6);
+    const y1 = projectPay(c, startingPay(c), 2027, 1);
+    expect(y1.byJob[0]).toBeCloseTo(95_000, 6);
+    expect(projectPay(c, y1, 2028, 2).byJob[0]).toBeCloseTo(90_250, 6);
   });
 
   it("per person, a negative raise lowers each one's pay, floored at $0", () => {
     // Person 2's own rate, -150%, isn't clamped at -100%: their pay floors at $0.
     const c = ctx(true, { rate: -0.05, rateByPerson: { 2: -1.5 } });
-    const next = projectSalary(c, startingSalary(c), 2027, 1);
-    expect(next.byPerson.get(1)).toBeCloseTo(57_000, 6);
-    expect(next.byPerson.get(2)).toBe(0);
-    expect(next.salary).toBeCloseTo(57_000, 6);
+    const next = projectPay(c, startingPay(c), 2027, 1);
+    expect(next.byJob[0]).toBeCloseTo(57_000, 6);
+    expect(next.byJob[1]).toBe(0);
+  });
+
+  it("no raise typed follows inflation: 100,000, then 103,000, then 106,090", () => {
+    const c = ctx(false, { rate: null });
+    const y0 = projectPay(c, startingPay(c), 2026, 0);
+    expect(y0.byJob).toEqual([100_000]);
+    const y1 = projectPay(c, y0, 2027, 1);
+    expect(y1.byJob[0]).toBeCloseTo(103_000, 6);
+    expect(projectPay(c, y1, 2028, 2).byJob[0]).toBeCloseTo(106_090, 6);
+  });
+
+  it("a typed 0% is no raise, whatever inflation does", () => {
+    const c = ctx(false, { rate: 0, shocks: [0, 0.05] });
+    expect(projectPay(c, startingPay(c), 2027, 1).byJob).toEqual([100_000]);
+  });
+
+  it("in a trial, no raise typed follows that year's own inflation; a typed raise doesn't move", () => {
+    // 3% shocked by 5 points: 8%.
+    const shocks = [0, 0.05];
+    const blank = ctx(false, { rate: null, shocks });
+    const typed = ctx(false, { rate: 0.03, shocks });
+    const next = (c: typeof blank) =>
+      projectPay(c, startingPay(c), 2027, 1).byJob[0];
+    expect(next(blank)).toBeCloseTo(108_000, 6);
+    expect(next(typed)).toBeCloseTo(103_000, 6);
+  });
+
+  it("per person, one with no raise typed follows inflation, not the household's raise", () => {
+    const c = ctx(true, { rate: 0.1, rateByPerson: { 1: 0, 2: null } });
+    const next = projectPay(c, startingPay(c), 2027, 1);
+    expect(next.byJob[0]).toBe(60_000);
+    expect(next.byJob[1]).toBeCloseTo(41_200, 6);
+  });
+
+  it("with no raise typed, a year's change holds its year, then follows inflation, capped", () => {
+    const c = ctx(false, {
+      rate: null,
+      salaryCap: 82_000,
+      salaryOverrideMap: new Map([[2027, 80_000]]),
+    });
+    const y1 = projectPay(c, startingPay(c), 2027, 1);
+    expect(y1.typed.get(null)).toBe(80_000);
+    // 80,000 × 1.03 = 82,400, held to the cap.
+    expect(projectPay(c, y1, 2028, 2).typed.get(null)).toBe(82_000);
   });
 });

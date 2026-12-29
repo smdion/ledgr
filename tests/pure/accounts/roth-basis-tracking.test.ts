@@ -12,16 +12,12 @@ import {
   initRothBasisState,
   accrueContributionBasis,
   addConversionBasis,
-  withConversionLayer,
-  recapturedConversions,
-  conversionsInClockTaken,
   drawFromBasis,
   applyBasisDraw,
   clampBasisToBalance,
   type RothBasisState,
 } from "@/lib/pure/accounts/roth-basis-tracking";
 import {
-  conversionBasisOf,
   computeRothIraAccess,
   computeEmployerPlanRothAccess,
 } from "@/lib/pure/accounts/early-access";
@@ -31,7 +27,7 @@ describe("initRothBasisState", () => {
     const state = initRothBasisState(null, 2026);
     expect(state).toEqual({
       contributionBasis: 0,
-      conversionLayers: [],
+      conversionBasis: 0,
       sourceYear: null,
       isSeeded: false,
       stale: false,
@@ -44,15 +40,13 @@ describe("initRothBasisState", () => {
         year: 2020,
         contributionBasis: 40000,
         conversionBasis: 5000,
-        latestConversionYear: 2019,
-        conversionLayers: [{ year: 2019, amount: 5000 }],
         isSeeded: false,
         updatedAt: new Date("2020-06-01"),
       },
       2026,
     );
     expect(state.contributionBasis).toBe(40000);
-    expect(conversionBasisOf(state)).toBe(5000);
+    expect(state.conversionBasis).toBe(5000);
     expect(state.sourceYear).toBe(2020);
     expect(state.stale).toBe(true); // 2020 < 2026
   });
@@ -63,8 +57,6 @@ describe("initRothBasisState", () => {
         year: 2026,
         contributionBasis: 10000,
         conversionBasis: 0,
-        latestConversionYear: null,
-        conversionLayers: [],
         isSeeded: true,
         updatedAt: new Date("2026-01-01"),
       },
@@ -104,8 +96,6 @@ describe("drawFromBasis — basis_first (Roth IRA)", () => {
         year: 2026,
         contributionBasis: 20000,
         conversionBasis: 10000,
-        latestConversionYear: 2022,
-        conversionLayers: [{ year: 2022, amount: 10000 }],
         isSeeded: false,
         updatedAt: new Date(),
       },
@@ -155,8 +145,6 @@ describe("drawFromBasis — basis_first (Roth IRA)", () => {
         year: 2026,
         contributionBasis,
         conversionBasis,
-        latestConversionYear: 2022,
-        conversionLayers: [{ year: 2022, amount: conversionBasis }],
         isSeeded: false,
         updatedAt: new Date(),
       },
@@ -171,9 +159,8 @@ describe("drawFromBasis — basis_first (Roth IRA)", () => {
     const slices = computeRothIraAccess({
       balance,
       age59HalfMet: false,
-      currentYear: 2026,
       contributionBasis,
-      conversionLayers: [{ year: 2022, amount: conversionBasis }],
+      conversionBasis,
     });
     const basisSlices = slices.filter((s) => s.label !== "Growth");
     const basisSliceTotal = basisSlices.reduce((s, x) => s + x.amount, 0);
@@ -189,8 +176,6 @@ describe("drawFromBasis — pro_rata (401k/403b Roth sub-election)", () => {
         year: 2026,
         contributionBasis: 30000,
         conversionBasis: 0,
-        latestConversionYear: null,
-        conversionLayers: [],
         isSeeded: false,
         updatedAt: new Date(),
       },
@@ -219,8 +204,6 @@ describe("drawFromBasis — pro_rata (401k/403b Roth sub-election)", () => {
         year: 2026,
         contributionBasis,
         conversionBasis,
-        latestConversionYear: 2021,
-        conversionLayers: [{ year: 2021, amount: conversionBasis }],
         isSeeded: false,
         updatedAt: new Date(),
       },
@@ -245,15 +228,11 @@ describe("drawFromBasis — pro_rata (401k/403b Roth sub-election)", () => {
     );
   });
 
-  // Notice 2010-84 Q&A-13: the basis a draw recovers is contribution basis
-  // first, then conversions oldest first.
-  it("the basis a draw recovers is contribution basis first, then the oldest conversion", () => {
+  // Notice 2010-84 Q&A-13.
+  it("the basis a draw recovers is contribution basis first, then conversions", () => {
     const state: RothBasisState = {
       contributionBasis: 10000,
-      conversionLayers: [
-        { year: 2022, amount: 10000 },
-        { year: 2024, amount: 10000 },
-      ],
+      conversionBasis: 20000,
       sourceYear: 2026,
       isSeeded: false,
       stale: false,
@@ -270,10 +249,10 @@ describe("drawFromBasis — pro_rata (401k/403b Roth sub-election)", () => {
       conversionDrawn: 5000,
       growthDrawn: 35000,
     });
-    expect(applyBasisDraw(state, draw).conversionLayers).toEqual([
-      { year: 2022, amount: 5000 },
-      { year: 2024, amount: 10000 },
-    ]);
+    expect(applyBasisDraw(state, draw)).toMatchObject({
+      contributionBasis: 0,
+      conversionBasis: 15000,
+    });
   });
 
   it("zero balance before withdrawal never divides by zero", () => {
@@ -282,8 +261,6 @@ describe("drawFromBasis — pro_rata (401k/403b Roth sub-election)", () => {
         year: 2026,
         contributionBasis: 5000,
         conversionBasis: 0,
-        latestConversionYear: null,
-        conversionLayers: [],
         isSeeded: false,
         updatedAt: new Date(),
       },
@@ -310,8 +287,6 @@ describe("applyBasisDraw", () => {
         year: 2026,
         contributionBasis: 10000,
         conversionBasis: 5000,
-        latestConversionYear: 2022,
-        conversionLayers: [{ year: 2022, amount: 5000 }],
         isSeeded: false,
         updatedAt: new Date(),
       },
@@ -323,7 +298,7 @@ describe("applyBasisDraw", () => {
       growthDrawn: 1000,
     });
     expect(next.contributionBasis).toBe(6000);
-    expect(conversionBasisOf(next)).toBe(0);
+    expect(next.conversionBasis).toBe(0);
     // Original state untouched.
     expect(state.contributionBasis).toBe(10000);
   });
@@ -336,8 +311,6 @@ describe("clampBasisToBalance", () => {
         year: 2026,
         contributionBasis: 5000,
         conversionBasis: 0,
-        latestConversionYear: null,
-        conversionLayers: [],
         isSeeded: false,
         updatedAt: new Date(),
       },
@@ -352,8 +325,6 @@ describe("clampBasisToBalance", () => {
         year: 2026,
         contributionBasis: 8000,
         conversionBasis: 4000,
-        latestConversionYear: 2022,
-        conversionLayers: [{ year: 2022, amount: 4000 }],
         isSeeded: false,
         updatedAt: new Date(),
       },
@@ -362,7 +333,11 @@ describe("clampBasisToBalance", () => {
     // Balance shrinks to 6000 — less than total basis (12000).
     const clamped = clampBasisToBalance(state, 6000);
     expect(clamped.contributionBasis).toBe(6000);
-    expect(conversionBasisOf(clamped)).toBe(0);
+    expect(clamped.conversionBasis).toBe(0);
+    // At 10000 the contributions stay whole and the conversions keep the rest.
+    const partly = clampBasisToBalance(state, 10000);
+    expect(partly.contributionBasis).toBe(8000);
+    expect(partly.conversionBasis).toBe(2000);
   });
 
   it("zeroes both fields when balance is zero (dust-cleaned account)", () => {
@@ -371,8 +346,6 @@ describe("clampBasisToBalance", () => {
         year: 2026,
         contributionBasis: 3000,
         conversionBasis: 1000,
-        latestConversionYear: 2020,
-        conversionLayers: [{ year: 2020, amount: 1000 }],
         isSeeded: false,
         updatedAt: new Date(),
       },
@@ -380,197 +353,52 @@ describe("clampBasisToBalance", () => {
     );
     const clamped = clampBasisToBalance(state, 0);
     expect(clamped.contributionBasis).toBe(0);
-    expect(conversionBasisOf(clamped)).toBe(0);
-  });
-});
-
-describe("conversion layers", () => {
-  /** A 2022 and a 2025 conversion of 10,000 each, no contributions. */
-  const ladder: RothBasisState = {
-    contributionBasis: 0,
-    conversionLayers: [
-      { year: 2022, amount: 10000 },
-      { year: 2025, amount: 10000 },
-    ],
-    sourceYear: 2026,
-    isSeeded: false,
-    stale: false,
-  };
-
-  it("seeds the stored basis's layers", () => {
-    const stored = {
-      year: 2026,
-      contributionBasis: 0,
-      conversionBasis: 4000,
-      latestConversionYear: 2023,
-      conversionLayers: [
-        { year: 2021, amount: 1000 },
-        { year: 2023, amount: 3000 },
-      ],
-      isSeeded: false,
-      updatedAt: new Date(),
-    };
-    expect(initRothBasisState(stored, 2026).conversionLayers).toEqual([
-      { year: 2021, amount: 1000 },
-      { year: 2023, amount: 3000 },
-    ]);
-    expect(initRothBasisState(null, 2026).conversionLayers).toEqual([]);
-  });
-
-  it("a draw takes the oldest conversion first (Reg. 1.408A-6 A-8)", () => {
-    const next = applyBasisDraw(ladder, {
-      contributionDrawn: 0,
-      conversionDrawn: 15000,
-      growthDrawn: 0,
-    });
-    expect(conversionBasisOf(next)).toBe(5000);
-    expect(next.conversionLayers).toEqual([{ year: 2025, amount: 5000 }]);
-  });
-
-  it("a cap below the basis keeps the oldest conversions, as computeRothIraAccess does", () => {
-    const clamped = clampBasisToBalance(ladder, 12000);
-    expect(conversionBasisOf(clamped)).toBe(12000);
-    expect(clamped.conversionLayers).toEqual([
-      { year: 2022, amount: 10000 },
-      { year: 2025, amount: 2000 },
-    ]);
-  });
-
-  it("the layers' total is rounded to cents", () => {
-    expect(
-      conversionBasisOf({
-        conversionLayers: [
-          { year: 2022, amount: 0.1 },
-          { year: 2023, amount: 0.2 },
-        ],
-      }),
-    ).toBe(0.3);
-  });
-});
-
-describe("recapturedConversions", () => {
-  const basis = {
-    contributionBasis: 1000,
-    layers: [
-      { year: 2018, amount: 2000, seasoned: true },
-      { year: 2024, amount: 500, seasoned: false },
-    ],
-  };
-
-  it("nothing while the basis portion stays within contributions", () => {
-    expect(recapturedConversions(800, basis)).toBe(0);
-  });
-
-  it("past contributions, the oldest conversion comes out first", () => {
-    expect(recapturedConversions(2500, basis)).toBe(0);
-    expect(recapturedConversions(3200, basis)).toBe(200);
-  });
-
-  it("at most the conversions in their clocks", () => {
-    expect(recapturedConversions(9000, basis)).toBe(500);
-  });
-
-  it("conversionsInClockTaken names each in-clock conversion taken, oldest first", () => {
-    const two = {
-      contributionBasis: 1000,
-      layers: [...basis.layers, { year: 2025, amount: 700, seasoned: false }],
-    };
-    expect(conversionsInClockTaken(3000, two)).toEqual([]);
-    expect(conversionsInClockTaken(3700.004, two)).toEqual([
-      { year: 2024, taken: 500 },
-      { year: 2025, taken: 200 },
-    ]);
+    expect(clamped.conversionBasis).toBe(0);
   });
 });
 
 describe("addConversionBasis", () => {
   const empty = initRothBasisState(null, 2026);
 
-  it("adds a conversion as its own layer, oldest first", () => {
-    const state = addConversionBasis(
-      addConversionBasis(empty, 2026, 1000),
-      2027,
-      500,
-    );
-    expect(state.conversionLayers).toEqual([
-      { year: 2026, amount: 1000 },
-      { year: 2027, amount: 500 },
-    ]);
-    expect(conversionBasisOf(state)).toBe(1500);
+  it("adds each conversion to the total, in cents", () => {
+    const state = addConversionBasis(addConversionBasis(empty, 1000.1), 0.2);
+    expect(state.conversionBasis).toBe(1000.3);
+    expect(state.contributionBasis).toBe(0);
   });
 
-  it("two conversions in one year make one layer", () => {
-    const state = addConversionBasis(
-      addConversionBasis(empty, 2026, 1000.1),
-      2026,
-      0.2,
-    );
-    expect(state.conversionLayers).toEqual([{ year: 2026, amount: 1000.3 }]);
-  });
-
-  it("a conversion of an earlier year goes in year order, joining its year's layer", () => {
-    const layers = [
-      { year: 2022, amount: 1000 },
-      { year: 2025, amount: 500 },
-    ];
-    expect(withConversionLayer(layers, 2023, 200)).toEqual([
-      { year: 2022, amount: 1000 },
-      { year: 2023, amount: 200 },
-      { year: 2025, amount: 500 },
-    ]);
-    expect(withConversionLayer(layers, 2022, 0.5)).toEqual([
-      { year: 2022, amount: 1000.5 },
-      { year: 2025, amount: 500 },
-    ]);
-  });
-
-  it("a stored total stays the oldest layer, ahead of projected ones", () => {
+  it("adds a projected conversion to the stored total", () => {
     const stored = initRothBasisState(
       {
         year: 2025,
         contributionBasis: 0,
         conversionBasis: 2000,
-        latestConversionYear: 2024,
-        conversionLayers: [{ year: 2024, amount: 2000 }],
         isSeeded: false,
         updatedAt: new Date("2025-01-01"),
       },
       2026,
     );
-    expect(addConversionBasis(stored, 2026, 300).conversionLayers).toEqual([
-      { year: 2024, amount: 2000 },
-      { year: 2026, amount: 300 },
-    ]);
+    expect(addConversionBasis(stored, 300).conversionBasis).toBe(2300);
   });
 
-  it("a draw takes the oldest conversion first; the clamp keeps the oldest", () => {
-    const state = addConversionBasis(
-      addConversionBasis(empty, 2026, 1000),
-      2027,
-      1000,
-    );
+  it("a draw takes from the converted total; the clamp caps it", () => {
+    const state = addConversionBasis(addConversionBasis(empty, 1000), 1000);
     const draw = drawFromBasis({
       state,
       orderingRule: "basis_first",
       balanceBeforeWithdrawal: 2500,
       withdrawal: 1200,
     });
-    expect(applyBasisDraw(state, draw).conversionLayers).toEqual([
-      { year: 2027, amount: 800 },
-    ]);
-    expect(clampBasisToBalance(state, 1500).conversionLayers).toEqual([
-      { year: 2026, amount: 1000 },
-      { year: 2027, amount: 500 },
-    ]);
+    expect(applyBasisDraw(state, draw).conversionBasis).toBe(800);
+    expect(clampBasisToBalance(state, 1500).conversionBasis).toBe(1500);
   });
 
   it("nothing for a conversion of $0", () => {
-    expect(addConversionBasis(empty, 2026, 0)).toEqual(empty);
+    expect(addConversionBasis(empty, 0)).toEqual(empty);
   });
 
   it("never changes the state it is given", () => {
-    const before = addConversionBasis(empty, 2026, 1000);
-    addConversionBasis(before, 2026, 500);
-    expect(before.conversionLayers).toEqual([{ year: 2026, amount: 1000 }]);
+    const before = addConversionBasis(empty, 1000);
+    addConversionBasis(before, 500);
+    expect(before.conversionBasis).toBe(1000);
   });
 });

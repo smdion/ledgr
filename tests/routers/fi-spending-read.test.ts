@@ -53,11 +53,11 @@ function settingsRow(
 }
 
 /** A person's Retirement Profile values with the given Social Security. */
-function personValues(socialSecurityMonthly: string): SeededPersonValues {
+function personValues(socialSecurityPia: string): SeededPersonValues {
   return {
     retirementAge: 65,
     endAge: 90,
-    socialSecurityMonthly,
+    socialSecurityPia,
     ssStartAge: 67,
   };
 }

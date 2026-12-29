@@ -1,18 +1,14 @@
-/** The decumulation row's withdrawal total and tax-type balance tooltips,
- *  from the engine's year with the page's formatters. */
+/** The decumulation row's withdrawal total tooltip, and the lines a balance tooltip adds for money
+ *  that is no account's own, from the engine's year with the page's formatters. */
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
 import type { IndividualAccountYearBalance } from "@/lib/pure/accounts/account-balances.types";
 import type { ProjectionState } from "../projection-table-types";
 import type { TooltipLineItem } from "../types";
-import { catDisplayLabel, formatRmdDivisorDetail } from "../projection-display";
+import { formatRmdDivisorDetail } from "../projection-display";
 import { buildStrategyEventStyle } from "../strategy-event-style";
 import { lumpSumsForBucket } from "./lump-sums";
-import { itemTaxType } from "./projection-columns";
-import { bucketSlotMap } from "./bucket-slots";
-import { formatCurrency, returnText } from "@/lib/utils/format";
+import { formatCurrency } from "@/lib/utils/format";
 import { isAfterTaxType, isPreTaxType } from "@/lib/config/account-types";
-import { ownerAccountLabel } from "./account-notes";
-import { taxTypeLabel } from "@/lib/config/display-labels";
 import {
   reinvestedItems,
   totalWithdrawalItems,
@@ -94,7 +90,6 @@ export function totalWithdrawalTooltip(
           amount: deflate(dyr.unmetNeed ?? 0, yearRow.year),
           basis: dyr.unmetNeedBasis,
           nonRetirementAmount: part(dyr.nonRetirementShortfall),
-          penaltyAvoidedAmount: part(dyr.penaltyAvoidedShortfall),
         }
       : undefined,
     rmd: hasRmd
@@ -149,73 +144,46 @@ export function totalWithdrawalTooltip(
   });
 }
 
-/** One tax type's balance tooltip: draws, lump sums, RMD excess, QCD. */
-export function taxTypeBalanceTooltip(
-  bucketAccounts: EngineDecumulationYear["individualAccountBalances"],
-  bucket: "preTax" | "taxFree" | "hsa" | "afterTax",
+/** A balance column's lines for money the year reinvested into it and gave to charity from it. */
+export function reinvestedAndGivenItems(
+  yearRow: EngineDecumulationYear,
   deflate: ProjectionState["deflate"],
+  holds: { reinvested: boolean; given: boolean },
+): TooltipLineItem[] {
+  const given = yearRow.qcdAmount;
+  return [
+    ...(holds.reinvested ? reinvestedItems(yearRow, deflate) : []),
+    ...(holds.given && given > 0.01
+      ? [
+          {
+            label: "QCD to charity (excluded from taxable income)",
+            amount: deflate(given, yearRow.year),
+            prefix: "-" as const,
+            color: "violet" as const,
+          },
+        ]
+      : []),
+  ];
+}
+
+/** A tax type's lines for money that is no account's own: lump sums, the money reinvested
+ *  (it lands in after-tax) and QCDs (they leave pre-tax). */
+export function taxTypeMovedItems(
+  bucket: "preTax" | "taxFree" | "hsa" | "afterTax",
   yearRow: EngineDecumulationYear,
   yearLumpSums: EngineDecumulationYear["config"]["lumpSums"],
-  renderTooltip: ProjectionState["renderTooltip"],
-  pct: number,
-  bucketGrowth: number,
-) {
-  const withdrawalLineItems: TooltipLineItem[] = [];
-  // Per-account items in both household and person-filtered views, so two
-  // people's 401ks stay separate lines, matching Balance-by-Account.
-  const multiAccountBucket = bucketAccounts.length > 1;
-  if (bucketAccounts.length > 0) {
-    const bucketTaxField = bucketSlotMap[bucket]?.taxField;
-    for (const ia of bucketAccounts) {
-      const withdrawal = ia.draw?.withdrawal ?? 0;
-      if (withdrawal > 0) {
-        withdrawalLineItems.push({
-          label: multiAccountBucket
-            ? ownerAccountLabel(ia)
-            : (catDisplayLabel[ia.category] ?? ia.category),
-          amount: deflate(withdrawal, yearRow.year),
-          prefix: "-",
-          taxType: bucketTaxField
-            ? itemTaxType(ia.category, bucketTaxField)
-            : undefined,
-          color: "red",
-        });
-      }
-    }
-  }
-  // Add lump sum items for this bucket
-  const bucketLumps = lumpSumsForBucket(yearLumpSums, bucket);
-  for (const ls of bucketLumps) {
-    withdrawalLineItems.push({
-      label: ls.label ?? "Lump sum",
-      amount: deflate(ls.amount, yearRow.year),
-      prefix: "+",
-      color: "emerald",
-    });
-  }
-  // Reinvested-money / QCD lines so the balance tooltip explains its own
-  // number: afterTax is where the excess lands; preTax is where QCD money left from.
-  if (isAfterTaxType(bucket))
-    withdrawalLineItems.push(...reinvestedItems(yearRow, deflate));
-  const bucketQcd = yearRow.qcdAmount ?? 0;
-  if (isPreTaxType(bucket) && bucketQcd > 0.01) {
-    withdrawalLineItems.push({
-      label: "QCD to charity (excluded from taxable income)",
-      amount: deflate(bucketQcd, yearRow.year),
-      prefix: "-",
-      color: "violet",
-    });
-  }
-  return renderTooltip({
-    kind: "money",
-    header: `${taxTypeLabel(bucket)}: ${pct}% of portfolio`,
-    meta: `${yearRow.year} · ${returnText(yearRow)}`,
-    items: withdrawalLineItems.length > 0 ? withdrawalLineItems : undefined,
-    growth:
-      Math.abs(bucketGrowth) > 1
-        ? {
-            amount: deflate(bucketGrowth, yearRow.year),
-          }
-        : undefined,
-  });
+  deflate: ProjectionState["deflate"],
+): TooltipLineItem[] {
+  return [
+    ...lumpSumsForBucket(yearLumpSums, bucket).map((lumpSum) => ({
+      label: lumpSum.label ?? "Lump sum",
+      amount: deflate(lumpSum.amount, yearRow.year),
+      prefix: "+" as const,
+      color: "emerald" as const,
+    })),
+    ...reinvestedAndGivenItems(yearRow, deflate, {
+      reinvested: isAfterTaxType(bucket),
+      given: isPreTaxType(bucket),
+    }),
+  ];
 }

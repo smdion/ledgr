@@ -93,7 +93,7 @@ describe("engine snapshot parity", () => {
           basis: 25000,
         },
       },
-      annualExpenses: 55000,
+      annualExpenses: 0, // no pay and no budget until retirement: nothing drawn before it
       decumulationAnnualExpenses: 55000,
     });
     const result = calculateProjection(input);

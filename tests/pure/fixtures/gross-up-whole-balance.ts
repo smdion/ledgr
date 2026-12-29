@@ -18,7 +18,7 @@ import { HELD_LIMIT_KEYS } from "@/lib/config/tax-limit-keys";
 import { makeAccumulationDefaults } from "./engine-fixtures";
 import { engineInput, type FixtureInput } from "./engine-input";
 
-const CAPTURED: Omit<FixtureInput, "asOfDate" | "employerMatchByParentCat"> = {
+const CAPTURED: Omit<FixtureInput, "asOfDate"> = {
   accumulationDefaults: makeAccumulationDefaults({
     accountOrder: ["401k", "403b", "ira", "hsa", "brokerage"],
     accountSplits: {
@@ -45,7 +45,13 @@ const CAPTURED: Omit<FixtureInput, "asOfDate" | "employerMatchByParentCat"> = {
   salaryGrowthRate: 0,
   salaryCap: null,
   salaryOverrides: [],
-  budgetOverrides: [],
+  // The years before 59½ are lived on other money, so nothing is drawn at a
+  // penalty and 2058's balance is the one the search ran away from. Values
+  // are a month's, in today's dollars.
+  budgetOverrides: [
+    { year: 2026, value: 0 },
+    { year: 2029, value: 38000 / 12 },
+  ],
   irsLimitCaps: {
     // The as-of year's (asOfDate below).
     limitsYear: 2026,
@@ -218,7 +224,6 @@ const CAPTURED: Omit<FixtureInput, "asOfDate" | "employerMatchByParentCat"> = {
   enableIrmaaAwareness: false,
   irmaaOnTopOfBudget: false,
   gapYearStopSaving: false,
-  gapYearDraws: true,
   primaryPersonId: 1,
   enableAcaAwareness: false,
   householdSize: 2,
@@ -481,7 +486,6 @@ const CAPTURED: Omit<FixtureInput, "asOfDate" | "employerMatchByParentCat"> = {
 export function grossUpWholeBalanceHousehold(): ProjectionInput {
   return engineInput({
     ...structuredClone(CAPTURED),
-    employerMatchByParentCat: new Map(),
     asOfDate: new Date("2026-01-01T00:00:00.000Z"),
   });
 }

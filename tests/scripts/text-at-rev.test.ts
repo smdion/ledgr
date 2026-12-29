@@ -3,24 +3,17 @@ import { gitIn } from "../../scripts/commit-log";
 import { shownRev, textAtRev } from "../../scripts/text-at-rev";
 
 const git = gitIn();
-const named = "projection.computeRothConversionWhatIf[explicit].json";
+const named = "[trpc]/route.ts";
 
 describe("textAtRev", () => {
   it("reads a stored file at a rev, brackets in its name included", () => {
-    const stored = `tests/baseline/__baseline__/e2e-b/${named}`;
-    expect(JSON.parse(textAtRev(git, "HEAD", stored) ?? "null")).toBeTypeOf(
-      "object",
+    expect(textAtRev(git, "HEAD", `src/app/api/trpc/${named}`)).toContain(
+      "export",
     );
   });
 
   it("reads a file the rev lacks as null, brackets in its name included", () => {
-    expect(
-      textAtRev(
-        git,
-        "HEAD",
-        `tests/baseline/__baseline__/no-such-household/${named}`,
-      ),
-    ).toBeNull();
+    expect(textAtRev(git, "HEAD", `no-such-dir/${named}`)).toBeNull();
     expect(textAtRev(git, "HEAD", "no-such-dir/no-such-file.json")).toBeNull();
   });
 });

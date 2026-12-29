@@ -6,7 +6,7 @@ import { computeTaxBucketProjection } from "@/lib/pure/accounts/tax-buckets/tax-
 import type { AccountAnalysisEntry } from "@/lib/pure/accounts/tax-buckets/tax-bucket-analysis";
 import type { EngineYearProjection } from "@/lib/pure/engine/types/index";
 import { entryKeyOf } from "@/lib/pure/accounts/account-part";
-import { penaltyFreePrefixAmount } from "@/lib/pure/accounts/early-access";
+import { openAmount } from "@/lib/pure/accounts/early-access";
 import { transitionPointOf } from "@/lib/pure/accounts/tax-buckets/tax-bucket-transition";
 
 const plan401k: AccountAnalysisEntry = {
@@ -90,7 +90,7 @@ describe("computeTaxBucketProjection — retirement starts this year", () => {
       eligible: true,
       separationYear: 2026,
     });
-    expect(penaltyFreePrefixAmount(k401!.slices)).toBe(300000);
+    expect(openAmount(k401!.slices)).toBe(300000);
   });
 
   it("keeps the empty state when retirement began before this year", () => {

@@ -91,7 +91,7 @@ async function switched(
     seedFirstProfileWithRaise(db, null, {
       retirementAge: 65,
       endAge: 95,
-      socialSecurityMonthly: "2000",
+      socialSecurityPia: "2000",
       ssStartAge: 67,
     });
     const contributionProfileId = seedContributionProfile(db, {
@@ -160,12 +160,13 @@ describe("buildEnginePayload: a profile switch and a job's end", () => {
       "2032-06-30",
       { 2030: 10800, 2032: 9000, 2033: 7200 },
     ],
-    // Its job ends January 1, before that year's first payday.
+    // Its job ends January 1, before that year's first payday. It pays that one day, so the year
+    // after is on other pay: a step of its own, with the same contributions.
     [
       "a job that ends in the switch year",
       "2025-03-01",
       "2030-01-01",
-      { 2030: 7200 },
+      { 2030: 7200, 2031: 7200 },
     ],
     // 7 of 26 two-week checks from October 1: $3,600 × 7 / 26.
     [

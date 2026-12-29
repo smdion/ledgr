@@ -21,6 +21,7 @@ import type {
 import { acct, household } from "../fixtures/two-person-household";
 import { paysInto } from "../fixtures/engine-fixtures";
 import { withAccountId } from "../fixtures/engine-input";
+import { planJobs } from "../fixtures/plan-jobs";
 
 const annIra = withAccountId(acct("Ann IRA", "ira", 0, 1));
 const annRoth = withAccountId(acct("Ann Roth IRA", "ira", 0, 1, "taxFree"));
@@ -199,7 +200,8 @@ describe("answer key: an Auto Maximize row takes its room each year (N47; owner 
   // maximize row puts in 8,500 in 2027 and 0 in 2028.
   it("limits/N47:away [LIM-27] a year away from work saves nothing: 8,500, then 0", () => {
     const ys = years([tradRow(8_000)], {
-      workingYearsByPerson: { 1: { start: null, end: 2027 } },
+      salaryPersonId: 1,
+      jobs: planJobs({ 1: { pay: 100_000, end: 2027 } }),
     });
     cents(
       { y2027: saved(ys, 2027, "Ann IRA"), y2028: saved(ys, 2028, "Ann IRA") },

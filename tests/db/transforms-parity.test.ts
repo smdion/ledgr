@@ -133,7 +133,7 @@ describe("salary.ts — PG string mode", () => {
       2023,
       2026,
       historicalRow,
-      null,
+      [],
       emptyMap,
       [],
     );
@@ -150,7 +150,7 @@ describe("salary.ts — PG string mode", () => {
       2023,
       2026,
       { salary: "72000.00", bonus: null },
-      null,
+      [],
       new Map(),
       [],
     );

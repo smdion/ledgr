@@ -225,36 +225,8 @@ function distributeProportionallyPreferringPenaltyFree(
     penaltyFreeCapacity,
   );
   if (shortfall <= 0) return 0;
-  // Second pass: a residual past the penalty-free total comes from an
-  // allowed account's exposed balance before any other account's
-  // (capacity = full balance when allowed, else 0).
-  const hasAllowedInList = accounts.some(
-    (ia) => exposure.byKey.get(indKey(ia))?.allowPenalizedWithdrawals,
-  );
-  if (hasAllowedInList) {
-    const allowedExposedCapacity = new Map<string, number>(
-      accounts.map((ia) => {
-        const k = indKey(ia);
-        const allowed = exposure.byKey.get(k)?.allowPenalizedWithdrawals;
-        return [k, allowed ? Math.max(0, indBalance.get(k) ?? 0) : 0];
-      }),
-    );
-    const shortfall2 = distributeProportionally(
-      shortfall,
-      accounts,
-      indKey,
-      indBalance,
-      withdrawalMap,
-      allowedExposedCapacity,
-    );
-    // Still short after every allowed account: report it (reportShortfall,
-    // in the caller); a disallowed account's exposed dollars stay
-    // unreachable, so this is indBalance-vs-accountBalance drift.
-    return shortfall2;
-  }
-  // Residual draws penalty-exposed money: whatever balance remains is the
-  // exposed portion. Reached only when the household allows penalized
-  // withdrawals (the lever off, or an account override).
+  // The rest is locked money: whatever balance remains is the locked portion. Reached only
+  // when the year's open money ran out (`routeForMode`).
   return distributeProportionally(
     shortfall,
     accounts,

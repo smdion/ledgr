@@ -3,7 +3,6 @@
 /** Coast FIRE hero KPI card: words the shared reading, which a finished run refreshes. */
 import type { ReactNode } from "react";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
-import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import {
   COAST_FIRE_NOT_REACHABLE,
   coastFireBaselineOnly,
@@ -38,7 +37,6 @@ export function CoastFireCard({
   );
   const simulated = reading?.simulated;
   const ran = simulated && !("absent" in simulated) ? simulated : null;
-  const stopTodayGap = reading?.stopTodayGap;
   const { numTrials } = useSimulationRunSettings();
   const shown = reading ? headline(reading) : NO_ANSWER;
 
@@ -52,11 +50,6 @@ export function CoastFireCard({
         "One year for the whole household: everyone stops contributing that year. Per-person stop years aren't modelled yet.",
         "Success criterion: every retirement year is funded from retirement money (it doesn't run out or fall short) AND the first year's spending covers your Retirement budget.",
         ...COAST_FIRE_RUN_LABELS.answersHelp(numTrials),
-        ...(stopTodayGap
-          ? [
-              `Why stopping today fails: in ${formatPercent(stopTodayGap.rate, 0)} of simulated outcomes, stopping saving today leaves you about ${formatCurrency(stopTodayGap.shortfallToday)} (today's $) short before 59½. You'd have the money, but couldn't reach it without a penalty. Building that much more in brokerage or Roth basis by then would close it.`,
-            ]
-          : []),
       ]}
       tone={shown.tone}
       note={shown.note}
@@ -127,10 +120,7 @@ function headline(reading: CoastFireReading): Headline {
       return {
         value: whenLabel,
         tone: "amber",
-        note:
-          verdict.shortfallToday === null
-            ? COAST_FIRE_RUN_LABELS.stopTodayOnVariance
-            : `Stopping today: ~${formatCurrency(verdict.shortfallToday)} short before 59½ (locked, not broke)`,
+        note: COAST_FIRE_RUN_LABELS.stopTodayOnVariance,
       };
   }
 }

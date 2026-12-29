@@ -109,6 +109,9 @@ export const PERFORMANCE_MEANINGS = {
 export const CURRENT_YEAR_SAYS =
   "In progress: this year isn't finalized, so its figures are as of the last Performance update.";
 
+export const NOTHING_TYPED_SAYS =
+  "Nobody has entered this year's money in and out, fees or gain yet, so they and the return are missing.";
+
 export const NO_PERFORMANCE_SAYS =
   "No year has Performance records yet. Add portfolio snapshots, then update Performance.";
 

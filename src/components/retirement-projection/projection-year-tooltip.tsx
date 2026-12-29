@@ -73,7 +73,7 @@ function YearRates({ reading }: { reading: YearReading }) {
 function GapLines({ gap }: { gap: NonNullable<YearReading["gap"]> }) {
   return (
     <div className="mb-1 border-b pb-1">
-      <div className="text-muted">A paycheck is gone</div>
+      <div className="text-muted">{L.payShort}</div>
       <Row label="In: pay and benefits" value={formatCurrency(gap.payIn)} />
       {gap.fromAccounts > 0 && (
         <Row
@@ -88,12 +88,6 @@ function GapLines({ gap }: { gap: NonNullable<YearReading["gap"]> }) {
           label="Out: into accounts (match included)"
           value={formatCurrency(gap.saved)}
         />
-      )}
-      {gap.spendingCut > 0 && (
-        <div className="text-amber-500">
-          Spending {formatCurrency(gap.spendingCut)} under budget (you chose not
-          to withdraw)
-        </div>
       )}
     </div>
   );
@@ -131,17 +125,13 @@ function FlowLines(props: {
             label={`⚠ Unmet need${unmetBasisNote(f.unmetNeed.basis)}`}
             value={`-${formatCurrency(f.unmetNeed.amount)}`}
           />
-          {(["nonRetirement", "penaltyAvoided"] as const).map((part) => {
-            const amount = f.unmetNeed?.[part];
-            return amount != null && amount > 0 ? (
-              <Row
-                key={part}
-                className={`${caption} text-red-400/70`}
-                label={UNMET_PART_LINE[part]}
-                value={formatCurrency(amount)}
-              />
-            ) : null;
-          })}
+          {(f.unmetNeed.nonRetirement ?? 0) > 0 && (
+            <Row
+              className={`${caption} text-red-400/70`}
+              label={UNMET_PART_LINE.nonRetirement}
+              value={formatCurrency(f.unmetNeed.nonRetirement ?? 0)}
+            />
+          )}
         </>
       )}
       {f.socialSecurity > 0 && (

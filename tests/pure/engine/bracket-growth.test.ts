@@ -600,6 +600,7 @@ describe("end-to-end: LTCG brackets grow through the Roth-conversion recompute p
       calculateProjection({
         ...makeLtcgHeavyInput(taxDataYear, opts, basis, preTax),
         retirementYear: AS_OF.getFullYear() + 1,
+        annualExpenses: 0, // nothing drawn this year, so the first retirement year has it all
       });
 
     const largeGainsBase = run(undefined, 500000);

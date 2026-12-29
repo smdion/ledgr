@@ -1,10 +1,6 @@
 /**
- * `retirementProfilePeople.upsertPerson` — `socialSecurityPia` field.
- *
- * Step 6 of SOCIAL-SECURITY-OPTIMIZATION-PLAN.md — the router-level write
- * path for the column added in step 3. Self-contained (own setup) rather
- * than folded into retirement-crud.test.ts's larger multi-profile fixture,
- * matching this directory's convention for a single, narrow addition.
+ * `retirementProfilePeople.upsertPerson`: saving a person's one Social Security amount,
+ * `socialSecurityPia` (monthly, at full retirement age).
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
@@ -52,23 +48,17 @@ describe("retirementProfilePeople.upsertPerson — socialSecurityPia", () => {
     expect(result!.socialSecurityPia).toBe("4000");
   });
 
-  it("leaves socialSecurityMonthly untouched when only socialSecurityPia is sent — the two fields are independent", async () => {
-    await caller.retirement.retirementProfilePeople.upsertPerson({
-      profileId,
-      personId,
-      socialSecurityMonthly: "2500",
-    });
-    const withMonthly =
-      await caller.retirement.retirementProfilePeople.upsertPerson({
+  it("rejects an amount below $0", async () => {
+    await expect(
+      caller.retirement.retirementProfilePeople.upsertPerson({
         profileId,
         personId,
-        socialSecurityPia: "4200",
-      });
-    expect(withMonthly!.socialSecurityPia).toBe("4200");
-    expect(withMonthly!.socialSecurityMonthly).toBe("2500");
+        socialSecurityPia: "-1",
+      }),
+    ).rejects.toThrow();
   });
 
-  it("can be cleared back to null (opt-out)", async () => {
+  it("can be cleared back to null (not set)", async () => {
     await caller.retirement.retirementProfilePeople.upsertPerson({
       profileId,
       personId,

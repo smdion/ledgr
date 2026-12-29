@@ -3,7 +3,7 @@
  * decumulation branch. Computes return rate, applies profile switches,
  * projects salary and expenses, dispatches the spending strategy.
  */
-import { expenseEndingFactor } from "../expense-endings";
+import { growingBudget, loanPaymentsDue } from "../expense-endings";
 import { recordStatedNeed, yearShares } from "./stated-need";
 import { getStrategyMeta } from "@/lib/config/withdrawal-strategies";
 import { spendingGrowsByRaise } from "@/lib/pure/retirement/strategy-spending";
@@ -11,10 +11,10 @@ import { buildSpecToAccountMapping } from "../individual-accounts/spec-accounts"
 import { resolveReturnRateForAge } from "../growth-application";
 import { scopedBalances } from "../balance-utils";
 import { yearPhase } from "./year-phase";
-import { payAtWork, type YearPay } from "./at-work";
-import { projectSalary } from "./year-salary";
+import { payInYear } from "./at-work";
+import { projectPay } from "./year-salary";
 import { spendingSourceOf } from "./spending-source";
-import { sizeStrategyYear } from "./strategy-year";
+import { sizeStrategyYear, strategyYearSpending } from "./strategy-year";
 import type { ContributionSpec } from "../types/contribution-spec";
 import type {
   PreYearSetup,
@@ -81,7 +81,6 @@ export function runPreYearSetup(
       state.activeEmployerMatchRateByCategory = ps.employerMatchRateByCategory;
       state.activeBaseYearContributions = ps.baseYearContributions;
       state.activeBaseYearEmployerMatch = ps.baseYearEmployerMatch;
-      state.activeEmployerMatchByParentCat = ps.employerMatchByParentCat;
       // Update contribution rate ceiling for the new profile
       state.accumulationDefaults.contributionRate = ps.contributionRate;
       // Rebuild spec-to-account mapping for the new specs
@@ -97,78 +96,32 @@ export function runPreYearSetup(
     }
   }
 
-  // Salary projection (paid years only)
-  if (paid) {
-    const next = projectSalary(
-      ctx,
-      {
-        salary: state.projectedSalary,
-        byPerson: state.projectedSalaryByPerson,
-      },
-      year,
-      yearIndex,
-    );
-    state.projectedSalary = next.salary;
-    next.byPerson.forEach((own, pid) =>
-      state.projectedSalaryByPerson.set(pid, own),
-    );
-    // Each per-person spec's salaryFraction follows the year's proportions.
-    if (hasPerPersonSalary && state.contributionSpecs && next.salary > 0) {
-      for (const spec of state.contributionSpecs) {
-        if (spec.method === "percent_of_salary" && spec.personId != null) {
-          const personSalary = next.byPerson.get(spec.personId) ?? 0;
-          spec.salaryFraction =
-            (personSalary * (spec.personPayShare ?? 1)) / next.salary;
-        }
-      }
-    }
-  }
-
-  const salary = state.projectedSalary;
-  const byPerson = new Map(state.projectedSalaryByPerson);
-
-  // People not at work this year get no salary and no contributions; tracked salary keeps growing.
-  const workingYears = ctx.workingYearsByPerson;
-  const pay: YearPay = paid
-    ? payAtWork(ctx, year, salary, byPerson)
-    : { salary, byPerson, away: [], nobodyAtWork: false };
-  const {
-    salary: effectiveSalary,
-    byPerson: effectiveSalaryByPerson,
-    away,
-    nobodyAtWork,
-  } = pay;
+  // The year's pay from the jobs held in it. Raises run in paid years only.
+  if (paid) state.pay = projectPay(ctx, state.pay, year, yearIndex);
+  const pay = payInYear(ctx, state.pay, year);
+  const { salary: effectiveSalary, byPerson: effectiveSalaryByPerson } = pay;
+  // A retired year has nobody left to be away.
+  const away = paid ? pay.away : [];
+  const nobodyAtWork = paid && pay.nobodyAtWork;
+  // Each per-person spec's salaryFraction follows the year's proportions.
+  if (paid && hasPerPersonSalary && effectiveSalary > 0)
+    for (const spec of state.contributionSpecs ?? [])
+      if (spec.method === "percent_of_salary" && spec.personId != null)
+        spec.salaryFraction =
+          ((effectiveSalaryByPerson.get(spec.personId) ?? 0) *
+            (spec.personPayShare ?? 1)) /
+          effectiveSalary;
+  // People not at work this year get no contributions.
   let yearSpecs: ContributionSpec[] | undefined;
-  if (away.length > 0) {
-    yearSpecs = state.contributionSpecs?.map((spec) => {
-      if (
-        nobodyAtWork ||
-        (spec.personId != null && away.includes(spec.personId))
-      )
-        return { ...spec, ...NO_MONEY_THIS_YEAR };
-      // The others' share of this year's (smaller) household pay.
-      if (
-        hasPerPersonSalary &&
-        spec.method === "percent_of_salary" &&
-        spec.personId != null &&
-        effectiveSalary > 0
-      )
-        return {
-          ...spec,
-          salaryFraction:
-            ((effectiveSalaryByPerson.get(spec.personId) ?? 0) *
-              (spec.personPayShare ?? 1)) /
-            effectiveSalary,
-        };
-      return spec;
-    });
-  }
-  const gapYear = away.some((id) => {
-    const start = workingYears[id]?.start ?? null;
-    return start === null || year >= start;
-  });
+  if (away.length > 0)
+    yearSpecs = state.contributionSpecs?.map((spec) =>
+      nobodyAtWork || (spec.personId != null && away.includes(spec.personId))
+        ? { ...spec, ...NO_MONEY_THIS_YEAR }
+        : spec,
+    );
   const savingStopped =
-    nobodyAtWork || (gapYear && input.gapYearStopSaving === true);
+    nobodyAtWork ||
+    (paid && pay.someoneStopped && input.gapYearStopSaving === true);
   if (savingStopped && !nobodyAtWork)
     yearSpecs = (yearSpecs ?? state.contributionSpecs)?.map((spec) => ({
       ...spec,
@@ -200,29 +153,27 @@ export function runPreYearSetup(
   const expenseInflation =
     !isAccumulation && !spendingGrowsByRaise(rule) ? 0 : effectiveInflation;
   const source = spendingSourceOf(ctx, seedYear, year);
+  const { growing } = state;
   if (source.spendingSource === "typed") {
-    state.projectedExpenses = budgetOverrideMap.get(year)!;
-    state.budgetOnlyExpenses = budgetOverrideMap.get(year)!;
+    growing.spending = budgetOverrideMap.get(year)!;
+    growing.budget = budgetOverrideMap.get(year)!;
   } else if (yearIndex > 0 && seedYear !== year) {
-    state.projectedExpenses = state.projectedExpenses * (1 + expenseInflation);
+    growing.spending = growing.spending * (1 + expenseInflation);
     // Every strategy's budget line grows by the raise (else inflation), on its own value.
-    state.budgetOnlyExpenses =
-      state.budgetOnlyExpenses * (1 + effectiveInflation);
+    growing.budget = growing.budget * (1 + effectiveInflation);
   }
 
-  // A loan paid off: its line leaves the budget. Only a year spending the
-  // budget has it: not a typed or carried figure, nor the rate.
-  let endingFactor = 1;
-  if (source.spendingSource === "budget") {
-    endingFactor = expenseEndingFactor({
-      endings: input.expenseEndings,
-      phase: isAccumulation ? "accumulation" : "decumulation",
-      year,
-      seeded: yearIndex === 0 || seedYear === year,
-    });
-    state.projectedExpenses *= endingFactor;
-    state.budgetOnlyExpenses *= endingFactor;
-  }
+  // The year's flat loan payments, on top of what grows. A typed or carried figure holds its own.
+  const loanPayments =
+    source.spendingSource === "budget"
+      ? loanPaymentsDue(
+          input.expenseEndings,
+          isAccumulation ? "accumulation" : "decumulation",
+          year,
+        )
+      : 0;
+  state.projectedExpenses = growing.spending + loanPayments;
+  state.budgetOnlyExpenses = growing.budget + loanPayments;
   if (!isAccumulation) recordStatedNeed(state, ctx, yearIndex);
 
   let strategyAction: string | null = null;
@@ -233,7 +184,8 @@ export function runPreYearSetup(
     const prices = inflation.growth(yearIndex);
     const at = { year, balance: retirementBalance, prices };
     const result = sizeStrategyYear(ctx, state, at, {
-      projectedExpenses: state.projectedExpenses,
+      projectedExpenses: growing.spending,
+      loanPayments,
       effectiveInflation,
       cpiInflation: inflation.rate(yearIndex),
       // From year 1 of retirement, the year its spending was seeded.
@@ -242,11 +194,11 @@ export function runPreYearSetup(
         yearIndex,
       ),
       hasBudgetOverride: source.spendingSource === "typed",
-      expenseEndingFactor: endingFactor,
       crossYearState: state.spendingState,
     });
-    state.projectedExpenses = result.projectedExpenses;
+    growing.spending = result.projectedExpenses;
     amountFromBalance = result.amountKind === "portfolio_withdrawal";
+    state.projectedExpenses = strategyYearSpending(result, loanPayments);
     // A portfolio-sized amount is the gross withdrawal (Social Security on
     // top) unless the household says Social Security comes out of it.
     if (amountFromBalance && activeStrategyParams.ssInAmount !== true)
@@ -273,8 +225,8 @@ export function runPreYearSetup(
     totalBalance,
     effectiveSalary,
     effectiveSalaryByPerson,
+    jobsPay: pay.jobsPay,
     yearSpecs,
-    gapYear,
     savingStopped,
   };
 }
@@ -290,11 +242,13 @@ function seedRetirementSpending(
   { year, yearIndex }: { year: number; yearIndex: number },
 ): number | null {
   if (!isAccumulation && state.retirementSpendingSeedYear === null) {
-    state.projectedExpenses =
-      input.decumulationAnnualExpenses * inflation.growth(yearIndex);
-    // budgetOnlyExpenses seeds identically, before anything downstream
-    // changes projectedExpenses.
-    state.budgetOnlyExpenses = state.projectedExpenses;
+    const seed =
+      growingBudget(
+        input.decumulationAnnualExpenses,
+        input.expenseEndings,
+        "decumulation",
+      ) * inflation.growth(yearIndex);
+    state.growing = { spending: seed, budget: seed };
     state.retirementSpendingSeedYear = year;
   }
 

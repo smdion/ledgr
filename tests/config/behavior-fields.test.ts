@@ -9,6 +9,8 @@ import {
   getAllCategories,
   hasEarlyAccessRule,
   hasOpenFundChoice,
+  isDeductionIncomeLimited,
+  isEmployerPlanType,
   isQcdEligible,
   nonMedicalPenaltyRate,
   isRothIncomeLimited,
@@ -69,8 +71,13 @@ describe("lib/pure sites", () => {
     isIraCategory,
   );
   sameAt(
-    "roth-ira: workplace plan",
-    (c) => hasEarlyAccessRule(c, "employer_plan"),
+    "ira-deduction: deducted on the return, phased out by income",
+    isDeductionIncomeLimited,
+    isIraCategory,
+  );
+  sameAt(
+    "roth-ira and ira-deduction: workplace plan",
+    isEmployerPlanType,
     // The old isPayrollDeductibleCategory(c) && !isHsaCategory(c).
     (c) =>
       getAllCategories().some((k) => k === c) &&

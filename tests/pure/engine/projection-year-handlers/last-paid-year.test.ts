@@ -26,14 +26,22 @@ const paidYear = (year: number, ann: number, bo: number) => ({
     [1, ann],
     [2, bo],
   ]),
+  jobsPay: {
+    total: 100_000,
+    byPerson: new Map([
+      [1, 60_000],
+      [2, 40_000],
+    ]),
+    otherByPerson: new Map<number, number>(),
+  },
 });
 const none = () => ({ lastPaidYears: new Map<number | null, LastPaidYear>() });
 
 describe("recordPaidYear", () => {
   it("keeps each person's own last year with pay, and the household's", () => {
     const state = none();
-    recordPaidYear(ctx, state, paidYear(2026, 60_000, 40_000));
-    recordPaidYear(ctx, state, paidYear(2027, 0, 50_000));
+    recordPaidYear(state, paidYear(2026, 60_000, 40_000));
+    recordPaidYear(state, paidYear(2027, 0, 50_000));
     expect(state.lastPaidYears).toEqual(
       new Map([
         [1, { year: 2026, growth: 1 }],
@@ -45,7 +53,7 @@ describe("recordPaidYear", () => {
 
   it("a retirement year counts only for an earner with work months in it", () => {
     const state = none();
-    recordPaidYear(ctx, state, {
+    recordPaidYear(state, {
       ...paidYear(2028, 66_000, 50_000),
       isAccumulation: false,
       workShare: 0.5,
@@ -56,11 +64,26 @@ describe("recordPaidYear", () => {
 
   it("a retirement year with no work months records nothing", () => {
     const state = none();
-    recordPaidYear(ctx, state, {
+    recordPaidYear(state, {
       ...paidYear(2028, 66_000, 50_000),
       isAccumulation: false,
     });
     expect(state.lastPaidYears.size).toBe(0);
+  });
+
+  // Two jobs of the year at 120,000 before raises, paid 132,000: the growth is the raises' 1.1,
+  // whatever the household earned in another year.
+  it("the growth is over the same year's jobs, at their pay before raises", () => {
+    const state = none();
+    recordPaidYear(state, {
+      ...paidYear(2030, 132_000, 0),
+      jobsPay: {
+        total: 120_000,
+        byPerson: new Map([[1, 120_000]]),
+        otherByPerson: new Map<number, number>(),
+      },
+    });
+    expect(state.lastPaidYears.get(1)?.growth).toBeCloseTo(1.1, 10);
   });
 });
 
@@ -71,7 +94,7 @@ describe("carriedPayGrowth", () => {
   // Pay up 10% by 2027, then one year at 2%: 1.1 × 1.02 = 1.122.
   it("is the pay growth to the last paid year, then the limit growth since", () => {
     const state = none();
-    recordPaidYear(ctx, state, paidYear(2027, 66_000, 40_000));
+    recordPaidYear(state, paidYear(2027, 66_000, 40_000));
     expect(carriedPayGrowth(ctx, state, row, in2028)).toBeCloseTo(1.122, 10);
   });
 

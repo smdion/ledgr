@@ -15,7 +15,7 @@ import { salaryEntry } from "../../helpers/salary-entry";
 import { jobPay } from "@/lib/pure/contributions/annual-additions";
 import { capForRequestWithYearMoney } from "@/lib/pure/contributions/cap-request";
 import { payByView } from "@/lib/pure/contributions/view-pay";
-import { jobPaySoFar } from "@/lib/pure/paycheck/ended-job-pay";
+import { jobPayThrough } from "@/lib/pure/paycheck/ended-job-pay";
 import { payCalendarDay } from "@/lib/utils/date";
 
 type Line = { isCash: boolean; federalTaxable: boolean; perCheck: number };
@@ -79,7 +79,8 @@ function payOn(
   const view = payByView({ job, pay }, day, 0, true);
   // Net Worth's pay so far for the same job on the same day.
   const terms = { salary: 78_000, bonusGross: opts.bonus ?? 0, earnings: [] };
-  const netWorth = lines.length === 0 ? jobPaySoFar(job, terms, day) : null;
+  const netWorth =
+    lines.length === 0 ? jobPayThrough(job, terms, day).gross : null;
   return { pay, view, netWorth };
 }
 

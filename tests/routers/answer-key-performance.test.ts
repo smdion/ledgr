@@ -440,7 +440,9 @@ describe("household: finalizing a year", () => {
     expect(next.map((r) => n(r.beginningBalance))).toEqual([150_000]);
     const cat2025 = rollup(2025, "401k/IRA")!;
     expect(n(cat2025.beginningBalance)).toBe(150_000);
-    expect(cat2025.isCurrentYear).toBe(true);
+    expect((await t.caller.performance.computeSummary()).currentYear).toBe(
+      2025,
+    );
     const cat2024 = rollup(2024, "401k/IRA")!;
     expect(cat2024.isFinalized).toBe(true);
     expect(cat2024.isCurrentYear).toBe(false);

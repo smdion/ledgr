@@ -153,7 +153,7 @@ describe("Spending Decline in a trial", () => {
       cpiInflation: 0.1, // this year's spike
       cpiGrowthSinceStart: 1.1 * 1.02 * 1.02,
       hasBudgetOverride: false,
-      expenseEndingFactor: 1,
+      loanPayments: 0,
       rmdOwners: () => [],
       yearIndex: 13,
       age: 68,

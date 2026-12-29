@@ -118,7 +118,7 @@ function input(
     effectiveInflation: 0,
     cpiInflation: 0,
     hasBudgetOverride: false,
-    expenseEndingFactor: 1,
+    loanPayments: 0,
     rmdOwners: () => [],
     yearIndex: 1,
     yearsToProjectionEnd: 30,
@@ -761,14 +761,12 @@ describe("answer key: Spending Decline", () => {
   });
 
   // N2: the real engine, Single born 1960, retired 2026 at 66, Retirement
-  // budget 80,000, π 3%, 5% returns, d 2%; a quarter of the budget ends in
-  // 2028 (a loan paid off: `expenseEndings`). The strategy is
-  // `yearOne: "budget"` and endings work "on a reactive strategy's
-  // carried amount" (`expense-endings.ts`): 2027 80,000 × 1.0094 =
-  // 80,752; 2028 80,752 × 0.75 × 1.0094 = 61,133.30 (= 80,000 × 1.0094² ×
-  // 0.75). Before v0.11.3 the ending changed nothing: 80,000 × 1.0094² =
-  // 81,511.07 (Spending Decline rebuilt from the first amount).
-  it("strategies/N2 [WDR-12] a loan ending carries into the decline: 80,752; 61,133.30", () => {
+  // budget 80,000, π 3%, 5% returns, d 2%; 20,000 of it is a loan payment,
+  // last paid in 2027 (`expenseEndings`). The payment is fixed in dollars
+  // and neither inflates nor declines; the other 60,000 follows the
+  // strategy: 2027 60,000 × 1.0094 + 20,000 = 80,564; 2028 60,000 ×
+  // 1.0094² = 61,133.30.
+  it("strategies/N2 [WDR-12] a loan payment stays flat beside the decline, then ends: 80,564; 61,133.30", () => {
     cents(
       pick(
         engineAmounts(
@@ -784,14 +782,14 @@ describe("answer key: Spending Decline", () => {
             params: { annualDeclineRate: 0.02 },
             overrides: {
               expenseEndings: [
-                { year: 2028, accumulation: 0, decumulation: 0.25 },
+                { year: 2028, accumulation: 0, decumulation: 20_000 },
               ],
             },
           }),
         ),
         { y2027: 2027, y2028: 2028 },
       ),
-      { y2027: 80_752, y2028: 61_133.3 },
+      { y2027: 80_564, y2028: 61_133.3 },
       ENGINE,
     );
   });

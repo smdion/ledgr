@@ -16,7 +16,6 @@
  */
 import { describe, it } from "vitest";
 import { cents } from "../../fixtures/answer-key";
-import { storedRowLayers } from "../../fixtures/stored-roth-layers";
 import {
   drawFromBasis,
   type RothBasisState,
@@ -25,11 +24,7 @@ import { splitRothWithdrawalForTax } from "@/lib/pure/tax/roth-distribution-tax"
 
 const state = (contribution: number, conversion: number): RothBasisState => ({
   contributionBasis: contribution,
-  conversionLayers: storedRowLayers({
-    year: 2026,
-    conversionBasis: conversion,
-    latestConversionYear: null,
-  }),
+  conversionBasis: conversion,
   sourceYear: 2026,
   isSeeded: false,
   stale: false,

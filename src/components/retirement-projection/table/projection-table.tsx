@@ -220,7 +220,7 @@ export function ProjectionTable({
                   </th>
                   <th className="text-muted border-subtle border-l px-2 py-1.5 text-right font-medium">
                     Salary
-                    <HelpTip text="Gross annual salary before deductions, growing by the configured raise rate" />
+                    <HelpTip text="Gross annual salary before deductions, growing by each person's Pre-Retirement Raise, or with inflation when none is typed" />
                   </th>
                   <th className="text-faint px-2 py-1.5 text-right font-medium">
                     Rate
@@ -262,7 +262,7 @@ export function ProjectionTable({
                         ))}
                   <th className="text-muted px-2 py-1.5 text-right font-medium">
                     In / Out
-                    <HelpTip text="Saving years: contributions and employer match going in. Withdrawal years: the total withdrawn. A year a paycheck is gone shows both: what went in, and below it what came out. Hover for the money in and out." />
+                    <HelpTip text="Saving years: contributions and employer match going in. Withdrawal years: the total withdrawn. A working year whose pay doesn't cover its spending shows both: what went in, and below it what came out. Hover for the money in and out." />
                   </th>
                   {balanceView === "taxType" ? (
                     <>

@@ -177,17 +177,15 @@ describe("yearReadingsOf", () => {
     });
   });
 
-  it("an unmet need shows only when material, with its parts", () => {
+  it("an unmet need shows only when material, with the part Portfolio money could cover", () => {
     const row = retiredRow({
       unmetNeedMaterial: true,
       unmetNeed: 6_000,
       nonRetirementShortfall: 2_000,
-      penaltyAvoidedShortfall: 0,
     });
     expect(readingsOf([row])(row, view()).flows?.unmetNeed).toEqual({
       amount: 3_000,
       nonRetirement: 1_000,
-      penaltyAvoided: 0,
     });
     const minor = retiredRow({ unmetNeed: 50 });
     expect(readingsOf([minor])(minor, view()).flows?.unmetNeed).toBeNull();
@@ -198,18 +196,17 @@ describe("yearReadingsOf", () => {
       ...working,
       totalEmployee: 3_000,
       totalEmployer: 1_000,
-      gapDraw: { pay: 10_000, ssIncome: 0, withdrawal: 6_000, spendingCut: 0 },
+      gapDraw: { pay: 10_000, ssIncome: 0, withdrawal: 6_000 },
     } as EngineYearProjection;
     expect(readingsOf([row])(row, view()).gap).toEqual({
       payIn: 5_000,
       fromAccounts: 3_000,
       saved: 2_000,
-      spendingCut: 0,
     });
-    // Pay covered the year: nothing drawn, nothing cut, no block.
+    // Nothing drawn, no block.
     const covered = {
       ...row,
-      gapDraw: { pay: 10_000, ssIncome: 0, withdrawal: 0, spendingCut: 0 },
+      gapDraw: { pay: 10_000, ssIncome: 0, withdrawal: 0 },
     } as EngineYearProjection;
     expect(readingsOf([covered])(covered, view()).gap).toBeNull();
   });

@@ -29,7 +29,7 @@ Result: 153 household-years, 454 account-years, 0 problems. Changing one tax cel
 
 - `contributions`: employee, match, overflow and lump sums.
 - `withdrawals`: after-tax money that leaves the accounts for spending.
-- `tax`: federal tax and penalty paid out of the accounts. In a retirement year that is all of it. In a gap year it is what the draw and Social Security add on top of the tax already taken from pay (`wage_only_tax`). In other working years pay covers the budget, so it is 0.
+- `tax`: federal tax and penalty paid out of the accounts. In a retirement year that is all of it. In a gap year (a working year whose pay is short of spending) it is what the draw and Social Security add on top of the tax already taken from pay (`wage_only_tax`). In other working years pay covers the budget, so it is 0. Portfolio saving gives way before anything is drawn: H5 saves less of its $6,000 in 2026-2029 (2026: 130,000 - 36,000 - 9,945 - 19,934 - 62,000 = $2,121).
 - `gross_distributions = withdrawals + tax + reinvested`. Reinvested RMD money moves between accounts, so it isn't in the balance line.
 
 Spending check, retirement and gap years: `withdrawals + social_security + take_home + unmet_need = spending`, within a few cents (the gross-up stops at the first whole cent that covers the need).
@@ -42,23 +42,22 @@ Working year: contributions, match, overflow, lump sum, then growth on the resul
 
 Each input was chosen so readings of an undefined rule agree. Feed the input as given and don't change these. So these ledgers don't run the default path.
 
-| Choice in the inputs                                                                                                                                                                                 | Avoids                                         |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| As-of 2026-01-01; base tax year 2026, pinned                                                                                                                                                         | UD-01 proration; a later "latest enacted year" |
-| Jobs end Dec 31, so the next year is whole                                                                                                                                                           | UD-02                                          |
-| Birthdays Jan 15 (H6: Jul 1)                                                                                                                                                                         | UD-13, UD-14                                   |
-| Spending above income in every row                                                                                                                                                                   | UD-03                                          |
-| RMD top-ups only where no routed dollar sits above someone's minimum; the builder stops otherwise                                                                                                    | UD-04                                          |
-| No RMD age reached in a working year                                                                                                                                                                 | UD-05                                          |
-| HSA last in H1's order and never reached; Roth draws never reached                                                                                                                                   | UD-06, UD-07                                   |
-| No conversions, no QCDs                                                                                                                                                                              | UD-08, UD-09                                   |
-| MAGI under IRMAA tier 1 from age 63 on (checked); no ACA                                                                                                                                             | UD-10                                          |
-| Birth years avoid 1959                                                                                                                                                                               | UD-16                                          |
-| No dividends or interest on brokerage; growth is all price                                                                                                                                           | UD-18                                          |
-| One account per waterfall step                                                                                                                                                                       | UD-27                                          |
-| H6 runs with penalized withdrawals allowed (`allowPenalizedWithdrawals`). The default, `avoidPenalizedWithdrawals` on, draws $0 before 59 1/2 and shows $40,000 unmet with $2,000,000 in the account | EY-MC-06's penalty-locked exemption            |
-| `rothBracketTarget` unset, so the bracket target is disabled; H4 and H5 match only with it disabled. The payload sets 0.12 by default (engine-verdicts E2)                                           | E2                                             |
-| Fixed contributions are flat dollars every year: the engine's `fixed_dollars` scaling (D11). Its "grows with limits" scaling (`fixed_amount`) would move H1 from 2027 and H5                         | UD-32                                          |
+| Choice in the inputs                                                                                                                                                         | Avoids                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| As-of 2026-01-01; base tax year 2026, pinned                                                                                                                                 | UD-01 proration; a later "latest enacted year" |
+| Jobs end Dec 31, so the next year is whole                                                                                                                                   | UD-02                                          |
+| Birthdays Jan 15 (H6: Jul 1)                                                                                                                                                 | UD-13, UD-14                                   |
+| Spending above income in every row                                                                                                                                           | UD-03                                          |
+| RMD top-ups only where no routed dollar sits above someone's minimum; the builder stops otherwise                                                                            | UD-04                                          |
+| No RMD age reached in a working year                                                                                                                                         | UD-05                                          |
+| HSA last in H1's order and never reached; Roth draws never reached                                                                                                           | UD-06, UD-07                                   |
+| No conversions, no QCDs                                                                                                                                                      | UD-08, UD-09                                   |
+| MAGI under IRMAA tier 1 from age 63 on (checked); no ACA                                                                                                                     | UD-10                                          |
+| Birth years avoid 1959                                                                                                                                                       | UD-16                                          |
+| No dividends or interest on brokerage; growth is all price                                                                                                                   | UD-18                                          |
+| One account per waterfall step                                                                                                                                               | UD-27                                          |
+| `rothBracketTarget` unset, so the bracket target is disabled; H4 and H5 match only with it disabled. The payload sets 0.12 by default (engine-verdicts E2)                   | E2                                             |
+| Fixed contributions are flat dollars every year: the engine's `fixed_dollars` scaling (D11). Its "grows with limits" scaling (`fixed_amount`) would move H1 from 2027 and H5 | UD-32                                          |
 
 Four things are not avoidable. A row that depends on one is **conditional**: if the decision differs, that row changes and the ledger must be rebuilt, not read as a bug.
 

@@ -151,7 +151,6 @@ export function yearRothConversion(
     keyOf: indKey,
     basis: brokBasis,
     rothBasis: state.indBasis,
-    year,
     payers: onTop.payers,
   };
   const { totalTraditionalWithdrawal } = flow.rmd;

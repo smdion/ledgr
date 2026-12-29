@@ -169,13 +169,13 @@ export function findActiveJob<T extends JobLike & { id: number }>(
     .sort(startedFirst)[0];
 }
 
-/** Whether a person held a job on any day of `year`, going by its dates; never a speculative one. */
-export function workedInYear(
-  jobs: readonly JobLike[],
+/** A person's jobs held on any day of `year`, going by their dates; never a speculative one. */
+export function jobsInYear<T extends JobLike>(
+  jobs: readonly T[],
   personId: number,
   year: number,
-): boolean {
-  return jobs.some(
+): T[] {
+  return jobs.filter(
     (job) =>
       job.personId === personId &&
       !job.isSpeculative &&
@@ -183,6 +183,13 @@ export function workedInYear(
       (job.endDate === null || calendarYear(job.endDate) >= year),
   );
 }
+
+/** Whether a person held a job on any day of `year` (`jobsInYear`). */
+export const workedInYear = (
+  jobs: readonly JobLike[],
+  personId: number,
+  year: number,
+): boolean => jobsInYear(jobs, personId, year).length > 0;
 
 /** Each person's one counted job on `asOf` (findActiveJob), the one started first leading. */
 export function countedJobs<T extends JobLike & { id: number }>(
@@ -256,61 +263,61 @@ export function nextJob<T extends JobLike & { id: number }>(
     .sort(startedFirst)[0];
 }
 
-/**
- * The jobs a projection follows from `asOf`: each person's current job, or
- * — with none — the next one they start (nextJob). A job's own dates
- * then bound the years it's worked (workingYears).
- */
-export function projectionJobs<T extends JobLike & { id: number }>(
+/** The jobs a projection pays from `asOf` on: every one held then or later, never a speculative one.
+ *  By person, each one's started first leading. */
+export function plannedJobs<T extends JobLike & { id: number }>(
   jobs: readonly T[],
   asOf: Date,
 ): T[] {
   const people = [...new Set(jobs.map((j) => j.personId))];
-  return people.flatMap(
-    (personId) =>
-      findActiveJob(jobs, personId, asOf) ??
-      nextJob(jobs, personId, asOf) ??
-      [],
-  );
+  const planned = jobs
+    .filter((j) => !j.isSpeculative && !hasJobEnded(j, asOf))
+    .sort(startedFirst);
+  return people.flatMap((id) => planned.filter((j) => j.personId === id));
 }
 
-/**
- * A projection job's whole working years: `start` = its start year if after
- * `asOf` (null = already working), `end` = its last day's year (null = no end).
- * Null when worked throughout.
- */
-export function workingYears(
-  job: Pick<JobLike, "startDate" | "endDate">,
+/** Of the planned jobs, what each person's pay is today: the ones they hold on `asOf`, or — with
+ *  none — the next one they start. */
+export function todaysJobs<T extends JobLike & { id: number }>(
+  planned: readonly T[],
   asOf: Date,
-): { start: number | null; end: number | null } | null {
-  const start =
-    parseLocalDateOnly(job.startDate) > localMidnight(asOf)
-      ? Number(job.startDate.slice(0, 4))
-      : null;
-  const end = job.endDate ? Number(job.endDate.slice(0, 4)) : null;
-  return start === null && end === null ? null : { start, end };
+): T[] {
+  const people = [...new Set(planned.map((j) => j.personId))];
+  return people.flatMap((id) => {
+    const own = planned.filter((j) => j.personId === id);
+    const held = filterActiveJobs(own, asOf);
+    return held.length > 0 ? held : own.slice(0, 1);
+  });
 }
 
-/** The projection's note on job dates: whole years, except a job ending in
- *  the retirement year, which counts its months (null when every job runs
- *  throughout). */
+/** The projection's note on when each person's jobs start and end, from their first start to their
+ *  last end (null when every job runs throughout). */
 export function jobYearsNote(
-  working: Readonly<
-    Record<number, { start: number | null; end: number | null }>
-  >,
+  jobs: readonly (Pick<JobLike, "startDate" | "endDate"> & {
+    personId: number | null;
+  })[],
+  asOf: Date,
   nameOf: (personId: number) => string,
 ): string | null {
-  const parts = Object.entries(working).map(([id, w]) => {
-    const whose = `${nameOf(Number(id))}'s job`;
-    if (w.start !== null && w.end !== null)
-      return `${whose} runs ${w.start}–${w.end}`;
-    return w.start !== null
-      ? `${whose} starts in ${w.start}`
-      : `${whose} ends in ${w.end}`;
+  const people = [...new Set(jobs.flatMap((j) => j.personId ?? []))];
+  const parts = people.flatMap((id) => {
+    const own = jobs.filter((j) => j.personId === id);
+    const starts = own.map((j) => j.startDate).sort();
+    const ends = own.flatMap((j) => j.endDate ?? []).sort();
+    const start =
+      parseLocalDateOnly(starts[0]!) > localMidnight(asOf)
+        ? calendarYear(starts[0]!)
+        : null;
+    const end = ends.length === own.length ? calendarYear(ends.at(-1)!) : null;
+    const whose = `${nameOf(id)}'s job`;
+    if (start !== null && end !== null)
+      return [`${whose} runs ${start}–${end}`];
+    if (start !== null) return [`${whose} starts in ${start}`];
+    return end !== null ? [`${whose} ends in ${end}`] : [];
   });
   return parts.length === 0
     ? null
-    : `${parts.join("; ")} — counted in whole years, except a job ending in the retirement year, which counts its months.`;
+    : `${parts.join("; ")} — each job pays only between its first and last day.`;
 }
 
 // --- Contribution account per-profile active-field resolution (concept 4) ---

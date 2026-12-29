@@ -30,7 +30,6 @@ describe("BelowZeroNote", () => {
       taxTypeLabel: "Roth IRA",
       contributionBasis: "-500",
       conversionBasis: "3000",
-      latestConversionYear: "2024",
       belowZero: { contributionBasis: -500 },
     };
     render(

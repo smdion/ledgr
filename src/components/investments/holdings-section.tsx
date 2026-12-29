@@ -248,7 +248,7 @@ function MixBarRow({
           {target !== null && drift !== null ? (
             <>
               {" "}
-              vs {formatPercent(target, 0)} target
+              vs {formatPercent(target, 1)} target
               <Drift drift={drift} outside={outsideBand} />
             </>
           ) : (
@@ -415,14 +415,16 @@ function AllocationCard({ data }: { data: Overview }) {
             <p key={r.assetClassId}>
               {r.name}
               {r.targetPct !== null
-                ? ` (${formatPercent(r.targetPct, 0)} target)`
+                ? ` (${formatPercent(r.targetPct, 1)} target)`
                 : ""}{" "}
               isn&apos;t linked to a fund category, so nothing counts toward it.
             </p>
           ))}
         </div>
       )}
-      {unknown > 0.5 && (
+      {/* Only with a fund to fix. The rest of `unknown` is what a fund's own mix
+          leaves unexplained; the share of money known, above, already says so. */}
+      {unknown > 0.5 && funds.some((f) => !f.holding.facts.composition) && (
         <p className="text-caption text-faint mt-3">
           {formatCurrency(unknown)} isn&apos;t included yet — funds without a
           known mix. Confirm a stand-in or enter their facts above.

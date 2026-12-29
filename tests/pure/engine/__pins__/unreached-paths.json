@@ -47,8 +47,7 @@
        "gate": "age_59_half"
       },
       "penaltyFreeAmount": 600000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     },
     {
@@ -62,8 +61,7 @@
        "kind": "always_available"
       },
       "penaltyFreeAmount": 50000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     }
    ]
@@ -118,8 +116,7 @@
        "gate": "age_59_half"
       },
       "penaltyFreeAmount": 500000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     },
     {
@@ -134,8 +131,7 @@
        "gate": "age_59_half"
       },
       "penaltyFreeAmount": 500000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     }
    ]
@@ -203,8 +199,7 @@
        "gate": "age_59_half"
       },
       "penaltyFreeAmount": 500000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     },
     {
@@ -219,8 +214,7 @@
        "gate": "age_59_half"
       },
       "penaltyFreeAmount": 500000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     },
     {
@@ -234,8 +228,7 @@
        "kind": "no_owner"
       },
       "penaltyFreeAmount": 0,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     }
    ]
@@ -298,8 +291,7 @@
        "gate": "age_59_half"
       },
       "penaltyFreeAmount": 3000000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     },
     {
@@ -314,8 +306,7 @@
        "gate": "age_59_half"
       },
       "penaltyFreeAmount": 3000000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     },
     {
@@ -329,8 +320,7 @@
        "kind": "always_available"
       },
       "penaltyFreeAmount": 500000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     }
    ]
@@ -391,8 +381,7 @@
        "gate": "age_59_half"
       },
       "penaltyFreeAmount": 2264784.83,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     },
     {
@@ -407,8 +396,7 @@
        "gate": "age_59_half"
       },
       "penaltyFreeAmount": 2302660.5,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     },
     {
@@ -422,8 +410,7 @@
        "kind": "always_available"
       },
       "penaltyFreeAmount": 500000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     }
    ]
@@ -468,8 +455,7 @@
        "gate": "age_59_half"
       },
       "penaltyFreeAmount": 2000000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     },
     {
@@ -483,8 +469,7 @@
        "kind": "always_available"
       },
       "penaltyFreeAmount": 1500000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     },
     {
@@ -499,19 +484,12 @@
        "gate": "age_59_half"
       },
       "penaltyFreeAmount": 0,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      },
      "roth": {
       "basisRemaining": 495000,
       "contributionBasisRemaining": 0,
       "conversionBasisRemaining": 495000,
-      "conversionLayers": [
-       {
-        "year": 2026,
-        "amount": 495000
-       }
-      ],
       "basisUncertain": false
      }
     }
@@ -557,14 +535,12 @@
        "basis": 40000
       },
       "penaltyFreeAmount": 40000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      },
      "roth": {
       "basisRemaining": 40000,
       "contributionBasisRemaining": 40000,
       "conversionBasisRemaining": 0,
-      "conversionLayers": [],
       "basisUncertain": false
      }
     },
@@ -578,17 +554,15 @@
       "reason": {
        "kind": "basis_partial",
        "basis": 50000,
-       "growthLocked": 150000
+       "lockedAmount": 150000
       },
       "penaltyFreeAmount": 50000,
-      "penaltyExposedAmount": 150000,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 150000
      },
      "roth": {
       "basisRemaining": 50000,
       "contributionBasisRemaining": 50000,
       "conversionBasisRemaining": 0,
-      "conversionLayers": [],
       "basisUncertain": false
      }
     },
@@ -603,8 +577,7 @@
        "kind": "rule_of_55"
       },
       "penaltyFreeAmount": 300000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     },
     {
@@ -620,8 +593,7 @@
        "currentAge": 52
       },
       "penaltyFreeAmount": 0,
-      "penaltyExposedAmount": 300000,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 300000
      }
     },
     {
@@ -637,8 +609,7 @@
        "currentAge": 54
       },
       "penaltyFreeAmount": 0,
-      "penaltyExposedAmount": 300000,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 300000
      }
     },
     {
@@ -652,8 +623,7 @@
        "kind": "no_owner"
       },
       "penaltyFreeAmount": 400000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     }
    ]
@@ -717,7 +687,6 @@
     "withdrawal": 41666.67,
     "taxCost": 0,
     "unmetNeed": 0,
-    "spendingCut": 0,
     "pay": 0,
     "ssIncome": 0,
     "contributions": 0,
@@ -786,8 +755,7 @@
        "currentAge": 50
       },
       "penaltyFreeAmount": 0,
-      "penaltyExposedAmount": 200000,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 200000
      }
     },
     {
@@ -801,8 +769,7 @@
        "kind": "always_available"
       },
       "penaltyFreeAmount": 300000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     }
    ]
@@ -822,7 +789,6 @@
     "withdrawal": 52083.34,
     "taxCost": 10416.67,
     "unmetNeed": 0,
-    "spendingCut": 0,
     "pay": 0,
     "ssIncome": 0,
     "contributions": 0,
@@ -889,8 +855,7 @@
        "kind": "no_owner"
       },
       "penaltyFreeAmount": 200000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     },
     {
@@ -904,8 +869,7 @@
        "kind": "always_available"
       },
       "penaltyFreeAmount": 300000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     }
    ]
@@ -959,8 +923,7 @@
        "gate": "age_59_half"
       },
       "penaltyFreeAmount": 500000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     },
     {
@@ -975,8 +938,7 @@
        "gate": "age_59_half"
       },
       "penaltyFreeAmount": 500000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     }
    ]
@@ -1038,8 +1000,7 @@
        "gate": "age_59_half"
       },
       "penaltyFreeAmount": 500000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     },
     {
@@ -1054,8 +1015,7 @@
        "gate": "age_59_half"
       },
       "penaltyFreeAmount": 500000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     },
     {
@@ -1069,8 +1029,7 @@
        "kind": "no_owner"
       },
       "penaltyFreeAmount": 0,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
+      "penaltyExposedAmount": 0
      }
     }
    ]

@@ -27,8 +27,6 @@ type CoastFireProbeResult = {
   probeAge: number;
   successRate: number;
   passes: boolean;
-  penaltyAvoidedShortfallRate: number;
-  medianPenaltyAvoidedShortfallPV: number;
   confidenceThreshold: number;
   mcResult: ReturnType<typeof calculateMonteCarlo>;
 };
@@ -84,8 +82,6 @@ export async function computeCoastFireProbe(
     probeAge: input.probeAge,
     successRate: mcResult.successRate,
     passes: simulatedCoastFirePasses(mcResult, SIMULATION_CONFIDENCE_THRESHOLD),
-    penaltyAvoidedShortfallRate: mcResult.penaltyAvoidedShortfallRate,
-    medianPenaltyAvoidedShortfallPV: mcResult.medianPenaltyAvoidedShortfallPV,
     confidenceThreshold: SIMULATION_CONFIDENCE_THRESHOLD,
     mcResult,
   };

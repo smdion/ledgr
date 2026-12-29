@@ -19,6 +19,7 @@ import type {
 } from "./types";
 import { buildSettingsPatch } from "./settings-patch";
 import { raiseRateField, raiseRateLabel } from "./helpers";
+import { FollowInflationButton } from "./raise-control";
 
 type Props = {
   settings: Settings;
@@ -30,15 +31,15 @@ type Props = {
    *  (totalComp, includes bonus) as combinedSalary itself — the per-person
    *  lines always sum to the displayed total. */
   salaryByPerson?: Record<number, number>;
-  /** Per-person settings — present when the household has more than one
-   *  person. When set (length > 1), "Pre-Retirement Raise" renders one
-   *  control per person instead of a single household control. */
-  perPersonSettings?: PerPersonSettings;
+  /** Each person's settings: one "Pre-Retirement Raise" control per person, named when there
+   *  are more than one. */
+  perPersonSettings: PerPersonSettings;
   upsertSettings: UpsertSettingsMutation;
-  handleSettingPercentUpdate: (field: string, wholePercent: string) => void;
-  /** Per-person "Pre-Retirement Raise" writer; `wholePercent` is a whole-number string ("3")
-   *  that the handler converts to a decimal. Required when `perPersonSettings` has 2+ entries. */
-  handlePerPersonRaiseRate?: (personId: number, wholePercent: string) => void;
+  /** Writes a person's raise: `wholePercent` as typed ("3"), or null to follow inflation. */
+  handlePerPersonRaiseRate: (
+    personId: number,
+    wholePercent: string | null,
+  ) => void;
   contributionProfiles: ContributionProfile[];
   contributionProfileId: number | null;
   setContributionProfileId: (id: number | null) => void;
@@ -57,7 +58,6 @@ export function IncomeSection({
   people,
   salaryByPerson,
   upsertSettings,
-  handleSettingPercentUpdate,
   handlePerPersonRaiseRate,
   contributionProfiles,
   contributionProfileId,
@@ -90,49 +90,34 @@ export function IncomeSection({
             </span>
           </div>
         </div>
-        {perPersonSettings && perPersonSettings.length > 1 ? (
-          perPersonSettings.map((ps) => (
-            <div key={ps.personId}>
-              <span className="text-muted">
-                {ps.name}&apos;s Pre-Retirement Raise
-                {ps.personId === perPersonSettings[0]!.personId && (
-                  <HelpTip text={INCOME_TIPS.personRaise} />
-                )}
-              </span>
-              <div className="font-medium">
-                <InlineEdit
-                  min={-100}
-                  value={raiseRateField(ps.salaryAnnualIncrease)}
-                  onSave={(v) => handlePerPersonRaiseRate?.(ps.personId, v)}
-                  formatDisplay={raiseRateLabel}
-                  type="number"
-                  className="text-sm"
-                  isEditable={isEditable}
-                />
-              </div>
-            </div>
-          ))
-        ) : (
-          <div>
+        {perPersonSettings?.map((ps, i) => (
+          <div key={ps.personId}>
             <span className="text-muted">
+              {perPersonSettings.length > 1 && <>{ps.name}&apos;s </>}
               Pre-Retirement Raise
-              <HelpTip text={INCOME_TIPS.raise} />
+              {i === 0 && <HelpTip text={INCOME_TIPS.raise} />}
             </span>
             <div className="font-medium">
               <InlineEdit
                 min={-100}
-                value={raiseRateField(settings.salaryAnnualIncrease)}
-                onSave={(v) =>
-                  handleSettingPercentUpdate("salaryAnnualIncrease", v)
+                value={raiseRateField(ps.salaryAnnualIncrease)}
+                onSave={(v) => handlePerPersonRaiseRate(ps.personId, v)}
+                formatDisplay={(v) =>
+                  raiseRateLabel(v, settings.annualInflation)
                 }
-                formatDisplay={raiseRateLabel}
                 type="number"
                 className="text-sm"
                 isEditable={isEditable}
               />
+              <FollowInflationButton
+                raise={ps.salaryAnnualIncrease}
+                onClear={() => handlePerPersonRaiseRate(ps.personId, null)}
+                editable={isEditable}
+                className="ml-1"
+              />
             </div>
           </div>
-        )}
+        ))}
         <div>
           <span className="text-muted">
             Salary Cap

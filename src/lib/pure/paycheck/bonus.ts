@@ -127,12 +127,13 @@ export function calculateBonus(
     const cap = ca.ficaExemptAnnualCap;
     if (cap === null) return 0;
     if (!isPreTax(ca.taxTreatment)) return 0;
+    const fromBonus = bonusCheckContribution(ca, bonusGross);
+    // All of it is out when there is no cap, or nothing when the bonus check takes none:
+    // neither needs the checks counted.
+    if (cap === Infinity || fromBonus === 0) return fromBonus;
     const checks = moneyCarryingChecks(ca, input); // the regular checks it covers
     const capLeft = cap - regularFicaExemptPerPeriod(ca, input) * checks;
-    return Math.min(
-      bonusCheckContribution(ca, bonusGross),
-      Math.max(0, capLeft),
-    );
+    return Math.min(fromBonus, Math.max(0, capLeft));
   });
   const bonusFicaWages = Math.max(0, bonusGross - bonusFicaExempt);
   const ssCapRoom = Math.max(

@@ -18,6 +18,7 @@ import { CeilingOptions } from "@/components/retirement/sections/rate-options";
 import { ceilingTip } from "@/lib/config/display-labels/bracket-ceiling";
 import {
   monthlyBenefitLabel,
+  monthlyBenefitPatch,
   rothTargetOf,
 } from "@/components/retirement/sections/helpers";
 import { InflationChip } from "@/components/retirement/sections/inflation-chip";
@@ -65,7 +66,7 @@ const bandPeople = (settings: Settings, perPerson: PerPersonSettings) =>
           retirementAge: settings.ownRetirementAge,
           endAge: settings.ownEndAge,
           ssStartAge: settings.ssStartAge,
-          socialSecurityMonthly: settings.socialSecurityMonthly,
+          socialSecurityPia: settings.socialSecurityPia,
         },
       ];
 
@@ -181,15 +182,15 @@ export function ProfileSettingsBand({
               tip={PROFILE_PANEL_LABELS.tips.socialSecurity}
             >
               <ChipEdit
-                value={p.socialSecurityMonthly ?? ""}
+                value={p.socialSecurityPia ?? ""}
                 onSave={(v) => {
-                  const n = parseFloat(v);
-                  if (isNaN(n) || n < 0) return;
-                  upsertPerson.mutate({
-                    profileId,
-                    personId: p.personId,
-                    socialSecurityMonthly: String(n),
-                  });
+                  const patch = monthlyBenefitPatch(v);
+                  if (patch)
+                    upsertPerson.mutate({
+                      profileId,
+                      personId: p.personId,
+                      ...patch,
+                    });
                 }}
                 formatDisplay={monthlyBenefitLabel}
                 type="number"

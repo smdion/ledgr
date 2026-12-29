@@ -5,6 +5,7 @@
  */
 import type { InvestmentTransactionKind } from "@/lib/config/enum-values";
 import { roundToCents } from "@/lib/utils/math";
+import type { YearPlan } from "@/lib/pure/contributions/yearly-amounts-left";
 import type { YearPart } from "./planned-since";
 
 export type FlowRow = {
@@ -30,8 +31,6 @@ type FlowTotals = {
   unmatchedTransfers: number;
   /** Traditional → Roth conversions received (part of `rollovers`). */
   conversionsIn: number;
-  /** Tax year of the latest conversion received, if any. */
-  latestConversionYear: number | null;
   count: number;
 };
 
@@ -68,7 +67,6 @@ const ZERO: FlowTotals = {
   transfersOut: 0,
   unmatchedTransfers: 0,
   conversionsIn: 0,
-  latestConversionYear: null,
   count: 0,
 };
 
@@ -88,14 +86,7 @@ function addRow(t: FlowTotals, r: FlowRow, sign: 1 | -1) {
       t.rollovers += amount;
       if (r.amount < 0) t.transfersOut -= amount;
       if (!r.transfer) t.unmatchedTransfers += amount;
-      if (r.transfer?.conversion && r.amount > 0) {
-        t.conversionsIn += amount;
-        if (sign > 0)
-          t.latestConversionYear = Math.max(
-            t.latestConversionYear ?? 0,
-            Number(r.posted.slice(0, 4)),
-          );
-      }
+      if (r.transfer?.conversion && r.amount > 0) t.conversionsIn += amount;
       break;
     default:
       return; // dividends, interest, trades… stay inside the account
@@ -358,8 +349,10 @@ export function estimateFromPaycheck(
 /** An account's mix in total and per person whose paycheck feeds it. */
 export type AccountContributionMix = ContributionMix & {
   byPerson: Map<number, ContributionMix>;
-  /** Of the year's plan (employee + employer), what's still to come after today. */
+  /** Of the year's plan (employee + employer), what's still to come after today on a schedule. */
   remainingThisYear: number;
+  /** What its once-a-year amounts still bring is read off these (yearlyAmountsLeft). */
+  yearPlans: readonly YearPlan[];
   /** The year's plan contribution by contribution (plannedSince reads them). */
   yearParts: YearPart[];
   /** One contribution's worth of the plan (a paycheck, or a month) — the pace allowance. */

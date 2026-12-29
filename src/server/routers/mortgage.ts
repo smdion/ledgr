@@ -51,7 +51,6 @@ const mortgageExtraPaymentInput = z.object({
   startDate: z.string().nullable().optional(),
   endDate: z.string().nullable().optional(),
   amount: zDecimal,
-  isActual: z.boolean().default(false),
   notes: z.string().nullable().optional(),
 });
 

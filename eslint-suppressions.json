@@ -268,7 +268,7 @@
       "count": 2
     },
     "ratchet/no-raw-input": {
-      "count": 4
+      "count": 3
     }
   },
   "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis.tsx": {
@@ -278,7 +278,7 @@
   },
   "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-groups.tsx": {
     "ratchet/no-raw-input": {
-      "count": 3
+      "count": 2
     }
   },
   "src/app/(dashboard)/tax-buckets/tax-buckets-sections.tsx": {
@@ -530,9 +530,6 @@
     },
     "ratchet/no-raw-button": {
       "count": 10
-    },
-    "ratchet/no-raw-input": {
-      "count": 1
     },
     "ratchet/no-string-closed-set-field": {
       "count": 6
@@ -1065,7 +1062,7 @@
       "count": 3
     },
     "ratchet/no-raw-input": {
-      "count": 3
+      "count": 2
     }
   },
   "src/components/performance/update-performance-form.tsx": {
@@ -1125,22 +1122,6 @@
   "src/components/portfolio/portfolio-chart.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 3
-    }
-  },
-  "src/components/portfolio/portfolio-quick-look-stats.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 6
-    },
-    "ratchet/no-guarded-division": {
-      "count": 1
-    }
-  },
-  "src/components/portfolio/portfolio-quick-look.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 6
-    },
-    "ratchet/no-lint-violation-ok": {
-      "count": 2
     }
   },
   "src/components/portfolio/snapshot-draft.ts": {
@@ -1518,12 +1499,12 @@
   },
   "src/components/retirement-projection/table/projection-table-accum-balances.model.ts": {
     "ratchet/no-abbreviation": {
-      "count": 3
+      "count": 2
     }
   },
   "src/components/retirement-projection/table/projection-table-accum-contributions.model.ts": {
     "ratchet/no-abbreviation": {
-      "count": 4
+      "count": 3
     }
   },
   "src/components/retirement-projection/table/projection-table-accum-row.model.ts": {
@@ -1533,10 +1514,7 @@
   },
   "src/components/retirement-projection/table/projection-table-accum-row.tsx": {
     "ratchet/no-abbreviation": {
-      "count": 12
-    },
-    "ratchet/no-config-reach-through": {
-      "count": 1
+      "count": 9
     }
   },
   "src/components/retirement-projection/table/projection-table-contrib-methodology.tsx": {
@@ -1568,10 +1546,10 @@
   },
   "src/components/retirement-projection/table/projection-table-decum-row.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 9
+      "count": 7
     },
     "ratchet/no-abbreviation": {
-      "count": 11
+      "count": 10
     }
   },
   "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": {
@@ -2508,9 +2486,6 @@
     },
     "ratchet/no-abbreviation": {
       "count": 3
-    },
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
     }
   },
   "src/lib/pure/accounts/tax-buckets/tax-buckets.ts": {
@@ -2675,7 +2650,7 @@
   },
   "src/lib/pure/contributions/category-totals.ts": {
     "ratchet/no-abbreviation": {
-      "count": 9
+      "count": 6
     }
   },
   "src/lib/pure/contributions/contribution-caps.ts": {
@@ -2792,7 +2767,7 @@
       "count": 6
     },
     "ratchet/no-abbreviation": {
-      "count": 12
+      "count": 10
     },
     "ratchet/no-guarded-division": {
       "count": 1
@@ -2879,7 +2854,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 4
+      "count": 3
     },
     "ratchet/no-unregistered-fallback": {
       "count": 4
@@ -2901,11 +2876,6 @@
       "count": 2
     }
   },
-  "src/lib/pure/engine/expense-endings.ts": {
-    "ratchet/no-guarded-division": {
-      "count": 1
-    }
-  },
   "src/lib/pure/engine/gap-year-draw.ts": {
     "ratchet/no-abbreviation": {
       "count": 5
@@ -2913,10 +2883,7 @@
   },
   "src/lib/pure/engine/individual-accounts/contributions.ts": {
     "ratchet/no-abbreviation": {
-      "count": 25
-    },
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
+      "count": 19
     }
   },
   "src/lib/pure/engine/individual-accounts/draw-parts.ts": {
@@ -2967,7 +2934,7 @@
   },
   "src/lib/pure/engine/projection-year-handlers/contribution-credits.ts": {
     "ratchet/no-abbreviation": {
-      "count": 15
+      "count": 13
     },
     "ratchet/no-unregistered-fallback": {
       "count": 2
@@ -3047,7 +3014,7 @@
   },
   "src/lib/pure/engine/projection-year-handlers/state.ts": {
     "ratchet/no-abbreviation": {
-      "count": 4
+      "count": 3
     }
   },
   "src/lib/pure/engine/projection-year-handlers/tax-year-settlement.ts": {
@@ -3057,7 +3024,7 @@
   },
   "src/lib/pure/engine/projection-year-handlers/types.ts": {
     "ratchet/no-abbreviation": {
-      "count": 7
+      "count": 6
     }
   },
   "src/lib/pure/engine/projection-year-handlers/year-draws.ts": {
@@ -3164,17 +3131,11 @@
     }
   },
   "src/lib/pure/engine/types/contribution-spec.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 1
-    },
     "ratchet/no-string-closed-set-field": {
       "count": 1
     }
   },
   "src/lib/pure/engine/types/projection-result.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 1
-    },
     "ratchet/no-string-closed-set-field": {
       "count": 2
     }
@@ -3270,24 +3231,11 @@
       "count": 1
     }
   },
-  "src/lib/pure/investments/fill-suggestions.ts": {
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
-    }
-  },
-  "src/lib/pure/investments/finalize-year.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 2
-    }
-  },
   "src/lib/pure/investments/flow-suggestions.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
     "ratchet/no-guarded-division": {
-      "count": 1
-    },
-    "ratchet/no-unregistered-fallback": {
       "count": 1
     }
   },
@@ -3432,11 +3380,6 @@
       "count": 3
     }
   },
-  "src/lib/pure/retirement/plan-outcome.ts": {
-    "ratchet/no-unregistered-fallback": {
-      "count": 2
-    }
-  },
   "src/lib/pure/retirement/relocation-move.ts": {
     "ratchet/no-unregistered-fallback": {
       "count": 1
@@ -3452,7 +3395,7 @@
       "count": 1
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 9
+      "count": 8
     }
   },
   "src/lib/pure/retirement/rmd-excess-target.ts": {
@@ -3501,7 +3444,7 @@
   },
   "src/lib/pure/simulation/trial-run.ts": {
     "ratchet/no-unregistered-fallback": {
-      "count": 3
+      "count": 2
     }
   },
   "src/lib/pure/sync/budget-preview.ts": {
@@ -3781,11 +3724,6 @@
       "count": 3
     },
     "ratchet/no-string-closed-set-field": {
-      "count": 2
-    }
-  },
-  "src/server/routers/performance/accounts.ts": {
-    "ratchet/no-abbreviation": {
       "count": 2
     }
   },
@@ -4076,9 +4014,6 @@
     }
   },
   "src/server/services/performance/performance-edit.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    },
     "ratchet/no-abbreviation": {
       "count": 1
     },
@@ -4121,11 +4056,6 @@
       "count": 2
     }
   },
-  "src/server/services/projection/engine-payload/age-steps.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 3
-    }
-  },
   "src/server/services/projection/engine-payload/budget-expenses.ts": {
     "ratchet/no-abbreviation": {
       "count": 4
@@ -4136,7 +4066,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 22
+      "count": 19
     }
   },
   "src/server/services/projection/engine-payload/display.ts": {
@@ -4154,7 +4084,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 4
+      "count": 3
     }
   },
   "src/server/services/projection/engine-payload/load.ts": {

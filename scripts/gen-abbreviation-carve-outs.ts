@@ -6,8 +6,7 @@
  * schema, json-schemas.ts, profile-fields.ts, the settings and browser-storage
  * keys, the tax-data file schema), an external API's schema, or a key of a
  * router response (any key `RouterOutputs` reaches, read with the type
- * checker, and the pinned ones in tests/baseline/__baseline__). Renaming one
- * changes a shape, so the sweep leaves it.
+ * checker). Renaming one changes a shape, so the sweep leaves it.
  *
  * Usage:  npx tsx scripts/gen-abbreviation-carve-outs.ts          (rewrite)
  *         npx tsx scripts/gen-abbreviation-carve-outs.ts --check  (exit 1 if stale)
@@ -34,7 +33,6 @@ const SHAPE_FILES = [
   "src/lib/simplefin/schemas.ts",
   "src/lib/tiingo/schemas.ts",
 ];
-const RESPONSE_DIR = "tests/baseline/__baseline__";
 const TRPC_FILE = "src/lib/trpc.ts";
 const NAME = /^[A-Za-z_$][\w$]*$/;
 
@@ -67,16 +65,6 @@ function shapeNames(file: string, out: Set<string>): void {
     ts.forEachChild(node, visit);
   };
   visit(sf);
-}
-
-/** Every object key in a JSON value. */
-function jsonKeys(value: unknown, out: Set<string>): void {
-  if (Array.isArray(value)) for (const v of value) jsonKeys(v, out);
-  else if (value !== null && typeof value === "object")
-    for (const [k, v] of Object.entries(value)) {
-      out.add(k);
-      jsonKeys(v, out);
-    }
 }
 
 /** Every key a router's output type reaches, declared under `src/`. */
@@ -151,12 +139,10 @@ function storedKeys(root = ROOT): Set<string> {
 /**
  * Every stored, external and response key of the tree at `root`, for the
  * carve-out list. Response keys are every key a router's output type
- * reaches, not only the ones a baseline pin happens to hold.
+ * reaches.
  */
 export function storedAndResponseKeys(root = ROOT): Set<string> {
   const names = storedKeys(root);
-  for (const file of filesIn(root, RESPONSE_DIR, /\.json$/))
-    jsonKeys(JSON.parse(fs.readFileSync(file, "utf8")), names);
   for (const name of routerOutputKeys(root)) names.add(name);
   return new Set([...names].filter((n) => NAME.test(n)));
 }

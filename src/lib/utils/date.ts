@@ -45,6 +45,20 @@ export function calendarMonth(date: string): number {
   return Number(date.slice(5, 7));
 }
 
+/** The day of the month of a YYYY-MM-DD date, read from the text as `calendarYear` reads the
+ *  year. */
+export function calendarDayOfMonth(date: string): number {
+  return Number(date.slice(8, 10));
+}
+
+/** How many days a month (1–12) has. Arithmetic, not a `Date`: a Simulation asks it for each
+ *  job's dates in every working year of every trial. */
+export function daysInMonth(year: number, month: number): number {
+  if (month === 2)
+    return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 29 : 28;
+  return month === 4 || month === 6 || month === 9 || month === 11 ? 30 : 31;
+}
+
 /**
  * Parse a bare date-only string as LOCAL midnight (as UTC it reads as the prior
  * day behind UTC); a value with a "T" time part or a Date passes through unchanged.

@@ -3,6 +3,7 @@
  */
 import { seedBrokerageBasis } from "../brokerage-basis";
 import { noteHeldParts } from "../balance-deduction";
+import { growingBudget } from "../expense-endings";
 import { scopedBalances } from "../balance-utils";
 import { computeNonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import type { ProjectionInput } from "../types/projection-result";
@@ -14,7 +15,7 @@ import { initRothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { RothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 import { yearEndTradByPart } from "./helpers";
-import { startingSalary } from "./year-salary";
+import { startingPay } from "./year-salary";
 
 /**
  * Initialize mutable projection state from input and context.
@@ -35,7 +36,6 @@ export function buildProjectionState(
   const activeEmployerMatchRateByCategory = input.employerMatchRateByCategory;
   const activeBaseYearContributions = input.baseYearContributions;
   const activeBaseYearEmployerMatch = input.baseYearEmployerMatch;
-  const activeEmployerMatchByParentCat = input.employerMatchByParentCat;
 
   // Running balances: the per-category balances and the tax buckets the
   // opening parts hold (the one starting input).
@@ -81,7 +81,11 @@ export function buildProjectionState(
     ctx.indKey,
   );
 
-  const starting = startingSalary(ctx);
+  const growing = growingBudget(
+    input.annualExpenses,
+    input.expenseEndings,
+    "accumulation",
+  );
 
   return {
     balances,
@@ -92,11 +96,11 @@ export function buildProjectionState(
     ).retirementBalance,
     priorYearEndTradBalance,
     priorYearEndTradByPart,
-    projectedSalary: starting.salary,
+    pay: startingPay(ctx),
     projectedExpenses: input.annualExpenses,
     budgetOnlyExpenses: input.annualExpenses,
+    growing: { spending: growing, budget: growing },
     portfolioWithdrawal: null,
-    projectedSalaryByPerson: starting.byPerson,
     lastPaidYears: new Map(),
     indBalance,
     indBasis,
@@ -107,7 +111,6 @@ export function buildProjectionState(
     activeEmployerMatchRateByCategory,
     activeBaseYearContributions,
     activeBaseYearEmployerMatch,
-    activeEmployerMatchByParentCat,
     accumulationDefaults,
     spendingState,
     taxYears: new Map(),

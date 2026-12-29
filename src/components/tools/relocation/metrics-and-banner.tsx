@@ -13,6 +13,7 @@ import {
 } from "@/lib/utils/format";
 import type { RelocationNote } from "@/lib/config/relocation-reasons";
 import {
+  MOVE_PROBLEM_TEXT,
   RELOCATION_METRIC_TIPS,
   relocationReasonText,
 } from "@/lib/config/display-labels/relocation";
@@ -151,7 +152,7 @@ function BlendedBanner({
 }) {
   const blendedBalance = blended.balanceAtRetirement;
 
-  if (blended.succeeds) {
+  if (blended.problem === null) {
     return (
       <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm">
         <span className="font-semibold text-green-800">
@@ -174,18 +175,18 @@ function BlendedBanner({
     );
   }
 
+  const { what, help } = MOVE_PROBLEM_TEXT[blended.problem];
   return (
     <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
       <span className="font-semibold text-amber-800">
         Move in {moveYear} falls short:
       </span>{" "}
       <span className="text-amber-700">
-        On the relocation budget from {moveYear}, your money runs out or a
-        year&apos;s spending goes unmet.
+        On the relocation budget from {moveYear}, {what}
         {engineResult.earliestRelocateYear != null &&
         engineResult.earliestRelocateYear > moveYear
           ? ` The earliest viable move year is ${engineResult.earliestRelocateYear}.`
-          : " Spend less, save more, or retire later."}
+          : ` ${help}`}
       </span>
     </div>
   );
@@ -251,8 +252,10 @@ function RecommendationBanner({
     <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
       <span className="font-semibold text-amber-800">Warning:</span>{" "}
       <span className="text-amber-700">
-        On the relocation budget, your money runs out or a year&apos;s spending
-        goes unmet. Spend less, save more, or retire later.
+        No move year works. On the relocation budget, your money runs out, a
+        year&apos;s spending goes unmet, or a large purchase or your living
+        costs take locked retirement money. Spend less, save more, or retire
+        later.
       </span>
     </div>
   );

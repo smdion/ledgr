@@ -127,8 +127,25 @@ describe("the retirement person-values tag", () => {
   it("a backup from before the tag restores converted, without the columns", () => {
     const before = TAGS[TAGS.indexOf(TAG) - 1]!;
     const { tables } = transformBackupToCurrentSchema(backup(), before, TAG);
-    expect(values(tables)).toEqual(PERSON_ROWS.map((c) => c.after));
-    expect(added(tables)).toEqual(ADDED);
+    // The v0.12.2 tag then turns each amount into the full-age amount that pays it.
+    const restored = PERSON_ROWS.map((c) => {
+      const r = personRowsOf(tables).find((p) => p["id"] === c.id)!;
+      return { pia: r["social_security_pia"], start: r["ss_start_age"] };
+    });
+    expect(restored.map((r) => r.start)).toEqual(
+      PERSON_ROWS.map((c) => c.after.start),
+    );
+    // Full retirement age 67: ÷ 1 at 67, ÷ 1.24 at 70, ÷ 0.933333 at 66.
+    expect(restored.map((r) => r.pia ?? null)).toEqual([
+      "1800.00",
+      "2096.77",
+      null,
+      null,
+      "2142.86",
+    ]);
+    expect(added(tables)).toEqual(ADDED.map((r) => ({ ...r, ss: undefined })));
+    for (const row of personRowsOf(tables))
+      expect(row).not.toHaveProperty("social_security_monthly");
     for (const row of tables["retirement_settings"]!)
       for (const column of COLUMNS) expect(row).not.toHaveProperty(column);
   });

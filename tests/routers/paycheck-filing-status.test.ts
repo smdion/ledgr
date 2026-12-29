@@ -73,7 +73,6 @@ describe("paycheck: the household's filing status", () => {
       endAge: 95,
       returnAfterRetirement: "0.06",
       annualInflation: "0.03",
-      salaryAnnualIncrease: "0.03",
       filingStatus: "MFJ",
     });
     const s = await ctx.caller.paycheck.computeSummary();
@@ -156,7 +155,6 @@ describe("a Retirement Profile's filing status: Auto, saves, the fallback", () =
     endAge: 95,
     returnAfterRetirement: "0.06",
     annualInflation: "0.03",
-    salaryAnnualIncrease: "0.03",
   };
   const stored = () =>
     ctx.db

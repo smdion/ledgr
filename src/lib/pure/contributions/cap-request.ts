@@ -314,7 +314,7 @@ export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
 }
 
 /** A row's split-year share: its job's checks to its earner's last day, or to its own end when
- *  `ownEnds` and earlier (none: 0). Undefined with no job's schedule: it runs on work months. */
+ *  earlier (none: 0). Undefined with no job's schedule: it runs on work months. */
 export function splitYearShare(
   row: Parameters<typeof rowPaySchedule>[0],
   split: SplitYear,
@@ -322,7 +322,7 @@ export function splitYearShare(
   const job = partYearJob(row, split.jobs, split.year);
   if (!job?.payPeriod) return undefined;
   const workedTo = split.lastDays[job.personId];
-  const ownEnd = split.ownEnds && job.endDate ? dayOf(job.endDate) : undefined;
+  const ownEnd = job.endDate ? dayOf(job.endDate) : undefined;
   const lastDay = workedTo && ownEnd && ownEnd < workedTo ? ownEnd : workedTo;
   if (!lastDay) return 0;
   const yearEnd = payCalendarDayOf(`${split.year}-12-31`);

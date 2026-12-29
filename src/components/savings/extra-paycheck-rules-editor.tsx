@@ -326,7 +326,8 @@ function ExtraPaycheckJobPanel({
   if (!job.anchorPayDate) {
     return (
       <div className="py-2 text-xs text-amber-600">
-        Set an anchor pay date on this job to enable extra paycheck routing.
+        Set &ldquo;A known payday&rdquo; for this job under Profiles → Salary
+        Profiles to enable extra paycheck routing.
       </div>
     );
   }

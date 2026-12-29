@@ -131,6 +131,9 @@ function filteredYearRowsOf(
       (r) =>
         r.year === row.year && r.category === matchedCategory && r.isFinalized,
     );
+    const nothingTyped = annualRows.some(
+      (r) => r.year === row.year && r.nothingTyped,
+    );
     if (!stored) {
       const accounts = data.accountRows.filter(
         (r) =>
@@ -138,7 +141,8 @@ function filteredYearRowsOf(
           r.performanceAccountId !== null &&
           selectedAccountIds.has(r.performanceAccountId),
       );
-      return { ...row, accounts };
+      const returnPct = nothingTyped ? null : row.returnPct;
+      return { ...row, returnPct, nothingTyped, accounts };
     }
     return {
       year: row.year,
@@ -151,6 +155,7 @@ function filteredYearRowsOf(
       fees: stored.fees,
       rollovers: stored.rollovers,
       returnPct: stored.annualReturnPct,
+      nothingTyped,
     };
   });
 }
@@ -298,7 +303,11 @@ export function FilteredPerformance({
           chained={chainReturns(filteredYearRows.map(linkableRollupReturn))}
           totalYears={effectiveYearRange.end - effectiveYearRange.start + 1}
           endingBalance={filteredYearRows.at(-1)?.endBal ?? 0}
-          totalGainLoss={filteredYearRows.reduce((s, r) => s + r.gainLoss, 0)}
+          totalGainLoss={
+            filteredYearRows.every((r) => r.nothingTyped)
+              ? null
+              : filteredYearRows.reduce((s, r) => s + r.gainLoss, 0)
+          }
         />
       )}
 

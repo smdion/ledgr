@@ -6,6 +6,7 @@ import { formatTrimmedPercent } from "@/lib/utils/percent";
 import { NO_PAY_THIS_YEAR } from "@/lib/config/contribution-resolution-labels";
 import type {
   LargePurchaseReadField,
+  MoveProblem,
   RelocationReason,
   RelocationSide,
   YearAdjustmentGap,
@@ -128,6 +129,26 @@ export function relocationReasonText(reason: RelocationReason): string {
       return largePurchaseNoTermNote(reason.name, reason.year);
   }
 }
+
+/** The move year banner's words for a move that doesn't work: what goes wrong on the relocation
+ *  budget, and what would help when no later year works either. */
+export const MOVE_PROBLEM_TEXT: Record<
+  MoveProblem,
+  { what: string; help: string }
+> = {
+  "plan-fails": {
+    what: "your money runs out or a year's spending goes unmet.",
+    help: "Spend less, save more, or retire later.",
+  },
+  "purchase-draws-locked-money": {
+    what: "a large purchase takes locked retirement money, with an early-withdrawal penalty.",
+    help: "Put less cash into the purchase, or save more outside locked accounts.",
+  },
+  "living-costs-draw-locked-money": {
+    what: "living costs after the move take locked retirement money, with an early-withdrawal penalty.",
+    help: "Spend less after the move, or save more outside locked accounts.",
+  },
+};
 
 /** The relocation tool's budget and contribution picker tips. */
 export const RELOCATION_PICKER_TIPS = {

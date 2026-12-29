@@ -192,20 +192,18 @@ list in the change that makes it true.
 - **One calculation per figure** is broken in four places: "money in so far this year" has ten readings; income tax
   is reached three ways that agree; Performance totals are stored and also rebuilt; the plan and the Simulation
   grow at different rates.
-- **Coverage.** The child tax credit, the Traditional IRA deduction, a home with no mortgage and twice-a-month pay
-  on the 15th and last day are not built. HSA withdrawals are still taxed as non-medical. Code still exists for
-  several "not covered" items. Eight of them have no "not covered" line yet, and the lines show on the Retirement
+- **Coverage.** The child tax credit and a home with no mortgage are not built. HSA withdrawals are still
+  taxed as non-medical. Code still exists for
+  several "not covered" items. Seven of them have no "not covered" line yet, and the lines show on the Retirement
   page only.
-- **Defaults.** A blank Social Security amount counts as $0; a blank raise counts as none; a new brokerage account
-  defaults to Portfolio money; an unset filing status is taxed as Single.
+- **Defaults.** A blank Social Security amount counts as $0; a new brokerage account defaults to Portfolio
+  money; an unset filing status is taxed as Single.
 - **Missing is missing.** About 40 places on pages still show $0 for a missing figure.
 - **Bad data stops.** Stored data is still read leniently, with notes, until the bridge release.
 - **A tax year is whole.** A hand-edited year can still lack a figure.
 - **Store what was typed.** Performance keeps about 36 saved copies and totals. Home value is stored on a loan.
 - **Every profile is its own world.** Lump sums, routing and salary changes by year are still household-wide.
-- **The Projection.** It follows one job per person, read against the latest snapshot's date. Before withdrawals
-  start, a year draws for spending only in one shape. The employer match is pooled and spread by balance. One-person
-  and two-person households use different input fields.
+- **The Projection.** One-person and two-person households use different input fields.
 - **Levers.** The removed and combined levers listed in DECISIONS.md are still on screen.
 - **Money Guy.** The growth rate still falls each year, and Net Worth still shows Ledgr's own Wealth
   Score beside Money Guy's.
@@ -223,4 +221,4 @@ list in the change that makes it true.
   A few reads have no full order, so the two databases can list rows differently. A mortgage payment counts from
   12:00 UTC on its day. A stored figure this version can't read, or a negative balance, counts as $0 with a note.
 - **Old data.** Converters and readers for every version back to the first are still in the code until the stop.
-- **Tests.** Most tests record whole responses. No test follows a household from typing to the answer.
+- **Tests.** No test follows a household from typing to the answer.

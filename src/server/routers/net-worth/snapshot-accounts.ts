@@ -132,7 +132,12 @@ export const snapshotAccountProcedures = {
 
         const allRows = await getSnapshotRows(tx, snap.id);
 
-        return refreshSnapshotYearDerivatives(tx, snap.snapshotDate, allRows);
+        return refreshSnapshotYearDerivatives(
+          tx,
+          snap.snapshotDate,
+          allRows,
+          ctx.scope.today,
+        );
       });
 
       // No budget-API resync here (slow, rate-limited, non-atomic per edit): the
@@ -222,7 +227,12 @@ export const snapshotAccountProcedures = {
         // The year's ending balances follow the snapshot, same shared
         // path as create/updateAccount.
         const allRows = await getSnapshotRows(tx, snap.id);
-        await refreshSnapshotYearDerivatives(tx, snap.snapshotDate, allRows);
+        await refreshSnapshotYearDerivatives(
+          tx,
+          snap.snapshotDate,
+          allRows,
+          ctx.scope.today,
+        );
         return inserted!;
       });
       return row;

@@ -25,7 +25,7 @@ import { OtherJobsNotes } from "@/components/taxes/other-jobs-note";
 
 /** Built at render time so privacy mode masks its dollars. */
 const notCounted = () =>
-  `Not counted: bank/HYSA interest, gains from selling investments, RSU/ESPP and other pay outside salary and bonus, traditional IRA deductions. Married filing separately isn't modelled: its Roth IRA phase-out is ${formatCurrency(ROTH_IRA_MFS_PHASEOUT.start, 0)}–${formatCurrency(ROTH_IRA_MFS_PHASEOUT.end, 0)}.`;
+  `Not counted: bank/HYSA interest, gains from selling investments, and pay you haven't entered, such as RSU or ESPP income. Married filing separately isn't modelled: its Roth IRA phase-out is ${formatCurrency(ROTH_IRA_MFS_PHASEOUT.start, 0)}–${formatCurrency(ROTH_IRA_MFS_PHASEOUT.end, 0)}.`;
 
 /** `summary`: the page's paycheck summary. The Roth IRA view reads its year,
  *  the wage AGI its household tax, and a second current job its people. */
@@ -44,7 +44,9 @@ export function RothIraSection({ summary }: { summary: PaycheckSummaryQuery }) {
             AGI from wages (est.)
             <HelpTip text={WAGE_AGI_TIP} maxWidth={280} />
           </span>
-          <span>{formatCurrency(household.householdTax.wageAgi)}</span>
+          <span>
+            {formatCurrency(household.householdTax.agiBeforeIraDeduction)}
+          </span>
         </div>
         {!available && (
           <p className="text-faint mt-2 text-xs">
@@ -93,7 +95,7 @@ export function RothIraSection({ summary }: { summary: PaycheckSummaryQuery }) {
           <span className="inline-flex items-center">
             Roth IRA MAGI (est.)
             <HelpTip
-              text={`AGI: salary + bonus − pre-tax payroll money − HSA money paid outside payroll (${formatCurrency(view.parts.wageAgi)}), + taxable investment income (${formatCurrency(view.parts.investmentIncome)}: ${income ? BASIS_TEXT[income.basis] : "—"}). Roth conversions aren't counted, as the IRS's Roth IRA MAGI leaves them out. ${notCounted()}${coverageGaps.length ? ` Also missing: ${coverageGaps.join("; ")}.` : ""}`}
+              text={`AGI before any Traditional IRA deduction: salary + bonus + other pay − pre-tax payroll money − HSA money paid outside payroll (${formatCurrency(view.parts.wageAgi)}), + taxable investment income (${formatCurrency(view.parts.investmentIncome)}: ${income ? BASIS_TEXT[income.basis] : "—"}). Roth conversions aren't counted, as the IRS's Roth IRA MAGI leaves them out. ${notCounted()}${coverageGaps.length ? ` Also missing: ${coverageGaps.join("; ")}.` : ""}`}
               maxWidth={320}
             />
           </span>

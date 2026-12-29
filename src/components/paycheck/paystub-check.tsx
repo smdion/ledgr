@@ -64,9 +64,8 @@ export function PaystubCheck({
   paycheck: PaycheckResult;
   rates: FicaRates;
   payPeriod: string;
-  /** The payday the year schedule is counted from (the job's anchor
-   *  payday, else its start date — as the paycheck itself uses). */
-  anchor: string;
+  /** The payday the year schedule is counted from (`anchorPayday`). */
+  anchor: Date;
 }) {
   const [open, setOpen] = useState(false);
   const [payDate, setPayDate] = useState("");

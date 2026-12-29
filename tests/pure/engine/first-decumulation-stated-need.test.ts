@@ -261,7 +261,7 @@ describe("firstDecumulationYearStatedNeed when retirement starts before a full y
           {
             year: AS_OF.getFullYear() + 1,
             accumulation: 0,
-            decumulation: 0.3,
+            decumulation: 12000,
           },
         ],
       }),

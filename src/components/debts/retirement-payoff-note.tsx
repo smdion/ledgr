@@ -2,7 +2,8 @@
 
 /**
  * How the retirement projection treats this loan: its paying budget line stops the year after
- * payoff once the household names that line (never guessed); a figure-only budget is as entered.
+ * payoff once the household names that line (never guessed). A Retirement budget typed as one
+ * amount has no separate payment part, so all of it grows and none of it ends.
  */
 import { trpc } from "@/lib/trpc";
 import { useUser, hasPermission } from "@/lib/context/user-context";
@@ -57,10 +58,10 @@ export function RetirementPayoffNote({
       ))}
       <p className="mt-1">
         {linked
-          ? `Your retirement projection stops spending this payment from ${endsYear}. Taxes and insurance stay.`
+          ? `Your retirement projection keeps this payment the same each year, then stops spending it from ${endsYear}. Taxes and insurance grow with the rest of the budget and stay.`
           : "Pick the line that pays this loan and your retirement projection stops spending it after payoff."}
         {data.retirementTyped
-          ? " A Retirement budget you typed in as an amount stays as entered."
+          ? " A Retirement budget you typed in as one amount has no separate mortgage part: all of it grows each year, and the payment inside it doesn't end at payoff."
           : ""}
       </p>
     </div>

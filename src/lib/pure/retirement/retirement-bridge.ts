@@ -1,7 +1,7 @@
 /**
- * The bridge to penalty-free money: the first retirement years while some is locked (59½, Roth
- * ordering, Rule of 55) or the 59½ year is charged, read from the engine's fixed-return
- * projection (RULES § How Ledgr calculates 1); callers label it "at assumed returns".
+ * The bridge to penalty-free money: the first retirement years while some is locked (59½, a Roth
+ * IRA's order, Rule of 55), read from the engine's fixed-return projection (RULES § How Ledgr
+ * calculates 1); callers label it "at assumed returns".
  */
 import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
 import {
@@ -32,16 +32,18 @@ export type BridgeYear = {
   covered: number;
   /** The engine's material-shortfall verdict. */
   short: boolean;
-  /** Why it was short: money locked by early-withdrawal rules, Portfolio
-   *  money left out of retirement spending, or simply out of money. */
-  cause: "locked" | "portfolioExcluded" | "outOfMoney" | null;
+  /** The early-withdrawal penalty paid that year: open money ran out and locked money paid. */
+  penalty: number;
+  /** Why it was short: Portfolio money left out of retirement spending, or
+   *  simply out of money. */
+  cause: "portfolioExcluded" | "outOfMoney" | null;
 };
 
 export type RetirementBridge =
   /** Per-account eligibility wasn't in the projection (an older cached
    *  result, or no tracked accounts): nothing to say. */
   | { status: "unknown" }
-  /** Retirement starts with nothing locked and no 59½-year charge. */
+  /** Retirement starts with nothing locked. */
   | { status: "nothingLocked"; year: number; age: number }
   | {
       status: "bridge";
@@ -64,12 +66,10 @@ export type RetirementBridge =
       /** In the bridge years the strategy spends less than the budget, the
        *  budget less what it spent, summed. */
       strategyCut: number;
-      /** Early-withdrawal penalties paid during the bridge (accounts the
-       *  household lets take penalized draws, and the 59½ year's months
-       *  before it). */
+      /** Early-withdrawal penalties paid during the bridge, summed. */
       penaltyCost: number;
-      /** Roth conversions happen during the bridge — not yet counted
-       *  toward penalty-free money. */
+      /** Roth conversions happen during the bridge: the converted money
+       *  stays locked until 59½. */
       conversionsDuring: boolean;
       /** A Roth account's basis rests on a stale or seeded record — its
        *  penalty-free amount may be understated. */
@@ -107,19 +107,12 @@ const isMedicalOnly = (a: IndividualAccountYearBalance) =>
 const noOwnerAge = (a: IndividualAccountYearBalance) =>
   a.ownerPersonId === undefined || a.draw?.reason?.kind === "no_owner";
 
-const lockedFor = (a: IndividualAccountYearBalance) =>
-  (a.draw?.penaltyExposedAmount ?? 0) > 0 &&
-  a.draw?.allowPenalizedWithdrawals !== true;
+/** Money other than an HSA's locked at the year's start. */
+const locked = (a: IndividualAccountYearBalance) =>
+  !isMedicalOnly(a) && (a.draw?.penaltyExposedAmount ?? 0) > 0;
 
-/** A year still on the bridge: money locked, or a draw in the year 59½ falls
- *  that is charged for its months before 59½. */
-const onBridge = (y: EngineDecumulationYear) =>
-  (y.penaltyLockedStillExcluded ?? 0) > 0 ||
-  bridgeAccounts(y).some(
-    (a) =>
-      a.draw?.reason?.kind === "age_59_half_this_year" &&
-      a.draw.penalized !== undefined,
-  );
+/** A year still on the bridge: some money is locked. */
+const onBridge = (y: EngineDecumulationYear) => bridgeAccounts(y).some(locked);
 
 /** A part under a dollar shows as none: a few cents would print as "$1". */
 const LEAST_SHOWN_PART = 1;
@@ -133,13 +126,15 @@ export function retirementBridge(
 ): RetirementBridge {
   const decum = projection.filter(isDecumulation);
   const first = decum[0];
-  if (!first || first.penaltyLockedStillExcluded === undefined)
-    return { status: "unknown" };
+  const judged =
+    first?.individualAccountBalances.some(
+      (a) => a.draw?.penaltyExposedAmount !== undefined,
+    ) ?? false;
+  if (!first || !judged) return { status: "unknown" };
   if (!onBridge(first))
     return { status: "nothingLocked", year: first.year, age: first.age };
 
-  // The bridge: retirement years from the start while money is locked, or
-  // the year 59½ falls in is charged.
+  // The bridge: retirement years from the start while money is locked.
   const bridge: EngineDecumulationYear[] = [];
   for (const y of decum) {
     if (!onBridge(y)) break;
@@ -161,13 +156,12 @@ export function retirementBridge(
         y.year,
       ),
       short,
+      penalty: shownPart(deflate(y.penaltyCost ?? 0, y.year)),
       cause: !short
         ? null
-        : (y.penaltyAvoidedShortfall ?? 0) > 0
-          ? "locked"
-          : (y.nonRetirementShortfall ?? 0) > 0
-            ? "portfolioExcluded"
-            : "outOfMoney",
+        : (y.nonRetirementShortfall ?? 0) > 0
+          ? "portfolioExcluded"
+          : "outOfMoney",
     };
   });
 
@@ -185,8 +179,7 @@ export function retirementBridge(
   const lastLocked = new Map<string, number>();
   for (const y of bridge)
     for (const a of bridgeAccounts(y))
-      if (!isMedicalOnly(a) && lockedFor(a) && a.ownerName)
-        lastLocked.set(a.ownerName, y.year);
+      if (locked(a) && a.ownerName) lastLocked.set(a.ownerName, y.year);
   const unlocks = Array.from(lastLocked, ([name, year]) => ({
     name,
     year: year + 1,

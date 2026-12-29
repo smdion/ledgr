@@ -3,6 +3,7 @@
 import { FocusLink } from "@/components/ui/focus-link";
 import { HelpTip } from "@/components/ui/help-tip";
 import { BRIDGE_SOURCE_LABELS } from "@/lib/config/display-labels/retirement-projection";
+import { EARLY_ACCESS_NOT_COVERED } from "@/lib/config/eligibility-labels";
 import {
   retirementBridge,
   type BridgeYear,
@@ -20,19 +21,25 @@ const LABEL = "Early-retirement bridge";
 /** The verdict is the link to where it's shown in detail. */
 const HEADLINE = "text-xl font-bold hover:underline";
 const WHAT_IT_IS =
-  "Retiring before 59½: some retirement accounts stay locked (10% penalty to draw) until they open.";
+  "Retiring before 59½: some retirement accounts stay locked (10% penalty to draw) until they open. Ledgr draws open money first and locked money last.";
 const HOW_JUDGED =
-  "Covered: each year's spending after Social Security is paid from money you can reach without the penalty, in your retirement projection at fixed assumed returns (no bad markets). The amounts here are in today's dollars, as the nest egg's are.";
+  "Covered: each year's spending after Social Security is paid from money you can reach without the penalty. Covered with a penalty: open money runs out and locked money pays the rest. Both are read from your retirement projection at fixed assumed returns (no bad markets), in today's dollars, as the nest egg is.";
 
 /** What helps, for the first reason a year fell short. */
 const SHORT_FIX: Record<NonNullable<BridgeYear["cause"]>, string> = {
-  locked:
-    "Money is locked: retire later, keep a workplace plan under the Rule of 55, or allow penalized draws.",
   portfolioExcluded:
     "Portfolio savings sit outside retirement accounts — count them toward retirement to use them here.",
   outOfMoney:
-    "Not enough reachable money: build taxable savings, or start Roth conversions 5+ years before retiring.",
+    "Not enough retirement money to draw, locked money included: retire later, save more or spend less.",
 };
+
+const CHIP = {
+  short: "bg-red-100 text-red-700",
+  penalty: "bg-amber-100 text-amber-700",
+  covered: "bg-green-100 text-green-700",
+};
+const chipOf = (y: BridgeYear) =>
+  y.short ? CHIP.short : y.penalty > 0 ? CHIP.penalty : CHIP.covered;
 
 const list = (items: string[]) => items.join(" · ");
 
@@ -61,8 +68,8 @@ function detailLines(
       `Your spending strategy spends ${compactCurrency(b.strategyCut)} less than your Retirement budget, summed over the bridge years it spends below it.`,
     b.penaltyCost > 0 &&
       `Includes ${compactCurrency(b.penaltyCost)} of early-withdrawal penalties.`,
-    b.conversionsDuring &&
-      "Roth conversions in these years aren't counted as reachable yet.",
+    (b.penaltyCost > 0 || b.conversionsDuring) &&
+      `Not covered: ${EARLY_ACCESS_NOT_COVERED}`,
     b.rothBasisUncertain &&
       "A Roth basis record is out of date — Roth may be understated.",
     b.unownedAccounts.length > 0 &&
@@ -133,10 +140,10 @@ export function RetirementBridge({
         ) : (
           <FocusLink
             focus={{ topic: "earlyAccess" }}
-            className={`${HEADLINE} text-green-600`}
+            className={`${HEADLINE} ${b.penaltyCost > 0 ? "text-amber-600" : "text-green-600"}`}
             title="See reachable vs locked money at retirement"
           >
-            Covered
+            {b.penaltyCost > 0 ? "Covered with a penalty" : "Covered"}
           </FocusLink>
         )}
         <span className="text-muted text-xs">
@@ -147,6 +154,11 @@ export function RetirementBridge({
       </div>
       {shortYears.length > 0 && firstCause ? (
         <p className="text-faint text-xs">{SHORT_FIX[firstCause]}</p>
+      ) : b.penaltyCost > 0 ? (
+        <p className="text-faint text-xs">
+          Open money runs out: locked money pays the rest, with{" "}
+          {compactCurrency(b.penaltyCost)} of penalties
+        </p>
       ) : (
         b.cushion && (
           <p className="text-faint text-xs">
@@ -159,8 +171,8 @@ export function RetirementBridge({
         {b.years.map((y) => (
           <span
             key={y.year}
-            title={`${y.year}: ${formatCurrency(y.covered, 0)} of ${formatCurrency(y.need, 0)} covered${y.ssIncome > 0 ? ` (after ${formatCurrency(y.ssIncome, 0)} Social Security)` : ""}, in today's dollars`}
-            className={`text-caption rounded px-1.5 py-0.5 ${y.short ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700"}`}
+            title={`${y.year}: ${formatCurrency(y.covered, 0)} of ${formatCurrency(y.need, 0)} covered${y.ssIncome > 0 ? ` (after ${formatCurrency(y.ssIncome, 0)} Social Security)` : ""}${y.penalty > 0 ? `, with a ${formatCurrency(y.penalty, 0)} penalty` : ""}, in today's dollars`}
+            className={`text-caption rounded px-1.5 py-0.5 ${chipOf(y)}`}
           >
             {y.year}
           </span>

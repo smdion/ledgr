@@ -2,6 +2,8 @@ Retirement Projection
 Budget scenario: Standard
 Projection
 Projection Health
+Portfolio Snapshot:
+[Latest]
 Portfolio Survival?
 100%
 through 2080
@@ -288,21 +290,22 @@ Pensions, annuities, and the dividends and interest a taxable brokerage pays eac
 Yearly tax on a taxable brokerage's dividends and interest: Ledgr charges none, so a brokerage balance can read high. Ledgr also leaves that income out of the income tests for ACA premium credits, Medicare surcharges and the 3.8% net investment income tax.
 A first death: both spouses are planned to the end. Ledgr shows no survivor benefit and no lower spending. The survivor would file as single, so tax on the same income would be higher than shown.
 An heir's step-up in basis: the Bracket Ceiling and withdrawal-strategy rankings value the money left at the end as if sold. So a brokerage's gain left then is taxed.
+Roth conversion ladders, 72(t) payments and the five-year clocks: Ledgr counts money converted to a Roth account (a backdoor Roth included) as locked until 59½. If you plan to use one of these, the penalty shown can be too high.
 Medical use of HSA money in retirement: Ledgr taxes every HSA withdrawal as non-medical, so the tax shown can be high.
 Timing inside a year: each year's contributions earn a full year of growth, and each retirement year's withdrawals leave in January.
+Spending above your pay in the months you work in the year the last of you retires: Ledgr counts that pay as enough for those months.
 457(b), SIMPLE IRA and SEP IRA accounts: each has its own limit, so an account entered as another type gets the wrong limit.
 Itemized deductions: every year takes the standard deduction.
 Standard Medicare Part B and D premiums: only the income-based surcharge is counted, so put the premiums in your Retirement budget.
 The senior deduction after the plan's first year: Ledgr phases it out on the year before's income, so the tax can read high the year after you stop work.
 Married filing separately, which isn't a supported filing status.
 Tax credits, such as the child tax credit: none is subtracted, so the tax shown can be more than you'd owe.
-Two jobs at once for one person: the contribution limits and this year's taxes count every job, but the Projection follows one job per person.
 The extra standard deduction for blindness.
 Payroll stopping at the 401(k) limit, and an employer's match true-up: a year's contributions are spread over all its paychecks.
 HSA coverage after a job ends (COBRA or a spouse's plan): the HSA limit ends with the job's HSA.
 Each spouse's share of a family HSA limit when one spouse's HSA job ends during the year.
 Money you put in this year at an employer you haven't entered as a job: it isn't counted against this year's limit.
-The traditional IRA deduction: none is taken, so the tax shown can be more than you'd owe.
+A pension, or a plan you haven't entered, as a plan at work: the Traditional IRA deduction doesn't shrink for it, so the tax shown can be less than you'd owe.
 The required Roth catch-up for high earners from 2026: catch-up money stays in the account type you chose.
 The 403(b) 15-year catch-up.
 The Saver's Match.

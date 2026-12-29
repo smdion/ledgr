@@ -168,38 +168,31 @@ describe("percentage mode with a tax-type cap", () => {
   });
 });
 
-describe("the last-resort pass and the household's caps", () => {
+describe("the locked-money pass and the household's caps", () => {
   const exposure = (locked: number) =>
     ({
       penaltyExposedTrad: { ira: locked },
       penaltyExposedRoth: {},
       penaltyExposedTotal: { ira: locked },
       totalPenaltyExposed: locked,
-      penaltyExposedTradStillExcluded: {},
-      penaltyExposedRothStillExcluded: {},
-      penaltyExposedTotalStillExcluded: {},
-      totalPenaltyExposedStillExcluded: 0,
-      reachableByCategory: {},
     }) as unknown as EligibilityRecord; // eslint-disable-line no-restricted-syntax -- only the fields routing reads
 
   it("an account cap covers both passes", () => {
+    // The IRA holds 50,000: 10,000 open, then 20,000 locked up to the cap.
     const b = only({ preTax: 100000 });
     const r = routeForMode(
       50000,
       makeDecumulationConfig({
         withdrawalRoutingMode: "waterfall",
         withdrawalOrder: ["ira"],
-        avoidPenalizedWithdrawals: true,
         withdrawalAccountCaps: { ...noCaps, ira: 30000 },
       }),
       b,
       { ...infoFor(b), rothBracketTarget: undefined },
-      exposure(60000),
+      exposure(40000),
       noPortfolioMoney(),
     );
-    expect(
-      r.slots.find((s) => s.category === "ira")!.withdrawal,
-    ).toBeLessThanOrEqual(30000);
+    expect(r.slots.find((s) => s.category === "ira")!.withdrawal).toBe(30000);
   });
 });
 

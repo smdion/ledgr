@@ -14,7 +14,6 @@ type Row = {
   retirementBalance: number;
   unmetNeed?: number;
   unmetNeedMaterial?: boolean;
-  penaltyAvoidedShortfall?: number;
   afterTaxNeed?: number;
   phase?: "accumulation" | "decumulation";
   amountFromBalance?: boolean;
@@ -112,20 +111,7 @@ describe("assessPlan", () => {
     ).toBe(true);
   });
 
-  it("unmet spending while money remains: a penalty gap when locked money is most of it", () => {
-    expect(
-      assessPlan(
-        plan([
-          {
-            age: 56,
-            retirementBalance: 900000,
-            unmetNeed: 30000,
-            unmetNeedMaterial: true,
-            penaltyAvoidedShortfall: 30000,
-          },
-        ]),
-      ),
-    ).toMatchObject({ failureAge: 56, failureReason: "penaltyGap" });
+  it("unmet spending while money remains fails as a shortfall", () => {
     expect(
       assessPlan(
         plan([
@@ -134,7 +120,6 @@ describe("assessPlan", () => {
             retirementBalance: 900000,
             unmetNeed: 30000,
             unmetNeedMaterial: true,
-            penaltyAvoidedShortfall: 1000,
           },
         ]),
       ),
@@ -275,11 +260,12 @@ describe("assessPlan: years the strategy sized from the balance", () => {
 
 describe("failure wording", () => {
   it("names the most common way failing futures fail", () => {
-    expect(
-      dominantFailureReason({ depleted: 0.05, penaltyGap: 0.2, shortfall: 0 }),
-    ).toBe("penaltyGap");
-    expect(
-      dominantFailureReason({ depleted: 0, penaltyGap: 0, shortfall: 0 }),
-    ).toBeNull();
+    expect(dominantFailureReason({ depleted: 0.05, shortfall: 0.2 })).toBe(
+      "shortfall",
+    );
+    expect(dominantFailureReason({ depleted: 0.1, shortfall: 0.1 })).toBe(
+      "depleted",
+    );
+    expect(dominantFailureReason({ depleted: 0, shortfall: 0 })).toBeNull();
   });
 });

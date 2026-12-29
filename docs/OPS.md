@@ -62,7 +62,7 @@ On a Docker install (§ Backups: the image has no `pnpm`), stop the container. R
 
 `package.json`'s version is the single source of truth (baked into the bundle and the image via `APP_VERSION`). Deploy, then release:
 
-1. On the version branch: all checks green, a dated `## [X.Y.Z] - YYYY-MM-DD` CHANGELOG section, the version set in `package.json`. Run `pnpm check:engine-cpu --release`: engine speed is checked here, not on each push.
+1. On the version branch: all checks green, a dated `## [X.Y.Z] - YYYY-MM-DD` CHANGELOG section, the version set in `package.json`. Run `pnpm check:engine-cpu --release` on the timing host: engine speed is checked here, not on each push. It times the last release and this tree in turn in one session and compares the two. On a copy with no git, check the release out inside the tree and add `--base-dir <checkout>`.
 2. Dump the database if a migration is pending (§ Backups), then `pnpm run deploy X.Y.Z` (§ Deploy gate).
 3. Push the branch and open a pull request into `main`; wait for CI.
 4. Merge only with the owner's explicit OK.

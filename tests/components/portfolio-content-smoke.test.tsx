@@ -5,8 +5,10 @@ import type { Permission } from "@/lib/config/permissions";
 import {
   holdMutation,
   mutationCalls,
+  queryOptions,
   resetTrpcMock,
   setQuery,
+  setQueryState,
 } from "./trpc-mock";
 
 // Smoke test for PortfolioContent — confirms the top-level PortfolioContent
@@ -228,6 +230,40 @@ describe("PortfolioContent smoke", () => {
       mutationCalls("netWorth.portfolioSnapshots.create"),
     ).not.toHaveLength(0);
   });
+
+  const liveCases: [Permission[], boolean][] = [
+    [[], false],
+    [["portfolio"], true],
+  ];
+  it.each(liveCases)(
+    "asks for Portfolio-only figures only with the permission (%j)",
+    async (permissions, asks) => {
+      const paths = [
+        "investments.getLiveSinceSnapshot",
+        "investments.computeAccountInsights",
+        "investments.getHoldingsOverview",
+      ] as const;
+      // A query that is switched off stays "pending": nothing may wait on it.
+      if (!asks)
+        for (const path of paths) setQueryState(path, { isPending: true });
+      const { PortfolioContent } =
+        await import("@/app/(dashboard)/portfolio/portfolio-content");
+      renderWithApp(<PortfolioContent />, { role: "viewer", permissions });
+      for (const path of paths) {
+        const sent = queryOptions(path).map(
+          (o) => (o as { enabled?: boolean }).enabled !== false,
+        );
+        expect(sent.length, path).toBeGreaterThan(0);
+        expect(
+          sent.every((s) => s === asks),
+          path,
+        ).toBe(true);
+      }
+      expect(screen.getByText("Account Balances")).toBeInTheDocument();
+      expect(screen.getByText("By Account Type")).toBeInTheDocument();
+      expect(screen.queryByTestId("skeleton")).toBeNull();
+    },
+  );
 
   const syncCases: [Permission[], boolean][] = [
     [["portfolio"], false],

@@ -23,20 +23,19 @@ import {
 } from "@/lib/pure/accounts/roth-basis-tracking";
 
 /** The account parts a conversion moves money on, their balances, each brokerage part's basis,
- *  each Roth part's tracked basis, which a conversion enters as `year`'s layer (its own five-year
- *  clock), and whose the conversion is, its tax sale's `payers` (`traditionalByOwner`). */
+ *  each Roth part's tracked basis, which a conversion adds to, and whose the conversion is, its
+ *  tax sale's `payers` (`traditionalByOwner`). */
 export type ConversionParts = {
   accounts: readonly IndividualAccountInput[];
   balances: Map<string, number>;
   keyOf: IndKeyFn;
   basis: BrokerageBasis;
   rothBasis: Map<string, RothBasisState>;
-  year: number;
   payers: OwnerWeights;
 };
 
 /** The parts a conversion's tax sale is read from. */
-type SaleParts = Omit<ConversionParts, "rothBasis" | "year" | "payers">;
+type SaleParts = Omit<ConversionParts, "rothBasis" | "payers">;
 
 /** A category's Retirement-parented account parts. */
 function retirementParts(
@@ -94,7 +93,7 @@ export function debitConvertedParts(
           `Roth conversion: "${ia.name}" (${ia.category}) has no Roth part to receive it`,
         );
       balances.set(roth, roundToCents((balances.get(roth) ?? 0) + moved));
-      parts.rothBasis.set(roth, addConversionBasis(basis, parts.year, moved));
+      parts.rothBasis.set(roth, addConversionBasis(basis, moved));
     });
   }
 }

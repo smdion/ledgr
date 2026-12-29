@@ -186,6 +186,7 @@ const engineRow = (year: number, balance: number) => ({
   totalEmployee: 100,
   totalEmployer: 50,
   projectedExpenses: 40000,
+  individualAccountBalances: [],
 });
 
 describe("relocationMove: the FI target counts the purchases the shown move makes", () => {
@@ -230,6 +231,7 @@ describe("relocationMove: the FI target counts the purchases the shown move make
       earliestYear,
       run: { retirementYear: 2040 },
       yearZero: 2026,
+      stay: moveRun(),
       moveRun,
       accumulation: { current: accumulation, relocation: accumulation },
       adjustmentYears: new Set(),
@@ -335,6 +337,7 @@ describe("comparisonRows", () => {
       typeof blendedPath
     >[0];
     const path = blendedPath(
+      run,
       run,
       2027,
       new Set([2026, 2028]),

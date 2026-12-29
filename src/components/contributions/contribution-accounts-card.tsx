@@ -5,14 +5,9 @@
 import React, { useState } from "react";
 import {
   formatCurrency,
-  formatPercent,
   accountDisplayName,
   ownerDisplayName,
 } from "@/lib/utils/format";
-import {
-  EARLY_WITHDRAWAL_PENALTY_RATE,
-  HSA_NON_MEDICAL_PENALTY_RATE,
-} from "@/lib/constants";
 import { confirm } from "@/components/ui/confirm-dialog";
 import {
   accountBorderColor,
@@ -24,11 +19,9 @@ import type { AccountCategory } from "@/lib/config/account-types";
 import { CONTRIBUTION_SCALING_VALUES } from "@/lib/config/enum-values";
 import { CONTRIBUTION_SCALING_LABELS } from "@/lib/config/contribution-scaling";
 import type { ContribRow, PortfolioSub } from "./contribution-accounts-types";
-import { partsAreJoint, penaltyAllowed } from "./parts-are-joint";
 import { partOwnerIds } from "@/lib/utils/part-owners";
 import { InlineText, InlineSelect } from "./contribution-accounts-inline";
 import { AccountOwnerSelect } from "./contribution-account-owner-select";
-import { HelpTip } from "@/components/ui/help-tip";
 import { asButton } from "@/components/ui/as-button";
 import {
   SubAccountRow,
@@ -85,7 +78,6 @@ export function AccountCard({
     partsOwner: string | null;
     retirementBehavior?: string;
     contributionScaling?: string;
-    allowPenalizedWithdrawals?: boolean;
     parentCategory: string;
     isActive: boolean;
     displayOrder: number;
@@ -170,7 +162,6 @@ export function AccountCard({
   );
   const activeSubs = portfolioSubs.filter((s) => s.isActive);
   const inactiveSubs = portfolioSubs.filter((s) => !s.isActive);
-  const allPartsJoint = partsAreJoint(portfolioSubs, pa);
   const partsDiffer = partOwnerIds(activeSubs, pa).length > 1;
 
   const toggleSection = (s: "live" | "subs" | "contribs" | "settings") =>
@@ -397,33 +388,6 @@ export function AccountCard({
                             Delete Account{" "}
                           </button>
                         )}{" "}
-                      </div>
-                    )}{" "}
-                    {showDanger && !allPartsJoint && (
-                      <div className="mt-2 flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={pa.allowPenalizedWithdrawals ?? false}
-                          onChange={async (e) => {
-                            const checked = e.target.checked;
-                            if (await penaltyAllowed(pa.accountType, checked))
-                              onPerfUpdate({
-                                allowPenalizedWithdrawals: checked,
-                              });
-                          }}
-                          disabled={!onPerfUpdate}
-                          className="border-strong rounded"
-                          id={`allow-penalty-${pa.id}`}
-                        />
-                        <label
-                          htmlFor={`allow-penalty-${pa.id}`}
-                          className="text-muted text-xs"
-                        >
-                          Allow early-withdrawal penalty on this account
-                        </label>
-                        <HelpTip
-                          text={`If checked, the retirement projection may draw penalty-exposed money from this specific account, paying the ${formatPercent(EARLY_WITHDRAWAL_PENALTY_RATE, 0)} (${formatPercent(HSA_NON_MEDICAL_PENALTY_RATE, 0)} for HSA) penalty when it does. The household still avoids the penalty on every other account. This is not a last-resort-only setting — normal withdrawal order decides when it's drawn.`}
-                        />
                       </div>
                     )}{" "}
                   </div>{" "}

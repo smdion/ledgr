@@ -40,6 +40,7 @@ const EMPLOYER_PLAN_FIELDS = {
   tripleTaxAdvantaged: false,
   paysMedicalExpenses: false,
   rothIncomeLimited: false,
+  deductionIncomeLimited: false,
   fundChoiceOpen: false,
   hasIrsLimit: true,
   irsLimitGroup: "401k", // 403b shares the 401k limit
@@ -139,6 +140,7 @@ export const ACCOUNT_TYPE_CONFIG = {
     tripleTaxAdvantaged: false,
     paysMedicalExpenses: false,
     rothIncomeLimited: true,
+    deductionIncomeLimited: true,
     fundChoiceOpen: true,
     hasIrsLimit: true,
     irsLimitGroup: "ira",
@@ -195,6 +197,7 @@ export const ACCOUNT_TYPE_CONFIG = {
     tripleTaxAdvantaged: true,
     paysMedicalExpenses: true,
     rothIncomeLimited: false,
+    deductionIncomeLimited: false,
     fundChoiceOpen: false,
     hasIrsLimit: true,
     irsLimitGroup: "hsa",
@@ -259,6 +262,7 @@ export const ACCOUNT_TYPE_CONFIG = {
     tripleTaxAdvantaged: false,
     paysMedicalExpenses: false,
     rothIncomeLimited: false,
+    deductionIncomeLimited: false,
     fundChoiceOpen: true,
     hasIrsLimit: false,
     irsLimitGroup: null,
@@ -526,6 +530,12 @@ export function hasEarlyAccessRule(category: string, rule: EarlyAccessRule) {
   return CONFIG_BY_TEXT[category]?.earlyAccessRule === rule;
 }
 
+/** A workplace retirement plan (the employer-plan early-access rule): a pre-tax IRA balance can
+ *  roll into it, and money going in makes its person covered for the IRA deduction (219(g)(5)). */
+export function isEmployerPlanType(category: string): boolean {
+  return hasEarlyAccessRule(category, "employer_plan");
+}
+
 /** A QCD can come from this category (`qcdEligible`); unknown: false. */
 export function isQcdEligible(category: string): boolean {
   return CONFIG_BY_TEXT[category]?.qcdEligible === true;
@@ -549,6 +559,11 @@ export function paysMedical(category: string): boolean {
 /** `rothIncomeLimited`; false for a category not in the config. */
 export function isRothIncomeLimited(category: string): boolean {
   return CONFIG_BY_TEXT[category]?.rothIncomeLimited === true;
+}
+
+/** `deductionIncomeLimited`; false for a category not in the config. */
+export function isDeductionIncomeLimited(category: string): boolean {
+  return CONFIG_BY_TEXT[category]?.deductionIncomeLimited === true;
 }
 
 /** `fundChoiceOpen`; false for a category not in the config. */

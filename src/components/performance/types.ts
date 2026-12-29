@@ -43,6 +43,8 @@ export type CategoryAnnualRow = {
   isFinalized: boolean;
   /** Holds money that no account row of its year counts (flagUncountedRows). */
   uncountedByAccounts: boolean;
+  /** Nobody typed into its year (untypedYears): its money in and out, fees and gain are missing. */
+  nothingTyped: boolean;
 };
 
 /** A Retirement rollup row: no lifetime of its own, since its categories'
@@ -85,7 +87,6 @@ export type AccountRow = {
    *  year yet. See tracksRothBasis() in lib/config/account-types.ts. */
   contributionBasis: number | null;
   conversionBasis: number | null;
-  latestConversionYear: number | null;
   /** Each person's Roth basis for this account and year (a joint-labeled
    *  account can hold two people's Roth); the fields above are the total. */
   basisByOwner?: {
@@ -93,7 +94,6 @@ export type AccountRow = {
     ownerName: string | null;
     contributionBasis: number;
     conversionBasis: number;
-    latestConversionYear: number | null;
     /** False when no basis row exists yet for this person and year. */
     recorded?: boolean;
     /** The stored figures below zero that read as 0 (`readStoredRothBasis`). */
@@ -217,8 +217,9 @@ export type UpdatePerformanceFormProps = {
 
 export type LifetimeTotals = {
   endingBalance: number;
-  gains: number;
-  contributions: number;
-  match: number;
-  fees: number;
+  /** Null while nobody has typed into any year. */
+  gains: number | null;
+  contributions: number | null;
+  match: number | null;
+  fees: number | null;
 };

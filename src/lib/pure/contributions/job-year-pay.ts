@@ -13,7 +13,7 @@ import {
   jobChecksThisYear,
 } from "@/lib/pure/paycheck/job-last-check";
 import { bonusCheckNumber } from "@/lib/pure/paycheck/bonus-check";
-import { jobPaySoFar, payOnChecks } from "@/lib/pure/paycheck/ended-job-pay";
+import { jobPayThrough, payOnChecks } from "@/lib/pure/paycheck/ended-job-pay";
 import type { jobEarningLines } from "@/lib/pure/paycheck/paycheck-lines";
 import type { EarningLine } from "@/lib/pure/paycheck/paycheck.types";
 import { checkShare, salaryDivisor } from "@/lib/pure/paycheck/year-paydays";
@@ -114,12 +114,12 @@ export type ScheduledJob = CapJob & {
 };
 
 /** A job's pay so far this tax year on the same checks (payOnYearChecks' `pay`), as Net Worth's
- *  pay so far counts it (`jobPaySoFar`): its checks paid by `day` and its bonus once paid. */
+ *  pay so far counts it (`jobPayThrough`): its checks paid by `day` and its bonus once paid. */
 export function paySoFarOnYearChecks(
   job: ScheduledJob,
   pay: JobYearPay,
   day: PayCalendarDay,
 ): number {
   const terms = { ...pay, earnings: pay.earnings ?? [] };
-  return jobPaySoFar(job, terms, day);
+  return jobPayThrough(job, terms, day).gross;
 }

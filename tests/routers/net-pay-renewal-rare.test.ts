@@ -358,7 +358,6 @@ describe("settings that size a shared family HSA limit", () => {
           endAge: 95,
           returnAfterRetirement: "0.05",
           annualInflation: "0.025",
-          salaryAnnualIncrease: "0.03",
           filingStatus: "MFJ",
         }),
       );

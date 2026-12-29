@@ -8,8 +8,8 @@
  * Each row renders from a real engine run of an invented household, through
  * the real derived-state hook: a saving year, a gap year (one spouse retired,
  * the other still paid, accounts paying in), a retirement year, and the
- * penalty-locked year (the only reachable account is empty and the rest is
- * locked until 59½, so part of the need goes unmet).
+ * penalty year (the only open account runs out and the rest is locked until
+ * 59½, so locked money pays the rest of the need).
  */
 import { describe, it, expect, beforeAll } from "vitest";
 import {
@@ -345,23 +345,26 @@ describe("DecumulationRow smoke", () => {
     },
   );
 
-  it("the penalty-locked year: the unmet need excludes the locked money", () => {
+  it("the year open money runs out: the need is met from locked money, and the row's notice names it and its penalty", () => {
     const { yr, row } = renderDecum(2035);
-    expect(yr.penaltyAvoidedShortfall).toBeGreaterThan(0);
-    // The total-withdrawal cell: the last one showing the year's draw
-    // (the per-account cells before it can show the same amount).
-    const withdrawalCell = within(row)
-      .getAllByRole("cell")
-      .filter((c) =>
-        c.textContent?.includes(`-${formatCurrency(yr.totalWithdrawal)}`),
-      )
-      .at(-1)!;
-    const tip = tooltipOf(withdrawalCell);
-    expect(tip).toMatch(/penalty/i);
-    expect(tip).toContain(formatCurrency(yr.penaltyAvoidedShortfall!));
+    const penalized = yr.individualAccountBalances.flatMap((ia) =>
+      ia.draw?.penalized ? [ia.draw.penalized] : [],
+    );
+    const locked = penalized.reduce((sum, p) => sum + p.amount, 0);
+    expect(locked).toBeGreaterThan(0);
+    expect(yr.penaltyCost).toBeCloseTo(locked * 0.1, 1);
+    expect(yr.unmetNeedMaterial).toBeFalsy();
+    const badge = within(row).getByText(/\d+ warning/);
+    const tip = tooltipOf(badge);
+    expect(tip).toContain(
+      `${formatCurrency(locked)} of this year's withdrawals is locked money`,
+    );
+    expect(tip).toContain(
+      `${formatCurrency(yr.penaltyCost!)} early-withdrawal penalty`,
+    );
   });
 
-  it("the year Ann turns 59½: her 401k is drawn and marked eligible", () => {
+  it("the year Ann turns 60: her 401k is drawn and marked eligible", () => {
     const { yr, row } = renderDecum(2036);
     const ann401k = yr.individualAccountBalances!.find(
       (ia) => ia.name === "Ann 401k",

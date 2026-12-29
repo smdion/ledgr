@@ -36,7 +36,6 @@ const anchor = {
   endAge: 95,
   returnAfterRetirement: "0.05",
   annualInflation: "0.025",
-  salaryAnnualIncrease: "0.03",
 };
 
 let ctx: Ctx;
@@ -68,12 +67,7 @@ const activeSetting = () =>
 
 /** A pre-v0.9.9 install's rows: saved settings with no profile. */
 function seedUnprofiledSettings(personId: number) {
-  const {
-    retirementAge: _r,
-    endAge: _e,
-    salaryAnnualIncrease: _s,
-    ...row
-  } = anchor;
+  const { retirementAge: _r, endAge: _e, ...row } = anchor;
   ctx.db
     .insert(schema.retirementSettings)
     .values({ personId, ...row })
@@ -131,28 +125,27 @@ describe("first Retirement profile", () => {
       personId: primary,
       ...anchor,
     });
-    expect(profilePeople().map((r) => r.socialSecurityMonthly)).toEqual([
+    expect(profilePeople().map((r) => r.socialSecurityPia)).toEqual([
       null,
       null,
     ]);
   });
 
   it("a sent Social Security goes to the saver's row only, and a later save without it keeps it", async () => {
-    const save = (more: { socialSecurityMonthly?: string }) =>
+    const save = (more: { socialSecurityPia?: string }) =>
       ctx.caller.retirement.retirementSettings.upsert({
         personId: primary,
         ...anchor,
         ...more,
       });
-    await save({ socialSecurityMonthly: "1500" });
+    await save({ socialSecurityPia: "1500" });
     await save({});
     const amountOf = (personId: number) =>
-      profilePeople().find((r) => r.personId === personId)
-        ?.socialSecurityMonthly;
+      profilePeople().find((r) => r.personId === personId)?.socialSecurityPia;
     expect(Number(amountOf(primary))).toBe(1500);
     expect(amountOf(partner)).toBeNull();
     // A later save's amount is not read: the per-person row is edited on its own.
-    await save({ socialSecurityMonthly: "900" });
+    await save({ socialSecurityPia: "900" });
     expect(Number(amountOf(primary))).toBe(1500);
     expect(amountOf(partner)).toBeNull();
   });
@@ -161,11 +154,11 @@ describe("first Retirement profile", () => {
     await ctx.caller.retirement.retirementSettings.upsert({
       personId: primary,
       ...anchor,
-      socialSecurityMonthly: "0",
+      socialSecurityPia: "0",
     });
     const own = profilePeople().find((r) => r.personId === primary);
-    expect(own?.socialSecurityMonthly).not.toBeNull();
-    expect(Number(own?.socialSecurityMonthly)).toBe(0);
+    expect(own?.socialSecurityPia).not.toBeNull();
+    expect(Number(own?.socialSecurityPia)).toBe(0);
   });
 
   it("refuses a negative Social Security and saves nothing", async () => {
@@ -173,7 +166,7 @@ describe("first Retirement profile", () => {
       ctx.caller.retirement.retirementSettings.upsert({
         personId: primary,
         ...anchor,
-        socialSecurityMonthly: "-1",
+        socialSecurityPia: "-1",
       }),
     ).rejects.toThrow(/zero or more/);
     expect(settings()).toHaveLength(0);
@@ -185,7 +178,7 @@ describe("first Retirement profile", () => {
       ctx.caller.retirement.retirementProfilePeople.upsertPerson({
         profileId: profiles()[0]!.id,
         personId: primary,
-        socialSecurityMonthly: "-1",
+        socialSecurityPia: "-1",
       }),
     ).rejects.toThrow(/zero or more/);
   });
@@ -339,7 +332,30 @@ describe("first Retirement profile", () => {
     ).toBe("0.045");
     expect(
       profilePeople().find((r) => r.personId === primary)?.salaryAnnualIncrease,
-    ).toBe("0.03");
+    ).toBeNull();
+  });
+
+  it("a raise starts blank; a typed 0 is stored as 0, a settings save keeps it, null clears it", async () => {
+    const saveSettings = () =>
+      ctx.caller.retirement.retirementSettings.upsert({
+        personId: primary,
+        ...anchor,
+      });
+    const saveRaise = (salaryAnnualIncrease: string | null) =>
+      ctx.caller.retirement.retirementSettings.upsertPersonRaiseRate({
+        profileId: profiles()[0]!.id,
+        personId: primary,
+        salaryAnnualIncrease,
+      });
+    const raise = () =>
+      profilePeople().find((r) => r.personId === primary)?.salaryAnnualIncrease;
+    await saveSettings();
+    expect(raise()).toBeNull();
+    await saveRaise("0");
+    await saveSettings();
+    expect(raise()).toBe("0");
+    await saveRaise(null);
+    expect(raise()).toBeNull();
   });
 
   it("onboarding completion before any settings makes no profile", async () => {

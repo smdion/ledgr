@@ -199,9 +199,12 @@ describe("notes and estimated marks", () => {
       { performanceAccountId: acct, amount: "1100" },
     ]);
     await t.rawDb.transaction((tx) =>
-      refreshSnapshotYearDerivatives(tx, "2032-06-30", [
-        { performanceAccountId: acct, amount: "1100" },
-      ]),
+      refreshSnapshotYearDerivatives(
+        tx,
+        "2032-06-30",
+        [{ performanceAccountId: acct, amount: "1100" }],
+        "2032-06-30",
+      ),
     );
     const stored = t.db
       .select()

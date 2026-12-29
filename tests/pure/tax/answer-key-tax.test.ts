@@ -77,7 +77,7 @@ import {
   returnDeductions,
   returnDeductionTerms,
 } from "@/lib/pure/tax/return-deductions";
-import { NO_ONE_65 } from "./tax-helpers";
+import { NO_IRA, NO_ONE_65 } from "./tax-helpers";
 
 type Year = 2025 | 2026 | 2027;
 
@@ -302,6 +302,7 @@ function liabilityInput(status: ReturnFilingStatus): TaxBracketInput {
 function householdTax(status: ReturnFilingStatus, jobs: number[]) {
   return calculateHouseholdTax({
     ageDeductions: NO_ONE_65,
+    iraDeductionOn: NO_IRA,
     people: jobs.map((w) => ({
       federalWages: w,
       ficaWages: w,

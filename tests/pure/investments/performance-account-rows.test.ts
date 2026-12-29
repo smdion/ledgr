@@ -18,7 +18,6 @@ describe("performance summary account rows", () => {
     year: 2025,
     contributionBasis,
     conversionBasis: "0",
-    latestConversionYear: null,
   });
 
   it("carries every owner's Roth basis on a row two people hold, and totals it", () => {

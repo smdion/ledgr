@@ -2,9 +2,9 @@
  * Behavior baseline, part c, on PostgreSQL: the same households, calls and
  * files as router-baseline.test.ts (read its header for the baseline
  * rule). Each household is seeded into a database migrated from empty by
- * the real migrator. The two databases must give the same numbers; a path
- * where PostgreSQL is known to differ is listed in KNOWN_GAPS, each one a
- * v0.11 bug.
+ * the real migrator. The two databases must give the same figures; one that
+ * PostgreSQL is known to get differently is listed in KNOWN_GAPS, each one a
+ * bug.
  *
  * Runs only when TEST_DATABASE_URL names a throwaway database (ending in
  * `_test`): it drops and rebuilds the schemas for every household. CI runs
@@ -26,7 +26,7 @@ import type { Caller } from "./seed";
 import { defineRouterBaseline } from "./router-suite";
 import { HOUSEHOLDS } from "./households";
 
-/** `<household>/<procedure>` → paths PostgreSQL gets differently. */
+/** `<household>` → the figures PostgreSQL gets differently (router-suite.ts). */
 const KNOWN_GAPS: Record<string, string[]> = {};
 
 // Not imported from ../routers/setup: that module loads the db module (as

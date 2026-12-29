@@ -46,14 +46,14 @@ export function rowLimitGrowth(
 
 interface ProjectSpecAmountParams {
   projectedSalary: number;
-  /** Salary the growth factor is measured against (the base year's). */
+  /** Salary the growth factor is measured against: the year's jobs at today's pay. */
   salaryBase: number;
   limitGrowthFactor: LimitGrowth;
-  /** Each person's pay this year and in the base year, when the household
+  /** Each person's pay this year and the same jobs' today, when the household
    *  tracks them: a person's fixed saving scales with their own pay. */
   personPay?: {
     projected: ReadonlyMap<number, number>;
-    base: Readonly<Record<number, number>>;
+    base: ReadonlyMap<number, number>;
   };
 }
 
@@ -266,6 +266,17 @@ export const asConfigured = <S extends Pick<ContributionSpec, "configured">>(
   spec: S,
 ): S => (spec.configured ? { ...spec, ...spec.configured } : spec);
 
+/** Whether a stretch's own saving is its specs' (a set rate is then only a ceiling). With no spec
+ *  bringing in the people's own money (none at all, or employer money alone) it is the plan's
+ *  rate, routed. Read off the stretch's specs, not a year's: those are $0 for someone away. */
+export const specsSizeSaving = (
+  specs: readonly ContributionSpec[] | undefined,
+): boolean =>
+  (specs ?? []).some((spec) => {
+    const { value, baseAnnual } = asConfigured(spec);
+    return value > 0 || baseAnnual > 0 || spec.maximize !== undefined;
+  });
+
 /**
  * A contribution spec's full-year dollar amount, unrounded (spec-routing.ts's capSpecs rounds
  * each spec's amount to the cent).
@@ -289,7 +300,9 @@ export function projectSpecAmount(
   }
   if (contributionGrowth(spec) === "pay") {
     const ownBase =
-      spec.personId != null ? params.personPay?.base[spec.personId] : undefined;
+      spec.personId != null
+        ? params.personPay?.base.get(spec.personId)
+        : undefined;
     const salaryGrowthFactor = ownBase
       ? safeDivide(
           params.personPay!.projected.get(spec.personId!) ?? 0,

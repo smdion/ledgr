@@ -36,10 +36,7 @@ describe("coastFireSentence", () => {
 
   it("says stopping today fails in the Simulation before the year", () => {
     expect(
-      coastFireSentence(
-        { kind: "stopTodayFails", age: 55, shortfallToday: null },
-        stopLabel,
-      ),
+      coastFireSentence({ kind: "stopTodayFails", age: 55 }, stopLabel),
     ).toBe(
       "Stopping today fails in the Simulation; contributions could stop in 2031 (Alex, 55)",
     );

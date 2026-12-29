@@ -6,6 +6,7 @@ import { describe, it, expect, vi } from "vitest";
 import type { ComponentProps } from "react";
 import { render, screen } from "@testing-library/react";
 import { RelocationMetricsAndBanner } from "@/components/tools/relocation/metrics-and-banner";
+import type { MoveProblem } from "@/lib/config/relocation-reasons";
 
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 
@@ -44,7 +45,7 @@ const engineResult: NonNullable<Props["engineResult"]> = {
   retirementYear: 2051,
   recommendedPortfolioToRelocate: 900000,
   projectionRows: [],
-  blended: { rows: [], balanceAtRetirement: 1300000, succeeds: true },
+  blended: { rows: [], balanceAtRetirement: 1300000, problem: null },
   move: { year: 2036, source: "earliest" },
   currentFiYear: null,
   relocationFiYear: null,
@@ -175,19 +176,33 @@ describe("RelocationMetricsAndBanner", () => {
   });
 
   it("judges a move year by whether the plan holds, not by a balance left at retirement", () => {
-    const moved = (succeeds: boolean) => (
+    const moved = (problem: MoveProblem | null) => (
       <RelocationMetricsAndBanner
         result={result}
         engineResult={{
           ...engineResult,
-          blended: { rows: [], balanceAtRetirement: 400000, succeeds },
+          blended: { rows: [], balanceAtRetirement: 400000, problem },
         }}
         moveYear={2030}
       />
     );
-    const { rerender } = render(moved(false));
+    const { rerender } = render(moved("plan-fails"));
     expect(screen.getByText("Move in 2030 falls short:")).toBeInTheDocument();
-    rerender(moved(true));
+    expect(screen.getByText(/your money runs out or/)).toBeInTheDocument();
+    rerender(moved("purchase-draws-locked-money"));
+    expect(screen.getByText("Move in 2030 falls short:")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "On the relocation budget from 2030, a large purchase takes locked retirement money, with an early-withdrawal penalty. The earliest viable move year is 2036.",
+      ),
+    ).toBeInTheDocument();
+    rerender(moved("living-costs-draw-locked-money"));
+    expect(
+      screen.getByText(
+        "On the relocation budget from 2030, living costs after the move take locked retirement money, with an early-withdrawal penalty. The earliest viable move year is 2036.",
+      ),
+    ).toBeInTheDocument();
+    rerender(moved(null));
     expect(screen.getByText("Move in 2030 works:")).toBeInTheDocument();
     // No working years (already retired): there is no balance at retirement to name.
     expect(screen.queryByText(/leaves you with/)).toBeNull();
@@ -200,7 +215,7 @@ describe("RelocationMetricsAndBanner", () => {
           blended: {
             rows: [{ year: 2030 } as never],
             balanceAtRetirement: 400000,
-            succeeds: true,
+            problem: null,
           },
         }}
         moveYear={2030}

@@ -11,8 +11,7 @@ import { isOverflowTarget } from "../../../config/account-types";
 import type { EligibilityRecord } from "@/lib/pure/accounts/eligibility";
 import { accountIdKeyOf } from "@/lib/pure/accounts/account-part";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
-import { conversionBasisOf } from "@/lib/pure/accounts/early-access";
-import { penalizedDraw } from "@/lib/pure/accounts/early-withdrawal-penalty";
+import { computeEarlyWithdrawalPenalty } from "@/lib/pure/accounts/early-withdrawal-penalty";
 import {
   clampBasisToBalance,
   isBasisUncertain,
@@ -45,10 +44,17 @@ export function buildIndividualYearBalances(
   },
   eligibility?: EligibilityRecord,
 ): IndividualAccountYearBalance[] {
+  const penalizedByKey =
+    eligibility && maps.withdrawal
+      ? computeEarlyWithdrawalPenalty({
+          exposure: eligibility,
+          withdrawnByKey: maps.withdrawal,
+        }).byKey
+      : undefined;
   const drawFor = (k: string): AccountYearDraw => {
     const exposure = eligibility?.byKey.get(k);
     const withdrawal = maps.withdrawal?.get(k) ?? 0;
-    const penalized = exposure && penalizedDraw(exposure, withdrawal);
+    const penalized = penalizedByKey?.get(k);
     return {
       withdrawal,
       ...(exposure
@@ -59,7 +65,6 @@ export function buildIndividualYearBalances(
             // growth) — the same numbers routing used.
             penaltyFreeAmount: exposure.penaltyFreeAmount,
             penaltyExposedAmount: exposure.penaltyExposedAmount,
-            allowPenalizedWithdrawals: exposure.allowPenalizedWithdrawals,
           }
         : {}),
       ...(penalized ? { penalized } : {}),
@@ -80,8 +85,7 @@ export function buildIndividualYearBalances(
           contributionBasisRemaining: roundToCents(
             basisState.contributionBasis,
           ),
-          conversionBasisRemaining: conversionBasisOf(basisState),
-          conversionLayers: [...basisState.conversionLayers],
+          conversionBasisRemaining: roundToCents(basisState.conversionBasis),
           basisUncertain: isBasisUncertain(basisState),
         }
       : {};
@@ -130,7 +134,7 @@ export function buildIndividualYearBalances(
         ...inflows,
         ...costBasisFields,
         ...projectedFields,
-        // A year a paycheck is gone draws too (gap-year-draw.ts): the same
+        // A year pay doesn't cover draws too (gap-year-draw.ts): the same
         // draw, eligibility and basis fields a retirement year has.
         ...(maps.withdrawal ? { draw: drawFor(k) } : {}),
         ...rothFields({ ...basisFields, ...(drawn && { drawn }) }),

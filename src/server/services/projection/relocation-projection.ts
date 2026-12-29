@@ -1,7 +1,7 @@
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import { ageStepAt } from "@/server/services/projection/engine-payload/age-steps";
-import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
+import { moveProblem } from "@/lib/pure/retirement/relocation-move-verdict";
 import { calculateProjection, isWorkingYear } from "@/lib/pure/engine";
 import { planStartOf } from "@/lib/pure/household/household-timeline";
 import { toNumber } from "@/lib/utils/numbers";
@@ -27,7 +27,10 @@ import {
   relocationExpenseSchedule,
   type TypedAmounts,
 } from "@/lib/pure/retirement/relocation-spending";
-import { purchaseCash } from "@/lib/pure/retirement/relocation-purchase-cash";
+import {
+  purchaseCash,
+  purchaseImpactByYear,
+} from "@/lib/pure/retirement/relocation-purchase-cash";
 import {
   annualScenarioAmounts,
   scenarioYearAdjustments,
@@ -211,7 +214,9 @@ export async function computeRelocationFiProjection(
   // The one run, and verdict, of a move in a year: by year 0, the relocation run.
   const moveRun = (moveYear: number) =>
     moveYear <= engineBaseYear ? relocResult : runMovingIn(moveYear);
-  const moveHolds = (y: number) => assessPlan(moveRun(y)).succeeded;
+  const purchaseImpact = purchaseImpactByYear(purchasePrecomp);
+  const moveWorks = (y: number) =>
+    moveProblem(moveRun(y), currentResult, y, purchaseImpact) === null;
 
   const currentAccRows = currentResult.projectionByYear.filter(
     (r) => r.phase === "accumulation",
@@ -238,7 +243,7 @@ export async function computeRelocationFiProjection(
     steadyStateMonthly(purchasePrecomp, purchasePrecomp),
   );
 
-  const isViableNow = moveHolds(engineBaseYear);
+  const isViableNow = moveWorks(engineBaseYear);
   const adjustmentYears = new Set(resolved.adjustments.map((a) => a.year));
 
   // The search never reads input.moveYear, so it is cached by every value it reads
@@ -268,7 +273,7 @@ export async function computeRelocationFiProjection(
     },
     () =>
       earliestSafeMove(
-        moveHolds,
+        moveWorks,
         currentAccRows,
         everyPurchaseTarget,
         engineBaseYear,
@@ -283,6 +288,7 @@ export async function computeRelocationFiProjection(
     earliestYear: earliestRelocateYear,
     run: currentBase,
     yearZero: engineBaseYear,
+    stay: currentResult,
     moveRun,
     accumulation: { current: currentAccRows, relocation: relocAccRows },
     adjustmentYears,

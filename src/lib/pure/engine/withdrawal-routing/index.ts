@@ -1,10 +1,12 @@
-/** Withdrawal routing: routeForMode dispatches each year's withdrawal to its
- *  mode (waterfall.ts, percentage.ts, bracket-filling.ts). Every router
- *  receives ResolvedDecumulationConfig, never raw overrides. */
+/** Withdrawal routing: routeForMode draws each year's withdrawal, open money first, through its
+ *  mode (waterfall.ts, percentage.ts, bracket-filling.ts). Every router receives
+ *  ResolvedDecumulationConfig, never raw overrides. */
 import type { DecumulationSlot } from "../types/routing";
 import type { ResolvedDecumulationConfig } from "../types/decumulation";
 import type { AccountBalances } from "../../accounts/account-balances.types";
 import type { AccountCategory } from "../../../config/account-types";
+import { getAllCategories } from "../../../config/account-types";
+import { earlyWithdrawalPenaltyRate } from "@/lib/config/early-withdrawal-penalty-rate";
 import { roundToCents } from "../../../utils/math";
 import { subtractExcluded, applySlotsToBalances } from "../balance-utils";
 import type {
@@ -15,10 +17,11 @@ import { routeWithdrawalsWaterfall } from "./waterfall";
 import { routeWithdrawalsPercentage } from "./percentage";
 import { capsLeftAfter, pastTargetWarning } from "./caps";
 import { bracketRoomFor } from "./bracket-room";
+import { bracketInfoAfter } from "./bracket-info-after";
 import { routeWithdrawalsBracketFilling } from "./bracket-filling";
 import type { RouteBracketInfo, RouteResult } from "./types";
 import { applyRothBracketOverlay } from "./roth-bracket-overlay";
-import { withoutUnmetWarning } from "./unmet-warning";
+import { warningsAcrossPasses, withoutUnmetWarning } from "./pass-warnings";
 
 /**
  * One dispatch to the mode config.withdrawalRoutingMode selects. Mode functions
@@ -77,91 +80,9 @@ function dispatchOnce(
 }
 
 /**
- * Penalty-allowed accounts as a true last resort: dispatch #1 excludes all
- * penalty-exposed money; only a shortfall runs dispatch #2 on the residual, with
- * just the allowed exposure folded back in (other exclusions still hold).
- */
-function routeWithLastResortAllowance(
-  targetWithdrawal: number,
-  config: ResolvedDecumulationConfig,
-  balances: AccountBalances,
-  bracketInfo: RouteBracketInfo,
-  exposure: EligibilityRecord,
-  nonRetirement: NonRetirementExclusion,
-): RouteResult {
-  const fullExclusion: EligibilityRecord = {
-    ...exposure,
-    penaltyExposedTradStillExcluded: exposure.penaltyExposedTrad,
-    penaltyExposedRothStillExcluded: exposure.penaltyExposedRoth,
-    penaltyExposedTotalStillExcluded: exposure.penaltyExposedTotal,
-    totalPenaltyExposedStillExcluded: exposure.totalPenaltyExposed,
-  };
-  const pass1Balances = subtractExcluded(
-    balances,
-    fullExclusion,
-    nonRetirement,
-  );
-  const pass1 = dispatchOnce(
-    targetWithdrawal,
-    config,
-    pass1Balances,
-    bracketInfo,
-  );
-
-  if (pass1.unmetNeed == null || pass1.unmetNeed <= 0) {
-    return pass1;
-  }
-
-  // Replay pass 1's draws on the unexcluded balances: pass1Balances has the
-  // allowed account zeroed. subtractExcluded then re-applies only the real
-  // exclusion (non-allowed exposure, non-retirement money).
-  const pass1ResultBalances = applySlotsToBalances(balances, pass1.slots);
-  const pass2Balances = subtractExcluded(
-    pass1ResultBalances,
-    exposure,
-    nonRetirement,
-  );
-  const pass2 = dispatchOnce(
-    pass1.unmetNeed,
-    capsLeftAfter(config, pass1.slots),
-    pass2Balances,
-    bracketInfo,
-  );
-
-  const finalUnmetNeed = pass2.unmetNeed;
-  const hasShortfall = finalUnmetNeed != null && finalUnmetNeed > 0;
-  const penaltyAvoidedShortfall = hasShortfall
-    ? roundToCents(
-        Math.min(finalUnmetNeed, exposure.totalPenaltyExposedStillExcluded),
-      )
-    : undefined;
-  const nonRetirementShortfall =
-    hasShortfall && nonRetirement.grandTotal !== 0
-      ? roundToCents(Math.min(finalUnmetNeed, nonRetirement.grandTotal))
-      : undefined;
-
-  return {
-    slots: mergeDecumulationSlots(pass1.slots, pass2.slots),
-    warnings: [...withoutUnmetWarning(pass1.warnings), ...pass2.warnings],
-    unmetNeed: finalUnmetNeed,
-    // Dispatch #2's value — it always ran to reach this line, and it's the
-    // one computed against the TRUE final routing (allowed money included).
-    bracketRoom: pass2.bracketRoom,
-    tierBreakdown: [
-      ...(pass1.tierBreakdown ?? []),
-      ...(pass2.tierBreakdown ?? []),
-    ],
-    rothBasisCapacity: pass2.rothBasisCapacity,
-    brokerageZeroLtcgCapacity: pass2.brokerageZeroLtcgCapacity,
-    ...(penaltyAvoidedShortfall != null ? { penaltyAvoidedShortfall } : {}),
-    ...(nonRetirementShortfall != null ? { nonRetirementShortfall } : {}),
-  };
-}
-
-/**
- * Sums two dispatches' slots per category (dispatch #2 draws only the residual,
+ * Sums two passes' slots per category (the later pass draws only the residual,
  * so they never overlap); a category in one array only carries through.
- * `remainingNeed` is dispatch #2's, the final figure.
+ * `remainingNeed` is the later pass's, the final figure.
  */
 export function mergeDecumulationSlots(
   pass1: DecumulationSlot[],
@@ -191,10 +112,39 @@ export function mergeDecumulationSlots(
   return Array.from(byCategory.values());
 }
 
+/** The penalty rates this year's locked money carries, lowest first. */
+function lockedRates(exposure: EligibilityRecord | undefined): number[] {
+  if (!exposure || exposure.totalPenaltyExposed <= 0) return [];
+  const rates = getAllCategories()
+    .filter((c) => exposure.penaltyExposedTotal[c] > 0)
+    .map(earlyWithdrawalPenaltyRate);
+  return Array.from(new Set(rates)).sort((a, b) => a - b);
+}
+
+/** A pass's result with a later one's, which drew only what the first left unmet. The bracket
+ *  room and the free sources' capacity are the year's before any draw: the first pass's. */
+function withLaterPass(first: RouteResult, later: RouteResult): RouteResult {
+  return {
+    ...first,
+    slots: mergeDecumulationSlots(first.slots, later.slots),
+    warnings: warningsAcrossPasses(first.warnings, later.warnings),
+    unmetNeed: later.unmetNeed,
+    ...(first.tierBreakdown || later.tierBreakdown
+      ? {
+          tierBreakdown: [
+            ...(first.tierBreakdown ?? []),
+            ...(later.tierBreakdown ?? []),
+          ],
+        }
+      : {}),
+  };
+}
+
 /**
- * The single routing entry for the real year and the solver's estimate. Excludes
- * penalty-exposed money (when avoided) and Portfolio-parented money in one
- * dispatch; the shortfall fields say how much `unmetNeed` each exclusion caused.
+ * The single routing entry for every year that draws and for the solver's estimate: open money
+ * first, by the household's mode; what it can't cover comes from locked money, the lowest
+ * penalty first (10%, then an HSA's 20%). Unmet need is then what nothing could cover, a yearly
+ * cap held back, or Portfolio money left out (`nonRetirementShortfall`).
  */
 export function routeForMode(
   targetWithdrawal: number,
@@ -204,63 +154,37 @@ export function routeForMode(
   exposure: EligibilityRecord | undefined,
   nonRetirement: NonRetirementExclusion,
 ): RouteResult {
-  const penaltyExclusionActive =
-    exposure != null &&
-    exposure.totalPenaltyExposedStillExcluded !== 0 &&
-    config.avoidPenalizedWithdrawals;
-  const nonRetirementExclusionActive = nonRetirement.grandTotal !== 0;
-  // Penalty-exposed money in an allowed account (outside the still-excluded pool)
-  // is a last resort. That path also excludes the still-excluded pool, so it
-  // takes priority over the single-pass exclusion.
-  const hasLastResortAllowance =
-    exposure != null &&
-    config.avoidPenalizedWithdrawals &&
-    exposure.totalPenaltyExposed !== exposure.totalPenaltyExposedStillExcluded;
+  /** The money a pass may draw: all but what is locked at a rate above `rate`. */
+  const drawableAt = (rate: number) =>
+    subtractExcluded(balances, exposure, nonRetirement, rate);
 
-  if (
-    !penaltyExclusionActive &&
-    !nonRetirementExclusionActive &&
-    !hasLastResortAllowance
-  ) {
-    return dispatchOnce(targetWithdrawal, config, balances, bracketInfo);
-  }
-
-  if (hasLastResortAllowance) {
-    return routeWithLastResortAllowance(
-      targetWithdrawal,
-      config,
-      balances,
-      bracketInfo,
-      exposure,
-      nonRetirement,
+  let result = dispatchOnce(
+    targetWithdrawal,
+    config,
+    drawableAt(0),
+    bracketInfo,
+  );
+  for (const rate of lockedRates(exposure)) {
+    const { unmetNeed, slots } = result;
+    if (unmetNeed === undefined || unmetNeed <= 0) break;
+    result = withLaterPass(
+      result,
+      dispatchOnce(
+        unmetNeed,
+        capsLeftAfter(config, slots),
+        applySlotsToBalances(drawableAt(rate), slots),
+        bracketInfoAfter(bracketInfo, slots),
+      ),
     );
   }
 
-  const excludedBalances = subtractExcluded(
-    balances,
-    penaltyExclusionActive ? exposure : undefined,
-    nonRetirement,
-  );
-  const result = dispatchOnce(
-    targetWithdrawal,
-    config,
-    excludedBalances,
-    bracketInfo,
-  );
-  if (result.unmetNeed == null || result.unmetNeed <= 0) return result;
-  // Cap each at what its own exclusion removed (still-excluded or grand total),
-  // never a blended figure.
-  const penaltyAvoidedShortfall = penaltyExclusionActive
-    ? roundToCents(
-        Math.min(result.unmetNeed, exposure.totalPenaltyExposedStillExcluded),
-      )
-    : undefined;
-  const nonRetirementShortfall = nonRetirementExclusionActive
-    ? roundToCents(Math.min(result.unmetNeed, nonRetirement.grandTotal))
-    : undefined;
+  const { unmetNeed } = result;
+  if (unmetNeed === undefined || unmetNeed <= 0) return result;
+  if (nonRetirement.grandTotal === 0) return result;
   return {
     ...result,
-    ...(penaltyAvoidedShortfall != null ? { penaltyAvoidedShortfall } : {}),
-    ...(nonRetirementShortfall != null ? { nonRetirementShortfall } : {}),
+    nonRetirementShortfall: roundToCents(
+      Math.min(unmetNeed, nonRetirement.grandTotal),
+    ),
   };
 }

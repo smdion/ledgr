@@ -44,6 +44,8 @@ import type {
 } from "../bracket-growth";
 import type { socialSecurityForYear } from "../social-security-income";
 import type { IncomeBeside } from "../draw-cost";
+import type { PlanJob } from "@/lib/pure/household/job-pay";
+import type { JobsPay, PayTrack } from "../types/year-pay";
 
 // ---------------------------------------------------------------------------
 // Local type used by brokerage goals (defined locally in projection.ts)
@@ -76,16 +78,19 @@ export type ProjectionLoopState = {
   priorYearEndTradByPart: Map<string, number>;
 
   // Salary/expense tracking
-  projectedSalary: number;
+  /** Each job's yearly pay and each salary change, raises included, held or not this year. */
+  pay: PayTrack;
+  /** This year's spending, and the strategy-blind budget line (the raise's or inflation's growth,
+   *  overrides) that "vs budget" needs, since a strategy sets its own spending. Each is its
+   *  `growing` part plus the year's flat loan payments (expense-endings.ts). */
   projectedExpenses: number;
-  /** The strategy-blind budget line (the raise's or inflation's growth, overrides, endings); reactive
-   *  strategies overwrite `projectedExpenses` with their target, so "vs budget" needs this. */
   budgetOnlyExpenses: number;
+  /** What next year grows from: both amounts without their loan payments. */
+  growing: { spending: number; budget: number };
   /** This year's amount as the gross portfolio withdrawal (Social Security
    *  on top) — set when the strategy sized it that way and the household's
    *  `ssInAmount` switch is off; null = the amount is spending. */
   portfolioWithdrawal: number | null;
-  projectedSalaryByPerson: Map<number, number>;
   /** Each person's last paid year so far, and the household's (null). */
   lastPaidYears: Map<number | null, LastPaidYear>;
 
@@ -106,8 +111,6 @@ export type ProjectionLoopState = {
   activeEmployerMatchRateByCategory: Record<AccountCategory, number>;
   activeBaseYearContributions: Record<AccountCategory, number> | undefined;
   activeBaseYearEmployerMatch: Record<AccountCategory, number> | undefined;
-  activeEmployerMatchByParentCat:
-    Map<AccountCategory, Map<string, number>> | undefined;
   accumulationDefaults: AccumulationDefaults;
 
   // Spending strategy
@@ -155,7 +158,8 @@ export type ProjectionContext = {
   lumpSumsByYear: LumpSumsByYear;
 
   // Validated rates
-  salaryGrowthRate: number;
+  /** Null: pay follows `inflation`. */
+  salaryGrowthRate: number | null;
   /** The plan's rate, for what must not follow a trial's realized path:
    *  forecasts. Everything else reads `inflation`. */
   planInflationRate: number;
@@ -182,12 +186,8 @@ export type ProjectionContext = {
   /** A person's name, for a warning: their Social Security entry's, else an account's owner's. */
   personNameOf: (personId: number) => string | undefined;
   hasPerPersonSalary: boolean;
-  /** Each person's working years: their job's, ending by their own
-   *  retirement (context.ts). Empty = everyone works throughout. */
-  workingYearsByPerson: Record<
-    number,
-    { start: number | null; end: number | null }
-  >;
+  /** The household's jobs, each paid in the months between its dates (`planJobsOf`). */
+  jobs: readonly PlanJob[];
 
   // Spending strategy config
   activeStrategy: WithdrawalStrategyType;
@@ -244,22 +244,20 @@ export type PreYearSetup = YearPhase & {
   /** Start-of-year balance of every account, Portfolio included: the tax gross-up's cap. Routing
    *  then excludes Portfolio money and records the unmet part (`nonRetirementShortfall`). */
   totalBalance: number;
-  /** state.projectedSalary less the people away (`payAtWork`); use it for this year's
-   *  contribution/tax/cashflow math. */
+  /** The year's pay from the jobs held in it (`payInYear`), the base of its contribution, tax and
+   *  cashflow math. In year 0 and a split retirement year, a yearly rate over its months. */
   effectiveSalary: number;
   /** Per-person equivalent of effectiveSalary, only populated when
    *  hasPerPersonSalary is true. */
   effectiveSalaryByPerson: Map<number, number>;
-  /** This year's contribution specs when someone isn't at work this year
-   *  (input.workingYearsByPerson): theirs zeroed, in spec order. Undefined
-   *  = state.contributionSpecs as they are. */
+  /** The same jobs' pay today: what the year's pay has grown from. */
+  jobsPay: JobsPay;
+  /** This year's contribution specs when someone isn't at work this year:
+   *  theirs zeroed, in spec order. Undefined = state.contributionSpecs as
+   *  they are. */
   yearSpecs?: ContributionSpec[];
-  /** Someone with a job has stopped working (a partial retirement, or a job
-   *  over before its holder retires), so pay may not cover the budget. A
-   *  job that hasn't started yet doesn't count: nothing changed. */
-  gapYear: boolean;
-  /** Nobody saves this year: nobody's at work, or the household chose to
-   *  stop in gap years. */
+  /** Nobody saves this year: nobody's at work, or the household chose to stop
+   *  saving once someone has stopped work (`someoneStopped`). */
   savingStopped: boolean;
 };
 

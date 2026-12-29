@@ -25,7 +25,5 @@ export const PLAN_VERDICT_MEANINGS = {
 
 export const FAILURE_REASONS: Record<PlanFailureReason, string> = {
   depleted: "Retirement money runs out while spending is still needed.",
-  penaltyGap:
-    "The money left is locked behind early-withdrawal penalties, so spending falls short.",
   shortfall: "A year's spending can't be fully funded.",
 };

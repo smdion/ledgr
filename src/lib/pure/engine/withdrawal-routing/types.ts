@@ -51,9 +51,6 @@ export type RouteResult = {
   warnings: ProjectionReason[];
   bracketRoom?: BracketRoom;
   unmetNeed?: number;
-  /** What the penalty-exposed money left out could cover of `unmetNeed`: `min(unmetNeed,
-   *  still-excluded exposure)`. It overlaps `nonRetirementShortfall`: the two are never added. */
-  penaltyAvoidedShortfall?: number;
   /** What the Portfolio-parented money left out of the draw could cover of
    *  `unmetNeed`: `min(unmetNeed, nonRetirement.grandTotal)`. */
   nonRetirementShortfall?: number;

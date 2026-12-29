@@ -9,6 +9,7 @@ export const RAISE_WORDS = {
   salary: "Salary raise",
   spending: "Spending raise",
   followInflation: "Follow inflation",
+  followsInflation: "follows inflation",
   inPlaceOfInflation: "(in place of inflation)",
   movesWithInflation: "moves with inflation",
 } as const;

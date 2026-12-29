@@ -18,8 +18,7 @@ import { declareOpeningParts } from "../opening-state";
 import { getRmdStartAge } from "../../../config/rmd-tables";
 import { firstYearShare } from "./stated-need";
 import type { BrokerageGoal, ProjectionContext } from "./types";
-import { workingYearsOf } from "./at-work";
-import { hasPerPersonSalary } from "./other-wages";
+import { payRulesOf } from "./at-work";
 import { returnRatesByAge } from "@/lib/pure/simulation/return-rate-breakpoints";
 import type { EnginePart } from "../../accounts/account-balances.types";
 
@@ -33,7 +32,7 @@ import type { EnginePart } from "../../accounts/account-balances.types";
 export function buildProjectionContext(
   input: ProjectionInput,
   validated: {
-    salaryGrowthRate: number;
+    salaryGrowthRate: number | null;
     inflationRate: number;
     postRetirementRaise: number | undefined;
   },
@@ -54,23 +53,6 @@ export function buildProjectionContext(
   const sortedDecumulationOverrides = [...input.decumulationOverrides].sort(
     (a, b) => a.year - b.year,
   );
-
-  // Build salary override map (household-level fallback)
-  const salaryOverrideMap = new Map<number, number>();
-  for (const o of input.salaryOverrides) salaryOverrideMap.set(o.year, o.value);
-
-  // Build per-person salary override map: year -> personId -> value
-  const perPersonSalaryOverrides = new Map<number, Map<number, number>>();
-  if (input.perPersonSalaryOverrides) {
-    for (const o of input.perPersonSalaryOverrides) {
-      if (!perPersonSalaryOverrides.has(o.year))
-        perPersonSalaryOverrides.set(o.year, new Map());
-      perPersonSalaryOverrides.get(o.year)!.set(o.personId, o.value);
-    }
-  }
-  const perPersonSalary = hasPerPersonSalary(input);
-
-  const workingYearsByPerson = workingYearsOf(input);
 
   const inflation = runInflationPath(input, validated);
   const budgetOverrideMap = typedBudgetByYear(input, inflation);
@@ -126,8 +108,7 @@ export function buildProjectionContext(
     planInflationRate: validated.inflationRate,
     validatedPostRetirementRaise: validated.postRetirementRaise,
     inflation,
-    salaryOverrideMap,
-    perPersonSalaryOverrides,
+    ...payRulesOf(input),
     budgetOverrideMap,
     returnRateMap,
     brokerageGoalsByYear,
@@ -139,8 +120,6 @@ export function buildProjectionContext(
     indKey,
     indParentCat,
     personNameOf: personNameLookup(input, indAccounts),
-    hasPerPersonSalary: perPersonSalary,
-    workingYearsByPerson,
     activeStrategy,
     activeStrategyParams,
     firstYearFraction,

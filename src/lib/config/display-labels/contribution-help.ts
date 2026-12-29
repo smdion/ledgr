@@ -40,4 +40,4 @@ export const ROTH_IRA_INCOME_BASIS_TEXT = {
 
 /** The Roth IRA section's tip on its wage AGI. */
 export const WAGE_AGI_TIP =
-  "Salary plus bonus, minus the money that comes out before tax (pre-tax 401k, payroll HSA, health insurance) and HSA money you pay in yourself. Investment income isn't included here, so treat it as a floor for things like Roth IRA limits.";
+  "Salary, bonus and other pay, minus the money that comes out before tax (pre-tax 401k, payroll HSA, health insurance) and HSA money you pay in yourself. It's before any Traditional IRA deduction. Investment income isn't included here, so treat it as a floor for things like Roth IRA limits.";

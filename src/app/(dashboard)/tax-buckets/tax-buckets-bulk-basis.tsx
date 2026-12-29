@@ -45,11 +45,7 @@ export function BulkRothBasisForm({
     })),
   );
 
-  const updateRow = (
-    key: string,
-    field: "contributionBasis" | "conversionBasis" | "latestConversionYear",
-    value: string,
-  ) => {
+  const updateRow = (key: string, field: keyof BasisEntry, value: string) => {
     setRows((prev) =>
       prev.map((r) =>
         `${r.performanceAccountId}-${r.ownerPersonId}` === key

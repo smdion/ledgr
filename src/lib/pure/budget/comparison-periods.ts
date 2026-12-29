@@ -4,6 +4,7 @@
  */
 import type { ComparisonPeriod } from "@/lib/config/display-labels/expenses-comparison";
 import type { CalendarDate } from "@/lib/utils/calendar-date";
+import { daysInMonth } from "@/lib/utils/date";
 
 type Range = { start: CalendarDate; end: CalendarDate };
 
@@ -20,11 +21,9 @@ export type ComparisonPeriods = {
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const lastDay = (year: number, month: number) =>
-  new Date(Date.UTC(year, month, 0)).getUTCDate();
 const range = (year: number, from: number, to: number): Range => ({
   start: `${year}-${pad(from)}-01`,
-  end: `${year}-${pad(to)}-${pad(lastDay(year, to))}`,
+  end: `${year}-${pad(to)}-${pad(daysInMonth(year, to))}`,
 });
 
 /** The period's whole months this year, and the same months a year before. */

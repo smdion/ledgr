@@ -59,10 +59,6 @@ function fillSplits(
   return filled;
 }
 
-/** Whether a year may draw money the 10% early-withdrawal penalty applies
- *  to (DecumulationDefaults.avoidPenalizedWithdrawals). */
-const avoidPenalizedWithdrawalsSchema = z.boolean().optional();
-
 /** Top-level `decumulationDefaults` query input: the live withdrawal
  *  settings a client may send over the household's saved ones. No
  *  `withdrawalRate`: the rate is always the profile's FI rate. */
@@ -79,7 +75,6 @@ export const decumulationDefaultsInputSchema = z
       .transform(fillSplits)
       .optional(),
     withdrawalTaxPreference: withdrawalTaxPreferenceSchema.default({}),
-    avoidPenalizedWithdrawals: avoidPenalizedWithdrawalsSchema,
   })
   // No routing mode, order or splits in the object default either: a caller
   // that omits `decumulationDefaults` (Tax Optimization's comparisons) must
@@ -100,7 +95,6 @@ export const decumulationOverrideArraySchema = z.array(
       .partialRecord(z.enum(accountCategoryEnum()), z.number())
       .optional(),
     withdrawalTaxPreference: withdrawalTaxPreferenceSchema.optional(),
-    avoidPenalizedWithdrawals: avoidPenalizedWithdrawalsSchema,
     // Dollar cap per account per year; excess need moves to the next account.
     withdrawalAccountCaps: z
       .partialRecord(z.enum(accountCategoryEnum()), z.number())

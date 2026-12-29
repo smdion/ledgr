@@ -6,7 +6,7 @@
  *
  * Each route's content component is mounted in happy-dom with tRPC mocked
  * (../components/trpc-mock). Its queries are answered by the same
- * procedures `__baseline__/<household>/*.json` pins, on the household
+ * procedures the router baseline calls, on the household
  * seeded as the router baseline seeds it, called with the page's own input
  * and passed through JSON as the app's link does (screen-mount.tsx says why
  * not from the files). The clock is the router baseline's, a Simulation's
@@ -23,12 +23,12 @@
  * - e2e-b: two earners, a mortgage, savings goals, a joint brokerage; the
  *   only one with a mortgage (House, Liabilities' loan) and a full paycheck;
  * - ws-h2: head of household, semimonthly pay; the only one with debts
- *   (Liabilities' other debts);
+ *   (Liabilities' other debts), and the only one with a year of performance
+ *   (2025 closed, 2026 typed so far: Performance, Historical, Benchmarks);
  * - e2e-d: an early-retired couple, one IRA held in four parts (accounts in
  *   parts on Portfolio and Net worth, a Retirement page already drawing).
- * No household has a budget API connection, a utility, a saved version or a
- * year of performance, so Expenses, Utilities, Versions and Performance are
- * pinned in their empty states.
+ * No household has a budget API connection, a utility or a saved version, so
+ * Expenses, Utilities and Versions are pinned in their empty states.
  *
  * THE BASELINE RULE applies as for __baseline__/ (router-baseline.test.ts):
  * a structural commit leaves every file under __screens__/ byte-identical;

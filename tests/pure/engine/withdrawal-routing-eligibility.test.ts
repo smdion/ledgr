@@ -1,7 +1,7 @@
 /**
- * routeForMode's dispatch around what a year may draw: the penalty-free
- * partition (Tier B), the Portfolio-parented exclusion, and the bracket room
- * the Roth-bracket overlay surfaces in waterfall mode.
+ * routeForMode's dispatch around what a year may draw: open money first, then
+ * locked money by its penalty rate; the Portfolio-parented exclusion; and the
+ * bracket room the Roth-bracket overlay surfaces in waterfall mode.
  */
 import { describe, it, expect, expectTypeOf } from "vitest";
 import { routeForMode } from "@/lib/pure/engine/withdrawal-routing";
@@ -20,263 +20,97 @@ import type {
 } from "@/lib/pure/accounts/eligibility";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import { noHeldRanking, noPortfolioMoney } from "../fixtures/no-held-ledger";
-import {
-  LTCG,
-  allowedAccountEligibility,
-  lockedBalances,
-  slotFor,
-} from "./withdrawal-routing-helpers";
+import { LTCG, lockedBalances, slotFor } from "./withdrawal-routing-helpers";
 
-// ---------------------------------------------------------------------------
-// routeForMode — Tier B eligibility gate
-// ---------------------------------------------------------------------------
+const MODES = ["waterfall", "percentage", "bracket_filling"] as const;
 
-describe("routeForMode (Tier B eligibility gate)", () => {
-  it("routes entirely away from a locked 401k to eligible brokerage, even though 401k is first in withdrawalOrder", () => {
-    const { balances, eligibility } = lockedBalances();
-    const config = makeDecumulationConfig({
-      withdrawalRoutingMode: "waterfall",
-      withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
-    });
-    const result = routeForMode(
-      20000,
-      config,
-      balances,
-      {
-        ltcgBrackets: LTCG,
-        taxableSS: 0,
-        ranking: noHeldRanking(balances, 2030),
-      },
-      eligibility,
-      noPortfolioMoney(),
-    );
-    expect(slotFor(result.slots, "401k")?.withdrawal ?? 0).toBe(0);
-    expect(slotFor(result.slots, "brokerage")?.withdrawal).toBe(20000);
+/** The locked 401(k) comes first in the household's order, so any draw that
+ *  spares it is the rule's doing. */
+const LOCKED_FIRST: AccountCategory[] = [
+  "401k",
+  "403b",
+  "ira",
+  "brokerage",
+  "hsa",
+];
+
+/** What each category pays toward `need`, and what is left unmet. */
+function draw(
+  need: number,
+  config: ReturnType<typeof makeDecumulationConfig>,
+  balances: AccountBalances,
+  eligibility: EligibilityRecord | undefined,
+  nonRetirement: NonRetirementExclusion = noPortfolioMoney(),
+) {
+  const result = routeForMode(
+    need,
+    config,
+    balances,
+    {
+      ltcgBrackets: LTCG,
+      taxableSS: 0,
+      taxBrackets: TEST_BRACKETS,
+      ranking: noHeldRanking(balances, 2030),
+    },
+    eligibility,
+    nonRetirement,
+  );
+  const from = (category: AccountCategory) =>
+    slotFor(result.slots, category)?.withdrawal ?? 0;
+  return { result, from, unmet: result.unmetNeed ?? 0 };
+}
+
+const zeroByCategory = () =>
+  Object.fromEntries(getAllCategories().map((c) => [c, 0])) as Record<
+    AccountCategory,
+    number
+  >;
+
+const portfolioMoneyIn = (
+  category: AccountCategory,
+  amount: number,
+): NonRetirementExclusion => ({
+  total: { ...zeroByCategory(), [category]: amount },
+  trad: zeroByCategory(),
+  roth: zeroByCategory(),
+  grandTotal: amount,
+});
+
+/** 100,000 locked in a 401(k), 60,000 open in brokerage, and an HSA of
+ *  50,000, all of it locked at 20%. */
+function lockedWithHsa() {
+  const { balances, eligibility } = lockedBalances({
+    hsa: { structure: "single_bucket", balance: 50_000 },
   });
-
-  it("draws exactly $0 from a fully-locked category in pass 1 when penaltyExposedTrad equals the category's real balance exactly (v0.7.8 indBal reconciliation follow-up)", () => {
-    // subtractLocked's arithmetic is exact: a category whose locked amount
-    // equals its balance draws exactly $0 in pass 1. The two always agree,
-    // since the category is its parts' sum.
-    const balances = lockedBalances().balances;
-    // Exactly equal to balances["401k"].traditional (100000).
-    const lockedTrad = {
-      "401k": 100000,
-      "403b": 0,
-      ira: 0,
-      hsa: 0,
-      brokerage: 0,
-    };
-    const lockedRoth = {
-      "401k": 0,
-      "403b": 0,
-      ira: 0,
-      hsa: 0,
-      brokerage: 0,
-    };
-    const lockedTotal = {
-      "401k": 100000,
-      "403b": 0,
-      ira: 0,
-      hsa: 0,
-      brokerage: 0,
-    };
-    const fullyLockedEligibility: EligibilityRecord = {
-      byKey: new Map(),
-      totalPenaltyExposed: 100000,
-      penaltyExposedTrad: lockedTrad,
-      penaltyExposedRoth: lockedRoth,
-      penaltyExposedTotal: lockedTotal,
-      penaltyExposedTradStillExcluded: lockedTrad,
-      penaltyExposedRothStillExcluded: lockedRoth,
-      penaltyExposedTotalStillExcluded: lockedTotal,
-      totalPenaltyExposedStillExcluded: 100000,
-      reachableByCategory: {}, // no reachability cap
-    };
-    const config = makeDecumulationConfig({
-      withdrawalRoutingMode: "waterfall",
-      // 401k first in order -- if pass 1 leaked even a cent of "eligible"
-      // balance from it, waterfall mode would draw that cent from 401k
-      // before touching brokerage.
-      withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
-    });
-    const result = routeForMode(
-      20000,
-      config,
-      balances,
-      {
-        ltcgBrackets: LTCG,
-        taxableSS: 0,
-        ranking: noHeldRanking(balances, 2030),
-      },
-      fullyLockedEligibility,
-      noPortfolioMoney(),
-    );
-    expect(slotFor(result.slots, "401k")?.withdrawal ?? 0).toBe(0);
-    expect(slotFor(result.slots, "brokerage")?.withdrawal).toBe(20000);
-  });
-
-  it("penalty hard exclusion: leaves the need unfunded (penaltyAvoidedShortfall) instead of falling through to the locked 401k", () => {
-    // This reverses Group 0 § Q0's soft-lock fallback (explicit user
-    // direction: "do not take money if it includes a penalty"). It
-    // replaces the old "falls through to the locked 401k... soft model"
-    // test, which asserted the exact behavior this pass exists to remove.
-    const { balances, eligibility } = lockedBalances();
-    const config = makeDecumulationConfig({
-      withdrawalRoutingMode: "waterfall",
-      withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
-      avoidPenalizedWithdrawals: true,
-    });
-    // Need ($90k) exceeds brokerage's full balance ($60k) — under hard
-    // exclusion the remaining $30k stays unmet, it never reaches the
-    // locked 401k.
-    const result = routeForMode(
-      90000,
-      config,
-      balances,
-      {
-        ltcgBrackets: LTCG,
-        taxableSS: 0,
-        ranking: noHeldRanking(balances, 2030),
-      },
-      eligibility,
-      noPortfolioMoney(),
-    );
-    expect(slotFor(result.slots, "401k")?.withdrawal ?? 0).toBe(0);
-    expect(slotFor(result.slots, "brokerage")?.withdrawal).toBe(60000);
-    expect(result.unmetNeed).toBeCloseTo(30000, -1);
-    expect(result.penaltyAvoidedShortfall).toBeCloseTo(30000, -1);
-  });
-
-  it("avoidPenalizedWithdrawals: false routes against full balances, ignoring the exposure partition entirely", () => {
-    // avoidPenalizedWithdrawals is the only lever deciding whether
-    // penalty-exposed money is reachable at all under the hard-exclusion
-    // rule. (The `preferPenaltyFreeSources` flag once proposed alongside
-    // it was never wired into routing and was later deleted.)
-    const { balances, eligibility } = lockedBalances();
-    const config = makeDecumulationConfig({
-      withdrawalRoutingMode: "waterfall",
-      withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
-      avoidPenalizedWithdrawals: false,
-    });
-    const result = routeForMode(
-      20000,
-      config,
-      balances,
-      {
-        ltcgBrackets: LTCG,
-        taxableSS: 0,
-        ranking: noHeldRanking(balances, 2030),
-      },
-      eligibility,
-      noPortfolioMoney(),
-    );
-    // Configured order wins: 401k (first in withdrawalOrder) drawn from
-    // directly, brokerage untouched — identical to passing no eligibility
-    // record at all.
-    expect(slotFor(result.slots, "401k")?.withdrawal).toBe(20000);
-    expect(slotFor(result.slots, "brokerage")?.withdrawal ?? 0).toBe(0);
-
-    const withoutEligibility = routeForMode(
-      20000,
-      config,
-      balances,
-      {
-        ltcgBrackets: LTCG,
-        taxableSS: 0,
-        ranking: noHeldRanking(balances, 2030),
-      },
-      undefined,
-      noPortfolioMoney(),
-    );
-    expect(result.slots).toEqual(withoutEligibility.slots);
-  });
-
-  it("is a byte-identical no-op when eligibility.totalPenaltyExposed is 0", () => {
-    const { balances, eligibility } = lockedBalances();
-    const noLock: EligibilityRecord = {
+  return {
+    balances,
+    eligibility: {
       ...eligibility,
-      totalPenaltyExposed: 0,
-      totalPenaltyExposedStillExcluded: 0,
-    };
-    const config = makeDecumulationConfig({
-      withdrawalRoutingMode: "waterfall",
-      withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
-    });
-    const withRecord = routeForMode(
-      20000,
-      config,
-      balances,
-      {
-        ltcgBrackets: LTCG,
-        taxableSS: 0,
-        ranking: noHeldRanking(balances, 2030),
-      },
-      noLock,
-      noPortfolioMoney(),
-    );
-    const withoutRecord = routeForMode(
-      20000,
-      config,
-      balances,
-      {
-        ltcgBrackets: LTCG,
-        taxableSS: 0,
-        ranking: noHeldRanking(balances, 2030),
-      },
-      undefined,
-      noPortfolioMoney(),
-    );
-    expect(withRecord.slots).toEqual(withoutRecord.slots);
+      totalPenaltyExposed: 150_000,
+      penaltyExposedTotal: { ...eligibility.penaltyExposedTotal, hsa: 50_000 },
+    },
+  };
+}
+
+describe("routeForMode: open money first, locked money last", () => {
+  const waterfall = makeDecumulationConfig({
+    withdrawalRoutingMode: "waterfall",
+    withdrawalOrder: LOCKED_FIRST,
   });
 
-  it("account caps apply within the penalty-free partition — capped brokerage headroom is not backfilled from the locked 401k", () => {
-    // Formerly "decrements pass-2 config so it can't re-spend pass-1's
-    // account cap headroom" — that test asserted the old two-pass
-    // fallthrough (residual reaching the locked 401k). Pass 2 no longer
-    // exists: the
-    // $10k the brokerage cap can't cover now stays unmet instead.
+  it("leaves the locked 401(k) alone while open brokerage covers the need", () => {
     const { balances, eligibility } = lockedBalances();
-    const config = makeDecumulationConfig({
-      withdrawalRoutingMode: "waterfall",
-      withdrawalOrder: ["brokerage", "401k", "403b", "ira", "hsa"],
-      withdrawalAccountCaps: {
-        "401k": null,
-        "403b": null,
-        ira: null,
-        hsa: null,
-        brokerage: 10000,
-      },
-      avoidPenalizedWithdrawals: true,
-    });
-    const result = routeForMode(
-      20000,
-      config,
-      balances,
-      {
-        ltcgBrackets: LTCG,
-        taxableSS: 0,
-        ranking: noHeldRanking(balances, 2030),
-      },
-      eligibility,
-      noPortfolioMoney(),
-    );
-    expect(slotFor(result.slots, "brokerage")?.withdrawal).toBe(10000);
-    expect(slotFor(result.slots, "401k")?.withdrawal ?? 0).toBe(0);
-    expect(result.unmetNeed).toBeCloseTo(10000, -1);
-    expect(result.penaltyAvoidedShortfall).toBeCloseTo(10000, -1);
+    const { from, unmet } = draw(20_000, waterfall, balances, eligibility);
+    expect([from("brokerage"), from("401k"), unmet]).toEqual([20_000, 0, 0]);
   });
 
-  // Acceptance criterion 10: unmetNeed and penaltyAvoidedShortfall are both
-  // populated (typed and separated) in all three routing modes -- not just
-  // waterfall, which the tests above already cover.
-  it.each(["waterfall", "percentage", "bracket_filling"] as const)(
-    "criterion 10: populates unmetNeed AND penaltyAvoidedShortfall in %s mode when only penalty-exposed money remains",
+  it.each(MODES)(
+    "%s: locked money pays only what open money can't, and the need is met",
     (mode) => {
       const { balances, eligibility } = lockedBalances();
       const config = makeDecumulationConfig({
         withdrawalRoutingMode: mode,
-        withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
+        withdrawalOrder: LOCKED_FIRST,
         withdrawalSplits: {
           "401k": 0.5,
           "403b": 0,
@@ -284,55 +118,133 @@ describe("routeForMode (Tier B eligibility gate)", () => {
           ira: 0,
           brokerage: 0.5,
         },
-        avoidPenalizedWithdrawals: true,
       });
-      // Need exceeds eligible brokerage ($60k) -- the rest is only
-      // reachable via the locked 401k, which must stay untouched.
-      const result = routeForMode(
-        90000,
-        config,
-        balances,
-        {
-          ltcgBrackets: LTCG,
-          taxableSS: 0,
-          taxBrackets: TEST_BRACKETS,
-          ranking: noHeldRanking(balances, 2030),
-        },
-        eligibility,
-        noPortfolioMoney(),
-      );
-      expect(slotFor(result.slots, "401k")?.withdrawal ?? 0).toBe(0);
-      expect(result.unmetNeed).toBeGreaterThan(0);
-      expect(result.penaltyAvoidedShortfall).toBeGreaterThan(0);
+      const { from, unmet } = draw(90_000, config, balances, eligibility);
+      expect([from("brokerage"), from("401k"), unmet]).toEqual([
+        60_000, 30_000, 0,
+      ]);
     },
   );
 
-  it("criterion 10: a genuinely broke household (no eligibility record at all) reports unmetNeed with penaltyAvoidedShortfall left undefined", () => {
+  it.each(MODES)("%s: money at 10% is drawn before an HSA's at 20%", (mode) => {
+    const { balances, eligibility } = lockedWithHsa();
+    const config = makeDecumulationConfig({
+      withdrawalRoutingMode: mode,
+      // The household's own order puts the HSA first.
+      withdrawalOrder: ["hsa", "401k", "403b", "ira", "brokerage"],
+      withdrawalSplits: {
+        "401k": 0.2,
+        "403b": 0,
+        hsa: 0.6,
+        ira: 0,
+        brokerage: 0.2,
+      },
+    });
+    const at10 = draw(150_000, config, balances, eligibility);
+    expect([
+      at10.from("brokerage"),
+      at10.from("401k"),
+      at10.from("hsa"),
+    ]).toEqual([60_000, 90_000, 0]);
+    const at20 = draw(180_000, config, balances, eligibility);
+    expect([
+      at20.from("brokerage"),
+      at20.from("401k"),
+      at20.from("hsa"),
+      at20.unmet,
+    ]).toEqual([60_000, 100_000, 20_000, 0]);
+  });
+
+  it("unmet need is what is left once every account is empty", () => {
+    const { balances, eligibility } = lockedWithHsa();
+    const { result, unmet } = draw(250_000, waterfall, balances, eligibility);
+    expect(result.slots.reduce((sum, s) => sum + s.withdrawal, 0)).toBe(
+      210_000,
+    );
+    expect(unmet).toBe(40_000);
+    expect(result).not.toHaveProperty("nonRetirementShortfall");
+  });
+
+  it("a yearly cap on an account holds across both draws", () => {
+    // Brokerage may pay 10,000 a year and the 401(k) 5,000: 5,000 of the
+    // 20,000 is left unmet, though both still hold money.
+    const { balances, eligibility } = lockedBalances();
+    const capped = makeDecumulationConfig({
+      withdrawalRoutingMode: "waterfall",
+      withdrawalOrder: LOCKED_FIRST,
+      withdrawalAccountCaps: {
+        "401k": 5_000,
+        "403b": null,
+        ira: null,
+        hsa: null,
+        brokerage: 10_000,
+      },
+    });
+    const { result, from, unmet } = draw(20_000, capped, balances, eligibility);
+    expect([from("brokerage"), from("401k"), unmet]).toEqual([
+      10_000, 5_000, 5_000,
+    ]);
+    // Each account's cap is noted once, whichever draw reached it.
+    expect(result.warnings).toEqual([
+      {
+        kind: "withdrawal-capped",
+        category: "brokerage",
+        cap: 10_000,
+        remaining: 10_000,
+      },
+      {
+        kind: "withdrawal-capped",
+        category: "401k",
+        cap: 5_000,
+        remaining: 5_000,
+      },
+    ]);
+  });
+
+  it("a partly open account pays its open part first, its locked part last", () => {
+    // A Roth IRA of 50,000 with 20,000 of contributions, beside 60,000 of
+    // brokerage: the first 80,000 bears nothing.
     const balances = makeAccountBalances({
-      preTax: 5000,
+      preTax: 0,
       taxFree: 0,
       hsa: 0,
-      afterTax: 0,
-      afterTaxBasis: 0,
+      afterTax: 60_000,
+      afterTaxBasis: 60_000,
     });
-    const config = makeDecumulationConfig({
-      withdrawalRoutingMode: "waterfall",
-      withdrawalOrder: ["401k"],
+    balances.ira = {
+      structure: "roth_traditional",
+      traditional: 0,
+      roth: 50_000,
+    };
+    const eligibility: EligibilityRecord = {
+      byKey: new Map(),
+      totalPenaltyExposed: 30_000,
+      penaltyExposedTrad: zeroByCategory(),
+      penaltyExposedRoth: { ...zeroByCategory(), ira: 30_000 },
+      penaltyExposedTotal: { ...zeroByCategory(), ira: 30_000 },
+    };
+    const open = draw(80_000, waterfall, balances, eligibility);
+    expect([open.from("ira"), open.from("brokerage")]).toEqual([
+      20_000, 60_000,
+    ]);
+    const past = draw(90_000, waterfall, balances, eligibility);
+    expect([past.from("ira"), past.from("brokerage")]).toEqual([
+      30_000, 60_000,
+    ]);
+  });
+
+  it("with nothing locked, the household's own order decides", () => {
+    const { balances, eligibility } = lockedBalances();
+    const { result, from } = draw(20_000, waterfall, balances, {
+      ...eligibility,
+      totalPenaltyExposed: 0,
+      penaltyExposedTrad: zeroByCategory(),
+      penaltyExposedTotal: zeroByCategory(),
     });
-    const result = routeForMode(
-      50000,
-      config,
-      balances,
-      {
-        ltcgBrackets: LTCG,
-        taxableSS: 0,
-        ranking: noHeldRanking(balances, 2030),
-      },
-      undefined,
-      noPortfolioMoney(),
+    expect([from("401k"), from("brokerage")]).toEqual([20_000, 0]);
+    expect(result.slots).toEqual(
+      draw(20_000, waterfall, balances, undefined).result.slots,
     );
-    expect(result.unmetNeed).toBeGreaterThan(0);
-    expect(result.penaltyAvoidedShortfall ?? 0).toBe(0);
   });
 });
 
@@ -341,165 +253,59 @@ describe("routeForMode (Tier B eligibility gate)", () => {
 // ---------------------------------------------------------------------------
 
 describe("routeForMode (nonRetirement exclusion)", () => {
-  function zeroByCat() {
-    return Object.fromEntries(getAllCategories().map((c) => [c, 0])) as Record<
-      AccountCategory,
-      number
-    >;
-  }
-  function nonRetirementFor(cat: AccountCategory, amount: number) {
-    const total = zeroByCat();
-    total[cat] = amount;
-    return {
-      total,
-      trad: zeroByCat(),
-      roth: zeroByCat(),
-      grandTotal: amount,
-    };
-  }
+  const brokerageOnly = makeDecumulationConfig({
+    withdrawalRoutingMode: "waterfall",
+    withdrawalOrder: ["brokerage"],
+  });
 
   it("excludes the Portfolio-parented amount from the category's routable balance", () => {
-    const balances = makeAccountBalances({ afterTax: 100000 });
-    const config = makeDecumulationConfig({
-      withdrawalRoutingMode: "waterfall",
-      withdrawalOrder: ["brokerage"],
-    });
-    const nonRetirement = nonRetirementFor("brokerage", 80000);
-    const result = routeForMode(
-      50000,
-      config,
-      balances,
-      {
-        ltcgBrackets: LTCG,
-        taxableSS: 0,
-        ranking: noHeldRanking(balances, 2030),
-      },
+    const { result, from, unmet } = draw(
+      50_000,
+      brokerageOnly,
+      makeAccountBalances({ afterTax: 100_000 }),
       undefined,
-      nonRetirement,
+      portfolioMoneyIn("brokerage", 80_000),
     );
     // Only $20,000 of the $100,000 brokerage balance is Retirement-parented
     // -- the category can supply at most that much.
-    expect(slotFor(result.slots, "brokerage")?.withdrawal ?? 0).toBe(20000);
-    expect(result.unmetNeed).toBeCloseTo(30000, 2);
-    expect(result.nonRetirementShortfall).toBeCloseTo(30000, 2);
+    expect(from("brokerage")).toBe(20_000);
+    expect(unmet).toBe(30_000);
+    expect(result.nonRetirementShortfall).toBe(30_000);
   });
 
-  it("names the shortfall distinctly from penaltyAvoidedShortfall when both sources are active", () => {
+  it("locked Retirement money pays before the shortfall is laid to Portfolio money", () => {
     const { balances, eligibility } = lockedBalances({
-      brokerage: { structure: "basis_tracking", balance: 100000, basis: 0 },
+      brokerage: { structure: "basis_tracking", balance: 100_000, basis: 0 },
     });
-    const config = makeDecumulationConfig({
-      withdrawalRoutingMode: "waterfall",
-      withdrawalOrder: ["401k", "brokerage"],
-    });
-    const nonRetirement = nonRetirementFor("brokerage", 90000);
-    const result = routeForMode(
-      50000,
-      config,
+    const { result, from, unmet } = draw(
+      150_000,
+      makeDecumulationConfig({
+        withdrawalRoutingMode: "waterfall",
+        withdrawalOrder: LOCKED_FIRST,
+      }),
       balances,
-      {
-        ltcgBrackets: LTCG,
-        taxableSS: 0,
-        ranking: noHeldRanking(balances, 2030),
-      },
-      eligibility, // 401k fully penalty-exposed, still excluded
-      nonRetirement, // brokerage 90% Portfolio-parented
+      eligibility,
+      portfolioMoneyIn("brokerage", 90_000),
     );
-    expect(result.unmetNeed).toBeGreaterThan(0);
-    expect(result.penaltyAvoidedShortfall).toBeGreaterThan(0);
-    expect(result.nonRetirementShortfall).toBeGreaterThan(0);
-    // Neither figure alone accounts for the full unmet need, and neither
-    // exceeds it -- they're independent, bounded partitions of the same
-    // shortfall, not a blended figure.
-    expect(result.penaltyAvoidedShortfall!).toBeLessThanOrEqual(
-      result.unmetNeed!,
-    );
-    expect(result.nonRetirementShortfall!).toBeLessThanOrEqual(
-      result.unmetNeed!,
-    );
+    expect([from("brokerage"), from("401k"), unmet]).toEqual([
+      10_000, 100_000, 40_000,
+    ]);
+    expect(result.nonRetirementShortfall).toBe(40_000);
   });
 
   it("a year with no Portfolio money passes a zero exclusion: nothing is held back and no shortfall is laid to it", () => {
-    const balances = makeAccountBalances({ afterTax: 100000 });
-    const config = makeDecumulationConfig({
-      withdrawalRoutingMode: "waterfall",
-      withdrawalOrder: ["brokerage"],
-    });
-    const info = {
-      ltcgBrackets: LTCG,
-      taxableSS: 0,
-      ranking: noHeldRanking(balances, 2030),
-    };
     // Every year that routes has its exclusion.
     expectTypeOf(routeForMode)
       .parameter(5)
       .toEqualTypeOf<NonRetirementExclusion>();
-    const result = routeForMode(
-      150000,
-      config,
-      balances,
-      info,
+    const { result, from, unmet } = draw(
+      150_000,
+      brokerageOnly,
+      makeAccountBalances({ afterTax: 100_000 }),
       undefined,
-      noPortfolioMoney(),
     );
-    expect(slotFor(result.slots, "brokerage")?.withdrawal).toBe(100000);
-    expect(result.unmetNeed).toBe(50000);
-    expect(result).not.toHaveProperty("nonRetirementShortfall");
-  });
-
-  it("a zero exclusion beside a penalty exclusion lays the whole shortfall to the penalty", () => {
-    const { balances, eligibility } = lockedBalances();
-    const config = makeDecumulationConfig({
-      withdrawalRoutingMode: "waterfall",
-      withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
-    });
-    const result = routeForMode(
-      80000,
-      config,
-      balances,
-      {
-        ltcgBrackets: LTCG,
-        taxableSS: 0,
-        ranking: noHeldRanking(balances, 2030),
-      },
-      eligibility,
-      noPortfolioMoney(),
-    );
-    expect(slotFor(result.slots, "brokerage")?.withdrawal).toBe(60000);
-    expect(slotFor(result.slots, "401k")?.withdrawal ?? 0).toBe(0);
-    expect(result.unmetNeed).toBe(20000);
-    expect(result.penaltyAvoidedShortfall).toBe(20000);
-    expect(result).not.toHaveProperty("nonRetirementShortfall");
-  });
-
-  it("a zero exclusion on the last-resort path lays no shortfall to Portfolio money", () => {
-    const balances: AccountBalances = {
-      "401k": { structure: "roth_traditional", traditional: 100000, roth: 0 },
-      "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-      ira: { structure: "roth_traditional", traditional: 0, roth: 0 },
-      hsa: { structure: "single_bucket", balance: 0 },
-      brokerage: { structure: "basis_tracking", balance: 60000, basis: 30000 },
-    };
-    const config = makeDecumulationConfig({
-      withdrawalRoutingMode: "waterfall",
-      withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
-    });
-    const result = routeForMode(
-      200000,
-      config,
-      balances,
-      {
-        ltcgBrackets: LTCG,
-        taxableSS: 0,
-        ranking: noHeldRanking(balances, 2030),
-      },
-      allowedAccountEligibility(),
-      noPortfolioMoney(),
-    );
-    expect(slotFor(result.slots, "brokerage")?.withdrawal).toBe(60000);
-    expect(slotFor(result.slots, "401k")?.withdrawal).toBe(100000);
-    expect(result.unmetNeed).toBe(40000);
-    expect(result.penaltyAvoidedShortfall).toBe(0);
+    expect(from("brokerage")).toBe(100_000);
+    expect(unmet).toBe(50_000);
     expect(result).not.toHaveProperty("nonRetirementShortfall");
   });
 });
@@ -544,22 +350,12 @@ describe("routeForMode (waterfall + Roth-bracket-overlay surfaces bracketRoom.tr
     expect(result.bracketRoom?.traditionalCap).toBeGreaterThan(0);
   });
 
-  it("stays undefined when no rothBracketTarget is set (overlay never applies — byte-identical to pre-fix)", () => {
-    const config = makeDecumulationConfig({
-      withdrawalRoutingMode: "waterfall",
-    });
-    const balances = makeAccountBalances({ preTax: 300000 });
-    const result = routeForMode(
+  it("stays undefined when no rothBracketTarget is set (overlay never applies)", () => {
+    const { result } = draw(
       80000,
-      config,
-      balances,
-      {
-        ltcgBrackets: LTCG,
-        taxableSS: 0,
-        ranking: noHeldRanking(balances, 2030),
-      },
+      makeDecumulationConfig({ withdrawalRoutingMode: "waterfall" }),
+      makeAccountBalances({ preTax: 300000 }),
       undefined,
-      noPortfolioMoney(),
     );
     expect(result.bracketRoom).toBeUndefined();
   });

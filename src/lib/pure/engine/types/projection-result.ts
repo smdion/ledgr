@@ -3,6 +3,7 @@
 import type { EnginePerson } from "./engine-person";
 import type { GapYearDraw } from "./gap-year-draw";
 import type { OwnerRmd, WorkingYearRmd } from "./rmd";
+import type { PlanJob } from "../../household/job-pay";
 import type { EarnerPaychecks } from "../../paycheck/paycheck.types";
 import type { IrsLimitYears } from "../../tax/stored-tax-year";
 import type { AccountCategory } from "@/lib/config/account-types";
@@ -55,7 +56,7 @@ export type ProjectionInput = {
   // --- Defaults (from Projection Assumptions) ---
   accumulationDefaults: AccumulationDefaults;
   decumulationDefaults: DecumulationDefaults;
-  /** Spending that ends: a loan paid off (expense-endings.ts). */
+  /** Loan payments in the budget, flat until each ends (expense-endings.ts). */
   expenseEndings?: ExpenseEnding[];
   // --- Per-year overrides ---
   /**
@@ -78,15 +79,13 @@ export type ProjectionInput = {
   /** Each earner's months of `retirementYear` still worked (personId → 0–12, UD-02; year 0's
    *  inside its months left): it spends after the last earner's (`yearSpendingShare`). Absent = none. */
   retirementYearWorkMonths?: Record<number, number>;
-  /** Each earner whose work starts in year 0 (the as-of year): personId → its months before (0–11). */
-  firstYearJobStarts?: Record<number, number>;
-  /** Year-0 pay of jobs ended before the as-of day, of people with no job followed (personId → $). */
+  /** The household's jobs still to be worked in the plan, now or later: each pays in the months
+   *  between its dates. An earner with none here is paid throughout (`planJobsOf`). */
+  jobs?: readonly PlanJob[];
+  /** Year-0 pay of jobs ended before the as-of day, which `jobs` leaves out (personId → $). */
   firstYearWagesBefore?: Record<number, number>;
-  /** Each earner's followed job's federally taxable other pay for year 0, at year-0 salary. */
-  otherWagesByPerson?: Record<number, number>;
-  /** Each earner's own retirement year (personId → year). Someone retiring
-   *  before `retirementYear` has no pay from then and their contributions
-   *  stop, while the accumulation handler runs on for the others. */
+  /** Each earner's typed retirement year (personId → year). One before `retirementYear`
+   *  ends their jobs that have no last day (`runsInto`); the years to `retirementYear` run on. */
   retirementYearByPerson?: Record<number, number>;
   /** Each earner's Paycheck page input, with its limits' and withholding tables' years. */
   paychecks?: EarnerPaychecks;
@@ -95,11 +94,13 @@ export type ProjectionInput = {
   /** The projection's last year, its last row (the last person's end age). */
   projectionEndYear: number;
   currentSalary: number;
-  salaryGrowthRate: number;
+  /** The yearly raise. Null: none is typed, so pay follows each year's inflation (a trial's own).
+   *  0 is a typed freeze. */
+  salaryGrowthRate: number | null;
   /** Each person's own raise rate, by person id, for per-person salaries
-   *  (`salaryByPerson`); a person missing here grows at `salaryGrowthRate`.
+   *  (`salaryByPerson`), null as above; a person missing here grows at `salaryGrowthRate`.
    *  A scenario that sets one household rate leaves this undefined. */
-  salaryGrowthRateByPerson?: Record<number, number>;
+  salaryGrowthRateByPerson?: Record<number, number | null>;
   salaryCap: number | null;
   salaryOverrides: RetirementYearOverride[];
   /** Per-person starting salaries (personId → annual), summing to currentSalary; lets per-person
@@ -117,14 +118,6 @@ export type ProjectionInput = {
   }[];
   /** Per-year budget overrides (monthly, today's dollars). Sticky-forward. */
   budgetOverrides: BudgetYearOverride[];
-  /**
-   * Each person's whole years at work (`start` null = working now, `end` null = no end). Outside
-   * them pay, contributions and match stop while salary keeps growing. Absent = always working.
-   */
-  workingYearsByPerson?: Record<
-    number,
-    { start: number | null; end: number | null }
-  >;
 
   // --- IRS limits ---
   /** Inputs for the IRS-limit caps (contribution-caps.ts): each stored year's limits (grown at
@@ -146,9 +139,6 @@ export type ProjectionInput = {
   // --- Employer match ---
   /** Employer match as rate of salary per category (for salary-linked growth). */
   employerMatchRateByCategory: Record<AccountCategory, number>;
-  /** Employer match broken down by category → parentCategory → amount.
-   *  Used to distribute match only to individual accounts from the correct parentCategory. */
-  employerMatchByParentCat?: Map<AccountCategory, Map<string, number>>;
 
   // --- Per-account contribution specs (from paycheck/contributions page) ---
   /**
@@ -236,10 +226,8 @@ export type ProjectionInput = {
   /** IRMAA surcharges are paid on top of the retirement budget (a year's need rises by the surcharge),
    *  not inside it. Only the income-based surcharge: base Part B and D premiums aren't modeled. */
   irmaaOnTopOfBudget?: boolean;
-  /** In a gap year (gap-year-draw.ts) nobody saves. */
+  /** Nobody saves in the working years after someone has stopped work. */
   gapYearStopSaving?: boolean;
-  /** False: a gap year doesn't draw; spending is cut to what's coming in. */
-  gapYearDraws?: boolean;
   /** The primary person: an account with no owner counts toward their RMD. */
   primaryPersonId?: number;
   /** Who files a one-person return (Single, HOH, QSS); absent or not in `people`: the primary person. */
@@ -262,8 +250,9 @@ export type ProjectionInput = {
 
 // --- Engine Output ---
 
-/** A budget line that stops: its share of each phase's budget, from `year`
- *  on. Zero for a phase whose spending was typed in, not built from lines. */
+/** A loan payment in the budget: the dollars a year it takes of each phase's budget, the same
+ *  every year until it stops. `year` is the first year without it. Zero for a phase whose
+ *  spending was typed in, not built from lines. */
 export type ExpenseEnding = {
   year: number;
   accumulation: number;
@@ -307,13 +296,13 @@ export type EngineAccumulationYear = YearRowBase & {
   totalTaxAdvSpace: number;
   /** Brokerage goal withdrawals processed this year (during accumulation). */
   brokerageGoalWithdrawals: BrokerageGoalDraw[];
-  /** Set when a paycheck is gone and pay didn't cover the budget: what came
-   *  out of the accounts (gap-year-draw.ts). */
+  /** Set when pay and Social Security don't cover the year's spending: what came
+   *  out of the accounts for it (gap-year-draw.ts). */
   gapDraw?: GapYearDraw;
   /** Each owner's RMD taken this year, before withdrawals start; absent with none due. */
   rmd?: WorkingYearRmd;
-  /** Nobody saved this year. Set with `gapDraw`. */
-  savingStopped?: boolean;
+  /** Nobody saved this year; absent when someone could. */
+  savingStopped?: true;
   /** Retirement money at end of year: every account minus the
    *  Portfolio-parented ones (savings outside retirement accounts) — what
    *  retirement answers count (depletion, success, nest egg). */
@@ -411,8 +400,8 @@ export type EngineDecumulationYear = YearRowBase & {
    *  untouched (`freeDrawCapacities`). bracket_filling only; undefined otherwise. */
   rothBasisCapacity?: number;
   brokerageZeroLtcgCapacity?: number;
-  /** Need less delivered plus unpaid IRMAA (`withYearFunding`: the due); counts penalty-avoided need,
-   *  never routing's gross shortfall. Basis: before tax if a withdrawal-sized draw fell short. */
+  /** Need less delivered plus unpaid IRMAA (`withYearFunding`: the due), never routing's gross
+   *  shortfall. Basis: before tax if a withdrawal-sized draw fell short. */
   unmetNeed?: number;
   unmetNeedBasis?: "before_tax" | "after_tax";
   /** The one material-shortfall verdict (`unmetNeed` can hold rounding residue); UI alerts on it. */
@@ -421,21 +410,15 @@ export type EngineDecumulationYear = YearRowBase & {
   netUnmetNeed?: number;
   /** The bar `unmetNeedMaterial` uses ($50 or 1% of the need, the larger), and `moneyGone`'s. */
   shortfallMaterialityFloor?: number;
-  /** Part of `unmetNeed` due to excluding penalty-exposed money: routing's share, in the unmet
-   *  need's dollars. Overlaps `nonRetirementShortfall`: each is ≤ `unmetNeed`, never summed. */
-  penaltyAvoidedShortfall?: number;
   /** Part of `unmetNeed` due to excluding Portfolio-parented money: routing's share, in the unmet
-   *  need's dollars. Overlaps `penaltyAvoidedShortfall`: each is ≤ `unmetNeed`, never summed. */
+   *  need's dollars, never more than `unmetNeed`. */
   nonRetirementShortfall?: number;
-  /** Early-withdrawal penalty charged this year; nonzero only when penalized money was drawn.
+  /** Early-withdrawal penalty charged this year; nonzero only when locked money was drawn.
    *  Not in `taxCost` (`ComputeTaxFromSlotsResult`). */
   penaltyCost?: number;
   /** What the withdrawals delivered to spend (totalWithdrawal − taxCost − penaltyCost, less what
    *  they paid of a one-time expense); compare with `afterTaxNeed`. */
   deliveredAfterTax?: number;
-  /** Retirement money (HSA aside) still locked by early-withdrawal rules and not opted into a
-   *  penalized draw. Undefined without per-account tracking. */
-  penaltyLockedStillExcluded?: number;
   /** Debug: pre-withdrawal per-account balances (what the router sees). */
   preWithdrawalAcctBal?: AccountBalances;
   /** Retirement money at end of year: every account minus the

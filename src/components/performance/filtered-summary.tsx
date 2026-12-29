@@ -26,7 +26,8 @@ export function FilteredSummary({
   /** Total years in the selected range, for the "N of M years" footnote. */
   totalYears: number;
   endingBalance: number;
-  totalGainLoss: number;
+  /** Null when nobody typed into any of the years. */
+  totalGainLoss: number | null;
 }) {
   return (
     <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -72,10 +73,14 @@ export function FilteredSummary({
               ? formatPercent(chained.cumulativeReturn, 1)
               : "—"
           }
-          trend={{
-            value: formatCurrency(totalGainLoss),
-            isPositive: totalGainLoss >= 0,
-          }}
+          trend={
+            totalGainLoss === null
+              ? undefined
+              : {
+                  value: formatCurrency(totalGainLoss),
+                  isPositive: totalGainLoss >= 0,
+                }
+          }
         />
       </Card>
       <Card title="Ending Balance">

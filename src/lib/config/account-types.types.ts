@@ -89,6 +89,10 @@ export type AccountTypeConfig = {
   /** Roth contributions to it are income-limited: they phase out by MAGI
    *  (IRC 408A(c)(3)). */
   rothIncomeLimited: boolean;
+  /** Pre-tax money put in outside payroll is deducted on the tax return, less as
+   *  income rises for someone with a plan at work, or whose spouse has one
+   *  (IRC 219(g)). */
+  deductionIncomeLimited: boolean;
   /** The household picks any fund in it (no plan's fixed menu), so a cheaper
    *  fund can replace a costly one. */
   fundChoiceOpen: boolean;

@@ -8,8 +8,12 @@
 // ---------------------------------------------------------------------------
 
 export interface SpendingStrategyInput {
-  /** Current projected expenses (already inflation-adjusted by orchestrator). */
+  /** The part of the year's spending that grows (already inflation-adjusted by orchestrator): all
+   *  of it but `loanPayments`. A strategy raises and cuts this part only. */
   projectedExpenses: number;
+  /** The year's flat loan payments, spent on top of `projectedExpenses`. 0 when a typed figure is
+   *  spent: it holds its own. */
+  loanPayments: number;
   /** Total portfolio balance at start of year (pre-withdrawal). */
   portfolioBalance: number;
   /** The year's raise-strategy spending growth: the inflation path's `postRate`. */
@@ -22,8 +26,6 @@ export interface SpendingStrategyInput {
   cpiGrowthSinceStart?: number | null;
   /** Whether a budget override is active this year. */
   hasBudgetOverride: boolean;
-  /** What this year's expense endings (a loan paid off) left of the budget: 1 with none. */
-  expenseEndingFactor: number;
   /** Year index (0-based from projection start). */
   yearIndex: number;
   /** Years from this year to the Projection's final year (0 in the final year). */
@@ -62,7 +64,7 @@ export interface SpendingCrossYearState {
    *  (strategyAnchorRate) and no strategy reads it. Null until captured. */
   capturedAnchorRate: number | null;
   /** Initial withdrawal dollar amount (set on first decumulation year); Spending Decline's
-   *  base, which a typed year or an expense ending re-sets. */
+   *  base, which a typed year re-sets. */
   initialWithdrawalAmount: number | null;
   /** Prior year's portfolio return rate. Null for first year. */
   priorYearReturn: number | null;
@@ -75,14 +77,17 @@ export interface SpendingCrossYearState {
   /** Social Security in today's dollars that Guyton-Klinger's anchor reflects (rescaled when a
    *  benefit starts or stops). Null before the first decumulation year. */
   priorYearSsIncome: number | null;
-  /** RMD Spending's budget path (the Retirement budget grown by CPI), written every year, so
-   *  a year the formula sized never becomes the budget. Null before the first decumulation year. */
+  /** The loan payments in today's dollars that the same anchor reflects. */
+  priorYearLoanPayments: number;
+  /** RMD Spending's budget path (the Retirement budget without its loan payments, grown by CPI),
+   *  written every year, so a year the formula sized never becomes the budget. Null before the
+   *  first decumulation year. */
   rmdBudget: number | null;
 }
 
 export interface SpendingStrategyResult {
-  /** This year's amount — spending, or the portfolio withdrawal (see
-   *  `amountKind`). */
+  /** This year's amount — the growing part of spending, or the portfolio withdrawal (see
+   *  `amountKind`). `strategyYearSpending` adds the loan payments. */
   projectedExpenses: number;
   /** Whether the amount is household spending (SS pays part; default) or the portfolio draw.
    *  May switch by year; the household's `ssInAmount` can still treat a portfolio_withdrawal

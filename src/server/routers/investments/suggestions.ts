@@ -210,7 +210,6 @@ export const investmentSuggestionsRouter = createTRPCRouter({
             performanceAccountId: r.performanceAccountId,
             ownerPersonId: r.ownerPersonId,
             ...own,
-            latestConversionYear: r.latestConversionYear,
             isSeeded: r.isSeeded,
             updatedDay: calendarDateOf(r.updatedAt),
             prior: prior ? figures(prior) : null,

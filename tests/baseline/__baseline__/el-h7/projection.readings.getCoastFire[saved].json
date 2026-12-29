@@ -1,1 +1,0 @@
-{"asOf":{"age":70,"year":2026},"baseline":{"endRetirementBalance":0,"endRetirementBalanceToday":0,"projectedExpensesAtRetirement":50000.04,"projectedExpensesAtRetirementToday":50000.04,"sustainableWithdrawal":30708.24,"sustainableWithdrawalToday":30708.24},"simulated":{"confidenceThreshold":0.9,"stopNowSuccessRate":0.3,"successRate":0.3},"today":{"ages":[{"age":70}],"year":2026}}

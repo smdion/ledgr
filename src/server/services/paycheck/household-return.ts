@@ -1,14 +1,22 @@
 /** This year's household return, as the Taxes page shows it. */
 import type * as schema from "@/lib/db/schema";
+import { isKnownCategory, isPreTaxTreatment } from "@/lib/config/account-types";
 import {
   filingRules,
   parseReturnFilingStatus,
 } from "@/lib/config/filing-status";
 import type { loadCapHousehold } from "@/server/services/contributions/caps";
 import { reachesAgeRule } from "@/lib/pure/household/age";
+import type { PaycheckData } from "@/server/services/paycheck/paycheck-setup";
+import { heldInYear } from "@/lib/pure/contributions/cap-request";
+import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { calendarYear } from "@/lib/utils/date";
 import { medicareLiabilityKey } from "@/lib/config/tax-params";
+import {
+  iraDeductionOf,
+  type IraDeductionRow,
+} from "@/lib/pure/tax/ira-deduction";
 import { returnDeductionTerms } from "@/lib/pure/tax/return-deductions";
 import { returnPersonIds } from "@/lib/pure/tax/return-people";
 import { calculateHouseholdTax } from "@/lib/pure/tax/tax";
@@ -20,9 +28,47 @@ type Earnings = Parameters<
   typeof calculateHouseholdTax
 >[0]["people"][number] & { federalWithheld: number };
 
+/** The year's money per contribution account, as the IRA deduction reads it: everyone's own
+ *  accounts and those of each job held in the year, ended ones too. */
+export function iraDeductionRows({
+  effectiveContributions,
+  contributionYearMoney,
+  effectiveJobs,
+  pricedYear,
+}: Pick<
+  PaycheckData,
+  | "effectiveContributions"
+  | "contributionYearMoney"
+  | "effectiveJobs"
+  | "pricedYear"
+>): IraDeductionRow[] {
+  const held = new Set(
+    effectiveJobs.filter((j) => heldInYear(j, pricedYear)).map((j) => j.id),
+  );
+  const yearMoney = contributionYearMoney();
+  return effectiveContributions
+    .filter((c) => c.jobId === null || held.has(c.jobId))
+    .flatMap((c) => {
+      const { accountType, personId } = c;
+      if (!isKnownCategory(accountType)) return [];
+      const { employee, match } = yearMoney.get(c.id)!;
+      return [
+        {
+          personId,
+          accountType,
+          preTax: isPreTaxTreatment(c.taxTreatment),
+          leftOutOfWages: isPaidThroughPayroll(c),
+          employee,
+          employer: match,
+        },
+      ];
+    });
+}
+
 /** Federal tax on the earners' combined wages under the return's filing status, with the 65+
  *  deductions of the people on it (ages and the senior deduction's window in the year being
- *  priced, not the tables'), FICA per person; null without that status's standard table. */
+ *  priced, not the tables') and the Traditional IRA deduction, FICA per person; null without
+ *  that status's standard table. */
 export function householdReturnTax(
   results: {
     person: Pick<
@@ -32,10 +78,9 @@ export function householdReturnTax(
     earnings: Earnings | null;
   }[],
   /** The return's status, and who files it when it's a one-person return (null: the primary person). */
-  household: Pick<
-    Awaited<ReturnType<typeof loadCapHousehold>>,
-    "filingStatus" | "returnFilerId"
-  >,
+  household: Awaited<ReturnType<typeof loadCapHousehold>>,
+  /** Each contribution account's money in the year being priced (iraDeductionRows). */
+  contributions: readonly IraDeductionRow[],
   allBrackets: (typeof schema.taxBrackets.$inferSelect)[],
   limitsMap: Map<string, number>,
   limitsRecord: Record<string, number>,
@@ -77,6 +122,10 @@ export function householdReturnTax(
       over65,
       year: pricedYear,
     },
+    iraDeductionOn: iraDeductionOf(contributions, {
+      ...household,
+      filingStatus: status,
+    }),
   });
   // Withholding compares only with this year's tax, on a return every earner is on.
   const comparable =

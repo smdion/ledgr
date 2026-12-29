@@ -81,9 +81,9 @@ export function startingAccounts(
     settings: typeof schema.retirementSettings.$inferSelect;
     activeProfileId: number | null;
     opts: RunProfileIds;
-    perPersonSettings: ReturnType<
+    perPersonSettings: readonly (ReturnType<
       typeof perPersonSettingsFor
-    >["perPersonSettings"];
+    >["perPersonSettings"][number] & { stopsWorkingYear: number })[];
     asOfDate: Date;
   },
 ) {
@@ -182,15 +182,9 @@ export function startingAccounts(
   const ruleOf55OverrideByPerson = new Map(
     perPersonSettings.map((p) => [p.personId, p.ruleOf55Override]),
   );
-  // When each person's still-active job ends (Rule of 55): their own
-  // planned retirement year.
+  // When each person's still-active job ends (Rule of 55): the year they stop work.
   const retirementYearByPersonId = new Map(
-    perPersonSettings.flatMap((ps) => {
-      const birthYear = birthYearByPersonId.get(ps.personId);
-      return birthYear != null
-        ? [[ps.personId, birthYear + ps.retirementAge] as const]
-        : [];
-    }),
+    perPersonSettings.map((p) => [p.personId, p.stopsWorkingYear]),
   );
   const individualAccounts = buildIndividualAccounts({
     allJobs,

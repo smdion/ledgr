@@ -46,7 +46,7 @@ export const BONUS_TIPS = {
 /** The pay schedule section's tips. */
 export const PAY_SCHEDULE_TIPS = {
   knownPayday:
-    "Any real payday. It sets which months get a third biweekly paycheck. Blank uses the job's start date.",
+    "Any scheduled payday, not one moved for a weekend. It sets the days you're paid. Paid on the 15th and the last day? Enter a month's last day. Blank counts weekly and biweekly pay from the job's start date, twice-a-month pay on the 1st and 15th, and monthly pay on the 1st.",
   salaryDivisor:
     "What each check divides the salary by. Pay periods: the schedule's usual number, so a year with an extra payday pays an extra check. Year's paydays: this year's own count, so the year's pay stays the salary. It matters only in a year with more paydays than usual.",
   budgetPaychecks:

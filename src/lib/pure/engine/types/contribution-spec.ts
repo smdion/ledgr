@@ -43,6 +43,8 @@ export type ContributionSpec = {
   allocationPriority: number;
   /** Parent category from contribution account config (e.g. "Retirement", "Portfolio"). */
   parentCategory?: string;
+  /** The household pays it itself, from the bank; absent = taken from a paycheck. */
+  outsidePayroll?: true;
   /** Account ownership type (from contribution_accounts). */
   ownership?: "individual" | "joint";
   /** Post-retirement contribution behavior (from performance_accounts). */
@@ -84,7 +86,6 @@ export type ProfileSwitch = {
    *  intentional-contribution detection. */
   baseYearContributions: Record<AccountCategory, number>;
   baseYearEmployerMatch: Record<AccountCategory, number>;
-  employerMatchByParentCat?: Map<AccountCategory, Map<string, number>>;
   /** Contribution rate ceiling derived from this profile's total contributions / compensation. */
   contributionRate: number;
   /** This profile's base-year amounts and match over retirement money only, what Simple tax mode

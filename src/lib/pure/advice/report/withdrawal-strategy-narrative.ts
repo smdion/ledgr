@@ -30,7 +30,7 @@ function describeTierRate(
   if (roundedCents(costRate) === 0) {
     if (isRothType(source)) {
       return untaxed
-        ? "cheapest available — tax-free: already-taxed Roth contributions, and growth too once the owner is 59½ and the Roth is 5 years old"
+        ? "cheapest available — tax-free: already-taxed Roth contributions, and growth too once the owner is 59½"
         : "cheapest available — Roth growth taxed at your current 0% rate";
     }
     // lint-violation-ok: `source` is a `WithdrawalSourceKind`, not

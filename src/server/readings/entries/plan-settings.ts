@@ -8,6 +8,7 @@ import {
   spendingRuleText,
 } from "@/server/readings/meanings/plan-settings";
 import { filingStatusLabel } from "@/lib/config/display-labels";
+import { RAISE_WORDS } from "@/lib/config/display-labels/retirement-projection";
 import { WORST_RUNS } from "@/lib/config/display-labels/simulation-runs";
 import type {
   Answer,
@@ -144,13 +145,13 @@ function fixedAnswer(f: F, x: Fixed): Answer {
         f.within("person", untrusted(p.name, LABEL_LIMIT), () => [
           f.year("retirementYear", p.retires),
           p.salaryRaise === null
-            ? f.text("salaryRaise", ledgr("Not set"))
+            ? f.text("salaryRaise", ledgr(RAISE_WORDS.followsInflation))
             : f.rateTenths("salaryRaise", p.salaryRaise),
         ]),
       ),
       f.rateTenths("inflation", x.inflation),
       raise === "inflation"
-        ? f.text("spendingRaise", ledgr("follows inflation"))
+        ? f.text("spendingRaise", ledgr(RAISE_WORDS.followsInflation))
         : f.rateTenths("spendingRaise", raise),
       ...(x.returnNow === null ? [] : [f.rateTenths("returnNow", x.returnNow)]),
       ...(x.returnInRetirement === null

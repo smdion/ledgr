@@ -432,6 +432,7 @@ describe("brokerage goals integration", () => {
 
     const input = makeInput({
       brokerageContributionRamp: 2000,
+      annualExpenses: 0, // the pay is all for saving: the ramp grows to its cap uncut
       syntheticParents: { brokerage: "Portfolio" },
       brokerageGoals: goals.map((g) => ({
         id: g.id,

@@ -311,7 +311,7 @@ describe("engine invariants", () => {
       );
     });
 
-    it("34 — unmet need never exceeds the year's budget (plus IRMAA on top), its parts never the unmet need", () => {
+    it("34 — unmet need never exceeds the year's budget (plus IRMAA on top), its Portfolio part never the unmet need", () => {
       fc.assert(
         fc.property(arbitraryRetiredInput(), (input) => {
           const result = calculateProjection(input);
@@ -323,9 +323,6 @@ describe("engine invariants", () => {
             const unmet = year.unmetNeed ?? 0;
             expect(unmet).toBeLessThanOrEqual(
               year.projectedExpenses + (year.irmaaPaid ?? 0) + EPSILON,
-            );
-            expect(year.penaltyAvoidedShortfall ?? 0).toBeLessThanOrEqual(
-              unmet + EPSILON,
             );
             expect(year.nonRetirementShortfall ?? 0).toBeLessThanOrEqual(
               unmet + EPSILON,

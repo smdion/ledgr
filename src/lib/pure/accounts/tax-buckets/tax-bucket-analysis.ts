@@ -8,6 +8,7 @@ import type { StoredAccountType } from "@/lib/config/account-types.types";
 import { isTaxFreeBucket, earlyAccessRuleOf } from "@/lib/config/account-types";
 import { ageInYear } from "@/lib/utils/date";
 import type { TaxBucketBreakdown } from "@/lib/pure/accounts/tax-buckets/tax-buckets";
+import { NO_ROTH_BASIS } from "@/lib/pure/accounts/tax-buckets/transition-basis";
 import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
 import {
   resolveSeparationYear,
@@ -18,7 +19,6 @@ import {
   accountAccessSlices,
   ageThresholdStatusOf,
   type AgeThresholdStatus,
-  type ConversionLayer,
   type EarlyAccessSlice,
 } from "@/lib/pure/accounts/early-access";
 import type {
@@ -55,8 +55,6 @@ type RothBasisRow = {
   year: number;
   contributionBasis: number;
   conversionBasis: number;
-  latestConversionYear: number | null;
-  conversionLayers: readonly ConversionLayer[];
   /** True if this row was auto-seeded at year-end rollover and never
    *  reviewed/confirmed by the user for its own year. */
   isSeeded: boolean;
@@ -70,8 +68,6 @@ function rothBasisMetaOf(row: RothBasisRow): RothBasisMeta {
     year: row.year,
     contributionBasis: row.contributionBasis,
     conversionBasis: row.conversionBasis,
-    latestConversionYear: row.latestConversionYear,
-    conversionLayers: row.conversionLayers,
     isSeeded: row.isSeeded,
     updatedAt: row.updatedAt,
     ...(row.belowZero ? { belowZero: row.belowZero } : {}),
@@ -259,16 +255,16 @@ export function computeTaxBucketAnalysis(input: {
       if (rule === "employer_plan") {
         ruleOf55 = resolveRuleOf55(perfAccount.id, person.id);
       }
+      const { contributionBasis, conversionBasis } = rothBasis ?? NO_ROTH_BASIS;
       slices = accountAccessSlices(
         rule,
         {
           balance: entry.amount,
           currentAge,
-          currentYear,
           isRoth: isTaxFreeBucket(entry.taxType),
           ruleOf55Met: ruleOf55?.eligible ?? false,
-          contributionBasis: rothBasis?.contributionBasis ?? 0,
-          conversionLayers: rothBasis?.conversionLayers ?? [],
+          contributionBasis,
+          conversionBasis,
         },
         costBasis,
       );

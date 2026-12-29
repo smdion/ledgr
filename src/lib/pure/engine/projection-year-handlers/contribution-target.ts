@@ -5,12 +5,13 @@ import {
 } from "../../../config/account-types";
 import { roundToCents, safeDivide, sumBy } from "../../../utils/math";
 import type { ContributionSpec } from "../types/contribution-spec";
-import { matchByParent, pauseStopsMatch, specMatchOf } from "./spec-match";
+import { pauseStopsMatch, specMatchOf } from "./spec-match";
 import {
   basisCuts,
   contributionPart,
   configuredMoney,
   partYearMatchShares,
+  specsSizeSaving,
   type LimitGrowth,
 } from "../contribution-projection";
 import type { resolveAccumulationConfig } from "../override-resolution";
@@ -29,12 +30,15 @@ export function partYearBasis(
   activeBaseYearEmployerMatch: ProjectionLoopState["activeBaseYearEmployerMatch"],
   firstYearFraction: number,
   contributionSpecs: ProjectionLoopState["contributionSpecs"],
+  /** The year's specs aren't the plan's: someone away, or some saving cut. */
+  hasOwnSpecs: boolean,
 ) {
   // Year 0 reads the paycheck's per-account amounts (salary × rate can make false overflow),
-  // unless someone isn't at work: only the specs know that. A job that starts or ends: its cut below.
+  // unless the year has specs of its own: only they know what isn't saved. A job that starts or
+  // ends: its cut below.
   const useRealContributions =
     yearIndex === 0 &&
-    !setup.yearSpecs &&
+    !hasOwnSpecs &&
     activeBaseYearContributions &&
     activeBaseYearEmployerMatch;
 
@@ -54,24 +58,24 @@ export function yearContributionTarget(
     config: ReturnType<typeof resolveAccumulationConfig>;
     lgf: LimitGrowth;
     contributionSpecs: ProjectionLoopState["contributionSpecs"];
+    hasOwnSpecs: boolean;
   },
 ) {
   const { useRealContributions, proRate, totalLateYearCut } = basis;
   const { config, lgf, contributionSpecs } = terms;
-  const { hasPerPersonSalary, input } = ctx;
-  const { effectiveSalary: projectedSalary } = setup;
+  const { hasPerPersonSalary } = ctx;
+  const { effectiveSalary: projectedSalary, jobsPay } = setup;
   const projectedSalaryByPerson = setup.effectiveSalaryByPerson;
   const activeBaseYearContributions = state.activeBaseYearContributions;
   const activeBaseYearEmployerMatch = state.activeBaseYearEmployerMatch;
   const activeEmployerMatchRateByCategory =
     state.activeEmployerMatchRateByCategory;
-  const baseSalaryByPerson = input.salaryByPerson ?? {};
   const amounts = {
     projectedSalary,
-    salaryBase: input.currentSalary,
+    salaryBase: jobsPay.total,
     limitGrowthFactor: lgf,
     personPay: hasPerPersonSalary
-      ? { projected: projectedSalaryByPerson, base: baseSalaryByPerson }
+      ? { projected: projectedSalaryByPerson, base: jobsPay.byPerson }
       : undefined,
   };
   let targetContribution: number;
@@ -81,7 +85,7 @@ export function yearContributionTarget(
         proRate -
         totalLateYearCut,
     );
-  } else if (contributionSpecs && contributionSpecs.length > 0) {
+  } else if (contributionSpecs && specsSizeSaving(state.contributionSpecs)) {
     // Each row's yearly money as configured, before the IRS caps (capSpecs reads the same).
     targetContribution = roundToCents(
       sumBy(configuredMoney(contributionSpecs, amounts), (m) => m) * proRate,
@@ -117,7 +121,7 @@ export function yearContributionTarget(
   // With pay per person, a category's match is the sum of its specs' own.
   const specMatch =
     !useRealContributions && hasPerPersonSalary && contributionSpecs
-      ? specMatchOf(ctx, state, setup, { partYearShare: match.share, paused })
+      ? specMatchOf(state, setup, { partYearShare: match.share, paused })
       : undefined;
   if (specMatch) {
     // A category with no spec holding its match keeps the household rate (specs saying nothing
@@ -133,10 +137,20 @@ export function yearContributionTarget(
       yearEmployerMatch[cat] = roundToCents(yearEmployerMatch[cat]);
   }
   // Stopped: no contributions and no match, whichever path sized them.
-  if (contribution.kind === "stopped") {
+  const stopped = contribution.kind === "stopped";
+  if (stopped) {
     targetContribution = 0;
     for (const cat of getAllCategories()) yearEmployerMatch[cat] = 0;
   }
+  // Each spec's own match, which its account is credited: its own pay's, or its weight in the
+  // category's match as it stands before a pause takes the paused specs' money out.
+  const matchBySpec = specs.map((spec) => {
+    if (stopped) return 0;
+    if (specMatch) return specMatch(spec);
+    const weight = match.weight(spec);
+    if (!weight || (paused && pauseStopsMatch(spec))) return 0;
+    return yearEmployerMatch[spec.category] * weight;
+  });
   // Paused: no match that depends on contributing; flat employer money stays (specMatch does this itself).
   if (paused && !(specMatch && specs.length > 0)) {
     if (!contributionSpecs?.length) {
@@ -154,18 +168,16 @@ export function yearContributionTarget(
   }
   const { personPay } = amounts;
   const sized = { targetContribution, yearEmployerMatch, personPay };
-  // A gap year pays only some of a category's match: each spec's weight in it, and its split by
-  // parent, come from the year's own dollars.
-  const gapMatch = setup.gapYear ? specMatch : undefined;
+  // A year with specs of its own (someone away, or some saving cut) pays only some of a
+  // category's match: each spec's weight in it comes from the year's own dollars.
+  const ownMatch = terms.hasOwnSpecs ? specMatch : undefined;
   return {
     ...sized,
     contribution,
-    employerWeight: gapMatch
+    matchBySpec,
+    employerWeight: ownMatch
       ? (spec: ContributionSpec) =>
-          safeDivide(gapMatch(spec), yearEmployerMatch[spec.category], 0)
+          safeDivide(ownMatch(spec), yearEmployerMatch[spec.category], 0)
       : match.weight,
-    matchByParent: gapMatch
-      ? matchByParent(specs, gapMatch)
-      : state.activeEmployerMatchByParentCat,
   };
 }

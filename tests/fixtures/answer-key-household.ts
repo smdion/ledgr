@@ -25,12 +25,12 @@ import type {
   ProjectionInput,
 } from "@/lib/pure/engine/types";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
-import { storedRowLayers } from "./stored-roth-layers";
 import { readTaxData, shippedTaxTables } from "../helpers/tax-data";
 import { runOneYear } from "./answer-key";
 import { makeAccumulationDefaults } from "../pure/fixtures/engine-fixtures";
 import { engineInput, type FixtureInput } from "../pure/fixtures/engine-input";
 import { fixturePaychecks } from "../pure/fixtures/fixture-paychecks";
+import { planJobs } from "../pure/fixtures/plan-jobs";
 import { HELD_LIMIT_KEYS } from "@/lib/config/tax-limit-keys";
 
 const YEAR = 2026;
@@ -61,17 +61,14 @@ export interface KeyHousehold {
   /** Person 1's Traditional 401(k) at their current employer: its linked
    *  job is still active (the still-working exception's plan). */
   employer401k?: number;
-  /** Person 1's Roth IRA: its balance and the basis layers inside it
-   *  (regular contributions, conversions and the latest conversion's
-   *  year, as of the plan's start); the rest of the balance is earnings. */
+  /** Person 1's Roth IRA: its balance and the basis inside it (regular
+   *  contributions, conversions and the latest conversion's year, as of
+   *  the plan's start); the rest of the balance is earnings. */
   rothIra?: {
     balance: number;
     regular: number;
     conversions: number;
-    latestConversionYear: number | null;
   };
-  /** The household takes penalized early draws from every account. */
-  allowPenalizedWithdrawals?: boolean;
   /** Person 1's taxable brokerage account. */
   brokerage?: { balance: number; basis: number };
   /** Spending a year (2026 dollars). */
@@ -171,9 +168,6 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
     parentCategory: "Retirement",
     ...(ownerRetirementYear ? { ownerRetirementYear } : {}),
   };
-  const penalized = h.allowPenalizedWithdrawals
-    ? { allowPenalizedWithdrawals: true }
-    : {};
   const ownIra = h.traditionalIra ?? 0;
   const spouseIra = h.spouseTraditionalIra ?? 0;
   const portfolioIra = h.portfolioTraditionalIra ?? 0;
@@ -189,7 +183,6 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
       accountType: "ira",
       startingBalance: ownIra,
       ...owned,
-      ...penalized,
     } as IndividualAccountInput);
   if (spouseIra > 0) {
     const spouse = people[1];
@@ -203,7 +196,6 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
       ownerName: "B",
       ownerPersonId: 2,
       parentCategory: "Retirement",
-      ...penalized,
     } as IndividualAccountInput);
   }
   if (portfolioIra > 0)
@@ -240,17 +232,10 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
       accountType: "ira",
       startingBalance: roth,
       ...owned,
-      ...penalized,
       rothBasisMeta: {
         year: YEAR,
         contributionBasis: h.rothIra.regular,
         conversionBasis: h.rothIra.conversions,
-        latestConversionYear: h.rothIra.latestConversionYear,
-        conversionLayers: storedRowLayers({
-          year: YEAR,
-          conversionBasis: h.rothIra.conversions,
-          latestConversionYear: h.rothIra.latestConversionYear,
-        }),
         isSeeded: false,
         updatedAt: new Date(Date.UTC(YEAR, 0, 1)),
       },
@@ -264,7 +249,6 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
       startingBalance: brokerage.balance,
       startingBasis: brokerage.basis,
       ...owned,
-      ...penalized,
     } as IndividualAccountInput);
   // Production adds a projected-only brokerage for overflow and reinvested
   // RMDs when the plan holds none.
@@ -343,6 +327,7 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
     budgetContributionLines: 0,
     projectionEndYear: h.endYear,
     currentSalary: totalPay,
+    salaryPersonId: multi ? undefined : earners[0]?.id,
     salaryGrowthRate: 0,
     salaryGrowthRateByPerson: multi
       ? Object.fromEntries(earners.map((p) => [p.id, 0]))
@@ -353,11 +338,14 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
       ? Object.fromEntries(earners.map((p) => [p.id, p.job!.salary]))
       : undefined,
     perPersonSalaryOverrides: multi ? [] : undefined,
-    workingYearsByPerson: earners.length
-      ? Object.fromEntries(
-          earners.map((p) => [p.id, { start: null, end: p.job!.lastYear }]),
-        )
-      : undefined,
+    jobs: planJobs(
+      Object.fromEntries(
+        earners.map((p) => [
+          p.id,
+          { pay: p.job!.salary, end: p.job!.lastYear },
+        ]),
+      ),
+    ),
     budgetOverrides: (h.budgetFrom ?? []).map((b) => ({
       year: b.year,
       value: b.monthly,
@@ -373,7 +361,6 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
     limitGrowthRate: 0,
     employerMatchRateByCategory: zero(),
     contributionSpecs: [],
-    employerMatchByParentCat: new Map(),
     brokerageContributionRamp: 0,
     brokerageGoals: [],
     startingBalances: {
@@ -409,7 +396,6 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
     enableIrmaaAwareness: false,
     irmaaOnTopOfBudget: false,
     gapYearStopSaving: false,
-    gapYearDraws: true,
     primaryPersonId: 1,
     enableAcaAwareness: false,
     householdSize: people.length,

@@ -30,7 +30,7 @@ import {
 } from "./lump-sums";
 import { itemTaxType } from "./projection-columns";
 import { formatCurrency } from "@/lib/utils/format";
-import { ownerAccountLabel } from "./account-notes";
+import { drawnAccountLabel, ownerAccountLabel } from "./account-notes";
 
 type AccountBalances = EngineDecumulationYear["individualAccountBalances"];
 type AccountNote = (ia: IndividualAccountYearBalance) => {
@@ -72,10 +72,9 @@ export function categoryWithdrawalItems(
         return (a.ownerName ?? a.name).localeCompare(b.ownerName ?? b.name);
       });
     if (withdrawingAccounts.length > 0) {
-      const multiAccount = withdrawingAccounts.length > 1;
       for (const ia of withdrawingAccounts) {
         items.push({
-          label: multiAccount ? ownerAccountLabel(ia) : catCfg.displayLabel,
+          label: drawnAccountLabel(ia, categoryAccounts),
           amount: deflate(ia.draw!.withdrawal, yearRow.year),
           prefix: "-",
           taxType: itemTaxType(ia.category, ia.taxType),

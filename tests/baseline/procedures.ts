@@ -516,15 +516,12 @@ export const SKIPPED: Record<string, string> = {
   "dataBrowser.getRows":
     "admin table browser: raw PostgreSQL SQL, echoes rows the seeder wrote",
   "simplefin.listReaddedAccounts":
-    "new after the baseline was recorded (recording it would move every baseline file); routers/simplefin-readded.test.ts covers it",
+    "no household here has a bank connection; routers/simplefin-readded.test.ts covers it",
   "retirement.projectionOverrides.listUnknownTypeNotes":
-    "new after the baseline was recorded (recording it would move every baseline file); no household here saves an account type this version doesn't know, and routers/unknown-account-type.test.ts covers it",
-  "growthModel.get":
-    "new after the baseline was recorded (recording it would move every baseline file); routers/growth-model-edit.test.ts covers it",
-  "systemGlidePaths.list":
-    "new after the baseline was recorded (recording it would move every baseline file); routers/system-growth-edit.test.ts covers it",
-  "growthRates.get":
-    "new after the baseline was recorded (recording it would move every baseline file); routers/system-growth-edit.test.ts covers it",
+    "no household here saves an account type this version doesn't know; routers/unknown-account-type.test.ts covers it",
+  "growthModel.get": "routers/growth-model-edit.test.ts covers it",
+  "systemGlidePaths.list": "routers/system-growth-edit.test.ts covers it",
+  "growthRates.get": "routers/system-growth-edit.test.ts covers it",
 };
 
 /** Queries deleted in v0.10.0 commits 28–31 (the 30/90-day balance
@@ -537,7 +534,7 @@ export const DELETED_IN_V0100: Record<string, string> = {
   "contributionProfile.resolve": "deleted in v0.10.0 commits 28–31",
 };
 
-/** A procedure's file name: its path, plus `[variant]`. */
+/** The name a call goes by: its path, plus `[variant]`. */
 export function procedureName(p: BaselineProcedure): string {
   return p.variant ? `${p.path}[${p.variant}]` : p.path;
 }

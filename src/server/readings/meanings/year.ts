@@ -23,12 +23,7 @@ const money = (label: string, means: string, glossary?: string): Meaning => ({
 export const BAND = SIMULATION_BANDS[RETIREMENT_PAGE_BAND];
 const sim = (label: string) => `${label}, ${L.simMedian}`;
 const plan = (label: string) => `${label}, ${L.yourRate}`;
-const GAP = "A paycheck is gone";
-const unmetPart = (part: keyof typeof UNMET_PART_LABEL, why: string) =>
-  money(
-    `Unmet need: ${UNMET_PART_LABEL[part]} could cover`,
-    `The part of the unmet need the routing left out ${why}. It can overlap the other part, so never add the two.`,
-  );
+const GAP = L.payShort;
 const exampleRun = (run: keyof typeof L.exampleRuns) =>
   money(
     L.exampleRuns[run],
@@ -54,7 +49,7 @@ export const YEAR_MEANINGS = {
   retired: {
     label: "Retired",
     means:
-      "Yes in the plan's retirement years: withdrawals by plan have started. A working year can still draw from accounts to cover a paycheck gap.",
+      "Yes in the plan's retirement years: withdrawals by plan have started. A working year still draws from accounts what pay doesn't cover.",
     calculation: "ENG-04",
   },
   fixedReturnPlan: money(
@@ -108,7 +103,7 @@ export const YEAR_MEANINGS = {
     ...M.salaryRaise,
     label: plan(L.rates.salaryRaise),
     means:
-      "The household's yearly salary raise. Not set: salary doesn't grow. The Simulation draws no salary raise.",
+      "The household's yearly salary raise. \"Follow inflation\": no raise is typed, so salary grows with the plan's inflation, and in the Simulation with each run's own. The Simulation draws no separate salary raise.",
   },
   spendingRaiseRate: { ...M.spendingRaise, label: plan(L.rates.spendingRaise) },
   spendingRaiseDrawn: {
@@ -118,7 +113,7 @@ export const YEAR_MEANINGS = {
   },
   gapPayIn: money(
     `${GAP}: in, pay and benefits`,
-    "A working year with a paycheck gone: the pay and Social Security that came in.",
+    "A working year whose pay doesn't cover its spending: the pay and Social Security that came in.",
   ),
   gapFromAccounts: money(
     `${GAP}: in, from accounts`,
@@ -127,10 +122,6 @@ export const YEAR_MEANINGS = {
   gapSaved: money(
     `${GAP}: out, into accounts (match included)`,
     "What was still saved to retirement accounts, the employer match included.",
-  ),
-  gapSpendingCut: money(
-    `${GAP}: spending under budget`,
-    "Spending that wasn't covered: the household chose not to withdraw for it.",
   ),
   withdrawal: money(
     L.withdrawal,
@@ -171,13 +162,9 @@ export const YEAR_MEANINGS = {
     `Unmet need${unmetBasisNote("before_tax")}`,
     "The portfolio withdrawal this year couldn't make, before tax: a strategy sized the year's withdrawal from the balance.",
   ),
-  unmetNonRetirement: unmetPart(
-    "nonRetirement",
-    "because it is Portfolio money",
-  ),
-  unmetPenaltyAvoided: unmetPart(
-    "penaltyAvoided",
-    "to avoid an early-withdrawal penalty",
+  unmetNonRetirement: money(
+    `Unmet need: ${UNMET_PART_LABEL.nonRetirement} could cover`,
+    "The part of the unmet need the routing left out because it is Portfolio money.",
   ),
   strategyAction: {
     label: "Strategy",

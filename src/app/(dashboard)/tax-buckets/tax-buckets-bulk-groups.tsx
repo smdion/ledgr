@@ -4,11 +4,7 @@ import { BelowZeroNote } from "@/components/performance/basis-below-zero";
 
 export type BulkBasisGroupsProps = {
   groups: Map<number, BulkRow[]>;
-  updateRow: (
-    key: string,
-    field: "contributionBasis" | "conversionBasis" | "latestConversionYear",
-    value: string,
-  ) => void;
+  updateRow: (key: string, field: keyof BasisEntry, value: string) => void;
 };
 
 /** The bulk form's accounts, grouped by owner, each with its basis fields. */
@@ -59,19 +55,6 @@ export function BulkBasisGroups({ groups, updateRow }: BulkBasisGroupsProps) {
                         value={row.conversionBasis}
                         onChange={(e) =>
                           updateRow(key, "conversionBasis", e.target.value)
-                        }
-                      />
-                    </label>
-                    <label className="block w-32">
-                      <span className="text-caption text-muted mb-0.5 block">
-                        Latest conversion yr
-                      </span>
-                      <input
-                        type="number"
-                        className="border-default w-full rounded border px-1.5 py-1 text-sm"
-                        value={row.latestConversionYear}
-                        onChange={(e) =>
-                          updateRow(key, "latestConversionYear", e.target.value)
                         }
                       />
                     </label>

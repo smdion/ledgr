@@ -486,7 +486,7 @@ describe("net worth edge cases", () => {
   it("handles zero everything", () => {
     const result = calculateNetWorth(baseNW);
     expect(result.netWorth).toBe(0);
-    expect(result.wealthScoreMarket).toBe(0);
+    expect(result.wealthScoreMarket).toBeNull();
     expect(result.fiProgress).toBe(0);
   });
 

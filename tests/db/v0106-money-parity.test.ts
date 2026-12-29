@@ -49,7 +49,10 @@ const retirementRows = (): Fixture => ({
       annual_inflation: "0.03",
     }),
   ),
-  retirement_profile_people: HELD.map((r) => ({ ...r })),
+  // Nor does its per-person table hold a Benefit.
+  retirement_profile_people: HELD.map(
+    ({ social_security_monthly: _droppedBenefit, ...r }) => ({ ...r }),
+  ),
 });
 
 /** The budget amounts' cases. */

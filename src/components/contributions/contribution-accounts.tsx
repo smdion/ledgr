@@ -43,14 +43,18 @@ export function ContributionAccountsSettings() {
     trpc.performance.performanceAccounts.list.useQuery();
   const { data: latestSnap } =
     trpc.netWorth.portfolioSnapshots.getLatest.useQuery();
-  // SimpleFIN detail per account — hidden (no error) without the portfolio
-  // permission these need.
+  // SimpleFIN detail per account, asked only with the portfolio permission
+  // these procedures check.
+  const canReadFeeds = hasPermission(user, "portfolio");
   const { data: insights } = trpc.investments.computeAccountInsights.useQuery(
     undefined,
-    { retry: false },
+    { enabled: canReadFeeds, retry: false },
   );
   const { data: holdingsOverview } =
-    trpc.investments.getHoldingsOverview.useQuery(undefined, { retry: false });
+    trpc.investments.getHoldingsOverview.useQuery(undefined, {
+      enabled: canReadFeeds,
+      retry: false,
+    });
   const insightByPerfId = useMemo(
     () => new Map((insights ?? []).map((i) => [i.performanceAccountId, i])),
     [insights],

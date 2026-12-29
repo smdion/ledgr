@@ -55,7 +55,6 @@ import {
 import { noteTexts } from "../../helpers/note-texts";
 
 const GAP_YEARS = `v0.11 Engine "Gap years use the one solver and the one deduction function"`;
-const CAUTIOUS_59_HALF_MONTH = `v0.11.1 RR8 "Clocks: 59½ by date": the 59½ month counts as before 59½ while birth day is unknown`;
 
 /** Flow columns of a ledger row the engine reports. */
 const FLOWS = [
@@ -274,16 +273,14 @@ describe("answer key: engine ledger H4 (early retiree on a Retirement brokerage)
 
 describe("answer key: engine ledger H6 (penalty priced in the gross-up)", () => {
   // Single, born 1977-07-01, no job. One Traditional IRA 2,000,000; 6%,
-  // 3% inflation; spending 40,000. Penalized withdrawals allowed on the
-  // account (README: the default draws $0 before 59 1/2 and shows 40,000
-  // unmet). 59 1/2 on 2037-01-01; first RMD 2052 (age 75) above the need.
-  const H6 = { allowPenalizedWithdrawals: true };
-
+  // 3% inflation; spending 40,000. The IRA is all it holds, so each year
+  // before 59 1/2 draws it with the penalty. 59 1/2 on 2037-01-01; first
+  // RMD 2052 (age 75) above the need.
   it("engine/H6-warn [WDR-06] a penalized year that funds its need has no unmet need", () => {
     // 2026–2036 draw from the IRA before 59 1/2 with the penalty paid and
     // nothing unmet (key § Re-run): no year has a material unmet need, and
     // no year's notes speak of one.
-    const { result } = project("H6", H6);
+    const { result } = project("H6");
     const early = result.projectionByYear.filter((y) => y.year <= 2036);
     expect(early.every((y) => y.phase === "decumulation")).toBe(true);
     const short = early
@@ -295,25 +292,12 @@ describe("answer key: engine ledger H6 (penalty priced in the gross-up)", () => 
     );
   });
 
-  it("engine/H6 [ENG-01] every ledger row 2026–2036", () => {
-    expectLedger("H6", { from: 2026, to: 2036 }, H6);
-  });
-
-  describe("engine/H6:2037", () => {
-    // 59 1/2 falls on 2037-01-01, so the ledger charges nothing in 2037. A
-    // plan year counts the month of 59 1/2 as before it (the birth day isn't
-    // read), so January's 1/12 of 2037's draw bears the 10%, and every row
-    // from 2037 differs. The ledger's 2054 end row (age 77): 5,627,509.01 −
-    // 91,517.11 spent − 30,664.94 tax + 330,319.62 growth = 5,835,646.58.
-    xfail({
-      id: "engine/H6:2037 [ENG-01]",
-      todo: CAUTIOUS_59_HALF_MONTH,
-      run: () => ({
-        rowsOff: rowsOff("H6", H6),
-        end2054: endBalance(project("H6", H6).result, 2054),
-      }),
-      expected: { rowsOff: 0, end2054: 5_835_646.58 },
-    });
+  it("engine/H6 [ENG-01] every ledger row, and nothing charged from 2037", () => {
+    // The ledger's 2054 end row (age 77): 5,627,509.01 − 91,517.11 spent −
+    // 30,664.94 tax + 330,319.62 growth = 5,835,646.58. ±$1 a row: row 28.
+    expect(rowsOff("H6")).toBe(0);
+    const end = endBalance(project("H6").result, 2054);
+    expect(Math.abs(end - 5_835_646.58)).toBeLessThanOrEqual(29);
   });
 
   it("engine/H6-2026 [WDR-06] the 10% penalty in the gross-up", () => {
@@ -323,7 +307,7 @@ describe("answer key: engine ledger H6 (penalty priced in the gross-up)", () => 
     // 2026). W − tax − penalty = 40,000 → 0.78W = 37,820 → W = 48,487.18;
     // penalty 4,848.72; income tax 3,638.46. End = (2,000,000 − 48,487.18)
     // × 1.06 = 2,068,603.59 (growth after the draw, README § Order).
-    const r = retired("H6", 2026, H6);
+    const r = retired("H6", 2026);
     ledgerRow(
       {
         withdrawal: r.totalWithdrawal,

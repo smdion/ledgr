@@ -184,7 +184,58 @@ describe("the Contributions page's Projected view: this tax year's money", () =>
           },
         },
       ]);
-      expect(typeOf(p, key).employerMatch).toBeCloseTo(worth, 2);
+      const at = typeOf(p, key);
+      expect(at.employerMatch).toBeCloseTo(worth, 2);
+      // Nothing is in yet, so the Year-end estimate still expects all of it.
+      expect(at.views.blended.employerMatch).toBeCloseTo(worth, 2);
+    },
+  );
+
+  // The plan's 10,000 ÷ 0.85 − 10,000 = $1,764.71 and nothing on the brokerage's $5,000. Six of
+  // twelve checks: half of each.
+  it.each([
+    ["all year", {}, 10_000, 1_764.71, 5_000],
+    ["on a job ending Jun 30", { endDate: "2026-06-30" }, 5_000, 882.35, 2_500],
+  ])(
+    "a stock plan's discount leaves a brokerage on the same job alone: %s",
+    async (_, job, paid, worth, plain) => {
+      const brokerage = {
+        accountType: "brokerage",
+        parentCategory: "Portfolio",
+      } as const;
+      const taxable = {
+        ...brokerage,
+        subType: null,
+        taxTreatment: "after_tax",
+      } as const;
+      const perMonth = (amount: string) => ({
+        contributionMethod: "fixed_monthly",
+        contributionValue: amount,
+      });
+      const p = await summaryFor(job, [
+        {
+          row: {
+            ...taxable,
+            employerMatchType: "percent_of_contribution",
+            employerMatchRate: "0.15",
+          },
+          tracked: { ...brokerage, subType: "ESPP" },
+          fields: perMonth("833.333333"),
+        },
+        {
+          row: taxable,
+          tracked: { ...brokerage, subType: null },
+          fields: perMonth("416.666667"),
+        },
+      ]);
+      expect(typeOf(p, "espp").employeeContrib).toBeCloseTo(paid, 1);
+      expect(typeOf(p, "espp").employerMatch).toBeCloseTo(worth, 1);
+      expect(typeOf(p, "brokerage").employeeContrib).toBeCloseTo(plain, 1);
+      expect(typeOf(p, "brokerage").employerMatch).toBe(0);
+      expect(p.totals.views.projected.totalWithMatch).toBeCloseTo(
+        paid + plain + worth,
+        1,
+      );
     },
   );
 

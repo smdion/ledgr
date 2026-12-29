@@ -1,9 +1,5 @@
 /** The decumulation year's row: what its stages settled, as the response reports it. */
-import { roundToCents, sumBy } from "../../../utils/math";
-import {
-  getAllCategories,
-  nonMedicalPenaltyRate,
-} from "../../../config/account-types";
+import { roundToCents } from "../../../utils/math";
 import { cloneAccountBalances } from "../balance-utils";
 import type { EngineDecumulationYear } from "../types/projection-result";
 import type { rmdIncomeByOwner } from "./decumulation-income";
@@ -43,7 +39,7 @@ export function decumulationYearRow(
   parts: DecumulationRowParts,
 ): EngineDecumulationYear {
   const { balances, accountBalance } = state;
-  const { year, age, config, eligibility } = thisYear;
+  const { year, age, config } = thisYear;
   const { ssIncome, ssIncomeByPerson, estTraditionalPortion } = thisYear;
   const { returnRate, strategyAction, spendingShare } = thisYear.setup;
   const { afterTaxNeed, targetWithdrawal, pay } = flow.need.recurring;
@@ -62,7 +58,7 @@ export function decumulationYearRow(
   const { reinvested } = parts.settle;
   const { deliveredAfterTax, shortfallMaterialityFloor } = parts.shortfall;
   const { unmet, unmetNeedMaterial } = parts.shortfall;
-  const { penaltyAvoidedShortfall, nonRetirementShortfall } = parts.shortfall;
+  const { nonRetirementShortfall } = parts.shortfall;
   const { paid } = parts.shortfall.irmaaPayment;
   const leftAfterRmd = deliveredAfterTax - paid - reinvested.rmd;
   const { irmaa, acaStatus, acaMagiHeadroom } = parts.cliffs;
@@ -108,18 +104,9 @@ export function decumulationYearRow(
     unmetNeedMaterial,
     netUnmetNeed: parts.shortfall.netUnmetNeed,
     shortfallMaterialityFloor,
-    penaltyAvoidedShortfall,
     nonRetirementShortfall,
     penaltyCost,
     deliveredAfterTax,
-    penaltyLockedStillExcluded: eligibility
-      ? roundToCents(
-          sumBy(
-            getAllCategories().filter((c) => nonMedicalPenaltyRate(c) == null),
-            (c) => eligibility.penaltyExposedTotalStillExcluded[c],
-          ),
-        )
-      : undefined,
     preWithdrawalAcctBal,
     retirementBalance: parts.closed.yearEnd.retirementBalance,
     allAccountsBalance: parts.closed.yearEnd.allAccountsBalance,

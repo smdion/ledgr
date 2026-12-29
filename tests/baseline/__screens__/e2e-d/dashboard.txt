@@ -48,7 +48,7 @@ Retirement
 $2,290,416.67
 Nest egg in 2026 (today's $, fixed-return plan)
 Run a simulation on the Retirement page to see the simulated range.
-Years to retirement0 yrs (2026 → 2024)
+Retired since2024
 Retirement accounts$2,390,000.00
 Pre-tax$650,000.00
 Roth$200,000.00
@@ -64,12 +64,9 @@ Alex IRA (Schwab) has no Roth basis entered, so its basis counts as $0 and early
 Readiness?
 [Now — 2026]
 0.0xof $0.00 pay · Money Guy
-Target 6.5x at age 50 · ahead by $2,440,000.00
+Target 6.2x at average age 49 · ahead by $2,440,000.00
 30: 1x40: 3x50: 6.5x60: 13.7x65: 20x
-Growth?
-$1.00per $1 in 2026 · 0 yrs at 0.0%
-$ []
 Early-retirement bridge?
 Covered2026–2037 · while some retirement money is locked
-Tightest: 2034, $519k to spare
+Tightest: 2035, $411k to spare
 202620272028202920302031203220332034203520362037

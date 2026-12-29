@@ -85,6 +85,13 @@
       "when": 1798403902852,
       "tag": "0011_v0121_after_tax_contribution",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798447794026,
+      "tag": "0012_v0122_one_social_security_amount",
+      "breakpoints": true
     }
   ]
 }

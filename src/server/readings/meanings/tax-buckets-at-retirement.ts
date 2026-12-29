@@ -3,7 +3,7 @@ import type { Meaning } from "@/server/tools/figures";
 
 const AT = "at the household's retirement transition, if the plan is followed";
 const ACCESS =
-  "with no early-withdrawal penalty (tax can still apply; a conversion still in its waiting period locks the money behind it)";
+  "with no early-withdrawal penalty (tax can still apply; money converted to a Roth IRA counts as locked until 59½)";
 const NOT_DEFLATED = "Not deflated.";
 
 /** One amount's meaning, and its pair's: the same label, not deflated. */

@@ -62,7 +62,7 @@ describe("profilePlanAges, on a couple with two profiles and a snapshot", () => 
       await seedRetirementProfilePerson(db, profileId, primary, {
         retirementAge: 62,
         endAge,
-        socialSecurityMonthly: "2000",
+        socialSecurityPia: "2000",
         ssStartAge: 67,
       });
     }

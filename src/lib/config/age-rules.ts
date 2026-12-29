@@ -11,8 +11,10 @@ export type AgeRule = { readonly age: number; readonly measuredOn: AgeMeasure };
 
 export const AGE_RULES = {
   /** Retirement-account draws free of the 10% additional tax (IRC
-   *  §72(t)(2)(A)(i): 59½), from the month the owner reaches it. */
-  penaltyFree: { age: PENALTY_FREE_AGE, measuredOn: "dec31ByMonth" },
+   *  §72(t)(2)(A)(i): 59½), counted in whole years: from the year the owner
+   *  turns 60. For births through June that is up to six months after the
+   *  half-year birthday; for later births, up to six months before it. */
+  penaltyFree: { age: PENALTY_FREE_AGE, measuredOn: "dec31" },
   /** QCDs (IRC §408(d)(8)(B)(ii): 70½), from the year the owner reaches
    *  70½ (a QCD that year can come after the date); independent of the RMD
    *  start age, which SECURE 2.0 moved. */

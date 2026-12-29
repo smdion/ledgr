@@ -66,6 +66,27 @@ describe("endedJobPay", () => {
     );
   });
 
+  // Biweekly from Jan 9: 13 paydays to June 26, 5,000 each. The July 10 check, for the last days of
+  // June, comes after the last day and isn't counted: the 13 are already half of 130,000 for half
+  // the year. A next job from July 1 counts July 10 as its own first of 13: 26 checks in the year.
+  it("a check paid after the last day isn't counted: 13 checks are the half year's 65,000", () => {
+    const biweekly = {
+      ...monthly,
+      payPeriod: "biweekly" as const,
+      anchorPayDate: "2026-01-09",
+      startDate: "2015-01-01",
+    };
+    const at130 = { salary: 130_000, bonusGross: 0, earnings: [] };
+    const old = endedJobPay(biweekly, at130);
+    expect([old.checks, old.wages]).toEqual([13, 65_000]);
+    const next = {
+      ...biweekly,
+      startDate: "2026-07-01",
+      endDate: "2026-12-31",
+    };
+    expect(endedJobPay(next, at130).checks).toBe(13);
+  });
+
   // Biweekly from 2026-01-01: 27 paydays in 2026 (Jan 1 + 26 × 14 days =
   // Dec 31). To Feb 28: Jan 1, 15, 29, Feb 12, 26, 5 checks. Divided by the
   // year's paydays: 135,000 × 5/27 = 25,000.

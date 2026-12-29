@@ -17,9 +17,7 @@ import {
   drawFromBasis,
   initRothBasisState,
   isBasisUncertain,
-  recapturedConversions,
 } from "@/lib/pure/accounts/roth-basis-tracking";
-import { basisByClockOf } from "@/lib/pure/accounts/early-access";
 
 const updatedAt = new Date("2026-03-01T12:00:00Z");
 const basisRow = (id: number, year: number, isFinalized: boolean) => ({
@@ -29,7 +27,6 @@ const basisRow = (id: number, year: number, isFinalized: boolean) => ({
   year,
   contributionBasis: `${year - 2000}000.50`,
   conversionBasis: "0",
-  latestConversionYear: null,
   isFinalized,
   isSeeded: !isFinalized,
   updatedAt,
@@ -81,8 +78,6 @@ describe("earlyAccessInputs", () => {
         year: 2026,
         contributionBasis: 26000.5,
         conversionBasis: 0,
-        latestConversionYear: null,
-        conversionLayers: [],
         isSeeded: true,
         updatedAt,
       },
@@ -106,7 +101,7 @@ describe("earlyAccessInputs", () => {
 });
 
 // A stored Roth basis figure below zero reads as 0 at this one read, so the
-// draw's tax split, the 10% recapture and the Tax Buckets slices agree.
+// draw's tax split and the Tax Buckets slices agree.
 describe("earlyAccessInputs → a stored Roth basis figure below zero", () => {
   const people = [{ id: 1, name: "Sam", birthYear: 1976 }];
   const rothIraEntry = (contributionBasis: string, conversionBasis: string) => {
@@ -121,7 +116,6 @@ describe("earlyAccessInputs → a stored Roth basis figure below zero", () => {
           year: 2026,
           contributionBasis,
           conversionBasis,
-          latestConversionYear: 2024,
           isFinalized: false,
           isSeeded: false,
           updatedAt,
@@ -163,7 +157,7 @@ describe("earlyAccessInputs → a stored Roth basis figure below zero", () => {
     return entry!;
   };
 
-  it("a negative conversion basis: a 1,000 draw at 50 is all contribution basis, no taxable growth, no recapture", () => {
+  it("a negative conversion basis: a 1,000 draw at 50 is all contribution basis, no taxable growth", () => {
     const entry = rothIraEntry("5000", "-500");
     expect(entry.rothBasisMeta).toMatchObject({
       contributionBasis: 5000,
@@ -183,14 +177,15 @@ describe("earlyAccessInputs → a stored Roth basis figure below zero", () => {
       conversionDrawn: 0,
       growthDrawn: 0,
     });
-    expect(recapturedConversions(1000, basisByClockOf(state, 2026))).toBe(0);
-    expect(entry.slices.map((s) => [s.label, s.amount])).toEqual([
-      ["Contribution basis", 5000],
-      ["Growth", 15_000],
-    ]);
+    expect(entry.slices.map((s) => [s.label, s.amount, s.penaltyFree])).toEqual(
+      [
+        ["Contribution basis", 5000, true],
+        ["Growth", 15_000, false],
+      ],
+    );
   });
 
-  it("a negative contribution basis with a stored and a projected conversion: the draw and the recapture take the same conversions", () => {
+  it("a negative contribution basis with a stored and a projected conversion: a 4,000 draw is all converted money, which is locked", () => {
     const entry = rothIraEntry("-500", "3000");
     expect(entry.rothBasisMeta).toMatchObject({
       contributionBasis: 0,
@@ -199,7 +194,6 @@ describe("earlyAccessInputs → a stored Roth basis figure below zero", () => {
     });
     const state = addConversionBasis(
       initRothBasisState(entry.rothBasisMeta, 2026),
-      2027,
       2000,
     );
     const draw = drawFromBasis({
@@ -213,15 +207,13 @@ describe("earlyAccessInputs → a stored Roth basis figure below zero", () => {
       conversionDrawn: 4000,
       growthDrawn: 0,
     });
-    // At 52 in 2028 neither conversion's clock has run: all 4,000 is recaptured.
-    expect(recapturedConversions(4000, basisByClockOf(state, 2028))).toBe(
-      draw.conversionDrawn,
+    expect(entry.slices.map((s) => [s.label, s.amount, s.penaltyFree])).toEqual(
+      [
+        ["Contribution basis", 0, true],
+        ["Conversion basis", 3000, false],
+        ["Growth", 17_000, false],
+      ],
     );
-    expect(entry.slices.map((s) => [s.label, s.amount])).toEqual([
-      ["Contribution basis", 0],
-      ["Conversion basis", 3000],
-      ["Growth", 17_000],
-    ]);
   });
 
   it("a row with no figure below zero carries no belowZero and stays certain", () => {

@@ -29,9 +29,8 @@
  * - C135–C137: HSA testing-period failure: disclosed (v0.12 list).
  * - C144: HSA dependent flag: disclosed (v0.12 list).
  * - C59: MFS, lived together: closed (MFS unsupported, decision B2).
- * - C90–C114: covered-by-a-workplace-plan flags and deduction MAGI
- *   → a per-person "covered" flag with the IRA deduction
- *   phase-out keys (v0.11 Limits "Tax data lacks keys").
+ * - C90–C114: the Traditional IRA deduction, in
+ *   `tests/pure/tax/answer-key-ira-deduction.test.ts`.
  * - C115–C117: pro-rata fraction → v0.11 Retirement rules "No IRA
  *   basis input".
  *
@@ -45,10 +44,8 @@ import type {
   CapRow,
 } from "@/lib/pure/contributions/contribution-caps.types";
 import { resolveIrsLimit } from "@/lib/pure/contributions/irs-limits";
-import {
-  judgeRothIra,
-  rothIraAllowed,
-} from "@/lib/pure/contributions/roth-ira-judge";
+import { reducedIraLimit } from "@/lib/pure/contributions/ira-phase-out";
+import { judgeRothIra } from "@/lib/pure/contributions/roth-ira-judge";
 import { iraMoney } from "@/lib/pure/contributions/roth-ira-summary";
 import { afterTaxRoom } from "@/lib/pure/contributions/after-tax-room";
 import { computeGroupedEmployerMatch } from "@/lib/pure/contributions/employer-match";
@@ -807,7 +804,7 @@ const roth = (
   table: "single" | "mfj" | "hoh",
   age: number,
   magi: number,
-) => rothIraAllowed(magi, rothRange(year, table), iraBase(year, age));
+) => reducedIraLimit(magi, rothRange(year, table), iraBase(year, age));
 
 // Working, Worksheet 2-2 (Pub 590-A 2025): reduction = base × (MAGI −
 // start) / width; base − reduction rounded UP to the next $10 (line 8);
@@ -906,32 +903,32 @@ describe("limits: Roth IRA phase-out", () => {
   it("limits/C79 [LIM-12] QSS uses the MFJ table, range function only (2026, 45, MAGI 247,000): 3,750", () => {
     // 408A(c)(3)(B)(ii) and Notice 2025-67 p.5 put QSS on the MFJ range;
     // Ledgr has no QSS status, so the MFJ range is fed in. As C75: 3,750.
-    cents(rothIraAllowed(247_000, rothRange(2026, "mfj"), 7_500), 3_750);
+    cents(reducedIraLimit(247_000, rothRange(2026, "mfj"), 7_500), 3_750);
   });
 
   it("limits/C80 [LIM-12] MFS lived together, start, range function only (45, MAGI 0): 7,500", () => {
     // Range 0–10,000 fed in. At the start: 7,500.
-    cents(rothIraAllowed(0, MFS_LIVED_TOGETHER, 7_500), 7_500);
+    cents(reducedIraLimit(0, MFS_LIVED_TOGETHER, 7_500), 7_500);
   });
 
   it("limits/C81 [LIM-12] MFS half, range function only (MAGI 5,000): 3,750", () => {
     // 7,500 × 5,000 / 10,000 = 3,750 off; 3,750.
-    cents(rothIraAllowed(5_000, MFS_LIVED_TOGETHER, 7_500), 3_750);
+    cents(reducedIraLimit(5_000, MFS_LIVED_TOGETHER, 7_500), 3_750);
   });
 
   it("limits/C82 [LIM-12] MFS floor, range function only (MAGI 9,999): 200", () => {
     // 7,499.25 off; 0.75 → 10 → floored to 200.
-    cents(rothIraAllowed(9_999, MFS_LIVED_TOGETHER, 7_500), 200);
+    cents(reducedIraLimit(9_999, MFS_LIVED_TOGETHER, 7_500), 200);
   });
 
   it("limits/C83 [LIM-12] MFS out, range function only (MAGI 10,000): 0", () => {
-    cents(rothIraAllowed(10_000, MFS_LIVED_TOGETHER, 7_500), 0);
+    cents(reducedIraLimit(10_000, MFS_LIVED_TOGETHER, 7_500), 0);
   });
 
   it("limits/C84 [LIM-12] MFS apart = Single, range function only (45, MAGI 160,500): 3,750", () => {
     // Lived apart all year: treated as single (408A(c)(3)(C)), so the
     // Single range is fed in. As C65: 3,750.
-    cents(rothIraAllowed(160_500, rothRange(2026, "single"), 7_500), 3_750);
+    cents(reducedIraLimit(160_500, rothRange(2026, "single"), 7_500), 3_750);
   });
 
   it("limits/C85 [LIM-12] Pub 590-A Worksheet 2-2 (2025 Single, 45, MAGI 151,000): 6,540", () => {
@@ -957,7 +954,7 @@ describe("limits: Roth IRA phase-out", () => {
     // follows the worksheets (verdict D3).
     const base = iraBase(2026, 45, 3_335);
     cents(base, 3_335);
-    cents(rothIraAllowed(160_500, rothRange(2026, "single"), base), 1_670);
+    cents(reducedIraLimit(160_500, rothRange(2026, "single"), base), 1_670);
   });
 
   it("limits/C87b [LIM-12] the same rule the other way (pay 3,335, MAGI 160,800): 1,610", () => {
@@ -965,7 +962,7 @@ describe("limits: Roth IRA phase-out", () => {
     // (Worksheet 2-2 line 8; Form 8606 worksheet line 9). The statute's
     // reading: 1,730 off, 1,605, so here Ledgr is 5 above it.
     cents(
-      rothIraAllowed(
+      reducedIraLimit(
         160_800,
         rothRange(2026, "single"),
         iraBase(2026, 45, 3_335),
@@ -985,7 +982,7 @@ describe("limits: Roth IRA phase-out", () => {
     // Roth MAGI leaves out conversion income (408A(c)(3)(B)(i); Worksheet
     // 2-1): 300,000 − 80,000 = 220,000, under 242,000. Ledgr has no
     // conversion item in its MAGI parts, so the net MAGI is fed in.
-    cents(rothIraAllowed(220_000, rothRange(2026, "mfj"), 7_500), 7_500);
+    cents(reducedIraLimit(220_000, rothRange(2026, "mfj"), 7_500), 7_500);
   });
 });
 

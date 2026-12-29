@@ -29,6 +29,7 @@ import {
   CURRENT_YEAR_SAYS,
   NO_PERFORMANCE_SAYS,
   NOT_HELD_SAYS,
+  NOTHING_TYPED_SAYS,
   PERFORMANCE_MEANINGS as M,
 } from "@/server/readings/meanings/performance";
 import type { Meaning } from "@/server/tools/figures";
@@ -78,6 +79,8 @@ function lifetimeAnswer(r: Reading, f: F): Answer[] {
   const t = r.lifetimeTotals;
   if (!t) return [];
   const mismatch = r.balanceMismatch;
+  const known = (name: keyof typeof SPECS, total: number | null) =>
+    total === null ? [] : [f.money(name, total)];
   return [
     {
       basis: "recorded",
@@ -107,10 +110,10 @@ function lifetimeAnswer(r: Reading, f: F): Answer[] {
             ])
           : []),
         ...f.during("over all recorded years", () => [
-          f.money("lifetimeGains", t.gains),
-          f.money("lifetimeContributions", t.contributions),
-          f.money("lifetimeMatch", t.match),
-          f.money("lifetimeFees", t.fees),
+          ...known("lifetimeGains", t.gains),
+          ...known("lifetimeContributions", t.contributions),
+          ...known("lifetimeMatch", t.match),
+          ...known("lifetimeFees", t.fees),
         ]),
       ],
     },
@@ -121,6 +124,7 @@ function lifetimeAnswer(r: Reading, f: F): Answer[] {
 function yearSays(y: Year): LedgrText | undefined {
   const parts = [
     ...(y.isFinalized ? [] : [CURRENT_YEAR_SAYS]),
+    ...(y.flows ? [] : [NOTHING_TYPED_SAYS]),
     ...(y.returnState === "measured"
       ? []
       : [RETURN_CAPITAL_NOTES[y.returnState]]),
@@ -151,12 +155,16 @@ function yearAnswers(r: Reading, f: F): Answer[] {
           y.beginningBalance,
           `at the start of ${y.year}`,
         ),
-        money("totalContributions", y.totalContributions),
-        money("employerContributions", y.employerContributions),
-        money("distributions", y.distributions),
-        money("rollovers", y.rollovers),
-        money("fees", y.fees),
-        money("yearlyGainLoss", y.yearlyGainLoss),
+        ...(y.flows
+          ? [
+              money("totalContributions", y.flows.totalContributions),
+              money("employerContributions", y.flows.employerContributions),
+              money("distributions", y.flows.distributions),
+              money("rollovers", y.flows.rollovers),
+              money("fees", y.flows.fees),
+              money("yearlyGainLoss", y.flows.yearlyGainLoss),
+            ]
+          : []),
         money(
           "endingBalance",
           y.endingBalance,

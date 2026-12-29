@@ -574,9 +574,9 @@ export function IntegrationsSettings() {
                 budgeted amounts for items with push/both direction.
               </li>
               <li>
-                <strong>Savings page</strong> &mdash; &ldquo;Push
-                Contributions&rdquo; sends monthly contribution amounts and goal
-                targets for linked funds.
+                <strong>Savings page</strong> &mdash; &ldquo;Push Monthly
+                Targets&rdquo; writes goal targets for linked funds. It budgets
+                no money.
               </li>
               <li>
                 <strong>Savings auto-push</strong> &mdash; editing a linked

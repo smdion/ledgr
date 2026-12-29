@@ -66,12 +66,12 @@ describe("paycheck: a person who changed jobs this year", () => {
   it("counts each job's checks inside the year, and says nothing is missing", async () => {
     const s = await ctx.caller.paycheck.computeSummary();
     const newChecks =
-      26 - periodsBeforeStart(TODAY, "biweekly", "2026-06-05", NEW_START);
+      26 -
+      periodsBeforeStart(TODAY, "biweekly", new Date("2026-06-05"), NEW_START);
     const oldChecks = checksPaidYtd(
       payCalendarDayOf(OLD_END),
       "biweekly",
-      "2026-01-09",
-      26,
+      new Date("2026-01-09"),
       "2019-04-01",
     );
     expect(newChecks).toBeLessThan(26);
@@ -123,7 +123,8 @@ describe("paycheck: a job started this year, no earlier job in Ledgr", () => {
   it("counts the job from its start and says pay before it isn't counted", async () => {
     const s = await ctx.caller.paycheck.computeSummary();
     const checks =
-      26 - periodsBeforeStart(TODAY, "biweekly", "2026-06-05", NEW_START);
+      26 -
+      periodsBeforeStart(TODAY, "biweekly", new Date("2026-06-05"), NEW_START);
     expect(s.householdIncome!.salary).toBeCloseTo((104_000 * checks) / 26, 0);
     expect(s.people[0]!).toMatchObject({
       yearPayNote: { startDate: NEW_START },
@@ -168,8 +169,7 @@ describe("paycheck: no job now, one that ended this year", () => {
     const checks = checksPaidYtd(
       payCalendarDayOf(OLD_END),
       "biweekly",
-      "2026-01-09",
-      26,
+      new Date("2026-01-09"),
       "2010-03-01",
     );
     expect(s.people[0]!.paycheck).toBeNull();
@@ -240,12 +240,16 @@ describe("paycheck: a job whose last day is later this year", () => {
 
   it("withheld so far stops at today; the year's income runs to its last day", async () => {
     const s = await ctx.caller.paycheck.computeSummary();
-    const toDate = checksPaidYtd(TODAY, "biweekly", "2026-01-09", 26, null);
+    const toDate = checksPaidYtd(
+      TODAY,
+      "biweekly",
+      new Date("2026-01-09"),
+      null,
+    );
     const toEnd = checksPaidYtd(
       payCalendarDayOf(LAST_DAY),
       "biweekly",
-      "2026-01-09",
-      26,
+      new Date("2026-01-09"),
       "2012-03-01",
     );
     expect(toEnd).toBeGreaterThan(toDate);

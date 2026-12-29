@@ -120,17 +120,42 @@ describe("TaxesSection smoke", () => {
 });
 
 describe("SocialSecuritySection smoke", () => {
-  it("renders single-person 'Monthly Benefit' field when perPersonSettings is null", () => {
+  it("one person: one unnamed amount, what it pays from their start age, and each save", () => {
+    const upsertPerson = { mutate: vi.fn() };
     render(
       <SocialSecuritySection
         settings={baseSettings}
-        perPersonSettings={null}
-        upsertPerson={{ mutate: vi.fn() }}
+        perPersonSettings={[
+          makePersonSettings({
+            socialSecurityPia: "3000",
+            ssStartAge: 62,
+            socialSecurityMonthlyAtStart: 2100,
+          }),
+        ]}
+        upsertPerson={upsertPerson}
         isEditable={true}
       />,
     );
-    expect(screen.getByText("Monthly Benefit")).toBeInTheDocument();
-    expect(screen.getByText("$2,000.00/mo")).toBeInTheDocument();
+    expect(
+      screen.getByText("Monthly benefit at full retirement age"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Pays $2,100.00/mo from age 62"),
+    ).toBeInTheDocument();
+    const type = (shown: string, typed: string) => {
+      fireEvent.click(screen.getByText(shown));
+      const input = screen.getByDisplayValue("3000");
+      fireEvent.change(input, { target: { value: typed } });
+      fireEvent.blur(input);
+    };
+    type("$3,000.00/mo", "-5");
+    expect(upsertPerson.mutate).not.toHaveBeenCalled();
+    type("$3,000.00/mo", "2800");
+    type("$3,000.00/mo", "");
+    expect(upsertPerson.mutate.mock.calls.map(([sent]) => sent)).toEqual([
+      { profileId: 1, personId: 1, socialSecurityPia: "2800" },
+      { profileId: 1, personId: 1, socialSecurityPia: null },
+    ]);
   });
 
   it("renders per-person benefit fields when household has >1 person", () => {
@@ -146,7 +171,7 @@ describe("SocialSecuritySection smoke", () => {
             endAge: 95,
             salaryAnnualIncrease: "0.03",
             ruleOf55Override: true,
-            socialSecurityMonthly: "2000",
+            socialSecurityPia: "2000",
           }),
           makePersonSettings({
             personId: 2,
@@ -156,16 +181,15 @@ describe("SocialSecuritySection smoke", () => {
             endAge: 95,
             salaryAnnualIncrease: "0.03",
             ruleOf55Override: true,
-            socialSecurityMonthly: "1500",
+            socialSecurityPia: "1500",
           }),
         ]}
         upsertPerson={{ mutate: vi.fn() }}
         isEditable={true}
       />,
     );
-    expect(screen.getByText(/Alice.*Benefit/)).toBeInTheDocument();
-    expect(screen.getByText(/Bob.*Benefit/)).toBeInTheDocument();
-    expect(screen.queryByText("Monthly Benefit")).toBeNull();
+    expect(screen.getByText(/Alice.*Monthly benefit/)).toBeInTheDocument();
+    expect(screen.getByText(/Bob.*Monthly benefit/)).toBeInTheDocument();
   });
 
   it("multi-person: each person's start age saves to their own row, from 62 to 70 only", () => {
@@ -197,25 +221,28 @@ describe("SocialSecuritySection smoke", () => {
     });
   });
 
-  it("single-person: shows PIA as 'Not set' and does NOT render the claiming-age explorer when unset", () => {
+  it("one person with no amount: 'Not set', no 'Pays' line and no claiming-age explorer", () => {
     render(
       <SocialSecuritySection
         settings={baseSettings}
-        perPersonSettings={null}
+        perPersonSettings={[
+          makePersonSettings({
+            socialSecurityPia: null,
+            socialSecurityMonthlyAtStart: null,
+          }),
+        ]}
         upsertPerson={{ mutate: vi.fn() }}
         isEditable={true}
       />,
     );
-    expect(screen.getByText("PIA (optional)")).toBeInTheDocument();
     expect(screen.getByText("Not set")).toBeInTheDocument();
+    expect(screen.queryByText(/^Pays/)).toBeNull();
     expect(screen.queryByText(/Compare claiming ages/)).toBeNull();
-    // ClaimingAgeExplorer itself never mounts for an unset PIA (it's
-    // conditionally rendered based on peopleWithPia), so its useQuery call
-    // never happens at all — not just "called with enabled: false".
+    // The explorer never mounts, so its useQuery call never happens at all.
     expect(queryCalls(SWEEP)).toHaveLength(0);
   });
 
-  it("single-person: renders the claiming-age explorer button once PIA is set", () => {
+  it("one person with an amount: the claiming-age explorer button", () => {
     render(
       <SocialSecuritySection
         settings={baseSettings}
@@ -229,7 +256,6 @@ describe("SocialSecuritySection smoke", () => {
             salaryAnnualIncrease: "0.03",
             ruleOf55Override: true,
             ssStartAge: 67,
-            socialSecurityMonthly: "2000",
             socialSecurityPia: "3200",
           }),
         ]}
@@ -242,7 +268,7 @@ describe("SocialSecuritySection smoke", () => {
     expect(screen.getByText(/Compare claiming ages ▼/)).toBeInTheDocument();
   });
 
-  it('a "0" PIA is treated as not-opted-in — shows "Not set", no explorer', () => {
+  it("a typed $0 shows as $0, with no explorer", () => {
     render(
       <SocialSecuritySection
         settings={baseSettings}
@@ -255,7 +281,6 @@ describe("SocialSecuritySection smoke", () => {
             endAge: 95,
             salaryAnnualIncrease: "0.03",
             ruleOf55Override: true,
-            socialSecurityMonthly: "2000",
             socialSecurityPia: "0",
           }),
         ]}
@@ -263,11 +288,11 @@ describe("SocialSecuritySection smoke", () => {
         isEditable={true}
       />,
     );
-    expect(screen.getByText("Not set")).toBeInTheDocument();
+    expect(screen.getByText("$0.00/mo")).toBeInTheDocument();
     expect(screen.queryByText(/Compare claiming ages/)).toBeNull();
   });
 
-  it("multi-person: only the person with PIA set gets a claiming-age explorer", () => {
+  it("multi-person: only the person with an amount gets a claiming-age explorer", () => {
     render(
       <SocialSecuritySection
         settings={baseSettings}
@@ -280,7 +305,6 @@ describe("SocialSecuritySection smoke", () => {
             endAge: 95,
             salaryAnnualIncrease: "0.03",
             ruleOf55Override: true,
-            socialSecurityMonthly: "2000",
             socialSecurityPia: "3000",
           }),
           makePersonSettings({
@@ -291,8 +315,7 @@ describe("SocialSecuritySection smoke", () => {
             endAge: 95,
             salaryAnnualIncrease: "0.03",
             ruleOf55Override: true,
-            socialSecurityMonthly: "1500",
-            // No PIA for Bob.
+            socialSecurityPia: null,
           }),
         ]}
         upsertPerson={{ mutate: vi.fn() }}
@@ -338,7 +361,6 @@ describe("SocialSecuritySection smoke", () => {
             salaryAnnualIncrease: "0.03",
             ruleOf55Override: true,
             ssStartAge: 67,
-            socialSecurityMonthly: "2000",
             socialSecurityPia: "3200",
           }),
         ]}
@@ -398,7 +420,6 @@ describe("SocialSecuritySection smoke", () => {
             salaryAnnualIncrease: "0.03",
             ruleOf55Override: true,
             ssStartAge: 67,
-            socialSecurityMonthly: "2000",
             socialSecurityPia: "3200",
           }),
         ]}
@@ -545,7 +566,8 @@ describe("IncomeSection smoke", () => {
     upsertSettings: { mutate: vi.fn() },
     isEditable: true,
     canPickProfiles: true,
-    handleSettingPercentUpdate: vi.fn(),
+    perPersonSettings: [makePersonSettings()],
+    handlePerPersonRaiseRate: vi.fn(),
     contributionProfiles: [],
     contributionProfileId: null,
     setContributionProfileId: vi.fn(),
@@ -601,6 +623,44 @@ describe("IncomeSection smoke", () => {
     );
     expect(screen.getByText("$250,000.00")).toBeInTheDocument();
     expect(screen.queryByRole("spinbutton")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Follow inflation" }),
+    ).toBeNull();
+  });
+
+  it("no raise typed shows the inflation rate it follows, and no button to clear it", () => {
+    render(
+      <IncomeSection
+        {...incomeProps}
+        settings={{ ...baseSettings, annualInflation: "0.025" }}
+        perPersonSettings={[makePersonSettings({ salaryAnnualIncrease: null })]}
+      />,
+    );
+    expect(screen.getByText("Follow inflation (2.50%)")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Follow inflation" }),
+    ).toBeNull();
+  });
+
+  it("a typed raise, 0% included, clears back to inflation for that person only", () => {
+    const save = vi.fn();
+    render(
+      <IncomeSection
+        {...incomeProps}
+        perPersonSettings={[
+          makePersonSettings({ salaryAnnualIncrease: null }),
+          makePersonSettings({
+            personId: 2,
+            name: "Blair",
+            salaryAnnualIncrease: "0",
+          }),
+        ]}
+        handlePerPersonRaiseRate={save}
+      />,
+    );
+    expect(screen.getByText("0.00%")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Follow inflation" }));
+    expect(save.mock.calls).toEqual([[2, null]]);
   });
 });
 
@@ -646,7 +706,7 @@ describe("isEditable={false} gating (Group B)", () => {
     render(
       <SocialSecuritySection
         settings={baseSettings}
-        perPersonSettings={null}
+        perPersonSettings={[makePersonSettings({ socialSecurityPia: "2000" })]}
         upsertPerson={{ mutate: vi.fn() }}
         isEditable={false}
       />,

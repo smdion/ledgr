@@ -242,6 +242,41 @@ describe("computeGroupedEmployerMatch", () => {
       expect(dollars.matchAnnual).toBe(1_500);
     });
 
+    // $10,000 in the plan at 15%, $5,000 in a brokerage on the same job: the plan's
+    // 10,000 ÷ 0.85 − 10,000 = $1,764.71, and nothing for the brokerage.
+    it("never counts ordinary brokerage money on the same job", () => {
+      const espp = makeRow({
+        id: 1,
+        accountType: "brokerage",
+        subType: "ESPP",
+        parentCategory: "Portfolio",
+        annual: 10_000,
+        employerMatchType: "percent_of_contribution",
+        employerMatchValue: 15,
+      });
+      const plain = makeRow({
+        id: 2,
+        accountType: "brokerage",
+        subType: null,
+        parentCategory: "Portfolio",
+        annual: 5_000,
+      });
+      const both = computeGroupedEmployerMatch([espp, plain], {});
+      expect(both.get(1)!.matchAnnual).toBeCloseTo(1_764.71, 2);
+      expect(both.get(2)!.matchAnnual).toBe(0);
+      expect(both.get(2)!.matchAvailableAnnual).toBe(0);
+      // Each can carry its own employer money.
+      const matched = {
+        ...plain,
+        employerMatchType: "percent_of_contribution" as const,
+        employerMatchValue: 10,
+      };
+      expect(matchedSiblings([espp, matched])).toEqual([]);
+      const each = computeGroupedEmployerMatch([espp, matched], {});
+      expect(each.get(1)!.matchAnnual).toBeCloseTo(1_764.71, 2);
+      expect(each.get(2)!.matchAnnual).toBeCloseTo(500, 6);
+    });
+
     it("isn't read on a plain brokerage account: its percent is a match", () => {
       const match = plan({
         annual: 10_000,
@@ -326,6 +361,24 @@ describe("computeGroupedEmployerMatch", () => {
     expect(result.get(1)!.matchAnnual + result.get(2)!.matchAnnual).toBeCloseTo(
       7200,
     );
+  });
+
+  // 50% on the first 6% of $120,000: 7,200 × 50% = $3,600 on the two together. Traditional alone
+  // would get 2,000 × 50% = $1,000.
+  it("keeps Traditional and Roth one group whatever sub-type names where the money came from", () => {
+    const rows = [
+      makeRow({
+        id: 1,
+        annual: 2_000,
+        employerMatchType: "percent_of_contribution",
+        employerMatchValue: 50,
+        employerMaxMatchPct: 0.06,
+      }),
+      makeRow({ id: 2, annual: 8_000, subType: "Rollover" }),
+    ];
+    const result = computeGroupedEmployerMatch(rows, {});
+    expect(result.get(1)!.matchAnnual).toBeCloseTo(720, 6);
+    expect(result.get(2)!.matchAnnual).toBeCloseTo(2_880, 6);
   });
 
   it("catches the case that would go wrong today: match config on the SMALLER-contributing sibling", () => {

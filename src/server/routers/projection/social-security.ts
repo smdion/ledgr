@@ -28,8 +28,7 @@ import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.s
 export const socialSecurityRouter = createTRPCRouter({
   /**
    * Claiming-age sweep for one person on the household's real projection (`sweepClaimingAges`).
-   * Omitted `decumulationDefaults` = persisted settings; `selection` = the page's picks. Every
-   * candidate uses a PIA-derived benefit, so it isn't comparable for a non-PIA household.
+   * Omitted `decumulationDefaults` = persisted settings; `selection` = the page's picks.
    */
   computeSocialSecurityClaimingSweep: protectedProcedure
     .input(

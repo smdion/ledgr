@@ -517,7 +517,7 @@ describe("estimateWithdrawalTaxCost matches real routing (regression for Batch 2
     // withdrawal amount itself (previously a single Picard step that
     // silently under-withdrew whenever cost wasn't proportional to
     // withdrawal size — see
-    // tests/pure/engine/penalty-hard-exclusion-both-paths-agree.test.ts
+    // tests/pure/engine/penalty-estimate-matches-year.test.ts
     // for the reproduction). So `est.estimatedTax` is no longer tax evaluated at
     // the raw pre-gross-up `afterTaxNeed` trial -- it's tax at
     // `est.targetWithdrawal`, the amount actually routed. This test still
