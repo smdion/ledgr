@@ -212,6 +212,31 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
   );
 
   it(
+    "a typed Retirement budget gives setup its first answer, marked for the Social Security not entered",
+    async () => {
+      const install = await fresh();
+      await firstRun(install);
+      const admin = install.caller(firstAdminSession);
+      const [profile] = await admin.retirement.retirementProfiles.list();
+      await admin.retirement.retirementProfiles.update({
+        id: profile!.id,
+        retirementBudgetAmount: 48_000,
+      });
+      const { baseline, notes } =
+        await admin.projection.readings.getPlanVerdict();
+      // Nothing saved, so the first retirement year (born 1985, retiring at 65) has no money.
+      expect(baseline).toMatchObject({
+        holds: false,
+        failure: { year: 2050, label: "2050 (Robin 65)", reason: "depleted" },
+      });
+      expect(notes).toEqual([
+        expect.stringMatching(/^Social Security not entered/),
+      ]);
+    },
+    timeout,
+  );
+
+  it(
     "after the first run and a budget profile, the active profiles save as a Plan",
     async () => {
       const install = await fresh();

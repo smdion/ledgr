@@ -30,8 +30,16 @@ import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
 
 const adminHeading = () =>
   screen.queryByRole("heading", { name: "Create Admin Account" });
-const oidcHeading = () =>
-  screen.queryByRole("heading", { name: "Connect to Authentik" });
+const peopleHeading = () =>
+  screen.queryByRole("heading", { name: "Household Members" });
+const renderWizard = () =>
+  render(
+    <OnboardingWizard
+      onSaveStart={() => {}}
+      onComplete={() => {}}
+      demoAvailable={false}
+    />,
+  );
 
 function fillAdmin(container: HTMLElement) {
   const [name, email, password, confirm] = Array.from(
@@ -56,10 +64,10 @@ beforeEach(() => {
 describe("OnboardingWizard Admin step", () => {
   it("skips the Admin step when an admin exists", () => {
     setQuery(FIRST_RUN, { adminNeeded: false });
-    render(<OnboardingWizard onComplete={() => {}} />);
+    renderWizard();
     expect(screen.getByText("Step 1 of 5")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Get Started" }));
-    expect(oidcHeading()).toBeInTheDocument();
+    expect(peopleHeading()).toBeInTheDocument();
     expect(adminHeading()).not.toBeInTheDocument();
     expect(screen.getByText("Step 2 of 5")).toBeInTheDocument();
   });
@@ -67,14 +75,14 @@ describe("OnboardingWizard Admin step", () => {
   it("keeps the Admin step while the server says an admin is needed, then moves on", async () => {
     setQuery(FIRST_RUN, { adminNeeded: true });
     setMutationResult(CREATE_ADMIN, { id: 1 });
-    const { container } = render(<OnboardingWizard onComplete={() => {}} />);
+    const { container } = renderWizard();
     expect(screen.getByText("Step 1 of 6")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Get Started" }));
     expect(adminHeading()).toBeInTheDocument();
 
     fillAdmin(container);
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    await waitFor(() => expect(oidcHeading()).toBeInTheDocument());
+    await waitFor(() => expect(peopleHeading()).toBeInTheDocument());
     expect(mutationCalls(CREATE_ADMIN)).toEqual([
       {
         name: "Robin",
@@ -95,23 +103,39 @@ describe("OnboardingWizard Admin step", () => {
       CREATE_ADMIN,
       new Error("A local admin account already exists."),
     );
-    const { container } = render(<OnboardingWizard onComplete={() => {}} />);
+    const { container } = renderWizard();
     fireEvent.click(screen.getByRole("button", { name: "Get Started" }));
     fillAdmin(container);
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
 
-    await waitFor(() => expect(oidcHeading()).toBeInTheDocument());
+    await waitFor(() => expect(peopleHeading()).toBeInTheDocument());
     expect(screen.queryByText(/already exists/)).not.toBeInTheDocument();
     expect(screen.getByText("Step 2 of 5")).toBeInTheDocument();
   });
 
   it("waits for the server's answer before leaving Welcome", () => {
     setQueryState(FIRST_RUN, { isPending: true });
-    render(<OnboardingWizard onComplete={() => {}} />);
+    renderWizard();
     fireEvent.click(screen.getByRole("button", { name: "Get Started" }));
     expect(
       screen.getByRole("button", { name: "Get Started" }),
     ).toBeInTheDocument();
     expect(adminHeading()).not.toBeInTheDocument();
+  });
+
+  it("asks the server again, and never skips the Admin step, when that check failed", async () => {
+    setQueryState(FIRST_RUN, { isError: true });
+    refetchAnswer = { adminNeeded: true };
+    renderWizard();
+    const next = () => screen.getByRole("button", { name: "Get Started" });
+    fireEvent.click(next());
+    expect(
+      await screen.findByText("Couldn't check your sign-in setup. Try again."),
+    ).toBeInTheDocument();
+    expect(peopleHeading()).not.toBeInTheDocument();
+    expect(queryRefetch(FIRST_RUN)).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(next());
+    await waitFor(() => expect(adminHeading()).toBeInTheDocument());
   });
 });
