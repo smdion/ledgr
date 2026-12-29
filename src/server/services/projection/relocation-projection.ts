@@ -15,10 +15,8 @@ import {
 import { relocationFiTargets } from "@/lib/pure/net-worth/fi-target";
 import { activeFiSpendingMode } from "@/lib/pure/net-worth/fi-basis";
 import { fiSpendingFromPayload } from "@/server/services/net-worth/fi-spending";
-import {
-  precomputePurchases,
-  steadyStateMonthly,
-} from "@/lib/pure/retirement/relocation";
+import { runDeflator } from "@/lib/pure/simulation/dollars";
+import { precomputePurchases } from "@/lib/pure/retirement/relocation";
 import type * as Relocation from "@/lib/pure/retirement/relocation.types";
 import { earliestSafeMove } from "@/lib/pure/retirement/relocation-earliest-move";
 import { relocationMove } from "@/lib/pure/retirement/relocation-move";
@@ -227,24 +225,21 @@ export async function computeRelocationFiProjection(
   const relocAccRows = relocResult.projectionByYear.filter(
     (r) => r.phase === "accumulation",
   );
-  const currentBalanceAtRetirement =
-    currentAccRows[currentAccRows.length - 1]?.retirementBalance ?? 0;
-  const relocationBalanceAtRetirement =
-    relocAccRows[relocAccRows.length - 1]?.retirementBalance ?? 0;
 
-  // Both arms from one function and the current arm's payload, so the added nest egg compares like figures.
+  // Both arms from one function and the current arm's payload, so the two targets compare like figures.
   const { allAppSettings, retProfiles: profiles } = currentData;
   const fiSpendingMode = activeFiSpendingMode(allAppSettings, profiles);
   const fiSpending = fiSpendingFromPayload(fiSpendingMode, currentPayload);
-  const fiTargetsFor = (purchaseMonthlyCost: number) => {
-    const relocation = relocationAnnualExpenses + purchaseMonthlyCost * 12;
+  const fiTargetsFor = (ongoingMonthly: number) => {
+    const relocation = relocationAnnualExpenses + ongoingMonthly * 12;
     const spending = { current: currentAnnualExpenses, relocation };
     return relocationFiTargets(spending, fiSpending, relocPayload.fiRate);
   };
-  // The search reads its target only when no move works: every purchase counts.
-  const { relocation: everyPurchaseTarget } = fiTargetsFor(
-    steadyStateMonthly(purchasePrecomp, purchasePrecomp),
-  );
+  // Every figure the page shows is in today's dollars, converted at these prices.
+  const prices = {
+    planStart: planStartOf(relocBase.asOfDate),
+    annualInflation: toNumber(currentPayload.settings.annualInflation),
+  };
 
   const isViableNow = moveWorks(engineBaseYear);
   const adjustmentYears = new Set(resolved.adjustments.map((a) => a.year));
@@ -269,7 +264,7 @@ export async function computeRelocationFiProjection(
       adjustments: resolved.adjustments,
       largePurchases: typed.largePurchases,
       relocProfileDiffers,
-      everyPurchaseTarget,
+      prices,
       isViableNow,
       currentAge,
       portfolioTotal: currentPayload.portfolioTotal,
@@ -278,14 +273,12 @@ export async function computeRelocationFiProjection(
       earliestSafeMove(
         moveWorks,
         currentAccRows,
-        everyPurchaseTarget,
         engineBaseYear,
         currentAge,
         currentPayload,
+        runDeflator(prices),
       ),
   );
-  const planStart = planStartOf(relocBase.asOfDate);
-  const annualInflation = toNumber(currentPayload.settings.annualInflation);
   const { reasons: moved, ...move } = relocationMove({
     plannedYear: input.moveYear,
     earliestYear: earliestRelocateYear,
@@ -298,21 +291,17 @@ export async function computeRelocationFiProjection(
     skippedBy: cash.skippedBy,
     purchases: purchasePrecomp,
     fiTargetsFor,
-    prices: { planStart, annualInflation },
+    prices,
   });
 
   // What building the two scenarios' inputs left out, each named once.
   const setup = setupNotes([currentBase, relocBase], settingNotes);
   return {
-    currentBalanceAtRetirement,
-    relocationBalanceAtRetirement,
     isViableNow,
     earliestRelocateAge,
     earliestRelocateYear,
     recommendedPortfolioToRelocate,
     ...move,
-    annualInflation,
-    planStart,
     notes: [...setup, ...typed.notes],
     reasons: [...typed.reasons, ...resolved.reasons, ...leftOut, ...moved],
   };

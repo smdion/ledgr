@@ -4,7 +4,7 @@
  * setting's documented default and says so, and the stored value is kept.
  */
 import "./setup-mocks";
-import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
+import { vi, describe, it, expect, assert, beforeAll, afterAll } from "vitest";
 import { eq } from "drizzle-orm";
 import {
   createTestCallerFor,
@@ -136,15 +136,16 @@ describe.each([
     expect(reading.notes).toContain(NOTE);
   });
 
-  it("Relocation's own warnings name it", async () => {
+  it("Relocation's notes name it", async () => {
     const budget = ctx.db.select().from(schema.budgetProfiles).get()!;
-    const { result } = await ctx.caller.projection.computeRelocationAnalysis({
+    const result = await ctx.caller.projection.computeRelocationFiProjection({
       currentProfileId: budget.id,
       currentBudgetColumn: 0,
       relocationProfileId: budget.id,
       relocationBudgetColumn: 0,
     });
-    expect(result?.warnings).toContain(NOTE);
+    assert(result && "projectionRows" in result);
+    expect(result.notes).toContain(NOTE);
   });
 
   it("the stored rate is kept", () => {

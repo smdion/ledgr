@@ -169,32 +169,26 @@ export const RELOCATION_PICKER_TIPS = {
     "The Contribution Profile for the relocation scenario. Pay is the active Salary Profile, as on the current side. Create profiles on the Profiles page.",
 };
 
-/** The relocation tool's large purchase tips. */
-export const LARGE_PURCHASE_TIPS = {
-  portfolioHit:
-    "The one-time cash the move's large purchases take from retirement money before retirement, less any sale proceeds. A purchase the move skips isn't counted.",
-  monthlyCost:
-    "Steady-state monthly loan payments + ongoing costs. A purchase the move skips isn't counted.",
-  annualCost:
-    "Total annualized cost from loan payments + ongoing costs, added to relocation expenses",
-  largePurchases:
-    "One-time purchases tied to the relocation — home, car, furniture, etc. The cash part comes out of retirement money. Loan payments and upkeep add to spending. While you work, they add to the relocation budget. Once you retire, they come on top of your Retirement budget. If a budget already includes this purchase, it counts twice.",
-};
+/** The relocation tool's large purchases tip. */
+export const LARGE_PURCHASES_TIP =
+  "One-time purchases tied to the relocation — home, car, furniture, etc. The cash part comes out of retirement money. Loan payments and upkeep add to spending. While you work, they add to the relocation budget. Once you retire, they come on top of your Retirement budget. If a budget already includes this purchase, it counts twice.";
+
+/** Under the purchases when one is financed: why the FI target doesn't rise with its loan. */
+export const PURCHASE_LOANS_END =
+  "Loan payments aren't in the FI target, because they end. They count in whether your money lasts.";
 
 /** Under the figure cards: what the move doesn't change in the plan. */
 export const RETIREMENT_SPENDS_ITS_BUDGET =
   "After you retire, the plan spends your Retirement budget, not the new city's cost. If the move changes what you'll spend in retirement, change your Retirement budget.";
 
+/** Above the figure cards: the one basis of dollars every figure on the page is in. */
+export const RELOCATION_DOLLARS =
+  "Every figure is in today's dollars. A large purchase's price and sale proceeds are in its purchase year's dollars.";
+
 /** The relocation tool's figure tips. */
 export const RELOCATION_METRIC_TIPS = {
-  monthlyDelta:
-    "How much more (or less) you'd spend each month after relocating",
-  leftOver:
-    "Salary minus spending, as a share of salary, before and after relocating. Not a savings rate: contributions aren't counted.",
-  balanceAtRetirementMove:
-    "Projected portfolio balance at your configured retirement age on the blended path: current budget until the move year, then relocation budget.",
-  portfolioAtRetirement:
-    "Projected portfolio balance at your configured retirement age: staying, then moving in the earliest year that works. When no year works, moving now.",
-  additionalNestEgg:
-    "Extra savings required to maintain the same retirement readiness with higher expenses",
+  fiTarget:
+    "The portfolio that covers a year's spending at your FI rate, now and after the move. A purchase's upkeep counts. Its loan payments don't, because they end: they count in whether your money lasts.",
+  fiYear:
+    "The first year your portfolio reaches the FI target: staying, then on the move shown. It doesn't change the year you plan to retire.",
 };

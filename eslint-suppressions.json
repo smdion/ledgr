@@ -4137,11 +4137,6 @@
       "count": 2
     }
   },
-  "src/server/services/projection/relocation-projection.ts": {
-    "ratchet/no-unregistered-fallback": {
-      "count": 2
-    }
-  },
   "src/server/services/projection/strategy-analysis.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 5

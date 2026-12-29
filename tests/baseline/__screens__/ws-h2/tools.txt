@@ -19,18 +19,13 @@ Relocation Contributions?
 Salary: $72,000.00Contributions: $3,600.00/yrMatch: $0.00/yr
 Planned Move Year
 [] Earliest viable: 2026 (age 38)
-Monthly Delta?
+Every figure is in today's dollars. A large purchase's price and sale proceeds are in its purchase year's dollars.
+FI Target?
 $0.00
-0.0%
-Additional Nest Egg Needed?
-$0.00
-Target: $1,095,000.00 → $1,095,000.00
-Left Over After Spending?
-+0%
-39% → 39%
-Portfolio at Retirement?
-+$0.00
-$901,882.51 → $901,882.51
+$1,095,000.00 → $1,095,000.00
+FI Year?
+not before 2053 → not before 2053
+You plan to retire in 2053.
 After you retire, the plan spends your Retirement budget, not the new city's cost. If the move changes what you'll spend in retirement, change your Retirement budget.
 State and local income tax is left out: every tax figure is federal.
 Ready to relocate: With your current portfolio of $85,000.00 and the relocation budget, your money lasts through retirement, from 2053.
@@ -41,16 +36,15 @@ Year-by-Year Expense Adjustments
 + Add Adjustment
 Portfolio Projection Comparison
 ?
-Today's $
 All years
 Year
 Age
-Contributions (today's $)
-Current Balance (today's $)
-Move 2026 Contributions (today's $)
-Move 2026 Balance (today's $)
-Gap (today's $)
-Reloc Expenses (today's $)
+Contributions
+Current Balance
+Move 2026 Contributions
+Move 2026 Balance
+Gap
+Reloc Expenses
 2026
 38MOVE
 $2,850.00

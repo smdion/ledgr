@@ -28,23 +28,11 @@ const row = (
   year: number,
   currentBalance: number,
   relocationBalance: number,
-  largePurchaseImpact = 0,
-) => ({
-  year,
-  age: year - 1990,
-  currentBalance,
-  relocationBalance,
-  largePurchaseImpact,
-});
-const blendedRow = (
-  year: number,
-  balance: number,
-  largePurchaseImpact = 0,
-) => ({
+) => ({ year, age: year - 1990, currentBalance, relocationBalance });
+const blendedRow = (year: number, balance: number) => ({
   year,
   age: year - 1990,
   balance,
-  largePurchaseImpact,
 });
 
 const planned = (year: number) => shownMove(year, null);
@@ -113,32 +101,6 @@ describe("relocationMoveFigures", () => {
     },
   );
 
-  it("the purchases' figure is the move path's net cash over the working years", () => {
-    // Move now: a $60,000 home in 2027 and a $25,000 net sale gain in 2028.
-    expect(
-      relocationMoveFigures({
-        ...base,
-        rows: [
-          row(2026, 0, 0),
-          row(2027, 0, 0, -60000),
-          row(2028, 0, 0, 25000),
-        ],
-      }).purchaseHit,
-    ).toBe(35000);
-    // A 2028 move skips the 2027 home (its row reads $0), so only the gain is left.
-    expect(
-      relocationMoveFigures({
-        ...base,
-        move: planned(2028),
-        blendedRows: [
-          blendedRow(2026, 0),
-          blendedRow(2027, 0),
-          blendedRow(2028, 0, 25000),
-        ],
-      }).purchaseHit,
-    ).toBe(-25000);
-  });
-
   it("says so when the move path never meets its target before retirement", () => {
     const figures = relocationMoveFigures({
       ...base,
@@ -171,9 +133,9 @@ const engineRow = (year: number, balance: number) => ({
   individualAccountBalances: [],
 });
 
-describe("relocationMove: the FI target counts the purchases the shown move makes", () => {
-  // A house in 2029: $240,000 financed at 6% for 30 years is $1,438.92 a month, and $400 upkeep:
-  // $1,838.92. A car owned since 2024: its $1,000 a month ended in 2026; $100 upkeep goes on.
+describe("relocationMove: the FI target counts the upkeep of the purchases the shown move makes", () => {
+  // A house in 2029: $400 a month of upkeep, and a 30-year loan, which ends. A car owned since
+  // 2024: its loan ended in 2026; $100 a month of upkeep goes on.
   const purchases = precomputePurchases([
     {
       name: "House",
@@ -203,12 +165,13 @@ describe("relocationMove: the FI target counts the purchases the shown move make
     ({ projectionByYear: accumulation }) as unknown as Parameters<
       typeof blendedPath
     >[0];
-  const shown = (
+  const moved = (
     plannedYear: number | null,
     earliestYear: number | null,
     spending: FiSpending = TODAYS_BUDGET_SPENDING,
-  ) => {
-    const r = relocationMove({
+    annualInflation = 0,
+  ) =>
+    relocationMove({
       plannedYear,
       earliestYear,
       run: { retirementYear: 2040 },
@@ -226,26 +189,24 @@ describe("relocationMove: the FI target counts the purchases the shown move make
           spending,
           0.04,
         ),
-      prices: { ...prices, annualInflation: 0 },
+      prices: { ...prices, annualInflation },
     });
+  const shown = (...args: Parameters<typeof moved>) => {
+    const r = moved(...args);
     return {
-      monthly: r.purchaseMonthlyCost,
       current: r.currentFiTarget,
       target: r.relocationFiTarget,
       fiYear: r.relocationFiYear,
     };
   };
-  // ($48,000 + 12 × $1,938.92) ÷ 4%: more than the path ever holds.
+  // ($48,000 + 12 × $500) ÷ 4%: more than the path ever holds.
   const everyPurchase = {
-    monthly: 1938.92,
     current: 1_200_000,
-    target: expect.closeTo(1_781_676, 2),
+    target: expect.closeTo(1_350_000, 2),
     fiYear: null,
   };
-  // ($48,000 + 12 × $100) ÷ 4%. The car's loan ended before 2029, so skipping the house doesn't
-  // bring its $1,000 back.
+  // ($48,000 + 12 × $100) ÷ 4%.
   const withoutHouse = {
-    monthly: 100,
     current: 1_200_000,
     target: expect.closeTo(1_230_000, 2),
     fiYear: 2027,
@@ -262,14 +223,36 @@ describe("relocationMove: the FI target counts the purchases the shown move make
   });
 
   it("Social Security that covers the spending without the house leaves no target", () => {
-    // Without the house $49,200 is under $50,000; with it, ($71,267.04 − $50,000) ÷ 4%.
+    // Without the house $49,200 is under $50,000; with it, ($54,000 − $50,000) ÷ 4%.
     const spending: FiSpending = {
       mode: "retirement_budget",
       retirementBudget: 48_000,
       socialSecurity: 50_000,
     };
     expect(shown(2030, null, spending).target).toBeNull();
-    expect(shown(2028, null, spending).target).toBeCloseTo(531_676, 2);
+    expect(shown(2028, null, spending).target).toBeCloseTo(100_000, 2);
+  });
+
+  it("every amount is in today's dollars: a balance by its year's close, a flow by its year", () => {
+    // At 10% a year from the end of 2026, 2027's prices are 1.1: $1,300,000 is $1,181,818.18,
+    // $150 of contributions $136.36, and $40,000 of spending $36,363.64.
+    const r = moved(2028, null, TODAYS_BUDGET_SPENDING, 0.1);
+    const balance = expect.closeTo(1_181_818.18, 2);
+    const contribution = expect.closeTo(136.36, 2);
+    const expenses = expect.closeTo(36_363.64, 2);
+    expect(r.projectionRows[1]).toMatchObject({
+      currentBalance: balance,
+      relocationBalance: balance,
+      currentContribution: contribution,
+      relocationContribution: contribution,
+      relocationExpenses: expenses,
+    });
+    expect(r.blended!.rows[1]).toMatchObject({
+      balance,
+      contribution,
+      expenses,
+    });
+    expect(r.blended!.balanceAtRetirement).toEqual(balance);
   });
 });
 

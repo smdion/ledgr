@@ -5,7 +5,6 @@ import {
   readTypedAmounts,
   relocationExpenseSchedule,
   resolveYearAdjustments,
-  scenarioMonthlySpending,
 } from "@/lib/pure/retirement/relocation-spending";
 import { precomputePurchases } from "@/lib/pure/retirement/relocation";
 import type { LargePurchaseReadField } from "@/lib/config/relocation-reasons";
@@ -244,39 +243,22 @@ describe("readScenarioAmounts", () => {
   });
 });
 
-describe("scenarioMonthlySpending", () => {
-  const spend = (profileId: number, column: number, typed: number | null) =>
-    scenarioMonthlySpending(profiles, {
-      profileId,
-      column,
-      typedMonthly: typed,
-    });
-
-  it("reads the column, rounded a year to the cent as the projection's budget is", () => {
-    expect(spend(1, 1, null)).toBe(3000);
-    expect(spend(1, 0, null)).toBe(48_000.05 / 12);
-  });
-
-  it("reads a column past the profile's as its last", () => {
-    expect(spend(1, 5, null)).toBe(3000);
-  });
-
-  it("weighs every column of a weighted profile by its months", () => {
-    expect(spend(2, 1, null)).toBe((3000 * 4 + 1500 * 8) / 12);
-  });
-
-  it("spends a typed amount, $0 included, over the profile", () => {
-    expect(spend(1, 1, 0)).toBe(0);
-    expect(spend(1, 1, 2500)).toBe(2500);
-  });
-
-  it("is null when no profile has its id, typed or not", () => {
-    expect(spend(9, 0, null)).toBeNull();
-    expect(spend(9, 0, 2500)).toBeNull();
-  });
-});
-
 describe("resolveYearAdjustments", () => {
+  it.each([
+    ["the column, rounded a year to the cent", 1, 0, 48_000.05 / 12],
+    ["a column past the profile's as its last", 1, 5, 3000],
+    ["a weighted profile by its months", 2, 1, (3000 * 4 + 1500 * 8) / 12],
+  ])("spends %s", (_name, profileId, column, monthlyExpenses) => {
+    const adjustment = {
+      year: 2027,
+      monthlyExpenses: 0,
+      budget: { profileId, column },
+    };
+    expect(
+      resolveYearAdjustments([adjustment], profiles).adjustments,
+    ).toMatchObject([{ monthlyExpenses }]);
+  });
+
   it("reads a profile's column and keeps a typed amount", () => {
     expect(
       resolveYearAdjustments(

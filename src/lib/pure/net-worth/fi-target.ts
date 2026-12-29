@@ -95,8 +95,9 @@ export function fiTargetNeed(target: number | null): number {
 }
 
 /** Relocation's two FI targets from each arm's yearly spending, one formula on
- *  both. In Retirement budget mode the current arm reads the Retirement budget
- *  and the relocation arm its own yearly spending, as Today's Budget mode does. */
+ *  both, and what the move adds (a covered arm counts as 0). In Retirement budget
+ *  mode the current arm reads the Retirement budget and the relocation arm its
+ *  own yearly spending, as Today's Budget mode does. */
 export function relocationFiTargets(
   spendingByArm: { current: number; relocation: number },
   spending: FiSpending,
@@ -106,14 +107,14 @@ export function relocationFiTargets(
     spending.mode === "todays_budget"
       ? spending
       : { ...spending, retirementBudget: spendingByArm.relocation };
-  return {
-    current: computeFiTarget(spendingByArm.current, spending, rate),
-    relocation: computeFiTarget(
-      spendingByArm.relocation,
-      relocationSpending,
-      rate,
-    ),
-  };
+  const current = computeFiTarget(spendingByArm.current, spending, rate);
+  const relocation = computeFiTarget(
+    spendingByArm.relocation,
+    relocationSpending,
+    rate,
+  );
+  const added = fiTargetNeed(relocation) - fiTargetNeed(current);
+  return { current, relocation, added };
 }
 
 /** FI progress: investable assets (portfolio and cash, not home equity) over

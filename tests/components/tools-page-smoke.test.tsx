@@ -98,17 +98,7 @@ const mockRelocData = {
     current: { budgetProfiles: pickerProfiles, contributions },
     relocation: { budgetProfiles: pickerProfiles, contributions },
   },
-  result: {
-    current: { fiTarget: 1000000, leftOverRate: 0.25 },
-    relocation: { fiTarget: 1150000, leftOverRate: 0.23 },
-    monthlyExpenseDelta: 500,
-    percentExpenseIncrease: 12,
-    additionalNestEggNeeded: 150000,
-    leftOverRateDrop: 0.02,
-    warnings: [],
-    reasons: [],
-    steadyStateMonthlyFromPurchases: 0,
-  },
+  notes: [],
 };
 
 // useBudgetProfilesList reads the active Plan's pins from scenario context.
@@ -138,8 +128,8 @@ describe("ToolsPage smoke", () => {
     setQuery("projection.relocationScenarios.list", []);
     setQuery("retirement.retirementProfiles.list", []);
     setQuery("projection.computeRelocationFiProjection", {
-      currentBalanceAtRetirement: 1500000,
-      relocationBalanceAtRetirement: 1200000,
+      currentFiTarget: 1000000,
+      fiTargetAdded: 150000,
       relocationFiTarget: 1150000,
       isViableNow: false,
       earliestRelocateAge: 50,
@@ -150,10 +140,6 @@ describe("ToolsPage smoke", () => {
       move: { year: 2036, source: "earliest" },
       currentFiYear: null,
       relocationFiYear: null,
-      purchaseHit: 0,
-      purchaseMonthlyCost: 0,
-      annualInflation: 0.035,
-      planStart: { year: 2026, yearShareLeft: 1 },
     });
     setQuery("projection.computeRelocationAnalysis", mockRelocData);
     // No write settles: the test reads that the save was sent.
@@ -178,6 +164,9 @@ describe("ToolsPage smoke", () => {
     // Form fields for current and target location
     expect(screen.getByText("Current Budget")).toBeInTheDocument();
     expect(screen.getByText("Relocation Budget")).toBeInTheDocument();
+
+    // The move's effect on the FI target
+    expect(screen.getByText("FI Target")).toBeInTheDocument();
 
     // Year-adjustments panel header
     expect(
@@ -216,7 +205,6 @@ describe("ToolsPage smoke", () => {
 
   it("with a budget profile and no analysis, it names retirement settings too", async () => {
     setQuery("projection.computeRelocationAnalysis", {
-      result: null,
       scenarios: null,
     });
     const { ToolsContent } =
@@ -517,8 +505,8 @@ describe("ToolsPage smoke", () => {
       screen.getByText(/^Loan Term: Large purchase "Boat"/),
     ).toBeInTheDocument();
     expect(screen.getByText("Boat")).toBeInTheDocument();
-    expect(screen.queryByText("Monthly Cost from Purchases")).toBeNull();
-    expect(screen.queryByText("Additional Nest Egg Needed")).toBeNull();
+    expect(screen.queryByText("FI Target")).toBeNull();
+    expect(screen.queryByText("FI Year")).toBeNull();
     expect(screen.queryByText("Portfolio Projection Comparison")).toBeNull();
     expect(screen.getByLabelText("Planned Move Year")).toBeInTheDocument();
     expect(screen.getByText("+ Add Purchase")).toBeInTheDocument();

@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import type { ComponentProps } from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { RelocationProjectionTable } from "@/components/tools/relocation/projection-table";
 
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
@@ -84,8 +84,6 @@ const table = (
             : { year: moveYear, source: "planned" },
         currentFiYear: null,
         relocationFiYear: null,
-        annualInflation: 0.03,
-        planStart: { year: 2026, yearShareLeft: 1 },
         blended: pathOf(moveYear ?? EARLIEST, adjusted),
         ...engine,
       } as Engine
@@ -186,29 +184,16 @@ describe("RelocationProjectionTable", () => {
     expect(marked()).toEqual({ row: true, cash: true });
   });
 
-  it("shows the monthly expenses and the purchase's cash in the dollars the table shows", () => {
+  it("shows the projection's figures as they come, with no second basis to switch to", () => {
     render(table(2028));
-    const shown = () => ({
-      expenses: within(homeRow()).getAllByRole("cell")[7]!.textContent,
-      cash: screen.getByTitle(/^Portfolio: /).title,
-      // Contributions on: every money column's heading names its dollars.
-      labelled: screen
-        .getAllByRole("columnheader")
-        .slice(2)
-        .map((h) => h.textContent.endsWith(" (today's $)")),
-    });
-    // 2029 is 3 years on: $4,000 and $60,000, each ÷ 1.03^3.
-    expect(shown()).toEqual({
-      expenses: "$3,660.57/mo$",
-      cash: "Portfolio: -$54,908.50 (today's $)",
-      labelled: Array(6).fill(true),
-    });
-    fireEvent.click(screen.getByRole("switch", { name: "Today's $" }));
-    expect(shown()).toEqual({
-      expenses: "$4,000.00/mo$",
-      cash: "Portfolio: -$60,000.00",
-      labelled: Array(6).fill(false),
-    });
+    // $48,000 a year is $4,000 a month.
+    expect(within(homeRow()).getAllByRole("cell")[7]!.textContent).toBe(
+      "$4,000.00/mo$",
+    );
+    expect(screen.getByTitle(/^Portfolio: /).title).toBe(
+      "Portfolio: -$60,000.00",
+    );
+    expect(screen.queryByRole("switch", { name: "Today's $" })).toBeNull();
   });
 
   it("marks each side's FI year from the projection", () => {

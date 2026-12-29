@@ -610,7 +610,8 @@ These nine choices say how a stock plan's statement becomes Performance figures.
 - Loan payments join the relocation's spending from the purchase year, for the loan's term.
 - Three shapes aren't covered: a purchase dated before the planned move, a move after retirement, and a purchase loan with no term. The save refuses each. A scenario already saved in one opens with one message that names the field to fix, and shows no result until it is fixed (`relocationRefusal`).
 - Ongoing costs join from the purchase year on. They are typed in today's dollars and grow with inflation.
-- The FI target rises by the ongoing costs, and by the payments of loans still running in the last purchase year. **Changes.**
+- The FI target rises by the ongoing costs. Loan payments stay out, because they end: they count in whether the money lasts.
+- The page shows three effects: on the FI target, on the FI year beside the year the plan retires, and on whether the money lasts. Every figure is in today's dollars, except a purchase's typed price and sale proceeds, which are in its year's.
 - A move is safe when its plan holds and it adds no early-withdrawal penalty. If a purchase or the living costs after the move draw locked retirement money, with more penalty in a year than staying pays, the move is unsafe, and the page says so (`moveProblem`). A penalty the household pays without moving doesn't count.
 - The page shows the planned move year, else the earliest safe one (`shownMove`).
 
@@ -650,8 +651,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 - A household is one or two adults on one return. Anything else gets a clear "not covered" message, and the spouse picker goes.
 - Ledgr says where it stops, on the page where the number is. That covers state income tax, the Roth-only catch-up for high earners, and the total limit on an after-tax 401(k).
 - The marketplace subsidy check and "Maximize QCD" are removed.
-- Relocation keeps the earliest safe move year. It shows three effects: on the FI target, on the retirement year, and on whether the money lasts.
-- Two wrong Relocation figures are fixed: a short loan that counts toward the FI target for ever, and a headline in future dollars beside a table in today's.
 - Each person gets one optional Medicare start month. Blank means the month of the 65th birthday.
 - Only a brokerage account can be Portfolio money. Every other account type is Retirement money.
 - Paycheck and Contributions say, beside the match, that contributions are spread over the year and a true-up is not checked.

@@ -9,10 +9,16 @@ const rows = Array.from({ length: 10 }, (_, i) => ({
   age: 40 + i + 0.5,
   retirementBalance: 100000 + 10000 * i,
 }));
+// Every closing balance is worth half in today's dollars.
 const search = (holds: (moveYear: number) => boolean) =>
-  earliestSafeMove(holds, rows, 900000, 2030, 40.5, {
-    portfolioTotal: 95000,
-  });
+  earliestSafeMove(
+    holds,
+    rows,
+    2030,
+    40.5,
+    { portfolioTotal: 95000 },
+    (value, _year, at) => (at === "end" ? value / 2 : value),
+  );
 
 describe("earliestSafeMove", () => {
   it("is the first year whose move succeeds, when a later move can be worse", () => {
@@ -21,7 +27,8 @@ describe("earliestSafeMove", () => {
     expect(search(viable)).toEqual({
       earliestRelocateYear: 2032,
       earliestRelocateAge: 42,
-      recommendedPortfolioToRelocate: 110000,
+      // 2031 closes at $110,000.
+      recommendedPortfolioToRelocate: 55000,
     });
   });
 
@@ -29,11 +36,11 @@ describe("earliestSafeMove", () => {
     expect(search((y) => y === 2031).earliestRelocateYear).toBe(2031);
   });
 
-  it("no year works: no move year, and the portfolio needed is the FI target", () => {
+  it("no year works: no move year, and no portfolio to move with", () => {
     expect(search(() => false)).toEqual({
       earliestRelocateYear: null,
       earliestRelocateAge: null,
-      recommendedPortfolioToRelocate: 900000,
+      recommendedPortfolioToRelocate: null,
     });
   });
 

@@ -195,7 +195,7 @@ export const PAGE_CONTENTS = [
   {
     page: "Relocation",
     shows:
-      "How a move would change spending, what is left over and the retirement projection.",
+      "The earliest safe year to move, and what the move does to the FI target, the FI year and whether the money lasts.",
     cards: [],
   },
   {

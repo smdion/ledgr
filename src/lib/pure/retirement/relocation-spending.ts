@@ -1,4 +1,4 @@
-/** A relocation scenario's spending: today's, for the analysis card, and a year at a time, for the FI projection. */
+/** A relocation scenario's spending a year at a time, for the FI projection. */
 import type {
   BudgetYearOverride,
   ProjectionInput,
@@ -137,7 +137,7 @@ export function readLargePurchases(
   return { purchases: read, reasons };
 }
 
-/** A comparison's typed amounts and large purchases as both queries read them, the typed amounts' reasons, and the purchases' as `notes`, which the banner lists after every reason. */
+/** A comparison's typed amounts and large purchases as the projection reads them, the typed amounts' reasons, and the purchases' as `notes`, which the banner lists after every reason. */
 export function readScenarioAmounts(
   scenario: TypedAmounts & {
     largePurchases: readonly RelocationLargePurchase[];
@@ -152,18 +152,6 @@ export function readScenarioAmounts(
     reasons: typed.reasons,
     notes: purchases.reasons,
   };
-}
-
-/** A scenario's monthly spending today: its typed amount, else its profile's column; null when no profile has its id. */
-export function scenarioMonthlySpending(
-  totals: readonly ProfileColumnTotals[],
-  scenario: { profileId: number; column: number; typedMonthly: number | null },
-): number | null {
-  const profile = totals.find((p) => p.id === scenario.profileId);
-  if (!profile) return null;
-  return (
-    scenario.typedMonthly ?? profileColumnMonthly(profile, scenario.column)
-  );
 }
 
 /** A year adjustment's monthly spending, in today's dollars. */

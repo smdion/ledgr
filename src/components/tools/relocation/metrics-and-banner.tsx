@@ -1,47 +1,46 @@
 "use client";
 
-/** Key metrics cards + recommendation banner + warnings for the Relocation
- *  calculator. Stateless — reads only from the `result` and `engineResult` props.
+/** A move's three effects: on the FI target and the FI year (the cards), and on whether the money
+ *  lasts (the banner), with the notes under them. Stateless: it words the projection's answer.
  */
 
 import { HelpTip } from "@/components/ui/help-tip";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  currencyOrDash,
   formatCurrency,
-  formatPercent,
   maskAmountsInText,
 } from "@/lib/utils/format";
 import type { RelocationNote } from "@/lib/config/relocation-reasons";
 import {
   MOVE_PROBLEM_TEXT,
+  RELOCATION_DOLLARS,
   RELOCATION_METRIC_TIPS,
   RETIREMENT_SPENDS_ITS_BUDGET,
   relocationReasonText,
 } from "@/lib/config/display-labels/relocation";
 import { STATE_TAX_NOT_COVERED } from "@/lib/config/plan-exclusions";
-import { fiTargetNeed } from "@/lib/pure/net-worth/fi-target";
-import { gainLossTextColor, overUnderTextColor } from "@/lib/utils/colors";
+import { overUnderTextColor } from "@/lib/utils/colors";
 import { RELOCATION_COVERED_ARM } from "@/lib/config/display-labels";
-import type { RelocationEngineResult, RelocationResult } from "./types";
+import type { RelocationEngineResult } from "./types";
 
 type Props = {
-  result: RelocationResult;
+  /** What reading each scenario's pay left out (the analysis query's notes). */
+  payNotes: readonly RelocationNote[];
   /** Engine-backed retirement projection result.
    *  undefined = still loading; null = error or no retirement settings. */
-  engineResult?: RelocationEngineResult | null;
+  engineResult: RelocationEngineResult | null | undefined;
   moveYear: number | null;
 };
 
-/** The banner's notes worded, each sentence once: the card's and the projection's reasons, then
- *  their other notes. */
-function bannerNotes(
-  r: RelocationResult,
-  engineResult: RelocationEngineResult | null | undefined,
-): string[] {
+/** The notes worded, each sentence once: the projection's reasons, then the other notes. */
+function bannerNotes({
+  payNotes,
+  engineResult,
+}: Pick<Props, "payNotes" | "engineResult">): string[] {
   const notes: RelocationNote[] = [
-    ...r.reasons,
     ...(engineResult?.reasons ?? []),
-    ...r.warnings,
+    ...payNotes,
     ...(engineResult?.notes ?? []),
   ];
   return [
@@ -54,59 +53,29 @@ function bannerNotes(
 }
 
 export function RelocationMetricsAndBanner({
-  result: r,
+  payNotes,
   engineResult,
   moveYear,
 }: Props) {
   const blended = moveYear === null ? null : engineResult?.blended;
-  const warnings = bannerNotes(r, engineResult);
+  const warnings = bannerNotes({ payNotes, engineResult });
 
   return (
     <>
-      {/* Key metrics */}
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <div className="bg-surface-sunken rounded-lg p-3">
-          <div className="text-muted text-xs uppercase">
-            Monthly Delta
-            <HelpTip text={RELOCATION_METRIC_TIPS.monthlyDelta} />
-          </div>
-          <div
-            className={`text-lg font-bold ${r.monthlyExpenseDelta > 0 ? "text-red-600" : r.monthlyExpenseDelta < 0 ? "text-green-600" : ""}`}
-          >
-            {r.monthlyExpenseDelta > 0 ? "+" : ""}
-            {formatCurrency(r.monthlyExpenseDelta)}
-          </div>
-          <div className="text-faint text-xs">
-            {r.percentExpenseIncrease > 0 ? "+" : ""}
-            {formatPercent(r.percentExpenseIncrease, 1)}{" "}
-            {r.percentExpenseIncrease > 0
-              ? "increase"
-              : r.percentExpenseIncrease < 0
-                ? "decrease"
-                : ""}
-          </div>
-        </div>
-
-        <NestEggCard result={r} engineResult={engineResult} />
-
-        <div className="bg-surface-sunken rounded-lg p-3">
-          <div className="text-muted text-xs uppercase">
-            Left Over After Spending
-            <HelpTip text={RELOCATION_METRIC_TIPS.leftOver} />
-          </div>
-          <div
-            className={`text-lg font-bold ${overUnderTextColor(r.leftOverRateDrop, "good")}`}
-          >
-            {r.leftOverRateDrop > 0 ? "−" : "+"}
-            {formatPercent(Math.abs(r.leftOverRateDrop))}
-          </div>
-          <div className="text-faint text-xs">
-            {formatPercent(r.current.leftOverRate)} →{" "}
-            {formatPercent(r.relocation.leftOverRate)}
-          </div>
-        </div>
-
-        <BalanceCard engineResult={engineResult} />
+      <p className="text-faint text-xs">{RELOCATION_DOLLARS}</p>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <EffectCard
+          title="FI Target"
+          tip={RELOCATION_METRIC_TIPS.fiTarget}
+          engineResult={engineResult}
+          Figures={FiTargetFigures}
+        />
+        <EffectCard
+          title="FI Year"
+          tip={RELOCATION_METRIC_TIPS.fiYear}
+          engineResult={engineResult}
+          Figures={FiYearFigures}
+        />
       </div>
       <p className="text-faint text-xs">{RETIREMENT_SPENDS_ITS_BUDGET}</p>
       <p className="text-faint text-xs">{STATE_TAX_NOT_COVERED}</p>
@@ -137,6 +106,86 @@ export function RelocationMetricsAndBanner({
           ))}
         </div>
       )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The FI target and FI year cards
+// ---------------------------------------------------------------------------
+
+type FiguresProps = { engineResult: RelocationEngineResult };
+
+function EffectCard({
+  title,
+  tip,
+  engineResult,
+  Figures,
+}: Pick<Props, "engineResult"> & {
+  title: string;
+  tip: string;
+  Figures: React.ComponentType<FiguresProps>;
+}) {
+  return (
+    <div className="bg-surface-sunken rounded-lg p-3">
+      <div className="text-muted text-xs uppercase">
+        {title}
+        <HelpTip text={tip} />
+      </div>
+      {engineResult === undefined ? (
+        <Skeleton className="mt-1 h-7 w-24" />
+      ) : engineResult === null ? (
+        <div className="text-muted text-lg font-bold">—</div>
+      ) : (
+        <Figures engineResult={engineResult} />
+      )}
+    </div>
+  );
+}
+
+const targetText = (t: number | null) =>
+  t === null ? RELOCATION_COVERED_ARM.target : formatCurrency(t);
+
+/** What the move adds to the FI target, then the target staying and moving. */
+function FiTargetFigures({ engineResult }: FiguresProps) {
+  const {
+    currentFiTarget: stay,
+    relocationFiTarget: moved,
+    fiTargetAdded: added,
+  } = engineResult;
+  return (
+    <>
+      <div className={`text-lg font-bold ${overUnderTextColor(added, "good")}`}>
+        {added > 0 ? "+" : ""}
+        {formatCurrency(added)}
+      </div>
+      <div className="text-faint text-xs">
+        {targetText(stay)} → {targetText(moved)}
+      </div>
+      {(stay === null || moved === null) && (
+        <div className="text-faint mt-1 text-xs">
+          {RELOCATION_COVERED_ARM.note}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** The first working year at each FI target, staying and moving, beside the year the plan retires. */
+function FiYearFigures({ engineResult }: FiguresProps) {
+  const { currentFiYear, relocationFiYear, retirementYear } = engineResult;
+  if (engineResult.projectionRows.length === 0)
+    return <div className="text-lg font-bold">Already retired</div>;
+  const yearText = (year: number | null) =>
+    year ?? `not before ${retirementYear}`;
+  return (
+    <>
+      <div className="text-lg font-bold">
+        {yearText(currentFiYear)} → {yearText(relocationFiYear)}
+      </div>
+      <div className="text-faint text-xs">
+        You plan to retire in {retirementYear}.
+      </div>
     </>
   );
 }
@@ -200,11 +249,7 @@ function BlendedBanner({
 // Original recommendation banner (no moveYear)
 // ---------------------------------------------------------------------------
 
-function RecommendationBanner({
-  engineResult,
-}: {
-  engineResult?: RelocationEngineResult | null;
-}) {
+function RecommendationBanner({ engineResult }: Pick<Props, "engineResult">) {
   if (engineResult === undefined) {
     return (
       <div className="bg-surface-sunken border-subtle h-12 animate-pulse rounded-lg border p-3" />
@@ -228,7 +273,7 @@ function RecommendationBanner({
         <span className="text-green-700">
           With your current portfolio of{" "}
           <strong>
-            {formatCurrency(engineResult.recommendedPortfolioToRelocate)}
+            {currencyOrDash(engineResult.recommendedPortfolioToRelocate)}
           </strong>{" "}
           and the relocation budget, your money lasts through retirement, from{" "}
           {engineResult.retirementYear}.
@@ -244,7 +289,7 @@ function RecommendationBanner({
           Save until <strong>{engineResult.earliestRelocateYear}</strong> — at
           that point your portfolio of{" "}
           <strong>
-            {formatCurrency(engineResult.recommendedPortfolioToRelocate)}
+            {currencyOrDash(engineResult.recommendedPortfolioToRelocate)}
           </strong>{" "}
           lasts through retirement, from {engineResult.retirementYear}, on the
           relocation budget.
@@ -269,11 +314,7 @@ function RecommendationBanner({
 // Earliest viable hint (secondary, shown below blended banner)
 // ---------------------------------------------------------------------------
 
-function EarliestViableHint({
-  engineResult,
-}: {
-  engineResult: RelocationEngineResult;
-}) {
+function EarliestViableHint({ engineResult }: FiguresProps) {
   if (engineResult.earliestRelocateYear === null) return null;
   return (
     <div className="text-faint text-xs">
@@ -282,98 +323,8 @@ function EarliestViableHint({
         {engineResult.earliestRelocateYear}
       </span>{" "}
       — portfolio of{" "}
-      {formatCurrency(engineResult.recommendedPortfolioToRelocate)} lasts
+      {currencyOrDash(engineResult.recommendedPortfolioToRelocate)} lasts
       through retirement on the relocation budget.
-    </div>
-  );
-}
-
-/** Retirement money at retirement: staying beside the shown move, or a move now when none works. */
-function BalanceCard({ engineResult }: Pick<Props, "engineResult">) {
-  const planned = engineResult?.move?.source === "planned";
-  return (
-    <div className="bg-surface-sunken rounded-lg p-3">
-      <div className="text-muted text-xs uppercase">
-        {planned
-          ? `Balance at Retirement (Move ${engineResult.move?.year})`
-          : "Portfolio at Retirement"}
-        <HelpTip
-          text={
-            planned
-              ? RELOCATION_METRIC_TIPS.balanceAtRetirementMove
-              : RELOCATION_METRIC_TIPS.portfolioAtRetirement
-          }
-        />
-      </div>
-      {engineResult === undefined ? (
-        <Skeleton className="mt-1 h-7 w-24" />
-      ) : engineResult === null ? (
-        <div className="text-muted text-lg font-bold">—</div>
-      ) : (
-        <BalanceFigures engineResult={engineResult} />
-      )}
-    </div>
-  );
-}
-
-function BalanceFigures(props: { engineResult: RelocationEngineResult }) {
-  const { blended, currentBalanceAtRetirement: stay } = props.engineResult;
-  const moved =
-    blended?.balanceAtRetirement ??
-    props.engineResult.relocationBalanceAtRetirement;
-  return (
-    <>
-      <div
-        className={`text-lg font-bold ${gainLossTextColor(moved - stay, "good")}`}
-      >
-        {moved >= stay ? "+" : ""}
-        {formatCurrency(moved - stay)}
-      </div>
-      <div className="text-faint text-xs">
-        {formatCurrency(stay)} → {formatCurrency(moved)}
-      </div>
-    </>
-  );
-}
-
-const targetText = (t: number | null) =>
-  t === null ? RELOCATION_COVERED_ARM.target : formatCurrency(t);
-/** The FI targets' gap: both from the projection, or with none both from the calculator, never one
- *  of each. While the projection loads, which purchases count isn't known yet. */
-function NestEggCard({
-  result: r,
-  engineResult,
-}: Pick<Props, "result" | "engineResult">) {
-  const [current, relocation] = engineResult
-    ? [engineResult.currentFiTarget, engineResult.relocationFiTarget]
-    : [r.current.fiTarget, r.relocation.fiTarget];
-  const needed = fiTargetNeed(relocation) - fiTargetNeed(current);
-  return (
-    <div className="bg-surface-sunken rounded-lg p-3">
-      <div className="text-muted text-xs uppercase">
-        Additional Nest Egg Needed
-        <HelpTip text={RELOCATION_METRIC_TIPS.additionalNestEgg} />
-      </div>
-      {engineResult === undefined ? (
-        <Skeleton className="mt-1 h-7 w-24" />
-      ) : (
-        <>
-          <div
-            className={`text-lg font-bold ${overUnderTextColor(needed, "good")}`}
-          >
-            {needed > 0 ? "+" : ""}
-            {formatCurrency(needed)}
-          </div>
-          <div className="text-faint text-xs">
-            Target: {targetText(current)} → {targetText(relocation)}
-          </div>
-          {(current === null || relocation === null) && (
-            <div className="text-faint mt-1 text-xs">
-              {RELOCATION_COVERED_ARM.note}
-            </div>
-          )}
-        </>
-      )}
     </div>
   );
 }

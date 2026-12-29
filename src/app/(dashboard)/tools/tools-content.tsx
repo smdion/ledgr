@@ -339,7 +339,7 @@ export function ToolsContent() {
         title={
           <>
             Relocation Analysis
-            <HelpTip text="Compare how moving to a new area would affect your expenses, what is left over after spending, and retirement readiness" />
+            <HelpTip text="The earliest safe year to move, and what the move does to your FI target, your FI year and whether your money lasts." />
           </>
         }
         className="mb-6"
@@ -454,15 +454,13 @@ export function ToolsContent() {
               </p>
             ) : (
               <RelocationMetricsAndBanner
-                result={relocQuery.data.result}
+                payNotes={relocQuery.data.notes}
                 engineResult={engineResult}
                 moveYear={relocMoveYear}
               />
             )}
 
             <RelocationLargePurchases
-              result={relocRefused ? null : relocQuery.data.result}
-              engineResult={engineResult}
               relocLargePurchases={relocLargePurchases}
               setRelocLargePurchases={setRelocLargePurchases}
               purchaseForm={purchaseForm}
