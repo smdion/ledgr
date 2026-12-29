@@ -24,6 +24,7 @@ import {
   deductionFieldKind,
 } from "@/lib/db/shapes/profile-fields";
 import { EmptyState } from "@/components/ui/empty-state";
+import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { PersonPaycheck } from "@/components/paycheck/person-paycheck";
 import { ContributionSnapshot } from "@/components/contributions/contribution-snapshot";
@@ -291,7 +292,7 @@ export function PaycheckContent() {
       {views.length === 0 ? (
         <EmptyState
           message="No active jobs found."
-          hint="Add jobs on the Historical page to see paycheck breakdowns."
+          link={EMPTY_PAGE_LINKS.job}
         />
       ) : (
         <div

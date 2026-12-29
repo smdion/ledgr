@@ -16,6 +16,7 @@ import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { PageHeader } from "@/components/ui/page-header";
 import { SlidePanel } from "@/components/ui/slide-panel";
 import { EmptyState } from "@/components/ui/empty-state";
+import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
 import { HelpTip } from "@/components/ui/help-tip";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { closeYearHelp } from "@/lib/config/close-year-words";
@@ -181,7 +182,7 @@ export function PerformanceContent() {
     return (
       <EmptyState
         message="No performance data yet."
-        hint="Save a snapshot on the Portfolio page. Each account in it then has a record for the year here."
+        link={EMPTY_PAGE_LINKS.snapshot}
       />
     );
   }

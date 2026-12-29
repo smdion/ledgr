@@ -7,6 +7,7 @@ import { skipToken } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Disclaimer } from "@/components/ui/disclaimer";
 import { EmptyState } from "@/components/ui/empty-state";
+import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { SkeletonChart } from "@/components/ui/skeleton";
@@ -48,7 +49,7 @@ export function CompareContent() {
         <PageHeader title="Compare Years" />
         <EmptyState
           message={YEAR_COMPARE_WORDS.noYears}
-          hint={YEAR_COMPARE_WORDS.noYearsHint}
+          link={EMPTY_PAGE_LINKS.snapshot}
         />
       </>
     );

@@ -11,6 +11,8 @@ import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { ChipToggle } from "@/components/ui/chip-toggle";
 import { HighIncomeLineEdit } from "@/components/dashboard/high-income-line-edit";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
 import {
   ContributionPeriodToggle,
   getPeriodSuffix,
@@ -97,10 +99,10 @@ export function ContributionsContent() {
           subtitle="Household contribution breakdown and savings rates"
         />
         <Card>
-          <p className="text-muted py-8 text-center text-sm">
-            No contribution accounts configured. Add contribution accounts on
-            the Paycheck page.
-          </p>
+          <EmptyState
+            message="No contribution accounts configured."
+            link={EMPTY_PAGE_LINKS.person}
+          />
         </Card>
       </div>
     );

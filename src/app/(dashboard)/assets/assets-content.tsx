@@ -17,6 +17,7 @@ import { AssetFigureEdit } from "./asset-figure-edit";
 import { formatCurrency } from "@/lib/utils/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
+import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
 import { HelpTip } from "@/components/ui/help-tip";
 import { SyncBadge } from "@/components/net-worth/sync-badge";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
@@ -102,7 +103,7 @@ export function AssetsContent() {
         <PageHeader title="Assets" />
         <EmptyState
           message="No asset data available yet."
-          hint="Add year-end snapshots to start tracking assets."
+          link={EMPTY_PAGE_LINKS.snapshot}
         />
       </div>
     );
