@@ -29,6 +29,11 @@ const execArgv = process.allowedNodeEnvironmentFlags.has("--localstorage-file")
 
 const routersOnPostgres = process.env.LEDGR_ROUTER_DIALECT === "postgres";
 
+// The 15 s limit fits a property test's default 50 runs; a deeper run
+// (`pnpm test:stress`, the nightly 1,000) gets the same time per run.
+const propertyRuns = Number(process.env.FAST_CHECK_NUM_RUNS ?? 50);
+const testTimeout = 15000 * Math.max(1, propertyRuns / 50);
+
 export default defineConfig({
   esbuild: {
     jsx: "automatic",
@@ -46,7 +51,7 @@ export default defineConfig({
     // The router suite on PostgreSQL creates and drops a database per
     // caller, which a busy runner's disk can hold for a minute. The
     // runner's CLI flags don't reach the projects, so the limits are here.
-    testTimeout: routersOnPostgres ? 60000 : 15000,
+    testTimeout: routersOnPostgres ? 60000 : testTimeout,
     ...(routersOnPostgres && { hookTimeout: 60000 }),
     // Every core: router tests wait on SQLite I/O (all 4 cores ~12% faster).
     // Projects inherit this via `extends: true`; the CLI's --maxWorkers never
