@@ -7,7 +7,7 @@ import {
   formatCurrency,
   accountDisplayName,
 } from "@/lib/utils/format";
-import { enteredCostBasis } from "@/lib/pure/accounts/basis-consistency";
+import { unrealizedGainOf } from "@/lib/pure/accounts/basis-consistency";
 import { sumBy } from "@/lib/utils/math";
 import { EditableCell } from "./editable-cell";
 import {
@@ -87,16 +87,16 @@ export function YearRow({
   );
   const masterOf = (a: AccountRow) =>
     masterAccounts.find((m) => m.id === a.performanceAccountId);
-  // A dash until one of the accounts has a cost basis entered.
-  const enteredBases = costBasisAccountsForYear.flatMap(
-    (a) => enteredCostBasis(masterOf(a)?.costBasis) ?? [],
-  );
-  const yearCostBasis =
-    enteredBases.length > 0 ? sumBy(enteredBases, (basis) => basis) : null;
-  const yearUnrealized =
-    yearCostBasis === null
-      ? null
-      : sumBy(costBasisAccountsForYear, (a) => a.endingBalance) - yearCostBasis;
+  const gainOver = (rows: AccountRow[]) =>
+    unrealizedGainOf(
+      rows.map((a) => ({
+        balance: a.endingBalance,
+        costBasis: masterOf(a)?.costBasis,
+      })),
+    );
+  const yearGain = gainOver(costBasisAccountsForYear);
+  const yearCostBasis = yearGain?.costBasis ?? null;
+  const yearUnrealized = yearGain?.unrealized ?? null;
   const rothBasisAccountsForYear = accounts.filter(hasRothBasis);
   // A rollup adds up its categories, and a row built on read (id -1) isn't stored.
   const isEditable = canEdit && !isRollupCategory(row.category) && row.id >= 0;
@@ -384,8 +384,9 @@ export function YearRow({
           ) : undefined;
           const costTracked = tracksCostBasis(a.accountType ?? "");
           const master = masterOf(a);
-          const basis = enteredCostBasis(master?.costBasis);
-          const unrealized = basis === null ? null : a.endingBalance - basis;
+          const gain = gainOver([a]);
+          const basis = gain?.costBasis ?? null;
+          const unrealized = gain?.unrealized ?? null;
           // Roth basis is per person: shown per person with a basis row (BasisCell).
           const rothTracked = hasRothBasis(a);
 

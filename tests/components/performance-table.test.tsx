@@ -288,20 +288,23 @@ describe("PerformanceTable", () => {
       performanceAccountId: 102,
       endingBalance: 5000,
     };
-    const cells = (costBasis: string) => {
+    // The first account's basis, then a second account's where there is one.
+    const cells = (...costBases: string[]) => {
       const { container, unmount } = render(
         <TooltipProvider>
           <PerformanceTable
             filtered={annualRows}
-            accountRows={[brokerage]}
-            masterAccounts={[
-              {
-                ...masterAccounts[0]!,
-                id: 102,
-                accountType: "brokerage",
-                costBasis,
-              },
-            ]}
+            accountRows={costBases.map((_, i) => ({
+              ...brokerage,
+              id: brokerage.id + i,
+              performanceAccountId: 102 + i,
+            }))}
+            masterAccounts={costBases.map((costBasis, i) => ({
+              ...masterAccounts[0]!,
+              id: 102 + i,
+              accountType: "brokerage",
+              costBasis,
+            }))}
             activeCategory={PERF_CATEGORY_RETIREMENT}
             expandedYears={new Set([2025])}
             onToggleYear={vi.fn()}
@@ -327,6 +330,9 @@ describe("PerformanceTable", () => {
     // The year's line and the account's own: 4,000 paid, 1,000 gained.
     expect(cells("4000").match(/\$4,000\.00/g)).toHaveLength(2);
     expect(cells("4000").match(/\$1,000\.00/g)).toHaveLength(2);
+    // A second account with no basis adds none of its 5,000 to the year's gain.
+    expect(cells("4000", "0.00")).not.toContain("$6,000.00");
+    expect(cells("4000", "0.00").match(/\$1,000\.00/g)).toHaveLength(2);
   });
 
   it("leaves a Roth basis nobody recorded out of the year's total", () => {

@@ -8,6 +8,7 @@ import {
 } from "@/lib/config/account-types";
 import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import { missingRothBasisNote } from "@/lib/config/eligibility-labels";
+import { sumBy } from "@/lib/utils/math";
 
 /** An account's cost basis, null when none is entered. The column can't be null, so its 0
  *  can't tell "not entered" from a real zero, and reads as not entered. */
@@ -16,6 +17,26 @@ export function enteredCostBasis(
 ): number | null {
   const basis = Number(stored);
   return basis >= HALF_CENT ? basis : null;
+}
+
+/** What was paid and the gain over it, for the accounts with a cost basis entered; null when none
+ *  has one. An account with none is left out: its whole balance would read as gain. */
+export function unrealizedGainOf(
+  accounts: readonly {
+    balance: number;
+    costBasis: number | string | null | undefined;
+  }[],
+): { costBasis: number; unrealized: number } | null {
+  const entered = accounts.flatMap(({ balance, costBasis }) => {
+    const basis = enteredCostBasis(costBasis);
+    return basis === null ? [] : [{ balance, basis }];
+  });
+  if (entered.length === 0) return null;
+  const costBasis = sumBy(entered, (a) => a.basis);
+  return {
+    costBasis,
+    unrealized: sumBy(entered, (a) => a.balance) - costBasis,
+  };
 }
 
 /**
