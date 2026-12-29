@@ -60,6 +60,8 @@ describe("the Money Guy choice's rate", () => {
   });
 
   it("a mix has no rates of its own to centre on", () => {
+    expect(growsAtOwnRates("moneyGuy")).toBe(true);
+    expect(growsAtOwnRates("typedRates")).toBe(true);
     expect(growsAtOwnRates("default")).toBe(false);
     expect(growsAtOwnRates(null)).toBe(false);
     expect(

@@ -61,10 +61,7 @@ export function ReportRoot({
       ? skipToken
       : { retirementProfileId: engineSettings.profileId },
   );
-  const [firstYear, lastYear] = [
-    projectionResult.projectionByYear[0],
-    projectionResult.projectionByYear.at(-1),
-  ];
+  const [firstYear, ...laterYears] = projectionResult.projectionByYear;
   const narrative = buildReportNarrative(projectionResult, mcResult, {
     deflate,
     coastFire,
@@ -94,11 +91,11 @@ export function ReportRoot({
       <ReportAssumptionsSummary
         settings={engineSettings}
         growth={
-          growthModel?.growthChoice && firstYear && lastYear
+          growthModel?.growthChoice && firstYear
             ? {
                 choice: growthModel.growthChoice,
                 first: growthIn(firstYear),
-                last: growthIn(lastYear),
+                later: laterYears.map(growthIn),
               }
             : undefined
         }

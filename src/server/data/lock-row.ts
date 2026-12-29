@@ -1,7 +1,7 @@
 /**
  * Locks held to the transaction's end, so read-merge-writes run one at a time (PostgreSQL; SQLite is serial). Order: job
  * (key share), salary profile, first budget profile, budget profile, relocation scenarios by id, contribution account or deduction, contribution profiles, performance years by
- * year, saved overrides set, people rows, onboarding_completed key, first Retirement profile, retirement settings; none reversed. Account mappings and profile choices precede all; return rates, savings funds and Authentik group names go alone.
+ * year, saved overrides set, people rows, onboarding_completed key, first Retirement profile, retirement settings; none reversed. Account mappings, profile choices and return rates precede all; savings funds and Authentik group names go alone.
  */
 import { eq, sql, type SQL } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
@@ -32,6 +32,12 @@ export function lockForTransaction(tx: DbOrTx, name: string): Promise<void> {
  *  lock: a delete drops the mappings to its row from every service's list. */
 export function lockAccountMappings(tx: DbOrTx): Promise<void> {
   return lockForTransaction(tx, "account-mappings");
+}
+
+/** Every write of the typed growth rates holds this one lock, an empty table included: a check
+ *  over the whole table (a stale save is refused) runs one at a time. */
+export function lockReturnRates(tx: DbOrTx): Promise<void> {
+  return lockForTransaction(tx, "return-rates");
 }
 
 /** Moving or clearing the emergency fund mark, and nesting one fund in another, hold this one

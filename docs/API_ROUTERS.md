@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**438 procedures across 32 routers.**
+**439 procedures across 32 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -145,13 +145,14 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 
 ## `growthModel`
 
-| Procedure                         | Kind     | Auth                 | Source            | Description                                                                             |
-| --------------------------------- | -------- | -------------------- | ----------------- | --------------------------------------------------------------------------------------- |
-| `growthModel.get`                 | query    | `protectedProcedure` | `growth-model.ts` | A profile's growth choice, mix in effect, Custom rows, stock share and rates.           |
-| `growthModel.listUnanswered`      | query    | `protectedProcedure` | `growth-model.ts` | The profiles whose growth choice isn't made, with what each ran on until now.           |
-| `growthModel.saveCustomGlidePath` | mutation | `scenarioProcedure`  | `growth-model.ts` | Replaces the profile's Custom rows and chooses Custom; a stale revision is a CONFLICT.  |
-| `growthModel.setGrowthChoice`     | mutation | `scenarioProcedure`  | `growth-model.ts` | Makes a profile's growth choice; refused when it can't run today.                       |
-| `growthModel.setReturnSource`     | mutation | `scenarioProcedure`  | `growth-model.ts` | Picks where the profile's mix takes its returns: market history or Vanguard's forecast. |
+| Procedure                         | Kind     | Auth                 | Source            | Description                                                                                                                                                       |
+| --------------------------------- | -------- | -------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `growthModel.get`                 | query    | `protectedProcedure` | `growth-model.ts` | A profile's growth choice, mix in effect, Custom rows, stock share and rates.                                                                                     |
+| `growthModel.listUnanswered`      | query    | `protectedProcedure` | `growth-model.ts` | The profiles whose growth choice isn't made, with what each ran on until now.                                                                                     |
+| `growthModel.saveCustomGlidePath` | mutation | `scenarioProcedure`  | `growth-model.ts` | Replaces the profile's Custom rows and chooses Custom; a stale revision is a CONFLICT.                                                                            |
+| `growthModel.saveTypedRates`      | mutation | `adminProcedure`     | `growth-model.ts` | Replaces the household's typed growth rates and chooses them for the profile; every profile on them changes, so it is an admin's. A stale revision is a CONFLICT. |
+| `growthModel.setGrowthChoice`     | mutation | `scenarioProcedure`  | `growth-model.ts` | Makes a profile's growth choice; refused when it can't run today.                                                                                                 |
+| `growthModel.setReturnSource`     | mutation | `scenarioProcedure`  | `growth-model.ts` | Picks where the profile's mix takes its returns: market history or Vanguard's forecast.                                                                           |
 
 ## `historical`
 

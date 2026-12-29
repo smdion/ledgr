@@ -76,12 +76,12 @@ export function ReportAssumptionsSummary({
   irmaaCappedRothYears = 0,
 }: {
   settings: ReportEngineSettings | undefined;
-  /** The profile's growth choice, and the yearly rate the plan grew at in its first and last
-   *  years; undefined until its row loads. */
+  /** The profile's growth choice, and the yearly rate the plan grew at in its first year and each
+   *  later one; undefined until its row loads. */
   growth?: {
     choice: GlidePathKey;
     first: { year: number; rate: number };
-    last: { year: number; rate: number };
+    later: { year: number; rate: number }[];
   };
   /** The profile's FI target spending; undefined until its row loads. */
   fiSpending?: FiSpendingMode;
@@ -178,7 +178,7 @@ export function ReportAssumptionsSummary({
             />
             <Row
               label="Growth rate"
-              value={growthRateText(growth.first, growth.last)}
+              value={growthRateText(growth.first, growth.later)}
             />
           </>
         )}

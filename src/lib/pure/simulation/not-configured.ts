@@ -3,9 +3,10 @@
  * apart from the engine so a page that only shows the message doesn't bundle the engine.
  */
 
-/** Why a Simulation can't run: the profile's growth choice isn't made, its preset is missing, there
- *  are no asset classes to draw returns from, no glide path to mix them by age, a glide-path age off
- *  100%, or correlations no set of returns can have. */
+/** Why a Simulation can't run: the profile's growth choice isn't made, it grows at typed rates and
+ *  today's age has none, its preset is missing, there are no asset classes to draw returns from, no
+ *  glide path to mix them by age, a glide-path age off 100%, or correlations no set of returns can
+ *  have. */
 export type SimulationNotConfigured =
   keyof typeof SIMULATION_NOT_CONFIGURED_MESSAGE;
 
@@ -14,6 +15,8 @@ export type SimulationNotConfigured =
 export const SIMULATION_NOT_CONFIGURED_MESSAGE = {
   no_growth_choice:
     "Choose what this Retirement profile grows at. Until you do, there is no plan to show: neither the plan nor the Simulation can run.",
+  no_typed_rates:
+    "Type your growth rates by age. This Retirement profile grows at them, and there is none for the primary person's age today. Until there is, neither the plan nor the Simulation can run.",
   no_presets:
     "No simulation preset: the preset this runs on is missing, so this can't run.",
   no_asset_classes:

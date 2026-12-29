@@ -19,7 +19,10 @@ export function ReturnSamplingText() {
         typical run of that mix compounds at, plus the plan&apos;s inflation. On
         Money Guy, the plan grows at one rate every year: Money Guy&apos;s
         published rate for the primary person&apos;s age today, compounded
-        monthly. Each year&apos;s blended return is scaled so that a typical run
+        monthly. On Your rates by age, the plan grows each year at the rate
+        typed for the primary person&apos;s age that year. A rate applies until
+        the next age typed, and the last one applies to every age after it. On
+        both, each year&apos;s blended return is scaled so that a typical run
         compounds at the same rate.
       </p>
       <ClassCorrelationsText />

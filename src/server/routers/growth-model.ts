@@ -1,6 +1,6 @@
 /**
  * The growth model's procedures (config/growth-model.schema.ts): a profile's growth choice and
- * Custom rows, and the three system glide paths. Profile writes need the scenario permission; the
+ * Custom rows, the household's typed rates, and the three system glide paths. Profile writes need the scenario permission; the
  * household-wide ones are admin's.
  */
 import {
@@ -8,6 +8,7 @@ import {
   resetSystemGlidePathInputSchema,
   saveCustomGlidePathInputSchema,
   saveSystemGlidePathInputSchema,
+  saveTypedRatesInputSchema,
   setGrowthChoiceInputSchema,
   setReturnSourceInputSchema,
 } from "@/lib/config/growth-model.schema";
@@ -15,6 +16,7 @@ import {
   getProfileGrowthModel,
   listUnansweredGrowth,
   saveCustomGlidePath,
+  saveTypedRates,
   setProfileGrowthChoice,
   setProfileReturnSource,
 } from "@/server/services/simulation/growth-model-edit";
@@ -39,7 +41,7 @@ export const growthModelRouter = createTRPCRouter({
     ),
   /** The profiles whose growth choice isn't made, with what each ran on until now. */
   listUnanswered: protectedProcedure.query(({ ctx }) =>
-    listUnansweredGrowth(ctx.db),
+    listUnansweredGrowth(ctx),
   ),
   /** Makes a profile's growth choice; refused when it can't run today. */
   setGrowthChoice: scenarioProcedure
@@ -53,6 +55,11 @@ export const growthModelRouter = createTRPCRouter({
   saveCustomGlidePath: scenarioProcedure
     .input(saveCustomGlidePathInputSchema)
     .mutation(({ ctx, input }) => saveCustomGlidePath(ctx, input)),
+  /** Replaces the household's typed growth rates and chooses them for the profile; every profile on
+   *  them changes, so it is an admin's. A stale revision is a CONFLICT. */
+  saveTypedRates: adminProcedure
+    .input(saveTypedRatesInputSchema)
+    .mutation(({ ctx, input }) => saveTypedRates(ctx, input)),
 });
 
 export const systemGlidePathsRouter = createTRPCRouter({

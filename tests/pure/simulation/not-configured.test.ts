@@ -17,11 +17,14 @@ describe("SIMULATION_NOT_CONFIGURED_MESSAGE", () => {
       "no_glide_path",
       "no_growth_choice",
       "no_presets",
+      "no_typed_rates",
     ]);
   });
 
-  it("asks for the growth choice, and says the others can't run", () => {
-    const { no_growth_choice, ...others } = SIMULATION_NOT_CONFIGURED_MESSAGE;
+  it("asks for the growth choice or its typed rates, and says the others can't run", () => {
+    const { no_growth_choice, no_typed_rates, ...others } =
+      SIMULATION_NOT_CONFIGURED_MESSAGE;
+    expect(no_typed_rates).toMatch(/^Type your growth rates by age\./);
     expect(no_growth_choice).toMatch(
       /^Choose what this Retirement profile grows at\./,
     );

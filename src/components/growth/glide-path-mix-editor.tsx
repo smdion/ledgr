@@ -30,6 +30,8 @@ export type GlidePathMixEditorProps = {
   goBack?: { to: string; onGoBack: () => void };
   /** The editor stays open until the returned save settles, so a failed save keeps the typing. */
   onSave: (rows: MixSaveRows) => void | Promise<unknown>;
+  /** Given, the editor opens ready to type, and Cancel calls it. */
+  onLeave?: () => void;
   pending: boolean;
 };
 
@@ -54,9 +56,12 @@ export function GlidePathMixEditor({
   editNote,
   goBack,
   onSave,
+  onLeave,
   pending,
 }: GlidePathMixEditorProps) {
-  const [draft, setDraft] = useState<MixDraft | null>(null);
+  const [draft, setDraft] = useState<MixDraft | null>(() =>
+    onLeave ? mixDraft(rows, assetClasses) : null,
+  );
   const [problem, setProblem] = useState<string | null>(null);
   // A lock taken mid-edit hides the editor; the typing waits for the unlock.
   const editing = editable ? draft : null;
@@ -105,6 +110,7 @@ export function GlidePathMixEditor({
             onCancel={() => {
               setDraft(null);
               setProblem(null);
+              onLeave?.();
             }}
             onSave={save}
           />

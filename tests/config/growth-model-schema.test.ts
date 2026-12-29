@@ -3,6 +3,7 @@ import {
   glidePathRowsSchema,
   profileGrowthModelSchema,
   saveCustomGlidePathInputSchema,
+  saveTypedRatesInputSchema,
   systemGlidePathKeySchema,
 } from "@/lib/config/growth-model.schema";
 
@@ -65,6 +66,9 @@ describe("growth model contract", () => {
       assetClasses: [{ id: 1, name: "Stocks", isActive: true }],
       rows: [{ age: 130, allocations: [{ assetClassId: 9, share: 1.2 }] }],
       customRows: null,
+      customStart: [],
+      typedRates: { rows: [{ age: 0, rate: "7" }], usedBy: 0, revision: "t" },
+      needRows: ["custom"],
       source: null,
       limitedAges: null,
       stocksNowPercent: null,
@@ -74,9 +78,25 @@ describe("growth model contract", () => {
         'This profile\'s return source "newer" is not one this version knows',
       ],
       revision: "r1",
-      returns: { source: "forecast", unusedBecause: "ownRates" },
+      returns: { source: "forecast", unusedBecause: "moneyGuy" },
     });
     expect(model.success).toBe(true);
+  });
+
+  it("typed rates: fractions with one row per age, and at least one row", () => {
+    const accepts = (...rows: { age: number; rate: string }[]) =>
+      saveTypedRatesInputSchema.safeParse({ retirementProfileId: 1, rows })
+        .success;
+    expect(accepts({ age: 0, rate: "0.07" }, { age: 65, rate: "-0.01" })).toBe(
+      true,
+    );
+    expect(accepts()).toBe(false);
+    expect(accepts({ age: 40, rate: "0.07" }, { age: 40, rate: "0.05" })).toBe(
+      false,
+    );
+    for (const rate of ["7", "", "0.0700001"])
+      expect(accepts({ age: 40, rate }), `rate "${rate}"`).toBe(false);
+    expect(accepts({ age: 121, rate: "0.07" })).toBe(false);
   });
 
   it("names the three system paths, never Custom", () => {

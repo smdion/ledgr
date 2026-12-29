@@ -1,7 +1,7 @@
 "use client";
 
 import { trpc } from "@/lib/trpc";
-import { useUser, hasPermission } from "@/lib/context/user-context";
+import { useUser, hasPermission, isAdmin } from "@/lib/context/user-context";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GROWTH_SETTINGS_HREF } from "@/lib/config/growth-links";
@@ -40,10 +40,14 @@ export function ProfileGrowth({
         model={model}
         settingsHref={GROWTH_SETTINGS_HREF}
         editable={hasPermission(user, "scenario") && !locked}
+        ratesEditable={isAdmin(user) && !locked}
         pending={writes.pending}
         onPick={writes.pick}
         onPickReturns={writes.pickReturns}
         onSaveCustom={(rows) => writes.saveCustom(rows, model.revision)}
+        onSaveRates={(rows) =>
+          writes.saveRates(rows, model.typedRates.revision)
+        }
       />
       {failed && (
         <p role="alert" className="mt-2 text-xs text-red-600">

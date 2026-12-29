@@ -8,18 +8,18 @@ import {
   type GrowthModel,
 } from "./growth-model";
 
-/** The rates a run's draws centre on for its plan, from today's age, under a choice with a rate of its
+/** The rates a run's draws centre on for its plan, from today's age, under a choice with rates of its
  *  own; undefined under a mix, whose draws already swing around the plan's rates. */
 export const centreRatesFor = (model: GrowthModel) => (plan: PlanYears) =>
   growsAtOwnRates(model.growthChoice)
-    ? ratesOnLine(ownRateLine(plan.currentAge), plan)
+    ? ratesOnLine(ownRateLine(model, plan.currentAge), plan)
     : undefined;
 
-/** The line past years' return ranges centre on, from age 0: the plan's rate today, as every range
- *  is today's assumptions; undefined under a mix. */
+/** The line past years' return ranges centre on, as every range is today's assumptions: Money Guy's
+ *  rate today at every age, or the typed rates, each from its age; undefined under a mix. */
 export function pastYearRates(model: GrowthModel, currentAge: number) {
   if (!growsAtOwnRates(model.growthChoice)) return undefined;
-  return ownRateLine(currentAge).map((r) => ({
+  return ownRateLine(model, currentAge).map((r) => ({
     label: `Age ${r.age}`,
     rate: r.rate,
   }));

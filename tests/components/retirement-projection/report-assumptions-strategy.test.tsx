@@ -10,9 +10,9 @@ import { FI_SPENDING_BASIS, FI_TARGET_RULE } from "@/lib/config/display-labels";
 
 describe("ReportAssumptionsSummary — growth", () => {
   const listed = (
-    choice: "default" | "moneyGuy",
+    choice: "default" | "moneyGuy" | "typedRates",
     first: number,
-    last: number,
+    ...later: number[]
   ) => {
     render(
       <ReportAssumptionsSummary
@@ -20,7 +20,7 @@ describe("ReportAssumptionsSummary — growth", () => {
         growth={{
           choice,
           first: { year: 2026, rate: first },
-          last: { year: 2071, rate: last },
+          later: later.map((rate, i) => ({ year: 2070 + i, rate })),
         }}
       />,
     );
@@ -28,7 +28,7 @@ describe("ReportAssumptionsSummary — growth", () => {
   };
 
   it("a mix: its name, and the rate it starts and ends at", () => {
-    const row = listed("default", 0.0912, 0.0604);
+    const row = listed("default", 0.0912, 0.0701, 0.0604);
     expect(row("Growth choice")).toHaveTextContent("Balanced");
     expect(row("Growth rate")).toHaveTextContent(
       "9.1% in 2026, 6.0% by 2071, inflation included",
@@ -40,6 +40,14 @@ describe("ReportAssumptionsSummary — growth", () => {
     expect(row("Growth choice")).toHaveTextContent("Money Guy");
     expect(row("Growth rate")).toHaveTextContent(
       "8.3% every year, inflation included",
+    );
+  });
+
+  it("typed rates that end where they start don't read as one rate every year", () => {
+    const row = listed("typedRates", 0.07, 0.05, 0.07);
+    expect(row("Growth choice")).toHaveTextContent("Your rates by age");
+    expect(row("Growth rate")).toHaveTextContent(
+      "7.0% in 2026, 7.0% by 2071, inflation included",
     );
   });
 });

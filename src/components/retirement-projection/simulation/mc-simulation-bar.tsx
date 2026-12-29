@@ -46,6 +46,7 @@ const MIX_PILL: Record<SimulationBarProps["si"]["preset"], string> = {
   conservative: "text-on-solid bg-solid-success",
   moneyGuy: "text-on-solid bg-solid-warning",
   custom: "text-white bg-purple-500",
+  typedRates: "text-primary bg-surface-elevated",
 };
 
 /** The Simulation bar: what was run on its top line, then one row of figures. */

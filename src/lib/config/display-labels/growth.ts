@@ -42,6 +42,19 @@ export const OWN_RATES_TEXT = {
   swings: "The swings from year to year come from the Balanced mix below.",
 } as const;
 
+/** The typed rates' own lines: what grows at them, who shares them, and which ages a row covers. */
+export const TYPED_RATES_TEXT = {
+  uses: "Your own yearly growth rates, inflation included. Each year the plan grows at the rate for the primary person's age, before and after retirement, and the Simulation's returns swing around the same rate.",
+  swings: "The swings from year to year come from the Balanced mix.",
+  shared:
+    "There is one set of rates: every Retirement profile that chooses them grows at the same ones.",
+  ranges:
+    "A rate applies from its age until the next age in the table. The last rate applies to every age after it. No age before the first one has a rate, so the first age must be the primary person's age today or younger. A row with the same rate as the one before it is merged into it.",
+  edit: "Click any rate to edit; enter 7 for 7%.",
+  empty: "No rates typed yet.",
+  adminOnly: "An admin can type and edit these rates.",
+} as const;
+
 /** A built-in mix's own lines, beside its published source. `limited`: the ages Fewer stocks holds
  *  Balanced's stocks instead of its own rule's. */
 export const BUILT_IN_MIX_TEXT = {

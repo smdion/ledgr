@@ -1,4 +1,4 @@
-/** The Profile settings band's Growth choice chip: text while locked, a picker of the five choices
+/** The Profile settings band's Growth choice chip: text while locked, a picker of the six choices
  *  that saves to the profile while editing. Invented data only. */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
@@ -31,6 +31,9 @@ const model: ProfileGrowthModel = {
   assetClasses: [],
   rows: [],
   customRows: null,
+  customStart: [],
+  typedRates: { rows: [], usedBy: 0, revision: "t" },
+  needRows: [],
   source: null,
   limitedAges: null,
   stocksNowPercent: 62.6,
@@ -89,7 +92,7 @@ describe("ProfileGrowthChips", () => {
     expect(screen.getByText(name.custom)).toBeTruthy();
   });
 
-  it("says when no choice is made, and offers the five without marking one", () => {
+  it("says when no choice is made, and offers the six without marking one", () => {
     setQuery("growthModel.get", {
       ...model,
       growthChoice: null,
@@ -101,7 +104,7 @@ describe("ProfileGrowthChips", () => {
     render(<Chips editable />);
     const choice = screen.getByRole("combobox", { name: "Growth choice" });
     expect(choice).toHaveDisplayValue("Not chosen yet");
-    expect(choice.querySelectorAll("option:not([disabled])")).toHaveLength(5);
+    expect(choice.querySelectorAll("option:not([disabled])")).toHaveLength(6);
   });
 
   it("shows the growth model's notes", () => {
@@ -114,7 +117,7 @@ describe("ProfileGrowthChips", () => {
 describe("ProfileGrowthChips while editing", () => {
   const edit = () => render(<Chips editable />);
 
-  it("offers the five choices and saves a pick to the profile, refreshing its readers", async () => {
+  it("offers the six choices and saves a pick to the profile, refreshing its readers", async () => {
     edit();
     const mix = screen.getByRole("combobox", { name: "Growth choice" });
     expect(mix).toHaveValue("conservative");
@@ -126,6 +129,7 @@ describe("ProfileGrowthChips while editing", () => {
       name.conservative,
       name.moneyGuy,
       name.custom,
+      name.typedRates,
     ]);
     fireEvent.change(mix, { target: { value: "aggressive" } });
     expect(mutationCalls("growthModel.setGrowthChoice")).toEqual([
@@ -157,7 +161,7 @@ describe("ProfileGrowthChips while editing", () => {
     view.unmount();
     setQuery("growthModel.get", {
       ...model,
-      returns: { source: "history", unusedBecause: "ownRates" },
+      returns: { source: "history", unusedBecause: "moneyGuy" },
     });
     edit();
     expect(screen.getByRole("combobox", { name: "Returns" })).toBeDisabled();
@@ -166,13 +170,20 @@ describe("ProfileGrowthChips while editing", () => {
     ).toBeTruthy();
   });
 
-  it("links Custom's rows to the profile when Custom is the pick", () => {
-    setQuery("growthModel.get", { ...model, growthChoice: "custom" });
-    edit();
-    expect(
-      screen.getByRole("link", { name: "Edit Custom glide path" }),
-    ).toHaveAttribute("href", CARD);
-  });
+  it.each([
+    ["custom", "Edit Custom glide path"],
+    ["typedRates", "Edit your rates by age"],
+  ] as const)(
+    "links the choice's own rows to the profile (%s)",
+    (growthChoice, link) => {
+      setQuery("growthModel.get", { ...model, growthChoice });
+      edit();
+      expect(screen.getByRole("link", { name: link })).toHaveAttribute(
+        "href",
+        CARD,
+      );
+    },
+  );
 
   it("shows a refused pick's message with the link to the profile", () => {
     setMutationState("growthModel.setGrowthChoice", {
@@ -181,8 +192,10 @@ describe("ProfileGrowthChips while editing", () => {
     edit();
     expect(screen.getByRole("alert")).toHaveTextContent("Save one first.");
     expect(
-      screen.getByRole("link", { name: "Edit Custom glide path" }),
-    ).toBeTruthy();
+      screen.getByRole("link", {
+        name: "Open the growth choice on the profile",
+      }),
+    ).toHaveAttribute("href", CARD);
   });
 
   it("clears a refused pick's message when the next save starts", () => {

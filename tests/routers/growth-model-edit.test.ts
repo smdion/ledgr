@@ -96,7 +96,13 @@ describe("a profile's growth model, on two classes of the household's own", () =
     const id = { retirementProfileId: upgraded };
     expect(await caller.growthModel.listUnanswered()).toEqual({
       profiles: [
-        { id: upgraded, name: "Edit upgraded", simulation: "conservative" },
+        {
+          id: upgraded,
+          name: "Edit upgraded",
+          simulation: "conservative",
+          // Neither has rows saved, so the question opens their editor.
+          needRows: ["custom", "typedRates"],
+        },
       ],
       typedRates: false,
     });
@@ -104,6 +110,8 @@ describe("a profile's growth model, on two classes of the household's own", () =
       growthChoice: null,
       mixIssue: "no_choice",
       rows: [],
+      // The Custom editor starts from Balanced's mix while there is nothing else to start from.
+      customStart: [mix(40, 0.6, stocks, bonds)],
       rates: [],
       notes: [],
     });
@@ -120,6 +128,85 @@ describe("a profile's growth model, on two classes of the household's own", () =
       .values({ age: 0, rateOfReturn: "0.07" })
       .run();
     expect((await caller.growthModel.listUnanswered()).typedRates).toBe(true);
+    db.delete(sqlite.returnRateTable).run();
+  });
+
+  it("the typed rates: refused with none typed; a save chooses them; a stale tab is refused", async () => {
+    const { caller, db } = ctx;
+    const id = { retirementProfileId: profileId };
+    const choose = () =>
+      caller.growthModel.setGrowthChoice({ ...id, growthChoice: "typedRates" });
+    await expect(choose()).rejects.toMatchObject({
+      code: "PRECONDITION_FAILED",
+      message:
+        "No growth rates are typed yet. Type your rates by age on the profile first.",
+    });
+    const before = await caller.growthModel.get(id);
+    expect(before.needRows).toContain("typedRates");
+    expect(before.typedRates).toMatchObject({ rows: [], usedBy: 0 });
+    const saved = await caller.growthModel.saveTypedRates({
+      ...id,
+      // Out of order, and 50 repeats the rate before it.
+      rows: [
+        { age: 65, rate: "0.05" },
+        { age: 0, rate: "0.07" },
+        { age: 50, rate: "0.070000" },
+      ],
+      expectedRevision: before.typedRates.revision,
+    });
+    const rows = [
+      { age: 0, rate: "0.07" },
+      { age: 65, rate: "0.05" },
+    ];
+    expect(saved).toMatchObject({
+      growthChoice: "typedRates",
+      returns: { unusedBecause: "typedRates" },
+      typedRates: { rows, usedBy: 1 },
+      // The swings are Balanced's.
+      rows: [mix(40, 0.6, stocks, bonds)],
+    });
+    expect(saved.needRows).not.toContain("typedRates");
+    await expect(
+      caller.growthModel.saveTypedRates({
+        ...id,
+        rows: [{ age: 0, rate: "0.01" }],
+        expectedRevision: before.typedRates.revision,
+      }),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+    // Another profile takes the same rates by choosing them, and leaving keeps them.
+    const other = { retirementProfileId: otherId };
+    expect(
+      await caller.growthModel.setGrowthChoice({
+        ...other,
+        growthChoice: "typedRates",
+      }),
+    ).toMatchObject({ typedRates: { rows, usedBy: 2 } });
+    for (const back of [id, other])
+      await caller.growthModel.setGrowthChoice({
+        ...back,
+        growthChoice: "default",
+      });
+    expect((await caller.growthModel.get(id)).typedRates).toMatchObject({
+      rows,
+      usedBy: 0,
+    });
+    db.delete(sqlite.returnRateTable).run();
+  });
+
+  it("the typed rates are the whole household's, so saving them needs an admin", async () => {
+    const planner = await createTestCaller(
+      createViewerSessionWithPermissions(["scenario"]),
+    );
+    try {
+      await expect(
+        planner.caller.growthModel.saveTypedRates({
+          retirementProfileId: profileId,
+          rows: [{ age: 0, rate: "0.07" }],
+        }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    } finally {
+      planner.cleanup();
+    }
   });
 
   it("Custom: refused with no rows; a save picks it; a stale tab or a missing class is refused", async () => {
@@ -191,7 +278,7 @@ describe("a profile's growth model, on two classes of the household's own", () =
       growthChoice: "moneyGuy",
     });
     expect(picked.growthChoice).toBe("moneyGuy");
-    expect(picked.returns.unusedBecause).toBe("ownRates");
+    expect(picked.returns.unusedBecause).toBe("moneyGuy");
     expect(picked.notes).toEqual([]);
     expect(picked.rows).toEqual(balanced.rows);
     expect(picked.customRows).not.toEqual(picked.rows);

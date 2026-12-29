@@ -47,6 +47,7 @@ export const retirementProfiles = sqliteTable(
     retirementBudgetAmount: decimalText("retirement_budget_amount"),
     /** The profile's one growth choice (GLIDE_PATH_KEYS), which the plan and the Simulation both
      *  read: a built-in mix (`default` = Balanced), `moneyGuy` (Money Guy's rate, with Balanced's
+     *  swings), `typedRates` (the household's rates by age in `return_rate_table`, with Balanced's
      *  swings) or `custom` (its own rows in `retirement_profile_glide_paths`). Null = not answered:
      *  the plan asks for it. No database default, so a row from a backup without this column asks
      *  too. */

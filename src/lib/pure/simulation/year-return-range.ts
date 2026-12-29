@@ -11,6 +11,7 @@ import {
 } from "./random";
 import { centredReturn, centredReturnScales } from "./return-centre";
 import { clampInflationRate } from "./inflation-rate";
+import { returnRateAtAge, returnRatesByAge } from "./return-rate-breakpoints";
 import type { SimulationNotConfigured } from "./not-configured";
 import { COMPARISON_SEED } from "../../constants";
 
@@ -33,7 +34,8 @@ export function yearReturnRanges(args: {
   glidePath: GlidePathEntry[];
   clampMin: number;
   clampMax: number;
-  /** The pick's own line of yearly rates: given, each year's draws are centred on it. */
+  /** The pick's own line of yearly rates: given, each year's draws are centred on it, and an age
+   *  before its first one gets no range. */
   returnRates?: readonly { label: string; rate: number }[];
   /** The plan's own inflation rate, added to each draw above inflation. */
   inflationRate: number;
@@ -43,9 +45,13 @@ export function yearReturnRanges(args: {
   const correlationMatrix = buildCorrelationMatrix(assetClasses, correlations);
   const choleskyL = choleskyDecomposition(correlationMatrix);
   const inflation = clampInflationRate(args.inflationRate);
+  const line = args.returnRates && returnRatesByAge(args.returnRates);
+  const ages = line
+    ? args.ages.filter((age) => returnRateAtAge(line, age) !== null)
+    : args.ages;
   const scales = args.returnRates
     ? centredReturnScales({
-        ages: args.ages,
+        ages,
         assetClasses,
         correlationMatrix,
         glidePath,
@@ -53,7 +59,7 @@ export function yearReturnRanges(args: {
         inflationRate: inflation,
       })
     : undefined;
-  return args.ages.map((age, index) => {
+  return ages.map((age, index) => {
     const rng = createPRNG(COMPARISON_SEED + age);
     const draws = Array.from({ length: DRAWS }, () =>
       Math.min(

@@ -1,17 +1,18 @@
-/** A Retirement Profile's growth model: its one growth choice (a system mix, Money Guy's rates or its
- *  own Custom rows), which the plan grows at and the Simulation's returns swing around; its asset
- *  classes at its return source; and the household-wide spread and clamp. */
+/** A Retirement Profile's growth model: its one growth choice (a system mix, its own Custom rows,
+ *  Money Guy's rate or the household's typed rates by age), which the plan grows at and the
+ *  Simulation's returns swing around; its asset classes at its return source; and the household-wide
+ *  spread and clamp. */
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod/v4";
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import { SIMULATION_PRESET_LABELS } from "@/lib/config/display-labels/glide-path-names";
 import { NO_GROWTH_CHOICE_LABEL } from "@/lib/config/display-labels/growth-choice";
-import { GLIDE_PATH_PICKS } from "@/lib/config/glide-path-picks";
+import { GLIDE_PATH_PICKS, isOwnRatePick } from "@/lib/config/glide-path-picks";
 import { GLIDE_PATH_KEYS, type GlidePathKey } from "@/lib/constants/glide-path";
 import type { ReturnSource } from "@/lib/constants/return-source";
 import type { ProfileGrowthModel } from "@/lib/config/growth-model.schema";
 import * as schema from "@/lib/db/schema";
-import type { Db } from "@/lib/db";
+import type { Db, DbOrTx } from "@/lib/db";
 import * as stored from "@/server/data/asset-class-correlations";
 import {
   planEndAge,
@@ -29,6 +30,7 @@ import { resolveInflationRisk } from "@/lib/pure/simulation/inflation-risk";
 import { mixIssueOf, type MixIssue } from "@/lib/pure/simulation/growth-model";
 import { mixRateLine } from "@/lib/pure/simulation/mix-rates";
 import type { ReturnBand } from "@/lib/pure/simulation/return-rate-breakpoints";
+import { typedRatesMissing } from "@/lib/pure/simulation/growth-edit";
 import type { MixSource } from "@/lib/config/published-mix";
 import type { GlidePathEntry } from "@/lib/pure/simulation/random";
 import { glidePathFromRows } from "@/lib/pure/simulation/stock-share";
@@ -71,6 +73,9 @@ export type GrowthModel = {
   /** The mix by age in effect; empty without a choice. */
   mix: GlidePathEntry[];
   mixIssue: MixIssue;
+  /** The household's typed yearly rates by age, each from its age until the next; empty unless the
+   *  choice grows at them. */
+  typedRates: ReturnBand[];
   /** Where a built-in's published mix comes from; null for the household's own numbers. */
   source: MixSource | null;
   /** The profile's return source; a stored value this version doesn't know reads as history. */
@@ -124,9 +129,39 @@ export function growthChoiceOf(
   return model.growthChoice;
 }
 
-/** Whether the choice grows at a rate of its own (Money Guy's), not at its mix's returns. */
+/** Whether the choice grows at rates of its own (Money Guy's, or the typed ones), not at its mix's
+ *  returns. */
 export const growsAtOwnRates = (choice: GlidePathKey | null) =>
-  choice !== null && GLIDE_PATH_PICKS[choice].growsAt === "rule";
+  choice !== null && isOwnRatePick(choice);
+
+/** The household's one set of typed growth rates, by age, as stored. */
+export function listTypedRates(db: DbOrTx) {
+  const t = schema.returnRateTable;
+  return db
+    .select({ age: t.age, rate: t.rateOfReturn })
+    .from(t)
+    .orderBy(asc(t.age));
+}
+
+async function loadTypedRates(db: Db, choice: GlidePathKey | null) {
+  if (choice === null || GLIDE_PATH_PICKS[choice].growsAt !== "typed")
+    return [];
+  const rows = await listTypedRates(db);
+  return rows.map((r) => ({ age: r.age, rate: Number(r.rate) }));
+}
+
+/** Why the Simulation can't run on a choice: it isn't made, its rates aren't typed, or its mix and
+ *  classes can't be drawn from. */
+function choiceNotConfigured(
+  choice: GlidePathKey | null,
+  typedRates: readonly ReturnBand[],
+  ...drawn: Parameters<typeof simulationNotConfigured>
+): SimulationNotConfigured | null {
+  if (choice === null) return "no_growth_choice";
+  if (GLIDE_PATH_PICKS[choice].growsAt === "typed" && typedRates.length === 0)
+    return "no_typed_rates";
+  return simulationNotConfigured(...drawn);
+}
 
 async function loadCustomMix(db: Db, profileId: number | null) {
   if (profileId === null) return [];
@@ -183,13 +218,16 @@ export async function loadGrowthModel(
   const { growthChoice, choiceNote } = previewKey
     ? { growthChoice: previewKey, choiceNote: null }
     : readGrowthChoice(profile);
-  const { found, mix, mixIssue, source } = await loadChoiceMix(
-    db,
-    growthChoice,
-    profile?.id ?? null,
-    retirementAge,
-    activeClasses,
-  );
+  const [{ found, mix, mixIssue, source }, typedRates] = await Promise.all([
+    loadChoiceMix(
+      db,
+      growthChoice,
+      profile?.id ?? null,
+      retirementAge,
+      activeClasses,
+    ),
+    loadTypedRates(db, growthChoice),
+  ]);
   const correlations = stored.enginePairs(sourcedCorrelations);
   const {
     returnSource,
@@ -214,6 +252,7 @@ export async function loadGrowthModel(
     found,
     mix,
     mixIssue,
+    typedRates,
     source,
     returnSource,
     classesFrom,
@@ -226,10 +265,14 @@ export async function loadGrowthModel(
     inflationRisk: resolveInflationRisk({ saved: savedInflationOverrides }),
     returnClampMin: clamp.returnClampMin,
     returnClampMax: clamp.returnClampMax,
-    notConfigured:
-      growthChoice === null
-        ? "no_growth_choice"
-        : simulationNotConfigured({ found }, assetClasses, mix, correlations),
+    notConfigured: choiceNotConfigured(
+      growthChoice,
+      typedRates,
+      { found },
+      assetClasses,
+      mix,
+      correlations,
+    ),
     unreadable: [
       ...(choiceNote === null ? [] : [choiceNote]),
       ...(sourceNote === null ? [] : [sourceNote]),
@@ -237,35 +280,49 @@ export async function loadGrowthModel(
   };
 }
 
-/** The profile's return source, and why its growth doesn't take it: a choice that grows at rates
- *  of its own; null while it does. */
-export const returnsOf = (
-  model: GrowthModel,
-): ProfileGrowthModel["returns"] => ({
-  source: model.returnSource,
-  unusedBecause: growsAtOwnRates(model.growthChoice) ? "ownRates" : null,
+/** The profile's return source, and why its growth doesn't take it: the choice, when it grows at
+ *  rates of its own; null while it does. */
+export const returnsOf = ({
+  returnSource,
+  growthChoice,
+}: GrowthModel): ProfileGrowthModel["returns"] => ({
+  source: returnSource,
+  unusedBecause:
+    growthChoice !== null && isOwnRatePick(growthChoice) ? growthChoice : null,
 });
 
-/** Money Guy's one rate for a plan of a household at `currentAge` today, the same at every age. */
-export const ownRateLine = (currentAge: number): ReturnBand[] => [
-  {
-    age: 0,
-    rate: compoundedMonthly(
-      publishedRateAtAge(shippedGrowthRates(), currentAge),
-    ),
-  },
-];
+/** The rates a choice with rates of its own grows at: the typed ones, each from its age, or Money
+ *  Guy's one rate for a household at `currentAge` today, the same at every age. */
+export const ownRateLine = (
+  model: GrowthModel,
+  currentAge: number,
+): ReturnBand[] =>
+  model.growthChoice === "typedRates"
+    ? model.typedRates
+    : [
+        {
+          age: 0,
+          rate: compoundedMonthly(
+            publishedRateAtAge(shippedGrowthRates(), currentAge),
+          ),
+        },
+      ];
 
-/** The rates the profile's choice grows at, by age from 0 to the plan's end, or why there are none.
- *  A mix that can't be used stops the plan as it stops the Simulation; under a choice with rates of
- *  its own the mix sets only the swings, so the plan still runs. */
+/** The rates the profile's choice grows at, by age to the plan's end, or why there are none. A mix
+ *  that can't be used stops the plan as it stops the Simulation; under a choice with rates of its own
+ *  the mix sets only the swings, so the plan still runs once today's age has a rate. */
 export function growthLine(
   model: GrowthModel,
   plan: PlanYears,
   inflationRate: number,
 ): { line: ReturnBand[]; notConfigured: SimulationNotConfigured | null } {
-  if (growsAtOwnRates(model.growthChoice))
-    return { line: ownRateLine(plan.currentAge), notConfigured: null };
+  if (growsAtOwnRates(model.growthChoice)) {
+    const own = ownRateLine(model, plan.currentAge);
+    const ages = own.map((r) => r.age);
+    return typedRatesMissing(ages, plan.currentAge) === null
+      ? { line: own, notConfigured: null }
+      : { line: [], notConfigured: "no_typed_rates" };
+  }
   if (model.notConfigured)
     return { line: [], notConfigured: model.notConfigured };
   const line = mixRateLine({

@@ -1,5 +1,4 @@
-/** The rate a pick grows at when it is its own (Money Guy), as its screen says it: the published
- *  rule, its source, the plan's rate, and what its mix alone would grow at. */
+/** The rate the Money Guy pick grows at, as its screen says it: the published rule, its source, the plan's rate, and what its mix alone would grow at. */
 import { ownRatesSource } from "@/lib/config/display-labels/growth";
 import type { PickOwnRates } from "@/lib/config/growth-model.schema";
 import { planWithdrawalsStartAge } from "@/lib/pure/household/household-timeline";
@@ -12,7 +11,7 @@ import { shownReturnStats } from "@/lib/pure/simulation/shown-return";
 import { shippedGrowthRates } from "@/server/data/shipped-growth-rates";
 import type { ProfilePlan } from "@/server/services/profiles/plan-ages";
 import { classFigures } from "./class-figures";
-import { growsAtOwnRates, type GrowthModel } from "./growth-model";
+import type { GrowthModel } from "./growth-model";
 
 /** What a run on the pick's mix compounds at when nothing centres it, with the plan's own
  *  inflation, as the published rate includes it. */
@@ -31,7 +30,7 @@ export function pickOwnRates(
   model: GrowthModel,
   plan: ProfilePlan | null,
 ): PickOwnRates | undefined {
-  if (!growsAtOwnRates(model.growthChoice)) return undefined;
+  if (model.growthChoice !== "moneyGuy") return undefined;
   const rule = shippedGrowthRates();
   const { startAge, startRate, endAge, endRate } = rule;
   const retirementAge = plan && planWithdrawalsStartAge(plan);

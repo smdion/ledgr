@@ -11,6 +11,7 @@ import {
   GROWTH_CHIP_LABELS,
   RETURNS_PICK_LABELS,
   glidePathStocksText,
+  isEditedOnCard,
   stocksNowText,
 } from "@/lib/config/display-labels/growth-picks";
 import { NO_GROWTH_CHOICE_LABEL } from "@/lib/config/display-labels/growth-choice";
@@ -63,7 +64,7 @@ function ChipSelect<K extends string>({
 
 /** The Profile settings band's Growth choice and Returns chips: the choice with its stock share
  *  today, and where its returns come from. Editing, each is a picker that saves as the profile's growth
- *  card does; locked, text. Custom's rows are edited only in the profile. */
+ *  card does; locked, text. Custom's rows and the typed rates are edited only in the profile. */
 export function ProfileGrowthChips({
   retirementProfileId,
   editable,
@@ -81,6 +82,14 @@ export function ProfileGrowthChips({
   const writes = useProfileGrowthWrites(retirementProfileId);
   const { data } = growth;
   if (!data) return null;
+  // A refused pick (its rows aren't saved) is set up on the card; so are Custom's and the typed rows.
+  const cardLink = !editable
+    ? null
+    : writes.error
+      ? GROWTH_CHIP_LABELS.openCard
+      : isEditedOnCard(data.growthChoice)
+        ? GROWTH_CHIP_LABELS.edit[data.growthChoice]
+        : null;
 
   return (
     <>
@@ -138,12 +147,12 @@ export function ProfileGrowthChips({
           </span>
         )}
       </SettingChip>
-      {editable && (data.growthChoice === "custom" || writes.error) && (
+      {cardLink && (
         <Link
           href={GROWTH_CARD_HREF}
           className="text-caption text-blue-600 underline"
         >
-          {GROWTH_CHIP_LABELS.editCustom}
+          {cardLink}
         </Link>
       )}
       {editable && writes.error && (

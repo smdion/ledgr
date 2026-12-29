@@ -228,6 +228,7 @@ describe("glide path names", () => {
       conservative: "Fewer stocks",
       moneyGuy: "Money Guy",
       custom: "Custom",
+      typedRates: "Your rates by age",
     });
   });
 
@@ -272,9 +273,12 @@ describe("glidePathDescription", () => {
     expect(glidePathDescription("moneyGuy")).toBe(
       "Money Guy grows at one rate for the whole plan, set by the primary person's age today, with Balanced's swings.",
     );
-    const tip = (preset: "default" | "moneyGuy") =>
+    expect(glidePathName("typedRates")).toBe("Your rates by age");
+    expect(glidePathStocksText("typedRates", 83.2)).toBe("Your rates by age");
+    const tip = (preset: "default" | "moneyGuy" | "typedRates") =>
       blendedReturnRow({ preset, blendedMedianRate: 0.07 }).tip;
     expect(tip("moneyGuy")).toContain("Centred on Money Guy's rate");
+    expect(tip("typedRates")).toContain("Centred on your rates by age");
     expect(tip("default")).not.toContain("Centred on");
     expect(YOUR_RATE_NOTE).toContain("swing around the same rate");
   });

@@ -17,6 +17,7 @@ const NOT_READY = {
   not_set_up: `Not set up: an admin can add a person (Settings → General: People) and retirement settings (${RETIREMENT_PROFILE_PLACE}) to see the Projection.`,
   ...PROJECTION_NOT_CONFIGURED_MESSAGE,
   no_growth_choice: `${PROJECTION_NOT_CONFIGURED_MESSAGE.no_growth_choice} The choice is on ${RETIREMENT_PROFILE_PLACE}.`,
+  no_typed_rates: `${PROJECTION_NOT_CONFIGURED_MESSAGE.no_typed_rates} The rates are on ${RETIREMENT_PROFILE_PLACE}.`,
   no_retirement_budget: `${PROJECTION_NOT_CONFIGURED_MESSAGE.no_retirement_budget} Type an amount on ${RETIREMENT_PROFILE_PLACE}, or fill in a budget on Budget.`,
 };
 
@@ -30,7 +31,11 @@ export const RETIREMENT_PROFILE_CARD = where(
  *  on the Retirement tab, before it has a card, and what a mix is made of in Settings. */
 const setUpOn = (why: ProjectionNotConfigured | "not_set_up") => {
   if (why === "not_set_up") return where("Profiles", "Retirement");
-  if (why === "no_growth_choice" || why === "no_retirement_budget")
+  if (
+    why === "no_growth_choice" ||
+    why === "no_typed_rates" ||
+    why === "no_retirement_budget"
+  )
     return RETIREMENT_PROFILE_CARD;
   return where("Settings", "Reference Data");
 };

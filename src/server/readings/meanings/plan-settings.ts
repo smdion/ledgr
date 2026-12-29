@@ -122,7 +122,7 @@ export const PLAN_SETTINGS_MEANINGS = {
   },
   growthChoice: {
     label: GROWTH_CHOICE_NAME,
-    means: `The active Retirement Profile's one growth choice: the fixed-return plan grows at its rate, and the Simulation's returns swing around the same rate. A mix grows at its own typical rate, plus the plan's inflation; Custom is the profile's own mix. Money Guy grows at one published rate for the whole plan, set by the primary person's age today, which is not a forecast. It holds Balanced's mix, which sets only its swings.`,
+    means: `The active Retirement Profile's one growth choice: the fixed-return plan grows at its rate, and the Simulation's returns swing around the same rate. A mix grows at its own typical rate, plus the plan's inflation; Custom is the profile's own mix. Money Guy grows at one published rate for the whole plan, set by the primary person's age today, which is not a forecast. Your rates by age grows each year at the rate the household typed for the primary person's age that year; a rate applies until the next age typed, and the last one to every age after. Both hold Balanced's mix, which sets only their swings.`,
     calculation: "SIM-31",
   },
   mixWeight: {

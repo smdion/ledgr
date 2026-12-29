@@ -31,6 +31,10 @@ export function GlidePathSourcesText() {
         and a typical run grow at that rate, and the swings come from{" "}
         {presets.default}. The rate is not Vanguard&apos;s forecast.
       </p>
+      <p>
+        <strong>{presets.typedRates}</strong> is not a mix either. The household
+        types the growth rates, and the swings come from {presets.default}.
+      </p>
     </>
   );
 }

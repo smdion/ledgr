@@ -3,12 +3,16 @@ import {
   type ProjectionNotConfigured,
 } from "@/lib/pure/simulation/not-configured";
 import Link from "next/link";
-import { CHOOSE_GROWTH } from "@/lib/config/display-labels/growth-choice";
+import {
+  CHOOSE_GROWTH,
+  TYPE_RATES,
+} from "@/lib/config/display-labels/growth-choice";
 import { profilesHref } from "@/lib/config/profile-tabs";
 
 /** The reasons the household fixes on a Retirement profile, each with its link's words. */
 const FIXED_ON_PROFILE: Partial<Record<ProjectionNotConfigured, string>> = {
   no_growth_choice: CHOOSE_GROWTH,
+  no_typed_rates: TYPE_RATES,
   no_retirement_budget: "Set the amount",
 };
 

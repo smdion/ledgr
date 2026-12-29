@@ -1,15 +1,15 @@
 // The wire shapes of the growth model's procedures. A client page imports TYPES only
-// (`import type`), so it never bundles Zod. Shares and rates are fractions (0.6 is 60%); a cleared
-// field is no value and is refused, never read as 0.
+// (`import type`), so it never bundles Zod. Shares and rates are fractions (0.6 is 60%), a typed
+// rate as decimal text ("0.07"); a cleared field is no value and is refused, never read as 0.
 import { z } from "zod/v4";
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import { SYSTEM_GLIDE_PATH_KEYS } from "@/lib/constants/glide-path";
 import { RETURN_SOURCES } from "@/lib/constants/return-source";
 import type { MixSource } from "./published-mix";
-import { zId, zInt4 } from "@/lib/utils/zod-fields";
+import { zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
 
-/** A profile's growth choice: a system glide path, Money Guy or Custom. The key `default` is shown
- *  as Balanced (labels: config/display-labels). */
+/** A profile's growth choice: a system glide path, Money Guy, Custom or the household's typed rates.
+ *  The key `default` is shown as Balanced (labels: config/display-labels). */
 export const glidePathKeySchema = z.enum(SIMULATION_PRESET_KEYS);
 /** The three system glide paths. */
 export const systemGlidePathKeySchema = z.enum(SYSTEM_GLIDE_PATH_KEYS);
@@ -17,9 +17,17 @@ export const systemGlidePathKeySchema = z.enum(SYSTEM_GLIDE_PATH_KEYS);
 /** How far a row's shares may sit off 100%: the column keeps 6 decimals, so a third is stored
  *  as 0.333333 and three of them sum 1e-6 short. */
 const GLIDE_PATH_SUM_TOLERANCE = 1e-4;
+/** A yearly rate is a fraction: 0.07 for 7%. A whole percent typed by mistake is refused. */
+const MAX_RATE = 0.5;
 
 const ageSchema = zInt4.min(0).max(120);
 const shareSchema = z.number().min(0).max(1);
+
+/** A rate on input: a decimal fraction within bounds, at most 6 decimals as stored. */
+const rateInputSchema = zDecimal.refine(
+  (v) => Math.abs(Number(v)) <= MAX_RATE && /^-?\d*\.?\d{0,6}$/.test(v.trim()),
+  { message: "Must be a fraction (0.07 for 7%) with at most 6 decimals" },
+);
 
 /** One age's mix on input: each asset class's share; the sum must be 100%. */
 const glidePathRowSchema = z
@@ -122,6 +130,10 @@ const ownRatesSchema = z.object({
 });
 export type PickOwnRates = z.infer<typeof ownRatesSchema>;
 
+/** A typed rate as stored, never refused on read: it applies from its age until the next row's. */
+const typedRateSchema = z.object({ age: z.number(), rate: z.string() });
+export type TypedRate = z.infer<typeof typedRateSchema>;
+
 // ── The profile's growth model ──
 
 export const profileGrowthModelInputSchema = z.object({
@@ -131,17 +143,28 @@ export const profileGrowthModelInputSchema = z.object({
 /** Output of growthModel.get and the profile writes. `growthChoice` is null until the household makes
  *  it. `rows`: the mix in effect; `customRows`: the profile's own rows; `source`: the published mix
  *  it follows (null: the household's own numbers); `stocksNowPercent`: the mix's stock share today
- *  (null: no age or no class mapped); `rates`: the yearly rates the choice grows at, by age from 0,
- *  inflation included (empty with no plan, or when the plan can't run). */
+ *  (null: no age or no class mapped); `rates`: the yearly rates the choice grows at, by age, inflation
+ *  included (empty with no plan, or when the plan can't run). */
 export const profileGrowthModelSchema = z.object({
   retirementProfileId: zId,
   growthChoice: glidePathKeySchema.nullable(),
   assetClasses: z.array(growthAssetClassSchema),
   rows: z.array(storedRowSchema),
   customRows: z.array(storedRowSchema).nullable(),
+  /** What the Custom editor opens on: the Custom rows, or while there are none the mix in effect,
+   *  Balanced's with no choice made. */
+  customStart: z.array(storedRowSchema),
+  /** The household's one set of typed rates by age, as breakpoints, whatever the choice is. */
+  typedRates: z.object({
+    rows: z.array(typedRateSchema),
+    usedBy: z.number().int().min(0),
+    revision: z.string(),
+  }),
+  /** The choices that can't be made until their own rows are saved (Custom, the typed rates). */
+  needRows: z.array(glidePathKeySchema),
   source: mixSourceSchema.nullable(),
   limitedAges: limitedAgesSchema,
-  /** Absent on a pick that grows at its mix's own returns. */
+  /** On the Money Guy choice only. */
   ownRates: ownRatesSchema.optional(),
   stocksNowPercent: z.number().nullable(),
   mixIssue: mixIssueSchema,
@@ -150,24 +173,26 @@ export const profileGrowthModelSchema = z.object({
    *  screen says so. */
   notes: z.array(z.string()),
   revision: z.string(),
-  /** The profile's return source, and why its growth doesn't take it: a choice that grows at its own
-   *  rates; null while it does. */
+  /** The profile's return source, and why its growth doesn't take it: the choice, when it grows at
+   *  rates of its own; null while it does. */
   returns: z.object({
     source: z.enum(RETURN_SOURCES),
-    unusedBecause: z.enum(["ownRates"]).nullable(),
+    unusedBecause: z.enum(["moneyGuy", "typedRates"]).nullable(),
   }),
 });
 export type ProfileGrowthModel = z.infer<typeof profileGrowthModelSchema>;
 
 /** Output of growthModel.listUnanswered: the profiles with no growth choice, each with what its
- *  Simulation ran on until now (null: a value this version doesn't know), and whether the household
- *  typed growth rates by age, which its plans grew at. */
+ *  Simulation ran on until now (null: a value this version doesn't know) and the choices it can't make
+ *  until their rows are saved; and whether the household typed growth rates by age, which its plans
+ *  grew at. */
 export const unansweredGrowthSchema = z.object({
   profiles: z.array(
     z.object({
       id: zId,
       name: z.string(),
       simulation: glidePathKeySchema.nullable(),
+      needRows: z.array(glidePathKeySchema),
     }),
   ),
   typedRates: z.boolean(),
@@ -181,7 +206,7 @@ export const setReturnSourceInputSchema = z.object({
 });
 
 /** Input of growthModel.setGrowthChoice. Custom is refused unless the profile has valid Custom
- *  rows; saveCustomGlidePath chooses Custom itself. */
+ *  rows, and the typed rates unless one is in effect today; the save of either makes the choice. */
 export const setGrowthChoiceInputSchema = z.object({
   retirementProfileId: zId,
   growthChoice: glidePathKeySchema,
@@ -193,6 +218,21 @@ export const setGrowthChoiceInputSchema = z.object({
 export const saveCustomGlidePathInputSchema = z.object({
   retirementProfileId: zId,
   rows: glidePathRowsSchema,
+  expectedRevision: z.string().optional(),
+});
+
+/** Input of growthModel.saveTypedRates: replaces the household's typed rates and chooses them for
+ *  the profile in one transaction. The server drops a row that repeats the rate before it, and
+ *  refuses rates that leave today's age with none. */
+export const saveTypedRatesInputSchema = z.object({
+  retirementProfileId: zId,
+  rows: z
+    .array(z.object({ age: ageSchema, rate: rateInputSchema }))
+    .min(1)
+    .superRefine((rows, ctx) => {
+      if (new Set(rows.map((r) => r.age)).size !== rows.length)
+        ctx.addIssue({ code: "custom", message: "Two rows share an age" });
+    }),
   expectedRevision: z.string().optional(),
 });
 

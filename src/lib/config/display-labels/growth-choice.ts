@@ -2,29 +2,33 @@
 // the class history they show.
 import type { SimulationPresetKey } from "@/lib/constants";
 import { formatPercent } from "@/lib/utils/percent";
-import { glidePathMixName, pickHasNoMixOfItsOwn } from "./glide-path-names";
+import {
+  glidePathMixName,
+  pickHasNoMixOfItsOwn,
+  SIMULATION_PRESET_LABELS,
+} from "./glide-path-names";
 
 /** A Retirement profile's one growth setting, on its card, its chip and the report. */
 export const GROWTH_CHOICE_NAME = "Growth choice";
 
-/** The rate the plan grows at in its first and last years (fractions, inflation included): one
- *  figure when it holds, both when a mix moves it with age. */
+/** The rate the plan grows at over its years (fractions, inflation included): one figure when it
+ *  holds, the first and last years' when it moves with age. */
 export const growthRateText = (
   first: { year: number; rate: number },
-  last: { year: number; rate: number },
+  later: readonly { year: number; rate: number }[],
 ) => {
-  const [from, to] = [
-    formatPercent(first.rate, 1),
-    formatPercent(last.rate, 1),
-  ];
-  return `${from === to ? `${from} every year` : `${from} in ${first.year}, ${to} by ${last.year}`}, inflation included`;
+  const from = formatPercent(first.rate, 1);
+  const last = later.at(-1) ?? first;
+  const holds = later.every((y) => formatPercent(y.rate, 1) === from);
+  return `${holds ? `${from} every year` : `${from} in ${first.year}, ${formatPercent(last.rate, 1)} by ${last.year}`}, inflation included`;
 };
 
 /** A profile's growth choice by name while the household hasn't made it. */
 export const NO_GROWTH_CHOICE_LABEL = "Not chosen yet";
 
-/** The link to where the choice is made. */
+/** The links to where the choice is made, and to where its rates are typed. */
 export const CHOOSE_GROWTH = "Choose what it grows at";
+export const TYPE_RATES = "Type your rates";
 
 /** The question a profile with no growth choice asks. `before`: what its Simulation ran on until
  *  now (null: a value this version doesn't know), and whether the household typed growth rates. */
@@ -41,7 +45,6 @@ export const GROWTH_QUESTION = {
         ? "."
         : `, and its Simulation ran on ${pickHasNoMixOfItsOwn(before.simulation.key) ? "" : "the "}${glidePathMixName(before.simulation.name, before.simulation.key)}.`,
     ].join(""),
-  typedRates:
-    "Growth rates typed by age are no longer used. To set your own growth, choose a mix, then type your own asset class returns in Simulation Assumptions.",
+  typedRates: `The growth rates you typed are kept. To go on growing at them, choose ${SIMULATION_PRESET_LABELS.typedRates}: the Simulation then uses them too.`,
   cantChoose: "An admin can choose.",
 } as const;

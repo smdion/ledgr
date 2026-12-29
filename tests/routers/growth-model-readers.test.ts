@@ -254,7 +254,7 @@ describe("a profile's glide path reaches the readers of its mix", () => {
     choose("default");
   });
 
-  const choose = (growthChoice: "default" | "moneyGuy") =>
+  const choose = (growthChoice: "default" | "moneyGuy" | "typedRates") =>
     db
       .update(schema.retirementProfiles)
       .set({ growthChoice })
@@ -335,6 +335,79 @@ describe("a profile's glide path reaches the readers of its mix", () => {
     });
   });
 
+  /** Invented rates: 7% until 65, 5% until 80, then 4% for good. */
+  const TYPED: [age: number, rate: string][] = [
+    [0, "0.07"],
+    [65, "0.05"],
+    [80, "0.04"],
+  ];
+  const typeRates = (rows: [age: number, rate: string][]) => {
+    db.delete(schema.returnRateTable).run();
+    if (rows.length > 0)
+      db.insert(schema.returnRateTable)
+        .values(rows.map(([age, rateOfReturn]) => ({ age, rateOfReturn })))
+        .run();
+  };
+
+  describe("on the rates typed by age", () => {
+    afterEach(() => {
+      typeRates([]);
+      choose("default");
+    });
+
+    it("the plan and the Simulation grow at the rate for each age, on Balanced's mix", async () => {
+      const balanced = await simulate(moderateProfile);
+      typeRates(TYPED);
+      choose("typedRates");
+      const inputs = (await simulate(moderateProfile)).simulationInputs!;
+      expect(inputs.blendedMedianRate).toBeCloseTo(0.07, 5);
+      expect(inputs.glidePath).toEqual(balanced.simulationInputs!.glidePath);
+      const { growthModel, baseEngineInput } = await payloadOf(moderateProfile);
+      expect(baseEngineInput.returnRates).toEqual([
+        { label: "Age 0", rate: 0.07 },
+        { label: "Age 65", rate: 0.05 },
+        { label: "Age 80", rate: 0.04 },
+      ]);
+      expect(centreRatesFor(growthModel)(baseEngineInput)).toEqual(
+        baseEngineInput.returnRates,
+      );
+    });
+
+    it("each year grows at the rate typed for its age, the last one at every age after it", async () => {
+      typeRates(TYPED);
+      choose("typedRates");
+      const plan = (await project(moderateProfile)).result!.projectionByYear;
+      const rateFor = (age: number) =>
+        age < 65 ? 0.07 : age < 80 ? 0.05 : 0.04;
+      for (const year of plan)
+        expect(year.annualizedReturnRate, `age ${year.age}`).toBeCloseTo(
+          rateFor(year.age),
+          9,
+        );
+      expect(plan.at(-1)!.age).toBeGreaterThan(80);
+    });
+
+    it("with none typed, or none for today's age, neither runs and both ask for one", async () => {
+      choose("typedRates");
+      for (const rows of [[], [[70, "0.05"]]] as [number, string][][]) {
+        typeRates(rows);
+        expect(await project(moderateProfile)).toEqual({
+          result: null,
+          notConfigured: "no_typed_rates",
+        });
+        expect((await simulate(moderateProfile)).result).toBeNull();
+      }
+    });
+
+    it("past years' ranges centre on the rate typed for each age", async () => {
+      typeRates([[30, "0.07"]]);
+      choose("typedRates");
+      expect(
+        pastYearRates(await loadGrowthModel(rawDb, moderateProfile, 60), 40),
+      ).toEqual([{ label: "Age 30", rate: 0.07 }]);
+    });
+  });
+
   it("each profile's returns: Vanguard's forecast above inflation on its own profile only; Money Guy keeps history", async () => {
     const setProfile = (values: {
       growthChoice?: "default" | "moneyGuy";
@@ -376,13 +449,14 @@ describe("a profile's glide path reaches the readers of its mix", () => {
 
   // "Swings at zero" is every asset class at 0% volatility and inflation at 0% spread, saved as the
   // household saves them, so the plan's rates and the draws both come from classes that don't swing.
-  it("with the swings at zero, every Simulation run is the plan to the cent, on a mix and on Money Guy", async () => {
+  it("with the swings at zero, every Simulation run is the plan to the cent, on a mix, on Money Guy and on rates typed by age", async () => {
     db.update(schema.assetClassParams).set({ stdDev: "0" }).run();
     db.insert(schema.appSettings)
       .values({ key: "mc_inflation_overrides", value: { stdDev: 0 } })
       .run();
     const cents = (amount: number) => Math.round(amount * 100);
-    for (const growthChoice of ["default", "moneyGuy"] as const) {
+    typeRates(TYPED);
+    for (const growthChoice of ["default", "moneyGuy", "typedRates"] as const) {
       choose(growthChoice);
       const plan = (await project(moderateProfile)).result!.projectionByYear;
       const bands = (await simulate(moderateProfile)).result!.percentileBands;
