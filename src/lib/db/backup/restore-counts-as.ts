@@ -29,14 +29,15 @@ const FORMER_RANGES: readonly (readonly [name: string, kind: CountsAs])[] = [
   ["House Upkeep", "housing"],
 ];
 
-/** The default list, with water and education where Ramsey has them. */
+/** The default list, with water and education where Ramsey has them. The starter budget's "Not in
+ *  Emergency Fund" isn't on it: that category mixes giving with saving, so its lines stay unsorted. */
 const DEFAULT_MAPPING: Readonly<Record<string, readonly string[]>> = {
   Housing: ["Housing"],
   Food: ["Food"],
   Transportation: ["Transportation"],
   Utilities: ["Utilities", "Water/Sewer"],
   Insurance: ["Insurance"],
-  Savings: ["Savings", "Not in Emergency Fund", "Retirement", "Contributions"],
+  Savings: ["Savings", "Retirement", "Contributions"],
   Personal: ["Personal", "Personal Care", "Education"],
   Recreation: ["Fun Money", "Recreation", "Travel"],
   Giving: ["Giving"],

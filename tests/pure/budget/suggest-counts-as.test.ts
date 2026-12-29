@@ -18,6 +18,9 @@ describe("[HH-31] suggestCountsAs", () => {
     ["Health insurance", "insurance"],
     ["Pet food", "personal"],
     ["Church", "giving"],
+    // The starter budget's two lines in "Not in Emergency Fund", which an upgrade leaves unsorted.
+    ["Giving", "giving"],
+    ["Investments", "saving"],
     ["Emergency Fund", "saving"],
     ["Dentist", "medical"],
     ["Kids' clothes", "clothing"],

@@ -1,7 +1,8 @@
 /**
  * Invented budget lines for the "Counts as" tag, held by the restore step and the real migrator on
  * SQLite and PostgreSQL to one list. Each `after` is worked by hand from the stored mapping, or from
- * the default list, which has water under Utilities and education under Personal, as Ramsey's form.
+ * the default list, which has water under Utilities and education under Personal, as Ramsey's form,
+ * and leaves out "Not in Emergency Fund", which mixes giving with saving.
  */
 export const CATEGORIES = [
   "Housing",
@@ -20,7 +21,7 @@ const DEFAULTS = {
   "Water/Sewer": "utilities",
   Education: "personal",
   "Fun Money": "recreation",
-  "Not in Emergency Fund": "saving",
+  "Not in Emergency Fund": null,
   "Home base": null,
   Pets: null,
 };
@@ -36,11 +37,11 @@ export const CASES: readonly (readonly [
   ["no saved mapping: the default list", null, DEFAULTS],
   ["a mapping reset to its defaults", "null", DEFAULTS],
   [
-    "a saved mapping, with its own water and education",
+    "a saved mapping, with its own water, education and Not in Emergency Fund",
     JSON.stringify({
       Housing: ["Home base", "Water/Sewer"],
       "House Upkeep": ["House Upkeep"],
-      Savings: ["Education"],
+      Savings: ["Education", "Not in Emergency Fund"],
       Recreation: ["Fun Money"],
     }),
     {
@@ -49,6 +50,7 @@ export const CASES: readonly (readonly [
       "Water/Sewer": "housing",
       "House Upkeep": "housing",
       Education: "saving",
+      "Not in Emergency Fund": "saving",
       "Fun Money": "recreation",
     },
   ],
