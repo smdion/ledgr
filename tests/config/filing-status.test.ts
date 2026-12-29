@@ -5,6 +5,7 @@ import {
   jointTable,
   parseReturnFilingStatus,
   PROJECTION_FILING_STATUSES,
+  householdCouple,
   spousePair,
   survivorTable,
   type ReturnPerson,
@@ -95,6 +96,15 @@ describe("filing status", () => {
       ])
         expect(pair("MFJ", people)).toEqual([younger, older]);
     }
+  });
+
+  it("finds the same couple whatever the filing status, and one person alone", () => {
+    const child: ReturnPerson = { id: 3, birthYear: 2015 };
+    const couple = (people: readonly ReturnPerson[]) =>
+      householdCouple(people, (p) => p);
+    expect(couple([child, younger, older])).toEqual([younger, older]);
+    expect(couple([younger])).toEqual([younger]);
+    expect(couple([])).toEqual([]);
   });
 
   it("never takes someone with no birth year as the spouse while another is listed", () => {

@@ -234,7 +234,8 @@ export type ProjectionInput = {
   irmaaAwareRothConversions?: boolean;
   /** The household's people, one person included; EnginePerson says each field. */
   people: EnginePerson[];
-  /** Per-person birth years (IRMAA when ANY is ≥65); without them, ages come from `currentAge`. */
+  /** The birth years of the people the plan is for (`planPeople`), some or all of `people`: VPW
+   *  reads the youngest. Without them, ages come from `currentAge`. */
   perPersonBirthYears?: number[];
   /** The Retirement budget (today's $): spending resets to it, inflated, at retirement. */
   decumulationAnnualExpenses: number;

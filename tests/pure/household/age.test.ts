@@ -4,6 +4,7 @@ import {
   ageOnDate,
   countReachingAgeRule,
   householdAverageAge,
+  isAdult,
   reachesAgeRule,
 } from "@/lib/pure/household/age";
 
@@ -32,6 +33,13 @@ describe("countReachingAgeRule", () => {
   it("without birth years, the representative age stands for one person", () => {
     expect(countReachingAgeRule(undefined, 65, "taxAge65", 2026)).toBe(1);
     expect(countReachingAgeRule([], 64, "taxAge65", 2026)).toBe(0);
+  });
+});
+
+describe("isAdult", () => {
+  it("counts from the year someone turns 18", () => {
+    expect(isAdult(2008, 2026)).toBe(true);
+    expect(isAdult(2009, 2026)).toBe(false);
   });
 });
 

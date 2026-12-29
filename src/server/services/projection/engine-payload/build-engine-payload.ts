@@ -169,12 +169,18 @@ export async function buildEnginePayload(
     currentYear,
   );
 
+  const heldJobs = plannedJobs(patchedJobs, opts.asOf);
   const {
     perPersonSettings: typedSettings,
     enginePeople,
     notes,
     householdPerson,
-  } = perPersonSettingsFor(people, profileRows, opts);
+  } = perPersonSettingsFor(people, profileRows, {
+    status: thisYearFiling.status,
+    jobs: heldJobs,
+    year: currentYear,
+    retirementAgeDelta: opts.retirementAgeDelta,
+  });
   const { budgetProfileSummaries } = await budgetSummaries(
     allBudgetProfiles,
     allBudgetItems,
@@ -184,10 +190,7 @@ export async function buildEnginePayload(
 
   // The jobs the plan pays, each between its own dates, read against today (the balances are the
   // snapshot's), and the ones that are each person's pay today.
-  const planned = withLastDays(
-    plannedJobs(patchedJobs, opts.asOf),
-    typedSettings,
-  );
+  const planned = withLastDays(heldJobs, typedSettings);
   const perPersonSettings = typedSettings.map((person) => ({
     ...person,
     stopsWorkingYear: stopsWorkingYear(person, planned),
@@ -340,9 +343,9 @@ export async function buildEnginePayload(
   // The plan's own status, QSS included (`filingStatus` files those years as Single).
   const { projection: notCovered } = returnCoverage(
     profileStatus ?? thisYearFiling.status,
-    enginePeople.map((p) => ({
+    perPersonSettings.map((p) => ({
       birthYear: p.birthYear,
-      isPrimary: p.personId === primaryPerson.id,
+      isPrimary: p.isPrimary,
       hasPay: plannedSalaries.some(
         (s) => s.job.personId === p.personId && s.totalComp > 0,
       ),
@@ -586,9 +589,10 @@ export async function buildEnginePayload(
       ? toNumber(settings.spendingRaise)
       : undefined,
     returnRates: growth.rates,
-    // The household person's; with 2+ people the engine reads socialSecurityEntries instead.
+    // The primary person's, always in the plan; with 2+ people in it the engine reads
+    // socialSecurityEntries instead.
     socialSecurityAnnual: socialSecurity.find(
-      (e) => e.personId === profileRows.household.personId,
+      (e) => e.personId === primaryPerson.id,
     )!.annualAmount,
     ssStartAge: householdPerson.ssStartAge,
     // Two or more people, whoever earns: one person's SS goes through socialSecurityAnnual.
@@ -603,7 +607,7 @@ export async function buildEnginePayload(
     primaryPersonId: primaryPerson.id,
     ...(returnFilerId !== null && { returnFilerPersonId: returnFilerId }),
     people: enginePeople,
-    perPersonBirthYears: enginePeople.map((p) => p.birthYear),
+    perPersonBirthYears: perPersonSettings.map((p) => p.birthYear),
     stockShareByAge:
       stockShareByAge(
         growthModel.mix,

@@ -40,6 +40,9 @@ export type W4FilingStatus = (typeof W4_FILING_STATUS_VALUES)[number] & {
 export type FilingStatusRules = {
   /** People on the return: one, or both spouses on a joint return. */
   readonly peopleOnReturn: 1 | 2;
+  /** Filed by someone with no spouse who keeps a home for a dependent (IRC 2(a), 2(b)): another
+   *  adult listed is that dependent, such as a child in college, not a partner. */
+  readonly keepsHomeForDependent: boolean;
   /** Position in every list of return statuses (pickers). */
   readonly order: number;
   /** The tax-table row for the rules the statute writes "joint return or surviving spouse":
@@ -61,6 +64,7 @@ export const FILING_STATUS_RULES: Readonly<
 > = {
   MFJ: {
     peopleOnReturn: 2,
+    keepsHomeForDependent: false,
     order: 0,
     survivorRow: "MFJ",
     jointRow: "MFJ",
@@ -69,6 +73,7 @@ export const FILING_STATUS_RULES: Readonly<
   },
   Single: {
     peopleOnReturn: 1,
+    keepsHomeForDependent: false,
     order: 1,
     survivorRow: "Single",
     jointRow: "Single",
@@ -77,6 +82,7 @@ export const FILING_STATUS_RULES: Readonly<
   },
   HOH: {
     peopleOnReturn: 1,
+    keepsHomeForDependent: true,
     order: 2,
     survivorRow: "HOH",
     jointRow: "HOH",
@@ -86,6 +92,7 @@ export const FILING_STATUS_RULES: Readonly<
   // Qualifying surviving spouse: one person on the return (IRC 2(a)).
   QSS: {
     peopleOnReturn: 1,
+    keepsHomeForDependent: true,
     order: 3,
     survivorRow: "MFJ",
     jointRow: "Single",
@@ -151,17 +158,15 @@ export type ReturnPerson = {
   readonly isPrimary?: boolean | undefined;
 };
 
-/** The two spouses on a joint return, in `people`'s order: the primary person, and whoever is
- *  nearest their age. A parent or a child listed too is a generation away, so they are never the
- *  spouse. null on a one-person return, and with fewer than two people. */
-export function spousePair<P>(
-  status: ReturnFilingStatus | null | undefined,
+/** The household's couple, in `people`'s order: the primary person, and whoever is nearest their
+ *  age. A parent or a child listed beside a partner is a generation away, so they aren't taken for
+ *  the partner. One person alone is just them. */
+export function householdCouple<P>(
   people: readonly P[],
   read: (p: P) => Omit<ReturnPerson, "id">,
-): readonly [P, P] | null {
-  if (status == null || filingRules(status).peopleOnReturn !== 2) return null;
+): P[] {
   const primary = people.find((p) => read(p).isPrimary) ?? people[0];
-  if (primary === undefined) return null;
+  if (primary === undefined) return [];
   const primaryYear = read(primary).birthYear;
   const yearsApart = (p: P) => {
     const { birthYear } = read(p);
@@ -169,10 +174,21 @@ export function spousePair<P>(
       ? Number.MAX_SAFE_INTEGER
       : Math.abs(birthYear - primaryYear);
   };
-  const [spouse] = people
+  const [partner] = people
     .filter((p) => p !== primary)
     .toSorted((a, b) => yearsApart(a) - yearsApart(b));
-  const [a, b] = people.filter((p) => p === primary || p === spouse);
+  return people.filter((p) => p === primary || p === partner);
+}
+
+/** The two spouses on a joint return: the household's couple. null on a one-person return, and
+ *  with fewer than two people. */
+export function spousePair<P>(
+  status: ReturnFilingStatus | null | undefined,
+  people: readonly P[],
+  read: (p: P) => Omit<ReturnPerson, "id">,
+): readonly [P, P] | null {
+  if (status == null || filingRules(status).peopleOnReturn !== 2) return null;
+  const [a, b] = householdCouple(people, read);
   return a !== undefined && b !== undefined ? [a, b] : null;
 }
 

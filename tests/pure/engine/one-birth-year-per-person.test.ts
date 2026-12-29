@@ -43,6 +43,20 @@ const couple = (overrides: Partial<ProjectionInput> = {}) =>
   );
 
 describe("one birth year per person", () => {
+  it("takes the years of some of the people: a listed child isn't in the plan", () => {
+    const input = couple();
+    const child = {
+      personId: 3,
+      birthYear: 2015,
+      birthMonth: 6,
+      medicarePartD: true,
+    };
+    const listed = { ...input, people: [...input.people, child] };
+    expect(calculateProjection(listed).projectionByYear).toEqual(
+      calculateProjection(input).projectionByYear,
+    );
+  });
+
   it("an account's owner is gated on their age in people, whatever the account says", () => {
     const input = couple();
     const stated = {

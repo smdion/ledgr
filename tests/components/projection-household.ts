@@ -150,6 +150,13 @@ export function engineDataFor(
     result: wordedRun(result),
     combinedSalary: 160000,
     people,
+    perPersonSettings: people.map((p) => ({
+      personId: p.id,
+      name: p.name,
+      birthYear: p.birthYear,
+      isPrimary: p.id === 1,
+      salaryAnnualIncrease: "0.02",
+    })),
     realDefaults: {},
     dbSalaryOverrides: [],
     dbBudgetOverrides: [],

@@ -11,10 +11,7 @@ import type {
   ProjectionNotCovered,
   ReturnNotCovered,
 } from "@/lib/config/plan-exclusions";
-
-/** From the year someone turns this age they count as an adult; anyone younger is a child, who
- *  can be listed in People without making the household one Ledgr doesn't cover. */
-const ADULT_AGE = 18;
+import { isAdult } from "@/lib/pure/household/age";
 
 type CoveragePerson = Pick<ReturnPerson, "isPrimary"> & {
   birthYear: number;
@@ -37,7 +34,7 @@ export function returnCoverage(
   people: readonly CoveragePerson[],
   year: number,
 ): ReturnCoverage {
-  const adults = people.filter((p) => year - p.birthYear >= ADULT_AGE);
+  const adults = people.filter((p) => isAdult(p.birthYear, year));
   const notCovered = whyNotCovered(status, people, adults);
   const twoRetired =
     status !== null &&

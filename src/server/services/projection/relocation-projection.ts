@@ -303,6 +303,11 @@ export async function computeRelocationFiProjection(
     earliestRelocateYear,
     recommendedPortfolioToRelocate,
     ...move,
+    /** Whose ages a plan year names. */
+    people: currentPayload.perPersonSettings.map((p) => ({
+      name: p.name,
+      birthYear: p.birthYear,
+    })),
     notes: [...setup, ...typed.notes],
     reasons: [...typed.reasons, ...resolved.reasons, ...leftOut, ...moved],
   };

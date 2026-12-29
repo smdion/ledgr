@@ -159,7 +159,10 @@ export function TaxOptimizationContent() {
               conversionsOn={meta.settings.enableRothConversions}
             />
           ) : (
-            <WithdrawalComparison selection={selection} people={meta.people} />
+            <WithdrawalComparison
+              selection={selection}
+              people={meta.perPersonSettings}
+            />
           )}
         </div>
       </div>
