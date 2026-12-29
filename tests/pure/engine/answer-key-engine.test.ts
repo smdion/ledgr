@@ -34,6 +34,7 @@
  * - S1, E8 (the server's spec-to-account match and cap pass), T4 and T6
  *   (the Retirement budget in the payload): `tests/server/services/projection/engine-payload/answer-key-payload.test.ts`.
  * - The ledgers H1–H7 and E3: `answer-key-ledgers.test.ts`.
+ * Not covered, so not written: HW-H6-pension (a pension).
  */
 import { describe, expect, it } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
@@ -300,10 +301,6 @@ describe("answer key: RMDs and taxable Social Security (hand worksheet H6)", () 
       GROSS_UP,
     );
   });
-
-  it.todo(
-    `engine/HW-H6-pension: blocked on v0.11 Tax "No income beyond portfolio and SS" (no pension input; +24,000 taxable pension, tax 6,443.95)`,
-  );
 });
 
 describe("answer key: NIIT funded before RMD money is reinvested (verdict E6)", () => {

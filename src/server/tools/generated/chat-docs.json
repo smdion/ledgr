@@ -193,7 +193,7 @@
         "computes": "Extra standard deduction at 65+",
         "authority": "IRC § 63(f); Rev. Proc. 2025-32, Rev. Proc. 2026-35 § 3.15(3)",
         "status": "Verified",
-        "tests": "7 test cases worked out by hand pass. 1 more is known to fail today.",
+        "tests": "11 test cases worked out by hand pass. 1 more is known to fail today.",
         "gaps": "Only the people on the return count toward its 65+ figures. A joint return of three or more people with no spouse pair chosen counts nobody, which understates. A one-person return counts its filer, chosen in Settings → People, else the primary person. With no known filing status, everyone in the household counts, which overstates. The 65 test reads the birth year, not the full date. No blindness add-on: no input asks for it"
       },
       {
@@ -670,7 +670,7 @@
         "computes": "HSA limit: self-only or family, shared by the joint return's spouses",
         "authority": "IRC § 223(b)(2), (b)(5), (b)(8); Pub 969 (2025); Rev. Proc. 2025-19, Rev. Proc. 2026-24",
         "status": "Verified",
-        "tests": "16 test cases worked out by hand pass.",
+        "tests": "18 test cases worked out by hand pass.",
         "gaps": "Covered months come from the HSA jobs' dates: COBRA or a spouse's coverage after a job ends isn't known, nor the testing period after a last-month year. A spouse whose HSA job ends before Dec 1 isn't held to their own months' share of the family limit (§ 223(b)(5)), and an ended job's HSA money over the limit on its own is held to that spouse's own base and catch-up"
       },
       {
@@ -679,7 +679,7 @@
         "computes": "HSA catch-up at 55, on each spouse's own rows",
         "authority": "IRC § 223(b)(3); Pub 969 (2025)",
         "status": "Verified",
-        "tests": "7 test cases worked out by hand pass.",
+        "tests": "10 test cases worked out by hand pass.",
         "gaps": "none known"
       },
       {
@@ -1849,7 +1849,7 @@
         "computes": "Today's dollars, per trial",
         "authority": "Arithmetic (deflate by the trial's own price index at the figure's date: a balance at its year's close, a flow at its year)",
         "status": "Arithmetic",
-        "tests": "4 test cases worked out by hand pass.",
+        "tests": "5 test cases worked out by hand pass.",
         "gaps": "None"
       },
       {
@@ -1885,7 +1885,7 @@
         "computes": "Return and volatility shown for the mix, and the fixed-return line",
         "authority": "Arithmetic: the shown figures are the trials' own mean and deviation at today's age. The holdings' expected return compounds at the mix's median rate, the log-normal median of those moments. The Simulation's fixed-return line always runs at the household's growth rate table (SIM-31); centred (SIM-28, the household's setting) the shown figures are the mix's moments moved to the table's level. The Investments holdings' expected return is the median rate of the classes the active profile's Simulation draws from, weighted by the money in each class, with the plan's inflation on top; never the table. With no plan it has none",
         "status": "Arithmetic",
-        "tests": "2 test cases worked out by hand pass.",
+        "tests": "3 test cases worked out by hand pass.",
         "gaps": "Fund fees (expense ratios) are not taken off growth: the returns are before fees. The Retirement page's \"doesn't include\" list says so"
       },
       {
@@ -2650,7 +2650,7 @@
         "computes": "A finalized year's recorded FI target and progress",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
+        "tests": "1 test case worked out by hand passes.",
         "gaps": "Finalize records today's HH-26 target in whole cents, with the FI target spending it covered. It reads both from the FI basis Net Worth's live row reads, before its transaction. In Retirement budget mode it records that target and mode. With no projection to read the Retirement budget, it records Today's Budget's target and mode, as Net Worth shows. A Retirement budget read with issues records its target; the issues' notes are not kept. With no Retirement Profile it records Today's Budget over the default rate. It records from the active Budget Profile's active column, so a Budget the page picks moves only the live row and rows with no record. The year-end history reads a recorded pair for each year before the as-of year: its target and progress. No target beside Retirement budget reads as a recorded fact: Social Security covered that year. A year finalized before the pair was recorded holds neither and shows today's target, marked not recorded. Any other row holding one of the two reads the same way. The as-of year shows today's target, finalized or not. A recorded row keeps today's yearly expenses and FI rate beside its recorded target"
       },
       {
@@ -3399,7 +3399,7 @@
       "heading": "Tested against outside sources",
       "text": [
         "- 97 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 89 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 696 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
+        "- 89 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 705 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },
@@ -3408,13 +3408,13 @@
       "text": [
         "- 152 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 43 more are plain arithmetic on the other figures, such as a total.",
-        "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 633 pass and 6 are known to fail today."
+        "- 109 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 636 pass and 6 are known to fail today."
       ]
     },
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 89 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 88 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },

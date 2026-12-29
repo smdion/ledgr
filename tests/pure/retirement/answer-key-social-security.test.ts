@@ -28,6 +28,13 @@
  * ages are months from birth (62 = 744, 67 = 804, 70 = 840). The engine
  * claims in whole years, so S2's 59 months are reached only through the
  * multiplier (verdict U4).
+ *
+ * Not covered, so not written:
+ * - A survivor who claims before full retirement age, or whose partner died
+ *   before claiming or claimed early (the 82.5% floor): P16, P19, S23–S27.
+ *   The switch for a partner's death keeps the larger benefit, no more.
+ * - The earnings test: P20, P27, P28, S29–S39.
+ * - The five-year Roth clocks: P11. After-tax money in a Traditional IRA: P12.
  */
 import { describe, expect, it } from "vitest";
 import { cents } from "../../fixtures/answer-key";
@@ -598,49 +605,28 @@ describe("answer key: the claiming-age sweep", () => {
   });
 });
 
-// ── Blocked, with an item that unblocks them ────────────────────────────
+// ── A partner's death: decided, not built yet ───────────────────────────
 
-describe("answer key: Social Security cases blocked on a feature", () => {
-  // Inputs and figures for each are in the spec's § 14.1 and § 14.7.
-  // Survivor benefits (SV-1 to SV-9; decision E2):
-  const SURVIVOR =
-    'v0.11 Retirement rules "Add: survivor benefit and first death"';
-  it.todo(`ret/P16: blocked on ${SURVIVOR} (survivor benefit)`);
-  it.todo(`ret/P19: blocked on ${SURVIVOR} (survivor benefit)`);
-  it.todo(`ret/S22: blocked on ${SURVIVOR} (survivor benefit)`);
-  it.todo(`ret/S23: blocked on ${SURVIVOR} (survivor benefit)`);
-  it.todo(`ret/S24: blocked on ${SURVIVOR} (survivor benefit)`);
-  it.todo(`ret/S25: blocked on ${SURVIVOR} (survivor benefit)`);
-  it.todo(`ret/S26: blocked on ${SURVIVOR} (survivor benefit)`);
-  it.todo(`ret/S27: blocked on ${SURVIVOR} (survivor benefit)`);
-  it.todo(`ret/S28: blocked on ${SURVIVOR} (survivor benefit)`);
-
-  // The earnings test (ET-1 to ET-9; decision E5), in the same item:
-  const EARNINGS_TEST = `${SURVIVOR} (earnings test, decision E5)`;
-  it.todo(`ret/P20: blocked on ${EARNINGS_TEST}`);
-  it.todo(`ret/S29: blocked on ${EARNINGS_TEST}`);
-  it.todo(`ret/S30: blocked on ${EARNINGS_TEST}`);
-  it.todo(`ret/S31: blocked on ${EARNINGS_TEST}`);
-  it.todo(`ret/S32: blocked on ${EARNINGS_TEST}`);
-  it.todo(`ret/S33: blocked on ${EARNINGS_TEST}`);
-  it.todo(`ret/S34: blocked on ${EARNINGS_TEST}`);
-  it.todo(`ret/S35: blocked on ${EARNINGS_TEST}`);
-  it.todo(`ret/S36: blocked on ${EARNINGS_TEST}`);
-  it.todo(`ret/S37: blocked on ${EARNINGS_TEST}`);
-  it.todo(`ret/S38: blocked on ${EARNINGS_TEST}`);
-  it.todo(`ret/S39: blocked on ${EARNINGS_TEST}`);
-  // P27, P28 (SSA27): the 2027 exempt amounts, 670 × 72,800.33 ÷
-  // 22,935.42 = 2,126.68 → 2,130 a month (25,560 a year) and 2,500 ×
-  // 72,800.33 ÷ 32,154.82 = 5,660.14 → 5,660 (67,920), rounded to the
-  // nearest 10 (42 USC 403(f)(8)(B)). They also need 2027's tax data.
-  it.todo(`ret/P27: blocked on ${EARNINGS_TEST} and 2027 tax data`);
-  it.todo(`ret/P28: blocked on ${EARNINGS_TEST} and 2027 tax data`);
-
-  // P11 (Pub 590-B p.35): a Roth contribution's clock starts January 1 of
-  // its tax year (ROTH-5), which needs K-F's five-year clock. P12 (Pub
-  // 590-B pp.16-17, Rose): IRA pro rata, which needs IRA basis.
+// docs/DECISIONS.md: one switch; the survivor files Single and keeps the
+// larger benefit. The years and the RMD below come from the law cited on
+// each case. Each figure is worked, so the build starts from these.
+describe("answer key: a partner's death, waiting for its switch", () => {
+  // 42 USC 402(e)(2)(A); 20 CFR 404.338: the survivor's benefit is what the
+  // worker was paid. PIA 2,000 claimed at 70 (24% more): 2,480 a month.
+  it.todo("ret/S22: the worker claimed at 70 and dies: 2,480 a month");
+  // 20 CFR 404.407(b): one top-up to the larger, never both (3,680).
   it.todo(
-    'ret/P11: blocked on v0.11 Retirement rules "Retirement rules the skeptic confirmed" (K-F)',
+    "ret/S28: benefits of 2,480 and 1,200, the first ends: 2,480 a month",
   );
-  it.todo('ret/P12: blocked on v0.11 Retirement rules "No IRA basis input"');
+  // The smaller payment ends: 3,000 falls to 2,000.
+  it.todo(
+    "ret/D5: benefits of 2,000 and 1,000, one dies: 2,000 a month, 1,000 less",
+  );
+  // IRC 6013(a), 2(a): the year of death is still a joint return.
+  it.todo("ret/D1: both 72, one dies in 2026: MFJ in 2026, Single from 2027");
+  // Reg. 1.408-8(c)(1)(i), (c)(3): the year's own RMD is still taken, then
+  // the survivor's age sets the next (born 1956: 73 in 2029).
+  it.todo(
+    "ret/D3: the owner, 78, dies in 2026 owing a 15,000 RMD; the survivor, born 1956, takes it in 2026 and has none of their own until 2029",
+  );
 });
