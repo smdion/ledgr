@@ -12,6 +12,7 @@ import {
 import type { ContributionResolutionStatus } from "@/lib/config/contribution-resolution-labels";
 
 type Item = SyncLinkedItem & {
+  contributionAccountId: number | null;
   contribStatus?: ContributionResolutionStatus[] | null;
 };
 
@@ -25,6 +26,7 @@ const item = (
   amounts: JSON.parse(stored) as number[],
   apiCategoryId: `cat-${subcategory}`,
   apiSyncDirection,
+  contributionAccountId: null,
   ...extra,
 });
 
