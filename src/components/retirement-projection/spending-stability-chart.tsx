@@ -183,9 +183,9 @@ export function SpendingStabilityChart({ state }: { state: ProjectionState }) {
           <>
             {" "}
             {strategyCfg.label + "’s"} own guardrail mechanism needs real return
-            volatility to trigger, so the deterministic bars are hidden here by
+            swings to trigger, so the deterministic bars are hidden here by
             default (they&apos;d just be a flat, uneventful line) — look at the
-            Confidence Band below for where the real variation actually shows
+            range of outcomes below for where the real variation actually shows
             up, or switch {CHART_LENSES.fixedReturn} to On above to see them
             anyway.
           </>
@@ -195,8 +195,8 @@ export function SpendingStabilityChart({ state }: { state: ProjectionState }) {
             {" "}
             The orange <strong>Breached floor</strong> line is the % of
             simulated futures whose spending fell below the {STABILITY_FLOOR}{" "}
-            Floor THAT year — it can spike even in years where the Confidence
-            Band above looks flat, since a deviation affecting only a small
+            Floor THAT year — it can spike even in years where the range of
+            outcomes above looks flat, since a deviation affecting only a small
             slice of simulations doesn&apos;t move the middle percentiles.
           </>
         )}
@@ -280,7 +280,7 @@ export function SpendingStabilityChart({ state }: { state: ProjectionState }) {
                   )}
                   {d.mc_lo !== undefined && (
                     <div className="flex justify-between gap-4">
-                      <span className="text-muted">Confidence band:</span>
+                      <span className="text-muted">Range of outcomes:</span>
                       <span className="text-faint">
                         {formatPercent(d.mc_lo / 100, 1)} –{" "}
                         {formatPercent(d.mc_hi! / 100, 1)}
@@ -375,7 +375,7 @@ export function SpendingStabilityChart({ state }: { state: ProjectionState }) {
                 type="monotone"
                 dataKey="mc_25_75"
                 stackId="mc"
-                name="Confidence band"
+                name="Range of outcomes"
                 fill={c.simulationBandMiddle}
                 fillOpacity={0.2}
                 stroke="none"

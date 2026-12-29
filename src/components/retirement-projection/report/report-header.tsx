@@ -30,7 +30,7 @@ export function ReportFooter({ generatedAt }: { generatedAt: Date }) {
       <Disclaimer />
       <p>
         The risk analysis in this report is based on a simulation of many
-        possible sequences of market returns, using the return and volatility
+        possible sequences of market returns, using the return and swing
         assumptions shown in the assumptions section. Past performance does not
         guarantee future results, and actual outcomes will differ from every
         scenario this report tested.

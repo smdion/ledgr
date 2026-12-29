@@ -48,7 +48,7 @@ export function MethodologyContent() {
           For example, a 90% success rate means 9 out of 10 simulated futures
           sustained the planned spending. It does <em>not</em> guarantee a 90%
           chance of success in real life — it reflects the model&apos;s
-          assumptions about returns, volatility, and inflation.
+          assumptions about returns, swings and inflation.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">

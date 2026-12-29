@@ -81,7 +81,7 @@ export function AssetClassTable({
           <div className="text-caption text-faint grid grid-cols-[1fr_80px_80px] gap-1 px-0.5 font-medium">
             <span>Asset Class</span>
             <span className="text-center">Return % above inflation</span>
-            <span className="text-center">Vol %</span>
+            <span className="text-center">Swing %</span>
           </div>
           {inputs.assetClasses.map((ac) => (
             <div
@@ -98,7 +98,7 @@ export function AssetClassTable({
                 }
               />
               <DraftPercentInput
-                label={`${ac.name} Vol %`}
+                label={`${ac.name} Swing %`}
                 draft={draftVols[ac.id]}
                 rate={ac.stdDev}
                 onType={(text) =>

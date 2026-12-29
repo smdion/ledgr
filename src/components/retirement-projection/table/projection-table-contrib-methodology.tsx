@@ -125,7 +125,6 @@ export function ContributionMethodologySection({
               <div className="rounded-lg border border-green-100 bg-green-50/50 p-3 text-xs">
                 <h5 className="text-secondary mb-1.5 font-medium uppercase">
                   Why Trust These Numbers?
-                  <HelpTip text={METHODOLOGY_TIPS.validation} />
                 </h5>
                 <p className="text-muted mb-2">
                   Calibrated against the Trinity Study, cFIREsim backtesting,

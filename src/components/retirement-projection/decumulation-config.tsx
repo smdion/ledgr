@@ -323,7 +323,7 @@ export function DecumulationConfig({
             <div className="bg-surface-sunken rounded-lg p-3">
               <SectionHeader
                 title="Withdrawal Splits"
-                help="How to split your total withdrawal across accounts. Values should sum to 100%. If an account has insufficient funds, its shortfall redistributes proportionally."
+                help="How to split your total withdrawal across accounts. If an account has insufficient funds, its shortfall redistributes proportionally."
               />
               <div className="grid grid-cols-4 gap-3">
                 {getAllCategories().map((cat) => (

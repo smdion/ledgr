@@ -39,7 +39,7 @@ describe("ValidationContent", () => {
     );
     expect(
       screen.getByText(
-        "Ledgr's market-history volatility for US Bonds (8.8%), TIPS (8.2%) and Cash (2.5%) is above the published range.",
+        "Ledgr's market-history swing for US Bonds (8.8%), TIPS (8.2%) and Cash (2.5%) is above the published range.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryAllByText(/^Ledgr's market-history/)).toHaveLength(1);

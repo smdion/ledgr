@@ -7,11 +7,11 @@ export function ReturnSamplingText() {
     <>
       <p>
         Annual returns are sampled from a multivariate log-normal distribution.
-        Each asset class has a compounded return and a volatility. The draws use
-        the yearly average that compounds at that return. Returns are correlated
-        using Cholesky decomposition of the asset class correlation matrix —
-        when US equities drop, international equities tend to drop too, while US
-        bonds move mostly on their own, as they have since 1961.
+        Each asset class has a compounded return and a yearly swing. The draws
+        use the yearly average that compounds at that return. Returns are
+        correlated using Cholesky decomposition of the asset class correlation
+        matrix — when US equities drop, international equities tend to drop too,
+        while US bonds move mostly on their own, as they have since 1961.
       </p>
       <p>
         By default a typical run compounds at the glide path&apos;s own median

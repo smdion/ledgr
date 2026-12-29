@@ -46,7 +46,7 @@ export function RetirementSetup() {
           <SettingsLink tab="general" section="people" />.
         </p>
       ) : admin ? (
-        <FirstSettingsForm personId={primary.id} />
+        <FirstSettingsForm personId={primary.id} name={primary.name} />
       ) : (
         <p className="text-faint text-sm">An admin can set them up.</p>
       )}
@@ -54,7 +54,13 @@ export function RetirementSetup() {
   );
 }
 
-function FirstSettingsForm({ personId }: { personId: number }) {
+function FirstSettingsForm({
+  personId,
+  name,
+}: {
+  personId: number;
+  name: string;
+}) {
   const [values, setValues] = useState(FIRST_RETIREMENT_VALUES);
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -84,7 +90,11 @@ function FirstSettingsForm({ personId }: { personId: number }) {
         void save();
       }}
     >
-      <FirstRetirementFields values={values} setValues={setValues} />
+      <FirstRetirementFields
+        values={values}
+        setValues={setValues}
+        primaryName={name}
+      />
       <FormError message={problem} />
       <Button
         type="submit"

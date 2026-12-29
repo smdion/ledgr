@@ -21,7 +21,7 @@ export function AssetClassFiguresText() {
             headers={[
               "Asset Class",
               "Market history: a year above inflation, compounded",
-              "Volatility",
+              "Yearly swing",
               "Vanguard: a year above inflation",
               "Vanguard as published, including 2.0% inflation",
               "Vanguard's name for it",

@@ -350,7 +350,7 @@ export function useProjectionDerived(
     for (const cat of getAllCategories()) {
       const accounts = filteredBreakdown[cat];
       if (accounts && accounts.length > 0) {
-        const names = accounts.map((a) => a.name).join(",");
+        const names = accounts.map((a) => a.name).join(", ");
         tips[cat] = `${names}. Hover values for breakdown.`;
       } else {
         const cfg = getAccountTypeConfig(cat);
@@ -395,11 +395,11 @@ export function useProjectionDerived(
     }
     const account: Record<string, string> = {};
     for (const [colKey, names] of Object.entries(byCol)) {
-      account[colKey] = names.join(",");
+      account[colKey] = names.join(", ");
     }
     const taxType: Record<string, string> = {};
     for (const [tt, names] of Object.entries(byTaxType)) {
-      taxType[tt] = names.length > 0 ? names.join(",") : tt;
+      taxType[tt] = names.length > 0 ? names.join(", ") : tt;
     }
     return { account, taxType };
   }, [filteredBreakdown]);

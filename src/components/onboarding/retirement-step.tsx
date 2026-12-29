@@ -10,7 +10,9 @@ export function RetirementStep({
   setRetirement,
   taxDataSync,
   setTaxDataSync,
+  primaryName,
 }: {
+  primaryName: string;
   retirement: FirstRetirementValues;
   setRetirement: (values: FirstRetirementValues) => void;
   taxDataSync: boolean;
@@ -26,7 +28,11 @@ export function RetirementStep({
         </p>
       </div>
       <div className="flex flex-col gap-3">
-        <FirstRetirementFields values={retirement} setValues={setRetirement} />
+        <FirstRetirementFields
+          values={retirement}
+          setValues={setRetirement}
+          primaryName={primaryName}
+        />
       </div>
       <label className="text-secondary flex items-start gap-2 text-left text-sm">
         <Checkbox

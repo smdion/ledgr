@@ -203,7 +203,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
         "Backed by actuarial tables designed for lifetime distribution",
       ],
       weaknesses: [
-        "Spending is volatile year-to-year (directly tied to portfolio balance)",
+        "Spending swings year to year (directly tied to portfolio balance)",
         "Early retirement gap — no RMD guidance before the RMD age, falls back to fixed spending",
         "Rising withdrawal percentages in very old age (10%+ at 95) may exceed needs",
       ],
@@ -405,7 +405,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
         "Simple to understand and implement",
       ],
       weaknesses: [
-        "Income is volatile — a 30% portfolio drop means a ~30% spending cut",
+        "Income swings with the market — a 30% portfolio drop means a ~30% spending cut",
         "The nominal floor erodes in real terms over time",
         "Spending follows the balance, so a weak market can leave it short of your Retirement budget",
       ],
@@ -420,7 +420,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     ...WITHDRAWAL_STRATEGY_NAMES.endowment,
     shortLabel: "Endow.",
     description:
-      "Fixed percentage of N-year rolling average balance — smooths volatility like an endowment fund",
+      "Fixed percentage of N-year rolling average balance — smooths swings like an endowment fund",
     morningstarRef: "Method 6",
     spendingRule: { yearOne: "own_percent", laterYears: "balance" },
     reactsToVolatility: false,
@@ -454,7 +454,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
         step: 1,
         default: DEFAULT_ENDOWMENT_ROLLING_YEARS,
         tooltip:
-          "Number of years for the rolling average balance calculation. A longer window smooths more volatility at the cost of responsiveness.",
+          "Number of years for the rolling average balance calculation. A longer window smooths bigger swings at the cost of responsiveness.",
         lever: { delta: 0.5, unit: "relative", targets: ["smoothness"] },
       },
       {
@@ -483,7 +483,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     guide: {
       how: "Withdraw {withdrawalPercent} of the {rollingYears}-year rolling average portfolio balance. This smooths out year-to-year market swings. A nominal floor at {floorPercent} of initial withdrawal prevents severe cuts.",
       strengths: [
-        "Smoother income than Constant Percentage — volatility is dampened by the rolling average",
+        "Smoother income than Constant Percentage — the rolling average dampens the swings",
         "Averages the balance over time, as university endowments often do (Morningstar's Method 6)",
         "Self-correcting like Constant Percentage",
       ],
@@ -493,7 +493,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
         "Spending still follows the balance, so a long downturn can leave it short of your Retirement budget",
       ],
       bestFor:
-        "Retirees who want portfolio-linked spending but with less year-to-year income volatility.",
+        "Retirees who want portfolio-linked spending but with smaller year-to-year swings in income.",
       stabilityNote:
         'Spending follows the average balance, not your Retirement budget. Averaging slows both cuts and recoveries, so "vs budget" isn\'t always higher than with Constant Percentage.',
     },

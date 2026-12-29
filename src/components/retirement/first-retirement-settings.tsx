@@ -117,9 +117,12 @@ export function useFirstRetirementSave() {
 export function FirstRetirementFields({
   values,
   setValues,
+  primaryName,
 }: {
   values: FirstRetirementValues;
   setValues: (values: FirstRetirementValues) => void;
+  /** Whose Social Security the amount is, whoever is filling the form in. */
+  primaryName: string;
 }) {
   return (
     <>
@@ -140,10 +143,10 @@ export function FirstRetirementFields({
       </p>
       <p className="text-faint text-sm">
         Everyone starts with these ages and inflation. The Social Security
-        amount is yours only. Your statement at ssa.gov shows it. If you
-        don&apos;t know it yet, leave it blank: the plan then says &ldquo;Social
-        Security not entered&rdquo; until you enter it. Type 0 if you will get
-        none.
+        amount is {primaryName}&apos;s only. It is on their statement at
+        ssa.gov. If you don&apos;t know it yet, leave it blank: the plan then
+        says &ldquo;Social Security not entered&rdquo; until it is entered. Type
+        0 if {primaryName} will get none.
       </p>
     </>
   );

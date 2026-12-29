@@ -252,8 +252,8 @@ export function DecumulationMethodologyContent() {
           <li>
             <strong>Endowment (SWR ~5.7%)</strong> — like Constant Percentage,
             but uses a rolling N-year average of portfolio balance instead of
-            the current balance. This smooths out market volatility — a single
-            bad year doesn&apos;t immediately slash your income.
+            the current balance. This smooths out market swings — a single bad
+            year doesn&apos;t immediately slash your income.
             <br />
             <span className="text-faint text-label">
               Best for: retirees who want the high starting rate of Constant
@@ -275,7 +275,7 @@ export function DecumulationMethodologyContent() {
             <br />
             <span className="text-faint text-label">
               Best for: retirees who want market-responsive spending with
-              bounded volatility. You get some upside when markets are good, but
+              bounded swings. You get some upside when markets are good, but
               your worst-case annual cut is limited. A good middle ground
               between Fixed and Constant Percentage.
             </span>
