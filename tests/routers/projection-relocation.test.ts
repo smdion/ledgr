@@ -751,6 +751,9 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         moveAt?: number;
       },
       owned = false,
+      adjust: (
+        years: number[],
+      ) => { year: number; monthlyExpenses: number }[] = () => [],
     ) {
       return withCaller(createTestCaller, async ({ caller, db }) => {
         const { currentProfileId, relocProfileId } =
@@ -760,7 +763,11 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
           db.update(schema.portfolioAccounts)
             .set({ ownerPersonId: db.select().from(schema.people).get()!.id })
             .run();
-        const run = (largePurchases: Purchase[], moveYear: number | null) =>
+        const run = (
+          largePurchases: Purchase[],
+          moveYear: number | null,
+          yearAdjustments: ReturnType<typeof adjust> = [],
+        ) =>
           caller.projection.computeRelocationFiProjection({
             currentProfileId,
             currentBudgetColumn: 0,
@@ -770,7 +777,7 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
             relocationBudgetColumn: 0,
             relocationExpenseOverride: null,
             relocationContributionProfileId: null,
-            yearAdjustments: [],
+            yearAdjustments,
             largePurchases,
             moveYear,
           });
@@ -778,8 +785,13 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         assert(first && !("notConfigured" in first));
         const years = first.projectionRows.map((r) => r.year);
         const { purchase, at, moveAt } = place(years);
-        const without = await run([], moveAt ?? null);
-        const withPurchase = await run([purchase(at)], moveAt ?? null);
+        const adjustments = adjust(years);
+        const without = await run([], moveAt ?? null, adjustments);
+        const withPurchase = await run(
+          [purchase(at)],
+          moveAt ?? null,
+          adjustments,
+        );
         assert(without && !("notConfigured" in without));
         assert(withPurchase && !("notConfigured" in withPurchase));
         return { without, withPurchase, at, years };
@@ -1035,6 +1047,20 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       );
       // The first safe move is the one that comes after the house and skips it.
       expect(withPurchase.earliestRelocateYear).toBe(at + 1);
+    });
+
+    it("a move whose living costs draw locked money isn't safe, though the plan holds", async () => {
+      // $11,000 a month in one year is more than a $120,000 salary brings home.
+      const { without, at } = await runs(
+        (y) => ({ purchase: cash, at: y[4]!, moveAt: y[3]! }),
+        true,
+        (y) => [{ year: y[4]!, monthlyExpenses: 11_000 }],
+      );
+      expect([without.isViableNow, without.blended!.problem]).toEqual([
+        false,
+        "living-costs-draw-locked-money",
+      ]);
+      expect(without.earliestRelocateYear).toBe(at + 1);
     });
 
     it("a loan taken while working is charged once a year: in the budget while working, then as an expense", async () => {

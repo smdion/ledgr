@@ -196,6 +196,12 @@ describe("RelocationMetricsAndBanner", () => {
         "On the relocation budget from 2030, a large purchase takes locked retirement money, with an early-withdrawal penalty. The earliest viable move year is 2036.",
       ),
     ).toBeInTheDocument();
+    rerender(moved("living-costs-draw-locked-money"));
+    expect(
+      screen.getByText(
+        "On the relocation budget from 2030, living costs after the move take locked retirement money, with an early-withdrawal penalty. The earliest viable move year is 2036.",
+      ),
+    ).toBeInTheDocument();
     rerender(moved(null));
     expect(screen.getByText("Move in 2030 works:")).toBeInTheDocument();
     // No working years (already retired): there is no balance at retirement to name.

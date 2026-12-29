@@ -61,9 +61,10 @@ export function comparisonRows(
 }
 
 /** The path that moves in `moveYear`: the current scenario's years before it, the relocation's
- *  from it. */
+ *  from it. `stay` is the run with no move. */
 export function blendedPath(
   run: Pick<ProjectionResult, "projectionByYear">,
+  stay: Pick<ProjectionResult, "projectionByYear">,
   moveYear: number,
   adjustmentYears: ReadonlySet<number>,
   largePurchaseImpactByYear: ReadonlyMap<number, number>,
@@ -87,7 +88,7 @@ export function blendedPath(
     };
   });
   const balanceAtRetirement = accRows.at(-1)?.retirementBalance ?? 0;
-  const problem = moveProblem(run, moveYear, largePurchaseImpactByYear);
+  const problem = moveProblem(run, stay, moveYear, largePurchaseImpactByYear);
   return { rows: blendedRows, balanceAtRetirement, problem };
 }
 
@@ -168,13 +169,15 @@ export function relocationMoveFigures(input: {
 }
 
 /** The FI projection's tables and the move's figures, from its runs: the current run's and the
- *  move-now run's working years, and the run of a move in a year (`moveRun`). The FI target counts
+ *  move-now run's working years, the run with no move (`stay`) and the run of a move in a year
+ *  (`moveRun`). The FI target counts
  *  the purchases the move makes; the reasons name each one a move leaves out (`skippedBy`). */
 export function relocationMove(input: {
   plannedYear: number | null;
   earliestYear: number | null;
   run: Pick<ProjectionInput, "retirementYear">;
   yearZero: number;
+  stay: Pick<ProjectionResult, "projectionByYear">;
   moveRun: (moveYear: number) => Pick<ProjectionResult, "projectionByYear">;
   accumulation: {
     current: readonly AccumulationRow[];
@@ -212,6 +215,7 @@ export function relocationMove(input: {
       ? null
       : blendedPath(
           input.moveRun(move.year),
+          input.stay,
           move.year,
           adjustmentYears,
           impact,

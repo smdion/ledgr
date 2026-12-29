@@ -216,7 +216,7 @@ export async function computeRelocationFiProjection(
     moveYear <= engineBaseYear ? relocResult : runMovingIn(moveYear);
   const purchaseImpact = purchaseImpactByYear(purchasePrecomp);
   const moveWorks = (y: number) =>
-    moveProblem(moveRun(y), y, purchaseImpact) === null;
+    moveProblem(moveRun(y), currentResult, y, purchaseImpact) === null;
 
   const currentAccRows = currentResult.projectionByYear.filter(
     (r) => r.phase === "accumulation",
@@ -288,6 +288,7 @@ export async function computeRelocationFiProjection(
     earliestYear: earliestRelocateYear,
     run: currentBase,
     yearZero: engineBaseYear,
+    stay: currentResult,
     moveRun,
     accumulation: { current: currentAccRows, relocation: relocAccRows },
     adjustmentYears,
