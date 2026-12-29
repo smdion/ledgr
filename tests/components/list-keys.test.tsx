@@ -37,7 +37,6 @@ describe("list keys", () => {
           accumulationOrder: ["401k", "brokerage", "hsa"],
           currentAge: 40,
           currentStockAllocationPercent: null,
-          growthAboveShipped: null,
           growingPay: [],
           inflationRate: 0.03,
           retirementHorizonYears: 30,

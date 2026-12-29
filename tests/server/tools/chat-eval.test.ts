@@ -5,8 +5,6 @@
  */
 import "../../routers/setup-mocks";
 import { describe, it, expect, afterEach } from "vitest";
-import { eq } from "drizzle-orm";
-import * as schema from "@/lib/db/schema-sqlite";
 import { chatTools } from "@/server/tools";
 import {
   at,
@@ -14,7 +12,6 @@ import {
   EVAL_CASES,
   figuresOf,
   KNOWN_WRONG_ANSWER,
-  valueOf,
 } from "./chat-eval/cases";
 import { ALL_CASES, EVERYDAY_CASES } from "./chat-eval/everyday-cases";
 import { LIVE_CAP, LIVE_PICK } from "./chat-eval/design-cases";
@@ -25,7 +22,6 @@ import type { Dollars } from "@/lib/pure/readings/reading-state";
 import { questionFigures, type QuestionFigures } from "@/server/chat/gate";
 import { answerProblems, recordedProblems } from "./chat-eval/grade";
 import { openCase } from "./chat-eval/harness";
-import { ALEX, RETURN_LATER } from "./chat-eval/households";
 import { unexplainedFigures } from "./figure-meanings";
 
 let cleanups: (() => void)[] = [];
@@ -364,22 +360,6 @@ describe("chat eval: the tools send what the pages show", () => {
         await evalCase.facts(evidence);
       },
     );
-
-  // The Projection carries the last row's rate forward, and so does the rate sent.
-  it("a return table with no row the year after withdrawals start still sends that rate", async () => {
-    const { ctx, db, cleanup } = await openCase(named("rates"));
-    cleanups.push(cleanup);
-    db.delete(schema.returnRateTable)
-      .where(eq(schema.returnRateTable.age, ALEX.retiresAt + 1))
-      .run();
-    const [outcome] = await chatTools.run(ctx, [
-      { name: "plan_settings", input: {} },
-    ]);
-    if (!outcome?.ok) throw new Error("plan_settings failed");
-    expect(valueOf(outcome.content, "planSettings.returnInRetirement")).toBe(
-      RETURN_LATER,
-    );
-  });
 
   it("the couple's 401(k) comes out of Alex's paycheck, as the Paycheck page shows", async () => {
     const { answers, page } = await ask(named("contribution-rate"));

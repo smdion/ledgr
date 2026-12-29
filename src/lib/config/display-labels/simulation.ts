@@ -4,10 +4,10 @@ import type { DollarBasis } from "@/lib/config/enum-values";
 import { formatPercent } from "@/lib/utils/percent";
 import {
   glidePathMixName,
-  MONEY_GUY_BASED_RATES,
-  MONEY_GUY_PICK_SENTENCE,
-  pickHasNoMixOfItsOwn,
+  OWN_RATE_PICK_SENTENCES,
+  OWN_RATE_PICKS_TEXT,
 } from "./glide-path-names";
+import { isOwnRatePick, type OwnRatePick } from "@/lib/config/glide-path-picks";
 import type { SimulationPresetKey } from "@/lib/constants";
 import {
   FIXED_RETURN_PLAN,
@@ -22,20 +22,23 @@ import {
   FIRST_YEAR_WITHDRAWAL_LABEL,
 } from "./withdrawal";
 
-/** The pick grows at its own yearly rates (Money Guy's), not at its mix's returns. */
-const growsAtOwnRates = pickHasNoMixOfItsOwn;
+/** What a run is centred on when its pick grows at rates of its own. */
+const CENTRED_NOTE: Record<OwnRatePick, string> = {
+  moneyGuy:
+    "Centred on Money Guy's rate, so a typical run compounds at it. Every asset class moves by the same amount, which changes with age.",
+  typedRates:
+    "Centred on your rates by age, so a typical run compounds at them. Every asset class moves by the same amount, which changes with age.",
+};
 
-/** Why "Your rate" and the Simulation's return differ, said once in the Simulation panel. */
-export const yourRateNote = (preset: SimulationPresetKey) =>
-  growsAtOwnRates(preset)
-    ? `Your rate is the growth rate table by age. A typical Simulation run grows at ${MONEY_GUY_BASED_RATES}, whatever that table holds.`
-    : "Your rate is the growth rate table by age. The Simulation draws each year's return from your investment mix, so its median can differ.";
+/** What "Your rate" is beside the Simulation's median, said once in the Simulation panel. */
+export const YOUR_RATE_NOTE =
+  "Your rate is what your growth choice grows at, at each age. The Simulation's returns swing around the same rate.";
 
 /** The blended growth rate the Simulation card, its Assumptions row and sentence, and the chat's
- *  plan settings show: today's, at the current age, not a rate for the whole plan. */
+ *  plan settings show: today's, at the current age. On a mix it isn't a rate for the whole plan. */
 export const GROWTH_RATE_TODAY = {
   label: "Growth rate today",
-  means: `Today's growth rate, not a rate for the whole plan. It is the average yearly growth of the mix at your current age. The asset classes' returns are weighted by the glide path, and moved to your growth rate table's level when the Simulation is centred on it. ${MONEY_GUY_PICK_SENTENCE} It changes as the glide path shifts with age. A typical run compounds below it, because yearly swings cost growth.`,
+  means: `Today's average yearly growth of the mix at your current age. The asset classes' returns are weighted by the glide path. On a mix it changes with age, so it is not a rate for the whole plan. ${OWN_RATE_PICKS_TEXT} A typical run and the plan compound below it, because yearly swings cost growth.`,
 } as const;
 /** The same label inside a sentence or under a figure. */
 export const growthRateToday = () => GROWTH_RATE_TODAY.label.toLowerCase();
@@ -65,20 +68,12 @@ export const OUTCOME_DISTRIBUTION = {
 export const blendedReturnRow = (run: {
   preset: SimulationPresetKey;
   blendedMedianRate: number;
-  centred: boolean;
 }) => ({
   label: GROWTH_RATE_TODAY.label,
-  tip: `${GROWTH_RATE_TODAY.means} At today's mix a typical run compounds at about ${formatPercent(run.blendedMedianRate, 1)} a year, including your plan's inflation. Typical range of the average: 5-10% (bonds-heavy to equity-heavy).${centredText(run)}`,
+  tip: `${GROWTH_RATE_TODAY.means} At today's mix a typical run compounds at about ${formatPercent(run.blendedMedianRate, 1)} a year, including your plan's inflation. Typical range of the average: 5-10% (bonds-heavy to equity-heavy).${
+    isOwnRatePick(run.preset) ? ` ${CENTRED_NOTE[run.preset]}` : ""
+  }`,
 });
-
-const centredText = (run: { preset: SimulationPresetKey; centred: boolean }) =>
-  !run.centred
-    ? ""
-    : ` Centred on ${
-        growsAtOwnRates(run.preset)
-          ? `${MONEY_GUY_BASED_RATES}, so a typical run compounds at them.`
-          : "your growth rate table, so a typical run compounds at its rate, as the fixed-return plan does."
-      } Every asset class moves by the same amount, which changes with age.`;
 
 /** The note under both growth figures: a typical run's rate counts the plan's inflation. */
 const INFLATION_INCLUDED = "inflation included";
@@ -113,8 +108,8 @@ export const LIFETIME_RETURN_TILE = {
  *  pick with rates of its own says so. Which class figures apply is the "Your figures" badge's to
  *  say. */
 export const glidePathDescription = (preset: SimulationPresetKey) =>
-  growsAtOwnRates(preset)
-    ? MONEY_GUY_PICK_SENTENCE
+  isOwnRatePick(preset)
+    ? OWN_RATE_PICK_SENTENCES[preset]
     : `${glidePathName(preset)}: a mix of asset classes by age.`;
 
 /** The asset class table's figure columns, after the class's name. */

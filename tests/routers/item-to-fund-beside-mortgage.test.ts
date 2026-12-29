@@ -24,6 +24,7 @@ import { buildEnginePayload } from "@/server/services/projection/engine-payload/
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { buildDecumulationDefaults } from "@/server/services/projection/projection-run";
 import { cents } from "../fixtures/answer-key";
+import { seedGrowthRates } from "../helpers/growth-seed";
 import { withCaller } from "../helpers/with-caller";
 import {
   createTestCallerFor,
@@ -47,9 +48,6 @@ afterAll(() => {
 
 it("the plan drops by what the question said, and the mortgage payment stays flat", () =>
   withCaller(createTestCaller, async ({ db, rawDb, caller }) => {
-    db.insert(schema.returnRateTable)
-      .values({ age: 0, rateOfReturn: "0.05" })
-      .run();
     const personId = await seedPerson(db, "Kit", "1958-06-15");
     db.insert(schema.retirementSettings)
       .values({
@@ -65,6 +63,7 @@ it("the plan drops by what the question said, and the mortgage payment stays fla
       socialSecurityPia: "0",
       ssStartAge: 70,
     });
+    seedGrowthRates(db, [{ age: 0, rate: 0.05 }]);
     const ira = seedPerformanceAccount(db, {
       accountType: "ira",
       ownerPersonId: personId,

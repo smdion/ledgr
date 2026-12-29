@@ -1,11 +1,9 @@
 /**
  * The pure parts of editing a growth model: a mix as the wire carries it and as stored, the
- * classes a save must list, the rate rows a save keeps, and the rates shown before any person has
- * an age. `services/simulation/growth-model-edit.ts` uses them.
+ * classes a save must list, and the typed rates as stored and what they lack.
+ * `services/simulation/growth-model-edit.ts` uses them.
  */
-import type { GrowthRatesView } from "./growth-model";
 import type { GlidePathEntry } from "./random";
-import { redundantReturnRateIds } from "./return-rate-breakpoints";
 
 /** One age as the wire carries it (`storedRowSchema` in config/growth-model.schema.ts). */
 export type WireMixRow = {
@@ -25,9 +23,32 @@ export function wireMix(mix: readonly GlidePathEntry[]): WireMixRow[] {
     }));
 }
 
-/** The allocation and rate columns hold 6 decimals. */
+/** The allocation and the typed rate columns hold 6 decimals. */
 const STORED_DECIMALS = 6;
 const storedText = (value: number) => value.toFixed(STORED_DECIMALS);
+
+/** Typed rates as the table stores them: by age, without a row that repeats the rate before it. */
+export function storedTypedRates(
+  rows: readonly { age: number; rate: string }[],
+) {
+  return [...rows]
+    .sort((a, b) => a.age - b.age)
+    .map((r) => ({ age: r.age, rateOfReturn: storedText(Number(r.rate)) }))
+    .filter((r, i, all) => r.rateOfReturn !== all[i - 1]?.rateOfReturn);
+}
+
+/** Why a plan can't grow at the typed rates, or null: none is typed, or none is in effect at the
+ *  primary person's age today (`currentAge` null: no plan yet, so any rate will do). */
+export function typedRatesMissing(
+  ages: readonly number[],
+  currentAge: number | null,
+): string | null {
+  if (ages.length === 0)
+    return "No growth rates are typed yet. Type your rates by age on the profile first.";
+  const first = Math.min(...ages);
+  if (currentAge === null || first <= currentAge) return null;
+  return `Your growth rates start at age ${first}, and the primary person is ${currentAge}. Add a rate that starts at age ${currentAge} or younger.`;
+}
 
 /** Wire ages as the rows a glide path table stores; the caller adds the owner's key. */
 export function storedMixRows(rows: readonly WireMixRow[]) {
@@ -38,19 +59,6 @@ export function storedMixRows(rows: readonly WireMixRow[]) {
       allocation: storedText(a.share),
     })),
   );
-}
-
-/** Rate rows as a save keeps them: by age, without a row that repeats the rate before it. */
-export function distinctRates<R extends { age: number; rate: string }>(
-  rows: readonly R[],
-): R[] {
-  const sorted = [...rows].sort((a, b) => a.age - b.age);
-  const repeats = new Set(
-    redundantReturnRateIds(
-      sorted.map((r, id) => ({ id, age: r.age, rateOfReturn: r.rate })),
-    ),
-  );
-  return sorted.filter((_, id) => !repeats.has(id));
 }
 
 /** Why a glide path may not be saved, or null: every age must list exactly the active asset
@@ -67,17 +75,4 @@ export function refusedMixClasses(
       return `Age ${r.age} must list every active asset class`;
   }
   return null;
-}
-
-/** The growth rates when no person gives the plan an age: the table's rows as they are, and no
- *  line from the rule (it needs the plan's ages). */
-export function ratesWithoutAges(
-  table: readonly { age: number; rate: number }[],
-): GrowthRatesView {
-  return {
-    rateSource: table.length > 0 ? "table" : "rule",
-    points: [...table]
-      .sort((a, b) => a.age - b.age)
-      .map((r) => ({ age: r.age, rate: storedText(r.rate) })),
-  };
 }

@@ -19,8 +19,7 @@ import {
   seedFirstProfileWithRaise,
 } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
-import { eq } from "drizzle-orm";
-import { noGrowthRateToday } from "../helpers/db-harness";
+import { noGrowthChoice, seedGrowthRates } from "../helpers/growth-seed";
 import { seedFullProjectionData } from "../helpers/projection-seed";
 import { withCaller } from "../helpers/with-caller";
 import * as engine from "@/lib/pure/engine";
@@ -163,20 +162,17 @@ describe("projection router — computeProjection cache", () => {
 });
 
 describe("projection router — computeProjection edge cases (continued)", () => {
-  it("no return rate at or below the current age: a typed state, not a throw", async () => {
+  it("no growth choice: a typed state, not a throw", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
-      // Only the age-65 breakpoint is left, past the household's age.
-      db.delete(schema.returnRateTable)
-        .where(eq(schema.returnRateTable.age, 35))
-        .run();
+      noGrowthChoice(db);
       expect(await caller.projection.computeProjection({})).toEqual({
         result: null,
-        notConfigured: "no_return_rate",
+        notConfigured: "no_growth_choice",
       });
       expect(await caller.projection.computeCoastFire({})).toEqual({
         result: null,
-        notConfigured: "no_return_rate",
+        notConfigured: "no_growth_choice",
         notes: [],
       });
     });
@@ -216,24 +212,24 @@ describe("projection router — computeProjection edge cases (continued)", () =>
     });
   });
 
-  it("no return rate: a metadata read still gets settings and budgets", async () => {
+  it("no growth choice: a metadata read still gets settings and budgets", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
-      noGrowthRateToday(db);
+      noGrowthChoice(db);
       const meta = await caller.projection.getProjectionMetadata({});
       expect(meta).not.toHaveProperty("notConfigured");
       expect(meta).toHaveProperty("settings");
     });
   });
 
-  it("no return rate: the strategy comparison says to set one", async () => {
+  it("no growth choice: the strategy comparison asks for one", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
-      noGrowthRateToday(db);
+      noGrowthChoice(db);
       expect(await caller.projection.computeStrategyComparison()).toEqual({
         strategies: [],
         activeStrategy: null,
-        notConfigured: "no_return_rate",
+        notConfigured: "no_growth_choice",
       });
     });
   });
@@ -296,10 +292,6 @@ describe("projection router — computeProjection edge cases (continued)", () =>
         .run();
       seedFirstProfileWithRaise(db, "0", PERSON_VALUES);
       setRetirementBudget(db, 40_000);
-
-      db.insert(schema.returnRateTable)
-        .values({ age: 35, rateOfReturn: "0.07" })
-        .run();
 
       const response = await caller.projection.computeProjection({
         accumulationOverrides: [],
@@ -469,10 +461,6 @@ describe("projection router — computeProjection edge cases", () => {
         .run();
       seedFirstProfileWithRaise(db, "0", PERSON_VALUES);
       setRetirementBudget(db, 40_000);
-
-      db.insert(schema.returnRateTable)
-        .values({ age: 35, rateOfReturn: "0.07" })
-        .run();
 
       const response = await caller.projection.computeProjection({
         accumulationOverrides: [],
@@ -658,16 +646,13 @@ describe("projection router — computeProjection edge cases", () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
 
-      // Add more return rate entries for richer coverage
-      db.insert(schema.returnRateTable)
-        .values({ age: 40, rateOfReturn: "0.065" })
-        .run();
-      db.insert(schema.returnRateTable)
-        .values({ age: 50, rateOfReturn: "0.06" })
-        .run();
-      db.insert(schema.returnRateTable)
-        .values({ age: 70, rateOfReturn: "0.04" })
-        .run();
+      seedGrowthRates(db, [
+        { age: 35, rate: 0.07 },
+        { age: 40, rate: 0.065 },
+        { age: 50, rate: 0.06 },
+        { age: 65, rate: 0.05 },
+        { age: 70, rate: 0.04 },
+      ]);
 
       const response = await caller.projection.computeProjection({
         accumulationOverrides: [],

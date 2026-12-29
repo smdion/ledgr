@@ -59,6 +59,8 @@ export type SquashDatabase = {
 /** On SQLite the migrations table is among the household's. */
 const MIGRATIONS = "__drizzle_migrations";
 
+const GROWTH_TAG = "0015_v0125_growth_choice";
+
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
 
 const HOUSEHOLD = [
@@ -342,6 +344,48 @@ export function squashCases(db: SquashDatabase): void {
         expect(await stored()).toEqual(FIGURES_AFTER);
         await db.migrate();
         expect(await stored()).toEqual(FIGURES_AFTER);
+      },
+    );
+
+    // From each tag the line released before it too, as above.
+    it.each([
+      ["a v0.11.3 install", () => install(lineHashes)],
+      ...[FIGURES_TAG, GROWTH_TAG].map(
+        (tag) =>
+          [
+            `an install at the tag before ${tag}`,
+            () =>
+              installThrough(shippedEntries.findIndex((e) => e.tag === tag)),
+          ] as const,
+      ),
+    ] as const)(
+      "%s: its profiles have no growth choice yet, whatever their Simulation ran on; an answer stays",
+      async (_from, start) => {
+        await start();
+        await db.exec(
+          `INSERT INTO "retirement_profiles" ("id", "name", "glide_path") VALUES (1, 'Example 1', 'default'), (2, 'Example 2', 'conservative'), (3, 'Example 3', 'moneyGuy')`,
+        );
+        const stored = async () =>
+          (
+            await db.rows(
+              `SELECT "id", "growth_choice", "glide_path" FROM "retirement_profiles" ORDER BY "id"`,
+            )
+          ).map((r) => [r["growth_choice"], r["glide_path"]]);
+        await db.migrate();
+        expect(await stored()).toEqual([
+          [null, "default"],
+          [null, "conservative"],
+          [null, "moneyGuy"],
+        ]);
+        await db.exec(
+          `UPDATE "retirement_profiles" SET "growth_choice" = 'aggressive' WHERE "id" = 2`,
+        );
+        await db.migrate();
+        expect(await stored()).toEqual([
+          [null, "default"],
+          ["aggressive", "conservative"],
+          [null, "moneyGuy"],
+        ]);
       },
     );
 

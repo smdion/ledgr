@@ -47,10 +47,6 @@ describe("a projection on a snapshot that no longer exists", () => {
       socialSecurityPia: "2500",
       ssStartAge: 67,
     });
-    ctx.db
-      .insert(schema.returnRateTable)
-      .values({ age: 35, rateOfReturn: "0.07" })
-      .run();
   });
   afterAll(() => ctx.cleanup());
 

@@ -4,7 +4,7 @@
  */
 import type { GlidePathEntry } from "@/lib/pure/simulation/random";
 import type { SimulationPresetKey } from "@/lib/constants";
-import type { GrowthModel } from "./growth-model";
+import { growthChoiceOf, type GrowthModel } from "./growth-model";
 
 export type SimulationPreset = {
   key: SimulationPresetKey;
@@ -15,11 +15,14 @@ export type SimulationPreset = {
   glidePath: GlidePathEntry[];
 };
 
-/** A growth model as the preset-shaped readers take it. */
-export const presetOf = (model: GrowthModel): SimulationPreset => ({
-  key: model.glidePath,
-  isCustom: model.glidePath === "custom",
-  found: model.found,
-  label: model.label,
-  glidePath: model.mix,
-});
+/** A growth model with a choice made, as the preset-shaped readers take it. */
+export const presetOf = (model: GrowthModel): SimulationPreset => {
+  const key = growthChoiceOf(model);
+  return {
+    key,
+    isCustom: key === "custom",
+    found: model.found,
+    label: model.label,
+    glidePath: model.mix,
+  };
+};

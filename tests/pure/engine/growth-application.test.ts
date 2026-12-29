@@ -26,7 +26,7 @@ describe("resolveReturnRateForAge (R47 — extracted from pre-year-setup.ts)", (
   it("throws when no configured age is at or below the requested age", () => {
     const map = new Map([[50, 0.06]]);
     expect(() => resolveReturnRateForAge(map, 30)).toThrow(
-      /No return rate configured/,
+      /No growth rate for age 30/,
     );
   });
 

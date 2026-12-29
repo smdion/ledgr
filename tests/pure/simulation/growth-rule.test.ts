@@ -1,66 +1,50 @@
 /**
- * The shipped growth rule's line (growth-rule.ts): 10% to age 20, sliding evenly to 5.5% at the
- * plan's retirement age, flat after. Hand-worked from the rule, not from the code.
+ * Money Guy's growth rate (growth-rule.ts), worked by hand from what Know Your Number publishes: 10%
+ * at 20 or younger, 0.1 point lower for each year of age, 5.5% at 65 or older; the rate at today's
+ * age holds for the whole plan and compounds monthly.
  */
 import { describe, it, expect } from "vitest";
-import { ruleLine, ruleRateAtAge } from "@/lib/pure/simulation/growth-rule";
-import { returnRateAtAge } from "@/lib/pure/simulation/return-rate-breakpoints";
+import {
+  compoundedMonthly,
+  publishedRateAtAge,
+} from "@/lib/pure/simulation/growth-rule";
+import { growthOfOneDollar } from "@/lib/pure/retirement/growth-of-one-dollar";
 
-const RULE = { startAge: 20, startRate: 0.1, endRate: 0.055 };
-const atAge = (retirementAge: number, age: number) =>
-  returnRateAtAge(
-    ruleLine(RULE, retirementAge).map((b) => [b.age, b.rate] as const),
-    age,
-  );
+const RULE = { startAge: 20, startRate: 0.1, endAge: 65, endRate: 0.055 };
 
-describe("the rule's line", () => {
-  it("sim/MG1 [SIM-34] retiring at 65: 0.1 point a year, the Wealth Multiplier as published", () => {
-    const line = ruleLine(RULE, 65);
-    expect(line).toHaveLength(46);
-    expect(line[0]).toEqual({ age: 0, rate: 0.1 });
-    expect(line[1]).toEqual({ age: 21, rate: 0.099 });
-    expect(line.at(-1)).toEqual({ age: 65, rate: 0.055 });
-    expect(atAge(65, 19)).toBe(0.1);
-    expect(atAge(65, 40)).toBe(0.08);
-    expect(atAge(65, 64)).toBe(0.056);
-    expect(atAge(65, 90)).toBe(0.055);
+describe("the published rate by age", () => {
+  it.each([
+    [0, 0.1],
+    [20, 0.1],
+    [21, 0.099],
+    [30, 0.09],
+    [35, 0.085],
+    [40, 0.08],
+    [64, 0.056],
+    [65, 0.055],
+    [90, 0.055],
+  ])("at %i it is %f", (age, rate) => {
+    expect(publishedRateAtAge(RULE, age)).toBe(rate);
   });
+});
 
-  it("retiring at 60: 4.5 points over 40 years, 0.1125 point a year", () => {
-    expect(ruleLine(RULE, 60)).toHaveLength(41);
-    expect(atAge(60, 20)).toBe(0.1);
-    // 10% − 10 × 0.1125 = 8.875%.
-    expect(atAge(60, 30)).toBe(0.08875);
-    // 10% − 39 × 0.1125 = 5.6125%.
-    expect(atAge(60, 59)).toBe(0.056125);
-    expect(atAge(60, 60)).toBe(0.055);
-    expect(atAge(60, 75)).toBe(0.055);
-  });
-
-  it("retiring at 62: each rate at the table's 6 decimals", () => {
-    // 10% − 4.5 / 42 = 9.892857…%.
-    expect(ruleRateAtAge(RULE, 62, 21)).toBe(0.098929);
-    // 10% − 21 × 4.5 / 42 = 7.75%.
-    expect(ruleRateAtAge(RULE, 62, 41)).toBe(0.0775);
-  });
-
-  it("retiring at or before the start age: 10% below the retirement age, 5.5% from it", () => {
-    expect(ruleLine(RULE, 21)).toEqual([
-      { age: 0, rate: 0.1 },
-      { age: 21, rate: 0.055 },
-    ]);
-    expect(ruleLine(RULE, 20)).toEqual([
-      { age: 0, rate: 0.1 },
-      { age: 20, rate: 0.055 },
-    ]);
-    expect(ruleLine(RULE, 15)).toEqual([
-      { age: 0, rate: 0.1 },
-      { age: 15, rate: 0.055 },
-    ]);
-  });
-
-  it("retiring at 0 or before: 5.5% at every age", () => {
-    expect(ruleLine(RULE, 0)).toEqual([{ age: 0, rate: 0.055 }]);
-    expect(ruleLine(RULE, -3)).toEqual([{ age: 0, rate: 0.055 }]);
+describe("a dollar grown at the rate", () => {
+  it("sim/MG1 [SIM-34] is worth at 65 what Money Guy's own table says, from each starting age", () => {
+    const table = [
+      [20, 88.35],
+      [25, 44.04],
+      [30, 23.06],
+      [35, 12.69],
+      [40, 7.34],
+      [45, 4.46],
+      [50, 2.85],
+      [55, 1.91],
+      [60, 1.35],
+    ] as const;
+    for (const [age, published] of table) {
+      const yearly = compoundedMonthly(publishedRateAtAge(RULE, age));
+      const worth = growthOfOneDollar(yearly, 65 - age);
+      expect(worth.toFixed(2), `from ${age}`).toBe(published.toFixed(2));
+    }
   });
 });

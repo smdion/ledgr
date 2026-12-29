@@ -47,7 +47,6 @@ const COUNTS = {
   retirement_profile_people: 2,
   retirement_profiles: 1,
   retirement_settings: 2,
-  return_rate_table: 5,
   salary_profiles: 1,
   savings_goal_profile_allocations: 2,
   savings_goals: 2,
@@ -59,7 +58,7 @@ const PINNED_DAY = new Date("2026-11-05T12:00:00Z");
 
 /** sha256 of today's rows (JSON, tables and columns by name, rows in insert order). */
 const DIGEST =
-  "8d3c8f9076261a4f4c4a9837e753b3cef4b8764e72e0b9322cc930df47ab9152";
+  "39162b8b0763d6171546198a90c5711c1bc98749d1589cce23f778ded32d9333";
 
 type Seeded = Awaited<ReturnType<typeof createTestCaller>>;
 

@@ -250,11 +250,11 @@ export const EVAL_CASES: readonly EvalCase[] = [
         means: expect.stringContaining("Not an inflation rate"),
       });
       expect(figureOf(sent, "planSettings.returnNow")).toMatchObject({
-        value: RETURN_NOW,
+        value: expect.closeTo(RETURN_NOW, 9),
         means: expect.stringContaining("nominal"),
       });
-      expect(valueOf(sent, "planSettings.returnInRetirement")).toBe(
-        RETURN_LATER,
+      expect(valueOf(sent, "planSettings.returnInRetirement")).toEqual(
+        expect.closeTo(RETURN_LATER, 9),
       );
       expect(text(sent)).not.toMatch(
         /postRetirementInflation|post-?retirement inflation/i,
@@ -585,8 +585,8 @@ export const EVAL_CASES: readonly EvalCase[] = [
     id: "coast-fire",
     household: "couple",
     before: runCoastFire,
-    // Centred on the return table, 600,000 fails the Simulation's bar for stopping today.
-    retirementMoney: 1_200_000,
+    // All in one asset class, the Simulation swings widely: 1,200,000 fails its bar for stopping today.
+    retirementMoney: 3_000_000,
     questions: ["Have we reached Coast FIRE?"],
     tools: ["coast_fire"],
     facts: async ({ answers, page }) => {

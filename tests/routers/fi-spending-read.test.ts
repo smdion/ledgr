@@ -28,6 +28,7 @@ import * as schema from "@/lib/db/schema-sqlite";
 import { netWorthRouter } from "@/server/routers/net-worth";
 import { projectionRouter } from "@/server/routers/projection";
 import { performanceRouter } from "@/server/routers/performance";
+import { noGrowthChoice } from "../helpers/growth-seed";
 import type { FiSpendingMode } from "@/lib/config/fi-spending";
 import type { FiSpendingBasis } from "@/lib/pure/net-worth/fi-target";
 
@@ -91,9 +92,6 @@ function seed(
   const retirementProfileId = seedFirstProfileWithRaise(db, "0.02", values);
   db.update(schema.retirementProfiles)
     .set({ fiSpending: opts.mode, retirementBudgetAmount: typedYearly })
-    .run();
-  db.insert(schema.returnRateTable)
-    .values({ age: 30, rateOfReturn: "0.07" })
     .run();
   return { budgetProfileId: profileId, retirementProfileId, personId };
 }
@@ -251,8 +249,8 @@ describe("Net Worth's summary names the spending its FI target covers, never its
   });
 
   it("says the same when the Retirement budget is an empty Budget Profile, not that Social Security covers it", async () => {
-    // Also with no growth rate: that is a second thing missing, not this one's answer.
-    for (const growthRate of [true, false]) {
+    // Also with no growth choice: that is a second thing missing, not this one's answer.
+    for (const growthChosen of [true, false]) {
       const summary = await readSummary("retirement_budget", (db) => {
         const empty = db
           .insert(schema.budgetProfiles)
@@ -265,7 +263,7 @@ describe("Net Worth's summary names the spending its FI target covers, never its
             retirementBudgetAmount: null,
           })
           .run();
-        if (!growthRate) db.delete(schema.returnRateTable).run();
+        if (!growthChosen) noGrowthChoice(db);
       });
       expect(summary.fiSpending).toEqual(
         basis({ mode: "todays_budget", noProjection: true }),

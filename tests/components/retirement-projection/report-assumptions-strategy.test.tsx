@@ -8,6 +8,51 @@ import { ReportAssumptionsSummary } from "@/components/retirement-projection/rep
 import { FI_SPENDING_VALUES } from "@/lib/config/fi-spending";
 import { FI_SPENDING_BASIS, FI_TARGET_RULE } from "@/lib/config/display-labels";
 
+describe("ReportAssumptionsSummary — growth", () => {
+  const listed = (
+    choice: "default" | "moneyGuy" | "typedRates",
+    first: number,
+    ...later: number[]
+  ) => {
+    render(
+      <ReportAssumptionsSummary
+        settings={{ fiRate: 0.04 }}
+        retirementBudget={null}
+        growth={{
+          choice,
+          first: { year: 2026, rate: first },
+          later: later.map((rate, i) => ({ year: 2070 + i, rate })),
+        }}
+      />,
+    );
+    return (label: string) => screen.getByText(label).parentElement;
+  };
+
+  it("a mix: its name, and the rate it starts and ends at", () => {
+    const row = listed("default", 0.0912, 0.0701, 0.0604);
+    expect(row("Growth choice")).toHaveTextContent("Balanced");
+    expect(row("Growth rate")).toHaveTextContent(
+      "9.1% in 2026, 6.0% by 2071, inflation included",
+    );
+  });
+
+  it("Money Guy: its one rate", () => {
+    const row = listed("moneyGuy", 0.083, 0.083);
+    expect(row("Growth choice")).toHaveTextContent("Money Guy");
+    expect(row("Growth rate")).toHaveTextContent(
+      "8.3% every year, inflation included",
+    );
+  });
+
+  it("typed rates that end where they start don't read as one rate every year", () => {
+    const row = listed("typedRates", 0.07, 0.05, 0.07);
+    expect(row("Growth choice")).toHaveTextContent("Your rates by age");
+    expect(row("Growth rate")).toHaveTextContent(
+      "7.0% in 2026, 7.0% by 2071, inflation included",
+    );
+  });
+});
+
 describe("ReportAssumptionsSummary — strategy parameters", () => {
   it("Constant Percentage: its percentages, and Social Security from the switch", () => {
     render(

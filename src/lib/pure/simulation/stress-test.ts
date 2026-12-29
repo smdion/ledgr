@@ -14,10 +14,7 @@ import {
   STRESS_SCENARIO_DESCRIPTIONS,
   STRESS_SCENARIO_LABELS,
 } from "@/lib/config/display-labels/retirement-projection";
-import type {
-  GrowthAboveShipped,
-  ReturnBand,
-} from "@/lib/pure/simulation/return-rate-breakpoints";
+import type { ReturnBand } from "@/lib/pure/simulation/return-rate-breakpoints";
 
 type StressScenarioKey = keyof typeof STRESS_SCENARIO_LABELS;
 
@@ -58,12 +55,11 @@ export function shiftGrowthRates<Band extends { rate: number }>(
 }
 
 /**
- * Flags "rosy" assumptions so the UI can nudge toward the Weak markets row. The growth rate is
- * judged against the shipped rate at the same age, and inflation against a fixed 2.5%: nominal
- * yearly rates. Salary growth's `userValue` and `threshold` are yearly rates after inflation.
+ * Flags "rosy" assumptions so the UI can nudge toward the Weak markets row. Inflation is judged
+ * against a fixed 2.5%. Salary growth's `userValue` and `threshold` are yearly rates after inflation.
  */
 export interface RosyAssumptionFlag {
-  field: "returnRate" | "inflationRate" | "salaryGrowthRate";
+  field: "inflationRate" | "salaryGrowthRate";
   userValue: number;
   threshold: number;
   message: string;
@@ -88,22 +84,6 @@ export function shiftedRange(
     shift,
   ).map((band) => band.rate);
   return { low: Math.min(...rates), high: Math.max(...rates) };
-}
-
-/** The growth rate flag: the plan's fixed rate above the shipped rate at an age. */
-function rosyGrowth(above: GrowthAboveShipped): RosyAssumptionFlag {
-  return {
-    field: "returnRate",
-    userValue: above.rate,
-    threshold: above.shipped,
-    message:
-      `The plan's fixed growth rate at age ${above.age} is ` +
-      `${formatPercent(above.rate, 1)} a year. That is above the ` +
-      `${formatPercent(above.shipped, 1)} that ${above.sourceName}, ` +
-      `Ledgr's default growth rates, uses at that age. See the ` +
-      `${STRESS_SCENARIO_LABELS.weak} row to see how the projection holds ` +
-      `up if growth is lower.`,
-  };
 }
 
 /** The salary growth flag: each raise above the line after the inflation the projection runs,
@@ -142,13 +122,10 @@ function rosySalaryGrowth(
 /** Each assumption is judged on its own: a missing one (null, or no raise) raises no flag of its
  *  own. Salary growth needs the plan's inflation to be judged. */
 export function detectRosyAssumptions(
-  growthAboveShipped: GrowthAboveShipped | null,
   inflationRate: number | null,
   raises: readonly GrowingPay[],
 ): RosyAssumptionFlag[] {
   const flags: RosyAssumptionFlag[] = [];
-
-  if (growthAboveShipped) flags.push(rosyGrowth(growthAboveShipped));
 
   if (inflationRate !== null && inflationRate < 0.025) {
     flags.push({

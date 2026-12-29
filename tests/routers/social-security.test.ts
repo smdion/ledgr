@@ -28,7 +28,7 @@ import { createTestCallerFor, seedStandardDataset, seedPerson } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
-import { noGrowthRateToday } from "../helpers/db-harness";
+import { noGrowthChoice } from "../helpers/growth-seed";
 import {
   seedFullProjectionData,
   type ProjectionHousehold,
@@ -114,7 +114,7 @@ async function seedMfjPiaHousehold(
 
   const profileId = db
     .insert(schema.retirementProfiles)
-    .values({ name: "Current Plan" })
+    .values({ name: "Current Plan", growthChoice: "default" })
     .returning({ id: schema.retirementProfiles.id })
     .get().id;
   db.update(schema.retirementSettings).set({ profileId }).run();
@@ -140,17 +140,6 @@ async function seedMfjPiaHousehold(
     ])
     .run();
 
-  // Multi-person households compute currentAge as an average across both
-  // people — worker (born 1990) and spouse (born 1994) average to ~33,
-  // below the single 35 breakpoint `seedFullProjectionData` gets away
-  // with, so this fixture needs a lower breakpoint too.
-  db.insert(schema.returnRateTable)
-    .values({ age: 0, rateOfReturn: "0.07" })
-    .run();
-  db.insert(schema.returnRateTable)
-    .values({ age: 65, rateOfReturn: "0.05" })
-    .run();
-
   db.insert(schema.contributionAccounts)
     .values({
       accountType: "401k",
@@ -167,17 +156,17 @@ async function seedMfjPiaHousehold(
 }
 
 describe("projection router — computeSocialSecurityClaimingSweep, MFJ two-person household", () => {
-  it("no return rate: says to set one, instead of the engine throwing", async () => {
+  it("no growth choice: asks for one, instead of the engine throwing", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       const { workerId } = await seedMfjPiaHousehold(db);
-      noGrowthRateToday(db);
+      noGrowthChoice(db);
       expect(
         await caller.projection.computeSocialSecurityClaimingSweep({
           personId: workerId,
           pia: 48000,
           ages: [62, 70],
         }),
-      ).toEqual({ result: null, notConfigured: "no_return_rate" });
+      ).toEqual({ result: null, notConfigured: "no_growth_choice" });
     });
   });
 

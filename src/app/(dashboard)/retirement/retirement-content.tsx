@@ -5,7 +5,6 @@
  *  expensive query before rendering this. */
 
 import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
-import { isProjectionNotConfigured } from "@/lib/pure/simulation/not-configured";
 import { useFocusedState } from "@/lib/hooks/use-focus";
 import type { FocusStateValue } from "@/lib/config/focus-topics";
 import { useState, useMemo, type ComponentProps } from "react";
@@ -187,9 +186,8 @@ export function RetirementContent() {
       placeholderData: (prev) => prev,
     },
   );
-  const comparison = queryPending(comparisonQuery)
-    ? undefined
-    : comparisonQuery.data;
+  const comparisonReady = !queryPending(comparisonQuery);
+  const { data: comparison } = comparisonQuery;
 
   // Waiting on the input or the band shows the skeleton; a failed input shows.
   const bandPending = bandGrowth.isLoading;
@@ -288,13 +286,7 @@ export function RetirementContent() {
         />
       ) : pageTab === "comparison" ? (
         /* Strategy Comparison tab — rendered directly, no collapsible */
-        comparison &&
-        "notConfigured" in comparison &&
-        isProjectionNotConfigured(comparison.notConfigured) ? (
-          <div className="p-4">
-            <NotConfiguredNotice reason={comparison.notConfigured} />
-          </div>
-        ) : comparison && "retirementAge" in comparison ? (
+        comparisonReady && comparison && "retirementAge" in comparison ? (
           <WithdrawalComparisonCard
             comparison={comparison}
             dollarMode={dollarMode}
@@ -303,6 +295,13 @@ export function RetirementContent() {
             annualInflation={parseFloat(settings.annualInflation)}
             analyzerInput={baseInput}
           />
+        ) : comparisonReady &&
+          comparison &&
+          "notConfigured" in comparison &&
+          comparison.notConfigured ? (
+          <div className="p-4">
+            <NotConfiguredNotice reason={comparison.notConfigured} />
+          </div>
         ) : (
           <div className="p-4">
             <QueryBoundary

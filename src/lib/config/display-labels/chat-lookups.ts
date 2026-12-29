@@ -26,7 +26,7 @@ export const CHAT_LOOKUPS_SEND = [
     lookup: "Plan settings",
     tools: ["plan_settings"],
     sends:
-      "retirement years, salary raises, inflation, the spending raise, growth rates, the withdrawal strategy, filing status, the first year's Retirement budget and the years retirement money and each account type run out. Also the Simulation's glide path, asset classes by name and share, return, spread, inflation and spending cuts, and what the budget buys in the plan's last year.",
+      "retirement years, salary raises, inflation, the spending raise, growth rates, the withdrawal strategy, filing status, the first year's Retirement budget and the years retirement money and each account type run out. Also the growth choice, asset classes by name and share, return, spread, inflation and spending cuts, and what the budget buys in the plan's last year.",
   },
   {
     lookup: "Net worth",

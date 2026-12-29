@@ -1,5 +1,5 @@
 /**
- * The Coast FIRE reading's run names the glide path the Simulation runs on: the profile's, read
+ * The Coast FIRE reading's run names the growth choice the Simulation runs on: the profile's, read
  * from the request's shared projection run.
  */
 import "../../../helpers/setup-mocks";
@@ -19,8 +19,8 @@ vi.mock(
         ({
           data: {},
           payload: {
-            notConfigured: "no_return_rate",
-            growthModel: { glidePath: "aggressive" },
+            notConfigured: "no_retirement_budget",
+            growthModel: { growthChoice: "aggressive" },
           },
         }) as never,
     ),
@@ -43,7 +43,7 @@ vi.mock(
 );
 
 describe("the Coast FIRE reading's run", () => {
-  it("names the profile's glide path", async () => {
+  it("names the profile's growth choice", async () => {
     const db = { name: "the request's db" } as never;
     const scope = createRequestScope(
       db,

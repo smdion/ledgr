@@ -288,13 +288,6 @@ export const debtPayoffProfile: DemoProfile = {
     ssStartAge: 67,
   },
 
-  returnRates: [
-    { age: 25, rateOfReturn: "0.08" },
-    { age: 50, rateOfReturn: "0.07" },
-    { age: 65, rateOfReturn: "0.06" },
-    { age: 80, rateOfReturn: "0.05" },
-  ],
-
   debts: [
     {
       name: "Student loans",

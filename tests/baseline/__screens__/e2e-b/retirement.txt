@@ -6,23 +6,22 @@ Portfolio Survival?
 100%
 through 2081
 Lifetime Stability?
-100%
+90%
 vs budget
 Nest Egg at Retirement
-$2,183,998.87
-Range $1,696,009.65 – $3,651,399.92
-Fixed-return plan: $2,075,575.22
+$1,833,383.04
+Range $1,283,720.26 – $3,213,074.94 · Custom glide path
+Fixed-return plan: $2,052,565.92
 End Balance
-$1,144,995.67
-Range $401,145.55 – $1,468,028.02 in 2081
-Fixed-return plan: $678,880.89
+$1,012,043.24
+Range $245,421.24 – $2,171,896.87 in 2081
+Fixed-return plan: $468,418.52
 Coast FIRE?
-Fixed-return plan: 2033 (Jordan 49, Riley 47)
-$67,588.18 first-year withdrawal
-vs $63,842.65 spending
+Fixed-return plan: 2029 (Jordan 45, Riley 43)
+$68,243.51 first-year withdrawal
+vs $64,419.34 spending
 Simulated: not run yet
 Run
-The Fixed-return plan grows at your growth rates, about 7.0% a year. A typical Simulation run grows at about 8.6%, from market history. Both include inflation.
 Profile— your saved settings·Current Retirement
 View only — unlock to edit
 When
@@ -34,26 +33,26 @@ Inflation?3.00%
 Print Chart & Table
 Print Full Report
 Simulation— what was run
-Balanced mix?Returns: Market history (1961–2026)Tax-aware?10 trials?last run just now
+Custom mix?Returns: Market history (1961–2026)Tax-aware?Your figures?10 trials?last run just now
 Clear Cache
 View Assumptions →
 Growth today?
-8.64%
+7.00%
 inflation included
 Growth to 2081?
-7.26%
+7.00%
 inflation included
 Swings?
-14.33%
+17.20%
 typical 8–19%
 Inflation?
 3.00%
 typical 2–3%
 First-year spending?
-$86,644
+$106,039
 today's $
 First-year rate?
-4.49%
+5.55%
 of your balance
 Compute— what gets run
 Stop saving?
@@ -132,7 +131,7 @@ $444,176.20
 $46,451.67
 $35,716.17
 $526,344.04
-$557,265.72
+$566,551.52
 10/12 mo remaining
 2030
 SAVE
@@ -146,7 +145,7 @@ $651,390.70
 $54,098.80
 $76,066.77
 $781,556.28
-$917,631.27
+$874,285.14
 2035
 SAVE
 $300,000.00
@@ -159,7 +158,7 @@ $959,018.77
 $65,451.61
 $135,970.79
 $1,160,441.18
-$1,531,263.37
+$1,594,354.35
 2040
 SAVE
 $300,000.00
@@ -172,7 +171,7 @@ $1,331,203.64
 $79,186.86
 $208,445.88
 $1,618,836.38
-$2,163,421.43
+$1,929,153.61
 2045
 SAVE+ DRAW
 $70,000.00
@@ -186,135 +185,133 @@ $1,716,588.12
 $95,804.50
 $279,551.04
 $2,091,943.66
-$2,386,354.55
+$2,097,601.69
 1 warning
 2046
 DRAW
 ---
 ---
--$93,498.28
+-$115,538.57
 ---
 ---
--$93,498.28
-$1,685,642.78
+-$115,538.57
+$1,662,633.47
 $99,525.06
 $290,407.39
-$2,075,575.22
-$2,183,998.87
-~$6,854.74 tax (7.3% eff.)
+$2,052,565.92
+$1,833,383.04
+~$9,499.58 tax (8.2% eff.)
 2050
 DRAW
 ---
 ---
--$90,909.70
+-$110,702.14
 ---
 ---
--$90,909.70
-$1,556,951.98
+-$110,702.14
+$1,438,227.28
 $115,909.40
 $338,215.78
-$2,011,077.17
-$2,771,361.46
-~$6,346.06 tax (7.0% eff.)
+$1,892,352.47
+$1,688,743.97
+~$8,721.15 tax (7.9% eff.)
 2055
 DRAW
 ---
 ---
 -$81,473.40
--$10,383.75
+-$23,466.89
 ---
--$91,857.15
-$1,393,248.81
-$119,142.11
+-$104,940.29
+$1,206,720.29
+$68,202.16
 $409,191.53
-$1,921,582.45
-$2,415,420.50
-~$6,936.10 tax (7.6% eff.) + $4,689.14 on Social Security
+$1,684,113.98
+$1,541,774.09
+~$6,936.10 tax (6.6% eff.) + $4,689.14 on Social Security
 2060
 DRAW
 ---
 ---
 -$81,473.40
--$15,186.54
 ---
--$96,659.94
-$1,226,010.74
-$69,835.34
-$495,061.78
-$1,790,907.86
-$2,448,848.84
-~$6,936.10 tax (7.2% eff.) + $4,689.14 on Social Security
+-$18,004.94
+-$99,478.34
+$1,000,338.58
+$0.00
+$463,344.97
+$1,463,683.55
+$1,409,782.63
+~$6,936.10 tax (7.0% eff.) + $4,689.14 on Social Security
 2065
 DRAW
 ---
 ---
 -$81,473.40
--$3,252.19
--$16,988.27
--$101,713.86
-$1,023,677.19
+---
+-$12,827.28
+-$94,300.68
+$750,646.95
 $0.00
-$581,217.04
-$1,604,894.22
-$2,247,486.89
-~$6,936.10 tax (6.8% eff.) + $4,689.14 on Social Security
+$476,215.80
+$1,226,862.74
+$1,476,827.06
+~$6,936.10 tax (7.4% eff.) + $4,689.14 on Social Security
 2070
 DRAW
 ---
 ---
 -$81,473.40
 ---
--$25,558.62
--$107,032.02
-$778,883.25
+-$7,919.10
+-$89,392.50
+$448,556.67
 $0.00
-$571,585.55
-$1,350,468.80
-$2,123,544.72
-~$6,936.10 tax (6.5% eff.) + $4,689.14 on Social Security
+$520,100.76
+$968,657.44
+$1,629,375.88
+~$6,936.10 tax (7.8% eff.) + $4,689.14 on Social Security
 2075
 DRAW
 ---
 ---
--$81,473.40
+-$74,639.91
 ---
--$26,702.53
--$108,175.92
-$482,718.46
+---
+-$74,639.91
+$91,984.76
 $0.00
-$533,668.79
-$1,016,387.25
-$1,780,567.53
-~$6,936.10 tax (6.4% eff.) + $4,689.14 on Social Security
+$609,308.53
+$701,293.28
+$1,349,431.80
+~$6,217.25 tax (8.3% eff.) + $4,587.98 on Social Security
 2080
 DRAW
 ---
 ---
--$77,281.57
 ---
 ---
--$77,281.57
-$128,778.60
+-$53,323.22
+-$53,323.22
 $0.00
-$597,334.92
-$726,113.51
-$1,322,256.10
-~$6,493.90 tax (8.4% eff.) + $4,628.32 on Social Security
+$0.00
+$501,008.38
+$501,008.38
+$1,187,431.84
 2081
 DRAW
 ---
 ---
--$72,254.51
 ---
 ---
--$72,254.51
-$58,348.50
+-$49,854.62
+-$49,854.62
 $0.00
-$620,532.39
-$678,880.89
-$1,144,995.67
-~$5,968.87 tax (8.3% eff.) + $4,550.10 on Social Security
-Lifetime Tax Paid (Retirement)$387,463.43(11.2% effective)
+$0.00
+$468,418.52
+$468,418.52
+$1,012,043.24
+Lifetime Tax Paid (Retirement)$348,204.61(10.5% effective)
 How contributions & distributions are projected
 How Contributions Are Projected?
 Account
@@ -377,7 +374,7 @@ If you reach the 401(k) limit before December and your employer doesn't true up,
 From 2026, high earners' 401(k) and 403(b) catch-up must go in as Roth. Ledgr keeps it in the account type you chose, so split the row yourself.
 When an HSA job ends, its limit ends too, even if other coverage goes on. Each spouse's share of a family limit isn't worked out.
 Plans Ledgr can't see: money put in at an employer you haven't entered doesn't count against this year's limit, and a pension or such a plan doesn't shrink the IRA deduction.
-Ages: the Money Guy rule and the built-in mixes use the primary person's age, and count the household retired when the last earner retires.
+Ages: Money Guy's growth rate, growth rates typed by age and the built-in mixes use the primary person's age. The mixes count the household retired when the last earner retires.
 A second tax return: two people with pay who aren't married, or three or more adults, aren't covered.
 Brokerage cost basis by lot: a sale takes its share of the account's whole gain (average cost), and losses aren't realized.
 Fund fees: returns are before fees. A 0.05% yearly fee takes about 1.5% off the balance over 30 years, and 0.5% about 14%.

@@ -520,7 +520,7 @@ export const SKIPPED: Record<string, string> = {
     "no household here saves an account type this version doesn't know; routers/unknown-account-type.test.ts covers it",
   "growthModel.get": "routers/growth-model-edit.test.ts covers it",
   "systemGlidePaths.list": "routers/system-growth-edit.test.ts covers it",
-  "growthRates.get": "routers/system-growth-edit.test.ts covers it",
+  "growthModel.listUnanswered": "routers/growth-model-edit.test.ts covers it",
 };
 
 /** Queries deleted in v0.10.0 commits 28–31 (the 30/90-day balance

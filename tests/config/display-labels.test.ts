@@ -13,7 +13,7 @@ import {
   glidePathDescription,
   growthRateToday,
   SIMULATION_BAR_LABELS,
-  yourRateNote,
+  YOUR_RATE_NOTE,
 } from "@/lib/config/display-labels/simulation";
 import {
   glidePathMixName,
@@ -176,7 +176,6 @@ describe("the Simulation's blended return says it is today's", () => {
     const row = blendedReturnRow({
       preset: "default",
       blendedMedianRate: 0.07,
-      centred: true,
     });
     expect(row.label).toBe(GROWTH_RATE_TODAY.label);
     expect(row.label).toMatch(/today/i);
@@ -229,6 +228,7 @@ describe("glide path names", () => {
       conservative: "Fewer stocks",
       moneyGuy: "Money Guy",
       custom: "Custom",
+      typedRates: "Your rates by age",
     });
   });
 
@@ -268,22 +268,18 @@ describe("glidePathDescription", () => {
     );
   });
 
-  it("Money Guy is named alone, and its description says whose swings it has", () => {
+  it("Money Guy is named alone, and its description says what sets its rate and whose swings it has", () => {
     expect(glidePathName("moneyGuy")).toBe("Money Guy");
     expect(glidePathDescription("moneyGuy")).toBe(
-      "Money Guy grows at yearly rates based on Money Guy's, with Balanced's swings.",
+      "Money Guy grows at one rate for the whole plan, set by the primary person's age today, with Balanced's swings.",
     );
-    const tip = (preset: "default" | "moneyGuy") =>
-      blendedReturnRow({ preset, blendedMedianRate: 0.07, centred: true }).tip;
-    expect(tip("moneyGuy")).toContain(
-      "Centred on yearly rates based on Money Guy's",
-    );
-    expect(tip("default")).toContain("Centred on your growth rate table");
-    expect(yourRateNote("moneyGuy")).toContain(
-      "yearly rates based on Money Guy's",
-    );
-    expect(yourRateNote("default")).toContain("from your investment mix");
-    for (const preset of ["moneyGuy", "default"] as const)
-      expect(yourRateNote(preset)).toContain("the growth rate table by age");
+    expect(glidePathName("typedRates")).toBe("Your rates by age");
+    expect(glidePathStocksText("typedRates", 83.2)).toBe("Your rates by age");
+    const tip = (preset: "default" | "moneyGuy" | "typedRates") =>
+      blendedReturnRow({ preset, blendedMedianRate: 0.07 }).tip;
+    expect(tip("moneyGuy")).toContain("Centred on Money Guy's rate");
+    expect(tip("typedRates")).toContain("Centred on your rates by age");
+    expect(tip("default")).not.toContain("Centred on");
+    expect(YOUR_RATE_NOTE).toContain("swing around the same rate");
   });
 });

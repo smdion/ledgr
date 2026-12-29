@@ -19,7 +19,7 @@ import {
   viewerSession,
 } from "./setup";
 import { salaryEntry } from "../helpers/salary-entry";
-import { noGrowthRateToday } from "../helpers/db-harness";
+import { noGrowthChoice } from "../helpers/growth-seed";
 import { withCaller } from "../helpers/with-caller";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
@@ -51,15 +51,10 @@ function seedPlan(db: Db, personId: number) {
   });
 }
 
-const seedReturnRate = (db: Db, age: number, rateOfReturn: string) =>
-  db.insert(schema.returnRateTable).values({ age, rateOfReturn }).run();
-
-/** One person, a $120,000 job, a $2,800 a month budget and $100,000 saved, with a plan and 7% growth
- *  at every age. */
+/** One person, a $120,000 job, a $2,800 a month budget and $100,000 saved, with a plan. */
 function seedHousehold(db: Db) {
   const ids = seedStandardDataset(db);
   seedPlan(db, ids.personId);
-  seedReturnRate(db, 0, "0.07");
   return ids;
 }
 
@@ -148,20 +143,12 @@ describe("projection.computeRelocationAnalysis with nothing to compare", () => {
     });
   });
 
-  it("runs exactly when the projection can: a growth rate at today's age", async () => {
+  it("needs no growth choice: the pickers' totals don't grow", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       const input = bothOn(seedHousehold(db).profileId);
-      expect(await scenariosOf(caller, input)).toBeTruthy();
-      const none = { scenarios: null, notConfigured: "no_return_rate" };
-      noGrowthRateToday(db);
-      expect(await caller.projection.computeRelocationAnalysis(input)).toEqual(
-        none,
-      );
-      // A table that starts after today's age: the projection can't run on it, nor can this.
-      seedReturnRate(db, 80, "0.05");
-      expect(await caller.projection.computeRelocationAnalysis(input)).toEqual(
-        none,
-      );
+      const chosen = await scenariosOf(caller, input);
+      noGrowthChoice(db);
+      expect(await scenariosOf(caller, input)).toEqual(chosen);
     });
   });
 });
@@ -412,7 +399,6 @@ describe("projection.computeRelocationAnalysis, how a contribution is counted", 
       const personId = await seedPerson(db, "Bonus", "1990-01-01");
       db.update(schema.people).set({ isPrimaryUser: true }).run();
       seedPlan(db, personId);
-      seedReturnRate(db, 0, "0.07");
       const jobId = seedJob(db, personId, {
         annualSalary: "100000",
         bonusPercent: "0.1",

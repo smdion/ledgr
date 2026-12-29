@@ -26,6 +26,7 @@ import {
   createViewerSessionWithPermissions,
 } from "../../routers/setup";
 import { createTestCaller } from "../../routers/setup-app";
+import { seedGrowthRates } from "../../helpers/growth-seed";
 import { served } from "../../readings/contract";
 import type { Envelope } from "@/server/readings/envelope";
 import { SIMULATION_NOT_RUN } from "@/lib/config/display-labels/plan-verdict-sentences";
@@ -181,12 +182,10 @@ describe("the chat's tools", () => {
     db.insert(schema.appSettings)
       .values({ key: "tax_filing_status", value: "MFJ" })
       .run();
-    db.insert(schema.returnRateTable)
-      .values([
-        { age: 30, rateOfReturn: "0.06" },
-        { age: 62, rateOfReturn: "0.045" },
-      ])
-      .run();
+    seedGrowthRates(db, [
+      { age: 30, rate: 0.06 },
+      { age: 62, rate: 0.045 },
+    ]);
     seedContributionAccount(db, {
       personId,
       performanceAccountId: perfAcctId,
@@ -224,7 +223,7 @@ describe("the chat's tools", () => {
       means: expect.stringContaining("Not an inflation rate"),
     });
     expect(figureOf(settings, "planSettings.returnNow")).toMatchObject({
-      value: 0.06,
+      value: expect.closeTo(0.06, 9),
     });
     expect(figureOf(settings, "planSettings.strategy")).toMatchObject({
       display: "Fixed",

@@ -13,14 +13,9 @@ import type { ReturnRateSummary } from "./types";
 
 type Props = {
   returnRateSummary: ReturnRateSummary;
-  /** The household centres the Simulation on these rates too. */
-  simulationCentred: boolean;
 };
 
-export function GlidePathSection({
-  returnRateSummary,
-  simulationCentred,
-}: Props) {
+export function GlidePathSection({ returnRateSummary }: Props) {
   return (
     <div className="bg-surface-sunken rounded-lg p-3">
       <div className="mb-2 flex items-center gap-2">
@@ -29,7 +24,7 @@ export function GlidePathSection({
         </h4>
         <span className="text-caption text-faint">by age</span>
         <HelpTip text={GLIDE_PATH_TIP} />
-        <RunBadge both={simulationCentred} />
+        <RunBadge both />
         <div className="flex-1 border-t" />
       </div>
       <div className="mb-2 grid grid-cols-2 gap-x-4 text-sm @xl:grid-cols-4">

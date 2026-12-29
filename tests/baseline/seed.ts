@@ -103,6 +103,7 @@ export interface Household {
     /** Every person's raise, typed after the profile is made. */
     salaryAnnualIncrease: string;
   };
+  /** The yearly rate the plan grows at from each age, inflation included. */
   returnRates: [age: number, rate: string][];
 }
 
@@ -145,17 +146,42 @@ export function snapshotRows(
   );
 }
 
-/** The household's own growth rate table, saved whole as Settings saves it (a new install has
- *  none: it grows at the shipped rule). */
-async function replaceReturnRates(
+/** The household's growth, saved as the pages save it: a Custom mix that holds one asset class
+ *  whole in each band, the class's own return typed above the plan's inflation, so the plan grows
+ *  at exactly the rates the household states. */
+async function growAtRates(
   call: Caller,
+  profileId: number,
   rates: Household["returnRates"],
+  inflation: number,
 ): Promise<void> {
   need(rates[0], "growth rate");
-  const { revision } = await call.growthRates.get();
-  await call.growthRates.save({
-    rows: rates.map(([age, rate]) => ({ age, rate })),
-    expectedRevision: revision,
+  const model = await call.growthModel.get({ retirementProfileId: profileId });
+  const classes = model.assetClasses.filter((c) => c.isActive);
+  const classOf = (band: number) => need(classes[band], "asset class").id;
+  await call.projection.updateAssetClassOverrides(
+    rates.map(([, rate], band) => ({
+      id: classOf(band),
+      compoundedReturn: (1 + Number(rate)) / (1 + inflation) - 1,
+    })),
+  );
+  const row = (age: number, band: number) => ({
+    age,
+    allocations: classes.map((c) => ({
+      assetClassId: c.id,
+      share: c.id === classOf(band) ? 1 : 0,
+    })),
+  });
+  await call.growthModel.saveCustomGlidePath({
+    retirementProfileId: profileId,
+    // A mix slides between its rows, so a band also ends with one.
+    rows: rates.flatMap(([age], band) => {
+      const next = rates[band + 1]?.[0];
+      return next !== undefined && next - 1 > age
+        ? [row(age, band), row(next - 1, band)]
+        : [row(age, band)];
+    }),
+    expectedRevision: model.revision,
   });
 }
 
@@ -348,7 +374,12 @@ export async function seedHousehold(
     profileId,
     endAge,
   });
-  await replaceReturnRates(call, h.returnRates);
+  await growAtRates(
+    call,
+    profileId,
+    h.returnRates,
+    Number(settings.annualInflation),
+  );
   await call.settings.completeOnboarding();
 
   return {

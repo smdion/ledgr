@@ -5,8 +5,6 @@
  */
 import { inArray } from "drizzle-orm";
 import { z } from "zod/v4";
-import { SK_SIMULATION_CENTRE_ON_RATE_TABLE } from "@/lib/constants/settings-keys";
-import { SIMULATION_CENTRE_LABELS } from "@/lib/config/display-labels/growth";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import { readStoredSetting } from "@/lib/db/stored-setting";
@@ -37,7 +35,6 @@ const assetClassOverrides: z.ZodType<AssetClassOverride[]> = z.array(
 const KEYS = [
   SK_SIMULATION_ASSET_CLASS_OVERRIDES,
   SK_SIMULATION_INFLATION_OVERRIDES,
-  SK_SIMULATION_CENTRE_ON_RATE_TABLE,
 ];
 
 export type HouseholdAssumptions = {
@@ -45,23 +42,7 @@ export type HouseholdAssumptions = {
   savedAssetOverrides: AssetClassOverride[];
   /** The saved inflation spread (null when none is saved). */
   savedInflationOverrides: SavedInflationOverrides;
-  /** The Simulation's trials centre on the growth rate table; unset or unreadable: off. */
-  centreOnRateTable: boolean;
-  /** A saved assumption this version couldn't read, named; it reads as its default. */
-  unreadable: string[];
 };
-
-/** The centring switch as stored: a boolean, else off with a note naming it. */
-function readCentreSwitch(row: { value: unknown } | undefined) {
-  if (row === undefined) return { centreOnRateTable: false, unreadable: [] };
-  const read = z.boolean().safeParse(row.value);
-  return read.success
-    ? { centreOnRateTable: read.data, unreadable: [] }
-    : {
-        centreOnRateTable: false,
-        unreadable: [SIMULATION_CENTRE_LABELS.unreadable],
-      };
-}
 
 /** The household's saved assumptions, from app_settings rows a request has already read. */
 export function householdAssumptionsFrom(
@@ -80,7 +61,6 @@ export function householdAssumptionsFrom(
     savedInflationOverrides: inflation.success
       ? { stdDev: inflation.data.stdDev }
       : null,
-    ...readCentreSwitch(row(SK_SIMULATION_CENTRE_ON_RATE_TABLE)),
   };
 }
 

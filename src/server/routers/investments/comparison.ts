@@ -150,24 +150,24 @@ export const investmentComparisonRouter = createTRPCRouter({
         loadActiveGrowthModel(ctx.db, ctx.scope.asOf, ctx.scope),
         loadMarkedPrimaryPerson(ctx.scope),
       ]);
-      const simulation = simulationInputsOf(model);
       const none = (notConfigured: YearReturnRangesMissing) => ({
         presetLabel: null,
         presetKey: null,
         ranges: [],
         notConfigured,
       });
-      if (simulation.notConfigured) return none(simulation.notConfigured);
+      if (model.notConfigured) return none(model.notConfigured);
       if (!person) return none("no_primary_person");
-      if (model.inflationRate === null || model.retirementAge === null)
+      if (model.inflationRate === null || model.currentAge === null)
         return none("no_plan");
+      const simulation = simulationInputsOf(model);
       const birthYear = calendarYear(person.dateOfBirth);
       const ranges = yearReturnRanges({
         ages: input.years.map((y) => y - birthYear),
         assetClasses: simulation.mcAssetClasses,
         correlations: simulation.mcCorrelations,
         glidePath: simulation.mcGlidePath,
-        returnRates: pastYearRates(model, model.retirementAge),
+        returnRates: pastYearRates(model, model.currentAge),
         inflationRate: model.inflationRate,
       });
       return {

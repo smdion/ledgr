@@ -19,8 +19,8 @@ import { returnRateAtAge, returnRatesByAge } from "./return-rate-breakpoints";
 
 /**
  * The scale for each of `ages`. The table's last rate holds past its end; a rate of -100% or
- * below holds k at 0 (the year loses everything). Below the first rate k = 1: the routers
- * refuse that case first (`no_return_rate`).
+ * below holds k at 0 (the year loses everything). Below the first rate k = 1; the lines a
+ * profile's choice gives start at age 0.
  */
 export function centredReturnScales(args: {
   ages: readonly number[];

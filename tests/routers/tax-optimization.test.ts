@@ -25,7 +25,7 @@ import {
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
-import { noGrowthRateToday } from "../helpers/db-harness";
+import { noGrowthChoice, seedGrowthRates } from "../helpers/growth-seed";
 import { projectionRouter } from "@/server/routers/projection";
 import { withCaller } from "../helpers/with-caller";
 
@@ -68,12 +68,10 @@ function seedTaxOptHousehold(db: BetterSQLite3Database<typeof sqliteSchema>) {
     ssStartAge: 67,
   });
 
-  db.insert(schema.returnRateTable)
-    .values({ age: 35, rateOfReturn: "0.07" })
-    .run();
-  db.insert(schema.returnRateTable)
-    .values({ age: 65, rateOfReturn: "0.05" })
-    .run();
+  seedGrowthRates(db, [
+    { age: 35, rate: 0.07 },
+    { age: 65, rate: 0.05 },
+  ]);
 
   db.insert(schema.contributionAccounts)
     .values({
@@ -90,13 +88,13 @@ function seedTaxOptHousehold(db: BetterSQLite3Database<typeof sqliteSchema>) {
 }
 
 describe("projection router — computeTaxProjection", () => {
-  it("no return rate: each tool says to set one, instead of the engine throwing", async () => {
+  it("no growth choice: each tool asks for one, instead of the engine throwing", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedTaxOptHousehold(db);
-      noGrowthRateToday(db);
+      noGrowthChoice(db);
       expect(await caller.projection.computeTaxProjection({})).toMatchObject({
         rows: [],
-        notConfigured: "no_return_rate",
+        notConfigured: "no_growth_choice",
       });
       expect(
         await caller.projection.computeWithdrawalStrategyComparison({
@@ -105,12 +103,12 @@ describe("projection router — computeTaxProjection", () => {
             { label: "B", mode: "bracket_filling" },
           ],
         }),
-      ).toMatchObject({ strategies: [], notConfigured: "no_return_rate" });
+      ).toMatchObject({ strategies: [], notConfigured: "no_growth_choice" });
       expect(
         await caller.projection.computeRothConversionWhatIf({
           mode: "optimize",
         }),
-      ).toMatchObject({ result: null, notConfigured: "no_return_rate" });
+      ).toMatchObject({ result: null, notConfigured: "no_growth_choice" });
     });
   });
 

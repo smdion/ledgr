@@ -31,6 +31,15 @@ describe("yearReturnRanges", () => {
     );
   });
 
+  it("centred on rates by age, an age before the first rate has no range", () => {
+    const ranges = yearReturnRanges({
+      ...base,
+      ages: [38, 40, 41],
+      returnRates: [{ label: "Age 40", rate: 0.07 }],
+    });
+    expect(ranges.map((r) => r.age)).toEqual([40, 41]);
+  });
+
   it("nothing to sample: no ranges", () => {
     expect(yearReturnRanges({ ...base, ages: [30], glidePath: [] })).toEqual(
       [],

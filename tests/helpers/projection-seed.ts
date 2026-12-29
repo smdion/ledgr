@@ -22,8 +22,8 @@ const MARRIED_NO_RAISE: ProjectionHousehold = {
 /**
  * The standard dataset plus what a projection run needs: retirement
  * settings, the first Retirement profile (retire at 65, plan to 90, Social
- * Security of 2,500 a month at 67), a return-rate table and a 401(k) on the
- * person's performance account.
+ * Security of 2,500 a month at 67, growing at the Balanced mix) and a 401(k) on
+ * the person's performance account.
  */
 export function seedFullProjectionData(
   db: BetterSQLite3Database<typeof schema>,
@@ -54,13 +54,6 @@ export function seedFullProjectionData(
     socialSecurityPia: "2500",
     ssStartAge: 67,
   });
-
-  db.insert(schema.returnRateTable)
-    .values({ age: 35, rateOfReturn: "0.07" })
-    .run();
-  db.insert(schema.returnRateTable)
-    .values({ age: 65, rateOfReturn: "0.05" })
-    .run();
 
   db.insert(schema.contributionAccounts)
     .values({

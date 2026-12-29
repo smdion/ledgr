@@ -741,15 +741,6 @@ export const recentlyRetiredProfile: DemoProfile = {
     },
   ],
 
-  // ── Return-rate table (age-based glide path) ────────────────────────────
-  returnRates: [
-    { age: 65, rateOfReturn: "0.06" },
-    { age: 70, rateOfReturn: "0.055" },
-    { age: 75, rateOfReturn: "0.05" },
-    { age: 80, rateOfReturn: "0.045" },
-    { age: 85, rateOfReturn: "0.04" },
-  ],
-
   // ── Mortgages (paid-off home — empty active loans) ──────────────────────
   debts: [],
 

@@ -156,7 +156,7 @@ Every Simulation of every plan draws on one seed, `SIMULATION_SEED`. The same pl
 
 The run is cached in `projection_cache` (`sharedSimulation`, in `shared-simulation-run.ts`). The page, the strategy comparison and the strategy analysis read one run of the household's plan. The comparison's other strategies run at the same trial count, behind the page's run.
 
-**Odd today.** The Fixed-return plan and the Simulation can grow at different rates on one page. The plan reads the growth rate table, or a shipped rule by age while the table is empty. A typical Simulation run grows at its glide path's own returns: market history or Vanguard's forecast, as the profile picks. Two cases differ. The Money Guy pick runs at the shipped rule's rates. With the household's switch on, every other pick is "centred" on the plan's growth rates. Several settings pick between these (see [Not true yet](#not-true-yet)).
+**One growth choice.** The Retirement Profile's growth choice sets both runs. The Fixed-return plan grows at the choice's rate for each age, and the Simulation's returns swing around the same rate. With the swings at zero the two match. A profile that has no choice yet has no plan and no Simulation: the Retirement page asks the question, and other pages show a dash.
 
 ### 6. How the headline reaches the page
 
@@ -566,7 +566,7 @@ Each of these settles one figure that could reasonably have gone another way.
 
 ### Where a setting lives and how pages link
 
-A setting is edited on the page that reads it. The Settings page holds only what no single page owns: people, the tax tables, growth and glide paths, and integrations. A link into a page carries a topic, never a route (`src/lib/config/focus-topics.ts`). The topic's home page opens the right tab and scrolls to the data. `tests/lint/focus-links.test.ts` holds this.
+A setting is edited on the page that reads it. The Settings page holds only what no single page owns: people, the tax tables, the glide paths, and integrations. A link into a page carries a topic, never a route (`src/lib/config/focus-topics.ts`). The topic's home page opens the right tab and scrolls to the data. `tests/lint/focus-links.test.ts` holds this.
 
 ### ESPP accounting
 
@@ -592,8 +592,9 @@ These nine choices say how a stock plan's statement becomes Performance figures.
 - Trial `i` draws from the run's seed plus `i`. Every run takes the same seed, whatever the plan.
 - With inflation risk on, each year draws one independent shock. **Changes.**
 - A band is a percentile of one year's retirement balance across all trials. Failed trials stay in at the balance they have left, which is $0 once the money has run out. Today's dollars use each trial's own prices.
-- The Fixed-return plan grows at the growth rate table. While the table is empty it grows at the shipped rule in `reference-data/return-rates.json`. That rule is one rate at 20, sliding evenly to a lower rate at the plan's retirement age. **Changes.**
-- The Simulation is not centred on that rate unless a household switch says so. The "Money Guy" pick is always centred on the shipped rule, on Balanced's mix (`glide-path-picks.ts`). **Changes.**
+- The Fixed-return plan grows at the profile's growth choice (`growth-model.ts`, `growthLine`). A mix grows at the rate its classes compound at together, at each age, with the plan's inflation on top (`mix-rates.ts`). So higher inflation moves the plan and the Simulation the same way.
+- The "Money Guy" choice grows at one rate for the whole plan, as Money Guy publishes it: the primary person's age today sets it, and it compounds monthly. The rule is in `reference-data/return-rates.json`. Its Simulation takes its swings from Balanced's mix, scaled to that rate (`glide-path-picks.ts`, `return-centre.ts`).
+- The "Your rates by age" choice grows each year at the rate typed for the primary person's age (`return_rate_table`, one set for the household). A rate applies until the next age typed, and the last one to every age after. With no rate for today's age the plan asks for one. Its swings come from Balanced's mix too, scaled to the rate at each age.
 
 ### Milestones
 
@@ -674,8 +675,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 - Also removed: the lump sum's second Year box, the working-year routing change, and the Simulation's return limits and inflation spread.
 - RMD Smoothing, Roth Conversions and the IRMAA switch become one control.
 - The five "Social Security comes out of this amount" switches become one. The unsaved withdrawal routing folds into the saved one. The contribution-rate setting is worded as a cap.
-- **One growth choice per profile.** The Fixed-return plan and the Simulation both read it; the Simulation is the plan with swings. A new profile starts on the Balanced mix. The upgrade asks which choice each existing profile gets. A mix keeps its return source: history or Vanguard's forecast.
-- The "Money Guy" choice is one rate for the whole plan, set by the primary person's age today, as Money Guy publishes it. Balanced supplies its swings.
 - The Simulation runs 1,000 trials on one seed per plan, if they fit in the 30-second limit; if not, the largest round count that does. The headline and the strategy comparison share one run.
 - Changes by year belong to the profile.
 - The Wealth Score goes, and Money Guy's accumulator score (today's AAW score) takes its place.

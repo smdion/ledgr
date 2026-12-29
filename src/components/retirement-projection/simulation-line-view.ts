@@ -30,7 +30,7 @@ type ViewSimulation<Run, Inputs> = {
 };
 
 /** The view's own Simulation run when the shown fixed-return line is that run's; null when the
- *  line is the main projection's. Both grow at the growth rate table, centred or not: they
+ *  line is the main projection's. Both grow at the profile's growth choice: they
  *  differ in when contributions stop. The page's line and its chart read this. */
 export function simulationLineRun<Run>(
   shown: Pick<ViewSimulation<Run, unknown>, "run" | "readsOwn">,

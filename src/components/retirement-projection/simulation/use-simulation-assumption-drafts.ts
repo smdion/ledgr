@@ -68,6 +68,7 @@ export function useSimulationAssumptionDrafts(
     conservative: "text-green-700 bg-green-50 border-green-200",
     moneyGuy: "text-amber-800 bg-amber-50 border-amber-200",
     custom: "text-purple-600 bg-purple-50 border-purple-200",
+    typedRates: "text-secondary bg-surface-elevated border-default",
   };
 
   return {

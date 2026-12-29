@@ -483,14 +483,6 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     { personName: "Taylor", socialSecurityPia: "3200", ssStartAge: 67 },
   ],
 
-  returnRates: [
-    { age: 25, rateOfReturn: "0.08" },
-    { age: 50, rateOfReturn: "0.07" },
-    { age: 58, rateOfReturn: "0.065" },
-    { age: 70, rateOfReturn: "0.055" },
-    { age: 85, rateOfReturn: "0.045" },
-  ],
-
   debts: [],
 
   mortgageLoans: [

@@ -1,6 +1,7 @@
 /** The asset mix reading: what the funds hold against the target mix, Benchmarks' card. */
 import { z } from "zod/v4";
 import { COMPOSITION_BUCKET_LABELS } from "@/lib/config/display-labels";
+import { GROWTH_CHOICE_NAME } from "@/lib/config/display-labels/growth-choice";
 import type {
   AssetMixReading,
   AssetMixVerdict,
@@ -90,7 +91,7 @@ const VERDICT_SAYS: Record<AssetMixVerdict, string> = {
   withinBands: "Every asset class is within its rebalancing band.",
   outsideBands: "At least one asset class is outside its rebalancing band.",
   noTarget:
-    "The active Retirement Profile's glide path gives no target today (it can't be used, or no primary person has an age), so there is nothing to rebalance toward.",
+    "The active Retirement Profile gives no target today (its growth choice isn't made, its glide path can't be used, or no primary person has an age), so there is nothing to rebalance toward.",
   notEnoughKnown:
     "Too little of the money has a known fund mix to judge: suggest no trades.",
   noHoldings: "No linked fund holdings are counted yet.",
@@ -144,7 +145,7 @@ function missingOf(
         label: ledgr("Glide path"),
         status: "notSetUp",
         says: ledgr(VERDICT_SAYS.noTarget),
-        enterOn: where("Profiles", "Mix"),
+        enterOn: where("Profiles", GROWTH_CHOICE_NAME),
       },
     ];
   if (verdict === "notEnoughKnown")

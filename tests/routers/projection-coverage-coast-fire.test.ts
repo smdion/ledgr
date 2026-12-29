@@ -18,6 +18,7 @@ import {
   seedCorrelations,
   seedGlidePath,
   seedDefaultMcPreset,
+  type Caller,
 } from "./projection-coverage-helpers";
 
 // ---------------------------------------------------------------------------
@@ -36,6 +37,8 @@ describe("projection router — computeCoastFire", () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
+      seedCorrelations(db);
+      seedGlidePath(db);
 
       const response = await caller.projection.computeCoastFire({});
       const r = response.result!;
@@ -86,6 +89,8 @@ describe("projection router — computeCoastFire", () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
+      seedCorrelations(db);
+      seedGlidePath(db);
 
       const response = await caller.projection.computeCoastFire({
         decumulationDefaults: { withdrawalRoutingMode: "waterfall" },
@@ -100,16 +105,24 @@ describe("projection router — computeCoastFire", () => {
 // ---------------------------------------------------------------------------
 
 describe("projection router — computeCoastFireSimulation", () => {
-  it("says there are no simulation presets instead of unreachable", async () => {
+  /** A mix that can't be used stops the plan too: the search gives no result, and the Baseline
+   *  answer beside it carries the reason. */
+  async function stops(caller: Caller, notConfigured: string) {
+    expect(await caller.projection.computeCoastFireSimulation({})).toEqual({
+      result: null,
+      computedAt: null,
+    });
+    expect(await caller.projection.computeCoastFire({})).toMatchObject({
+      result: null,
+      notConfigured,
+    });
+  }
+
+  it("gives no result with no simulation presets, instead of unreachable", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       clearSimulationPresets(db);
-      const response = await caller.projection.computeCoastFireSimulation({});
-      expect(response).toEqual({
-        result: null,
-        computedAt: null,
-        notConfigured: "no_presets",
-      });
+      await stops(caller, "no_presets");
     });
   });
 
@@ -124,8 +137,7 @@ describe("projection router — computeCoastFireSimulation", () => {
         .set({ isActive: false })
         .where(eq(schema.assetClassParams.id, 2))
         .run();
-      const response = await caller.projection.computeCoastFireSimulation({});
-      expect(response).toMatchObject({ notConfigured: "glide_path_mismatch" });
+      await stops(caller, "glide_path_mismatch");
     });
   });
 
@@ -139,22 +151,18 @@ describe("projection router — computeCoastFireSimulation", () => {
       db.update(schema.assetClassCorrelations)
         .set({ correlation: "1.5" })
         .run();
-      const response = await caller.projection.computeCoastFireSimulation({});
-      expect(response).toMatchObject({ notConfigured: "correlations_not_psd" });
+      await stops(caller, "correlations_not_psd");
     });
   });
 
-  it("the probe says why too", async () => {
+  it("the probe gives no result either", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       clearSimulationPresets(db);
       const response = await caller.projection.computeCoastFireProbe({
         probeAge: 40,
       });
-      expect(response).toMatchObject({
-        result: null,
-        notConfigured: "no_presets",
-      });
+      expect(response).toMatchObject({ result: null });
     });
   });
 
@@ -163,8 +171,7 @@ describe("projection router — computeCoastFireSimulation", () => {
       seedFullProjectionData(db);
       clearSimulationPresets(db);
       seedDefaultMcPreset(db);
-      const response = await caller.projection.computeCoastFireSimulation({});
-      expect(response).toMatchObject({ notConfigured: "no_asset_classes" });
+      await stops(caller, "no_asset_classes");
     });
   });
 
@@ -257,7 +264,7 @@ describe("projection router — computeCoastFireProbe", () => {
       seedFullProjectionData(db); // retirementAge: 65
       seedAssetClasses(db);
       seedCorrelations(db);
-      seedDefaultMcPreset(db);
+      seedGlidePath(db);
 
       await expect(
         caller.projection.computeCoastFireProbe({ probeAge: 65 }),

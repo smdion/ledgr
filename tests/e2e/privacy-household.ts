@@ -158,7 +158,7 @@ function seed(db: Db): void {
 
   const profile = db
     .insert(schema.retirementProfiles)
-    .values({ name: "Current Retirement" })
+    .values({ name: "Current Retirement", growthChoice: "default" })
     .returning()
     .get();
   db.insert(schema.retirementProfilePeople)
@@ -179,11 +179,6 @@ function seed(db: Db): void {
       annualInflation: "0.03",
       filingStatus: "Single",
     })
-    .run();
-  // The household's growth rate table replaces the shipped rates the migration filled in.
-  db.delete(schema.returnRateTable).run();
-  db.insert(schema.returnRateTable)
-    .values({ age: 0, rateOfReturn: "0.07" })
     .run();
 
   // Spending, so the plan has something to fund.

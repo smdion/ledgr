@@ -13,6 +13,7 @@ import {
   ProfileListRow,
   ProfileSidebarHeader,
 } from "@/components/profiles/profile-sidebar";
+import { GrowthQuestion } from "@/components/growth/growth-question";
 import { ProfileTabLayout } from "../profile-tab-layout";
 import { RetirementProfileCreatePanel } from "./retirement-profile-create-panel";
 import { TaxLawYear, taxLawYearLabel } from "./tax-law-year";
@@ -165,7 +166,10 @@ export function RetirementProfileManager({
           }}
         />
       ) : (
-        children
+        <div className="space-y-4">
+          <GrowthQuestion />
+          {children}
+        </div>
       )}
     </ProfileTabLayout>
   );

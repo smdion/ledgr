@@ -175,11 +175,6 @@ export type DemoProfile = {
     ssStartAge: number;
   }[];
 
-  returnRates: {
-    age: number;
-    rateOfReturn: string;
-  }[];
-
   /** Debts besides the mortgage (Liabilities ▸ Other debts). */
   debts: {
     name: string;

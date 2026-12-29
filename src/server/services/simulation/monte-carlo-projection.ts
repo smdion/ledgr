@@ -13,6 +13,7 @@ import {
   type AssetClassOverride,
 } from "@/server/services/simulation/household-assumptions";
 import { assertActiveAssetClasses } from "./asset-class-overrides";
+import { growthChoiceOf } from "./growth-model";
 import { growthToday } from "./growth-today";
 import { simulationNotConfigured } from "@/lib/pure/simulation/monte-carlo";
 import { peekSimulation, sharedSimulation } from "./shared-simulation-run";
@@ -159,11 +160,9 @@ export async function computeMonteCarloProjection(
       salary: totalCompensation,
       glidePathAges: mcGlidePath.map((gp) => gp.age),
       glidePath: mcGlidePath,
-      preset: model.glidePath,
-      /** The trials centre on yearly rates, the pick's own or the plan's, or draw from the mix. */
-      centred: centreRates !== undefined,
+      preset: growthChoiceOf(model),
       presetLabel: model.label,
-      presetDescription: glidePathDescription(model.glidePath),
+      presetDescription: glidePathDescription(growthChoiceOf(model)),
       inflationRisk: effectiveInflationRisk,
       gkAnchorRange: gkAnchorRangeOf(result?.percentileBands),
       withdrawalStrategy: settings.withdrawalStrategy,

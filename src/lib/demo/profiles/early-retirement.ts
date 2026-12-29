@@ -363,13 +363,6 @@ export const earlyRetirementProfile: DemoProfile = {
     ssStartAge: 67,
   },
 
-  returnRates: [
-    { age: 25, rateOfReturn: "0.09" },
-    { age: 45, rateOfReturn: "0.07" },
-    { age: 60, rateOfReturn: "0.06" },
-    { age: 75, rateOfReturn: "0.05" },
-  ],
-
   debts: [],
 
   mortgageLoans: [

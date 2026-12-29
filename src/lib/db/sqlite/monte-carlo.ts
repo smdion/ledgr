@@ -98,7 +98,7 @@ export const glidePathAllocations = sqliteTable(
 );
 
 /**
- * A Retirement Profile's own Custom glide path (`retirement_profiles.glide_path = 'custom'`).
+ * A Retirement Profile's own Custom glide path (`retirement_profiles.growth_choice = 'custom'`).
  * The rows are the mix by age; deleting the profile or an asset class deletes them.
  */
 export const retirementProfileGlidePaths = sqliteTable(

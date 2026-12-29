@@ -19,9 +19,9 @@ describe("where a Retirement Profile's settings are", () => {
     expect(CONTRIBUTION_PROFILE_PLACE).toBe(`Profiles → ${tab?.label}`);
   });
 
-  it("is not where growth rates are: a missing one names their section", () => {
+  it("is where a profile's growth is chosen: a missing rate names it", () => {
     expect(() => resolveReturnRateForAge(new Map(), 40)).toThrow(
-      "Add growth rates in Settings → Reference Data → Growth and glide paths.",
+      `Choose what the profile grows at in ${RETIREMENT_PROFILE_PLACE}.`,
     );
   });
 });

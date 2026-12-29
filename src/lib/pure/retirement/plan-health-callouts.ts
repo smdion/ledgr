@@ -8,7 +8,6 @@ import type { WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies"
 import { validateContributionOrder } from "@/lib/pure/contributions/contribution-order";
 import { checkGlidePath } from "@/lib/pure/simulation/glide-path";
 import { detectRosyAssumptions } from "@/lib/pure/simulation/stress-test";
-import type { GrowthAboveShipped } from "@/lib/pure/simulation/return-rate-breakpoints";
 import { recommendWithdrawalStrategy } from "./withdrawal-strategy-recommendation";
 import type { GrowingPay } from "./growing-pay";
 
@@ -25,7 +24,6 @@ export type PlanHealthInput = {
   currentAge: number;
   /** Today's stock share (0-100); null leaves the glide path out. */
   currentStockAllocationPercent: number | null;
-  growthAboveShipped: GrowthAboveShipped | null;
   growingPay: readonly GrowingPay[];
   inflationRate: number | null;
   /** Years from retirement to the plan's end. */
@@ -51,16 +49,14 @@ export function planHealthCallouts(
     input.currentStockAllocationPercent === null
       ? null
       : checkGlidePath(input.currentAge, input.currentStockAllocationPercent);
-  const rosy = detectRosyAssumptions(
-    input.growthAboveShipped,
-    input.inflationRate,
-    input.growingPay,
-  ).map((f): PlanHealthCallout => ({
-    key: `assumptions-${f.field}`,
-    kind: "assumptions",
-    severity: "warn",
-    message: f.message,
-  }));
+  const rosy = detectRosyAssumptions(input.inflationRate, input.growingPay).map(
+    (f): PlanHealthCallout => ({
+      key: `assumptions-${f.field}`,
+      kind: "assumptions",
+      severity: "warn",
+      message: f.message,
+    }),
+  );
   const start = recommendWithdrawalStrategy({
     retirementHorizonYears: input.retirementHorizonYears,
     hasBudgetLink: input.hasBudgetLink,

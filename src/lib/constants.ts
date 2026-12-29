@@ -163,11 +163,13 @@ export const SIMULATION_WORKER_IDLE_MS = 15 * 60 * 1000;
 
 /** The built-in Simulation presets, in display order: each holds a mix of its own. */
 export const SYSTEM_MIXES = ["aggressive", "default", "conservative"] as const;
-/** The Simulation presets; Custom is the household's own values. */
+/** The Simulation presets; Custom is a profile's own mix, `typedRates` the household's own yearly
+ *  rates by age. */
 export const SIMULATION_PRESET_KEYS = [
   ...SYSTEM_MIXES,
   "moneyGuy",
   "custom",
+  "typedRates",
 ] as const;
 export type SimulationPresetKey = (typeof SIMULATION_PRESET_KEYS)[number];
 

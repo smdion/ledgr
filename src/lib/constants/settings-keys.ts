@@ -115,10 +115,6 @@ export const SK_TAX_DATA_LAST_CHECK = "tax_data_last_check";
 /** Onboarding finished (true), or the first-admin gate is open (false): first-run.ts. */
 export const SK_ONBOARDING_COMPLETED = "onboarding_completed";
 
-/** The Simulation centres its trials on the growth rate table (true), or draws from the glide
- *  path's own returns. Unset = off. */
-export const SK_SIMULATION_CENTRE_ON_RATE_TABLE =
-  "simulation_centre_on_rate_table";
 /** The Trials and Tax Mode every Simulation runs on: `{ numTrials?, taxMode? }` (run-settings.ts). */
 export const SK_SIMULATION_RUN_SETTINGS = "simulation_run_settings";
 

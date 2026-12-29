@@ -212,14 +212,6 @@ describe("projection router — computeProjection", () => {
       ssStartAge: 67,
     });
 
-    // Return rate table (at least one entry for schedule)
-    db.insert(schema.returnRateTable)
-      .values({ age: 35, rateOfReturn: "0.07" })
-      .run();
-    db.insert(schema.returnRateTable)
-      .values({ age: 65, rateOfReturn: "0.05" })
-      .run();
-
     // Contribution account linked to the person's job
     db.insert(schema.contributionAccounts)
       .values({

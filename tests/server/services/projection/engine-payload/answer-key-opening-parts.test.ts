@@ -35,6 +35,7 @@ import { buildEnginePayload } from "@/server/services/projection/engine-payload/
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { cents } from "../../../../fixtures/answer-key";
+import { seedGrowthRates } from "../../../../helpers/growth-seed";
 import {
   createTestCallerFor,
   seedPerformanceAccount,
@@ -107,9 +108,6 @@ beforeAll(async () => {
   db = ctx.db;
   appDb = ctx.rawDb;
   cleanup = ctx.cleanup;
-  db.insert(sqliteSchema.returnRateTable)
-    .values({ age: 0, rateOfReturn: "0.05" })
-    .run();
   const profileId = db
     .insert(sqliteSchema.retirementProfiles)
     .values({ name: "Invented Plan" })
@@ -120,6 +118,7 @@ beforeAll(async () => {
     .run();
   alex = addPerson(db, profileId, "Alex", "1980-05-01", true);
   sam = addPerson(db, profileId, "Sam", "1982-09-01", false);
+  seedGrowthRates(db, [{ age: 0, rate: 0.05 }]);
 
   const entered: Parameters<typeof createPortfolioSnapshot>[1]["accounts"] = [];
   const account = (

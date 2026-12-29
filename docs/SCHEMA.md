@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0014_v0124_figures_through`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0015_v0125_growth_choice`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                              | PostgreSQL | SQLite |
 | ---- | --------------------------------- | ---------- | ------ |
@@ -25,6 +25,7 @@
 | 0012 | v0122_one_social_security_amount  | yes        | yes    |
 | 0013 | v0123_social_security_not_entered | yes        | yes    |
 | 0014 | v0124_figures_through             | yes        | yes    |
+| 0015 | v0125_growth_choice               | yes        | yes    |
 
 ## Relations
 
@@ -614,6 +615,7 @@ erDiagram
     integer retirement_budget_profile_id FK
     integer retirement_budget_column
     numeric_14_2 retirement_budget_amount
+    varchar_20 growth_choice
     varchar_20 glide_path
     varchar_10 return_source
     varchar_10 growth
@@ -1854,6 +1856,7 @@ erDiagram
 | retirement_budget_profile_id | integer                  |          |                   | FK → budget_profiles.id (on delete set null) |
 | retirement_budget_column     | integer                  |          |                   |                                              |
 | retirement_budget_amount     | numeric(14, 2)           |          |                   |                                              |
+| growth_choice                | varchar(20)              |          |                   |                                              |
 | glide_path                   | varchar(20)              | yes      | `'default'`       |                                              |
 | return_source                | varchar(10)              | yes      | `'history'`       |                                              |
 | growth                       | varchar(10)              | yes      | `'table'`         |                                              |

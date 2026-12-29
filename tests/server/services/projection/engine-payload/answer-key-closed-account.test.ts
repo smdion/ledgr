@@ -47,6 +47,7 @@ import { budgetRouter } from "@/server/routers/budget";
 import { paycheckRouter } from "@/server/routers/paycheck";
 import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { cents } from "../../../../fixtures/answer-key";
+import { seedGrowthRates } from "../../../../helpers/growth-seed";
 import {
   createTestCallerFor,
   seedBudgetItem,
@@ -129,9 +130,6 @@ beforeAll(async () => {
   appDb = ctx.rawDb;
   caller = ctx.caller;
   cleanup = ctx.cleanup;
-  db.insert(sqliteSchema.returnRateTable)
-    .values({ age: 0, rateOfReturn: "0.05" })
-    .run();
   const profileId = db
     .insert(sqliteSchema.retirementProfiles)
     .values({ name: "Invented Plan" })
@@ -164,6 +162,7 @@ beforeAll(async () => {
       filingStatus: "Single",
     })
     .run();
+  seedGrowthRates(db, [{ age: 0, rate: 0.05 }]);
   const jobId = seedJob(db, alex, {
     annualSalary: "120000",
     startDate: "2010-01-01",

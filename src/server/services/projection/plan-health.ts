@@ -5,7 +5,6 @@ import { buildAccumulationOrder } from "@/lib/pure/contributions/accumulation-or
 import { growingPay } from "@/lib/pure/retirement/growing-pay";
 import { planHealthCallouts } from "@/lib/pure/retirement/plan-health-callouts";
 import { computeCurrentStockAllocationPercent } from "@/lib/pure/simulation/stock-share";
-import { growthAboveShipped } from "@/server/services/simulation/growth-model";
 import type { prepareProjectionRun } from "./projection-run";
 
 type Run = Awaited<ReturnType<typeof prepareProjectionRun>>;
@@ -20,7 +19,6 @@ export function planHealthOf(data: Run["data"], payload: Payload) {
       { mix: growthModel.mix, classBucketRows: data.classBucketRows },
       payload.age,
     ),
-    growthAboveShipped: growthAboveShipped(growthModel, baseEngineInput),
     growingPay: growingPay(
       baseEngineInput,
       payload.salaryByPerson,

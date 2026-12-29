@@ -23,6 +23,7 @@ import {
   seedRetirementProfilePerson,
   seedSnapshot,
 } from "../../../routers/setup";
+import { seedGrowthRates } from "../../../helpers/growth-seed";
 
 type Db = BetterSQLite3Database<typeof schema>;
 type Settings = typeof schema.retirementSettings.$inferInsert;
@@ -147,7 +148,7 @@ function saving(
     .run();
 }
 
-/** The Retirement settings row, return table and first Retirement profile, the person's
+/** The Retirement settings row, first Retirement profile and the rates it grows at, the person's
  *  own row there holding their retirement age and no Social Security. */
 function plan(
   db: Db,
@@ -166,19 +167,16 @@ function plan(
       ...settings,
     })
     .run();
-  db.insert(schema.returnRateTable)
-    .values([
-      { age: 30, rateOfReturn: String(RETURN_NOW) },
-      { age: ALEX.retiresAt, rateOfReturn: String(RETURN_LATER) },
-      // The tool reads the rate in retirement only from a row at this exact age.
-      { age: ALEX.retiresAt + 1, rateOfReturn: String(RETURN_LATER) },
-    ])
-    .run();
-  return seedFirstProfileWithRaise(db, "0.03", {
+  const profileId = seedFirstProfileWithRaise(db, "0.03", {
     retirementAge,
     endAge: 92,
     socialSecurityPia: "0",
   });
+  seedGrowthRates(db, [
+    { age: 30, rate: RETURN_NOW },
+    { age: ALEX.retiresAt, rate: RETURN_LATER },
+  ]);
+  return profileId;
 }
 
 /** A year end, with nothing recorded for tax unless given. */
@@ -416,9 +414,10 @@ export async function investor(db: Db) {
     .limit(1)
     .all();
   db.update(schema.retirementProfiles)
-    .set({ glidePath: "custom" })
+    .set({ growthChoice: "custom" })
     .where(eq(schema.retirementProfiles.id, profile!.id))
     .run();
+  db.delete(schema.retirementProfileGlidePaths).run();
   db.insert(schema.retirementProfileGlidePaths)
     .values(
       [20, 90].flatMap((age) =>

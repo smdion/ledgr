@@ -110,6 +110,7 @@ All 12-27 unless dated.
 **Projection and Simulation**
 
 - Each profile has one growth choice, for the plan and the Simulation. New profiles start on Balanced. The upgrade asks which choice each existing profile gets.
+- Growth rates typed by age are one of those choices. They are one set for the household.
 - 1,000 trials, with one seed per plan, if they fit in the 30 seconds. If not, the largest round count that does.
 - A mix's return source, history or Vanguard's forecast, stays as it is today.
 - Every year draws the spending that pay doesn't cover, and shows what it can't draw.

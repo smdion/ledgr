@@ -263,6 +263,22 @@ describe("frozen backups from released versions", () => {
           Object.fromEntries(HOUSEHOLD_TABLES.map((t) => [t, tables[t] ?? []])),
         );
 
+        // No profile of a version with two growth settings has the one choice: the plan waits for
+        // the household to answer, once for each profile.
+        expect(await caller.projection.computeProjection({})).toMatchObject({
+          result: null,
+          notConfigured: "no_growth_choice",
+        });
+        const { profiles } = await caller.growthModel.listUnanswered();
+        expect(profiles.map((p) => p.id).sort()).toEqual(
+          ids(tables["retirement_profiles"]).sort(),
+        );
+        for (const { id: retirementProfileId } of profiles)
+          await caller.growthModel.setGrowthChoice({
+            retirementProfileId,
+            growthChoice: "default",
+          });
+
         const figures: Record<string, string> = {};
         for (const [name, read] of READS) {
           const value = await read(caller);

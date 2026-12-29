@@ -172,14 +172,14 @@ describe("nestEggReadingOf", () => {
 
   it("no Projection: nothing to show, and why", () => {
     const reading = nestEggReadingOf(
-      { result: null, notConfigured: "no_return_rate" },
+      { result: null, notConfigured: "no_growth_choice" },
       noRun,
     );
     expect(reading).toMatchObject({
       leads: "none",
       atRetirement: null,
       atEnd: null,
-      baseline: { absent: "notConfigured", why: "no_return_rate" },
+      baseline: { absent: "notConfigured", why: "no_growth_choice" },
     });
   });
 });

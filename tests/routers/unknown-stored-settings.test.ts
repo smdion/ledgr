@@ -61,9 +61,6 @@ async function householdWith(stored: Settings) {
     socialSecurityPia: "2500",
     ssStartAge: 67,
   });
-  db.insert(schema.returnRateTable)
-    .values({ age: 35, rateOfReturn: "0.07" })
-    .run();
   db.update(schema.retirementSettings).set(stored).run();
   return { ctx, personId: ids.personId };
 }

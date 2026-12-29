@@ -189,20 +189,22 @@ describe("RetirementContent smoke", () => {
       holdMutation(path);
   });
 
-  it("the comparison tab says to set a return rate when none is set, not Loading", async () => {
+  it("the comparison tab asks for the growth choice when none is made, not Loading", async () => {
     setQuery(COMPARISON, {
       strategies: [],
       activeStrategy: null,
-      notConfigured: "no_return_rate",
+      notConfigured: "no_growth_choice",
     });
     const { RetirementContent } =
       await import("@/app/(dashboard)/retirement/retirement-content");
     renderWithApp(<RetirementContent />, { role: "admin" });
     fireEvent.click(screen.getByRole("tab", { name: "Strategy Comparison" }));
-    expect(screen.getByText(/Set a growth rate first/)).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Set growth rates" }),
-    ).toHaveAttribute("href", expect.stringContaining("section=returns"));
+      screen.getByText(/^Choose what this Retirement profile grows at\./),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Choose what it grows at" }),
+    ).toHaveAttribute("href", expect.stringContaining("tab=retirement"));
     expect(screen.queryByTestId("skeleton")).toBeNull();
   });
 
