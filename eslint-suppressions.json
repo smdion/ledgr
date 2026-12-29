@@ -1913,7 +1913,7 @@
   },
   "src/components/savings/transactions/row.tsx": {
     "ratchet/no-raw-button": {
-      "count": 3
+      "count": 2
     },
     "ratchet/no-raw-input": {
       "count": 3

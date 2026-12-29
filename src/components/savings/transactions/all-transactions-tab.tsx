@@ -25,12 +25,11 @@ import {
   defaultTransferForm,
 } from "./editor";
 import {
-  HistoryRowCells,
+  ActionsCell,
+  AmountCells,
+  DateAndDescriptionCells,
+  FundCell,
   TransactionsTableHead,
-  UpcomingActionsCell,
-  UpcomingAmountCells,
-  UpcomingDateAndDescriptionCells,
-  UpcomingFundCell,
   type ActiveCellField,
   type EditForm,
   type RowEdit,
@@ -369,6 +368,78 @@ export function AllTransactionsTab({
     },
   });
 
+  // A past row and an upcoming one are the same row: one set of cells, one set of actions.
+  const renderRow = (tx: PlannedTransaction, className: string) => {
+    const isTransfer = !!tx.transferPairId;
+    const color = fundColorMap.get(tx.goalId);
+    const name = fundNameMap.get(tx.goalId) ?? "Unknown";
+
+    const otherLeg = isTransfer
+      ? plannedTransactions.find(
+          (t) => t.transferPairId === tx.transferPairId && t.id !== tx.id,
+        )
+      : null;
+    const fromLeg = isTransfer ? (tx.amount < 0 ? tx : (otherLeg ?? tx)) : null;
+    const toLeg = isTransfer ? (tx.amount > 0 ? tx : (otherLeg ?? tx)) : null;
+
+    const isRuleRow = tx.source === "rule";
+    const editable =
+      !tableLocked && !isTransfer && !isRuleRow && canEdit !== false;
+    const rowEdit: RowEdit = {
+      editable,
+      edit: (field) => (editable ? () => activateCell(tx, field) : undefined),
+      isCellActive,
+      editForm,
+      setEditForm,
+      handlers: makeInputHandlers(tx),
+    };
+    const age = monthsAgo(tx.transactionDate);
+
+    return (
+      <tr key={tx.id} className={className}>
+        <FundCell
+          rowEdit={rowEdit}
+          tx={tx}
+          fundColorMap={fundColorMap}
+          goalProjections={goalProjections}
+          isTransfer={isTransfer}
+          fundNameMap={fundNameMap}
+          fromLeg={fromLeg}
+          toLeg={toLeg}
+          color={color}
+          name={name}
+        />
+
+        <DateAndDescriptionCells
+          rowEdit={rowEdit}
+          tx={tx}
+          isTransfer={isTransfer}
+          isRuleRow={isRuleRow}
+        />
+
+        <AmountCells
+          rowEdit={rowEdit}
+          isTransfer={isTransfer}
+          tx={tx}
+          getBalanceAfter={getBalanceAfter}
+        />
+
+        <ActionsCell
+          canEdit={canEdit}
+          tx={tx}
+          settledOccurrences={settledOccurrences}
+          openForMonths={age >= AGE_NUDGE_MONTHS ? age : null}
+          settleTx={settleTx}
+          tableLocked={tableLocked}
+          isRuleRow={isRuleRow}
+          isTransfer={isTransfer}
+          deleteTransfer={deleteTransfer}
+          deleteTx={deleteTx}
+        />
+      </tr>
+    );
+  };
+
   return (
     <div className="space-y-3">
       {/* Add form */}
@@ -502,50 +573,9 @@ export function AllTransactionsTab({
             <TransactionsTableHead canEdit={canEdit} />
             <tbody>
               {/* Past (history) rows */}
-              {past.map((tx) => {
-                const isTransfer = !!tx.transferPairId;
-                const color = fundColorMap.get(tx.goalId);
-                const name = fundNameMap.get(tx.goalId) ?? "Unknown";
-                const otherLeg = isTransfer
-                  ? plannedTransactions.find(
-                      (t) =>
-                        t.transferPairId === tx.transferPairId &&
-                        t.id !== tx.id,
-                    )
-                  : null;
-                const fromLeg = isTransfer
-                  ? tx.amount < 0
-                    ? tx
-                    : (otherLeg ?? tx)
-                  : null;
-                const toLeg = isTransfer
-                  ? tx.amount > 0
-                    ? tx
-                    : (otherLeg ?? tx)
-                  : null;
-                return (
-                  <tr
-                    key={`hist-${tx.id}`}
-                    className="bg-surface-elevated/20 border-b"
-                  >
-                    <HistoryRowCells
-                      isTransfer={isTransfer}
-                      fundColorMap={fundColorMap}
-                      fromLeg={fromLeg}
-                      fundNameMap={fundNameMap}
-                      toLeg={toLeg}
-                      color={color}
-                      name={name}
-                      tx={tx}
-                      canEdit={canEdit}
-                      settledOccurrences={settledOccurrences}
-                      monthsAgo={monthsAgo}
-                      AGE_NUDGE_MONTHS={AGE_NUDGE_MONTHS}
-                      settleTx={settleTx}
-                    />
-                  </tr>
-                );
-              })}
+              {past.map((tx) =>
+                renderRow(tx, "bg-surface-elevated/20 border-b"),
+              )}
 
               {/* Separator between history and upcoming */}
               {past.length > 0 && upcoming.length > 0 && (
@@ -559,91 +589,12 @@ export function AllTransactionsTab({
                 </tr>
               )}
 
-              {upcoming.map((tx) => {
-                const isTransfer = !!tx.transferPairId;
-                const color = fundColorMap.get(tx.goalId);
-                const name = fundNameMap.get(tx.goalId) ?? "Unknown";
-
-                const otherLeg = isTransfer
-                  ? plannedTransactions.find(
-                      (t) =>
-                        t.transferPairId === tx.transferPairId &&
-                        t.id !== tx.id,
-                    )
-                  : null;
-                const fromLeg = isTransfer
-                  ? tx.amount < 0
-                    ? tx
-                    : (otherLeg ?? tx)
-                  : null;
-                const toLeg = isTransfer
-                  ? tx.amount > 0
-                    ? tx
-                    : (otherLeg ?? tx)
-                  : null;
-
-                const isRuleRow = tx.source === "rule";
-                const editable =
-                  !tableLocked &&
-                  !isTransfer &&
-                  !isRuleRow &&
-                  canEdit !== false;
-                const rowEdit: RowEdit = {
-                  editable,
-                  edit: (field) =>
-                    editable ? () => activateCell(tx, field) : undefined,
-                  isCellActive,
-                  editForm,
-                  setEditForm,
-                  handlers: makeInputHandlers(tx),
-                };
-
-                return (
-                  <tr
-                    key={tx.id}
-                    className="hover:bg-surface-elevated/40 border-b transition-colors last:border-0"
-                  >
-                    <UpcomingFundCell
-                      rowEdit={rowEdit}
-                      tx={tx}
-                      fundColorMap={fundColorMap}
-                      goalProjections={goalProjections}
-                      isTransfer={isTransfer}
-                      fundNameMap={fundNameMap}
-                      fromLeg={fromLeg}
-                      toLeg={toLeg}
-                      color={color}
-                      name={name}
-                    />
-
-                    <UpcomingDateAndDescriptionCells
-                      rowEdit={rowEdit}
-                      tx={tx}
-                      isTransfer={isTransfer}
-                      isRuleRow={isRuleRow}
-                    />
-
-                    <UpcomingAmountCells
-                      rowEdit={rowEdit}
-                      isTransfer={isTransfer}
-                      tx={tx}
-                      getBalanceAfter={getBalanceAfter}
-                    />
-
-                    <UpcomingActionsCell
-                      canEdit={canEdit}
-                      tx={tx}
-                      settledOccurrences={settledOccurrences}
-                      settleTx={settleTx}
-                      tableLocked={tableLocked}
-                      isRuleRow={isRuleRow}
-                      isTransfer={isTransfer}
-                      deleteTransfer={deleteTransfer}
-                      deleteTx={deleteTx}
-                    />
-                  </tr>
-                );
-              })}
+              {upcoming.map((tx) =>
+                renderRow(
+                  tx,
+                  "hover:bg-surface-elevated/40 border-b transition-colors last:border-0",
+                ),
+              )}
             </tbody>
           </table>
         </div>
