@@ -21,6 +21,7 @@ import {
 import { CapNote, ToMaxNote } from "./cap-note";
 import { savedIn, showsMatch, shownPeople } from "./shown-people";
 import { LimitBar } from "./limit-bar";
+import { isNotRecorded, SoFarMoney } from "./so-far-money";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import {
   categoriesWithIrsLimit,
@@ -247,6 +248,7 @@ export function ContributionSnapshot() {
 
                   const own = at.views[viewMode].employeeContrib;
                   const { preTax, taxFree } = at.taxSides[viewMode];
+                  const hasFigure = !isNotRecorded(at, viewMode);
 
                   return (
                     <div key={p.person.id} className="mb-3 last:mb-0">
@@ -260,7 +262,9 @@ export function ContributionSnapshot() {
                       <div className="flex items-baseline justify-between text-sm">
                         <div>
                           <span className="font-medium">
-                            {formatCurrency(own * mult)}
+                            <SoFarMoney card={at} viewMode={viewMode}>
+                              {formatCurrency(own * mult)}
+                            </SoFarMoney>
                           </span>
                           {at.currentPctOfSalary !== null && (
                             <span className="text-faint ml-1 text-xs">
@@ -277,7 +281,7 @@ export function ContributionSnapshot() {
                             </span>
                           )}
                         </div>
-                        {showsMatch(at, viewMode) && (
+                        {hasFigure && showsMatch(at, viewMode) && (
                           <span className="text-muted text-sm">
                             +
                             {formatCurrency(
@@ -291,7 +295,7 @@ export function ContributionSnapshot() {
                       </div>
 
                       {/* Funding bar -- always shows annual funding % regardless of period toggle */}
-                      {hasLimit && (
+                      {hasLimit && hasFigure && (
                         <div className="mt-1.5">
                           <LimitBar
                             limit={at.limit}
@@ -373,7 +377,7 @@ export function ContributionSnapshot() {
                       )}
 
                       {/* Non-limited accounts (ESPP, Brokerage, etc.) */}
-                      {!hasLimit && (
+                      {!hasLimit && hasFigure && (
                         <div className="mt-1.5">
                           {/* Discount bar (ESPP-style) — config-driven via hasDiscountBar */}
                           {hasDiscountBar &&
@@ -491,8 +495,8 @@ export function ContributionSnapshot() {
       {/* Household totals */}
       {viewMode === "blended" && (
         <p className="mb-2 text-xs text-amber-600">
-          Year-end estimate: actual so far this year (from Performance) plus the
-          rest of the year projected
+          Year-end estimate: money in so far this year plus the rest of the year
+          projected
         </p>
       )}
       <div className="grid grid-cols-1 gap-4 rounded-xl border border-indigo-100 bg-gradient-to-r from-indigo-50 to-blue-50 p-5 text-sm md:grid-cols-3">

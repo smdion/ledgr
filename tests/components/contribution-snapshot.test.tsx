@@ -60,6 +60,7 @@ function makeAccountType(overrides: Partial<Record<string, unknown>> = {}) {
   return {
     accountType: "401k",
     categoryKey: "401k",
+    soFar: { isEstimated: false, notRecorded: "none" },
     overBy: 0,
     capMessages: [],
     parentCategory: "Retirement",
@@ -288,6 +289,7 @@ describe("ContributionSnapshot", () => {
             accountType: "Shared Brokerage",
             groupKey: "shared",
             categoryKey: "brokerage",
+            soFar: { isEstimated: false, notRecorded: "none" },
             overBy: 0,
             capMessages: [],
             parentCategory: "Portfolio",
@@ -311,6 +313,55 @@ describe("ContributionSnapshot", () => {
       (n) => n !== amounts[mode as keyof typeof amounts],
     ))
       expect(card).not.toHaveTextContent(`$${other.toLocaleString("en-US")}`);
+  });
+
+  it.each([
+    {
+      who: "an estimate",
+      soFar: { isEstimated: true, notRecorded: "none" },
+      shows: "$300.00estimated",
+      hides: "Not recorded",
+    },
+    {
+      who: "a part with no figure",
+      soFar: { isEstimated: false, notRecorded: "part" },
+      shows: "$300.00part not recorded",
+      hides: "estimated",
+    },
+    {
+      who: "no figure at all",
+      soFar: { isEstimated: false, notRecorded: "all" },
+      shows: "Not recorded",
+      hides: "$",
+    },
+  ])("says so in Year to date for $who", ({ soFar, shows, hides }) => {
+    const card = makeAccountType({ soFar });
+    const [person] = makeData().people;
+    const view = {
+      ...card.views.projected,
+      employeeContrib: 300,
+      employerMatch: 0,
+      totalContrib: 300,
+    };
+    const totals = person!.totals.views.projected;
+    shownView.mode = "ytd";
+    summary(
+      makeData({
+        people: [
+          {
+            ...person,
+            accountTypes: [
+              { ...card, limit: 0, views: { ...card.views, ytd: view } },
+            ],
+            totals: { views: { projected: totals, ytd: totals } },
+          },
+        ],
+      }),
+    );
+    renderWithApp(<ContributionSnapshot />, VIEWER);
+    const shown = screen.getByText("401k").closest(".rounded-xl")!;
+    expect(shown).toHaveTextContent(shows);
+    expect(shown).not.toHaveTextContent(hides);
   });
 
   it("renders joint account type once without per-person breakdown", () => {

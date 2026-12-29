@@ -2,6 +2,7 @@
 import { describe, it, expect } from "vitest";
 import {
   gapAfter,
+  recordDays,
   recordedMovesSince,
   rowsPerAccount,
   snapshotNewMoney,
@@ -75,41 +76,131 @@ describe("rowsPerAccount", () => {
   });
 });
 
-describe("suggestPerformanceRow's ending balance", () => {
-  const on = (today: string, feedFor = 1) => {
-    const s = suggestPerformanceRow(
+const stored = {
+  id: 5,
+  performanceAccountId: 1,
+  ownerPersonId: null,
+  totalContributions: 0,
+  employerContributions: 0,
+  distributions: 0,
+  fees: 0,
+  rollovers: 0,
+};
+const feedFor = (performanceAccountId: number) => ({
+  id: 10,
+  performanceAccountId,
+  subKey: null,
+  ownerPersonId: null,
+  balance: 12345,
+});
+const daysOf = (
+  over: Partial<Parameters<typeof recordDays>[1]> = {},
+  figuresThrough: string | null = null,
+) =>
+  recordDays(
+    { ...stored, figuresThrough },
+    {
+      year: 2026,
+      rowsOnAccount: 1,
+      feeds: [feedFor(1)],
+      subs: [],
+      flows: [],
+      coverage: new Map(),
+      ...over,
+    },
+  );
+
+describe("recordDays", () => {
+  const deposits = [
+    row({ id: 1, posted: "2026-05-01" }),
+    row({ id: 2, posted: "2026-05-15" }),
+    row({ id: 3, posted: "2026-05-29", pending: true }),
+    row({ id: 4, posted: "2026-06-12", simplefinAccountId: 11 }),
+  ];
+
+  it("is known through its feed's latest settled transaction, or its own day when later", () => {
+    const known = (figuresThrough: string | null) =>
+      daysOf({ flows: deposits }, figuresThrough).known;
+    expect(known(null)).toBe("2026-05-15");
+    expect(known("2026-05-10")).toBe("2026-05-15");
+    expect(known("2026-06-30")).toBe("2026-06-30");
+  });
+
+  it("is known through the end of last year with nothing recorded and no feed", () => {
+    expect(daysOf({ feeds: [], flows: deposits })).toMatchObject({
+      day: "2025-12-31",
+      known: "2025-12-31",
+      flows: [],
+    });
+  });
+
+  it("names the days between its own and its feed's first when a feed starts mid-year", () => {
+    // Feed 11 is another account's.
+    const coverage = new Map([
+      [10, "2026-04-20"],
+      [11, "2026-01-01"],
+    ]);
+    const linked = { flows: deposits, coverage };
+    expect(daysOf(linked, "2026-03-31")).toMatchObject({
+      coveredFrom: "2026-04-20",
+      uncoveredTo: "2026-04-19",
+    });
+    expect(daysOf(linked, "2026-04-30").uncoveredTo).toBeNull();
+    // Nothing sent since: the plan after its own day covers them already.
+    expect(
+      daysOf({ ...linked, flows: [] }, "2026-03-31").uncoveredTo,
+    ).toBeNull();
+  });
+});
+
+describe("suggestPerformanceRow without a feed", () => {
+  const planned = {
+    contributions: 100,
+    employerMatch: 20,
+    through: "2026-05-20",
+  };
+  const suggest = (over: Partial<Parameters<typeof daysOf>[0]>) =>
+    suggestPerformanceRow(
+      { ...stored, totalContributions: 900, employerContributions: 150 },
       {
-        id: 5,
-        performanceAccountId: 1,
-        ownerPersonId: null,
-        totalContributions: 0,
-        employerContributions: 0,
-        distributions: 0,
-        fees: 0,
-        rollovers: 0,
-      },
-      {
-        year: 2026,
-        stamped: null,
-        rowsOnAccount: 1,
-        feeds: [
-          {
-            id: 10,
-            performanceAccountId: feedFor,
-            subKey: null,
-            ownerPersonId: null,
-            balance: 12345,
-          },
-        ],
-        subs: [],
-        lastTransactionDay: new Map([[10, "2026-12-20"]]),
+        ...daysOf(over, "2026-05-01"),
         accountMix: null,
-        ledger: { baselines: {}, counted: {} },
-        flows: [row({ amount: 300 })],
-        coverageStart: null,
-        today,
+        planned,
+        counted: {},
+        lastTransactionDay: new Map([[10, "2026-05-15"]]),
+        yearOver: false,
       },
     );
+
+  it("adds the plan since its day, and runs through the plan's day once saved", () => {
+    expect(suggest({ feeds: [] })).toMatchObject({
+      since: "2026-05-01",
+      estimate: { employee: 100, employer: 20, through: "2026-05-20" },
+      suggested: { employeeContrib: 850, employerContributions: 170 },
+      filledThrough: "2026-05-20",
+    });
+  });
+
+  it("adds a feed's deposits and not the plan, and keeps its day", () => {
+    const flows = [row({ posted: "2026-05-15", amount: 300 })];
+    expect(suggest({ flows })).toMatchObject({
+      estimate: null,
+      suggested: { employeeContrib: 1050, employerContributions: 150 },
+      filledThrough: "2026-05-01",
+    });
+  });
+});
+
+describe("suggestPerformanceRow's ending balance", () => {
+  const on = (yearOver: boolean, account = 1) => {
+    const s = suggestPerformanceRow(stored, {
+      ...daysOf({ feeds: [feedFor(account)], flows: [row({ amount: 300 })] }),
+      accountMix: null,
+      planned: null,
+      counted: {},
+      lastTransactionDay: new Map([[10, "2026-12-20"]]),
+      yearOver,
+    });
     return {
       ending: s.suggested.endingBalance,
       tooLate: s.balanceTooLate,
@@ -117,14 +208,16 @@ describe("suggestPerformanceRow's ending balance", () => {
     };
   };
 
-  it("is the feed's balance through Dec 31 of its year", () => {
-    const filled = { ending: 12345, tooLate: false, contributed: 300 };
-    expect(on("2026-07-01")).toEqual(filled);
-    expect(on("2026-12-31")).toEqual(filled);
+  it("is the feed's balance in its own year", () => {
+    expect(on(false)).toEqual({
+      ending: 12345,
+      tooLate: false,
+      contributed: 300,
+    });
   });
 
   it("is none once the year is over, while the year's money still fills", () => {
-    expect(on("2027-01-01")).toEqual({
+    expect(on(true)).toEqual({
       ending: null,
       tooLate: true,
       contributed: 300,
@@ -132,7 +225,7 @@ describe("suggestPerformanceRow's ending balance", () => {
   });
 
   it("doesn't blame the date when no feed gives a balance", () => {
-    expect(on("2027-01-01", 2)).toMatchObject({ ending: null, tooLate: false });
+    expect(on(true, 2)).toMatchObject({ ending: null, tooLate: false });
   });
 });
 
@@ -147,6 +240,11 @@ describe("snapshotNewMoney", () => {
       row({ posted: "2026-05-10", amount: 300 }),
       row({ posted: "2026-05-25", amount: 999 }), // after the balance date
     ],
+    // $150 a day of plan stands in for the paycheck setup.
+    plannedThrough: (day: string) => ({
+      contributions: 100 * Number(day.slice(8)),
+      employerMatch: 50 * Number(day.slice(8)),
+    }),
     today: "2026-05-28",
   };
 
@@ -158,10 +256,10 @@ describe("snapshotNewMoney", () => {
     });
   });
 
-  it("estimates from the paycheck setup for a balance-only feed", () => {
+  it("is the plan through the balance's day for a balance-only feed", () => {
     expect(
-      snapshotNewMoney({ ...input, sendsTransactions: false })?.estimated,
-    ).toBe(true);
+      snapshotNewMoney({ ...input, sendsTransactions: false }),
+    ).toMatchObject({ employeePreTax: 2000, employer: 1000, estimated: true });
   });
 
   it("places nothing without a setup or for a stale snapshot", () => {

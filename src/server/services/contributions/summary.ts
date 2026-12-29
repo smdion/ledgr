@@ -9,17 +9,11 @@ import {
 } from "@/lib/pure/household/what-if.schema";
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
-import { eq } from "drizzle-orm";
-import * as schema from "@/lib/db/schema";
-import {
-  loadLiveContributions,
-  liveYearToDate,
-} from "@/server/services/investments/live-contributions";
+import { loadLiveContributions } from "@/server/services/investments/live-contributions";
 import {
   yearlyAmountsLeft,
   yearPlansByAccount,
 } from "@/lib/pure/contributions/yearly-amounts-left";
-import { recordedThrough } from "@/lib/pure/investments/recorded-through";
 import { jobChecksLeft } from "@/lib/pure/paycheck/job-last-check";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { accountDisplayName, shortAccountLabels } from "@/lib/utils/format";
@@ -65,7 +59,6 @@ import {
   loadPageContributionAccounts,
 } from "@/server/services/contributions/unknown-type-notes";
 import { capForRequestWithYearMoney } from "@/lib/pure/contributions/cap-request";
-import { loadStoredStamp } from "@/lib/db/stored-setting";
 import {
   addRowMoney,
   contributionGroup,
@@ -75,12 +68,12 @@ import {
 } from "@/lib/pure/contributions/contribution-group";
 import { addExtraPayday } from "@/lib/pure/contributions/extra-payday-money";
 import { splitYtdActuals } from "@/lib/pure/contributions/ytd-actuals";
-import { addEndedJobLines } from "@/lib/pure/contributions/ended-job-lines";
+import { addPastMoneyLines } from "@/lib/pure/contributions/ended-job-lines";
+import { switchedOffRows } from "@/lib/pure/contributions/switched-off-rows";
 import {
   addMoney,
   hasMoney,
   NOTHING,
-  nothingSoFar,
 } from "@/lib/pure/contributions/account-money-shares";
 
 const NO_PAY: ReturnType<typeof personPay> = {
@@ -114,8 +107,7 @@ export async function computeContributionSummary(
     limitsRecord,
     priorYearLimitsRecord,
     perfAccounts,
-    currentYearPerfActuals,
-    perfStamp,
+    live,
   ] = await Promise.all([
     ctx.scope.load(getAllPeople),
     ctx.scope.load(listJobs),
@@ -125,55 +117,26 @@ export async function computeContributionSummary(
       ? loadYearIrsLimits(ctx.scope, priorYear)
       : Promise.resolve({}),
     listTrackedAccounts(ctx.scope),
-    ctx.db
-      .select({
-        performanceAccountId: schema.accountPerformance.performanceAccountId,
-        totalContributions: schema.accountPerformance.totalContributions,
-        employerContributions: schema.accountPerformance.employerContributions,
-      })
-      .from(schema.accountPerformance)
-      .where(eq(schema.accountPerformance.year, currentYear)),
-    loadStoredStamp(ctx.db, "performance_last_updated"),
+    loadLiveContributions(
+      ctx.db,
+      ctx.scope.asOf,
+      ctx.scope,
+      ctx.scope.can("portfolio"),
+    ),
   ]);
   const allContributions = contributionAccounts.known;
-  const dataDay = perfStamp ? payCalendarDay(new Date(perfStamp)) : null;
-
-  const perfActualMap = new Map<
-    number,
-    { contributions: number; employerMatch: number }
-  >();
-  // Portfolio permission: actuals are live through today (investments/live-contributions).
-  // Without it, and for a `recordedOnly` account, they are the stored ones.
-  const live = (
-    ctx.scope.can("portfolio")
-      ? await loadLiveContributions(ctx.db, ctx.scope.asOf, ctx.scope)
-      : []
-  ).filter((c) => !c.recordedOnly);
-  const liveThroughToday = new Set<number>();
-  // The day each live account's latest contribution arrived: a month paid into is done (monthsDoneYtd).
-  const contributedThrough = new Map(
-    live
-      .filter((c) => c.latestContributionDay !== null)
-      .map((c) => [c.performanceAccountId, c.latestContributionDay!]),
+  // Each tracked account with money in this year.
+  const accountMoney = new Map(
+    live.accounts
+      .map(
+        ({ performanceAccountId, recorded, estimated }) =>
+          [
+            performanceAccountId,
+            { money: addMoney(recorded, estimated), estimated },
+          ] as const,
+      )
+      .filter(([, { money }]) => hasMoney(money)),
   );
-  // total_contributions includes employer match — split into employee-only + match
-  for (const row of currentYearPerfActuals) {
-    const total = toNumber(row.totalContributions);
-    const match = toNumber(row.employerContributions);
-    const before = perfActualMap.get(row.performanceAccountId);
-    const money = { contributions: total - match, employerMatch: match };
-    perfActualMap.set(
-      row.performanceAccountId,
-      before ? addMoney(before, money)! : money,
-    );
-  }
-
-  for (const c of live) {
-    const ytd = liveYearToDate(c);
-    if (!hasMoney(ytd)) continue;
-    perfActualMap.set(c.performanceAccountId, ytd);
-    liveThroughToday.add(c.performanceAccountId);
-  }
 
   // Card names: the institution shows only where two names would collide.
   const perfLabelMap = shortAccountLabels(
@@ -237,36 +200,45 @@ export async function computeContributionSummary(
   const { rows: effectiveContributions, jobPay } = pass;
   const yearMoney = pass.yearMoney();
 
-  const { contributionActualMap, jobsOnCards } = splitYtdActuals(
+  const switchedOff = switchedOffRows(
+    contributionAccounts.everyRow,
+    new Set(
+      [...effectiveContributions, ...contributionAccounts.leftOut].map(
+        (r) => r.id,
+      ),
+    ),
+    allJobs,
+    currentYear,
+  );
+  const { soFar, jobsOnCards } = splitYtdActuals(
     effectiveContributions,
+    switchedOff,
     effectiveJobs,
     jobPay,
     asOfDate,
-    perfActualMap,
+    { accounts: accountMoney, unlinked: live.unlinked },
   );
 
-  const startsAt = nothingSoFar(contributionActualMap);
   const endedPay = endedPayByCard(jobPay, jobsOnCards);
   const activeJobs = filterActiveJobs(effectiveJobs, asOfDate); // the engine's job list
-  // The day an account's money so far is known through: the last Performance update for stored
-  // actuals, today for live ones. The plan after it is still to come.
-  const storedDay = recordedThrough(dataDay, asOfDate);
-  const knownThrough = (accountId: number) =>
-    liveThroughToday.has(accountId) ? asOfDate : storedDay;
-  const plans = yearPlansByAccount(
-    effectiveContributions,
-    activeJobs,
-    yearMoney,
-    knownThrough,
-    contributedThrough,
-  );
+  // What today's plan still brings each account with money in: its Year-End starts from that money.
+  const plans = [
+    ...yearPlansByAccount(
+      effectiveContributions,
+      activeJobs,
+      yearMoney,
+      asOfDate,
+      live.contributedThrough,
+    ),
+  ].flatMap(([accountId, yearPlans]) => {
+    const account = accountMoney.get(accountId);
+    return account ? [{ yearPlans, money: account.money }] : [];
+  });
   const remainingByRow = new Map(
-    [...plans.values()].flat().map((p) => [p.contribId, p.remaining]),
+    plans.flatMap((p) => p.yearPlans.map((y) => [y.contribId, y.remaining])),
   );
   const yearlyLeft = new Map(
-    [...plans].flatMap(([accountId, yearPlans]) => [
-      ...yearlyAmountsLeft(yearPlans, perfActualMap.get(accountId) ?? NOTHING),
-    ]),
+    plans.flatMap((p) => [...yearlyAmountsLeft(p.yearPlans, p.money)]),
   );
   const results: PersonSnapshot[] = await Promise.all(
     people.map(async (person) => {
@@ -322,7 +294,7 @@ export async function computeContributionSummary(
         ...pass, // the capped rows, and the people with the months their HSA covers
         personId: person.id,
         priorYear: { year: priorYear, limits: priorYearLimitsRecord, people },
-        soFar: contributionActualMap,
+        soFar,
       };
       const { perContribData } = perContributionRows(
         rawContribs,
@@ -344,7 +316,7 @@ export async function computeContributionSummary(
         const group = contributionGroup(rawContribution, linkedPerfLabel);
         const entry =
           categoryMap.get(group.groupKey) ??
-          newGroupEntry(group, rawContribution, startsAt);
+          newGroupEntry(group, rawContribution);
         // This tax year's money (none from a bonus check the job doesn't pay). Year-End adds the
         // bonus check's only when the year's actuals don't hold it (paid after their date).
         const money = yearMoney.get(rawContribution.id)!;
@@ -363,34 +335,31 @@ export async function computeContributionSummary(
             : null;
         if (rawContribution.performanceAccountId != null)
           entry.performanceAccountIds.add(rawContribution.performanceAccountId);
-        const contributionActual = contributionActualMap.get(
-          rawContribution.id,
-        );
+        const rowSoFar = soFar.get(rawContribution.id)!;
         const withBonus = yearEmp + bonusEmp;
         let yearEnd = { contributions: withBonus, employerMatch: yearMatch };
-        if (contributionActual) {
-          // Money so far, and the plan from the day it is known through to Dec 31.
+        const toCome = remainingByRow.get(rawContribution.id);
+        if (toCome !== undefined) {
+          // Money so far, and the plan from tomorrow to Dec 31. While no tracked account has any
+          // of its money, the whole year's plan.
           const regularMatch =
             account.employerMatch - account.employerMatchOnBonus;
-          const toCome = remainingByRow.get(rawContribution.id)!;
           const stillYearly = yearlyLeft.get(rawContribution.id) ?? NOTHING;
-          const bonusInActuals =
-            bonusDate !== null &&
-            bonusDate <= knownThrough(rawContribution.performanceAccountId!);
+          const isBonusIn = bonusDate !== null && bonusDate <= asOfDate;
           yearEnd = {
             contributions:
-              contributionActual.contributions +
+              rowSoFar.contributions +
               account.annualContribution * toCome +
               stillYearly.contributions +
-              (bonusInActuals ? 0 : bonusEmp),
+              (isBonusIn ? 0 : bonusEmp),
             employerMatch:
-              contributionActual.employerMatch +
+              rowSoFar.employerMatch +
               regularMatch * toCome +
               stillYearly.employerMatch +
-              (bonusInActuals ? 0 : bonusMatch),
+              (isBonusIn ? 0 : bonusMatch),
           };
         }
-        addRowMoney(entry, rawContribution, contributionActual, yearEnd);
+        addRowMoney(entry, rawContribution, rowSoFar, yearEnd);
         addExtraPayday(entry, money, yearEnd);
         const pyAmount =
           rawContribution.priorYearContribYear === priorYear
@@ -416,14 +385,21 @@ export async function computeContributionSummary(
         if (rawContribution.ownership === "joint") entry.isJoint = true;
         categoryMap.set(group.groupKey, entry);
       }
-      const endedJobs = jobPay.filter(
-        (js) => js.ended && js.job.personId === person.id,
+      const endedJobs = new Set(
+        jobPay
+          .filter((js) => js.ended && js.job.personId === person.id)
+          .map((js) => js.job.id),
       );
-      addEndedJobLines(
+      addPastMoneyLines(
         categoryMap,
-        effectiveContributions,
-        new Set(endedJobs.map((js) => js.job.id)),
-        contributionActualMap,
+        [
+          ...effectiveContributions.filter(
+            (r) => r.jobId !== null && endedJobs.has(r.jobId),
+          ),
+          ...switchedOff.filter((r) => r.paidBy === person.id),
+        ],
+        endedJobs,
+        soFar,
         perfLabelMap,
       );
 
@@ -454,7 +430,7 @@ export async function computeContributionSummary(
           portfolioWithoutMatch: group.blendedPortWithoutMatch,
           portfolioWithMatch: group.blendedPortWithMatch,
         },
-        ytdActuals: startsAt && {
+        ytdActuals: {
           retirement: group.ytdActualRetirement,
           portfolio: group.ytdActualPortfolio,
           retirementMatch: group.ytdActualRetirementMatch,
@@ -466,7 +442,6 @@ export async function computeContributionSummary(
             : null,
           asOfDate,
           endedPay.ofPerson(person.id),
-          startsAt !== null,
         ),
       });
 
@@ -499,7 +474,7 @@ export async function computeContributionSummary(
     effectiveJobs,
     perfLabelMap,
     asOfDate,
-    contributionActualMap,
+    soFar,
     yearlyLeft,
     remainingByRow,
     limitsRecord,

@@ -8,7 +8,12 @@ import {
   contributionGroup,
   newGroupEntry,
 } from "@/lib/pure/contributions/contribution-group";
-import { accountMoneyShares } from "@/lib/pure/contributions/account-money-shares";
+import {
+  type AccountMoney,
+  accountMoneyShares,
+  NOTHING,
+} from "@/lib/pure/contributions/account-money-shares";
+import { markedSoFar } from "@/lib/pure/contributions/money-so-far";
 import { jointAccountRows } from "@/lib/pure/contributions/joint-accounts";
 import { jointGroupSnapshot } from "@/lib/pure/contributions/joint-group-snapshot";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
@@ -58,6 +63,15 @@ const accountNames = new Map([
   [12, "Brokerage Two"],
 ]);
 
+/** Every row's share of what its account holds, $0 with nothing in. */
+const soFarOf = (
+  rows: ContributionAccountRow[],
+  shares: ReadonlyMap<number, AccountMoney> = new Map(),
+) =>
+  new Map(
+    rows.map((r) => [r.id, markedSoFar(shares.get(r.id) ?? NOTHING, NOTHING)]),
+  );
+
 function jointMatches(rows: ContributionAccountRow[], names = accountNames) {
   const out: AccountTypeSnapshot[] = [];
   jointAccountRows(
@@ -65,7 +79,7 @@ function jointMatches(rows: ContributionAccountRow[], names = accountNames) {
     [],
     names,
     payCalendarDayOf("2026-03-01"),
-    new Map(),
+    soFarOf(rows),
     new Map(),
     new Map(),
     {},
@@ -168,13 +182,17 @@ function snapshots(
     jobs,
     new Map([[7, "Shared Brokerage"]]),
     asOf,
-    actual ? accountMoneyShares(actual, paying).shares : new Map(),
+    soFarOf(rows, actual && accountMoneyShares(actual, paying).shares),
     new Map(),
-    // Six months of a monthly amount are to come on Jun 15. No schedule brings a once-a-year one.
+    // Six months of a monthly amount are to come on Jun 15. No schedule brings a once-a-year one,
+    // and only an account with money in has a share still to come.
     new Map(
-      rows.map((r) => [
-        r.id,
-        r.contributionMethod === "fixed_monthly" ? 1 / 2 : 0,
+      (actual ? paying : []).map(({ contribId }) => [
+        contribId,
+        rows.find((r) => r.id === contribId)!.contributionMethod ===
+        "fixed_monthly"
+          ? 1 / 2
+          : 0,
       ]),
     ),
     limits,
@@ -209,7 +227,7 @@ describe("jointGroupSnapshot: the card's limit is each of its accounts' own", ()
   const limitOf = (...rows: ContributionAccountRow[]) => {
     const first = rows[0]!;
     const group = contributionGroup(first, null);
-    const entry = newGroupEntry(group, first, null, true);
+    const entry = newGroupEntry(group, first, true);
     return jointGroupSnapshot(group.groupKey, { entry, rows }, () => null)
       .limit;
   };
@@ -301,16 +319,16 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
     expect(card!.performanceAccountIds).toEqual([7, 8]);
   });
 
-  it("a group with no live actuals shows its whole year in every view", () => {
+  it("a group with no money in is $0 so far, and its whole year at Year-end", () => {
     const [card] = snapshots([a, b]);
-    expect(card!.views.ytd).toEqual(card!.views.projected);
+    expect(card!.views.ytd.totalContrib).toBe(0);
     expect(card!.views.blended).toEqual(card!.views.projected);
     expect(card!.views.blended.employeeContrib).toBe(5000);
   });
 
   it("a card's limit coverage is its rows' combined: Family if any row's is", () => {
     const group = contributionGroup(a, "Shared HSA");
-    const entry = newGroupEntry(group, a, null, true);
+    const entry = newGroupEntry(group, a, true);
     const self = row(8, 100, {
       accountType: "hsa",
       hsaCoverageType: "self_only",
@@ -328,7 +346,7 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
   });
 
   it("never shows more match received than is available, as a person's card", () => {
-    const entry = newGroupEntry(contributionGroup(a, "Shared"), a, null, true);
+    const entry = newGroupEntry(contributionGroup(a, "Shared"), a, true);
     const card = jointGroupSnapshot(
       "k",
       {

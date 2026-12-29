@@ -149,10 +149,10 @@ export async function finalizePerformanceYear(
       prevAnnualRows,
     );
 
-    // 4a. Mark account_performance rows as finalized for this year
+    // 4a. Mark account_performance rows as finalized for this year, their money whole through its end
     await tx
       .update(schema.accountPerformance)
-      .set({ isFinalized: true })
+      .set({ isFinalized: true, figuresThrough: `${year}-12-31` })
       .where(eq(schema.accountPerformance.year, year));
 
     // 4a-roth. Finalize this year's Roth basis rows and seed next year's, in

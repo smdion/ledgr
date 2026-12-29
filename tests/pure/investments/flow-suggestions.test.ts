@@ -2,7 +2,6 @@
 import { describe, it, expect } from "vitest";
 import {
   attributeFeeds,
-  estimateFromPaycheck,
   flowsSinceFill,
   initialBaseline,
   reduceBasis,
@@ -73,6 +72,20 @@ describe("flowsSinceFill", () => {
     );
     expect(r.totals.contributions).toBe(70);
     expect(r.counted).toEqual({ 9: "contribution" });
+  });
+
+  it("leaves a counted row posted by the baseline alone: the typed figures hold it", () => {
+    // Typed Mar 7, after the fill that counted the Mar 5 deposit, since re-kinded and voided.
+    const r = flowsSinceFill(
+      [
+        row(2, "2026-03-05", 200, "transfer"),
+        { ...row(3, "2026-03-07", 70, "contribution"), voided: true },
+      ],
+      { 2: "contribution", 3: "contribution" },
+      "2026-03-07",
+    );
+    expect(r.totals.count).toBe(0);
+    expect(r.totals).toMatchObject({ contributions: 0, rollovers: 0 });
   });
 
   it("corrects a counted row whose kind changed, and takes back a voided one", () => {
@@ -238,61 +251,5 @@ describe("attributeFeeds", () => {
         subs,
       ).status,
     ).toBe("none");
-  });
-});
-
-describe("estimateFromPaycheck", () => {
-  const mix = {
-    employeePreTax: 3650,
-    employeeRoth: 0,
-    employeeOther: 0,
-    employer: 730,
-    employerRoth: 0,
-  };
-  it("pro-rates the year's setup over the days after `from`", () => {
-    expect(estimateFromPaycheck(mix, "2026-03-01", "2026-03-11")).toEqual({
-      employee: 100,
-      employer: 20,
-    });
-  });
-  it("adds nothing for days before a job began, or before its first check", () => {
-    const began = (from: string | null) => ({
-      ...mix,
-      jobParts: [{ from, employee: 3650, employer: 730 }],
-    });
-    const window = ["2026-03-01", "2026-03-11"] as const;
-    // Mar 7 to Mar 11 is 5 of the window's 10 days.
-    expect(estimateFromPaycheck(began("2026-03-07"), ...window)).toEqual({
-      employee: 50,
-      employer: 10,
-    });
-    expect(estimateFromPaycheck(began(null), ...window)).toEqual({
-      employee: 0,
-      employer: 0,
-    });
-    for (const before of ["2020-01-06", "2026-03-02"])
-      expect(estimateFromPaycheck(began(before), ...window)).toEqual(
-        estimateFromPaycheck(mix, ...window),
-      );
-  });
-  it("cuts only the part the new job pays", () => {
-    // Half the year's money is from a job not yet paid, the rest from one held all year.
-    const shared = {
-      ...mix,
-      jobParts: [
-        { from: "2020-01-06", employee: 1825, employer: 730 },
-        { from: null, employee: 1825, employer: 0 },
-      ],
-    };
-    expect(estimateFromPaycheck(shared, "2026-03-01", "2026-03-11")).toEqual({
-      employee: 50,
-      employer: 20,
-    });
-  });
-  it("adds nothing for an empty or backwards window", () => {
-    expect(estimateFromPaycheck(mix, "2026-03-11", "2026-03-11")).toEqual({
-      employee: 0,
-      employer: 0,
-    });
   });
 });

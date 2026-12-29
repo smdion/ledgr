@@ -217,9 +217,9 @@ describe("othersSoFar", () => {
     expect(othersSoFar("hsa", household(halfYear))).toBe(4400);
   });
 
-  it("is unknown with no money in anywhere, or with the spouse's age unknown", () => {
+  it("is $0 with no money in, and unknown with the spouse's age unknown", () => {
     const nothingIn = household({ birthYear: 1985 }, new Map());
-    expect(othersSoFar("hsa", nothingIn)).toBeNull();
+    expect(othersSoFar("hsa", nothingIn)).toBe(0);
     expect(othersSoFar("hsa", household({ birthYear: null }))).toBeNull();
   });
 });

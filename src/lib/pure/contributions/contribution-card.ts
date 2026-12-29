@@ -4,6 +4,7 @@ import { combinedCoverage } from "@/lib/pure/contributions/limit-coverage";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import type { ContributionGroupEntry } from "@/lib/pure/contributions/contribution-group";
 import { cardExtraPayday } from "@/lib/pure/contributions/extra-payday-money";
+import { soFarMarks } from "@/lib/pure/contributions/money-so-far";
 import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
 import { taxSidesByView } from "@/lib/pure/contributions/tax-side-money";
 import { roundToCents, sumBy } from "@/lib/utils/math";
@@ -16,7 +17,7 @@ export function contributionCard(
   limitRows: readonly ContributionAccountRow[],
   own: Pick<
     AccountTypeSnapshot,
-    "limit" | "limitCoverage" | "views" | "priorYear"
+    "limit" | "limitCoverage" | "views" | "priorYear" | "isMaxedOut"
   >,
 ): AccountTypeSnapshot {
   // A row the cap pass didn't hold has no overage.
@@ -56,6 +57,7 @@ export function contributionCard(
         ? null
         : roundToCents(e.fullMatchShareOfPay * 100),
     taxSides: taxSidesByView(e),
+    soFar: soFarMarks(e.soFarKnown),
     nonPayrollContrib: roundToCents(e.nonPayroll),
     payrollDeductedContrib: roundToCents(e.payrollDeducted),
     bonusContrib,

@@ -1,3 +1,4 @@
+/** Each contribution's money so far this year, shared out of what its account holds. */
 import type { ContributionMethod } from "@/lib/config/enum-values";
 import { computeValue } from "@/lib/pure/contributions/contribution-caps";
 import { computeAnnualContribution } from "@/lib/pure/contributions/contribution-amount";
@@ -5,9 +6,13 @@ import type { PayCalendarDay } from "@/lib/utils/date";
 import {
   accountMoneyShares,
   type AccountMoney,
+  hasMoney,
+  NOTHING,
   type PayingRow,
+  type ShownCard,
 } from "./account-money-shares";
 import type { CapJob, JobYearPay } from "./job-year-pay";
+import { type MoneySoFar, markedSoFar, NOT_RECORDED } from "./money-so-far";
 import { rowCard } from "./row-pay";
 import { rowChecksLeft } from "./extra-check-room";
 
@@ -20,14 +25,36 @@ type Row = Parameters<typeof rowCard>[0] &
     contributionMethod: ContributionMethod;
   };
 
-/** Split YTD actuals among contributions sharing a performance account by each one's expected
- *  YTD: its year on its job's pay (`jobPay`, the cap pass's) by the checks paid (rowChecksLeft). */
+/** A contribution switched off, and whose it was (switchedOffRows). */
+type SwitchedOff = {
+  id: number;
+  jobId: number | null;
+  performanceAccountId: number | null;
+  paidBy: number;
+};
+
+/** What the year's money so far is known by: each tracked account's, and each contribution's linked
+ *  to none (loadLiveContributions). */
+export type KnownMoney = {
+  accounts: ReadonlyMap<
+    number,
+    { money: AccountMoney; estimated: AccountMoney }
+  >;
+  unlinked: ReadonlyMap<number, MoneySoFar>;
+};
+
+/**
+ * Each active contribution's money so far, and each switched-off one's. An account's money is split
+ * among the contributions that pay into it by each one's expected year to date: its year on its
+ * job's pay (`jobPay`, the cap pass's) by the checks paid (rowChecksLeft).
+ */
 export function splitYtdActuals(
   effectiveContributions: readonly Row[],
+  switchedOff: readonly SwitchedOff[],
   effectiveJobs: readonly CapJob[],
   jobPay: readonly Pick<JobYearPay, "job" | "salary">[],
   asOfDate: PayCalendarDay,
-  perfActualMap: ReadonlyMap<number, AccountMoney>,
+  { accounts, unlinked }: KnownMoney,
 ) {
   const salaryByJob = new Map(jobPay.map((js) => [js.job.id, js.salary]));
 
@@ -45,31 +72,63 @@ export function splitYtdActuals(
     return annual * (paid / periods);
   }
 
-  // Each row's expected YTD, by the account it pays into.
-  const byPerfId = new Map<number, PayingRow[]>();
-  for (const c of effectiveContributions) {
-    if (!c.isActive || c.performanceAccountId == null) continue;
-    // A job not held this year (ended before it, starts after it, a what-if) paid in nothing.
-    if (c.jobId !== null && !salaryByJob.has(c.jobId)) continue;
-    const arr = byPerfId.get(c.performanceAccountId) ?? [];
-    const onCard = rowCard(c, effectiveJobs, asOfDate);
-    arr.push({ contribId: c.id, expectedYtd: expectedYtdOf(c), ...onCard });
-    byPerfId.set(c.performanceAccountId, arr);
-  }
-
-  const contributionActualMap = new Map<number, AccountMoney>();
-  const jobOf = new Map(effectiveContributions.map((c) => [c.id, c.jobId]));
+  const soFar = new Map<number, MoneySoFar>();
   const noJobs = () => new Set<number | null>();
   /** The jobs with a row whose share is on a person's card, and on a joint one. */
   const jobsOnCards = { person: noJobs(), joint: noJobs() };
-  for (const [perfId, rows] of byPerfId) {
-    const actual = perfActualMap.get(perfId);
-    if (!actual) continue;
-    const { shares, onCards } = accountMoneyShares(actual, rows);
+  // Each row's expected YTD, by the account it pays into.
+  const byAccount = new Map<number, PayingRow[]>();
+  const paysInto = (accountId: number, row: PayingRow) =>
+    byAccount.set(accountId, [...(byAccount.get(accountId) ?? []), row]);
+
+  for (const c of effectiveContributions) {
+    if (!c.isActive) continue;
+    // A job not held this year (ended before it, starts after it, a what-if) paid in nothing.
+    if (c.jobId !== null && !salaryByJob.has(c.jobId)) {
+      soFar.set(c.id, markedSoFar(NOTHING, NOTHING));
+      continue;
+    }
+    const onCard = rowCard(c, effectiveJobs, asOfDate);
+    if (c.performanceAccountId !== null) {
+      // No day says a once-a-year amount is in: with no money in its account, it isn't recorded.
+      const onceAYear = c.contributionMethod === "fixed_annual";
+      soFar.set(c.id, onceAYear ? NOT_RECORDED : markedSoFar(NOTHING, NOTHING));
+      const expectedYtd = expectedYtdOf(c);
+      paysInto(c.performanceAccountId, {
+        contribId: c.id,
+        expectedYtd,
+        ...onCard,
+      });
+      continue;
+    }
+    // One no loader knows (added on the What-If tab) is recorded nowhere.
+    const money = unlinked.get(c.id) ?? NOT_RECORDED;
+    soFar.set(c.id, money);
+    // An ended job's money is on a line of its own on that person's cards.
+    const card: ShownCard | null =
+      onCard.card ?? (onCard.personId === null ? null : "person");
+    if (card !== null && hasMoney(money)) jobsOnCards[card].add(c.jobId);
+  }
+  for (const { id, performanceAccountId, paidBy } of switchedOff)
+    if (performanceAccountId !== null)
+      paysInto(performanceAccountId, {
+        contribId: id,
+        expectedYtd: 0,
+        card: "person",
+        personId: paidBy,
+      });
+
+  const jobOf = new Map(
+    [...effectiveContributions, ...switchedOff].map((c) => [c.id, c.jobId]),
+  );
+  for (const [accountId, rows] of byAccount) {
+    const account = accounts.get(accountId);
+    if (!account) continue;
+    const { shares, onCards } = accountMoneyShares(account.money, rows);
     for (const [contribId, share] of shares)
-      contributionActualMap.set(contribId, share);
+      soFar.set(contribId, markedSoFar(share, account.estimated));
     for (const [contribId, card] of onCards)
       jobsOnCards[card].add(jobOf.get(contribId) ?? null);
   }
-  return { contributionActualMap, jobsOnCards };
+  return { soFar, jobsOnCards };
 }

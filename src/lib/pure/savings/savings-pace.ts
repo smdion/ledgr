@@ -1,6 +1,6 @@
 /**
- * Saved so far this year and the year-end heading, per tracked account and household: Performance
- * contributions plus SimpleFIN's since the last fill (or the paycheck estimate without a feed).
+ * Saved so far this year and the year-end heading, per tracked account and household, from each
+ * account's money so far (money-so-far.ts).
  * Only today's paycheck setup is known, so only the latest contribution is judged against it.
  */
 import { roundToCents } from "@/lib/utils/math";
@@ -32,17 +32,10 @@ type PacePlan = {
 export type PaceAccountInput = {
   performanceAccountId: number;
   label: string;
-  /** Contributions recorded in Performance this year (employee + employer). */
+  /** Contributions this year (employee + employer) in Performance, and seen by a feed since. */
   recorded: number;
-  /** Seen since the last fill, not yet recorded. */
-  pending: number;
-  /** Part of `pending` is a paycheck estimate (no feed, or balance-only). */
-  pendingEstimated: boolean;
-  /**
-   * The plan between the day the account's money is known through (a feed's latest transaction,
-   * or the last Performance update) and today, taken to be on its way.
-   */
-  unposted: number;
+  /** The plan since the day `recorded` is known through (money-so-far.ts). */
+  estimated: number;
   /** The latest contribution vs today's setup; null when the feed sends no transactions. */
   latest: LatestContribution | null;
   /** The account's paycheck setup (null: none). */
@@ -57,10 +50,11 @@ const FROM_LATEST: Record<LatestContributionVerdict, PaceStatus> = {
   none: "no_recent",
 };
 
-function status(a: PaceAccountInput, saved: number): PaceStatus {
+/** The target is met by recorded money alone: an estimate isn't saved yet. */
+function status(a: PaceAccountInput): PaceStatus {
   const yearly = a.plan?.yearly ?? 0;
   if (yearly <= 0) return "no_plan";
-  if (saved >= yearly) return "met";
+  if (roundToCents(a.recorded) >= yearly) return "met";
   return a.latest === null ? "estimated" : FROM_LATEST[a.latest.verdict];
 }
 
@@ -74,23 +68,25 @@ function totalStatus(statuses: readonly PaceStatus[]): PaceStatus {
   return planned.some((s) => s === "on_pace") ? "on_pace" : "estimated";
 }
 
-export function savingsPace(accounts: readonly PaceAccountInput[]) {
+export function savingsPace(
+  accounts: readonly PaceAccountInput[],
+  /** What the contributions linked to no tracked account are estimated to have put in so far. */
+  unlinked: number,
+) {
   const rows = accounts
     .map((a) => {
-      const saved = roundToCents(a.recorded + a.pending);
+      const saved = roundToCents(a.recorded + a.estimated);
       return {
         performanceAccountId: a.performanceAccountId,
         label: a.label,
+        /** So far this year, its estimated part included. */
         saved,
-        recorded: roundToCents(a.recorded),
-        pending: roundToCents(a.pending),
-        pendingEstimated: a.pendingEstimated,
-        unposted: roundToCents(a.unposted),
+        estimated: roundToCents(a.estimated),
         /** The full year at today's setup. */
         planYear: roundToCents(a.plan?.yearly ?? 0),
-        /** Saved so far, what's on its way, and the rest of the year at today's setup. */
-        yearEnd: roundToCents(saved + a.unposted + (a.plan?.remaining ?? 0)),
-        status: status(a, saved),
+        /** Saved so far, and the rest of the year at today's setup. */
+        yearEnd: roundToCents(saved + (a.plan?.remaining ?? 0)),
+        status: status(a),
         /** What the status was judged on (the card's hover). */
         latest: a.latest,
         paidThisYear: a.paidThisYear,
@@ -101,17 +97,16 @@ export function savingsPace(accounts: readonly PaceAccountInput[]) {
   // Totals cover the accounts a contribution pays into this year, as Contributions' do. Money in
   // any other account (an ESPP with no contribution set up) shows on its own row only.
   const counted = rows.filter((r) => r.paidThisYear);
-  const sum = (k: "saved" | "unposted" | "planYear" | "yearEnd") =>
-    roundToCents(counted.reduce((t, r) => t + r[k], 0));
+  const sum = (k: "saved" | "estimated" | "planYear" | "yearEnd", more = 0) =>
+    roundToCents(counted.reduce((t, r) => t + r[k], more));
   return {
     accounts: rows,
     total: {
-      saved: sum("saved"),
-      unposted: sum("unposted"),
+      saved: sum("saved", unlinked),
+      estimated: sum("estimated", unlinked),
       planYear: sum("planYear"),
       yearEnd: sum("yearEnd"),
       status: totalStatus(counted.map((r) => r.status)),
-      estimated: counted.some((r) => r.pendingEstimated && r.pending !== 0),
     },
   };
 }

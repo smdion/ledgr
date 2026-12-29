@@ -10,7 +10,7 @@ import * as schema from "@/lib/db/schema";
 import { writtenRow } from "@/server/data/written-row";
 import { toNumber } from "@/lib/utils/numbers";
 import { zId, zNonNegativeDecimal, zYear } from "@/lib/utils/zod-fields";
-import { recordFill, zFillRecord } from "@/server/services/sync/fill-ledger";
+import { recordFill, zBasisFill } from "@/server/services/sync/fill-ledger";
 import { selectCurrentRothBasisRow } from "@/lib/pure/accounts/roth-basis-rollover";
 import { saveRothBasisEntry } from "@/server/services/accounts/roth-basis";
 import type { DbOrTx } from "@/lib/db";
@@ -94,7 +94,7 @@ export const taxBucketsRouter = createTRPCRouter({
         ),
         /** Set when the figures were filled from SimpleFIN: what they
          *  counted, so the next fill adds only what's new. */
-        simplefinFill: zFillRecord.optional(),
+        simplefinFill: zBasisFill.optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -103,7 +103,7 @@ export const taxBucketsRouter = createTRPCRouter({
         for (const e of input.entries) await saveRothBasisEntry(tx, e);
         await stampBasisUpdated(tx);
         if (input.simplefinFill)
-          await recordFill(tx, "basis", input.simplefinFill, ctx.scope.asOf);
+          await recordFill(tx, "basis", input.simplefinFill);
       });
       return { ok: true };
     }),

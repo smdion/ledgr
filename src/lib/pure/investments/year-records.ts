@@ -78,6 +78,47 @@ export function newYearRecord(
   };
 }
 
+/** The money a record holds as it came in and went out. */
+type RecordFlows = {
+  totalContributions: string;
+  employerContributions: string;
+  distributions: string;
+  rollovers: string;
+  fees: string;
+};
+
+/**
+ * The day a record's contributions run through once `flows` are saved. Typed over: today. As a fill
+ * left them: the day it ran through (`filledThrough`), never an earlier one than before. Otherwise
+ * the day it had: a changed withdrawal, transfer or fee says nothing of the contributions. Held
+ * inside the record's year; null only while it holds no money at all.
+ */
+export function figuresThroughAfter(
+  before: RecordFlows & { year: number; figuresThrough: string | null },
+  flows: RecordFlows,
+  today: string,
+  filledThrough?: string,
+): string | null {
+  const start = `${before.year - 1}-12-31`;
+  const end = `${before.year}-12-31`;
+  const inYear = (day: string) => (day < start ? start : day > end ? end : day);
+  const had = before.figuresThrough ?? start;
+  if (filledThrough !== undefined) {
+    const filled = inYear(filledThrough > today ? today : filledThrough);
+    return filled > had ? filled : had;
+  }
+  const changed = (field: keyof RecordFlows) =>
+    Math.abs(toNumber(flows[field]) - toNumber(before[field])) >= HALF_CENT;
+  if (changed("totalContributions") || changed("employerContributions"))
+    return inYear(today);
+  const holdsMoney = Object.values({
+    distributions: flows.distributions,
+    rollovers: flows.rollovers,
+    fees: flows.fees,
+  }).some((v) => toNumber(v) !== 0);
+  return before.figuresThrough ?? (holdsMoney ? start : null);
+}
+
 type RecordFigures = {
   beginningBalance: string;
   totalContributions: string;

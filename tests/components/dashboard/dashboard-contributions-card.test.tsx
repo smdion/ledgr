@@ -85,7 +85,14 @@ const view = (
   pctOfSalaryToMax: 5,
 });
 
+/** Money so far that is all in Performance, short of the limit. */
+const recorded = {
+  soFar: { isEstimated: false, notRecorded: "none" },
+  isMaxedOut: false,
+} as const;
+
 const acct401k = {
+  ...recorded,
   performanceAccountIds: [1],
   accountType: "401(k)",
   categoryKey: "401k",
@@ -108,6 +115,7 @@ const acct401k = {
 };
 
 const acctEspp = {
+  ...recorded,
   accountType: "ESPP",
   performanceAccountIds: [],
   categoryKey: "espp",
@@ -219,7 +227,7 @@ describe("ContributionsCard smoke", () => {
     paceQueryIs({
       data: {
         accounts: [{ performanceAccountId: 1, status: "on_pace" }],
-        total: { saved: 9000, unposted: 500, status: "on_pace" },
+        total: { saved: 9500, estimated: 500, status: "on_pace" },
       },
     });
     renderWithApp(<ContributionsCard />, {
@@ -227,8 +235,9 @@ describe("ContributionsCard smoke", () => {
       permissions: ["portfolio"],
     });
     expect(screen.getAllByText("On pace").length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText(/Saved so far this year/)).toBeInTheDocument();
-    expect(screen.getByText(/on its way/)).toBeInTheDocument();
+    expect(screen.getByText(/Saved so far this year/)).toHaveTextContent(
+      "Saved so far this year $9,500.00 ($500.00 estimated)",
+    );
     paceQueryIs({ data: undefined });
   });
 
@@ -302,6 +311,28 @@ describe("ContributionsCard smoke", () => {
       "+$150.00 Joint Match",
     );
     expect(screen.getByTitle("You: $2,400.00")).toBeInTheDocument();
+  });
+
+  it("shows Maxed out in Year to date only when the card says so", () => {
+    shownView.mode = "ytd";
+    for (const isMaxedOut of [true, false]) {
+      const [person] = mockData.people;
+      const accountTypes = [{ ...acct401k, isMaxedOut }];
+      const people = [{ ...person!, accountTypes }];
+      contribQueryIs({
+        data: { ...mockData, people },
+        isLoading: false,
+        error: null,
+      });
+      const { unmount } = renderWithApp(<ContributionsCard />, {
+        role: "viewer",
+      });
+      expect(screen.queryAllByText(/Maxed out/i)).toHaveLength(
+        isMaxedOut ? 1 : 0,
+      );
+      unmount();
+    }
+    shownView.mode = "projected";
   });
 
   it.each([

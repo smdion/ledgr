@@ -23,7 +23,7 @@ import {
 } from "@/lib/pure/contributions/contribution-group";
 import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
 import type { LimitResolver } from "./person-snapshot.types";
-import { addMoney, type AccountMoney } from "./account-money-shares";
+import { addMoney, NOTHING } from "./account-money-shares";
 
 export function accountTypeSnapshots(
   rawContribs: ContributionAccountRow[],
@@ -81,6 +81,8 @@ export function accountTypeSnapshots(
         limit,
         limitCoverage,
         views,
+        isMaxedOut:
+          views.ytd.fundingPct >= 1 && !ofType.soFarKnown.includes("estimated"),
         priorYear: priorYearSnapshot,
       }),
     );
@@ -124,13 +126,10 @@ export function contributionTotals(
   const retCats = groups.filter((d) => isRetirementMoney(d.parentCategory));
   const portCats = groups.filter((d) => isPortfolioParent(d.parentCategory));
   const soFar = (entries: GroupEntry[]) => {
-    const money = entries.reduce<AccountMoney | null>(
-      (sum, d) => addMoney(sum, d.ytd),
-      null,
-    );
+    const money = entries.reduce((sum, d) => addMoney(sum, d.ytd), NOTHING);
     return {
-      employee: roundToCents(money?.contributions ?? 0),
-      match: roundToCents(money?.employerMatch ?? 0),
+      employee: roundToCents(money.contributions),
+      match: roundToCents(money.employerMatch),
     };
   };
   const { employee: ytdActualRetirement, match: ytdActualRetirementMatch } =

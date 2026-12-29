@@ -18,7 +18,7 @@ export const CONTRIBUTION_PACE_TITLES = {
   differs: "The latest contribution isn't what today's setup puts in",
   no_recent: "No contribution arrived in the last few months",
   estimated:
-    "The institution sends only a balance, so this year's contributions are estimated from your paycheck setup",
+    "No deposits arrive to check, so contributions since the account's last update in Performance are estimated from your paycheck setup",
   no_plan: "",
 } as const;
 

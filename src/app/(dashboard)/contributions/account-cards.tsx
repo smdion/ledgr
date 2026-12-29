@@ -8,6 +8,10 @@ import {
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
 import { showsMatch } from "@/components/contributions/shown-people";
+import {
+  isNotRecorded,
+  SoFarMoney,
+} from "@/components/contributions/so-far-money";
 import { LIMIT_MISSING_LABEL } from "@/lib/config/display-labels/irs-limit-notes";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 import type {
@@ -114,10 +118,12 @@ function AccountCells({
         </span>
       </td>
       <td className="py-2 text-right">
-        {money(a.views[viewMode].employeeContrib)}
+        <SoFarMoney card={a} viewMode={viewMode}>
+          {money(a.views[viewMode].employeeContrib)}
+        </SoFarMoney>
       </td>
       <td className="py-2 text-right">
-        {showsMatch(a, viewMode) ? (
+        {showsMatch(a, viewMode) && !isNotRecorded(a, viewMode) ? (
           <span className="text-emerald-600">
             {money(a.views[viewMode].employerMatch)}
           </span>
@@ -155,7 +161,7 @@ function PersonAccountRow({ a, view }: { a: AccountTypeSnapshot; view: View }) {
         {a.limit ? formatCurrency(a.limit) : "—"}
       </td>
       <td className="py-2 pl-4">
-        {a.limit ? (
+        {isNotRecorded(a, view.viewMode) ? null : a.limit ? (
           <div className="flex items-center gap-2">
             <div className="bg-surface-elevated h-2 flex-1 overflow-hidden rounded-full">
               <div

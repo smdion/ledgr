@@ -17,7 +17,7 @@ import { rowPaySchedule } from "./row-pay";
 import type { RowYearMoney } from "./year-money";
 
 /** One contribution's money this tax year (`planned`), and the part its schedule still brings after
- *  the day its account's money so far is known through. */
+ *  the day its account's money so far runs to. */
 export type YearPlan = {
   contribId: number;
   onceAYear: boolean;
@@ -34,8 +34,8 @@ type Row = Parameters<typeof yearLeft>[0] & {
   contributionMethod: string;
 };
 
-/** Each tracked account's contributions as YearPlans, on the day this year its money so far is
- *  known through. A row of a job that isn't active plans nothing more, so it has none. */
+/** Each tracked account's contributions as YearPlans on `asOf`, the day its money so far runs to. A
+ *  row of a job that isn't active plans nothing more, so it has none. */
 export function yearPlansByAccount(
   rows: readonly Row[],
   activeJobs: readonly CapJob[],
@@ -43,7 +43,7 @@ export function yearPlansByAccount(
     number,
     Pick<RowYearMoney, "employee" | "bonus" | "match" | "matchOnBonus">
   >,
-  knownThrough: (accountId: number) => PayCalendarDay,
+  asOf: PayCalendarDay,
   contributedThrough?: ReadonlyMap<number, string>,
 ): Map<number, YearPlan[]> {
   const plans = new Map<number, YearPlan[]>();
@@ -53,7 +53,6 @@ export function yearPlansByAccount(
     if (!row.isActive || accountId === null || !money) continue;
     if (row.jobId !== null && !activeJobs.some((j) => j.id === row.jobId))
       continue;
-    const asOf = knownThrough(accountId);
     const { periodsPerYear } = rowPaySchedule(row, activeJobs);
     const remaining = contribRemainingFraction(row.contributionMethod, {
       ...yearLeft(

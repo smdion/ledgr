@@ -2,7 +2,7 @@
  *  figure leaves it out: the rest of the year ÷ the job's regular checks is one check's money. */
 import { isRetirementMoney } from "@/lib/config/account-types";
 import { roundToCents, safeDivide, sumBy } from "@/lib/utils/math";
-import { addMoney, type AccountMoney } from "./account-money-shares";
+import { addMoney, type AccountMoney, NOTHING } from "./account-money-shares";
 import type {
   HouseholdSavings,
   SavingsAccount,
@@ -28,34 +28,27 @@ export function addExtraPayday(
       yearEnd.contributions * safeDivide(contributions, employee, 0),
     employerMatch: yearEnd.employerMatch * safeDivide(employerMatch, match, 0),
   };
-  const { projected = null, blended = null } = entry.extraPayday ?? {};
+  const { projected = NOTHING, blended = NOTHING } = entry.extraPayday ?? {};
   entry.extraPayday = {
-    projected: addMoney(projected, extraPayday)!,
-    blended: addMoney(blended, atYearEnd)!,
+    projected: addMoney(projected, extraPayday),
+    blended: addMoney(blended, atYearEnd),
   };
 }
 
-/** A card's field from its group's. Money so far has none; with no figures so far (`ytd` null) every
- *  view is the planned year, as the card's views are. */
-export function cardExtraPayday(e: {
-  ytd: AccountMoney | null;
+/** A card's field from its group's. Money so far has none. */
+export function cardExtraPayday(e: { extraPayday?: ExtraPayday }): {
   extraPayday?: ExtraPayday;
-}): { extraPayday?: ExtraPayday } {
+} {
   const { projected, blended } = e.extraPayday ?? {};
   if (!projected || !blended) return {};
   const inCents = (m: AccountMoney) => ({
     contributions: roundToCents(m.contributions),
     employerMatch: roundToCents(m.employerMatch),
   });
-  const planned = inCents(projected);
   return {
-    extraPayday: e.ytd
-      ? { projected: planned, blended: inCents(blended) }
-      : { projected: planned, blended: planned, ytd: planned },
+    extraPayday: { projected: inCents(projected), blended: inCents(blended) },
   };
 }
-
-const NONE: AccountMoney = { contributions: 0, employerMatch: 0 };
 
 /** Cards' extra payday money in a view, by savings group; null when none has any. */
 export function extraPaydayByGroup(
@@ -66,7 +59,10 @@ export function extraPaydayByGroup(
   const total = (retirement: boolean) =>
     cards
       .filter((c) => isRetirementMoney(c.parentCategory) === retirement)
-      .reduce((sum, c) => addMoney(sum, c.extraPayday?.[viewMode])!, NONE);
+      .reduce(
+        (sum, c) => addMoney(sum, c.extraPayday?.[viewMode] ?? NOTHING),
+        NOTHING,
+      );
   return { retirement: total(true), portfolio: total(false) };
 }
 

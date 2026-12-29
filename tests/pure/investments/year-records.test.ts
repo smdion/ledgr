@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   beginningMovedTo,
   currentRecordYear,
+  figuresThroughAfter,
   firstOpenYear,
   isTypedInto,
   newYearRecord,
@@ -37,6 +38,62 @@ const account = (id: number, ownerPersonId: number | null = 1) => ({
   accountLabel: "Alex 401k",
   ownerPersonId,
   parentCategory: "Retirement" as const,
+});
+
+describe("the day a record's contributions run through", () => {
+  const flows = {
+    totalContributions: "6000",
+    employerContributions: "1500",
+    distributions: "0",
+    rollovers: "0",
+    fees: "0",
+  };
+  const none = {
+    ...flows,
+    totalContributions: "0",
+    employerContributions: "0",
+  };
+  const known = (figuresThrough: string | null, stored = flows) => ({
+    ...stored,
+    year: 2026,
+    figuresThrough,
+  });
+  const JUL_15 = "2026-07-15";
+
+  it("is today once contributions are typed over, held inside the record's year", () => {
+    const more = { ...flows, employerContributions: "1600" };
+    expect(figuresThroughAfter(known("2026-06-30"), more, JUL_15)).toBe(JUL_15);
+    expect(figuresThroughAfter(known(null, none), flows, "2027-01-20")).toBe(
+      "2026-12-31",
+    );
+  });
+
+  it("stays when the same amounts are saved, or only a fee changed", () => {
+    for (const saved of [
+      { ...flows, totalContributions: "6000.00" },
+      { ...flows, fees: "25" },
+    ])
+      expect(figuresThroughAfter(known("2026-06-30"), saved, JUL_15)).toBe(
+        "2026-06-30",
+      );
+  });
+
+  it("is the fill's day, never earlier than before or later than today", () => {
+    const more = { ...flows, totalContributions: "6500" };
+    const filledTo = (day: string) =>
+      figuresThroughAfter(known("2026-06-30"), more, JUL_15, day);
+    expect(filledTo("2026-07-10")).toBe("2026-07-10");
+    expect(filledTo("2026-06-01")).toBe("2026-06-30");
+    expect(filledTo("2026-08-01")).toBe(JUL_15);
+  });
+
+  it("is none with nothing recorded, and last year's end with only a withdrawal", () => {
+    expect(figuresThroughAfter(known(null, none), none, JUL_15)).toBeNull();
+    const withdrawal = { ...none, distributions: "300" };
+    expect(figuresThroughAfter(known(null, none), withdrawal, JUL_15)).toBe(
+      "2025-12-31",
+    );
+  });
 });
 
 describe("a year record", () => {

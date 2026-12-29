@@ -409,6 +409,8 @@ describe("performance router", () => {
       expect(row!.yearlyGainLoss).toBe("6000");
       expect(row!.endingBalance).toBe("73000");
       expect(row!.fees).toBe("200");
+      // Typed contributions run through today, held inside the row's own year.
+      expect(row!.figuresThrough?.slice(0, 4)).toBe(String(row!.year));
     });
 
     it("updates annualReturnPct to a specific value", async () => {

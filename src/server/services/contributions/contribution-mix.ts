@@ -10,10 +10,7 @@ import {
 } from "@/lib/pure/contributions/cap-request";
 import { everyCheckOf } from "@/lib/pure/contributions/extra-check-room";
 import type { CapJob } from "@/lib/pure/contributions/job-year-pay";
-import {
-  listActiveContributionAccounts,
-  readContributionRows,
-} from "@/server/data/contribution-accounts";
+import { listActiveContributionAccounts } from "@/server/data/contribution-accounts";
 import { getAllPeople, listJobs } from "@/server/data/people";
 import { readsOf, type Reads } from "@/server/data/request-scope";
 import { isPreTaxTreatment, isTaxFree } from "@/lib/config/account-types";
@@ -40,7 +37,6 @@ import {
   monthsDoneYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
 import {
-  jobChecksLeft,
   rowYearFromStart,
   rowYearLeft,
 } from "@/lib/pure/paycheck/job-last-check";
@@ -83,37 +79,6 @@ function mixMatch(
   );
 }
 
-/**
- * The first day a job's row brings money: its job's first day, or that of an ended job held in
- * `year` that it took over from. Null before the job's first check. An ended job with no row left
- * could have paid this account (its row moved to the new job), so it counts as taken over.
- */
-function firstPayDay(
-  c: MixRow,
-  job: CapJob,
-  allJobs: readonly (JobLike & { id: number })[],
-  allRows: readonly Pick<MixRow, "jobId" | "performanceAccountId">[],
-  asOf: PayCalendarDay,
-  year: number,
-): string | null {
-  const tookOver = allJobs.filter((j) => {
-    if (j.personId !== job.personId || j.isSpeculative) return false;
-    if (!hasJobEnded(j, asOf) || j.endDate! < `${year}-01-01`) return false;
-    const its = allRows.filter((o) => o.jobId === j.id);
-    return (
-      c.jobId === null ||
-      its.length === 0 ||
-      its.some((o) => o.performanceAccountId === c.performanceAccountId)
-    );
-  });
-  const unpaid =
-    tookOver.length === 0 &&
-    job.startDate >= `${asOf.getFullYear()}-01-01` &&
-    job.payPeriod !== undefined &&
-    jobChecksLeft(job, job.payPeriod, asOf).paid === 0;
-  return unpaid ? null : [job, ...tookOver].map((j) => j.startDate).sort()[0]!;
-}
-
 /** Whether a job's paycheck pays a row: a monthly or yearly row with no job of its own isn't. */
 const paidByJob = (c: MixRow) =>
   c.jobId !== null ||
@@ -151,7 +116,11 @@ function yearShares(
   asOf: PayCalendarDay,
   row: { payPeriods: number; regularShare: number },
   latestContributionDay: string | undefined,
-): { remaining: number; step: number; onJob: YearPart } {
+): {
+  remaining: number;
+  step: number;
+  onJob: Pick<YearPart, "startsOn" | "remaining" | "planned">;
+} {
   const { payPeriods, regularShare } = row;
   const { job } = rowPaySchedule(c, jobs);
   const engineJob = partYearJob(c, jobs, asOf.getFullYear());
@@ -194,16 +163,14 @@ function yearShares(
   };
 }
 
-/** The active profiles' capped rows that pay into a tracked account on `asOf`, with the jobs, pay
- *  and cap context they were worked out from; null when no active row names a tracked account. */
+/** The active profiles' capped rows on `asOf`, with the jobs, pay and cap context they were worked
+ *  out from; null when there are none. */
 async function loadMixRows(db: Db, asOf: PayCalendarDay, reads: Reads) {
-  const [allJobs, { rows: allRows }, { counting: contribs }] =
-    await Promise.all([
-      reads.load(listJobs),
-      reads.load(readContributionRows),
-      listActiveContributionAccounts(reads, asOf),
-    ]);
-  if (!contribs.some((c) => c.performanceAccountId != null)) return null;
+  const [allJobs, { counting: contribs }] = await Promise.all([
+    reads.load(listJobs),
+    listActiveContributionAccounts(reads, asOf),
+  ]);
+  if (contribs.length === 0) return null;
 
   const active = await loadEffectiveSalaryProfile(db, null);
   const { contribs: effective, jobs } = await loadAndApplyContribProfile(
@@ -213,7 +180,6 @@ async function loadMixRows(db: Db, asOf: PayCalendarDay, reads: Reads) {
     filterActiveJobs(allJobs, asOf),
     active,
   );
-  // Capped over a person's rows (a limit spans accounts), then the tracked.
   const people = await reads.load(getAllPeople);
   const capHousehold = await loadCapHousehold(
     db,
@@ -230,20 +196,26 @@ async function loadMixRows(db: Db, asOf: PayCalendarDay, reads: Reads) {
     active,
     new Map(),
   );
-  const rows = pass.rows.filter((c) => c.performanceAccountId != null);
+  const { rows } = pass;
   const yearMoney = pass.yearMoney();
-  return {
-    allJobs,
-    allRows,
-    jobs,
-    active,
-    capHousehold,
-    rows,
-    yearMoney,
-  };
+  return { allJobs, jobs, active, capHousehold, rows, yearMoney };
 }
 
+/** The year's plan on a day: each tracked account's mix, and every contribution's part, those
+ *  linked to no tracked account included. */
+type YearPlanOnDay = {
+  accounts: Map<number, AccountContributionMix>;
+  parts: YearPart[];
+};
+
+/** loadYearPlan's accounts alone. */
 export async function loadContributionMix(
+  ...args: Parameters<typeof loadYearPlan>
+): Promise<YearPlanOnDay["accounts"]> {
+  return (await loadYearPlan(...args)).accounts;
+}
+
+export async function loadYearPlan(
   db: Db,
   when: Date,
   /** Tracked account → the day its latest contribution actually arrived (live data). */
@@ -251,19 +223,19 @@ export async function loadContributionMix(
   /** The year an estimate fills: last year's, when its Performance is still open. */
   fillYear = when.getFullYear(),
   reads: Reads = readsOf(db),
-): Promise<Map<number, AccountContributionMix>> {
+): Promise<YearPlanOnDay> {
   // `when`'s local day on the pay calendar: the local and UTC readers below both read it.
   const asOf = payCalendarDay(when);
   const loaded = await reads.share(`contribution-mix:${asOf.getTime()}`, () =>
     loadMixRows(db, asOf, reads),
   );
-  if (!loaded) return new Map();
-  const { allJobs, allRows, jobs, active, capHousehold, rows } = loaded;
+  if (!loaded) return { accounts: new Map(), parts: [] };
+  const { allJobs, jobs, active, capHousehold, rows } = loaded;
   const yearPlans = yearPlansByAccount(
     rows,
     jobs,
     loaded.yearMoney,
-    () => asOf,
+    asOf,
     contributedThrough,
   );
   // The employer matches what's deferred, on the pay it came from — the
@@ -286,7 +258,7 @@ export async function loadContributionMix(
     const salary = pay.salary;
     // The year's amount, bonus check included (annualContributionWithBonus),
     // and the share of it the regular paychecks carry. A row whose job has
-    // ended plans $0, a set amount too, as on Contributions (addEndedJobLines).
+    // ended plans $0, a set amount too, as on Contributions (addPastMoneyLines).
     const ended = allJobs.some((j) => j.id === c.jobId && hasJobEnded(j, held));
     const annual = ended
       ? 0
@@ -302,10 +274,6 @@ export async function loadContributionMix(
       ended,
       matchPay,
       annual,
-      from:
-        job && paidByJob(c)
-          ? firstPayDay(c, job, allJobs, allRows, asOf, fillYear)
-          : undefined,
       regularShare,
       ...yearShares(
         c,
@@ -313,7 +281,9 @@ export async function loadContributionMix(
         allJobs,
         asOf,
         { payPeriods, regularShare },
-        contributedThrough?.get(c.performanceAccountId!),
+        c.performanceAccountId === null
+          ? undefined
+          : contributedThrough?.get(c.performanceAccountId),
       ),
     };
   });
@@ -333,56 +303,55 @@ export async function loadContributionMix(
   });
   const add = (
     mix: ContributionMix,
-    { c, annual, from }: (typeof resolved)[number],
+    { c, annual }: (typeof resolved)[number],
   ) => {
     if (isTaxFree(c.taxTreatment)) mix.employeeRoth += annual;
     else if (isPreTaxTreatment(c.taxTreatment)) mix.employeePreTax += annual;
     else mix.employeeOther += annual;
     const m = match.get(c.id);
-    const employer = m?.matchAnnual ?? 0;
-    mix.employer += employer;
+    mix.employer += m?.matchAnnual ?? 0;
     if (m && isTaxFree(m.employerMatchTaxTreatment))
       mix.employerRoth += m.matchAnnual;
-    if (from === undefined) return;
-    mix.jobParts = [
-      ...(mix.jobParts ?? []),
-      { from, employee: annual, employer },
-    ];
   };
   const out = new Map<number, AccountContributionMix>();
+  const parts: YearPart[] = [];
   for (const r of resolved) {
     const { c, job, annual, regularShare, step } = r;
-    const account: AccountContributionMix = out.get(
-      c.performanceAccountId!,
-    ) ?? {
+    // Whose paycheck it is: the contribution's person, else its job's.
+    const person = c.personId ?? job?.personId ?? null;
+    const employerMatch = match.get(c.id)?.matchAnnual ?? 0;
+    const accountId = c.performanceAccountId;
+    parts.push({
+      contribId: c.id,
+      performanceAccountId: accountId,
+      accountType: c.accountType,
+      personId: person,
+      onceAYear: c.contributionMethod === "fixed_annual",
+      yearly: { contributions: annual, employerMatch },
+      ...r.onJob,
+    });
+    if (accountId === null) continue;
+    const account: AccountContributionMix = out.get(accountId) ?? {
       ...empty(),
       byPerson: new Map(),
       remainingThisYear: 0,
-      yearPlans: yearPlans.get(c.performanceAccountId!) ?? [],
-      yearParts: [],
+      yearPlans: yearPlans.get(accountId) ?? [],
       perContribution: 0,
       paidThisYear: false,
     };
     add(account, r);
     const payer = allJobs.find((j) => j.id === c.jobId);
     account.paidThisYear ||= !payer || heldInYear(payer, asOf.getFullYear());
-    const withMatch = annual + (match.get(c.id)?.matchAnnual ?? 0);
-    account.yearParts.push({
-      startsOn: r.onJob.startsOn,
-      remaining: withMatch * r.onJob.remaining,
-      planned: withMatch * r.onJob.planned,
-    });
+    const withMatch = annual + employerMatch;
     account.remainingThisYear += withMatch * r.remaining;
     // A paycheck's worth is the regular paychecks' part.
     account.perContribution += withMatch * regularShare * step;
-    // Whose paycheck it is: the contribution's person, else its job's.
-    const person = c.personId ?? job?.personId ?? null;
     if (person !== null) {
       const own = account.byPerson.get(person) ?? empty();
       add(own, r);
       account.byPerson.set(person, own);
     }
-    out.set(c.performanceAccountId!, account);
+    out.set(accountId, account);
   }
-  return out;
+  return { accounts: out, parts };
 }

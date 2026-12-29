@@ -59,7 +59,8 @@ async function accountTexts(
 
 /** The known active accounts that count on the scope's day, in id order, as a page that reads
  *  them itself (Contributions, Paycheck) takes them, and the note for each unknown one and
- *  each joint one with no job on Payroll Deduction (isJointPayrollRow). Shared by the request. */
+ *  each joint one with no job on Payroll Deduction (isJointPayrollRow). Also every account,
+ *  inactive ones too, and the active ones the page leaves out. Shared by the request. */
 export function loadPageContributionAccounts(
   db: DbOrTx,
   scope: Pick<RequestScope, "asOf" | "share" | "load">,
@@ -67,7 +68,7 @@ export function loadPageContributionAccounts(
   return scope.share(
     `page-contribution-accounts:${scope.asOf.getTime()}`,
     async () => {
-      const { known, unknown, closed } =
+      const { known, unknown, closed, everyRow } =
         await getActiveContributionAccountsByType(scope, scope.asOf);
       const notes = await accountTexts(
         db,
@@ -79,7 +80,7 @@ export function loadPageContributionAccounts(
         ...(await accountTexts(db, jointPayroll, jointPayrollReadNote)),
         ...(await accountTexts(db, closed, closedAccountNote)),
       );
-      return { known, notes };
+      return { known, notes, everyRow, leftOut: [...unknown, ...closed] };
     },
   );
 }

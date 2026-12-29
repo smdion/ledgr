@@ -9,6 +9,7 @@ import * as schema from "@/lib/db/schema";
 import { HALF_CENT } from "@/lib/constants";
 import {
   beginningMovedTo,
+  figuresThroughAfter,
   gainOf,
   isBalanced,
   isTypedInto,
@@ -105,7 +106,7 @@ export async function editAccountRow(
   tx: DbOrTx,
   id: number,
   edit: AccountEdit,
-  opts: { chainNextYear?: boolean } = {},
+  opts: { chainNextYear?: boolean; today: string },
 ): Promise<EditPreview> {
   const [located] = await tx
     .select({ year: schema.accountPerformance.year })
@@ -163,9 +164,14 @@ export async function editAccountRow(
     (isBalanced(row) || !isTypedInto(row))
   )
     updates.yearlyGainLoss = gainOf({ ...row, ...updates }).toFixed(2);
+  const edited = { ...row, ...updates };
   await tx
     .update(schema.accountPerformance)
-    .set({ ...updates, ...endedAcceptance({ ...row, ...updates }) })
+    .set({
+      ...updates,
+      figuresThrough: figuresThroughAfter(row, edited, opts.today),
+      ...endedAcceptance(edited),
+    })
     .where(eq(schema.accountPerformance.id, row.id));
 
   // Next year begins where this one now ends.

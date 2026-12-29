@@ -4,6 +4,7 @@ import type {
   ViewAwareTotals,
 } from "@/lib/pure/contributions/view-metrics";
 import type { ExtraPayday, ViewMode } from "./view-mode";
+import type { SoFarMarks } from "./money-so-far";
 import type { TaxSideMoney } from "./tax-side-money";
 
 export type AccountTypeSnapshot = {
@@ -25,6 +26,8 @@ export type AccountTypeSnapshot = {
   employerMatchAvailable: number;
   totalContrib: number; // employee + employer (toward limit where applicable)
   views: Record<ViewMode, AccountViewMetrics>;
+  soFar: SoFarMarks; // what is known of the `ytd` view's money
+  isMaxedOut: boolean; // the type's money so far fills its limit, none of it estimated
   extraPayday?: ExtraPayday; // the part of `views` an extra payday adds; absent when none does
   /** The percent-of-pay election (whole number, e.g. 15); null for fixed-amount contributions. */
   currentPctOfSalary: number | null;
@@ -44,7 +47,8 @@ export type AccountTypeSnapshot = {
   targetAnnual: number | null; // user's self-imposed annual target (null = no target)
   performanceAccountIds: number[]; // the tracked accounts this row's contributions feed: joins it to live status
   allocationPriority: number; // overflow routing priority (lower = higher priority)
-  /** Only on an ended job's line (addEndedJobLines), which plans $0. */
+  /** Only on the line of an ended job, or of a contribution switched off (addPastMoneyLines),
+   *  which plans $0. */
   endedJob?: true;
   priorYear?: {
     amount: number; // total designated for prior tax year across this type's groups
@@ -82,13 +86,10 @@ export type PersonSnapshot = {
   perContribData: PerContributionData[];
   totals: {
     views: Record<ViewMode, ViewAwareTotals>;
-    /** Actual YTD retirement contributions from performance data. */
+    /** Money in so far this year (money-so-far.ts), and the employer's. */
     ytdActualRetirement: number;
-    /** Actual YTD portfolio contributions from performance data. */
     ytdActualPortfolio: number;
-    /** Actual YTD retirement employer match from performance data. */
     ytdActualRetirementMatch: number;
-    /** Actual YTD portfolio employer match from performance data. */
     ytdActualPortfolioMatch: number;
   };
   result: ReturnType<typeof calculateContributions> | null;

@@ -3,6 +3,7 @@
  * that hold it back, and the warning for days it can't send any more.
  */
 import { calendarDateOf } from "@/lib/utils/calendar-date";
+import { addDays } from "@/lib/utils/date";
 import { formatDate } from "@/lib/utils/format";
 import { MS_PER_DAY } from "@/lib/constants";
 import {
@@ -33,6 +34,22 @@ export function transactionWindowStart(
       lastSyncedAt.getTime() - WINDOW_OVERLAP_DAYS * MS_PER_DAY,
     ),
   );
+}
+
+/** The first day one feed's stored transactions reach. */
+export function feedCoverageStart(feed: {
+  /** As far back as the household's first sync asked. */
+  householdStart: string;
+  /** The day a sync after the first one first stored the feed; null for a feed in the first. */
+  connectedLater: string | null;
+  /** Its earliest stored transaction. */
+  firstSent: string | null;
+}): string {
+  const { householdStart, connectedLater, firstSent } = feed;
+  if (connectedLater === null) return householdStart;
+  // That sync asked for the overlap, or for longer while another feed held the window back.
+  const asked = addDays(connectedLater, -WINDOW_OVERLAP_DAYS);
+  return firstSent !== null && firstSent < asked ? firstSent : asked;
 }
 
 type IncludedAccount = {

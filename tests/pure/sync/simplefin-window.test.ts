@@ -1,6 +1,7 @@
 /** Which accounts hold SimpleFIN's window back, and the warning for days it can't send. */
 import { describe, it, expect } from "vitest";
 import {
+  feedCoverageStart,
   outFeeds,
   transactionWindowStart,
   windowGapWarnings,
@@ -19,6 +20,28 @@ const account = (id: number, accountName: string, linked: number | null) => ({
 const brokerage = account(1, "Brokerage", 11);
 const ira = account(2, "IRA", 12);
 const checking = account(3, "Checking", null);
+
+describe("feedCoverageStart", () => {
+  const start = (connectedLater: string | null, firstSent: string | null) =>
+    feedCoverageStart({
+      householdStart: "2025-12-02",
+      connectedLater,
+      firstSent,
+    });
+
+  it("is the household's for a feed in its first sync", () => {
+    expect(start(null, "2026-01-09")).toBe("2025-12-02");
+  });
+
+  it("is five days before the sync that first stored a feed connected later", () => {
+    expect(start("2026-09-01", null)).toBe("2026-08-27");
+    expect(start("2026-09-01", "2026-09-04")).toBe("2026-08-27");
+  });
+
+  it("is its first transaction when that sync asked for longer", () => {
+    expect(start("2026-09-01", "2026-07-24")).toBe("2026-07-24");
+  });
+});
 
 describe("outFeeds", () => {
   it("is the linked accounts in the error list or missing, never an unlinked one", () => {

@@ -41,6 +41,7 @@ export function jointGroupSnapshot(
           ),
       // No limit and no salary: no room is read.
       views: groupViews(entry, 0, 0, false),
+      isMaxedOut: false,
     }),
     ...(householdLimit !== undefined && { householdLimit }),
   };

@@ -2,6 +2,8 @@ import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
 import type { DemoProfile } from "@/lib/demo";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
+import { calendarDateOf } from "@/lib/utils/calendar-date";
+import { toNumber } from "@/lib/utils/numbers";
 import { getParentCategory } from "@/lib/config/account-types";
 import { accountMatchColumns } from "@/lib/pure/contributions/match-writes";
 import type { AccountCategory } from "@/lib/config/account-types";
@@ -340,6 +342,15 @@ export async function seedProfile(
         `demo profile: performance_account id=${perfId} not found`,
       );
     }
+    // A past year's money runs through its end; the open year's through the day it is seeded.
+    const recordsMoney = [
+      ap.totalContributions,
+      ap.employerContributions,
+      ap.fees,
+    ].some((v) => toNumber(v) !== 0);
+    const seededDay = calendarDateOf(seededOn);
+    const yearEnd = `${ap.year}-12-31`;
+    const figuresThrough = yearEnd < seededDay ? yearEnd : seededDay;
     await db.insert(schema.accountPerformance).values({
       year: ap.year,
       institution: ap.institution,
@@ -354,6 +365,7 @@ export async function seedProfile(
       annualReturnPct: ap.annualReturnPct,
       employerContributions: ap.employerContributions,
       fees: ap.fees,
+      figuresThrough: recordsMoney ? figuresThrough : null,
       parentCategory: master.parentCategory,
       performanceAccountId: perfId,
     });
