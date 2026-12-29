@@ -13,6 +13,8 @@ export type YearPart = {
   personId: number | null;
   /** Its method is once a year, which no day says is due (contribRemainingFraction). */
   onceAYear: boolean;
+  /** Its plan has an employer match (an ESPP's discount isn't one) in a year its job is held. */
+  hasMatch: boolean;
   /** The first day its job pays it (null: no job does). */
   startsOn: string | null;
   /** The year's plan, employer match apart. */

@@ -230,7 +230,8 @@ export async function loadRecordMoney(
         lastTransactionDay: context.lastTransactionDay,
         yearOver: today > yearEnd,
       });
-      return { row, planned, suggestion };
+      const planHasMatch = mine(plansOn(through)).some((p) => p.hasMatch);
+      return { row, planned, suggestion: { ...suggestion, planHasMatch } };
     }),
   };
 }

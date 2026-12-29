@@ -31,6 +31,7 @@ type Row = {
   isActive?: boolean;
   /** A flat employer amount a year. */
   employer?: string;
+  subType?: string;
 } & ({ percent: string } | { monthly: string } | { perCheck: string });
 type Known = {
   updated?: string;
@@ -127,7 +128,14 @@ async function household(
       .run();
   }
   const amounts: Record<string, Record<string, string>> = {};
-  for (const { account, paidBy, isActive, employer, ...amount } of rows) {
+  for (const {
+    account,
+    paidBy,
+    isActive,
+    employer,
+    subType,
+    ...amount
+  } of rows) {
     const jobId = typeof paidBy === "number" ? jobIds[paidBy]! : null;
     const who = typeof paidBy === "number" ? jobs[paidBy]!.who : paidBy;
     const { id } = db
@@ -136,6 +144,7 @@ async function household(
         personId: people.get(who)!,
         jobId,
         accountType: "brokerage",
+        subType,
         parentCategory: "Retirement",
         taxTreatment: "after_tax",
         employerMatchType: employer ? "fixed_annual" : "none",
@@ -296,6 +305,49 @@ describe("the estimate for an account with nothing recorded", () => {
       { Plan: "0" },
     );
     expect(r.total.saved).toBeCloseTo(SINCE_JULY + 3_846.15, 2);
+  });
+});
+
+describe("whether an account's plan has a match, for Update Performance", () => {
+  const long = { who: "Ben", startDate: "2020-01-01" } as const;
+  const left = { ...long, endDate: "2026-06-30" };
+  const matched: Row = {
+    account: "Plan",
+    paidBy: 0,
+    percent: "5",
+    employer: "3000",
+  };
+  it.each([
+    { name: "a plan with one", job: long, row: matched, has: true },
+    {
+      name: "a plan with none",
+      job: long,
+      row: { ...matched, employer: undefined },
+      has: false,
+    },
+    // The money so far still holds the match paid through June.
+    { name: "a job that ended this year", job: left, row: matched, has: true },
+  ])("is $has for $name", async ({ job, row, has }) => {
+    const caller = await household(new Date(2026, 8, 30, 12), [job], [row], {
+      Plan: "5000",
+    });
+    const { accounts } = await caller.investments.listPerformanceSuggestions({
+      year: 2026,
+    });
+    expect(accounts.map((a) => a.planHasMatch)).toEqual([has]);
+  });
+
+  it("is false for an ESPP: its employer money is a discount", async () => {
+    const caller = await household(
+      new Date(2026, 8, 30, 12),
+      [long],
+      [{ ...matched, subType: "ESPP" }],
+      { Plan: "5000" },
+    );
+    const { accounts } = await caller.investments.listPerformanceSuggestions({
+      year: 2026,
+    });
+    expect(accounts.map((a) => a.planHasMatch)).toEqual([false]);
   });
 });
 

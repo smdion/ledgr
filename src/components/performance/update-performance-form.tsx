@@ -16,6 +16,7 @@ import {
 } from "@/lib/config/display-labels";
 import { HelpTip } from "@/components/ui/help-tip";
 import {
+  EMPLOYER_PART_MISSING,
   PERF_FIELD_HELP,
   performanceTips,
 } from "@/lib/config/performance-help";
@@ -352,6 +353,11 @@ export function UpdatePerformanceForm({
   };
 
   const currentRows = rows ?? [];
+  const withMatch = new Set(
+    found?.accounts
+      .filter((a) => a.planHasMatch)
+      .map((a) => a.accountPerformanceId),
+  );
 
   const groups = new Map<string, UpdateFormRow[]>();
   for (const row of currentRows) {
@@ -461,6 +467,7 @@ export function UpdatePerformanceForm({
                 computedGainLoss={getComputedGainLoss(row)}
                 effectiveEndingBalance={getEndingBalance(row)}
                 fillNote={fillNotes.get(row.accountPerformanceId) ?? null}
+                planHasMatch={withMatch.has(row.accountPerformanceId)}
                 onFieldChange={updateRow}
               />
             ))}
@@ -513,6 +520,7 @@ function AccountFormRow({
   computedGainLoss,
   effectiveEndingBalance,
   fillNote,
+  planHasMatch,
   onFieldChange,
 }: {
   row: UpdateFormRow;
@@ -521,6 +529,7 @@ function AccountFormRow({
   computedGainLoss: number;
   effectiveEndingBalance: number;
   fillNote: string | null;
+  planHasMatch: boolean;
   onFieldChange: (
     id: number,
     field: keyof UpdateFormRow,
@@ -578,6 +587,11 @@ function AccountFormRow({
           value={row.employerContributions}
           originalValue={row.original.employerContributions}
           onChange={(v) => onFieldChange(id, "employerContributions", v)}
+          note={
+            planHasMatch && !parseFloat(row.employerContributions)
+              ? EMPLOYER_PART_MISSING
+              : null
+          }
         />
         <CompactCurrencyField
           field="distributions"
@@ -820,11 +834,14 @@ function CompactCurrencyField({
   value,
   originalValue,
   onChange,
+  note = null,
 }: {
   field: PerfField;
   value: string;
   originalValue: number;
   onChange: (value: string) => void;
+  /** A line under the field. */
+  note?: string | null;
 }) {
   const numValue = parseFloat(value) || 0;
   const isZero = numValue === 0 && originalValue === 0;
@@ -846,6 +863,7 @@ function CompactCurrencyField({
         <span className="text-muted pl-1.5 text-xs select-none">$</span>
         <input
           id={`${id}-field`}
+          aria-describedby={note ? `${id}-note` : undefined}
           type="number"
           step="0.01"
           value={value}
@@ -857,6 +875,11 @@ function CompactCurrencyField({
         <div className="text-caption text-faint text-right">
           was {formatCurrency(originalValue)}
         </div>
+      )}
+      {note && (
+        <p id={`${id}-note`} className="text-caption text-muted mt-0.5">
+          {note}
+        </p>
       )}
     </div>
   );

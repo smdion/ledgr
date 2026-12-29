@@ -10,7 +10,11 @@ import type { CapJob } from "@/lib/pure/contributions/job-year-pay";
 import { listActiveContributionAccounts } from "@/server/data/contribution-accounts";
 import { getAllPeople, listJobs } from "@/server/data/people";
 import { readsOf, type Reads } from "@/server/data/request-scope";
-import { isPreTaxTreatment, isTaxFree } from "@/lib/config/account-types";
+import {
+  getDisplayConfig,
+  isPreTaxTreatment,
+  isTaxFree,
+} from "@/lib/config/account-types";
 import type {
   AccountContributionMix,
   ContributionMix,
@@ -318,12 +322,19 @@ export async function loadYearPlan(
     const person = c.personId ?? job?.personId ?? null;
     const employerMatch = match.get(c.id)?.matchAnnual ?? 0;
     const accountId = c.performanceAccountId;
+    const payer = allJobs.find((j) => j.id === c.jobId);
+    const paidThisYear = !payer || heldInYear(payer, asOf.getFullYear());
     parts.push({
       contribId: c.id,
       performanceAccountId: accountId,
       accountType: c.accountType,
       personId: person,
       onceAYear: c.contributionMethod === "fixed_annual",
+      hasMatch:
+        c.employerMatchType !== "none" &&
+        getDisplayConfig(c.accountType, c.subType).employerContribKind ===
+          "match" &&
+        paidThisYear,
       yearly: { contributions: annual, employerMatch },
       ...r.onJob,
     });
@@ -337,8 +348,7 @@ export async function loadYearPlan(
       paidThisYear: false,
     };
     add(account, r);
-    const payer = allJobs.find((j) => j.id === c.jobId);
-    account.paidThisYear ||= !payer || heldInYear(payer, asOf.getFullYear());
+    account.paidThisYear ||= paidThisYear;
     const withMatch = annual + employerMatch;
     account.remainingThisYear += withMatch * r.remaining;
     // A paycheck's worth is the regular paychecks' part.

@@ -18,6 +18,7 @@ const part = (
   accountType: "401k",
   personId: 1,
   onceAYear: false,
+  hasMatch: true,
   startsOn,
   yearly: { contributions: 12_000, employerMatch: 2_400 },
   remaining: remaining / 12_000,

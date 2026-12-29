@@ -47,6 +47,11 @@ export const PERF_FIELD_HELP: Record<
   },
 };
 
+/** Beside "Employer added" while it is $0 on an account whose plan has a match: money typed only as
+ *  a total counts as the household's own. */
+export const EMPLOYER_PART_MISSING =
+  "Your plan has a match for this account. If part of the total came from your employer, type it here.";
+
 type TipRule = {
   /** Applies to these account types (category keys), or any when absent. */
   accountTypes?: readonly string[];

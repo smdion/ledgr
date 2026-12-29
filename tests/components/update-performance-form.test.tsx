@@ -406,6 +406,39 @@ describe("UpdatePerformanceForm", () => {
     expect(endingSaved()).toBe("115000.00");
   });
 
+  it("asks for the employer's part only while a plan with a match has $0 of it", () => {
+    setQuery("investments.listPerformanceSuggestions", {
+      year: 2026,
+      accounts: [
+        { accountPerformanceId: 1, planHasMatch: true },
+        { accountPerformanceId: 2, planHasMatch: false },
+      ],
+    });
+    render(
+      <UpdatePerformanceForm
+        currentYear={2026}
+        accountRows={accountRows.map((r) => ({
+          ...r,
+          employerContributions: 0,
+        }))}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+    const line =
+      "Your plan has a match for this account. If part of the total came from your employer, type it here.";
+    // Fidelity's plan has one; Vanguard's has none.
+    expect(screen.getAllByText(line)).toHaveLength(1);
+    // Each account's fields: Beginning, You added, Employer added.
+    const employer = screen.getAllByRole("spinbutton")[2]!;
+    expect(employer).toHaveAccessibleDescription(line);
+    fireEvent.change(employer, { target: { value: "2000" } });
+    expect(screen.queryByText(line)).toBeNull();
+    fireEvent.change(employer, { target: { value: "" } });
+    expect(screen.getByText(line)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save Update" })).toBeEnabled();
+  });
+
   it("renders without crashing and shows both account rows", () => {
     render(
       <UpdatePerformanceForm

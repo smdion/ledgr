@@ -45,6 +45,7 @@ const part = (contribId: number, personId: number | null): YearPart => ({
   accountType: "ira",
   personId,
   onceAYear: false,
+  hasMatch: false,
   startsOn: null,
   yearly: money(3600),
   remaining: 0.5,
