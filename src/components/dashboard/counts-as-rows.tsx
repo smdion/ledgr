@@ -6,6 +6,7 @@ import {
   DisclosureButton,
   DisclosureChevron,
 } from "@/components/ui/disclosure-button";
+import { FocusLink } from "@/components/ui/focus-link";
 import type { CountsAsRange } from "@/lib/config/counts-as";
 import type { CountedLine, RangeStanding } from "@/lib/pure/budget/counts-as";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
@@ -17,6 +18,8 @@ export type CountsAsRow = {
   lines: CountedLine[];
   /** The range and where the share stands in it; null where there is nothing to compare. */
   compared: { range: CountsAsRange; standing: RangeStanding } | null;
+  /** Lines nobody has sorted, shown to somebody who can sort them. */
+  canSort: boolean;
 };
 
 const TONES = {
@@ -35,7 +38,7 @@ export function CountsAsRows({
   barWidth: (share: number) => number;
 }) {
   const [openLabel, setOpenLabel] = useState<string | null>(null);
-  return rows.map(({ label, annual, share, lines, compared }) => {
+  return rows.map(({ label, annual, share, lines, compared, canSort }) => {
     const isOpen = openLabel === label;
     const tone = compared ? TONES[compared.standing.place] : PLAIN;
     const range = compared?.range;
@@ -96,6 +99,13 @@ export function CountsAsRows({
                 </span>
               </li>
             ))}
+            {canSort && (
+              <li>
+                <FocusLink focus={{ topic: "unsortedBudgetLines" }}>
+                  Sort these lines
+                </FocusLink>
+              </li>
+            )}
           </ul>
         )}
       </div>

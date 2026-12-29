@@ -51,6 +51,19 @@ export const COUNTS_AS_RANGES: Readonly<
 /** The Dashboard's row for lines nobody has sorted. */
 export const NOT_SORTED_ROW_LABEL = "Not sorted yet";
 
+/** The Budget page's sorting section. */
+export const SORT_LINES_WORDS = {
+  title: "What does each line count as?",
+  left: (unsorted: number, lines: number) =>
+    unsorted === 0
+      ? "Every line is sorted"
+      : `${unsorted} of ${lines} lines not sorted yet`,
+  noSuggestion: "No suggestion",
+  acceptAll: (count: number) =>
+    `Accept ${count} ${count === 1 ? "suggestion" : "suggestions"}`,
+  note: "Suggestions come from the line's name. Nothing is saved until you accept or choose. \"Not compared\" keeps a line on the Dashboard's card without a range.",
+} as const;
+
 export const RAMSEY_RANGES_HELP =
   "Ranges are Dave Ramsey's Recommended Percentages, shares of take-home pay. He calls them suggestions: with a higher income, some, like food, will be lower. His newer advice keeps housing at 25% or less. Giving and Saving are goals, met when they reach the range. The rest are met at or under it. His goal for Debts is 0%.";
 

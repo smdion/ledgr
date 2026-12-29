@@ -369,6 +369,7 @@ export function BudgetContent() {
               getCatTotals={getCatTotals}
               apiActualsMap={apiActualsMap}
               rowHandlers={rowHandlers}
+              isSavingCountsAs={updateItemsCountsAs.isPending}
               categoryMap={categoryMap}
               createItem={createItem}
             />

@@ -13,6 +13,7 @@ import {
   AddCategoryForm,
 } from "@/components/budget";
 import { BudgetTable } from "@/components/budget/budget-table";
+import { SortLinesSection } from "@/components/budget/sort-lines-section";
 import type {
   RawItem,
   PayrollBreakdown,
@@ -76,6 +77,7 @@ type Props = {
   getCatTotals: (items: RawItem[]) => number[];
   apiActualsMap: ApiActualsMap;
   rowHandlers: RowHandlers;
+  isSavingCountsAs: boolean;
   categoryMap: Map<string, RawItem[]>;
   createItem: CreateItemMutation;
 };
@@ -97,6 +99,7 @@ export function BudgetDetailPanel({
   getCatTotals,
   apiActualsMap,
   rowHandlers,
+  isSavingCountsAs,
   categoryMap,
   createItem,
 }: Props) {
@@ -175,6 +178,16 @@ export function BudgetDetailPanel({
           Click a column header to set the active budget column used across all
           pages
         </p>
+      )}
+
+      {canEdit && (
+        <SortLinesSection
+          items={[...categoryMap.values()].flat()}
+          activeColumn={activeColumn}
+          numCols={cols.length}
+          onSetCountsAs={rowHandlers.onSetCountsAs}
+          isSaving={isSavingCountsAs}
+        />
       )}
 
       <BudgetTable

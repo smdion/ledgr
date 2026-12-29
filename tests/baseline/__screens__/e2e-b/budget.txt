@@ -37,6 +37,8 @@ Discretionary?
 −$1,300.00
 Savings(Household budget)?
 $9,963.74
+What does each line count as?
+8 of 33 lines not sorted yet
 Category / Item⋮
 Counts as
 Standard

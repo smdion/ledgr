@@ -25,6 +25,13 @@ import {
 vi.mock("@/lib/context/scenario-context", () => ({
   useScenario: () => ({ activeScenario: null }),
 }));
+const user = vi.hoisted(() => ({
+  current: { name: "Alex", role: "viewer", permissions: [] as string[] },
+}));
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => user.current,
+}));
 vi.mock("@/lib/hooks/use-persisted-setting", () => ({
   usePersistedSetting: (_key: string, defaultValue: unknown) => [
     defaultValue,
@@ -307,7 +314,28 @@ describe("LivingCostsCard math", () => {
         "Mortgage · Housing$2,100.00/mo",
         "Lawn and repairs · House Upkeep$150.00/mo",
       ]);
+      expect(
+        screen.queryByRole("link", { name: "Sort these lines" }),
+      ).toBeNull();
     });
+
+    it.each([
+      [["budget"], true],
+      [["savings"], false],
+    ])(
+      "links the unsorted lines to the Budget page's sorting for %j: %s",
+      (permissions, shown) => {
+        user.current = { name: "Sam", role: "viewer", permissions };
+        show(null, "personal");
+        fireEvent.click(
+          screen.getByRole("button", { name: /^Not sorted yet / }),
+        );
+        const link = screen.queryByRole("link", { name: "Sort these lines" });
+        expect(link?.getAttribute("href") ?? null).toBe(
+          shown ? "/budget?focus=unsortedBudgetLines" : null,
+        );
+      },
+    );
   });
 
   it("a household that doesn't fit on one return: Gross says why Taxes and Unallocated aren't shown; Net is unchanged", () => {
