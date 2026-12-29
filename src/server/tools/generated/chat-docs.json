@@ -2309,13 +2309,13 @@
         "authority": "Ledgr's own rule (GLOSSARY: Savings rate)",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Paid weekly, a month with five checks counts the budget's four: no setting covers the fifth. An extra paycheck routed to savings is left out even in a month no savings rule covers"
+        "gaps": "Paid weekly, a month with five checks counts the budget's four: no setting covers the fifth. An extra paycheck routed to savings is left out even in a month no savings rule covers, which Savings lists as not assigned"
       },
       {
         "id": "HH-31",
         "section": "Household math",
         "computes": "Living costs against guideline ranges",
-        "authority": "Ledgr's own rule: every range is Ledgr's own. Ramsey's budget percentages give housing at most 25% and giving 10% of take-home, and saving 15% of gross",
+        "authority": "Ledgr's own rule: every range is Ledgr's own. \"Extra Paycheck\" counts the months a savings rule or a month's own splits cover; any other month's check is not assigned, on Savings, and stays in Unallocated. Ramsey's budget percentages give housing at most 25% and giving 10% of take-home, and saving 15% of gross",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
         "gaps": "Housing reads on target up to 35% of take-home, past Ramsey's 25% (on $6,000 take-home: $2,100 against $1,500). On gross income it can disagree with Milestones' housing rule (Money Guy, 25% of gross). Categories outside the groups drop off the card"

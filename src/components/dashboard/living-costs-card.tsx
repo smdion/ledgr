@@ -336,8 +336,9 @@ function LivingCostsCardImpl() {
   const annualSavings =
     sumBy(savingsData?.savings.goals ?? [], (g) => g.monthlyAllocation) * 12;
   // Extra-paycheck money routed to savings isn't in any goal's monthlyAllocation, so add it.
-  // Counted from this year's 3rd-paycheck months times the current toggle, not from the
-  // materialized transactions, which miss months that passed before a rule existed.
+  // Counted from this year's 3rd-paycheck months a rule or a month's own splits cover, not from
+  // the materialized transactions, which miss months that passed before a rule was typed. A month
+  // nothing covers stays in Unallocated.
   const { total: extraPaycheckAllocatedThisYear, noBasePay } =
     extraPaycheckSavingsForYear(extraPaycheckJobs ?? [], thisYear);
   // Take-home of bonuses set to "extra spending" (their taxes and contributions

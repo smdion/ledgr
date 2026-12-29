@@ -1,14 +1,14 @@
 /**
- * Writes Savings-mode extra-paycheck routing (active Salary Profile rules; a matching
- * override's splits win) into `savings_planned_transactions` as `source = 'rule'`.
+ * Writes Savings-mode extra-paycheck routing (the active Salary Profile's,
+ * extraPaycheckSplits) into `savings_planned_transactions` as `source = 'rule'`.
  * Call after job create/update/delete and explicit rule/override saves.
  */
 
 import { eq, and, gte, notInArray, inArray } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
-import type { ExtraPaycheckRule } from "@/lib/db/schema-pg";
 import { currentMonthKey } from "@/lib/utils/date-keys";
 import { savedExtraPaycheck } from "@/lib/pure/paycheck/extra-paycheck-pay";
+import { extraPaycheckSplits } from "@/lib/pure/paycheck/extra-paycheck-savings";
 import { loadExtraPaycheckJobs } from "./extra-paycheck-months";
 import type { Db } from "@/lib/db";
 import { listPersonNames } from "@/server/data/people";
@@ -65,19 +65,13 @@ async function _materialize(db: Db, now: Date): Promise<void> {
 
   for (const job of jobsWithRules) {
     const routing = job.routing!;
-    const rules = routing.rules;
-    const overrides = routing.overrides ?? [];
     const personName = personNameMap.get(job.personId) ?? "Unknown";
 
     for (const transactionDate of job.monthDates) {
       const monthKey = transactionDate.slice(0, 7); // "YYYY-MM"
 
-      // Override takes priority over rule for splits
-      const override = overrides.find((o) => o.month === monthKey);
-      const rule = findActiveRule(rules, monthKey);
-      if (!rule) continue;
-
-      const splits = override?.splits ?? rule.splits;
+      const splits = extraPaycheckSplits(routing, monthKey);
+      if (!splits) continue; // not assigned
 
       // A routing saved without net pay (the editor saves it on open) has no
       // amount to route yet: it writes no rows, never $0 ones.
@@ -167,16 +161,4 @@ async function _materialize(db: Db, now: Date): Promise<void> {
       );
     }
   });
-}
-
-function findActiveRule(
-  rules: ExtraPaycheckRule[],
-  monthKey: string,
-): ExtraPaycheckRule | null {
-  for (const rule of rules) {
-    if (monthKey < rule.from) continue;
-    if (rule.to !== null && monthKey > rule.to) continue;
-    return rule;
-  }
-  return null;
 }

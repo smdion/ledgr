@@ -25,7 +25,10 @@ import {
   MonthOverrideActions,
   MonthOverrideFields,
   MonthOverrideList,
+  NotAssignedMonths,
 } from "./extra-paycheck-month-overrides";
+import { savedExtraPaycheck } from "@/lib/pure/paycheck/extra-paycheck-pay";
+import { extraPaycheckSplits } from "@/lib/pure/paycheck/extra-paycheck-savings";
 import {
   getExtraPaycheckMonthKeys,
   isExtraPaycheckBudgetMode,
@@ -170,21 +173,12 @@ function ExtraPaycheckJobPanel({
   }
 
   function openOverride(mk: string) {
-    const existing = overrides.find((o) => o.month === mk);
-    if (existing) {
-      setOverrideForm(
-        existing.splits.map((s) => ({ goalId: s.goalId, pct: String(s.pct) })),
-      );
-    } else {
-      const rule = rules.find(
-        (r) => mk >= r.from && (r.to === null || mk <= r.to),
-      );
-      setOverrideForm(
-        rule
-          ? rule.splits.map((s) => ({ goalId: s.goalId, pct: String(s.pct) }))
-          : [{ goalId: 0, pct: "100" }],
-      );
-    }
+    const splits = extraPaycheckSplits({ rules, overrides }, mk);
+    setOverrideForm(
+      splits?.map((s) => ({ goalId: s.goalId, pct: String(s.pct) })) ?? [
+        { goalId: 0, pct: "100" },
+      ],
+    );
     setOverrideMonth(mk);
     setIsNewOverride(false);
   }
@@ -390,6 +384,16 @@ function ExtraPaycheckJobPanel({
               deleteOverride={deleteOverride}
               saveOverrideMutation={saveOverrideMutation}
             />
+            {routing && !budgetMode && overrideMonth === null && (
+              <NotAssignedMonths
+                months={extraPaycheckMonthOptions
+                  .filter((mk) => extraPaycheckSplits(routing, mk) === null)
+                  .map((month) => ({
+                    month,
+                    netPay: savedExtraPaycheck(routing, month, thisYear),
+                  }))}
+              />
+            )}
             {overrideMonth !== null && overrideForm && (
               <div className="border-subtle bg-surface-sunken/50 space-y-2 rounded-md border p-3 text-xs">
                 <MonthOverrideFields

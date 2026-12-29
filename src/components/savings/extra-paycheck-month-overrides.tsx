@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
+import { formatCurrency } from "@/lib/utils/format";
 import type { ExtraPaycheckOverride } from "@/lib/db/schema-pg";
 import { fmt } from "./extra-paycheck-growth";
 
@@ -187,6 +188,25 @@ export function MonthOverrideFields({
       </div>
     </>
   );
+}
+
+/** The extra-paycheck months no rule covers and no month of their own sets, each with its check. */
+export function NotAssignedMonths({
+  months,
+}: {
+  months: { month: string; netPay: number | undefined }[];
+}) {
+  return months.map(({ month, netPay }) => (
+    <div key={month} className="flex items-center gap-2 text-xs">
+      <span className="text-faint w-16 shrink-0 tabular-nums">
+        {fmt(month)}
+      </span>
+      <span className="text-muted flex-1">Not assigned</span>
+      <span className="text-muted tabular-nums">
+        {netPay === undefined ? "Missing" : formatCurrency(netPay)}
+      </span>
+    </div>
+  ));
 }
 
 export function MonthOverrideList({
