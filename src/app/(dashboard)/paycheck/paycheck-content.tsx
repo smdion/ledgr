@@ -369,6 +369,7 @@ export function PaycheckContent() {
                                 : null,
                             w4FilingStatus: job.w4FilingStatus,
                             w4Box2cChecked: job.w4Box2cChecked,
+                            w4CreditsPerYear: job.w4CreditsPerYear,
                             additionalFedWithholding: Number(
                               job.additionalFedWithholding,
                             ),

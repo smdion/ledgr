@@ -50,6 +50,7 @@ const BO_PAYCHECK: PaycheckInput = {
   anchorPayDate: new Date("2026-01-30"),
   supplementalTaxRate: 0.22,
   supplementalMandatory: null,
+  w4CreditsPerYear: 0,
   additionalFedWithholding: 0,
   contributionAccounts: [],
   deductions: [
@@ -97,7 +98,11 @@ const returnTable = [
   { threshold: 100_000, baseWithholding: 9_000, rate: 0.3 },
 ];
 
-type Couple = { birthYear?: number; raise?: number | null };
+type Couple = {
+  birthYear?: number;
+  raise?: number | null;
+  childBirthYears?: number[] | null;
+};
 
 /** Year `year`'s row, the household drawing from `account`. */
 function gapYear(
@@ -115,7 +120,7 @@ function gapYear(
   /** The withholding tables' year when earlier than the limits'. */
   withholdingYear?: number,
   /** Both people's birth year, and the raise typed (null: none). */
-  { birthYear = 1966, raise = 0.03 }: Couple = {},
+  { birthYear = 1966, raise = 0.03, childBirthYears = null }: Couple = {},
 ) {
   const rates = household([]).decumulationDefaults.distributionTaxRates;
   const input = household(
@@ -135,7 +140,7 @@ function gapYear(
       annualExpenses: 100_000,
       decumulationAnnualExpenses: 100_000,
       inflationRate: 0.03,
-      paychecks: { taxYear, withholdingYear, byPerson },
+      paychecks: { childBirthYears, taxYear, withholdingYear, byPerson },
     },
     {
       distributionTaxRates: {
@@ -216,6 +221,26 @@ describe("answer key: a gap year's take-home is the paycheck's net (decision D7)
       { withdrawal: 62_237.77, taxCost: 10_671.33 },
       0.02,
     );
+  });
+
+  it("engine/D7-step3 [ENG-15] Step 3 of 2,400 for one child: the need is 49,166.44, until the child turns 17", () => {
+    // 200 a check less withheld: 196.67, net 4,236.13, the year 50,833.56;
+    // need 100,000 − 50,833.56 = 49,166.44. Born 2010, the child is 17 at
+    // the end of 2027, so that year is engine/D7-later's 53,054.20.
+    const need = (year: number, childBirthYears: number[] | null) =>
+      gapDraw(
+        year,
+        undefined,
+        { 2: { ...BO_PAYCHECK, w4CreditsPerYear: 2_400 } },
+        undefined,
+        undefined,
+        { childBirthYears },
+      ).need;
+    cents({ need: need(2026, [2010]) }, { need: 49_166.44 });
+    cents({ need: need(2027, [2010]) }, { need: 53_054.2 });
+    // Children not entered: the Projection can't tell when they turn 17, so
+    // it counts no Step 3.
+    cents({ need: need(2026, null) }, { need: 51_566.44 });
   });
 
   it("engine/D7-absent [ENG-15] Bo paid with no paycheck brings home $0, named: the need is the whole 100,000", () => {
@@ -304,6 +329,7 @@ describe("answer key: one spouse already retired, the other's pay below the budg
           decumulationAnnualExpenses: 96_000,
           inflationRate: 0.03,
           paychecks: {
+            childBirthYears: null,
             taxYear: 2026,
             byPerson: {
               2: {
@@ -418,7 +444,11 @@ describe("answer key: saving paid from the bank stops before savings are drawn",
           currentSalary: 110_000,
           annualExpenses,
           decumulationAnnualExpenses: annualExpenses,
-          paychecks: { taxYear: 2026, byPerson: { 2: BO_PAYCHECK } },
+          paychecks: {
+            childBirthYears: null,
+            taxYear: 2026,
+            byPerson: { 2: BO_PAYCHECK },
+          },
           contributionSpecs: [
             {
               ...spec,
@@ -526,6 +556,7 @@ describe("answer key: a cut gap year 0's paychecks save what the cut slots hold"
         annualExpenses: 42_110,
         decumulationAnnualExpenses: 42_110,
         paychecks: {
+          childBirthYears: null,
           taxYear: 2026,
           byPerson: {
             2: {

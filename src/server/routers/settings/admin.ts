@@ -18,6 +18,7 @@ import {
   SK_MILESTONE_CUSTOM_GOALS,
   SK_MILESTONE_SAVINGS_TARGET_SOURCE,
   SK_RECOMMENDATION_DISMISSALS,
+  SK_CHILD_BIRTH_YEARS,
   SK_ROTH_IRA_DIRECT_MARGIN,
   SK_HSA_CASH_BUFFER,
   SK_TAX_FILING_STATUS,
@@ -30,6 +31,7 @@ import {
   nextDismissals,
   parseDismissals,
 } from "@/lib/pure/advice/recommendation-dismissals";
+import { childBirthYearsSchema } from "@/lib/pure/tax/child-birth-years.schema";
 import { isCalendarDate } from "@/lib/utils/date";
 import { zId, zMoneyNumber } from "@/lib/utils/zod-fields";
 import {
@@ -77,6 +79,7 @@ const appSettingInput = z.object({
 /** Settings whose value has a shape: each write is checked, so a bad save is refused, never read back as empty. */
 const STRUCTURED_SETTINGS: Record<string, z.ZodType> = {
   [SK_TAX_FILING_STATUS]: returnFilingStatusSchema,
+  [SK_CHILD_BIRTH_YEARS]: childBirthYearsSchema,
   ...CLOSED_SET_SETTINGS,
   ...CHAT_SETTING_SHAPES,
   [SK_MILESTONE_CUSTOM_GOALS]: customGoalsSchema,

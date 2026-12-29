@@ -873,6 +873,25 @@ describe("salaryProfile router", () => {
       });
     });
 
+    it("saves a W-4's Step 3 on an entry that had none", async () => {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
+        const personId = await seedPerson(db, "Alex");
+        const jobId = seedJob(db, personId, { annualSalary: "100000" });
+        const profileId = seedSalaryProfile(db, {
+          salaries: { [String(jobId)]: entry({ salary: 100000 }) },
+        });
+        const updated = await caller.salaryProfile.patchEntry({
+          id: profileId,
+          jobId,
+          fields: { w4CreditsPerYear: 2_200 },
+        });
+        expect(updated.salaries[String(jobId)]).toMatchObject({
+          salary: 100000,
+          w4CreditsPerYear: 2_200,
+        });
+      });
+    });
+
     // Money in stored JSON is whole cents: a set bonus of 1,234.567 saves as 1,234.57, set for
     // the request's household year (TEST_NOW, 2026).
     it("saves a set bonus to the cent, for this year", async () => {

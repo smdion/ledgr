@@ -47,6 +47,7 @@ describe("salaryEntryWriteSchema", () => {
     ["bonusMultiplier", { bonusMultiplier: 100.5 }],
     ["budgetPeriodsPerMonth", { budgetPeriodsPerMonth: 32 }],
     ["additionalFedWithholding", { additionalFedWithholding: 1e15 }],
+    ["w4CreditsPerYear", { w4CreditsPerYear: 1e15 }],
   ])("refuses %s past its range", (field, overrides) => {
     const result = salaryEntryWriteSchema.safeParse(salaryEntry(overrides));
     expect(result.success).toBe(false);

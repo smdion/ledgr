@@ -9,9 +9,9 @@
  * leaves out (balances of the paycheck households, budgets, retirement
  * ages, Social Security) is invented here and marked "invented". Where the
  * review named no withdrawal strategy, each household gets a different one
- * so the baseline runs all nine. Not enterable, so not converted: H2's
- * W-4 Step 3 credit ($2,200) and child, and H3v's bonus as a dollar figure
- * (entered as the equal share of salary). H4's 401(k)s are entered at the
+ * so the baseline runs all nine. Left out: H2's child and W-4 Step 3 credit
+ * ($2,200), worked in paycheck/HW-H2b. H3v's bonus is entered as the equal
+ * share of salary, not as dollars. H4's 401(k)s are entered at the
  * worksheet's shared-limit split ($13,611.11 and $10,888.89): the app
  * refuses the $27,000 asked, over the shared $24,500.
  */

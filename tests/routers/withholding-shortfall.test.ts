@@ -7,7 +7,12 @@ import "./setup-mocks";
 import { describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
-import { createTestCallerFor, seedJob, seedPerson } from "./setup";
+import {
+  createTestCallerFor,
+  seedAppSetting,
+  seedJob,
+  seedPerson,
+} from "./setup";
 import { paycheckRouter } from "@/server/routers/paycheck";
 import { retirementRouter } from "@/server/routers/retirement";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
@@ -21,6 +26,7 @@ type JobSpec = {
   annualSalary: string;
   w4FilingStatus?: "MFJ" | "Single" | "HOH";
   w4Box2cChecked?: boolean;
+  w4CreditsPerYear?: number;
   bonusOverride?: number;
   startDate?: string;
   endDate?: string;
@@ -31,10 +37,14 @@ async function year(
   status: ReturnFilingStatus,
   people: readonly (readonly JobSpec[])[],
   taxYearOverride?: number,
+  /** The children typed on Taxes; absent: not entered. */
+  childBirthYears?: number[],
 ) {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-03-10T12:00:00") });
   const ctx = await createTestCaller();
   try {
+    if (childBirthYears)
+      seedAppSetting(ctx.db, "child_birth_years", childBirthYears);
     const ids: number[] = [];
     for (const [i, jobs] of people.entries()) {
       const id = await seedPerson(ctx.db, `Person ${i + 1}`, "1985-06-15");
@@ -143,5 +153,60 @@ describe("the year's withholding against the tax owed", () => {
     const y = await year("MFJ", [[job], [job]], 2025);
     expect(y.owed - y.withheld).toBeGreaterThan(1_000);
     expect(y.note).toBeNull();
+  });
+});
+
+describe("a couple with two children, $95,000 and $70,000", () => {
+  // Alone, $62,800 of taxable pay is withheld $7,040 and $37,800 is withheld $4,040: $11,080.
+  // Together $132,800 owes $18,640, or $14,240 after 2 × $2,200.
+  const people = (first: Partial<JobSpec>, both: Partial<JobSpec> = {}) => [
+    [{ annualSalary: "95000", ...both, ...first }],
+    [{ annualSalary: "70000", ...both }],
+  ];
+  const CHILDREN = [2014, 2017];
+
+  it("children not entered: $7,560 short, before any credit", async () => {
+    const y = await year("MFJ", people({}));
+    expect(y.owed).toBe(18_640);
+    expect(y.note).toContain("Before any tax credits");
+    expect(y.note).toContain("about $7,560 short");
+  });
+
+  it("children entered, Step 3 blank: $3,160 short", async () => {
+    const y = await year("MFJ", people({}), undefined, CHILDREN);
+    expect(y.withheld).toBeCloseTo(11_080, -1);
+    expect(y.owed).toBe(14_240);
+    expect(y.note).toContain(
+      "After any child tax credit and before other credits, about $14,240 is owed, so you are about $3,160 short.",
+    );
+  });
+
+  it("the credit claimed in Step 3 as well: withheld $4,400 less, so $7,560 short again", async () => {
+    const y = await year(
+      "MFJ",
+      people({ w4CreditsPerYear: 4_400 }),
+      undefined,
+      CHILDREN,
+    );
+    expect(y.withheld).toBeCloseTo(6_680, -1);
+    expect(y.note).toContain("about $7,560 short");
+  });
+
+  it("Step 2(c) ticked on both and Step 3 on one: the W-4s are right, nothing to say", async () => {
+    // Half tables: $12,070 on $95,000 and $6,570 on $70,000, less $4,400.
+    const y = await year(
+      "MFJ",
+      people({ w4CreditsPerYear: 4_400 }, { w4Box2cChecked: true }),
+      undefined,
+      CHILDREN,
+    );
+    expect(y.withheld).toBeCloseTo(14_240, -1);
+    expect(y.note).toBeNull();
+  });
+
+  it("no children typed as none: the same tax, and the note says the credit is counted", async () => {
+    const y = await year("MFJ", people({}), undefined, []);
+    expect(y.owed).toBe(18_640);
+    expect(y.note).toContain("After any child tax credit");
   });
 });

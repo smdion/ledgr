@@ -6,6 +6,7 @@ import { getAllPeople, listJobs } from "@/server/data/people";
 import { listAppSettings } from "@/server/data/settings";
 import { listPaycheckEarnings } from "@/server/data/paycheck-earnings";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
+import { childBirthYearsSetting } from "@/lib/pure/tax/child-birth-years.schema";
 import { returnFilerSetting } from "@/lib/pure/tax/filing-status";
 import { accountDisplayName } from "@/lib/utils/account-name";
 import { resolveOwnerName } from "@/lib/utils/resolve-owner";
@@ -68,6 +69,8 @@ export async function loadCapHousehold(
     retirementProfileFilingStatus: settings?.filingStatus ?? null,
     /** Who files a one-person return (returnFilerSetting); null: the primary person. */
     returnFilerId: returnFilerSetting(appSettings),
+    /** The children on the return, by birth year; null: not entered. */
+    childBirthYears: childBirthYearsSetting(appSettings),
     taxYear,
     asOf,
     earnings: await reads.load(listPaycheckEarnings),

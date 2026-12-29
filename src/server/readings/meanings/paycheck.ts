@@ -5,7 +5,7 @@ import type { Meaning } from "@/server/tools/figures";
 const NOT_YEAR_TO_DATE = "the whole tax year, estimated, not year to date";
 
 export const PAYCHECK_LEFT_OUT =
-  "Tax credits and income other than wages: this year's tax counts wages only.";
+  "Tax credits other than the child tax credit, and income other than wages: this year's tax counts wages only.";
 
 export const PAYCHECK_MEANINGS = {
   taxYear: {
@@ -42,7 +42,7 @@ export const PAYCHECK_MEANINGS = {
   },
   federalIncomeTax: {
     label: "Federal income tax",
-    means: `Federal income tax on the household's wages for ${NOT_YEAR_TO_DATE}. No credits.`,
+    means: `Federal income tax on the household's wages for ${NOT_YEAR_TO_DATE}. It is after the child tax credit when the children's birth years are entered on Taxes. No other credit.`,
     calculation: "TAX-01",
   },
   socialSecurityTax: {
