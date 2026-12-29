@@ -28,8 +28,14 @@ export async function createCheckedPortfolioSnapshot(
   ctx: { db: Db; scope: Pick<RequestScope, "today" | "can"> },
   input: z.infer<typeof portfolioSnapshotInput>,
 ) {
-  // The gate `performanceAccounts.create` has: this can add one too.
-  if (input.accounts.some((a) => a.newAccount) && !ctx.scope.can("performance"))
+  // The gate `performanceAccounts.create` and Update Performance have: this can add an account and
+  // say where its year starts.
+  if (
+    input.accounts.some(
+      (a) => a.newAccount || a.openedThatYear !== undefined,
+    ) &&
+    !ctx.scope.can("performance")
+  )
     throw new TRPCError({
       code: "FORBIDDEN",
       message: "performance permission required",

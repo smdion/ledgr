@@ -1,12 +1,13 @@
 /** Each year's last snapshot, which sets that year's ending balances, and the one that says what an
  *  account held as a year began. */
-import { and, asc, gte, inArray, lte } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { computeSnapshotEndingBalances } from "@/lib/pure/accounts/portfolio";
 import {
   ownerKey,
   type YearEndSnapshot,
 } from "@/lib/pure/investments/performance-checks";
+import type { YearStart } from "@/lib/pure/investments/year-records";
 import { toNumber } from "@/lib/utils/numbers";
 import {
   getLastSnapshotRow,
@@ -80,32 +81,48 @@ export async function loadYearEndSnapshots(
   });
 }
 
-/** What each account held as `year` began. The last snapshot before it says, and an account that
- *  snapshot doesn't list was opened since. With none before it, the snapshots began during the year:
- *  each account's own first balance is the earliest one known. */
-export async function loadYearStartBalances(
+/** What each account held as `year` began: its balance in the last snapshot before the year, or with
+ *  none (a new install's first year) in the year's first snapshot. For an account that
+ *  snapshot doesn't list, one added during the year, its own first balance with its day. */
+export async function loadYearStarts(
   db: DbOrTx,
   year: number,
-): Promise<Map<number, number>> {
+): Promise<Map<number, YearStart>> {
+  const starts = new Map<number, YearStart>();
   const before = await getLastSnapshotRow(db, `${year - 1}-12-31`);
   if (before)
-    return computeSnapshotEndingBalances(await getSnapshotRows(db, before.id));
+    for (const [account, balance] of computeSnapshotEndingBalances(
+      await getSnapshotRows(db, before.id),
+    ))
+      starts.set(account, { balance, addedOn: null, unanswered: balance });
   const s = schema.portfolioSnapshots;
+  const a = schema.portfolioAccounts;
+  // One query, not one a snapshot: the Performance page reads this too.
   const ofYear = await db
-    .select({ id: s.id })
-    .from(s)
+    .select({
+      date: s.snapshotDate,
+      performanceAccountId: a.performanceAccountId,
+      amount: a.amount,
+    })
+    .from(a)
+    .innerJoin(s, eq(a.snapshotId, s.id))
     .where(
       and(
         gte(s.snapshotDate, `${year}-01-01`),
         lte(s.snapshotDate, `${year}-12-31`),
       ),
     )
-    .orderBy(asc(s.snapshotDate));
-  const first = new Map<number, number>();
-  for (const { id } of ofYear)
+    .orderBy(asc(s.snapshotDate), asc(a.id));
+  const opening = before ? undefined : ofYear[0]?.date;
+  for (const date of new Set(ofYear.map((row) => row.date)))
     for (const [account, balance] of computeSnapshotEndingBalances(
-      await getSnapshotRows(db, id),
+      ofYear.filter((row) => row.date === date),
     ))
-      if (!first.has(account)) first.set(account, balance);
-  return first;
+      if (!starts.has(account))
+        starts.set(account, {
+          balance,
+          addedOn: date === opening ? null : date,
+          unanswered: before ? 0 : balance,
+        });
+  return starts;
 }

@@ -20,8 +20,11 @@ import { TrendingUp, TrendingDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SettingsLink } from "@/components/ui/settings-link";
 import { PortfolioAccountsLink } from "@/components/portfolio/portfolio-accounts-link";
-import type { AccountBalanceDraft } from "@/components/accounts/account-balance-draft";
-import { AddSnapshotAccount } from "@/components/portfolio/add-snapshot-account";
+import {
+  AddSnapshotAccount,
+  type SnapshotAccountDraft,
+} from "@/components/portfolio/add-snapshot-account";
+import { YearStartField } from "@/components/portfolio/year-start-field";
 import { hasPermission, useUser } from "@/lib/context/user-context";
 import { SimplefinFillNote } from "@/components/portfolio/simplefin-fill-note";
 import { SnapshotDateAndNotes } from "@/components/portfolio/snapshot-date-and-notes";
@@ -31,8 +34,10 @@ import {
   clearDraft,
   draftRows,
   isSavedRow,
+  needsAnswer,
   offeredDraft,
   writeDraft,
+  yearToAsk,
   type AccountRow,
   type OfferedDraft,
 } from "@/components/portfolio/snapshot-draft";
@@ -162,12 +167,13 @@ export function NewSnapshotForm({
   const [pendingDraft, setPendingDraft] = useState<OfferedDraft | null>(null);
   const didInit = useRef(false);
 
-  const { rows, edits, setEdits, start, isReady, ...form } = useSnapshotRows({
-    date: snapshotDate,
-    closing,
-    accounts: perfAccounts,
-    today,
-  });
+  const { rows, edits, setEdits, start, isReady, question, ...form } =
+    useSnapshotRows({
+      date: snapshotDate,
+      closing,
+      accounts: perfAccounts,
+      today,
+    });
 
   // A local draft for the first date is offered once that date's rows load, not
   // restored, unless the date already has a saved snapshot.
@@ -241,7 +247,7 @@ export function NewSnapshotForm({
     );
   };
 
-  const [adding, setAdding] = useState<AccountBalanceDraft | null>(null);
+  const [adding, setAdding] = useState<SnapshotAccountDraft | null>(null);
   // Closing a year lists that year's accounts only. Saving a new one adds a performance account.
   const canAdd = hasPermission(useUser(), "performance") && !closing;
 
@@ -262,6 +268,9 @@ export function NewSnapshotForm({
           newAccount: true,
           parentCategory: r.added.parentCategory,
         }),
+      ...(yearToAsk(r, question ?? null) !== null && {
+        openedThatYear: r.added?.got?.opened,
+      }),
     }));
     createMutation.mutate({
       snapshotDate,
@@ -498,6 +507,13 @@ export function NewSnapshotForm({
                                   Remove
                                 </Button>
                               )}
+                              {question && needsAnswer(row, question) && (
+                                <YearStartField
+                                  year={question.year}
+                                  answer={row.added?.got}
+                                  setAnswer={(got) => form.answer(row, got)}
+                                />
+                              )}
                             </span>
                             <div className="flex flex-col items-end gap-0.5">
                               <div
@@ -543,13 +559,14 @@ export function NewSnapshotForm({
             );
           },
         )}
-        {canAdd && isReady && (
+        {canAdd && isReady && question !== undefined && (
           <AddSnapshotAccount
             owners={people ?? []}
             accounts={perfAccounts ?? []}
             rows={rows}
             draft={adding}
             setDraft={setAdding}
+            question={question}
             onAdd={form.addRow}
           />
         )}
@@ -606,6 +623,10 @@ export function NewSnapshotForm({
             createMutation.isPending ||
             !isReady ||
             adding !== null ||
+            savedRows.some(
+              (r) =>
+                r.added && (question === undefined || needsAnswer(r, question)),
+            ) ||
             savedRows.length === 0
           }
           className="rounded bg-blue-600 px-4 py-1.5 text-sm text-white hover:bg-blue-700 disabled:opacity-50"

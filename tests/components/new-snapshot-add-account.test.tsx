@@ -33,6 +33,7 @@ const { NewSnapshotForm } =
 
 const CREATE = "netWorth.portfolioSnapshots.create";
 const LATEST = "netWorth.portfolioSnapshots.getLatest";
+const QUESTION = "netWorth.portfolioSnapshots.getYearStartQuestion";
 const ACCOUNTS = "performance.performanceAccounts.list";
 const DRAFT = `pf-snapshot-draft:${calendarDateOf(new Date())}`;
 
@@ -77,6 +78,7 @@ beforeEach(() => {
   user.current = { name: "Alex", role: "admin", permissions: [] };
   setQuery("netWorth.listSnapshotTotals", []);
   setQuery(LATEST, null);
+  setQuery(QUESTION, null);
   setQuery(ACCOUNTS, []);
   setQuery("people.list", [{ id: 1, name: "Robin" }]);
   setMutationResult(CREATE, {
@@ -185,6 +187,83 @@ describe("New Snapshot's + Add account", () => {
     expect(saved()).toMatchObject([
       { performanceAccountId: 11, amount: "7000" },
     ]);
+  });
+
+  describe("asks when you got the account", () => {
+    const WHEN = /^When did you get it/;
+    const asks = () => screen.queryByLabelText(WHEN);
+
+    it("with no answer chosen for you, once for the account's two parts", () => {
+      setQuery(QUESTION, { year: 2026, settled: [] });
+      renderForm();
+      add("401k:preTax", "Example Funds", "40000");
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Choose when you got it to continue",
+      );
+      const options = [...(asks() as HTMLSelectElement).options];
+      expect(options.map((o) => o.text)).toEqual([
+        "Choose…",
+        "I had it before 2026",
+        "I opened it in 2026",
+      ]);
+      fill(WHEN, "before");
+      fireEvent.click(button("Add to snapshot"));
+      add("401k:taxFree", "example funds", "5000");
+      expect(saved()).toMatchObject([
+        { newAccount: true, openedThatYear: false },
+        { newAccount: true, openedThatYear: false },
+      ]);
+    });
+
+    it("but not about one whose year already has a start, or on a date where it can't matter", () => {
+      setQuery(ACCOUNTS, [tracked]);
+      setQuery(QUESTION, { year: 2026, settled: [11] });
+      renderForm();
+      add("ira:preTax", "Example Funds", "7000");
+      expect(saved()[0]).not.toHaveProperty("openedThatYear");
+      cleanup();
+      window.localStorage.clear();
+      setQuery(QUESTION, null);
+      renderForm();
+      fireEvent.click(button("+ Add account"));
+      expect(asks()).toBeNull();
+    });
+
+    it("again when the date moves to another year", () => {
+      setQuery(QUESTION, (input: { date: string }) => ({
+        year: Number(input.date.slice(0, 4)),
+        settled: [],
+      }));
+      renderForm();
+      const year = new Date().getFullYear();
+      fireEvent.click(button("+ Add account"));
+      fill(WHEN, "opened");
+      fill(/^Balance on this date/, "7000");
+      fill(/^Kind of account/, "ira:preTax");
+      fill(/^Held at/, "Example Funds");
+      fireEvent.click(button("Add to snapshot"));
+      expect(asks()).toBeNull();
+      fill(/^(Snapshot )?Date/, `${year - 1}-12-31`);
+      expect(button("Save Snapshot")).toBeDisabled();
+      fill(WHEN, "before");
+      expect(saved()).toMatchObject([{ openedThatYear: false }]);
+    });
+
+    it("and a browser draft keeps the answer", async () => {
+      setQuery(QUESTION, { year: 2026, settled: [] });
+      renderForm();
+      add("ira:preTax", "Example Funds", "7000");
+      fill(WHEN, "opened");
+      fireEvent.click(button("Add to snapshot"));
+      await waitFor(
+        () => expect(window.localStorage.getItem(DRAFT)).toContain("opened"),
+        { timeout: 3000 },
+      );
+      cleanup();
+      renderForm();
+      fireEvent.click(await screen.findByRole("button", { name: "Resume" }));
+      expect(saved()).toMatchObject([{ openedThatYear: true }]);
+    });
   });
 
   it("isn't offered while closing a year, nor without the Performance permission", () => {

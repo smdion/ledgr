@@ -39,6 +39,8 @@ type NewSnapshot = {
     performanceAccountId?: number | null;
     /** The row names an account: link the tracked one, or add it (`linkNewAccounts`). */
     newAccount?: boolean;
+    /** Whether an added account was opened in the snapshot's year; absent when nobody was asked. */
+    openedThatYear?: boolean;
   }[];
 };
 
@@ -131,6 +133,7 @@ export async function insertPortfolioSnapshot(
     resolvedAccounts.map((a) => ({
       performanceAccountId: a.performanceAccountId ?? null,
       amount: a.amount,
+      openedThatYear: a.openedThatYear,
     })),
     today,
   );

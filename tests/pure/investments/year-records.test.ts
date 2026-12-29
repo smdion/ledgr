@@ -4,8 +4,11 @@ import { describe, expect, it } from "vitest";
 import {
   beginningMovedTo,
   currentRecordYear,
+  firstBalanceOf,
   firstOpenYear,
+  followedBeginning,
   isTypedInto,
+  newBeginning,
   newYearRecord,
   untypedYears,
   yearRecordLabel,
@@ -13,6 +16,43 @@ import {
 
 const closed = (year: number) => ({ year, isFinalized: true });
 const open = (year: number) => ({ year, isFinalized: false });
+
+describe("a year's first balance", () => {
+  const record = { performanceAccountId: 7, year: 2026 };
+  const starts = new Map([
+    [7, { balance: 40_000, addedOn: "2026-03-01", unanswered: 0 }],
+    [8, { balance: 10_000, addedOn: null, unanswered: 10_000 }],
+  ]);
+
+  it("is where an account added that year begins only if the household had it before", () => {
+    const added = starts.get(7)!;
+    expect(newBeginning(added, false)).toBe(40_000);
+    expect(newBeginning(added, true)).toBe(0);
+    expect(newBeginning(added, undefined)).toBe(0);
+    expect(newBeginning(starts.get(8)!, true)).toBe(10_000);
+  });
+
+  it("is followed by any beginning but an added account's $0", () => {
+    const added = starts.get(7)!;
+    expect(followedBeginning(added, 0)).toBe(0);
+    expect(followedBeginning(added, 41_000)).toBe(40_000);
+    expect(followedBeginning(starts.get(8)!, 0)).toBe(10_000);
+  });
+
+  it("is offered only where nothing earlier says what the account held", () => {
+    expect(firstBalanceOf(record, [record], starts)).toEqual({
+      balance: 40_000,
+      on: "2026-03-01",
+    });
+    const listed = { ...record, performanceAccountId: 8 };
+    expect(firstBalanceOf(listed, [listed], starts)).toBeNull();
+    // A record of the year before, and one of the account's other parts.
+    for (const year of [2025, 2026])
+      expect(
+        firstBalanceOf(record, [record, { ...record, year }], starts),
+      ).toBeNull();
+  });
+});
 
 describe("the open years", () => {
   it("start after the last closed year, else at last year", () => {

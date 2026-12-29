@@ -2525,7 +2525,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "1 test case worked out by hand passes.",
-        "gaps": "none known"
+        "gaps": "An account the household had before, added during a year, starts at its first balance. Ledgr has no date for money added: typed money from before that balance lowers the gain by as much, unless the household enters its January 1 balance. An account that appears without \"+ Add account\" isn't asked about and starts at $0."
       },
       {
         "id": "HH-57",

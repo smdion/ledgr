@@ -576,6 +576,51 @@ describe("UpdatePerformanceForm", () => {
     expect(acct1.yearlyGainLoss).toBe("3125.00"); // 3,050 + the 75
   });
 
+  it("an account added this year: one click starts it at $0, another back at its first balance", () => {
+    const firstBalance = { balance: 100000, on: "2026-03-01" };
+    render(
+      <UpdatePerformanceForm
+        currentYear={2026}
+        accountRows={accountRows.map((r) =>
+          r.id === 1 ? { ...r, firstBalance } : r,
+        )}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText(
+        /starts at the account's first balance, on Mar 1, 2026\. Money added before that day is already in it\./,
+      ),
+    ).toBeTruthy();
+    const opened = { name: "Opened it in 2026? Start at $0" };
+    fireEvent.click(screen.getByRole("button", opened));
+    expect(screen.queryByRole("button", opened)).toBeNull();
+    expect(
+      screen.getByText(
+        /The year starts at \$0, as for an account opened in 2026\./,
+      ),
+    ).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Had it before 2026? Start at its first balance, $100,000.00",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", opened));
+    fireEvent.click(screen.getByRole("button", { name: "Save Update" }));
+    const { accounts } = mutationCalls(BATCH)[0] as {
+      accounts: {
+        id: number;
+        beginningBalance: string;
+        yearlyGainLoss: string;
+      }[];
+    };
+    expect(accounts.find((a) => a.id === 1)).toMatchObject({
+      beginningBalance: "0.00",
+      yearlyGainLoss: "103050.00", // 3,050 + the 100,000
+    });
+  });
+
   it("overrides the computed gain/loss with a manual value and submits that instead", () => {
     render(
       <UpdatePerformanceForm

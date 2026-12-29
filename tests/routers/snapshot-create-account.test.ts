@@ -39,6 +39,12 @@ describe("portfolioSnapshots.create with a new account", () => {
       await expect(create(withNew)).rejects.toThrow(
         /performance permission required/,
       );
+      // So does saying where an account's year starts.
+      const [added] = withNew.accounts;
+      const answered = { ...added!, newAccount: false, openedThatYear: false };
+      await expect(
+        create({ ...withNew, accounts: [answered] }),
+      ).rejects.toThrow(/performance permission required/);
       expect(db.select().from(schema.performanceAccounts).all()).toEqual([]);
     });
     await withCaller(

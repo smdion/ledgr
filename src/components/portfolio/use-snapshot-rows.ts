@@ -11,7 +11,9 @@ import {
   withEdits,
   type AccountRow,
   type RowEdits,
+  type YearStartAnswer,
 } from "@/components/portfolio/snapshot-draft";
+import { sameName } from "@/lib/pure/accounts/typed-account";
 
 export function useSnapshotRows({
   date,
@@ -25,7 +27,12 @@ export function useSnapshotRows({
   today: string;
 }) {
   const takesLinked = takesLinkedBalances(date, today);
-  const { getLatest } = trpc.netWorth.portfolioSnapshots;
+  const { getLatest, getYearStartQuestion } = trpc.netWorth.portfolioSnapshots;
+  // Closing a year adds no account.
+  const question = getYearStartQuestion.useQuery(
+    { date },
+    { enabled: isCalendarDate(date) && !closing },
+  );
   const before = getLatest.useQuery(
     { onOrBefore: closing ? `${closing.year}-12-31` : date },
     { enabled: isCalendarDate(date), placeholderData: (prev) => prev },
@@ -71,6 +78,21 @@ export function useSnapshotRows({
     /** Puts an account typed in the form in the list; `removeAdded` takes it out again. */
     addRow: (row: AccountRow) =>
       setEdits((prev) => new Map(prev).set(row.key, row)),
+    /** What to ask about an account typed in the form; undefined while it loads. */
+    question: question.data,
+    /** Answers it for an added account, all its parts at once. */
+    answer: (row: AccountRow, got: YearStartAnswer | undefined) =>
+      setEdits(
+        (prev) =>
+          new Map(
+            [...prev].map(([key, edit]) => [
+              key,
+              edit.added && sameName(edit, row)
+                ? { ...edit, added: { ...edit.added, got } }
+                : edit,
+            ]),
+          ),
+      ),
     removeAdded: (row: AccountRow) =>
       setEdits((prev) => new Map([...prev].filter(([key]) => key !== row.key))),
     start: start?.snapshot,
@@ -79,6 +101,6 @@ export function useSnapshotRows({
     /** The rows are this date's own: not while its start loads, or when it can't. */
     isReady:
       start !== undefined && latest !== undefined && !before.isPlaceholderData,
-    error: before.error ?? newest.error,
+    error: before.error ?? newest.error ?? question.error,
   };
 }

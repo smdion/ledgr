@@ -78,6 +78,57 @@ export function newYearRecord(
   };
 }
 
+/** What the snapshots say an account held as a year began. For one added during the year (an earlier
+ *  snapshot doesn't list it) that is its first balance if the household already had it, and $0 if it
+ *  opened it that year. Only the household knows which, and its record's beginning is the answer. */
+export type YearStart = {
+  balance: number;
+  /** The day of that first balance, for an account added during the year. */
+  addedOn: string | null;
+  /** Where the year begins when nobody has said which. */
+  unanswered: number;
+};
+
+/** Where a new record begins. `openedThatYear` is New Snapshot's answer, when it asked. */
+export const newBeginning = (
+  start: YearStart,
+  openedThatYear: boolean | undefined,
+): number =>
+  start.addedOn === null
+    ? start.balance
+    : openedThatYear === undefined
+      ? start.unanswered
+      : openedThatYear
+        ? 0
+        : start.balance;
+
+/** Where a record nobody has typed into begins now that the snapshots changed: a $0 start of an
+ *  account added during the year stays, and any other follows the snapshots. */
+export const followedBeginning = (
+  start: YearStart,
+  beginning: number,
+): number => (start.addedOn !== null && beginning === 0 ? 0 : start.balance);
+
+/** The first balance of an account added during a record's year, which that year can start at instead
+ *  of $0. Null when a record of the year before says what it held, and for one recorded in parts. */
+export function firstBalanceOf<
+  R extends { performanceAccountId: number; year: number },
+>(
+  record: R,
+  records: readonly R[],
+  starts: ReadonlyMap<number, YearStart>,
+): { balance: number; on: string } | null {
+  const start = starts.get(record.performanceAccountId);
+  if (!start?.addedOn) return null;
+  const others = records.some(
+    (r) =>
+      r !== record &&
+      r.performanceAccountId === record.performanceAccountId &&
+      (r.year === record.year || r.year === record.year - 1),
+  );
+  return others ? null : { balance: start.balance, on: start.addedOn };
+}
+
 type RecordFigures = {
   beginningBalance: string;
   totalContributions: string;

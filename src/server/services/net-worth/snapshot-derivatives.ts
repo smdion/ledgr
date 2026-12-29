@@ -37,13 +37,25 @@ type SnapshotPerformanceSync = "synced" | "earlier-snapshot" | "year-finalized";
 export async function refreshSnapshotYearDerivatives(
   tx: DbOrTx,
   snapshotDate: string,
-  accounts: { performanceAccountId: number | null; amount: string }[],
+  accounts: {
+    performanceAccountId: number | null;
+    amount: string;
+    /** For an account the snapshot adds, when the form asked. */
+    openedThatYear?: boolean;
+  }[],
   today: string,
 ): Promise<SnapshotPerformanceSync> {
+  const opened = new Map<number, boolean>();
+  for (const { performanceAccountId, openedThatYear } of accounts)
+    if (performanceAccountId !== null && openedThatYear !== undefined)
+      opened.set(performanceAccountId, openedThatYear);
   const openYears = await lockOpenYears(tx, calendarYear(today), [
     calendarYear(snapshotDate),
   ]);
-  await makeYearRecords(tx, openYears);
+  await makeYearRecords(tx, openYears, {
+    year: calendarYear(snapshotDate),
+    opened,
+  });
   const performance = await endYearAtSnapshot(tx, snapshotDate, accounts);
   for (const year of openYears) await beginNextYear(tx, year);
   return performance;

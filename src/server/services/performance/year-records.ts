@@ -9,10 +9,13 @@ import { HALF_CENT } from "@/lib/constants";
 import {
   beginningMovedTo,
   firstOpenYear,
+  followedBeginning,
   isTypedInto,
+  newBeginning,
   newYearRecord,
   yearRecordLabel,
 } from "@/lib/pure/investments/year-records";
+import { calendarYear } from "@/lib/utils/date";
 import { toNumber } from "@/lib/utils/numbers";
 import { listPerformanceAccounts } from "@/server/data/account-names";
 import {
@@ -22,7 +25,7 @@ import {
 import {
   lastSnapshotPerYear,
   loadYearEndSnapshots,
-  loadYearStartBalances,
+  loadYearStarts,
 } from "@/server/services/net-worth/year-end-snapshots";
 import {
   captureYearRollups,
@@ -87,10 +90,12 @@ async function beginAt(
 
 /** Gives each open account listed in a year's last snapshot its record, in each of `years` (open,
  *  ascending, locked) that lacks it. A record that began at a snapshot follows the snapshots until
- *  someone types into it. */
+ *  someone types into it. `added` holds a snapshot's answers: whether an account it adds was opened
+ *  in its year. */
 export async function makeYearRecords(
   tx: DbOrTx,
   years: readonly number[],
+  added?: { year: number; opened: ReadonlyMap<number, boolean> },
 ): Promise<void> {
   const snapshots = await loadYearEndSnapshots(tx);
   const accounts = await listPerformanceAccounts(tx);
@@ -100,13 +105,24 @@ export async function makeYearRecords(
     const held = await getAccountRowsOfYear(tx, year);
     const before = await captureYearRollups(tx, year);
     const endedAt = await endingsOf(tx, year - 1);
-    const atStart = await loadYearStartBalances(tx, year);
-    const startOf = (id: number) => atStart.get(id) ?? 0;
+    const starts = await loadYearStarts(tx, year);
     for (const record of held) {
-      const id = record.performanceAccountId;
-      if (endedAt(id) === undefined && !isTypedInto(record))
-        await beginAt(tx, held, record, startOf(id));
+      const start = starts.get(record.performanceAccountId);
+      // With no start, no snapshot lists the account any more.
+      if (
+        endedAt(record.performanceAccountId) === undefined &&
+        !isTypedInto(record)
+      )
+        await beginAt(
+          tx,
+          held,
+          record,
+          start
+            ? followedBeginning(start, toNumber(record.beginningBalance))
+            : 0,
+        );
     }
+    const opened = added?.year === year ? added.opened : undefined;
     const missing = accounts.filter(
       (a) =>
         a.isActive &&
@@ -124,7 +140,10 @@ export async function makeYearRecords(
             },
             year,
             {
-              beginning: endedAt(a.id) ?? startOf(a.id),
+              // The year's last snapshot lists it, so the year has a start for it.
+              beginning:
+                endedAt(a.id) ??
+                newBeginning(starts.get(a.id)!, opened?.get(a.id)),
               ending: last.byAccount.get(a.id)!,
             },
           ),
@@ -132,6 +151,34 @@ export async function makeYearRecords(
       );
     await syncYearRollups(tx, before);
   }
+}
+
+/** Whether a new snapshot dated `date` asks when an account it adds was opened: the year it asks
+ *  about, and the accounts whose year already has a start. Null when the answer can't matter: the
+ *  year is closed or ahead, a later snapshot ends it, or no earlier one could have listed the
+ *  account. */
+export async function yearStartQuestion(
+  db: DbOrTx,
+  date: string,
+  today: string,
+): Promise<{ year: number; settled: number[] } | null> {
+  const year = calendarYear(date);
+  const thisYear = calendarYear(today);
+  const first = firstOpenYear(await getAnnualPerformance(db), thisYear);
+  if (year < first || year > thisYear) return null;
+  const last = await lastSnapshotPerYear(db);
+  const ofYear = last.get(year);
+  if (ofYear && ofYear.date > date) return null;
+  if (![...last.keys()].some((y) => y <= year)) return null;
+  const starts = await loadYearStarts(db, year);
+  const records = [
+    ...(await getAccountRowsOfYear(db, year - 1)),
+    ...(await getAccountRowsOfYear(db, year)),
+  ];
+  const settled = new Set(records.map((r) => r.performanceAccountId));
+  for (const [account, { addedOn }] of starts)
+    if (addedOn === null) settled.add(account);
+  return { year, settled: [...settled] };
 }
 
 /** Next year's records begin where `year`'s end. Under both years' locks. */

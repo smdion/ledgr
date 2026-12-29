@@ -14,6 +14,7 @@ export function usePortfolioSnapshotMutations() {
     utils.netWorth.listHistory.invalidate();
     utils.netWorth.listSnapshots.invalidate();
     utils.netWorth.portfolioSnapshots.getLatest.invalidate();
+    utils.netWorth.portfolioSnapshots.getYearStartQuestion.invalidate();
     // A snapshot makes and ends the year's Performance records.
     utils.performance.computeSummary.invalidate();
     // A new one can add an account.

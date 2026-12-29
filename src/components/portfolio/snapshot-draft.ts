@@ -28,8 +28,38 @@ export type AccountRow = {
   /** Set when the amount came from a SimpleFIN fill. */
   filled?: true;
   /** Set on an account typed in this form, with the category chosen where its type leaves one
-   *  open. With no `performanceAccountId`, saving adds the account. */
-  added?: { parentCategory?: ParentCategory };
+   *  open, and when the household got it. With no `performanceAccountId`, saving adds the account. */
+  added?: { parentCategory?: ParentCategory; got?: YearStartAnswer };
+};
+
+/** Whether an added account was opened in `year` or had before it. */
+export type YearStartAnswer = { year: number; opened: boolean };
+
+export type YearStartQuestion =
+  RouterOutputs["netWorth"]["portfolioSnapshots"]["getYearStartQuestion"];
+
+/** The year to ask about for `row`, or null when the answer can't matter: its account's year already
+ *  has a start, or the date's has none to set. */
+export const yearToAsk = (
+  row: Pick<AccountRow, "added" | "performanceAccountId">,
+  question: YearStartQuestion,
+): number | null =>
+  row.added &&
+  question &&
+  !(
+    row.performanceAccountId !== null &&
+    question.settled.includes(row.performanceAccountId)
+  )
+    ? question.year
+    : null;
+
+/** Whether `row` still needs its answer: none was given, or the date moved to another year since. */
+export const needsAnswer = (
+  row: Pick<AccountRow, "added" | "performanceAccountId">,
+  question: YearStartQuestion,
+): boolean => {
+  const year = yearToAsk(row, question);
+  return year !== null && row.added?.got?.year !== year;
 };
 
 type RowIdentity = Pick<
@@ -134,6 +164,7 @@ const linkedToTracked = <
 export function addedRow(
   typed: NonNullable<ReturnType<typeof typedAccountOf>>,
   accounts: TrackedAccounts,
+  got?: YearStartAnswer,
 ): AccountRow {
   const row = linkedToTracked(
     {
@@ -148,7 +179,7 @@ export function addedRow(
       previousAmount: 0,
       isClosedAccount: false,
       startsBlank: true,
-      added: { parentCategory: typed.parentCategory },
+      added: { parentCategory: typed.parentCategory, got },
     },
     accounts,
   );

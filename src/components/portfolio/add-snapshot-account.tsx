@@ -13,15 +13,26 @@ import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
 import {
   addedRow,
+  yearToAsk,
   type AccountRow,
   type TrackedAccounts,
+  type YearStartAnswer,
+  type YearStartQuestion,
 } from "@/components/portfolio/snapshot-draft";
+import { YearStartField } from "@/components/portfolio/year-start-field";
 import { typedAccountRefusalText } from "@/lib/config/display-labels/typed-account";
+import { YEAR_START_QUESTION } from "@/lib/config/performance-help";
 import {
+  sameName,
   sameTypedPart,
   typedAccountRefusal,
 } from "@/lib/pure/accounts/typed-account";
 import { accountDisplayName } from "@/lib/utils/account-name";
+
+/** The account being typed, and when the household got it. */
+export type SnapshotAccountDraft = AccountBalanceDraft & {
+  got?: YearStartAnswer;
+};
 
 export function AddSnapshotAccount({
   owners,
@@ -29,6 +40,7 @@ export function AddSnapshotAccount({
   rows,
   draft,
   setDraft,
+  question,
   onAdd,
 }: {
   owners: AccountOwners;
@@ -36,11 +48,27 @@ export function AddSnapshotAccount({
   /** The rows the snapshot already lists. */
   rows: readonly AccountRow[];
   /** The account being typed; null while the fields are closed. The form can't save meanwhile. */
-  draft: AccountBalanceDraft | null;
-  setDraft: (draft: AccountBalanceDraft | null) => void;
+  draft: SnapshotAccountDraft | null;
+  setDraft: (draft: SnapshotAccountDraft | null) => void;
+  question: YearStartQuestion;
   onAdd: (row: AccountRow) => void;
 }) {
   const [problem, setProblem] = useState<string | null>(null);
+
+  // Until the fields name an account, it counts as one Ledgr doesn't have.
+  const named = draft && typedAccountOf(draft, owners);
+  const candidate = named && addedRow(named, accounts);
+  const year = yearToAsk(
+    candidate ?? { added: {}, performanceAccountId: null },
+    question,
+  );
+  // Another part of an account just added has that account's answer.
+  const accountsAnswer =
+    candidate &&
+    rows.find(
+      (row) => row.added?.got?.year === year && sameName(row, candidate),
+    )?.added?.got;
+  const got = accountsAnswer ?? draft?.got;
 
   const close = () => {
     setDraft(null);
@@ -52,7 +80,9 @@ export function AddSnapshotAccount({
     const missing = accountProblem(draft, owners, { withCategory: true });
     const typed = typedAccountOf(draft, owners);
     if (missing || !typed) return setProblem(missing);
-    const row = addedRow(typed, accounts);
+    if (year !== null && got?.year !== year)
+      return setProblem(YEAR_START_QUESTION.missing);
+    const row = addedRow(typed, accounts, got);
     const tracked = accounts.find((a) => a.id === row.performanceAccountId);
     const refusal = tracked && typedAccountRefusal(typed, tracked);
     if (tracked && refusal)
@@ -88,10 +118,17 @@ export function AddSnapshotAccount({
           <AccountBalanceFields
             owners={owners}
             draft={draft}
-            setDraft={setDraft}
+            setDraft={(fields) => setDraft({ ...draft, ...fields })}
             balance={{ label: "Balance on this date" }}
             withCategory
           />
+          {year !== null && !accountsAnswer && (
+            <YearStartField
+              year={year}
+              answer={draft.got}
+              setAnswer={(answer) => setDraft({ ...draft, got: answer })}
+            />
+          )}
           <FormError message={problem} />
           <div className="flex items-center justify-end gap-3">
             <span className="text-faint flex-1 text-xs">

@@ -21,15 +21,18 @@ afterEach(() => {
 const on = (year: number, month: number, day: number) =>
   vi.setSystemTime(new Date(year, month - 1, day, 12));
 
-/** One person's household; `open` adds a 401(k), `snapshot` saves balances by account id. */
+/** Saves balances by account id. A third entry is "+ Add account"'s answer: opened that year. */
+type SaveSnapshot = (
+  date: string,
+  balances: readonly (readonly [number, string, boolean?])[],
+) => Promise<number>;
+
+/** One person's household; `open` adds a 401(k). */
 async function household(
   run: (
     h: Ctx["caller"],
     open: (institution: string, label?: string) => Promise<number>,
-    snapshot: (
-      date: string,
-      balances: readonly (readonly [number, string])[],
-    ) => Promise<number>,
+    snapshot: SaveSnapshot,
   ) => Promise<void>,
 ) {
   const ctx = await createTestCaller(adminSession);
@@ -53,13 +56,10 @@ async function household(
       names.set(account!.id, institution);
       return account!.id;
     };
-    const snapshot = async (
-      snapshotDate: string,
-      balances: readonly (readonly [number, string])[],
-    ) => {
+    const snapshot: SaveSnapshot = async (snapshotDate, balances) => {
       const saved = await caller.netWorth.portfolioSnapshots.create({
         snapshotDate,
-        accounts: balances.map(([performanceAccountId, amount]) => ({
+        accounts: balances.map(([performanceAccountId, amount, opened]) => ({
           institution: names.get(performanceAccountId)!,
           accountType: "401k" as const,
           taxType: "preTax" as const,
@@ -67,6 +67,7 @@ async function household(
           ownerPersonId: person!.id,
           performanceAccountId,
           amount,
+          openedThatYear: opened,
         })),
       });
       return saved.id;
@@ -353,6 +354,186 @@ describe("a new install", () => {
       expect(await yearOf(h, first, 2025)).toBeNull();
       expect(await portfolioOf(h, 2025)).toBeNull();
       expect((await h.performance.computeSummary()).currentYear).toBe(2026);
+    }));
+});
+
+describe("an account added during a year, with an earlier year's snapshot without it", () => {
+  /** 2025 closed on Example Funds' $100,000, then Sample Trust added on March 1. */
+  const recorded = (
+    balance: string,
+    opened: boolean | undefined,
+    run: (
+      h: Ctx["caller"],
+      first: number,
+      added: number,
+      snapshot: SaveSnapshot,
+    ) => Promise<void>,
+  ) =>
+    household(async (h, open, snapshot) => {
+      on(2026, 1, 5);
+      const first = await open("Example Funds");
+      await snapshot("2025-12-31", [[first, "100000"]]);
+      await h.performance.finalizeYear({ year: 2025 });
+      on(2026, 3, 1);
+      const added = await open("Sample Trust");
+      await snapshot("2026-03-01", [
+        [first, "101000"],
+        [added, balance, opened],
+      ]);
+      await run(h, first, added, snapshot);
+    });
+  const firstBalance = async (h: Ctx["caller"], account: number) =>
+    (await h.performance.computeSummary()).accountRows.find(
+      (r) => r.performanceAccountId === account && r.year === 2026,
+    )?.firstBalance;
+
+  it("had before: it is no gain, and only later growth counts", () =>
+    recorded("40000", false, async (h, first, added, snapshot) => {
+      expect(await yearOf(h, added, 2026)).toEqual([40000, 0, 0, 40000]);
+      expect(await firstBalance(h, added)).toEqual({
+        balance: 40000,
+        on: "2026-03-01",
+      });
+      expect(await firstBalance(h, first)).toBeNull();
+      await typeMoneyIn(h, 2026, [
+        [first, 0],
+        [added, 0],
+      ]);
+      expect(await yearOf(h, added, 2026)).toEqual([40000, 0, 0, 40000]);
+      expect(await portfolioOf(h, 2026)).toEqual([140000, 0, 1000, 141000]);
+      on(2026, 12, 31);
+      await snapshot("2026-12-31", [
+        [first, "106000"],
+        [added, "52000"],
+      ]);
+      await typeMoneyIn(h, 2026, [
+        [first, 0],
+        [added, 9000],
+      ]);
+      // 52,000 - 40,000 - 9,000.
+      expect(await yearOf(h, added, 2026)).toEqual([40000, 9000, 3000, 52000]);
+      // The closed year didn't move.
+      expect(await portfolioOf(h, 2025)).toEqual([100000, 0, 0, 100000]);
+      expect(await yearOf(h, added, 2025)).toBeNull();
+    }));
+
+  it("opened that year, or nobody was asked: it starts at $0 and the money paid in is no loss", async () => {
+    for (const opened of [true, undefined])
+      await recorded("5000", opened, async (h, _first, added) => {
+        await typeMoneyIn(h, 2026, [[added, 5000]]);
+        expect(await yearOf(h, added, 2026)).toEqual([0, 5000, 0, 5000]);
+      });
+  });
+
+  it("keeps the answer through later and back-dated snapshots and the year's close", async () => {
+    for (const [opened, firstSeen, start] of [
+      [false, 40000, 39000],
+      [true, 0, 0],
+    ] as const)
+      await recorded("40000", opened, async (h, first, added, snapshot) => {
+        const save = (date: string, balance: string) =>
+          snapshot(date, [
+            [first, "101000"],
+            [added, balance],
+          ]);
+        await save("2026-04-01", "41000");
+        expect(await yearOf(h, added, 2026)).toEqual([firstSeen, 0, 0, 41000]);
+        await save("2026-02-01", "39000");
+        expect(await yearOf(h, added, 2026)).toEqual([start, 0, 0, 41000]);
+        on(2027, 1, 5);
+        await h.performance.finalizeYear({ year: 2026 });
+        expect(await yearOf(h, added, 2026)).toEqual([start, 0, 0, 41000]);
+      });
+  });
+
+  it("a new install's first year keeps it too, and its first snapshot starts at its balances", () =>
+    household(async (h, open, snapshot) => {
+      const first = await open("Example Funds");
+      await snapshot("2026-01-05", [[first, "50000"]]);
+      on(2026, 6, 1);
+      const later = await open("Sample Trust");
+      await snapshot("2026-06-01", [
+        [first, "51000"],
+        [later, "5000", true],
+      ]);
+      await snapshot("2026-06-02", [
+        [first, "51000"],
+        [later, "5100"],
+      ]);
+      expect(await yearOf(h, first, 2026)).toEqual([50000, 0, 0, 51000]);
+      expect(await yearOf(h, later, 2026)).toEqual([0, 0, 0, 5100]);
+      // Only the account added since can start elsewhere.
+      expect(await firstBalance(h, first)).toBeNull();
+      expect(await firstBalance(h, later)).toEqual({
+        balance: 5000,
+        on: "2026-06-01",
+      });
+    }));
+
+  it("a snapshot of the year before that doesn't list an account leaves its beginning", () =>
+    household(async (h, open, snapshot) => {
+      const first = await open("Example Funds");
+      const other = await open("Sample Trust");
+      await snapshot("2026-01-05", [
+        [first, "50000"],
+        [other, "20000"],
+      ]);
+      await snapshot("2025-12-31", [[first, "49000"]]);
+      expect((await yearOf(h, first, 2026))?.[0]).toBe(49000);
+      expect((await yearOf(h, other, 2026))?.[0]).toBe(20000);
+    }));
+
+  it("is asked about only where the answer matters", () =>
+    household(async (h, open, snapshot) => {
+      const { getYearStartQuestion } = h.netWorth.portfolioSnapshots;
+      const asked = (date: string) => getYearStartQuestion({ date });
+      // A new install's first snapshot already starts at its balances.
+      expect(await asked("2026-01-05")).toBeNull();
+      const first = await open("Example Funds");
+      await snapshot("2025-12-31", [[first, "100000"]]);
+      on(2026, 3, 1);
+      expect(await asked("2026-03-01")).toEqual({
+        year: 2026,
+        settled: [first],
+      });
+      await snapshot("2026-03-01", [[first, "100000"]]);
+      // A later snapshot ends the year, so one before it makes no record.
+      expect(await asked("2026-02-01")).toBeNull();
+      expect(await asked("2027-01-01")).toBeNull();
+      await h.performance.finalizeYear({ year: 2025 });
+      expect(await asked("2025-12-31")).toBeNull();
+    }));
+
+  it("had before: it follows a back-dated snapshot, an earlier day in the year, then the year before", () =>
+    household(async (h, open, snapshot) => {
+      const first = await open("Example Funds");
+      await snapshot("2025-11-30", [[first, "100000"]]);
+      on(2026, 3, 1);
+      const added = await open("Sample Trust");
+      const both = (balance: string, opened?: boolean) =>
+        [
+          [first, "100000"],
+          [added, balance, opened],
+        ] as const;
+      await snapshot("2026-03-01", both("40000", false));
+      await snapshot("2026-02-01", both("39000"));
+      expect(await yearOf(h, added, 2026)).toEqual([39000, 0, 0, 40000]);
+      await snapshot("2025-12-31", both("38000"));
+      expect(await yearOf(h, added, 2025)).toEqual([38000, 0, 0, 38000]);
+      expect(await yearOf(h, added, 2026)).toEqual([38000, 0, 0, 40000]);
+      // 2025 now says what it held.
+      expect(await firstBalance(h, added)).toBeNull();
+    }));
+
+  it("a new part of an account last year lists still starts at last year's ending", () =>
+    household(async (h, open, snapshot) => {
+      const account = await open("Example Funds");
+      await snapshot("2025-12-31", [[account, "100000"]]);
+      await snapshot("2026-01-05", [
+        [account, "100000"],
+        [account, "20000"],
+      ]);
+      expect(await yearOf(h, account, 2026)).toEqual([100000, 0, 0, 120000]);
     }));
 });
 

@@ -13,7 +13,7 @@ export const PERFORMANCE_MEANINGS = {
   },
   beginningBalance: {
     label: "Beginning",
-    means: `The category's balance at the start of the year. ${OF_ROW}`,
+    means: `The category's balance at the start of the year. An account added during the year counts at its first balance if the household had it before, so the total can be above last year's ending. One opened that year adds nothing to it. ${OF_ROW}`,
     calculation: "HH-09",
   },
   totalContributions: {

@@ -21,7 +21,10 @@ type TrackedAccount<Stored> = AccountName<Stored> & {
 };
 
 /** The same institution, in any letters, with the same type and owner. */
-function sameName(a: AccountName<string>, b: AccountName<string>): boolean {
+export function sameName(
+  a: AccountName<string>,
+  b: AccountName<string>,
+): boolean {
   const name = (institution: string) => institution.trim().toLowerCase();
   return (
     name(a.institution) === name(b.institution) &&
