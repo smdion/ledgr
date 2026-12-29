@@ -19,6 +19,7 @@ describe("ReportAssumptionsSummary — strategy parameters", () => {
           cpFloorPercent: "0.9",
           cpSsInAmount: true,
         }}
+        retirementBudget={60000}
       />,
     );
     expect(screen.getByText("4.5%")).toBeInTheDocument();
@@ -35,6 +36,7 @@ describe("ReportAssumptionsSummary — strategy parameters", () => {
           withdrawalStrategy: "vpw",
           vpwCap: "0.1",
         }}
+        retirementBudget={60000}
       />,
     );
     expect(screen.getByText("on top of the withdrawal")).toBeInTheDocument();
@@ -45,10 +47,26 @@ describe("ReportAssumptionsSummary — strategy parameters", () => {
     render(
       <ReportAssumptionsSummary
         settings={{ fiRate: 0.04, withdrawalStrategy: "retired_strategy" }}
+        retirementBudget={60000}
       />,
     );
     expect(screen.getByText("Fixed")).toBeInTheDocument();
     expect(screen.queryByText("retired_strategy")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [60000, "$60,000.00/yr in today's dollars"],
+    [null, "—"],
+  ])("a Retirement budget of %s reads %s", (retirementBudget, text) => {
+    render(
+      <ReportAssumptionsSummary
+        settings={{ fiRate: 0.04, withdrawalStrategy: "fixed" }}
+        retirementBudget={retirementBudget}
+      />,
+    );
+    expect(
+      screen.getByText("Retirement budget").parentElement,
+    ).toHaveTextContent(`Retirement budget${text}`);
   });
 
   it.each(FI_SPENDING_VALUES)(
@@ -57,6 +75,7 @@ describe("ReportAssumptionsSummary — strategy parameters", () => {
       render(
         <ReportAssumptionsSummary
           settings={{ fiRate: 0.04, withdrawalStrategy: "fixed" }}
+          retirementBudget={60000}
           fiSpending={fiSpending}
         />,
       );

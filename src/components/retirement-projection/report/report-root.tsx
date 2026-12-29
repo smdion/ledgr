@@ -32,6 +32,7 @@ export function ReportRoot({
   planPeople,
   generatedAt,
   engineSettings,
+  retirementBudget,
   perPersonSettings,
   bracketOptimizerResult,
 }: {
@@ -42,6 +43,7 @@ export function ReportRoot({
   planPeople: readonly PlanPerson[];
   generatedAt: Date;
   engineSettings: ReportEngineSettings;
+  retirementBudget: number | null;
   perPersonSettings?: NonNullable<PerPersonSettings>;
   bracketOptimizerResult?: BracketOptimizerResult | null;
 }) {
@@ -76,6 +78,7 @@ export function ReportRoot({
       </div>
       <ReportAssumptionsSummary
         settings={engineSettings}
+        retirementBudget={retirementBudget}
         fiSpending={profile?.fiSpending}
         perPersonSettings={perPersonSettings}
         {...narrative.noteYears}

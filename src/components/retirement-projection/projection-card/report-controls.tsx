@@ -19,6 +19,7 @@ export function ReportControls({
     mcQuery,
     deflate,
     engineSettings,
+    decumulationExpenses,
     enginePerPersonSettings,
     bracketOptimizerResult,
   } = state;
@@ -48,6 +49,7 @@ export function ReportControls({
             planPeople={state.planPeople}
             generatedAt={new Date()}
             engineSettings={engineSettings}
+            retirementBudget={decumulationExpenses}
             perPersonSettings={enginePerPersonSettings}
             bracketOptimizerResult={bracketOptimizerResult}
           />

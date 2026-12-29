@@ -37,6 +37,7 @@ function panelState() {
           startingBalance: 500000,
           annualContributions: 20000,
           annualExpenses: 60000,
+          retirementBudget: 48000,
           inflationRate: 0.025,
           salary: 150000,
           assetClasses: [

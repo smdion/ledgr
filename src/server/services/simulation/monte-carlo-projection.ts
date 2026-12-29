@@ -150,6 +150,8 @@ export async function computeMonteCarloProjection(
           (v) => v,
         ),
       annualExpenses: accumulationExpenses,
+      /** The Retirement budget for a year: the amount set, else its Budget Profile's total. */
+      retirementBudget: payload.decumulationExpenses,
       // The rates, as the engine runs them, that trials vary around (inflation risk is the spread).
       inflationRate: mcEngineInput.inflationRate,
       spendingRaiseRate: retirementSpendingGrowth(mcEngineInput),

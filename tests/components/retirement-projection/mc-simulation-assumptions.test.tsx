@@ -52,6 +52,7 @@ function baseInputs(
     startingBalance: 500000,
     annualContributions: 20000,
     annualExpenses: 60000,
+    retirementBudget: 48000,
     inflationRate: 0.025,
     salary: 150000,
     assetClasses: [
@@ -88,6 +89,27 @@ function baseInputs(
     ...overrides,
   };
 }
+
+describe("SimulationAssumptions — the budgets", () => {
+  it("shows the Retirement budget beside the working years' one, set as an amount or not", () => {
+    for (const decumulationExpenseOverride of [undefined, 48000]) {
+      const { unmount } = render(
+        <SimulationAssumptions
+          firstBand={FIRST_BAND}
+          inputs={baseInputs({ decumulationExpenseOverride })}
+          numTrials={200}
+          people={PEOPLE}
+        />,
+      );
+      const working = screen.getByText("Budget (working years)").parentElement!;
+      expect(working).toHaveTextContent("Budget (working years)$60,000");
+      expect(working.nextElementSibling).toHaveTextContent(
+        "Retirement budget$48,000",
+      );
+      unmount();
+    }
+  });
+});
 
 describe("SimulationAssumptions — the strategy's rows", () => {
   it.each(["guyton_klinger", "constant_percentage", "rmd_spending", "fixed"])(
