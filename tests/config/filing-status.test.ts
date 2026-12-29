@@ -65,43 +65,36 @@ describe("filing status", () => {
     expect(parseReturnFilingStatus(null)).toBeNull();
   });
 
-  // People as `spousePair` reads them: an id and the spouse stored on the row.
-  type P = { id: number; spouseId?: number | null };
-  const link = (p: P) => p;
-  const a: P = { id: 1 };
-  const b: P = { id: 2 };
-  const c: P = { id: 3 };
+  type P = { id: number; birthYear: number | null };
+  const birthYear = (p: P) => p.birthYear;
+  const younger: P = { id: 1, birthYear: 1987 };
+  const older: P = { id: 2, birthYear: 1985 };
+  const child: P = { id: 3, birthYear: 2015 };
 
-  it("with no pair stored, pairs the spouses only on a joint return of exactly two people", () => {
-    expect(spousePair("MFJ", [a, b], link)).toEqual([a, b]);
-    expect(spousePair("MFJ", [a], link)).toBeNull();
-    expect(spousePair("MFJ", [a, b, c], link)).toBeNull();
-    expect(spousePair("QSS", [a, b], link)).toBeNull();
-    expect(spousePair("Single", [a, b], link)).toBeNull();
-    expect(spousePair(null, [a, b], link)).toBeNull();
+  it("pairs a joint return's two people, in the order they're listed", () => {
+    expect(spousePair("MFJ", [younger, older], birthYear)).toEqual([
+      younger,
+      older,
+    ]);
+    expect(spousePair("MFJ", [younger], birthYear)).toBeNull();
+    for (const status of ["QSS", "Single", "HOH", null] as const)
+      expect(spousePair(status, [younger, older], birthYear)).toBeNull();
   });
 
-  it("reads the stored pair first: a third adult keeps the spouses paired", () => {
-    const ann: P = { id: 1, spouseId: 3 };
-    const cal: P = { id: 3, spouseId: 1 };
-    expect(spousePair("MFJ", [ann, b, cal], link)).toEqual([ann, cal]);
-    // Two people, the stored pair is the same pair.
-    expect(spousePair("MFJ", [ann, cal], link)).toEqual([ann, cal]);
-    // Only on a joint return.
-    expect(spousePair("Single", [ann, b, cal], link)).toBeNull();
-    expect(spousePair("HOH", [ann, b, cal], link)).toBeNull();
+  it("leaves a child listed as a person out of the pair, wherever they're listed", () => {
+    for (const people of [
+      [child, younger, older],
+      [younger, child, older],
+      [younger, older, child],
+    ])
+      expect(spousePair("MFJ", people, birthYear)).toEqual([younger, older]);
   });
 
-  it("a stored link that isn't a pair on this return falls back to today's rule", () => {
-    // One-sided (never written so; any install may hold it).
-    const oneSided: P = { id: 1, spouseId: 3 };
-    expect(spousePair("MFJ", [oneSided, b, c], link)).toBeNull();
-    expect(spousePair("MFJ", [oneSided, b], link)).toEqual([oneSided, b]);
-    // The spouse isn't among the return's people.
-    const absent: P = { id: 1, spouseId: 9 };
-    expect(spousePair("MFJ", [absent, b, c], link)).toBeNull();
-    // A self-link.
-    const self: P = { id: 1, spouseId: 1 };
-    expect(spousePair("MFJ", [self, b, c], link)).toBeNull();
+  it("reads an unknown birth year as the youngest", () => {
+    const unknown: P = { id: 4, birthYear: null };
+    expect(spousePair("MFJ", [unknown, younger, older], birthYear)).toEqual([
+      younger,
+      older,
+    ]);
   });
 });

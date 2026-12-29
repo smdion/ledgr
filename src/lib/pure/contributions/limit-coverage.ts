@@ -7,7 +7,7 @@ import {
   type AccountCategory,
 } from "@/lib/config/account-types";
 import { HSA_FAMILY_COVERAGE } from "@/lib/config/enum-values";
-import { returnSpouses, type SpouseLink } from "@/lib/config/filing-status";
+import { returnSpouses, type ReturnPerson } from "@/lib/config/filing-status";
 import { MARRIED_FILING_STATUSES } from "@/lib/config/tax-params";
 import { ageInYearOf } from "@/lib/pure/household/age";
 import { roundToCents, sumBy } from "@/lib/utils/math";
@@ -99,7 +99,7 @@ export function limitCoverage(
 export type CoverageHousehold = {
   rows: readonly CoverageRow[];
   filingStatus: CapContext["filingStatus"];
-  people: readonly SpouseLink[];
+  people: readonly ReturnPerson[];
   personId: number | null;
 };
 

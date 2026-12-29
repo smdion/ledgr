@@ -3,15 +3,15 @@ import {
   filingRules,
   parseReturnFilingStatus,
   returnSpouses,
-  type SpouseLink,
+  type ReturnPerson,
 } from "@/lib/config/filing-status";
 
-/** The ids on the return (IRC 63(f)(1), 151(d)(5)(C)): a joint return's spouses (returnSpouses), none
- *  for three or more people with no pair stored; a one-person return's filer, the first of
- *  `filerIds` in `people` (the chosen filer, then the primary person), else the first person. */
+/** The ids on the return (IRC 63(f)(1), 151(d)(5)(C)): a joint return's spouses (returnSpouses);
+ *  a one-person return's filer, the first of `filerIds` in `people` (the chosen filer, then the
+ *  primary person), else the first person. */
 export function returnPersonIds(
   filingStatus: string | null | undefined,
-  people: readonly SpouseLink[],
+  people: readonly ReturnPerson[],
   filerIds: readonly (number | null | undefined)[],
 ): number[] {
   const status = parseReturnFilingStatus(filingStatus);

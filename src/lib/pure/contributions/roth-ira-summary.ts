@@ -57,8 +57,6 @@ export function rothIraSummary(args: {
   limits: Record<string, number>;
   people: readonly {
     personId: number;
-    /** Their stored spouse (`people.spouse_person_id`); null = none stored. */
-    spouseId: number | null;
     name: string;
     birthYear: number;
     earnings: { gross: number; preTaxFederal: number } | null;
@@ -80,7 +78,7 @@ export function rothIraSummary(args: {
     phaseOut: keys && phaseOutRange(args.limits, keys),
     spouses: returnSpouses(
       args.filingStatus,
-      args.people.map((p) => ({ id: p.personId, spouseId: p.spouseId })),
+      args.people.map((p) => ({ id: p.personId, birthYear: p.birthYear })),
     ),
     people: args.people.map((p) => ({
       personId: p.personId,

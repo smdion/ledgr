@@ -17,11 +17,10 @@ const person = (id: number, name: string, medicarePartD: boolean) => ({
   name,
   dateOfBirth: "1958-01-01",
   isPrimaryUser: id === 1,
-  spousePersonId: null,
   medicarePartD,
 });
 
-/** A person's row, by the Name cell (the Spouse cell names the other). */
+/** A person's row, by the Name cell. */
 const row = (name: string) =>
   screen
     .getAllByRole("row")
@@ -35,9 +34,9 @@ describe("PeopleSettings Medicare Part D", () => {
 
   it("the column shows each person's enrollment", () => {
     renderWithApp(<PeopleSettings />, { role: "admin" });
-    // Cells: ID, Name, Date of Birth, Primary, Spouse, Medicare Part D, ...
+    // Cells: ID, Name, Date of Birth, Primary, Medicare Part D, ...
     const partD = (name: string) =>
-      row(name).querySelectorAll("td")[5]?.textContent;
+      row(name).querySelectorAll("td")[4]?.textContent;
     expect(partD("Ann")).toBe("Yes");
     expect(partD("Ben")).toBe("No");
   });

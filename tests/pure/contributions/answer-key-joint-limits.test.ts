@@ -41,7 +41,6 @@ const couple = (ages: readonly [number, number]) => ({
   limits,
   people: ages.map((age, k) => ({
     id: k + 1,
-    spouseId: 2 - k,
     birthYear: YEAR - age,
     wages: 200_000,
   })),

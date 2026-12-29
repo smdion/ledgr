@@ -379,7 +379,7 @@ From 2026, high earners' 401(k) and 403(b) catch-up must go in as Roth. Ledgr ke
 When an HSA job ends, its limit ends too, even if other coverage goes on. Each spouse's share of a family limit isn't worked out.
 Plans Ledgr can't see: money put in at an employer you haven't entered doesn't count against this year's limit, and a pension or such a plan doesn't shrink the IRA deduction.
 Ages: the Money Guy rule and the built-in mixes use the primary person's age, and count the household retired when the last earner retires.
-With three or more people, each spouse gets the full family HSA limit until you choose the spouses in Settings → People.
+A second tax return: two people with pay who aren't married, or three or more adults, aren't covered.
 Brokerage cost basis by lot: a sale takes its share of the account's whole gain (average cost), and losses aren't realized.
 Fund fees: returns are before fees. A 0.05% yearly fee takes about 1.5% off the balance over 30 years, and 0.5% about 14%.
 The Social Security earnings limit: no benefit is held back if you claim early and keep working.

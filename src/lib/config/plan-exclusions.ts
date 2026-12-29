@@ -18,6 +18,23 @@ export const MATCH_TRUE_UP_NOT_COVERED =
 export const ROTH_CATCHUP_NOT_COVERED =
   "From 2026, high earners' 401(k) and 403(b) catch-up must go in as Roth. Ledgr keeps it in the account type you chose, so split the row yourself.";
 
+/** Why a household doesn't fit on one return (`returnNotCovered`). `threeAdults`: more adults than
+ *  a return holds. `twoReturns`: two adults with pay on a status that takes one person, so each
+ *  files their own. */
+export type ReturnNotCovered = "threeAdults" | "twoReturns";
+
+/** In place of the household's tax: on Taxes, the Dashboard and in the chat. */
+export const RETURN_NOT_COVERED: Readonly<Record<ReturnNotCovered, string>> = {
+  twoReturns:
+    "Not covered: two people with pay who file separate tax returns. Ledgr works out one federal return, for one or two adults. If you're married and file together, an admin can set the filing status to Married filing jointly.",
+  threeAdults:
+    "Not covered: three or more adults. Ledgr works out one federal return, for one or two adults. If someone listed is your child or files their own return, an admin can remove them under Settings → People.",
+};
+
+/** With the Projection's notes: its figures still show, so the line says what is wrong with them. */
+export const projectionNotCovered = (reason: ReturnNotCovered): string =>
+  `${RETURN_NOT_COVERED[reason]} This projection puts everyone's income on one return, so its tax, and how long the money lasts, can be badly wrong.`;
+
 /** What the retirement plan doesn't include, one line each, listed under the
  *  projection on the Retirement page. A change that models one deletes its
  *  line; each line's comment names the docs row that tracks it. A rare rule
@@ -61,8 +78,8 @@ export const PLAN_EXCLUSIONS: readonly string[] = [
   "Plans Ledgr can't see: money put in at an employer you haven't entered doesn't count against this year's limit, and a pension or such a plan doesn't shrink the IRA deduction.",
   // `household-timeline.ts`: ages count from the primary person.
   "Ages: the Money Guy rule and the built-in mixes use the primary person's age, and count the household retired when the last earner retires.",
-  // `limitCoverage`; `chooseSpousesHint` in display-labels/people.ts.
-  "With three or more people, each spouse gets the full family HSA limit until you choose the spouses in Settings → People.",
+  // TAX-01 Gaps; `returnNotCovered`.
+  "A second tax return: two people with pay who aren't married, or three or more adults, aren't covered.",
   // ENG-20 Gaps: average cost.
   "Brokerage cost basis by lot: a sale takes its share of the account's whole gain (average cost), and losses aren't realized.",
   // SIM-18 Gaps: growth is before fund fees.

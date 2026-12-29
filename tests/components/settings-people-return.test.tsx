@@ -26,7 +26,6 @@ const person = (id: number, name: string) => ({
   name,
   dateOfBirth: "1970-01-01",
   isPrimaryUser: id === 1,
-  spousePersonId: null,
 });
 const two = [person(1, "Ann"), person(2, "Ben")];
 
@@ -103,49 +102,6 @@ describe("PeopleSettings: the Tax return section", () => {
     expect(
       await screen.findByRole("combobox", { name: /Files the return/ }),
     ).toBeInTheDocument();
-  });
-
-  it("a joint return of three with no pair chosen says so, with who can choose", async () => {
-    const three = [...two, person(3, "Cal")];
-    setQuery("people.list", three);
-    setup("MFJ");
-    const { unmount } = renderOpen();
-    expect(
-      await screen.findByText(
-        /The spouses on your joint return aren't chosen\./,
-      ),
-    ).toHaveTextContent(/Choose each spouse in the Spouse column\.$/);
-    expect(screen.queryByText(/Files the return/)).toBeNull();
-    unmount();
-    currentRole = "viewer";
-    renderOpen();
-    expect(
-      await screen.findByText(/An admin can choose them\./),
-    ).toBeInTheDocument();
-  });
-
-  it("no spouse note once the pair is chosen, for two people, or a one-person return", async () => {
-    const paired = [
-      { ...person(1, "Ann"), spousePersonId: 2 },
-      { ...person(2, "Ben"), spousePersonId: 1 },
-      person(3, "Cal"),
-    ];
-    setQuery("people.list", paired);
-    setup("MFJ");
-    const { unmount } = renderOpen();
-    expect(await screen.findByText(NOTHING)).toBeInTheDocument();
-    expect(screen.queryByText(/aren't chosen/)).toBeNull();
-    unmount();
-    setQuery("people.list", two);
-    const second = renderOpen();
-    expect(await screen.findByText(NOTHING)).toBeInTheDocument();
-    expect(screen.queryByText(/aren't chosen/)).toBeNull();
-    second.unmount();
-    setQuery("people.list", [...two, person(3, "Cal")]);
-    setup("HOH");
-    renderOpen();
-    await screen.findByRole("combobox", { name: /Files the return/ });
-    expect(screen.queryByText(/aren't chosen/)).toBeNull();
   });
 
   it("nothing to set for a joint return both ways or an unknown status", async () => {

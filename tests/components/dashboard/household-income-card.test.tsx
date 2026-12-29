@@ -154,6 +154,7 @@ beforeEach(() => {
 
 import { HouseholdIncomeCard } from "@/components/dashboard/household-income-card";
 import { TaxesContent } from "@/app/(dashboard)/taxes/taxes-content";
+import { RETURN_NOT_COVERED } from "@/lib/config/plan-exclusions";
 
 describe("HouseholdIncomeCard", () => {
   beforeEach(() => {
@@ -196,6 +197,31 @@ describe("HouseholdIncomeCard", () => {
       ).not.toBeInTheDocument();
       unmount();
     }
+  });
+
+  it("a household that doesn't fit on one return: the reason, never a tax; YTD keeps what was withheld", () => {
+    setQuery("paycheck.computeSummary", {
+      ...summary,
+      householdTax: null,
+      rothIra: null,
+      returnNotCovered: "twoReturns",
+    });
+    const sentence = RETURN_NOT_COVERED.twoReturns;
+    for (const mode of ["projected", "blended"]) {
+      viewMode = mode;
+      const { unmount } = renderWithApp(<HouseholdIncomeCard />, user);
+      expect(screen.getByText(sentence)).toBeInTheDocument();
+      expect(screen.queryByText("AGI from wages (est.)")).toBeNull();
+      unmount();
+    }
+    viewMode = "ytd";
+    const { unmount } = renderWithApp(<HouseholdIncomeCard />, user);
+    expect(screen.queryByText(sentence)).toBeNull();
+    unmount();
+    renderWithApp(<TaxesContent />, user);
+    expect(screen.getByRole("note")).toHaveTextContent(sentence);
+    expect(screen.queryByText("Federal income tax")).toBeNull();
+    expect(screen.queryByText(/No one has a paycheck set up/)).toBeNull();
   });
 
   it("without portfolio access: the wage AGI, no Roth verdict", () => {

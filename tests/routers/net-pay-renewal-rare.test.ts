@@ -63,13 +63,6 @@ async function household(
 ) {
   const alex = await seedPerson(ctx.db, "Alex");
   const people = withSpouse ? [alex, await seedPerson(ctx.db, "Sam")] : [alex];
-  if (withSpouse)
-    for (const [id, spouse] of [people, [...people].reverse()])
-      ctx.db
-        .update(schema.people)
-        .set({ spousePersonId: spouse })
-        .where(eq(schema.people.id, id!))
-        .run();
   const goalId = seedSavingsGoal(ctx.db);
   const accounts: Record<string, Record<string, unknown>> = {};
   const jobIds = people.map((personId) => {
@@ -329,20 +322,6 @@ describe("settings that size a shared family HSA limit", () => {
       const opts = { perCheck: "250", accountType: "hsa", withSpouse: true };
       const { jobIds } = await household(ctx, opts);
       await expectRenewed(ctx, jobIds, () => married(ctx));
-    }),
-  );
-
-  it(
-    "unlinking a spouse renews",
-    withCtx(async (ctx) => {
-      const opts = { perCheck: "250", accountType: "hsa", withSpouse: true };
-      const { alex, jobIds } = await household(ctx, opts);
-      // With three people, only the linked pair is on the joint return.
-      await seedPerson(ctx.db, "Robin");
-      await married(ctx);
-      await expectRenewed(ctx, jobIds, () =>
-        ctx.caller.people.setSpouse({ id: alex, spousePersonId: null }),
-      );
     }),
   );
 

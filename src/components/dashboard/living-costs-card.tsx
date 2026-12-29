@@ -20,6 +20,7 @@ import {
   RAMSEY_RANGES,
   DEFAULT_LIVING_COST_MAPPING,
 } from "@/lib/config/living-costs";
+import { RETURN_NOT_COVERED } from "@/lib/config/plan-exclusions";
 import {
   isRetirementMoney,
   isPortfolioParent,
@@ -279,6 +280,8 @@ function LivingCostsCardImpl() {
   // both modes. Net mode counts only non-payroll contributions (isPayrollDeducted, not tax
   // treatment); Gross counts all of them. Employer match is excluded from both.
   const annualTaxes = paycheckData?.householdTax?.totalTax ?? 0;
+  // Gross pay less a tax Ledgr can't work out leaves nothing to call unallocated: neither row shows.
+  const taxNotCovered = useGross ? paycheckData?.returnNotCovered : null;
   // Non-contribution paycheck deductions (health insurance etc.) leave gross pay before net,
   // so Gross mode needs them as a row. rawDeductions excludes contribution accounts, which
   // retirementTotal/portfolioTotal already cover.
@@ -389,7 +392,15 @@ function LivingCostsCardImpl() {
       annual: bonusShown,
       color: "bg-amber-300",
     },
-    { name: "Unallocated", annual: unallocated, color: "bg-surface-strong" },
+    ...(taxNotCovered
+      ? []
+      : [
+          {
+            name: "Unallocated",
+            annual: unallocated,
+            color: "bg-surface-strong",
+          },
+        ]),
   ]
     .map((r) => ({ ...r, pct: safeDivide(r.annual, incomeBase, 0) }))
     // A half-dollar floor, not `> 0`: floating-point subtraction upstream can
@@ -547,6 +558,12 @@ function LivingCostsCardImpl() {
           </div>
         )}
       </div>
+      {taxNotCovered && (
+        <p className="text-caption text-faint mt-1">
+          Taxes and Unallocated aren&apos;t shown.{" "}
+          {RETURN_NOT_COVERED[taxNotCovered]}
+        </p>
+      )}
       {extraGrossRows.length > 0 && (
         <p className="text-micro text-faint mt-1 text-right">
           Total: {formatPercent(totalPercent, 0)} of {incomeLabel}

@@ -27,6 +27,8 @@ import {
   returnFilerSetting,
 } from "@/lib/pure/tax/filing-status";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
+import { returnNotCovered } from "@/lib/pure/tax/return-coverage";
+import { projectionNotCovered } from "@/lib/config/plan-exclusions";
 import { buildProfileContribData } from "@/lib/pure/contributions/profile-contrib-data";
 import { unlinkedSpecsNote } from "@/lib/pure/contributions/unlinked-specs";
 import { contributionProfileNotes } from "@/server/services/contributions/active-field-notes";
@@ -335,6 +337,18 @@ export async function buildEnginePayload(
   });
   inputWarnings.push(...years.notes, ...typed.notes, ...retirementBudget.notes);
   inputWarnings.push(...notes);
+  // The plan's own status; unknown stays unknown (`filingStatus` falls back to Single).
+  const notCovered = returnNotCovered(
+    profileStatus ?? thisYearFiling.status,
+    enginePeople.map((p) => ({
+      birthYear: p.birthYear,
+      hasPay: plannedSalaries.some(
+        (s) => s.job.personId === p.personId && s.totalComp > 0,
+      ),
+    })),
+    currentYear,
+  );
+  if (notCovered) inputWarnings.push(projectionNotCovered(notCovered));
   const expenseEndings = await loadExpenseEndings(db, {
     items: allBudgetItems,
     accumulation: {

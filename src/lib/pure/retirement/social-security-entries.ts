@@ -39,8 +39,6 @@ export type SsPerson = {
    *  and names the person). */
   socialSecurityPia: string | null;
   ssStartAge: number;
-  /** The spouse stored on their row (`people.spouse_person_id`); absent or null = none. */
-  spousePersonId?: number | null;
 };
 
 type SsEntry = {
@@ -51,8 +49,6 @@ type SsEntry = {
   birthYear: number;
   /** From the worker's claim month, own plus the spousal excess (the engine's entry field). */
   fromSpouseFiling?: CalendarMonth & { annualAmount: number };
-  /** The stored spouse, passed on for the engine's RMD pair (only when stored). */
-  spousePersonId?: number;
 };
 
 /** The month a person's benefit claimed at `claimAge` starts. */
@@ -67,7 +63,7 @@ export type SsEntryOverride = {
 };
 
 /**
- * @param filingStatus    spouses only on a joint return: the stored pair, else exactly two people
+ * @param filingStatus    spouses only on a joint return (`spousePair`)
  * @param ssStartAgeDelta whole years added to each stored claiming age, clamped to [62, 70];
  *                        ignored for a person with a `startAge` override
  */
@@ -96,10 +92,7 @@ export function buildSocialSecurityEntries(
     toNumber(p.socialSecurityPia) * MONTHS_PER_YEAR;
 
   const status = parseReturnFilingStatus(filingStatus);
-  const spouses = spousePair(status, people, (p) => ({
-    id: p.personId,
-    spouseId: p.spousePersonId,
-  }));
+  const spouses = spousePair(status, people, (p) => p.birthYear);
 
   return people.map((ps) => {
     const startAge = shiftedStartAge(ps);
@@ -113,7 +106,7 @@ export function buildSocialSecurityEntries(
     // The excess starts the month the worker files (402(b)(1); deemed filing, 402(r)), reduced
     // for this person's age that year (402(q)). Symmetric: the higher earner's excess is $0.
     let fromSpouseFiling: SsEntry["fromSpouseFiling"];
-    if (spouses) {
+    if (spouses?.includes(ps)) {
       const other = spouses[0] === ps ? spouses[1] : spouses[0];
       const workerStart = startMonth(other, shiftedStartAge(other));
       const ownStart = startMonth(ps, startAge);
@@ -141,9 +134,6 @@ export function buildSocialSecurityEntries(
       startAge,
       birthYear: ps.birthYear,
       ...(fromSpouseFiling ? { fromSpouseFiling } : {}),
-      ...(ps.spousePersonId != null
-        ? { spousePersonId: ps.spousePersonId }
-        : {}),
     };
   });
 }

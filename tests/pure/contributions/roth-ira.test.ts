@@ -445,7 +445,6 @@ describe("rothIraSummary", () => {
   const people = [
     {
       personId: 1,
-      spouseId: null,
       name: "A",
       birthYear: 1970,
       earnings: { gross: 120_000, preTaxFederal: 20_000 },
@@ -453,7 +452,6 @@ describe("rothIraSummary", () => {
     },
     {
       personId: 2,
-      spouseId: null,
       name: "B",
       birthYear: 1990,
       earnings: null,
@@ -461,8 +459,8 @@ describe("rothIraSummary", () => {
     },
   ];
 
-  it("the spouses: a joint return's pair, the stored one past two people; none otherwise", () => {
-    const parent = { ...people[1]!, personId: 3, name: "C" };
+  it("the spouses: a joint return's couple, never their child; none otherwise", () => {
+    const child = { ...people[1]!, personId: 3, name: "C", birthYear: 2012 };
     const spousesOf = (
       filingStatus: string,
       of: Parameters<typeof rothIraSummary>[0]["people"],
@@ -471,14 +469,7 @@ describe("rothIraSummary", () => {
         .spouses;
     expect(spousesOf("MFJ", people)).toEqual([1, 2]);
     expect(spousesOf("Single", people)).toEqual([]);
-    // Three people and no stored pair: no spouses (spousePair).
-    expect(spousesOf("MFJ", [...people, parent])).toEqual([]);
-    const linked = [
-      parent,
-      { ...people[0]!, spouseId: 2 },
-      { ...people[1]!, spouseId: 1 },
-    ];
-    expect(spousesOf("MFJ", linked)).toEqual([1, 2]);
+    expect(spousesOf("MFJ", [child, ...people])).toEqual([1, 2]);
   });
 
   it("phase-out for the filing status; compensation net of pre-tax money; limit by age; employer plan", () => {

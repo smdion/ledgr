@@ -72,8 +72,8 @@ function deduction({
   const most = (year === 2025 ? 7_000 : 7_500) + (age >= 50 ? 1_100 : 0);
   const joint = status === "MFJ";
   const people = [
-    { id: 1, spouseId: joint ? 2 : null, birthYear: year - age },
-    ...(joint ? [{ id: 2, spouseId: 1, birthYear: year - age }] : []),
+    { id: 1, birthYear: year - age },
+    ...(joint ? [{ id: 2, birthYear: year - age }] : []),
   ];
   return iraDeductionOf(
     [
@@ -177,7 +177,7 @@ describe("answer key: only the spouse has a plan at work, or no one does", () =>
 });
 
 describe("iraDeductionOf", () => {
-  const people = [{ id: 1, spouseId: null, birthYear: 1981 }];
+  const people = [{ id: 1, birthYear: 1981 }];
   const on = (
     rows: IraDeductionRow[],
     filingStatus: ReturnFilingStatus | null,

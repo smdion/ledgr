@@ -6,6 +6,8 @@
  */
 import "../routers/setup-mocks";
 import { afterEach, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
+import { RETURN_NOT_COVERED } from "@/lib/config/plan-exclusions";
 import * as schema from "@/lib/db/schema-sqlite";
 import {
   SK_ACTIVE_CONTRIB_PROFILE_ID,
@@ -264,6 +266,21 @@ describe("the paycheck reading equals the pages", () => {
 });
 
 describe("paycheck meets the reading contract", () => {
+  it("says why there is no household tax when two earners file two returns", async () => {
+    const h = await household();
+    h.db
+      .update(schema.appSettings)
+      .set({ value: "Single" })
+      .where(eq(schema.appSettings.key, SK_TAX_FILING_STATUS))
+      .run();
+    const envelope = await envelopeOfReading(
+      await h.caller.projection.readings.getPaycheck(),
+    );
+    expect(JSON.stringify(envelope.notes)).toContain(
+      RETURN_NOT_COVERED.twoReturns,
+    );
+  });
+
   it("carries every account's contributions through payroll and outside it", async () => {
     const h = await household();
     const reading = await h.caller.projection.readings.getPaycheck();

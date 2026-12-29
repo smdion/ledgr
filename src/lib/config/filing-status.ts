@@ -142,42 +142,38 @@ export function parseReturnFilingStatus(
   return RETURN_FILING_STATUS_VALUES.find((s) => s === value) ?? null;
 }
 
-/** A person as the spouse rule reads them: their id and the spouse stored on their row
- *  (`people.spouse_person_id`; null or absent = none stored). */
-export type SpouseLink = {
+/** A person as the return's rules read them. */
+export type ReturnPerson = {
   readonly id: number;
-  readonly spouseId?: number | null;
+  /** null: unknown, so read as the youngest. */
+  readonly birthYear: number | null;
 };
 
-/** The two spouses on a joint return: the stored pair when both are among `people` and each
- *  names the other; otherwise, with no pair stored, exactly two people. null on a one-person
- *  return, and for a third adult with no pair stored. */
+/** The two spouses on a joint return, in `people`'s order: the two oldest people. A household is
+ *  at most two adults (returnNotCovered says so when it isn't), so anyone else listed is their
+ *  child. null on a one-person return, and with fewer than two people. */
 export function spousePair<P>(
   status: ReturnFilingStatus | null | undefined,
   people: readonly P[],
-  link: (p: P) => SpouseLink,
+  birthYearOf: (p: P) => number | null,
 ): readonly [P, P] | null {
   if (status == null || filingRules(status).peopleOnReturn !== 2) return null;
-  for (const a of people) {
-    const { id, spouseId } = link(a);
-    if (spouseId == null || spouseId === id) continue;
-    const b = people.find((p) => link(p).id === spouseId);
-    if (b !== undefined && link(b).spouseId === id) return [a, b];
-  }
-  const [a, b] = people;
-  return people.length === 2 && a !== undefined && b !== undefined
-    ? [a, b]
-    : null;
+  const sortYear = (p: P) => birthYearOf(p) ?? Number.MAX_SAFE_INTEGER;
+  const oldest = people
+    .toSorted((a, b) => sortYear(a) - sortYear(b))
+    .slice(0, 2);
+  const [a, b] = people.filter((p) => oldest.includes(p));
+  return a !== undefined && b !== undefined ? [a, b] : null;
 }
 
-/** The ids of the joint return's two spouses (spousePair); none on another status or with no pair
- *  known. Only they join pay for a spousal IRA (IRC 219(c)) or share a family HSA limit (223(b)(5)). */
+/** The ids of the joint return's two spouses (spousePair); none without a pair. Only they join
+ *  pay for a spousal IRA (IRC 219(c)) or share a family HSA limit (223(b)(5)). */
 export function returnSpouses(
   filingStatus: string | null,
-  people: readonly SpouseLink[],
+  people: readonly ReturnPerson[],
 ): number[] {
   const status = parseReturnFilingStatus(filingStatus);
-  const pair = spousePair(status, people, (p) => p);
+  const pair = spousePair(status, people, (p) => p.birthYear);
   return pair ? pair.map((p) => p.id) : [];
 }
 

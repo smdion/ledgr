@@ -147,8 +147,8 @@ describe("maximizedMoney", () => {
   });
 
   // Only the joint return's spouses share the family room (IRC 223(b)(5)): they split 8,550,
-  // 4,275 each. A parent of 57 on self-only coverage keeps their own 4,300 + 1,000 catch-up.
-  it("leaves a parent out of the spouses' family room: 4,275, 4,275 and 5,300", () => {
+  // 4,275 each. A grown child on self-only coverage keeps their own 4,300.
+  it("leaves a child out of the spouses' family room: 4,275, 4,275 and 4,300", () => {
     const hsa = (personId: number, coverage: string) =>
       row(personId, 1_000, {
         category: "hsa",
@@ -170,15 +170,15 @@ describe("maximizedMoney", () => {
           },
         },
         people: [
-          { id: 1, spouseId: 2, birthYear: 1990 },
-          { id: 2, spouseId: 1, birthYear: 1990 },
-          { id: 3, spouseId: null, birthYear: 1970 },
+          { id: 1, birthYear: 1980 },
+          { id: 2, birthYear: 1980 },
+          { id: 3, birthYear: 2002 },
         ],
       },
     );
     expect(money[0]).toBeCloseTo(4_275, 2);
     expect(money[1]).toBeCloseTo(4_275, 2);
-    expect(money[2]).toBeCloseTo(5_300, 2);
+    expect(money[2]).toBeCloseTo(4_300, 2);
   });
 
   // One spouse 55+, one under 55: 8,550 + 1,000 = 9,550. By weight (500 : 8,000) the

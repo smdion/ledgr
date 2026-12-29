@@ -47,7 +47,9 @@ async function year(
       seedAppSetting(ctx.db, "child_birth_years", childBirthYears);
     const ids: number[] = [];
     for (const [i, jobs] of people.entries()) {
-      const id = await seedPerson(ctx.db, `Person ${i + 1}`, "1985-06-15");
+      // A third person is the couple's child of 16.
+      const born = i < 2 ? "1985-06-15" : "2010-06-15";
+      const id = await seedPerson(ctx.db, `Person ${i + 1}`, born);
       ids.push(id);
       for (const [j, job] of jobs.entries())
         seedJob(ctx.db, id, {
@@ -141,9 +143,9 @@ describe("the year's withholding against the tax owed", () => {
     expect(moved.note).toBeNull();
   });
 
-  it("someone with pay who isn't on the return: the tax isn't theirs alone, so nothing is said", async () => {
+  it("a couple's child with a job isn't on the return: the tax isn't theirs alone, so nothing is said", async () => {
     const job = { annualSalary: "120000" };
-    const y = await year("Single", [[job], [job]]);
+    const y = await year("MFJ", [[job], [job], [{ annualSalary: "6000" }]]);
     expect(y.owed - y.withheld).toBeGreaterThan(1_000);
     expect(y.note).toBeNull();
   });

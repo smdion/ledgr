@@ -95,16 +95,10 @@ export function computeRmdAmount(
  *  the other spouse of `spousePair` (Ledgr has no beneficiary input); none otherwise. */
 export function soleBeneficiarySpouseAges(
   filingStatus: ReturnFilingStatus | undefined,
-  people: ReadonlyMap<
-    number,
-    { birthYear: number; spousePersonId?: number | null }
-  >,
+  people: ReadonlyMap<number, { birthYear: number }>,
   year: number,
 ): Map<number, number> {
-  const pair = spousePair(filingStatus, [...people], ([id, p]) => ({
-    id,
-    spouseId: p.spousePersonId,
-  }));
+  const pair = spousePair(filingStatus, [...people], ([, p]) => p.birthYear);
   if (!pair) return new Map();
   const [a, b] = pair;
   return new Map([

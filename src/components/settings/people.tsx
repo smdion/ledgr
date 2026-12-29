@@ -1,10 +1,10 @@
 "use client";
 
-/** Settings tab for managing household members (name, date of birth, primary flag, spouse) using the generic DataTable with an inline person form. */
+/** Settings tab for managing household members (name, date of birth, primary flag) using the generic DataTable with an inline person form. */
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin, canTakeStep } from "@/lib/context/user-context";
-import { FormField, FormInput, FormSelect } from "@/components/forms";
+import { FormField, FormInput } from "@/components/forms";
 import { Toggle } from "@/components/ui/toggle";
 import { Checkbox } from "@/components/ui/checkbox";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
@@ -23,16 +23,13 @@ export function PeopleSettings() {
   const admin = isAdmin(user);
   const utils = trpc.useUtils();
   const { data, isLoading } = trpc.people.list.useQuery();
-  // A person's age, primary mark or spouse feeds most pages' figures.
+  // A person's age or primary mark feeds most pages' figures.
   const onSuccess = () => utils.invalidate();
   const deleteMut = trpc.people.delete.useMutation({ onSuccess });
   const createMut = trpc.people.create.useMutation({ onSuccess });
   const updateMut = trpc.people.update.useMutation({ onSuccess });
-  const spouseMut = trpc.people.setSpouse.useMutation({ onSuccess });
   const [returnOpen, setReturnOpen] = useState(false);
   const people = data ?? [];
-  const nameOf = (id: number | null) =>
-    people.find((p) => p.id === id)?.name ?? null;
   const primary = getPrimaryPerson(people);
   const otherPrimaries = people
     .filter((p) => p.alsoMarkedPrimary)
@@ -61,51 +58,6 @@ export function PeopleSettings() {
             key: "isPrimaryUser",
             label: "Primary",
             render: (r) => (r.isPrimaryUser ? "Yes" : ""),
-          },
-          {
-            key: "spousePersonId",
-            label: "Spouse",
-            render: (r) => {
-              // Two people: the joint return's spouses are the two of them (shown, not chosen).
-              if (people.length < 3) {
-                const other = people.find((p) => p.id !== r.id);
-                return other ? (
-                  <span
-                    className="text-muted"
-                    title="On a joint return, the spouses are the household's two people"
-                  >
-                    {other.name} (if filing jointly)
-                  </span>
-                ) : (
-                  ""
-                );
-              }
-              if (!admin) return nameOf(r.spousePersonId) ?? "";
-              return (
-                <FormSelect
-                  aria-label={`${r.name}'s spouse`}
-                  title="Who files a joint return with this person. It decides Social Security spousal benefits, the RMD spouse table, spousal IRA room and the shared family HSA limit."
-                  value={r.spousePersonId ?? ""}
-                  disabled={spouseMut.isPending}
-                  onChange={(e) =>
-                    spouseMut.mutate({
-                      id: r.id,
-                      spousePersonId:
-                        e.target.value === "" ? null : Number(e.target.value),
-                    })
-                  }
-                >
-                  <option value="">None</option>
-                  {people
-                    .filter((p) => p.id !== r.id)
-                    .map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                </FormSelect>
-              );
-            },
           },
           {
             key: "medicarePartD",

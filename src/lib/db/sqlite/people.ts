@@ -25,9 +25,8 @@ export const people = sqliteTable(
     isPrimaryUser: integer("is_primary_user", { mode: "boolean" })
       .notNull()
       .default(false),
-    /** Their spouse on the joint return, on both rows (one writer keeps it mutual; a one-sided
-     *  link reads as none). Null = none stored: `spousePair` takes a joint return of exactly two
-     *  people. SET NULL: deleting a spouse unlinks the other. */
+    /** Nothing reads or writes this: a joint return's spouses are its two adults (`spousePair`).
+     *  The bridge release drops it. */
     spousePersonId: integer("spouse_person_id").references(
       (): AnySQLiteColumn => people.id,
       { onDelete: "set null" },
