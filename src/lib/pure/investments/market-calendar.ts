@@ -5,7 +5,7 @@
  */
 
 import { calendarDayIn } from "@/lib/utils/calendar-date";
-import { addDays } from "@/lib/utils/date";
+import { addDays, daysInMonth } from "@/lib/utils/date";
 
 const MARKET_TIME_ZONE = "America/New_York";
 /** 4:00 pm Eastern — a timestamp before this reflects the previous close. */
@@ -29,7 +29,7 @@ function nthWeekday(y: number, m: number, dow: number, n: number): string {
     const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
     return ymd(y, m, 1 + ((dow - first + 7) % 7) + (n - 1) * 7);
   }
-  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const lastDay = daysInMonth(y, m);
   const last = new Date(Date.UTC(y, m - 1, lastDay)).getUTCDay();
   return ymd(y, m, lastDay - ((last - dow + 7) % 7));
 }

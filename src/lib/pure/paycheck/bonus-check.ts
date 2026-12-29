@@ -1,6 +1,6 @@
 /** The bonus check on the year schedule: which check pays it. */
 import type { PaycheckInput } from "./paycheck.types";
-import { parseLocalDateOnly, utcDayOf } from "../../utils/date";
+import { daysInMonth, parseLocalDateOnly, utcDayOf } from "../../utils/date";
 import type { JobForPaycheckInput } from "./paycheck-input";
 import {
   anchorPayday,
@@ -20,7 +20,7 @@ function bonusDate(input: BonusCalendar): Date | null {
   if (input.bonusMonth == null) return null;
   const year = input.asOfDate.getFullYear();
   const month = input.bonusMonth - 1;
-  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const lastDay = daysInMonth(year, month + 1);
   const day = Math.min(input.bonusDayOfMonth ?? 1, lastDay);
   return new Date(Date.UTC(year, month, day));
 }

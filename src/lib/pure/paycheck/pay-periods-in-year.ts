@@ -6,6 +6,7 @@ import {
   type PayCalendarDay,
   utcDayOf,
   utcPayCalendarDay,
+  daysInMonth,
 } from "../../utils/date";
 
 /** Days between checks for a job paid by the week; one paid by the month has none. */
@@ -16,9 +17,6 @@ const WEEKLY_INTERVAL_DAYS: Readonly<Record<string, number>> = {
 
 /** A day of the month later than every month's end: `paydaysInYear` reads it as the last day. */
 const LAST_DAY = 31;
-
-const lastDayOfMonth = (year: number, month: number) =>
-  new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
 
 /**
  * The payday a job's calendar is counted from: its known payday. With none, a job paid by the
@@ -44,7 +42,7 @@ export function anchorPayday(job: {
 function monthPaydays(payPeriod: string, anchor: Date): number[] {
   const day = anchor.getUTCDate();
   const isLast =
-    day === lastDayOfMonth(anchor.getUTCFullYear(), anchor.getUTCMonth());
+    day === daysInMonth(anchor.getUTCFullYear(), anchor.getUTCMonth() + 1);
   if (payPeriod === "monthly") return [isLast ? LAST_DAY : day];
   if (payPeriod !== "semimonthly") return [];
   if (isLast) return [15, LAST_DAY];
@@ -70,7 +68,7 @@ export function paydaysInYear(
     const days = monthPaydays(payPeriod, anchor);
     return [...Array(12).keys()].flatMap((month) =>
       days.map((day) => {
-        const paid = Math.min(day, lastDayOfMonth(year, month));
+        const paid = Math.min(day, daysInMonth(year, month + 1));
         return new Date(Date.UTC(year, month, paid));
       }),
     );
