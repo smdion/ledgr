@@ -554,7 +554,7 @@
         "authority": "Form W-4 (2026); IRC § 2.",
         "status": "Ledgr's own rule",
         "tests": "4 test cases worked out by hand pass.",
-        "gaps": "Until the household states its status (the first-run wizard asks; Taxes and Paycheck ask an existing install once), the active Retirement Profile's status applies, else none (Single, with the ask). No MFS. QSS is this year's return only: with no death year, projection years file as Single"
+        "gaps": "Until the household states its status (the first-run wizard asks; Taxes and Paycheck ask an existing install once), the active Retirement Profile's status applies, else none: no tax for the year and no projection, only the ask. No MFS. QSS is this year's return only: with no death year, projection years file as Single"
       },
       {
         "id": "PAY-29",

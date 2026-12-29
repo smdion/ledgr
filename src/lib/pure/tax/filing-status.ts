@@ -1,7 +1,8 @@
 /**
  * Filing status, one chain: this year's return = household setting, else the active Retirement
  * Profile's (server/services/tax/filing-status.ts); retirement years = the profile's or
- * this year's; none known: FILING_STATUS_IF_UNKNOWN, and Ledgr asks. See lib/config/filing-status*.ts.
+ * this year's; none known: null, and Ledgr asks (no tax for the year, no projection), never a
+ * guess. See lib/config/filing-status*.ts.
  */
 import {
   filingRules,
@@ -57,20 +58,15 @@ export function w4BoxSetting(
   return status ? filingRules(status).survivorRow : null;
 }
 
-/** Used only when nothing says what the household files as — Single's
- *  brackets tax the most, so a projection is never flattered by a guess;
- *  the household is asked to set it. */
-export const FILING_STATUS_IF_UNKNOWN: ReturnFilingStatus = "Single";
-
 /** Retirement years' filing status: the profile's, else ("Auto") this
- *  year's, else the cautious fallback; as the status the projection's years
- *  file as (a surviving spouse's QSS ends after two years: Single). */
+ *  year's; as the status the projection's years file as (a surviving spouse's
+ *  QSS ends after two years: Single). null: none set, so no projection runs. */
 export function retirementFilingStatus(
   profileStatus: ReturnFilingStatus | null | undefined,
   thisYear: ReturnFilingStatus | null,
-): ReturnFilingStatus {
-  return filingRules(profileStatus ?? thisYear ?? FILING_STATUS_IF_UNKNOWN)
-    .projectionStatus;
+): ReturnFilingStatus | null {
+  const status = profileStatus ?? thisYear;
+  return status && filingRules(status).projectionStatus;
 }
 
 /** A Retirement Profile's stored status, null meaning Auto. The column has

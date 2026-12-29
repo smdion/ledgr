@@ -66,12 +66,12 @@ describe("FilingStatusConfirm", () => {
     );
   });
 
-  it("with no status known, says the projection uses Single and offers the picker, no Confirm", () => {
+  it("with no status known, says what isn't shown until one is, and offers the picker, no Confirm", () => {
     summary = { filingStatus: null, filingStatusSource: null };
     renderConfirm();
     expect(
       screen.getByText(
-        /none is saved, so the projection figures taxes as Single/,
+        /none is saved, so Ledgr shows no federal tax for the year and no Projection/,
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();

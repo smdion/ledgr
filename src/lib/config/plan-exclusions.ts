@@ -18,21 +18,26 @@ export const MATCH_TRUE_UP_NOT_COVERED =
 export const ROTH_CATCHUP_NOT_COVERED =
   "From 2026, high earners' 401(k) and 403(b) catch-up must go in as Roth. Ledgr keeps it in the account type you chose, so split the row yourself.";
 
-/** Why a household doesn't fit on one return (`returnNotCovered`). `threeAdults`: more adults than
- *  a return holds. `twoReturns`: two adults with pay on a status that takes one person, so each
- *  files their own. */
-export type ReturnNotCovered = "threeAdults" | "twoReturns";
+/** Why there is no one return to work out (`returnNotCovered`). `noFilingStatus`: none is set, so
+ *  Ledgr asks. `threeAdults`: more adults than a return holds. `twoReturns`: two adults with pay on
+ *  a status that takes one person, so each files their own. */
+export type ReturnNotCovered = "noFilingStatus" | "threeAdults" | "twoReturns";
 
 /** In place of the household's tax: on Taxes, the Dashboard and in the chat. */
 export const RETURN_NOT_COVERED: Readonly<Record<ReturnNotCovered, string>> = {
+  noFilingStatus:
+    "No filing status is set, so Ledgr can't work out your federal tax. An admin can choose one on the Taxes page.",
   twoReturns:
     "Not covered: two people with pay who file separate tax returns. Ledgr works out one federal return, for one or two adults. If you're married and file together, an admin can set the filing status to Married filing jointly.",
   threeAdults:
     "Not covered: three or more adults. Ledgr works out one federal return, for one or two adults. If someone listed is your child or files their own return, an admin can remove them under Settings → People.",
 };
 
-/** With the Projection's notes: its figures still show, so the line says what is wrong with them. */
-export const projectionNotCovered = (reason: ReturnNotCovered): string =>
+/** With the Projection's notes: its figures still show, so the line says what is wrong with them.
+ *  With no filing status there are none (`no_filing_status`, not-configured.ts). */
+export const projectionNotCovered = (
+  reason: Exclude<ReturnNotCovered, "noFilingStatus">,
+): string =>
   `${RETURN_NOT_COVERED[reason]} This projection puts everyone's income on one return, so its tax, and how long the money lasts, can be badly wrong.`;
 
 /** What the retirement plan doesn't include, one line each, listed under the

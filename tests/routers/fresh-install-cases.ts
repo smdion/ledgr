@@ -18,6 +18,7 @@ import {
   SK_ACTIVE_CONTRIB_PROFILE_ID,
   SK_ACTIVE_RETIREMENT_PROFILE_ID,
   SK_ACTIVE_SALARY_PROFILE_ID,
+  SK_TAX_FILING_STATUS,
 } from "@/lib/constants/settings-keys";
 
 type Caller = ReturnType<AppRouter["createCaller"]>;
@@ -156,6 +157,15 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
       await admin.retirement.retirementProfiles.update({
         id: profile!.id,
         retirementBudgetAmount: 48_000,
+      });
+      // It skipped the filing status question too.
+      expect(await admin.projection.computeProjection({})).toEqual({
+        result: null,
+        notConfigured: "no_filing_status",
+      });
+      await admin.settings.appSettings.upsert({
+        key: SK_TAX_FILING_STATUS,
+        value: "Single",
       });
       const { result } = await admin.projection.computeCoastFireSimulation({});
       expect(result).not.toBeNull();

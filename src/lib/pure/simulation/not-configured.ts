@@ -4,8 +4,8 @@
  */
 import { NO_RETURN_RATE_MESSAGE } from "./return-rate-breakpoints";
 
-/** Why a projection can't run: the growth rate table has no row at or below today's age, or
- *  the Retirement budget has no spending and no amount typed. */
+/** Why a projection can't run: the growth rate table has no row at or below today's age, the
+ *  Retirement budget has no spending and no amount typed, or nothing says how the household files. */
 export type ProjectionNotConfigured =
   keyof typeof PROJECTION_NOT_CONFIGURED_MESSAGE;
 
@@ -14,6 +14,8 @@ export const PROJECTION_NOT_CONFIGURED_MESSAGE = {
   no_return_rate: NO_RETURN_RATE_MESSAGE,
   no_retirement_budget:
     "Set a Retirement budget first: projections need what you'll spend in retirement.",
+  no_filing_status:
+    "Set a filing status first: projections need it to work out your tax.",
 };
 
 /** Whether a not-configured reason is the projection's, not the Simulation's. */

@@ -46,8 +46,8 @@ export function taxTreatmentToShortLabel(taxTreatment: string): string {
   return TAX_TREATMENT_SHORT_LABELS[taxTreatment] ?? taxTreatment;
 }
 
-/** The brokerage gains rate in Taxes in Retirement. The projection always has a filing status
- *  (`retirementFilingStatus`), so every retirement year taxes gains by bracket. */
+/** The brokerage gains rate in Taxes in Retirement. No projection runs without a filing status
+ *  (`no_filing_status`), so every retirement year taxes gains by bracket. */
 export const BROKERAGE_GAINS_RATE_LABEL = "Varies with income";
 export const BROKERAGE_GAINS_RATE_TIP =
   "In retirement years, gains are taxed by bracket, on top of that year's other income.";

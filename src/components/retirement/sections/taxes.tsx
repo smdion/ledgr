@@ -116,8 +116,8 @@ export function TaxesSection({
           }}
         >
           <option value="">
-            {/* null after an "Auto" save, in the optimistic update until the refetch */}
-            Auto ({filingStatusLabel(filingStatus ?? "")})
+            {/* null: none set for the household either, and after an "Auto" save until the refetch */}
+            Auto ({filingStatus ? filingStatusLabel(filingStatus) : "Not set"})
           </option>
           {PROJECTION_FILING_STATUSES.map((s) => (
             <option key={s} value={s}>

@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useHouseholdIncomeSummary } from "@/lib/hooks/use-household-income-summary";
 import { RETURN_FILING_STATUS_VALUES } from "@/lib/config/filing-status";
-import { FILING_STATUS_IF_UNKNOWN } from "@/lib/pure/tax/filing-status";
 import {
   FILING_STATUS_LABELS,
   FILING_STATUS_SOURCE_LABELS,
@@ -29,7 +28,7 @@ export function FilingStatusConfirm() {
       <span>
         {status && source
           ? `${confirmable ? "Confirm" : "Choose"} your filing status: this year's taxes use ${filingStatusLabel(status)}, taken from ${FILING_STATUS_SOURCE_LABELS[source]}${confirmable ? "" : ", which sets withholding, not the return"}.`
-          : `Choose your filing status: none is saved, so the projection figures taxes as ${filingStatusLabel(FILING_STATUS_IF_UNKNOWN)}.`}{" "}
+          : "Choose your filing status: none is saved, so Ledgr shows no federal tax for the year and no Projection."}{" "}
         You can change it on the Taxes page.
       </span>
       {confirmable ? (

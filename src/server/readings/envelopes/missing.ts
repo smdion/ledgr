@@ -18,6 +18,7 @@ const NOT_READY = {
   not_set_up: `Not set up: an admin can add a person (Settings → General: People) and retirement settings (${RETIREMENT_PROFILE_PLACE}) to see the Projection.`,
   no_return_rate: `${PROJECTION_NOT_CONFIGURED_MESSAGE.no_return_rate} Growth rates are in Settings → Reference Data → Growth and glide paths.`,
   no_retirement_budget: `${PROJECTION_NOT_CONFIGURED_MESSAGE.no_retirement_budget} Type an amount on ${RETIREMENT_PROFILE_PLACE}, or fill in a budget on Budget.`,
+  no_filing_status: `${PROJECTION_NOT_CONFIGURED_MESSAGE.no_filing_status} An admin can choose one on the Taxes page.`,
   ...SIMULATION_NOT_CONFIGURED_MESSAGE,
 };
 
@@ -33,6 +34,7 @@ const SET_UP_ON = {
   not_set_up: where("Profiles", "Retirement"),
   no_return_rate: where("Settings", "Reference Data", "Growth and glide paths"),
   no_retirement_budget: RETIREMENT_PROFILE_CARD,
+  no_filing_status: where("Taxes this year", "Filing Status"),
 };
 
 /** The Projection's setup, where a reading's fixed-return answer comes from. */

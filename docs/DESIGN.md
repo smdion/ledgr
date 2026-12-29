@@ -486,7 +486,7 @@ Some rules come from no law. Ledgr chose them. This part states each one as the 
 - Wage AGI is wages less pre-tax payroll money, HSA money paid outside payroll and the Traditional IRA deduction. It is wages only, by choice.
 - The effective rate is federal income tax over wage AGI. Social Security and Medicare are their own line.
 - A household is one or two adults on one return. With three or more adults, or two adults with pay on a one-person status, `returnNotCovered` (`src/lib/pure/tax/return-coverage.ts`) says "not covered". Taxes, the Dashboard and the chat then give the reason in place of the year's tax. The Projection keeps its figures and lists the reason with its notes. On a joint return the couple is the two oldest people listed (`spousePair`).
-- This year's filing status is the household setting, else the active Retirement Profile's. A W-4 never stands in (`src/server/services/tax/filing-status.ts`). With none known, a fixed fallback applies and Ledgr asks. **Changes.**
+- This year's filing status is the household setting, else the active Retirement Profile's. A W-4 never stands in (`src/server/services/tax/filing-status.ts`). With none set, Ledgr asks and guesses nothing: `returnNotCovered` gives the reason in place of the year's tax, and the Projection doesn't run (`no_filing_status`, `src/lib/pure/simulation/not-configured.ts`).
 - Roth IRA income is wage AGI, with the Traditional IRA deduction added back, plus taxable dividends and interest read from the bank feeds (`buildRothIraView`). The "contribute directly or backdoor" verdict keeps a margin, the setting `roth_ira_direct_margin`.
 
 ### One source for each shared figure
@@ -655,7 +655,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 - Setup asks for Social Security. Until it is answered, the retirement answer is marked "Social Security not entered".
 - A new brokerage account asks for its category when it is created.
-- An unset filing status stops and asks.
 - A 27th biweekly payday is an ordinary paycheck.
 
 **A tax year is whole, or it is not used**

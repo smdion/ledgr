@@ -32,6 +32,7 @@ describe("PROJECTION_NOT_CONFIGURED_MESSAGE", () => {
     expect(Object.keys(PROJECTION_NOT_CONFIGURED_MESSAGE)).toEqual([
       "no_return_rate",
       "no_retirement_budget",
+      "no_filing_status",
     ]);
     expect(isProjectionNotConfigured("mix_not_set_up")).toBe(false);
     expect(isProjectionNotConfigured("no_return_rate")).toBe(true);
@@ -46,6 +47,9 @@ describe("PROJECTION_NOT_CONFIGURED_MESSAGE", () => {
     );
     expect(PROJECTION_NOT_CONFIGURED_MESSAGE.no_retirement_budget).toMatch(
       /^Set a Retirement budget first/,
+    );
+    expect(PROJECTION_NOT_CONFIGURED_MESSAGE.no_filing_status).toMatch(
+      /^Set a filing status first/,
     );
   });
 });

@@ -194,7 +194,6 @@ list in the change that makes it true.
   grow at different rates.
 - **Coverage.** A home with no mortgage is not built. Code still exists for
   several "not covered" items, and some have no "not covered" line yet.
-- **Defaults.** An unset filing status is taxed as Single.
 - **Missing is missing.** Some totals and calculations still count a missing figure as $0. FALLBACKS.md lists them.
 - **Bad data stops.** Stored data is still read leniently, with notes, until the bridge release.
 - **A tax year is whole.** A hand-edited year can still lack a figure.
