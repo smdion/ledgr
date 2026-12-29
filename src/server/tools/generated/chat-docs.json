@@ -272,8 +272,8 @@
         "id": "TAX-30",
         "section": "Tax",
         "computes": "High-income line for the savings-rate rules",
-        "authority": "Ledgr's own rule: $200,000 for a household is Money Guy's line (investing guide, fetched 2026-11-01); $100,000 for one filer is Ledgr's reading of it",
-        "status": "Ledgr's own rule",
+        "authority": "Money Guy, savings rate (read 2026-12-27): employer money counts toward the 25% under $200,000 married, $100,000 single",
+        "status": "Verified",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
         "gaps": "With no filing status set, two people are assumed married"
       },
@@ -3403,7 +3403,7 @@
     {
       "heading": "Tested against outside sources",
       "text": [
-        "- 97 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
+        "- 98 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
         "- 90 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 699 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
@@ -3411,7 +3411,7 @@
     {
       "heading": "Ledgr’s own rules",
       "text": [
-        "- 152 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
+        "- 151 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 43 more are plain arithmetic on the other figures, such as a total.",
         "- 109 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 637 pass and 6 are known to fail today."
       ]

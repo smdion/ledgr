@@ -270,8 +270,8 @@ export const RAISE_RULE = {
 } as const;
 
 /** Money Guy's high-income line, at or above which the match stops counting toward the 25%
- *  savings rate: $200k per household; $100k for one filer is Ledgr's reading of the same
- *  line. A saved `high_income_threshold` setting replaces both. */
+ *  savings rate: $200k for a married couple, $100k for a single filer. A saved
+ *  `high_income_threshold` setting replaces both. */
 export const HIGH_INCOME_LINE = {
   married: 200_000,
   single: 100_000,
