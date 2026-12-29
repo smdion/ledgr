@@ -406,7 +406,7 @@ export function buildMilestoneInput(raw: {
     checkpointSource: CheckpointSource;
     savingsTargetSource: SavingsTargetSource;
     debts?: MilestoneDebt[] | null;
-    otherDebt?: { manual: number; creditCardMapped: number } | null;
+    otherDebt?: MilestoneInput["otherDebt"];
     raises?: RaiseYear[] | null;
     downYears?: DownYear[];
     borrowing?: MilestoneInput["borrowing"];

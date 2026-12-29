@@ -226,6 +226,19 @@ export function foo(
   return out;
 }
 
+/** Whether the household has said nothing about its debts: none listed, paid off or not, and no
+ *  figure typed for the rest. A typed 0 says there are none. */
+const noDebtsEntered = ({ debts, otherDebt }: MilestoneInput) =>
+  debts?.length === 0 && !otherDebt?.manualEntered;
+
+const NO_DEBTS_ENTERED = {
+  status: "unknown",
+  headline: "No debts entered",
+  nextStep:
+    "List your debts on Liabilities. If you have none, type 0 for other debts on Net Worth",
+  nextStepFocus: { topic: "debts" },
+} as const;
+
 /** FOO step 3: each debt against Money Guy's line for its owner's age. Budget-mapped
  *  card balances aren't judged (usually paid in full); a listed card is carried debt. */
 function highInterestDebtStep(
@@ -281,6 +294,8 @@ function highInterestDebtStep(
       impact: interest > 0 ? { kind: "perYear", amount: interest } : null,
     });
   }
+  if (noDebtsEntered(input))
+    return result("foo3", { ...NO_DEBTS_ENTERED, note: cardsNote });
   if (manual > 0 || noRate.length > 0)
     return result("foo3", {
       status: "unknown",
@@ -335,6 +350,8 @@ function debtFreeStep(
   }
   const open = debts.filter((d) => d.open);
   const manual = input.otherDebt?.manual ?? 0;
+  if (!mortgage && noDebtsEntered(input))
+    return result("foo9", NO_DEBTS_ENTERED);
   if (!mortgage && open.length === 0 && manual <= 0)
     return result("foo9", {
       status: "reached",
