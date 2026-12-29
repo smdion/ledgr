@@ -8,6 +8,143 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 # v0.12
 
+## [0.12.3] - 2026-12-29
+
+v0.12.3 makes Ledgr ask when something is missing, instead of guessing. Social Security nobody typed is now "not entered", and a missing filing status gets a question instead of tax figures. Ledgr says beside the number what it doesn't cover. It now counts the child tax credit, and first-time setup ends with a first answer. **Some plans' figures will change,** above all if you list a child in People or have an HSA. It upgrades from v0.12.2, v0.12.1, v0.12.0, v0.11.4 or v0.11.3.
+
+### Upgrading
+
+**Before you upgrade:**
+
+1. **Back up the database itself.** On PostgreSQL, make a `pg_dump -Fc` dump. On SQLite, stop Ledgr and copy the database file, with any `-wal` or `-shm` file beside it.
+2. **Coming from an older version?** Read the Upgrading notes of each version in between too. If you run something older than v0.11.3, start v0.11.3 once first.
+
+**After you upgrade:**
+
+1. **Check Social Security on Retirement.** Ledgr can't tell a stored $0 from an amount nobody typed, so every $0 becomes "not entered". Your figures don't change, but the plan now says the amount is missing. If someone really gets none, type 0 once.
+2. **Check that a filing status is set, on Taxes.** With none there or in your Retirement Profile, the plan shows a question and no figures. It used to tax you as Single.
+3. **If you have children under 17, type their birth years on Taxes.** Ledgr then counts the child tax credit. If your W-4 has an amount in Step 3, type it on Paycheck too. Until you do, nothing changes.
+4. **If you aren't married and both of you have pay, expect no tax figure.** Ledgr works out one tax return. If you are married and file together, set the filing status to Married filing jointly.
+5. **If you had "Maximize QCD" on, add your giving to the Retirement budget.** The setting is gone, and the plan no longer counts those gifts. The marketplace insurance (ACA) check is gone too.
+6. **Check accounts you added partway through a year you haven't closed.** Nothing changes until you press a button, and closed years don't change. Look in Update Performance:
+   - An account you already had starts that year at $0, so its first balance can read as a gain. If so, press the button that begins "Had it before".
+   - In your first year with Ledgr, an account you opened later can read as a loss. If so, press the button that begins "Opened it in".
+7. **Open your saved Relocation comparisons.** Ledgr now refuses three kinds, listed under Changed. A saved one opens with a message that says what to fix.
+8. **The first projection and Simulation take longer,** because Ledgr calculates them again.
+
+**What the database step does.** Coming from v0.12.2, Ledgr runs one step on start.
+
+- **Tag 0013: turns each stored $0 of Social Security into "not entered".** It changes nothing else, and a 0 you type afterwards stays. If the step fails, nothing is changed and Ledgr doesn't start. The container log says why. Restoring a backup made before v0.12.3 does the same.
+
+**To go back:** stop Ledgr, restore the dump or copy you made, then start your old version. On SQLite, first remove any `-wal` or `-shm` file the upgraded database left.
+
+### Changed figures
+
+In each entry the new figure is the right one. All the households are made up.
+
+**The retirement plan**
+
+- **A child listed in People takes no part in the plan.** The plan waited for the child to retire. A retired couple of 67 and 65 with a grandchild of 14 listed read a retirement year of 2077. It now reads 2024, and their success rate goes from 79.8% to 97.1%.
+  - A working couple's plan no longer runs to a child's last age. With children of 11 and 8 listed, one couple's success rate goes from 97.3% to 99.3%.
+  - A listed parent without a job is left out too, with any Social Security typed for them.
+  - If you file as Head of household, any other adult without a job is left out.
+- **HSA money is untaxed from the year after its owner turns 65.** Ledgr now assumes it pays medical costs. One couple retired at 68 and 62, with a $30,000 HSA each. Tax over their plan goes from $17,465 to $10,754, and their success rate from 41.8% to 43.0%.
+  - With a Bracket Ceiling, that money is now spent before brokerage money whose gain is taxed.
+  - Before then, an HSA is still spent last, taxed as income, with a 20% penalty.
+- **With "Maximize QCD" gone, the plan keeps the money it gave away.** A retired couple with a $700,000 IRA, spending $80,000 a year, ran out in 2031. Their money now lasts.
+- **With no filing status set, the plan shows no figures until you choose one.** It taxed everyone as Single. A retired couple spending $85,000 read $5,106 of tax in 2026. Once they choose Married filing jointly, they read $591.
+- **A married couple with a child listed is always counted as a couple.** Before, you had to pick each spouse in Settings.
+  - A couple, both 66, spending $60,000 paid $3,227 of tax in 2026, and now pays $1,389. Both now get the extra deductions from 65.
+  - A spouse with a small benefit of their own read $700 a month of Social Security, and now reads $1,025.
+
+**Taxes and pay**
+
+- **The child tax credit is counted once you type the birth years.** A couple on $95,000 and $70,000 with two children read $16,616 of federal tax for 2026. They now read $12,216.
+- **Take-home pay counts your W-4's Step 3.** With $4,400 typed there, one paycheck goes from $2,700.01 to $2,869.24.
+- **Two people with pay who aren't married get no tax figure.** On $95,000 and $70,000 they read $28,334, but their two returns come to $18,640. Taxes, the Dashboard and the chat now say "Not covered". The Projection keeps its figures, with a note that they can be badly wrong.
+  - The same goes for a married couple who list a third adult with pay.
+
+**Contributions**
+
+- **A married couple with a child listed shares one family HSA limit.** It read $17,500 for 2026, and now reads $8,750.
+- **A spouse without pay can use the other's pay for an IRA** when a child is listed too. With $10,000 of pay and $7,500 already in the first IRA, the second read $0 of room. It now reads $2,500.
+
+**Relocation**
+
+- **The FI target leaves out loan payments, because loans end.** Take a move to a place that costs $4,000 a month. The $300,000 house has a mortgage and $400 a month of upkeep. The target read $1,751,676 and now reads $1,320,000. The upkeep still counts in the target, and the payments still count in whether your money lasts.
+- **Every amount is in today's dollars.** One couple's balance at retirement read $3,784,555, and now reads $2,105,765. It is the same money, and the table beside it already read that way.
+
+**Performance and the Financial Checkup**
+
+- **A year's unrealized gain leaves out accounts with no cost basis.** Take two brokerages of $5,000 each, with $4,000 paid entered for only one. The year read a $6,000 gain, and now reads $1,000.
+- **An account you add partway through a year can start at the right amount.** You choose with "+ Add account" or in Update Performance.
+  - Take an account you already had, first entered at $40,000. It ends the year at $52,000, after $9,000 of deposits. Its gain read $43,000, and reads $3,000 once you say you had it before.
+  - In your first year with Ledgr, a $5,000 deposit into an account you opened later read as a $5,000 loss. It reads $0 once you say you opened it that year.
+- **The Financial Checkup no longer counts debt steps as done when no debts were entered.** One household read 3 of 6, and now reads 2 of 6. List your debts on Liabilities, or type 0 for other debts on Net Worth.
+
+### Added
+
+- **"+ Add account" on New Snapshot.** A new install can now enter its first balance there. It asks whether you had the account before this year, so an old account isn't counted as a gain.
+- **"Children's birth years" on Taxes,** and "Credits a year (Step 3)" under Withholding on Paycheck and Profiles.
+- **A "Social Security not entered" note** beside the plan's answers, in the report, in Compare Plans and in the chat.
+- **Notes on what Ledgr doesn't cover, beside the number.** They cover state income tax, employer match lost by reaching the 401(k) limit early, and catch-up money that must be Roth.
+- **A link on most empty pages** to the place where you enter what is missing.
+
+### Changed
+
+- **First-time setup is new.** It asks for your household, pay, savings accounts, Retirement budget and Social Security, and then shows whether your money lasts. It now needs a filing status.
+- **Missing money shows a dash, not $0.** Examples are cash, other debts, adjusted gross income, cost basis and Roth basis. A 0 you typed for a closed year's adjusted gross income or for a cost basis shows a dash too.
+- **A new brokerage account asks for its category,** Retirement or Portfolio. It used to be Portfolio, which the plan never spends. Accounts you already have keep theirs.
+- **Relocation shows three effects of a move:** on the FI target, on the FI year, and on whether your money lasts.
+- **Relocation refuses three things:**
+  - a move after retirement, while someone still works;
+  - a purchase dated before the planned move;
+  - a purchase loan with no term.
+- **Two retired partners who aren't married get a note under the Projection.** It puts both incomes on one tax return, so its figures can be badly wrong.
+- **Some names are plainer:**
+  - RMD is now "required withdrawal", IRMAA is "Medicare surcharge", and MAGI is "income for this limit".
+  - "Portfolio Survival" is now "Investment Survival". "Portfolio" now means only the page, its snapshots, the permission and the account category.
+  - "Volatility" is now "swing", and "Confidence Band" is "Range of outcomes".
+- **The list of what the plan doesn't include is shorter and more complete.**
+
+### Removed
+
+- **"Maximize QCD",** under Retirement Profile. Count your giving in the Retirement budget.
+- **"ACA cliff warning" and "Household Size",** under Healthcare, and the poverty-level table in Settings. Put the premium you expect to pay before 65 in the Retirement budget.
+- **The Spouse column in Settings → People.** Ledgr finds the couple itself.
+- **Relocation's cards for monthly change, extra nest egg, money left over, balance at retirement and purchase costs,** and its "Today's $" switch.
+- **The Authentik page in first-time setup.** Its instructions are in Settings, under Access Control.
+
+### Fixed
+
+- **A failed save in first-time setup no longer adds people twice** when you try again. The same goes for adding a contribution account.
+- **A planned transaction in the past can be edited** on Savings, so you can give it a new date.
+- **A budget line linked to a hidden category in YNAB or Actual reads "Hidden",** not "Orphaned".
+- **Pulling from your budget app leaves out lines linked to a contribution.** It counted them as updated when they weren't.
+- **Switching Contribution Profile always shows its warning first.** A quick click could skip it.
+- **After you edit an amount with the keyboard, the focus stays on it.**
+
+### If you run your own scripts
+
+This is only for scripts that call `/api/trpc`. `docs/API_ROUTERS.md` lists today's procedures.
+
+- `people.setSpouse`, `settings.completeOnboarding` and the `settings.fplByHousehold` procedures are removed. `settings.saveSetup` saves first-time setup in one call.
+- `retirementSettings.upsert` ignores `qcdMaximize`, `enableAcaAwareness` and `householdSize`.
+- `contribution.accounts.create`, `netWorth.portfolioSnapshots.createAccount` and `netWorth.portfolioSnapshots.create` refuse a new brokerage row with no `parentCategory`, unless it links to an account that has one. `portfolioSnapshots.create` also accepts a row the snapshot before it lists.
+- `netWorth.portfolioSnapshots.create` takes `newAccount` and `openedThatYear` on a row. Both need the Performance permission. `netWorth.portfolioSnapshots.getYearStartQuestion` is new.
+- `paycheck.computeSummary`: `returnNotCovered`, `thirdAdultLeftOut` and `childBirthYears` are new. `householdTax` is null when `returnNotCovered` is set. Its `federalTax` is after the new `childTaxCredit`, and `taxBeforeCredits` is before it.
+- Salary Profile entries take an optional `w4CreditsPerYear`. The setting `child_birth_years` holds a list of years.
+- The projection procedures can answer `notConfigured: "no_filing_status"`, and `filingStatus` in their settings can be null.
+- The projection's years no longer have `qcdAmount`, `acaStatus`, `acaMagiHeadroom` or `acaSubsidyPreserved`. Its distribution tax rates no longer have `hsa`.
+- `projection.computeRelocationFiProjection`: every amount is in today's dollars, and `fiTargetAdded` is new. `recommendedPortfolioToRelocate` is null when no move works. It answers `refused` for a comparison Ledgr doesn't cover.
+  - It no longer returns `currentBalanceAtRetirement`, `relocationBalanceAtRetirement`, `purchaseHit`, `purchaseMonthlyCost`, `planStart` or `annualInflation`.
+- `projection.computeRelocationAnalysis` no longer returns `result`. `projection.relocationScenarios.save` refuses the three kinds of comparison above.
+- Relocation's `yearAdjustments` ignore `profileId` and `budgetColumn`. Send `budget: { profileId, column }`.
+- Net worth history and summary add `cashEntered` and `manualEntered`, and `combinedAgi` can be null.
+- `sync.getPreview` adds the match status `hidden`.
+
+---
+
 ## [0.12.2] - 2026-12-28
 
 v0.12.2 fixes answers that went wrong where two right steps didn't fit together. The plan now follows each job's dates, lets pay keep up with inflation, and draws savings in any year pay falls short. Each person has one Social Security amount. Money that is locked until 59½ is spent last, with its penalty shown. **Your plan's figures will probably change.** It upgrades from v0.12.1, v0.12.0, v0.11.4 or v0.11.3.
