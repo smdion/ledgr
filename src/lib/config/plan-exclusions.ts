@@ -1,4 +1,7 @@
-import { EARLY_ACCESS_NOT_COVERED } from "./eligibility-labels";
+import {
+  EARLY_ACCESS_NOT_COVERED,
+  HSA_DRAW_TREATMENT,
+} from "./eligibility-labels";
 
 // A line that also shows beside its number is named here, so that page and the
 // list read the same words.
@@ -31,8 +34,8 @@ export const PLAN_EXCLUSIONS: readonly string[] = [
   "An heir's step-up in basis: strategy rankings tax a brokerage's gain left at the end as if sold.",
   // RET-21: locked money is locked until 59½, or the Rule of 55 for the plan of the job left.
   EARLY_ACCESS_NOT_COVERED,
-  // RET-23: every HSA draw is priced as non-medical.
-  "Medical use of HSA money in retirement: Ledgr taxes every HSA withdrawal as non-medical, so the tax shown can be high.",
+  // RET-23: an HSA draw isn't checked against the year's medical costs.
+  HSA_DRAW_TREATMENT,
   // ENG-07: contributions are credited before the year's growth; draws leave at its start.
   "Timing inside a year: contributions earn a full year of growth, and retirement withdrawals leave in January.",
   // ENG-15 Gaps: the retirement year's work months aren't drawn for.
@@ -74,7 +77,7 @@ export const PLAN_EXCLUSIONS: readonly string[] = [
   "Pay: every job pays Social Security tax, unpaid leave isn't taken off, and weekly pay's fifth check of a month isn't shown as extra (yearly totals are right).",
   // TAX-01, TAX-03 Gaps: no MFS, no blindness add-on.
   "Unusual tax filers aren't covered, such as married filing separately, self-employment, or someone claimed as a dependent.",
-  // CALCULATIONS § Rules Ledgr doesn't model: IRC 457(b), 402(g)(7), 6433;
+  // CALCULATIONS § Rules Ledgr doesn't model: IRC 457(b), 402(g)(7), 6433, 408(d)(8);
   // DESIGN § Contributions and limits: the match is always traditional.
-  "Unusual plan rules aren't covered, such as 457(b) and SIMPLE limits, a Roth employer match, or putting off your first required withdrawal.",
+  "Unusual plan rules aren't covered, such as 457(b) and SIMPLE limits, a Roth employer match, a charitable gift from an IRA, or putting off your first required withdrawal.",
 ];

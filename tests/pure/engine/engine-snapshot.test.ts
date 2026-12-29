@@ -12,7 +12,7 @@
  *
  * This file holds the households, phases, depletion and people cases. The
  * other `engine-snapshot-*.test.ts` parts hold contributions, withdrawals,
- * RMDs, QCDs, tax and Guardrails; `engine-snapshot-helpers.ts` holds the
+ * RMDs, tax and Guardrails; `engine-snapshot-helpers.ts` holds the
  * input and metrics they share.
  */
 import {
@@ -496,7 +496,6 @@ describe("engine snapshot parity", () => {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.15, // Low fallback — person expects low bracket
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
         },
       },
@@ -566,7 +565,6 @@ describe("engine snapshot parity", () => {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
           enableRothConversions: true,
           rothConversionTarget: 0.12,

@@ -230,7 +230,7 @@
         "authority": "Ledgr's own rule (assembly of TAX-03, TAX-21, TAX-24)",
         "status": "Ledgr's own rule",
         "tests": "6 test cases worked out by hand pass.",
-        "gaps": "Each stored year before the newest carries its own tables and deductions. A deduction or QCD limit such a year's data lacks reads the next newer stored year's figure, with a warning naming the year and key. That figure grows from the earlier year, so where that year's figures cover more than one year (no data is stored for the year after it) it runs ahead of the newer year's figure. A stored year missing a table is still read: it borrows that table as TAX-24 says. With no complete copy of a table in any stored year, the projection stops with a \"Tax data is missing\" error. The flat fallback rates are estimated on the newest year only. A save takes a tax multiplier from 0 to 3. A stored one outside that range reads at the nearer end, with a note"
+        "gaps": "Each stored year before the newest carries its own tables and deductions. A deduction such a year's data lacks reads the next newer stored year's figure, with a warning naming the year and key. That figure grows from the earlier year, so where that year's figures cover more than one year (no data is stored for the year after it) it runs ahead of the newer year's figure. A stored year missing a table is still read: it borrows that table as TAX-24 says. With no complete copy of a table in any stored year, the projection stops with a \"Tax data is missing\" error. The flat fallback rates are estimated on the newest year only. A save takes a tax multiplier from 0 to 3. A stored one outside that range reads at the nearer end, with a note"
       },
       {
         "id": "TAX-26",
@@ -896,7 +896,7 @@
         "authority": "IRC § 401(a)(9); Treas. Reg. § 1.408-8; Pub 590-B (2025)",
         "status": "Verified",
         "tests": "13 test cases worked out by hand pass.",
-        "gaps": "Taken every year from each owner's RMD age, working years included. Each parent's parts pay their share of the owner's RMD, by the prior year-end balance. A Portfolio-parented part's share is taken at the year's start, as income beside the draw. It pays its dollar share of the tax the year's whole taxable RMD adds; the rest goes to a Portfolio brokerage. A QCD meets only the Retirement share. The row's tax leaves out the Portfolio share's tax. Every run with a real account takes each owner's RMD from an RMD age set by their birth year; the spouse link comes from the Social Security entries. A one-person household whose accounts have no owner names its row \"Account owner\": the engine's people carry no name"
+        "gaps": "Taken every year from each owner's RMD age, working years included. Each parent's parts pay their share of the owner's RMD, by the prior year-end balance. A Portfolio-parented part's share is taken at the year's start, as income beside the draw. It pays its dollar share of the tax the year's whole taxable RMD adds; the rest goes to a Portfolio brokerage. The row's tax leaves out the Portfolio share's tax. Every run with a real account takes each owner's RMD from an RMD age set by their birth year; the spouse link comes from the Social Security entries. A one-person household whose accounts have no owner names its row \"Account owner\": the engine's people carry no name"
       },
       {
         "id": "RET-04",
@@ -944,15 +944,6 @@
         "gaps": "The target is the draw the plan expects in each owner's first RMD year. A strategy on the Spending raise grows this year's spending by the raise, its guardrails aside. Any other is stepped forward by its own rule, on the retirement money left after this year. Each year's Social Security pays its part first, unless the strategy sizes the withdrawal itself. The tax in this year's draw grows with spending: it isn't priced again when Social Security replaces a draw. The money grows at the plan's returns. A Simulation trial expects the return a typical trial compounds at each year, this year's included, and the plan's inflation: it doesn't know its own yet. Later one-time expenses, typed budgets and ending loans aren't counted. Neither is one spouse's RMD that covers the other's part of a draw. The excess is split evenly over the years left, with no allowance for what a conversion would have earned by then, so early years ask for more than an even plan needs. Sized on each owner's Retirement-parented Traditional money only: a Portfolio-parented part pays its own RMD share."
       },
       {
-        "id": "RET-09",
-        "section": "Retirement rules",
-        "computes": "Qualified charitable distribution amount",
-        "authority": "IRC § 408(d)(8), indexed limit at (d)(8)(G), for the limit. Giving the whole limit every year is Ledgr's own choice",
-        "status": "Verified (the limit); Ledgr's own rule (giving the whole limit every year)",
-        "tests": "13 test cases worked out by hand pass.",
-        "gaps": "The age gate is 70½ reached by Dec 31, by birth month: that year's QCD is taken to be made after the date. The RMD pools each owner's 401(k) and IRA Traditional money, so a QCD (IRA-only) can offset an employer plan's share of it. The whole QCD sits on top of the Retirement budget: the year's spending is drawn in full beside it"
-      },
-      {
         "id": "RET-10",
         "section": "Retirement rules",
         "computes": "Roth conversion amount",
@@ -974,10 +965,10 @@
         "id": "RET-12",
         "section": "Retirement rules",
         "computes": "Best Roth bracket target across a whole Projection: the one leaving the most after-tax value in today's dollars",
-        "authority": "Ledgr's own rule: each retirement year's spending, less an IRMAA surcharge paid inside the budget, plus the retirement money left, as if sold at the plan's end, each divided by its year's price level. The sale is a liquidation frame (22% on Traditional and HSA money, 15% on a brokerage's gain, Roth whole), not an inheritance. A conversion moves only the date the tax is paid, so at equal rates it leaves the same value",
+        "authority": "Ledgr's own rule: each retirement year's spending, less an IRMAA surcharge paid inside the budget, plus the retirement money left, as if sold at the plan's end, each divided by its year's price level. The sale is a liquidation frame (22% on Traditional money, 15% on a brokerage's gain, Roth and HSA whole), not an inheritance. A conversion moves only the date the tax is paid, so at equal rates it leaves the same value",
         "status": "Ledgr's own rule",
         "tests": "6 test cases worked out by hand pass.",
-        "gaps": "Values within $50 tie, and a tie keeps the current target, so no move is recommended. The candidates are the rates of every stored tax year the plan reads, and the current target. HSA money left is taxed at 22%, as the engine prices every HSA draw (none counted as medical). An heir's step-up (IRC § 1014) would leave a brokerage's gain untaxed; the frame doesn't model it"
+        "gaps": "Values within $50 tie, and a tie keeps the current target, so no move is recommended. The candidates are the rates of every stored tax year the plan reads, and the current target. HSA money left counts whole, as the engine assumes it pays medical costs (RET-23). An heir's step-up (IRC § 1014) would leave a brokerage's gain untaxed; the frame doesn't model it"
       },
       {
         "id": "RET-13",
@@ -1057,17 +1048,17 @@
         "computes": "Penalty-free access to Traditional, brokerage and HSA money",
         "authority": "IRC §§ 72(t), 223(f)",
         "status": "Verified",
-        "tests": "3 test cases worked out by hand pass.",
+        "tests": "4 test cases worked out by hand pass.",
         "gaps": "The year of 65 counts as before 65, the cautious side: a draw after the 65th birthday in that year is charged 20%, until ages are split by month"
       },
       {
         "id": "RET-23",
         "section": "Retirement rules",
-        "computes": "How an HSA draw is taxed: every draw treated as non-medical",
-        "authority": "IRC § 223(f)(2), (f)(4); Pub 969 (2025); treating all draws as non-medical is Ledgr's own rule",
+        "computes": "How an HSA draw is taxed: after the year of 65 it is assumed to pay medical costs, untaxed; before that it is ordinary income plus 20% (RET-22)",
+        "authority": "IRC § 223(f)(1), (f)(2), (f)(4); Pub 969 (2025); assuming medical use is Ledgr's own rule",
         "status": "Verified",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Medical draws aren't modelled"
+        "tests": "2 test cases worked out by hand pass.",
+        "gaps": "Living costs paid from an HSA after 65 would owe income tax, and medical costs paid before 65 would owe nothing: neither is modelled"
       },
       {
         "id": "RET-24",
@@ -1562,7 +1553,7 @@
         "authority": "Ledgr's own rule (fixed shares; published variants split by balance)",
         "status": "Ledgr's own rule",
         "tests": "6 test cases worked out by hand pass.",
-        "gaps": "HSA draws use a Traditional cap. An emptied or capped account's share moves to the others by split (GLOSSARY Percentage (routing)). An account type left out of the splits counts as 0%. Splits that don't add up to 100% are scaled to the need, with a note. An account type this version doesn't know is left out of the saved order, the splits and Changes by year, with a note naming it. A save keeps it unless its year's row is deleted"
+        "gaps": "A locked HSA's draws use a Traditional cap. An emptied or capped account's share moves to the others by split (GLOSSARY Percentage (routing)). An account type left out of the splits counts as 0%. Splits that don't add up to 100% are scaled to the need, with a note. An account type this version doesn't know is left out of the saved order, the splits and Changes by year, with a note naming it. A save keeps it unless its year's row is deleted"
       },
       {
         "id": "WDR-04",
@@ -1579,7 +1570,7 @@
         "computes": "Drawing non-Traditional sources by marginal cost",
         "authority": "Ledgr's own rule (heuristic over IRC § 1(h) rates, § 86 / Pub 915 benefits, § 1411 NIIT; Notice 2009-68 pro-rata)",
         "status": "Ledgr's own rule",
-        "tests": "10 test cases worked out by hand pass.",
+        "tests": "11 test cases worked out by hand pass.",
         "gaps": "IRMAA and the senior-deduction phase-out aren't priced; the free brokerage capacity ignores the benefits its gains make taxable; the walk takes the cheapest next dollar. Where cost falls (past a Social Security 50%/85% cap point, or an LTCG edge under ordinary income), drawing more ordinary income through the fall can cost less overall than switching sources, and the walk doesn't look ahead. On a bracket table whose base amounts aren't the running sum of its rates (possible only by a hand edit or an import), the walk ranks by rate while tax is charged by level, so near the jump its order can be wrong."
       },
       {
@@ -1724,7 +1715,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "4 test cases worked out by hand pass.",
-        "gaps": "Values within $50 tie, and a tie keeps the current settings. The page names them \"Your current settings\". The lifetime tax shown beside it sums each year's tax in its own dollars. Routing mostly decides which kind of money is left at the end, so RET-12's flat 22% on Traditional and HSA money left can decide the pick. So can its 15% on a brokerage's gain left: an heir's step-up (IRC § 1014) isn't counted, and with it a strategy that keeps the brokerage can win instead. The value counts Retirement-parented money only, while the ending balances shown beside it count every account"
+        "gaps": "Values within $50 tie, and a tie keeps the current settings. The page names them \"Your current settings\". The lifetime tax shown beside it sums each year's tax in its own dollars. Routing mostly decides which kind of money is left at the end, so RET-12's flat 22% on Traditional money left can decide the pick. So can its 15% on a brokerage's gain left: an heir's step-up (IRC § 1014) isn't counted, and with it a strategy that keeps the brokerage can win instead. The value counts Retirement-parented money only, while the ending balances shown beside it count every account"
       },
       {
         "id": "WDR-22",
@@ -2795,9 +2786,14 @@
         "affects": "Heirs of a brokerage: the Bracket Ceiling and withdrawal-strategy rankings tax its gain left at the end (RET-12, WDR-21)"
       },
       {
-        "rule": "Qualified medical draws from an HSA: every draw is taxed as non-medical (RET-23)",
+        "rule": "Medical draws from an HSA before 65: a draw then counts as living costs (RET-23)",
         "authority": "IRC § 223(f)(1)",
-        "affects": "HSA owners with medical costs in retirement"
+        "affects": "People who retire before 65 and pay medical costs from an HSA: the tax can read high"
+      },
+      {
+        "rule": "Qualified charitable distributions (a gift straight from an IRA)",
+        "authority": "IRC § 408(d)(8)",
+        "affects": "IRA owners 70½ and over who give to charity"
       },
       {
         "rule": "457(b), SIMPLE IRA and SEP IRA limits",
@@ -3050,7 +3046,7 @@
       "section": "Technical Details",
       "heading": "Tax gross-up",
       "text": [
-        "When gross up for taxes is enabled (default), the engine increases withdrawal amounts so that after-tax proceeds equal your expense need. For Traditional withdrawals, it applies your effective income tax rate (from the withholding tables or the fallback flat rate). For brokerage withdrawals, only gains are taxed, at the real progressive LTCG bracket rate (0%/15%/20%, stacked on top of other ordinary income — not a flat rate) plus the 3.8% NIIT surtax once the modified adjusted gross income is above its threshold. Roth withdrawals are tax-free only up to the tracked contribution/conversion basis; a non-qualified withdrawal of growth beyond that basis is taxed as ordinary income (and may carry the 10% early-withdrawal penalty pre-59½ — see the Withdrawal Ordering methodology page). HSA withdrawals: Projected as non-medical: taxed as ordinary income, plus a 20% penalty through the year the owner turns 65 (the projection can't see the birthday, so it counts that whole year as before 65). Money you spend on qualified medical costs would be tax- and penalty-free at any age, which the projection doesn't model, so it may overstate the tax."
+        "When gross up for taxes is enabled (default), the engine increases withdrawal amounts so that after-tax proceeds equal your expense need. For Traditional withdrawals, it applies your effective income tax rate (from the withholding tables or the fallback flat rate). For brokerage withdrawals, only gains are taxed, at the real progressive LTCG bracket rate (0%/15%/20%, stacked on top of other ordinary income — not a flat rate) plus the 3.8% NIIT surtax once the modified adjusted gross income is above its threshold. Roth withdrawals are tax-free only up to the tracked contribution/conversion basis; a non-qualified withdrawal of growth beyond that basis is taxed as ordinary income (and may carry the 10% early-withdrawal penalty pre-59½ — see the Withdrawal Ordering methodology page). HSA withdrawals after the year the owner turns 65 are assumed to pay medical costs, so they aren't taxed. Before that, an HSA is drawn last, and taxed as income plus a 20% penalty."
       ]
     },
     {
@@ -3058,7 +3054,7 @@
       "section": "Technical Details",
       "heading": "Cost-aware source selection (bracket filling mode)",
       "text": [
-        "Once Traditional withdrawals hit the bracket-ceiling cap, the engine ranks the remaining sources — Roth, brokerage, HSA — by their actual marginal cost for that specific year rather than a fixed order. Basis (in either Roth or brokerage) is always free and drawn first. For the rest, it compares the ordinary-income rate a non-qualified Roth withdrawal would cost against the real LTCG-bracket rate (plus NIIT where it applies) a brokerage withdrawal would cost, and draws from whichever is cheaper. This estimate assumes your configured Roth conversion (if enabled) claims its usual bracket room first, so the two features don't both assume the same cheap room is available. HSA money is ranked at the ordinary rate, on the same footing as non-qualified Roth growth. In every mode, open money comes first: money an early-withdrawal penalty is on is drawn only when nothing else is left, the 10% kind before an HSA's 20%. None of this looks ahead to IRMAA cliffs or to future tax years — those are handled by the separate checks below."
+        "Once Traditional withdrawals hit the bracket-ceiling cap, the engine ranks the remaining sources — Roth, brokerage, HSA — by their actual marginal cost for that specific year rather than a fixed order. Basis (in either Roth or brokerage) is always free and drawn first. For the rest, it compares the ordinary-income rate a non-qualified Roth withdrawal would cost against the real LTCG-bracket rate (plus NIIT where it applies) a brokerage withdrawal would cost, and draws from whichever is cheaper. This estimate assumes your configured Roth conversion (if enabled) claims its usual bracket room first, so the two features don't both assume the same cheap room is available. Open HSA money is untaxed, so it comes after the other free sources and before any that is taxed. In every mode, open money comes first: money an early-withdrawal penalty is on is drawn only when nothing else is left, the 10% kind before an HSA's 20%. None of this looks ahead to IRMAA cliffs or to future tax years — those are handled by the separate checks below."
       ]
     },
     {
@@ -3149,7 +3145,7 @@
       "heading": "Simple vs Advanced mode",
       "text": [
         "Simple mode collapses your portfolio into a single tax-free balance with no withdrawal taxes. This is comparable to what cFIREsim, FireCalc, and the original Trinity Study model — a single portfolio with a fixed withdrawal rate. Use this for apples-to-apples comparisons with those tools. It simulates retirement money only: Portfolio savings, the Brokerage page's annual increase included, are left out.",
-        "Advanced mode models your actual multi-account structure (401k, IRA, HSA, brokerage) with realistic tax treatment on each withdrawal. Traditional accounts are taxed as income, brokerage withdrawals are taxed on gains only (basis-adjusted), and Roth/HSA withdrawals are tax-free. The engine grosses up the expense needs to cover the tax cost, which reduces the effective withdrawal rate and typically lowers the success rate by 3-8 percentage points compared to Simple mode."
+        "Advanced mode models your actual multi-account structure (401k, IRA, HSA, brokerage) with realistic tax treatment on each withdrawal. Traditional accounts are taxed as income, brokerage withdrawals are taxed on gains only (basis-adjusted), and Roth withdrawals and an HSA's after 65 are tax-free. The engine grosses up the expense needs to cover the tax cost, which reduces the effective withdrawal rate and typically lowers the success rate by 3-8 percentage points compared to Simple mode."
       ]
     },
     {
@@ -3392,14 +3388,14 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 300 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 299 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
       "heading": "Tested against outside sources",
       "text": [
-        "- 97 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 89 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 705 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
+        "- 96 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
+        "- 89 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 695 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },
@@ -3408,20 +3404,20 @@
       "text": [
         "- 152 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 43 more are plain arithmetic on the other figures, such as a total.",
-        "- 109 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 636 pass and 6 are known to fail today."
+        "- 109 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 637 pass and 6 are known to fail today."
       ]
     },
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 88 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 87 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },
     {
       "heading": "What is left out",
       "text": [
-        "- Ledgr does not apply 23 rules that a law or publication sets, such as state income tax. A household they touch gets figures that leave them out.",
+        "- Ledgr does not apply 24 rules that a law or publication sets, such as state income tax. A household they touch gets figures that leave them out.",
         "- Each calculation lists its known gaps. When the chat is on, ask it how a figure is worked out to see them and how that figure is tested."
       ]
     },

@@ -36,8 +36,6 @@ export interface RmdEnforcementInput {
   /** When provided, overrides the internal RMD calculation. Tests only:
    *  a run with real accounts goes through `enforceOwnerRmds`. */
   overrideRmdRequired?: number;
-  /** The year's QCDs, which meet that much of the RMD (IRC 408(d)(8)). */
-  qcdCredit: number;
   /** Portfolio-parented exclusion for this year. The RMD requirement stays on the full balance;
    *  only the shortfall's per-category capacity is scoped, so Portfolio accounts never cover a
    *  Retirement-plan RMD shortfall. */
@@ -98,9 +96,9 @@ export function enforceRmd(input: RmdEnforcementInput): RmdEnforcementResult {
     if (input.overrideRmdRequired != null || computedRmd != null) {
       const rmdRequired = input.overrideRmdRequired ?? computedRmd!;
       rmdAmount = rmdRequired;
-      const toDraw = roundToCents(Math.max(0, rmdRequired - input.qcdCredit));
-      // Only Traditional money meets an RMD: an HSA draw also sits in the
-      // total (single-bucket, pre-tax) but doesn't count toward it.
+      const toDraw = roundToCents(rmdRequired);
+      // Only Traditional money meets an RMD: a locked HSA's taxed draw
+      // also sits in the total but doesn't count toward it.
       const routedTraditional = routedTraditionalDraw(slots);
       if (routedTraditional < toDraw) {
         const rmdShortfall = roundToCents(toDraw - routedTraditional);
@@ -243,7 +241,7 @@ export function rmdOwnerOf(
 }
 
 interface OwnerRmdInput {
-  /** Each person with an RMD due: what's left of it after their own QCD. */
+  /** Each person with an RMD due: what their Retirement parts owe of it. */
   owners: { personId: number; personName: string; required: number }[];
   primaryPersonId: number | null;
   slots: DecumulationSlot[];
@@ -269,7 +267,7 @@ interface OwnerRmdResult extends Omit<RmdEnforcementResult, "rmdAmount"> {
 
 /**
  * Each person's RMD comes from their own Retirement-parented Traditional accounts, by balance:
- * ownerDraw + min(qcd, rmd) + shortfall = rmd. Slots are reshaped to max(routed, Σ pins); what an
+ * ownerDraw + shortfall = rmd. Slots are reshaped to max(routed, Σ pins); what an
  * owner can't cover stays their shortfall, never a spouse's. Mutates `slots`.
  */
 export function enforceOwnerRmds(input: OwnerRmdInput): OwnerRmdResult {

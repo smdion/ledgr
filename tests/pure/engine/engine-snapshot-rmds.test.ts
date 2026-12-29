@@ -137,7 +137,6 @@ describe("engine snapshot parity", () => {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
         },
       },
@@ -286,7 +285,6 @@ describe("engine snapshot parity", () => {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
           enableRothConversions: true,
           rothConversionTarget: 0.22,
@@ -379,7 +377,6 @@ describe("engine snapshot parity", () => {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.24,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
           enableRothConversions: true,
           rothConversionTarget: 0.22,
@@ -515,7 +512,6 @@ describe("engine snapshot parity", () => {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.24,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
           taxBrackets: [
             { threshold: 0, baseWithholding: 0, rate: 0.1 },
@@ -540,8 +536,7 @@ describe("engine snapshot parity", () => {
     // Pre-RMD years (birthYear 1960 -> RMD starts at 75, SECURE 2.0) should
     // show real conversions even though
     // enableRothConversions was never set -- rmdSmoothingEnabled alone is
-    // sufficient, same self-contained pattern as the QCD fixtures' qcdMaximize/
-    // rmdExcessHandling.
+    // sufficient.
     const preRmdYears = decYears.filter((y) => y.age < 75);
     expect(preRmdYears.length).toBeGreaterThan(0);
     expect(preRmdYears.some((y) => (y.rothConversionAmount ?? 0) > 0)).toBe(

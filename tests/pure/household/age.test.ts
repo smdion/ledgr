@@ -8,26 +8,11 @@ import {
 } from "@/lib/pure/household/age";
 
 describe("reachesAgeRule (age at Dec 31)", () => {
-  it.each([
-    // The half-year birthday falls in July of the year of 59.
-    { born: "January 1967", month: 1 },
-    // It falls in June of the year of 60.
-    { born: "December 1967", month: 12 },
-  ])("59½ from the year of 60, born $born", ({ month }) => {
-    expect(reachesAgeRule(1967, "penaltyFree", 2026, month)).toBe(false);
-    expect(reachesAgeRule(1967, "penaltyFree", 2027, month)).toBe(true);
-  });
-
-  it("QCD from the year the person reaches 70½, by birth month", () => {
-    // Born June 1956: 70½ in December 2026. Born July 1956: January 2027.
-    expect(reachesAgeRule(1956, "qcd", 2026, 6)).toBe(true);
-    expect(reachesAgeRule(1956, "qcd", 2026, 7)).toBe(false);
-    expect(reachesAgeRule(1956, "qcd", 2027, 12)).toBe(true);
-    expect(reachesAgeRule(1957, "qcd", 2026, 1)).toBe(false);
-  });
-
-  it("QCD refuses a person with no birth month", () => {
-    expect(() => reachesAgeRule(1956, "qcd", 2026)).toThrow(/birth month/);
+  it("59½ from the year of 60, whatever the birth month", () => {
+    // Born in January 1967 the half-year birthday falls in July of the year
+    // of 59; born in December, in June of the year of 60.
+    expect(reachesAgeRule(1967, "penaltyFree", 2026)).toBe(false);
+    expect(reachesAgeRule(1967, "penaltyFree", 2027)).toBe(true);
   });
 
   it("a return's 65+ deductions from the year the person turns 65", () => {

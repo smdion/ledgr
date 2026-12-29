@@ -11,7 +11,7 @@ import type {
   ProjectionContext,
   ProjectionLoopState,
 } from "./types";
-import { yearRmdAndQcd } from "./year-rmd-qcd";
+import { yearRmds } from "./year-rmds";
 import { reinvestYearSurplus, settleYearTax } from "./tax-settlement";
 import { fundingShortfallForYear } from "./funding-shortfall";
 import { takeYearDraw } from "./draw-flow";
@@ -62,8 +62,8 @@ export function runDecumulationYear(
     ctx.inflation.growth(year - input.asOfDate.getFullYear()),
     worked.setup,
   );
-  const rmds = yearRmdAndQcd(ctx, state, worked.setup, config);
-  const { owed, qcd, ...floor } = rmds;
+  const rmds = yearRmds(ctx, state, worked.setup);
+  const { owed, ...floor } = rmds;
   const taxRates = yearTaxRates(
     decumulationDefaults.distributionTaxRates,
     year,
@@ -129,7 +129,6 @@ export function runDecumulationYear(
   state.projectionByYear.push({
     ...decumulationYearRow(ctx, state, thisYear, yearFlow, {
       owed,
-      qcd,
       settle,
       shortfall,
       irmaa,

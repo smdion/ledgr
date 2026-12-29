@@ -64,7 +64,6 @@ export function household(
         ...shippedTaxTables(),
         traditionalFallbackRate: 0.2,
         roth: 0,
-        hsa: 0,
         brokerage: 0.15,
       },
       ...decumulation,

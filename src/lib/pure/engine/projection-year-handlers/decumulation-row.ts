@@ -3,7 +3,6 @@ import { roundToCents } from "../../../utils/math";
 import { cloneAccountBalances } from "../balance-utils";
 import type { EngineDecumulationYear } from "../types/projection-result";
 import type { rmdIncomeByOwner } from "./decumulation-income";
-import type { qcdStep } from "./year-rmd-qcd";
 import type { reinvestYearSurplus } from "./tax-settlement";
 import type { fundingShortfallForYear } from "./funding-shortfall";
 import { withYearFunding } from "./year-funding";
@@ -21,7 +20,6 @@ import type {
 /** The stages' results the row reads beyond the flow, by stage. */
 export type DecumulationRowParts = {
   owed: ReturnType<typeof rmdIncomeByOwner>;
-  qcd: ReturnType<typeof qcdStep>;
   settle: ReturnType<typeof reinvestYearSurplus>;
   shortfall: ReturnType<typeof fundingShortfallForYear>;
   irmaa: IrmaaCharge;
@@ -54,7 +52,6 @@ export function decumulationYearRow(
   const { taxableSSWithConversion } = flow.conversion;
   const { rmdSmoothingShortfall, rothConversionIrmaaCapped } = flow.conversion;
   const { taxCost, postConversionLtcgRate, niitAmount } = flow.repriced;
-  const { totalQcd, qcdByPerson } = parts.qcd;
   const { reinvested } = parts.settle;
   const { deliveredAfterTax, shortfallMaterialityFloor } = parts.shortfall;
   const { unmet, unmetNeedMaterial } = parts.shortfall;
@@ -127,8 +124,6 @@ export function decumulationYearRow(
       : {}),
     ...parts.settle,
     rmdSmoothingShortfall,
-    qcdAmount: totalQcd,
-    qcdByPerson: qcdByPerson.length > 0 ? qcdByPerson : undefined,
     taxableSS: taxableSSWithConversion,
     ltcgRate: postConversionLtcgRate,
     rothConversionAmount,

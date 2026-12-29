@@ -250,7 +250,6 @@ type DecumulationSettings = Parameters<typeof buildStrategyParams>[0] & {
   withdrawalOrder?: string[] | null;
   withdrawalSplits?: Record<string, number> | null;
   rmdExcessHandling?: string | null;
-  qcdMaximize?: boolean | null;
   rmdSmoothingEnabled?: boolean | null;
   rmdSmoothingMaxBracketTarget?: string | null;
   discretionaryWithdrawalOrder?: string | null;
@@ -310,7 +309,6 @@ export function buildDecumulationDefaults(
     strategyParams: buildStrategyParams(settings),
     rmdExcessHandling:
       settings.rmdExcessHandling === "spend" ? "spend" : "reinvest",
-    qcdMaximize: settings.qcdMaximize ?? false,
     rmdSmoothingEnabled: settings.rmdSmoothingEnabled ?? false,
     rmdSmoothingMaxBracketTarget: settings.rmdSmoothingMaxBracketTarget
       ? toNumber(settings.rmdSmoothingMaxBracketTarget)

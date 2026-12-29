@@ -106,8 +106,8 @@ export const RULE_OF_55_AGE = 55;
  *  year's whole age, so met from the year the owner turns 60 (`AGE_RULES.penaltyFree`). */
 export const PENALTY_FREE_AGE = 59.5;
 
-/** Age HSA non-medical withdrawals stop incurring the 20% penalty (income tax still applies), charged
- *  through the plan year the owner reaches it. Qualified medical withdrawals are penalty- and tax-free at any age. */
+/** Age HSA non-medical withdrawals stop incurring the 20% penalty, charged through the plan year the
+ *  owner reaches it. After that year Ledgr assumes a withdrawal is medical (docs/CALCULATIONS.md RET-23). */
 export const HSA_NON_MEDICAL_PENALTY_AGE = 65;
 
 /** 10% early-withdrawal penalty (IRC §72(t)) for every gated account type but HSA, whose

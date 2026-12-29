@@ -3,14 +3,10 @@
  * rule. The Projection and Tax Buckets read the same slices. `penaltyFree` and `taxFree` are
  * separate: the Rule of 55 opens a Traditional 401(k), which is still taxed.
  */
-import {
-  HSA_NON_MEDICAL_PENALTY_AGE,
-  HSA_NON_MEDICAL_PENALTY_RATE,
-} from "@/lib/constants";
+import { HSA_NON_MEDICAL_PENALTY_AGE } from "@/lib/constants";
 import { AGE_RULES } from "@/lib/config/age-rules";
 import type { EarlyAccessRule } from "@/lib/config/account-types.types";
 import { assertNever } from "@/lib/utils/assert-never";
-import { formatPercent } from "@/lib/utils/percent";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 
 export type EarlyAccessSlice = {
@@ -144,12 +140,6 @@ export function computeRothIraAccess(input: {
   return slices;
 }
 
-/**
- * One sentence for every surface showing an HSA draw: the engine treats each as non-medical
- * spending (as `computeHsaAccess` does), which can overstate tax.
- */
-export const HSA_DRAW_TREATMENT = `Projected as non-medical: taxed as ordinary income, plus a ${formatPercent(HSA_NON_MEDICAL_PENALTY_RATE)} penalty through the year the owner turns ${HSA_NON_MEDICAL_PENALTY_AGE} (the projection can't see the birthday, so it counts that whole year as before ${HSA_NON_MEDICAL_PENALTY_AGE}). Money you spend on qualified medical costs would be tax- and penalty-free at any age, which the projection doesn't model, so it may overstate the tax.`;
-
 /** Whether an HSA's non-medical draws are penalty-free at a plan year's age
  *  (age at Dec 31): the year someone turns 65 counts as before it, the
  *  cautious side, so from the year after. */
@@ -157,18 +147,21 @@ function hsaPenaltyFreeAt(age: number): boolean {
   return age > HSA_NON_MEDICAL_PENALTY_AGE;
 }
 
-/** HSA, modeled as non-medical spending (medical tax-free use not assumed): like a
- *  Traditional IRA, penalty-free after the year of 65 and always ordinary income; no basis split. */
+/** An HSA's money, no basis split. After the year of 65 a withdrawal is assumed to pay medical
+ *  costs (`HSA_DRAW_TREATMENT`): untaxed. Through it, taxed as income with the penalty. */
 export function computeHsaAccess(
   balance: number,
   currentAge: number,
 ): EarlyAccessSlice[] {
+  const open = hsaPenaltyFreeAt(currentAge);
   return [
     {
-      label: "HSA (non-medical spending in retirement)",
+      label: open
+        ? "HSA (medical costs assumed)"
+        : "HSA (spent on living costs before 65)",
       amount: balance,
-      penaltyFree: hsaPenaltyFreeAt(currentAge),
-      taxFree: false,
+      penaltyFree: open,
+      taxFree: open,
     },
   ];
 }

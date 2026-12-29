@@ -80,7 +80,6 @@ const DEFAULT_DECUMULATION = {
     ...shippedTaxTables(),
     traditionalFallbackRate: 0.22,
     roth: 0,
-    hsa: 0,
     brokerage: 0.15,
   },
 };
@@ -113,7 +112,6 @@ export function makePureGrowthInput(
           ...shippedTaxTables(),
           traditionalFallbackRate: 0,
           roth: 0,
-          hsa: 0,
           brokerage: 0,
         },
       },
@@ -190,7 +188,6 @@ export function makeTrinityInput(
           ...shippedTaxTables(),
           traditionalFallbackRate: 0,
           roth: 0,
-          hsa: 0,
           brokerage: 0,
         },
       },
@@ -469,7 +466,6 @@ function drawDefaults(
       ...shippedTaxTables(),
       traditionalFallbackRate: 0,
       roth: 0,
-      hsa: 0,
       brokerage: 0,
     },
   };

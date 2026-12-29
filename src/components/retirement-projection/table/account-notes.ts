@@ -7,7 +7,7 @@ import {
   describeBracketTargetChoice,
   describeDiscretionaryCapacityMath,
 } from "@/lib/pure/advice/report/bracket-target-narrative";
-import { HSA_DRAW_TREATMENT } from "@/lib/pure/accounts/early-access";
+import { HSA_DRAW_TREATMENT } from "@/lib/config/eligibility-labels";
 import {
   getAccountTypeConfig,
   ACCOUNT_TYPE_CONFIG,

@@ -46,7 +46,6 @@ const input = {
     grossUpForTaxes: true,
     traditionalFallbackRate: 0.15,
     roth: 0,
-    hsa: 0,
     brokerage: 0.15,
     taxBrackets: TEST_BRACKETS,
     ltcgBrackets: shippedTaxTables().ltcgBrackets,

@@ -8,7 +8,7 @@ import { formatRmdDivisorDetail } from "../projection-display";
 import { buildStrategyEventStyle } from "../strategy-event-style";
 import { lumpSumsForBucket } from "./lump-sums";
 import { formatCurrency } from "@/lib/utils/format";
-import { isAfterTaxType, isPreTaxType } from "@/lib/config/account-types";
+import { isAfterTaxType } from "@/lib/config/account-types";
 import {
   reinvestedItems,
   totalWithdrawalItems,
@@ -99,10 +99,6 @@ export function totalWithdrawalTooltip(
           satisfiedNotably: rmdSatisfied,
           shortfallAmount: deflate(rmdShortfallAmount, yearRow.year),
           excessAmount: deflate(rmdExcessAmount, yearRow.year),
-          qcdAmount:
-            (dyr.qcdAmount ?? 0) > 0
-              ? deflate(dyr.qcdAmount!, yearRow.year)
-              : undefined,
           divisorDetail: formatRmdDivisorDetail(dyr, deflate, yearRow.year),
         }
       : undefined,
@@ -144,30 +140,8 @@ export function totalWithdrawalTooltip(
   });
 }
 
-/** A balance column's lines for money the year reinvested into it and gave to charity from it. */
-export function reinvestedAndGivenItems(
-  yearRow: EngineDecumulationYear,
-  deflate: ProjectionState["deflate"],
-  holds: { reinvested: boolean; given: boolean },
-): TooltipLineItem[] {
-  const given = yearRow.qcdAmount;
-  return [
-    ...(holds.reinvested ? reinvestedItems(yearRow, deflate) : []),
-    ...(holds.given && given > 0.01
-      ? [
-          {
-            label: "QCD to charity (excluded from taxable income)",
-            amount: deflate(given, yearRow.year),
-            prefix: "-" as const,
-            color: "violet" as const,
-          },
-        ]
-      : []),
-  ];
-}
-
-/** A tax type's lines for money that is no account's own: lump sums, the money reinvested
- *  (it lands in after-tax) and QCDs (they leave pre-tax). */
+/** A tax type's lines for money that is no account's own: lump sums, and the money reinvested
+ *  (it lands in after-tax). */
 export function taxTypeMovedItems(
   bucket: "preTax" | "taxFree" | "hsa" | "afterTax",
   yearRow: EngineDecumulationYear,
@@ -181,9 +155,6 @@ export function taxTypeMovedItems(
       prefix: "+" as const,
       color: "emerald" as const,
     })),
-    ...reinvestedAndGivenItems(yearRow, deflate, {
-      reinvested: isAfterTaxType(bucket),
-      given: isPreTaxType(bucket),
-    }),
+    ...(isAfterTaxType(bucket) ? reinvestedItems(yearRow, deflate) : []),
   ];
 }

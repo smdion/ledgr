@@ -136,7 +136,6 @@ const taxRates = (target?: number) => ({
   grossUpForTaxes: true,
   traditionalFallbackRate: 0.22,
   roth: 0,
-  hsa: 0,
   brokerage: 0.15,
   taxBrackets: MFJ_2026,
   taxMultiplier: 1,
@@ -182,8 +181,8 @@ function grossUp(
 function drawn(slots: DecumulationSlot[]) {
   const of = (c: AccountCategory) => slots.find((s) => s.category === c);
   return {
-    // An HSA draw is booked as Traditional in its slot (ordinary income,
-    // `withdrawal-routing/waterfall.ts:60`); it's counted under `hsa` here.
+    // A locked HSA's draw is booked as Traditional in its slot (ordinary
+    // income, `hsaTaxed`); it's counted under `hsa` here.
     traditional: slots
       .filter((s) => s.category !== "hsa")
       .reduce((t, s) => t + s.traditionalWithdrawal, 0),
@@ -624,16 +623,17 @@ describe("answer key: Bracket filling", () => {
     );
   });
 
-  it("strategies/G8 [WDR-05] cost per dollar: the brokerage pays all 300,000, tax 3,425, HSA untouched", () => {
+  it("strategies/G8 [WDR-05] cost per dollar: the untaxed HSA pays its 10,000, the brokerage 290,000, tax 3,050", () => {
     // MFJ 2026, deduction 32,200, taxable Social Security 60,000; need
     // 300,000 from an HSA of 10,000 and a brokerage of 500,000 with basis
     // 375,000 (25% gain); target 12%. No Traditional, so the room goes
     // unused. Ordinary taxable 60,000 − 32,200 = 27,800: tax 2,480 +
     // 0.12 × 3,000 = 2,840; 0% gains room 98,900 − 27,800 = 71,100.
-    // Decision G5 ranks by cost per dollar: a brokerage dollar costs 15%
-    // × 25% = 3.75¢ against the HSA's 12¢ (HSA draws are ordinary
-    // income), so the brokerage pays all 300,000: gain 75,000, 3,900 over
-    // the room at 15% = 585. Tax 2,840 + 585 = 3,425, HSA untouched.
+    // Decision G5 ranks by cost per dollar: an HSA dollar costs nothing
+    // (assumed medical, § 223(f)(1)), a brokerage dollar past the 0% room
+    // 15% × 25% = 3.75¢. So the HSA gives its 10,000 and the brokerage
+    // 290,000: gain 72,500, 1,400 over the room at 15% = 210. Tax 2,840 +
+    // 210 = 3,050.
     const run = () => {
       const h = { hsa: 10_000, brokerage: 500_000, basis: 375_000 };
       const { accountBalance } = holdings(h);
@@ -661,14 +661,15 @@ describe("answer key: Bracket filling", () => {
       }).taxCost;
       return { tax, hsa: drawn(r.slots).hsa };
     };
-    cents(run(), { tax: 3_425, hsa: 0 });
+    cents(run(), { tax: 3_050, hsa: 10_000 });
   });
 
   it("strategies/BF-EDGE [WDR-05] a floor a cent either side of the 22% edge moves the draw by a cent", () => {
     // MFJ 2026, target 12%, no Traditional: other ordinary income 132,999.99
     // or 133,000.01 sits a cent under or over the 22% edge (100,800 +
-    // 32,200 = 133,000). Need 30,000 from an HSA of 50,000 and a brokerage
-    // of 200,000 that is all gain. Ordinary taxable is past the 0% gains top
+    // 32,200 = 133,000). Need 30,000 from a locked HSA of 50,000 (before 65
+    // its dollars are ordinary income) and a brokerage of 200,000 that is
+    // all gain. Ordinary taxable is past the 0% gains top
     // (98,900), so a brokerage dollar pays 15%; an HSA dollar pays the rate
     // of the bracket it lands in. Under the edge only one cent of room is
     // left at 12%: the HSA gives 0.01, then the brokerage 29,999.99 at 15%,
@@ -681,11 +682,14 @@ describe("answer key: Bracket filling", () => {
           30_000,
           bracketConfig(),
           accountBalance,
-          bracketInfo(accountBalance, {
-            target: 0.12,
-            otherIncome,
-            basisRatio: 0,
-          }),
+          {
+            ...bracketInfo(accountBalance, {
+              target: 0.12,
+              otherIncome,
+              basisRatio: 0,
+            }),
+            hsaTaxed: true,
+          },
           undefined,
           noPortfolioMoney(),
         ).slots,
@@ -934,10 +938,11 @@ describe("answer key: Bracket filling", () => {
     });
   });
 
-  it("strategies/BF-K [WDR-05] at a tax multiplier of 3 the HSA (the 50% cap) goes before 20% gains scaled to 60%: HSA 50,000, brokerage 49,100, tax 450,000", () => {
+  it("strategies/BF-K [WDR-05] at a tax multiplier of 3 a locked HSA (the 50% cap) goes before 20% gains scaled to 60%: HSA 50,000, brokerage 49,100, tax 450,000", () => {
     // MFJ 2026, target 35%, multiplier 3 (D12.16; OD-3 Rec (a): the ranking
-    // uses the scaled rates). Need 900,000 from Traditional 2,000,000, an HSA
-    // of 50,000 and a brokerage of 500,000 that is all gain. Traditional fills
+    // uses the scaled rates). Need 900,000 from Traditional 2,000,000, a locked
+    // HSA of 50,000 (before 65 its dollars are ordinary income; the penalty
+    // isn't priced here) and an all-gain brokerage of 500,000. Traditional fills
     // to the 37% edge, gross 768,700 + 32,200 = 800,900, where the tax is
     // 206,583.50: × 3 is over half of gross income, so ordinary tax is capped
     // at 50% (MAX_EFFECTIVE_TAX_RATE) and an HSA dollar costs 50¢. A gain
@@ -956,6 +961,7 @@ describe("answer key: Bracket filling", () => {
       accountBalance,
       {
         ...bracketInfo(accountBalance, { target: 0.35, basisRatio: 0 }),
+        hsaTaxed: true,
         taxMultiplier: 3,
       },
       undefined,
@@ -983,11 +989,10 @@ describe("answer key: Bracket filling", () => {
     );
   });
 
-  // BF-K through whole engine years, so the multiplier has to reach the walk
-  // from each place that builds its bracket input: the real year
-  // (year-draws), the gross-up's estimate (withdrawal-solver) and the gap
-  // year (gap-year-draw). Without it the walk compares the unscaled 37%
-  // with 20% + 3.8% and draws the brokerage first. MFJ, both born 1960 (66
+  // The multiplier through whole engine years, from each place that prices a
+  // draw: the real year (year-draws), the gross-up's estimate
+  // (withdrawal-solver) and the gap year (gap-year-draw). The HSA is open and
+  // untaxed, so it goes before any gain. MFJ, both born 1960 (66
   // in 2026), no Social Security, multiplier 3, bracket filling at 35%,
   // 0% return and inflation. A holds an HSA of 50,000 and a brokerage of
   // 500,000 that is all gain. Deduction 32,200 + 2 × 1,650 (65+, married)
@@ -1063,17 +1068,17 @@ describe("answer key: Bracket filling", () => {
     };
   };
 
-  it("strategies/BF-K:year [WDR-05] a retired year at a multiplier of 3 draws the HSA before the gains: W 904,200, HSA 50,000, brokerage 50,000, tax 454,000", () => {
+  it("strategies/BF-K:year [WDR-05] a retired year at a multiplier of 3 draws the untaxed HSA before the gains: W 904,200, HSA 50,000, brokerage 50,000, tax 429,000", () => {
     // Traditional IRA 2,000,000, retired. Traditional fills to the 37%
     // edge: 768,700 + 35,500 = 804,200, where 3 × 206,583.50 is past half
-    // of gross income, so ordinary tax is capped at 50% and an HSA dollar
-    // costs 50¢ against a gain's 53.8¢ (BF-K). With G drawn from the
-    // brokerage after the whole HSA: W = 854,200 + G; tax = 50% × W (the
-    // gains' 60% stacked is held to 50% as ordinary) + 3.8% NIIT × G;
-    // spending W − tax = 427,100 + 0.462 G. Spending 450,200 → G = 50,000:
-    // W 904,200, tax 452,100 + 1,900 = 454,000.
+    // of gross income, so ordinary tax is capped at 50%: 402,100. An HSA
+    // dollar costs nothing against a gain's 53.8¢ (BF-K). With G drawn from
+    // the brokerage after the whole HSA: W = 854,200 + G; tax = 402,100 +
+    // 50% × G (the gains' 60% stacked is held to 50% as ordinary) + 3.8%
+    // NIIT × G; spending W − tax = 452,100 + 0.462 G. Spending 475,200 →
+    // G = 50,000: W 904,200, tax 402,100 + 26,900 = 429,000.
     const row = runOneYear(
-      ledgerInput(kHousehold({ spending: 450_200, traditional: 2_000_000 }), {
+      ledgerInput(kHousehold({ spending: 475_200, traditional: 2_000_000 }), {
         rothBracketTarget: 0.35,
       }),
       2026,
@@ -1093,18 +1098,20 @@ describe("answer key: Bracket filling", () => {
         traditional: 804_200,
         hsa: 50_000,
         brokerage: 50_000,
-        tax: 454_000,
+        tax: 429_000,
       },
+      // A cent of need is two cents of gains at 53.8¢ of tax.
+      0.02,
     );
   });
 
-  it("strategies/BF-K:gap [WDR-05] a gap year at a multiplier of 3 draws the HSA before the gains, its tax 50% of the draw", () => {
+  it("strategies/BF-K:gap [WDR-05] a gap year at a multiplier of 3 draws the untaxed HSA before the gains", () => {
     // B works on at 700,000. Taxable wages 700,000 − 35,500 = 664,500, tax
     // 116,896 + 35% × 152,050 = 170,113.50; × 3 = 510,340.50 is past half
-    // of 700,000, so ordinary tax is capped at 50%: an HSA dollar costs
-    // 50¢. A gain dollar sits past 613,700 at 20% × 3 = 60¢, at most 50¢
-    // as ordinary, plus 3.8% NIIT (MAGI past 250,000): 53.8¢. So a draw
-    // under the HSA's 50,000 comes all from the HSA, taxed at 50%.
+    // of 700,000, so ordinary tax is capped at 50%. A gain dollar sits past
+    // 613,700 at 20% × 3 = 60¢, at most 50¢ as ordinary, plus 3.8% NIIT
+    // (MAGI past 250,000): 53.8¢. An HSA dollar costs nothing. So a draw
+    // under the HSA's 50,000 comes all from the HSA, untaxed.
     // The pay brings home B's paycheck net (decision D7), withheld on the
     // 2026 MFJ table with no multiplier: a check 58,333.33; withheld on
     // 699,999.96 − 32,200 = 667,799.96 a year, 116,896 + 35% × 155,349.96
@@ -1128,15 +1135,15 @@ describe("answer key: Bracket filling", () => {
         brokerage: d.brokerage,
         taxRate: gap.taxCost / gap.withdrawal,
       },
-      { hsaShare: 1, brokerage: 0, taxRate: 0.5 },
+      { hsaShare: 1, brokerage: 0, taxRate: 0 },
     );
   });
 
   // The draw pays its own tax: W − tax(W) = need. On BF-K:gap's household an
-  // HSA dollar costs 50¢, so a 19,050 need draws 38,100 and pays 19,050.
+  // HSA dollar costs nothing, so a 19,050 need draws 19,050.
   // At spending 578,281.56 the need is 578,281.56 − 502,642.56 = 75,639: the whole
-  // HSA (50,000, tax 25,000) and then gains at 53.8¢, G = 50,639 / 0.462
-  // = 109,608.23.
+  // HSA (50,000, untaxed) and then gains at 53.8¢, G = 25,639 / 0.462
+  // = 55,495.67.
   const gapPaysItsTax = (o: {
     spending: number;
     need: number;
@@ -1162,25 +1169,27 @@ describe("answer key: Bracket filling", () => {
         unmet: gap.unmetNeed,
       },
       { ...want, proceeds: o.need, unmet: 0 },
-      0.02,
+      // The solver meets the need within a cent or two; at 53.8¢ of tax that
+      // is up to four cents of gains.
+      0.04,
     );
   };
 
-  it("engine/GU-K1 [ENG-15] a gap year at a multiplier of 3: a 19,050 need draws 38,100 from the HSA, tax 19,050, nothing unmet", () => {
+  it("engine/GU-K1 [ENG-15] a gap year at a multiplier of 3: a 19,050 need draws 19,050 from the HSA, untaxed, nothing unmet", () => {
     gapPaysItsTax({
       spending: 521_692.56,
       need: 19_050,
-      hsa: 38_100,
+      hsa: 19_050,
       brokerage: 0,
     });
   });
 
-  it("engine/GU-K2 [ENG-15] a gap year at a multiplier of 3: a 75,639 need draws the whole HSA and 109,608.23 of gains, nothing unmet", () => {
+  it("engine/GU-K2 [ENG-15] a gap year at a multiplier of 3: a 75,639 need draws the whole HSA and 55,495.67 of gains, nothing unmet", () => {
     gapPaysItsTax({
       spending: 578_281.56,
       need: 75_639,
       hsa: 50_000,
-      brokerage: 109_608.23,
+      brokerage: 55_495.67,
     });
   });
 });
@@ -1279,7 +1288,6 @@ describe("answer key: RMD dollars and the year's need", () => {
             ...shippedTaxTables(2026),
             traditionalFallbackRate: 0.22,
             roth: 0,
-            hsa: 0,
             brokerage: 0.15,
             rothBracketTarget: 0.12,
             taxBrackets: MFJ_2026,

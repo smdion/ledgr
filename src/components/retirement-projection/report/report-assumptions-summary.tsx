@@ -66,7 +66,6 @@ export function ReportAssumptionsSummary({
   fiSpending,
   perPersonSettings,
   rmdExcessYears = 0,
-  qcdYears = 0,
   irmaaCappedRothYears = 0,
 }: {
   settings: ReportEngineSettings | undefined;
@@ -78,8 +77,6 @@ export function ReportAssumptionsSummary({
   /** Years where RMD forced out more than the strategy needed, reinvested into brokerage;
    *  a plan-level count only. 0 = don't show the note. */
   rmdExcessYears?: number;
-  /** Years with a Qualified Charitable Distribution. 0 = don't show the note. */
-  qcdYears?: number;
   /** Years where a Roth conversion was reduced to stay under an IRMAA threshold
    *  (`irmaaAwareRothConversions`). 0 = don't show. */
   irmaaCappedRothYears?: number;
@@ -251,17 +248,6 @@ export function ReportAssumptionsSummary({
             ? " the excess is treated as spent, not reinvested."
             : " the excess is reinvested into a taxable brokerage account."}{" "}
           See the Retirement page for year-by-year detail.
-        </p>
-      )}
-
-      {qcdYears > 0 && (
-        <p className="text-faint mt-2 text-xs">
-          Note: {qcdYears} year{qcdYears === 1 ? "" : "s"} in this projection{" "}
-          {qcdYears === 1 ? "applies" : "apply"} a Qualified Charitable
-          Distribution — money sent directly to charity from an IRA, satisfying
-          part of the RMD without counting as taxable income. The gift sits on
-          top of your Retirement budget; it is not paid out of it. See the
-          Retirement page for year-by-year detail.
         </p>
       )}
 

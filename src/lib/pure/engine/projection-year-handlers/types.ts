@@ -178,7 +178,7 @@ export type ProjectionContext = {
 
   // Individual account setup
   /** Some part belongs to a real account (`hasRealAccount`). Reads that need
-   *  an owner or an entered account (QCDs, per-owner RMDs, eligibility, rows). */
+   *  an owner or an entered account (per-owner RMDs, eligibility, rows). */
   holdsRealAccount: boolean;
   indAccounts: EnginePart[];
   indKey: ReturnType<typeof makeIndKey>;
@@ -290,7 +290,7 @@ export type DecumulationYear = {
   ssIncomeByPerson: ReturnType<
     typeof socialSecurityForYear
   >["ssIncomeByPerson"];
-  /** Traditional's share of the retirement balance after the QCD (the row's). */
+  /** Traditional's share of the retirement balance (the row's). */
   estTraditionalPortion: number;
   /** Last year-end's Traditional balance, read before the close resets it. */
   priorYearEndTradBalance: number;

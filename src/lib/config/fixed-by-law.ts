@@ -160,11 +160,6 @@ export function fixedByLawGroups(): FixedByLawGroup[] {
           citation: "IRC §223(f)(4)(C)",
         },
         {
-          label: "Charitable distributions (QCDs) from IRAs",
-          value: "70½ (Ledgr counts from the year you reach it)",
-          citation: "IRC §408(d)(8)(B)(ii)",
-        },
-        {
           label: "Required minimum distributions start",
           value: `${getRmdStartAge(1950)} (born 1950 or earlier) · ${getRmdStartAge(1959)} (born 1951–1959) · ${getRmdStartAge(1960)} (born 1960 or later)`,
           citation: "IRC §401(a)(9)(C) (SECURE 2.0 §107)",

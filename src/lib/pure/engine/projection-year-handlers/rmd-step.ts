@@ -5,7 +5,7 @@ import { isHeldPart } from "../../accounts/account-part";
 import { getRmdFactor } from "../../../config/rmd-tables";
 import type { routeRmdFirst } from "../withdrawal-routing/rmd-first";
 import type { rmdIncomeByOwner } from "./decumulation-income";
-import { enforceYearRmds, type qcdStep } from "./year-rmd-qcd";
+import { enforceYearRmds } from "./year-rmds";
 import type { DrawYear, ProjectionContext, ProjectionLoopState } from "./types";
 
 /** The routed draw's totals with each RMD enforced (UD-04): routing drew the
@@ -20,7 +20,6 @@ export function enforceYearRmd(
     routeWarnings: ReturnType<typeof routeRmdFirst>["warnings"];
   },
   owed: ReturnType<typeof rmdIncomeByOwner>,
-  qcd: ReturnType<typeof qcdStep>,
 ) {
   const { rmdStartAge } = ctx;
   const { priorYearEndTradBalance } = state;
@@ -52,7 +51,6 @@ export function enforceYearRmd(
     thisYear.setup,
     draw,
     owed,
-    qcd,
   );
   const { rmdAdded, rmdShortfallAmount } = rmdResult;
   totalTraditionalWithdrawal = rmdResult.totalTraditionalWithdrawal;
@@ -74,8 +72,7 @@ export function enforceYearRmd(
       routeWarnings.push({ kind: "rmd-owner-missing" });
     }
   }
-  // The row's rmdAmount is the full requirement, not the QCD-reduced one
-  // enforced: the QCD still satisfies it, without a taxable draw.
+  // The row's rmdAmount is the full requirement, Portfolio parts' share included.
   const rmdAmount = ownerRmd
     ? (perPersonRmdTotal ?? 0)
     : "rmdAmount" in rmdResult

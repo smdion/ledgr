@@ -81,7 +81,7 @@ describe("a run's notes", () => {
     input.decumulationDefaults.distributionTaxRates.rothBracketOverlay = null;
     expect(runNotes(input)).toEqual([
       "A note the server wrote.",
-      "Account \"Old 401k\" names an owner who isn't among the household's people. No person's age rules apply to it: early-withdrawal age, RMDs and QCDs. Its money still counts in the household's figures. Set its owner so its age rules apply.",
+      "Account \"Old 401k\" names an owner who isn't among the household's people. No person's age rules apply to it: early-withdrawal age and RMDs. Its money still counts in the household's figures. Set its owner so its age rules apply.",
       "Salary growth rate clamped from -200.0% to -100%",
       "Inflation rate clamped from 500.0% to 20%",
       "Spending raise clamped to 20%",
@@ -388,7 +388,6 @@ describe("a retired year's RMD notes", () => {
       totalTraditionalWithdrawal: 0,
       totalWithdrawal: 0,
       accountBalance: makeAccountBalances({ preTax: 0 }),
-      qcdCredit: 0,
       nonRetirement: noPortfolioMoney(),
     });
     expect(noteTexts(warnings)).toEqual([

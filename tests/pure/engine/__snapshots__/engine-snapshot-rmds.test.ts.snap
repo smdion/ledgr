@@ -66,7 +66,7 @@ exports[`engine snapshot parity > fixture 15: RMDs — birth year 1965 (RMD star
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 93273,
+    "allAccountsBalance": 99330.41,
   },
   "firstOverflowAge": null,
   "firstOverflowAmount": null,

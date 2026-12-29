@@ -84,7 +84,7 @@ describe("resolveTaxYear — an earlier stored year missing a key its tables nee
       before,
     );
 
-  it.each(["qcd_annual_limit", "standard_deduction_mfj"])(
+  it.each(["standard_deduction_mfj"])(
     "%s: reads the next newer stored year's, with a warning naming the year and key",
     (key) => {
       const { earlierTaxYears, missingLimitsWarning } = withoutKey(key);

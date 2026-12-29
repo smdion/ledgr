@@ -51,7 +51,7 @@ export async function strategyComparisonPlan(
   const hasSimulation = notConfigured === null;
 
   // Each candidate overrides only withdrawalStrategy/strategyParams, so the household's saved
-  // RMD/QCD/routing/order/splits settings apply to all of them.
+  // RMD/routing/order/splits settings apply to all of them.
   const baseDecumulationDefaults = buildDecumulationDefaults(
     { ...settings, fiRate: payload.fiRate },
     { withdrawalTaxPreference: {} },

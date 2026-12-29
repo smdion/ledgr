@@ -25,6 +25,7 @@ const NOT_UPSERTED = [
   "gapYearDraws",
   "enableAcaAwareness",
   "householdSize",
+  "qcdMaximize",
   "distributionTaxRateTraditional",
   "distributionTaxRateRoth",
   "distributionTaxRateHsa",

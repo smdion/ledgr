@@ -37,8 +37,7 @@ import {
   takeYearDraw,
 } from "./projection-year-handlers/draw-flow";
 import { withPortfolioRmd } from "./projection-year-handlers/portfolio-rmd";
-import { refreshViews } from "./projection-year-handlers/settle";
-import { qcdStep, yearRmdFloor } from "./projection-year-handlers/year-rmd-qcd";
+import { yearRmdFloor } from "./projection-year-handlers/year-rmds";
 
 /** Each account's part of the draw, for the year's account rows. Not on
  *  the year row itself (Maps don't serialize). */
@@ -104,7 +103,7 @@ export function runGapYearDraw(
     ctx.input.decumulationDefaults,
     ctx.sortedDecumulationOverrides,
   );
-  const rmds = owesRmd ? workingYearRmds(ctx, state, sized, config) : null;
+  const rmds = owesRmd ? workingYearRmds(ctx, state, sized) : null;
   // The pay's tax is its own; the draw pays the tax it adds.
   const payAlone = { wages, portfolioRmd: 0, taxAlone: taxOnIncome() };
   const pricing = {
@@ -115,7 +114,7 @@ export function runGapYearDraw(
   const pay = rmds
     ? withPortfolioRmd(ctx, state, { ...pricing, pay: payAlone }, rmds)
     : payAlone;
-  // The year's facts as the draw reads them, after the QCD and the Portfolio parts' RMD.
+  // The year's facts as the draw reads them, after the Portfolio parts' RMD.
   const drawYear = gapDrawYear(ctx, state, sized, config);
   const asks = { need, expense, pay, rmds };
   const sizing = sizeGapDraw(ctx, state, drawYear, asks);
@@ -177,7 +176,6 @@ export function runGapYearDraw(
     excess && {
       amount: taken.rmd.rmdAmount,
       byPerson: rmds.owed.rmdByPerson ?? [],
-      qcdAmount: rmds.qcd.totalQcd,
       shortfallAmount: taken.rmd.rmdShortfallAmount,
       excessAmount: excess.rmd,
       reinvested: excess.rmdReinvested,
@@ -197,24 +195,20 @@ export function runGapYearDraw(
   };
 }
 
-/** The year's RMDs, when an owner owes one: the QCDs from each owner's IRAs (the views refreshed
- *  after them), then what's left of each RMD as the Traditional draws routing takes first. */
+/** The year's RMDs, when an owner owes one, as the Traditional draws routing takes first. */
 function workingYearRmds(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   sized: GapYearNeed,
-  config: ReturnType<typeof resolveDecumulationConfig>,
 ) {
-  const { owed, year, age } = sized;
-  const qcd = qcdStep(ctx, state, year, config);
-  refreshViews(ctx, state);
+  const { owed, age } = sized;
   const nonRetirement = computeNonRetirementExclusion(
     ctx.indAccounts,
     state.indBalance,
     ctx.indKey,
   );
-  const floor = yearRmdFloor(ctx, state, { age, nonRetirement }, owed, qcd);
-  return { owed, qcd, ...floor };
+  const floor = yearRmdFloor(ctx, state, { age, nonRetirement }, owed);
+  return { owed, ...floor };
 }
 
 /** The year's draw sized for its spending and its expense together, and what the spending asks

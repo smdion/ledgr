@@ -394,7 +394,6 @@ describe("household: Coast FIRE reads retirement money only", () => {
             ...shippedTaxTables(),
             traditionalFallbackRate: 0,
             roth: 0,
-            hsa: 0,
             brokerage: 0,
           },
         },

@@ -103,7 +103,7 @@ function FlowLines(props: {
   const rmdShort = f.rmdShortfall > 0;
   const rmdCls = rmdShort ? "text-red-400" : `${tipColorClass.amber}/70`;
   const caption = "text-caption";
-  const amounts = [f.withdrawal, f.socialSecurity, f.rmd, f.qcd];
+  const amounts = [f.withdrawal, f.socialSecurity, f.rmd];
   if (!f.unmetNeed && !reinvested.length && amounts.every((a) => a <= 0))
     return null;
   return (
@@ -172,13 +172,6 @@ function FlowLines(props: {
         </div>
       )}
       <ReinvestedLines items={reinvested} />
-      {f.qcd > 0 && (
-        <Row
-          className={`${tipColorClass.violet}/70 ${caption}`}
-          label="QCD to charity"
-          value={formatCurrency(f.qcd)}
-        />
-      )}
     </div>
   );
 }

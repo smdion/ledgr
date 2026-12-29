@@ -43,5 +43,5 @@ Per-account detail (1)
 Jordan HSA (HealthEquity)JordanHSA
 $28,000.00
 After age 65: not yet?
-HSA (non-medical spending in retirement)$28,000.0020% penaltytaxable
+HSA (spent on living costs before 65)$28,000.0020% penaltytaxable
 Qualified medical expenses$28,000.00penalty-freetax-free

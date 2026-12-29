@@ -5,10 +5,7 @@
 import type { TaxBuckets } from "../accounts/account-balances.types";
 import type { DecumulationSlot } from "./types/routing";
 import { roundToCents, sumBy } from "../../utils/math";
-import {
-  getAccountTypeConfig,
-  isOverflowTarget,
-} from "../../config/account-types";
+import { isOverflowTarget } from "../../config/account-types";
 import { scheduleDGainsTax } from "@/lib/pure/tax/ltcg";
 import { NO_SALE, sellSlots, type SaleShare } from "./brokerage-basis";
 import { MAX_EFFECTIVE_TAX_RATE } from "../../constants";
@@ -203,7 +200,6 @@ interface ComputeTaxFromSlotsInput {
   taxRates: {
     traditionalFallbackRate: number;
     roth: number;
-    hsa: number;
     brokerage: number;
     taxBrackets?: WithholdingBracket[];
     taxMultiplier?: number;
@@ -236,7 +232,6 @@ export interface ComputeTaxFromSlotsResult {
   ssTaxCost: number;
   totalTraditionalWithdrawal: number;
   totalRothWithdrawal: number;
-  hsaWithdrawal: number;
   /** The overflow-target slots' draws: the after-tax sale, when after-tax money holds any. */
   brokerageWithdrawal: number;
   /** Echoes `input.rothTaxableGrowth` — the portion of
@@ -266,11 +261,6 @@ export function computeTaxFromSlots(
   const totalRothWithdrawal =
     input.totalRothWithdrawal ??
     roundToCents(sumBy(slots, (s) => s.rothWithdrawal));
-  const hsaWithdrawal =
-    slots.find(
-      (s) =>
-        getAccountTypeConfig(s.category).balanceStructure === "single_bucket",
-    )?.withdrawal ?? 0;
   const basisSlots = slots.filter((s) => isOverflowTarget(s.category));
   const brokerageWithdrawal = sumBy(basisSlots, (s) => s.withdrawal);
   // Non-qualified Roth growth is ordinary income: it enters
@@ -329,7 +319,6 @@ export function computeTaxFromSlots(
     totalTraditionalWithdrawal * actualTraditionalRate +
     rothTaxableGrowth * actualTraditionalRate +
     rothTaxFreePortion * taxRates.roth +
-    hsaWithdrawal * taxRates.hsa +
     brokerageTaxCost +
     ssTax;
 
@@ -345,7 +334,6 @@ export function computeTaxFromSlots(
     ssTaxCost: roundToCents(ssTax),
     totalTraditionalWithdrawal,
     totalRothWithdrawal,
-    hsaWithdrawal,
     brokerageWithdrawal,
     rothTaxableGrowth,
     rothTaxFreePortion,

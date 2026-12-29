@@ -5,7 +5,10 @@ import type { DecumulationSlot } from "../types/routing";
 import type { ResolvedDecumulationConfig } from "../types/decumulation";
 import type { AccountBalances } from "../../accounts/account-balances.types";
 import type { AccountCategory } from "../../../config/account-types";
-import { getAllCategories } from "../../../config/account-types";
+import {
+  getAccountTypeConfig,
+  getAllCategories,
+} from "../../../config/account-types";
 import { earlyWithdrawalPenaltyRate } from "@/lib/config/early-withdrawal-penalty-rate";
 import { roundToCents } from "../../../utils/math";
 import { subtractExcluded, applySlotsToBalances } from "../balance-utils";
@@ -42,7 +45,12 @@ function dispatchOnce(
     );
   }
   if (config.withdrawalRoutingMode === "percentage") {
-    return routeWithdrawalsPercentage(targetWithdrawal, config, balances);
+    return routeWithdrawalsPercentage(
+      targetWithdrawal,
+      config,
+      balances,
+      bracketInfo.hsaTaxed,
+    );
   }
   // Waterfall mode — apply Roth bracket optimization overlay if configured.
   const routeConfig = applyRothBracketOverlay(config, bracketInfo);
@@ -50,6 +58,7 @@ function dispatchOnce(
     targetWithdrawal,
     routeConfig,
     balances,
+    bracketInfo.hsaTaxed,
   );
   // The target is a preference, not a limit: with every other account done,
   // what the target held back pays the rest, in the household's order and caps.
@@ -58,6 +67,7 @@ function dispatchOnce(
       result.unmetNeed!,
       capsLeftAfter(config, result.slots),
       applySlotsToBalances(balances, result.slots),
+      bracketInfo.hsaTaxed,
     );
     const funded = roundToCents(result.unmetNeed! - (beyond.unmetNeed ?? 0));
     result = {
@@ -121,6 +131,17 @@ function lockedRates(exposure: EligibilityRecord | undefined): number[] {
   return Array.from(new Set(rates)).sort((a, b) => a - b);
 }
 
+/** Whether the pass at `rate` draws locked HSA money. Its open money is gone by then, so the
+ *  pass's whole HSA draw is what the law taxes as a non-medical one (IRC § 223(f)(2)). */
+function drawsLockedHsa(rate: number, exposure: EligibilityRecord): boolean {
+  return getAllCategories().some(
+    (c) =>
+      getAccountTypeConfig(c).balanceStructure === "single_bucket" &&
+      exposure.penaltyExposedTotal[c] > 0 &&
+      earlyWithdrawalPenaltyRate(c) <= rate,
+  );
+}
+
 /** A pass's result with a later one's, which drew only what the first left unmet. The bracket
  *  room and the free sources' capacity are the year's before any draw: the first pass's. */
 function withLaterPass(first: RouteResult, later: RouteResult): RouteResult {
@@ -173,7 +194,10 @@ export function routeForMode(
         unmetNeed,
         capsLeftAfter(config, slots),
         applySlotsToBalances(drawableAt(rate), slots),
-        bracketInfoAfter(bracketInfo, slots),
+        {
+          ...bracketInfoAfter(bracketInfo, slots),
+          hsaTaxed: exposure !== undefined && drawsLockedHsa(rate, exposure),
+        },
       ),
     );
   }

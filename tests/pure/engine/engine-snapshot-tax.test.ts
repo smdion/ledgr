@@ -179,7 +179,6 @@ describe("engine snapshot parity", () => {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.12,
           roth: 0,
-          hsa: 0,
           brokerage: 0.0,
         },
       },
@@ -245,7 +244,6 @@ describe("engine snapshot parity", () => {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.24,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
         },
       },
@@ -398,8 +396,8 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(94284.02);
-    expect(result.retirementDepletionYear).toBe(2051);
-    expect(result.retirementDepletionAge).toBe(76);
+    expect(result.retirementDepletionYear).toBe(2053);
+    expect(result.retirementDepletionAge).toBe(78);
     expect(metrics.finalYear?.allAccountsBalance).toBe(0);
     expect(metrics).toMatchSnapshot();
   });
@@ -445,8 +443,8 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(72526.17);
-    expect(result.retirementDepletionYear).toBe(2050);
-    expect(result.retirementDepletionAge).toBe(85);
+    expect(result.retirementDepletionYear).toBe(2051);
+    expect(result.retirementDepletionAge).toBe(86);
     expect(metrics.finalYear?.allAccountsBalance).toBe(0);
     expect(metrics).toMatchSnapshot();
   });
@@ -500,7 +498,6 @@ describe("engine snapshot parity", () => {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
           enableRothConversions: true,
           rothConversionTarget: 0.12,
@@ -586,7 +583,6 @@ describe("engine snapshot parity", () => {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
           enableRothConversions: true,
           rothConversionTarget: 0.22,
@@ -672,7 +668,6 @@ describe("engine snapshot parity", () => {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
           enableRothConversions: true,
           rothConversionTarget: 0.22,

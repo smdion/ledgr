@@ -36,9 +36,9 @@
  * - E9, E10, E11 (72(t) series): not covered.
  * - E12 (SIMPLE 25% in the first two years; Ledgr has no SIMPLE type),
  *   P7, P8 (QCD deduction offset): not covered.
- * - E22, E23 (an HSA draw for medical costs, an HSA owner who is
- *   disabled): closed by decision, every HSA draw is projected as
- *   non-medical (RET-23).
+ * - E22, E23 (an HSA draw for medical costs before 65, an HSA owner who
+ *   is disabled): closed by decision, a draw before 65 is projected as
+ *   spent on living costs (RET-23).
  * - After-tax money in a Traditional IRA: E3, P6, E16: not covered.
  * - D2 (a surviving spouse with a child at home), D4 (Medicare's two-year
  *   look back after a death), D6 (a survivor under 59½): not covered by the
@@ -304,10 +304,10 @@ describe("answer key: Rule of 55", () => {
 // ---------------------------------------------------------------------------
 
 describe("answer key: HSA non-medical draws at 64 and 65", () => {
-  // Every HSA draw is projected as non-medical (RET-23): income at any age
-  // (223(f)(2)), plus 20% before 65 (223(f)(4)(A), (C)). Only the
-  // additional tax is asserted: no function returns the HSA draw's income
-  // on its own (the engine taxes it through the distribution tax rates).
+  // An HSA draw before 65 is projected as non-medical (RET-23): income
+  // (223(f)(2)) plus 20% (223(f)(4)(A), (C)). After it, as medical: neither.
+  // Only the additional tax is asserted here; the income is asserted in
+  // `answer-key-engine.test.ts` (engine/HSA-*).
   it("ret/E20 [RET-22] HSA, 64, 10,000 non-medical: 2,000", () => {
     // Born 1962, 2026: 64 < 65. 20% × 10,000 = 2,000.
     cents(

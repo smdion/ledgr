@@ -8,8 +8,8 @@ import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
 import { RETIREMENT_PAGE_PARENT } from "@/lib/config/retirement-page-view";
 import { filterYearByParentCategory } from "./parent-category-filter";
 
-/** Tax on Traditional and HSA money left at the end: a flat guess, not the household's own
- *  bracket. HSA money is priced as the engine prices its draws: none counted as medical. */
+/** Tax on Traditional money left at the end: a flat guess, not the household's own bracket. HSA
+ *  money left is untaxed, as its draws after 65 are (docs/CALCULATIONS.md RET-23). */
 export const ASSUMED_TERMINAL_RATE = 0.22;
 
 /** Tax on a brokerage's gain left at the end, as if sold (no step-up at death). */
@@ -35,8 +35,9 @@ type IrmaaPlacement = { irmaaOnTopOfBudget?: boolean };
 function afterTaxBalance(buckets: TaxBuckets): number {
   const gain = Math.max(0, buckets.afterTax - buckets.afterTaxBasis);
   return (
-    (buckets.preTax + buckets.hsa) * (1 - ASSUMED_TERMINAL_RATE) +
+    buckets.preTax * (1 - ASSUMED_TERMINAL_RATE) +
     buckets.taxFree +
+    buckets.hsa +
     buckets.afterTax -
     gain * ASSUMED_TERMINAL_GAIN_RATE
   );

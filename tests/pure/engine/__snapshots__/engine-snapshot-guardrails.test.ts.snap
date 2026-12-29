@@ -72,8 +72,8 @@ exports[`engine snapshot parity > fixture 33: Guyton-Klinger — lower guardrail
     },
     {
       "category": "hsa",
-      "depletionAge": 84,
-      "depletionYear": 2043,
+      "depletionAge": 85,
+      "depletionYear": 2044,
       "subType": undefined,
     },
   ],
@@ -84,8 +84,8 @@ exports[`engine snapshot parity > fixture 33: Guyton-Klinger — lower guardrail
   "firstOverflowAge": null,
   "firstOverflowAmount": null,
   "firstOverflowYear": null,
-  "retirementDepletionAge": 84,
-  "retirementDepletionYear": 2043,
+  "retirementDepletionAge": 85,
+  "retirementDepletionYear": 2044,
   "retirementYear": {
     "age": 66,
     "allAccountsBalance": 659878.09,

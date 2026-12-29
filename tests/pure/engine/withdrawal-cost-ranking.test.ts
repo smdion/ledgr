@@ -40,8 +40,11 @@ const LTCG = {
   ],
 };
 
+/** The HSA is a locked one unless a case opens it: its dollar is the walk's
+ *  one wholly ordinary-income dollar. */
 function state(overrides: Partial<DrawState> = {}): DrawState {
   return {
+    hsaTaxed: true,
     filingStatus: "MFJ",
     ordinaryIncome: 50000,
     gains: 0,
@@ -221,6 +224,34 @@ describe("walkDiscretionaryDraw: each dollar from the source whose next dollar c
       ["rothGrowth", 5000, 0.12, false],
       ["hsa", 1950, 0.12, false],
       ["hsa", 3050, 0.22, false],
+    ]);
+  });
+
+  it("an open HSA is free: after the other free sources, before any taxed one", () => {
+    // Medical costs are assumed (§ 223(f)(1)), so it adds no income: the
+    // brokerage's 48,900 of 0% room still ends at 98,900 after it.
+    const segments = walkDiscretionaryDraw(
+      state({ hsaTaxed: false }),
+      sources({ rothBasis: 1000, hsa: 5000, rothGrowth: 2000 }),
+      7000,
+    );
+    expect(of(segments)).toEqual([
+      ["rothBasis", 1000, 0, false],
+      ["hsa", 5000, 0, false],
+      ["rothGrowth", 1000, 0.12, false],
+    ]);
+    expect(
+      of(
+        walkDiscretionaryDraw(
+          state({ hsaTaxed: false }),
+          sources({ hsa: 5000, brokerage: 100000 }),
+          60000,
+        ),
+      ),
+    ).toEqual([
+      ["brokerage", 48900, 0, false],
+      ["hsa", 5000, 0, false],
+      ["brokerage", 6100, 0.15, false],
     ]);
   });
 

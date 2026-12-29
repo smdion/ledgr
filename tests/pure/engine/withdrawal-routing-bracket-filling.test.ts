@@ -546,6 +546,7 @@ describe("routeWithdrawalsBracketFilling", () => {
       taxFree: 200000,
       afterTax: 30000,
       afterTaxBasis: 0, // all gains -- worst case for brokerage's cost
+      hsa: 0, // an open HSA is free and would pay before either
     });
     const routeWith = (conversionTarget: number) =>
       routeWithdrawalsBracketFilling(60000, config, balances, {
@@ -661,7 +662,6 @@ describe("a Roth 401(k) under 59½, reached through Rule of 55", () => {
             ...shippedTaxTables(),
             traditionalFallbackRate: 0.22,
             roth: 0,
-            hsa: 0,
             brokerage: 0.15,
             rothBracketTarget: 0.12,
             taxBrackets: TEST_BRACKETS,

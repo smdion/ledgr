@@ -43,7 +43,7 @@ function projectionReasonText(reason: ProjectionReason): string {
       return `${reason.name} is saved below $0, and the other accounts of its type in the same Retirement or Portfolio group can't cover ${amount} of it, so the projection counts that ${amount} as $0.`;
     }
     case "owner-unknown":
-      return `Account "${reason.account}" names an owner who isn't among the household's people. No person's age rules apply to it: early-withdrawal age, RMDs and QCDs. Its money still counts in the household's figures. Set its owner so its age rules apply.`;
+      return `Account "${reason.account}" names an owner who isn't among the household's people. No person's age rules apply to it: early-withdrawal age and RMDs. Its money still counts in the household's figures. Set its owner so its age rules apply.`;
     case "withdrawal-splits-missing":
       return `Percentage withdrawal mode selected but no withdrawal splits configured — each year is drawn from every account in proportion to what each can give. An admin can set the splits on ${RETIREMENT_PROFILE_PLACE}, under Taxes in Retirement.`;
     case "bracket-overlay-unset":

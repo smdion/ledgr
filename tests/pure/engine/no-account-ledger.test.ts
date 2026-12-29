@@ -79,7 +79,6 @@ function potInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0,
           roth: 0,
-          hsa: 0,
           brokerage: 0,
         },
       },

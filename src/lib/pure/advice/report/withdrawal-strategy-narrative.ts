@@ -48,7 +48,7 @@ function describeTierRate(
   // lint-violation-ok: see the "roth"/"brokerage" note above — same
   // `WithdrawalSourceKind`, not an AccountCategory.
   if (source === "hsa") {
-    return `${cost}: a non-medical HSA withdrawal is taxed as income`;
+    return `${cost}: HSA money taken before 65 is taxed as income`;
   }
   // brokerage — the walk says whether it priced the surtax
   // (withdrawal-cost-ranking.ts), so nothing is inferred from the number.

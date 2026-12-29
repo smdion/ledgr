@@ -7,7 +7,7 @@ import {
   getStrategyDefaults,
 } from "@/lib/config/withdrawal-strategies";
 import { STRATEGY_LASTING_NOTE } from "@/lib/config/display-labels";
-import { HSA_DRAW_TREATMENT } from "@/lib/pure/accounts/early-access";
+import { HSA_DRAW_TREATMENT } from "@/lib/config/eligibility-labels";
 import { formatPercent } from "@/lib/utils/format";
 
 /** VPW's defaults, as the paragraph below quotes them. */
@@ -717,7 +717,7 @@ export function DecumulationMethodologyContent() {
           contribution/conversion basis; a non-qualified withdrawal of growth
           beyond that basis is taxed as ordinary income (and may carry the 10%
           early-withdrawal penalty pre-59½ — see the Withdrawal Ordering
-          methodology page). HSA withdrawals: {HSA_DRAW_TREATMENT}
+          methodology page). {HSA_DRAW_TREATMENT}
         </p>
         <p>
           Example: you need $40,000 after tax. At a 22% effective rate, the
@@ -739,8 +739,8 @@ export function DecumulationMethodologyContent() {
           whichever is cheaper. This estimate assumes your configured Roth
           conversion (if enabled) claims its usual bracket room first, so the
           two features don&apos;t both assume the same cheap room is available.
-          HSA money is ranked at the ordinary rate, on the same footing as
-          non-qualified Roth growth. In every mode, open money comes first:
+          Open HSA money is untaxed, so it comes after the other free sources
+          and before any that is taxed. In every mode, open money comes first:
           money an early-withdrawal penalty is on is drawn only when nothing
           else is left, the 10% kind before an HSA&apos;s 20%. None of this
           looks ahead to IRMAA cliffs or to future tax years — those are handled

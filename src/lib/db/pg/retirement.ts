@@ -174,7 +174,7 @@ export const retirementSettings = pgTable(
     vdSsInAmount: boolean("vd_ss_in_amount"),
     rmdSsInAmount: boolean("rmd_ss_in_amount"),
     vpwSsInAmount: boolean("vpw_ss_in_amount"),
-    /** RMD-forced withdrawal beyond spending need (after QCD): "reinvest" into brokerage
+    /** RMD-forced withdrawal beyond spending need: "reinvest" into brokerage
      *  (default) or "spend" (consumed, so net worth ends lower). */
     rmdExcessHandling: varchar("rmd_excess_handling", { length: 20 })
       .notNull()
@@ -185,8 +185,7 @@ export const retirementSettings = pgTable(
     rmdExcessTargetPerformanceAccountId: integer(
       "rmd_excess_target_performance_account_id",
     ).references(() => performanceAccounts.id, { onDelete: "set null" }),
-    /** Apply the largest QCD the RMD allows each year (capped by qcd_annual_limit and the
-     *  IRA-only Traditional balance; approximated in qcd.ts), excluded from taxable income. */
+    /** The removed "Maximize QCD" switch: nothing reads it, and the bridge release drops it. */
     qcdMaximize: boolean("qcd_maximize").notNull().default(false),
     /** Size Roth conversions to shrink a future RMD toward spending need, not just fill this
      *  year's bracket (pay tax sooner). Default false; per person, needs individual accounts. */
@@ -247,6 +246,7 @@ export const retirementSettings = pgTable(
       precision: 8,
       scale: 6,
     }),
+    /** A flat extra rate on HSA draws: nothing reads it, and the bridge release drops it. */
     distributionTaxRateHsa: decimal("distribution_tax_rate_hsa", {
       precision: 8,
       scale: 6,

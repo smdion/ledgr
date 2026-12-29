@@ -324,7 +324,7 @@ const OTHER_KEYS: TaxLimitKey[] = [
   {
     key: "qcd_annual_limit",
     label: "Most an IRA can give to charity, per person",
-    group: "Charitable distributions (QCD)",
+    group: "Charitable distributions (QCD, not used)",
     kind: "indexed",
     format: "currency",
   },

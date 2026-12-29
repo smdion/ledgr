@@ -43,7 +43,6 @@ export interface TaxEstimationInput {
     grossUpForTaxes?: boolean;
     traditionalFallbackRate: number;
     roth: number;
-    hsa: number;
     brokerage: number;
     taxBrackets?: WithholdingBracket[];
     rothBracketTarget?: number;
