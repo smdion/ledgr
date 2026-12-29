@@ -28,6 +28,29 @@ export function previewCash(
   return { onBudgetCashAccounts, apiCash };
 }
 
+/** How a Ledgr item or fund stands against the budget app's categories. */
+export type MatchStatus =
+  "linked" | "suggested" | "unmatched" | "orphaned" | "hidden";
+
+/**
+ * A stored link to a category that isn't among the visible ones. Hidden in the budget app: the
+ * category is still there, under its current name. Otherwise "orphaned": the id resolves to
+ * nothing (the budget was rebuilt upstream, which regenerates ids), so the UI offers a re-link
+ * rather than a push that would write nowhere. Never "linked".
+ */
+function unresolvedLink(
+  hiddenNames: ReadonlyMap<string, string>,
+  categoryId: string,
+  storedName: string | null,
+) {
+  const hiddenName = hiddenNames.get(categoryId);
+  return {
+    status: hiddenName === undefined ? "orphaned" : "hidden",
+    apiCategoryId: categoryId,
+    apiCategoryName: hiddenName ?? storedName,
+  } as const;
+}
+
 export function previewApiCategories(
   monthCache: {
     data: {
@@ -57,10 +80,14 @@ export function previewApiCategories(
     activity: number;
     balance: number;
   }> = [];
+  // Never offered or matched; kept so a link to one reads "hidden".
+  const hiddenNames = new Map<string, string>();
   for (const g of categoryGroups) {
-    if (g.hidden) continue;
     for (const c of g.categories) {
-      if (c.hidden) continue;
+      if (g.hidden || c.hidden) {
+        hiddenNames.set(c.id, c.name);
+        continue;
+      }
       const m = monthMap.get(c.id);
       apiCats.push({
         id: c.id,
@@ -81,7 +108,7 @@ export function previewApiCategories(
       .trim()
       .toLowerCase()
       .replace(/\s+/g, " ");
-  return { apiCats, normalize };
+  return { apiCats, hiddenNames, normalize };
 }
 
 export function matchBudgetItems(
@@ -94,17 +121,16 @@ export function matchBudgetItems(
     apiSyncDirection: ApiSyncDirection | null;
     contributionAccountId: number | null;
   })[],
-  apiCats: ReturnType<typeof previewApiCategories>["apiCats"],
+  { apiCats, hiddenNames, normalize }: ReturnType<typeof previewApiCategories>,
   /** The linked column `index` of the profile's `of` columns (past them: $0). */
   column: { index: number; of: number },
-  normalize: (s: string) => string,
 ) {
   type BudgetMatch = {
     budgetItemId: number;
     ledgrName: string;
     ledgrCategory: string;
     ledgrAmount: number | null; // null: the push skips it (budgetPushAmount)
-    status: "linked" | "suggested" | "unmatched" | "orphaned";
+    status: MatchStatus;
     apiCategoryId: string | null;
     apiCategoryName: string | null;
     apiGroupName: string | null;
@@ -130,16 +156,14 @@ export function matchBudgetItems(
     if (item.apiCategoryId) {
       const apiCat = apiCats.find((c) => c.id === item.apiCategoryId);
       usedApiIds.add(item.apiCategoryId);
-      const currentApiName = apiCat?.name ?? item.apiCategoryName;
       if (!apiCat) {
-        // The stored id resolves to no current API category (the budget was
-        // rebuilt upstream, which regenerates ids): "orphaned", so the UI offers
-        // a re-link rather than a push that would write nowhere.
         budgetMatches.push({
           ...ledgr(item),
-          status: "orphaned",
-          apiCategoryId: item.apiCategoryId,
-          apiCategoryName: currentApiName,
+          ...unresolvedLink(
+            hiddenNames,
+            item.apiCategoryId,
+            item.apiCategoryName,
+          ),
           apiGroupName: null,
           apiBudgeted: null,
           apiActivity: null,
@@ -152,13 +176,12 @@ export function matchBudgetItems(
         ...ledgr(item),
         status: "linked",
         apiCategoryId: item.apiCategoryId,
-        apiCategoryName: currentApiName,
+        apiCategoryName: apiCat.name,
         apiGroupName: apiCat.groupName,
         apiBudgeted: apiCat.budgeted,
         apiActivity: apiCat.activity,
         syncDirection: item.apiSyncDirection,
-        nameDrifted:
-          currentApiName != null && item.subcategory !== currentApiName,
+        nameDrifted: item.subcategory !== apiCat.name,
         categoryDrifted: item.category !== apiCat.groupName,
         contributionAccountId: item.contributionAccountId,
       });
@@ -211,15 +234,14 @@ export function matchSavingsGoals(
     apiCategoryName: string | null;
     reimbursementApiCategoryId: string | null;
   }[],
-  apiCats: ReturnType<typeof previewApiCategories>["apiCats"],
+  { apiCats, hiddenNames, normalize }: ReturnType<typeof previewApiCategories>,
   usedApiIds: Set<string>,
-  normalize: (s: string) => string,
   conn: { skippedCategoryIds: string[] | null },
 ) {
   type SavingsMatch = {
     goalId: number;
     goalName: string;
-    status: "linked" | "suggested" | "unmatched" | "orphaned";
+    status: MatchStatus;
     apiCategoryId: string | null;
     apiCategoryName: string | null;
     apiBalance: number | null;
@@ -235,16 +257,15 @@ export function matchSavingsGoals(
     if (goal.apiCategoryId) {
       const apiCat = apiCats.find((c) => c.id === goal.apiCategoryId);
       usedSavingsApiIds.add(goal.apiCategoryId);
-      const currentApiName = apiCat?.name ?? goal.apiCategoryName;
       if (!apiCat) {
-        // A stored id that resolves to no current API category is "orphaned",
-        // never "linked", as in matchBudgetItems.
         savingsMatches.push({
           goalId: goal.id,
           goalName: goal.name,
-          status: "orphaned",
-          apiCategoryId: goal.apiCategoryId,
-          apiCategoryName: currentApiName,
+          ...unresolvedLink(
+            hiddenNames,
+            goal.apiCategoryId,
+            goal.apiCategoryName,
+          ),
           apiBalance: null,
           isEmergencyFund: goal.isEmergencyFund,
           reimbursementApiCategoryId: goal.reimbursementApiCategoryId ?? null,
@@ -256,9 +277,9 @@ export function matchSavingsGoals(
         goalName: goal.name,
         status: "linked",
         apiCategoryId: goal.apiCategoryId,
-        apiCategoryName: currentApiName,
+        apiCategoryName: apiCat.name,
         apiBalance: apiCat.balance,
-        nameDrifted: currentApiName != null && goal.name !== currentApiName,
+        nameDrifted: goal.name !== apiCat.name,
         isEmergencyFund: goal.isEmergencyFund,
         reimbursementApiCategoryId: goal.reimbursementApiCategoryId ?? null,
       });

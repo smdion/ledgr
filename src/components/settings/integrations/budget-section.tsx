@@ -7,13 +7,14 @@
  */
 import React, { useState } from "react";
 import { formatCurrency } from "@/lib/utils/format";
-import type {
-  ApiCategoryOption,
-  BudgetMatch,
-  PreviewData,
-  Service,
+import {
+  takesNewLink,
+  type ApiCategoryOption,
+  type BudgetMatch,
+  type PreviewData,
+  type Service,
 } from "../integrations-types";
-import { StatusBadge } from "../integrations-status-badge";
+import { StatusBadge, StoredLinkNote } from "../integrations-status-badge";
 import { Badge } from "@/components/ui/badge";
 import {
   SectionSummaryBadge,
@@ -161,11 +162,10 @@ export function BudgetSection({
     }
   };
 
-  // Unlinked Ledgr items for the "link to existing" dropdown — orphaned
-  // items (a stale id that resolves to nothing) need exactly the same
-  // re-link treatment as never-linked items.
+  // Unlinked Ledgr items for the "link to existing" dropdown — orphaned and
+  // hidden links need exactly the same re-link treatment as never-linked items.
   const unlinkedLedgrItems = budget.matches
-    .filter((m) => m.status === "unmatched" || m.status === "orphaned")
+    .filter((m) => takesNewLink(m.status))
     .sort((a, b) =>
       `${a.ledgrCategory} ${a.ledgrName}`.localeCompare(
         `${b.ledgrCategory} ${b.ledgrName}`,
@@ -215,6 +215,13 @@ export function BudgetSection({
               value={budget.summary.orphaned}
               label="orphaned"
               tone="red"
+            />
+          )}
+          {budget.summary.hidden > 0 && (
+            <SectionSummaryBadge
+              value={budget.summary.hidden}
+              label="hidden"
+              tone="faint"
             />
           )}
           {budget.summary.apiOnly > 0 && (
@@ -430,17 +437,13 @@ export function BudgetSection({
                           </>
                         )}
 
-                        {(m.status === "unmatched" ||
-                          m.status === "orphaned") && (
+                        {takesNewLink(m.status) && (
                           <div className="flex-1">
-                            {m.status === "orphaned" && m.apiCategoryName && (
-                              <span
-                                className="text-caption mr-1 text-red-600 italic"
-                                title={`Was linked to "${m.apiCategoryName}" (id ${m.apiCategoryId}), which no longer exists`}
-                              >
-                                was &ldquo;{m.apiCategoryName}&rdquo; —
-                              </span>
-                            )}
+                            <StoredLinkNote
+                              status={m.status}
+                              name={m.apiCategoryName}
+                              categoryId={m.apiCategoryId}
+                            />
                             <ApiCategorySelect
                               value={budgetOverrides[m.budgetItemId] ?? ""}
                               options={allApiCats}
@@ -537,10 +540,7 @@ export function BudgetSection({
                   </div>
                   {/* Link to existing budget item or savings goal */}
                   {(unlinkedLedgrItems.length > 0 ||
-                    savings.matches.some(
-                      (m) =>
-                        m.status === "unmatched" || m.status === "orphaned",
-                    )) && (
+                    savings.matches.some((m) => takesNewLink(m.status))) && (
                     <div className="flex items-center gap-1 pl-14">
                       <select
                         aria-label={`Link to existing, ${c.groupName} › ${c.name}`}
@@ -566,17 +566,12 @@ export function BudgetSection({
                             ))}
                           </optgroup>
                         )}
-                        {savings.matches.filter(
-                          (m) =>
-                            m.status === "unmatched" || m.status === "orphaned",
-                        ).length > 0 && (
+                        {savings.matches.some((m) =>
+                          takesNewLink(m.status),
+                        ) && (
                           <optgroup label="Sinking Funds">
                             {savings.matches
-                              .filter(
-                                (m) =>
-                                  m.status === "unmatched" ||
-                                  m.status === "orphaned",
-                              )
+                              .filter((m) => takesNewLink(m.status))
                               .map((m) => (
                                 <option
                                   key={`s:${m.goalId}`}

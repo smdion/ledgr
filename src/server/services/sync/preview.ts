@@ -117,10 +117,8 @@ export async function computeSyncPreview(
 
   // -- Budget item matching --
   // Build a flat list of non-hidden API categories with their budgeted/activity/balance
-  const { apiCats, normalize } = previewApiCategories(
-    monthCache,
-    categoryGroups,
-  );
+  const categories = previewApiCategories(monthCache, categoryGroups);
+  const { apiCats } = categories;
 
   // Get budget items for linked profile (or fall back to active profile)
   const target = resolveSyncTarget(conn, allProfiles);
@@ -166,17 +164,15 @@ export async function computeSyncPreview(
 
   const { usedApiIds, budgetMatches } = matchBudgetItems(
     budgetItemRows,
-    apiCats,
+    categories,
     { index: target.column, of: columns },
-    normalize,
   );
 
   // -- Savings goal matching --
   const { savingsMatches, unmatchedApi, skippedApi } = matchSavingsGoals(
     savingsGoalRowsWithLinks,
-    apiCats,
+    categories,
     usedApiIds,
-    normalize,
     conn,
   );
 
@@ -343,6 +339,7 @@ export async function computeSyncPreview(
         suggested: budgetMatches.filter((m) => m.status === "suggested").length,
         unmatched: budgetMatches.filter((m) => m.status === "unmatched").length,
         orphaned: budgetMatches.filter((m) => m.status === "orphaned").length,
+        hidden: budgetMatches.filter((m) => m.status === "hidden").length,
         apiOnly: unmatchedApi.length,
       },
     },
@@ -355,6 +352,7 @@ export async function computeSyncPreview(
         unmatched: savingsMatches.filter((m) => m.status === "unmatched")
           .length,
         orphaned: savingsMatches.filter((m) => m.status === "orphaned").length,
+        hidden: savingsMatches.filter((m) => m.status === "hidden").length,
       },
     },
   } as const;

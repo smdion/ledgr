@@ -7,13 +7,14 @@
  */
 import React from "react";
 import { formatCurrency } from "@/lib/utils/format";
-import type {
-  ApiCategoryOption,
-  PreviewData,
-  Service,
+import {
+  takesNewLink,
+  type ApiCategoryOption,
+  type PreviewData,
+  type Service,
 } from "../integrations-types";
 import { Badge } from "@/components/ui/badge";
-import { StatusBadge } from "../integrations-status-badge";
+import { StatusBadge, StoredLinkNote } from "../integrations-status-badge";
 import { ApiCategorySelect } from "../integrations-api-category-select";
 import type { IntegrationSavingsMutations } from "./use-integration-savings-mutations";
 import {
@@ -116,6 +117,13 @@ export function SavingsSection({
               tone="red"
             />
           )}
+          {savings.summary.hidden > 0 && (
+            <SectionSummaryBadge
+              value={savings.summary.hidden}
+              label="hidden"
+              tone="faint"
+            />
+          )}
         </SectionSummaryRow>
       </summary>
       <div className="space-y-2 px-3 pb-3">
@@ -214,16 +222,13 @@ export function SavingsSection({
                   </>
                 )}
 
-                {(m.status === "unmatched" || m.status === "orphaned") && (
+                {takesNewLink(m.status) && (
                   <div className="flex-1">
-                    {m.status === "orphaned" && m.apiCategoryName && (
-                      <span
-                        className="text-caption mr-1 text-red-600 italic"
-                        title={`Was linked to "${m.apiCategoryName}" (id ${m.apiCategoryId}), which no longer exists in ${allApiCats.length > 0 ? "the connected budget" : "the API"}`}
-                      >
-                        was &ldquo;{m.apiCategoryName}&rdquo; —
-                      </span>
-                    )}
+                    <StoredLinkNote
+                      status={m.status}
+                      name={m.apiCategoryName}
+                      categoryId={m.apiCategoryId}
+                    />
                     <ApiCategorySelect
                       value={savingsOverrides[m.goalId] ?? ""}
                       options={allApiCats}
