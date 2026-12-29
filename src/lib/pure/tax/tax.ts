@@ -34,9 +34,8 @@ type HouseholdTaxInput = {
   /** Liability brackets (non-2(c)) with the filing status's standard deduction. */
   taxBrackets: TaxBracketInput;
   /** The filing status's Additional Medicare LIABILITY threshold
-   *  (`fica_medicare_surtax_liability_<status>`). null when the tax data
-   *  lacks the row — the withholding threshold is used, with a warning. */
-  medicareLiabilityThreshold: number | null;
+   *  (`fica_medicare_surtax_liability_<status>`). */
+  medicareLiabilityThreshold: number;
   /** The year's §63(f) add-on and senior deduction terms, how many on the
    *  return are 65+, and the tax year. */
   ageDeductions: {
@@ -126,13 +125,7 @@ export function calculateHouseholdTax(
   // ── Medicare: per person, no cap; Additional Medicare on the household ──
   const medicareWages = sumBy(people, (p) => Math.max(0, p.ficaWages));
   const withholdingThreshold = taxBrackets.medicareAdditionalThreshold;
-  const liabilityThreshold =
-    input.medicareLiabilityThreshold ?? withholdingThreshold;
-  if (input.medicareLiabilityThreshold === null) {
-    warnings.push(
-      `Your tax data has no Additional Medicare liability threshold for this filing status, so the ${formatCurrency(withholdingThreshold, 0)} withholding threshold is used.`,
-    );
-  }
+  const liabilityThreshold = input.medicareLiabilityThreshold;
   const additionalMedicare = roundToCents(
     additionalMedicareOwed(
       {

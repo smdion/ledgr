@@ -52,7 +52,17 @@ export function capsFromBaseLimits(legacy: {
         ? null
         : new Date().getFullYear() - legacy.currentAge,
     );
-  const limits: Record<string, number> = {};
+  // What these fixtures don't name, at a figure that keeps it out of theirs: no 415(c) limit
+  // reached, and no Traditional IRA money deducted by someone with a plan at work.
+  const limits: Record<string, number> = {
+    "401k_total_additions_limit": 1_000_000_000,
+    ira_deduction_phaseout_start_single: 0,
+    ira_deduction_phaseout_end_single: 0,
+    ira_deduction_phaseout_start_mfj: 0,
+    ira_deduction_phaseout_end_mfj: 0,
+    roth_ira_phaseout_start_mfj: 0,
+    roth_ira_phaseout_end_mfj: 0,
+  };
   for (const [group, keys] of Object.entries(KEYS)) {
     for (const k of keys.base) limits[k] = legacy.baseLimits[group] ?? 0;
     if (keys.catchup) limits[keys.catchup] = legacy.catchupLimits?.[group] ?? 0;

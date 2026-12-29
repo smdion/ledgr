@@ -29,9 +29,6 @@ describe("Reset to default puts each table's shipped figures back", () => {
       const shipped = row.brackets;
       await caller.settings.taxBrackets.update({
         id: row.id,
-        taxYear: 2026,
-        filingStatus: "Single",
-        w4Checkbox: false,
         brackets: [{ threshold: 0, baseWithholding: 0, rate: 0.5 }],
       });
       expect(await find()).toMatchObject({ origin: "user" });
@@ -52,8 +49,6 @@ describe("Reset to default puts each table's shipped figures back", () => {
       const shipped = row.brackets;
       await caller.settings.ltcgBrackets.update({
         id: row.id,
-        taxYear: 2026,
-        filingStatus: "Single",
         brackets: [{ threshold: null, rate: 0.5 }],
       });
       expect(await find()).toMatchObject({ origin: "user" });
@@ -74,8 +69,6 @@ describe("Reset to default puts each table's shipped figures back", () => {
       const shipped = row.brackets;
       await caller.settings.irmaaBrackets.update({
         id: row.id,
-        taxYear: 2026,
-        filingStatus: "Single",
         brackets: [{ magiThreshold: 0, annualSurcharge: 1 }],
       });
       expect(await find()).toMatchObject({ origin: "user" });

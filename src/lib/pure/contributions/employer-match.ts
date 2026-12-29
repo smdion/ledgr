@@ -16,6 +16,7 @@ import {
 } from "@/lib/config/account-types";
 import type { EmployerMoneyKind } from "@/lib/config/account-types.types";
 import { rowTakesFromBonusCheck } from "@/lib/pure/paycheck/bonus";
+import { requireLimit } from "@/lib/pure/tax/tax-limits";
 import { applyCeiling, storedCeiling } from "@/lib/utils/ceiling";
 import { percentFromRate } from "@/lib/utils/match-rate";
 import { safeDivide, sumBy } from "@/lib/utils/math";
@@ -79,7 +80,7 @@ export function computeEmployerMatch(
 }
 
 /** The pay a plan counts for its match: min(pay, the year's IRC 401(a)(17) limit) where the
- *  account type has one; all of pay where it has none or the year's limits don't key it. */
+ *  account type has one; all of pay where it has none. */
 export function planCompensation(
   accountType: string,
   pay: number,
@@ -88,8 +89,7 @@ export function planCompensation(
   const category = categoriesWithIrsLimit().find((c) => c === accountType);
   const key =
     category && getAccountTypeConfig(category).irsLimitKeys?.compensationLimit;
-  const limit = key ? limits[key] : undefined;
-  return limit === undefined ? pay : Math.min(pay, limit);
+  return key ? Math.min(pay, requireLimit(limits, key)) : pay;
 }
 
 const isPercentOfPay = (row: Pick<GroupableMatchRow, "contributionMethod">) =>

@@ -4,6 +4,7 @@ import { describe, it, expect } from "vitest";
 import type { ContributionRow } from "@/lib/pure/contributions/contribution-rows";
 import { rowAmountsOverChecks } from "@/lib/pure/contributions/this-year-amounts";
 import { rowYearMoney } from "@/lib/pure/contributions/year-money";
+import { shippedLimits } from "../../helpers/tax-data";
 
 const row = (over: Partial<ContributionRow> & { id: number }) =>
   ({
@@ -65,7 +66,7 @@ const ctx = {
       share: 0.5,
     },
   ],
-  limits: {},
+  limits: shippedLimits(),
 };
 const money = (factorOf: (id: number) => number) =>
   rowYearMoney(

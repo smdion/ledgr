@@ -1,23 +1,17 @@
 "use client";
 
 /**
- * Year + filing-status bracket editor shared by the IRMAA and LTCG settings tabs. Owns the year
- * picker, copy-from-year, empty state, delete confirmation and card/table shell; consumers supply
- * columns, default brackets and CRUD callbacks (so this stays tRPC-agnostic).
+ * One year's bracket tables by filing status, shared by the IRMAA and LTCG settings tabs. Owns the
+ * empty state and the card/table shell; consumers supply the columns and the save callbacks.
  */
-import { useState } from "react";
-import { AddYearPanel, DeleteYearConfirm } from "./tax-year-actions";
+import { AddYearPanel } from "./tax-year-actions";
 import { Card } from "@/components/ui/card";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { TextAction } from "@/components/ui/text-action";
 import { SettingsQueryBoundary, queryPending } from "./settings-query-boundary";
 import type { BoundaryQuery } from "@/components/ui/query-boundary";
-import {
-  TAX_TABLE_ROWS,
-  filingTable,
-  type FilingStatusKey,
-} from "@/lib/config/filing-status";
+import { TAX_TABLE_ROWS, filingTable } from "@/lib/config/filing-status";
 import { FILING_STATUS_LABELS } from "@/lib/config/display-labels";
 
 export type BracketRow<TEntry> = {
@@ -76,22 +70,15 @@ export function numericCell<TEntry>(opts: {
 
 type Props<TEntry> = {
   title: string;
-  /** Short name used in confirmation copy: "Delete all {year} {noun} brackets?" */
+  /** Short name for the empty state: "No {noun} brackets configured for {year}." */
   noun: string;
   year: number;
   admin: boolean;
   query: BoundaryQuery;
   rows: BracketRow<TEntry>[];
   columns: BracketColumn<TEntry>[];
-  defaultBrackets: TEntry[];
   entryKey: (entry: TEntry, index: number) => React.Key;
   onUpdateRow: (rowId: number, brackets: TEntry[]) => void;
-  onCreateRow: (
-    taxYear: number,
-    filingStatus: FilingStatusKey,
-    brackets: TEntry[],
-  ) => Promise<unknown>;
-  onDeleteRow: (rowId: number) => Promise<unknown>;
   /** Put a shipped table the household changed back to the shipped one. */
   onResetRow: (rowId: number) => Promise<unknown>;
   intro?: React.ReactNode;
@@ -106,54 +93,15 @@ export function BracketTableEditor<TEntry>({
   query,
   rows,
   columns,
-  defaultBrackets,
   entryKey,
   onUpdateRow,
-  onCreateRow,
-  onDeleteRow,
   onResetRow,
   intro,
   sourceNote,
 }: Props<TEntry>) {
-  const [copyFrom, setCopyFrom] = useState<number | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
-
   if (queryPending(query)) return <SettingsQueryBoundary query={query} />;
 
-  const years = Array.from(new Set(rows.map((r) => r.taxYear))).sort(
-    (a, b) => b - a,
-  );
   const yearData = rows.filter((r) => r.taxYear === year);
-  // A year Ledgr ships can't be deleted (it would come back on restart).
-  const yearShipped = yearData.some((r) => r.shipped);
-  // A new year starts from a real one when there is one: an empty
-  // placeholder would quietly price every figure at 0 until edited.
-  const effectiveCopyFrom = copyFrom ?? years[0] ?? null;
-
-  const handleAddYear = async () => {
-    if (years.includes(year)) return;
-    if (effectiveCopyFrom) {
-      for (const row of rows.filter((r) => r.taxYear === effectiveCopyFrom)) {
-        await onCreateRow(
-          year,
-          row.filingStatus as FilingStatusKey,
-          row.brackets,
-        );
-      }
-    } else {
-      for (const fs of TAX_TABLE_ROWS) {
-        await onCreateRow(year, fs, defaultBrackets);
-      }
-    }
-    setCopyFrom(null);
-  };
-
-  const handleDeleteYear = async () => {
-    for (const row of rows.filter((r) => r.taxYear === year)) {
-      await onDeleteRow(row.id);
-    }
-    setConfirmDelete(null);
-  };
 
   if (yearData.length === 0) {
     return (
@@ -166,10 +114,6 @@ export function BracketTableEditor<TEntry>({
           }
           admin={admin}
           year={year}
-          years={years}
-          copyFrom={effectiveCopyFrom}
-          onCopyFromChange={setCopyFrom}
-          onAdd={handleAddYear}
         />
       </Card>
     );
@@ -178,18 +122,6 @@ export function BracketTableEditor<TEntry>({
   return (
     <Card title={title} titleAs="h2">
       {intro && <div className="text-muted mb-4 text-xs">{intro}</div>}
-
-      {confirmDelete === year && (
-        <DeleteYearConfirm
-          message={
-            <>
-              Delete all {year} {noun} brackets? This cannot be undone.
-            </>
-          }
-          onDelete={handleDeleteYear}
-          onCancel={() => setConfirmDelete(null)}
-        />
-      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {TAX_TABLE_ROWS.map((status) => {
@@ -261,17 +193,7 @@ export function BracketTableEditor<TEntry>({
         })}
       </div>
 
-      <div className="mt-4 flex items-center justify-between">
-        <p className="text-faint text-xs">{sourceNote}</p>
-        {admin &&
-          years.length > 1 &&
-          !yearShipped &&
-          confirmDelete !== year && (
-            <TextAction tone="danger" onClick={() => setConfirmDelete(year)}>
-              Delete {year}
-            </TextAction>
-          )}
-      </div>
+      <p className="text-faint mt-4 text-xs">{sourceNote}</p>
     </Card>
   );
 }

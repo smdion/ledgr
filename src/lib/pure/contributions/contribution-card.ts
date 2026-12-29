@@ -39,7 +39,6 @@ export function contributionCard(
     capMessages: [...new Set(limitRows.map(capMessage))].filter(
       (m) => m !== null,
     ),
-    isLimitMissing: caps.some((cap) => cap.reason === "no-limit-data"),
     employeeContrib,
     employerMatch,
     // Never less than what is received.

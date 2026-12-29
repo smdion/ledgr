@@ -146,7 +146,7 @@ type LimitAccount = {
   categoryKey: string;
   accountType: string;
   parentCategory: string; // the account's own (Retirement / Portfolio)
-  limit: number | null; // null: the year's tax data lacks it
+  limit: number;
   householdLimit?: number; // a joint account's: its limit group's household limit
   employeeContrib: number;
   totalContrib: number;
@@ -206,10 +206,8 @@ export function milestoneLimits(
     const existing = rows.get(key);
     if (existing) {
       existing.contributed += contributed;
-      // One missing limit leaves the row's missing; else a joint account (added last) brings the household's.
-      if (limit === null || existing.limit === null) existing.limit = null;
-      else if (joint.includes(a) || limit > existing.limit)
-        existing.limit = limit;
+      // A joint account (added last) brings the household's.
+      if (joint.includes(a) || limit > existing.limit) existing.limit = limit;
       existing.retirement ||= retirement;
       existing.payroll = existing.payroll ?? route(a);
     } else {

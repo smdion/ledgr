@@ -327,20 +327,19 @@ export function ContributionSnapshot() {
                                 : " does not count toward IRS limit"}
                             </p>
                           )}
-                          {at.limit !== null &&
-                            at.views[viewMode].fundingPct >
-                              OVER_LIMIT_THRESHOLD && (
-                              <p className="text-caption mt-0.5 text-red-600">
-                                Over by{" "}
-                                {formatCurrency(
-                                  (at.views[viewMode].fundingPct - 1) *
-                                    at.limit *
-                                    mult,
-                                )}
-                                {periodSuffix} — reduce to avoid excess
-                                contribution
-                              </p>
-                            )}
+                          {at.views[viewMode].fundingPct >
+                            OVER_LIMIT_THRESHOLD && (
+                            <p className="text-caption mt-0.5 text-red-600">
+                              Over by{" "}
+                              {formatCurrency(
+                                (at.views[viewMode].fundingPct - 1) *
+                                  at.limit *
+                                  mult,
+                              )}
+                              {periodSuffix} — reduce to avoid excess
+                              contribution
+                            </p>
+                          )}
                           <ToMaxNote
                             metrics={at.views[viewMode]}
                             blended={viewMode === "blended"}

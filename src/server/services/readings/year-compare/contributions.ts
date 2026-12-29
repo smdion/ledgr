@@ -58,7 +58,9 @@ function readYears(
       categories: untyped.has(row.year)
         ? []
         : annualRows.filter((r) => r.year === row.year),
-      limits: limitsOf({ contributionLimits }, row.year),
+      limits: contributionLimits.some((r) => r.taxYear === row.year)
+        ? limitsOf({ contributionLimits }, row.year)
+        : null,
     };
   return { earlier: read(years.earlier), later: read(years.later) };
 }

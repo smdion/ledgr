@@ -13,6 +13,7 @@ const limits = {
   "401k_employee_limit": 20000,
   "401k_catchup_limit": 7000,
   "401k_super_catchup_limit": 10000,
+  "401k_total_additions_limit": 72_000,
   ira_limit: 6000,
   ira_catchup_limit: 1000,
   hsa_individual_limit: 4000,
@@ -349,11 +350,11 @@ describe("capContributionsByLimitGroup — IRA compensation bound", () => {
 });
 
 describe("capContributionsByLimitGroup — not capped", () => {
-  it("flags a year without the limit", () => {
+  it("a year without the limit stops, never uncapped", () => {
     const r = row({ personId: 1, accountType: "401k", employeeAnnual: 99000 });
     const { "401k_employee_limit": _, ...noLimit } = limits;
-    expect(cap([r], [person(1, 40)], "Single", noLimit).get(r.id)!.reason).toBe(
-      "no-limit-data",
+    expect(() => cap([r], [person(1, 40)], "Single", noLimit)).toThrow(
+      "401k_employee_limit",
     );
   });
 

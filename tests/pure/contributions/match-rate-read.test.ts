@@ -11,6 +11,7 @@ import {
   type GroupableMatchRow,
 } from "@/lib/pure/contributions/employer-match";
 import { parseEmployerMatch } from "@/lib/pure/contributions/contribution-amount";
+import { shippedLimits } from "../../helpers/tax-data";
 import {
   entryMatchFigure,
   formatEmployerMatch,
@@ -133,19 +134,21 @@ describe("computeGroupedEmployerMatch", () => {
           employerMatchRate: storedMatchRate("0.5"),
         }),
       ],
-      {},
+      shippedLimits(),
     );
     expect(m.get(1)!.matchAnnual).toBe(3000);
   });
   it("reads the whole percent when none is", () => {
     expect(
-      computeGroupedEmployerMatch([row({ employerMatchRate: null })], {}).get(
-        1,
-      )!.matchAnnual,
+      computeGroupedEmployerMatch(
+        [row({ employerMatchRate: null })],
+        shippedLimits(),
+      ).get(1)!.matchAnnual,
     ).toBe(3000);
-    expect(computeGroupedEmployerMatch([row({})], {}).get(1)!.matchAnnual).toBe(
-      3000,
-    );
+    expect(
+      computeGroupedEmployerMatch([row({})], shippedLimits()).get(1)!
+        .matchAnnual,
+    ).toBe(3000);
   });
 });
 

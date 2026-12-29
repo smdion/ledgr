@@ -116,11 +116,6 @@ describe("answer key: a working year's IRA money comes off the income its draw i
       excess: 37_045.65,
     });
   });
-
-  // No range in the tax data: nothing is deducted, so wages stay 114,000, as in IRA-1.
-  it("engine/IRA-3 [TAX-33] a plan at work and no range stored, none deducted: 36,245.65 reinvested", () => {
-    cents(working([iraSpec(1), planSpec]), { excess: 36_245.65 });
-  });
 });
 
 describe("answer key: the year the household retires", () => {

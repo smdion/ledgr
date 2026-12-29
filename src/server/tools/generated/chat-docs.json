@@ -221,7 +221,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "6 test cases worked out by hand pass.",
-        "gaps": "The projection resolves its newest year and each stored year from the as-of year up to it (TAX-23). A stored year missing a table is kept with its own limits. It reads that table from the newest stored year at or before it that has it complete, else the oldest, as the paycheck does. With no complete copy of a table in any stored year, the projection stops with a \"Tax data is missing\" error. The paycheck reads a picked year's tables (none stored: shown empty), else the as-of year's, else the newest stored year before it, else the oldest (PAY-06). A year picked on the Paycheck page is a Paycheck and Taxes what-if: Budget, Savings and Household Income read the as-of year. Paycheck counts the jobs that ended in the as-of year, as the Projection's year 0 does; a stand-in or picked year's tables never change which jobs count, except that a person with no current job counts a picked year's ended jobs. Ages (catch-up, HSA 55+, the 65+ deductions, the Roth IRA catch-up) read the year being priced: the picked year, else the as-of year. So does the senior deduction's last year; a stand-in year lends only its tables. A paycheck year with limits but not every status's withholding tables reads the newest complete year's at or before it, else the oldest, with a note"
+        "gaps": "A tax year is saved whole: a save that would leave it without a limit or a table is refused, naming the figure. The projection resolves its newest year and each stored year from the as-of year up to it (TAX-23). A stored year missing a table (one added by hand in an earlier version) is kept with its own limits. It reads that table from the newest stored year at or before it that has it complete, else the oldest, as the paycheck does. With no complete copy of a table in any stored year, the projection stops with a \"Tax data is missing\" error. The paycheck reads a picked year's tables (none stored: shown empty), else the as-of year's, else the newest stored year before it, else the oldest (PAY-06). A year picked on the Paycheck page is a Paycheck and Taxes what-if: Budget, Savings and Household Income read the as-of year. Paycheck counts the jobs that ended in the as-of year, as the Projection's year 0 does; a stand-in or picked year's tables never change which jobs count, except that a person with no current job counts a picked year's ended jobs. Ages (catch-up, HSA 55+, the 65+ deductions, the Roth IRA catch-up) read the year being priced: the picked year, else the as-of year. So does the senior deduction's last year; a stand-in year lends only its tables. A paycheck year with limits but not every status's withholding tables reads the newest complete year's at or before it, else the oldest, with a note"
       },
       {
         "id": "TAX-25",
@@ -230,7 +230,7 @@
         "authority": "Ledgr's own rule (assembly of TAX-03, TAX-21, TAX-24)",
         "status": "Ledgr's own rule",
         "tests": "6 test cases worked out by hand pass.",
-        "gaps": "Each stored year before the newest carries its own tables and deductions. A deduction such a year's data lacks reads the next newer stored year's figure, with a warning naming the year and key. That figure grows from the earlier year, so where that year's figures cover more than one year (no data is stored for the year after it) it runs ahead of the newer year's figure. A stored year missing a table is still read: it borrows that table as TAX-24 says. With no complete copy of a table in any stored year, the projection stops with a \"Tax data is missing\" error. The flat fallback rates are estimated on the newest year only. A save takes a tax multiplier from 0 to 3. A stored one outside that range reads at the nearer end, with a note"
+        "gaps": "Each stored year before the newest carries its own tables and deductions. A stored year missing a table is still read: it borrows that table as TAX-24 says. With no complete copy of a table in any stored year, the projection stops with a \"Tax data is missing\" error. The flat fallback rates are estimated on the newest year only. A save takes a tax multiplier from 0 to 3. A stored one outside that range reads at the nearer end, with a note"
       },
       {
         "id": "TAX-26",
@@ -292,7 +292,7 @@
         "computes": "Traditional IRA deduction: the year's Traditional IRA money, each person's limit reduced by income when they or their spouse have a plan at work",
         "authority": "IRC § 219(a), (b), (c), (g); Pub 590-A (2025) Worksheets 1-1 and 1-2; Notice 2024-80, Notice 2025-67, Notice 2026-66",
         "status": "Verified",
-        "tests": "35 test cases worked out by hand pass.",
+        "tests": "34 test cases worked out by hand pass.",
         "gaps": "A person counts as having a plan at work when money goes into a 401(k) or 403(b) of theirs this year, so someone covered only by a pension, or by a plan not entered in Ledgr, deducts too much. The income is wages only, so a year with other income can deduct too much. The part that can't be deducted isn't kept as after-tax money in the IRA. In the Projection, someone who retired earlier this year deducts nothing for what they put in before"
       },
       {
@@ -613,7 +613,7 @@
       {
         "id": "LIM-01",
         "section": "Limits",
-        "computes": "Base IRS limit for an account type and year; for the caps, 415(c), the payroll FICA cap and prior-year room, a limit row the year lacks (the base or the age's catch-up) leaves the limit absent, never $0",
+        "computes": "Base IRS limit for an account type and year, with the age's catch-up",
         "authority": "IRC § 402(g); Notice 2024-80 (2025), Notice 2025-67 (2026), Notice 2026-66 (2027)",
         "status": "Verified",
         "tests": "2 test cases worked out by hand pass.",
@@ -3404,7 +3404,7 @@
       "heading": "Tested against outside sources",
       "text": [
         "- 97 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 90 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 699 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
+        "- 90 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 698 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },

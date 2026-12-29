@@ -97,6 +97,7 @@ describe("the migrator bundle", () => {
         "src/lib/utils/match-rate.ts",
         "src/lib/utils/date.ts",
         "src/lib/utils/math.ts",
+        "src/lib/pure/tax/stored-year.ts",
         "src/lib/pure/tax/withholding-tables.ts",
         "src/lib/utils/clock.ts",
         "src/lib/utils/time-zone.ts",

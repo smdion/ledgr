@@ -4,10 +4,7 @@
  */
 import { estimateEffectiveTaxRate } from "@/lib/pure/engine";
 import { getLtcgRate, ltcgStackBase } from "@/lib/pure/tax/ltcg";
-import {
-  returnDeductionKeys,
-  returnDeductionTerms,
-} from "@/lib/pure/tax/return-deductions";
+import { returnDeductionTerms } from "@/lib/pure/tax/return-deductions";
 import { toNumber } from "@/lib/utils/numbers";
 import {
   DEFAULT_ROTH_BRACKET_TARGET,
@@ -54,14 +51,6 @@ type DistributionTaxRateInput = TaxYearInput & {
   annualExpensesVal: number;
 };
 
-/** The limit keys `yearTables` requires of a stored year. */
-export function yearTableLimitKeys(
-  filingStatus: DistributionTaxRateInput["filingStatus"],
-): string[] {
-  const deduction = returnDeductionKeys(filingStatus);
-  return deduction ? [deduction.basic, deduction.addOn] : [];
-}
-
 /** One tax year's tables and deductions, each table with the year it came from. */
 function yearTables(
   {
@@ -78,15 +67,15 @@ function yearTables(
   // (return-deductions.ts).
   const deductionTerms = returnDeductionTerms(limitsMap, filingStatus);
   return {
-    taxBrackets: bracketData.length > 0 ? bracketData : undefined,
+    taxBrackets: bracketData,
     ltcgBrackets: ltcgBracketData,
     irmaaBrackets: irmaaBracketData,
     // Each table's own year (taxTableYears grows each from it).
     taxBracketsYear: sectionYears.withholding,
     ltcgBracketsYear: sectionYears.ltcg,
     irmaaBracketsYear: sectionYears.irmaa,
-    // Paired with `ltcgStackBase` (tax/ltcg.ts): LTCG lookups need taxable income. From
-    // `contribution_limits`; undefined when not seeded, and the LTCG helper subtracts 0.
+    // Paired with `ltcgStackBase` (tax/ltcg.ts): LTCG lookups need taxable income. Undefined
+    // with no filing status, and the LTCG helper subtracts 0.
     standardDeduction: deductionTerms.basic,
     additionalStdDeduction65PerSenior: deductionTerms.addOnPerCondition,
     obbbaSeniorDeductionPerPerson: deductionTerms.senior.perPerson,
@@ -111,7 +100,7 @@ export function buildDistributionTaxRates({
 }: DistributionTaxRateInput) {
   const { limitsMap, bracketData, ltcgBracketData } = newest;
   // Flat distribution tax rates from the active profile's settings row (estimated from brackets
-  // below when seeded). Null means unset and reads as 0, which is not a household choosing 0%.
+  // below). Null means unset and reads as 0, which is not a household choosing 0%.
   const dbTraditionalRate =
     settings.distributionTaxRateTraditional != null
       ? toNumber(settings.distributionTaxRateTraditional)
@@ -122,52 +111,45 @@ export function buildDistributionTaxRates({
       : 0;
   const taxMult = readTaxMultiplier(settings.taxMultiplier).multiplier;
 
-  let effectiveTraditionalRate = dbTraditionalRate;
-  let effectiveBrokerageRate = dbBrokerageRate;
-
   // The newest year's basic deduction feeds the fallback-rate estimate.
   const standardDeductionForFilingStatus = returnDeductionTerms(
     limitsMap,
     filingStatus,
   ).basic;
 
-  if (bracketData.length > 0) {
-    // Estimate effective income tax rate at retirement income level.
-    // Use decumulation budget when set (it's the actual retirement spending level);
-    // fall back to accumulation budget otherwise.
-    const retirementIncome =
-      decumulationExpenses !== accumulationExpenses
-        ? decumulationExpenses
-        : annualExpensesVal;
-    // The flat filing-status deduction, not the 65+ figure: a single fallback rate used only
-    // without seeded brackets; per-year §63(f) is applied in decumulation-year.ts.
-    const estimatedRate = estimateEffectiveTaxRate(
-      retirementIncome,
-      bracketData,
-      taxMult,
-      standardDeductionForFilingStatus,
-    );
-    // Only override if we get a meaningful estimate (bracket data is valid)
-    if (estimatedRate > 0) {
-      effectiveTraditionalRate = estimatedRate;
-    }
-    // The LTCG rate at retirement spending less the filing status's basic standard deduction,
-    // scaled and capped as the ordinary estimate is. Only a plan without a filing status prices
-    // gains at it; a year with one prices them with scheduleDGainsTax.
-    const taxable = ltcgStackBase(
-      retirementIncome,
-      standardDeductionForFilingStatus,
-    ).ordinaryTaxable;
-    effectiveBrokerageRate = filingStatus
-      ? Math.min(
-          getLtcgRate(taxable, filingStatus, ltcgBracketData) * taxMult,
-          MAX_EFFECTIVE_TAX_RATE,
-        )
-      : dbBrokerageRate;
-  }
+  // Estimate effective income tax rate at retirement income level.
+  // Use decumulation budget when set (it's the actual retirement spending level);
+  // fall back to accumulation budget otherwise.
+  const retirementIncome =
+    decumulationExpenses !== accumulationExpenses
+      ? decumulationExpenses
+      : annualExpensesVal;
+  // The flat filing-status deduction, not the 65+ figure: per-year §63(f) is applied in
+  // decumulation-year.ts.
+  const estimatedRate = estimateEffectiveTaxRate(
+    retirementIncome,
+    bracketData,
+    taxMult,
+    standardDeductionForFilingStatus,
+  );
+  // The LTCG rate at retirement spending less the filing status's basic standard deduction,
+  // scaled and capped as the ordinary estimate is. Only a plan without a filing status prices
+  // gains at it; a year with one prices them with scheduleDGainsTax.
+  const taxable = ltcgStackBase(
+    retirementIncome,
+    standardDeductionForFilingStatus,
+  ).ordinaryTaxable;
+  const effectiveBrokerageRate = filingStatus
+    ? Math.min(
+        getLtcgRate(taxable, filingStatus, ltcgBracketData) * taxMult,
+        MAX_EFFECTIVE_TAX_RATE,
+      )
+    : dbBrokerageRate;
 
   return {
-    traditionalFallbackRate: effectiveTraditionalRate,
+    // An estimate of 0 (no taxable income) leaves the profile's own rate.
+    traditionalFallbackRate:
+      estimatedRate > 0 ? estimatedRate : dbTraditionalRate,
     roth:
       settings.distributionTaxRateRoth != null
         ? toNumber(settings.distributionTaxRateRoth)

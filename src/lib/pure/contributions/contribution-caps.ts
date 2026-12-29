@@ -1,6 +1,6 @@
 /** IRS-limit caps on this tax year's contributions, per person per limit group (config-driven):
  *  only employee money is cut, one factor across a person's rows; IRAs also cap at compensation.
- *  Unknown age, HSA coverage or owner get bounded room, flagged; no limit row: flagged, uncapped. */
+ *  Unknown age, HSA coverage or owner get bounded room, flagged. */
 import {
   getAccountTypeConfig,
   getLimitGroup,
@@ -10,8 +10,10 @@ import { LIMIT_NOT_SIZED } from "@/lib/config/display-labels/irs-limit-notes";
 import { returnSpouses } from "@/lib/config/filing-status";
 import {
   irsLimitBaseKey,
-  irsLimitOrNull,
+  largestCatchup,
+  resolveIrsLimit,
 } from "@/lib/pure/contributions/irs-limits";
+import { requireLimit } from "@/lib/pure/tax/tax-limits";
 import {
   compensationOf,
   holdIraRowsToCompensation,
@@ -44,9 +46,7 @@ type CapReason =
   | "no-coverage"
   /** A joint row: its account is held to the most room any one owner has
    *  left after their own rows (joint-caps.ts); needs an owner. */
-  | "no-owner"
-  /** Not capped: the year's tax data lacks the limit. */
-  | "no-limit-data";
+  | "no-owner";
 
 export type CappedContribution = {
   /** The row's limit group; null when its type has no IRS limit. */
@@ -69,7 +69,7 @@ export type CappedContribution = {
   /** Others' capped money held against this person's limit: the other spouse's under a family HSA
    *  limit both share, past their own catch-up. 0 if no one else shares it, and on a joint row. */
   othersShare: number;
-  /** Why the row was cut, bounded or left uncapped; null = within its limit or no IRS limit. */
+  /** Why the row was cut or bounded; null = within its limit or no IRS limit. */
   reason: CapReason | null;
 };
 
@@ -117,28 +117,21 @@ function capParticipants(
   return new Map(participants.map((p, k) => [p.personId, fs[k]!]));
 }
 
-/** A person's base limit and catch-up on top for a limited type, or why it
- *  can't be sized. Unknown age: the largest catch-up any age gets; unknown
- *  coverage: the base (self-only) limit (the caller flags it). */
+/** A person's base limit and catch-up on top for a limited type. Unknown age: the largest
+ *  catch-up any age gets; unknown coverage: the base (self-only) limit (the caller flags it). */
 function sizeLimit(
   type: string,
   age: number | null,
   cov: string | null,
   limits: Record<string, number>,
-): LimitSize | CapReason {
+): LimitSize {
   const keys = getAccountTypeConfig(type as AccountCategory).irsLimitKeys!;
-  const base = limits[irsLimitBaseKey(keys, cov)];
-  if (base === undefined) return "no-limit-data";
-  if (age === null) {
-    const catchups = [keys.catchup, keys.superCatchup].flatMap((k) =>
-      k ? [limits[k]] : [],
-    );
-    const known = catchups.filter((c) => c !== undefined);
-    if (known.length < catchups.length) return "no-limit-data";
-    return { base, catchup: Math.max(0, ...known) };
-  }
-  const limit = irsLimitOrNull(type, age, cov, limits);
-  return limit === null ? "no-limit-data" : { base, catchup: limit - base };
+  const base = requireLimit(limits, irsLimitBaseKey(keys, cov));
+  const catchup =
+    age === null
+      ? largestCatchup(keys, limits)
+      : resolveIrsLimit(type, age, cov, limits) - base;
+  return { base, catchup };
 }
 
 const ageMap = (ctx: CapContext) =>
@@ -152,7 +145,7 @@ const ageMap = (ctx: CapContext) =>
 type CapResult = {
   byRow: Map<number, CappedContribution>;
   /** Each group's household limit, shared limits counted once (a family HSA's base once plus each
-   *  catch-up). A joint account adds one owner's, at most everyone's. Unsizable people add 0. */
+   *  catch-up). A joint account adds one owner's, at most everyone's. */
   groupLimits: Map<string, number>;
 };
 
@@ -229,7 +222,7 @@ export function capContributionsByLimitGroup(
     const participant = (
       pid: number,
       index: number[],
-      size?: LimitSize,
+      size: LimitSize,
       family = false,
     ) => participantOf(pid, rows, index, kept, employerOf, size, family);
     /** Each person's money in the group once held: employee and employer, money already in too. */
@@ -262,26 +255,18 @@ export function capContributionsByLimitGroup(
     const sized = [...byPerson]
       .filter(([pid]) => inPool(pid))
       .map(([pid, idx]) => ({ pid, idx, size: sizeFor(pid) }));
-    const unsized = sized.find((s) => typeof s.size === "string");
-    if (unsized) {
-      sized.forEach((s) => flag(s.idx, unsized.size as CapReason));
-    } else if (sized.length > 0) {
-      const sizes = sized.map((s) => s.size as LimitSize);
-      groupLimits.set(group, householdOf(sizes));
+    if (sized.length > 0) {
+      groupLimits.set(group, householdOf(sized.map((s) => s.size)));
       for (const s of sized)
         if (ageOf.get(s.pid) == null) flag(s.idx, "no-birth-date");
       apply(
-        sized.map((s, k) => participant(s.pid, s.idx, sizes[k], true)),
-        sizes[0]!.base,
+        sized.map((s) => participant(s.pid, s.idx, s.size, true)),
+        sized[0]!.size.base,
       );
     }
     for (const [pid, index] of byPerson) {
       if (inPool(pid)) continue;
       const size = sizeFor(pid);
-      if (typeof size === "string") {
-        flag(index, size);
-        continue;
-      }
       if (ageOf.get(pid) == null) flag(index, "no-birth-date");
       if (coverageMatters && coverage.byPerson.get(pid) == null)
         flag(index, "no-coverage");
@@ -291,20 +276,15 @@ export function capContributionsByLimitGroup(
     }
 
     // Joint rows: each account held to one owner's room after everyone's own rows (flagged to
-    // choose an owner), or not held when the tax data lacks someone's limit. On a shared family
-    // limit they are the spouses': anyone else counts only with HSA rows.
+    // choose an owner). On a shared family limit they are the spouses': anyone else counts only
+    // with HSA rows.
     if (joint.length === 0) continue;
     const counted = ctx.people.filter(
       (p) => !sharedFamily || inPool(p.id) || byPerson.has(p.id),
     );
-    const householdSizes = counted.map((p) =>
-      sizeFor(p.id, coverage.limitFor(p.id) ?? coverage.joint),
-    );
-    const unsizable = householdSizes.find((z) => typeof z === "string");
-    if (unsizable) joint.forEach((i) => (reasonOf[i] = unsizable));
-    if (unsizable || householdSizes.length === 0) continue;
-    const owners = counted.map((p, k) => ({
-      size: householdSizes[k] as LimitSize,
+    if (counted.length === 0) continue;
+    const owners = counted.map((p) => ({
+      size: sizeFor(p.id, coverage.limitFor(p.id) ?? coverage.joint),
       pooled: inPool(p.id),
       money: ownedMoney.get(p.id) ?? 0,
     }));

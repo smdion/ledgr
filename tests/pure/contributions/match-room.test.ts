@@ -20,6 +20,9 @@ const limits = {
   "401k_employee_limit": 20000,
   "401k_catchup_limit": 7000,
   "401k_super_catchup_limit": 10000,
+  // Past any pay here, so neither bounds a match.
+  "401k_compensation_limit": 1_000_000,
+  "401k_total_additions_limit": 1_000_000,
   hsa_individual_limit: 4000,
   hsa_family_limit: 8000,
   hsa_catchup_limit: 1000,
@@ -47,7 +50,7 @@ describe("computeGroupedEmployerMatch — deferralRoomShare", () => {
     ...over,
   });
   const matchOf = (over: Partial<GroupableMatchRow>) =>
-    computeGroupedEmployerMatch([row(over)], {}).get(1)!;
+    computeGroupedEmployerMatch([row(over)], limits).get(1)!;
   const ROOM = 20000 / 300000;
 
   it("a cap past the room: the match available stops at the room", () => {

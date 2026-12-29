@@ -39,12 +39,9 @@ describe("withholdingContinuityBreaks", () => {
 });
 
 describe("withContinuityWarning", () => {
+  const table = { filingStatus: "Single" as W4FilingStatus, w4Checkbox: true };
   const saved = (brackets: typeof rows) =>
-    withContinuityWarning({
-      filingStatus: "Single" as W4FilingStatus,
-      w4Checkbox: true,
-      brackets,
-    })({ id: 7 });
+    withContinuityWarning({ id: 7, ...table, brackets });
 
   it("adds to the saved row a warning naming the table and its first row that doesn't continue", () => {
     const broken = [
@@ -53,12 +50,19 @@ describe("withContinuityWarning", () => {
     ];
     expect(saved(broken)).toEqual({
       id: 7,
+      ...table,
+      brackets: broken,
       warning:
         "The Single (multiple jobs) table doesn't continue at $18,325.00: that row's base is $1,100.00, but the row before it reaches $1,192.50 there. It's saved. Check it against IRS Publication 15-T.",
     });
   });
 
   it("adds no warning for a table whose rows continue", () => {
-    expect(saved(rows)).toEqual({ id: 7, warning: null });
+    expect(saved(rows)).toEqual({
+      id: 7,
+      ...table,
+      brackets: rows,
+      warning: null,
+    });
   });
 });

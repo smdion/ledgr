@@ -23,14 +23,14 @@ export type ViewAwareTotals = {
 
 function limitMetrics(
   towardLimit: number,
-  limit: number | null,
+  limit: number,
   salary: number,
 ): {
   fundingPct: number;
   fundingMissing: number;
   pctOfSalaryToMax: number | null;
 } {
-  if (limit === null || limit <= 0)
+  if (limit <= 0)
     return { fundingPct: 0, fundingMissing: 0, pctOfSalaryToMax: null };
   const missing = Math.max(0, limit - towardLimit);
   const pctOfSalaryToMax =
@@ -50,7 +50,7 @@ export function computeViewAwareAccountMetrics(input: {
   projected: { employeeContrib: number; employerMatch: number };
   blended: { employeeContrib: number; employerMatch: number };
   ytdActual: { contributions: number; employerMatch: number } | null;
-  limit: number | null;
+  limit: number;
   salary: number;
   matchCountsTowardLimit: boolean;
 }): Record<ViewMode, AccountViewMetrics> {

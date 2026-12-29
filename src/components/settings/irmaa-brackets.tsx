@@ -1,6 +1,6 @@
 "use client";
 
-/** Settings tab for managing Medicare IRMAA surcharge brackets by tax year and filing status, with inline threshold/surcharge editing and year duplication. */
+/** Settings tab for managing Medicare IRMAA surcharge brackets by tax year and filing status, with inline threshold/surcharge editing. */
 import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { formatCurrency } from "@/lib/utils/format";
@@ -9,7 +9,6 @@ import {
   numericCell,
   type BracketRow,
 } from "./bracket-table-editor";
-import type { FilingStatusKey } from "@/lib/config/filing-status";
 
 /** A tier as listed; its Part B/Part D split goes back with a save (the server keeps it while
  *  the parts still sum to the surcharge). */
@@ -28,13 +27,7 @@ export function IrmaaBracketsSettings({ year }: { year: number }) {
   const updateMutation = trpc.settings.irmaaBrackets.update.useMutation({
     onSuccess: invalidate,
   });
-  const createMutation = trpc.settings.irmaaBrackets.create.useMutation({
-    onSuccess: invalidate,
-  });
   const resetMutation = trpc.settings.irmaaBrackets.resetToShipped.useMutation({
-    onSuccess: () => utils.settings.irmaaBrackets.list.invalidate(),
-  });
-  const deleteMutation = trpc.settings.irmaaBrackets.delete.useMutation({
     onSuccess: invalidate,
   });
 
@@ -48,7 +41,6 @@ export function IrmaaBracketsSettings({ year }: { year: number }) {
       admin={admin}
       query={query}
       rows={rows}
-      defaultBrackets={[{ magiThreshold: 0, annualSurcharge: 0 }]}
       entryKey={(e) => e.magiThreshold}
       intro={
         <>
@@ -87,27 +79,7 @@ export function IrmaaBracketsSettings({ year }: { year: number }) {
           ),
         },
       ]}
-      onUpdateRow={(rowId, brackets) => {
-        const row = rows.find((r) => r.id === rowId);
-        if (!row) return;
-        updateMutation.mutate({
-          id: rowId,
-          taxYear: row.taxYear,
-          filingStatus: row.filingStatus as FilingStatusKey,
-          brackets,
-        });
-      }}
-      onCreateRow={(taxYear, filingStatus, brackets) =>
-        // A copy or an empty placeholder: carried forward until the real
-        // table ships.
-        createMutation.mutateAsync({
-          taxYear,
-          filingStatus,
-          brackets,
-          carried: true,
-        })
-      }
-      onDeleteRow={(id) => deleteMutation.mutateAsync({ id })}
+      onUpdateRow={(id, brackets) => updateMutation.mutate({ id, brackets })}
       onResetRow={(id) => resetMutation.mutateAsync({ id })}
     />
   );

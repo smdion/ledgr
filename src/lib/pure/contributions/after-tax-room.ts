@@ -1,6 +1,7 @@
 /** What each employer's plan can still take as after-tax money this year (the "mega backdoor"). */
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { toNumber } from "@/lib/utils/numbers";
+import { requireLimit } from "@/lib/pure/tax/tax-limits";
 import { additionsKeys, jobPay } from "./annual-additions";
 import type { CapPassRow } from "./cap-pass";
 import type { CapJobPay } from "./this-year-amounts";
@@ -8,7 +9,7 @@ import type { RowYearMoney } from "./year-money";
 import { isHouseholdJointRow, type JobRef, rowPaySchedule } from "./row-pay";
 
 /** Room left, money over, and the limit both are read against: 415(c)'s, at most the year's pay.
- *  All null when the pay or a limit row isn't known. */
+ *  All null when the pay isn't known. */
 type PlanRoom =
   | { room: number; over: number; limit: number }
   | { room: null; over: null; limit: null };
@@ -40,11 +41,9 @@ export function afterTaxRoom(
   limits: Readonly<Record<string, number>>,
 ): PlanRoom {
   const keys = additionsKeys(accountType);
-  const total = keys && limits[keys.totalAdditions];
-  const base = keys && limits[keys.base];
-  if (!total || base === undefined || !pay)
-    return { room: null, over: null, limit: null };
-  const limit = Math.min(total, pay);
+  if (!keys || !pay) return { room: null, over: null, limit: null };
+  const base = requireLimit(limits, keys.base);
+  const limit = Math.min(requireLimit(limits, keys.totalAdditions), pay);
   const entered = afterTax === null ? 0 : afterTax; // the room counts none when none is entered
   const left = roundToCents(
     limit - Math.min(deferrals, base) - employer - entered,

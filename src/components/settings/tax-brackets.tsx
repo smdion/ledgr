@@ -1,8 +1,7 @@
 "use client";
 
-/** Settings tab for managing federal income tax withholding brackets (IRS Pub 15-T) by tax year, filing status, and W-4 checkbox, with inline editing and year duplication. */
-import { useState } from "react";
-import { AddYearPanel, DeleteYearConfirm } from "./tax-year-actions";
+/** Settings tab for managing federal income tax withholding brackets (IRS Pub 15-T) by tax year, filing status, and W-4 checkbox, with inline editing. */
+import { AddYearPanel } from "./tax-year-actions";
 import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { Card } from "@/components/ui/card";
@@ -12,10 +11,7 @@ import { TextAction } from "@/components/ui/text-action";
 import { SettingsQueryBoundary, queryPending } from "./settings-query-boundary";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { rateNumberToStore } from "@/lib/utils/match-rate";
-import {
-  W4_FILING_STATUS_VALUES,
-  type W4FilingStatus,
-} from "@/lib/config/filing-status";
+import { W4_FILING_STATUS_VALUES } from "@/lib/config/filing-status";
 import { FILING_STATUS_LABELS } from "@/lib/config/display-labels";
 import { BracketSaveNotes } from "./bracket-save-notes";
 
@@ -54,31 +50,13 @@ export function TaxBracketsSettings({ year }: { year: number }) {
   const updateMutation = trpc.settings.taxBrackets.update.useMutation({
     onSuccess: () => utils.settings.taxBrackets.invalidate(),
   });
-  const createMutation = trpc.settings.taxBrackets.create.useMutation({
-    onSuccess: () => utils.settings.taxBrackets.invalidate(),
-  });
-  const deleteMutation = trpc.settings.taxBrackets.delete.useMutation({
-    onSuccess: () => utils.settings.taxBrackets.invalidate(),
-  });
   const resetMutation = trpc.settings.taxBrackets.resetToShipped.useMutation({
     onSuccess: () => utils.settings.taxBrackets.invalidate(),
   });
 
-  const [copyFrom, setCopyFrom] = useState<number | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
-
   if (queryPending(query)) return <SettingsQueryBoundary query={query} />;
 
-  // Get unique years, sorted descending (newest first)
-  const years = Array.from(
-    new Set((query.data ?? []).map((tb) => tb.taxYear)),
-  ).sort((a, b) => b - a);
-  const activeYear = year;
-  const yearData = (query.data ?? []).filter((tb) => tb.taxYear === activeYear);
-  const hasYearData = yearData.length > 0;
-  // A year Ledgr ships can't be deleted (it would come back on restart).
-  const yearShipped = yearData.some((tb) => tb.shipped);
-  const effectiveCopyFrom = copyFrom ?? years[0] ?? null;
+  const yearData = (query.data ?? []).filter((tb) => tb.taxYear === year);
 
   const handleBracketUpdate = (
     tbId: number,
@@ -93,72 +71,16 @@ export function TaxBracketsSettings({ year }: { year: number }) {
     const newBrackets = brackets.map((b, i) =>
       i === bracketIndex ? { ...b, [field]: storedValue(field, numValue) } : b,
     );
-
-    const tb = yearData.find((t) => t.id === tbId);
-    if (!tb) return;
-    updateMutation.mutate({
-      id: tbId,
-      taxYear: tb.taxYear,
-      filingStatus: tb.filingStatus as W4FilingStatus,
-      w4Checkbox: tb.w4Checkbox,
-      brackets: newBrackets,
-    });
+    updateMutation.mutate({ id: tbId, brackets: newBrackets });
   };
 
-  const handleAddYear = async () => {
-    if (years.includes(activeYear)) return;
-
-    if (effectiveCopyFrom) {
-      // Copy brackets from source year
-      const sourceData = (query.data ?? []).filter(
-        (tb) => tb.taxYear === effectiveCopyFrom,
-      );
-      for (const tb of sourceData) {
-        await createMutation.mutateAsync({
-          taxYear: activeYear,
-          filingStatus: tb.filingStatus as W4FilingStatus,
-          w4Checkbox: tb.w4Checkbox,
-          brackets: tb.brackets as BracketEntry[],
-          carried: true, // replaced when the real tables ship
-        });
-      }
-    } else {
-      // Create empty brackets for all filing status + checkbox combos
-      for (const fs of W4_FILING_STATUS_VALUES) {
-        for (const checkbox of [false, true]) {
-          await createMutation.mutateAsync({
-            taxYear: activeYear,
-            filingStatus: fs,
-            w4Checkbox: checkbox,
-            brackets: [{ threshold: 0, baseWithholding: 0, rate: 0 }],
-            carried: true, // a placeholder until filled in or shipped
-          });
-        }
-      }
-    }
-
-    setCopyFrom(null);
-  };
-
-  const handleDeleteYear = async (yr: number) => {
-    const toDelete = (query.data ?? []).filter((tb) => tb.taxYear === yr);
-    for (const tb of toDelete) {
-      await deleteMutation.mutateAsync({ id: tb.id });
-    }
-    setConfirmDelete(null);
-  };
-
-  if (!hasYearData) {
+  if (yearData.length === 0) {
     return (
       <Card title="Tax Brackets" titleAs="h2">
         <AddYearPanel
-          message={<>No tax brackets configured for {activeYear}.</>}
+          message={<>No tax brackets configured for {year}.</>}
           admin={admin}
-          year={activeYear}
-          years={years}
-          copyFrom={effectiveCopyFrom}
-          onCopyFromChange={setCopyFrom}
-          onAdd={handleAddYear}
+          year={year}
         />
       </Card>
     );
@@ -166,18 +88,7 @@ export function TaxBracketsSettings({ year }: { year: number }) {
 
   return (
     <Card title="Tax Brackets" titleAs="h2">
-      <BracketSaveNotes saves={[updateMutation, createMutation]} />
-
-      {/* Delete year confirmation */}
-      {confirmDelete === activeYear && (
-        <DeleteYearConfirm
-          message={
-            <>Delete all {activeYear} brackets? This cannot be undone.</>
-          }
-          onDelete={() => handleDeleteYear(activeYear)}
-          onCancel={() => setConfirmDelete(null)}
-        />
-      )}
+      <BracketSaveNotes save={updateMutation} />
 
       <div className="space-y-6">
         {W4_FILING_STATUS_VALUES.map((status) => {
@@ -318,23 +229,10 @@ export function TaxBracketsSettings({ year }: { year: number }) {
         })}
       </div>
 
-      <div className="mt-4 flex items-center justify-between">
-        <p className="text-faint text-xs">
-          Source: IRS Publication 15-T. Click any value to edit. Edit rates as
-          percentages (e.g., enter 22 for 22%).
-        </p>
-        {admin &&
-          years.length > 1 &&
-          !yearShipped &&
-          confirmDelete !== activeYear && (
-            <TextAction
-              tone="danger"
-              onClick={() => setConfirmDelete(activeYear)}
-            >
-              Delete {activeYear}
-            </TextAction>
-          )}
-      </div>
+      <p className="text-faint mt-4 text-xs">
+        Source: IRS Publication 15-T. Click any value to edit. Edit rates as
+        percentages (e.g., enter 22 for 22%).
+      </p>
     </Card>
   );
 }

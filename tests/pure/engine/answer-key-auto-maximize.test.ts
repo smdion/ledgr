@@ -223,6 +223,8 @@ describe("answer key: an Auto Maximize row takes its room each year (N47; owner 
     const k401Limits = {
       "401k_employee_limit": 20_000,
       "401k_catchup_limit": 5_000,
+      ira_deduction_phaseout_start_mfj: 129_000,
+      ira_deduction_phaseout_end_mfj: 149_000,
     };
     const ys = years(
       [k401, tradRow(1_000)],

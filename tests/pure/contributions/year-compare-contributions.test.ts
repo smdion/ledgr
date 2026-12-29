@@ -96,7 +96,7 @@ describe("limitYear", () => {
   );
 
   it("has no limit or room in a year whose limits aren't stored", () => {
-    const year = inYear([row("401k", 5_000)], { limits: {} });
+    const year = inYear([row("401k", 5_000)], { limits: null });
     expect(limitYear(ALEX, PLANS!, year)).toEqual({
       limit: null,
       room: null,

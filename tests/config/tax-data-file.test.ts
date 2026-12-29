@@ -155,7 +155,7 @@ describe("validateTaxDataFile catches", () => {
     expect(validateTaxDataFile(f).join()).toMatch(/ira_limit: no source/);
     const g = clone();
     delete latest(g).limits.ss_wage_base;
-    expect(validateTaxDataFile(g).join()).toMatch(/dropped ss_wage_base/);
+    expect(validateTaxDataFile(g).join()).toMatch(/is missing ss_wage_base/);
     const h = clone();
     latest(h).limits.ss_wage_base!.value *= 2;
     expect(validateTaxDataFile(h).join()).toMatch(

@@ -22,15 +22,8 @@ import {
   type IraDeductionRow,
 } from "@/lib/pure/tax/ira-deduction";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
-import { taxDataLimitMap } from "../../helpers/tax-data";
+import { shippedLimits } from "../../helpers/tax-data";
 import { cents } from "../../fixtures/answer-key";
-
-const shippedLimits = (year: number) =>
-  Object.fromEntries(
-    [...taxDataLimitMap()].flatMap(([key, value]) =>
-      key.startsWith(`${year}:`) ? [[key.slice(5), value]] : [],
-    ),
-  );
 
 const row = (
   personId: number,
@@ -190,13 +183,7 @@ describe("iraDeductionOf", () => {
       // Over the range's end, 91,000: a plan at work leaves nothing to deduct.
     })(95_000);
 
-  it("deducts nothing for someone with a plan at work when the year has no range", () => {
-    const limits = { ira_limit: 7_500, ira_catchup_limit: 1_100 };
-    expect(deduction({ income: 60_000, limits })).toBe(0);
-  });
-
-  it("deducts nothing when the year's IRA limit or the filing status isn't known", () => {
-    expect(deduction({ income: 60_000, covered: [], limits: {} })).toBe(0);
+  it("deducts nothing when the filing status isn't known", () => {
     expect(on([row(1, "ira", 7_500)], null)).toBe(0);
   });
 

@@ -299,15 +299,4 @@ describe("othersPriorYear", () => {
     expect(othersPriorYear("hsa", household(rows, "Single"))).toBe(0);
     expect(othersPriorYear("brokerage", household(rows))).toBe(0);
   });
-
-  it("is unknown (null) when a spouse with money has a limit the year can't size", () => {
-    const rows = [withPriorYear(hsa(2, "family"), "2500")];
-    const noCatchup = { hsa_family_limit: 8000, hsa_individual_limit: 4000 };
-    const old = household(rows, "MFJ", "1970-06-01");
-    const unsized = {
-      ...old,
-      priorYear: { ...old.priorYear, limits: noCatchup },
-    };
-    expect(othersPriorYear("hsa", unsized)).toBeNull();
-  });
 });

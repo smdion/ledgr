@@ -196,7 +196,8 @@ list in the change that makes it true.
   several "not covered" items, and some have no "not covered" line yet.
 - **Missing is missing.** Some totals and calculations still count a missing figure as $0. FALLBACKS.md lists them.
 - **Bad data stops.** Stored data is still read leniently, with notes, until the bridge release.
-- **A tax year is whole.** A hand-edited year can still lack a figure.
+- **A tax year is whole.** A year added by hand in an earlier version can still lack a tax table until the bridge
+  release.
 - **Store what was typed.** Performance keeps about 36 saved copies and totals. Home value is stored on a loan.
 - **Every profile is its own world.** Lump sums, routing and salary changes by year are still household-wide.
 - **The Projection.** One-person and two-person households use different input fields.

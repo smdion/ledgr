@@ -548,13 +548,8 @@ describe("payrollFicaExemptCap", () => {
     );
   });
 
-  it("is uncapped when the coverage or the limit isn't known", () => {
+  it("is uncapped when the coverage isn't known", () => {
     expect(payrollFicaExemptCap("hsa", 40, null, limits2025, 0)).toBe(Infinity);
-    expect(payrollFicaExemptCap("hsa", 40, "family", {}, 0)).toBe(Infinity);
-    const { hsa_family_limit: _omit, ...noFamily } = limits2025;
-    expect(payrollFicaExemptCap("hsa", 40, "family", noFamily, 0)).toBe(
-      Infinity,
-    );
   });
 });
 

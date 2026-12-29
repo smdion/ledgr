@@ -1,6 +1,6 @@
 "use client";
 
-/** Settings tab for managing long-term capital gains tax brackets by tax year and filing status, with inline threshold/rate editing and year duplication. */
+/** Settings tab for managing long-term capital gains tax brackets by tax year and filing status, with inline threshold/rate editing. */
 import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { InlineEdit } from "@/components/ui/inline-edit";
@@ -11,7 +11,6 @@ import {
   numericCell,
   type BracketRow,
 } from "./bracket-table-editor";
-import type { FilingStatusKey } from "@/lib/config/filing-status";
 
 type LtcgEntry = { threshold: number | null; rate: number };
 
@@ -23,13 +22,7 @@ export function LtcgBracketsSettings({ year }: { year: number }) {
   const updateMutation = trpc.settings.ltcgBrackets.update.useMutation({
     onSuccess: invalidate,
   });
-  const createMutation = trpc.settings.ltcgBrackets.create.useMutation({
-    onSuccess: invalidate,
-  });
   const resetMutation = trpc.settings.ltcgBrackets.resetToShipped.useMutation({
-    onSuccess: () => utils.settings.ltcgBrackets.list.invalidate(),
-  });
-  const deleteMutation = trpc.settings.ltcgBrackets.delete.useMutation({
     onSuccess: invalidate,
   });
 
@@ -43,14 +36,8 @@ export function LtcgBracketsSettings({ year }: { year: number }) {
       admin={admin}
       query={query}
       rows={rows}
-      defaultBrackets={[
-        { threshold: 0, rate: 0 },
-        { threshold: 0, rate: 0.15 },
-        { threshold: null, rate: 0.2 },
-      ]}
-      // Index prefix, not just `threshold`: the default seed (below) has
-      // two rows sharing `threshold: 0` (the 0% and 15% tiers), which
-      // produced a duplicate React key and let edits stick to the wrong row.
+      // Index prefix, not just `threshold`: two rows can share one (thresholds only never go
+      // down), and a duplicate React key lets an edit stick to the wrong row.
       entryKey={(e, i) => `${i}-${e.threshold}`}
       sourceNote="Source: IRS Revenue Procedure (adjusted annually for inflation). Rates apply to long-term gains based on total taxable income. Edit rates as percentages (e.g., enter 15 for 15%)."
       columns={[
@@ -86,27 +73,7 @@ export function LtcgBracketsSettings({ year }: { year: number }) {
           }),
         },
       ]}
-      onUpdateRow={(rowId, brackets) => {
-        const row = rows.find((r) => r.id === rowId);
-        if (!row) return;
-        updateMutation.mutate({
-          id: rowId,
-          taxYear: row.taxYear,
-          filingStatus: row.filingStatus as FilingStatusKey,
-          brackets,
-        });
-      }}
-      onCreateRow={(taxYear, filingStatus, brackets) =>
-        // A copy or an empty placeholder: carried forward until the real
-        // table ships.
-        createMutation.mutateAsync({
-          taxYear,
-          filingStatus,
-          brackets,
-          carried: true,
-        })
-      }
-      onDeleteRow={(id) => deleteMutation.mutateAsync({ id })}
+      onUpdateRow={(id, brackets) => updateMutation.mutate({ id, brackets })}
       onResetRow={(id) => resetMutation.mutateAsync({ id })}
     />
   );

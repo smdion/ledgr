@@ -64,7 +64,7 @@ export function fixturePaychecks(
     payWeek: "na",
     anchorPayDate: input.asOfDate,
     supplementalTaxRate: 0.22,
-    supplementalMandatory: null,
+    supplementalMandatory: { rate: 0.37, threshold: 1_000_000 },
     w4CreditsPerYear: 0,
     additionalFedWithholding: 0,
     contributionAccounts: (input.contributionSpecs ?? [])

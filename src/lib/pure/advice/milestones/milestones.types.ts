@@ -94,7 +94,7 @@ export type MilestoneLimit = {
   /** The account-type label, e.g. "IRA". */
   label: string;
   contributed: number;
-  limit: number | null; // null: the year's tax data lacks it
+  limit: number;
   /** Filled through payroll (true), outside it (false — an IRA, an HSA
    *  funded directly: this year's room stays open until the filing
    *  deadline), or unknown (null — nothing contributed yet). */
