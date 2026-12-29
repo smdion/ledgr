@@ -65,9 +65,13 @@ export function monthsAtWork(
   jobs: readonly JobDates[],
   months: YearMonths,
 ): number {
-  const parts = jobs
-    .flatMap((job) => heldPart(job, months) ?? [])
-    .sort((a, b) => a.start - b.start);
+  // A plain loop: every job's months are read in every projected year.
+  const parts: { start: number; end: number }[] = [];
+  for (const job of jobs) {
+    const part = heldPart(job, months);
+    if (part) parts.push(part);
+  }
+  parts.sort((a, b) => a.start - b.start);
   const stretches: { start: number; end: number }[] = [];
   for (const part of parts) {
     const last = stretches.at(-1);
