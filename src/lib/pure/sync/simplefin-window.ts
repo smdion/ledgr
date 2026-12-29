@@ -46,9 +46,11 @@ export function feedCoverageStart(feed: {
   firstSent: string | null;
 }): string {
   const { householdStart, connectedLater, firstSent } = feed;
-  if (connectedLater === null) return householdStart;
-  // That sync asked for the overlap, or for longer while another feed held the window back.
-  const asked = addDays(connectedLater, -WINDOW_OVERLAP_DAYS);
+  const asked =
+    connectedLater === null
+      ? householdStart
+      : addDays(connectedLater, -WINDOW_OVERLAP_DAYS);
+  // Older ones are stored when another feed was out and held the window back, or sent unasked.
   return firstSent !== null && firstSent < asked ? firstSent : asked;
 }
 
