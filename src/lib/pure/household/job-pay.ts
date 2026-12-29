@@ -65,12 +65,16 @@ export function monthsAtWork(
   jobs: readonly JobDates[],
   months: YearMonths,
 ): number {
+  return monthsCovered(jobs.map((job) => heldPart(job, months)));
+}
+
+/** How many months the held parts cover (null: a job held in none). */
+function monthsCovered(
+  held: readonly ({ start: number; end: number } | null)[],
+): number {
   // A plain loop: every job's months are read in every projected year.
   const parts: { start: number; end: number }[] = [];
-  for (const job of jobs) {
-    const part = heldPart(job, months);
-    if (part) parts.push(part);
-  }
+  for (const part of held) if (part) parts.push({ ...part });
   parts.sort((a, b) => a.start - b.start);
   const stretches: { start: number; end: number }[] = [];
   for (const part of parts) {
@@ -132,15 +136,19 @@ export function jobShares(
   };
 }
 
-/** Each job's months held in `months`, and the months with any job, as shares of `length`. */
-const sharesOf = (
+/** Each job's months held in `months`, and the months with any job, as shares of `length`: both
+ *  from one reading of each job's dates. */
+function sharesOf(
   jobs: readonly JobDates[],
   months: YearMonths,
   length: number,
-) => ({
-  shares: jobs.map((job) => monthsHeld(job, months) / length),
-  worked: monthsAtWork(jobs, months) / length,
-});
+) {
+  const held = jobs.map((job) => heldPart(job, months));
+  return {
+    shares: held.map((part) => (part ? (part.end - part.start) / length : 0)),
+    worked: monthsCovered(held) / length,
+  };
+}
 
 /** A year's sum over a person's jobs of a yearly figure (`of`, by the job's place), each for its
  *  share of the year (`jobShares`). */
