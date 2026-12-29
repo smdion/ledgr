@@ -177,9 +177,10 @@ export function payInYear(
       );
     // Someone past their typed retirement year whose job has no last day isn't paid, but their
     // contribution rows run on: their pay is read beside those rows, by the job's own dates.
-    const onRows = atWork
-      ? { shares, worked }
-      : jobShares(jobs, payYearOf(input, jobs, year));
+    const onRows =
+      atWork || jobs.every((job) => runsInto(input, job, year))
+        ? { shares, worked }
+        : jobShares(jobs, payYearOf(input, jobs, year));
     // An earner has at least one job (planJobsOf).
     const jobsPay =
       onRows.worked > 0

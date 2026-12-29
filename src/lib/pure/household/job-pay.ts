@@ -197,9 +197,10 @@ export function paidWithoutJob(
   atWork: (year: number) => boolean,
   salaryIn: (year: number) => number | undefined,
 ): boolean {
-  for (let y = year; y >= planYear && !atWork(y); y--) {
-    const typed = salaryIn(y);
-    if (typed !== undefined) return typed > 0;
-  }
-  return false;
+  // The change first: with none above $0, no year's job dates are read.
+  let changed = year;
+  while (changed >= planYear && salaryIn(changed) === undefined) changed--;
+  if (changed < planYear || salaryIn(changed)! <= 0) return false;
+  for (let y = year; y >= changed; y--) if (atWork(y)) return false;
+  return true;
 }
