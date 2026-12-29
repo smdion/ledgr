@@ -82,6 +82,8 @@ describe("the migrator bundle", () => {
         "src/lib/db/migrate/v012-intl-history.ts",
         "src/lib/db/migrate/v0122-one-social-security-amount.ts",
         "src/lib/config/social-security.ts",
+        "src/lib/db/migrate/v0124-figures-through.ts",
+        "src/lib/utils/calendar-date.ts",
         "src/lib/db/migrate/v0114-converters.ts",
         "src/lib/db/migrate/v0113-fi-rate.ts",
         "src/lib/db/migrate/v0113-published-mixes.ts",

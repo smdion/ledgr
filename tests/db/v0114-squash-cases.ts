@@ -27,6 +27,13 @@ import {
   PROFILES as SS_PROFILES,
   SETTINGS as SS_SETTINGS,
 } from "./social-security-amount-cases";
+import {
+  ACCOUNT as FIGURES_ACCOUNT,
+  AFTER as FIGURES_AFTER,
+  days,
+  RECORDS as FIGURES_RECORDS,
+  SETTINGS as FIGURES_SETTINGS,
+} from "./figures-through-cases";
 
 type Row = Record<string, unknown>;
 type Entry = { idx: number; tag: string; when: number };
@@ -286,6 +293,36 @@ export function squashCases(db: SquashDatabase): void {
       ).not.toContain("social_security_monthly");
       await db.migrate();
       expect(await stored()).toEqual(SS_AFTER);
+    });
+
+    it("each Performance row gets the day its money runs through, and a second start changes none", async () => {
+      await install(lineHashes);
+      const insert = (table: string, row: Row) => {
+        const cells = Object.values(row).map((v) =>
+          typeof v === "string" ? `'${v}'` : String(v),
+        );
+        return db.exec(
+          `INSERT INTO "${table}" (${Object.keys(row)
+            .map((c) => `"${c}"`)
+            .join(", ")}) VALUES (${cells.join(", ")})`,
+        );
+      };
+      await insert("performance_accounts", FIGURES_ACCOUNT);
+      for (const record of FIGURES_RECORDS)
+        await insert("account_performance", record);
+      for (const [key, value] of Object.entries(FIGURES_SETTINGS))
+        await insert("app_settings", { key, value: JSON.stringify(value) });
+      const stored = async () =>
+        days(
+          // As text: PostgreSQL's driver answers a date column with a Date.
+          await db.rows(
+            `SELECT "id", CAST("figures_through" AS TEXT) AS "figures_through" FROM "account_performance"`,
+          ),
+        );
+      await db.migrate();
+      expect(await stored()).toEqual(FIGURES_AFTER);
+      await db.migrate();
+      expect(await stored()).toEqual(FIGURES_AFTER);
     });
 
     it("a v0.11.3 install moves onto the journal, backed up, every row kept; a second start changes nothing", async () => {
