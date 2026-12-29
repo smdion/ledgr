@@ -131,6 +131,7 @@ describe("getEffectiveCash — active budget API", () => {
     );
     expect(result).toEqual({
       cash: 6200,
+      cashEntered: true,
       source: "manual",
       cacheAgeDays: null,
       missingAccounts: 0,
@@ -171,6 +172,7 @@ describe("getEffectiveCash — active budget API", () => {
       const result = await getEffectiveCash(ctx.rawDb, []);
       expect(result).toEqual({
         cash: 3500,
+        cashEntered: true,
         source: "actual",
         cacheAgeDays: 3,
         missingAccounts: 0,
@@ -246,6 +248,14 @@ describe("getEffectiveCash — active budget API", () => {
 
     expect(result.source).toBe("manual");
     expect(result.cash).toBe(0);
+    expect(result.cashEntered).toBe(false);
+  });
+
+  it("a typed $0 is entered cash", async () => {
+    const result = await getEffectiveCash(ctx.rawDb, [
+      { key: "current_cash", value: 0 },
+    ]);
+    expect(result).toMatchObject({ cash: 0, cashEntered: true });
   });
 });
 
@@ -357,6 +367,7 @@ describe("getEffectiveCash / getEffectiveCreditCardDebt — manual account mappi
         .run();
       expect(result).toEqual({
         cash: 4200,
+        cashEntered: true,
         source: "manual",
         cacheAgeDays: null,
         missingAccounts: 0,

@@ -9,16 +9,31 @@ import {
 import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import { missingRothBasisNote } from "@/lib/config/eligibility-labels";
 
+/** An account's cost basis, null when none is entered. The column can't be null, so its 0
+ *  can't tell "not entered" from a real zero, and reads as not entered. */
+export function enteredCostBasis(
+  stored: number | string | null | undefined,
+): number | null {
+  const basis = Number(stored);
+  return basis >= HALF_CENT ? basis : null;
+}
+
 /**
- * Brokerage-style accounts holding money with no cost basis (0 can't tell "not entered"
- * from a real zero, and the projection taxes every dollar drawn as a gain).
+ * Brokerage-style accounts holding money with no cost basis: the projection taxes every
+ * dollar drawn as a gain.
  */
 export function findMissingCostBasis<
-  T extends { category: string; balance: number; costBasis: number },
+  T extends {
+    category: string;
+    balance: number;
+    costBasis: number | string | null | undefined;
+  },
 >(accounts: readonly T[]): T[] {
   return accounts.filter(
     (a) =>
-      tracksCostBasis(a.category) && a.balance >= 1 && a.costBasis < HALF_CENT,
+      tracksCostBasis(a.category) &&
+      a.balance >= 1 &&
+      enteredCostBasis(a.costBasis) === null,
   );
 }
 
@@ -27,25 +42,29 @@ export function missingCostBasisWarning(name: string): string {
   return `${name} has no cost basis entered, so the projection taxes everything drawn from it as capital gains. Enter what you paid in the Performance page's Basis columns (Brokerage page for Portfolio accounts).`;
 }
 
-/** The note for each owned Roth part (a type that carries a Roth basis) holding money with no
- *  basis entered: its basis counts as $0. One note per name. */
-export function missingRothBasisNotes(
-  parts: readonly {
-    name: string;
-    category: AccountCategory;
-    taxType: PortfolioTaxType;
-    balance: number;
-    ownerPersonId?: number | null;
-    rothBasisMeta?: unknown;
-  }[],
-): string[] {
-  const missing = parts.filter(
-    (p) =>
-      isTaxFreeBucket(p.taxType) &&
-      tracksRothBasis(p.category) &&
-      p.ownerPersonId != null &&
-      p.balance >= 1 &&
-      p.rothBasisMeta == null,
+type RothPart = {
+  category: AccountCategory;
+  taxType: PortfolioTaxType;
+  balance: number;
+  ownerPersonId?: number | null;
+  rothBasisMeta?: unknown;
+};
+
+/** An owned Roth part (a type that carries a Roth basis) holding money with no basis entered. */
+export function isRothBasisMissing(part: RothPart): boolean {
+  return (
+    isTaxFreeBucket(part.taxType) &&
+    tracksRothBasis(part.category) &&
+    part.ownerPersonId != null &&
+    part.balance >= 1 &&
+    part.rothBasisMeta == null
   );
+}
+
+/** The note for each such part: its basis counts as $0. One note per name. */
+export function missingRothBasisNotes(
+  parts: readonly (RothPart & { name: string })[],
+): string[] {
+  const missing = parts.filter(isRothBasisMissing);
   return [...new Set(missing.map((p) => missingRothBasisNote(p.name)))];
 }

@@ -18,6 +18,7 @@ import { calendarYear, parseLocalDateOnly } from "@/lib/utils/date";
 import { storedInteger } from "@/lib/utils/stored-integer";
 import { activePoolInputs } from "@/server/services/savings/monthly-left";
 import { computeSavingsSummary } from "@/server/services/savings/summary";
+import { enteredCash } from "@/lib/pure/net-worth/net-worth";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import {
   loadTaxBuckets,
@@ -68,7 +69,7 @@ export async function emergencyFundReading(ctx: {
     ),
     emergencyGoalId: summary.goals.find((g) => g.isEmergencyFund)?.id ?? null,
     cash: {
-      amount: cash.cash,
+      amount: enteredCash(cash),
       source: cash.source,
       cacheAgeDays: cash.cacheAgeDays,
     },

@@ -108,7 +108,6 @@ All 12-27 unless dated.
 - Raises follow inflation.
 - Ledgr asks for a new brokerage account's category and a missing filing status.
 - No budget means no verdict.
-- Missing money shows a dash on every page.
 
 **Projection and Simulation**
 

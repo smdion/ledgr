@@ -29,6 +29,7 @@ const row = (year: number, netWorth: number): HistoryRow => ({
   netWorth,
   portfolioTotal: 300_000,
   cash: 20_000,
+  cashEntered: true,
   houseValue: 400_000,
   mortgageBalance: 250_000,
   totalLiabilities: 260_000,
@@ -59,6 +60,11 @@ describe("chart summaries", () => {
       label: "Net worth over time",
       text: "Net worth over time, 2024 to 2025. 2025: Net Worth $460,000.00; Portfolio $300,000.00; House $400,000.00; Cash $20,000.00; Liabilities $260,000.00.",
     });
+  });
+
+  it("net worth line, with cash nobody entered as a dash", () => {
+    const noCash = { ...row(2025, 1), cash: 0, cashEntered: false };
+    expect(netWorthLineSummary([noCash]).text).toContain("Cash —;");
   });
 
   it("net worth line, by age", () => {

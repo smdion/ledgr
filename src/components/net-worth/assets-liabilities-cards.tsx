@@ -7,13 +7,15 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { ASSETS_LIABILITIES_TIPS } from "@/lib/config/display-labels/net-worth";
 import { SyncBadge } from "@/components/net-worth/sync-badge";
 import { MissingMappedNote } from "@/components/ui/missing-mapped-note";
-import { formatCurrency } from "@/lib/utils/format";
+import { currencyOrDash, formatCurrency } from "@/lib/utils/format";
+import { enteredCash } from "@/lib/pure/net-worth/net-worth";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 import type { BudgetApiService } from "@/lib/config/budget-apps";
 
 type SettingUpdate = (key: string, value: string) => void;
 
-/** A typed money figure saved to its app setting; read-only with no `onSettingUpdate`. */
+/** A typed money figure saved to its app setting, a dash until one is typed (null); read-only
+ *  with no `onSettingUpdate`. */
 function SettingFigure({
   setting,
   value,
@@ -21,7 +23,7 @@ function SettingFigure({
   onSettingUpdate,
 }: {
   setting: string;
-  value: number;
+  value: number | null;
   min?: number;
   onSettingUpdate: SettingUpdate | undefined;
 }) {
@@ -29,9 +31,9 @@ function SettingFigure({
     <InlineEdit
       isEditable={onSettingUpdate !== undefined}
       min={min}
-      value={String(value)}
+      value={value === null ? "" : String(value)}
       onSave={(v) => onSettingUpdate?.(setting, v)}
-      formatDisplay={(v) => formatCurrency(Number(v))}
+      formatDisplay={(v) => currencyOrDash(v === "" ? null : Number(v))}
       type="number"
       className="font-medium"
     />
@@ -43,6 +45,7 @@ export function AssetsLiabilitiesCards({
   portfolioAccounts,
   byTaxType,
   cash,
+  cashEntered,
   cashSource,
   cashMissingAccounts = 0,
   displayHomeValue,
@@ -60,6 +63,7 @@ export function AssetsLiabilitiesCards({
   portfolioAccounts: { taxType: string; amount: number }[];
   byTaxType: Map<string, number>;
   cash: number;
+  cashEntered: boolean;
   cashSource: BudgetApiService | "manual";
   /** Mapped cash accounts missing from the budget app's account list. */
   cashMissingAccounts?: number;
@@ -71,6 +75,7 @@ export function AssetsLiabilitiesCards({
   /** Typed figure (editable here), the debts list and mapped cards. */
   otherLiabilities: {
     manual: number;
+    manualEntered: boolean;
     itemized: number;
     creditCardMapped: number;
     creditCardMissing: number;
@@ -132,7 +137,7 @@ export function AssetsLiabilitiesCards({
             {cashSource === "manual" ? (
               <SettingFigure
                 setting="current_cash"
-                value={cash}
+                value={enteredCash({ cash, cashEntered })}
                 onSettingUpdate={onSettingUpdate}
               />
             ) : (
@@ -230,7 +235,9 @@ export function AssetsLiabilitiesCards({
             </span>
             <SettingFigure
               setting="current_other_liabilities"
-              value={otherLiabilities.manual}
+              value={
+                otherLiabilities.manualEntered ? otherLiabilities.manual : null
+              }
               min={0}
               onSettingUpdate={onSettingUpdate}
             />

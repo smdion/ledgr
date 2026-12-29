@@ -48,7 +48,7 @@ Total Assets$1,338,000.00
 Liabilities
 Mortgage Balance$456,396.14
 Other debts, not itemized?
-$0.00
+—
 Total Liabilities$456,396.14
 Home Equity ?$223,603.86
 Wealth Metrics ?

@@ -31,8 +31,7 @@ Per-account detail (1)
 Riley IRA (Vanguard)RileyRoth IRA
 $45,000.00
 Age 59.5: not yet?
-Contribution basis$0.00penalty-freetax-free
-Growth$45,000.0010% penaltytaxable
+Roth basis—not entered
 Edit basis
 Basis (contributions — what you can pull out anytime, tax and penalty-free) []
 Conversion basis — everything you converted into this account and haven't taken out. Counted as locked until 59½. []

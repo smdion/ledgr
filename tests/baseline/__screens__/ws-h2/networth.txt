@@ -37,7 +37,7 @@ Total Assets$91,000.00
 Liabilities
 Debts (list)$14,000.00
 Other debts, not itemized?
-$0.00
+—
 Total Liabilities$14,000.00
 Wealth Metrics ?
 Wealth Score53%

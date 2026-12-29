@@ -42,7 +42,7 @@ $50,000.00
 Total Assets$2,440,000.00
 Liabilities
 Other debts, not itemized?
-$0.00
+—
 Total Liabilities$0.00
 Wealth Metrics ?
 Wealth Score—

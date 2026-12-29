@@ -61,6 +61,7 @@ const mockData = {
   homeValueEstimated: 400000,
   portfolioTotal: 500000,
   cash: 20000,
+  cashEntered: true,
   hasHouse: true,
   mortgageBalance: 250000,
   snapshotDate: "2026-04-01",
@@ -113,6 +114,16 @@ describe("NetWorthCard smoke", () => {
     expect(screen.getByText("$400,000.00")).toBeInTheDocument();
     expect(screen.getByText("Mortgage")).toBeInTheDocument();
     expect(screen.getByText("Snapshot Apr 1, 2026")).toBeInTheDocument();
+  });
+
+  it("shows cash nobody entered as a dash", () => {
+    networth({
+      data: { ...mockData, cash: 0, cashEntered: false },
+      isLoading: false,
+      error: null,
+    });
+    renderCard();
+    expect(screen.getByText("Cash").nextSibling).toHaveTextContent("—");
   });
 
   it("toggles to cost-basis net worth when the Market/Cost Basis button is clicked", () => {

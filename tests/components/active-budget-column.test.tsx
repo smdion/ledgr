@@ -157,18 +157,48 @@ describe("picking a budget column", () => {
 });
 
 describe("the Savings tab's live pool", () => {
-  it.each([
-    ["the active column", 1, 2],
-    ["its last column when the active one is past it", 4, 2],
-  ])("reads %s", (_label, active, level) => {
-    seedBudget([4000, 5500], active);
+  const renderSavings = () =>
     renderWithApp(
       <TooltipProvider>
         <ProfilesContent />
       </TooltipProvider>,
       { role: "admin" },
     );
+
+  it.each([
+    ["the active column", 1, 2],
+    ["its last column when the active one is past it", 4, 2],
+  ])("reads %s", (_label, active, level) => {
+    seedBudget([4000, 5500], active);
+    setQuery("paycheck.computeSummary", {
+      jointContribs: [],
+      people: [
+        {
+          person: { name: "Avery" },
+          job: { id: 1 },
+          rawContribs: [],
+          paycheck: {
+            periodsPerYear: 12,
+            gross: 9000,
+            federalWithholding: 900,
+            ficaSS: 558,
+            ficaMedicare: 130.5,
+            preTaxDeductions: [],
+            postTaxDeductions: [],
+            netPay: 7411.5,
+          },
+        },
+      ],
+    });
+    renderSavings();
     const pool = screen.getByText(new RegExp(`Live pool \\(Level ${level}\\)`));
-    expect(pool.textContent).toContain("5,500");
+    // 7,411.50 take-home less 5,500 budgeted.
+    expect(pool.textContent).toContain("1,911.50");
+  });
+
+  it("gives no pool while no pay is entered, never the budget as a shortfall", () => {
+    seedBudget([4000, 5500], 1);
+    renderSavings();
+    expect(screen.queryByText(/Live pool/)).toBeNull();
   });
 });

@@ -57,6 +57,8 @@ describe("Utilities page", () => {
     page.fresh();
     await page.mount();
     expect(screen.getByText("Gas — Example Gas Co")).toBeTruthy();
+    // No bill entered yet: its cost is missing, not $0.
+    expect(screen.queryByText("$0.00")).toBeNull();
     fireEvent.click(screen.getByTitle("Unlock to edit"));
     fireEvent.click(screen.getByRole("button", { name: "+ Add" }));
     fireEvent.change(screen.getByPlaceholderText("Cost"), {

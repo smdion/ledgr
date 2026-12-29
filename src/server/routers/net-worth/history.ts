@@ -43,6 +43,7 @@ export const historyProcedures = {
         portfolioTotal: row.portfolioTotal,
         portfolioByType: row.portfolioByType,
         cash: row.cash,
+        cashEntered: row.cashEntered,
         houseValue: row.houseValue,
         mortgageBalance: row.mortgageBalance,
         otherAssets: row.otherAssets,

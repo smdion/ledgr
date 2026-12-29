@@ -12,15 +12,17 @@ export type BasisEntry = {
 };
 
 /** A read basis row as form text, a figure below zero as it is stored;
- *  no row reads as zeros. */
+ *  a row nobody recorded reads as blanks, never zeros. */
 export function basisEntryOf(
   row: {
     contributionBasis: number;
     conversionBasis: number;
     belowZero?: BasisBelowZero;
+    recorded?: boolean;
   } | null,
 ): BasisEntry {
-  if (!row) return { contributionBasis: "0", conversionBasis: "0" };
+  if (!row || row.recorded === false)
+    return { contributionBasis: "", conversionBasis: "" };
   return {
     contributionBasis: String(
       row.belowZero?.contributionBasis ?? row.contributionBasis,
@@ -32,7 +34,7 @@ export function basisEntryOf(
 }
 
 /** The fields a save sends for one row: each changed from `loaded`, or every
- *  field for a row not stored yet (`loaded` null). */
+ *  field for a row not stored yet (`loaded` null), and none while it is all blank. */
 export function enteredBasis(
   loaded: BasisEntry | null,
   edited: BasisEntry,
@@ -40,6 +42,8 @@ export function enteredBasis(
   contributionBasis?: string;
   conversionBasis?: string;
 } {
+  if (!loaded && !edited.contributionBasis && !edited.conversionBasis)
+    return {};
   const changed = (field: keyof BasisEntry) =>
     loaded == null ||
     Number(edited[field] || "0") !== Number(loaded[field] || "0");

@@ -13,7 +13,6 @@ import type { TaxLocationBreakdown } from "./year-end-rows";
 
 export type TaxYear = {
   grossIncome: number | null;
-  /** 0: not entered. */
   combinedAgi: number | null;
   taxesPaid: number | null;
   effectiveTaxRate: number | null;
@@ -60,7 +59,7 @@ export function taxRows({
     compareMoney(
       "agi",
       ROWS.agi,
-      both((y) => (y.combinedAgi === 0 ? null : y.combinedAgi)),
+      both((y) => y.combinedAgi),
     ),
     compareMoney(
       "taxesPaid",

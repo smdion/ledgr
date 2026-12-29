@@ -11,7 +11,13 @@ import { trpc } from "@/lib/trpc";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Card, Metric } from "@/components/ui/card";
-import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
+import {
+  currencyOrDash,
+  formatCurrency,
+  formatDate,
+  formatPercent,
+} from "@/lib/utils/format";
+import { enteredCash } from "@/lib/pure/net-worth/net-worth";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
@@ -288,6 +294,7 @@ type HistoricalRow = {
   perfLastUpdated: string | null;
   snapshotDate: string | null;
   cash: number;
+  cashEntered: boolean;
   houseValue: number;
   otherAssets: number;
   homeImprovements: number;
@@ -582,7 +589,7 @@ function HistoricalTable({
                           maxWidth={300}
                           lines={[
                             `Portfolio: ${formatCurrency(row.portfolioTotal)}`,
-                            `Cash: ${formatCurrency(row.cash)}`,
+                            `Cash: ${currencyOrDash(enteredCash(row))}`,
                             `House: ${formatCurrency(row.houseValue)}`,
                             ...(row.otherAssets > 0
                               ? [
@@ -723,7 +730,7 @@ function HistoricalTable({
                 {/* Assets — read-only, managed on Assets page */}
                 {showAssets && (
                   <>
-                    <NumCell value={row.cash} border />
+                    <NumCell value={enteredCash(row)} border />
                     <NumCell value={row.houseValue} />
                     <ReadOnlyLineItemCell
                       value={row.homeImprovements}

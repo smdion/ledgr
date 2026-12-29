@@ -179,6 +179,7 @@ function goalFigures(r: Reading, f: F): FigureId[] {
 
 function cashFigures(r: Reading, f: F): FigureId[] {
   const { amount, source, cacheAgeDays } = r.cash;
+  if (amount === null) return [];
   const from =
     source === "manual"
       ? "Entered in Ledgr"
@@ -270,6 +271,17 @@ function missingOf(r: Reading): Missing<LedgrText>[] {
             status: "notEntered" as const,
             says: ledgr(r.sentence),
             enterOn: where("Budget", "Budget"),
+          },
+        ]
+      : []),
+    ...(r.cash.amount === null
+      ? [
+          {
+            key: "cash",
+            label: ledgr("Cash"),
+            status: "notEntered" as const,
+            says: ledgr("No cash amount is entered."),
+            enterOn: where("Net Worth", "Assets & Liabilities"),
           },
         ]
       : []),

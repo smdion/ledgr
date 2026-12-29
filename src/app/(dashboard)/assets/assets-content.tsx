@@ -14,7 +14,8 @@ import { trpc } from "@/lib/trpc";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 import { Card, Metric } from "@/components/ui/card";
 import { AssetFigureEdit } from "./asset-figure-edit";
-import { formatCurrency } from "@/lib/utils/format";
+import { currencyOrDash, formatCurrency } from "@/lib/utils/format";
+import { enteredCash } from "@/lib/pure/net-worth/net-worth";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
@@ -140,11 +141,13 @@ export function AssetsContent() {
           }
         >
           <Metric
-            value={formatCurrency(current.cash)}
+            value={currencyOrDash(enteredCash(current))}
             label={
               current.cashSource !== "manual"
                 ? `Synced from ${apiLabel.toUpperCase()}`
-                : "Manual entry"
+                : current.cashEntered
+                  ? "Manual entry"
+                  : "Not entered"
             }
           />
         </Card>
@@ -206,7 +209,7 @@ export function AssetsContent() {
               {current.cashSource === "manual" ? (
                 <AssetFigureEdit
                   canEdit={canEdit}
-                  value={current.cash}
+                  value={enteredCash(current)}
                   onSave={(cash) =>
                     updateMutation.mutate({
                       year: currentYear,

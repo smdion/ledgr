@@ -66,6 +66,8 @@ export async function getEffectiveCash(
   activeBudgetApi?: ActiveBudgetApi,
 ): Promise<{
   cash: number;
+  /** False when there is no cash figure at all: totals count $0, and the figure is missing. */
+  cashEntered: boolean;
   source: BudgetApiService | "manual";
   cacheAgeDays: number | null;
   /** Mapped cash accounts the budget app doesn't list. */
@@ -80,6 +82,7 @@ export async function getEffectiveCash(
     if (mappedCash?.cacheAgeDays != null) {
       return {
         cash: mappedCash.total,
+        cashEntered: true,
         source: active,
         cacheAgeDays: mappedCash.cacheAgeDays,
         missingAccounts: mappedCash.missing,
@@ -100,13 +103,19 @@ export async function getEffectiveCash(
       const cacheAgeDays = Math.floor(
         (Date.now() - cached.fetchedAt.getTime()) / 86_400_000,
       );
-      return { cash, source: active, cacheAgeDays, missingAccounts: 0 };
+      return {
+        cash,
+        cashEntered: true,
+        source: active,
+        cacheAgeDays,
+        missingAccounts: 0,
+      };
     }
   }
 
-  const setting = parseAppSettings(settings);
   return {
-    cash: setting("current_cash", 0),
+    cash: parseAppSettings(settings)("current_cash", 0),
+    cashEntered: settings.some((s) => s.key === "current_cash"),
     source: "manual",
     cacheAgeDays: null,
     missingAccounts: 0,

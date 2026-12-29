@@ -280,6 +280,74 @@ describe("PerformanceTable", () => {
     expect(screen.queryByText(UNCOUNTED_ROW_LABEL)).toBeNull();
   });
 
+  it("shows a brokerage's cost basis and unrealized gain as a dash until one is entered", () => {
+    const brokerage: AccountRow = {
+      ...accountRows[0]!,
+      id: 12,
+      accountType: "brokerage",
+      performanceAccountId: 102,
+      endingBalance: 5000,
+    };
+    const cells = (costBasis: string) => {
+      const { container, unmount } = render(
+        <TooltipProvider>
+          <PerformanceTable
+            filtered={annualRows}
+            accountRows={[brokerage]}
+            masterAccounts={[
+              {
+                ...masterAccounts[0]!,
+                id: 102,
+                accountType: "brokerage",
+                costBasis,
+              },
+            ]}
+            activeCategory={PERF_CATEGORY_RETIREMENT}
+            expandedYears={new Set([2025])}
+            onToggleYear={vi.fn()}
+            editingCell={null}
+            editValue=""
+            showBasis
+            showUnrealized
+            onlyBasis
+            onStartEdit={vi.fn()}
+            onEditValueChange={vi.fn()}
+            onSaveEdit={vi.fn()}
+            onKeyDown={vi.fn()}
+            canEdit={false}
+          />
+        </TooltipProvider>,
+      );
+      const text = container.textContent;
+      unmount();
+      return text;
+    };
+    expect(cells("0.00")).not.toContain("$0.00");
+    expect(cells("0.00")).not.toContain("$5,000.00");
+    // The year's line and the account's own: 4,000 paid, 1,000 gained.
+    expect(cells("4000").match(/\$4,000\.00/g)).toHaveLength(2);
+    expect(cells("4000").match(/\$1,000\.00/g)).toHaveLength(2);
+  });
+
+  it("leaves a Roth basis nobody recorded out of the year's total", () => {
+    const holder = {
+      ownerPersonId: 1,
+      ownerName: "Alice",
+      contributionBasis: 0,
+      conversionBasis: 0,
+      recorded: false,
+    };
+    const roth: AccountRow = {
+      ...accountRows[0]!,
+      accountType: "ira",
+      contributionBasis: 0,
+      conversionBasis: 0,
+      basisByOwner: [holder],
+    };
+    renderTable({ accountRows: [roth], showBasis: true, onlyBasis: true });
+    expect(screen.queryByText("$0.00")).toBeNull();
+  });
+
   it("omits Cost Basis / Unrealized columns outside the Brokerage category", () => {
     renderTable();
     expect(screen.queryByText("Cost Basis")).toBeNull();

@@ -6,7 +6,7 @@
  */
 
 import { weightedYear } from "@/lib/pure/budget/weighted-year";
-import { formatCurrency } from "@/lib/utils/format";
+import { currencyOrDash, formatCurrency } from "@/lib/utils/format";
 import { FormError } from "@/components/ui/form-error";
 import { useBudgetPageContext } from "./budget-page-context";
 import {
@@ -169,10 +169,12 @@ export function BudgetSummaryBar({
     columnDisplay;
   const totalSinking = computeTotalSinking(sinkingFunds);
   const activeResult = allColumnResults?.[activeColumn];
+  const showsUnallocated = activeResult !== undefined && !isWeighted;
+  // With no pay entered there is nothing to take the budget from.
   const unallocated =
-    activeResult && !isWeighted
+    showsUnallocated && payroll
       ? computeUnallocated(
-          payroll?.netMonthly ?? 0,
+          payroll.netMonthly,
           activeResult.totalMonthly,
           totalSinking,
         )
@@ -213,15 +215,19 @@ export function BudgetSummaryBar({
               </span>
             </span>
           )}
-          {unallocated != null && (
+          {showsUnallocated && (
             <span
               className="text-faint"
               title="Take-home pay minus budgeted expenses minus sinking funds — what's left unassigned this month"
             >
               Unallocated:{" "}
-              <span className={`font-medium ${signColour(unallocated)}`}>
-                {formatCurrency(unallocated)}
-                <span className="text-caption font-normal">/mo</span>
+              <span
+                className={`font-medium ${unallocated === null ? "" : signColour(unallocated)}`}
+              >
+                {currencyOrDash(unallocated)}
+                {unallocated !== null && (
+                  <span className="text-caption font-normal">/mo</span>
+                )}
               </span>
             </span>
           )}

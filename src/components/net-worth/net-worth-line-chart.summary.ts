@@ -1,5 +1,6 @@
 import { seriesSummary } from "@/components/charts/chart-summary";
-import { formatCurrency } from "@/lib/utils/format";
+import { enteredCash } from "@/lib/pure/net-worth/net-worth";
+import { currencyOrDash, formatCurrency } from "@/lib/utils/format";
 import type { HistoryRow } from "./types";
 
 /** By year, or by age when the chart's rows carry `displayAge`. */
@@ -17,7 +18,7 @@ export function netWorthLineSummary(rows: readonly HistoryRow[]) {
           ["Net Worth", formatCurrency(last.netWorth)],
           ["Portfolio", formatCurrency(last.portfolioTotal)],
           ["House", formatCurrency(last.houseValue)],
-          ["Cash", formatCurrency(last.cash)],
+          ["Cash", currencyOrDash(enteredCash(last))],
           ["Liabilities", formatCurrency(last.totalLiabilities)],
         ]
       : [],

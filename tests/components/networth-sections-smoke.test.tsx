@@ -64,12 +64,14 @@ describe("AssetsLiabilitiesCards smoke", () => {
       ["taxFree", 200000],
     ]),
     cash: 20000,
+    cashEntered: true,
     cashSource: "manual" as const,
     displayHomeValue: 400000,
     otherAssets: 0,
     mortgageBalance: 250000,
     otherLiabilities: {
       manual: 0,
+      manualEntered: true,
       itemized: 0,
       creditCardMapped: 0,
       creditCardMissing: 0,
@@ -79,6 +81,28 @@ describe("AssetsLiabilitiesCards smoke", () => {
     hasHouse: true,
     onSettingUpdate: vi.fn(),
   };
+
+  it("shows cash and debts nobody entered as a dash, and a typed $0 as $0", () => {
+    const figure = (label: string) =>
+      screen.getByText(label).closest("div")!.lastElementChild!.textContent;
+    const card = (entered: boolean) => (
+      <AssetsLiabilitiesCards
+        {...baseProps}
+        cash={0}
+        cashEntered={entered}
+        otherLiabilities={{
+          ...baseProps.otherLiabilities,
+          manualEntered: entered,
+        }}
+      />
+    );
+    const { rerender } = render(card(false));
+    expect(figure("Cash")).toBe("—");
+    expect(figure("Other debts, not itemized")).toBe("—");
+    rerender(card(true));
+    expect(figure("Cash")).toBe("$0.00");
+    expect(figure("Other debts, not itemized")).toBe("$0.00");
+  });
 
   it("renders without crashing with a house and manual cash", () => {
     render(<AssetsLiabilitiesCards {...baseProps} />);
@@ -122,6 +146,7 @@ describe("AssetsLiabilitiesCards smoke", () => {
         {...baseProps}
         otherLiabilities={{
           manual: 500,
+          manualEntered: true,
           itemized: 12000,
           creditCardMapped: 800,
           creditCardMissing: 0,
@@ -141,6 +166,7 @@ describe("AssetsLiabilitiesCards smoke", () => {
         cashMissingAccounts={1}
         otherLiabilities={{
           manual: 0,
+          manualEntered: true,
           itemized: 0,
           creditCardMapped: 0,
           creditCardMissing: 2,
@@ -353,6 +379,7 @@ describe("JourneyToAbundanceChart smoke", () => {
     netWorth: 100000,
     portfolioTotal: 80000,
     cash: 10000,
+    cashEntered: true,
     houseValue: 0,
     mortgageBalance: 0,
     totalLiabilities: 0,

@@ -2,7 +2,12 @@
 
 import { BasisCell, BasisTotalCell } from "./basis-cell";
 import React from "react";
-import { formatCurrency, accountDisplayName } from "@/lib/utils/format";
+import {
+  currencyOrDash,
+  formatCurrency,
+  accountDisplayName,
+} from "@/lib/utils/format";
+import { enteredCostBasis } from "@/lib/pure/accounts/basis-consistency";
 import { sumBy } from "@/lib/utils/math";
 import { EditableCell } from "./editable-cell";
 import {
@@ -80,15 +85,18 @@ export function YearRow({
   const costBasisAccountsForYear = accounts.filter((a) =>
     tracksCostBasis(a.accountType ?? ""),
   );
-  const yearCostBasis = sumBy(costBasisAccountsForYear, (a) => {
-    const master = masterAccounts.find((m) => m.id === a.performanceAccountId);
-    return Number(master?.costBasis ?? 0);
-  });
-  const yearCostBasisEnding = sumBy(
-    costBasisAccountsForYear,
-    (a) => a.endingBalance,
+  const masterOf = (a: AccountRow) =>
+    masterAccounts.find((m) => m.id === a.performanceAccountId);
+  // A dash until one of the accounts has a cost basis entered.
+  const enteredBases = costBasisAccountsForYear.flatMap(
+    (a) => enteredCostBasis(masterOf(a)?.costBasis) ?? [],
   );
-  const yearUnrealized = yearCostBasisEnding - yearCostBasis;
+  const yearCostBasis =
+    enteredBases.length > 0 ? sumBy(enteredBases, (basis) => basis) : null;
+  const yearUnrealized =
+    yearCostBasis === null
+      ? null
+      : sumBy(costBasisAccountsForYear, (a) => a.endingBalance) - yearCostBasis;
   const rothBasisAccountsForYear = accounts.filter(hasRothBasis);
   // A rollup adds up its categories, and a row built on read (id -1) isn't stored.
   const isEditable = canEdit && !isRollupCategory(row.category) && row.id >= 0;
@@ -317,9 +325,7 @@ export function YearRow({
         {showBasis && (
           <>
             <td className="text-muted px-4 py-3 text-right">
-              {costBasisAccountsForYear.length > 0
-                ? formatCurrency(yearCostBasis)
-                : "—"}
+              {currencyOrDash(yearCostBasis)}
             </td>
             <BasisTotalCell
               accounts={rothBasisAccountsForYear}
@@ -334,14 +340,12 @@ export function YearRow({
         {showUnrealized && (
           <td
             className={`px-4 py-3 text-right font-medium ${
-              costBasisAccountsForYear.length === 0
+              yearUnrealized === null
                 ? ""
                 : gainLossTextColor(yearUnrealized, "good")
             }`}
           >
-            {costBasisAccountsForYear.length > 0
-              ? formatCurrency(yearUnrealized)
-              : "—"}
+            {currencyOrDash(yearUnrealized)}
           </td>
         )}
         <td
@@ -379,11 +383,9 @@ export function YearRow({
             />
           ) : undefined;
           const costTracked = tracksCostBasis(a.accountType ?? "");
-          const master = masterAccounts.find(
-            (m) => m.id === a.performanceAccountId,
-          );
-          const basis = Number(master?.costBasis ?? 0);
-          const unrealized = a.endingBalance - basis;
+          const master = masterOf(a);
+          const basis = enteredCostBasis(master?.costBasis);
+          const unrealized = basis === null ? null : a.endingBalance - basis;
           // Roth basis is per person: shown per person with a basis row (BasisCell).
           const rothTracked = hasRothBasis(a);
 
@@ -628,8 +630,8 @@ export function YearRow({
                     ) : accountEditable && master ? (
                       <EditableCell
                         label={`Cost Basis, ${accountLabel}`}
-                        value={basis}
-                        formatter={formatCurrency}
+                        value={Number(master.costBasis)}
+                        formatter={() => currencyOrDash(basis)}
                         isEditing={
                           editingCell?.type === "master" &&
                           editingCell.id === master.id &&
@@ -646,7 +648,7 @@ export function YearRow({
                       />
                     ) : (
                       <td className="text-muted px-4 py-2 text-right">
-                        {formatCurrency(basis)}
+                        {currencyOrDash(basis)}
                       </td>
                     )}
                     {!rothTracked ? (
@@ -696,7 +698,7 @@ export function YearRow({
                   </>
                 )}
                 {showUnrealized &&
-                  (!costTracked ? (
+                  (!costTracked || unrealized === null ? (
                     <td className="text-faint px-4 py-2 text-right">—</td>
                   ) : (
                     <td

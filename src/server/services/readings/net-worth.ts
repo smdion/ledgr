@@ -44,6 +44,7 @@ export async function netWorthHistory(
       portfolioTotal: row.portfolioTotal,
       portfolioByType: row.portfolioByType,
       cash: row.cash,
+      cashEntered: row.cashEntered,
       houseValue: row.houseValue,
       houseValueCostBasis: row.houseValueCostBasis,
       mortgageBalance: row.mortgageBalance,

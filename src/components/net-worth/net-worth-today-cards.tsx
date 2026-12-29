@@ -103,6 +103,7 @@ export function NetWorthTodayCards({
     portfolioAccounts,
     mortgageBalance,
     cash,
+    cashEntered,
     cashSource,
     cashMissingAccounts,
     otherAssets,
@@ -145,6 +146,7 @@ export function NetWorthTodayCards({
           portfolioAccounts={portfolioAccounts}
           byTaxType={byTaxType}
           cash={cash}
+          cashEntered={cashEntered}
           cashSource={cashSource}
           cashMissingAccounts={cashMissingAccounts}
           displayHomeValue={displayHomeValue}
