@@ -12,7 +12,7 @@ import type { rmdIncomeByOwner } from "./decumulation-income";
 import { ownerRmdParts } from "./helpers";
 import { refreshViews } from "./settle";
 import { yearSlotRates } from "./work-pay";
-import { isPortfolio, portfolioRmdShare } from "./year-rmd-qcd";
+import { isPortfolio, portfolioRmdShare } from "./year-rmds";
 import type {
   DecumulationYear,
   ProjectionContext,

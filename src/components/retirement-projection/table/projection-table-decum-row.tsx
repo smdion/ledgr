@@ -19,7 +19,6 @@ import {
   getAllCategories,
   ACCOUNT_TYPE_CONFIG,
   isOverflowTarget,
-  isQcdEligible,
 } from "@/lib/config/account-types";
 import type { TooltipLineItem } from "../types";
 import { rowTotal } from "@/lib/pure/retirement/row-total";
@@ -52,6 +51,7 @@ import {
   categoryCellText,
   taxTypeCellColor,
   taxTypeCellText,
+  reinvestedItems,
   slotDebugLine,
 } from "./projection-table-decum-row.model";
 import {
@@ -66,7 +66,6 @@ import {
   taxTypeLumpSumTooltip,
 } from "./projection-table-decum-withdrawals.model";
 import {
-  reinvestedAndGivenItems,
   taxTypeMovedItems,
   totalWithdrawalTooltip,
 } from "./projection-table-decum-balances.model";
@@ -476,12 +475,9 @@ export function DecumulationRow({
                           deflate,
                         ),
                         // By the column's own category, whichever column it maps to.
-                        ...reinvestedAndGivenItems(yearRow, deflate, {
-                          reinvested: isOverflowTarget(
-                            catKey as AccountCategory,
-                          ),
-                          given: isQcdEligible(catKey),
-                        }),
+                        ...(isOverflowTarget(catKey as AccountCategory)
+                          ? reinvestedItems(yearRow, deflate)
+                          : []),
                       ],
                     }),
                   )}

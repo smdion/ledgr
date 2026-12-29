@@ -457,11 +457,6 @@ export type EngineDecumulationYear = YearRowBase & {
   /** Part of the household RMD-smoothing target not converted (`rmd-smoothing.ts`); undefined
    *  when smoothing is off or had nothing to convert. */
   rmdSmoothingShortfall?: number;
-  /** Total QCD this year (0 unless `qcdMaximize` and an eligible RMD); satisfies that much of
-   *  `rmdAmount` untaxed (approximation in `qcd.ts`). */
-  qcdAmount: number;
-  /** Per-person QCD breakdown, when nonzero. */
-  qcdByPerson?: { personId: number; qcdAmount: number }[];
   // --- SS Tax fields ---
   /** Taxable Social Security (IRS provisional income formula), the year's conversion counted. */
   taxableSS: number;

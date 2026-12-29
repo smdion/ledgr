@@ -153,10 +153,6 @@ export const YEAR_MEANINGS = {
     "RMD shortfall",
     "Required withdrawal that couldn't be taken this year: it risks the IRS excise tax on a missed required withdrawal.",
   ),
-  qcd: money(
-    "QCD to charity",
-    "Giving from an IRA this year (a qualified charitable distribution).",
-  ),
   unmetNeed: money("Unmet need", "Spending left unfunded this year."),
   unmetNeedBeforeTax: money(
     `Unmet need${unmetBasisNote("before_tax")}`,

@@ -453,7 +453,6 @@ export function ledgerInput(
       withdrawalStrategy:
         h.spendingStrategy as ProjectionInput["decumulationDefaults"]["withdrawalStrategy"],
       rmdExcessHandling: "reinvest",
-      qcdMaximize: false,
       rmdSmoothingEnabled: false,
       discretionaryWithdrawalOrder: "roth_first",
     },

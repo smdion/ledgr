@@ -68,7 +68,6 @@ export function buildReportNarrative(
     yearTableRows,
     noteYears: {
       rmdExcessYears: yearsWhere((y) => y.rmdExcessAmount > 0.01),
-      qcdYears: yearsWhere((y) => y.qcdAmount > 0.01),
       irmaaCappedRothYears: yearsWhere(
         (y) => y.rothConversionIrmaaCapped === true,
       ),

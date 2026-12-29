@@ -296,7 +296,7 @@ describe("projection router — computeStrategyComparison cache", () => {
     });
   });
 
-  // buildDecumulationDefaults reads the saved RMD, QCD and discretionary
+  // buildDecumulationDefaults reads the saved RMD and discretionary
   // order settings, and the key hashes them.
   it("changing discretionaryWithdrawalOrder invalidates the cache", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {

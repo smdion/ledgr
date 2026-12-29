@@ -130,7 +130,7 @@ The first year of a plan is a part year: it counts the months left from the star
 **A retirement year** is `runDecumulationYear`. It calls named stages in order; ARCHITECTURE.md lists all of them. In short:
 
 1. The year's settings (`override-resolution.ts`), and which account parts can be drawn.
-2. Each owner's required withdrawal (RMD), and any charitable distribution against it.
+2. Each owner's required withdrawal (RMD).
 3. The tax tables, grown to the year.
 4. The after-tax need: the spending strategy's figure (`spending-strategy.ts`), with Social Security taken off and any Medicare surcharge (IRMAA) added.
 5. The withdrawal that meets the need after its own tax (`withdrawal-solver.ts`).
@@ -531,7 +531,6 @@ Two more facts. An account type is stored as text and checked against the config
 - Code outside the engine reaches it only through `engine/index.ts`, and its types through `engine/types/index.ts`. `pnpm check:layers` holds that. Two old exceptions are listed.
 - A spending strategy is one module and one entry in `STRATEGY_DISPATCH`. A strategy that reads a balance reads the retirement balance at the last year-end.
 - A Roth conversion fills the room under a bracket ceiling, and its tax is paid from Retirement brokerage money only. RMD Smoothing sizes conversions to shrink later required withdrawals (`rmd-smoothing.ts`). **Changes.**
-- A charitable distribution counts against the required withdrawal. Its one setting, "Maximize QCD", gives the legal maximum every year (`qcd.ts`). **Changes.**
 
 ### Small figure rules
 
@@ -647,7 +646,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 - A home gets its own record, so a home with no mortgage counts.
 - A household is one or two adults on one return. Anything else gets a clear "not covered" message, and the spouse picker goes.
 - Ledgr says where it stops, on the page where the number is. That covers state income tax, the Roth-only catch-up for high earners, and the total limit on an after-tax 401(k).
-- "Maximize QCD" is removed.
 - Relocation keeps the earliest safe move year. It shows three effects: on the FI target, on the retirement year, and on whether the money lasts.
 - Relocation refuses three shapes at save: a purchase dated before the move, a move after retirement, and a purchase loan with no term. A scenario already saved in one of those shapes opens with a message that names the field to fix, and shows no result. Two wrong figures are fixed: a short loan that counts toward the FI target for ever, and a headline in future dollars beside a table in today's.
 - Each person gets one optional Medicare start month. Blank means the month of the 65th birthday.

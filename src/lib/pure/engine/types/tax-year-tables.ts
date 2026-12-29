@@ -4,7 +4,6 @@ export type TaxTableField =
   | "taxBrackets"
   | "ltcgBrackets"
   | "irmaaBrackets"
-  | "qcdAnnualLimit"
   | "standardDeduction"
   | "additionalStdDeduction65PerSenior"
   | "obbbaSeniorDeductionPerPerson"

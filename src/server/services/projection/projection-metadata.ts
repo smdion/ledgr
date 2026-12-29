@@ -102,7 +102,6 @@ export function projectionSettings(payload: Payload) {
     rmdExcessHandling: settings.rmdExcessHandling,
     rmdExcessTargetPerformanceAccountId:
       settings.rmdExcessTargetPerformanceAccountId,
-    qcdMaximize: settings.qcdMaximize,
     rmdSmoothingEnabled: settings.rmdSmoothingEnabled,
     rmdSmoothingMaxBracketTarget: settings.rmdSmoothingMaxBracketTarget,
     socialSecurityPia: householdPerson.socialSecurityPia,

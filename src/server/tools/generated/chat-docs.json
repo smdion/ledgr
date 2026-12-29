@@ -230,7 +230,7 @@
         "authority": "Ledgr's own rule (assembly of TAX-03, TAX-21, TAX-24)",
         "status": "Ledgr's own rule",
         "tests": "6 test cases worked out by hand pass.",
-        "gaps": "Each stored year before the newest carries its own tables and deductions. A deduction or QCD limit such a year's data lacks reads the next newer stored year's figure, with a warning naming the year and key. That figure grows from the earlier year, so where that year's figures cover more than one year (no data is stored for the year after it) it runs ahead of the newer year's figure. A stored year missing a table is still read: it borrows that table as TAX-24 says. With no complete copy of a table in any stored year, the projection stops with a \"Tax data is missing\" error. The flat fallback rates are estimated on the newest year only. A save takes a tax multiplier from 0 to 3. A stored one outside that range reads at the nearer end, with a note"
+        "gaps": "Each stored year before the newest carries its own tables and deductions. A deduction such a year's data lacks reads the next newer stored year's figure, with a warning naming the year and key. That figure grows from the earlier year, so where that year's figures cover more than one year (no data is stored for the year after it) it runs ahead of the newer year's figure. A stored year missing a table is still read: it borrows that table as TAX-24 says. With no complete copy of a table in any stored year, the projection stops with a \"Tax data is missing\" error. The flat fallback rates are estimated on the newest year only. A save takes a tax multiplier from 0 to 3. A stored one outside that range reads at the nearer end, with a note"
       },
       {
         "id": "TAX-26",
@@ -896,7 +896,7 @@
         "authority": "IRC § 401(a)(9); Treas. Reg. § 1.408-8; Pub 590-B (2025)",
         "status": "Verified",
         "tests": "13 test cases worked out by hand pass.",
-        "gaps": "Taken every year from each owner's RMD age, working years included. Each parent's parts pay their share of the owner's RMD, by the prior year-end balance. A Portfolio-parented part's share is taken at the year's start, as income beside the draw. It pays its dollar share of the tax the year's whole taxable RMD adds; the rest goes to a Portfolio brokerage. A QCD meets only the Retirement share. The row's tax leaves out the Portfolio share's tax. Every run with a real account takes each owner's RMD from an RMD age set by their birth year; the spouse link comes from the Social Security entries. A one-person household whose accounts have no owner names its row \"Account owner\": the engine's people carry no name"
+        "gaps": "Taken every year from each owner's RMD age, working years included. Each parent's parts pay their share of the owner's RMD, by the prior year-end balance. A Portfolio-parented part's share is taken at the year's start, as income beside the draw. It pays its dollar share of the tax the year's whole taxable RMD adds; the rest goes to a Portfolio brokerage. The row's tax leaves out the Portfolio share's tax. Every run with a real account takes each owner's RMD from an RMD age set by their birth year; the spouse link comes from the Social Security entries. A one-person household whose accounts have no owner names its row \"Account owner\": the engine's people carry no name"
       },
       {
         "id": "RET-04",
@@ -942,15 +942,6 @@
         "status": "Ledgr's own rule",
         "tests": "10 test cases worked out by hand pass.",
         "gaps": "The target is the draw the plan expects in each owner's first RMD year. A strategy on the Spending raise grows this year's spending by the raise, its guardrails aside. Any other is stepped forward by its own rule, on the retirement money left after this year. Each year's Social Security pays its part first, unless the strategy sizes the withdrawal itself. The tax in this year's draw grows with spending: it isn't priced again when Social Security replaces a draw. The money grows at the plan's returns. A Simulation trial expects the return a typical trial compounds at each year, this year's included, and the plan's inflation: it doesn't know its own yet. Later one-time expenses, typed budgets and ending loans aren't counted. Neither is one spouse's RMD that covers the other's part of a draw. The excess is split evenly over the years left, with no allowance for what a conversion would have earned by then, so early years ask for more than an even plan needs. Sized on each owner's Retirement-parented Traditional money only: a Portfolio-parented part pays its own RMD share."
-      },
-      {
-        "id": "RET-09",
-        "section": "Retirement rules",
-        "computes": "Qualified charitable distribution amount",
-        "authority": "IRC § 408(d)(8), indexed limit at (d)(8)(G), for the limit. Giving the whole limit every year is Ledgr's own choice",
-        "status": "Verified (the limit); Ledgr's own rule (giving the whole limit every year)",
-        "tests": "13 test cases worked out by hand pass.",
-        "gaps": "The age gate is 70½ reached by Dec 31, by birth month: that year's QCD is taken to be made after the date. The RMD pools each owner's 401(k) and IRA Traditional money, so a QCD (IRA-only) can offset an employer plan's share of it. The whole QCD sits on top of the Retirement budget: the year's spending is drawn in full beside it"
       },
       {
         "id": "RET-10",
@@ -2800,6 +2791,11 @@
         "affects": "HSA owners with medical costs in retirement"
       },
       {
+        "rule": "Qualified charitable distributions (a gift straight from an IRA)",
+        "authority": "IRC § 408(d)(8)",
+        "affects": "IRA owners 70½ and over who give to charity"
+      },
+      {
         "rule": "457(b), SIMPLE IRA and SEP IRA limits",
         "authority": "IRC §§ 457(b)(2), 457(e)(15), 408(p), 408(k)",
         "affects": "Government and small-employer savers"
@@ -3392,14 +3388,14 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 300 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 299 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
       "heading": "Tested against outside sources",
       "text": [
-        "- 97 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 89 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 705 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
+        "- 96 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
+        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 692 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },
@@ -3421,7 +3417,7 @@
     {
       "heading": "What is left out",
       "text": [
-        "- Ledgr does not apply 23 rules that a law or publication sets, such as state income tax. A household they touch gets figures that leave them out.",
+        "- Ledgr does not apply 24 rules that a law or publication sets, such as state income tax. A household they touch gets figures that leave them out.",
         "- Each calculation lists its known gaps. When the chat is on, ask it how a figure is worked out to see them and how that figure is tested."
       ]
     },

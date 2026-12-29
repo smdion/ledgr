@@ -198,7 +198,7 @@
         },
         "qcd_annual_limit": {
           "$ref": "#/$defs/limit",
-          "description": "Most an IRA can give to charity, per person (Charitable distributions (QCD); inflation-indexed, currency)"
+          "description": "Most an IRA can give to charity, per person (Charitable distributions (QCD, not used); inflation-indexed, currency)"
         },
         "supplemental_tax_rate": {
           "$ref": "#/$defs/limit",

@@ -387,5 +387,5 @@ After-tax money in a Traditional IRA: it is taxed again when you take it out.
 The tax on a stock plan's discount when you sell the shares.
 Pay: every job pays Social Security tax, unpaid leave isn't taken off, and weekly pay's fifth check of a month isn't shown as extra (yearly totals are right).
 Unusual tax filers aren't covered, such as married filing separately, self-employment, or someone claimed as a dependent.
-Unusual plan rules aren't covered, such as 457(b) and SIMPLE limits, a Roth employer match, or putting off your first required withdrawal.
+Unusual plan rules aren't covered, such as 457(b) and SIMPLE limits, a Roth employer match, a charitable gift from an IRA, or putting off your first required withdrawal.
 Estimates from the figures and assumptions you entered. Not financial, tax or legal advice.

@@ -21,7 +21,7 @@ export function rmdIncomeByOwner(
 ) {
   const { input, rmdStartAgeByPerson } = ctx;
   // Each owner's RMD from their own Traditional balance and age, before
-  // routing: the QCD takes part of it ahead of the tax estimate.
+  // routing.
   const perOwnerRmd = perOwnerRmds(ctx);
   let perPersonRmdTotal: number | undefined;
   let rmdByPerson: EngineDecumulationYear["rmdByPerson"];

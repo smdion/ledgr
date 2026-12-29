@@ -1017,7 +1017,6 @@ describe("yearTaxRates — a year reads its own stored tax year", () => {
     standardDeduction,
     ltcgBrackets: LTCG_BRACKETS,
     irmaaBrackets: IRMAA_BRACKETS,
-    qcdAnnualLimit: 100_000,
   });
   const rates = {
     traditionalFallbackRate: 0.1,

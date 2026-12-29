@@ -7,11 +7,10 @@
 import { describe, expect, it } from "vitest";
 import { validateEngineInputs } from "@/lib/pure/engine/input-validation";
 import { resolveLumpSums } from "@/lib/pure/engine/lump-sum-targets";
-import { resolveDecumulationConfig } from "@/lib/pure/engine/override-resolution";
 import { buildProjectionContext } from "@/lib/pure/engine/projection-year-handlers/context";
 import { buildProjectionState } from "@/lib/pure/engine/projection-year-handlers/state";
 import { runPreYearSetup } from "@/lib/pure/engine/projection-year-handlers/pre-year-setup";
-import { yearRmdAndQcd } from "@/lib/pure/engine/projection-year-handlers/year-rmd-qcd";
+import { yearRmds } from "@/lib/pure/engine/projection-year-handlers/year-rmds";
 import { growYearTaxTables } from "@/lib/pure/engine/projection-year-handlers/year-tax-tables";
 import { yearIncomeBesideDraw } from "@/lib/pure/engine/projection-year-handlers/year-start";
 import { engineHousehold } from "../../fixtures/answer-key-household";
@@ -33,12 +32,7 @@ function yearStart(portfolioTraditionalIra: number) {
   const state = buildProjectionState(input, ctx);
   const setup = runPreYearSetup(ctx, state, 0);
   if (setup.isAccumulation) throw new Error("2026 is a retirement year");
-  const config = resolveDecumulationConfig(
-    2026,
-    input.decumulationDefaults,
-    ctx.sortedDecumulationOverrides,
-  );
-  const rmds = yearRmdAndQcd(ctx, state, setup, config);
+  const rmds = yearRmds(ctx, state, setup);
   const start = {
     setup,
     saving: { slots: [] },

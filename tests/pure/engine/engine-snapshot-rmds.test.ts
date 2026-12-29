@@ -540,8 +540,7 @@ describe("engine snapshot parity", () => {
     // Pre-RMD years (birthYear 1960 -> RMD starts at 75, SECURE 2.0) should
     // show real conversions even though
     // enableRothConversions was never set -- rmdSmoothingEnabled alone is
-    // sufficient, same self-contained pattern as the QCD fixtures' qcdMaximize/
-    // rmdExcessHandling.
+    // sufficient.
     const preRmdYears = decYears.filter((y) => y.age < 75);
     expect(preRmdYears.length).toBeGreaterThan(0);
     expect(preRmdYears.some((y) => (y.rothConversionAmount ?? 0) > 0)).toBe(

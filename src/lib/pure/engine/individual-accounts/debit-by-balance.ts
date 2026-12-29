@@ -1,11 +1,11 @@
 /** A debit taken from account parts by balance: a Roth conversion's
- *  Traditional parts and its tax, and an owner's QCD from their IRAs. */
+ *  Traditional parts and its tax. */
 import type { IndividualAccountInput } from "../../accounts/account-balances.types";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
 import { roundToCents } from "../../../utils/math";
 
 /** Takes `amount` from `accounts` by balance, the rounding residual in order.
- *  Every caller bounds it by those parts' money (a QCD, a conversion's share,
+ *  Every caller bounds it by those parts' money (a conversion's share,
  *  its tax), so a positive amount from parts holding nothing throws. */
 export function debitByBalance(
   { balances, keyOf }: { balances: Map<string, number>; keyOf: IndKeyFn },

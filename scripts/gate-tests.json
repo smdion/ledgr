@@ -146,7 +146,6 @@
         "tests/pure/engine/engine-snapshot-contributions.test.ts",
         "tests/pure/engine/engine-snapshot-withdrawals.test.ts",
         "tests/pure/engine/engine-snapshot-rmds.test.ts",
-        "tests/pure/engine/engine-snapshot-qcd.test.ts",
         "tests/pure/engine/engine-snapshot-tax.test.ts",
         "tests/pure/engine/engine-snapshot-guardrails.test.ts",
         "tests/pure/engine/unreached-paths.test.ts"

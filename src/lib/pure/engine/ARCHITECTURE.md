@@ -36,7 +36,7 @@ projection-year-handlers/    one year of work
   working-year-flows.ts      runWorkingYearFlows: contributions credited and spread, the gap draw, growth, goal draws
   decumulation-year.ts       runDecumulationYear: calls the stages below in order
   decumulation-income.ts     the year's income before any draw: each owner's RMD
-  year-rmd-qcd.ts            yearRmdAndQcd: each owner's RMD owed, the QCD step, the RMD routing takes first (UD-04)
+  year-rmds.ts               yearRmds: each owner's RMD owed, and the RMD routing takes first (UD-04)
   portfolio-rmd.ts           withPortfolioRmd: the Portfolio-parented parts' share of each owner's RMD, beside the draw
   rmd-step.ts                each RMD enforced on the routed draw (UD-04)
   year-tax-tables.ts         the year's tax tables, each grown from its own table year
@@ -75,7 +75,7 @@ individual-accounts/         the per-account ledger: ledger, spec-accounts, cont
   part-weights.ts            one spread of money over account parts: by balance, else by the account's other parts, else equally
   own-part-credits.ts        a slot's money no contribution spec claims: the run's Retirement parts of its slice take it
   draw-parts.ts              a year's routed draw followed to each part: one path for the solver's trial and the real year
-  debit-by-balance.ts        a debit taken from parts by balance: a Roth conversion's Traditional parts and tax, an owner's QCD
+  debit-by-balance.ts        a debit taken from parts by balance: a Roth conversion's Traditional parts and tax
   owner-parts.ts             money that is someone's: own parts, then joint, then the rest
 withdrawal-routing/          one year's withdrawal by mode: waterfall, percentage, bracket filling
   draw-start.ts              where bracket filling's discretionary draw starts
@@ -139,7 +139,6 @@ spending-strategies/         the eight spending strategies, each (params, input)
 | `return-deductions.ts`                       | In `lib/pure/tax/`: the 2025–2028 OBBBA senior deduction and its phase-out on a MAGI.                                                                                                                              |
 | `rmd-enforcement.ts`                         | RMDs: the RMDs routing draws first (`yearRmdFloor`), then any RMD past the target. Multi-person households: each owner's RMD is pinned to that owner's accounts; one person: spread over its Traditional accounts. |
 | `social-security-income.ts`                  | Social Security paid in a year, per person; one computation for the year handler and strategies.                                                                                                                   |
-| `qcd.ts`                                     | Qualified Charitable Distributions that satisfy part of an RMD.                                                                                                                                                    |
 | `roth-conversion.ts`                         | Roth conversions into bracket room; the tax is paid from brokerage.                                                                                                                                                |
 | `conversion-categories.ts`                   | A conversion's share of each category's Traditional money, by Retirement-only balance.                                                                                                                             |
 | `conversion-income.ts`                       | A conversion's income: the conversion and the Social Security it makes taxable, and the largest conversion within an income.                                                                                       |
@@ -193,15 +192,15 @@ spending-strategies/         the eight spending strategies, each (params, input)
 
 **One-time expenses** — `one-time-expenses.ts`: after-tax money a year pays once (`ProjectionInput.oneTimeExpenses`, a Relocation purchase's cash). A working year draws it beside the spending need and the RMDs (`runGapYearDraw`). It is never part of the spending need, so the year's Portfolio saving never gives way to it. A retirement year sizes its recurring need (`yearNeed`), then a second draw for that need and the expense (`yearDrawNeed`, `expense-need.ts`). Social Security past spending and its own tax pays the expense first. Routing, pricing and the settlement read the whole need. The row's target, need and spending, RMD smoothing and the recurring measures read the recurring one. The result lists an expense dated outside the projection (`unchargedOneTimeExpenses`). The row's `oneTimeExpense` holds the expense's part of the year's draw: what it adds to the draw the spending asks for alone. The draw pays the spending first. A working year's `gapDraw` keeps the spending part only.
 
-**RMDs before withdrawals start** — every accumulation year with a real account takes each owner's RMD: `sizeYearContributions` reads it (`rmdIncomeByOwner`), and a year that owes one draws (`runGapYearDraw`) even when pay covers its spending. The RMD is taken before the need is tested: the QCD (`qcdStep`), the RMD floor (`yearRmdFloor`), the Portfolio parts' share (`withPortfolioRmd`, `portfolio-rmd.ts`), then the year's draw with the floor routed first (UD-04). Its money past the need and the draw's cost is reinvested or spent (`reinvestRmdExcess`), and the row reports it (`rmd`). An employer plan of a job still worked owes nothing until its owner's separation year (`owesRmdIn`, `projectedSeparationYear`; IRC 401(a)(9)(C)(i)(II)); an IRA always owes. The whole tax year keeps the RMD money whole (`YearPart`). Runs with no real account take no RMD before withdrawals start.
+**RMDs before withdrawals start** — every accumulation year with a real account takes each owner's RMD: `sizeYearContributions` reads it (`rmdIncomeByOwner`), and a year that owes one draws (`runGapYearDraw`) even when pay covers its spending. The RMD is taken before the need is tested: the RMD floor (`yearRmdFloor`), the Portfolio parts' share (`withPortfolioRmd`, `portfolio-rmd.ts`), then the year's draw with the floor routed first (UD-04). Its money past the need and the draw's cost is reinvested or spent (`reinvestRmdExcess`), and the row reports it (`rmd`). An employer plan of a job still worked owes nothing until its owner's separation year (`owesRmdIn`, `projectedSeparationYear`; IRC 401(a)(9)(C)(i)(II)); an IRA always owes. The whole tax year keeps the RMD money whole (`YearPart`). Runs with no real account take no RMD before withdrawals start.
 
 **Loan payments in the budget** — `expense-endings.ts`: a linked loan's payment is fixed in dollars and leaves the year after payoff. `state.growing` carries the rest of the budget from year to year, and pre-year setup adds the payments due. A strategy raises and cuts the growing part; `strategyYearSpending` adds the payments, unless the amount was sized from the balance, which pays them out of itself. RMD smoothing's later years (`later-need.ts`) and Relocation's schedule read the same two functions. A typed figure has no such part: all of it grows.
 
 **Decumulation** — `runDecumulationYear` (`decumulation-year.ts`) calls its stages in this order. What the year settles before its first draw (config, eligibility, the grown tax tables, Social Security) is one `DecumulationYear` (`types.ts`); each later stage takes it and the earlier stages' results it reads, by name (`DecumulationFlow` in `tax-year-settlement.ts`, `RepricedFlow` in `conversion-year-reprice.ts`):
 
 1. `resolveDecumulationConfig` — the year's settings; `computeWithdrawalEligibility` for each account
-2. `yearRmdAndQcd` (`year-rmd-qcd.ts`) — `rmdIncomeByOwner` (`decumulation-income.ts`), each owner's RMD for the year
-3. then `qcdStep` — charitable distributions against the RMD; then `yearRmdFloor` — what's left of each RMD as Traditional draws by category, which routing takes first (`enforceYearRmds` on no draw: UD-04)
+2. `yearRmds` (`year-rmds.ts`) — `rmdIncomeByOwner` (`decumulation-income.ts`), each owner's RMD for the year
+3. then `yearRmdFloor` — each RMD as Traditional draws by category, which routing takes first (`enforceYearRmds` on no draw: UD-04)
 4. `growYearTaxTables` (`year-tax-tables.ts`, with `yearStandardDeduction` from `year-deduction.ts`) — the year's brackets, standard deduction with the 65+ and senior add-ons, LTCG thresholds, each grown from its own table year
 5. `yearStartIrmaaCharge` (`irmaa-charge.ts`) — the year's IRMAA charge, once its tax year (N−2) is recorded; then `yearNeed` (`year-need.ts`) — the after-tax need (that charge in it, `irmaaInNeed`) and `estimateYearDraw` (`draw-estimate.ts`, over `estimateWithdrawalTaxCost`), which sizes the withdrawal
 6. `routeYearDraw` (`year-draws.ts`) — `routeRmdFirst` (`withdrawal-routing/rmd-first.ts`), then `routeForMode`; the solver's estimate (stage 5) routes the same way

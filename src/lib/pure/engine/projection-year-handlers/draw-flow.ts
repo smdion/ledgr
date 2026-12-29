@@ -4,7 +4,7 @@ import { roundToCents, sumBy } from "../../../utils/math";
 import { computeTaxFromSlots } from "../tax-estimation";
 import { stackedDrawCost } from "../draw-cost";
 import { enforceYearRmd } from "./rmd-step";
-import type { yearRmdAndQcd } from "./year-rmd-qcd";
+import type { yearRmds } from "./year-rmds";
 import { distributeYearDraws, routeYearDraw } from "./year-draws";
 import type {
   DrawNeed,
@@ -13,8 +13,8 @@ import type {
   ProjectionLoopState,
 } from "./types";
 
-/** The year's RMDs: each owner's owed, the QCD, and what routing takes first. */
-type YearRmds = ReturnType<typeof yearRmdAndQcd>;
+/** The year's RMDs: each owner's owed, and what routing takes first. */
+type YearRmds = ReturnType<typeof yearRmds>;
 
 /** The sized draw routed (each RMD first), each RMD enforced on it, and followed to each
  *  account. With no RMD to take (`rmds` null) the routed draw's totals stand. */
@@ -27,7 +27,7 @@ export function takeYearDraw(
 ) {
   const route = routeYearDraw(ctx, state, thisYear, need, rmds?.rmdFloor ?? []);
   const rmd = rmds
-    ? enforceYearRmd(ctx, state, thisYear, route, rmds.owed, rmds.qcd)
+    ? enforceYearRmd(ctx, state, thisYear, route, rmds.owed)
     : routedTotals(route.slots);
   const drawn = distributeYearDraws(ctx, state, thisYear, { route, rmd });
   return { route, rmd, drawn };

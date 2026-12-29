@@ -305,7 +305,6 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
       distributionTaxRates: taxRates(h, limits),
       withdrawalStrategy: "fixed",
       rmdExcessHandling: "reinvest",
-      qcdMaximize: false,
       rmdSmoothingEnabled: false,
       discretionaryWithdrawalOrder: "roth_first",
     },

@@ -4,7 +4,6 @@
  */
 import { estimateEffectiveTaxRate } from "@/lib/pure/engine";
 import { getLtcgRate, ltcgStackBase } from "@/lib/pure/tax/ltcg";
-import { requireLimit } from "@/lib/pure/tax/tax-limits";
 import {
   returnDeductionKeys,
   returnDeductionTerms,
@@ -56,20 +55,15 @@ type DistributionTaxRateInput = TaxYearInput & {
   annualExpensesVal: number;
 };
 
-const QCD_LIMIT_KEY = "qcd_annual_limit";
-
 /** The limit keys `yearTables` requires of a stored year. */
 export function yearTableLimitKeys(
   filingStatus: DistributionTaxRateInput["filingStatus"],
 ): string[] {
   const deduction = returnDeductionKeys(filingStatus);
-  return [
-    ...(deduction ? [deduction.basic, deduction.addOn] : []),
-    QCD_LIMIT_KEY,
-  ];
+  return deduction ? [deduction.basic, deduction.addOn] : [];
 }
 
-/** One tax year's tables, deductions and QCD limit, each table with the year it came from. */
+/** One tax year's tables and deductions, each table with the year it came from. */
 function yearTables(
   {
     limitsMap,
@@ -100,8 +94,6 @@ function yearTables(
     obbbaSeniorPhaseoutStart: deductionTerms.senior.phaseoutStart,
     obbbaSeniorPhaseoutRate: deductionTerms.senior.phaseoutRate,
     obbbaSeniorSunsetYear: deductionTerms.senior.sunsetYear,
-    // Evergreen (IRC 408(d)(8)), so required like the deductions above.
-    qcdAnnualLimit: requireLimit(limitsMap, QCD_LIMIT_KEY),
     // The year `bracketData` and the deductions were seeded for, not necessarily the row's year,
     // so the engine grows indexed values from the right base (`taxDataYear`'s doc comment).
     taxDataYear: latestTaxYear,

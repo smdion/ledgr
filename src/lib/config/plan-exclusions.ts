@@ -74,7 +74,7 @@ export const PLAN_EXCLUSIONS: readonly string[] = [
   "Pay: every job pays Social Security tax, unpaid leave isn't taken off, and weekly pay's fifth check of a month isn't shown as extra (yearly totals are right).",
   // TAX-01, TAX-03 Gaps: no MFS, no blindness add-on.
   "Unusual tax filers aren't covered, such as married filing separately, self-employment, or someone claimed as a dependent.",
-  // CALCULATIONS § Rules Ledgr doesn't model: IRC 457(b), 402(g)(7), 6433;
+  // CALCULATIONS § Rules Ledgr doesn't model: IRC 457(b), 402(g)(7), 6433, 408(d)(8);
   // DESIGN § Contributions and limits: the match is always traditional.
-  "Unusual plan rules aren't covered, such as 457(b) and SIMPLE limits, a Roth employer match, or putting off your first required withdrawal.",
+  "Unusual plan rules aren't covered, such as 457(b) and SIMPLE limits, a Roth employer match, a charitable gift from an IRA, or putting off your first required withdrawal.",
 ];

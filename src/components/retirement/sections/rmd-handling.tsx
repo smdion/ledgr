@@ -1,7 +1,7 @@
 /**
- * RMD Handling panel: excess RMD reinvested (into a Retirement brokerage) or spent, QCDs applied
- * against the RMD, and RMD smoothing (pre-RMD-age Roth conversions). With no ceiling of its own
- * saved, smoothing follows the Bracket Ceiling.
+ * RMD Handling panel: excess RMD reinvested (into a Retirement brokerage) or spent, and RMD
+ * smoothing (pre-RMD-age Roth conversions). With no ceiling of its own saved, smoothing follows
+ * the Bracket Ceiling.
  */
 "use client";
 
@@ -44,7 +44,6 @@ export function RmdHandlingSection({
       tracksCostBasis(p.accountType) &&
       isRetirementParent(p.parentCategory),
   );
-  const qcdMaximize = settings.qcdMaximize;
   const rmdSmoothingEnabled = settings.rmdSmoothingEnabled;
   return (
     <div className="bg-surface-sunken rounded-lg p-3">
@@ -63,7 +62,7 @@ export function RmdHandlingSection({
               text={
                 "Required Minimum Distributions are forced out of Traditional accounts " +
                 "regardless of what your withdrawal strategy actually needs. When the RMD " +
-                "exceeds your stated spending need (after any QCD reduces it first), this " +
+                "exceeds your stated spending need, this " +
                 "controls what happens to the leftover: reinvest it into a taxable brokerage " +
                 "account (the realistic default — the money stays yours, just taxable now), " +
                 "or model it as spent (net worth ends up lower, on purpose). Social Security " +
@@ -132,40 +131,6 @@ export function RmdHandlingSection({
                 ))}
               </select>
             )}
-          </div>
-        </div>
-        <div>
-          <span className="text-muted">
-            Maximize QCD
-            <HelpTip
-              text={
-                "Qualified Charitable Distribution: a gift straight from a " +
-                "Traditional IRA to charity. Each retirement year, from the year " +
-                "a person turns 70½, Ledgr gives the IRS per-person limit from " +
-                "their IRAs. A smaller balance gives all it holds. The gift isn't " +
-                "taxable and counts toward any required withdrawal (RMD). It sits " +
-                "on top of your Retirement budget; it is not paid out of it."
-              }
-            />
-          </span>
-          <div className="font-medium">
-            <button
-              onClick={() => {
-                upsertSettings.mutate(
-                  buildSettingsPatch(settings, {
-                    qcdMaximize: !qcdMaximize,
-                  }),
-                );
-              }}
-              disabled={!isEditable}
-              className={`rounded px-2 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50 ${
-                qcdMaximize
-                  ? "bg-green-100 text-green-700"
-                  : "bg-surface-elevated text-muted"
-              }`}
-            >
-              {qcdMaximize ? "On" : "Off"}
-            </button>
           </div>
         </div>
         <div>

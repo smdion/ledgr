@@ -121,7 +121,7 @@ export const retirementSettings = sqliteTable(
     vdSsInAmount: integer("vd_ss_in_amount", { mode: "boolean" }),
     rmdSsInAmount: integer("rmd_ss_in_amount", { mode: "boolean" }),
     vpwSsInAmount: integer("vpw_ss_in_amount", { mode: "boolean" }),
-    /** RMD-forced withdrawal beyond spending need (after QCD): "reinvest" into brokerage
+    /** RMD-forced withdrawal beyond spending need: "reinvest" into brokerage
      *  (default) or "spend" (consumed, so net worth ends lower). */
     rmdExcessHandling: text("rmd_excess_handling")
       .notNull()
@@ -132,8 +132,7 @@ export const retirementSettings = sqliteTable(
     rmdExcessTargetPerformanceAccountId: integer(
       "rmd_excess_target_performance_account_id",
     ).references(() => performanceAccounts.id, { onDelete: "set null" }),
-    /** Apply the largest QCD the RMD allows each year (capped by qcd_annual_limit and the
-     *  IRA-only Traditional balance; approximated in qcd.ts), excluded from taxable income. */
+    /** The removed "Maximize QCD" switch: nothing reads it, and the bridge release drops it. */
     qcdMaximize: integer("qcd_maximize", { mode: "boolean" })
       .notNull()
       .default(false),

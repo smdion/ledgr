@@ -2,48 +2,9 @@
  * A debit taken from account parts by balance (debit-by-balance.ts): the
  * parts give exactly the amount, and cents their rounded-up shares
  * overshoot come back only to parts that gave, so a $0 part takes none.
- * Its callers: a Roth conversion's Traditional parts and an owner's QCD.
+ * Its caller here: a Roth conversion's Traditional parts.
  */
-import { describe, expect, it, vi } from "vitest";
-import { taxBucketsOf } from "@/lib/pure/accounts/tax-buckets-of";
-
-type Point = { point: string; gap: number };
-const points = vi.hoisted(() => [] as Point[]);
-vi.mock(
-  "@/lib/pure/engine/projection-year-handlers/settle",
-  async (importOriginal) => {
-    const actual =
-      await importOriginal<
-        typeof import("@/lib/pure/engine/projection-year-handlers/settle")
-      >();
-    return {
-      ...actual,
-      settle: (...args: Parameters<typeof actual.settle>) => {
-        const [, state, point] = args;
-        actual.settle(...args);
-        const b = taxBucketsOf(state.accountBalance);
-        let gap = b.preTax + b.taxFree + b.hsa + b.afterTax;
-        for (const held of state.indBalance.values()) gap -= held;
-        points.push({ point, gap: Math.round(gap * 100) });
-      },
-    };
-  },
-);
-
-// Each owner's QCD is the case's amount, so its rounded shares miss it.
-const qcd = vi.hoisted(() => ({ amount: 0 }));
-vi.mock("@/lib/pure/engine/qcd", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/pure/engine/qcd")>();
-  return {
-    ...actual,
-    computeQcdAmounts: (...args: Parameters<typeof actual.computeQcdAmounts>) =>
-      actual
-        .computeQcdAmounts(...args)
-        .map((person) => ({ ...person, qcdAmount: qcd.amount })),
-  };
-});
-
-import { calculateProjection } from "@/lib/pure/engine";
+import { describe, expect, it } from "vitest";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
 import { debitByBalance } from "@/lib/pure/engine/individual-accounts/debit-by-balance";
@@ -51,7 +12,6 @@ import { debitConvertedParts } from "@/lib/pure/engine/individual-accounts/conve
 import { initRothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
 import { makeIndividualAccount } from "../../fixtures/engine-fixtures";
-import { acct, household } from "../../fixtures/two-person-household";
 
 const indKey = makeIndKey();
 const cents = (x: number) => Math.round(x * 100);
@@ -167,46 +127,6 @@ describe("debitByBalance", () => {
       expect(cents(sum(traditional))).toBe(cents(held - amount));
       expect(cents(sum(roth))).toBe(cents(amount));
       expect(balanceMap.get(indKey(roth[0]!))).toBe(0);
-    },
-  );
-});
-
-describe("a QCD over an owner's IRA parts", () => {
-  it.each([
-    { label: "overshoot", amount: 100.01, ira: [250000, 250000] },
-    { label: "fall short", amount: 100, ira: [0, 250000, 250000, 250000] },
-  ])(
-    "whose shares $label leaves the categories' and parts' money gap unmoved",
-    ({ amount, ira }) => {
-      qcd.amount = amount;
-      points.length = 0;
-      calculateProjection(
-        household(
-          [
-            ...ira.map((balance, i) =>
-              acct(`Ann IRA ${i + 1}`, "ira", balance, 1),
-            ),
-            acct("Bo 401k", "401k", 500000, 2),
-          ],
-          {
-            annualExpenses: 1000,
-            decumulationAnnualExpenses: 1000,
-            socialSecurityEntries: [1, 2].map((personId) => ({
-              personId,
-              personName: personId === 1 ? "Ann" : "Bo",
-              birthYear: personId === 1 ? 1948 : 1950,
-              startAge: 70,
-              annualAmount: 0,
-            })),
-            perPersonBirthYears: [1948, 1950],
-            projectionEndYear: 2045,
-          },
-          { qcdMaximize: true },
-        ),
-      );
-      const atQcd = points.filter((p) => p.point === "decumulation.qcd");
-      expect(atQcd.length).toBeGreaterThan(10);
-      expect(atQcd.map((p) => p.gap).filter((gap) => gap !== 0)).toEqual([]);
     },
   );
 });

@@ -170,16 +170,6 @@ export function renderTooltip(data: TooltipData): React.ReactNode {
                 Met in full by your withdrawals.
               </div>
             )}
-          {(d.rmd.qcdAmount ?? 0) > 0 && (
-            <div
-              className={`flex justify-between gap-4 ${tipColorClass.violet}/70 text-caption`}
-            >
-              <span>QCD to charity</span>
-              <span className="tabular-nums">
-                {formatCurrency(d.rmd.qcdAmount!)}
-              </span>
-            </div>
-          )}
           {d.rmd.divisorDetail && (
             <div className={`${tipColorClass.gray} text-caption`}>
               {d.rmd.divisorDetail}

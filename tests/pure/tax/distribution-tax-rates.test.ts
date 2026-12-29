@@ -31,7 +31,6 @@ const limitsMap = {
   standard_deduction_mfj: 30000,
   additional_std_deduction_65_married: 1500,
   additional_std_deduction_65_unmarried: 2000,
-  qcd_annual_limit: 100000,
 };
 const base = {
   settings,

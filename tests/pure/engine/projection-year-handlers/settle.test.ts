@@ -174,7 +174,6 @@ const ACCUMULATION = [
   "accumulation.beforeReconcile",
 ];
 const DECUMULATION = [
-  "decumulation.qcd",
   "decumulation.draws",
   "decumulation.conversion",
   "decumulation.surplus",

@@ -35,7 +35,6 @@ const EMPLOYER_PLAN_FIELDS = {
   supportedTaxTreatments: ["pre_tax", "tax_free"],
   rothOrderingRules: "pro_rata",
   earlyAccessRule: "employer_plan",
-  qcdEligible: false,
   nonMedicalPenaltyRate: null,
   tripleTaxAdvantaged: false,
   paysMedicalExpenses: false,
@@ -135,7 +134,6 @@ export const ACCOUNT_TYPE_CONFIG = {
     supportedTaxTreatments: ["pre_tax", "tax_free"],
     rothOrderingRules: "basis_first",
     earlyAccessRule: "ira_59_half",
-    qcdEligible: true,
     nonMedicalPenaltyRate: null,
     tripleTaxAdvantaged: false,
     paysMedicalExpenses: false,
@@ -192,7 +190,6 @@ export const ACCOUNT_TYPE_CONFIG = {
     supportedTaxTreatments: ["hsa"],
     rothOrderingRules: null,
     earlyAccessRule: "hsa_non_medical",
-    qcdEligible: false,
     nonMedicalPenaltyRate: HSA_NON_MEDICAL_PENALTY_RATE,
     tripleTaxAdvantaged: true,
     paysMedicalExpenses: true,
@@ -257,7 +254,6 @@ export const ACCOUNT_TYPE_CONFIG = {
     supportedTaxTreatments: ["after_tax"],
     rothOrderingRules: null,
     earlyAccessRule: "none",
-    qcdEligible: false,
     nonMedicalPenaltyRate: null,
     tripleTaxAdvantaged: false,
     paysMedicalExpenses: false,
@@ -534,11 +530,6 @@ export function hasEarlyAccessRule(category: string, rule: EarlyAccessRule) {
  *  roll into it, and money going in makes its person covered for the IRA deduction (219(g)(5)). */
 export function isEmployerPlanType(category: string): boolean {
   return hasEarlyAccessRule(category, "employer_plan");
-}
-
-/** A QCD can come from this category (`qcdEligible`); unknown: false. */
-export function isQcdEligible(category: string): boolean {
-  return CONFIG_BY_TEXT[category]?.qcdEligible === true;
 }
 
 /** Funded before every other tax-advantaged type (`tripleTaxAdvantaged`). */

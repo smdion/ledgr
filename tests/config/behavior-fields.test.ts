@@ -11,7 +11,6 @@ import {
   hasOpenFundChoice,
   isDeductionIncomeLimited,
   isEmployerPlanType,
-  isQcdEligible,
   nonMedicalPenaltyRate,
   isRothIncomeLimited,
   isTaxableCategory,
@@ -111,7 +110,6 @@ describe("server and sync sites", () => {
 
 describe("UI sites", () => {
   sameAt("holdings: the HSA cash buffer", paysMedical, isHsaCategory);
-  sameAt("decumulation table: the QCD line", isQcdEligible, isIraCategory);
   sameAt(
     "account notes and decumulation table: the HSA draw note and source",
     (c) => nonMedicalPenaltyRate(c) !== null,

@@ -55,7 +55,6 @@ function row(overrides: Partial<TaxYearRow> = {}): TaxYearRow {
       afterTaxBasis: 100000,
       hsa: 0,
     },
-    qcdAmount: 0,
     rmdShortfall: 0,
     rmdExcess: 0,
     unmetNeed: 0,
