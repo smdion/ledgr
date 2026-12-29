@@ -96,9 +96,13 @@ export function computeRmdAmount(
 export function soleBeneficiarySpouseAges(
   filingStatus: ReturnFilingStatus | undefined,
   people: ReadonlyMap<number, { birthYear: number }>,
+  primaryPersonId: number | null,
   year: number,
 ): Map<number, number> {
-  const pair = spousePair(filingStatus, [...people], ([, p]) => p.birthYear);
+  const pair = spousePair(filingStatus, [...people], ([id, p]) => ({
+    birthYear: p.birthYear,
+    isPrimary: id === primaryPersonId,
+  }));
   if (!pair) return new Map();
   const [a, b] = pair;
   return new Map([

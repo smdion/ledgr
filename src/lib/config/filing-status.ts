@@ -145,24 +145,34 @@ export function parseReturnFilingStatus(
 /** A person as the return's rules read them. */
 export type ReturnPerson = {
   readonly id: number;
-  /** null: unknown, so read as the youngest. */
+  /** null: unknown, so never read as the spouse while someone else is listed. */
   readonly birthYear: number | null;
+  /** The household's primary person (getPrimaryPerson). With nobody marked, the first listed. */
+  readonly isPrimary?: boolean | undefined;
 };
 
-/** The two spouses on a joint return, in `people`'s order: the two oldest people. A household is
- *  at most two adults (returnNotCovered says so when it isn't), so anyone else listed is their
- *  child. null on a one-person return, and with fewer than two people. */
+/** The two spouses on a joint return, in `people`'s order: the primary person, and whoever is
+ *  nearest their age. A parent or a child listed too is a generation away, so they are never the
+ *  spouse. null on a one-person return, and with fewer than two people. */
 export function spousePair<P>(
   status: ReturnFilingStatus | null | undefined,
   people: readonly P[],
-  birthYearOf: (p: P) => number | null,
+  read: (p: P) => Omit<ReturnPerson, "id">,
 ): readonly [P, P] | null {
   if (status == null || filingRules(status).peopleOnReturn !== 2) return null;
-  const sortYear = (p: P) => birthYearOf(p) ?? Number.MAX_SAFE_INTEGER;
-  const oldest = people
-    .toSorted((a, b) => sortYear(a) - sortYear(b))
-    .slice(0, 2);
-  const [a, b] = people.filter((p) => oldest.includes(p));
+  const primary = people.find((p) => read(p).isPrimary) ?? people[0];
+  if (primary === undefined) return null;
+  const primaryYear = read(primary).birthYear;
+  const yearsApart = (p: P) => {
+    const { birthYear } = read(p);
+    return birthYear === null || primaryYear === null
+      ? Number.MAX_SAFE_INTEGER
+      : Math.abs(birthYear - primaryYear);
+  };
+  const [spouse] = people
+    .filter((p) => p !== primary)
+    .toSorted((a, b) => yearsApart(a) - yearsApart(b));
+  const [a, b] = people.filter((p) => p === primary || p === spouse);
   return a !== undefined && b !== undefined ? [a, b] : null;
 }
 
@@ -173,7 +183,7 @@ export function returnSpouses(
   people: readonly ReturnPerson[],
 ): number[] {
   const status = parseReturnFilingStatus(filingStatus);
-  const pair = spousePair(status, people, (p) => p.birthYear);
+  const pair = spousePair(status, people, (p) => p);
   return pair ? pair.map((p) => p.id) : [];
 }
 

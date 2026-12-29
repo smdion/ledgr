@@ -3,7 +3,7 @@ import { returnPersonIds } from "@/lib/pure/tax/return-people";
 
 /** A couple, and their child. */
 const couple = [
-  { id: 1, birthYear: 1980 },
+  { id: 1, birthYear: 1980, isPrimary: true },
   { id: 2, birthYear: 1982 },
 ];
 const child = { id: 3, birthYear: 2012 };

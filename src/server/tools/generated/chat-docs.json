@@ -14,7 +14,7 @@
         "authority": "Form 1040 and instructions (2025)",
         "status": "Verified",
         "tests": "4 test cases worked out by hand pass.",
-        "gaps": "No credit but the child tax credit (TAX-34). No MFS, disclosed as unsupported. One return of one or two adults: with three or more adults, or two adults with pay on a one-person status, no tax is shown, only why; the Projection keeps its figures and says the same. A person with no job who pays into an HSA themselves gets no deduction"
+        "gaps": "No credit but the child tax credit (TAX-34). No MFS, disclosed as unsupported. One return of one or two adults: with a third adult who has pay, or two adults with pay on a one-person status, no tax is shown, only why; the Projection keeps its figures and says the same. A third adult without pay leaves the tax as it is, with a line that their own return isn't included. A person with no job who pays into an HSA themselves gets no deduction"
       },
       {
         "id": "TAX-02",
@@ -194,7 +194,7 @@
         "authority": "IRC § 63(f); Rev. Proc. 2025-32, Rev. Proc. 2026-35 § 3.15(3)",
         "status": "Verified",
         "tests": "10 test cases worked out by hand pass. 1 more is known to fail today.",
-        "gaps": "Only the people on the return count toward its 65+ figures. A joint return counts the two oldest people listed: anyone younger is a child, since a household with a third adult isn't covered (TAX-01). A one-person return counts its filer, chosen in Settings → People, else the primary person. With no known filing status, everyone in the household counts, which overstates. The 65 test reads the birth year, not the full date. No blindness add-on: no input asks for it"
+        "gaps": "Only the people on the return count toward its 65+ figures. A joint return counts the primary person and whoever is nearest their age, so a child or a parent listed too never counts. A one-person return counts its filer, chosen in Settings → People, else the primary person. With no filing status set, neither the year's tax nor the Projection is worked out, so nobody is counted. The 65 test reads the birth year, not the full date. No blindness add-on: no input asks for it"
       },
       {
         "id": "TAX-22",
@@ -905,7 +905,7 @@
         "authority": "IRC § 401(a)(9); Treas. Reg. § 1.408-8; Pub 590-B (2025)",
         "status": "Verified",
         "tests": "13 test cases worked out by hand pass.",
-        "gaps": "Taken every year from each owner's RMD age, working years included. Each parent's parts pay their share of the owner's RMD, by the prior year-end balance. A Portfolio-parented part's share is taken at the year's start, as income beside the draw. It pays its dollar share of the tax the year's whole taxable RMD adds; the rest goes to a Portfolio brokerage. The row's tax leaves out the Portfolio share's tax. Every run with a real account takes each owner's RMD from an RMD age set by their birth year; the spouse link comes from the Social Security entries. A one-person household whose accounts have no owner names its row \"Account owner\": the engine's people carry no name"
+        "gaps": "Taken every year from each owner's RMD age, working years included. Each parent's parts pay their share of the owner's RMD, by the prior year-end balance. A Portfolio-parented part's share is taken at the year's start, as income beside the draw. It pays its dollar share of the tax the year's whole taxable RMD adds; the rest goes to a Portfolio brokerage. The row's tax leaves out the Portfolio share's tax. Every run with a real account takes each owner's RMD from an RMD age set by their birth year; the spouse is the joint return's other one. A one-person household whose accounts have no owner names its row \"Account owner\": the engine's people carry no name"
       },
       {
         "id": "RET-04",

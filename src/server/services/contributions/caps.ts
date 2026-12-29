@@ -49,10 +49,11 @@ export async function loadCapHousehold(
   reads: Reads = readsOf(db),
 ) {
   const appSettings = await reads.load(listAppSettings);
+  const primaryId = getPrimaryPerson(people)?.id ?? null;
   const settings = await loadActiveRetirementSettings(
     reads,
     appSettings,
-    getPrimaryPerson([...people])?.id ?? null,
+    primaryId,
   );
   // This year's return; unknown: married rules off, never assumed.
   const thisYear = thisYearFilingStatus(appSettings, settings?.filingStatus);
@@ -60,6 +61,7 @@ export async function loadCapHousehold(
     people: people.map((p) => ({
       id: p.id,
       birthYear: Number(p.dateOfBirth.slice(0, 4)),
+      isPrimary: p.id === primaryId,
     })),
     limits: limits ?? (await loadYearIrsLimits(reads, taxYear, settings)),
     filingStatus: thisYear.status ?? "",

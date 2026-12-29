@@ -83,20 +83,35 @@ describe("paycheck: a household that doesn't fit on one return", () => {
     expect(await taxFiling("MFJ")).toEqual(married);
   });
 
-  it("a child listed changes nothing; a third adult, no tax and why", async () => {
+  it("a child or a parent without pay changes nothing; a parent with pay, no tax and why", async () => {
     const third = await seedPerson(ctx.db, "Example Third", "2012-03-01");
     expect(await taxFiling("MFJ")).toEqual({
       tax: 18_640,
       returnNotCovered: null,
     });
-    ctx.db
-      .update(schema.people)
-      .set({ dateOfBirth: "1955-03-01" })
-      .where(eq(schema.people.id, third))
-      .run();
+    // A parent of 71 isn't on the couple's return, so it takes no 65+ amount for them.
+    for (const dateOfBirth of ["2008-03-01", "1955-03-01"]) {
+      ctx.db
+        .update(schema.people)
+        .set({ dateOfBirth })
+        .where(eq(schema.people.id, third))
+        .run();
+      const { householdTax, thirdAdultLeftOut } =
+        await ctx.caller.paycheck.computeSummary({ taxYearOverride: 2026 });
+      expect(householdTax?.federalTax).toBe(18_640);
+      expect(thirdAdultLeftOut).toBe(true);
+    }
+    seedJob(ctx.db, third, {
+      employerName: "Example Co",
+      annualSalary: "20000",
+      payPeriod: "biweekly",
+      payWeek: "even",
+      startDate: "2020-01-01",
+      w4FilingStatus: "Single",
+    });
     expect(await taxFiling("MFJ")).toEqual({
       tax: null,
-      returnNotCovered: "threeAdults",
+      returnNotCovered: "thirdAdultWithPay",
     });
   });
 });

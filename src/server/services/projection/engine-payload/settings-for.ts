@@ -10,6 +10,7 @@ import {
   fraBirthYear,
   fullRetirementStartAge,
 } from "@/lib/config/social-security";
+import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { computeAdjustedBenefit } from "@/lib/pure/retirement/social-security";
 import type * as schema from "@/lib/db/schema";
 import { calendarMonth, calendarYear } from "@/lib/utils/date";
@@ -74,12 +75,14 @@ export function perPersonSettingsFor(
   activeProfileRows: ActiveProfileRows,
   opts: { retirementAgeDelta?: number },
 ) {
+  const primaryId = getPrimaryPerson(people)?.id;
   const perPersonSettings = people.map((p) => {
     const own = settingsFor(p.id, activeProfileRows);
     const ssStartAge = own.ssStartAge ?? fullRetirementStartAge(p.dateOfBirth);
     return {
       personId: p.id,
       name: p.name,
+      isPrimary: p.id === primaryId,
       birthYear: calendarYear(p.dateOfBirth),
       dateOfBirth: p.dateOfBirth,
       retirementAge: own.retirementAge + (opts.retirementAgeDelta ?? 0),

@@ -27,7 +27,7 @@ import {
   returnFilerSetting,
 } from "@/lib/pure/tax/filing-status";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
-import { returnNotCovered } from "@/lib/pure/tax/return-coverage";
+import { returnCoverage } from "@/lib/pure/tax/return-coverage";
 import { projectionNotCovered } from "@/lib/config/plan-exclusions";
 import { buildProfileContribData } from "@/lib/pure/contributions/profile-contrib-data";
 import { unlinkedSpecsNote } from "@/lib/pure/contributions/unlinked-specs";
@@ -265,7 +265,7 @@ export async function buildEnginePayload(
   } = capContributions(
     irsLimitYears,
     rises.irsLimitGrowthRate,
-    people,
+    people.map((p) => ({ id: p.id, isPrimary: p.id === primaryPerson.id })),
     birthYearByPersonId,
     thisYearFiling,
     asOfDate,
@@ -338,10 +338,11 @@ export async function buildEnginePayload(
   inputWarnings.push(...years.notes, ...typed.notes, ...retirementBudget.notes);
   inputWarnings.push(...notes);
   // The plan's own status, QSS included (`filingStatus` files those years as Single).
-  const notCovered = returnNotCovered(
+  const { notCovered } = returnCoverage(
     profileStatus ?? thisYearFiling.status,
     enginePeople.map((p) => ({
       birthYear: p.birthYear,
+      isPrimary: p.personId === primaryPerson.id,
       hasPay: plannedSalaries.some(
         (s) => s.job.personId === p.personId && s.totalComp > 0,
       ),

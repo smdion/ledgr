@@ -154,7 +154,10 @@ beforeEach(() => {
 
 import { HouseholdIncomeCard } from "@/components/dashboard/household-income-card";
 import { TaxesContent } from "@/app/(dashboard)/taxes/taxes-content";
-import { RETURN_NOT_COVERED } from "@/lib/config/plan-exclusions";
+import {
+  RETURN_NOT_COVERED,
+  THIRD_ADULT_LEFT_OUT,
+} from "@/lib/config/plan-exclusions";
 
 describe("HouseholdIncomeCard", () => {
   beforeEach(() => {
@@ -226,6 +229,20 @@ describe("HouseholdIncomeCard", () => {
       expect(screen.queryByText(/No one has a paycheck set up/)).toBeNull();
     },
   );
+
+  it("a third adult without pay: the tax, and one line that their own return isn't in it", () => {
+    setQuery("paycheck.computeSummary", {
+      ...summary,
+      thirdAdultLeftOut: true,
+    });
+    const { unmount } = renderWithApp(<HouseholdIncomeCard />, user);
+    expect(screen.getByText("$9,049.00")).toBeInTheDocument();
+    expect(screen.getByText(THIRD_ADULT_LEFT_OUT)).toBeInTheDocument();
+    unmount();
+    renderWithApp(<TaxesContent />, user);
+    expect(screen.getByText("Federal income tax")).toBeInTheDocument();
+    expect(screen.getByText(THIRD_ADULT_LEFT_OUT)).toBeInTheDocument();
+  });
 
   it("without portfolio access: the wage AGI, no Roth verdict", () => {
     renderWithApp(<HouseholdIncomeCard />, user);

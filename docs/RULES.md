@@ -41,7 +41,7 @@ for. It does not cover everyone. "Ledgr doesn't cover this" is a good answer.
 **Not covered.** Each of these is one line on the page where the number is, and no code:
 
 - State and local income tax. Itemized deductions. Married filing separately. Self-employment.
-- Three or more adults. Two unmarried earners on separate returns.
+- A third adult with pay. Two unmarried earners on separate returns.
 - 457(b), SIMPLE and SEP accounts. The total limit on employer and employee money. The Roth-only catch-up for high
   earners.
 - Roth conversion ladders, 72(t) payments and the five-year clocks. Marketplace premium subsidies. Charitable gifts

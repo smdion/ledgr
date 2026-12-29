@@ -20,7 +20,10 @@ import {
   RAMSEY_RANGES,
   DEFAULT_LIVING_COST_MAPPING,
 } from "@/lib/config/living-costs";
-import { RETURN_NOT_COVERED } from "@/lib/config/plan-exclusions";
+import {
+  RETURN_NOT_COVERED,
+  THIRD_ADULT_LEFT_OUT,
+} from "@/lib/config/plan-exclusions";
 import {
   isRetirementMoney,
   isPortfolioParent,
@@ -563,6 +566,9 @@ function LivingCostsCardImpl() {
           Taxes and Unallocated aren&apos;t shown.{" "}
           {RETURN_NOT_COVERED[taxNotCovered]}
         </p>
+      )}
+      {useGross && annualTaxes > 0 && paycheckData?.thirdAdultLeftOut && (
+        <p className="text-caption text-faint mt-1">{THIRD_ADULT_LEFT_OUT}</p>
       )}
       {extraGrossRows.length > 0 && (
         <p className="text-micro text-faint mt-1 text-right">

@@ -41,7 +41,11 @@ export function returnPeople(input: ReturnInput): ReturnPeople {
 function readReturnPeople(input: ReturnInput): ReturnPeople {
   const ids = returnPersonIds(
     input.filingStatus,
-    input.people.map((p) => ({ id: p.personId, birthYear: p.birthYear })),
+    input.people.map((p) => ({
+      id: p.personId,
+      birthYear: p.birthYear,
+      isPrimary: p.personId === input.primaryPersonId,
+    })),
     [input.returnFilerPersonId, input.primaryPersonId],
   );
   return input.people.filter((p) => ids.includes(p.personId));

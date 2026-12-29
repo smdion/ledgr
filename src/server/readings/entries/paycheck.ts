@@ -2,7 +2,10 @@
  *  contributions per account (through payroll and outside it), and the household's federal tax. */
 import { z } from "zod/v4";
 import { filingStatusLabel } from "@/lib/config/display-labels";
-import { RETURN_NOT_COVERED } from "@/lib/config/plan-exclusions";
+import {
+  RETURN_NOT_COVERED,
+  THIRD_ADULT_LEFT_OUT,
+} from "@/lib/config/plan-exclusions";
 import { planYear } from "@/lib/utils/plan-year";
 import type {
   EnvelopeParts,
@@ -205,6 +208,9 @@ function paycheckParts(r: Reading, f: F): EnvelopeParts {
     notes: [
       ...new Set([
         ...(r.returnNotCovered ? [RETURN_NOT_COVERED[r.returnNotCovered]] : []),
+        ...(r.householdTax && r.thirdAdultLeftOut
+          ? [THIRD_ADULT_LEFT_OUT]
+          : []),
         ...warnings,
         ...(r.householdTax?.warnings ?? []),
         ...r.unknownTypeNotes,

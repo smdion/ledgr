@@ -7,7 +7,10 @@
 import "../routers/setup-mocks";
 import { afterEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { RETURN_NOT_COVERED } from "@/lib/config/plan-exclusions";
+import {
+  RETURN_NOT_COVERED,
+  THIRD_ADULT_LEFT_OUT,
+} from "@/lib/config/plan-exclusions";
 import * as schema from "@/lib/db/schema-sqlite";
 import {
   SK_ACTIVE_CONTRIB_PROFILE_ID,
@@ -279,6 +282,21 @@ describe("paycheck meets the reading contract", () => {
     expect(JSON.stringify(envelope.notes)).toContain(
       RETURN_NOT_COVERED.twoReturns,
     );
+  });
+
+  it("says a parent's own return isn't in the couple's tax", async () => {
+    const h = await household();
+    h.db
+      .update(schema.appSettings)
+      .set({ value: "MFJ" })
+      .where(eq(schema.appSettings.key, SK_TAX_FILING_STATUS))
+      .run();
+    await seedPerson(h.db, "Robin", "1955-02-11");
+    const envelope = await envelopeOfReading(
+      await h.caller.projection.readings.getPaycheck(),
+    );
+    expect(sent(envelope, "federalIncomeTax")).toHaveLength(1);
+    expect(JSON.stringify(envelope.notes)).toContain(THIRD_ADULT_LEFT_OUT);
   });
 
   it("carries every account's contributions through payroll and outside it", async () => {

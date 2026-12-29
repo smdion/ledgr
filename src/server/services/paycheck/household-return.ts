@@ -100,11 +100,10 @@ export function householdReturnTax(
   priced.add(bracketRow);
   // The return's people 65+ in the year being priced (a one-person return: its filer).
   const people = results.map((r) => r.person);
-  const onReturn = returnPersonIds(
-    status,
-    people.map((p) => ({ id: p.id, birthYear: calendarYear(p.dateOfBirth) })),
-    [household.returnFilerId, getPrimaryPerson(people)?.id],
-  );
+  const onReturn = returnPersonIds(status, household.people, [
+    household.returnFilerId,
+    getPrimaryPerson(people)?.id,
+  ]);
   const over65 = people.filter(
     (p) =>
       onReturn.includes(p.id) &&

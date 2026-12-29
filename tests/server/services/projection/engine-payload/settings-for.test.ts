@@ -188,6 +188,7 @@ describe("perPersonSettingsFor", () => {
       {
         personId: 1,
         name: "Avery",
+        isPrimary: true,
         birthYear: 1980,
         dateOfBirth: "1980-04-02",
         retirementAge: 67,
@@ -203,6 +204,7 @@ describe("perPersonSettingsFor", () => {
       {
         personId: 2,
         name: "Blake",
+        isPrimary: false,
         birthYear: 1982,
         dateOfBirth: "1982-09-15",
         retirementAge: 62,

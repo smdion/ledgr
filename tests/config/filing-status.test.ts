@@ -7,6 +7,7 @@ import {
   PROJECTION_FILING_STATUSES,
   spousePair,
   survivorTable,
+  type ReturnPerson,
 } from "@/lib/config/filing-status";
 import {
   retirementFilingStatus,
@@ -69,36 +70,35 @@ describe("filing status", () => {
     expect(parseReturnFilingStatus(null)).toBeNull();
   });
 
-  type P = { id: number; birthYear: number | null };
-  const birthYear = (p: P) => p.birthYear;
-  const younger: P = { id: 1, birthYear: 1987 };
-  const older: P = { id: 2, birthYear: 1985 };
-  const child: P = { id: 3, birthYear: 2015 };
+  const pair = (
+    status: Parameters<typeof spousePair>[0],
+    people: readonly ReturnPerson[],
+  ) => spousePair(status, people, (p) => p);
+  const younger: ReturnPerson = { id: 1, birthYear: 1987, isPrimary: true };
+  const older: ReturnPerson = { id: 2, birthYear: 1985 };
 
   it("pairs a joint return's two people, in the order they're listed", () => {
-    expect(spousePair("MFJ", [younger, older], birthYear)).toEqual([
-      younger,
-      older,
-    ]);
-    expect(spousePair("MFJ", [younger], birthYear)).toBeNull();
+    expect(pair("MFJ", [younger, older])).toEqual([younger, older]);
+    expect(pair("MFJ", [older, younger])).toEqual([older, younger]);
+    expect(pair("MFJ", [younger])).toBeNull();
     for (const status of ["QSS", "Single", "HOH", null] as const)
-      expect(spousePair(status, [younger, older], birthYear)).toBeNull();
+      expect(pair(status, [younger, older])).toBeNull();
   });
 
-  it("leaves a child listed as a person out of the pair, wherever they're listed", () => {
-    for (const people of [
-      [child, younger, older],
-      [younger, child, older],
-      [younger, older, child],
-    ])
-      expect(spousePair("MFJ", people, birthYear)).toEqual([younger, older]);
+  it("leaves a child or a parent out of the pair, wherever they're listed", () => {
+    for (const birthYear of [2015, 2008, 1955]) {
+      const other: ReturnPerson = { id: 3, birthYear };
+      for (const people of [
+        [other, younger, older],
+        [younger, other, older],
+        [younger, older, other],
+      ])
+        expect(pair("MFJ", people)).toEqual([younger, older]);
+    }
   });
 
-  it("reads an unknown birth year as the youngest", () => {
-    const unknown: P = { id: 4, birthYear: null };
-    expect(spousePair("MFJ", [unknown, younger, older], birthYear)).toEqual([
-      younger,
-      older,
-    ]);
+  it("never takes someone with no birth year as the spouse while another is listed", () => {
+    const unknown: ReturnPerson = { id: 4, birthYear: null };
+    expect(pair("MFJ", [unknown, younger, older])).toEqual([younger, older]);
   });
 });

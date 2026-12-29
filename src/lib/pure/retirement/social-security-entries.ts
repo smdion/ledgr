@@ -39,6 +39,8 @@ export type SsPerson = {
    *  and names the person). */
   socialSecurityPia: string | null;
   ssStartAge: number;
+  /** The household's primary person (`ReturnPerson`), for `spousePair`. */
+  isPrimary?: boolean | undefined;
 };
 
 type SsEntry = {
@@ -92,7 +94,7 @@ export function buildSocialSecurityEntries(
     toNumber(p.socialSecurityPia) * MONTHS_PER_YEAR;
 
   const status = parseReturnFilingStatus(filingStatus);
-  const spouses = spousePair(status, people, (p) => p.birthYear);
+  const spouses = spousePair(status, people, (p) => p);
 
   return people.map((ps) => {
     const startAge = shiftedStartAge(ps);
