@@ -17,11 +17,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { cents } from "../../fixtures/answer-key";
-import {
-  ALL_IN_ONE,
-  NO_CLAMP,
-  retiree,
-} from "../../fixtures/answer-key-simulation";
+import { ALL_IN_ONE, retiree } from "../../fixtures/answer-key-simulation";
 import { judgeRothIra } from "@/lib/pure/contributions/roth-ira-judge";
 import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
 
@@ -90,7 +86,6 @@ describe("answer key: today's dollars at 0% inflation", () => {
       assetClasses: [{ id: 1, name: "One", meanReturn: 0.05, stdDev: 0 }],
       correlations: [],
       glidePath: ALL_IN_ONE,
-      ...NO_CLAMP,
     });
     cents(
       {

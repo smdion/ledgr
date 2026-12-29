@@ -31,14 +31,12 @@ export function yearReturnRanges(args: {
   assetClasses: Parameters<typeof sampleBlendedReturn>[1];
   correlations: Parameters<typeof buildCorrelationMatrix>[1];
   glidePath: GlidePathEntry[];
-  clampMin: number;
-  clampMax: number;
   /** The pick's own line of yearly rates: given, each year's draws are centred on it. */
   returnRates?: readonly { label: string; rate: number }[];
   /** The plan's own inflation rate, added to each draw above inflation. */
   inflationRate: number;
 }): YearReturnRange[] {
-  const { assetClasses, correlations, glidePath, clampMin, clampMax } = args;
+  const { assetClasses, correlations, glidePath } = args;
   if (assetClasses.length === 0 || glidePath.length === 0) return [];
   const correlationMatrix = buildCorrelationMatrix(assetClasses, correlations);
   const choleskyL = choleskyDecomposition(correlationMatrix);
@@ -56,16 +54,10 @@ export function yearReturnRanges(args: {
   return args.ages.map((age, index) => {
     const rng = createPRNG(SIMULATION_SEED + age);
     const draws = Array.from({ length: DRAWS }, () =>
-      Math.min(
-        clampMax,
-        Math.max(
-          clampMin,
-          centredReturn(
-            sampleBlendedReturn(rng, assetClasses, choleskyL, glidePath, age),
-            scales?.[index] ?? 1,
-            inflation,
-          ),
-        ),
+      centredReturn(
+        sampleBlendedReturn(rng, assetClasses, choleskyL, glidePath, age),
+        scales?.[index] ?? 1,
+        inflation,
       ),
     ).sort((a, b) => a - b);
     return {

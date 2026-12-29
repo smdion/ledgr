@@ -12,7 +12,6 @@ import {
 } from "@testing-library/react";
 import { SimulationAssumptions } from "@/components/retirement-projection/simulation/mc-simulation-assumptions";
 import { InflationRiskRow } from "@/components/retirement-projection/simulation/mc-scenario-inputs";
-import { ReturnClampSection } from "@/components/retirement-projection/simulation/mc-bounds";
 import { useSimulationAssumptionDrafts } from "@/components/retirement-projection/simulation/use-simulation-assumption-drafts";
 import { CLASS_FORECAST_SOURCE } from "@/lib/config/class-forecasts";
 import { ANCHOR_RATE_TIP } from "@/lib/config/display-labels/withdrawal";
@@ -86,8 +85,6 @@ function baseInputs(
     whyResultsDiffer: null,
     correlations: [],
     correlationSources: { history: "1961 to 2026", estimate: false, own: [] },
-    returnClampMin: -1,
-    returnClampMax: 1,
     ...overrides,
   };
 }
@@ -250,24 +247,6 @@ describe("Simulation settings save a typed percent from its digits", () => {
     );
     fireEvent.click(screen.getByText("OK"));
     expect(onInflationRiskChange).toHaveBeenCalledWith(0.011);
-  });
-
-  it("the return clamp bounds: -39.3% and 60.7% save -0.393 and 0.607", () => {
-    const onClampBoundsChange = vi.fn();
-    render(
-      <ReturnClampSection
-        draftClampMin="-39.3"
-        draftClampMax="60.7"
-        editingClamps
-        inputs={baseInputs({ preset: "custom" })}
-        onClampBoundsChange={onClampBoundsChange}
-        setDraftClampMax={vi.fn()}
-        setDraftClampMin={vi.fn()}
-        setEditingClamps={vi.fn()}
-      />,
-    );
-    fireEvent.click(screen.getByText("Apply"));
-    expect(onClampBoundsChange).toHaveBeenCalledWith(-0.393, 0.607);
   });
 
   it("an asset class's return and volatility: 1.1% and 39.3% save 0.011 and 0.393", () => {

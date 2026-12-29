@@ -1799,15 +1799,6 @@
         "gaps": "Shocks are independent from year to year, so long-run inflation spread is understated. Ledgr doesn't cover this. A Salary Profile switch in Changes by year reaches its year at the plan's inflation, not the run's"
       },
       {
-        "id": "SIM-08",
-        "section": "Simulation",
-        "computes": "Clamp on a year's blended return",
-        "authority": "Ledgr's own rule (preset limits)",
-        "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Effect on the mean isn't disclosed. When the run is centred on the return table (SIM-28) the clamp applies after the scale, and tight limits lift a typical run above the table"
-      },
-      {
         "id": "SIM-09",
         "section": "Simulation",
         "computes": "Success rate",
@@ -1864,7 +1855,7 @@
       {
         "id": "SIM-16",
         "section": "Simulation",
-        "computes": "A Retirement Profile's growth model turned into the Simulation's inputs: its glide path's mix, with the household-wide class figures, correlations, inflation spread and clamp",
+        "computes": "A Retirement Profile's growth model turned into the Simulation's inputs: its glide path's mix, with the household-wide class figures, correlations and inflation spread",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "1 test case worked out by hand passes.",
@@ -1967,7 +1958,7 @@
         "authority": "Arithmetic (log-normal identity: scaling the blended 1 + R by k scales its mean and deviation by k, so its relative volatility and median compounding shape hold; with weights summing to 100% it adds ln k to every class's log-mean and leaves log-volatility and correlations)",
         "status": "Arithmetic",
         "tests": "1 test case worked out by hand passes.",
-        "gaps": "on, centred on the growth rate table. A profile on the Money Guy pick is always centred, on the Money Guy rule's line to its plan's retirement age, whatever the setting or a typed table says. Its swings come from Balanced's mix. A typed table with no rate at today's age still stops its Simulation, because the run also draws the fixed-return line. Centred on the unclamped mix, so a tight clamp lifts a typical run above the table (SIM-08). A table rate of -100% or below holds k at 0, so every year lands on the clamp floor (-50% by default), not at the table's rate. With inflation risk on, a year's return moves with that trial's inflation, so a hot year also earns more: inflation risk costs less than when returns ignored it"
+        "gaps": "on, centred on the growth rate table. A profile on the Money Guy pick is always centred, on the Money Guy rule's line to its plan's retirement age, whatever the setting or a typed table says. Its swings come from Balanced's mix. A typed table with no rate at today's age still stops its Simulation, because the run also draws the fixed-return line. A year's return has no limits: a log-normal draw can't lose more than everything. A table rate of -100% or below holds k at 0, so that year loses everything. With inflation risk on, a year's return moves with that trial's inflation, so a hot year also earns more: inflation risk costs less than when returns ignored it"
       },
       {
         "id": "SIM-29",
@@ -1991,7 +1982,7 @@
         "id": "SIM-31",
         "section": "Simulation",
         "computes": "The growth rates the Fixed-return plan runs at: the growth rate table's rows (or the Money Guy rule's line while it is empty), never the glide path; and whether the mix can be used",
-        "authority": "Ledgr's own rule. The Fixed-return plan always grows at the table. The Simulation always draws from the mix, uncentred unless the household's setting centres it. Asset-class figures, correlations, the inflation spread and the clamp are one household-wide set, so no glide path changes them.",
+        "authority": "Ledgr's own rule. The Fixed-return plan always grows at the table. The Simulation always draws from the mix, uncentred unless the household's setting centres it. Asset-class figures, correlations and the inflation spread are one household-wide set, so no glide path changes them.",
         "status": "Ledgr's own rule",
         "tests": "1 test case worked out by hand passes.",
         "gaps": "None known"
@@ -3392,7 +3383,7 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 300 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 299 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
@@ -3406,7 +3397,7 @@
     {
       "heading": "Ledgr’s own rules",
       "text": [
-        "- 152 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
+        "- 151 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 43 more are plain arithmetic on the other figures, such as a total.",
         "- 109 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 636 pass and 6 are known to fail today."
       ]
@@ -3414,7 +3405,7 @@
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 88 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 87 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },

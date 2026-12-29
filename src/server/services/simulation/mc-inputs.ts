@@ -6,7 +6,7 @@ import { presetOf } from "./simulation-preset";
 
 /**
  * The Simulation's inputs under one profile's growth model: its mix, what a run centres on, and
- * the household-wide set (classes with saved changes, correlations, spread, clamp).
+ * the household-wide set (classes with saved changes, correlations, spread).
  */
 export function simulationInputsOf(model: GrowthModel) {
   return {
@@ -44,8 +44,6 @@ export function simulationInputOf(
     correlations: model.correlations,
     glidePath: model.mix,
     inflationRisk: sent.inflationRisk ?? model.inflationRisk,
-    returnClampMin: model.returnClampMin,
-    returnClampMax: model.returnClampMax,
     centreRates: centreRatesFor(model)(engineInput),
   };
 }

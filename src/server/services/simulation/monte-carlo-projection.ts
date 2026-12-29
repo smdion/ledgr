@@ -120,7 +120,6 @@ export async function computeMonteCarloProjection(
     },
   );
   const { seed, centreRates } = simulationInput;
-  const { returnClampMin, returnClampMax } = model;
   // A peek (a dashboard tile's) reads a finished run and never starts one.
   const finished = input.peekOnly
     ? await peekSimulation(ctx.db, simulationInput)
@@ -178,8 +177,6 @@ export async function computeMonteCarloProjection(
         overrides: input.assetClassOverrides,
       }),
       correlations: mcCorrelations,
-      returnClampMin,
-      returnClampMax,
     },
     savedOverrides,
   };

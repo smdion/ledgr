@@ -1,7 +1,7 @@
 import type { SimulationInputs } from "./mc-simulation-types";
 import { HelpTip } from "@/components/ui/help-tip";
 import { CorrelationSourcesAbout } from "./correlation-sources-about";
-import { correlationMatrix } from "./mc-bounds";
+import { correlationMatrix } from "./correlation-matrix";
 
 export type CorrelationSectionProps = {
   inputs: SimulationInputs;

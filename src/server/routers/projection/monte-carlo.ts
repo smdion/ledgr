@@ -1,14 +1,10 @@
-/**
- * `computeSimulation` plus the mutation that edits its clamp (`updateClampBounds`).
- */
-import { SK_SIMULATION_CUSTOM_CLAMP_BOUNDS } from "@/lib/constants/settings-keys";
+/** `computeSimulation`, its progress and the button that clears its cache. */
 import { SIMULATION_TAX_MODES } from "@/lib/constants/simulation-tax-modes";
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
 import {
   createTRPCRouter,
   protectedProcedure,
-  scenarioProcedure,
   adminProcedure,
   expensiveRateLimitMiddleware,
 } from "../../trpc";
@@ -21,7 +17,6 @@ import {
 import { decumulationDefaultsInputSchema } from "@/lib/pure/engine/types";
 import { clearProjectionCache } from "@/server/services/projection/projection-cache";
 import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.schema";
-import { upsertSetting } from "@/server/data/settings";
 import { computeMonteCarloProjection } from "@/server/services/simulation/monte-carlo-projection";
 
 /** computeSimulation's input; the readings' plan input is built from it (readings.ts). */
@@ -77,28 +72,6 @@ export const monteCarloRouter = createTRPCRouter({
     .input(z.object({ runId: z.string() }))
     .query(({ input }) => {
       return simulationProgress(input.runId);
-    }),
-
-  // --- Mutations for editing projection assumptions ---
-
-  /** Save the Custom Simulation preset's bounds on a year's return, as a setting (Custom has no preset row). */
-  updateClampBounds: scenarioProcedure
-    .input(
-      z.object({
-        preset: z.enum(["custom"]),
-        returnClampMin: z.number().min(-1).max(0),
-        returnClampMax: z.number().min(0).max(10),
-      }),
-    )
-    .mutation(async ({ ctx, input }) => {
-      const { db } = ctx;
-      // Custom has no preset row, so its bounds are stored as a setting.
-      const value = {
-        returnClampMin: input.returnClampMin,
-        returnClampMax: input.returnClampMax,
-      };
-      await upsertSetting(db, SK_SIMULATION_CUSTOM_CLAMP_BOUNDS, value);
-      return { updated: true };
     }),
 
   /** Wipes every cached deterministic/MC/Coast-FIRE projection row —

@@ -85,8 +85,6 @@ export async function strategyComparisonPlan(
     simulationCorrelations: simulation.mcCorrelations,
     glidePath,
     inflationRisk: simulation.effectiveInflationRisk,
-    returnClampMin: preset.returnClampMin,
-    returnClampMax: preset.returnClampMax,
     centreRates: simulation.centreRatesFor(simulationBaseInput),
   });
 

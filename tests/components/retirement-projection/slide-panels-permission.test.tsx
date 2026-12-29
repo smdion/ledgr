@@ -1,7 +1,7 @@
 /**
- * The Simulation Assumptions panel offers its three edits (asset classes, the
- * inflation spread, the return clamp) only to someone whose save the server
- * accepts: each is behind the `scenario` permission.
+ * The Simulation Assumptions panel offers its two edits (asset classes and the
+ * inflation spread) only to someone whose save the server accepts: each is
+ * behind the `scenario` permission.
  */
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
@@ -12,12 +12,11 @@ import { renderWithApp, type AppUser } from "../../helpers/render-with-app";
 
 const summary = { p10: 1, p25: 2, median: 3, p75: 4, p90: 5 };
 
-/** The open panel's state: a finished run at custom clamp bounds. */
+/** The open panel's state: a finished run. */
 function panelState() {
   const saves = {
     updateAssetClassOverrides: { mutate: vi.fn() },
     updateInflationOverrides: { mutate: vi.fn() },
-    updateClampBounds: { mutate: vi.fn() },
   };
   const state = {
     ...saves,
@@ -70,8 +69,6 @@ function panelState() {
           whyResultsDiffer: null,
           correlations: [],
           correlationSources: { history: "", estimate: false, own: [] },
-          returnClampMin: -0.4,
-          returnClampMax: 0.6,
         },
         result: {
           numTrials: 200,
@@ -102,7 +99,7 @@ function renderPanel(user: AppUser) {
   return saves;
 }
 
-/** The panel's edit buttons: asset classes and clamp ("Edit"), inflation ("edit"). */
+/** The panel's edit buttons: asset classes ("Edit"), inflation ("edit"). */
 const editButtons = () => screen.queryAllByRole("button", { name: /^edit$/i });
 
 describe("Simulation Assumptions' edits follow the scenario permission", () => {
@@ -114,7 +111,7 @@ describe("Simulation Assumptions' edits follow the scenario permission", () => {
     ],
   ])("%s reads the assumptions with no edit control", (_who, user) => {
     renderPanel(user);
-    expect(screen.getByText("Return Clamp Bounds")).toBeInTheDocument();
+    expect(screen.getByText("Scenario Inputs")).toBeInTheDocument();
     expect(editButtons()).toHaveLength(0);
     expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
   });
@@ -122,23 +119,14 @@ describe("Simulation Assumptions' edits follow the scenario permission", () => {
   it.each<[string, AppUser]>([
     ["a Scenario holder", { role: "viewer", permissions: ["scenario"] }],
     ["an admin", { role: "admin" }],
-  ])("%s edits all three, and each saves", (_who, user) => {
+  ])("%s edits both, and each saves", (_who, user) => {
     const saves = renderPanel(user);
-    expect(editButtons()).toHaveLength(3);
+    expect(editButtons()).toHaveLength(2);
 
     fireEvent.click(screen.getByRole("button", { name: "edit" }));
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
     expect(saves.updateInflationOverrides.mutate).toHaveBeenCalledWith({
       stdDev: 0.01,
-    });
-
-    // The clamp's Edit comes after the asset classes'.
-    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[1]!);
-    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
-    expect(saves.updateClampBounds.mutate).toHaveBeenCalledWith({
-      preset: "custom",
-      returnClampMin: -0.4,
-      returnClampMax: 0.6,
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));

@@ -195,7 +195,6 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
     withdrawalTaxPref: {},
     setWithdrawalTaxPref: vi.fn(),
     updateInflationRisk: { mutate: vi.fn() },
-    updateClampBounds: { mutate: vi.fn() },
     updateAssetClassOverrides: { mutate: vi.fn() },
     updateInflationOverrides: { mutate: vi.fn() },
 

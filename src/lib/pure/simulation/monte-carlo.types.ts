@@ -106,11 +106,6 @@ export type MonteCarloInput = {
     stdDev: number;
   };
 
-  /** Min return clamp per year (default -0.5 = max 50% loss). */
-  returnClampMin?: number;
-  /** Max return clamp per year (default 1.0 = max 100% gain). */
-  returnClampMax?: number;
-
   /** The yearly rates to centre the returns on, from the plan's first age: each year's blended
    *  draw is scaled so a typical run compounds at that rate (return-centre.ts). Absent = the
    *  asset classes' own returns. */
@@ -189,8 +184,6 @@ export type TrialSetup = {
   glidePath: MonteCarloInput["glidePath"];
   inflationRisk: MonteCarloInput["inflationRisk"];
   seed: number;
-  clampMin: number;
-  clampMax: number;
   /** Each year's scale on the blended gross return, by year index; absent = uncentred. */
   returnScales?: number[];
   strategyUsesRaise: boolean;

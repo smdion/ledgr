@@ -118,10 +118,6 @@ export const MIX_60_40: MonteCarloInput["glidePath"] = [
 export const ALL_IN_ONE: MonteCarloInput["glidePath"] = [
   { age: 0, allocations: { 1: 1 } },
 ];
-/** No clamp: the spec's cases have none (a year can't lose more than
- *  everything). */
-export const NO_CLAMP = { returnClampMin: -0.999999, returnClampMax: 1000 };
-
 /** P2 (§ 11.7): 60/40, fixed 3% inflation, 4% of the start balance a year
  *  indexed to inflation, 30 years, start 1,000,000. The spec's returns
  *  include its 3%, so the classes are restated above it. */
@@ -140,6 +136,5 @@ export function p2(numTrials: number, seed: number): MonteCarloInput {
       { classAId: 1, classBId: 2, correlation: STOCK_BOND_CORRELATION },
     ],
     glidePath: MIX_60_40,
-    ...NO_CLAMP,
   };
 }

@@ -32,10 +32,6 @@ import { simulationSuccessRate } from "./success-rate";
 import { worstRunsDeepestCut } from "./spending-cuts";
 import { sumBy } from "../../utils/math";
 import {
-  SIMULATION_RETURN_CLAMP_MIN,
-  SIMULATION_RETURN_CLAMP_MAX,
-} from "../../constants";
-import {
   STRATEGY_IF_UNKNOWN,
   runningStrategyConfig,
 } from "../../config/stored-withdrawal-strategy";
@@ -176,8 +172,6 @@ export function trialSetup(
     glidePath,
     inflationRisk,
   } = input;
-  const clampMin = input.returnClampMin ?? SIMULATION_RETURN_CLAMP_MIN;
-  const clampMax = input.returnClampMax ?? SIMULATION_RETURN_CLAMP_MAX;
 
   const { spendingRule } = runningStrategyConfig(
     engineInput.decumulationDefaults.withdrawalStrategy ?? STRATEGY_IF_UNKNOWN,
@@ -204,8 +198,6 @@ export function trialSetup(
     glidePath,
     inflationRisk,
     seed: input.seed,
-    clampMin,
-    clampMax,
     returnScales: planReturnScales(input, correlationMatrix),
     strategyUsesRaise: spendingGrowsByRaise(spendingRule),
     correlationMatrix,

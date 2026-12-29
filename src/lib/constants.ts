@@ -138,10 +138,6 @@ export const DEFAULT_ENDOWMENT_ROLLING_YEARS = 10;
 // Monte Carlo / Projection
 // ---------------------------------------------------------------------------
 
-/** A Simulation trial's default bounds on a year's return (at most a 50% loss or a 100% gain). */
-export const SIMULATION_RETURN_CLAMP_MIN = -0.5;
-export const SIMULATION_RETURN_CLAMP_MAX = 1.0;
-
 /** A trial is stable if every retirement year spends at or above this fraction of its
  *  Retirement budget ("vs budget"). */
 export const SIMULATION_SPENDING_STABILITY_THRESHOLD = 0.75;

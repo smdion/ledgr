@@ -14,8 +14,6 @@ const base = {
   assetClasses,
   correlations,
   glidePath,
-  clampMin: -0.5,
-  clampMax: 1,
   inflationRate: 0,
 };
 
@@ -31,17 +29,6 @@ describe("yearReturnRanges", () => {
     expect(yearReturnRanges({ ...base, ages: [40] })).toEqual(
       yearReturnRanges({ ...base, ages: [40] }),
     );
-  });
-
-  it("holds to the Simulation's limits", () => {
-    const [r] = yearReturnRanges({
-      ...base,
-      ages: [30],
-      clampMin: 0.05,
-      clampMax: 0.06,
-    });
-    expect(r!.low).toBe(0.05);
-    expect(r!.high).toBe(0.06);
   });
 
   it("nothing to sample: no ranges", () => {

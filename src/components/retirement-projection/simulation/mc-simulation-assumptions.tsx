@@ -5,7 +5,6 @@ import type {
   AssetClassOverride,
   OutcomeDistribution,
 } from "./mc-simulation-types";
-import { ReturnClampSection } from "./mc-bounds";
 import { OutcomeDistributionPanel } from "./mc-outcome-distribution";
 import { AssumptionsOverview } from "./mc-assumptions-overview";
 import { ScenarioInputs } from "./mc-scenario-section";
@@ -25,7 +24,6 @@ export function SimulationAssumptions({
   assetClassOverrides,
   fanBandRange = "p25-p75",
   onInflationRiskChange,
-  onClampBoundsChange,
   outcomeDistribution,
 }: {
   firstBand: { year: number; age: number } | undefined;
@@ -36,7 +34,6 @@ export function SimulationAssumptions({
   assetClassOverrides?: AssetClassOverride[];
   fanBandRange?: "off" | "p25-p75" | "p10-p90" | "p5-p95";
   onInflationRiskChange?: (stdDev: number) => void;
-  onClampBoundsChange?: (min: number, max: number) => void;
   outcomeDistribution?: OutcomeDistribution;
 }) {
   const {
@@ -51,12 +48,6 @@ export function SimulationAssumptions({
     setEditingInflation,
     draftInflationStdDev,
     setDraftInflationStdDev,
-    editingClamps,
-    setEditingClamps,
-    draftClampMin,
-    setDraftClampMin,
-    draftClampMax,
-    setDraftClampMax,
     startEditing,
     cancelEditing,
     applyEdits,
@@ -117,17 +108,6 @@ export function SimulationAssumptions({
           />
 
           <GlidePathSection inputs={inputs} />
-
-          <ReturnClampSection
-            draftClampMax={draftClampMax}
-            draftClampMin={draftClampMin}
-            editingClamps={editingClamps}
-            inputs={inputs}
-            onClampBoundsChange={onClampBoundsChange}
-            setDraftClampMax={setDraftClampMax}
-            setDraftClampMin={setDraftClampMin}
-            setEditingClamps={setEditingClamps}
-          />
 
           <CorrelationSection inputs={inputs} />
         </div>

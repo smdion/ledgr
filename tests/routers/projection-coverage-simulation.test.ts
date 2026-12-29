@@ -36,29 +36,6 @@ describe("projection router — computeSimulation", () => {
     });
   });
 
-  it("Custom's clamp bounds are saved and the simulation reads them", async () => {
-    await withCaller(createTestCaller, async ({ caller, db }) => {
-      seedFullProjectionData(db);
-      seedAssetClasses(db);
-      seedCorrelations(db);
-      seedGlidePath(db);
-      await caller.projection.updateClampBounds({
-        preset: "custom",
-        returnClampMin: -0.2,
-        returnClampMax: 0.4,
-      });
-      const response = await caller.projection.computeSimulation({
-        numTrials: 100,
-        taxMode: "simple",
-        seed: 42,
-      });
-      expect(response.simulationInputs).toMatchObject({
-        returnClampMin: -0.2,
-        returnClampMax: 0.4,
-      });
-    });
-  });
-
   it("runs the Simulation on the profile's own Custom glide path", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);

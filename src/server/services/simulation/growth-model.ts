@@ -1,6 +1,6 @@
 /** A Retirement Profile's growth model: its glide path (a system one or its own Custom rows),
  *  which the Simulation draws from; the growth rate table, which the Fixed-return plan grows at;
- *  its asset classes at its return source; and the household-wide spread, clamp and centring. */
+ *  its asset classes at its return source; and the household-wide spread and centring. */
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod/v4";
 import { DEFAULT_SIMULATION } from "@/lib/constants";
@@ -112,8 +112,6 @@ export type GrowthModel = FixedRates & {
   savedInflationOverrides: { stdDev?: number } | null;
   /** The saved inflation spread, else 1.2%. */
   inflationRisk: { stdDev: number };
-  returnClampMin: number;
-  returnClampMax: number;
   /** Why the Simulation can't run on this mix and these classes, or null when it can. */
   notConfigured: SimulationNotConfigured | null;
   /** Stored values this version couldn't read, each reading as its default. */
@@ -196,12 +194,8 @@ export async function loadGrowthModel(
         : loadHouseholdAssumptions(db),
       loadFixedRates(db),
     ]);
-  const {
-    savedAssetOverrides,
-    savedInflationOverrides,
-    clamp,
-    centreOnRateTable,
-  } = assumptions;
+  const { savedAssetOverrides, savedInflationOverrides, centreOnRateTable } =
+    assumptions;
   const pick = readPick(profile);
   if (previewKey) pick.glidePath = previewKey;
   const { found, mix, mixIssue, source } = await loadPickMix(
@@ -245,8 +239,6 @@ export async function loadGrowthModel(
     sourcedCorrelations,
     savedInflationOverrides,
     inflationRisk: resolveInflationRisk({ saved: savedInflationOverrides }),
-    returnClampMin: clamp.returnClampMin,
-    returnClampMax: clamp.returnClampMax,
     notConfigured: simulationNotConfigured(
       { found },
       assetClasses,

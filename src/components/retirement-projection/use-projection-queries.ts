@@ -266,9 +266,6 @@ export function useProjectionQueries(
     setCoastFireProbeResult(null);
     return invalidateEngine();
   };
-  const updateClampBounds = trpc.projection.updateClampBounds.useMutation({
-    onSuccess: refreshAssumptions,
-  });
   // Saved for the household: the Simulations on screen re-run once, and the boxes show the save.
   const updateSimulationRunSettings =
     trpc.projection.updateSimulationRunSettings.useMutation({
@@ -608,7 +605,6 @@ export function useProjectionQueries(
     deleteBudgetOverride,
     saveProjectionOverrides,
     clearProjectionOverrides,
-    updateClampBounds,
     runSettings,
     updateSimulationRunSettings,
     updateAssetClassOverrides,

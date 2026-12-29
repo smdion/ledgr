@@ -167,8 +167,6 @@ export const investmentComparisonRouter = createTRPCRouter({
         assetClasses: simulation.mcAssetClasses,
         correlations: simulation.mcCorrelations,
         glidePath: simulation.mcGlidePath,
-        clampMin: simulation.preset.returnClampMin,
-        clampMax: simulation.preset.returnClampMax,
         returnRates: pastYearRates(model, model.retirementAge),
         inflationRate: model.inflationRate,
       });

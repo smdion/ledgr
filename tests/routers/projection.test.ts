@@ -1,9 +1,9 @@
 /**
  * Projection router integration tests.
  *
- * Covers MC user preset CRUD, return-rate table upserts, clamp bounds,
- * inflation risk, asset-class overrides, inflation overrides, and a
- * best-effort computeProjection smoke test.
+ * Covers MC user preset CRUD, return-rate table upserts, inflation risk,
+ * asset-class overrides, inflation overrides, and a best-effort
+ * computeProjection smoke test.
  */
 import "./setup-mocks";
 import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
@@ -34,46 +34,6 @@ const createTestCaller = createTestCallerFor({
 });
 
 vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
-
-// ---------------------------------------------------------------------------
-// updateClampBounds
-// ---------------------------------------------------------------------------
-
-describe("projection router — updateClampBounds", () => {
-  it("updates clamp bounds for the custom preset row and returns success", async () => {
-    await withCaller(createTestCaller, async ({ caller: c, db }) => {
-      // Seed a custom mc_preset row so the update has a target
-      db.insert(schema.simulationPresets)
-        .values({
-          key: "custom",
-          label: "Custom",
-          sortOrder: 99,
-          isActive: true,
-        })
-        .run();
-
-      const result = await c.projection.updateClampBounds({
-        preset: "custom",
-        returnClampMin: -0.4,
-        returnClampMax: 0.8,
-      });
-      expect(result.updated).toBe(true);
-    });
-  });
-
-  it("rejects preset values other than 'custom'", async () => {
-    await withCaller(createTestCaller, async ({ caller: c }) => {
-      await expect(
-        c.projection.updateClampBounds({
-          // @ts-expect-error — testing invalid input
-          preset: "aggressive",
-          returnClampMin: -0.5,
-          returnClampMax: 1.0,
-        }),
-      ).rejects.toThrow();
-    });
-  });
-});
 
 // ---------------------------------------------------------------------------
 // updateAssetClassOverrides
