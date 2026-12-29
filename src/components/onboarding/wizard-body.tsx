@@ -8,6 +8,7 @@ import {
   type Step,
 } from "./wizard-state";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
+import { typedTotal } from "@/lib/pure/accounts/typed-account";
 import type { FirstRetirementValues } from "@/components/retirement/first-retirement-settings";
 import { AdminStep } from "./admin-step";
 import { PeopleStep } from "./people-step";
@@ -19,6 +20,8 @@ import type { Dispatch, SetStateAction } from "react";
 import { StepIndicator } from "@/components/onboarding/step-indicator";
 
 export type WizardBodyProps = {
+  /** Puts the account typed in the Savings step in its list. */
+  addAccount: () => void;
   admin: AdminDraft;
   currentStep: Step;
   demoAvailable: boolean;
@@ -44,6 +47,7 @@ export type WizardBodyProps = {
 
 /** The current step's content and the wizard's messages. */
 export function WizardBody({
+  addAccount,
   admin,
   currentStep,
   demoAvailable,
@@ -101,6 +105,7 @@ export function WizardBody({
           people={people}
           savings={savings}
           setSavings={setSavings}
+          addAccount={addAccount}
         />
       )}
       {currentStep === "Retiring" && (
@@ -114,9 +119,7 @@ export function WizardBody({
         />
       )}
       {currentStep === "Answer" && (
-        <AnswerStep
-          savings={savings.balance === "" ? null : Number(savings.balance)}
-        />
+        <AnswerStep savings={typedTotal(savings.added)} />
       )}
 
       {/* Restoring overlay */}

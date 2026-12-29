@@ -140,6 +140,13 @@ describe("New Snapshot's + Add account", () => {
     expect(accounts[0]).not.toHaveProperty("newAccount");
   });
 
+  it("takes a new account once, in any letters", () => {
+    renderForm();
+    add("ira:preTax", "Example Funds", "7000");
+    add("ira:preTax", "example funds", "7000");
+    expect(screen.getByRole("alert")).toHaveTextContent(/already in the list/);
+  });
+
   it("an account added by mistake can be removed", () => {
     renderForm();
     add("ira:preTax", "Example Funds", "7000");

@@ -17,7 +17,10 @@ import {
   type TrackedAccounts,
 } from "@/components/portfolio/snapshot-draft";
 import { typedAccountRefusalText } from "@/lib/config/display-labels/typed-account";
-import { typedAccountRefusal } from "@/lib/pure/accounts/typed-account";
+import {
+  sameTypedPart,
+  typedAccountRefusal,
+} from "@/lib/pure/accounts/typed-account";
 import { accountDisplayName } from "@/lib/utils/account-name";
 
 export function AddSnapshotAccount({
@@ -59,7 +62,13 @@ export function AddSnapshotAccount({
           category: tracked.parentCategory,
         }),
       );
-    if (rows.some((listed) => listed.key === row.key))
+    if (
+      rows.some(
+        (listed) =>
+          listed.key === row.key ||
+          (listed.added && sameTypedPart(listed, row)),
+      )
+    )
       return setProblem(
         "This account is already in the list. Type its balance there. If you have two like it, enter them as one total.",
       );

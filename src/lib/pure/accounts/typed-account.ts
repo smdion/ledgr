@@ -20,23 +20,44 @@ type TrackedAccount<Stored> = AccountName<Stored> & {
   isActive: boolean;
 };
 
-/** The tracked account a typed one names, so typing it again makes no twin: the same institution,
- *  type and owner. One with a sub-type or label of its own has another name. */
+/** The same institution, in any letters, with the same type and owner. */
+function sameName(a: AccountName<string>, b: AccountName<string>): boolean {
+  const name = (institution: string) => institution.trim().toLowerCase();
+  return (
+    name(a.institution) === name(b.institution) &&
+    a.accountType === b.accountType &&
+    a.ownerPersonId === b.ownerPersonId
+  );
+}
+
+/** Whether two typed balances are for one part of one account: a list takes only one of them. An
+ *  account's Traditional and Roth money are two parts. */
+export function sameTypedPart<TaxType extends string>(
+  a: AccountName<string> & { taxType: TaxType },
+  b: AccountName<string> & { taxType: TaxType },
+): boolean {
+  return sameName(a, b) && a.taxType === b.taxType;
+}
+
+/** The tracked account a typed one names (`sameName`), so typing it again makes no twin. One with
+ *  a sub-type or label of its own has another name. */
 export function trackedAccountOf<Tracked extends TrackedAccount<string>>(
   typed: AccountName<string>,
   tracked: readonly Tracked[],
 ): Tracked | undefined {
-  const name = (institution: string) => institution.trim().toLowerCase();
   const named = tracked.filter(
-    (account) =>
-      name(account.institution) === name(typed.institution) &&
-      account.accountType === typed.accountType &&
-      account.ownerPersonId === typed.ownerPersonId &&
-      !account.subType &&
-      !account.label,
+    (account) => sameName(account, typed) && !account.subType && !account.label,
   );
   return named.find((account) => account.isActive) ?? named[0];
 }
+
+/** The typed balances added up; null with none typed, which isn't $0. */
+export const typedTotal = (
+  typed: readonly { balance: string }[],
+): number | null =>
+  typed.length === 0
+    ? null
+    : typed.reduce((total, { balance }) => total + Number(balance), 0);
 
 /** Why a balance typed for `tracked` can't be saved: the account is closed, or the category chosen
  *  isn't the one it has. Null when it can. */

@@ -49,7 +49,7 @@ export const accountKinds = () =>
     }));
   });
 
-const kindOf = (draft: AccountBalanceDraft) =>
+export const kindOf = (draft: AccountBalanceDraft) =>
   accountKinds().find((kind) => kind.key === draft.kind);
 
 /** Whether the chosen kind leaves Retirement or Portfolio open. */
@@ -77,14 +77,15 @@ export function accountProblem(
   return null;
 }
 
-/** The account the draft names, with its balance; null while something is missing. A household of
- *  one owns it: only two or more people are asked. */
+/** The account the draft names, with its balance; null while something is missing. With no owner
+ *  chosen, a household of one owns it: only two or more people are asked. */
 export function typedAccountOf(
   draft: AccountBalanceDraft,
   owners: AccountOwners,
 ) {
   const kind = kindOf(draft);
-  const owner = owners.length === 1 ? owners[0]!.id : draft.owner;
+  const onlyOwner = owners.length === 1 ? owners[0]!.id : null;
+  const owner = draft.owner ?? onlyOwner;
   if (draft.balance === "" || !kind || owner === null) return null;
   return {
     accountType: kind.accountType,

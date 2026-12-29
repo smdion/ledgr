@@ -1,8 +1,10 @@
 /** An account typed beside its balance: which tracked account it names, and when it is refused. */
 import { describe, expect, it } from "vitest";
 import {
+  sameTypedPart,
   trackedAccountOf,
   typedAccountRefusal,
+  typedTotal,
 } from "@/lib/pure/accounts/typed-account";
 
 const tracked = {
@@ -52,6 +54,27 @@ describe("trackedAccountOf", () => {
     const closed = { ...tracked, id: 2, isActive: false };
     expect(idOf(typed, [closed, tracked])).toBe(1);
     expect(idOf(typed, [closed])).toBe(2);
+  });
+});
+
+describe("sameTypedPart", () => {
+  it("one part in any letters; Traditional and Roth money are two", () => {
+    const roth = { ...typed, taxType: "taxFree" };
+    expect(sameTypedPart(roth, { ...roth, institution: "EXAMPLE funds" })).toBe(
+      true,
+    );
+    expect(sameTypedPart(roth, { ...roth, taxType: "preTax" })).toBe(false);
+    expect(sameTypedPart(roth, { ...roth, ownerPersonId: 2 })).toBe(false);
+  });
+});
+
+describe("typedTotal", () => {
+  it("adds the balances up; none typed isn't $0", () => {
+    expect(typedTotal([{ balance: "200000" }, { balance: "50000" }])).toBe(
+      250_000,
+    );
+    expect(typedTotal([{ balance: "0" }])).toBe(0);
+    expect(typedTotal([])).toBeNull();
   });
 });
 

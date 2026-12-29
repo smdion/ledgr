@@ -58,22 +58,23 @@ export const firstHouseholdInput = z
         payPeriod: salaryEntryWriteSchema.shape.payPeriod,
       }),
     ),
-    /** One retirement account and its balance today. Null: not entered, so no account and no
+    /** The retirement accounts and their balances today. Empty: not entered, so no account and no
      *  snapshot are made. */
-    savings: z
-      .object({
-        accountType: performanceAccountInput.shape.accountType,
-        taxType: z.enum(PORTFOLIO_TAX_TYPE_VALUES),
-        institution: performanceAccountInput.shape.institution,
-        /** Null: held jointly. */
-        ownerIndex: zPersonIndex.nullable(),
-        balance: zNonNegativeDecimal,
-      })
-      .refine((s) => taxTypesHeldBy(s.accountType).includes(s.taxType), {
-        message: "That kind of account doesn't hold that kind of money",
-        path: ["taxType"],
-      })
-      .nullable(),
+    savings: z.array(
+      z
+        .object({
+          accountType: performanceAccountInput.shape.accountType,
+          taxType: z.enum(PORTFOLIO_TAX_TYPE_VALUES),
+          institution: performanceAccountInput.shape.institution,
+          /** Null: held jointly. */
+          ownerIndex: zPersonIndex.nullable(),
+          balance: zNonNegativeDecimal,
+        })
+        .refine((s) => taxTypesHeldBy(s.accountType).includes(s.taxType), {
+          message: "That kind of account doesn't hold that kind of money",
+          path: ["taxType"],
+        }),
+    ),
     /** Null: that step was skipped, so no Retirement Profile is made. */
     retirement: z
       .object({
@@ -97,7 +98,9 @@ export const firstHouseholdInput = z
   )
   .refine(
     ({ people, savings }) =>
-      !savings?.ownerIndex || savings.ownerIndex < people.length,
+      savings.every(
+        ({ ownerIndex }) => ownerIndex === null || ownerIndex < people.length,
+      ),
     {
       message: "The savings name a person who isn't in the list",
       path: ["savings"],
@@ -146,30 +149,25 @@ async function addJobs(
   }));
 }
 
-/** The account, and its balance in the first portfolio snapshot, dated today: where the plan,
+/** The accounts, and their balances in the first portfolio snapshot, dated today: where the plan,
  *  Portfolio and Net Worth read every balance. */
 async function addSavings(
   { db: tx, scope }: Write,
   people: readonly { id: number }[],
-  savings: NonNullable<FirstHousehold["savings"]>,
+  savings: FirstHousehold["savings"],
 ) {
-  const { accountType, taxType, institution, ownerIndex, balance } = savings;
   await insertPortfolioSnapshot(
     tx,
     {
       snapshotDate: scope.today,
-      accounts: [
-        {
-          institution,
-          accountType,
-          taxType,
-          ownerPersonId: ownerIndex === null ? null : people[ownerIndex]!.id,
-          amount: balance,
-          newAccount: true,
-          // Setup asks for retirement savings: the plan never spends Portfolio money.
-          parentCategory: "Retirement",
-        },
-      ],
+      accounts: savings.map(({ ownerIndex, balance, ...account }) => ({
+        ...account,
+        ownerPersonId: ownerIndex === null ? null : people[ownerIndex]!.id,
+        amount: balance,
+        newAccount: true,
+        // Setup asks for retirement savings: the plan never spends Portfolio money.
+        parentCategory: "Retirement",
+      })),
     },
     scope.today,
   );
@@ -208,7 +206,8 @@ export async function saveFirstHousehold(
     const salaryProfileId =
       input.jobs.length > 0 ? await lockFirstSalaryProfile(tx) : null;
     // The snapshot takes these too, but the lock order puts them before the people.
-    if (input.savings) await lockOpenYears(tx, calendarYear(scope.today), []);
+    const hasSavings = input.savings.length > 0;
+    if (hasSavings) await lockOpenYears(tx, calendarYear(scope.today), []);
     await lockPeopleRows(tx);
     if (await onboardingWizardDone(tx))
       throw new TRPCError({
@@ -222,7 +221,7 @@ export async function saveFirstHousehold(
       people.push(await createPerson(write, person));
     if (salaryProfileId !== null)
       await addJobs(write, salaryProfileId, people, input.jobs);
-    if (input.savings) await addSavings(write, people, input.savings);
+    if (hasSavings) await addSavings(write, people, input.savings);
 
     if (input.retirement) {
       const { settings, retirementBudgetAmount } = input.retirement;

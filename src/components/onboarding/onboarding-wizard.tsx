@@ -13,10 +13,10 @@ import {
   type JobDraft,
   type AdminDraft,
   type SavingsDraft,
+  NO_SAVINGS,
   STEPS,
   type Step,
 } from "./wizard-state";
-import { NO_ACCOUNT } from "@/components/accounts/account-balance-draft";
 import { WizardNav } from "./wizard-nav";
 import { restoreFromBackup, useHouseholdSave } from "./wizard-saves";
 import { wizardNavigation } from "./wizard-navigation";
@@ -52,7 +52,7 @@ export function OnboardingWizard({
     null,
   );
   const [jobs, setJobs] = useState<JobDraft[]>([]);
-  const [savings, setSavings] = useState<SavingsDraft>(NO_ACCOUNT);
+  const [savings, setSavings] = useState<SavingsDraft>(NO_SAVINGS);
   const [retirement, setRetirement] = useState<FirstRetirementValues>(
     FIRST_RETIREMENT_VALUES,
   );
@@ -97,41 +97,43 @@ export function OnboardingWizard({
     );
   }
 
-  const { goNext, goBack, skipIncome, skipRetirement } = wizardNavigation({
-    adminNeeded,
-    admin,
-    isAdminValid,
-    createLocalAdmin,
-    firstRun,
-    utils,
-    people,
-    filingStatus,
-    savings,
-    retirement,
-    saveHousehold: async (answers, onSaved) => {
-      // The People step can't be left without one.
-      if (filingStatus === null) return;
-      onSaveStart();
-      return save(
-        {
-          people,
-          filingStatus,
-          jobs,
-          savings,
-          taxDataSync,
-          retirement: answers,
-        },
-        onSaved,
-      );
-    },
-    onComplete,
-    currentStep,
-    steps,
-    step,
-    setCurrentStep,
-    setError,
-    setStepError,
-  });
+  const { addAccount, goNext, goBack, skipIncome, skipRetirement } =
+    wizardNavigation({
+      adminNeeded,
+      admin,
+      isAdminValid,
+      createLocalAdmin,
+      firstRun,
+      utils,
+      people,
+      filingStatus,
+      savings,
+      setSavings,
+      retirement,
+      saveHousehold: async (answers, onSaved) => {
+        // The People step can't be left without one.
+        if (filingStatus === null) return;
+        onSaveStart();
+        return save(
+          {
+            people,
+            filingStatus,
+            jobs,
+            savings,
+            taxDataSync,
+            retirement: answers,
+          },
+          onSaved,
+        );
+      },
+      onComplete,
+      currentStep,
+      steps,
+      step,
+      setCurrentStep,
+      setError,
+      setStepError,
+    });
 
   return (
     <Modal
@@ -154,6 +156,7 @@ export function OnboardingWizard({
       />
 
       <WizardBody
+        addAccount={addAccount}
         admin={admin}
         currentStep={currentStep}
         // Not while /login still offers the first admin: a look round would leave it open longer.

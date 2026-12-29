@@ -25,7 +25,7 @@ Settled product and architecture choices. A changed decision replaces its entry;
 - **Every cost is in the budget unless Ledgr names it separately.** The Medicare surcharge (IRMAA) is on top by default. (11-02, 11-15)
 - **One bar judges a plan:** 90% of Simulation runs fund every year. "Watch" is a note. "On track" waits for a finished run. (11-03, 12-12)
 - **A page's Simulation takes at most 30 seconds.** (12-08)
-- **Setup asks what the first answer needs, then shows it:** the household, its pay, one savings account, the Retirement budget and Social Security. A typed $0 stays $0. (12-27, 12-29)
+- **Setup asks what the first answer needs, then shows it:** the household, its pay, its savings accounts, the Retirement budget and Social Security. A typed $0 stays $0. (12-27, 12-29)
 - **Money never crosses between Retirement and Portfolio accounts.** (11-29)
 - **A goal's draw covers its own tax.** A planned withdrawal draws only its amount. (11-27)
 - **Withdrawal orders and Roth conversions rank by after-tax value.** (12-24)

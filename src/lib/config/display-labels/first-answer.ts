@@ -8,7 +8,7 @@ type FirstAnswer = {
   endYear: number | null;
 };
 
-/** The sentence always says what savings it counts: the balance typed in setup, or none (null). */
+/** The sentence always says what savings it counts: the total typed in setup, or none (null). */
 export function firstAnswerSentence(
   { failure, endYear }: FirstAnswer,
   savings: number | null,

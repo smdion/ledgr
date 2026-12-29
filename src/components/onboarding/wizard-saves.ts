@@ -4,9 +4,8 @@ import {
   firstRetirementAnswers,
   type FirstRetirementValues,
 } from "@/components/retirement/first-retirement-settings";
-import { typedAccountOf } from "@/components/accounts/account-balance-draft";
 import {
-  ownersOf,
+  savingsAnswers,
   type PersonDraft,
   type JobDraft,
   type SavingsDraft,
@@ -22,14 +21,6 @@ type HouseholdDraft = {
   /** Null: that step was skipped, so no Retirement Profile is made. */
   retirement: FirstRetirementValues | null;
 };
-
-/** The savings as setup's save sends them; null when no balance is typed. */
-function savingsAnswer(savings: SavingsDraft, people: PersonDraft[]) {
-  const account = typedAccountOf(savings, ownersOf(people));
-  if (!account) return null;
-  const { accountType, taxType, institution, owner, balance } = account;
-  return { accountType, taxType, institution, ownerIndex: owner, balance };
-}
 
 /** Saves the household the wizard collected in one call, which also completes first run. `save`
  *  calls `onSaved`, or gives `setError` the reason it failed; then nothing was stored. */
@@ -54,7 +45,7 @@ export function useHouseholdSave(
             ...job,
             salary: Number(annualSalary),
           })),
-          savings: savingsAnswer(savings, draft.people),
+          savings: savingsAnswers(savings, draft.people),
           retirement: retirement && firstRetirementAnswers(retirement),
         });
       } catch (e) {

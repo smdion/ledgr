@@ -5,9 +5,8 @@ import {
   type FirstRetirementValues,
 } from "@/components/retirement/first-retirement-settings";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
-import { accountProblem } from "@/components/accounts/account-balance-draft";
 import {
-  ownersOf,
+  addTypedAccount,
   type PersonDraft,
   type AdminDraft,
   type SavingsDraft,
@@ -30,6 +29,7 @@ type WizardNavigationParts = {
   people: PersonDraft[];
   filingStatus: ReturnFilingStatus | null;
   savings: SavingsDraft;
+  setSavings: Dispatch<SetStateAction<SavingsDraft>>;
   retirement: FirstRetirementValues;
   /** Saves everything entered, with or without the retirement answers, then calls `onSaved`. */
   saveHousehold: (
@@ -57,6 +57,7 @@ export function wizardNavigation({
   people,
   filingStatus,
   savings,
+  setSavings,
   retirement,
   saveHousehold,
   onComplete,
@@ -100,10 +101,17 @@ export function wizardNavigation({
       return "Add at least one household member to continue";
     if (currentStep === "People" && filingStatus === null)
       return "Choose how your household files its tax return to continue";
-    if (currentStep === "Savings" && savings.balance !== "")
-      return accountProblem(savings, ownersOf(people), { withCategory: false });
     if (currentStep === "Retiring") return firstRetirementProblem(retirement);
     return null;
+  };
+
+  /** Puts the account in the fields in the list; false, and says why, when it can't yet. */
+  const addAccount = (): boolean => {
+    const result = addTypedAccount(savings, people);
+    setStepError("problem" in result ? result.problem : null);
+    if ("problem" in result) return false;
+    setSavings(result.savings);
+    return true;
   };
 
   const goNext = async () => {
@@ -118,6 +126,9 @@ export function wizardNavigation({
     const problem = stepProblem();
     setStepError(problem);
     if (problem) return;
+    // A balance left in the fields counts without "Add account": it would be lost unseen.
+    if (currentStep === "Savings" && savings.typing.balance !== "")
+      if (!addAccount()) return;
 
     if (currentStep === "Answer") {
       await onComplete();
@@ -148,5 +159,5 @@ export function wizardNavigation({
     await saveHousehold(null, onComplete);
   };
 
-  return { goNext, goBack, skipIncome, skipRetirement };
+  return { addAccount, goNext, goBack, skipIncome, skipRetirement };
 }

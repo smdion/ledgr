@@ -232,7 +232,7 @@ describe("first-run setup", () => {
             payPeriod: "biweekly",
           },
         ],
-        savings: null,
+        savings: [],
         // The blank Social Security isn't sent: it stays "not entered".
         retirement: {
           settings: {
@@ -316,14 +316,31 @@ describe("first-run setup", () => {
     ]);
   });
 
-  it("one savings account is saved with its kind and owner, and the answer counts it", async () => {
+  /** Types an account into the Savings step's fields. */
+  function typeAccount(kind: string, institution: string, balance: string) {
+    fill(/^Balance today/, balance);
+    fill(/^Kind of account/, kind);
+    fill(/^Held at/, institution);
+  }
+
+  it("several savings accounts are saved with their kind and owner, and the answer names the total", async () => {
     renderWizard();
     toSavings("Robin");
     // A household of one isn't asked whose it is.
     expect(screen.queryByLabelText("Whose account")).toBeNull();
-    fill(/^Balance today/, "250000");
-    fill(/^Kind of account/, "ira:taxFree");
-    fill(/^Held at/, " Example Funds ");
+    typeAccount("ira:taxFree", " Example Funds ", "200000");
+    click("Add account");
+    expect(screen.getByText("IRA Roth (Example Funds)")).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Balance today/)).toHaveValue(null);
+
+    // The same one again, in other letters.
+    typeAccount("ira:taxFree", "example funds", "1");
+    click("Add account");
+    expect(alertText()).toBe(
+      "This account is already in the list. To change its balance, remove it and add it again. If you have two like it, enter them as one total.",
+    );
+    // Left in the fields, it still counts: Next adds it.
+    typeAccount("401k:preTax", "Example Plans", "50000");
     next();
     fill(/Retirement age/, "65");
     fill(/Projection through age/, "93");
@@ -335,20 +352,62 @@ describe("first-run setup", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "This counts only that account, and nothing you'll save from now on.",
+        "This counts only the accounts you entered, and nothing you'll save from now on.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/no savings entered/)).toBeNull();
     expect(saves()).toMatchObject([
       {
-        savings: {
-          accountType: "ira",
-          taxType: "taxFree",
-          institution: "Example Funds",
-          ownerIndex: 0,
-          balance: "250000",
-        },
+        savings: [
+          {
+            accountType: "ira",
+            taxType: "taxFree",
+            institution: "Example Funds",
+            ownerIndex: 0,
+            balance: "200000",
+          },
+          {
+            accountType: "401k",
+            taxType: "preTax",
+            institution: "Example Plans",
+            ownerIndex: 0,
+            balance: "50000",
+          },
+        ],
       },
+    ]);
+  });
+
+  it("someone removed takes their accounts with them, and the others keep their own", async () => {
+    renderWizard();
+    toSavings("Robin", "Sasha");
+    typeAccount("ira:preTax", "Example Funds", "7000");
+    fill(/^Whose account/, "0");
+    click("Add account");
+    typeAccount("ira:preTax", "Example Funds", "9000");
+    fill(/^Whose account/, "1");
+    click("Add account");
+    typeAccount("brokerage:afterTax", "Example Brokers", "500");
+    fill(/^Whose account/, "joint");
+    click("Add account");
+    typeAccount("hsa:hsa", "Example Health", "100");
+    fill(/^Whose account/, "1");
+    click("Add account");
+    // One added by mistake.
+    fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[3]!);
+    click("Back");
+    click("Back");
+    fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[0]!);
+    next();
+    next();
+    next();
+    click("Skip");
+    await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
+    const [saved] = saves() as { savings: unknown[] }[];
+    // The list says Joint, so it is stored so.
+    expect(saved!.savings).toMatchObject([
+      { ownerIndex: 0, balance: "9000" },
+      { ownerIndex: null, balance: "500" },
     ]);
   });
 
@@ -369,7 +428,7 @@ describe("first-run setup", () => {
     click("Skip");
     await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
     expect(saves()).toMatchObject([
-      { savings: { accountType: "brokerage", ownerIndex: null } },
+      { savings: [{ accountType: "brokerage", ownerIndex: null }] },
     ]);
   });
 

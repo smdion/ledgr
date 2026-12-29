@@ -13,7 +13,7 @@ import { firstAnswerSentence } from "@/lib/config/display-labels/first-answer";
 export function AnswerStep({
   savings,
 }: {
-  /** The balance typed in the Savings step; null when it was left blank. */
+  /** The total typed in the Savings step; null when no account was entered. */
   savings: number | null;
 }) {
   return (
@@ -57,7 +57,7 @@ function FirstAnswer({ savings }: { savings: number | null }) {
             </Link>
           </>
         ) : (
-          "This counts only that account, and nothing you'll save from now on."
+          "This counts only the accounts you entered, and nothing you'll save from now on."
         )}
       </p>
       <EngineWarnings warnings={notes} />

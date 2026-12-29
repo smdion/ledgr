@@ -95,7 +95,7 @@ const answers = {
       payPeriod: "monthly",
     },
   ],
-  savings: null,
+  savings: [],
   retirement: {
     settings: {
       retirementAge: 65,
@@ -107,14 +107,14 @@ const answers = {
   taxDataSync: false,
 } satisfies SetupAnswers;
 
-/** Robin's one account, as the Savings step sends it. */
+/** An account of Robin's, as the Savings step sends it. */
 const rothIra = {
   accountType: "ira",
   taxType: "taxFree",
   institution: "Example Funds",
   ownerIndex: 0,
   balance: "250000",
-} satisfies SetupAnswers["savings"];
+} satisfies SetupAnswers["savings"][number];
 
 /** The wizard's two saves: the first admin, then everything it asked. */
 async function firstRun(
@@ -293,7 +293,7 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
       await expect(
         admin.settings.saveSetup({
           ...answers,
-          savings: rothIra,
+          savings: [rothIra],
           retirement: { settings: noInflation },
         }),
       ).rejects.toThrow(/needs its inflation rate/);
@@ -302,7 +302,7 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
         complete: false,
       });
 
-      const withSavings = { ...answers, savings: rothIra };
+      const withSavings = { ...answers, savings: [rothIra] };
       const both = await Promise.allSettled([
         admin.settings.saveSetup(withSavings),
         admin.settings.saveSetup(withSavings),
@@ -351,12 +351,12 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
   );
 
   it(
-    "setup's one savings account is today's snapshot, which Portfolio, Net Worth and the plan read",
+    "setup's savings account is today's snapshot, which Portfolio, Net Worth and the plan read",
     async () => {
       const install = await fresh();
       await firstRun(install, {
         ...answers,
-        savings: rothIra,
+        savings: [rothIra],
         retirement: { ...answers.retirement, retirementBudgetAmount: 48_000 },
       });
       const admin = install.caller(firstAdminSession);
@@ -409,6 +409,51 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
           endingBalance: 250_000,
         },
       ]);
+    },
+    timeout,
+  );
+
+  it(
+    "setup's several accounts share one snapshot, and a 401(k)'s two parts are one account",
+    async () => {
+      const install = await fresh();
+      const part = {
+        ...rothIra,
+        accountType: "401k",
+        institution: "Example Plans",
+      } as const;
+      await firstRun(install, {
+        ...answers,
+        people: [
+          ...answers.people,
+          { name: "Sasha", dateOfBirth: "1986-01-01", isPrimaryUser: false },
+        ],
+        filingStatus: "MFJ",
+        savings: [
+          rothIra,
+          { ...part, taxType: "preTax", balance: "60000" },
+          { ...part, taxType: "taxFree", balance: "20000" },
+          { ...rothIra, ownerIndex: 1, balance: "0" },
+        ],
+      });
+      const admin = install.caller(firstAdminSession);
+      expect(await install.count("portfolio_snapshots")).toBe(1);
+      expect(
+        (await admin.performance.performanceAccounts.list())
+          .map((a) => a.accountLabel)
+          .sort(),
+      ).toEqual([
+        "Robin 401k (Example Plans)",
+        "Robin IRA (Example Funds)",
+        "Sasha IRA (Example Funds)",
+      ]);
+      const latest = await admin.netWorth.portfolioSnapshots.getLatest();
+      // A typed $0 is stored as $0.
+      expect(latest!.accounts.map((a) => Number(a.amount)).sort()).toEqual([
+        0, 20_000, 250_000, 60_000,
+      ]);
+      const { portfolioTotal } = await admin.netWorth.computeSummary({});
+      expect(portfolioTotal).toBe(330_000);
     },
     timeout,
   );
@@ -526,11 +571,14 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
       await expect(
         saveSetup({
           ...answers,
-          savings: { ...rothIra, accountType: "hsa" },
+          savings: [rothIra, { ...rothIra, accountType: "hsa" }],
         }),
       ).rejects.toThrow(/doesn't hold that kind of money/);
       await expect(
-        saveSetup({ ...answers, savings: { ...rothIra, ownerIndex: 1 } }),
+        saveSetup({
+          ...answers,
+          savings: [rothIra, { ...rothIra, ownerIndex: 1 }],
+        }),
       ).rejects.toThrow(/isn't in the list/);
       expect(await install.count("people")).toBe(0);
     },

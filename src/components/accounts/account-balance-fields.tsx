@@ -40,7 +40,7 @@ export function AccountBalanceFields({
       </FormField>
       <FormField
         label="Kind of account"
-        help="Traditional money is taxed when you spend it. Roth money isn't. If the account holds both, enter the larger part."
+        help="Traditional money is taxed when you spend it. Roth money isn't. If the account holds both, add each part."
       >
         <FormSelect
           value={draft.kind}

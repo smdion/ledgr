@@ -67,7 +67,7 @@ const oneSaver: Parameters<
   people: [{ name: "Robin", dateOfBirth: "1985-01-01", isPrimaryUser: true }],
   filingStatus: "Single",
   jobs: [],
-  savings: null,
+  savings: [],
   retirement: null,
   taxDataSync: false,
 };
