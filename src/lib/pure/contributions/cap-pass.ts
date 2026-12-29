@@ -11,7 +11,7 @@ import {
 } from "@/lib/config/account-types";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { sumBy } from "@/lib/utils/math";
-import { jobPay, planFields } from "./annual-additions";
+import { jobEnded, jobPay } from "./annual-additions";
 import type { ContributionRow } from "./contribution-rows";
 import {
   type CapPassPerson,
@@ -113,7 +113,7 @@ export function capPassWithYearMoney<R extends CapPassRow>(
       hsaCoverageType: c.hsaCoverageType ?? null,
       employeeAnnual: annualById.get(c.id)!,
       employerAnnual: matchAt1.get(c.id)!.matchAnnual,
-      ...planFields(c.jobId, ctx.jobSalaries),
+      ...(jobEnded(c.jobId, ctx.jobSalaries) && { alreadyIn: true as const }),
       // Pre-tax and HSA payroll money is left out of W-2 wages.
       reducesCompensation:
         isPaidThroughPayroll(c) &&
@@ -148,7 +148,7 @@ export function capPassWithYearMoney<R extends CapPassRow>(
     configured,
     byRow,
     (id) => units.get(id)!,
-    (c) => planFields(c.jobId, ctx.jobSalaries).alreadyIn === true,
+    (c) => jobEnded(c.jobId, ctx.jobSalaries),
   );
   const limited = new Set(
     configured.filter((c) => getLimitGroup(c.accountType)).map((c) => c.id),

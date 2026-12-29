@@ -12,7 +12,6 @@ import {
 } from "@/lib/config/account-types";
 import type { AccountOwnership } from "@/lib/config/enum-values";
 import { type CapPassed, computeValue } from "./contribution-caps";
-import { specEmployer } from "./annual-additions";
 import { fractionFromPercent } from "./contribution-amount";
 import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import {
@@ -255,7 +254,6 @@ export function buildProfileContribData(
         taxTreatment: (c.taxTreatment ??
           "pre_tax") as ContributionSpec["taxTreatment"],
         personId: c.personId,
-        ...specEmployer(c.jobId, js, personTotal),
         ownerName: contribOwner,
         contributionAccountId: c.id,
         account: specAccountOf(c.performanceAccountId),

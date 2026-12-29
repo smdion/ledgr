@@ -19,7 +19,6 @@ import {
 import { ageInYear } from "@/lib/utils/date";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import type { CapContext, CapRow } from "./contribution-caps.types";
-import { configuredEmployee, holdToAnnualAdditions } from "./annual-additions";
 import { monthsFor, participantOf } from "./already-in";
 import {
   householdOf,
@@ -72,6 +71,9 @@ export type CappedContribution = {
   /** Why the row was cut, bounded or left uncapped; null = within its limit or no IRS limit. */
   reason: CapReason | null;
 };
+
+/** A row's configured yearly employee money (regular + bonus checks). */
+const configuredEmployee = (r: CapRow) => Math.max(0, r.employeeAnnual);
 
 /** Money a participant puts against the shared limit at factor `f`. */
 const sharedNeed = (p: Participant, f: number) =>
@@ -189,8 +191,6 @@ export function capContributionsByLimitGroup(
   ctx: CapContext,
 ): CapResult {
   const kept = rows.map(configuredEmployee);
-  /** Each row's factor on its configured employee money (employer money moves with it). */
-  const factorOf = rows.map(() => 1);
   const limitOf: (number | null)[] = rows.map(() => null);
   const maxOf: (number | null)[] = rows.map(() => null);
   const othersOf = rows.map(() => 0);
@@ -247,7 +247,6 @@ export function capContributionsByLimitGroup(
         const factor = factors.get(p.personId)!;
         for (const i of p.rowIndex) {
           kept[i] = kept[i]! * factor;
-          factorOf[i] = factor;
           limitOf[i] = sharedLimit + p.ownRoom;
           maxOf[i] = max;
           othersOf[i] = othersNeed;
@@ -309,12 +308,11 @@ export function capContributionsByLimitGroup(
       money: ownedMoney.get(p.id) ?? 0,
     }));
     const owned = groupLimits.get(group) ?? 0;
-    const state = { kept, factorOf, limitOf, maxOf, householdLimitOf };
+    const state = { kept, limitOf, maxOf, householdLimitOf };
     const terms = { owners, owned, employerOf };
     groupLimits.set(group, holdJointRows(rows, joint, terms, state));
   }
 
-  holdToAnnualAdditions(rows, ctx, { kept, factorOf, maxOf }); // 415(c), per employer
   // IRA bound on the capped pre-tax money: own pay; on a joint return the lower earner adds the other's pay less their IRA money.
   const { compensation } = compensationOf(ctx, rows, kept);
   const bounded = new Map<string, number[]>();

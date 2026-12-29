@@ -92,7 +92,6 @@ function roomLeft(owners: readonly Owner[]) {
 /** The pass's running figures by row index, as the joint rows' caps write them. */
 type JointState = {
   kept: number[];
-  factorOf: number[];
   limitOf: (number | null)[];
   maxOf: (number | null)[];
   householdLimitOf: { householdLimit?: number }[];
@@ -109,9 +108,11 @@ export function holdJointRows(
     owned: number;
     employerOf: (index: readonly number[], factor?: number) => number;
   },
-  { kept, factorOf, limitOf, maxOf, householdLimitOf }: JointState,
+  { kept, limitOf, maxOf, householdLimitOf }: JointState,
 ): number {
   const { owners, owned, employerOf } = terms;
+  /** Each row's factor on its configured employee money (employer money moves with it). */
+  const factorOf = new Map(joint.map((i) => [i, 1]));
   const { limit, room, all } = roomLeft(owners);
   const accounts = new Map<string, number[]>();
   for (const i of joint) {
@@ -125,7 +126,7 @@ export function holdJointRows(
     sumBy([...accounts.values()], (account) => {
       const held = index.filter((i) => account.includes(i));
       return held.length > 0
-        ? employerOf(held, factor * factorOf[held[0]!]!)
+        ? employerOf(held, factor * factorOf.get(held[0]!)!)
         : 0;
     });
   /** The rows held to `left`, and the most employee money they can put in within it. */
@@ -136,7 +137,7 @@ export function holdJointRows(
     const factor = part.employee > most ? most / part.employee : 1;
     for (const i of part.rowIndex) {
       kept[i] = kept[i]! * factor;
-      factorOf[i] = factorOf[i]! * factor;
+      factorOf.set(i, factorOf.get(i)! * factor);
     }
     return most;
   };

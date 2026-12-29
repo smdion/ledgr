@@ -273,10 +273,15 @@ const salaryEntry = (salary: number): SalaryEntry => ({
 describe("capForRequest — a What-If salary is the current job's only", () => {
   // Two current jobs: job 1 (first on file, the current job) pays 50,000 and job 2 pays
   // 100,000 on the Salary Profile; a What-If salary of 2,000. Job 1 is paid 2,000, so its
-  // 5,000 401(k) is held to that pay (415(c)(1)(B)); job 2 keeps 100,000, so its 15,000
-  // fits; the IRA's compensation is 2,000 + 100,000 − 2,000 − 15,000 = 85,000 (219(f)(1)).
+  // 10% 401(k) is 200; job 2 keeps 100,000, so its 15% is 15,000; the IRA's compensation is
+  // 2,000 + 100,000 − 200 − 15,000 = 86,800 (219(f)(1)).
+  const percent = { contributionMethod: "percent_of_salary" as const };
   const capped = capForRequest(
-    [planRow(1, 1, 5000), planRow(2, 2, 15000), planRow(3, null, 7500)],
+    [
+      { ...planRow(1, 1, 10), ...percent },
+      { ...planRow(2, 2, 15), ...percent },
+      planRow(3, null, 7500),
+    ],
     {
       people: [{ id: 1, birthYear: 1990 }],
       limits: limits415,
@@ -296,7 +301,7 @@ describe("capForRequest — a What-If salary is the current job's only", () => {
     capped.find((c) => c.id === id)!.cap!.cappedAnnual;
 
   it("pays the What-If salary at the current job", () => {
-    expect(kept(1)).toBeCloseTo(2000, 2);
+    expect(kept(1)).toBeCloseTo(200, 2);
   });
   it("keeps the other job's Salary Profile pay", () => {
     expect(kept(2)).toBeCloseTo(15000, 2);

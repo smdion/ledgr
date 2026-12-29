@@ -4,12 +4,12 @@
   "unverified": 8,
   "lawHandWorked": 90,
   "ruleHandWorked": 108,
-  "lawPassingCases": 711,
+  "lawPassingCases": 701,
   "lawExpectedFailures": 4,
-  "rulePassingCases": 633,
+  "rulePassingCases": 630,
   "ruleExpectedFailures": 6,
   "ownRules": 152,
   "arithmetic": 43,
   "ownOutputOnly": 89,
-  "notModelled": 23
+  "notModelled": 24
 }

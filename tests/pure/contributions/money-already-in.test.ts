@@ -161,7 +161,7 @@ describe("the Auto Maximize suggestion counts money already in this year", () =>
     expect(suggestion(older, 21).target?.target).toBe(20);
   });
 
-  it("a new job's pay bounds it (415(c)): one $5,000 December check allows 100%, not 290%", () => {
+  it("a percentage takes no more than all of pay: one $5,000 December check allows 100%, not 290%", () => {
     // $10,000 already in by May; the new $60,000 job starts Dec 1 and pays $5,000 this year.
     const late: Household = {
       ...jordan,

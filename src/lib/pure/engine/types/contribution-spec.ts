@@ -28,9 +28,6 @@ export type ContributionSpec = {
   taxTreatment: "pre_tax" | "tax_free" | "after_tax" | "hsa";
   /** Person who owns this contribution (for per-person salary tracking). */
   personId?: number | null;
-  /** The job whose plan it pays into (absent: no job), and that job's pay as a share of the
-   *  person's pay (absent: not known): the year's 415(c) limit reads both. */
-  employer?: { jobId: number; payShare?: number };
   /** The owner's name: a label (the over-limit warning names its owners). */
   ownerName?: string;
   /** The spec's identity: its contribution account's id. */

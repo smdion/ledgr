@@ -17,6 +17,8 @@
  * blocked on inputs Ledgr has no field for, all under v0.11 Limits
  * "Answer key, limits bulk group" (`plans/todo/v0.11.x.md` § Limits), by
  * cause:
+ * - C14, C20, C40, C41 (415(c)'s bound on a deferral): not covered
+ *   (docs/RULES.md); the total limit sizes the after-tax room alone.
  * - C19 (457(b)/SIMPLE/SEP type), C21, C22 (403(b) 15-year catch-up),
  *   C46 (plan-allows-after-tax flag): disclosed (v0.12 list, decided
  *   2026-11-02).
@@ -206,23 +208,6 @@ describe("limits: deferrals and age", () => {
     // 64: back to the regular catch-up. 23,500 + 7,500 = 31,000.
     cents(deferralLimit(2025, 1961), 31_000);
   });
-
-  it("limits/C14 [LIM-06] deferrals can't pass pay (2026, 55, pay 10,000, 24,500 asked): 10,000", () => {
-    // A plan that allows all of pay. Total deferrals never pass
-    // compensation: 415(c)(1)(B) "100 percent of the participant's
-    // compensation", and for the catch-up leg 414(v)(2)(A)(ii)
-    // (compensation less other deferrals). min(32,500, 10,000) = 10,000.
-    const r = row({
-      personId: 1,
-      accountType: "401k",
-      employeeAnnual: 24_500,
-      employer: { key: 1, pay: 10_000 },
-    });
-    cents(
-      cap(2026, [person(1, 2026, 55, 10_000)], [r]).get(r.id)!.cappedAnnual,
-      10_000,
-    );
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -272,14 +257,12 @@ describe("limits: several employers", () => {
       personId: 1,
       accountType: "401k",
       employeeAnnual: 10_000,
-      employer: { key: 1, pay: 40_000 },
       alreadyIn: true,
     });
     const now = row({
       personId: 1,
       accountType: "401k",
       employeeAnnual: 20_000,
-      employer: { key: 2, pay: 100_000 },
     });
     const capped = cap(2026, [person(1, 2026, 45, 140_000)], [now, earlier]);
     cents(
@@ -288,55 +271,6 @@ describe("limits: several employers", () => {
         now: capped.get(now.id)!.cappedAnnual,
       },
       { earlier: 10_000, now: 14_500 },
-    );
-  });
-
-  it("limits/C20 [LIM-06] each plan bound by its own employer's pay (2026, 52, two jobs at 10,000, 32,500 asked at each): 20,000", () => {
-    // 415(c)(1)(B) per employer: 10,000 + 10,000 = 20,000, under the
-    // 32,500 personal cap; no catch-up fits at either (414(v)(2)(A)(ii):
-    // pay less the other deferrals is 0).
-    const a = row({
-      personId: 1,
-      accountType: "401k",
-      employeeAnnual: 32_500,
-      employer: { key: 1, pay: 10_000 },
-    });
-    const b = row({
-      personId: 1,
-      accountType: "401k",
-      employeeAnnual: 32_500,
-      employer: { key: 2, pay: 10_000 },
-    });
-    const capped = cap(2026, [person(1, 2026, 52, 20_000)], [a, b]);
-    cents(
-      capped.get(a.id)!.cappedAnnual + capped.get(b.id)!.cappedAnnual,
-      20_000,
-    );
-  });
-
-  it("limits/RR-C1 [LIM-06] room one plan's pay bound frees stays the person's (2026, 45, A pays 10,000 with 24,500 asked, B pays 100,000 with 10,000): 10,000 + 10,000", () => {
-    // 415(c)(1)(B) holds A to its 10,000 pay (unrelated employers: 415(h), Reg. 1.415(f)-1);
-    // 402(g)(1) is one 24,500 limit over both jobs (Notice 2025-67): 10,000 + 10,000 is
-    // under it, so B keeps its 10,000. Age 45: no catch-up.
-    const a = row({
-      personId: 1,
-      accountType: "401k",
-      employeeAnnual: 24_500,
-      employer: { key: 1, pay: 10_000 },
-    });
-    const b = row({
-      personId: 1,
-      accountType: "401k",
-      employeeAnnual: 10_000,
-      employer: { key: 2, pay: 100_000 },
-    });
-    const capped = cap(2026, [person(1, 2026, 45, 110_000)], [a, b]);
-    cents(
-      {
-        a: capped.get(a.id)!.cappedAnnual,
-        b: capped.get(b.id)!.cappedAnnual,
-      },
-      { a: 10_000, b: 10_000 },
     );
   });
 });
@@ -395,38 +329,6 @@ describe("limits: total additions and mega backdoor room", () => {
   it("limits/C39 [LIM-17] pay bound (2026, 45, pay 50,000, deferrals 24,500, employer 5,000): 20,500", () => {
     // 415(c)(1): min(72,000, 50,000) − (24,500 + 5,000) = 20,500.
     cents(megaRoom(2026, 50_000, 24_500, 5_000).room, 20_500);
-  });
-
-  it("limits/C40 [LIM-06] 415(c) excess (2026, 45, pay 20,000, deferrals 20,000, employer 5,000): 5,000", () => {
-    // Annual additions 25,000 against min(72,000, 20,000) = 20,000:
-    // 5,000 over (415(c)(1)(B)), cut from the employee money.
-    const r = row({
-      personId: 1,
-      accountType: "401k",
-      employeeAnnual: 20_000,
-      employerAnnual: 5_000,
-      employer: { key: 1, pay: 20_000 },
-    });
-    cents(
-      cap(2026, [person(1, 2026, 45, 20_000)], [r]).get(r.id)!.overBy,
-      5_000,
-    );
-  });
-
-  it("limits/C41 [LIM-06] over 415(c) as catch-up (2026, 52, pay 20,000, deferrals 20,000, employer 5,000): excess 0", () => {
-    // At 52, the 5,000 of deferrals past 415(c) are catch-up (Reg.
-    // 1.414(v)-1(b)(1)(i), 415(c) is an applicable limit): additions
-    // 20,000 ≤ 20,000, and catch-up 5,000 ≤ 414(v)(2)(A)(ii)'s
-    // 20,000 − 15,000. Nothing over: the guard on the catch-up side of
-    // the 415(c) step.
-    const r = row({
-      personId: 1,
-      accountType: "401k",
-      employeeAnnual: 20_000,
-      employerAnnual: 5_000,
-      employer: { key: 1, pay: 20_000 },
-    });
-    cents(cap(2026, [person(1, 2026, 52, 20_000)], [r]).get(r.id)!.overBy, 0);
   });
 
   it("limits/C42 [LIM-17] 415(c) per unrelated employer (2026, 46, solo plan beside a W-2 plan): 72,000", () => {

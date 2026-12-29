@@ -649,11 +649,11 @@
       {
         "id": "LIM-06",
         "section": "Limits",
-        "computes": "The cap pass: per person per limit group, one factor; then 415(c) per employer, the room it frees given back",
-        "authority": "IRC § 402(g)(1), § 219(b)(5), § 223(b)(5), § 415(c), (c)(3)(D), § 414(v)(2)(A)(ii), (v)(3)(A); Treas. Reg. § 1.402(g)-1, § 1.414(v)-1(b)(1)(i), § 1.415(c)-2, § 1.415(j)-1; Rev. Proc. 2021-30 § 6.06(2)",
+        "computes": "The cap pass: per person per limit group, one factor",
+        "authority": "IRC § 402(g)(1), § 219(b)(5), § 223(b)(5), § 414(v); Treas. Reg. § 1.402(g)-1",
         "status": "Verified",
-        "tests": "26 test cases worked out by hand pass.",
-        "gaps": "No mandatory Roth catch-up. A 402(g) excess is spread by one factor over the plans below their 415(c) ceiling (the law lets the person pick). An earlier employer counts only as a job entered with its dates. Payroll's stop at the limit isn't modelled: the cut is spread over the checks. An extra payday (a 27th or 53rd) adds no contribution money to a row in a limit group, on the paycheck as in the cap pass (PAY-22). No 415(c) step for rows with no job; related employers counted apart, two jobs at one employer get two limits (a job's employer is a typed name, not an identity). Each projected year holds a job's plan to its 415(c) limit at that job's share of its person's pay. With no one's pay known, only the dollar limit holds there. A split retirement year's plan is held to the job's whole-year pay, not its months'. What a job's pay can't hold still goes to brokerage, even past that pay. The match isn't re-sized by that cut. Two Auto Maximize rows at a low-pay job can read low beside another job's. In a one-earner couple, an IRA isn't bound by pay in a projected year. Elsewhere that bound reads only the job the Projection follows, so a second job's pay can leave an IRA too low. Money already in or a year's retired months get no second 415(c) step. Limitation year: the calendar. An ended job's money is already in: never cut for the rows still paid. Over its own 415(c) ceiling, an ended plan is held to it and shows over; the deferrals it returns free 402(g) room for the plans still paid. A joint row's is held as its account's other rows are, and over their room it shows over. A joint account (no owner) is held to one owner's limit: whoever has the most room left after their own rows. All joint accounts together stay within everyone's room left. With two or more joint accounts that bound can still be more than any one choice of owners allows. A joint IRA isn't bound by pay"
+        "tests": "16 test cases worked out by hand pass.",
+        "gaps": "No mandatory Roth catch-up. A 402(g) excess is spread by one factor over the plans (the law lets the person pick). The total limit on employee and employer money (415(c)) isn't checked, nor its bound at 100% of a job's pay. An earlier employer counts only as a job entered with its dates. Payroll's stop at the limit isn't modelled: the cut is spread over the checks. An extra payday (a 27th or 53rd) adds no contribution money to a row in a limit group, on the paycheck as in the cap pass (PAY-22). In a one-earner couple, an IRA isn't bound by pay in a projected year. Elsewhere that bound reads only the job the Projection follows, so a second job's pay can leave an IRA too low. An ended job's money is already in: never cut for the rows still paid. A joint row's is held as its account's other rows are, and over their room it shows over. A joint account (no owner) is held to one owner's limit: whoever has the most room left after their own rows. All joint accounts together stay within everyone's room left. With two or more joint accounts that bound can still be more than any one choice of owners allows. A joint IRA isn't bound by pay"
       },
       {
         "id": "LIM-07",
@@ -661,8 +661,8 @@
         "computes": "The cap pass applied to a profile; save-time checks",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "6 test cases worked out by hand pass.",
-        "gaps": "Switch warning judged on today's pay. The IRA and 415(c) pay counts each job's federal-taxable other pay, cash or not (Reg. 1.415(c)-2(b)). The Contribution Profiles list and the Projection's caps count salary and bonus only."
+        "tests": "5 test cases worked out by hand pass.",
+        "gaps": "Switch warning judged on today's pay. The IRA's pay counts each job's federal-taxable other pay, cash or not (IRC 219(f)(1)). The Contribution Profiles list and the Projection's caps count salary and bonus only."
       },
       {
         "id": "LIM-08",
@@ -743,7 +743,7 @@
         "authority": "IRC § 415(c)(1)(A); Notice 2025-67, Notice 2026-66",
         "status": "Verified",
         "tests": "2 test cases worked out by hand pass.",
-        "gaps": "Enforced per employer in the cap pass (LIM-06), which doesn't count after-tax money: over the limit, that money goes back before a deferral (Rev. Proc. 2021-30 § 6.06(2))"
+        "gaps": "Sizes the after-tax room alone: no contribution is held to it (LIM-06)"
       },
       {
         "id": "LIM-17",
@@ -841,7 +841,7 @@
         "computes": "Each year's own stored limits, grown into future years, and room left",
         "authority": "Ledgr's own rule: a year reads the newest stored limits at or before it (TAX-23's picker), grown from that year by the IRS limit growth setting, else the plan's inflation, held to 0–10%; IRC § 402(g)(4), § 415(d) index by CPI. Only a limit the registry marks indexed grows.",
         "status": "Ledgr's own rule",
-        "tests": "18 test cases worked out by hand pass. 1 more is known to fail today.",
+        "tests": "16 test cases worked out by hand pass. 1 more is known to fail today.",
         "gaps": "Flat within a trial: in a Simulation, limits grow at the plan's inflation rate, not the trial's price path. The pages' caps read the active Retirement Profile's inflation. Money over a year's limit overflows to brokerage. A dollar row that grows with the limits follows its own limit's path: limit(year) ÷ limit(as-of year). A row whose type has no IRS limit, or whose limit isn't stored, grows at the rate from the as-of year. An Auto Maximize row takes its room each year after year 0, catch-ups included. The room is what the cap pass lets its person still put in the limit group, less their other rows' money there. The year's employer money that counts toward the limit is in it. Rows sharing one room split it by their year-0 money, and the flag beats percent of pay. One cap pass sizes the rooms, with each maximize row at its person's room. So a family HSA's shared limit counts once beside each spouse's own catch-up. A joint row's room is what the owned rows leave, and an IRA's pay bound reads the maximized pre-tax rows. Each row stays within its own person's room. The cap pass's cut of a maximize row never overflows. What a row can't take past its own person's room goes to its peers by weight. The room pass cuts a key's rows evenly, not by weight. So with a pre-tax and a Roth maximize row in one limit, an IRA's pay bound can read another pre-tax mix than the year's. A row the user set on that IRA can then be cut, and the cut overflows. A row whose limit the pass can't size keeps its own money. A split year's work months take the room × the work share, a gap year's Portfolio cut scales it. A year with no one at work saves nothing. A continuing Portfolio row reports its room in the retired months. There no pay bounds an IRA row (IRC § 219(b)(1)(B)), so a continuing IRA row can report room the year's compensation doesn't allow. Year 0 keeps the row's stored amount, which the Contributions page set to this year's room. That page fills each maximize row from what the others leave, not by year-0 money. So two maximize rows can move between year 0 and year 1. A percent-of-contribution match stays at its configured size while a maximize row grows. For a type whose match counts toward the limit (HSA), the room is then overstated by the match on the extra money. The pages' caps for this year and, Jan 1 to Apr 15, last year read the same, past the newest stored year too; the Paycheck page and job net pay included. A year picked on the Paycheck page caps at its own stored limits. A Retirement profile pinned to an earlier tax year grows the Projection's year-0 caps from the pinned year's limits; the pages read the as-of year's"
       },
       {
@@ -860,7 +860,7 @@
         "authority": "Ledgr's own rule (reads LIM-06, LIM-28)",
         "status": "Ledgr's own rule",
         "tests": "1 test case worked out by hand passes.",
-        "gaps": "The room is the cap pass's over every job held this year: money already in at an ended job, a second job held now, the person's own rows, a spouse's on a family HSA and 415(c)'s pay bound all count. The target is sized on the row's money this year, so a job started mid-year gets its room over its own checks ($4,500 left on $60,000 still paid: 7%). The card's money figures are what the value puts in this year: the row's value times the pass's unit. A percent target rounds down to a whole percent and names the room it leaves ($78,000 with $24,500 of room: 31%, $320 under the limit). Money at an employer not entered isn't counted. A stored target isn't re-sized until the toggle is set again"
+        "gaps": "The room is the cap pass's over every job held this year: money already in at an ended job, a second job held now, the person's own rows and a spouse's on a family HSA all count. A percentage is at most 100% of pay. The target is sized on the row's money this year, so a job started mid-year gets its room over its own checks ($4,500 left on $60,000 still paid: 7%). The card's money figures are what the value puts in this year: the row's value times the pass's unit. A percent target rounds down to a whole percent and names the room it leaves ($78,000 with $24,500 of room: 31%, $320 under the limit). Money at an employer not entered isn't counted. A stored target isn't re-sized until the toggle is set again"
       },
       {
         "id": "LIM-30",
@@ -2739,6 +2739,11 @@
         "affects": "Lower-income savers: a federal deposit into their retirement account"
       },
       {
+        "rule": "The total limit on employee and employer money in one employer's plan ($72,000 for 2026), or 100% of that job's pay if less",
+        "authority": "IRC § 415(c)",
+        "affects": "Workers whose employer puts in over $47,500 a year, or who defer nearly all of a small job's pay"
+      },
+      {
         "rule": "403(b) 15-year special catch-up: up to $3,000 a year, $15,000 for life",
         "authority": "IRC § 402(g)(7)",
         "affects": "403(b) savers with 15 years at a school, hospital, church or other qualified employer"
@@ -3407,7 +3412,7 @@
       "heading": "Tested against outside sources",
       "text": [
         "- 98 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 90 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 711 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
+        "- 90 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 701 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },
@@ -3416,7 +3421,7 @@
       "text": [
         "- 152 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 43 more are plain arithmetic on the other figures, such as a total.",
-        "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 633 pass and 6 are known to fail today."
+        "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 630 pass and 6 are known to fail today."
       ]
     },
     {
@@ -3429,7 +3434,7 @@
     {
       "heading": "What is left out",
       "text": [
-        "- Ledgr does not apply 23 rules that a law or publication sets, such as state income tax. A household they touch gets figures that leave them out.",
+        "- Ledgr does not apply 24 rules that a law or publication sets, such as state income tax. A household they touch gets figures that leave them out.",
         "- Each calculation lists its known gaps. When the chat is on, ask it how a figure is worked out to see them and how that figure is tested."
       ]
     },

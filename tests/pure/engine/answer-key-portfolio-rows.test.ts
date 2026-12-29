@@ -307,7 +307,6 @@ describe("answer key: a continuing Portfolio row over its limit in a part year (
               value: 23_500,
               baseAnnual: 23_500,
               configured: { value: 30_000, baseAnnual: 30_000 },
-              employer: { jobId: 30, payShare: 1 },
               account: paysInto(k401),
             }),
           ],

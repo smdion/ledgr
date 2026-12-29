@@ -37,7 +37,10 @@ import type {
   SavingsGroup,
 } from "@/lib/pure/contributions/savings-rate";
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
-import { ROTH_CATCHUP_NOT_COVERED } from "@/lib/config/plan-exclusions";
+import {
+  ROTH_CATCHUP_NOT_COVERED,
+  TOTAL_LIMIT_NOT_COVERED,
+} from "@/lib/config/plan-exclusions";
 
 export function ContributionsContent() {
   const { viewMode } = useScenario();
@@ -364,7 +367,7 @@ export function ContributionsContent() {
       )}
       {/* Under the tables' limits. */}
       <p className="text-caption text-faint -mt-3 mb-6">
-        {ROTH_CATCHUP_NOT_COVERED}
+        {ROTH_CATCHUP_NOT_COVERED} {TOTAL_LIMIT_NOT_COVERED}
       </p>
 
       {/* Profile comparison */}

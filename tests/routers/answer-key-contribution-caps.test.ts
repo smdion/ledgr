@@ -2,7 +2,7 @@
  * Answer key: contribution limits through the real routers
  * (the private answer key, § Limits, expected failures). Invented
  * households on the seeded test database; every expected figure is worked
- * by hand from IRC 415(c), 414(v), 219 and Notice 2025-67, never read from
+ * by hand from IRC 402(g), 414(v), 219 and Notice 2025-67, never read from
  * `src/`.
  *
  * Each case runs on 2026-04-14, inside the Jan 1–Apr 15 window for last
@@ -73,15 +73,15 @@ async function summaryFor(
 }
 
 // ---------------------------------------------------------------------------
-// D2: the 415(c) dollar leg (verdict D2; IRC 415(c)(1)(A))
+// D2: the total limit on employee and employer money (415(c)) isn't checked
 // ---------------------------------------------------------------------------
 
 /**
- * Pay 200,000; a 401(k) of 24,500 a year with 60,000 a year of employer
- * money (fixed annual). Annual additions = employer money + deferrals
- * (415(c)(2)), held to min(72,000, 200,000) = 72,000 (Notice 2025-67 p.1).
+ * Pay 200,000, age 46; a 401(k) of 24,500 a year with 60,000 a year of
+ * employer money. 24,500 is the employee limit (402(g)(1); Notice 2025-67),
+ * so all of it stays: docs/RULES.md lists the total limit as not covered.
  */
-function d2Household(birthDate: string) {
+describe("limits/D2: the total limit isn't checked", () => {
   let t: TestCaller;
   let personId = 0;
   let profileId = 0;
@@ -89,7 +89,7 @@ function d2Household(birthDate: string) {
     vi.useFakeTimers();
     vi.setSystemTime(FIXED_NOW);
     t = await createTestCaller();
-    personId = await seedPerson(t.db, "Dana", birthDate);
+    personId = await seedPerson(t.db, "Dana", "1980-01-15");
     const jobId = seedJob(t.db, personId, { annualSalary: "200000" });
     seedSingleFiler(t, personId);
     const accountId = seedContributionAccount(t.db, {
@@ -116,34 +116,10 @@ function d2Household(birthDate: string) {
     vi.useRealTimers();
     t.cleanup();
   });
-  return async () => {
-    const k = await summaryFor(t, profileId, personId, "401k");
-    return { employee: k.employeeContrib, employer: k.employerMatch };
-  };
-}
-
-describe("limits/D2-45: 415(c) dollar leg, under 50", () => {
-  // Born 1980-01-15: 46 today and at Dec 31 2026. All deferrals count as
-  // annual additions under 50 (Reg. 1.414(v)-1(a)(1)): employer 60,000
-  // leaves 72,000 − 60,000 = 12,000 of deferrals.
-  const run = d2Household("1980-01-15");
-  it("limits/D2-45 [LIM-07] employee 12,000, employer 60,000", async () => {
-    const got = await run();
-    cents(got.employee, 12_000);
-    cents(got.employer, 60_000);
-  });
-});
-
-describe("limits/D2-50: 415(c) dollar leg, 50+", () => {
-  // Born 1974-01-15: 52. Deferrals past 415(c) can be catch-up at 50+
-  // (Reg. 1.414(v)-1(b)(1)(i)), outside annual additions
-  // (414(v)(3)(A)): 12,000 under 415(c) + 8,000 catch-up = 20,000, within
-  // 402(g) + catch-up (32,500).
-  const run = d2Household("1974-01-15");
-  it("limits/D2-50 [LIM-07] employee 20,000, employer 60,000", async () => {
-    const got = await run();
-    cents(got.employee, 20_000);
-    cents(got.employer, 60_000);
+  it("limits/D2 [LIM-07] employee 24,500, employer 60,000", async () => {
+    const got = await summaryFor(t, profileId, personId, "401k");
+    cents(got.employeeContrib, 24_500);
+    cents(got.employerMatch, 60_000);
   });
 });
 

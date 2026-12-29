@@ -1,6 +1,4 @@
 import type { SpouseLink } from "@/lib/config/filing-status";
-/** A plan row's employer: its job and its gross pay this year (null = unknown). */
-export type PlanEmployer = { key: number; pay: number | null };
 
 export type CapRow = {
   id: number;
@@ -10,13 +8,11 @@ export type CapRow = {
   hsaCoverageType: string | null;
   /** Employee money over the tax year, regular and bonus checks together. */
   employeeAnnual: number;
-  /** Employer money over the year at the configured contribution (counts toward 415(c), and toward
-   *  the group's limit when `matchCountsTowardLimit`); CapContext.employerAt says how it moves. */
+  /** Employer money over the year at the configured contribution (counts toward the group's limit
+   *  when `matchCountsTowardLimit`); CapContext.employerAt says how it moves. */
   employerAnnual: number;
   /** Pre-tax payroll money: off the person's W-2 box 1 pay, which bounds an IRA. */
   reducesCompensation: boolean;
-  /** The plan's employer and its gross pay; none = no employer known (no 415(c) step). */
-  employer?: PlanEmployer;
   /** Money already in this year (an ended job's): counted first, cut only by a limit it passes alone. */
   alreadyIn?: true;
 };

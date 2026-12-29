@@ -209,8 +209,9 @@ Every account has a **parent category**: Retirement or Portfolio. Retirement mon
 - the age at December 31, for catch-ups;
 - the family HSA limit that a couple shares, and the months an HSA covers;
 - the IRA's limit to pay: the person's own, plus the spouse's unused pay on a joint return;
-- the total limit on employee and employer money in one employer's plan;
 - money already in through a job that ended this year.
+
+It doesn't check the total limit on employee and employer money in one employer's plan (415(c)). Only the after-tax room reads that limit (`after-tax-room.ts`).
 
 `irsLimitOrNull` (`irs-limits.ts`) reads a limit and returns null when the year has none.
 

@@ -464,105 +464,19 @@ describe("capContributionsByLimitGroup — employer money over the limit", () =>
   });
 });
 
-describe("capContributionsByLimitGroup — 415(c) at two employers", () => {
-  const lim415 = {
-    "401k_employee_limit": 24500,
-    "401k_catchup_limit": 8000,
-    "401k_super_catchup_limit": 11250,
-    "401k_total_additions_limit": 72000,
-  };
-  /** A $10,000 deferral at a $200,000 job with `employerAnnual` of employer money. */
-  const plan = (job: number, employerAnnual: number) =>
-    row({
-      personId: 1,
-      accountType: "401k",
-      employeeAnnual: 10000,
-      employerAnnual,
-      employer: { key: job, pay: 200000 },
-    });
-  const a = plan(1, 60000);
-  const b = plan(2, 65000);
-  // A: 72,000 − 60,000 = 12,000 fits; B: 72,000 − 65,000 = 7,000 kept, 3,000 over. Each row's
-  // most is its own employer's room plus the $10,000 configured at the other employer.
-  it.each([
-    ["A first", [a, b]],
-    ["B first", [b, a]],
-  ])("the same caps whichever employer comes first (%s)", (_, rows) => {
-    const r = cap(rows, [person(1, 40, 400000)], "Single", lim415);
-    expect(r.get(a.id)!).toMatchObject({
-      cappedAnnual: 10000,
-      overBy: 0,
-      maxEmployee: 22000,
-    });
-    expect(r.get(b.id)!).toMatchObject({
-      cappedAnnual: 7000,
-      overBy: 3000,
-      maxEmployee: 17000,
-    });
-  });
-});
-
-describe("capContributionsByLimitGroup — 402(g) room a pay bound frees", () => {
-  const lim415 = {
-    "401k_employee_limit": 24500,
-    "401k_catchup_limit": 8000,
-    "401k_super_catchup_limit": 11250,
-    "401k_total_additions_limit": 72000,
-  };
-  const plan = (job: number, pay: number, deferred: number) =>
-    row({
-      personId: 1,
-      accountType: "401k",
-      employeeAnnual: deferred,
-      employer: { key: job, pay },
-    });
-  const capped = (rows: CapRow[]) => {
-    const r = cap(rows, [person(1, 45, 300000)], "Single", lim415);
-    return rows.map((x) => r.get(x.id)!.cappedAnnual);
-  };
-  it("goes to the plan still under its pay: one factor on the rest", () => {
-    // 49,000 asked against 24,500. A is held to its 5,000 pay; one factor f on B:
-    // 5,000 + 24,500 f = 24,500, so B keeps 19,500.
-    const [a, b] = capped([plan(1, 5000, 24500), plan(2, 100000, 24500)]);
-    expect(a).toBeCloseTo(5000, 2);
-    expect(b).toBeCloseTo(19500, 2);
-  });
-  it("is shared pro rata by the plans still under their pay", () => {
-    // A held to 5,000; B and C share 19,500 at one factor: 30,000 f = 19,500, f = 0.65.
-    const [a, b, c] = capped([
-      plan(1, 5000, 20000),
-      plan(2, 100000, 20000),
-      plan(3, 100000, 10000),
-    ]);
-    expect(a).toBeCloseTo(5000, 2);
-    expect(b).toBeCloseTo(13000, 2);
-    expect(c).toBeCloseTo(6500, 2);
-  });
-  it("leaves a cut that no pay bound changes as it was", () => {
-    // A's 20,000 pay is over its share (24,500 × 24,500 / 34,500 = 17,398.55): one factor.
-    const [a, b] = capped([plan(1, 20000, 24500), plan(2, 100000, 10000)]);
-    expect(a).toBeCloseTo(17398.55, 2);
-    expect(b).toBeCloseTo(7101.45, 2);
-  });
-});
-
 describe("capContributionsByLimitGroup — money already in from an ended job", () => {
-  const ended = (key: number, pay: number) => ({
-    employer: { key, pay },
-    alreadyIn: true as const,
-  });
+  const ended = { alreadyIn: true as const };
   it("is never cut for the job held now; over on its own, it shows over", () => {
     const earlier = row({
       personId: 1,
       accountType: "401k",
       employeeAnnual: 25000,
-      ...ended(1, 60000),
+      ...ended,
     });
     const now = row({
       personId: 1,
       accountType: "401k",
       employeeAnnual: 5000,
-      employer: { key: 2, pay: 60000 },
     });
     const r = cap([now, earlier], [person(1, 40)]);
     expect(r.get(earlier.id)!).toMatchObject({
@@ -572,56 +486,6 @@ describe("capContributionsByLimitGroup — money already in from an ended job", 
     expect(r.get(now.id)!.cappedAnnual).toBe(0);
   });
 
-  it("an ended plan's 415(c) excess uses the catch-up first, whatever the row order", () => {
-    // 52, catch-up 7,000. Ended job: pay 20,000, 20,000 deferred, 5,000 employer: 5,000 past
-    // its 415(c) bound is catch-up, 2,000 left. Job now: 70,000 employer leaves 2,000 under
-    // 72,000, so it keeps 2,000 + the 2,000 catch-up left = 4,000 (402(g) alone allows 7,000).
-    const lim = { ...limits, "401k_total_additions_limit": 72000 };
-    const earlier = row({
-      personId: 1,
-      accountType: "401k",
-      employeeAnnual: 20000,
-      employerAnnual: 5000,
-      ...ended(1, 20000),
-    });
-    const now = row({
-      personId: 1,
-      accountType: "401k",
-      employeeAnnual: 10000,
-      employerAnnual: 70000,
-      employer: { key: 2, pay: 100000 },
-    });
-    const r = cap([now, earlier], [person(1, 52, 120000)], "Single", lim);
-    expect(r.get(earlier.id)!.cappedAnnual).toBe(20000);
-    expect(r.get(now.id)!.cappedAnnual).toBeCloseTo(4000, 2);
-  });
-
-  it("an ended plan over its 415(c) ceiling on its own is held to it and shows over", () => {
-    // 40, no catch-up. Ended job: 20,000 deferred and 60,000 employer against 72,000 leaves
-    // 12,000 of the deferrals, 8,000 over. The 8,000 returned frees 402(g) room (Rev. Proc. 2021-30
-    // § 6.06(2)): 20,000 − 12,000 = 8,000 left, so the job now keeps all its 5,000.
-    const lim = { ...limits, "401k_total_additions_limit": 72000 };
-    const earlier = row({
-      personId: 1,
-      accountType: "401k",
-      employeeAnnual: 20000,
-      employerAnnual: 60000,
-      ...ended(1, 100000),
-    });
-    const now = row({
-      personId: 1,
-      accountType: "401k",
-      employeeAnnual: 5000,
-      employer: { key: 2, pay: 60000 },
-    });
-    const r = cap([now, earlier], [person(1, 40)], "Single", lim);
-    expect(r.get(earlier.id)!).toMatchObject({
-      cappedAnnual: 12000,
-      overBy: 8000,
-    });
-    expect(r.get(now.id)!.cappedAnnual).toBeCloseTo(5000, 2);
-  });
-
   it("a joint row's is never cut either: the row held now takes what the limit leaves", () => {
     // One person, 40: the household's IRA limit is 6,000. An ended job's joint row put
     // in 2,000, so the joint row held now keeps 6,000 − 2,000 = 4,000 of its 7,500.
@@ -629,7 +493,7 @@ describe("capContributionsByLimitGroup — money already in from an ended job", 
       personId: null,
       accountType: "ira",
       employeeAnnual: 2000,
-      ...ended(1, 60000),
+      ...ended,
     });
     const now = row({
       personId: null,
@@ -648,7 +512,7 @@ describe("capContributionsByLimitGroup — money already in from an ended job", 
       personId: null,
       accountType: "ira",
       employeeAnnual: 7000,
-      ...ended(1, 60000),
+      ...ended,
     });
     const now = row({
       personId: null,
@@ -674,7 +538,7 @@ describe("capContributionsByLimitGroup — money already in from an ended job", 
         hsaCoverageType: "self_only",
         employeeAnnual,
       });
-    const earlier = { ...hsa(1, 500), ...ended(1, 60000) };
+    const earlier = { ...hsa(1, 500), ...ended };
     const now = { ...hsa(1, 5000), employerAnnual: 5000 };
     const other = hsa(2, 1000);
     const joint = hsa(null, 3500);
@@ -697,7 +561,7 @@ describe("capContributionsByLimitGroup — money already in from an ended job", 
       personId: 1,
       accountType: "ira",
       employeeAnnual: 3000,
-      ...ended(1, 60000),
+      ...ended,
     });
     const now = row({ personId: 1, accountType: "ira", employeeAnnual: 4000 });
     const r = cap([earlier, now], [person(1, 40, 5000)]);
@@ -714,7 +578,7 @@ describe("capContributionsByLimitGroup — money already in from an ended job", 
       personId: 1,
       accountType: "ira",
       employeeAnnual: 3000,
-      ...ended(1, 60000),
+      ...ended,
     });
     const now = row({ personId: 1, accountType: "ira", employeeAnnual: 1000 });
     const r = cap([earlier, now], [person(1, 40, 2000)]);
