@@ -52,15 +52,20 @@ export function iraDeductionRows({
       const { accountType, personId } = c;
       if (!isKnownCategory(accountType)) return [];
       const { employee, match } = yearMoney.get(c.id)!;
+      const { fromBank } = c;
+      const row = {
+        personId,
+        accountType,
+        preTax: isPreTaxTreatment(c.taxTreatment),
+        leftOutOfWages: isPaidThroughPayroll(c),
+        employee,
+        employer: match,
+      };
+      if (!fromBank) return [row];
+      // Wages still hold what came from the bank, so the return may deduct it.
       return [
-        {
-          personId,
-          accountType,
-          preTax: isPreTaxTreatment(c.taxTreatment),
-          leftOutOfWages: isPaidThroughPayroll(c),
-          employee,
-          employer: match,
-        },
+        { ...row, employee: employee - fromBank },
+        { ...row, leftOutOfWages: false, employee: fromBank, employer: 0 },
       ];
     });
 }

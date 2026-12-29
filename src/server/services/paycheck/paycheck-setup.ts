@@ -41,7 +41,10 @@ import {
   buildPaycheckInputForJob,
   jobCheckBasis,
 } from "@/lib/pure/paycheck/paycheck-input";
-import { buildContribAccounts } from "@/lib/pure/contributions/paycheck-accounts";
+import {
+  buildContribAccounts,
+  withBankLines,
+} from "@/lib/pure/contributions/paycheck-accounts";
 import { toNumber } from "@/lib/utils/numbers";
 import { payCalendarDay } from "@/lib/utils/date";
 import { getPeriodsPerYear } from "@/lib/config/pay-periods";
@@ -312,10 +315,10 @@ export function jobPaycheckSetup(
   // A held job: its active contributions, plus the person's own for the shown job. An ended
   // job: every contribution it carried (it can't tell when one was switched off), never the
   // person's own.
-  const contributions =
-    opts.year || opts.endedOn
-      ? data.effectiveContributions.map(atYearValue)
-      : data.effectiveContributions;
+  const isYear = opts.year || opts.endedOn !== undefined;
+  const contributions = isYear
+    ? data.effectiveContributions.map(atYearValue)
+    : data.effectiveContributions;
   const jobContributions = contributions.filter(
     (c) => c.jobId === job.id && (opts.endedOn ? true : c.isActive),
   );
@@ -331,7 +334,7 @@ export function jobPaycheckSetup(
   const bonusTerms = opts.sandbox
     ? applyActiveBonusTerms(effectiveSalaryMap.get(person.id), comp.terms)
     : comp.terms;
-  const contributionInputs = buildContribAccounts(
+  const checkLines = buildContribAccounts(
     jobContributions,
     personalContributions,
     salary,
@@ -339,6 +342,9 @@ export function jobPaycheckSetup(
     ficaCapContext(limitsRecord, person.dateOfBirth, pricedYear),
     contributionPay(salary, bonusTerms, comp.bonusOverride).bonusGross,
   );
+  const contributionInputs = isYear
+    ? withBankLines(checkLines, contributions)
+    : checkLines;
   // This year's actual paid-out bonus, if pinned on the Salary
   // Profile entry (SalaryEntry.bonusOverride).
   const paycheckInput = buildPaycheckInputForJob(job, {

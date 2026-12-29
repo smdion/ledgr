@@ -12,9 +12,10 @@ import {
   isPreTaxTreatment,
   isHsaTreatment,
   getLimitGroup,
+  isEmployerPlanType,
 } from "@/lib/config/account-types";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
-import { safeDivide, sumBy } from "@/lib/utils/math";
+import { roundToCents, safeDivide, sumBy } from "@/lib/utils/math";
 import { jobEnded, jobPay } from "./annual-additions";
 import type { ContributionRow } from "./contribution-rows";
 import {
@@ -37,6 +38,8 @@ export type CappedRowFields = CapPassed;
 export type YearSoFar = {
   byRow: ReadonlyMap<number, RowSoFar>;
   switchedOff: readonly (AccountOnLimit & { moneyIn: AccountMoney })[];
+  /** Accounts a row that is on pays into, and a job's row now off may have earlier this year. */
+  unplanned?: ReadonlySet<number>;
 };
 
 /** A row less what it plans: a contribution that is off plans nothing. */
@@ -144,6 +147,7 @@ export function capPassWithYearMoney<R extends CapPassRow>(
     const fields = r as Partial<CappedRowFields>;
     delete fields.cappedValue;
     delete fields.yearValue;
+    delete fields.fromBank;
     delete fields.cap;
     delete (fields as { capPassed?: true }).capPassed;
     return r as R;
@@ -272,12 +276,37 @@ export function capPassWithYearMoney<R extends CapPassRow>(
       ...roomOf(c),
     };
   });
-  /** With money in: the one value that brings the year's money on all of the year's checks. */
+  /** Money in that the paychecks can't have brought. Money goes into a plan at work only from pay.
+   *  An HSA or IRA also takes its owner's own deposits, and Performance doesn't say which are
+   *  which: of its account's money in, the checks paid took what every payroll row there plans for
+   *  them, at most (an ended job's row too, whose share a current row holds). None where a row now
+   *  off or at $0 may have paid in: what its checks took isn't known. */
+  function fromBankOf(c: R, cap: CappedContribution) {
+    const accountId = c.performanceAccountId;
+    if (!isPaidThroughPayroll(c) || isEmployerPlanType(c.accountType)) return 0;
+    if (accountId === null || known?.unplanned?.has(accountId)) return 0;
+    const together = configured.filter(
+      (r) => r.performanceAccountId === accountId && isPaidThroughPayroll(r),
+    );
+    if (together.some((r) => Number(r.contributionValue) === 0)) return 0;
+    const moneyIn = sumBy(together, (r) => byRow.get(r.id)!.moneyIn);
+    const planned = sumBy(
+      together,
+      (r) => plan.get(r.id)!.employee - toComeOfPlan(r.id).contributions,
+    );
+    const fromBank = Math.max(0, moneyIn - planned);
+    return roundToCents(fromBank * safeDivide(cap.moneyIn, moneyIn, 0));
+  }
+  /** With money in: the one value that brings the year's money on all of the year's checks, and the
+   *  money that came from the bank instead. */
   function yearValueOf(c: R, cap: CappedContribution) {
     const unit = units.get(c.id)!.employee;
-    return soFarById.has(c.id) && unit > 0
-      ? { yearValue: cap.cappedAnnual / unit }
-      : {};
+    if (!soFarById.has(c.id) || unit <= 0) return {};
+    const fromBank = fromBankOf(c, cap);
+    return {
+      yearValue: (cap.cappedAnnual - fromBank) / unit,
+      ...(fromBank > 0 && { fromBank }),
+    };
   }
   return { rows: passed, planMoney, yearMoney };
 }

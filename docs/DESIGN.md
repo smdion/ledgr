@@ -231,7 +231,9 @@ When a contribution account is created already linked to a tracked account, inac
 - **A contribution linked to no account** has its plan so far, estimated. It reads "Not recorded" when it is a once-a-year amount, or when the household tracks an open account of the same type it may be in: the same person's or a joint one. "Not recorded" adds nothing to a total.
 - **A contribution switched off** keeps a line for the money its account already holds, when nothing else pays into that account.
 
-Performance, Net Worth and Historical show the record alone. The Paycheck page's schedule shows the plan by paycheck, and reads no record.
+Performance, Net Worth and Historical show the record alone.
+
+**The year's pay reads the same money.** Its take-home, tax and savings rate, and the take-home a year's close records, take each limited contribution's money so far plus what the paychecks left bring, spread evenly over the year's checks. All of a 401(k)'s or 403(b)'s own money came from a paycheck. An HSA or IRA paid through payroll can also hold money from the bank, and the record doesn't say which is which. So Ledgr counts as from pay at most what the plan has for the checks paid, an ended job's too, and the rest as from the bank (`fromBank`). That part never lowers take-home, and the return deducts it by its own rules. When a job's contribution to the same account is now off or at $0, what its checks took isn't known, and all of the money counts as from pay. No earlier amount is stored, so after an amount is lowered during the year, what the checks took above today's amount counts as the bank's.
 
 **Odd today.**
 

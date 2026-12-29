@@ -344,8 +344,11 @@ export type CapPassed = RowRoom & {
    *  on. Full precision — never rounded or stored. */
   cappedValue?: number;
   /** Once some of the year's money is in: the one value that brings the year's money on all of its
-   *  checks (atYearValue). */
+   *  checks (atYearValue), less `fromBank`. */
   yearValue?: number;
+  /** Of a payroll row's money in, what its paychecks can't have brought: its owner paid it in from
+   *  the bank. Absent when none. */
+  fromBank?: number;
   /** The module's verdict for a row of a limited type. */
   cap?: CappedContribution;
   /** With `cap`: the pay this year's money was measured on (the job's checks this year). */

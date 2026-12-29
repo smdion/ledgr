@@ -89,12 +89,10 @@ export function yearSoFar(
 ): YearSoFar {
   const taxYear = day.getFullYear();
   const { accounts, contributedThrough, everyRow, leftOut } = known;
-  const off = switchedOffRows(
-    everyRow,
-    new Set([...rows, ...leftOut].map((r) => r.id)),
-    allJobs,
-    taxYear,
-  ).filter((r) => getLimitGroup(r.accountType));
+  const on = new Set([...rows, ...leftOut].map((r) => r.id));
+  const off = switchedOffRows(everyRow, on, allJobs, taxYear).filter((r) =>
+    getLimitGroup(r.accountType),
+  );
   const splitRows = rows.map((r) => ({
     ...r,
     contributionMethod: r.contributionMethod ?? "percent_of_salary",
@@ -193,8 +191,12 @@ export function yearSoFar(
       return [row.id, { ...inSoFar, left, bonusLeft: share("contributions") }];
     }),
   );
+  const offAtJob = everyRow.filter(
+    (r) => !on.has(r.id) && jobs.some((j) => j.id === r.jobId),
+  );
   return {
     byRow,
+    unplanned: new Set(offAtJob.flatMap((r) => r.performanceAccountId ?? [])),
     switchedOff: off.map((r) => ({
       ...r,
       personId: r.paidBy,

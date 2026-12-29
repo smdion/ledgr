@@ -506,10 +506,10 @@
         "id": "PAY-24",
         "section": "Paycheck",
         "computes": "Year-end estimate: the job's checks this year, each the salary ÷ its divisor; an ended job's checks paid through its last day and a bonus dated on or before it, the same checks and bonus for Paycheck and the Projection's year-0 wages (with its federally taxable other pay); a job held beside the shown one, or starting later this year, priced as the shown job is, with no What-If and its active contributions",
-        "authority": "Arithmetic; Pub 15 (2026)",
+        "authority": "Arithmetic; Pub 15 (2026); IRC § 62(a)(19)",
         "status": "Arithmetic",
         "tests": "1 test case worked out by hand passes.",
-        "gaps": "A salary change within the year reprices the whole year (one salary a year). An ended job's undated bonus isn't counted. A job Paycheck can't price (no withholding table for its W-4 status and step 2(c) box, no tax data for the year picked, or no Salary Profile entry) isn't counted, and a note on Paycheck and Taxes names it and why. The job-started line then gives way to that note."
+        "gaps": "After a payroll HSA's or IRA's amount is lowered during the year (not to $0), what the earlier checks took above today's amount counts as from the bank, so the year's take-home reads too high ($2,000 more taken for an HSA: about $1,400; for a Roth IRA, all of it). A salary change within the year reprices the whole year (one salary a year). An ended job's undated bonus isn't counted. A job Paycheck can't price (no withholding table for its W-4 status and step 2(c) box, no tax data for the year picked, or no Salary Profile entry) isn't counted, and a note on Paycheck and Taxes names it and why. The job-started line then gives way to that note."
       },
       {
         "id": "PAY-25",
