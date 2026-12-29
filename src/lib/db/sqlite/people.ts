@@ -37,6 +37,9 @@ export const people = sqliteTable(
     medicarePartD: integer("medicare_part_d", { mode: "boolean" })
       .notNull()
       .default(true),
+    /** The first month Medicare covers them ("YYYY-MM"). Null: the month they turn 65
+     *  (`medicareStartMonth`). */
+    medicareStart: text("medicare_start"),
   },
   (table) => [index("people_spouse_person_id_idx").on(table.spousePersonId)],
 );

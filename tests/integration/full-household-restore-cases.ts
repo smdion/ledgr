@@ -82,6 +82,10 @@ async function seedFullHousehold(db: FenceDb["db"]) {
       afterTaxContributionYear: 2026,
     })
     .where(eq(s.jobs.id, jobId));
+  await db
+    .update(s.people)
+    .set({ medicareStart: "2058-03" })
+    .where(eq(s.people.id, personId));
   const goalId = await firstId(db, s.savingsGoals);
   const loanId = await firstId(db, s.mortgageLoans);
   const performanceAccountId = await firstId(db, s.performanceAccounts);
@@ -366,6 +370,24 @@ export function fullHouseholdRestoreCases(fresh: () => Promise<FenceDb>) {
           afterTaxContributionAmount: null,
           afterTaxContributionYear: null,
         });
+    } finally {
+      await done();
+    }
+  }, 60_000);
+
+  it("a backup from before a Medicare month could be entered restores it as not entered", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { importBackup, schema } = await app();
+      await seedFullHousehold(db);
+      const backup = structuredClone(await exported(db));
+      backup.schemaVersion = "0013_v0124_figures_through";
+      const peopleRows = backup.tables.people as Record<string, unknown>[];
+      for (const person of peopleRows) delete person.medicare_start;
+      await importBackup(db, backup, admin);
+      const people = await db.select().from(schema.people);
+      expect(people.length).toBeGreaterThan(0);
+      for (const person of people) expect(person.medicareStart).toBeNull();
     } finally {
       await done();
     }
