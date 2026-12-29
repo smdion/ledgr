@@ -101,7 +101,7 @@ export function ProfileGrowthChips({
       </SettingChip>
       <SettingChip
         label={RETURNS_PICK_LABELS.returns}
-        tip={RETURNS_PICK_LABELS.tip}
+        tip={RETURNS_PICK_LABELS.tips[data.returns.source]}
       >
         {editable ? (
           <ChipSelect

@@ -37,6 +37,4 @@ export const METHODOLOGY_TIPS = {
     "How salary, contributions, IRS limits, employer matches, and routing work during working years.",
   decumulation:
     "How withdrawals, taxes, RMDs, Roth conversions, and dynamic spending work during retirement.",
-  validation:
-    "How the engine is validated against published research, IRS tax law, and mathematical invariants.",
 };

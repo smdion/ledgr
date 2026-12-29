@@ -42,7 +42,7 @@ export function AssetClassSection({
     <div>
       <div className="mb-1 flex items-center justify-between">
         <div className="text-label text-muted font-medium">
-          Asset Classes (Compounded Return / Volatility)
+          Asset Classes (Compounded Return / Swing)
         </div>
         {onAssetClassOverridesChange && !editing && (
           <div className="flex gap-1.5">

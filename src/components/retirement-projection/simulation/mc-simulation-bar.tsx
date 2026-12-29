@@ -77,7 +77,7 @@ export function SimulationBar({
     .map((ac) => {
       const w = si.currentAllocation[ac.id] ?? 0;
       return w > 0
-        ? `${formatPercent(w, 0)} ${ac.name} (${formatPercent(ac.compoundedReturn, 1)} a year above inflation, compounded, ${formatPercent(ac.stdDev, 1)} volatility)`
+        ? `${formatPercent(w, 0)} ${ac.name} (${formatPercent(ac.compoundedReturn, 1)} a year above inflation, compounded, ${formatPercent(ac.stdDev, 1)} swing)`
         : null;
     })
     .filter((l): l is string => l !== null);
@@ -94,7 +94,7 @@ export function SimulationBar({
             </span>
             <HelpTip
               maxWidth={280}
-              text={`${si.presetDescription} Every trial in this simulation draws from these same return/volatility/inflation assumptions — the withdrawal strategy in the Profile panel (${runningStrategyConfig(si.withdrawalStrategy).label}) only decides how much gets spent each year, not what the market does.`}
+              text={`${si.presetDescription} Every trial in this simulation draws from these same return, swing and inflation assumptions — the withdrawal strategy in the Profile panel (${runningStrategyConfig(si.withdrawalStrategy).label}) only decides how much gets spent each year, not what the market does.`}
             />
           </span>
           <Dot />

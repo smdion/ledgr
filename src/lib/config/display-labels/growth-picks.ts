@@ -39,7 +39,12 @@ export const MIX_CHIP_LABELS = {
 /** The profile's Returns pick, beside its Mix: where the Simulation takes each class's growth. */
 export const RETURNS_PICK_LABELS = {
   returns: "Returns",
-  tip: "Where the Simulation gets each asset class's growth and swings, above inflation. Vanguard expects less from US stocks and more from international stocks, bonds and cash. The Fixed-return plan doesn't use this.",
+  /** The chip's tip, by the source picked. */
+  tips: {
+    history: `Where the Simulation gets each asset class's growth and swings, above inflation. Market history is Ledgr's figures from returns over ${HISTORY_FIRST_YEAR}–${HISTORY_LAST_YEAR}. The Fixed-return plan doesn't use this.`,
+    forecast:
+      "Where the Simulation gets each asset class's growth and swings, above inflation. Vanguard's forecast expects less from US stocks than market history did, and more from international stocks, US and international bonds, and cash. The Fixed-return plan doesn't use this.",
+  } satisfies Record<ReturnSource, string>,
   sources: {
     history: `Market history (${HISTORY_FIRST_YEAR}–${HISTORY_LAST_YEAR})`,
     forecast: "Vanguard's forecast",

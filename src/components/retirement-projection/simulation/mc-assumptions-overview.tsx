@@ -64,7 +64,7 @@ export function AssumptionsOverview({
         <span className="text-secondary font-semibold">
           {formatPercent(inputs.blendedVol, 1)}
         </span>{" "}
-        volatility. The fan chart&apos;s band:{" "}
+        yearly swings. The fan chart&apos;s band:{" "}
         {
           SIMULATION_BANDS[fanBandRange === "off" ? "p25-p75" : fanBandRange]
             .name

@@ -50,3 +50,21 @@ describe("InlineEdit ends an edit once", () => {
     expect(onSave.mock.calls).toEqual([["250"], ["300"]]);
   });
 });
+
+describe("InlineEdit keeps a keyboard user's place", () => {
+  it.each(["Enter", "Escape"])("%s puts focus back on the value", (key) => {
+    const input = editing(vi.fn());
+    fireEvent.keyDown(input, { key });
+    expect(document.activeElement).toBe(screen.getByRole("button"));
+  });
+
+  it("leaving the field leaves focus where the user took it", () => {
+    const input = editing(vi.fn());
+    render(<button type="button">Elsewhere</button>);
+    act(() => screen.getByRole("button", { name: "Elsewhere" }).focus());
+    expect(input.isConnected).toBe(false);
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Elsewhere" }),
+    );
+  });
+});

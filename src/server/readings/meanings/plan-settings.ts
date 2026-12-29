@@ -142,7 +142,7 @@ export const PLAN_SETTINGS_MEANINGS = {
     calculation: "SIM-18",
   },
   blendedVolatility: {
-    label: "Blended Volatility",
+    label: "Blended Swings",
     means:
       "The standard deviation of the mix's yearly return, counting how the asset classes move together.",
     calculation: "SIM-18",

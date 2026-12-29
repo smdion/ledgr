@@ -33,7 +33,7 @@ export const ROTH_CONVERSIONS_TIP =
 
 /** The withdrawal splits tip. */
 export const WITHDRAWAL_SPLITS_TIP =
-  "How a year's total withdrawal divides across accounts in Percentage mode. Values should sum to 100%. Only applies while Withdrawal Routing is set to Percentage.";
+  "How a year's total withdrawal divides across accounts in Percentage mode. Only applies while Withdrawal Routing is set to Percentage.";
 
 /** The glide path section's tip. */
 export const GLIDE_PATH_TIP = `The yearly growth rate the fixed-return plan assumes at each age: the growth rate table in Settings. The Simulation draws from the mix instead, unless Settings centres it on this table. ${MONEY_GUY_PICK_SENTENCE} Darker segments in the bar below mean a higher rate.`;

@@ -95,7 +95,7 @@ export function ProfileGrowthCard({
         <span className="text-caption text-muted">
           {returns.unusedBecause
             ? RETURNS_PICK_LABELS.unusedBecause[returns.unusedBecause]
-            : RETURNS_PICK_LABELS.tip}
+            : RETURNS_PICK_LABELS.tips[returns.source]}
         </span>
       </div>
       {isCustom ? (

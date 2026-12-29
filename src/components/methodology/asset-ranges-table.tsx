@@ -17,9 +17,9 @@ import { formatPercent, roundedPercentPoints } from "@/lib/utils/percent";
 type Span = { min: number; max: number };
 const percentRange = ({ min, max }: Span) =>
   `${roundedPercentPoints(min, 2)}–${roundedPercentPoints(max, 2)}%`;
-/** A class's published ranges as the table writes them: "4–12% / 12–20% vol". */
+/** A class's published ranges as the table writes them: "4–12% / 12–20% swing". */
 const rangesText = (range: Record<"return" | "volatility", Span>) =>
-  `${percentRange(range.return)} / ${percentRange(range.volatility)} vol`;
+  `${percentRange(range.return)} / ${percentRange(range.volatility)} swing`;
 
 /** The table, then the note on any market-history figure outside its range. */
 export function AssetRangesTable() {
@@ -50,7 +50,7 @@ function RangesTable() {
               <td className="pr-3">{rangesText(range)}</td>
               <td className="pr-3">
                 {formatPercent(CLASS_FORECASTS[name].compounded, 1)} /{" "}
-                {formatPercent(CLASS_FORECASTS[name].volatility, 1)} vol
+                {formatPercent(CLASS_FORECASTS[name].volatility, 1)} swing
               </td>
               <td>{range.sources}</td>
             </tr>
@@ -68,7 +68,7 @@ const MISS_KINDS = [
   ["volatility", "below"],
 ] as const;
 
-/** One sentence per figure and side, such as "Ledgr's market-history volatility for US Bonds
+/** One sentence per figure and side, such as "Ledgr's market-history swing for US Bonds
  *  (8.8%) and Cash (2.5%) is above the published range." A return is shown inflation included. */
 function missSentences(misses: readonly RangeMiss[]) {
   return MISS_KINDS.flatMap(([figure, side]) => {
@@ -78,7 +78,7 @@ function missSentences(misses: readonly RangeMiss[]) {
     return named.length === 0
       ? []
       : [
-          `Ledgr's market-history ${figure} for ${formatList(named)} is ${side} the published range.`,
+          `Ledgr's market-history ${figure === "volatility" ? "swing" : figure} for ${formatList(named)} is ${side} the published range.`,
         ];
   });
 }

@@ -70,6 +70,8 @@ export function WizardBody({
       )}
       {currentStep === "Retiring" && (
         <RetirementStep
+          // The People step always leaves one person primary.
+          primaryName={people.find((p) => p.isPrimaryUser)!.name}
           retirement={retirement}
           setRetirement={setRetirement}
           taxDataSync={taxDataSync}

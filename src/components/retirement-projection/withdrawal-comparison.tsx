@@ -9,7 +9,10 @@ import { Card } from "@/components/ui/card";
 import { StrategyGuideButton } from "@/components/retirement/strategy-guide-panel";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { strategyRunNote } from "@/lib/config/display-labels/glide-path-names";
-import { FALLS_SHORT_REASONS } from "@/lib/config/display-labels/strategy-comparison";
+import {
+  FALLS_SHORT_REASONS,
+  STRATEGY_COMPARISON_HELD_EQUAL,
+} from "@/lib/config/display-labels/strategy-comparison";
 import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { STRATEGY_COMPARISON_COLORS } from "@/lib/utils/colors";
@@ -91,6 +94,9 @@ export function WithdrawalComparisonCard({
         </div>
       }
     >
+      <p className="text-caption text-faint mb-1">
+        {STRATEGY_COMPARISON_HELD_EQUAL}
+      </p>
       {presetLabel && (
         <p className="text-caption text-faint mb-1">
           {strategyRunNote(presetLabel, comparison.presetKey)}
