@@ -136,19 +136,24 @@ describe("RelocationMetricsAndBanner", () => {
     expect(screen.getByText("Move in 2030 falls short:")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "On the relocation budget from 2030, a large purchase takes locked retirement money, with an early-withdrawal penalty. The earliest viable move year is 2036.",
+        "After a move in 2030, a large purchase takes locked retirement money, with an early-withdrawal penalty. The earliest viable move year is 2036.",
       ),
     ).toBeInTheDocument();
     rerender(moved("living-costs-draw-locked-money"));
     expect(
       screen.getByText(
-        "On the relocation budget from 2030, living costs after the move take locked retirement money, with an early-withdrawal penalty. The earliest viable move year is 2036.",
+        "After a move in 2030, living costs after the move take locked retirement money, with an early-withdrawal penalty. The earliest viable move year is 2036.",
       ),
     ).toBeInTheDocument();
     rerender(moved(null));
     expect(screen.getByText("Move in 2030 works:")).toBeInTheDocument();
     // No working years (already retired): there is no balance at retirement to name.
     expect(screen.queryByText(/leaves you with/)).toBeNull();
+    expect(
+      screen.getByText(
+        "your money lasts through retirement on your Retirement budget.",
+      ),
+    ).toBeInTheDocument();
     // Only that a working row exists matters to the banner.
     rerender(moved(null, [{ year: 2030 } as never]));
     expect(screen.getByText(/leaves you with/)).toHaveTextContent(

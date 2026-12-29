@@ -220,8 +220,9 @@ function BlendedBanner({
               retirement on the relocation budget.
             </>
           ) : (
-            // No working years: already retired, so no balance at retirement.
-            `On the relocation budget from ${moveYear}, your money lasts through retirement.`
+            // No working years: already retired, so no balance at retirement, and the plan spends
+            // the Retirement budget before and after the move.
+            "your money lasts through retirement on your Retirement budget."
           )}
         </span>
       </div>
@@ -235,7 +236,7 @@ function BlendedBanner({
         Move in {moveYear} falls short:
       </span>{" "}
       <span className="text-amber-700">
-        On the relocation budget from {moveYear}, {what}
+        After a move in {moveYear}, {what}
         {engineResult.earliestRelocateYear != null &&
         engineResult.earliestRelocateYear > moveYear
           ? ` The earliest viable move year is ${engineResult.earliestRelocateYear}.`
@@ -324,7 +325,7 @@ function EarliestViableHint({ engineResult }: FiguresProps) {
       </span>{" "}
       — portfolio of{" "}
       {currencyOrDash(engineResult.recommendedPortfolioToRelocate)} lasts
-      through retirement on the relocation budget.
+      through retirement.
     </div>
   );
 }

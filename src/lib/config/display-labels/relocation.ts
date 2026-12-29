@@ -137,8 +137,8 @@ export function relocationReasonText(reason: RelocationReason): string {
   }
 }
 
-/** The move year banner's words for a move that doesn't work: what goes wrong on the relocation
- *  budget, and what would help when no later year works either. */
+/** The move year banner's words for a move that doesn't work: what goes wrong after
+ *  it, and what would help when no later year works either. */
 export const MOVE_PROBLEM_TEXT: Record<
   MoveProblem,
   { what: string; help: string }

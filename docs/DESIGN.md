@@ -607,7 +607,7 @@ These nine choices say how a stock plan's statement becomes Performance figures.
 - A purchase has one shape and one calculation path (`RelocationLargePurchase`, `src/lib/pure/retirement/relocation.ts`).
 - In its year, retirement money pays the cash part of the price and receives any sale proceeds. The draw pays its own tax.
 - Loan payments join the relocation's spending from the purchase year, for the loan's term.
-- Three shapes aren't covered: a purchase dated before the planned move, a move after retirement, and a purchase loan with no term. The save refuses each. A scenario already saved in one opens with one message that names the field to fix, and shows no result until it is fixed (`relocationRefusal`).
+- Three shapes aren't covered: a purchase dated before the planned move, a move after retirement while someone still works, and a purchase loan with no term. The save refuses each. A household already retired can plan a move for any year. A scenario already saved in one opens with one message that names the field to fix, and shows no result until it is fixed (`relocationRefusal`).
 - Ongoing costs join from the purchase year on. They are typed in today's dollars and grow with inflation.
 - The FI target rises by the ongoing costs. Loan payments stay out, because they end: they count in whether the money lasts.
 - The page shows three effects: on the FI target, on the FI year beside the year the plan retires, and on whether the money lasts. Every figure is in today's dollars, except a purchase's typed price and sale proceeds, which are in its year's.

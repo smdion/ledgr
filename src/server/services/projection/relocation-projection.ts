@@ -189,7 +189,8 @@ export async function computeRelocationFiProjection(
         ageStepAt(relocPayload.activeAgeSteps, moveYear),
         ...(relocBase.profileSwitches ?? []).filter((ps) => ps.year > moveYear),
       ],
-      // Every move after year 0 is in a working year: relocationRefusal takes no later one.
+      // The one Retirement budget, whichever side: a household that moves while retired spends it
+      // before the move too. Only its linked contribution lines can differ by side.
       decumulationAnnualExpenses: relocBase.decumulationAnnualExpenses,
       decumulationDefaults: relocDecumulationDefaults,
       ...movingCash.from(moveYear, withRelocationRouting(moveYear)),

@@ -5,8 +5,9 @@ import { isWorkingYear } from "@/lib/pure/engine";
 import type { RelocationLargePurchase } from "@/lib/pure/retirement/relocation.types";
 
 /** The first shape in `scenario` Ledgr doesn't cover; null when it covers them all. `plan` is the
- *  projection's first year and the year withdrawals start (null: no Retirement Profile yet). A move
- *  by the first year is a move now, so a retired household can still make one. */
+ *  projection's first year and the year withdrawals start (null: no Retirement Profile yet). While
+ *  someone still works, a move from the retirement year on isn't covered. A household already retired
+ *  in the first year can move in any year: it spends its Retirement budget before and after. */
 export function relocationRefusal(
   scenario: {
     moveYear: number | null;
@@ -19,14 +20,14 @@ export function relocationRefusal(
   if (
     moveYear !== null &&
     retirementYear !== null &&
-    moveYear > yearZero &&
+    isWorkingYear({ retirementYear }, yearZero) &&
     !isWorkingYear({ retirementYear }, moveYear)
   )
     return {
       kind: "move-after-retirement",
       moveYear,
       retirementYear,
-      latestYear: Math.max(retirementYear - 1, yearZero),
+      latestYear: retirementYear - 1,
     };
   for (const purchase of largePurchases) {
     const { name, purchaseYear, downPaymentPercent, loanTermYears } = purchase;
