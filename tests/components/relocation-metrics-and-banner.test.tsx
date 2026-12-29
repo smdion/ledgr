@@ -91,6 +91,41 @@ describe("RelocationMetricsAndBanner", () => {
     expect(screen.queryByText(/^Move in /)).toBeNull();
   });
 
+  it.each([
+    {
+      who: "still working",
+      rows: [workingYear],
+      ready:
+        "Ready to relocate: With your current investments of $900,000.00 and the relocation budget, your money lasts through retirement, from 2051.",
+      none: "Warning: No move year works. On the relocation budget, your money runs out, a year's spending goes unmet, or a large purchase or your living costs take locked retirement money. Spend less, save more, or retire later.",
+    },
+    {
+      who: "already retired",
+      rows: [],
+      ready:
+        "Ready to relocate: With your current investments of $900,000.00, your money lasts through retirement, from 2051.",
+      none: "Warning: No move year works. Your money runs out, a year's spending goes unmet, or a large purchase or your living costs take locked retirement money. Spend less.",
+    },
+  ])(
+    "with no planned year, words the answer for a household $who",
+    ({ rows, ready, none }) => {
+      const banner = (label: string) =>
+        screen.getByText(label).parentElement!.textContent;
+      const { rerender } = render(
+        page({ projectionRows: rows, isViableNow: true }),
+      );
+      expect(banner("Ready to relocate:")).toBe(ready);
+      rerender(
+        page({
+          projectionRows: rows,
+          earliestRelocateAge: null,
+          earliestRelocateYear: null,
+        }),
+      );
+      expect(banner("Warning:")).toBe(none);
+    },
+  );
+
   it("a side Social Security covers shows no target", () => {
     render(page({ currentFiTarget: null, fiTargetAdded: 1200000 }));
     expect(screen.getByText("+$1,200,000.00")).toBeInTheDocument();

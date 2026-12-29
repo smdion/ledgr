@@ -171,10 +171,15 @@ function FiTargetFigures({ engineResult }: FiguresProps) {
   );
 }
 
+/** Whether the household is retired already: the comparison has no working years. Its plan spends
+ *  the Retirement budget before and after a move. */
+const alreadyRetired = ({ projectionRows }: RelocationEngineResult) =>
+  projectionRows.length === 0;
+
 /** The first working year at each FI target, staying and moving, beside the year the plan retires. */
 function FiYearFigures({ engineResult }: FiguresProps) {
   const { currentFiYear, relocationFiYear, retirementYear } = engineResult;
-  if (engineResult.projectionRows.length === 0)
+  if (alreadyRetired(engineResult))
     return <div className="text-lg font-bold">Already retired</div>;
   const yearText = (year: number | null) =>
     year ?? `not before ${retirementYear}`;
@@ -275,8 +280,9 @@ function RecommendationBanner({ engineResult }: Pick<Props, "engineResult">) {
           With your current investments of{" "}
           <strong>
             {currencyOrDash(engineResult.recommendedPortfolioToRelocate)}
-          </strong>{" "}
-          and the relocation budget, your money lasts through retirement, from{" "}
+          </strong>
+          {alreadyRetired(engineResult) ? "" : " and the relocation budget"},
+          your money lasts through retirement, from{" "}
           {engineResult.retirementYear}.
         </span>
       </div>
@@ -298,14 +304,16 @@ function RecommendationBanner({ engineResult }: Pick<Props, "engineResult">) {
       </div>
     );
   }
+  const retired = alreadyRetired(engineResult);
   return (
     <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
       <span className="font-semibold text-amber-800">Warning:</span>{" "}
       <span className="text-amber-700">
-        No move year works. On the relocation budget, your money runs out, a
+        No move year works.{" "}
+        {retired ? "Your" : "On the relocation budget, your"} money runs out, a
         year&apos;s spending goes unmet, or a large purchase or your living
-        costs take locked retirement money. Spend less, save more, or retire
-        later.
+        costs take locked retirement money.{" "}
+        {retired ? "Spend less." : "Spend less, save more, or retire later."}
       </span>
     </div>
   );
