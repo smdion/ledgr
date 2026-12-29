@@ -5,7 +5,7 @@
  * when there's more than one). The edit field is "<field>:<ownerPersonId>".
  */
 import { useEffect, useRef } from "react";
-import { formatCurrency } from "@/lib/utils/format";
+import { currencyOrDash, formatCurrency } from "@/lib/utils/format";
 import { sumBy } from "@/lib/utils/math";
 import {
   belowZeroFigure,
@@ -43,7 +43,7 @@ export function BasisCell({
   /** The basis field being edited on this row, if any. */
   editingField: string | null;
   editValue: string;
-  onStartEdit: (editField: string, current: number) => void;
+  onStartEdit: (editField: string, current: number | null) => void;
   onEditValueChange: (v: string) => void;
   onSaveEdit: () => void;
   onKeyDown: (e: React.KeyboardEvent) => void;
@@ -90,7 +90,9 @@ export function BasisCell({
                     ? "No basis recorded for this year — click to enter it"
                     : note || undefined
                 }
-                onClick={() => onStartEdit(key, value)}
+                onClick={() =>
+                  onStartEdit(key, o.recorded === false ? null : value)
+                }
               >
                 {o.recorded === false ? "not recorded" : formatCurrency(value)}
               </button>
@@ -106,8 +108,8 @@ export function BasisCell({
   );
 }
 
-/** A year's Roth basis total over its accounts ("—" with none). A saved figure
- *  below zero counts as $0 in it, so the total names each one. */
+/** A year's Roth basis total over the people who have one recorded ("—" with none). A saved
+ *  figure below zero counts as $0 in it, so the total names each one. */
 export function BasisTotalCell({
   accounts,
   field,
@@ -115,18 +117,19 @@ export function BasisTotalCell({
   accounts: AccountRow[];
   field: BasisField;
 }) {
-  const below = accounts.flatMap((a) =>
-    (a.basisByOwner ?? []).flatMap((o) => belowZeroFigure(o.belowZero, field)),
+  const recorded = accounts.flatMap((a) =>
+    (a.basisByOwner ?? []).filter((o) => o.recorded !== false),
   );
+  const below = recorded.flatMap((o) => belowZeroFigure(o.belowZero, field));
   const note = below.length > 0 ? figuresBelowZeroNote(below) : undefined;
   return (
     <td
       className={`px-4 py-3 text-right ${note ? "text-amber-600" : "text-muted"}`}
       title={note}
     >
-      {accounts.length > 0
-        ? formatCurrency(sumBy(accounts, (a) => a[field] ?? 0))
-        : "—"}
+      {currencyOrDash(
+        recorded.length > 0 ? sumBy(recorded, (o) => o[field]) : null,
+      )}
     </td>
   );
 }

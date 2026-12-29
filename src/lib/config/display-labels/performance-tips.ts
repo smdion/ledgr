@@ -39,7 +39,7 @@ export const PERFORMANCE_TABLE_TIPS = {
   conversionBasis:
     "Roth conversion basis — tax-free, but counted as locked until 59½ (Ledgr doesn't track the five-year clocks). See Tax buckets & basis for the accessible-now/locked split.",
   unrealized:
-    "Ending balance minus cost basis: the capital gain if sold. For an ESPP, this includes the discount, which is taxed as pay, so the capital gain is smaller.",
+    "Ending balance minus cost basis: the capital gain if sold. A year's total leaves out an account with no cost basis entered. For an ESPP, this includes the discount, which is taxed as pay, so the capital gain is smaller.",
   return:
     "Gain/Loss divided by the money invested on average: the start balance plus half of what moved in or out. That fits when money moves evenly through the year. It can be off when a large amount moved early or late in the year.",
 };

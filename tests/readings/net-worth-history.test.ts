@@ -51,14 +51,16 @@ describe("net_worth_history meets the reading contract", () => {
     expect(of("change").find((f) => f.row === String(LAST_YEAR))?.value).toBe(
       last.change,
     );
-    // The parts are the latest year's alone; its unrecorded taxes are absent, never $0.
+    // The parts are the latest year's alone.
     const latest = Math.max(...page.years.map((y) => y.year));
-    expect(of("cash")).toEqual([
+    expect(of("allAccounts")).toEqual([
       expect.objectContaining({
         row: String(latest),
         dollars: { yearOf: latest },
       }),
     ]);
+    // Nobody entered cash, so it is absent, never $0.
+    expect(of("cash")).toEqual([]);
     // Taxes are recorded for one year; each year without them is missing, never $0.
     expect(of("taxesPaid").map((f) => [f.row, f.value])).toEqual([
       [String(LAST_YEAR), LAST_YEAR_TAXES],

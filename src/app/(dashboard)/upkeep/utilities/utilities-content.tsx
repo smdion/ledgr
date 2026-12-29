@@ -16,6 +16,7 @@ import dynamic from "next/dynamic";
 import { useToday } from "@/lib/hooks/use-today";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 import {
+  currencyOrDash,
   formatCurrency,
   formatPercent,
   MONTH_NAMES_SHORT,
@@ -468,7 +469,7 @@ export function UtilitiesContent() {
                   }
                 >
                   <Metric
-                    value={formatCurrency(svc.latestYearTotalCost ?? 0)}
+                    value={currencyOrDash(svc.latestYearTotalCost)}
                     label={
                       labelParts.length ? labelParts.join(" · ") : undefined
                     }

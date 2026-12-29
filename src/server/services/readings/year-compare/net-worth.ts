@@ -19,10 +19,7 @@ import type { YearEndRow } from "@/lib/pure/net-worth/year-end-rows";
 import type { buildYearEnd } from "@/server/services/net-worth/year-end-history";
 
 /** Historical's row of a year. */
-export type HistoricalRow = Omit<YearEndRow, "combinedAgi"> & {
-  combinedAgi: number | null;
-  notClosed?: true;
-};
+export type HistoricalRow = YearEndRow & { notClosed?: true };
 export type YearEnd = Awaited<ReturnType<typeof buildYearEnd>>;
 type NetWorthRow =
   | "netWorth"

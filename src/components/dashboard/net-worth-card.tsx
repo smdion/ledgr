@@ -7,7 +7,8 @@ import { Card, Metric } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
 import { DASHBOARD_TIPS } from "@/lib/config/display-labels/dashboard";
 import { WarningBox } from "@/components/ui/warning-lines";
-import { formatCurrency, formatDate } from "@/lib/utils/format";
+import { currencyOrDash, formatCurrency, formatDate } from "@/lib/utils/format";
+import { enteredCash } from "@/lib/pure/net-worth/net-worth";
 import { budgetApiServiceLabel } from "@/lib/config/display-labels";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
 import { CardQueryBoundary, queryPending } from "./utils";
@@ -114,7 +115,9 @@ function NetWorthCardImpl() {
         )}
         <div className="flex justify-between">
           <span className="text-muted">Cash</span>
-          <span className="text-primary">{formatCurrency(data.cash)}</span>
+          <span className="text-primary">
+            {currencyOrDash(enteredCash(data))}
+          </span>
         </div>
         {data.otherAssetItems.length > 0 &&
           data.otherAssetItems.map((item) => (

@@ -1,7 +1,7 @@
 /** The bulk Roth-basis form groups accounts by owner: two people who share a
  *  name are two groups, never one. */
-import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { BulkRothBasisForm } from "@/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis";
 import type { AccountAnalysisEntry } from "@/lib/pure/accounts/tax-buckets/tax-bucket-analysis";
 
@@ -41,5 +41,23 @@ describe("BulkRothBasisForm", () => {
       />,
     );
     expect(screen.getAllByText("Alex")).toHaveLength(2);
+  });
+
+  it("shows a Roth nobody entered as blank, and Save all doesn't record it as $0", () => {
+    const onSave = vi.fn();
+    render(
+      <BulkRothBasisForm
+        accounts={[{ ...entry(7, 1), rothBasisMeta: null }]}
+        onSave={onSave}
+        isSaving={false}
+        error={null}
+      />,
+    );
+    for (const input of screen.getAllByRole("spinbutton"))
+      expect(input).toHaveValue(null);
+    fireEvent.click(screen.getByRole("button", { name: "Save all" }));
+    const [saved] = onSave.mock.calls[0]![0];
+    expect(saved).not.toHaveProperty("contributionBasis");
+    expect(saved).not.toHaveProperty("conversionBasis");
   });
 });

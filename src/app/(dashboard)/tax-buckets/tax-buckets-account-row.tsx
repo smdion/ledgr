@@ -17,6 +17,7 @@ import { EARLY_ACCESS_NOT_COVERED } from "@/lib/config/eligibility-labels";
 import { hasEditableRothBasis } from "./roth-basis-editable";
 import { RuleOf55Badge } from "./tax-buckets-account-badges";
 import { RothBasisStatus } from "./roth-basis-status";
+import { isRothBasisMissing } from "@/lib/pure/accounts/basis-consistency";
 import { basisEntryOf, enteredBasis } from "@/lib/pure/accounts/basis-entry";
 
 // The pure type, not the tRPC one: `rothBasisMeta.updatedAt` arrives as an ISO string
@@ -50,6 +51,9 @@ export function AccountDetailRow({
   onSaveSeparationDate: (date: string | null) => void;
 }) {
   const isRothEditable = hasEditableRothBasis(entry);
+  // A Roth not open yet is split by its basis: without one, all of it would read as taxed growth.
+  const isSplitUnknown =
+    isRothBasisMissing(entry) && entry.slices.some((slice) => !slice.taxFree);
   // Hidden while still employed there (source "active"): Rule of 55 must never
   // be evaluated against a planned future separation date.
   const isSeparationEditable =
@@ -95,7 +99,17 @@ export function AccountDetailRow({
         </div>
       )}
 
-      {entry.slices.length > 0 && (
+      {isSplitUnknown && (
+        <div className="text-caption mt-2 flex items-center justify-between">
+          <span className="text-muted">Roth basis</span>
+          <span className="flex items-center gap-2">
+            <span className="tabular-nums">—</span>
+            <Badge color="amber">not entered</Badge>
+          </span>
+        </div>
+      )}
+
+      {!isSplitUnknown && entry.slices.length > 0 && (
         <div className="mt-2 space-y-1">
           {entry.slices.map((slice) => (
             <div

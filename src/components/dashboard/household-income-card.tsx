@@ -97,6 +97,8 @@ function HouseholdIncomeCardImpl() {
     : !isYtd && income
       ? income.netRegular + income.netBonus
       : sumBy(people, (d) => regular(d).net) + totalBonusNet;
+  // With nobody's pay entered both totals are missing, not $0.
+  const hasPay = people.length > 0 || income !== null;
   // Same words as the header's View toggle.
   const modeLabel = isYtd
     ? "Year to date"
@@ -111,7 +113,7 @@ function HouseholdIncomeCardImpl() {
       href="/paycheck"
     >
       <Metric
-        value={formatCurrency(totalGrossAnnual)}
+        value={currencyOrDash(hasPay ? totalGrossAnnual : null)}
         label={`${modeLabel} (salary + bonus${(income?.otherCashPay ?? 0) > 0 ? " + other pay" : ""})`}
       />
       <StoredDataNotes notes={data?.unknownTypeNotes ?? []} />
@@ -172,7 +174,7 @@ function HouseholdIncomeCardImpl() {
             Net {isYtd ? "YTD" : isBlended ? "year-end est." : "annual"} (after
             tax + deductions)
           </span>
-          <span>{formatCurrency(totalNetAnnual)}</span>
+          <span>{currencyOrDash(hasPay ? totalNetAnnual : null)}</span>
         </div>
         <div className="flex justify-between">
           <span>Per-period take-home</span>

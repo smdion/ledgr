@@ -5,7 +5,12 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { ScrollEdges } from "@/components/ui/scroll-edges";
 import { TABLE_FIXED_CARD } from "@/components/ui/table-frame";
 import { NET_WORTH_TIPS } from "@/lib/config/display-labels/net-worth";
-import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import {
+  currencyOrDash,
+  formatCurrency,
+  formatPercent,
+} from "@/lib/utils/format";
+import { enteredCash } from "@/lib/pure/net-worth/net-worth";
 import { gainLossTextColor } from "@/lib/utils/colors";
 import { withNetWorthChanges } from "@/lib/pure/net-worth/year-end-change";
 import type { HistoryRow } from "./types";
@@ -87,7 +92,7 @@ export function YoYTable({
                     </td>
                   )}
                   <td className="text-secondary px-3 py-2 text-right">
-                    {formatCurrency(h.cash)}
+                    {currencyOrDash(enteredCash(h))}
                   </td>
                   <td className="px-3 py-2 text-right text-red-600">
                     {formatCurrency(h.totalLiabilities)}

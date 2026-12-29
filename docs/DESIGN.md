@@ -659,7 +659,7 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 - Setup asks for Social Security. Until it is answered, the retirement answer is marked "Social Security not entered".
 - A new brokerage account asks for its category when it is created.
-- An unset filing status stops and asks. Missing money shows a dash, not $0.
+- An unset filing status stops and asks.
 - A 27th biweekly payday is an ordinary paycheck.
 
 **A tax year is whole, or it is not used**

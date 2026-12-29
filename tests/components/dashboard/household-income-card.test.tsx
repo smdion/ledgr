@@ -167,6 +167,22 @@ describe("HouseholdIncomeCard", () => {
     expect(screen.getByText("$49,900.00")).toBeInTheDocument();
   });
 
+  it("shows a dash for gross and net until someone's pay is entered", () => {
+    setQuery("paycheck.computeSummary", {
+      ...summary,
+      people: [],
+      householdIncome: null,
+      householdTax: null,
+      rothIra: null,
+    });
+    for (const mode of ["projected", "ytd", "blended"]) {
+      viewMode = mode;
+      const { unmount } = renderWithApp(<HouseholdIncomeCard />, user);
+      expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(2);
+      unmount();
+    }
+  });
+
   it("projected and year-end taxes are the household tax; notes stay on the Taxes page", () => {
     for (const mode of ["projected", "blended"]) {
       viewMode = mode;

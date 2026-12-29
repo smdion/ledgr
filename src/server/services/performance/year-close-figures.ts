@@ -63,6 +63,7 @@ export async function loadYearCloseFigures(
 
   return {
     cash: cash.cash,
+    cashEntered: cash.cashEntered,
     cashFetchedOn: await cashFetchedOn(db, cash.source),
     houseValue: homeMarketValue(loans),
     mortgageBalance: computeMortgageBalance(

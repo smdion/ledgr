@@ -60,6 +60,7 @@ type Reading = {
     totalLiabilities: number;
     portfolioTotal: number;
     cash: number;
+    cashEntered: boolean;
     houseValue: number;
     mortgageBalance: number;
     otherAssets: number;
@@ -143,7 +144,7 @@ function detail(y: Year, f: F): FigureId[] {
     money("totalAssets", y.totalAssets),
     money("totalLiabilities", y.totalLiabilities),
     money("allAccounts", y.portfolioTotal),
-    money("cash", y.cash),
+    ...(y.cashEntered ? [money("cash", y.cash)] : []),
     money("homeValue", y.houseValue),
     money("mortgageBalance", y.mortgageBalance),
     money("otherAssets", y.otherAssets),

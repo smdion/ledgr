@@ -20,11 +20,16 @@ describe("basisEntryOf", () => {
     });
   });
 
-  it("reads no row as an empty form", () => {
-    expect(basisEntryOf(null)).toEqual({
-      contributionBasis: "0",
-      conversionBasis: "0",
-    });
+  it("reads no row, or one nobody recorded, as a blank form, never $0", () => {
+    const blank = { contributionBasis: "", conversionBasis: "" };
+    expect(basisEntryOf(null)).toEqual(blank);
+    expect(
+      basisEntryOf({
+        contributionBasis: 0,
+        conversionBasis: 0,
+        recorded: false,
+      }),
+    ).toEqual(blank);
   });
 });
 
@@ -55,5 +60,14 @@ describe("enteredBasis", () => {
     expect(
       enteredBasis(null, { contributionBasis: "100", conversionBasis: "" }),
     ).toEqual({ contributionBasis: "100", conversionBasis: "0" });
+  });
+
+  it("sends nothing for a row not stored yet and left blank, and a typed 0", () => {
+    const blank = basisEntryOf(null);
+    expect(enteredBasis(null, blank)).toEqual({});
+    expect(enteredBasis(null, { ...blank, contributionBasis: "0" })).toEqual({
+      contributionBasis: "0",
+      conversionBasis: "0",
+    });
   });
 });

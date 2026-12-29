@@ -87,10 +87,11 @@ export async function computeAssetSummary(
   );
   const mortgageMappings = mappings.filter((m) => m.loanId != null);
 
-  const { cash: currentCash, source: cashSource } = await getEffectiveCash(
-    ctx.db,
-    allSettings,
-  );
+  const {
+    cash: currentCash,
+    cashEntered,
+    source: cashSource,
+  } = await getEffectiveCash(ctx.db, allSettings);
 
   const activeLoan = getActiveMortgageLoan(mortgageLoans);
   const houseValue = homeMarketValue(mortgageLoans);
@@ -171,6 +172,7 @@ export async function computeAssetSummary(
   return {
     current: {
       cash: currentCash,
+      cashEntered,
       cashSource,
       houseValue,
       houseValueSynced,

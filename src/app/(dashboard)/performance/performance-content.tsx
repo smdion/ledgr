@@ -154,10 +154,10 @@ export function PerformanceContent() {
     type: "annual" | "account" | "master" | "basis",
     id: number,
     field: string,
-    currentValue: number,
+    currentValue: number | null,
   ) => {
     if (!canEdit) return;
-    startEditRaw({ type, id, field }, currentValue);
+    startEditRaw({ type, id, field }, currentValue ?? "");
   };
 
   if (queryPending(performance)) {

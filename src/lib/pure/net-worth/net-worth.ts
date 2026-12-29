@@ -26,12 +26,16 @@ export function profileFiRate(profile: { fiRate: string | null } | undefined) {
  */
 export function wealthFormulaIncome(row: {
   grossIncome: number | null;
-  combinedAgi: number;
+  combinedAgi: number | null;
 }): number | null {
   if (row.grossIncome !== null && row.grossIncome > 0) return row.grossIncome;
-  if (row.combinedAgi > 0) return row.combinedAgi;
+  if (row.combinedAgi !== null && row.combinedAgi > 0) return row.combinedAgi;
   return row.grossIncome === null ? null : 0;
 }
+
+/** The cash to show: null, a dash, when none was ever entered. Totals count it as $0. */
+export const enteredCash = (row: { cash: number; cashEntered: boolean }) =>
+  row.cashEntered ? row.cash : null;
 
 /** What is owned less what is owed. */
 export const netWorthOf = (row: {

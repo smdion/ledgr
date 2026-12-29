@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 import { gainLossTextColor } from "@/lib/utils/colors";
+import { enteredCash } from "@/lib/pure/net-worth/net-worth";
 import { netWorthChangeBetween } from "@/lib/pure/net-worth/year-end-change";
 import {
   CASH_BASIS_HELP,
@@ -115,7 +116,7 @@ function buildRowConfigs(
 
   rows.push({
     label: "Cash",
-    accessor: (r) => r.cash,
+    accessor: enteredCash,
     flowType: "balance",
   });
 

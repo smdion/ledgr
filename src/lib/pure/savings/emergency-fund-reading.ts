@@ -29,7 +29,8 @@ export type EmergencyFundReadingInput = {
   goalStandings: readonly GoalStanding[];
   emergencyGoalId: number | null;
   cash: {
-    amount: number;
+    /** Null when no cash was ever entered. */
+    amount: number | null;
     source: BudgetApiService | "manual";
     cacheAgeDays: number | null;
   };

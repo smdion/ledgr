@@ -152,7 +152,8 @@ export type YearRowProps = {
     type: "annual" | "account" | "master" | "basis",
     id: number,
     field: string,
-    currentValue: number,
+    /** Null opens a blank box: nothing is entered yet. */
+    currentValue: number | null,
   ) => void;
   onEditValueChange: (v: string) => void;
   onSaveEdit: () => void;

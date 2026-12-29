@@ -14,6 +14,8 @@ import { isOpenDebt, debtBalance } from "@/lib/pure/debts/debt-balance";
 
 export type OtherLiabilities = {
   manual: number;
+  /** False when no figure was ever typed: totals count $0, and the figure is missing. */
+  manualEntered: boolean;
   itemized: number;
   creditCardMapped: number;
   creditCardMissing: number;
@@ -43,6 +45,7 @@ export async function getEffectiveOtherLiabilities(
   );
   return {
     manual,
+    manualEntered: manualRow !== undefined,
     itemized,
     creditCardMapped: creditCards.total,
     creditCardMissing: creditCards.missing,

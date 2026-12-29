@@ -44,6 +44,8 @@ describe("buildYearEndHistory", () => {
       const currentRow = rows.find((r) => r.year === AS_OF.getFullYear());
       expect(currentRow?.isCurrent).toBe(true);
       expect(currentRow?.snapshotDate).toBe("2026-02-01");
+      // Nobody can have entered this year's AGI yet: missing, never $0.
+      expect(currentRow?.combinedAgi).toBeNull();
     });
   });
 

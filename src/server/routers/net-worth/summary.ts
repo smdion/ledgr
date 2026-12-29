@@ -96,6 +96,7 @@ export const summaryProcedures = {
       const [
         {
           cash,
+          cashEntered,
           source: cashSource,
           cacheAgeDays: cashCacheAgeDays,
           missingAccounts: cashMissingAccounts,
@@ -193,6 +194,7 @@ export const summaryProcedures = {
         homeValueEstimated,
         mortgageBalance,
         cash,
+        cashEntered,
         cashSource,
         cashCacheAgeDays,
         cashMissingAccounts,

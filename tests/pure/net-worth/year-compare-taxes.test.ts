@@ -48,11 +48,11 @@ describe("taxRows", () => {
     expect(effectiveRate!.change).toBeCloseTo(0.03, 10);
   });
 
-  it("shows an AGI of 0, a missing figure and a missing split as missing", () => {
+  it("shows a missing figure and a missing split as missing", () => {
     const rows = taxRows({
       earlier: {
         grossIncome: null,
-        combinedAgi: 0,
+        combinedAgi: null,
         taxesPaid: null,
         effectiveTaxRate: null,
         portfolioByTaxLocation: { retirement: {}, portfolio: {} },

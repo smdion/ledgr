@@ -212,6 +212,14 @@ describe("TaxBucketsContent smoke", () => {
     expect(screen.getByText("Bo Brokerage")).toBeInTheDocument();
   });
 
+  it("Now: a Roth with no basis entered says so, and splits none of its money", () => {
+    renderPage();
+    expect(screen.getByText("Roth basis").nextSibling).toHaveTextContent(
+      "—not entered",
+    );
+    expect(screen.queryByText("Contribution basis")).toBeNull();
+  });
+
   it("At Retirement switches to the projected figures and back", () => {
     renderPage();
     fireEvent.click(screen.getByRole("tab", { name: "At Retirement" }));

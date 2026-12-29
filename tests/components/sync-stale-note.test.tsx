@@ -69,7 +69,16 @@ describe("DriftBanner", () => {
 });
 
 describe("BudgetSummaryBar", () => {
-  function renderBar(apiSyncedProfile: { id: number; stale: boolean } | null) {
+  function renderBar(
+    apiSyncedProfile: { id: number; stale: boolean } | null,
+    allColumnResults:
+      | {
+          totalMonthly: number;
+          essentialTotal: number;
+          discretionaryTotal: number;
+        }[]
+      | null = null,
+  ) {
     return renderWithApp(
       <BudgetPageContext.Provider
         value={{
@@ -94,7 +103,7 @@ describe("BudgetSummaryBar", () => {
           columnDisplay={{
             isWeighted: false,
             columnMonths: null,
-            allColumnResults: null,
+            allColumnResults,
             payroll: null,
             sinkingFunds: [],
           }}
@@ -121,6 +130,16 @@ describe("BudgetSummaryBar", () => {
     expect(screen.getByTitle(STALE_SYNC_LINK_NOTE).textContent).toContain(
       "Full",
     );
+  });
+
+  it("shows what's unallocated as a dash while no pay is entered, never the budget as a shortfall", () => {
+    const column = {
+      totalMonthly: 4000,
+      essentialTotal: 3000,
+      discretionaryTotal: 1000,
+    };
+    renderBar(null, [column, column]);
+    expect(screen.getByText(/Unallocated:/).textContent).toBe("Unallocated: —");
   });
 
   it("shows no sync buttons on a profile another link syncs, and none with no link", () => {
