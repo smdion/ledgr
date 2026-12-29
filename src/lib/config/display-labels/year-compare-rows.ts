@@ -79,7 +79,7 @@ export const savingsRateSays = (yearSoFar: number | undefined) => [
   ...(yearSoFar === undefined
     ? []
     : [
-        `${yearSoFar} so far is divided by the pay so far. Money put in from outside pay can make it read high.`,
+        `${yearSoFar} so far counts what Performance records and the contributions planned since, and is divided by the pay so far. Money put in from outside pay can make it read high.`,
       ]),
   "The Contributions page works out its savings rate from the accounts' settings, so it can differ.",
 ];

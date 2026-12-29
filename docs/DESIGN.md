@@ -217,7 +217,7 @@ The employer match terms sit on the contribution row, and a Contribution Profile
 
 When a contribution account is created already linked to a tracked account, inactive rows are made for the account type's other tax sides. Linking an existing one later makes none.
 
-**Money in so far this year.** Each account has one figure (`src/lib/pure/contributions/money-so-far.ts`, built by `loadLiveContributions` in `src/server/services/investments/live-contributions.ts`). Contributions, the Dashboard and the fill suggestions read it.
+**Money in so far this year.** Each account has one figure (`src/lib/pure/contributions/money-so-far.ts`, built by `loadLiveContributions` in `src/server/services/investments/live-contributions.ts`). Contributions, the Dashboard, the fill suggestions and this year's contribution rates (Net Worth's, and Compare Years' savings rate) read it.
 
 - **What is recorded.** The year record's figures, and the deposits its bank feed sent after the record's day. `account_performance.figures_through` holds that day, one per record. Typing contributions sets it to today, and a fill to the day the fill runs through. Changing only a withdrawal, a transfer or a fee leaves it. Closing the year sets December 31. Blank means nothing is recorded.
 - **Then the plan.** The planned contributions on the paychecks and months after that day, or after the feed's latest transaction when that is later, through today (`plannedSince`). This part is marked "estimated".
@@ -225,7 +225,7 @@ When a contribution account is created already linked to a tracked account, inac
 - **A contribution linked to no account** has its plan so far, estimated. It reads "Not recorded" when it is a once-a-year amount, or when the household tracks an open account of the same type it may be in: the same person's or a joint one. "Not recorded" adds nothing to a total.
 - **A contribution switched off** keeps a line for the money its account already holds, when nothing else pays into that account.
 
-Performance, Net Worth and Historical show the record alone. The Paycheck page's schedule shows the plan by paycheck, and reads no record.
+The amounts on Performance, Net Worth and Historical are the record alone. The Paycheck page's schedule shows the plan by paycheck, and reads no record.
 
 **Odd today.**
 

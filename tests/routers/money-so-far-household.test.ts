@@ -12,7 +12,9 @@ import {
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { contributionRouter } from "@/server/routers/contribution";
 import { investmentsRouter } from "@/server/routers/investments";
+import { netWorthRouter } from "@/server/routers/net-worth";
 import { performanceRouter } from "@/server/routers/performance";
+import { projectionRouter } from "@/server/routers/projection";
 import {
   adminSession,
   createTestCallerFor,
@@ -22,6 +24,7 @@ import {
   seedJob,
   seedPerformanceAccount,
   seedPerson,
+  seedSnapshot,
   viewerSession,
 } from "./setup";
 
@@ -30,7 +33,9 @@ vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
 const createTestCaller = createTestCallerFor({
   contribution: contributionRouter,
   investments: investmentsRouter,
+  netWorth: netWorthRouter,
   performance: performanceRouter,
+  projection: projectionRouter,
 });
 type Test = Awaited<ReturnType<typeof createTestCaller>>;
 
@@ -87,7 +92,8 @@ const totalOf = (cards: Cards, view: "ytd" | "blended") =>
  * Ada and Ben, paid every two weeks from Friday January 9, 2026. Ada puts $300 a check in her
  * 401(k) and her employer $3,600 a year: $438.46 a check together, $11,400 a year. Ben puts $200
  * in his, and his employer $3,200 a year: $323.08, $8,400. Ada pays $300 a month into an HSA.
- * No account has a feed. Each account's record holds the checks and months due by `recorded`.
+ * Ada earns $95,000 and Ben $70,000. No account has a feed. Each account's record holds the checks
+ * and months due by `recorded`, the day Performance was last updated.
  */
 async function adaAndBen(
   day: string,
@@ -99,8 +105,12 @@ async function adaAndBen(
   const people = await Promise.all(
     ["Ada", "Ben"].map((name) => seedPerson(db, name, "1988-05-05")),
   );
-  const jobs = people.map((id) =>
-    seedJob(db, id, { annualSalary: "104000", anchorPayDate: "2026-01-09" }),
+  const jobs = people.map((id, i) =>
+    seedJob(db, id, {
+      annualSalary: ["95000", "70000"][i]!,
+      payPeriod: "biweekly",
+      anchorPayDate: "2026-01-09",
+    }),
   );
   const { checks, months } = recorded;
   const tracked = (
@@ -159,8 +169,36 @@ async function adaAndBen(
       "300",
     ],
   ]);
+  seedAppSetting(
+    db,
+    "performance_last_updated",
+    `${recorded.through}T18:00:00.000Z`,
+  );
+  // Net Worth has a row for the year in progress once there is a snapshot.
+  seedSnapshot(db, recorded.through, [
+    { performanceAccountId: ada.id, amount: "50000" },
+  ]);
   return { t, ada };
 }
+
+/** Saves one check more into Ada's 401(k) record than June 30's, and nothing else. */
+const saveAdaOnly = ({ t, ada }: Awaited<ReturnType<typeof adaAndBen>>) => {
+  const typed = (438.4615 * 14).toFixed(2);
+  return t.caller.performance.batchUpdateAccounts({
+    accounts: [
+      {
+        id: ada.row.id,
+        totalContributions: typed,
+        employerContributions: ((3600 / 26) * 14).toFixed(2),
+        distributions: "0",
+        rollovers: "0",
+        fees: "0",
+        endingBalance: typed,
+        yearlyGainLoss: "0",
+      },
+    ],
+  });
+};
 
 const JUNE_30 = { through: "2026-06-30", checks: 13, months: 6 };
 const NOV_30 = { through: "2026-11-30", checks: 24, months: 11 };
@@ -191,28 +229,57 @@ describe("a couple with no feeds, Performance typed at a month's end", () => {
   );
 
   it("keeps the other accounts' estimates when one account is saved", async () => {
-    const { t, ada } = await adaAndBen("2026-07-15", JUNE_30);
-    const typed = 438.4615 * 14;
-    await t.caller.performance.batchUpdateAccounts({
-      accounts: [
-        {
-          id: ada.row.id,
-          totalContributions: typed.toFixed(2),
-          employerContributions: ((3600 / 26) * 14).toFixed(2),
-          distributions: "0",
-          rollovers: "0",
-          fees: "0",
-          endingBalance: typed.toFixed(2),
-          yearlyGainLoss: "0",
-        },
-      ],
-    });
+    const household = await adaAndBen("2026-07-15", JUNE_30);
+    const { t } = household;
+    await saveAdaOnly(household);
     const cards = await cardsOf(t);
     expect(totalOf(cards, "ytd")).toBeCloseTo(12_761.54, 1);
     expect(cards.filter((c) => c.soFar.isEstimated)).toHaveLength(2);
     // The next check into Ada's account is estimated from the day it was typed.
     isOn("2026-07-25");
     expect(totalOf(await cardsOf(t), "ytd")).toBeCloseTo(12_761.54 + 761.54, 1);
+  });
+
+  /** This year's rate on Compare Years, in percent. */
+  const compareRate = async (t: Test) => {
+    const { sections } = await t.caller.projection.readings.getYearCompare({
+      yearA: 2025,
+      yearB: 2026,
+    });
+    return sections!.savingsRate.rows[0]!.later! * 100;
+  };
+
+  // $12,761.54 ÷ 14 of the 26 checks on $165,000 ($88,846.15).
+  it("has put in 14.36% of its pay by July 15, one account saved or not, for every viewer", async () => {
+    const rates: number[] = [];
+    for (const session of [adminSession, viewerSession]) {
+      const { t } = await adaAndBen("2026-07-15", JUNE_30, session);
+      rates.push(await compareRate(t));
+    }
+    const household = await adaAndBen("2026-07-15", JUNE_30);
+    await saveAdaOnly(household);
+    rates.push(await compareRate(household.t));
+    expect(rates.map((rate) => rate.toFixed(2))).toEqual([
+      "14.36",
+      "14.36",
+      "14.36",
+    ]);
+  });
+
+  // Net Worth shows the same rate. The two 401(k)s hold $10,661.54 of it: 12.00%.
+  it("has the same rate on Net Worth, the 401(k)s' part 12.00%, and none in a brokerage", async () => {
+    const { t } = await adaAndBen("2026-07-15", JUNE_30);
+    const { years } = await t.caller.netWorth.computeDetailedHistory();
+    const { portfolio, retirement, brokerage } = years.find(
+      (y) => y.isCurrent,
+    )!.contributionRates;
+    expect(portfolio.rate! * 100).toBeCloseTo(14.364, 3);
+    expect(retirement.rate! * 100).toBeCloseTo(12, 2);
+    expect(brokerage).toEqual({ rate: 0, isEstimated: false });
+    expect([portfolio.isEstimated, retirement.isEstimated]).toEqual([
+      true,
+      true,
+    ]);
   });
 
   it.each([

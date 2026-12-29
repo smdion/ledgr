@@ -752,6 +752,7 @@
    "Net Worth": {"Net worth":881603.86,"Mortgage balance (calculated from the loan schedule)":456396.14,"Scheduled mortgage interest":7149.11},
    "Investments": {"Start of year":618000,"End of year":618000},
    "Taxes": {"Gross income":300000,"Traditional balance":405000,"Roth balance":45000,"HSA balance":28000,"After-tax balance":140000},
+   "Savings Rate": {"Savings rate":0.177734},
    "Retirement Outlook": {"FI target":1560000,"FI progress":0.421795}
   },
   "Strategy: survival": {"Fixed":1,"Forgo Infl.":1,"RMD":1,"G-K":1,"Decline":1,"Const %":1,"Endow.":1,"Vanguard":0.8,"VPW":1},

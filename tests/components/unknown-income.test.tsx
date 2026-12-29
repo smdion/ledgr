@@ -14,6 +14,8 @@ import { EditableCell } from "@/components/historical/cells";
 import { MetricsRow } from "@/components/net-worth/metrics-row";
 import { SpreadsheetHealthStats } from "@/components/net-worth/spreadsheet/spreadsheet-health-stats";
 import type { DetailedHistoryRow } from "@/components/net-worth/spreadsheet/types";
+import { ESTIMATED_MARK } from "@/lib/config/display-labels/contributions";
+import { contributionRates } from "@/lib/pure/net-worth/contribution-rate";
 
 const render = (ui: React.ReactElement) =>
   renderBare(ui, { wrapper: TooltipProvider });
@@ -64,6 +66,17 @@ describe("Net Worth's score card", () => {
 });
 
 describe("the spreadsheet's Financial Health Stats", () => {
+  /** A finished year's rates on this pay, with $8,000 put in. */
+  const rates = (paySoFar: number | null) =>
+    contributionRates(
+      {
+        isCurrent: false,
+        paySoFar,
+        perfContributions: 8_000,
+        performanceByCategory: {},
+      },
+      [],
+    );
   const year = (
     y: number,
     fields: Partial<DetailedHistoryRow>,
@@ -81,7 +94,7 @@ describe("the spreadsheet's Financial Health Stats", () => {
     otherAssets: 0,
     otherLiabilities: 0,
     grossIncome: 80_000,
-    paySoFar: 80_000,
+    contributionRates: rates(80_000),
     combinedAgi: null,
     isCurrent: false,
     perfLastUpdated: null,
@@ -107,7 +120,7 @@ describe("the spreadsheet's Financial Health Stats", () => {
       <SpreadsheetHealthStats
         yearA={year(2026, {
           grossIncome: null,
-          paySoFar: null,
+          contributionRates: rates(null),
           effectiveIncome: null,
           lifetimeEarnings: null,
           wealthScoreMarket: null,
@@ -115,7 +128,6 @@ describe("the spreadsheet's Financial Health Stats", () => {
         })}
         yearB={year(2025, {})}
         useMarketValue
-        showOutdated={false}
       />,
     );
     const cells = (label: string) =>
@@ -128,6 +140,26 @@ describe("the spreadsheet's Financial Health Stats", () => {
     expect(cells("Portfolio Contribution Rate")).toEqual(["—", "10.0%"]);
     expect(cells("Retirement Contribution Rate")).toEqual(["—", "0.0%"]);
     expect(cells("Brokerage/ESPP Contribution Rate")).toEqual(["—", "0.0%"]);
+  });
+
+  it("marks this year's rate that counts planned money, however old the last update", () => {
+    render(
+      <SpreadsheetHealthStats
+        yearA={year(2026, {
+          isCurrent: true,
+          perfLastUpdated: "2026-01-02T12:00:00.000Z",
+          contributionRates: {
+            retirement: { rate: 0.12, isEstimated: true },
+            brokerage: { rate: 0, isEstimated: false },
+            portfolio: { rate: 0.1436, isEstimated: true },
+          },
+        })}
+        yearB={year(2025, {})}
+        useMarketValue
+      />,
+    );
+    expect(screen.getByText("14.4%")).toBeInTheDocument();
+    expect(screen.getAllByText(ESTIMATED_MARK)).toHaveLength(2);
   });
 });
 

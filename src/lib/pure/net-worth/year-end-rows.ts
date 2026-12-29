@@ -58,7 +58,7 @@ export type YearEndRow = {
   otherLiabilities: number;
   // Income & tax (a null figure isn't known)
   grossIncome: number | null;
-  /** Gross income through the row's day: the current year's so far (householdPaySoFar). */
+  /** Gross income through the row's day: the current year's through today (householdPaySoFar). */
   paySoFar: number | null;
   combinedAgi: number | null;
   ssaEarnings: number | null;
@@ -95,8 +95,9 @@ export type YearEndRow = {
   portfolioByTaxLocation: TaxLocationBreakdown | null;
   /** Performance by parentCategory (Retirement / Portfolio), from account_performance rows. */
   performanceByParentCategory: Record<string, CategoryPerformance>;
-  /** Share of the year's checks paid (1 for finalized years): prorates flows year over year. Null
-   *  for the year in progress with no job's pay (`paidShareOfYear`). */
+  /** Share of the year's checks paid by the last Performance update (1 for finalized years):
+   *  prorates the recorded flows year over year. Null for the year in progress with no job's pay
+   *  (`paidShareOfYear`). */
   ytdRatio: number | null;
   // Computed wealth metrics (single computation path — all consumers read these)
   /** Net worth / lifetime earnings (savings efficiency %): market value, cost basis. */

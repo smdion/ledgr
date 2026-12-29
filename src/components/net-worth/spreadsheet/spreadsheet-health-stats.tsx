@@ -1,19 +1,15 @@
 "use client";
 
-/** Financial Health Stats table — compact two-column comparison of wealth metrics.
- *  All metrics are pre-computed by buildYearEndHistory (single computation path). */
+/** Financial Health Stats table — compact two-column comparison of wealth metrics. Every figure
+ *  comes from the server: the year-end rows' (buildYearEndHistory) and contributionRates. */
 
-import { useMemo } from "react";
 import { Card } from "@/components/ui/card";
-import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
-import { PERFORMANCE_STALE_DAYS } from "@/lib/constants";
+import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import {
   FI_TARGET_LABELS,
-  PERF_CATEGORY_DEFAULT,
-  PERF_CATEGORY_BROKERAGE,
   FI_TARGET_NOT_RECORDED_LABEL,
 } from "@/lib/config/display-labels";
-import { contributionRate } from "@/lib/pure/net-worth/contribution-rate";
+import { ESTIMATED_MARK } from "@/lib/config/display-labels/contributions";
 import type { DetailedHistoryRow } from "./types";
 
 type SpreadsheetHealthStatsProps = {
@@ -21,100 +17,51 @@ type SpreadsheetHealthStatsProps = {
   yearB: DetailedHistoryRow;
   /** When true, use market value scores; when false, use cost basis scores. */
   useMarketValue: boolean;
-  /** When true, show stale values instead of "Outdated" label. */
-  showOutdated: boolean;
 };
 
 type RowDef = {
   label: string;
   format: (value: number) => string;
   /** Null when the year's income isn't known. */
-  accessor: (row: DetailedHistoryRow) => number | null;
-  isFlowMetric: boolean;
-  /** When set, the accessor above is ignored and this pair of market/cost-basis
-   *  accessors is used instead, chosen by the `useMarketValue` toggle. Drives
-   *  the Wealth/AAW score rows without branching on `row.label` in the renderer. */
-  accessorCostBasis?: {
-    market: (row: DetailedHistoryRow) => number | null;
-    costBasis: (row: DetailedHistoryRow) => number | null;
-  };
+  accessor: (row: DetailedHistoryRow, useMarketValue: boolean) => number | null;
+  /** Whether the year's figure counts planned money; none for a figure that never does. */
+  isEstimated?: (row: DetailedHistoryRow) => boolean;
 };
+
+const rateRow = (
+  label: string,
+  of: keyof DetailedHistoryRow["contributionRates"],
+): RowDef => ({
+  label,
+  format: (v) => formatPercent(v, 1),
+  accessor: (r) => r.contributionRates[of].rate,
+  isEstimated: (r) => r.contributionRates[of].isEstimated,
+});
 
 const STAT_ROWS: RowDef[] = [
   {
     label: "Wealth Score",
     format: (v) => formatPercent(v),
-    accessor: (r) => r.wealthScoreMarket,
-    isFlowMetric: false,
-    accessorCostBasis: {
-      market: (r) => r.wealthScoreMarket,
-      costBasis: (r) => r.wealthScoreCostBasis,
-    },
+    accessor: (r, useMarketValue) =>
+      useMarketValue ? r.wealthScoreMarket : r.wealthScoreCostBasis,
   },
   {
     label: "AAW Score",
     format: (v) => v.toFixed(1),
-    accessor: (r) => r.aawScoreMarket,
-    isFlowMetric: false,
-    accessorCostBasis: {
-      market: (r) => r.aawScoreMarket,
-      costBasis: (r) => r.aawScoreCostBasis,
-    },
+    accessor: (r, useMarketValue) =>
+      useMarketValue ? r.aawScoreMarket : r.aawScoreCostBasis,
   },
-  {
-    label: "Brokerage/ESPP Contribution Rate",
-    format: (v) => formatPercent(v, 1),
-    accessor: (r) =>
-      contributionRate(
-        r,
-        r.performanceByCategory[PERF_CATEGORY_BROKERAGE]?.contributions,
-      ),
-    isFlowMetric: true,
-  },
-  {
-    label: "Retirement Contribution Rate",
-    format: (v) => formatPercent(v, 1),
-    accessor: (r) =>
-      contributionRate(
-        r,
-        r.performanceByCategory[PERF_CATEGORY_DEFAULT]?.contributions,
-      ),
-    isFlowMetric: true,
-  },
-  {
-    label: "Portfolio Contribution Rate",
-    format: (v) => formatPercent(v, 1),
-    accessor: (r) => contributionRate(r, r.perfContributions),
-    isFlowMetric: true,
-  },
+  rateRow("Brokerage/ESPP Contribution Rate", "brokerage"),
+  rateRow("Retirement Contribution Rate", "retirement"),
+  rateRow("Portfolio Contribution Rate", "portfolio"),
 ];
 
 export function SpreadsheetHealthStats({
   yearA,
   yearB,
   useMarketValue,
-  showOutdated,
 }: SpreadsheetHealthStatsProps) {
   const hasCurrentYear = yearA.isCurrent || yearB.isCurrent;
-
-  const staleCutoff = useMemo(() => {
-    const d = new Date();
-    d.setDate(d.getDate() - PERFORMANCE_STALE_DAYS);
-    return d.toISOString();
-  }, []);
-
-  function fmtUpdated(iso: string | null): string | null {
-    if (!iso) return null;
-    return formatDate(iso, "monthDay");
-  }
-  const isStaleA =
-    yearA.isCurrent &&
-    (!yearA.perfLastUpdated || yearA.perfLastUpdated < staleCutoff);
-  const isStaleB =
-    yearB.isCurrent &&
-    (!yearB.perfLastUpdated || yearB.perfLastUpdated < staleCutoff);
-  const isOutdatedA = isStaleA && !showOutdated;
-  const isOutdatedB = isStaleB && !showOutdated;
 
   return (
     <Card title="Financial Health Stats" className="mb-4">
@@ -124,83 +71,41 @@ export function SpreadsheetHealthStats({
             <tr className="border-b">
               <th className="text-muted py-1.5 pr-2 text-left font-medium" />
               <th className="text-muted w-24 px-2 py-1.5 text-right font-medium">
-                <div>{yearA.year}</div>
-                {showOutdated && isStaleA && (
-                  <div className="text-caption font-normal text-amber-500">
-                    as of {fmtUpdated(yearA.perfLastUpdated) ?? "never synced"}
-                  </div>
-                )}
+                {yearA.year}
               </th>
               <th className="text-muted w-24 py-1.5 pl-2 text-right font-medium">
-                <div>{yearB.year}</div>
-                {showOutdated && isStaleB && (
-                  <div className="text-caption font-normal text-amber-500">
-                    as of {fmtUpdated(yearB.perfLastUpdated) ?? "never synced"}
-                  </div>
-                )}
+                {yearB.year}
               </th>
             </tr>
           </thead>
           <tbody>
-            {STAT_ROWS.map((row, index) => {
-              const valA = row.accessorCostBasis
-                ? useMarketValue
-                  ? row.accessorCostBasis.market(yearA)
-                  : row.accessorCostBasis.costBasis(yearA)
-                : row.accessor(yearA);
-              const valB = row.accessorCostBasis
-                ? useMarketValue
-                  ? row.accessorCostBasis.market(yearB)
-                  : row.accessorCostBasis.costBasis(yearB)
-                : row.accessor(yearB);
-              return (
-                <tr
-                  key={row.label}
-                  className={`border-subtle border-b ${index % 2 === 0 ? "bg-surface-sunken/50" : ""}`}
-                >
-                  <td className="text-secondary py-1.5 pr-2 font-medium">
-                    {row.label}
-                    {hasCurrentYear && (
-                      <span className="text-faint font-normal"> - YTD</span>
-                    )}
-                  </td>
-                  <td className="px-2 py-1.5 text-right">
-                    {row.isFlowMetric && isOutdatedA ? (
-                      <span className="text-caption text-amber-500">
-                        Outdated
-                      </span>
-                    ) : (
-                      <div
-                        className={
-                          row.isFlowMetric && isStaleA
-                            ? "text-amber-500"
-                            : undefined
-                        }
-                      >
-                        {valA === null ? "—" : row.format(valA)}
-                      </div>
-                    )}
-                  </td>
-                  <td className="py-1.5 pl-2 text-right">
-                    {row.isFlowMetric && isOutdatedB ? (
-                      <span className="text-caption text-amber-500">
-                        Outdated
-                      </span>
-                    ) : (
-                      <div
-                        className={
-                          row.isFlowMetric && isStaleB
-                            ? "text-amber-500"
-                            : undefined
-                        }
-                      >
-                        {valB === null ? "—" : row.format(valB)}
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
+            {STAT_ROWS.map((row, index) => (
+              <tr
+                key={row.label}
+                className={`border-subtle border-b ${index % 2 === 0 ? "bg-surface-sunken/50" : ""}`}
+              >
+                <td className="text-secondary py-1.5 pr-2 font-medium">
+                  {row.label}
+                  {hasCurrentYear && (
+                    <span className="text-faint font-normal"> - YTD</span>
+                  )}
+                </td>
+                <td className="px-2 py-1.5 text-right">
+                  <StatCell
+                    row={row}
+                    year={yearA}
+                    useMarketValue={useMarketValue}
+                  />
+                </td>
+                <td className="py-1.5 pl-2 text-right">
+                  <StatCell
+                    row={row}
+                    year={yearB}
+                    useMarketValue={useMarketValue}
+                  />
+                </td>
+              </tr>
+            ))}
             {/* FI Progress row */}
             <tr
               className={`border-subtle border-b ${STAT_ROWS.length % 2 === 0 ? "bg-surface-sunken/50" : ""}`}
@@ -222,6 +127,27 @@ export function SpreadsheetHealthStats({
         </table>
       </div>
     </Card>
+  );
+}
+
+function StatCell({
+  row,
+  year,
+  useMarketValue,
+}: {
+  row: RowDef;
+  year: DetailedHistoryRow;
+  useMarketValue: boolean;
+}) {
+  const value = row.accessor(year, useMarketValue);
+  if (value === null) return <div>—</div>;
+  return (
+    <>
+      <div>{row.format(value)}</div>
+      {row.isEstimated?.(year) && (
+        <div className="text-caption text-faint">{ESTIMATED_MARK}</div>
+      )}
+    </>
   );
 }
 

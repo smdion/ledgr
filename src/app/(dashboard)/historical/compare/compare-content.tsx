@@ -28,6 +28,9 @@ export function CompareContent() {
   const [picked, setPicked] = useState<PickedYears>();
   const reading = trpc.projection.readings.getYearCompare.useQuery(picked, {
     placeholderData: (prev) => prev,
+    // Re-read each time it opens: this year's savings rate counts the contributions and pay set up
+    // on other pages.
+    staleTime: 0,
   });
   const shown = reading.data?.pair;
   const spending = trpc.projection.readings.getYearCompareSpending.useQuery(

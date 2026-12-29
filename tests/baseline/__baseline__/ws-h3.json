@@ -730,6 +730,7 @@
    "Net Worth": {"Net worth":352000},
    "Investments": {"Start of year":327000,"End of year":327000},
    "Taxes": {"Gross income":166384.615385,"Traditional balance":260000,"Roth balance":0,"HSA balance":22000,"After-tax balance":45000},
+   "Savings Rate": {"Savings rate":0.160271},
    "Retirement Outlook": {"FI target":1320000,"FI progress":0.266667}
   },
   "Strategy: survival": {"Fixed":1,"Forgo Infl.":1,"RMD":1,"G-K":1,"Decline":1,"Const %":1,"Endow.":1,"Vanguard":0.8,"VPW":1},

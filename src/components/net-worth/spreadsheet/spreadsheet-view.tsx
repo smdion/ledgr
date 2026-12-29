@@ -59,8 +59,12 @@ export function SpreadsheetView({
 }: SpreadsheetViewProps) {
   const utils = trpc.useUtils();
   const targeting = useYearEndTargetingInput();
-  const { data: detailedData } =
-    trpc.netWorth.computeDetailedHistory.useQuery(targeting);
+  // Re-read each time it opens: this year's contribution rates count the contributions and pay set
+  // up on other pages, which don't refresh this one.
+  const { data: detailedData } = trpc.netWorth.computeDetailedHistory.useQuery(
+    targeting,
+    { staleTime: 0 },
+  );
   const { data: appSettings } = trpc.settings.appSettings.list.useQuery();
 
   const upsertSetting = trpc.settings.appSettings.upsert.useMutation({
@@ -160,7 +164,6 @@ export function SpreadsheetView({
             yearA={yearARow}
             yearB={yearBRow}
             useMarketValue={useMarketValue}
-            showOutdated={showOutdated}
           />
 
           <SpreadsheetTaxLocation

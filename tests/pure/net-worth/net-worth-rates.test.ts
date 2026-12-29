@@ -1,6 +1,9 @@
 /** The wealth formula's expected net worth and a year's contribution rate, worked by hand. */
 import { describe, expect, it } from "vitest";
-import { contributionRate } from "@/lib/pure/net-worth/contribution-rate";
+import {
+  contributionRate,
+  contributionRates,
+} from "@/lib/pure/net-worth/contribution-rate";
 import { expectedNetWorth } from "@/lib/pure/net-worth/expected-net-worth";
 
 describe("expectedNetWorth", () => {
@@ -42,5 +45,46 @@ describe("contributionRate", () => {
 
   it("contributions before any pay (no check paid yet) have no rate", () => {
     expect(contributionRate({ paySoFar: 0 }, 5_000)).toBeNull();
+  });
+});
+
+describe("contributionRates", () => {
+  const none = {
+    endingBalance: 0,
+    employerMatch: 0,
+    gainLoss: 0,
+    distributions: 0,
+    employerMatchDiscount: 0,
+  };
+  const recorded = {
+    paySoFar: 50_000,
+    perfContributions: 5_000,
+    performanceByCategory: {
+      "401k/IRA": { ...none, contributions: 4_000 },
+      Brokerage: { ...none, contributions: 1_000 },
+    },
+  };
+  const soFar = [
+    { accountType: "401k", money: 6_000, estimated: 2_000 },
+    { accountType: "hsa", money: 500, estimated: 0 },
+    { accountType: "brokerage", money: 1_000, estimated: 0 },
+  ] as const;
+
+  it("a finished year counts its record, never this year's money", () => {
+    expect(contributionRates({ ...recorded, isCurrent: false }, soFar)).toEqual(
+      {
+        retirement: { rate: 0.08, isEstimated: false },
+        brokerage: { rate: 0.02, isEstimated: false },
+        portfolio: { rate: 0.1, isEstimated: false },
+      },
+    );
+  });
+
+  it("the year in progress counts the money so far, and says where some is planned", () => {
+    expect(contributionRates({ ...recorded, isCurrent: true }, soFar)).toEqual({
+      retirement: { rate: 0.12, isEstimated: true },
+      brokerage: { rate: 0.02, isEstimated: false },
+      portfolio: { rate: 0.15, isEstimated: true },
+    });
   });
 });
