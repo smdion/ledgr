@@ -232,6 +232,13 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
         id: profile!.id,
         retirementBudgetAmount: 48_000,
       });
+      // Skipping the filing status question leaves the answer step asking for it.
+      const unasked = await admin.projection.readings.getPlanVerdict();
+      expect(unasked.baseline).toMatchObject({ why: "no_filing_status" });
+      await admin.settings.appSettings.upsert({
+        key: SK_TAX_FILING_STATUS,
+        value: "Single",
+      });
       const { baseline, notes } =
         await admin.projection.readings.getPlanVerdict();
       // Nothing saved, so the first retirement year (born 1985, retiring at 65) has no money.
