@@ -53,6 +53,7 @@ import {
   taxTypeCellText,
   reinvestedItems,
   slotDebugLine,
+  yearTaxLines,
 } from "./projection-table-decum-row.model";
 import {
   lumpSumsShown,
@@ -198,6 +199,7 @@ export function DecumulationRow({
   const cellLumpSums = lumpSumsShown(yearLumpSums, personFilter);
   const totalLumpSum = lumpSumTotal(cellLumpSums);
   const drawnShown = withdrawalShown(yearRow, personFilter);
+  const taxLines = yearTaxLines(yearRow, deflate);
 
   // Detect milestone years for row highlighting
   const isSsStartRow =
@@ -502,11 +504,14 @@ export function DecumulationRow({
       </Tooltip>
       {renderSimulationCell(yearRow, closingTotal, simulationCellOpts)}
       <td className="text-caption text-faint border-subtle border-l py-1.5 pl-2 whitespace-nowrap">
-        {dyr.taxCost > 0 && (
+        {(dyr.taxCost > 0 || taxLines.length > 0) && (
           <Tooltip
-            content={effectiveRateTip(dyr.config.withdrawalRoutingMode)}
+            lines={[
+              ...taxLines,
+              effectiveRateTip(dyr.config.withdrawalRoutingMode),
+            ]}
             side="left"
-            maxWidth={240}
+            maxWidth={320}
           >
             <span className="text-red-700">
               ~
@@ -575,24 +580,8 @@ export function DecumulationRow({
                     `RMD: ${formatCurrency(deflate(dyr.rmdAmount, yearRow.year))}${dyr.rmdOverrodeRouting ? " (forced)" : ""}`,
                   ]
                 : []),
-              ...(dyr.taxableSS > 0
-                ? [
-                    `Taxable SS: ${formatCurrency(deflate(dyr.taxableSS, yearRow.year))} of ${formatCurrency(deflate(dyr.ssIncome ?? 0, yearRow.year))}`,
-                  ]
-                : []),
-              `LTCG rate: ${formatPercent(dyr.ltcgRate, 0)}`,
-              ...(dyr.rothConversionAmount > 0
-                ? [
-                    `Roth conv: ${formatCurrency(deflate(dyr.rothConversionAmount, yearRow.year))} (tax: ${formatCurrency(deflate(dyr.rothConversionTaxCost, yearRow.year))})`,
-                  ]
-                : []),
               ...(dyr.strategyAction
                 ? [`Strategy: ${dyr.strategyAction}`]
-                : []),
-              ...(dyr.irmaaCost > 0
-                ? [
-                    `IRMAA: ${formatCurrency(deflate(dyr.irmaaCost, yearRow.year))}/yr surcharge (${dyr.irmaaPaid ? "on top of your budget" : "in your budget"})`,
-                  ]
                 : []),
             ]}
             side="left"
