@@ -291,11 +291,12 @@ describe("what a query can read", () => {
     }
   }, 60_000);
 
-  it("the day a year's money is recorded through is read, and no Medicare month is", async () => {
+  it("the day a year's money is recorded through and a picked paycheck year are read, and no Medicare month is", async () => {
     const { tables } = await (await open()).chat.listDataTables();
     const columnsOf = (name: string) =>
       tables.find((t) => t.name === name)?.columns;
     expect(columnsOf("account_performance")).toContain("figures_through?");
+    expect(columnsOf("jobs")).toContain("first_check_early_year?");
     expect(columnsOf("people")).toEqual([
       "id",
       "name",
