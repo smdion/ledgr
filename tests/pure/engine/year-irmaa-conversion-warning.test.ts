@@ -71,7 +71,7 @@ describe("yearStartIrmaaCharge: the conversion warning", () => {
     );
     expect(cost).toBeCloseTo(1148.4, 2);
     const [warning] = warnings.filter((w) => w.includes("Roth conversion"));
-    expect(warning).toContain("the 2026 Roth conversion of $20000");
+    expect(warning).toContain("the 2026 Roth conversion of $20,000");
     expect(warning).toContain("to each person's surcharge");
   });
 });

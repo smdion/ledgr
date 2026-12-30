@@ -109,7 +109,7 @@ function projectionReasonText(reason: ProjectionReason): string {
     case "roth-conversion-tax-unpaid":
       return `Roth conversion: ${wholeDollars(reason.converted)} converted, of the ${wholeDollars(reason.fits)} that fits this year. Its tax is paid only from Retirement brokerage money, and there isn't enough.`;
     case "irmaa-conversion-over-cliff":
-      return `IRMAA: the ${reason.magiYear} Roth conversion of ${plain(reason.conversion)} pushed ${reason.magiYear} MAGI over the ${dollars(reason.cliff)} cliff — adding about ${wholeDollars(reason.surcharge)}/yr to each person's surcharge`;
+      return `IRMAA: the ${reason.magiYear} Roth conversion of ${wholeDollars(reason.conversion)} pushed ${reason.magiYear} MAGI over the ${dollars(reason.cliff)} cliff — adding about ${wholeDollars(reason.surcharge)}/yr to each person's surcharge`;
     case "irmaa-part-split-missing":
       return `IRMAA: the ${reason.magiYear} MAGI's tier has no Part B/Part D split, so the full surcharge is charged for ${reason.people === 1 ? "the person" : `the ${reason.people} people`} not on Part D`;
     case "irmaa-from-working-year":

@@ -432,7 +432,7 @@ describe("checkIrmaa", () => {
     expect(result.warnings.length).toBeGreaterThan(0);
     expect(noteTexts(result.warnings)[0]).toContain("IRMAA");
     expect(noteTexts(result.warnings)[0]).toBe(
-      "IRMAA: the 2026 Roth conversion of $20000 pushed 2026 MAGI over the $218,000 cliff — adding about $1,148/yr to each person's surcharge",
+      "IRMAA: the 2026 Roth conversion of $20,000 pushed 2026 MAGI over the $218,000 cliff — adding about $1,148/yr to each person's surcharge",
     );
   });
 

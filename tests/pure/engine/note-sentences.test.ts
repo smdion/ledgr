@@ -437,7 +437,7 @@ describe("a retired year's Medicare notes", () => {
     rothConversionAmount: 20_000,
   } as const;
   const conversion =
-    "IRMAA: the 2026 Roth conversion of $20000 pushed 2026 MAGI over the $218,000 cliff — adding about $1,148/yr to each person's surcharge";
+    "IRMAA: the 2026 Roth conversion of $20,000 pushed 2026 MAGI over the $218,000 cliff — adding about $1,148/yr to each person's surcharge";
 
   it("a conversion over a Medicare cliff", () => {
     expect(
