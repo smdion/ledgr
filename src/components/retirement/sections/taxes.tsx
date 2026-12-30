@@ -73,6 +73,9 @@ export function TaxesSection({
   // Shown beside the Bracket Ceiling whatever the toggles: it also sets routing
   // under bracket filling. An unset smoothing ceiling follows it, so none is saved.
   const recommendedTarget = optimizer?.result?.recommendedTarget ?? null;
+  const ownRateYears = (optimizer?.ownRateYears ?? [])
+    .map(({ from, to }) => (from === to ? `${from}` : `${from}–${to}`))
+    .join(", ");
   const willChangeSmoothingCeiling =
     recommendedTarget != null &&
     settings.rmdSmoothingEnabled &&
@@ -279,6 +282,13 @@ export function TaxesSection({
                   <span className="text-micro text-faint w-full">
                     Will also update your Required Withdrawal Smoothing ceiling
                     (below) to {formatPercent(recommendedTarget)}.
+                  </span>
+                )}
+                {ownRateYears !== "" && (
+                  <span className="text-micro text-faint w-full">
+                    Changes by year keeps its own conversion rate in{" "}
+                    {ownRateYears}, so your plan can differ from the one this
+                    was worked out on.
                   </span>
                 )}
               </div>

@@ -6,7 +6,10 @@ import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
 import { createTRPCRouter, protectedProcedure } from "../../trpc";
 import { bracketIncomeTops } from "@/lib/pure/retirement/bracket-income-tops";
-import { optimizeRothBracketTarget } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
+import {
+  optimizeRothBracketTarget,
+  ownRateYears,
+} from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
 import {
   prepareEngineInput,
   prepareProjectionRun,
@@ -43,19 +46,26 @@ export const withdrawalBracketOptimizerRouter = createTRPCRouter({
       });
       // `notes` on every branch: the Profiles page's Retirement tab
       // (TaxesSection) reads them off the response it is passed.
-      if (!payload) return { result: null, incomeTops: null, notes: [] };
+      const none = {
+        result: null,
+        ownRateYears: [],
+        incomeTops: null,
+        notes: [],
+      };
+      if (!payload) return none;
       if (payload.notConfigured)
-        return {
-          result: null,
-          incomeTops: null,
-          notConfigured: payload.notConfigured,
-          notes: [],
-        };
+        return { ...none, notConfigured: payload.notConfigured };
 
       const engineInput = await prepareEngineInput(ctx, payload, input);
+      const result = optimizeRothBracketTarget(engineInput);
 
       return {
-        result: optimizeRothBracketTarget(engineInput),
+        result,
+        // The years Apply doesn't reach, said beside it.
+        ownRateYears:
+          result.recommendedTarget === null
+            ? []
+            : ownRateYears(engineInput, result.recommendedTarget),
         // The Bracket Ceiling's list shows them.
         incomeTops: bracketIncomeTops(
           engineInput.decumulationDefaults.distributionTaxRates,

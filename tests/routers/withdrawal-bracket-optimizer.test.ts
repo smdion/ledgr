@@ -6,6 +6,7 @@
  */
 import "./setup-mocks";
 import { describe, it, expect, vi } from "vitest";
+import * as schema from "@/lib/db/schema-sqlite";
 import * as engine from "@/lib/pure/engine";
 import { createTestCallerFor, adminSession } from "./setup";
 import { noGrowthChoice } from "../helpers/growth-seed";
@@ -45,6 +46,7 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
         await caller.projection.computeWithdrawalBracketOptimizer({}),
       ).toEqual({
         result: null,
+        ownRateYears: [],
         incomeTops: null,
         notConfigured: "no_growth_choice",
         notes: [],
@@ -56,7 +58,12 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
     await withCaller(createTestCaller, async ({ caller }) => {
       const response =
         await caller.projection.computeWithdrawalBracketOptimizer({});
-      expect(response).toEqual({ result: null, incomeTops: null, notes: [] });
+      expect(response).toEqual({
+        result: null,
+        ownRateYears: [],
+        incomeTops: null,
+        notes: [],
+      });
     });
   });
 
@@ -131,6 +138,21 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
       const direct = optimizeRothBracketTarget(engineInput);
 
       expect(response.result).toEqual(direct);
+    });
+  });
+
+  it("names the years that keep their own rate beside a recommendation", async () => {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
+      seedFullProjectionData(db, MARRIED_NO_RAISE_STORED);
+      db.update(schema.retirementSettings)
+        .set({ enableRothConversions: true, rothBracketTarget: "0.37" })
+        .run();
+      const { result, ownRateYears } =
+        await caller.projection.computeWithdrawalBracketOptimizer({
+          decumulationOverrides: [{ year: 2060, rothConversionTarget: 0.35 }],
+        });
+      expect(result!.recommendedTarget).toBeLessThan(0.35);
+      expect(ownRateYears.map((run) => run.from)).toEqual([2060]);
     });
   });
 

@@ -10,7 +10,10 @@
  */
 import { describe, it, expect } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
-import { optimizeRothBracketTarget } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
+import {
+  optimizeRothBracketTarget,
+  ownRateYears,
+} from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
 import { retirementValueByYear } from "@/lib/pure/retirement/after-tax-value";
 
 /** The value the optimizer ranks a run's decumulation years by: its last year's. */
@@ -758,6 +761,44 @@ describe("optimizeRothBracketTarget", () => {
       winner.afterTaxValue,
       0,
     );
+  });
+
+  describe("ownRateYears: the years a saved row's rate outlives Apply", () => {
+    // Retired from 2026 to 2058, with the plan's own rate at 22%.
+    const yearsOf = (
+      rows: DecumulationOverride[],
+      target = 0.12,
+      conversionsOn = true,
+    ) => {
+      const input = makeMainHousehold(0.22, conversionsOn);
+      input.decumulationOverrides = rows;
+      return ownRateYears(input, target);
+    };
+
+    it("runs from the row's year to the next row's, or the plan's end", () => {
+      expect(yearsOf([{ year: 2040, rothConversionTarget: 0.24 }])).toEqual([
+        { from: 2040, to: 2058 },
+      ]);
+      expect(
+        yearsOf([
+          { year: 2040, rothConversionTarget: 0.24 },
+          { year: 2045, rothConversionTarget: 0.12 },
+          { year: 2050, rothConversionTarget: 0.1 },
+          { year: 2052, reset: true },
+        ]),
+      ).toEqual([
+        { from: 2040, to: 2044 },
+        { from: 2050, to: 2051 },
+      ]);
+    });
+
+    it("has none with no saved rate, a rate of 0, or conversions off", () => {
+      expect(yearsOf([])).toEqual([]);
+      expect(yearsOf([{ year: 2040, rothConversionTarget: 0 }])).toEqual([]);
+      expect(
+        yearsOf([{ year: 2040, rothConversionTarget: 0.24 }], 0.12, false),
+      ).toEqual([]);
+    });
   });
 
   it("regression guard: 32% is worse than the optimum, not part of a monotonic-improvement-forever curve", () => {
