@@ -316,11 +316,11 @@ export function routeWithdrawalsBracketFilling(
           rothBracketTarget: bracketInfo.conversionTarget,
         }).incomeCeiling
       : bracketRoom.incomeCeiling;
-  const { conversionSource = Infinity } = bracketInfo;
-  const sourceLeft = conversionSource - totalTradWithdrawn;
-  const reservation = bracketInfo.conversionsEnabled
-    ? { incomeCeiling, sourceLeft }
-    : undefined;
+  const { conversion } = bracketInfo;
+  const reservation = conversion && {
+    incomeCeiling,
+    sourceLeft: conversion.source - totalTradWithdrawn,
+  };
   const drawState = {
     ...drawStart(bracketInfo, totalTradWithdrawn, reservation),
     brokerageBasisRatio: ranking.brokerageBasisRatio,

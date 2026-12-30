@@ -31,12 +31,10 @@ export interface RouteBracketInfo {
   /** MAGI before this year's gains/growth, for the NIIT. Omitted ⇒ the
    *  ordinary-income floor stands in (high when other MAGI add-ins exist). */
   magiBeforeThisDraw?: number;
-  /** Whether this year's Roth conversion runs: bracket filling then reserves
-   *  the Traditional room Phase 1 left unused, which the conversion claims. */
-  conversionsEnabled?: boolean;
-  /** Traditional the conversion can draw on before this year's draws
-   *  (`convertiblePreTax`); the reservation never passes it. Omitted ⇒ no cap. */
-  conversionSource?: number;
+  /** This year's Roth conversion, when one runs: bracket filling then reserves the Traditional
+   *  room Phase 1 left unused, which the conversion claims. The reservation never passes
+   *  `source`, the Traditional it can draw on before this year's draws (`convertiblePreTax`). */
+  conversion?: { source: number };
   /** Household's annual standard deduction: gross ordinary income to taxable
    *  income for LTCG lookups (`ltcgStackBase`); omitted subtracts nothing. */
   standardDeduction?: number;

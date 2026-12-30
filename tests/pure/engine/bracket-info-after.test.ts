@@ -30,7 +30,7 @@ describe("bracketInfoAfter", () => {
     taxableSS: 1_000,
     ranking,
     magiBeforeThisDraw: 5_000,
-    conversionSource: 100_000,
+    conversion: { source: 100_000 },
   };
 
   it("counts the draw's ordinary income, and takes it from what a conversion can use", () => {
@@ -42,7 +42,7 @@ describe("bracketInfoAfter", () => {
     // 20,000 + 10,000 + 3,000 is income. The HSA's 3,000 can't be converted.
     expect(after.taxableSS).toBe(34_000);
     expect(after.magiBeforeThisDraw).toBe(38_000);
-    expect(after.conversionSource).toBe(70_000);
+    expect(after.conversion).toEqual({ source: 70_000 });
     // Only the Roth IRA's draw comes from its tax-free money.
     expect(after.ranking.rothBasisAvailable).toBe(42_000);
   });

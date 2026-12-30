@@ -22,12 +22,12 @@ import {
   conversionRoomFor,
   convertiblePreTax,
 } from "./conversion-room";
+import { conversionTaxOf, type ConversionTaxTerms } from "./conversion-tax";
 import {
-  conversionSaleGains,
-  conversionTaxPaid,
-  type ConversionTaxTerms,
-} from "./conversion-tax";
-import { conversionIncome, type ConversionYear } from "./conversion-income";
+  conversionIncome,
+  largestConversion,
+  type ConversionYear,
+} from "./conversion-income";
 import type { NonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 
@@ -63,14 +63,16 @@ export interface RothConversionInput {
   nonRetirement: NonRetirementExclusion;
   /** The account parts the conversion and its tax move, their balances and basis. */
   parts: ConversionParts;
-  /** The whole tax and its sale's gains (`conversionTaxOnTop`); absent, the ordinary tax alone. */
-  taxTerms?: ConversionTaxTerms;
+  /** What it adds past its ordinary tax, and its tax sale's gains (`conversionTaxOnTop`). */
+  taxTerms: ConversionTaxTerms;
 }
 
 interface RothConversionResult {
   rothConversionAmount: number;
-  /** All the tax the conversion adds to the year (`taxTerms`'), or its income's tax alone. */
+  /** All the tax the conversion adds to the year (`conversionTaxOf`). */
   rothConversionTaxCost: number;
+  /** The gains its tax sale realizes. */
+  saleGains: number;
   /** The year's taxable benefits with the conversion and its tax sale's gains. */
   taxableSSWithConversion: number;
   /** True when the IRMAA cap (`irmaa`) reduced this year's conversion; absent
@@ -109,6 +111,7 @@ export function performRothConversion(
   const zero = (): RothConversionResult => ({
     rothConversionAmount: 0,
     rothConversionTaxCost: 0,
+    saleGains: 0,
     taxableSSWithConversion: taxableSS,
     ...(irmaaCapped ? { rothConversionIrmaaCapped: true } : {}),
   });
@@ -132,51 +135,38 @@ export function performRothConversion(
     input.wages + totalTraditionalWithdrawal + taxableSS + rothTaxableGrowth;
   // The year's tables and tax terms; the brackets as checked above.
   const pricing = { ...input, taxBrackets };
-  const saleGainsAt = conversionSaleGains(yearTaxableIncome, pricing, income);
-  const conversionRoom = conversionRoomFor({
+  const taxOf = conversionTaxOf(yearTaxableIncome, pricing, income);
+  const saleGainsAt = (c: number) => taxOf(c).saleGains;
+  // The room under the target's top, at most the Retirement-parented Traditional balance.
+  const room = conversionRoomFor({
     configTarget,
     rothBracketTarget: input.rothBracketTarget,
+    convertible: convertiblePreTax(balances, accountBalance, nonRetirement),
     yearTaxableIncome,
     income,
     saleGainsAt,
     taxBrackets,
     standardDeduction,
   });
-  if (conversionRoom == null || conversionRoom <= 0) return zero();
-
-  // Cap at the Retirement-parented Traditional balance.
-  const retirementOnlyPreTax = convertiblePreTax(
-    balances,
-    accountBalance,
-    nonRetirement,
-  );
-  let conversion = roundToCents(
-    Math.min(conversionRoom, Math.max(0, retirementOnlyPreTax)),
-  );
+  if (room == null || room <= 0) return zero();
 
   // IRMAA-aware cap: the conversion's MAGI stays below the next cliff.
-  const cap = irmaaConversionCap(input, conversion, saleGainsAt);
-  conversion = cap.conversion;
-  irmaaCapped = cap.capped;
-  if (conversion <= 0) return zero();
+  const fitsYear = irmaaConversionCap(input, room, saleGainsAt);
+  irmaaCapped = fitsYear < room;
+  if (fitsYear <= 0) return zero();
 
   // The tax is paid from Retirement brokerage money only, never Traditional or Roth; a short brokerage
   // shrinks the conversion. Brokerage is the one after-tax category: a second needs its own exclusion.
   const retirementOnlyAfterTax = roundToCents(
     balances.afterTax - nonRetirement.total[payingCategory],
   );
-  const paid = conversionTaxPaid(
-    yearTaxableIncome,
-    conversion,
-    retirementOnlyAfterTax,
-    pricing,
-    income,
+  const conversion = largestConversion(
+    fitsYear,
+    (c) => taxOf(c, retirementOnlyAfterTax).tax <= retirementOnlyAfterTax,
   );
-  const taxUnpaid =
-    paid.conversion < conversion ? { fitsBeforeTax: conversion } : {};
-  if (paid.conversion <= 0) return { ...zero(), ...taxUnpaid };
-  conversion = paid.conversion;
-  const taxCostOfConversion = paid.tax;
+  const taxUnpaid = conversion < fitsYear ? { fitsBeforeTax: fitsYear } : {};
+  if (conversion <= 0) return { ...zero(), ...taxUnpaid };
+  const { tax, saleGains } = taxOf(conversion);
 
   // Traditional → Roth on each category's parts, by Retirement-only balance;
   // the tax from the paying category's parts, by balance.
@@ -184,12 +174,13 @@ export function performRothConversion(
     parts,
     conversionCategoryShares(accountBalance, conversion, nonRetirement),
   );
-  payConversionTaxFromParts(parts, payingCategory, taxCostOfConversion);
+  payConversionTaxFromParts(parts, payingCategory, tax);
 
   return {
     rothConversionAmount: conversion,
-    rothConversionTaxCost: taxCostOfConversion,
-    taxableSSWithConversion: income.taxableSS(conversion + paid.saleGains),
+    rothConversionTaxCost: tax,
+    saleGains,
+    taxableSSWithConversion: income.taxableSS(conversion + saleGains),
     ...(irmaaCapped ? { rothConversionIrmaaCapped: true } : {}),
     ...taxUnpaid,
   };

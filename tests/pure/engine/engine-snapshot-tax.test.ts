@@ -600,7 +600,7 @@ describe("engine snapshot parity", () => {
     // alone used to grow from a built-in 2026; v0.9.0). v0.9.2: the
     // corrected 2026 IRMAA table, as fixture 31.
     // v0.11.1 CV1, as fixture 31.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(2342574.94);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2342575.35);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -681,7 +681,7 @@ describe("engine snapshot parity", () => {
     // Same rmd-enforcement.ts residual fix
     // as fixture 31.
     // v0.11.1 CV1, as fixture 31.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(2334153.8);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2334153.85);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });

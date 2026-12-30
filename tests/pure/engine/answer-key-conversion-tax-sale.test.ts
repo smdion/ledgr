@@ -20,7 +20,11 @@ import { openingTotals } from "@/lib/pure/accounts/opening-totals";
 import { initRothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
 import { makeIndividualAccount } from "../fixtures/engine-fixtures";
-import { partsExclusion, settleConversion } from "../fixtures/conversion-parts";
+import {
+  ORDINARY_TAX_ONLY,
+  partsExclusion,
+  settleConversion,
+} from "../fixtures/conversion-parts";
 
 const mfjTable = shippedRateTable("MFJ");
 
@@ -66,7 +70,10 @@ function brokerage(
 
 /** RET10-1's conversion over `accounts`, then each part's balance by name
  *  and each brokerage part's basis. */
-function convert(accounts: IndividualAccountInput[]) {
+function convert(
+  accounts: IndividualAccountInput[],
+  taxTerms = ORDINARY_TAX_ONLY,
+) {
   const keyOf = makeIndKey();
   const balances = new Map(accounts.map((a) => [keyOf(a), a.startingBalance]));
   const basis = new Map(
@@ -98,6 +105,7 @@ function convert(accounts: IndividualAccountInput[]) {
     accountBalance: totals.accountBalance,
     nonRetirement: partsExclusion(parts),
     parts,
+    taxTerms,
   };
   const r = performRothConversion(input);
   settleConversion(input);
@@ -199,6 +207,55 @@ describe("answer key: a Roth conversion's tax comes from the brokerage parts by 
       { small: 200, large: 357.09 },
       0.02,
     );
+  });
+
+  // The brokerage sells the tax and nothing more: what it held less the tax is what it holds, and
+  // that is never below $0. A brokerage from empty to ample, from no gain to all gain at 15%.
+  it("convert/W9 [RET-11] the money sold is the tax paid, and the brokerage never goes below $0", () => {
+    for (const held of [0, 0.4, 1, 699.99, 4_300, 9_820, 11_000, 50_000]) {
+      for (const gainShare of [0, 0.4, 0.9, 1]) {
+        const accounts = [
+          ...ira("Bo IRA", 500_000, 2),
+          brokerage("Ann brokerage", held, 1, held * (1 - gainShare)),
+        ];
+        const t = convert(accounts, {
+          gainsTaxAdded: (_conversion, _taxableSS, gains) => 0.15 * gains,
+          saleGainsOf: saleGainOf(accounts),
+        });
+        const left = t.balance("Ann brokerage");
+        const label = `${held} held, ${gainShare} of it gain`;
+        expect(left, label).toBeGreaterThanOrEqual(0);
+        expect(held - left, label).toBeCloseTo(t.r.rothConversionTaxCost, 2);
+        // One dollar more wouldn't have fit: a short brokerage is nearly used up.
+        if (t.r.fitsBeforeTax !== undefined)
+          expect(left, label).toBeLessThan(0.15);
+      }
+    }
+  });
+
+  // An all-gain 50,000, every gain dollar taxed at 95 cents: a sale of X pays X × 0.05 of the
+  // conversion's own tax, so 50,000 pays 2,500. That is 7,000 at 10% (700) and 15,000 at 12%
+  // (1,800): 22,000 converts and the brokerage is spent. At a dollar or more, no sale pays any.
+  it("convert/W10 [RET-11] the dearer the sale, the less converts, down to none", () => {
+    const at = (rate: number) => {
+      const accounts = [
+        ...ira("Bo IRA", 500_000, 2),
+        brokerage("Ann brokerage", 50_000, 1, 0),
+      ];
+      const t = convert(accounts, {
+        gainsTaxAdded: (_conversion, _taxableSS, gains) => rate * gains,
+        saleGainsOf: saleGainOf(accounts),
+      });
+      return {
+        converted: t.r.rothConversionAmount,
+        tax: t.r.rothConversionTaxCost,
+        left: t.balance("Ann brokerage"),
+      };
+    };
+    cents(at(0.95), { converted: 22_000, tax: 50_000, left: 0 });
+    const none = { converted: 0, tax: 0, left: 50_000 };
+    cents(at(1), none);
+    cents(at(1.2), none);
   });
 });
 

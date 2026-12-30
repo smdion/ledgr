@@ -380,7 +380,7 @@ describe("optimizeRothBracketTarget", () => {
     // Each value holds the never-drawn HSA whole: $13,987 is the 22% it lost
     // before its money counted as medical.
     expect(at12.afterTaxValue).toBeCloseTo(4461134, -1);
-    expect(at22.afterTaxValue).toBeCloseTo(4429179, -1);
+    expect(at22.afterTaxValue).toBeCloseTo(4429209, -1);
     expect(at24.afterTaxValue).toBeCloseTo(4390203, -1);
     expect(result.recommendedTarget).toBe(0.12);
   });
@@ -438,7 +438,7 @@ describe("optimizeRothBracketTarget", () => {
     expect(finalYear?.balanceByTaxType.preTax).toBeCloseTo(0, 0);
     // Years whose brokerage can't pay the whole conversion tax convert what
     // it can pay.
-    expect(totalConversions).toBeCloseTo(849875, -2);
+    expect(totalConversions).toBeCloseTo(849951, -2);
 
     const rmdYears = decumYears.filter(
       (y) => ("rmdAmount" in y ? (y.rmdAmount ?? 0) : 0) > 0,
@@ -448,7 +448,7 @@ describe("optimizeRothBracketTarget", () => {
     // has already been converted away by 2038, so the RMD itself is small.
     expect(
       "rmdAmount" in rmdYears[0]! ? rmdYears[0].rmdAmount : undefined,
-    ).toBeCloseTo(16281.05, 0);
+    ).toBeCloseTo(16276.68, 0);
   });
 
   it("a household where every candidate carries the same non-depleting shortfall still produces a sensible ranking", () => {

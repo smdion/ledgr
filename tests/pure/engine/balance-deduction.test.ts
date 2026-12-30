@@ -449,6 +449,18 @@ describe("trackDepletions", () => {
     expect([...run.depletionTracked].sort()).toEqual(["hsa", "ira_trad"]);
   });
 
+  it("a part left with cents is emptied, one left with a dollar isn't", () => {
+    const run = emptied();
+    run.accountBalance.hsa = { structure: "single_bucket", balance: 0.13 };
+    run.accountBalance.ira = {
+      structure: "roth_traditional",
+      traditional: 1,
+      roth: 0,
+    };
+    trackDepletions(run, 2040, 80);
+    expect(run.accountDepletions.map((d) => d.category)).toEqual(["hsa"]);
+  });
+
   it("a part that never held money is never emptied (403(b) and the IRA's Roth side at $0)", () => {
     const run = emptied();
     trackDepletions(run, 2040, 80);

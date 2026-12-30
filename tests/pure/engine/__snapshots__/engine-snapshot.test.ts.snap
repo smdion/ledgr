@@ -503,7 +503,7 @@ exports[`engine snapshot parity > fixture 61: Two-person household with age gap 
   ],
   "finalYear": {
     "age": 95,
-    "allAccountsBalance": 4113115.02,
+    "allAccountsBalance": 4113160.67,
   },
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,

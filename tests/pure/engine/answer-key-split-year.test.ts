@@ -182,9 +182,9 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
   // band, here 120,000. The draw is 20,000 ÷ 0.9 = 22,222.22 (all within
   // the band on top of the 50,000 of wages). The year's income before the
   // conversion is 50,000 + 22,222.22 = 72,222.22, so the room is
-  // 120,000 − 72,222.22 = 47,777.78, its tax 10%: 4,777.78 from the
-  // brokerage (a room without the wages would be 97,777.78).
-  it("engine/D3-work-pay-conversion [ENG-05] the conversion's room counts the wages: 47,777.78", () => {
+  // 120,000 − 72,222.22 = 47,777.78: 47,777 in whole dollars, its tax
+  // 10%: 4,777.70 from the brokerage (a room without the wages would be 97,777.78).
+  it("engine/D3-work-pay-conversion [ENG-05] the conversion's room counts the wages: 47,777", () => {
     const y = retiredRow(
       years(
         {
@@ -210,7 +210,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
         converted: y.rothConversionAmount,
         conversionTax: y.rothConversionTaxCost,
       },
-      { draw: 22_222.22, converted: 47_777.78, conversionTax: 4_777.78 },
+      { draw: 22_222.22, converted: 47_777, conversionTax: 4_777.7 },
     );
   });
 

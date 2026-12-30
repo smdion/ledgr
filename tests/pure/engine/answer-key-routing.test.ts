@@ -716,7 +716,7 @@ describe("answer key: Bracket filling", () => {
     // costs 0 (IRC § 1(h); QDCG worksheet). Holding the 12% room
     // (133,000 − 30,000) for a conversion that can't happen put the
     // gains past the 0% top, at 15%, with no free capacity.
-    const route = (conversion: { source?: number; enabled?: boolean }) => {
+    const route = (conversion?: { source: number }) => {
       const { accountBalance } = holdings({
         traditional: 30_000,
         brokerage: 500_000,
@@ -728,10 +728,7 @@ describe("answer key: Bracket filling", () => {
         accountBalance,
         {
           ...bracketInfo(accountBalance, { target: 0.12, basisRatio: 0 }),
-          conversionsEnabled: conversion.enabled ?? true,
-          ...(conversion.source !== undefined && {
-            conversionSource: conversion.source,
-          }),
+          conversion,
         },
         undefined,
         noPortfolioMoney(),
@@ -749,8 +746,8 @@ describe("answer key: Bracket filling", () => {
         free: 101_100,
       });
     });
-    it("strategies/BF-CR2 [WDR-05] a year that opts out (its callers pass conversions off for a 0 target) holds nothing either", () => {
-      cents(figures(route({ source: 1_000_000, enabled: false })), {
+    it("strategies/BF-CR2 [WDR-05] a year that opts out (its callers pass no conversion for a 0 target) holds nothing either", () => {
+      cents(figures(route()), {
         brokerage: 70_000,
         cost: 0,
         free: 101_100,

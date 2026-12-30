@@ -941,7 +941,7 @@
         "authority": "Ledgr's own rule for the size (the conversion and the benefits it and its tax sale's gains make taxable fill the target band); IRC § 408A(d)(3) for the tax; IRC § 86 and Pub 915 (2025) Worksheet 1 line 3 for the benefits a conversion makes taxable",
         "status": "Ledgr's own rule",
         "tests": "20 test cases worked out by hand pass.",
-        "gaps": "The IRMAA cap counts the gains the conversion's tax sale realizes, and the benefits they make taxable, in the conversion's modified adjusted gross income. The band fill fits the conversion and the benefits it and the sale's gains make taxable under the band's top; the gains are taxed as gains, above the band. In a part year 0 the IRMAA cap reads the whole tax year, the year IRMAA two years on reads; the conversion's size, room and tax read the months left."
+        "gaps": "A conversion is the most whole dollars that fit under all three limits: the target band's top, the next IRMAA cliff when that cap is on, and the Retirement brokerage that pays its tax. When the whole Traditional balance fits, all of it converts, cents too. The IRMAA cap counts the gains the conversion's tax sale realizes, and the benefits they make taxable, in the conversion's modified adjusted gross income. The band fill fits the conversion and the benefits it and the sale's gains make taxable under the band's top; the gains are taxed as gains, above the band. In a part year 0 the IRMAA cap reads the whole tax year, the year IRMAA two years on reads; the conversion's size, room and tax read the months left."
       },
       {
         "id": "RET-11",
@@ -949,8 +949,8 @@
         "computes": "Conversion tax, with the benefits it makes taxable, and the year's tax re-priced after it",
         "authority": "IRC §§ 408A(d)(3), 1, 86; Pub 915 (2025) Worksheet 1",
         "status": "Verified",
-        "tests": "13 test cases worked out by hand pass.",
-        "gaps": "The tax sale is the household's: every Retirement brokerage part pays by balance, whoever converts. Its gain is priced on the parts, as one sale: a part's loss nets against another's gain. Disclosed: the draw's Social Security tax is the benefits' tax before the conversion; the tax on the benefits the conversion makes taxable is in the conversion's tax. The conversion's tax is all it adds: its income's tax, the draw's gains re-priced on top of it, NIIT, and the tax on the gains its own Retirement brokerage sale realizes. That sale pays its own tax, so it is the least sale that does: passes from below settle on it. Past 2,000 passes, which only a sold dollar adding more than about 99 cents of tax reaches, a search takes over. Where paying is not monotone in the sale (benefits phasing in at a large tax multiplier, with a high gain share), the search can settle on a larger sale than the least one. Which sale it settles on there also depends on where the passes hand over, and passes that start from a smaller conversion's sale hand over at a higher sale. The tax is then overstated, on the cash-safe side. Elsewhere the 50% effective-rate cap keeps the tax rising slower than the sale, so the search always ends. Saves and reads hold the multiplier to 3 at most (TAX-25). The sale's gains count in provisional income (Pub 915 line 3): the benefits they make taxable are in the conversion's tax and the row's taxable Social Security. They are in the year's recorded income, whole in a part year 0, as the conversion is"
+        "tests": "15 test cases worked out by hand pass.",
+        "gaps": "The tax sale is the household's: every Retirement brokerage part pays by balance, whoever converts. Its gain is priced on the parts, as one sale: a part's loss nets against another's gain. Disclosed: the draw's Social Security tax is the benefits' tax before the conversion; the tax on the benefits the conversion makes taxable is in the conversion's tax. The conversion's tax is all it adds: its income's tax, the draw's gains re-priced on top of it, NIIT, and the tax on the gains its own Retirement brokerage sale realizes. That sale pays the tax on its own gains too, and is worked out directly: with T the tax before any sale, and r the tax each dollar of a sale of T adds, the sale is T ÷ (1 − r), and the conversion's tax is the year's with that sale in it. The brokerage sells exactly that tax, and the year's gains are that sale's. It is exact while the gains stay in one rate. Where the last of them cross into another rate (0% to 15%, 15% to 20%, the NIIT, benefits becoming taxable) it is an estimate: the largest misses found in a year were about $300 too low, on a $147,000 tax, and about $50 too high. Where a sold dollar would add a dollar of tax or more, no sale pays it, so less converts. The sale's gains count in provisional income (Pub 915 line 3): the benefits they make taxable are in the conversion's tax and the row's taxable Social Security. They are in the year's recorded income, whole in a part year 0, as the conversion is"
       },
       {
         "id": "RET-12",
@@ -1400,7 +1400,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "3 test cases worked out by hand pass.",
-        "gaps": "—"
+        "gaps": "An account under $1 counts as emptied, as the whole plan's money does"
       },
       {
         "id": "ENG-28",
@@ -3387,7 +3387,7 @@
       "heading": "Tested against outside sources",
       "text": [
         "- 100 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 91 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 692 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
+        "- 91 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 694 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },

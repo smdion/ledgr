@@ -563,7 +563,7 @@ Two more facts. An account type is stored as text and checked against the config
 - Balances change only through `balance-utils.ts`, `balance-deduction.ts` and `individual-accounts/`.
 - Code outside the engine reaches it only through `engine/index.ts`, and its types through `engine/types/index.ts`. `pnpm check:layers` holds that. Two old exceptions are listed.
 - A spending strategy is one module and one entry in `STRATEGY_DISPATCH`. A strategy that reads a balance reads the retirement balance at the last year-end.
-- A Roth conversion fills the room under a bracket ceiling, and its tax is paid from Retirement brokerage money only, from each part by its balance, whoever converts. A year whose brokerage can't pay it converts less, and a note on the year says so. It raises the Medicare surcharge once, two years later. One control holds the switch, the conversion rate (unset, it follows the Bracket Ceiling) and the limit that stops a conversion below the next surcharge cliff.
+- A Roth conversion fills the room under a bracket ceiling in whole dollars, and its tax is paid from Retirement brokerage money only, from each part by its balance, whoever converts. A year whose brokerage can't pay it converts less, and a note on the year says so. It raises the Medicare surcharge once, two years later. One control holds the switch, the conversion rate (unset, it follows the Bracket Ceiling) and the limit that stops a conversion below the next surcharge cliff.
 
 ### Small figure rules
 
@@ -699,7 +699,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 - One input per person: a household is a list of people.
 - One path for a year's contributions.
 - Whole years with one part year, counted in months.
-- A Roth conversion's tax sale is priced once, in whole dollars.
 - Named inputs for the working year's stages.
 - `buildEnginePayload` returns two things: the engine's input and the page's extras.
 

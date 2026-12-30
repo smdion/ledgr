@@ -7,7 +7,7 @@ import {
 } from "@/lib/pure/tax/ltcg";
 import { estimateEffectiveTaxRate } from "../tax-estimation";
 import { unroundedTaxAbove } from "../draw-cost";
-import type { ConversionTaxOnTop, ConversionTaxTerms } from "../conversion-tax";
+import type { ConversionTaxTerms } from "../conversion-tax";
 import { yearMagi } from "@/lib/pure/tax/year-income";
 import { conversionTaxCategory } from "../../../config/account-types";
 import { taxSaleGains } from "../individual-accounts/conversion";
@@ -35,99 +35,18 @@ type Converted = {
   saleGains: number;
 };
 
-/** The year's conversion as made: its whole tax, and the gains selling that tax realizes. */
-type PaidConversion = Omit<Converted, "saleGains"> & {
-  rothConversionTaxCost: number;
-  saleGainsOf: (sold: number) => number;
-};
-
-/** Passes before the search. Passes from below settle on the least paying sale; they slow as a
- *  sold dollar's added tax nears a dollar, so only a rate above about 99% reaches the search,
- *  whose paying sale is not proven least where paying isn't monotone in the sale. */
-const SALE_PASSES = 2000;
-/** Doublings of the search's upper bound: past them, the tax rises faster than the sale for good. */
-const SALE_BOUND_DOUBLINGS = 60;
-
-/** The settled sale's exact tax: from `start` (the ordinary tax), passes rise to the least sale
- *  that pays its own tax; passes that don't settle hand over to a search.
- *  @internal Only tests import it (knip --production). */
-export function settledSaleTax(
-  start: number,
-  exactAt: (sold: number) => number,
-) {
-  return settleSale(start, exactAt).tax;
-}
-
-/** The settled sale's exact tax, passes from `from`: the ordinary tax, or any sale proven no larger
- *  than the least paying one. `least` is the settled sale when passes settled it, so it is proven. */
-function settleSale(from: number, exactAt: (sold: number) => number) {
-  const taxAt = (sold: number) => {
-    const exact = exactAt(sold);
-    if (!Number.isFinite(exact))
-      throw new Error("A Roth conversion's tax sale priced to no number");
-    return exact;
-  };
-  let sold = roundToCents(from);
-  let exact = taxAt(sold);
-  for (let pass = 1; pass < SALE_PASSES; pass++) {
-    const next = roundToCents(exact);
-    if (next === sold) return { tax: exact, least: sold };
-    sold = next;
-    exact = taxAt(sold);
-  }
-  // `short` (cents) is the last pass's sale, the only proven short one; `pays` pays its own tax.
-  let short = Math.round(sold * 100);
-  const paysItself = (cents: number) =>
-    Math.round(roundToCents(taxAt(cents / 100)) * 100) <= cents;
-  if (paysItself(short)) return { tax: exact, least: sold };
-  let step = Math.max(1, Math.round(exact * 100) - short);
-  let pays = short + step;
-  for (let doubling = 0; !paysItself(pays); doubling++) {
-    if (doubling === SALE_BOUND_DOUBLINGS)
-      throw new Error("A Roth conversion's tax sale never pays its own tax");
-    step *= 2;
-    pays = short + step;
-  }
-  while (pays - short > 1) {
-    const mid = Math.floor((short + pays) / 2);
-    if (paysItself(mid)) pays = mid;
-    else short = mid;
-  }
-  return { tax: taxAt(pays / 100), least: undefined };
-}
-
-/** One year's sales: each conversion's passes start from the largest sale passes settled for a
- *  conversion no larger, which is no larger than this one's least paying sale. Where paying is
- *  monotone in the sale, they settle on the sale passes from the ordinary tax settle on. */
-export function yearSaleSettler() {
-  const proven: { conversion: number; least: number }[] = [];
-  return (
-    conversion: number,
-    start: number,
-    exactAt: (sold: number) => number,
-  ) => {
-    let from = roundToCents(start);
-    for (const prior of proven)
-      if (prior.conversion <= conversion) from = Math.max(from, prior.least);
-    const { tax, least } = settleSale(from, exactAt);
-    if (least !== undefined) proven.push({ conversion, least });
-    return tax;
-  };
-}
-
 /** The conversion year re-priced: the row keeps the tax its draw was sized for, and the
- *  conversion's tax (`conversionTaxOnTop`) carries all it adds, gains tax and NIIT included. */
+ *  conversion's tax (`conversionTaxOf`) carries all it adds, gains tax and NIIT included. */
 export function repriceConversionYear(
   ctx: ProjectionContext,
   thisYear: DecumulationYear,
-  flow: PricedTerms & { conversion: PaidConversion },
+  flow: PricedTerms & { conversion: Converted },
 ) {
   const { conversion } = flow;
-  const saleGains = conversion.saleGainsOf(conversion.rothConversionTaxCost);
   // The year's income holds the sale's gains, and benefits taxable with them, as the IRMAA cap reads.
   const year = {
-    ...priceConversionYear(ctx, thisYear, flow, { ...conversion, saleGains }),
-    saleGains,
+    ...priceConversionYear(ctx, thisYear, flow, conversion),
+    saleGains: conversion.saleGains,
   };
   if (conversion.rothConversionAmount <= 0) return year;
   const drawOnly = priceConversionYear(ctx, thisYear, flow, noConversion(flow));
@@ -141,9 +60,8 @@ const noConversion = (flow: PricedTerms): Converted => ({
   saleGains: 0,
 });
 
-/** A conversion's whole tax, its tax sale's gains (by balance, average cost) and
- *  what it adds to the gains tax and NIIT included. That sale pays tax too: passes start at the
- *  ordinary tax or a smaller conversion's settled sale (`yearSaleSettler`). */
+/** What a conversion adds past its ordinary tax (`conversionTaxOf`): the gains tax and NIIT on the
+ *  year with it, and the gain its tax sale realizes (by balance, average cost). */
 export function conversionTaxOnTop(
   ctx: ProjectionContext,
   state: Pick<ProjectionLoopState, "indBalance" | "brokBasis">,
@@ -173,27 +91,17 @@ export function conversionTaxOnTop(
     gainsOf ??= taxSaleGains(parts, conversionTaxCategory());
     return gainsOf(sold);
   };
-  // Exact (unrounded), and rising with the conversion: its ordinary tax, gains tax, NIIT and sale
-  // all do, so `conversionTaxPaid` bisects for the largest conversion the cash covers.
-  const settle = yearSaleSettler();
-  const tax: ConversionTaxOnTop = (conversion, withSale) => {
-    const exactAt = (sold: number) => {
-      const saleGains = saleGainsOf(sold);
-      const year = withSale(saleGains);
-      return (
-        year.exactOrdinaryTax +
-        priceConversionYear(ctx, thisYear, flow, {
-          rothConversionAmount: conversion,
-          taxableSSWithConversion: year.taxableSS,
-          saleGains,
-        }).unroundedTaxCost -
-        drawOnlyTax()
-      );
-    };
-    // The sale is whole cents, so passes compare cents; the tax is the settled sale's.
-    return settle(conversion, withSale(0).exactOrdinaryTax, exactAt);
-  };
-  return { tax, saleGainsOf };
+  const gainsTaxAdded: ConversionTaxTerms["gainsTaxAdded"] = (
+    rothConversionAmount,
+    taxableSSWithConversion,
+    saleGains,
+  ) =>
+    priceConversionYear(ctx, thisYear, flow, {
+      rothConversionAmount,
+      taxableSSWithConversion,
+      saleGains,
+    }).unroundedTaxCost - drawOnlyTax();
+  return { gainsTaxAdded, saleGainsOf };
 }
 
 /** The year's tax with `conversion`: the gains (the draw's and its tax sale's) re-priced on the

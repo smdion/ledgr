@@ -179,5 +179,5 @@ export function yearRothConversion(
       converted: converted.rothConversionAmount,
       fits: converted.fitsBeforeTax,
     });
-  return { ...converted, saleGainsOf: onTop.saleGainsOf };
+  return converted;
 }

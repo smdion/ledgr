@@ -1,19 +1,73 @@
-/** A Roth conversion's tax: the year's tax with it less the tax without it (IRC § 408A(d)(3)). */
-import { roundToCents, safeDivide } from "../../utils/math";
-import { MAX_EFFECTIVE_TAX_RATE } from "../../constants";
+/** A Roth conversion's tax: the year's tax with it less the tax without it (IRC § 408A(d)(3)),
+ *  the tax on the gain its own tax sale realizes included. */
+import { roundToCents } from "../../utils/math";
 import { estimateEffectiveTaxRate } from "./tax-estimation";
 import type { RateTableRow } from "@/lib/pure/tax/rate-tables";
-import { largestFitting, type ConversionIncome } from "./conversion-income";
+import type { ConversionIncome } from "./conversion-income";
 
 /** The year's tables a conversion's tax is priced on. */
-export interface ConversionTaxTables {
+interface ConversionTaxTables {
   taxBrackets: RateTableRow[];
   taxMultiplier?: number;
   standardDeduction?: number;
 }
 
-/** Float residue below a cent's share, allowed when an exact tax is compared with the cash. */
-const FLOAT_RESIDUE = 1e-6;
+/** What a conversion adds to the year past its own ordinary tax, and its tax sale's gain. */
+export type ConversionTaxTerms = {
+  /** The gains tax and NIIT it adds, unrounded, with the year's `taxableSS` and the sale's gains. */
+  gainsTaxAdded: (
+    conversion: number,
+    taxableSS: number,
+    saleGains: number,
+  ) => number;
+  /** The gain a sale of `sold` realizes. */
+  saleGainsOf: (sold: number) => number;
+};
+
+/** A conversion → its whole tax and its tax sale's gains. The sale pays the tax on its own gains
+ *  too: with T the tax before any sale and r the tax each dollar of a sale of T adds, it sells
+ *  T ÷ (1 − r). That is exact while the gains stay in one rate. Where the last of them cross into
+ *  another, it is an estimate (CALCULATIONS.md RET-11). It is Infinity when no sale pays it, or
+ *  when the tax before any sale is already past `payable`. */
+export function conversionTaxOf(
+  yearTaxableIncome: number,
+  t: ConversionTaxTables & { taxTerms: ConversionTaxTerms },
+  income: Pick<ConversionIncome, "ordinary" | "taxableSS">,
+): (
+  conversion: number,
+  payable?: number,
+) => { tax: number; saleGains: number } {
+  const { gainsTaxAdded, saleGainsOf } = t.taxTerms;
+  const taxWith = (conversion: number, saleGains: number) =>
+    roundToCents(
+      unroundedConversionTax(
+        yearTaxableIncome,
+        income.ordinary(conversion, saleGains),
+        t,
+      ) +
+        gainsTaxAdded(
+          conversion,
+          income.taxableSS(conversion + saleGains),
+          saleGains,
+        ),
+    );
+  const unpayable = { tax: Infinity, saleGains: Infinity };
+  return (conversion, payable = Infinity) => {
+    const beforeSale = taxWith(conversion, 0);
+    // The sale only adds to it, so there is nothing more to price.
+    if (beforeSale > payable) return unpayable;
+    const gainsBefore = saleGainsOf(beforeSale);
+    if (gainsBefore <= 0) return { tax: beforeSale, saleGains: 0 };
+    const addedPerDollarSold =
+      (taxWith(conversion, gainsBefore) - beforeSale) / beforeSale;
+    // A sold dollar that adds a dollar of tax pays nothing: no brokerage is enough.
+    if (addedPerDollarSold >= 1) return unpayable;
+    const sold = roundToCents(beforeSale / (1 - addedPerDollarSold));
+    const tax = taxWith(conversion, saleGainsOf(sold));
+    // The brokerage sells the tax, so the year's gains are that sale's.
+    return { tax, saleGains: saleGainsOf(tax) };
+  };
+}
 
 /** The year's tax on `income` (gross), unrounded: a conversion's tax is a difference of two. */
 function yearTax(income: number, t: ConversionTaxTables): number {
@@ -29,204 +83,10 @@ function yearTax(income: number, t: ConversionTaxTables): number {
   );
 }
 
-/** The largest gross income whose year tax (`estimateEffectiveTaxRate` × income: the brackets'
- *  piecewise-linear schedule × the multiplier, capped at MAX_EFFECTIVE_TAX_RATE) is at most
- *  `tax`, solved bracket by bracket. */
-function incomeForTax(tax: number, t: ConversionTaxTables): number {
-  const {
-    taxBrackets: brackets,
-    taxMultiplier: multiplier = 1,
-    standardDeduction = 0,
-  } = t;
-  const first = brackets[0];
-  // No brackets or no multiplier: the year is untaxed, any income fits.
-  if (!first || multiplier <= 0) return Infinity;
-  const target = safeDivide(tax, multiplier);
-  // Below every bracket's base: the schedule is untaxed to the first threshold.
-  let taxableIncome = first.threshold;
-  for (let i = brackets.length - 1; i >= 0; i--) {
-    const b = brackets[i]!;
-    if (b.baseTax > target) continue;
-    const next = brackets[i + 1]?.threshold ?? Infinity;
-    taxableIncome =
-      b.rate > 0
-        ? Math.min(next, b.threshold + (target - b.baseTax) / b.rate)
-        : next;
-    break;
-  }
-  return Math.max(
-    taxableIncome + standardDeduction,
-    tax / MAX_EFFECTIVE_TAX_RATE,
-  );
-}
-
-/** A conversion's year with its tax sale's gains: the year's taxable benefits, and the conversion's
- *  exact (unrounded) ordinary tax, on itself and the benefits it and the gains make taxable. */
-export type ConversionSaleYear = (saleGains: number) => {
-  taxableSS: number;
-  exactOrdinaryTax: number;
-};
-
-/** A conversion's exact (unrounded) whole tax: `conversion` and its year by its tax sale's gains
- *  in; what it adds to the year's other tax included. */
-export type ConversionTaxOnTop = (
-  conversion: number,
-  withSale: ConversionSaleYear,
-) => number;
-
-/** A year's conversion tax terms: the whole tax, and the gain a sale of `sold` realizes. */
-export type ConversionTaxTerms = {
-  tax: ConversionTaxOnTop;
-  saleGainsOf: (sold: number) => number;
-};
-
-/** A conversion's exact tax, `c` → its whole tax with `onTop`, else its income's tax alone. Gains
- *  count in provisional income as a conversion does (Pub 915 line 3): the benefits read `c + gains`. */
-function exactConversionTaxOf(
-  yearTaxableIncome: number,
-  t: ConversionTaxTables,
-  income: Pick<ConversionIncome, "ordinary" | "taxableSS">,
-  onTop?: ConversionTaxOnTop,
-): (c: number) => number {
-  const ordinaryTax = (c: number, gains: number) =>
-    unroundedConversionTax(yearTaxableIncome, income.ordinary(c, gains), t);
-  if (!onTop) return (c) => ordinaryTax(c, 0);
-  return (c) =>
-    onTop(c, (gains) => ({
-      taxableSS: income.taxableSS(c + gains),
-      exactOrdinaryTax: ordinaryTax(c, gains),
-    }));
-}
-
-/** The year's tables and, when the year names a tax sale, its tax terms (`conversionTaxOnTop`). */
-export type ConversionPricing = ConversionTaxTables & {
-  taxTerms?: ConversionTaxTerms;
-};
-
-/** The gains a conversion's tax sale realizes, `c` → the gains of its whole tax; undefined with no
- *  tax terms (nothing names a sale). */
-export function conversionSaleGains(
-  yearTaxableIncome: number,
-  t: ConversionPricing,
-  income: Pick<ConversionIncome, "ordinary" | "taxableSS">,
-): ((c: number) => number) | undefined {
-  const terms = t.taxTerms;
-  if (!terms) return undefined;
-  const exactOf = exactConversionTaxOf(yearTaxableIncome, t, income, terms.tax);
-  return (c) => terms.saleGainsOf(roundToCents(exactOf(c)));
-}
-
-/** The conversion `cash` (the Retirement brokerage) pays the tax of, that tax in cents (with
- *  `t.taxTerms` all it adds) and its sale's gains: the whole conversion when the cash's whole cents
- *  cover its exact tax, else the largest whole-cent conversion whose exact tax they cover (or 0). */
-export function conversionTaxPaid(
-  yearTaxableIncome: number,
-  conversion: number,
-  cash: number,
-  t: ConversionPricing,
-  income: Pick<ConversionIncome, "added" | "ordinary" | "within" | "taxableSS">,
-): { conversion: number; tax: number; saleGains: number } {
-  const onTop = t.taxTerms?.tax;
-  const exactOf = exactConversionTaxOf(yearTaxableIncome, t, income, onTop);
-  // Whole cents, so the tax charged (the exact tax rounded) never passes the cash.
-  const cents = Math.floor(Math.max(0, cash) * 100 + FLOAT_RESIDUE) / 100;
-  const covers = (c: number) => exactOf(c) <= cents + FLOAT_RESIDUE;
-  const paid = (c: number, tax: number) => ({
-    conversion: c,
-    tax,
-    saleGains: t.taxTerms ? t.taxTerms.saleGainsOf(tax) : 0,
-  });
-  const taxOf = (c: number) => roundToCents(exactOf(c));
-  if (covers(conversion)) return paid(conversion, taxOf(conversion));
-  const ordinaryOnly = largestConversionTaxPaid(
-    yearTaxableIncome,
-    conversion,
-    cents,
-    t,
-    income,
-  );
-  // The whole tax is at least the ordinary tax: the conversion it pays is at most that one.
-  const shrunk = onTop ? largestFitting(ordinaryOnly, covers) : ordinaryOnly;
-  return paid(shrunk, shrunk > 0 ? taxOf(shrunk) : 0);
-}
-
-/** The largest whole-cent amount, at most `upTo`, whose `measure` is at most `limit` (0 when none).
- *  `measure` rises at least a dollar a dollar, so the top less its excess fits: secant steps from
- *  there, each checked a cent above, then halving whatever is left. */
-export function largestUnder(
-  upTo: number,
-  measure: (amount: number) => number,
-  limit: number,
-): number {
-  let over = Math.round(upTo * 100);
-  let overAt = measure(over / 100);
-  if (overAt <= limit) return over / 100;
-  let fit = Math.max(0, Math.floor(over - (overAt - limit) * 100));
-  let fitAt = measure(fit / 100);
-  if (fitAt > limit && fit > 0) {
-    fit = 0;
-    fitAt = measure(0);
-  }
-  if (fitAt > limit) return 0;
-  const probe = (cents: number) => {
-    const at = measure(cents / 100);
-    if (at <= limit) [fit, fitAt] = [cents, at];
-    else [over, overAt] = [cents, at];
-    return at <= limit;
-  };
-  for (let step = 0; step < 6 && over - fit > 1; step++) {
-    const share = (limit - fitAt) / (overAt - fitAt);
-    const guess = fit + Math.floor(share * (over - fit));
-    if (probe(Math.min(over - 1, Math.max(fit + 1, guess))) && over - fit > 1)
-      probe(fit + 1);
-  }
-  while (over - fit > 1) probe(Math.floor((fit + over) / 2));
-  return fit / 100;
-}
-
-/** The largest whole-cent conversion, at most `conversion`, whose exact tax `cash` covers. */
-function largestConversionTaxPaid(
-  yearTaxableIncome: number,
-  conversion: number,
-  cash: number,
-  t: ConversionTaxTables,
-  income: Pick<ConversionIncome, "added" | "within">,
-): number {
-  const paid = Math.max(0, cash);
-  // Solved on the unrounded tax without it, so the conversion's own tax is the cash.
-  const solved = incomeForTax(yearTax(yearTaxableIncome, t) + paid, t);
-  // In cents from here; `fits` reads the exact tax.
-  const fits = (cents: number) =>
-    unroundedConversionTax(yearTaxableIncome, income.added(cents / 100), t) <=
-    paid + FLOAT_RESIDUE;
-  const maxCents = Math.round(conversion * 100);
-  let cents = Math.max(
-    0,
-    Math.min(
-      maxCents,
-      Math.floor(income.within(solved - yearTaxableIncome) * 100 + 1e-6),
-    ),
-  );
-  // The solve is exact on the unrounded tax: step down past float residue,
-  // then up while the exact tax still fits (doubling, then halving).
-  for (let i = 0; cents > 0 && !fits(cents) && i < 100; i++) cents--;
-  if (!fits(cents)) cents = 0;
-  let step = 1;
-  while (step < 2 ** 40 && cents + step <= maxCents && fits(cents + step)) {
-    cents += step;
-    step *= 2;
-  }
-  while (step > 1) {
-    step /= 2;
-    if (cents + step <= maxCents && fits(cents + step)) cents += step;
-  }
-  return cents / 100;
-}
-
 /** The incremental tax of a conversion adding `addedIncome` on top of `yearTaxableIncome`:
- *  tax(income + added) − tax(income), not effective_rate × conversion. Unrounded: what the
- *  cash is held against; callers round it once. */
-export function unroundedConversionTax(
+ *  tax(income + added) − tax(income), not effective_rate × conversion. Unrounded: callers round
+ *  the whole tax once. */
+function unroundedConversionTax(
   yearTaxableIncome: number,
   addedIncome: number,
   t: ConversionTaxTables,

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   conversionIncome,
-  largestFitting,
+  largestConversion,
 } from "@/lib/pure/engine/conversion-income";
 
 const traditional20k = {
@@ -27,26 +27,51 @@ describe("conversionIncome", () => {
     expect(mfj.taxableSS(0)).toBe(4_000);
   });
 
-  it("the largest whole-cent conversion within an income: 35,600 holds 20,000", () => {
-    // Past provisional 44,000 each dollar adds 1.85, so 20,000.01 adds 35,600.02.
-    expect(mfj.within(35_600)).toBe(20_000);
-    expect(mfj.within(35_600.01)).toBe(20_000);
-    expect(mfj.within(0)).toBe(0);
-    expect(mfj.within(-5)).toBe(0);
-    expect(mfj.within(Infinity)).toBe(Infinity);
+  it("the largest whole-dollar conversion within an income: 35,600 holds 20,000", () => {
+    // Past provisional 44,000 each dollar adds 1.85, so 20,001 adds 35,601.85.
+    expect(mfj.within(35_600, 500_000)).toBe(20_000);
+    expect(mfj.within(35_601.84, 500_000)).toBe(20_000);
+    expect(mfj.within(35_601.85, 500_000)).toBe(20_001);
+    expect(mfj.within(0, 500_000)).toBe(0);
+    expect(mfj.within(-5, 500_000)).toBe(0);
   });
 
-  it("the whole-cent search: the largest cent up to the top that fits, 0 when none does", () => {
-    // 1.41² = 1.9881 fits under 2; 1.42² = 2.0164 doesn't.
-    expect(largestFitting(10, (a) => a * a <= 2)).toBe(1.41);
-    expect(largestFitting(1.2, (a) => a * a <= 2)).toBe(1.2);
-    expect(largestFitting(10, () => false)).toBe(0);
+  it("converts all the Traditional money there is, cents too, when it fits", () => {
+    expect(mfj.within(35_600, 12_345.67)).toBe(12_345.67);
+    expect(mfj.within(Infinity, 500_000.5)).toBe(500_000.5);
+  });
+
+  it("largestConversion: all of the top, else the most whole dollars under it, 0 when none fits", () => {
+    // 4² = 16 fits under 20; 5² = 25 doesn't.
+    const squareUnder20 = (a: number) => a * a <= 20;
+    expect(largestConversion(10.5, squareUnder20)).toBe(4);
+    expect(largestConversion(4.25, squareUnder20)).toBe(4.25);
+    expect(largestConversion(4.75, squareUnder20)).toBe(4);
+    expect(largestConversion(10, () => false)).toBe(0);
+    expect(largestConversion(0, () => true)).toBe(0);
+    expect(largestConversion(-3, () => true)).toBe(0);
+  });
+
+  it("largestConversion: ends within 55 tries whatever the top", () => {
+    for (const upTo of [0.4, 1, 1e6, 1e15, Number.MAX_VALUE, Infinity])
+      for (const limit of [-1, 0, 0.5, 1, 41_389, 5e14, 1e300]) {
+        let tries = 0;
+        const largest = largestConversion(upTo, (c) => {
+          tries++;
+          return c <= limit;
+        });
+        expect(tries, `${upTo} under ${limit}`).toBeLessThanOrEqual(55);
+        expect(largest).toBeLessThanOrEqual(Math.max(0, limit));
+      }
+    expect(largestConversion(Infinity, (c) => c <= 41_389.7)).toBe(41_389);
+    expect(largestConversion(-Infinity, () => true)).toBe(0);
+    expect(largestConversion(NaN, () => false)).toBe(0);
   });
 
   it("past the 85% cap a conversion adds only itself", () => {
     // 85% × 40,000 = 34,000 is reached at provisional 44,000 + 28,000 / 0.85.
     expect(mfj.added(200_000)).toBe(200_000 + 30_000);
-    expect(mfj.within(230_000)).toBe(200_000);
+    expect(mfj.within(230_000, 500_000)).toBe(200_000);
   });
 
   it("with a filing status every share is the rule's, whatever share it was handed", () => {
@@ -77,7 +102,7 @@ describe("conversionIncome", () => {
         ...traditional20k,
       });
       expect(income.added(12_345.67)).toBe(12_345.67);
-      expect(income.within(12_345.67)).toBe(12_345.67);
+      expect(income.within(12_345.67, 500_000)).toBe(12_345);
       expect(income.taxableSS(50_000)).toBe(year.socialSecurity.taxable);
     }
   });

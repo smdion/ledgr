@@ -268,8 +268,8 @@
    "rmdShortfallAmount": 0,
    "rmdExcessAmount": 0,
    "rothConversionAmount": 495000,
-   "rothConversionTaxCost": 163533.97,
-   "niitAmount": 9012.86,
+   "rothConversionTaxCost": 163434.25,
+   "niitAmount": 9009.45,
    "irmaaCost": 0,
    "accounts": [
     {
@@ -289,7 +289,7 @@
     },
     {
      "name": "Joint brokerage",
-     "balance": 1236466.03,
+     "balance": 1236565.75,
      "contribution": 0,
      "draw": {
       "withdrawal": 100000,

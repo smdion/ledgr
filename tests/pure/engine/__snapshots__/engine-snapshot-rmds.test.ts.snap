@@ -159,13 +159,13 @@ exports[`engine snapshot parity > fixture 31: RMDs and IRMAA-capped Roth convers
   ],
   "finalYear": {
     "age": 95,
-    "allAccountsBalance": 4144339.19,
+    "allAccountsBalance": 4144339.25,
   },
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 72,
-    "allAccountsBalance": 1515001.54,
+    "allAccountsBalance": 1515001.72,
     "projectedExpenses": 58333.33,
     "totalWithdrawal": 23333.33,
   },
@@ -173,7 +173,7 @@ exports[`engine snapshot parity > fixture 31: RMDs and IRMAA-capped Roth convers
   "totalYears": 24,
   "warningCount": 1,
   "year0": {
-    "allAccountsBalance": 1515001.54,
+    "allAccountsBalance": 1515001.72,
     "phase": "decumulation",
     "projectedExpenses": 58333.33,
     "totalWithdrawal": 23333.33,
@@ -186,13 +186,13 @@ exports[`engine snapshot parity > fixture 43: high income, RMDs and IRMAA-capped
   "accountDepletions": [],
   "finalYear": {
     "age": 95,
-    "allAccountsBalance": 10099639.44,
+    "allAccountsBalance": 10099642.15,
   },
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 73,
-    "allAccountsBalance": 3792384.36,
+    "allAccountsBalance": 3792384.53,
     "projectedExpenses": 100000,
     "totalWithdrawal": 86792.45,
   },
@@ -200,7 +200,7 @@ exports[`engine snapshot parity > fixture 43: high income, RMDs and IRMAA-capped
   "totalYears": 23,
   "warningCount": 1,
   "year0": {
-    "allAccountsBalance": 3792384.36,
+    "allAccountsBalance": 3792384.53,
     "phase": "decumulation",
     "projectedExpenses": 100000,
     "totalWithdrawal": 86792.45,
@@ -226,7 +226,7 @@ exports[`engine snapshot parity > fixture 68: conversions run in the years befor
   ],
   "finalYear": {
     "age": 80,
-    "allAccountsBalance": 4457184.33,
+    "allAccountsBalance": 4457184.13,
   },
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,

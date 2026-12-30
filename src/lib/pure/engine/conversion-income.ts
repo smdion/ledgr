@@ -15,8 +15,9 @@ export interface ConversionIncome {
   /** The ordinary income a conversion adds with its tax sale's `gains` beside it: itself and the
    *  benefits both make taxable (the gains are taxed as gains, above the bands). */
   ordinary: (conversion: number, gains: number) => number;
-  /** The largest whole-cent conversion whose added income is at most `income`. */
-  within: (income: number) => number;
+  /** The largest conversion, at most `upTo`, whose added income is at most `income`
+   *  (`largestConversion`). */
+  within: (income: number, upTo: number) => number;
 }
 
 /** The year's income before the conversion, as it was priced. */
@@ -40,7 +41,7 @@ export function conversionIncome(year: ConversionYear): ConversionIncome {
       taxableSS: () => taxable,
       added: (beside) => beside,
       ordinary: (conversion) => conversion,
-      within: (income) => income,
+      within: (income, upTo) => largestConversion(upTo, (c) => c <= income),
     };
   }
   // Every share, the one before the conversion included, is read from the one rule.
@@ -54,28 +55,27 @@ export function conversionIncome(year: ConversionYear): ConversionIncome {
     added,
     ordinary: (conversion, gains) =>
       roundToCents(added(conversion + gains) - gains),
-    // Added income rises 1, 1.5 or 1.85 a dollar and is at least the
-    // conversion: search the whole cents up to `income`.
-    within: (income) =>
-      Number.isFinite(income)
-        ? largestFitting(Math.max(0, income), (c) => added(c) <= income)
-        : income,
+    within: (income, upTo) =>
+      largestConversion(upTo, (c) => added(c) <= income),
   };
 }
 
-/** The largest whole-cent amount, at most `upTo`, that `fits` (0 when none); `fits` holds for every
- *  amount below one it holds for, as a tax that rises with the conversion does. */
-export function largestFitting(
+/** The largest conversion that `fits`: all of `upTo`, else the most whole dollars under it (0 when
+ *  none). Every limit on a conversion is held here: its bracket, the next IRMAA cliff, the cash for
+ *  its tax. `fits` holds for every amount below one it holds for: income and tax only rise with it.
+ *  Each pass halves the whole dollars left to try, so there are 53 at most, whatever `upTo` is. */
+export function largestConversion(
   upTo: number,
-  fits: (amount: number) => boolean,
-) {
-  let over = Math.round(upTo * 100) + 1;
+  fits: (conversion: number) => boolean,
+): number {
+  if (upTo <= 0) return 0;
+  if (fits(upTo)) return upTo;
   let fitting = 0;
-  if (!fits(0)) return 0;
+  let over = Math.min(Math.ceil(upTo), Number.MAX_SAFE_INTEGER);
   while (over - fitting > 1) {
-    const mid = Math.floor((fitting + over) / 2);
-    if (fits(mid / 100)) fitting = mid;
-    else over = mid;
+    const middle = Math.floor((fitting + over) / 2);
+    if (fits(middle)) fitting = middle;
+    else over = middle;
   }
-  return fitting / 100;
+  return fitting;
 }

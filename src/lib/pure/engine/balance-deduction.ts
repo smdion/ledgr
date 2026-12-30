@@ -325,6 +325,9 @@ export function noteHeldParts(
   });
 }
 
+/** Money under this many dollars counts as none left. */
+const EMPTY_BELOW = 1;
+
 /** The run's depletion record: the parts that have held money, the parts
  *  already recorded as emptied, and the record. */
 type DepletionRun = {
@@ -335,8 +338,9 @@ type DepletionRun = {
 };
 
 /**
- * Records the first year each part that has held money is at or below $0;
- * a part that never held money is never emptied. Mutates `run` in place.
+ * Records the first year each part that has held money is under $1: a conversion in whole
+ * dollars leaves cents of the brokerage that paid its tax. A part that never held money is never
+ * emptied. Mutates `run` in place.
  */
 export function trackDepletions(
   run: DepletionRun,
@@ -345,7 +349,7 @@ export function trackDepletions(
 ): void {
   noteHeldParts(run.accountBalance, run.partsHeld);
   for (const part of categoryParts(run.accountBalance)) {
-    if (part.balance > 0 || !run.partsHeld.has(part.key)) continue;
+    if (part.balance >= EMPTY_BELOW || !run.partsHeld.has(part.key)) continue;
     if (run.depletionTracked.has(part.key)) continue;
     run.depletionTracked.add(part.key);
     run.accountDepletions.push({
@@ -374,7 +378,7 @@ export function cleanupDust(
 ): boolean {
   const rawEndBalance =
     balances.preTax + balances.taxFree + balances.hsa + balances.afterTax;
-  if (rawEndBalance >= 1) return false;
+  if (rawEndBalance >= EMPTY_BELOW) return false;
   for (const ia of indAccounts) indBalance.set(indKey(ia), 0);
   return true;
 }

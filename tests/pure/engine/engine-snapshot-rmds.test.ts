@@ -314,7 +314,7 @@ describe("engine snapshot parity", () => {
     // conversion instead of skipping it. Each conversion's tax includes the
     // tax on the gains its own brokerage sale realizes, and the IRMAA cap
     // and the year's MAGI count those gains.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(4144339.19);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(4144339.25);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -395,7 +395,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(88593.85);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(10099639.44);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(10099642.15);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });

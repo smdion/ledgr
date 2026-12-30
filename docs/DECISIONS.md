@@ -122,7 +122,7 @@ All 12-27 unless dated.
 - A job pays in the months between its own dates, read against today. A part year counts in months. (12-21)
 - Locked money is drawn last, with the 10% penalty shown on the year. No account has its own switch for it. "Unmet" means nothing is left.
 - Only a brokerage account can be Portfolio money.
-- Household brokerage money is taken by balance. A conversion's tax sale is priced once, in whole dollars.
+- Household brokerage money is taken by balance. A conversion is a whole-dollar amount, or the whole Traditional balance when all of it fits. The sale that pays its tax is worked out directly, not searched for.
 - The Medicare surcharge reads retired years only, and the same Medicare month as the HSA limit.
 - The Salary Cap is in today's dollars. A lump sum in a retirement year covers that year's need first.
 - The plan's notes say what the plan did.
