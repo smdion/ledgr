@@ -13,7 +13,6 @@ import { FilingStatusConfirm } from "@/components/taxes/filing-status-confirm";
 import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
 import { RETURN_NOT_COVERED } from "@/lib/config/plan-exclusions";
-import { ViewNote } from "@/components/ui/view-note";
 import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 import Link from "next/link";
 import { LINK_CLASS } from "@/components/ui/settings-link";
@@ -30,7 +29,8 @@ export function TaxesContent() {
       />
       <StoredDataNotes notes={data?.unknownTypeNotes ?? []} />
       <FilingStatusConfirm />
-      <ViewNote text={VIEW_NOTES.yearTax} className="-mt-2" />
+      {/* In every view: the Dashboard's Projected tax is a different figure. */}
+      <p className="text-caption text-faint -mt-2">{VIEW_NOTES.yearTax}</p>
       {data && data.taxYear !== data.defaultTaxYear && (
         <p className="text-xs font-medium text-amber-600">
           Showing {data.taxYear}&apos;s tables, the tax year picked on the

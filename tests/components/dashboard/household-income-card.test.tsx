@@ -406,6 +406,12 @@ describe("Taxes page", () => {
   it("names the tax year picked on the Paycheck page, and only then", () => {
     const { unmount } = renderWithApp(<TaxesContent />, user);
     expect(screen.queryByText(/picked on the/)).not.toBeInTheDocument();
+    // In Projected too, where the Dashboard's tax is another figure.
+    expect(
+      screen.getByText(
+        "Your expected tax for the whole year. The view buttons don't change it.",
+      ),
+    ).toBeInTheDocument();
     unmount();
     setQuery("paycheck.computeSummary", {
       ...summary,
