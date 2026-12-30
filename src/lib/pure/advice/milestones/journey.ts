@@ -126,11 +126,8 @@ function fi(input: MilestoneInput, now: MilestoneYear): MilestoneResult {
     value,
     progress: Math.max(0, Math.min(1, now.fiProgress)),
     headline,
-    short: !input.projection
-      ? `${formatPercent(now.fiProgress)} there`
-      : expected
-        ? `On pace for ${expected.year}`
-        : "Not reached in projection",
+    // Where it stands today; the note under it says when it is expected.
+    short: `${formatPercent(now.fiProgress)} there`,
     note:
       [
         reachedYear !== null

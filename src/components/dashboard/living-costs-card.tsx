@@ -66,7 +66,7 @@ function BudgetSummary({
   const spentShare = safeDivide(spent, budgeted, null);
   return (
     <div className="border-subtle mb-3 border-b pb-3">
-      <div className="flex items-baseline justify-between">
+      <div className="flex items-baseline justify-between gap-3">
         <span className="text-primary text-lg font-semibold">
           {formatCurrency(monthly)}
           <span className="text-faint ml-1 text-xs font-normal">
