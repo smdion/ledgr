@@ -105,18 +105,14 @@ export function BudgetTable({
               </span>
             </th>
             {!amountsOnly && (
-              <th
-                className="text-muted px-3 py-2 text-left font-medium whitespace-nowrap"
-                style={{ width: 130 }}
-              >
+              <th className="text-muted px-3 py-2 text-left font-medium whitespace-nowrap max-md:px-1.5 md:w-[130px]">
                 Counts as
               </th>
             )}
             {cols.map((label, colIndex) => (
               <th
                 key={label}
-                className="text-muted px-3 py-2 text-right font-medium"
-                style={{ width: 130 }}
+                className="text-muted px-3 py-2 text-right font-medium md:w-[130px]"
               >
                 {label}
                 {apiService &&

@@ -373,7 +373,7 @@ export function SavingsContent() {
             {/* Edit tabs */}
             {goalProjections.length > 0 && (
               <div className="border-subtle/60 space-y-4 border-t pt-4">
-                <div className="flex items-center border-b">
+                <div className="flex flex-wrap items-center border-b">
                   <Tabs
                     look="underline-sm"
                     value={editTab}

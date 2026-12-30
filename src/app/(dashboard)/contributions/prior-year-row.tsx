@@ -1,5 +1,6 @@
 import type { RouterOutputs, trpc } from "@/lib/trpc";
 import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
+import { TABLE_FIXED_CELL } from "@/components/ui/table-frame";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 
@@ -49,10 +50,12 @@ export function PriorYearRow({
     <>
       {a.priorYear && (
         <tr className="border-subtle bg-surface-elevated border-b">
-          <td className="text-secondary py-1.5 pl-6 text-xs">
+          <td
+            className={`text-secondary max-md:bg-surface-elevated py-1.5 pl-6 text-xs max-md:z-10 max-md:pl-4 ${TABLE_FIXED_CELL}`}
+          >
             Prior year ({priorYearWindow?.priorYear})
           </td>
-          <td className="py-1.5 text-right">
+          <td className="py-1.5 pl-3 text-right">
             {canEditPriorYear && a.priorYear.contribs.length === 1 ? (
               <input
                 aria-label={fieldName}
@@ -89,10 +92,10 @@ export function PriorYearRow({
               </span>
             )}
           </td>
-          <td className="text-muted py-1.5 text-right text-xs">
+          <td className="text-muted py-1.5 pl-3 text-right text-xs">
             {formatCurrency(a.priorYear.remaining)} left
           </td>
-          <td className="text-muted py-1.5 text-right text-xs">
+          <td className="text-muted py-1.5 pl-3 text-right text-xs">
             {formatCurrency(a.priorYear.limit)}
           </td>
           <td className="py-1.5 pl-4">

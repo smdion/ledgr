@@ -127,7 +127,7 @@ export function SavingsTrajectoryTable({
 
   return (
     <div className="space-y-2">
-      <div className="text-label text-faint border-subtle bg-surface-sunken flex items-center justify-between gap-4 rounded-lg border px-3 py-2">
+      <div className="text-label text-faint border-subtle bg-surface-sunken flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border px-3 py-2">
         {hasAnyFixedTarget || hasAnyRevolving || hasAnyEvents ? (
           // A colour key: "$0,000" is a sample, not an amount.
           <div
@@ -198,10 +198,10 @@ export function SavingsTrajectoryTable({
         </div>
       </div>
       <div className="max-h-[480px] overflow-auto rounded-lg border">
-        <table className="w-full table-fixed border-separate border-spacing-0 text-sm">
+        <table className="w-full table-fixed border-separate border-spacing-0 text-sm max-md:w-max max-md:table-auto">
           <thead>
             <tr className="bg-surface-sunken border-b">
-              <th className="bg-surface-sunken text-muted sticky top-0 left-0 z-20 w-48 border-r px-3 py-2 text-left text-xs font-medium whitespace-nowrap">
+              <th className="bg-surface-sunken text-muted sticky top-0 left-0 z-20 border-r px-3 py-2 text-left text-xs font-medium whitespace-nowrap md:w-48">
                 Month
               </th>
               {visibleProjections.map((gp) => {

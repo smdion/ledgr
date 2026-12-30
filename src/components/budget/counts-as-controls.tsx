@@ -33,7 +33,7 @@ export function CountsAsSelect({
         const chosen = COUNTS_AS_VALUES.find((v) => v === e.target.value);
         if (chosen) onChoose(chosen);
       }}
-      className="bg-surface-primary text-secondary border-default max-w-full rounded border px-1.5 py-1 text-xs"
+      className="bg-surface-primary text-secondary border-default max-w-full rounded border px-1.5 py-1 text-xs max-md:w-28"
     >
       {value === null && <option value="">{placeholder}</option>}
       <LabelOptions labels={COUNTS_AS_LABELS} />

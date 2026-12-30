@@ -184,7 +184,7 @@ export function ContributionsContent() {
         title="Contributions"
         subtitle="Household contribution breakdown and savings rates"
       >
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {profiles && profiles.length > 0 && (
             // Which Contribution Profile this page shows — the active one
             // unless you pick another to look at (this page only).

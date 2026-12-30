@@ -32,9 +32,11 @@ export function CollapsibleSection({
       <div
         role="presentation"
         onClick={onToggle}
-        className={`bg-surface-primary hover:bg-surface-sunken flex w-full cursor-pointer items-center justify-between border px-5 py-3 shadow-sm transition-colors ${open ? "rounded-t-lg" : "rounded-lg"}`}
+        className={`bg-surface-primary hover:bg-surface-sunken flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 border px-5 py-3 shadow-sm transition-colors ${open ? "rounded-t-lg" : "rounded-lg"}`}
       >
-        <span className="flex items-center gap-2">
+        {/* On a phone each piece is the bar's own, so a long title keeps its line and the rest
+            wraps under it. */}
+        <span className="flex items-center gap-2 max-sm:contents">
           <button
             type="button"
             onClick={(e) => {
@@ -42,7 +44,7 @@ export function CollapsibleSection({
               onToggle();
             }}
             aria-expanded={open}
-            className="flex items-center gap-2"
+            className="flex items-center gap-2 text-left"
           >
             <svg
               aria-hidden="true"
@@ -61,7 +63,7 @@ export function CollapsibleSection({
           )}
           {meta && <span className="text-faint text-xs">{meta}</span>}
         </span>
-        <span className="text-faint text-xs" aria-hidden="true">
+        <span className="text-faint ml-auto text-xs" aria-hidden="true">
           {open ? "Click to collapse" : "Click to expand"}
         </span>
       </div>

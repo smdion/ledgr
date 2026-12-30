@@ -13,6 +13,7 @@ import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 import { AddToggle } from "@/components/ui/add-toggle";
 import { DeleteRowButton } from "@/components/ui/delete-row-button";
+import { ScrollEdges } from "@/components/ui/scroll-edges";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 import { useCardEdits } from "./use-card-edits";
 
@@ -66,7 +67,7 @@ export function PropertyTaxesCard({
       }
     >
       {adding && (
-        <div className="mb-2 flex items-center gap-2 border-b py-2">
+        <div className="mb-2 flex flex-wrap items-center gap-2 border-b py-2">
           <input
             aria-label="Year"
             type="number"
@@ -122,7 +123,9 @@ export function PropertyTaxesCard({
       {!records || records.length === 0 ? (
         <p className="text-faint text-sm">No property tax records yet.</p>
       ) : (
-        <PropertyTaxTable records={records} edits={edits} />
+        <ScrollEdges>
+          <PropertyTaxTable records={records} edits={edits} />
+        </ScrollEdges>
       )}
     </Card>
   );
@@ -134,13 +137,13 @@ function PropertyTaxTable({
 }: EditsProps & { records: Records }) {
   const { editing, setEditing, locked, drafts, setDraft } = edits;
   return (
-    <table className="w-full text-sm">
+    <table className="w-full text-sm max-sm:min-w-[32rem]">
       <thead>
         <tr className="text-muted border-b text-left">
           <th className="py-1 font-medium">Year</th>
-          <th className="py-1 text-right font-medium">Assessed Value</th>
-          <th className="py-1 text-right font-medium">Tax Amount</th>
-          <th className="py-1 text-right font-medium">Eff. Rate</th>
+          <th className="py-1 pl-3 text-right font-medium">Assessed Value</th>
+          <th className="py-1 pl-3 text-right font-medium">Tax Amount</th>
+          <th className="py-1 pl-3 text-right font-medium">Eff. Rate</th>
           <th className="py-1 pl-4 font-medium">Note</th>
           <th className="w-8 py-1" />
         </tr>
@@ -150,7 +153,7 @@ function PropertyTaxTable({
           editing === pt.year ? (
             <tr key={pt.year} className="border-subtle border-b bg-blue-50/30">
               <td className="py-1.5 font-medium">{pt.year}</td>
-              <td className="py-1.5 text-right">
+              <td className="py-1.5 pl-3 text-right">
                 <input
                   aria-label="Assessed Value"
                   type="number"
@@ -160,7 +163,7 @@ function PropertyTaxTable({
                   placeholder="Assessed Value"
                 />
               </td>
-              <td className="py-1.5 text-right">
+              <td className="py-1.5 pl-3 text-right">
                 <input
                   aria-label="Tax Amount"
                   type="number"
@@ -228,15 +231,15 @@ function PropertyTaxTable({
               }}
             >
               <td className="py-1.5 font-medium">{pt.year}</td>
-              <td className="py-1.5 text-right tabular-nums">
+              <td className="py-1.5 pl-3 text-right tabular-nums">
                 {pt.assessedValue != null
                   ? formatCurrency(pt.assessedValue)
                   : "—"}
               </td>
-              <td className="py-1.5 text-right font-medium tabular-nums">
+              <td className="py-1.5 pl-3 text-right font-medium tabular-nums">
                 {formatCurrency(pt.taxAmount)}
               </td>
-              <td className="text-muted py-1.5 text-right tabular-nums">
+              <td className="text-muted py-1.5 pl-3 text-right tabular-nums">
                 {pt.assessedValue != null && pt.assessedValue > 0
                   ? formatPercent(
                       safeDivide(pt.taxAmount, pt.assessedValue, 0)!,

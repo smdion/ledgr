@@ -83,14 +83,14 @@ export function LumpSumForm({
       : null;
 
   const columns = allowWithdrawals
-    ? "grid-cols-[80px_80px_1fr_1fr_1fr_auto]"
-    : "grid-cols-[80px_1fr_1fr_1fr_auto]";
+    ? "sm:grid-cols-[80px_80px_1fr_1fr_1fr_auto]"
+    : "sm:grid-cols-[80px_1fr_1fr_1fr_auto]";
 
   return (
     <div className="space-y-1">
       <div
-        className={`grid items-end gap-2 text-sm ${
-          chosenYear === undefined ? columns : "grid-cols-[1fr_1fr_1fr_auto]"
+        className={`grid grid-cols-2 items-end gap-2 text-sm ${
+          chosenYear === undefined ? columns : "sm:grid-cols-[1fr_1fr_1fr_auto]"
         }`}
       >
         {chosenYear === undefined && (

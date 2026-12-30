@@ -7,6 +7,8 @@ import {
   toContributionPeriod,
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
+import { ScrollEdges } from "@/components/ui/scroll-edges";
+import { TABLE_FIXED_CARD } from "@/components/ui/table-frame";
 import { showsMatch } from "@/components/contributions/shown-people";
 import {
   isNotRecorded,
@@ -52,32 +54,36 @@ function AccountsCard({
     formatCurrency(toContributionPeriod(annual, checks, period));
   return (
     <Card title={title} className="mb-6">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="text-muted border-b text-xs">
-            <th className="py-1 text-left font-normal">Account</th>
-            <th className="py-1 text-right font-normal">Employee</th>
-            <th className="py-1 text-right font-normal">Match</th>
-            <th className="py-1 text-right font-normal">Limit</th>
-            <th className="w-48 py-1 pl-4 text-left font-normal">
-              Utilization
-            </th>
-          </tr>
-        </thead>
-        <tbody>{children}</tbody>
-        <tfoot>
-          <tr className="border-t-2">
-            <td className="py-2 font-medium">Total</td>
-            <td className="py-2 text-right font-medium">
-              {money(totalWithoutMatch)}
-            </td>
-            <td className="py-2 text-right font-medium text-emerald-600">
-              {money(totalWithMatch - totalWithoutMatch)}
-            </td>
-            {totalNote ?? <td colSpan={2} />}
-          </tr>
-        </tfoot>
-      </table>
+      <ScrollEdges>
+        <table className="w-full text-sm max-md:min-w-[38rem]">
+          <thead>
+            <tr className="text-muted border-b text-xs">
+              <th className={`py-1 text-left font-normal ${TABLE_FIXED_CARD}`}>
+                Account
+              </th>
+              <th className="py-1 pl-3 text-right font-normal">Employee</th>
+              <th className="py-1 pl-3 text-right font-normal">Match</th>
+              <th className="py-1 pl-3 text-right font-normal">Limit</th>
+              <th className="w-48 py-1 pl-4 text-left font-normal">
+                Utilization
+              </th>
+            </tr>
+          </thead>
+          <tbody>{children}</tbody>
+          <tfoot>
+            <tr className="border-t-2">
+              <td className={`py-2 font-medium ${TABLE_FIXED_CARD}`}>Total</td>
+              <td className="py-2 pl-3 text-right font-medium">
+                {money(totalWithoutMatch)}
+              </td>
+              <td className="py-2 pl-3 text-right font-medium text-emerald-600">
+                {money(totalWithMatch - totalWithoutMatch)}
+              </td>
+              {totalNote ?? <td colSpan={2} />}
+            </tr>
+          </tfoot>
+        </table>
+      </ScrollEdges>
     </Card>
   );
 }
@@ -101,7 +107,7 @@ function AccountCells({
     formatCurrency(toContributionPeriod(annual, checks, period));
   return (
     <>
-      <td className="py-2">
+      <td className={`py-2 ${TABLE_FIXED_CARD}`}>
         <span className="flex items-center gap-2">
           <span
             className="h-2 w-2 shrink-0 rounded-full"
@@ -111,12 +117,12 @@ function AccountCells({
           {children}
         </span>
       </td>
-      <td className="py-2 text-right">
+      <td className="py-2 pl-3 text-right">
         <SoFarMoney card={a} viewMode={viewMode}>
           {money(a.views[viewMode].employeeContrib)}
         </SoFarMoney>
       </td>
-      <td className="py-2 text-right">
+      <td className="py-2 pl-3 text-right">
         {showsMatch(a, viewMode) && !isNotRecorded(a, viewMode) ? (
           <span className="text-emerald-600">
             {money(a.views[viewMode].employerMatch)}
@@ -156,7 +162,7 @@ function PersonAccountRow({ a, view }: { a: AccountTypeSnapshot; view: View }) {
           </span>
         )}
       </AccountCells>
-      <td className="text-muted py-2 text-right">
+      <td className="text-muted py-2 pl-3 text-right">
         {limit === null ? "—" : formatCurrency(limit)}
       </td>
       <td className="py-2 pl-4">
@@ -204,7 +210,7 @@ export function PersonAccountsCard({
       title={title}
       totals={person.totals.views[view.viewMode]}
       totalNote={
-        <td colSpan={2} className="text-muted py-2 text-right text-sm">
+        <td colSpan={2} className="text-muted py-2 pl-3 text-right text-sm">
           {savingsRate}
         </td>
       }
@@ -259,7 +265,7 @@ export function JointAccountsCard({
       {accounts.map((a) => (
         <tr key={a.groupKey} className="border-subtle border-b">
           <AccountCells a={a} view={view} />
-          <td className="text-muted py-2 text-right">—</td>
+          <td className="text-muted py-2 pl-3 text-right">—</td>
           <td className="py-2 pl-4">
             <NoLimitBar />
           </td>

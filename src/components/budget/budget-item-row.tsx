@@ -214,7 +214,7 @@ export function BudgetItemRow({
             />
           )}
           <span
-            className={`flex-shrink-0 max-md:min-w-0 max-md:basis-[calc(100%-1rem)] md:max-w-[10rem] md:truncate ${TABLE_FIXED_NAME}`}
+            className={`flex-shrink-0 max-md:min-w-0 max-md:basis-[calc(100%-1.75rem)] md:max-w-[10rem] md:truncate ${TABLE_FIXED_NAME}`}
             title={item.subcategory}
           >
             {item.subcategory}
@@ -286,7 +286,7 @@ export function BudgetItemRow({
         </span>
       </td>
       {!amountsOnly && (
-        <td className="px-3 py-1.5">
+        <td className="px-3 py-1.5 max-md:px-1.5">
           <CountsAsCell
             item={item}
             canEdit={canEdit}

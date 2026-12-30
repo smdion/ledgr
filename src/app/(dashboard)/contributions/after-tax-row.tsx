@@ -2,6 +2,7 @@
  *  the room left for more, and the limit both count against. */
 import { FormInput } from "@/components/forms";
 import { HelpTip } from "@/components/ui/help-tip";
+import { TABLE_FIXED_CELL } from "@/components/ui/table-frame";
 import { AFTER_TAX_ROW_TEXT } from "@/lib/config/after-tax-row-text";
 import type { AfterTaxPlan } from "@/lib/pure/contributions/after-tax-room";
 import { trpc } from "@/lib/trpc";
@@ -33,11 +34,13 @@ export function AfterTaxRows({
         key={jobId}
         className="border-subtle bg-surface-elevated border-b text-xs"
       >
-        <td className="text-secondary py-1.5 pl-6">
+        <td
+          className={`text-secondary max-md:bg-surface-elevated py-1.5 pl-6 max-md:z-10 max-md:pl-4 ${TABLE_FIXED_CELL}`}
+        >
           {label}
           <HelpTip text={AFTER_TAX_ROW_TEXT.help} />
         </td>
-        <td className="py-1.5 text-right">
+        <td className="py-1.5 pl-3 text-right">
           {canEdit ? (
             <span className="inline-block w-28">
               <FormInput
@@ -65,7 +68,7 @@ export function AfterTaxRows({
             </span>
           )}
         </td>
-        <td className="text-muted py-1.5 text-right">
+        <td className="text-muted py-1.5 pl-3 text-right">
           {room === null
             ? "—"
             : over > 0
@@ -75,7 +78,7 @@ export function AfterTaxRows({
                   afterTax !== null,
                 )}
         </td>
-        <td className="text-muted py-1.5 text-right">
+        <td className="text-muted py-1.5 pl-3 text-right">
           {limit === null ? "—" : formatCurrency(limit)}
         </td>
         <td />
