@@ -8,6 +8,118 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 # v0.12
 
+## [0.12.6] - 2026-12-30
+
+v0.12.6 removes four retirement settings that repeated others or hid a cost, and corrects several figures. **If you never changed those settings, most plans don't move.** Only a brokerage account can now be Portfolio money, so a 401(k) or IRA marked that way counts toward retirement. It upgrades from v0.12.5, v0.12.4, v0.12.3, v0.12.2, v0.12.1, v0.12.0, v0.11.4 or v0.11.3.
+
+### Upgrading
+
+**Before you upgrade:**
+
+1. **Back up the database itself.** The database step below can't be undone in place, so this backup is the only way back. On PostgreSQL, make a `pg_dump -Fc` dump. On SQLite, stop Ledgr and copy the database file, with any `-wal` or `-shm` file beside it.
+2. **Write down the figures you want to compare,** such as your retirement balance and success rate. If you use any setting named under "Removed", note it too. It is no longer shown after the upgrade.
+3. **Coming from an older version?** Read the Upgrading notes of each version in between too. If you run something older than v0.11.3, start v0.11.3 once first.
+
+**After you upgrade:**
+
+1. **Reload every open Ledgr tab.** A Retirement page left open from before shows errors until you do.
+2. **If your Withdrawal Routing is Waterfall, look at your plan.** The Roth Bracket Overlay switch is gone, and your plan now follows your Withdrawal Order. To go back to drawing up to a tax bracket first, choose Bracket Filling in Profiles → Retirement. It is the closest match. Some plans get their old figures back, and some don't.
+3. **If you marked a 401(k), 403(b), IRA or HSA as Portfolio, check it.** It is now Retirement money, on every page and in past years. Brokerage accounts keep the category you gave them.
+
+**What the database step does.** Coming from v0.12.5, Ledgr runs one step on start, by itself. If it fails, nothing is changed and Ledgr doesn't start. The container log says why. Restoring an older backup does the same.
+
+- **Tag 0020: turns retirement accounts marked Portfolio into Retirement money,** with their contributions, their past balances and their Performance history. A closed year's total doesn't change, only how it splits between the two.
+- **It can ask you to fix one thing first.** It stops if one job has two active accounts of the same type, one marked Retirement and one Portfolio, and both have an employer match. The log says so, but gives row numbers, not names. Start your old version again and open Portfolio → Account & Contribution Settings. Set Match Type to none on all but one of them, then upgrade again.
+
+**To go back:** stop Ledgr, restore the dump or copy you made, then start your old version. On SQLite, first remove any `-wal` or `-shm` file the upgraded database left.
+
+### Changed figures
+
+In each entry the new figure is the right one. All the households are made up.
+
+**The retirement plan**
+
+- **A plan always pays its own tax.** With the old Gross-Up switch off, tax came out of what you live on. Now the plan withdraws enough to cover it.
+  - Take a single person of 45 on $120,000, with the switch off. Their spending in the first retired year was $83,166. It is now $90,755, their full budget.
+  - A plan with the switch on doesn't move.
+- **On Waterfall, your plan now follows your Withdrawal Order.** With the Roth Bracket Overlay on, Ledgr used its own order and ignored yours.
+  - This moves your plan if you chose Waterfall and the overlay was on. An upgrade turned it on for everyone who had saved retirement settings before v0.11.1. Bracket Filling, the default, doesn't move.
+  - Take a single person who retires at 48 on a $1,000,000 brokerage account and $600,000 in IRAs, and draws the brokerage first. Their 2038 withdrawal was $93,675. It is now $85,546.
+  - Tax on their withdrawals over the whole plan was $108,041. It is now $88,245. They end with $1,445,967, up from $1,366,851.
+  - To draw up to a tax bracket first again, choose Bracket Filling. It may not bring back every figure.
+- **Ledgr no longer converts to Roth unless Roth Conversions is on.** Required Withdrawal Smoothing could convert with it off.
+  - Take a retired couple of 67 and 65 with only Smoothing on. They stop converting $63,452 in 2026. They end with $1,655,370 in today's dollars, up from $1,568,892.
+  - With both on, conversions now stop at the rate you chose.
+- **When Roth and brokerage withdrawals are both free of tax, Roth now goes first.** This moves only a plan that was set to use brokerage first.
+  - Take a retired couple who spend 1.5 times their budget. Their success rate goes from 13.1% to 12.9%.
+- **A lump sum in a retired year pays that year's spending first.** It applies to cash put into a Retirement brokerage. A household that needs $40,000 and gets $30,000 now withdraws $10,000, not $40,000.
+  - A strategy that sets the withdrawal from your balance still puts it all in the account, unless "Social Security comes out of this amount" is on.
+- **Salary Cap is in today's dollars,** so it rises with inflation. A $105,000 cap is $114,736 three years from now at 3%.
+- **A Roth conversion's tax comes from all of a couple's Retirement brokerage accounts, by balance.** It used to come from the converting person's account first.
+
+**Medicare surcharge**
+
+- **A plan that starts retired charges a conversion's surcharge once.** It was charged again in the first two years. Take a retired couple of 67 and 65 who convert up to the 24% bracket with no surcharge limit. Their surcharges were $53,429 over the plan. They are now $27,545.
+- **The surcharge reads retired years only.** Medicare looks at income from two years before, which was often your pay. When you retire, Medicare lets you ask it to use your lower income, on Form SSA-44. Ledgr now assumes you do.
+  - Take a single person of 64 on $220,000 who retires at 67. Their surcharges go from $13,772 to $0.
+
+**Portfolio and retirement money**
+
+- **A 401(k), 403(b), IRA or HSA is always Retirement money.** With $400,000 in a 401(k) and $100,000 in an IRA marked Portfolio, your retirement money read $400,000. It now reads $500,000.
+  - If an account you had marked Portfolio shares a job with another account of the same type, the two now share the employer match.
+
+**This year and past years**
+
+- **On December 31, a yearly amount counts what you recorded, not what you planned.** Take a single person on $120,000 who planned $6,000 for a 401(k) and recorded $5,000. Contributions' Year-end read $6,000. It now reads $5,000.
+  - The year's taxable pay follows, and so does the take-home saved when you close a year.
+  - If you recorded nothing, the plan still shows.
+
+**Strategy Comparison**
+
+- **Every strategy follows your one Social Security choice.** Before, the others ran with it off. Take a retired couple on Constant Percentage with the choice on. Endowment's first-year spending read $107,557, and now reads $62,500. Your own plan doesn't move.
+
+### Added
+
+- **The tax behind each retired year,** for everyone. Point at a year's tax on Retirement to see taxable Social Security, the capital gains rate, the Roth conversion and its tax, and the Medicare surcharge.
+- **A note on a year when your brokerage can't pay a Roth conversion's tax.** It says how much was converted, and how much would have fit.
+- **Changes by year can switch a person to a Salary Profile again.** Choose "From salary profile".
+- **"Same as Bracket Ceiling"** as a Roth conversion rate, at any time.
+
+### Changed
+
+- **Withdrawal Routing on the Retirement page is now a summary of what you saved.** Change it in Profiles → Retirement. Before, a change made there lasted for that visit only, so pages could disagree.
+- **Your Social Security choice stays when you change spending strategy.**
+- **The Medicare surcharge limit on conversions moved** from Healthcare to Roth Conversions. It shows while conversions are on.
+- **Category is asked only for a brokerage account.**
+
+### Improved
+
+- **The Bracket Ceiling list shows your own bracket tops.** It showed a couple's to everyone. The 12% bracket now ends at about $133,000 for a couple and $67,000 for a single person in 2026.
+- **Bracket Ceiling's recommendation names the years that keep their own conversion rate.**
+
+### Removed
+
+- **Four retirement settings:** Gross-Up, Roth Bracket Overlay, Required Withdrawal Smoothing and Discretionary Withdrawal Order.
+- **Tax Preference per Account,** on the Retirement page. It was never saved.
+- **The "Recommended" star on a spending strategy,** and the "A common starting point" note. They came from a rule of thumb with no source.
+
+### Fixed
+
+- **Contributions, in Projected, lists a job that ended or a contribution you switched off.** The money was in the limit bar but not in the list. Totals don't change.
+- **"How contributions & distributions are projected" names your saved Withdrawal Routing.** It could say Bracket Filling whatever you had saved.
+- **A lump sum in Changes by year asks for its year once.** The second answer was ignored.
+
+### If you run your own scripts
+
+This is only for scripts that call `/api/trpc`. `docs/API_ROUTERS.md` lists today's procedures.
+
+- `retirementSettings.upsert` no longer takes `grossUpForTaxes`, `rothBracketOverlay`, `discretionaryWithdrawalOrder`, `rmdSmoothingEnabled` or `rmdSmoothingMaxBracketTarget`. It ignores them if sent. `rothBracketTarget` can't be null.
+- The projection procedures no longer take `decumulationDefaults`, and refuse a request that sends it. They use the saved settings.
+- A projection's answer no longer has those settings, or `effectiveLimit`, `cappedByAccount` and `portfolioRothContribution` on a year's accounts. `accountCaps` is accepted and ignored.
+- An account save ignores `parentCategory` for a 401(k), 403(b), IRA or HSA, and saves Retirement.
+
+---
+
 ## [0.12.5] - 2026-12-30
 
 v0.12.5 gives each Retirement profile one growth choice, and both the plan and the Simulation grow at it. **After the upgrade a profile shows no plan until you make that choice.** Most retirement figures will change. The same plan now always gives the same success rate. The Wealth Score is Money Guy's own. It upgrades from v0.12.4, v0.12.3, v0.12.2, v0.12.1, v0.12.0, v0.11.4 or v0.11.3.
