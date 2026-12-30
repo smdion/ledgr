@@ -1,6 +1,7 @@
 /** The group a contribution account is shown and totalled under. */
 import {
   getDisplayConfig,
+  getLimitGroup,
   hasOwnSubTypeDisplay,
   isAfterTaxTreatment,
   isHsaTreatment,
@@ -170,9 +171,9 @@ export type ViewSums = Pick<
   | "priorYearContributions"
 >;
 
-/** One person's groups of one type key, added up: the IRS limit and its
- *  room are the type's, however many groups (one per parent) it shows as. */
-export function typeSums(
+/** One person's groups that share `categoryKey`'s IRS limit, added up: a 401(k) and a 403(b) have
+ *  one (IRC 402(g)(3)), and so do a type's groups, one per parent. With no limit, the type's own. */
+export function limitSums(
   categoryMap: Map<string, ContributionGroupEntry>,
   categoryKey: string,
 ): ViewSums {
@@ -187,8 +188,9 @@ export function typeSums(
     priorYearAmount: 0,
     priorYearContributions: [],
   };
+  const limitOf = (key: string) => getLimitGroup(key) ?? key;
   for (const d of categoryMap.values()) {
-    if (d.categoryKey !== categoryKey) continue;
+    if (limitOf(d.categoryKey) !== limitOf(categoryKey)) continue;
     // An ended job's line plans $0, and its money so far still fills the year's limit.
     sums.employee += d.endedJob ? d.blendedEmployee : d.employee;
     sums.match += d.endedJob ? d.blendedMatch : d.match;
@@ -221,8 +223,8 @@ type LimitRow = Pick<ContributionAccountRow, "ownership" | "cap">;
 const ownCap = (rows: readonly LimitRow[]) =>
   rows.find((r) => r.ownership !== "joint" && r.cap)?.cap;
 
-/** The projected, Year-End and year-to-date views of a group's (or a type's) sums. `others`: money
- *  of others that counts toward the limit, this tax year's and so far; only a type's room reads it. */
+/** The projected, Year-End and year-to-date views of a group's (or a limit's) sums. `others`: money
+ *  of others that counts toward the limit, this tax year's and so far; only a limit's room reads it. */
 export function groupViews(
   sums: ViewSums,
   limit: number,
@@ -252,16 +254,16 @@ export function groupViews(
   });
 }
 
-/** A group's own figures, with its type's limit share and room. */
-export function withTypeRoom(
+/** A group's own figures, with the share and room of the limit it counts toward (limitSums). */
+export function withLimitRoom(
   own: Record<ViewMode, AccountViewMetrics>,
-  type: Record<ViewMode, AccountViewMetrics>,
+  onLimit: Record<ViewMode, AccountViewMetrics>,
 ): Record<ViewMode, AccountViewMetrics> {
   const view = (mode: ViewMode): AccountViewMetrics => ({
     ...own[mode],
-    fundingPct: type[mode].fundingPct,
-    fundingMissing: type[mode].fundingMissing,
-    pctOfSalaryToMax: type[mode].pctOfSalaryToMax,
+    fundingPct: onLimit[mode].fundingPct,
+    fundingMissing: onLimit[mode].fundingMissing,
+    pctOfSalaryToMax: onLimit[mode].pctOfSalaryToMax,
   });
   return {
     projected: view("projected"),

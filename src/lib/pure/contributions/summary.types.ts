@@ -27,7 +27,7 @@ export type AccountTypeSnapshot = {
   totalContrib: number; // employee + employer (toward limit where applicable)
   views: Record<ViewMode, AccountViewMetrics>;
   soFar: SoFarMarks; // what is known of the `ytd` view's money
-  isMaxedOut: boolean; // the type's money so far fills its limit, none of it estimated
+  isMaxedOut: boolean; // the money so far on its limit (limitSums) fills it, none of it estimated
   /** The percent-of-pay election (whole number, e.g. 15); null for fixed-amount contributions. */
   currentPctOfSalary: number | null;
   /** The percent of pay (whole number) that gets the full employer match;

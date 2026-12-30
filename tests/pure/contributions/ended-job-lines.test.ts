@@ -59,19 +59,22 @@ const rows = [current, oldTrad, oldRoth];
 function cards(
   moneySoFar: Parameters<typeof addPastMoneyLines>[3],
   past = [oldTrad, oldRoth],
+  /** The new 401(k)'s money: so far, and this year's in all. */
+  { inSoFar, year } = { inSoFar: 2000, year: 6000 },
+  limit = 20_000,
 ) {
   const categoryMap = new Map<string, ContributionGroupEntry>();
   const group = contributionGroup(current, null);
   categoryMap.set(group.groupKey, {
     ...newGroupEntry(group, current),
-    employee: 6000,
-    ytd: money(2000, 0),
-    blendedEmployee: 6000,
+    employee: year,
+    ytd: money(inSoFar, 0),
+    blendedEmployee: year,
   });
   addPastMoneyLines(categoryMap, past, new Set([2]), moneySoFar, new Map());
   return accountTypeSnapshots(
     [current],
-    () => 20_000,
+    () => limit,
     categoryMap,
     100_000,
     false,
@@ -123,6 +126,58 @@ describe("addPastMoneyLines", () => {
     expect(card!.views.blended.fundingPct).toBeCloseTo(7500 / 20_000, 10);
     // The $6,000 this year at the new job, and the $1,500 the old one took.
     expect(card!.views.projected.fundingPct).toBeCloseTo(7500 / 20_000, 10);
+  });
+
+  it("a 401(k) and an old job's 403(b) share one limit (IRC 402(g)(3)); an IRA has its own", () => {
+    // $24,500 at 37. $5,250 is in the 401(k) and $750 is to come. The old school's 403(b) took
+    // $2,000 Traditional and $1,000 Roth, and its $400 match counts toward another limit. This
+    // year is 6,000 + 3,000, so 15,500 is left; so far 5,250 + 3,000, so 16,250 is.
+    const school = { accountType: "403b" as const };
+    const past = [
+      row(2, 2, school),
+      row(3, 2, { ...school, taxTreatment: "tax_free" }),
+      row(4, 2, { accountType: "ira", taxTreatment: "tax_free" }),
+    ];
+    const soFarIn = new Map([
+      [1, money(5250, 0)],
+      [2, money(2000, 400)],
+      [3, money(1000, 0)],
+      [4, money(700, 0)],
+    ]);
+    const shown = cards(
+      soFarIn,
+      past,
+      { inSoFar: 5250, year: 6000 },
+      24_500,
+    ).map((c) => [
+      c.categoryKey,
+      c.views.projected.fundingMissing,
+      c.views.blended.fundingMissing,
+      c.views.ytd.fundingMissing,
+      // Each card's own money is still its own.
+      c.views.ytd.employeeContrib,
+    ]);
+    expect(shown).toHaveLength(3);
+    expect(shown).toEqual(
+      expect.arrayContaining([
+        ["401k", 15_500, 15_500, 16_250, 5250],
+        ["403b", 15_500, 15_500, 16_250, 3000],
+        ["ira", 23_800, 23_800, 23_800, 700],
+      ]),
+    );
+  });
+
+  it("is maxed out on the shared limit, unless any of its money is estimated", () => {
+    const old = row(2, 2, { accountType: "403b" });
+    const maxed = (known: "recorded" | "estimated") =>
+      cards(
+        new Map([[2, { ...money(4500, 0), known }]]),
+        [old],
+        { inSoFar: 20_000, year: 20_000 },
+        24_500,
+      ).map((c) => c.isMaxedOut);
+    expect(maxed("recorded")).toEqual([true, true]);
+    expect(maxed("estimated")).toEqual([false, false]);
   });
 
   it("leaves room for a spouse's money on a shared HSA limit when only the ended job paid one", () => {
