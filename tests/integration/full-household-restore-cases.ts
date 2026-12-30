@@ -338,11 +338,21 @@ export function fullHouseholdRestoreCases(fresh: () => Promise<FenceDb>) {
       const backup = structuredClone(await exported(db));
       backup.schemaVersion = "0009_v012_intl_history";
       delete backup.tables.year_close_records;
+      // Nor does a backup that old hold what a budget line counts as: the restore fills it.
+      const withoutCountsAs = (tables: typeof backup.tables) => ({
+        ...tables,
+        budget_items: (tables.budget_items as Record<string, unknown>[]).map(
+          ({ counts_as: _filled, ...line }) => line,
+        ),
+      });
+      backup.tables = withoutCountsAs(backup.tables);
       await importBackup(db, structuredClone(backup), admin);
       expect(await db.select().from(schema.yearCloseRecords)).toEqual([]);
       const { year_close_records: _none, ...rest } = (await exported(db))
         .tables;
-      expect(sortedRows(rest)).toEqual(sortedRows(backup.tables));
+      expect(sortedRows(withoutCountsAs(rest))).toEqual(
+        sortedRows(backup.tables),
+      );
     } finally {
       await done();
     }
