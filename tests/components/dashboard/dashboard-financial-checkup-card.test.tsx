@@ -9,6 +9,7 @@ import {
 import { makeInput } from "../../fixtures/milestones";
 import {
   holdMutation,
+  queryCalls,
   resetTrpcMock,
   setQuery,
   type MockOutput,
@@ -309,6 +310,9 @@ describe("FinancialCheckupCard smoke", () => {
     expect(
       screen.getByText("$12,000.00/year of $60,000.00 total comp"),
     ).toBeInTheDocument();
+    expect(
+      queryCalls("projection.readings.getSavingsRate").at(-1),
+    ).toMatchObject({ isFullYear: true, viewMode: "projected" });
   });
 
   it("expands the Savings Rate row into what it's made of", () => {

@@ -71,6 +71,18 @@ describe("useMilestones — optional inputs", () => {
       expect(built.get(input), input).not.toBeNull();
   });
 
+  it("reads the savings on a full year at today's rate, beside this year's limits", () => {
+    setQuery(
+      "contribution.computeSummary",
+      (input: { isFullYear?: boolean }) => ({
+        spouses: input.isFullYear ? [1] : [2],
+      }),
+    );
+    const built = builtForViewer();
+    expect(built.get("contributions")).toEqual({ spouses: [2] });
+    expect(built.get("fullYear")).toEqual({ spouses: [1] });
+  });
+
   it("passes on the budget's amount left, read again on each visit; a failed read only drops it", () => {
     setQuery("savings.computeMonthlyLeft", 1_500);
     expect(builtForViewer().get("budgetLeft")).toBe(1_500);

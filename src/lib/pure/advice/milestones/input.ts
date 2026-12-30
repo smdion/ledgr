@@ -474,6 +474,12 @@ export function buildMilestoneInput(raw: {
     filingStatus?: string; // with the return's `spouses`: whether an HSA limit is shared
     spouses: readonly number[];
   } | null;
+  /** The same summary on a full year at today's rate (`isFullYear`): the savings rate's, judged
+   *  against a yearly goal. The limits and the match stay on `contributions`, this year's. */
+  fullYear: {
+    people: (SavingsRatePerson & { result: unknown })[];
+    jointAccountTypes: SavingsRatePerson["accountTypes"];
+  } | null;
   highIncomeThreshold: number;
   budgetLeft?: number | null; // savings.computeMonthlyLeft
   buyingMonths?: BuyingMonth[] | null; // investments.computeBuyingMonths
@@ -511,20 +517,19 @@ export function buildMilestoneInput(raw: {
   let mega: MilestoneInput["megaBackdoor"] = null;
   const c = raw.contributions;
   // The match and the mega backdoor read each person's own cards, the current jobs'.
-  const all = (c?.people ?? []).map((p) => ({
-    ...p,
-    accountTypes: currentCards(p.accountTypes),
-  }));
-  const people = all.filter((p) => p.accountTypes.length > 0);
-  const savers = countedPeople(all);
-  if (c && savers.length > 0) {
+  const people = (c?.people ?? [])
+    .map((p) => ({ ...p, accountTypes: currentCards(p.accountTypes) }))
+    .filter((p) => p.accountTypes.length > 0);
+  const yearly = raw.fullYear;
+  const savers = countedPeople(yearly?.people ?? []);
+  if (yearly && savers.length > 0) {
     // Money Guy's fixed rules (no display switch): the full year; step 6 Retirement, 7 adds Portfolio.
     const highIncome = isHighIncomeHousehold(
-      householdTotalCompensation(c.people),
+      householdTotalCompensation(yearly.people),
       raw.highIncomeThreshold,
     );
     const saved = (excludeMatch: boolean, includePortfolio: boolean) =>
-      householdSavings(savers, c.jointAccountTypes, "projected", {
+      householdSavings(savers, yearly.jointAccountTypes, "projected", {
         excludeMatch,
         includePortfolio,
       });

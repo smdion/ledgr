@@ -533,7 +533,7 @@ describe("input builders", () => {
       portfolioWithMatch: 10_000,
       compensation: 100_000,
     };
-    const base = {
+    const given = {
       inputs: {
         checkpointSource: DEFAULT_CHECKPOINT_SOURCE,
         savingsTargetSource: DEFAULT_SAVINGS_TARGET_SOURCE,
@@ -579,6 +579,11 @@ describe("input builders", () => {
       projection: null,
       holdings: null,
     };
+    // Nothing changed this year, so the full year is this year's summary.
+    const saving = (
+      contributions: Parameters<typeof buildMilestoneInput>[0]["contributions"],
+    ) => ({ contributions, fullYear: contributions });
+    const base = { ...given, ...saving(given.contributions) };
     // A date-only payoff string keeps its year in every time zone.
     expect(
       buildMilestoneInput({
@@ -701,14 +706,14 @@ describe("input builders", () => {
     const twoEarners = buildMilestoneInput({
       ...base,
       highIncomeThreshold: 300_000,
-      contributions: {
-        ...base.contributions,
+      ...saving({
+        ...given.contributions,
         people: [
-          ...base.contributions.people,
+          ...given.contributions.people,
           earner("Sam", {}),
           earner("Lee", null),
         ],
-      },
+      }),
     });
     expect(twoEarners.savings).toMatchObject({
       rate: 0.15,
@@ -720,7 +725,7 @@ describe("input builders", () => {
     const alone = buildMilestoneInput({
       ...base,
       highIncomeThreshold: 300_000,
-      contributions: { ...base.contributions, people: [earner("Sam", {})] },
+      ...saving({ ...given.contributions, people: [earner("Sam", {})] }),
     });
     expect(alone.savings).toMatchObject({
       rate: 0,
@@ -732,12 +737,12 @@ describe("input builders", () => {
     const jointOnly = buildMilestoneInput({
       ...base,
       highIncomeThreshold: 300_000,
-      contributions: {
+      ...saving({
         people: [earner("Sam", {})],
         jointAccountTypes: [account],
         afterTaxPlans: [],
         spouses: [],
-      },
+      }),
     });
     expect(jointOnly.savings?.saved).toBeGreaterThan(0);
     expect(jointOnly.match).toBeNull();
@@ -745,7 +750,7 @@ describe("input builders", () => {
     const noJob = buildMilestoneInput({
       ...base,
       highIncomeThreshold: 300_000,
-      contributions: { ...base.contributions, people: [earner("Lee", null)] },
+      ...saving({ ...given.contributions, people: [earner("Lee", null)] }),
     });
     expect(noJob.savings).toBeNull();
     // A goal with $0 essentials asks for them, whatever its target months.

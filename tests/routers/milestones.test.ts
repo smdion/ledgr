@@ -291,17 +291,23 @@ describe("milestones.recordReached on a household with contributions", () => {
 
   it("records the same reached set the page judges on the active profiles", async () => {
     const { caller } = ctx;
-    const [inputs, contributions, savings, mortgage, line] = await Promise.all([
-      caller.milestones.computeInputs({}),
-      caller.contribution.computeSummary({ contributionProfileId }),
-      caller.savings.computeSummary(),
-      caller.mortgage.computeActiveSummary(),
-      caller.contribution.computeHighIncomeLine(),
-    ]);
+    const [inputs, contributions, fullYear, savings, mortgage, line] =
+      await Promise.all([
+        caller.milestones.computeInputs({}),
+        caller.contribution.computeSummary({ contributionProfileId }),
+        caller.contribution.computeSummary({
+          contributionProfileId,
+          isFullYear: true,
+        }),
+        caller.savings.computeSummary(),
+        caller.mortgage.computeActiveSummary(),
+        caller.contribution.computeHighIncomeLine(),
+      ]);
     const pageReached = evaluateMilestones(
       buildMilestoneInput({
         inputs,
         contributions,
+        fullYear,
         highIncomeThreshold: effectiveHighIncomeLine(null, line.threshold),
         efund: savings.efund,
         mortgage,

@@ -7,12 +7,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as s from "@/lib/db/schema-sqlite";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import {
+  buildMilestoneInput,
   householdLimits,
   limitRoomLeft,
 } from "@/lib/pure/advice/milestones/input";
 import { householdWithheldSoFar } from "@/lib/pure/paycheck/year-schedule";
 import { sumBy } from "@/lib/utils/math";
 import { contributionRouter } from "@/server/routers/contribution";
+import { milestonesRouter } from "@/server/routers/milestones";
 import { paycheckRouter } from "@/server/routers/paycheck";
 import {
   createTestCallerFor,
@@ -25,6 +27,7 @@ import {
 
 const createTestCaller = createTestCallerFor({
   contribution: contributionRouter,
+  milestones: milestonesRouter,
   paycheck: paycheckRouter,
 });
 type T = Awaited<ReturnType<typeof createTestCaller>>;
@@ -425,6 +428,50 @@ it("a first job started July 1: 12 checks this year, all 24 with 2027 picked", a
     checks: [{ salary: 72_000, count: 24 }],
   });
   expect(summary.householdTax!.federalTax).toBeCloseTo(6_729.5, 2);
+});
+
+it("Milestones judge a job started July 1, and $7,000 a year into an IRA, on a full year's pay", async () => {
+  const t = await openSingle();
+  const personId = await seedPerson(t.db, "Noa", "1999-05-05");
+  seedJob(t.db, personId, {
+    annualSalary: "72000",
+    payPeriod: "semimonthly",
+    w4FilingStatus: "Single",
+    startDate: "2026-07-01",
+  });
+  const ira = seedContributionAccount(t.db, { personId, accountType: "ira" });
+  setting(
+    t,
+    SK_ACTIVE_CONTRIB_PROFILE_ID,
+    seedContributionProfile(t.db, {
+      contributionActiveFields: {
+        contributionAccounts: {
+          [String(ira)]: {
+            contributionValue: "7000",
+            contributionMethod: "fixed_annual",
+          },
+        },
+      },
+    } as never),
+  );
+  const [inputs, contributions, fullYear] = await Promise.all([
+    t.caller.milestones.computeInputs({}),
+    t.caller.contribution.computeSummary(),
+    t.caller.contribution.computeSummary({ isFullYear: true }),
+  ]);
+  const { savings } = buildMilestoneInput({
+    inputs,
+    contributions,
+    fullYear,
+    highIncomeThreshold: 200_000,
+    efund: null,
+    mortgage: null,
+    projection: null,
+    holdings: null,
+  });
+  // $7,000 of $72,000, not of the $36,000 the job pays this year.
+  expect(savings).toMatchObject({ compensation: 72_000, saved: 7_000 });
+  expect(savings!.rate).toBeCloseTo(0.0972, 4);
 });
 
 it("someone between jobs has no Projected tax, and the real year's stays", async () => {

@@ -307,6 +307,7 @@ export async function activeMilestoneInput(ctx: {
   const [
     inputs,
     contributions,
+    fullYear,
     savings,
     mortgage,
     holdings,
@@ -316,6 +317,7 @@ export async function activeMilestoneInput(ctx: {
   ] = await Promise.all([
     loadMilestoneInputs(ctx, undefined),
     sharedContributionSummary(ctx, profileIds),
+    sharedContributionSummary(ctx, { ...profileIds, isFullYear: true }),
     // The e-fund's own column, as the Savings page reads it
     // (resolveEfundTierIndex).
     computeSavingsSummary(ctx, undefined),
@@ -328,6 +330,7 @@ export async function activeMilestoneInput(ctx: {
   return buildMilestoneInput({
     inputs,
     contributions,
+    fullYear,
     highIncomeThreshold,
     efund: savings.efund,
     mortgage,

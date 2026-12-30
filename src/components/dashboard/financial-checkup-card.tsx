@@ -165,7 +165,7 @@ function checkupStatus(r: MilestoneResult): CheckupStep["status"] {
 function FinancialCheckupCardImpl() {
   const milestones = useRecommendations();
   // Judged against a yearly goal, so on a full year whatever the view buttons say, as Milestones is.
-  const savings = useSavingsRateReading("projected");
+  const savings = useSavingsRateReading({ isFullYear: true });
 
   const queries = [milestones, savings.reading];
   if (queryPending(queries) || !savings.reading.data)

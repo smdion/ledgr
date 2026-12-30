@@ -1,25 +1,25 @@
 "use client";
 
 /**
- * The savings rate reading at this browser's switches and the page's view (or the caller's
- * `fixedView`), for every surface that shows the rate; the toggles flip a switch from what the
- * reading shows.
+ * The savings rate reading at this browser's switches, for every surface that shows the rate: in
+ * the page's view, or on a full year at today's rate (`isFullYear`) whatever the view. The toggles
+ * flip a switch from what the reading shows.
  */
 import { useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { useScenario } from "@/lib/context/scenario-context";
-import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
 import { useSavingsRateChoices } from "@/lib/hooks/use-savings-rate-options";
 
-export function useSavingsRateReading(fixedView?: ViewMode) {
-  const { viewMode: pageView } = useScenario();
-  const viewMode = fixedView ?? pageView;
+export function useSavingsRateReading({ isFullYear = false } = {}) {
+  const { viewMode } = useScenario();
   const choices = useSavingsRateChoices();
   const summaryInput = useContributionSummaryInput();
   const input = {
     ...summaryInput,
-    viewMode,
+    ...(isFullYear
+      ? { isFullYear, viewMode: "projected" as const }
+      : { viewMode }),
     match: choices.match,
     includePortfolio: choices.includePortfolio,
   };

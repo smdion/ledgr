@@ -38,6 +38,10 @@ export function useMilestones(): {
 
   const inputs = trpc.milestones.computeInputs.useQuery(yearEndTargeting);
   const contribs = trpc.contribution.computeSummary.useQuery(contributionInput);
+  const fullYear = trpc.contribution.computeSummary.useQuery({
+    ...contributionInput,
+    isFullYear: true,
+  });
   const savings = trpc.savings.computeSummary.useQuery(
     efundBudgetColumn >= 0
       ? { budgetTierOverride: efundBudgetColumn }
@@ -59,6 +63,7 @@ export function useMilestones(): {
   const error =
     inputs.error ??
     contribs.error ??
+    fullYear.error ??
     savings.error ??
     mortgage.error ??
     highIncomeError;
@@ -68,12 +73,13 @@ export function useMilestones(): {
     !error &&
     (inputs.isLoading ||
       contribs.isLoading ||
+      fullYear.isLoading ||
       savings.isLoading ||
       mortgage.isLoading ||
       highIncomeThreshold === undefined);
   const projectionLoading = projection.isLoading;
   const refetch = () => {
-    for (const q of [inputs, contribs, savings, mortgage])
+    for (const q of [inputs, contribs, fullYear, savings, mortgage])
       if (q.error) void q.refetch();
     if (highIncomeError) highIncome.refetch();
   };
@@ -91,6 +97,7 @@ export function useMilestones(): {
   const input = buildMilestoneInput({
     inputs: inputs.data,
     contributions: contribs.data ?? null,
+    fullYear: fullYear.data ?? null,
     highIncomeThreshold,
     efund: savings.data?.efund ?? null,
     mortgage: mortgage.data ?? null,
