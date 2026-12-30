@@ -32,7 +32,6 @@ describe("buildPercentPatch", () => {
     const settings = makeSettings({
       ownRetirementAge: 15,
       ownEndAge: 130,
-      returnAfterRetirement: "123.5",
       salaryAnnualIncrease: "9",
     });
     expect(buildPercentPatch(settings, "spendingRaise", "4")).toEqual({

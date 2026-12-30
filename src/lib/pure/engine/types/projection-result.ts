@@ -20,7 +20,6 @@ import type {
   PlannedBrokerageWithdrawal,
   RetirementYearOverride,
   LumpSum,
-  UnchargedOneTimeExpense,
 } from "./year-overrides";
 import type {
   AccumulationDefaults,
@@ -282,10 +281,6 @@ export type EngineAccumulationYear = YearRowBase & {
   rateCeilingScale: number | null;
   /** What overflowed to brokerage (beyond tax-advantaged space), after its income tax. */
   overflowToBrokerage: number;
-  /** Additional brokerage contribution from annual ramp ($X × year index). */
-  brokerageRampContribution: number;
-  /** Total IRS-limited space this year. */
-  totalTaxAdvSpace: number;
   /** Brokerage goal withdrawals processed this year (during accumulation). */
   brokerageGoalWithdrawals: BrokerageGoalDraw[];
   /** Set when pay and Social Security don't cover the year's spending: what came
@@ -336,14 +331,8 @@ export type EngineDecumulationYear = YearRowBase & {
   /** The budget trajectory (growth + per-year overrides, never a strategy's adjustment); "vs
    *  Budget" comparisons read this. Equals `projectedExpenses` for Fixed. */
   budgetOnlyExpenses: number;
-  /** Brokerage (Portfolio-category) contributions that continue post-retirement. */
-  brokerageContribution: number;
-  /** Brokerage ramp amount continuing post-retirement. */
-  brokerageRampContribution: number;
   /** The year's portfolio withdrawal before tax: its need grossed up for tax, or as sized. */
   targetWithdrawal: number;
-  /** The need grossed up for its tax, not capped at the balance (`targetWithdrawal` when met). */
-  grossedUpNeed: number;
   /** The year's resolved settings and its lump sums (helpers.ts builds it). */
   config: ResolvedDecumulationConfig & { lumpSums: LumpSum[] };
   /** Per-account withdrawal breakdown. */
@@ -372,8 +361,6 @@ export type EngineDecumulationYear = YearRowBase & {
   workPay?: { total: number; byPerson?: Record<number, number> };
   /** Year 0 as the retirement year, paid, but with no job ending in it: retired all year, pay left out. */
   payLeftOut?: true;
-  /** What a split year's work months put in at its start: its parts' credits summed; absent with none. */
-  workContributions?: { employee: number; employer: number };
   /** After-tax expense need (projectedExpenses - ssIncome; with `withdrawalSized`, what the fixed withdrawal delivers after tax). */
   afterTaxNeed: number;
   /** Gross-up multiplier: 1 / (1 - effectiveTaxRate). */
@@ -433,10 +420,6 @@ export type EngineDecumulationYear = YearRowBase & {
   rmdAmount: number;
   /** Per-person RMDs (`OwnerRmd`). */
   rmdByPerson?: OwnerRmd[];
-  /** Traditional dollars routing took from the wrong owner's accounts,
-   *  moved to fall on the right owner's for their RMD. No change in income.
-   *  Absent when nothing moved. */
-  rmdReassignedAmount?: number;
   /** Household-level Uniform Lifetime divisor when `rmdByPerson` isn't populated (a run with no
    *  real account): `rmdAmount = priorYearEndTradBalance / rmdDivisor`. */
   rmdDivisor?: number;
@@ -496,7 +479,6 @@ export type ProjectionResult = RunAccountFacts & {
   openingRetirementBalance: number;
   /** The first year where overflow to brokerage occurs during accumulation. */
   firstOverflowYear: number | null;
-  firstOverflowAge: number | null;
   firstOverflowAmount: number | null;
   /** The first year retirement money runs out (retirementBalance < $1; null if it never does). A
    *  balance fact: unmet spending while money remains is a shortfall, not depletion. */
@@ -518,6 +500,5 @@ export type ProjectionResult = RunAccountFacts & {
     depletionAge: number;
   }[];
   undrawnBrokerageWithdrawals?: PlannedBrokerageWithdrawal[]; // no projected year
-  unchargedOneTimeExpenses?: UnchargedOneTimeExpense[];
   warnings: ProjectionNote[];
 };

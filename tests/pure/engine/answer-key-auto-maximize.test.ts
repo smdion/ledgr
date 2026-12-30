@@ -22,6 +22,7 @@ import { acct, household } from "../fixtures/two-person-household";
 import { paysInto } from "../fixtures/engine-fixtures";
 import { withAccountId } from "../fixtures/engine-input";
 import { planJobs } from "../fixtures/plan-jobs";
+import { putIn } from "./answer-key-behaviors-helpers";
 
 const annIra = withAccountId(acct("Ann IRA", "ira", 0, 1));
 const annRoth = withAccountId(acct("Ann Roth IRA", "ira", 0, 1, "taxFree"));
@@ -271,6 +272,6 @@ describe("answer key: an Auto Maximize row takes its room each year (N47; owner 
     const ys = years([row], { retirementYear: 2013 }, [portfolioIra]);
     const y = ys.find((r) => r.year === 2027)!;
     if (y.phase !== "decumulation") throw new Error("2027 isn't retired");
-    expect(y.brokerageContribution).toBeCloseTo(0, 2);
+    expect(putIn(y).employee).toBeCloseTo(0, 2);
   });
 });

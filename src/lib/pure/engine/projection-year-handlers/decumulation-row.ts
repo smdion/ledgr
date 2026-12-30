@@ -45,7 +45,7 @@ export function decumulationYearRow(
     flow.route;
   const { totalWithdrawal, totalRothWithdrawal, totalTraditionalWithdrawal } =
     flow.rmd;
-  const { rmdDivisor, ownerRmd, rmdOverrodeRouting } = flow.rmd;
+  const { rmdDivisor, rmdOverrodeRouting } = flow.rmd;
   const { rmdShortfallAmount, rmdAmount } = flow.rmd;
   const { penaltyCost, ssTaxCost, grossUpFactor } = flow.parts;
   const { rothConversionAmount, rothConversionTaxCost } = flow.conversion;
@@ -72,10 +72,7 @@ export function decumulationYearRow(
     amountFromBalance: thisYear.setup.amountFromBalance,
     budgetOnlyExpenses: roundToCents(state.budgetOnlyExpenses * spendingShare),
     ...thisYear.setup.source,
-    brokerageContribution: flow.contributions.decumBrokerageContribution,
-    brokerageRampContribution: flow.contributions.decumRampAmount,
     targetWithdrawal,
-    grossedUpNeed: flow.need.recurring.taxEstimate.grossedUpNeed,
     config,
     slots,
     totalWithdrawal,
@@ -119,9 +116,6 @@ export function decumulationYearRow(
     priorYearEndTradBalance: thisYear.priorYearEndTradBalance,
     rmdOverrodeRouting,
     rmdShortfallAmount,
-    ...(ownerRmd && ownerRmd.rmdReassignedAmount > 0
-      ? { rmdReassignedAmount: ownerRmd.rmdReassignedAmount }
-      : {}),
     ...parts.settle,
     rmdSmoothingShortfall,
     taxableSS: taxableSSWithConversion,

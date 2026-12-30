@@ -91,7 +91,6 @@ describe("the brokerage ramp lands in Portfolio money", () => {
     const withRamp = years(couple(RAMP));
     const without = years(couple());
     const row = at(withRamp, 2029);
-    expect(row.brokerageRampContribution).toBe(3000);
     expect(rampInto(row, true)).toBe(3000);
     expect(rampInto(row, false)).toBe(0);
     expect(row.retirementBalance).toBe(at(without, 2029).retirementBalance);
@@ -189,7 +188,7 @@ describe("the brokerage ramp lands in Portfolio money", () => {
       for (const row of years(
         toSimpleTaxMode(couple(RAMP, accounts), simpleParts),
       ))
-        expect(row.brokerageRampContribution).toBe(0);
+        expect(rampInto(row, true) + rampInto(row, false)).toBe(0);
     },
   );
 
@@ -202,11 +201,11 @@ describe("the brokerage ramp lands in Portfolio money", () => {
     const rows = years(couple(RAMP));
     const row = at(rows, 2037);
     assert(row.phase === "decumulation");
-    expect(row.brokerageRampContribution).toBeGreaterThan(0);
+    expect(rampInto(row, true)).toBeGreaterThan(0);
     const [slice] = brokerageSlices(row, true);
     const [before] = brokerageSlices(at(rows, 2036), true);
     assert(slice && before);
-    expect(slice.contribution).toBe(row.brokerageRampContribution);
+    expect(slice.contribution).toBe(rampInto(row, true));
     expect(slice.balance).toBeCloseTo(
       before.balance + slice.growth - slice.withdrawal,
       2,
@@ -250,7 +249,6 @@ describe("the brokerage ramp lands in Portfolio money", () => {
     const row = at(years(couple({ ...RAMP, gapYearStopSaving: true })), 2031);
     assert(row.phase === "accumulation");
     expect(row.savingStopped).toBe(true);
-    expect(row.brokerageRampContribution).toBe(0);
     expect(rampInto(row, true)).toBe(0);
   });
 });

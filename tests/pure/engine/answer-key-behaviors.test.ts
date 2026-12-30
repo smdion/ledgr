@@ -106,7 +106,6 @@ describe("answer key: a retirement year with no work months reports its ramp apa
       ramp: row?.rampContribution ?? 0,
     });
     const recorded = { contribution: 13_000, intentional: 12_000, ramp: 1_000 };
-    cents({ reported: y.brokerageContribution }, { reported: 13_000 });
     cents(fields(part), recorded);
     cents(fields(slice), recorded);
   });
@@ -153,7 +152,7 @@ describe("answer key: a retirement year with no work months reports its ramp apa
     );
     cents(
       {
-        reported: y.brokerageContribution,
+        reported: part?.contribution ?? 0,
         intentional: part?.intentionalContribution ?? 0,
       },
       { reported: 9_000, intentional: 9_000 },

@@ -71,7 +71,6 @@ function narrativeFor(projectionByYear: unknown[]) {
   const projectionResult = {
     projectionByYear,
     firstOverflowYear: null,
-    firstOverflowAge: null,
     firstOverflowAmount: null,
     retirementDepletionYear: null,
     retirementDepletionAge: null,

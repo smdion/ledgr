@@ -14,6 +14,7 @@ import { capsFromBaseLimits } from "../../helpers/irs-limit-caps";
 import {
   bands,
   IRA,
+  putIn,
   retiredRow,
   WORKING,
   years,
@@ -295,13 +296,11 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
       ),
       2027,
     );
-  const saved = (y: ReturnType<typeof workMonths>) =>
-    y.workContributions ?? { employee: 0, employer: 0 };
 
   it("engine/D3-work-contributions [ENG-05] six work months put in 10,000, matched 5,000; their 40,000 of wages take the draw to 22,857.14, its tax 2,857.14", () => {
     const y = workMonths({});
     cents(
-      { ...saved(y), draw: y.totalTraditionalWithdrawal, tax: y.taxCost },
+      { ...putIn(y), draw: y.totalTraditionalWithdrawal, tax: y.taxCost },
       { employee: 10_000, employer: 5_000, draw: 22_857.14, tax: 2_857.14 },
       SOLVER_CENT,
     );
@@ -332,7 +331,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
         currentAge: 78,
       }),
     });
-    cents(saved(y).employee, 23_500);
+    cents(putIn(y).employee, 23_500);
   });
 
   // The match follows year 0's rule: two 401(k) rows of 13,000 a year, each
@@ -360,7 +359,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
       ],
       employerMatchRateByCategory: match401k(0.08),
     });
-    cents(saved(y), { employee: 13_500, employer: 4_153.85 });
+    cents(putIn(y), { employee: 13_500, employer: 4_153.85 });
   });
 
   // A split year runs only the contribution steps of a working year. Its
@@ -401,7 +400,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
     });
     cents(
       {
-        employee: saved(y).employee,
+        employee: putIn(y).employee,
         draw: y.totalTraditionalWithdrawal,
         tax: y.taxCost,
       },
@@ -434,7 +433,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
       [acct("Bo IRA", "ira", 5_000, 2), portfolio401k],
     );
     cents(
-      { employee: saved(y).employee, draw: y.totalTraditionalWithdrawal },
+      { employee: putIn(y).employee, draw: y.totalTraditionalWithdrawal },
       { employee: 10_000, draw: 5_000 },
     );
   });

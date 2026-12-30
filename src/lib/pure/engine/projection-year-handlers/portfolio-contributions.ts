@@ -27,16 +27,14 @@ export function decumulationPortfolioContributions(
   const { yearIndex } = months;
   const lgf = rowLimitGrowth(input, input.asOfDate.getFullYear() + yearIndex);
   const rampByPart = new Map<string, number>();
-  const reported = decumulationSpecContributions(ctx, state, { lgf, months });
-  let decumBrokerageContribution = reported.total;
+  const specs = decumulationSpecContributions(ctx, state, { lgf, months });
   // Portfolio contribution ramp (report-only — not applied to balances)
   const rampYear = Math.min(yearIndex, MAX_BROKERAGE_RAMP_YEARS);
-  const decumRampAmount =
+  const rampAmount =
     (brokerageContributionRamp ?? 0) > 0 && yearIndex > 0
       ? roundToCents(brokerageContributionRamp! * rampYear)
       : 0;
-  if (decumRampAmount > 0) {
-    decumBrokerageContribution += decumRampAmount;
+  if (rampAmount > 0) {
     // The ramp spread over the Portfolio brokerages by balance, as
     // accumulation does.
     const rampAccounts = rampBrokerages(ctx.indAccounts);
@@ -44,15 +42,9 @@ export function decumulationPortfolioContributions(
       rampAccounts.map((ia) => state.indBalance.get(ctx.indKey(ia)) ?? 0),
       equalShares(rampAccounts.length),
     );
-    const raw = shares.map((s) => decumRampAmount * s);
-    creditWhole(rampAccounts.map(ctx.indKey), decumRampAmount, raw, [
-      rampByPart,
-    ]);
+    const raw = shares.map((s) => rampAmount * s);
+    creditWhole(rampAccounts.map(ctx.indKey), rampAmount, raw, [rampByPart]);
   }
 
-  return {
-    decumBrokerageContribution,
-    decumRampAmount,
-    byKind: { specs: reported.byPart, ramp: rampByPart },
-  };
+  return { byKind: { specs, ramp: rampByPart } };
 }

@@ -41,6 +41,7 @@ import {
   SK_ACTIVE_SALARY_PROFILE_ID,
 } from "@/lib/constants/settings-keys";
 import { cents } from "../../../../fixtures/answer-key";
+import { putIn } from "../../../../pure/engine/answer-key-behaviors-helpers";
 import {
   createTestCallerFor,
   seedAppSetting,
@@ -1160,9 +1161,6 @@ describe("answer key: LM3Y, a job ending in year 0 puts in its checks left", () 
   it("payload/LM3Y-job-ends-split [ENG-05] a split year 0: 3,000 + 1,200 put in, 1,500 matched", async () => {
     const y = await yearZeroOf("1961-08-15");
     if (y.phase !== "decumulation") throw new Error("year 0 is retired");
-    cents(y.workContributions ?? { employee: 0, employer: 0 }, {
-      employee: 4_200,
-      employer: 1_500,
-    });
+    cents(putIn(y), { employee: 4_200, employer: 1_500 });
   });
 });

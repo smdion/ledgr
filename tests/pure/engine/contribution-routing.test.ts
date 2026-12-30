@@ -638,13 +638,14 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
       indBalance: new Map([[indKey(brokerage), 1000]]),
     };
     type Step = typeof decumulationPortfolioContributions;
-    return decumulationPortfolioContributions(
+    const { byKind } = decumulationPortfolioContributions(
       // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
       context as unknown as Parameters<Step>[0],
       // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
       state as unknown as Parameters<Step>[1],
       { yearIndex: 5, setup: retiredYearSetup(2031, 1) },
-    ).decumBrokerageContribution;
+    );
+    return byKind.specs.get(indKey(brokerage));
   }
 
   it("fixed_dollars reports its base dollars", () => {
@@ -705,6 +706,8 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
       indBalance: new Map(accounts.map((a) => [indKey(a), 1000])),
     };
     type Step = typeof decumulationPortfolioContributions;
+    const sumOf = (byPart: Map<string, number>) =>
+      [...byPart.values()].reduce((sum, amount) => sum + amount, 0);
     const reportedAt = (yearIndex: number, spendingShare: number) => {
       const out = decumulationPortfolioContributions(
         // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
@@ -717,7 +720,7 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
         },
       );
       return {
-        total: out.decumBrokerageContribution,
+        total: sumOf(out.byKind.specs) + sumOf(out.byKind.ramp),
         ira: out.byKind.specs.get(indKey(ira)) ?? 0,
         balance: state.indBalance.get(indKey(brokerage)) ?? 0,
       };
@@ -729,7 +732,7 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
     cents(reportedAt(0, 0.75), { total: 4_500, ira: 4_500, balance: 1_000 });
     // The specs' own step reports the same, its ramp left out.
     type Specs = typeof decumulationSpecContributions;
-    const { total, byPart } = decumulationSpecContributions(
+    const byPart = decumulationSpecContributions(
       // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
       context as unknown as Parameters<Specs>[0],
       // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
@@ -740,7 +743,7 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
       },
     );
     cents(
-      { total, ira: byPart.get(indKey(ira)) ?? 0 },
+      { total: sumOf(byPart), ira: byPart.get(indKey(ira)) ?? 0 },
       { total: 7_000, ira: 7_000 },
     );
   });

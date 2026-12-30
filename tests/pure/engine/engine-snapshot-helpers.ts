@@ -169,7 +169,6 @@ export function extractMetrics(result: ReturnType<typeof calculateProjection>) {
   return roundDeep({
     // Summary metrics
     firstOverflowYear: result.firstOverflowYear,
-    firstOverflowAge: result.firstOverflowAge,
     firstOverflowAmount: result.firstOverflowAmount,
     retirementDepletionYear: result.retirementDepletionYear,
     retirementDepletionAge: result.retirementDepletionAge,

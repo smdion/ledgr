@@ -484,17 +484,16 @@ describe("answer key through the engine: the 60-63 catch-up and the first overfl
 
   // Their own cap of 27,250 from 2030, under the 31,000 limit: 3,750 over, taxed
   // at this household's flat 20% (it states no income tax brackets): 3,000.
-  it("eng/OF-8 [ENG-12] the first overflow year is 2030, at 64, for 3,750 less its tax", () => {
+  it("eng/OF-8 [ENG-12] the first overflow year is 2030, for 3,750 less its tax", () => {
     const { result } = catchUpRun({
       accumulationOverrides: [{ year: 2030, accountCaps: { "401k": 27_250 } }],
     });
     cents(
       {
         year: result.firstOverflowYear ?? NaN,
-        age: result.firstOverflowAge ?? NaN,
         amount: result.firstOverflowAmount ?? NaN,
       },
-      { year: 2030, age: 64, amount: 3_000 },
+      { year: 2030, amount: 3_000 },
     );
   });
 });

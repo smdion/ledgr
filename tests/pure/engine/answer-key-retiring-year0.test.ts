@@ -15,6 +15,7 @@ import { noteTexts } from "../../helpers/note-texts";
 import {
   bands,
   IRA,
+  putIn,
   retiredRow,
   taxRates,
   WORKING,
@@ -165,12 +166,9 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
       2026,
     );
   };
+
   it("engine/Y0-split-saving [ENG-04] 4 work months put in 6,666.67, matched 4,000", () => {
-    const y = savingYear();
-    cents(y.workContributions ?? { employee: 0, employer: 0 }, {
-      employee: 6_666.67,
-      employer: 4_000,
-    });
+    cents(putIn(savingYear()), { employee: 6_666.67, employer: 4_000 });
   });
 
   // The row records the work months' saving as a working year's row does:
@@ -244,15 +242,11 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
     const slice = y.sliceTotals.find((s) => s.category === "brokerage");
     cents(
       {
-        saved: y.workContributions?.employee ?? 0,
-        reported: y.brokerageContribution,
         contribution: slice?.contribution ?? 0,
         intentional: slice?.intentionalContribution ?? 0,
         balance: slice?.balance ?? 0,
       },
       {
-        saved: 4_000,
-        reported: 6_000,
         contribution: 10_000,
         intentional: 10_000,
         balance: 4_000,

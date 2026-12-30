@@ -135,7 +135,6 @@ export type ProjectionLoopState = {
 
   // Milestone tracking
   firstOverflowYear: number | null;
-  firstOverflowAge: number | null;
   firstOverflowAmount: number | null;
   retirementDepletionYear: number | null;
   retirementDepletionAge: number | null;
@@ -207,7 +206,6 @@ export type ProjectionContext = {
   // Constants
   ACCOUNT_CATEGORIES: AccountCategory[];
   OVERFLOW_CATEGORY: AccountCategory;
-  TAX_ADVANTAGED: Set<AccountCategory>;
 };
 
 /** A year's phase. A decumulation year carries its Portfolio-parented balances, computed once
