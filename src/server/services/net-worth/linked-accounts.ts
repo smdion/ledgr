@@ -9,7 +9,7 @@ import { parseAppSettings } from "@/lib/pure/household/app-settings";
 import type { LinkedAccounts } from "@/lib/pure/net-worth/linked-balances";
 import {
   accountsCountedAs,
-  isCashAccount,
+  cashAccountIds,
   isPullMapping,
 } from "@/lib/pure/sync/account-mapping";
 import { loansFedBySimplefin } from "@/server/services/sync/loan-feed";
@@ -58,12 +58,7 @@ export async function loadLinkedAccounts(
     connections.find((c) => c.service === service)?.mappings ?? [];
   const pulled = mappings.filter(isPullMapping);
   // The cash `getEffectiveCash` counts today, with the accounts closed since.
-  const mappedCash = accountsCountedAs(mappings, "cash");
-  const detectedCash = accounts.data.filter(isCashAccount);
-  let cash: string[] | null = null;
-  if (mappedCash.length > 0) cash = mappedCash;
-  else if (detectedCash.some((a) => !a.closed))
-    cash = detectedCash.map((a) => a.id);
+  const cash = cashAccountIds(mappings, accounts.data, { withClosed: true });
 
   const assetNames = new Map(assetItems.map((a) => [a.id, a.name]));
   const byLoan = (kind: "loanBalance" | "propertyValue") =>
@@ -81,7 +76,7 @@ export async function loadLinkedAccounts(
       fetchedOn: calendarDateOf(accounts.fetchedAt),
       coversFrom: transactionsCachedFrom(transactions.fetchedAt),
     },
-    cash,
+    cash: cash.length > 0 ? cash : null,
     creditCards: accountsCountedAs(mappings, "creditCard"),
     debts: new Map(
       pulled.flatMap((m) =>

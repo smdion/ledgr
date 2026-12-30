@@ -140,10 +140,25 @@ export function accountsCountedAs<M extends MappingFields>(
 
 const CASH_TYPES = new Set(["checking", "savings", "cash"]);
 
-/** Does the account count as cash when none is linked to Cash? A closed one matches too, so a
- *  caller that means today's cash drops it. */
-export const isCashAccount = (a: { onBudget: boolean; type: string }) =>
-  a.onBudget && CASH_TYPES.has(a.type);
+/** The budget accounts that hold the household's cash: those linked to Cash, else every open
+ *  on-budget checking, savings or cash account. `withClosed` adds the ones closed since, for a
+ *  past day's cash; with none open today there is still no cash account. */
+export function cashAccountIds<M extends MappingFields>(
+  mappings: readonly M[],
+  accounts: readonly {
+    id: string;
+    type: string;
+    onBudget: boolean;
+    closed: boolean;
+  }[],
+  { withClosed = false } = {},
+): string[] {
+  const linked = accountsCountedAs(mappings, "cash");
+  if (linked.length > 0) return linked;
+  const detected = accounts.filter((a) => a.onBudget && CASH_TYPES.has(a.type));
+  const open = detected.filter((a) => !a.closed);
+  return (withClosed && open.length > 0 ? detected : open).map((a) => a.id);
+}
 
 /** A snapshot sends its balance: a push or both link to a portfolio account. */
 export function isPushedMapping<M extends MappingFields>(m: M): boolean {

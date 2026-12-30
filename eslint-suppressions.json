@@ -3761,7 +3761,7 @@
   },
   "src/server/services/budget/account-balances.ts": {
     "ratchet/no-clock-read": {
-      "count": 2
+      "count": 1
     }
   },
   "src/server/services/budget/active-summary.ts": {

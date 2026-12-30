@@ -2,14 +2,11 @@ import type { ApiSyncDirection } from "@/lib/config/enum-values";
 import type { BudgetInput } from "@/lib/pure/budget/budget.types";
 import { budgetPushAmount } from "@/lib/pure/budget/item-amount";
 import type { PushAmountSource } from "@/lib/pure/budget/item-amount";
-import {
-  accountsCountedAs,
-  isCashAccount,
-} from "@/lib/pure/sync/account-mapping";
+import { cashAccountIds } from "@/lib/pure/sync/account-mapping";
 
 export function previewCash(
   conn: {
-    accountMappings: Parameters<typeof accountsCountedAs>[0] | null;
+    accountMappings: Parameters<typeof cashAccountIds>[0] | null;
   },
   accounts: {
     id: string;
@@ -20,10 +17,8 @@ export function previewCash(
     balance: number;
   }[],
 ) {
-  const mapped = accountsCountedAs(conn.accountMappings ?? [], "cash");
-  const onBudgetCashAccounts = accounts.filter((a) =>
-    mapped.length > 0 ? mapped.includes(a.id) : !a.closed && isCashAccount(a),
-  );
+  const cashIds = cashAccountIds(conn.accountMappings ?? [], accounts);
+  const onBudgetCashAccounts = accounts.filter((a) => cashIds.includes(a.id));
   const apiCash = onBudgetCashAccounts.reduce((sum, a) => sum + a.balance, 0);
   return { onBudgetCashAccounts, apiCash };
 }
