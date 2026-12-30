@@ -5,7 +5,8 @@
  * single-statement save waits on a held row lock and isn't lost,
  * a job delete racing a Salary Profile write leaves no entry for it, mapping
  * adds and mapped-asset deletes on one service each land, a restore or import
- * keeps an Admin group's save it waited on, a finalized year's edit carried
+ * keeps an Admin group's save it waited on, a version or backup started during
+ * a restore holds the restored rows, a finalized year's edit carried
  * into a later year waits on that year's rebuild, and a viewer's save is
  * refused without waiting.
  *
@@ -26,6 +27,7 @@ import type { Session } from "next-auth";
 import { eq } from "drizzle-orm";
 import type { DbOrTx } from "@/lib/db";
 import type { AppRouter } from "@/server/routers";
+import { VERSION_TABLE_NAMES } from "@/lib/db/backup/version-tables";
 import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
 import { admin as adminCaller } from "../fixtures/restore-callers";
 import { runMigrator } from "./fresh-install-cases";
@@ -107,16 +109,19 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
     return { release, done };
   }
 
-  /** Resolves once another session waits on a lock (of `event`, when given). */
-  async function someoneWaits(event = "%") {
+  /** Resolves once another session (or `sessions` of them) waits on a lock (of `event`, when given). */
+  async function someoneWaits(event = "%", sessions = 1) {
     const deadline = Date.now() + 10_000;
     for (;;) {
       const waiting = await admin.query(
         "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND wait_event LIKE $1",
         [event],
       );
-      if (waiting.rowCount) return;
-      if (Date.now() > deadline) throw new Error("nobody waited on the lock");
+      if (waiting.rows.length >= sessions) return;
+      if (Date.now() > deadline)
+        throw new Error(
+          `${waiting.rows.length} of ${sessions} waited on the lock`,
+        );
       await new Promise((r) => setTimeout(r, 20));
     }
   }
@@ -239,6 +244,75 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
       "SELECT 1 FROM app_settings WHERE key = 'invented_before_import'",
     );
     expect(left.rowCount).toBe(0);
+  });
+
+  it("a version, a backup and a command-line export started during a restore hold the restored rows, not none", async () => {
+    const { db } = app;
+    const { createVersion, exportBackup, restoreVersion } =
+      await import("@/lib/db/backup/version-logic");
+    const { readTablesPostgres } = await import("../../scripts/export-backup");
+    await admin.query(
+      "INSERT INTO people (name, date_of_birth) VALUES ('Invented Restored', '1980-01-01')",
+    );
+    const saved = await createVersion(db, {
+      name: "to restore",
+      type: "manual",
+      createdBy: "test",
+    });
+    const peopleBefore = (await exportBackup(db)).tables["people"];
+
+    const connect = async () => {
+      const client = new pg.Client({
+        connectionString: process.env.DATABASE_URL,
+      });
+      await client.connect();
+      return client;
+    };
+    const blocker = await connect();
+    const commandLine = await connect();
+    try {
+      // The restore locks its tables in order, so it stops at the last one, holding the rest.
+      await blocker.query("BEGIN");
+      await blocker.query(
+        `LOCK TABLE "${VERSION_TABLE_NAMES.at(-1)!}" IN ACCESS SHARE MODE`,
+      );
+      const restoring = restoreVersion(db, saved.id, "Admin");
+      restoring.catch(() => {}); // awaited below
+      await someoneWaits("relation");
+      const reading = Promise.all([
+        createVersion(db, {
+          name: "during a restore",
+          type: "auto",
+          createdBy: "test",
+        }),
+        exportBackup(db),
+        readTablesPostgres(commandLine),
+      ]);
+      reading.catch(() => {}); // awaited below
+      await someoneWaits("relation", 4);
+      await blocker.query("COMMIT");
+      await restoring;
+      const [version, backup, exported] = await reading;
+      const { data } = await one(
+        "SELECT data FROM state_version_tables WHERE version_id = $1 AND table_name = 'people'",
+        [version.id],
+      );
+      const names = (rows: unknown) =>
+        (rows as { name: string }[]).map((r) => r.name);
+      expect(names(peopleBefore)).toContain("Invented Restored");
+      expect({
+        version: names(data),
+        backup: names(backup.tables["people"]),
+        exported: names(exported["people"]),
+      }).toEqual({
+        version: names(peopleBefore),
+        backup: names(peopleBefore),
+        exported: names(peopleBefore),
+      });
+    } finally {
+      await blocker.end();
+      await commandLine.end();
+    }
   });
 
   it("a single-statement save waits for a transaction merging into its row, and isn't lost", async () => {

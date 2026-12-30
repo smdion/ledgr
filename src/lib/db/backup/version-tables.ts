@@ -120,6 +120,15 @@ export const VERSION_TABLES: VersionTableEntry[] = [
 /** All table names in insert order (tier 0 → 1 → 2 → 3). */
 export const VERSION_TABLE_NAMES = VERSION_TABLES.map((t) => t.name);
 
+/**
+ * PostgreSQL: the first statement of a transaction that reads every versioned table from one
+ * snapshot. A snapshot opened before a restore's TRUNCATE commits reads the tables as empty, and
+ * LOCK TABLE, unlike a SELECT, waits for that restore without opening one. A restore locks these
+ * tables in this order (`lockTablesForTruncate`), so the first one holds it off, with no deadlock.
+ * ACCESS SHARE is a plain read's lock: no save waits for it.
+ */
+export const LOCK_OUT_RESTORE_SQL = `LOCK TABLE "${VERSION_TABLE_NAMES[0]!}" IN ACCESS SHARE MODE`;
+
 /** Versioned, but never shown in a version preview: it holds credentials. */
 export const VERSION_PREVIEW_WITHHELD_TABLES = ["api_connections"];
 

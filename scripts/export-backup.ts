@@ -10,7 +10,10 @@ import * as fs from "fs";
 import { fileURLToPath } from "node:url";
 import type { ClientBase } from "pg";
 import type BetterSqlite3 from "better-sqlite3";
-import { VERSION_TABLE_NAMES } from "../src/lib/db/backup/version-tables";
+import {
+  LOCK_OUT_RESTORE_SQL,
+  VERSION_TABLE_NAMES,
+} from "../src/lib/db/backup/version-tables";
 import { writeBackupFile } from "../src/lib/db/backup/backup-file";
 import { readSchemaVersion } from "../src/lib/db/backup/schema-version";
 import { loadEnvFile } from "../src/lib/db/env-file";
@@ -54,6 +57,7 @@ export async function readTablesPostgres(
   const tables: Record<string, unknown[]> = {};
   await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
   try {
+    await client.query(LOCK_OUT_RESTORE_SQL);
     for (const tableName of VERSION_TABLE_NAMES) {
       const { rows: found } = await client.query<{ present: boolean }>(
         "SELECT to_regclass($1) IS NOT NULL AS present",
