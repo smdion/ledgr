@@ -55,7 +55,7 @@ export const OVERRIDE_OPTIONS: {
     label: "Account Routing",
     description: "How contributions are split, or withdrawals are routed",
     icon: "🔀",
-    phase: "any",
+    phase: "post",
   },
   {
     key: "reset",

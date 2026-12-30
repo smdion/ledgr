@@ -134,7 +134,6 @@ export type IndividualAccountYearBalance = {
   growth: number;
   /** Breakdown of contribution sources (brokerage accounts only). */
   intentionalContribution?: number;
-  overflowContribution?: number;
   rampContribution?: number;
   /** The year's draw from this account and the eligibility it ran under:
    *  every retirement year, and a year pay doesn't cover (gap-year-draw.ts).

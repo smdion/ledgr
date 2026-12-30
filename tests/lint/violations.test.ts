@@ -115,17 +115,18 @@ import {
   RETURN_FILING_STATUS_VALUES,
   W4_FILING_STATUS_VALUES,
 } from "@/lib/config/filing-status";
-import { routePercentage } from "@/lib/pure/engine/contribution-routing";
+import { capSpecs, routeFromSpecs } from "@/lib/pure/engine/spec-routing";
 import { routeWithdrawalsPercentage } from "@/lib/pure/engine/withdrawal-routing/percentage";
 import { computeWithdrawalEligibility } from "@/lib/pure/accounts/eligibility";
 import { computeEarlyWithdrawalPenalty } from "@/lib/pure/accounts/early-withdrawal-penalty";
 import { validateContributionOrder } from "@/lib/pure/contributions/contribution-order";
 import {
   makeAccountBalances,
-  makeAccumulationConfig,
+  makeContributionSpec,
   makeDecumulationConfig,
   makeEmployerMatch,
   makeYearLimits,
+  ON_THE_POT,
 } from "../pure/fixtures/engine-fixtures";
 
 // `let`, not `const`: the positive controls at the bottom point every
@@ -1911,17 +1912,34 @@ describe("one config entry adds a look-alike account type", () => {
   });
 
   // The engine reads the category list at call time, so an entry added at
-  // run time reaches each router.
-  it("percentage contribution routing reaches it", () => {
+  // run time reaches the contributions.
+  it("contribution routing reaches it", () => {
     withSyntheticCategory(() => {
-      const config = makeAccumulationConfig({ routingMode: "percentage" });
-      Reflect.set(config.accountSplits, SYNTHETIC_CATEGORY, 1);
       const limits = makeYearLimits();
       Reflect.set(limits, SYNTHETIC_CATEGORY, Infinity);
       const match = makeEmployerMatch();
       Reflect.set(match, SYNTHETIC_CATEGORY, 0);
-      const { slots } = routePercentage(1000, config, limits, match);
-      expect(slots.map((s) => s.category)).toContain(SYNTHETIC_CATEGORY);
+      const spec = makeContributionSpec({
+        contributionAccountId: 1,
+        account: ON_THE_POT,
+        taxTreatment: "after_tax",
+        baseAnnual: 1000,
+      });
+      Reflect.set(spec, "category", SYNTHETIC_CATEGORY);
+      const capped = capSpecs(
+        [spec],
+        { projectedSalary: 1, salaryBase: 1, limitGrowthFactor: () => 1 },
+        {
+          ctx: { taxYear: 2026, filingStatus: "Single", limits: {} },
+          people: [],
+          wagesByPerson: null,
+          employerMatch: match,
+          employerWeight: () => 0,
+        },
+      );
+      expect(
+        routeFromSpecs([spec], capped, limits, match).map((s) => s.category),
+      ).toContain(SYNTHETIC_CATEGORY);
     });
   });
 

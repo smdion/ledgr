@@ -302,7 +302,6 @@ describe("Simple tax mode", () => {
         baseYearContributions: zeroes,
         baseYearEmployerMatch: zeroes,
         employerMatchRateByCategory: zeroes,
-        accountSplits: zeroes,
         taxSplits: {},
       },
     });

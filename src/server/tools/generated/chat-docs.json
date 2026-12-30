@@ -1261,11 +1261,11 @@
       {
         "id": "ENG-10",
         "section": "Engine",
-        "computes": "Contribution routing: waterfall, percentage, specs",
+        "computes": "A year's contributions into each account type, as entered",
         "authority": "Ledgr's own rule; limits from LIM rows",
         "status": "Ledgr's own rule",
-        "tests": "2 test cases worked out by hand pass.",
-        "gaps": "Each row is capped as configured at the year's limits and ages, and stops there: money over an IRS limit stays pay"
+        "tests": "5 test cases worked out by hand pass.",
+        "gaps": "Each row is capped as configured at the year's limits and ages, and stops there: money over an IRS limit stays pay. With no contribution entered, the household saves nothing"
       },
       {
         "id": "ENG-11",
@@ -1279,11 +1279,11 @@
       {
         "id": "ENG-12",
         "section": "Engine",
-        "computes": "Overflow to brokerage, and the brokerage ramp",
+        "computes": "The brokerage ramp, money over a limit, and contributions in a retirement year",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "5 test cases worked out by hand pass.",
-        "gaps": "What overflows is what a plan's saving rate can't place under the IRS limits. A contribution stops at its limit and the rest stays pay. A Portfolio contribution reported after retirement stops at its limit too. Its money is what the year's limits, at its ages, leave after every row's money earlier in the calendar year (ENG-05). An IRA also takes at most the pay the year had (LIM-11), so with no pay it takes nothing. That includes a year 0 retired all year whose pay is left out (ENG-05). A joint IRA row names no person, so no pay holds it. No pay holds a continuing 401(k) row in its retired months either. That row's pre-tax money still lowers the pay an IRA reads, so the IRA can read low. Year 0's pay from an ended job is already net of pre-tax money, and a continuing pre-tax row's money before the plan lowers it again. In a split year, a person already retired has no pay, so their Auto Maximize 401(k) can report $0 that year. The first year with overflow above $0 is the plan's first overflow year, with its amount"
+        "gaps": "A contribution stops at its limit and the rest stays pay. A Portfolio contribution reported after retirement stops at its limit too. Its money is what the year's limits, at its ages, leave after every row's money earlier in the calendar year (ENG-05). An IRA also takes at most the pay the year had (LIM-11), so with no pay it takes nothing. That includes a year 0 retired all year whose pay is left out (ENG-05). A joint IRA row names no person, so no pay holds it. No pay holds a continuing 401(k) row in its retired months either. That row's pre-tax money still lowers the pay an IRA reads, so the IRA can read low. Year 0's pay from an ended job is already net of pre-tax money, and a continuing pre-tax row's money before the plan lowers it again. In a split year, a person already retired has no pay, so their Auto Maximize 401(k) can report $0 that year."
       },
       {
         "id": "ENG-13",
@@ -3415,7 +3415,7 @@
       "text": [
         "- 148 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 43 more are plain arithmetic on the other figures, such as a total.",
-        "- 107 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 586 pass and 1 are known to fail today."
+        "- 107 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 589 pass and 1 are known to fail today."
       ]
     },
     {

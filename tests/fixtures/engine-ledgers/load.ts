@@ -415,17 +415,10 @@ export function ledgerInput(
     for (const c of cats) if (!order.includes(c)) order.push(c);
   const splits = zero();
   splits[order[0] ?? "brokerage"] = 1;
-  const totalSaving = Object.values(contribByCat).reduce((a, b) => a + b, 0);
 
   const input = engineInput<FixtureInput>({
     accumulationDefaults: makeAccumulationDefaults({
       contributionRate: totalPay > 0 ? retirementSaving / totalPay : 0,
-      accountSplits: Object.fromEntries(
-        cats.map((c) => [
-          c,
-          totalSaving > 0 ? contribByCat[c] / totalSaving : 0,
-        ]),
-      ) as Record<AccountCategory, number>,
       taxSplits: Object.fromEntries(
         (["401k", "403b", "ira"] as const).map((c) => {
           const rows = specs.filter((s) => s.category === c);
@@ -518,13 +511,6 @@ export function ledgerInput(
         id: PERSON_ID[p.id]!,
         birthYear: yearOf(p.birthDate),
       })),
-      accounts: specs
-        .filter((s) => s.category !== "brokerage")
-        .map((s) => ({
-          personId: s.personId!,
-          accountType: s.category,
-          hsaCoverageType: s.hsaCoverageType ?? null,
-        })),
     },
     limitGrowthRate: Number(h.limitGrowth),
     employerMatchRateByCategory: Object.fromEntries(

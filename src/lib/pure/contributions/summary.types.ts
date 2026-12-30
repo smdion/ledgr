@@ -48,7 +48,7 @@ export type AccountTypeSnapshot = {
   employerMatchLabel: string; // config-driven: 'match' or 'disc.' etc.
   targetAnnual: number | null; // user's self-imposed annual target (null = no target)
   performanceAccountIds: number[]; // the tracked accounts this row's contributions feed: joins it to live status
-  allocationPriority: number; // overflow routing priority (lower = higher priority)
+  allocationPriority: number; // its place in the contribution-order check (lower first)
   /** Only on the line of an ended job, or of a contribution switched off (addPastMoneyLines),
    *  which plans $0. */
   endedJob?: true;

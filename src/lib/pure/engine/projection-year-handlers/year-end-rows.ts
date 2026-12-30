@@ -31,7 +31,6 @@ function recordedInflows(
     contribs: [specs, ramp].reduce(summed, new Map(work?.indContributions)),
     match: work?.indMatch,
     intentional: summed(work?.indIntentional, specs),
-    overflow: work?.indOverflow,
     ramp: summed(work?.indRamp, ramp),
   };
 }

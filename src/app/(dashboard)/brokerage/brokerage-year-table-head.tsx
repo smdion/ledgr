@@ -11,10 +11,6 @@ export function YearTableHead() {
           <HelpTip text="Intentional brokerage contributions (employee + employer match). Hover for per-account breakdown." />
         </th>
         <th className="py-2 pr-3 text-right">
-          Overflow
-          <HelpTip text="Saving that doesn't fit its own account, sent to brokerage" />
-        </th>
-        <th className="py-2 pr-3 text-right">
           Growth
           <HelpTip text="Investment returns — hover for return rate and per-account breakdown" />
         </th>

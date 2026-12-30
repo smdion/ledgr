@@ -395,15 +395,15 @@ describe("answer key: money over a limit stops at the limit", () => {
         (r) => r.year === year,
       )!;
       if (y.phase !== "accumulation") throw new Error(`${year} isn't working`);
-      return { saved: y.totalEmployee, overflow: y.overflowToBrokerage };
+      return { saved: y.totalEmployee };
     });
   }
   describe("engine/E8", () => {
     it("engine/E8 [ENG-12]: year 0 saves 24,500 in all", async () => {
-      cents(await e8Year(2026), { saved: 24_500, overflow: 0 });
+      cents(await e8Year(2026), { saved: 24_500 });
     });
     it("engine/E8b [ENG-12]: a later year saves its own year's limit", async () => {
-      cents(await e8Year(2027), { saved: 25_500, overflow: 0 });
+      cents(await e8Year(2027), { saved: 25_500 });
     });
   });
 });

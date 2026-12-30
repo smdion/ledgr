@@ -7,7 +7,6 @@ import {
   heldThisPart,
   type LimitGrowth,
   partOverLimit,
-  specsSizeSaving,
 } from "../contribution-projection";
 import { yearIraDeduction } from "../spec-caps";
 import { untaxedShares } from "../spec-routing";
@@ -55,7 +54,6 @@ export function sizeYearContributions(
     effectiveSalaryByPerson: projectedSalaryByPerson,
   } = setup;
   const { input, hasPerPersonSalary } = ctx;
-  const currentSalary = setup.jobsPay.total;
   // This year's specs: someone not at work this year has theirs zeroed.
   const specs = setup.yearSpecs ?? state.contributionSpecs;
   const route = (s: typeof specs) =>
@@ -129,21 +127,6 @@ export function sizeYearContributions(
       amount: funded.skipped,
     });
 
-  const {
-    totalEmployee,
-    totalEmployer,
-    totalRoth,
-    totalTraditional,
-    overflow,
-  } = yearContributionTotals(
-    slots,
-    useRealContributions,
-    state,
-    projectedSalary,
-    currentSalary,
-    year,
-  );
-
   const gapNeed = needOf(funded.sized, rampAmount);
   routeWarnings.push(...gapNeed.warnings);
 
@@ -158,11 +141,7 @@ export function sizeYearContributions(
     slots,
     routeWarnings,
     rateCeilingScale,
-    totalEmployee,
-    totalEmployer,
-    totalRoth,
-    totalTraditional,
-    overflow,
+    ...yearContributionTotals(slots),
     rampAmount,
     gapNeed,
     contributionSpecs,
@@ -222,7 +201,6 @@ export function routeYearContributions(
   });
   const { targetContribution, yearEmployerMatch, personPay, contribution } =
     target;
-  const sizedBySpecs = specsSizeSaving(state.contributionSpecs);
   const { capped, yearLimits, capRun } = yearContributionLimits(
     contributionSpecs,
     year,
@@ -236,10 +214,9 @@ export function routeYearContributions(
     useRealContributions,
     activeBaseYearContributions,
     target.employerWeight,
-    sizedBySpecs,
   );
-  const cappedAmounts = capped?.capped.map((c) => c.cappedAnnual) ?? [];
-  const { lateYearCut, specCuts } = basis.inYearMoney(capped?.capped ?? []);
+  const cappedAmounts = capped.capped.map((c) => c.cappedAnnual);
+  const { lateYearCut, specCuts } = basis.inYearMoney(capped.capped);
   // Year 0 from the paycheck sizes each spec on its own capped and configured money.
   const specs = contributionSpecs ?? [];
   const held = specs.map((s, i) =>
@@ -255,7 +232,7 @@ export function routeYearContributions(
     specs.map((s, i) =>
       useRealContributions
         ? asConfigured(s).baseAnnual
-        : capped!.capped[i]!.annual,
+        : capped.capped[i]!.annual,
     ),
     held,
   );
@@ -268,10 +245,9 @@ export function routeYearContributions(
     yearLimits,
     config,
     contributionSpecs,
-    sizedBySpecs ? capped : null,
+    capped,
     contribution,
     projectedSalary,
-    targetContribution,
     overLimit,
   );
   const fullYear = specs.map((s, i) =>

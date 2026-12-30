@@ -84,50 +84,26 @@ export function CostBasisEditor({
 
 export function FundingSources({
   directContribution,
-  overflow,
   ramp,
   canEdit,
   onRampChange,
 }: {
   directContribution: number;
-  overflow: number;
   ramp: number;
   canEdit: boolean;
   onRampChange: (value: number) => void;
 }) {
-  const total = directContribution + overflow; // the increase starts next year
-  const rows = [
-    {
-      label: "Direct contributions",
-      amount: directContribution,
-      help: "Employee + employer contributions to Portfolio-category accounts",
-    },
-    // Contributions over an account's cap go to a brokerage of their own kind; Retirement's
-    // reach a Portfolio account only when there's no retirement brokerage.
-    ...(overflow > 0
-      ? [
-          {
-            label: "Retirement overflow",
-            amount: overflow,
-            help: "Retirement saving that doesn't fit its accounts. It normally goes to a Retirement brokerage; it lands here because you have none.",
-          },
-        ]
-      : []),
-  ];
-
   return (
     <div className="space-y-2 text-sm">
-      {rows.map((r) => (
-        <div key={r.label} className="flex justify-between">
-          <span className="text-muted">
-            {r.label}
-            {r.help && <HelpTip text={r.help} />}
-          </span>
-          <span className="text-primary font-medium">
-            {formatCurrency(r.amount)}/yr
-          </span>
-        </div>
-      ))}
+      <div className="flex justify-between">
+        <span className="text-muted">
+          Direct contributions
+          <HelpTip text="Employee + employer contributions to Portfolio-category accounts" />
+        </span>
+        <span className="text-primary font-medium">
+          {formatCurrency(directContribution)}/yr
+        </span>
+      </div>
       <div className="flex items-center justify-between">
         <span className="text-muted">
           Annual increase
@@ -156,9 +132,12 @@ export function FundingSources({
           </span>
         )}
       </div>
+      {/* The increase starts next year. */}
       <div className="flex justify-between border-t pt-2 font-semibold">
         <span className="text-secondary">Total inflow</span>
-        <span className="text-primary">{formatCurrency(total)}/yr</span>
+        <span className="text-primary">
+          {formatCurrency(directContribution)}/yr
+        </span>
       </div>
     </div>
   );

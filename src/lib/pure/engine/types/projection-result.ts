@@ -119,18 +119,12 @@ export type ProjectionInput = {
 
   // --- IRS limits ---
   /** Inputs for the IRS-limit caps (contribution-caps.ts): each stored year's limits (grown at
-   *  limitGrowthRate), the people (ages, spouses, Medicare) and the household's limited accounts. */
+   *  limitGrowthRate) and the people (ages, spouses, Medicare). */
   irsLimitCaps: IrsLimitYears & {
     /** The household's filing status: married filers share a family HSA limit and can fund a
      *  spousal IRA. Required here even where the engine's own `filingStatus` is left out. */
     filingStatus: string;
     people: Omit<CapPerson, "wages" | "coveredMonths">[];
-    accounts: {
-      personId: number | null;
-      accountType: string;
-      hsaCoverageType: string | null;
-      account?: number | null; // a joint row's tracked account
-    }[];
   };
   limitGrowthRate: number; // how fast IRS limits grow a year (0.02 = 2%)
 
@@ -152,9 +146,7 @@ export type ProjectionInput = {
   profileSwitches?: ProfileSwitch[];
 
   // --- Real contribution amounts for base year ---
-  /** Actual per-category contributions from paycheck data. Used for year 0
-   *  instead of salary × rate, which can create artificial overflow when
-   *  the blended rate + waterfall doesn't match granular account elections. */
+  /** Actual per-category contributions from paycheck data, which year 0 reads. */
   baseYearContributions?: Record<AccountCategory, number>;
   /** Actual per-category employer match amounts for the base year. */
   baseYearEmployerMatch?: Record<AccountCategory, number>;
@@ -278,8 +270,6 @@ export type EngineAccumulationYear = YearRowBase & {
   totalTraditional: number;
   /** Scale factor applied by the contribution rate ceiling (1 = no cap, <1 = capped). null when no ceiling applied. */
   rateCeilingScale: number | null;
-  /** What overflowed to brokerage (beyond tax-advantaged space). */
-  overflowToBrokerage: number;
   /** Brokerage goal withdrawals processed this year (during accumulation). */
   brokerageGoalWithdrawals: BrokerageGoalDraw[];
   /** Set when pay and Social Security don't cover the year's spending: what came
@@ -304,7 +294,7 @@ export type EngineAccumulationYear = YearRowBase & {
   returnRate: number;
   /** The year's return as a rate a year, whatever part of year 0 is left (`returnRate` grows that part). */
   annualizedReturnRate: number;
-  /** Per-year warnings (cap hits, overflow, redistribution). */
+  /** Per-year warnings (limits reached, saving skipped). */
   warnings: ProjectionNote[];
 };
 
@@ -476,9 +466,6 @@ export type ProjectionResult = RunAccountFacts & {
   /** Retirement money before the first year runs (each row holds its year's end): what a plan that
    *  starts retired carries into its first year. */
   openingRetirementBalance: number;
-  /** The first year where overflow to brokerage occurs during accumulation. */
-  firstOverflowYear: number | null;
-  firstOverflowAmount: number | null;
   /** The first year retirement money runs out (retirementBalance < $1; null if it never does). A
    *  balance fact: unmet spending while money remains is a shortfall, not depletion. */
   retirementDepletionYear: number | null;

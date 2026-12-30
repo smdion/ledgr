@@ -70,11 +70,7 @@ export function pushAccumOverrideItems(
             ? "reset"
             : o.lumpSums?.length
               ? "lump_sum"
-              : o.contributionRate != null
-                ? "contribution_rate"
-                : o.routingMode
-                  ? "routing"
-                  : "contribution_rate",
+              : "contribution_rate",
         );
         setEditingOverride({
           phase: "pre",

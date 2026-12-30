@@ -7,8 +7,6 @@ exports[`engine snapshot parity > fixture 7: bracket filling routing mode 1`] = 
     "age": 90,
     "allAccountsBalance": 47708143.12,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -38,8 +36,6 @@ exports[`engine snapshot parity > fixture 8: life change overrides — salary an
     "age": 90,
     "allAccountsBalance": 35336202.07,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -69,8 +65,6 @@ exports[`engine snapshot parity > fixture 9: decumulation override with reset:tr
     "age": 90,
     "allAccountsBalance": 30442160.6,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -100,8 +94,6 @@ exports[`engine snapshot parity > fixture 10: bracket-filling withdrawal with ro
     "age": 90,
     "allAccountsBalance": 47708144.75,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -131,8 +123,6 @@ exports[`engine snapshot parity > fixture 11: waterfall withdrawal order — bro
     "age": 90,
     "allAccountsBalance": 48029930.83,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -169,8 +159,6 @@ exports[`engine snapshot parity > fixture 12: percentage withdrawal mode 1`] = `
     "age": 90,
     "allAccountsBalance": 31521233.56,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -213,8 +201,6 @@ exports[`engine snapshot parity > fixture 42: Multiple saving + withdrawal + lif
     "age": 90,
     "allAccountsBalance": 7972989.95,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -237,37 +223,6 @@ exports[`engine snapshot parity > fixture 42: Multiple saving + withdrawal + lif
 }
 `;
 
-exports[`engine snapshot parity > fixture 48: Override: taxTypeCaps 1`] = `
-{
-  "accountDepletions": [],
-  "finalYear": {
-    "age": 90,
-    "allAccountsBalance": 41623755.11,
-  },
-  "firstOverflowAmount": 6866.67,
-  "firstOverflowYear": 2025,
-  "retirementDepletionAge": null,
-  "retirementDepletionYear": null,
-  "retirementYear": {
-    "age": 65,
-    "allAccountsBalance": 9593846.1,
-    "projectedExpenses": 151024.87,
-    "totalWithdrawal": 193621.62,
-  },
-  "sustainableWithdrawal": 193621.62,
-  "totalYears": 56,
-  "warningCount": 0,
-  "year0": {
-    "allAccountsBalance": 255683.81,
-    "phase": "accumulation",
-    "projectedSalary": 200000,
-    "slotCount": 5,
-    "totalEmployee": 41666.67,
-    "totalEmployer": 5000,
-  },
-}
-`;
-
 exports[`engine snapshot parity > fixture 49: Override: reset: true followed by new override in later year 1`] = `
 {
   "accountDepletions": [],
@@ -275,8 +230,6 @@ exports[`engine snapshot parity > fixture 49: Override: reset: true followed by 
     "age": 90,
     "allAccountsBalance": 23870136.06,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -319,8 +272,6 @@ exports[`engine snapshot parity > fixture 51: Zero-balance account category with
     "age": 90,
     "allAccountsBalance": 108763.61,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -367,8 +318,6 @@ exports[`engine snapshot parity > fixture 58: Convergence loop with withdrawalAc
     "age": 90,
     "allAccountsBalance": 1474012.66,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {

@@ -22,7 +22,6 @@ function isShown(
 const OPTIONAL_FIELDS = [
   "costBasis",
   "intentionalContribution",
-  "overflowContribution",
   "rampContribution",
 ] as const;
 

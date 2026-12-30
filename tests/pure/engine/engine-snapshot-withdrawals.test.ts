@@ -292,28 +292,6 @@ describe("engine snapshot parity", () => {
     expect(metrics).toMatchSnapshot();
   });
 
-  it("fixture 48: Override: taxTypeCaps", () => {
-    const input = makeInput({
-      currentAge: 35,
-      retirementYear: AS_OF.getFullYear() + 30,
-      projectionEndYear: AS_OF.getFullYear() + 55,
-      currentSalary: 200000,
-      contributionSpecs: [], // the rate routes the saving, which the caps cut
-      accumulationOverrides: [
-        {
-          year: 2028,
-          taxTypeCaps: { roth: 20000 },
-          notes: "Cap Roth across accounts",
-        },
-      ],
-    });
-    const result = calculateProjection(input);
-    const metrics = extractMetrics(result);
-    expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(41623755.11);
-    expect(metrics).toMatchSnapshot();
-  });
-
   it("fixture 49: Override: reset: true followed by new override in later year", () => {
     const input = makeInput({
       currentAge: 35,

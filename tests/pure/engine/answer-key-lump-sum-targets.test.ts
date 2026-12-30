@@ -227,7 +227,6 @@ describe("answer key: a lump sum's account part through the engine", () => {
         baseYearContributions: zero,
         baseYearEmployerMatch: zero,
         employerMatchRateByCategory: zero,
-        accountSplits: zero,
         taxSplits: {},
       },
     });
@@ -575,7 +574,6 @@ describe("answer key: a saved lump sum's account by id (LS1)", () => {
         baseYearContributions: zero,
         baseYearEmployerMatch: zero,
         employerMatchRateByCategory: zero,
-        accountSplits: zero,
         taxSplits: {},
       },
     });

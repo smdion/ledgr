@@ -14,8 +14,6 @@ exports[`engine snapshot parity > fixture 21: SS torpedo — MFJ filing status 1
     "age": 90,
     "allAccountsBalance": 2186630.81,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -31,7 +29,7 @@ exports[`engine snapshot parity > fixture 21: SS torpedo — MFJ filing status 1
     "allAccountsBalance": 856981.61,
     "phase": "accumulation",
     "projectedSalary": 0,
-    "slotCount": 5,
+    "slotCount": 0,
     "totalEmployee": 0,
     "totalEmployer": 0,
   },
@@ -82,8 +80,6 @@ exports[`engine snapshot parity > fixture 22: SS torpedo — Single filing statu
     "age": 90,
     "allAccountsBalance": 0,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": 86,
   "retirementDepletionYear": 2051,
   "retirementYear": {
@@ -99,7 +95,7 @@ exports[`engine snapshot parity > fixture 22: SS torpedo — Single filing statu
     "allAccountsBalance": 550161.03,
     "phase": "accumulation",
     "projectedSalary": 0,
-    "slotCount": 5,
+    "slotCount": 0,
     "totalEmployee": 0,
     "totalEmployer": 0,
   },
@@ -120,8 +116,6 @@ exports[`engine snapshot parity > fixture 23: SS income = 0 (no Social Security)
     "age": 90,
     "allAccountsBalance": 26471238.59,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -151,8 +145,6 @@ exports[`engine snapshot parity > fixture 24: no filing status — taxable Socia
     "age": 90,
     "allAccountsBalance": 33440107.52,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -182,8 +174,6 @@ exports[`engine snapshot parity > fixture 25: LTCG 0% zone — low income retire
     "age": 90,
     "allAccountsBalance": 1774210.95,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -236,8 +226,6 @@ exports[`engine snapshot parity > fixture 26: LTCG 15%/20% zone — higher incom
     "age": 90,
     "allAccountsBalance": 756499.21,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -272,8 +260,6 @@ exports[`engine snapshot parity > fixture 27: Roth conversion enabled via filing
     "age": 90,
     "allAccountsBalance": 4309303.72,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -310,8 +296,6 @@ exports[`engine snapshot parity > fixture 28: MFJ at 63, a 22% Roth conversion t
     "age": 90,
     "allAccountsBalance": 1430363.54,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -378,8 +362,6 @@ exports[`engine snapshot parity > fixture 29: Roth conversion + ACA subsidy wind
     "age": 90,
     "allAccountsBalance": 0,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": 78,
   "retirementDepletionYear": 2053,
   "retirementYear": {
@@ -446,8 +428,6 @@ exports[`engine snapshot parity > fixture 30: Roth conversion skipped — zero b
     "age": 90,
     "allAccountsBalance": 0,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": 86,
   "retirementDepletionYear": 2051,
   "retirementYear": {
@@ -484,8 +464,6 @@ exports[`engine snapshot parity > fixture 41: rothConversionTarget override via 
     "age": 90,
     "allAccountsBalance": 2264293.35,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -526,8 +504,6 @@ exports[`engine snapshot parity > fixture 54: IRMAA awareness enabled, income ne
     "age": 90,
     "allAccountsBalance": 2342574.94,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -568,8 +544,6 @@ exports[`engine snapshot parity > fixture 55: IRMAA awareness disabled, income n
     "age": 90,
     "allAccountsBalance": 2334153.8,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {

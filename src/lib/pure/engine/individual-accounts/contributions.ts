@@ -1,4 +1,4 @@
-/** A working year's contributions, employer match, overflow and ramp,
+/** A working year's contributions, employer match and ramp,
  *  spread from the year's slots to the individual accounts. */
 import type { ContributionSpec } from "../types/contribution-spec";
 import type { AccumulationSlot } from "../types/routing";
@@ -25,7 +25,6 @@ import {
   unclaimedRest,
   unclaimedSlot,
 } from "./own-part-credits";
-import { creditOverflow } from "./overflow-credits";
 import { heldThisPart, setsItsDollars } from "../contribution-projection";
 
 interface DistributeContributionsInput {
@@ -45,8 +44,6 @@ interface DistributeContributionsInput {
   specCuts: readonly number[];
   proRate: number;
   useRealContributions: boolean;
-  /** What a rate sent to brokerage past the IRS limits: part of the overflow target's slot. */
-  overflow: number;
   rampAmount: number;
 }
 
@@ -54,13 +51,12 @@ interface DistributeContributionsResult {
   indContributions: Map<string, number>;
   indMatch: Map<string, number>;
   indIntentional: Map<string, number>;
-  indOverflow: Map<string, number>;
   indRamp: Map<string, number>;
 }
 
 /**
  * Distribute slot-level contributions to individual accounts using spec weights.
- * Also handles employer match, overflow, intentional tracking, and ramp distribution.
+ * Also handles employer match, intentional tracking, and ramp distribution.
  * Mutates `indBalance` in place.
  */
 export function distributeContributions(
@@ -87,7 +83,6 @@ export function distributeContributions(
   const indContributions = new Map<string, number>();
   const indMatch = new Map<string, number>();
   const indIntentional = new Map<string, number>();
-  const indOverflow = new Map<string, number>();
   const indRamp = new Map<string, number>();
 
   // --- Step 1: Each spec's capped money for the year (capSpecs), less year 0's cut ---
@@ -189,15 +184,7 @@ export function distributeContributions(
             indContributions,
           );
       }
-    } else {
-      // The overflow target's slot also carries the overflow Step 4 routes: the specs take the rest.
-      distributeSpecs(
-        catSpecs,
-        isOverflowTarget(slot.category)
-          ? roundToCents(slot.employeeContrib - input.overflow)
-          : slot.employeeContrib,
-      );
-    }
+    } else distributeSpecs(catSpecs, slot.employeeContrib);
   }
 
   // --- Step 3: Each spec's employer match to its own account, on the pre-tax side ---
@@ -225,10 +212,7 @@ export function distributeContributions(
     unclaimedMoney(input, slot.category, taxType, unclaimed, indMatch);
   }
 
-  // --- Step 4: Distribute overflow to brokerage accounts by allocationPriority ---
-  creditOverflow(input, indContributions, indOverflow);
-
-  // --- Step 5: Track intentional contributions for source breakdown ---
+  // --- Step 4: Track intentional contributions for source breakdown ---
   for (const spec of contributionSpecs) {
     if (!isOverflowTarget(spec.category)) continue;
     const sk = specKeyOf(spec);
@@ -237,7 +221,7 @@ export function distributeContributions(
     creditSpecParts(input, accountName, specRaw.get(sk)!, [indIntentional]);
   }
 
-  // --- Step 6: Distribute ramp to brokerage accounts ---
+  // --- Step 5: Distribute ramp to brokerage accounts ---
   if (rampAmount > 0) {
     // The ramp is Portfolio saving: the Portfolio brokerages, then those with specs of their own.
     const group = rampBrokerages(indAccounts);
@@ -257,5 +241,5 @@ export function distributeContributions(
     ]);
   }
 
-  return { indContributions, indMatch, indIntentional, indOverflow, indRamp };
+  return { indContributions, indMatch, indIntentional, indRamp };
 }

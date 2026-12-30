@@ -257,37 +257,20 @@ export function OverridesPanel({
       case "routing":
         return (
           <RoutingForm
-            isPostRetirement={isPostRetirement}
             onSubmit={(mode, notes) => {
-              if (isPostRetirement) {
-                const o: DecumOverride = {
-                  year,
-                  withdrawalRoutingMode: mode as "waterfall" | "percentage",
-                  ...(notes ? { notes } : {}),
-                };
-                state.setDecumOverrides((prev) =>
-                  [
-                    ...prev.filter(
-                      (x) => x.year !== year || x.withdrawalRoutingMode == null,
-                    ),
-                    o,
-                  ].sort((a, b) => a.year - b.year),
-                );
-              } else {
-                const o: AccumOverride = {
-                  year,
-                  routingMode: mode as "waterfall" | "percentage",
-                  ...(notes ? { notes } : {}),
-                };
-                state.setAccumOverrides((prev) =>
-                  [
-                    ...prev.filter(
-                      (x) => x.year !== year || x.routingMode == null,
-                    ),
-                    o,
-                  ].sort((a, b) => a.year - b.year),
-                );
-              }
+              const o: DecumOverride = {
+                year,
+                withdrawalRoutingMode: mode as "waterfall" | "percentage",
+                ...(notes ? { notes } : {}),
+              };
+              state.setDecumOverrides((prev) =>
+                [
+                  ...prev.filter(
+                    (x) => x.year !== year || x.withdrawalRoutingMode == null,
+                  ),
+                  o,
+                ].sort((a, b) => a.year - b.year),
+              );
               resetWizard();
             }}
           />

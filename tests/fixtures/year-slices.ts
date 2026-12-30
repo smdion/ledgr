@@ -32,7 +32,6 @@ export function sliceTotalsOfRows(
     for (const field of [
       "costBasis",
       "intentionalContribution",
-      "overflowContribution",
       "rampContribution",
     ] as const) {
       const value = row[field];

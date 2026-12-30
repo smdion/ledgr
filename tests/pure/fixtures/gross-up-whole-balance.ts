@@ -20,7 +20,6 @@ import { engineInput, type FixtureInput } from "./engine-input";
 
 const CAPTURED: Omit<FixtureInput, "asOfDate"> = {
   accumulationDefaults: makeAccumulationDefaults({
-    accountOrder: ["401k", "403b", "ira", "hsa", "brokerage"],
     accountSplits: {
       "401k": 0,
       "403b": 0,
@@ -101,7 +100,6 @@ const CAPTURED: Omit<FixtureInput, "asOfDate"> = {
       },
     ],
     filingStatus: "Single",
-    accounts: [],
   },
   limitGrowthRate: 0.02,
   employerMatchRateByCategory: {

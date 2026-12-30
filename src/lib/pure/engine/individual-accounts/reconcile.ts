@@ -34,7 +34,6 @@ export function buildIndividualYearBalances(
     growth?: Map<string, number>;
     withdrawal?: Map<string, number>;
     intentional?: Map<string, number>;
-    overflow?: Map<string, number>;
     ramp?: Map<string, number>;
     basis?: Map<string, RothBasisState>;
     draws?: Map<string, BasisDraw>;
@@ -123,7 +122,6 @@ export function buildIndividualYearBalances(
       ...(isOverflow && maps.intentional
         ? {
             intentionalContribution: maps.intentional.get(k) ?? 0,
-            overflowContribution: maps.overflow?.get(k) ?? 0,
             rampContribution: maps.ramp?.get(k) ?? 0,
           }
         : {}),

@@ -234,29 +234,6 @@ describe("engine invariants", () => {
         });
       });
 
-      it("without contribution specs, brokerage contributions keep their basis", () => {
-        const base = savingInput();
-        noBasisDrift({
-          ...base,
-          contributionSpecs: undefined,
-          individualAccounts: base.individualAccounts.map((ia) =>
-            ia.category === "brokerage"
-              ? { ...ia, startingBasis: ia.startingBalance }
-              : ia,
-          ),
-          accumulationDefaults: {
-            ...base.accumulationDefaults,
-            accountSplits: {
-              "401k": 0.5,
-              "403b": 0,
-              hsa: 0,
-              ira: 0,
-              brokerage: 0.5,
-            },
-          },
-        });
-      });
-
       it("a goal's draw never touches Retirement basis", () => {
         const base = savingInput();
         const year = base.asOfDate.getFullYear() + 2;

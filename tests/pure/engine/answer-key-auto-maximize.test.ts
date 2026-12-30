@@ -73,7 +73,6 @@ const CAPS: ProjectionInput["irsLimitCaps"] = {
   ],
   held: [],
   people: [{ id: 1, birthYear: 1948 }],
-  accounts: [{ personId: 1, accountType: "ira", hsaCoverageType: null }],
 };
 
 function years(
@@ -237,10 +236,6 @@ describe("answer key: an Auto Maximize row takes its room each year (N47; owner 
             ...e,
             limits: { ...e.limits, ...k401Limits },
           })),
-          accounts: [
-            ...CAPS.accounts,
-            { personId: 1, accountType: "401k", hsaCoverageType: null },
-          ],
         },
       },
       [ann401k, annIra],

@@ -39,7 +39,6 @@ const slot = (
   rothContrib: 0,
   traditionalContrib: 0,
   remainingSpace: 0,
-  cappedByTaxType: false,
   ...money,
 });
 
@@ -47,7 +46,6 @@ const slot = (
 function land(
   parts: IndividualAccountInput[],
   slots: AccumulationSlot[],
-  overflow = 0,
 ): Record<string, number> {
   const indKey = makeIndKey();
   const indBalance = new Map(parts.map((p) => [indKey(p), p.startingBalance]));
@@ -60,7 +58,6 @@ function land(
     indKey,
     indBalance,
     indParentCat,
-    overflow,
   };
   for (const s of slots) unclaimedSlot(ledger, s, contributions);
   return Object.fromEntries(
@@ -74,8 +71,7 @@ function land(
 describe("answer key: a slot's money no spec claims", () => {
   it("eng/US-1 [ENG-19] splits by balance over the Retirement accounts of its kind, never a Portfolio one", () => {
     // Ann's 401(k) 300,000 and Bo's 100,000, Traditional: 8,000 pre-tax
-    // lands 6,000 / 2,000. A 4,000 brokerage slot with 1,000 of it the
-    // year's IRS overflow (routed apart): 3,000 to the Retirement
+    // lands 6,000 / 2,000. A 3,000 brokerage slot: 3,000 to the Retirement
     // brokerage (50,000), none to the Portfolio one (200,000).
     cents(
       land(
@@ -94,9 +90,8 @@ describe("answer key: a slot's money no spec claims", () => {
         ],
         [
           slot("401k", { employeeContrib: 8_000, traditionalContrib: 8_000 }),
-          slot("brokerage", { employeeContrib: 4_000 }),
+          slot("brokerage", { employeeContrib: 3_000 }),
         ],
-        1_000,
       ),
       {
         "Ann 401k preTax": 6_000,

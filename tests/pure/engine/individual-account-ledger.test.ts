@@ -205,7 +205,7 @@ describe("buildIndividualYearBalances", () => {
     expect(result[0]!.parentCategory).toBe("Retirement");
   });
 
-  it("includes overflow/intentional/ramp for brokerage accounts", () => {
+  it("includes intentional/ramp for brokerage accounts", () => {
     const accounts: IndividualAccountInput[] = [
       makeIndividualAccount({
         name: "Brokerage",
@@ -225,18 +225,16 @@ describe("buildIndividualYearBalances", () => {
       {
         contribs: new Map([[k, 8000]]),
         intentional: new Map([[k, 5000]]),
-        overflow: new Map([[k, 2000]]),
         ramp: new Map([[k, 1000]]),
         growth: new Map([[k, 3000]]),
       },
     );
 
     expect(result[0]!.intentionalContribution).toBe(5000);
-    expect(result[0]!.overflowContribution).toBe(2000);
     expect(result[0]!.rampContribution).toBe(1000);
   });
 
-  it("does NOT include overflow fields for non-brokerage accounts", () => {
+  it("does NOT include brokerage fields for non-brokerage accounts", () => {
     const accounts: IndividualAccountInput[] = [
       makeIndividualAccount({
         name: "401k",
@@ -257,7 +255,6 @@ describe("buildIndividualYearBalances", () => {
     );
 
     expect(result[0]!).not.toHaveProperty("intentionalContribution");
-    expect(result[0]!).not.toHaveProperty("overflowContribution");
     expect(result[0]!).not.toHaveProperty("rampContribution");
   });
 

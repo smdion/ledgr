@@ -201,7 +201,6 @@ the lenient readers and converters. Each item leaves this list in the change tha
 - **Store what was typed.** Performance keeps about 36 saved copies and totals. Home value is stored on a loan.
 - **Every profile is its own world.** Lump sums, routing and salary changes by year are still household-wide.
 - **The Projection.** One-person and two-person households use different input fields.
-- **Levers.** The working-year routing change is still on screen.
 - **Security.** Demo copies that an older version made inside a household's PostgreSQL database stay there, unread,
   until a migration or the bridge removes them. So do the group names older versions saved for each permission. A
   demo-only server on SQLite serves the one database it is given.

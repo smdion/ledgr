@@ -7,11 +7,7 @@ import {
   getRothFraction as configGetRothFraction,
 } from "../../../config/account-types";
 import type { resolveAccumulationConfig } from "../override-resolution";
-import {
-  routeWaterfall,
-  routePercentage,
-  remainingRoom,
-} from "../contribution-routing";
+import { remainingRoom } from "../contribution-routing";
 import {
   routeFromSpecs,
   capSpecs,
@@ -20,7 +16,6 @@ import {
   yearCapContext,
   type YearCapRun,
 } from "../spec-routing";
-import { accountGroupLimits } from "@/lib/pure/contributions/contribution-caps";
 import type { ContributionState } from "@/lib/pure/contributions/contribution-state";
 import { applyRateCeiling, portfolioPart } from "./rate-ceiling";
 import type {
@@ -45,13 +40,10 @@ export function yearContributionLimits(
   >["useRealContributions"],
   activeBaseYearContributions: ProjectionLoopState["activeBaseYearContributions"],
   employerWeight: ReturnType<typeof yearContributionTarget>["employerWeight"],
-  sizedBySpecs: boolean,
 ) {
   // IRS limits: the year's own stored limits, grown at the limit growth rate;
-  // the specs are capped per person (ages at Dec 31 of this year), and every
-  // path sizes its slot limits from the household's group limits, once each.
-  const { irsLimitCaps } = input;
-  const hasSpecs = !!contributionSpecs && contributionSpecs.length > 0;
+  // the specs are capped per person (ages at Dec 31 of this year), and the
+  // slot limits come from the household's group limits, once each.
   const capRun: YearCapRun = {
     amounts: {
       projectedSalary,
@@ -61,36 +53,28 @@ export function yearContributionLimits(
     },
     year: {
       ctx: yearCapContext(input, year),
-      people: irsLimitCaps.people,
+      people: input.irsLimitCaps.people,
       employerMatch: yearEmployerMatch,
       employerWeight,
       wagesByPerson,
     },
   };
-  const capped = hasSpecs
-    ? capSpecs(contributionSpecs!, capRun.amounts, capRun.year)
-    : null;
-  // A rate's saving is routed to any account type, so its limits are every account's.
-  const groupLimits =
-    capped && sizedBySpecs
-      ? capped.groupLimits
-      : accountGroupLimits(irsLimitCaps.accounts, {
-          ...capRun.year.ctx,
-          people: irsLimitCaps.people.map((p) => ({ ...p, wages: null })),
-        });
+  const specs = contributionSpecs ?? [];
+  const capped = capSpecs(specs, capRun.amounts, capRun.year);
   const cappedByCategory = buildCategoryRecord(() => 0);
-  contributionSpecs?.forEach((spec, i) => {
-    cappedByCategory[spec.category] += capped!.capped[i]!.cappedAnnual;
+  specs.forEach((spec, i) => {
+    cappedByCategory[spec.category] += capped.capped[i]!.cappedAnnual;
   });
   const yearLimits = slotLimits(
-    groupLimits,
+    capped.groupLimits,
     useRealContributions ? activeBaseYearContributions! : cappedByCategory,
   );
 
   return { capped, yearLimits, capRun };
 }
 
-/** The year's contribution slots, routed by the path that sizes them. */
+/** The year's contribution slots: year 0's from the paycheck, any other's from its specs (with
+ *  none, only employer money). */
 export function routeYearSlots(
   useRealContributions: ReturnType<
     typeof partYearBasis
@@ -102,19 +86,18 @@ export function routeYearSlots(
   yearLimits: ReturnType<typeof slotLimits>,
   config: ReturnType<typeof resolveAccumulationConfig>,
   contributionSpecs: ProjectionLoopState["contributionSpecs"],
-  capped: ReturnType<typeof yearContributionLimits>["capped"], // null: the rate sizes the saving (specsSizeSaving)
+  capped: ReturnType<typeof yearContributionLimits>["capped"],
   contribution: ContributionState,
   projectedSalary: number,
-  targetContribution: number,
   overLimit: readonly number[], // what the limits took off each spec in the part (partOverLimit)
 ) {
+  const specs = contributionSpecs ?? [];
+  const routeWarnings = overLimitNotes(specs, overLimit);
   let slots: AccumulationSlot[];
-  let routeWarnings: ReturnType<typeof routeWaterfall>["warnings"] = [];
   let rateCeilingScale: number | null = null; // set when rate ceiling scales down contributions
 
   if (useRealContributions) {
     // Slots from per-account annual projections, pro-rated for year 0.
-    routeWarnings = overLimitNotes(contributionSpecs ?? [], overLimit);
     slots = getAllCategories()
       .filter(
         (cat) =>
@@ -141,18 +124,11 @@ export function routeYearSlots(
           rothContrib,
           traditionalContrib: roundToCents(employeeContrib - rothContrib),
           remainingSpace: remainingRoom(limits, employeeContrib),
-          cappedByTaxType: false,
         };
       });
-  } else if (contributionSpecs && capped) {
+  } else {
     // Per-account routing from DB specs, capped per person above.
-    slots = routeFromSpecs(
-      contributionSpecs,
-      capped,
-      yearLimits,
-      yearEmployerMatch,
-    );
-    routeWarnings = overLimitNotes(contributionSpecs, overLimit);
+    slots = routeFromSpecs(specs, capped, yearLimits, yearEmployerMatch);
 
     // Pro-rate a part year's spec-based employee money (routeFromSpecs computes full-year amounts).
     // Year 0 opened by January 15 has all its months, and a row can still hold less: checks
@@ -181,23 +157,6 @@ export function routeYearSlots(
       config,
       proRate,
     );
-  } else {
-    const routed =
-      config.routingMode === "waterfall"
-        ? routeWaterfall(
-            targetContribution,
-            config,
-            yearLimits,
-            yearEmployerMatch,
-          )
-        : routePercentage(
-            targetContribution,
-            config,
-            yearLimits,
-            yearEmployerMatch,
-          );
-    slots = routed.slots;
-    routeWarnings = routed.warnings;
   }
 
   return { slots, routeWarnings, rateCeilingScale };

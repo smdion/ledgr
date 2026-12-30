@@ -39,14 +39,12 @@ export function brokerageFigures(
   );
   const budgetLinks = brokerageData?.budgetLinks ?? [];
 
-  const firstYear = brokerageResult.projectionByYear[0];
   const deflate = viewDeflator(dollarMode, data.settings);
 
   const totalDirectContribution = sumBy(
     portfolioAccounts,
     (at) => at.totalContrib,
   );
-  const totalOverflow = firstYear?.overflow ?? 0;
   // The annual increase as set (year 0 saves none of it).
   const brokerageRamp = data.settings.brokerageContributionIncrease;
 
@@ -64,7 +62,6 @@ export function brokerageFigures(
     budgetLinks,
     deflate,
     totalDirectContribution,
-    totalOverflow,
     brokerageRamp,
     activeProfileName,
     hasContextOverrides,

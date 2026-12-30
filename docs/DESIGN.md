@@ -176,7 +176,7 @@ A typed salary crosses many files and changes shape many times before it reaches
 
 - **The payload builder.** `buildEnginePayload` does three jobs in one function: it picks the profile, builds the engine's input, and builds extra fields the pages read. Nothing separates the engine's fields from the page's until near the end.
 - **One-person and two-person fields.** `ProjectionInput` (`engine/types/projection-result.ts`) has dozens of fields, most optional. With one earner it uses `salaryPersonId`; with two, `salaryByPerson`. With one person it uses `socialSecurityAnnual` and `ssStartAge`; with two, `socialSecurityEntries`. A couple with one earner uses one of each. A person's age has several copies. The engine branches on `hasPerPersonSalary` in many files.
-- **Three contribution paths.** One `if` in `contribution-slots.ts` picks. The first year reads the paycheck's totals. Later years read the specs. A household with no contribution rows gets a savings-rate split (`contribution-routing.ts`).
+- **Two contribution paths.** One `if` in `contribution-slots.ts` picks. The first year reads the paycheck's totals. Later years read the specs, so a household with none entered saves nothing: a Retirement Contribution Cap only holds saving down.
 - **Limits applied in three places.** On the pages (`capForRequest`), in the payload for each later year that differs (`profileYearSteps`), and in the engine every year (`capSpecs`). The rule itself is shared.
 - **Long argument lists in the working year.** Its stages pass many positional arguments. The retirement year's stages pass one named object, which is easier to follow.
 - **Many words for a part year.** "Year 0", "part year", "split year", "work months", "pro rate" and "first-year fraction" name parts of one idea.
@@ -348,7 +348,7 @@ The active Salary, Contribution and Retirement profile ids are app settings (`sr
 - a salary change or a switch of Contribution Profile;
 - the Retirement budget;
 - the Roth conversion bracket;
-- account routing.
+- account routing, for withdrawals.
 
 They are stored in three tables: `projection_overrides`, `retirement_salary_overrides` and `retirement_budget_changes`. In the engine, `override-resolution.ts` turns contribution and withdrawal changes into a year's settings. Salary, Contribution Profile and Retirement budget changes are read in `projection-year-handlers/context.ts`, and lump sums in `lump-sum-targets.ts`.
 
@@ -496,7 +496,7 @@ Some rules come from no law. Ledgr chose them. This part states each one as the 
 - Every account is Retirement money or Portfolio money. A row with no parent category counts as Retirement money (`isRetirementMoney`).
 - Retirement answers read `retirementBalance` only (`scopedBalances`, `engine/balance-utils.ts`). That covers the spending strategies, depletion, the verdict, the Simulation, Coast FIRE and the nest egg.
 - `allAccountsBalance` is for net-worth views only: the FI milestones and Money Guy's checkpoints by age. A lint rule holds the list of readers, and `tests/pure/retirement/retirement-scope-invariance.test.ts` proves it.
-- Money never crosses categories. What a saving rate sends past the IRS limits and reinvested required withdrawals go to Retirement brokerage parts. The brokerage ramp and Portfolio lump sums go to Portfolio parts.
+- Money never crosses categories. Reinvested required withdrawals go to Retirement brokerage parts. The brokerage ramp and Portfolio lump sums go to Portfolio parts.
 - Brokerage goals and planned withdrawals draw only from Portfolio brokerage accounts.
 - Traditional money is always Retirement money, so a required withdrawal never touches Portfolio money. It is paid from its owner's own accounts and never spills to a spouse (`enforceOwnerRmds`).
 - A working year's draw covers spending only. Saving paid from the bank (an IRA, a brokerage account) and all Portfolio saving come from the pay left after spending. When that doesn't cover them, each is cut by the same share, and what is skipped gets a warning (`gap-year-saving.ts`). Retirement saving taken from the paycheck goes on.
@@ -574,7 +574,7 @@ Each of these settles one figure that could reasonably have gone another way.
 - A budget line linked to a loan holds the loan's principal and interest flat in dollars, and drops it the year after payoff. The rest of the line, such as taxes and insurance, grows with the budget and stays. A budget typed as an amount has no lines, so all of it grows (`expense-endings.ts`).
 - Guardrails' capital-preservation cut stops in the Projection's final 15 years. It counts back from the Projection's last year, not from anyone's age (`guyton-klinger.ts`).
 - With pay and no contributions entered, a household saves nothing. The 25% default is used only when there are contributions and no pay is known (`profileSwitchFrom`).
-- When a changed contribution rate has no contribution to follow, its money goes to Retirement accounts of that kind, by balance. With $0 in them, it follows each person's other part of the same account, then goes in equal shares (`partShares`).
+- When the first year's money or an employer match has no contribution to follow, it goes to Retirement accounts of that kind, by balance. With $0 in them, it follows each person's other part of the same account, then goes in equal shares (`partShares`).
 - A contribution that runs into a retirement year stops at its limit, as in a working year. It is reported and never added to a balance (`decumulation-spec-contributions.ts`).
 - Spending stability compares what a year delivered with its Retirement budget, never with the balance left (`stability-reading.ts`).
 - A goal's sale is taxed on the year's own return, standard deduction included (`yearGainsTax`).
@@ -689,7 +689,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 **Levers**
 
-- Removed from the Projection: the working-year routing change.
 - The Simulation's headline and the strategy comparison share one run.
 - Changes by year belong to the profile.
 - A Milestones card shows Money Guy's five levels of wealth. The tests Money Guy does not publish are named on the card as Ledgr's own.

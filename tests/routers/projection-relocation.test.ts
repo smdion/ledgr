@@ -1577,7 +1577,7 @@ describe("projection.relocation — move-year handoff", () => {
     }
   });
 
-  it("a different relocation contribution profile carries its routing from the move year", async () => {
+  it("a different relocation contribution profile carries its tax splits from the move year", async () => {
     const spy = vi.spyOn(engine, "calculateProjection");
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
@@ -1605,14 +1605,14 @@ describe("projection.relocation — move-year handoff", () => {
       expect(blended).toBeDefined();
       expect(
         blended!.accumulationOverrides.find((o) => o.year === moveYear),
-      ).toMatchObject({ routingMode: expect.any(String) });
+      ).toMatchObject({ taxSplits: expect.any(Object) });
     } finally {
       spy.mockRestore();
       cleanup();
     }
   });
 
-  it("naming the active Contribution Profile is the same profile as naming none: no routing at the move year", async () => {
+  it("naming the active Contribution Profile is the same profile as naming none: no tax splits at the move year", async () => {
     const spy = vi.spyOn(engine, "calculateProjection");
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {

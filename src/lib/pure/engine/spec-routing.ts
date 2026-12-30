@@ -198,7 +198,6 @@ export function routeFromSpecs(
         { category: cat, irsLimit, employerMatch: match },
         emp,
       ),
-      cappedByTaxType: false,
       portfolioContrib: roundToCents(portfolio[cat]),
     });
   }

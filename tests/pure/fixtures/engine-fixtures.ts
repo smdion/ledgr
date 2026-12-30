@@ -14,7 +14,6 @@ import type {
   DecumulationSlot,
   ContributionSpec,
   ContributionSpecAccount,
-  AccumulationDefaults,
   DecumulationDefaults,
 } from "@/lib/pure/engine/types";
 import type { AccountCategory } from "@/lib/config/account-types";
@@ -23,7 +22,12 @@ import { buildCategoryRecord } from "@/lib/config/account-types";
 import { roundToCents } from "@/lib/utils/math";
 import { projectSpecAmount } from "@/lib/pure/engine/contribution-projection";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
-import { engineInput, withAccountId, type FixtureInput } from "./engine-input";
+import {
+  engineInput,
+  withAccountId,
+  type FixtureDefaults,
+  type FixtureInput,
+} from "./engine-input";
 import type { RateTableRow } from "@/lib/pure/tax/rate-tables";
 import { PUBLISHED_2025 } from "../../fixtures/irs-published/2025";
 
@@ -64,17 +68,7 @@ export function makeAccumulationConfig(
   return {
     contributionRate: 0.25,
     contributionRateSet: true,
-    routingMode: "waterfall",
-    accountOrder: ["401k", "403b", "hsa", "ira", "brokerage"],
-    accountSplits: {
-      "401k": 0.4,
-      "403b": 0,
-      hsa: 0.15,
-      ira: 0.15,
-      brokerage: 0.3,
-    },
     taxSplits: { "401k": 0.5, ira: 1.0 },
-    taxTypeCaps: { traditional: null, roth: null },
     ...overrides,
   };
 }
@@ -128,7 +122,6 @@ export function makeAccumulationSlot(
     rothContrib: 0,
     traditionalContrib: 0,
     remainingSpace: 23500,
-    cappedByTaxType: false,
     ...overrides,
   };
 }
@@ -216,12 +209,10 @@ export const MFJ_2025_SCHEDULE: RateTableRow[] =
 // ---------------------------------------------------------------------------
 
 export function makeAccumulationDefaults(
-  overrides: Partial<AccumulationDefaults> = {},
-): AccumulationDefaults {
+  overrides: Partial<FixtureDefaults> = {},
+): FixtureDefaults {
   return {
     contributionRate: 0.25,
-    routingMode: "waterfall",
-    accountOrder: ["401k", "403b", "hsa", "ira", "brokerage"],
     accountSplits: {
       "401k": 0.4,
       "403b": 0,

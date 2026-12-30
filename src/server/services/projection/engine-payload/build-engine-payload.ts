@@ -41,7 +41,6 @@ import {
   pickProfileSettingsRow,
 } from "@/lib/pure/household/retirement-profile";
 import type { AccountCategory } from "@/lib/config/account-types";
-import { getDefaultAccumulationOrder } from "@/lib/config/account-types";
 import { sumBy, safeDivide } from "@/lib/utils/math";
 import { buildSocialSecurityEntries } from "@/lib/pure/retirement/social-security-entries";
 import { buildDistributionTaxRates } from "@/lib/pure/tax/distribution-tax-rates";
@@ -63,7 +62,7 @@ import { plannedJobs, todaysJobs } from "@/lib/pure/household/profiles";
 import { payloadJobYears } from "./job-years";
 import { payByJob, planJobsOn, salariesByPerson } from "./pay";
 import { growthSettings } from "./growth-settings";
-import { simpleModeParts, splitsOf } from "./savings-defaults";
+import { simpleModeParts, taxSplitsOf } from "./savings-defaults";
 import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
 import type { Db } from "@/lib/db";
 import { type Reads, readsOf } from "@/server/data/request-scope";
@@ -269,7 +268,6 @@ export async function buildEnginePayload(
     irsLimitPeople,
     capHousehold,
     activeContribs,
-    irsLimitAccounts,
     irsGroupLimits,
     contribByCategory,
     employerMatchByCategory,
@@ -504,17 +502,12 @@ export async function buildEnginePayload(
     0,
   );
 
-  // Account splits derived from actual contribution amounts
   const noContribData = totalRealContrib <= 0;
-  const realSplits = splitsOf(contribByCategory);
 
   // Year 0's retirement rate is its age step's, a profile switch's rule.
   const derivedAccumulationDefaults = {
     contributionRate: ageStepAt(activeAgeSteps, currentYear).contributionRate,
-    routingMode: "waterfall" as const,
-    accountOrder: getDefaultAccumulationOrder(),
-    accountSplits: realSplits.accountSplits,
-    taxSplits: realSplits.taxSplits,
+    taxSplits: taxSplitsOf(contribByCategory),
   };
 
   const { simpleTaxMode } = simpleModeParts(
@@ -575,7 +568,6 @@ export async function buildEnginePayload(
       ...irsLimitYears,
       people: irsLimitPeople,
       filingStatus: filingStatus ?? "", // as loadCapHousehold: unknown, married rules off
-      accounts: irsLimitAccounts,
     },
     limitGrowthRate: rises.irsLimitGrowthRate,
     employerMatchRateByCategory: contributionData.employerMatchRateByCategory,

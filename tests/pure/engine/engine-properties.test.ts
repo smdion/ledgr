@@ -151,7 +151,6 @@ describe("two owners' accounts held in parts, Retirement and Portfolio", () => {
             const label = `${year.year} ${key}`;
             expect(part.contribution, label).toBe(0);
             expect(part.employerMatch, label).toBe(0);
-            expect(part.overflowContribution ?? 0, label).toBe(0);
             expect(part.rampContribution ?? 0, label).toBe(0);
             expect(part.draw?.withdrawal ?? 0, label).toBe(0);
           }

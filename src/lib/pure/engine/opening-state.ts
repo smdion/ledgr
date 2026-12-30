@@ -25,7 +25,6 @@ import {
   isPortfolioBrokerage,
   isRetirementBrokerage,
 } from "../accounts/brokerage-ramp";
-import { specsSizeSaving } from "./contribution-projection";
 import { specParts } from "./individual-accounts/spec-accounts";
 import type { IndividualAccountInput } from "../accounts/account-balances.types";
 import type { ProjectionInput } from "./types/projection-result";
@@ -204,36 +203,19 @@ const positive = (v: number | undefined) => v != null && v > 0;
 
 /**
  * Where money no spec claims can land, as Retirement money: each category a
- * stretch's specs, year 0's amounts or an employer match fill, in any stretch,
- * and each one routing fills when a stretch saves by its rate (specsSizeSaving).
+ * stretch's specs, year 0's amounts or an employer match fill, in any stretch.
  */
 function unclaimedSlices(flows: OpeningFlows): Slice[] {
   const opening = {
     contributionSpecs: flows.contributionSpecs ?? [],
-    contributionRate: flows.accumulationDefaults.contributionRate,
     baseYearContributions: flows.baseYearContributions,
     baseYearEmployerMatch: flows.baseYearEmployerMatch,
     employerMatchRateByCategory: flows.employerMatchRateByCategory,
   };
   const stretches = [opening, ...(flows.profileSwitches ?? [])];
-  const routings = [flows.accumulationDefaults, ...flows.accumulationOverrides];
-  const rated = flows.accumulationOverrides.some((o) =>
-    positive(o.contributionRate),
-  );
-  const routes = stretches.some(
-    (s) =>
-      !specsSizeSaving(s.contributionSpecs) &&
-      (rated ||
-        s.contributionRate > 0 ||
-        Object.values(s.baseYearContributions ?? {}).some((v) => v > 0)),
-  );
   const categories = getAllCategories().filter(
     (c) =>
       isOverflowTarget(c) ||
-      (routes &&
-        routings.some(
-          (r) => r.accountOrder?.includes(c) || positive(r.accountSplits?.[c]),
-        )) ||
       stretches.some(
         (s) =>
           positive(s.baseYearContributions?.[c]) ||

@@ -109,7 +109,7 @@ function run(
   };
 }
 
-/** A working year's saving by account type, its brokerage money and overflow. */
+/** A working year's saving by account type, and its brokerage money. */
 function saved(yearOf: ReturnType<typeof run>, year: number) {
   const row = yearOf(year);
   assert(row.phase === "accumulation", `${year} is a working year`);
@@ -123,7 +123,6 @@ function saved(yearOf: ReturnType<typeof run>, year: number) {
   return {
     sheltered: inTarget(false),
     invested: inTarget(true),
-    overflow: row.overflowToBrokerage,
   };
 }
 
@@ -144,7 +143,6 @@ describe("answer key: a contribution stops at its IRS limit, and the rest is pay
         cents(saved(yearOf, year), {
           sheltered: limit,
           invested: 0,
-          overflow: 0,
         });
     },
   );
@@ -158,7 +156,6 @@ describe("answer key: a contribution stops at its IRS limit, and the rest is pay
     cents(saved(yearOf, 2027), {
       sheltered: 23_500,
       invested: 0,
-      overflow: 0,
     });
   });
 });
@@ -194,7 +191,6 @@ describe("answer key: a part year's money over a limit", () => {
       cents(saved(yearOf, 2026), {
         sheltered: 3_500,
         invested: 0,
-        overflow: 0,
       });
       expect(noteTexts(yearOf(2026).warnings)).toEqual([
         "401K contributions over the IRS limit (joint) — they stop at the limit, so $16,500 isn't saved",
@@ -210,7 +206,7 @@ describe("answer key: a part year's money over a limit", () => {
         ...path,
         asOfDate: new Date("2026-10-01"),
       });
-      cents(saved(yearOf, 2026), { sheltered: 0, invested: 0, overflow: 0 });
+      cents(saved(yearOf, 2026), { sheltered: 0, invested: 0 });
     },
   );
 });
@@ -225,7 +221,6 @@ describe("answer key through the engine: the 60-63 catch-up", () => {
     const stops = (sheltered: number) => ({
       sheltered,
       invested: 0,
-      overflow: 0,
     });
     cents(saved(yearOf, 2026), stops(34_750));
     cents(saved(yearOf, 2029), stops(34_750));

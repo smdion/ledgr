@@ -454,7 +454,6 @@ export function useProjectionDerived(
       }
       for (const o of accumOverrides) milestones.add(o.year);
       for (const o of decumOverrides) milestones.add(o.year);
-      if (result?.firstOverflowYear) milestones.add(result.firstOverflowYear);
       const failureYear = result ? assessPlan(result).failureYear : null;
       if (failureYear) milestones.add(failureYear);
       // A link to one year shows that year too.

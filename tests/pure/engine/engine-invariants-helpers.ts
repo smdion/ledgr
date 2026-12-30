@@ -109,9 +109,3 @@ export const savingFixture = (): FixtureInput => ({
   individualAccounts: savingAccounts,
 });
 export const savingInput = () => engineInput(savingFixture());
-
-/** The same household with no contribution entered: it saves its 50% rate, $100,000 a year,
- *  and what the IRS limits don't hold overflows. */
-export const rateSized = <T extends FixtureInput | ProjectionInput>(
-  base: T,
-): T => ({ ...base, contributionSpecs: [], baseYearContributions: undefined });

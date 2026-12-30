@@ -78,7 +78,7 @@ export function ContributionMethodologySection({
         </button>
         {showModels && (
           <div className="grid grid-cols-1 gap-3 @4xl:grid-cols-2">
-            <ContributionsCard state={state} result={result} />
+            <ContributionsCard state={state} />
 
             {/* Methodology Links */}
             <div className="space-y-3">
@@ -170,13 +170,7 @@ export function ContributionMethodologySection({
 
 /** "How contributions are projected": each contribution spec, then each
  *  active account no contribution pays, both under the person filter. */
-function ContributionsCard({
-  state,
-  result,
-}: {
-  state: ProjectionState;
-  result: NonNullable<ProjectionState["result"]>;
-}) {
+function ContributionsCard({ state }: { state: ProjectionState }) {
   const {
     personFilter,
     isPersonFiltered,
@@ -184,7 +178,6 @@ function ContributionsCard({
     realDefaults,
     contribSpecs: specs,
     accountsWithoutContributions: accounts,
-    deflate,
   } = state;
   if (!specs?.length && !accounts?.length) return null;
   return (
@@ -270,18 +263,6 @@ function ContributionsCard({
         </tbody>
       </table>
       {realDefaults && renderMatchNote(realDefaults)}
-      {result.firstOverflowYear && (
-        <div
-          className={`mt-1.5 border-t border-blue-100 pt-1.5 font-medium ${STATUS_COLORS.amber.text}`}
-        >
-          Saving doesn&apos;t fit its own accounts from{" "}
-          {result.firstOverflowYear} —{" "}
-          {formatCurrency(
-            deflate(result.firstOverflowAmount ?? 0, result.firstOverflowYear),
-          )}
-          /yr overflows to brokerage
-        </div>
-      )}
     </div>
   );
 }

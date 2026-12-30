@@ -5,7 +5,10 @@ import type {
   IndividualAccountInput,
   TaxBuckets,
 } from "@/lib/pure/accounts/account-balances.types";
-import type { ProjectionInput } from "@/lib/pure/engine/types";
+import type {
+  AccumulationDefaults,
+  ProjectionInput,
+} from "@/lib/pure/engine/types";
 import { syntheticOpeningParts } from "@/lib/pure/engine/opening-parts";
 import { seedBrokerageBasis } from "@/lib/pure/engine/brokerage-basis";
 import { accountIdKeyOf, isHeldPart } from "@/lib/pure/accounts/account-part";
@@ -63,9 +66,18 @@ function fixtureAccountId(
   return 1_000_000 + hash;
 }
 
+/** The accumulation defaults as fixtures write them: `accountSplits` is how the rate's saving is
+ *  shared over the account types, for `withSavingSpecs`. The engine never sees it. */
+export type FixtureDefaults = AccumulationDefaults & {
+  accountSplits?: Partial<Record<AccountCategory, number>>;
+};
+
 /** An engine input as fixtures write it. */
-export type FixtureInput = Omit<ProjectionInput, "individualAccounts"> &
-  StartingMoney;
+export type FixtureInput = Omit<
+  ProjectionInput,
+  "individualAccounts" | "accumulationDefaults"
+> &
+  StartingMoney & { accumulationDefaults: FixtureDefaults };
 
 /** Whose the pay is when a fixture's one salary names no one. */
 const SOLE_EARNER = 1;
@@ -103,17 +115,22 @@ function withSavingSpecs<T extends object>(
   held: readonly IndividualAccountInput[] | null,
   syntheticParents: StartingMoney["syntheticParents"],
 ): T {
-  const input: Partial<ProjectionInput> = given;
-  const { accumulationDefaults, employerMatchRateByCategory } = input;
-  if (input.contributionSpecs || !accumulationDefaults?.contributionRate)
-    return given;
-  if (!input.currentSalary || !employerMatchRateByCategory) return given;
+  const input: Partial<FixtureInput> = given;
+  if (!input.accumulationDefaults) return given;
+  const { employerMatchRateByCategory } = input;
+  const { accountSplits, ...accumulationDefaults } = input.accumulationDefaults;
+  const rest = { ...given, accumulationDefaults };
+  if (input.contributionSpecs || !accumulationDefaults.contributionRate)
+    return rest;
+  if (!input.currentSalary || !employerMatchRateByCategory) return rest;
+  if (!accountSplits)
+    throw new Error("A fixture that saves by a rate names its accountSplits");
   return {
-    ...given,
+    ...rest,
     contributionSpecs: savingSpecs(
       {
         accumulationDefaults,
-        splits: accumulationDefaults.accountSplits,
+        splits: accountSplits,
         employerMatchRateByCategory,
         currentSalary: input.currentSalary,
         salaryByPerson: input.salaryByPerson,

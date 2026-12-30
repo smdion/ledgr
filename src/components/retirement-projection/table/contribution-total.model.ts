@@ -29,7 +29,7 @@ export function contributionShown(
 }
 
 /** The total's own-saving label naming no owner: "Employee" only when every part that saved this
- *  year (overflow included) is a payroll plan's, an employer side; else "Contributions". */
+ *  year is a payroll plan's, an employer side; else "Contributions". */
 export function ownTotalLabel(
   yearRow: EngineAccumulationYear,
   personFilter: ProjectionState["personFilter"],

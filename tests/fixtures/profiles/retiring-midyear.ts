@@ -45,7 +45,6 @@ export function makeRetiringMidyearInput(
       budgetContributionLines: 0,
       accumulationDefaults: makeAccumulationDefaults({
         contributionRate: 0.1,
-        accountOrder: ["401k"],
         accountSplits: { "401k": 1.0, "403b": 0, hsa: 0, ira: 0, brokerage: 0 },
         taxSplits: { "401k": 1.0 },
       }),

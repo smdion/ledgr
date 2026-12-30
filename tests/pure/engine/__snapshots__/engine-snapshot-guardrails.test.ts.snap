@@ -14,8 +14,6 @@ exports[`engine snapshot parity > fixture 32: Guyton-Klinger — upper guardrail
     "age": 95,
     "allAccountsBalance": 9866158.19,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -80,8 +78,6 @@ exports[`engine snapshot parity > fixture 33: Guyton-Klinger — lower guardrail
     "age": 95,
     "allAccountsBalance": 0,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": 85,
   "retirementDepletionYear": 2044,
   "retirementYear": {
@@ -146,8 +142,6 @@ exports[`engine snapshot parity > fixture 34: Guyton-Klinger — a 1% return bel
     "age": 90,
     "allAccountsBalance": 0,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": 90,
   "retirementDepletionYear": 2048,
   "retirementYear": {
@@ -212,8 +206,6 @@ exports[`engine snapshot parity > fixture 35: Guardrails with a typed budget yea
     "age": 90,
     "allAccountsBalance": 0,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": 88,
   "retirementDepletionYear": 2045,
   "retirementYear": {
@@ -241,8 +233,6 @@ exports[`engine snapshot parity > fixture 56: an RMD above Guardrails spending l
     "age": 95,
     "allAccountsBalance": 6136256.18,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -270,8 +260,6 @@ exports[`engine snapshot parity > fixture 57: an RMD above Guardrails spending l
     "age": 95,
     "allAccountsBalance": 2873482.09,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -299,8 +287,6 @@ exports[`engine snapshot parity > fixture 71: a Guyton-Klinger year 1 starts fro
     "age": 75,
     "allAccountsBalance": 4081175.59,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -316,7 +302,7 @@ exports[`engine snapshot parity > fixture 71: a Guyton-Klinger year 1 starts fro
     "allAccountsBalance": 2116003.96,
     "phase": "accumulation",
     "projectedSalary": 0,
-    "slotCount": 5,
+    "slotCount": 0,
     "totalEmployee": 0,
     "totalEmployer": 0,
   },

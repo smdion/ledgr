@@ -866,7 +866,6 @@ describe("a gap year's brokerage ramp", () => {
         baseYearContributions: zero,
         baseYearEmployerMatch: zero,
         employerMatchRateByCategory: zero,
-        accountSplits: zero,
         taxSplits: {},
       },
     };

@@ -128,7 +128,6 @@ function spread(
     specCuts: specs.map(() => 0),
     proRate: 1,
     useRealContributions: false,
-    overflow: 0,
     rampAmount: 0,
   });
   return parts.map((p) => indContributions.get(accountIdKeyOf(p)) ?? 0);

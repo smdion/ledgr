@@ -109,7 +109,6 @@ function input(
     ),
     proRate: 1,
     useRealContributions: false,
-    overflow: 0,
     rampAmount: 0,
     ...overrides,
   };
@@ -169,41 +168,6 @@ describe("a spread places its whole amount", () => {
       input(parts, { rampAmount: 100 }),
     );
     const placed = parts.map((p) => indRamp.get(indKey(p)));
-    expect(placed).toEqual(THIRDS);
-    expectPlacedWhole(placed, RAW_THIRDS);
-  });
-
-  it("the overflow with no spec: $100 over three joint brokerages is $100", () => {
-    const parts = threeParts("brokerage", "afterTax", "Retirement");
-    const { indOverflow } = distributeContributions(
-      input(parts, {
-        slots: [makeAccumulationSlot("brokerage", { employeeContrib: 100 })],
-        overflow: 100,
-      }),
-    );
-    const placed = parts.map((p) => indOverflow.get(indKey(p)));
-    expect(placed).toEqual(THIRDS);
-    expectPlacedWhole(placed, RAW_THIRDS);
-  });
-
-  it("the overflow over specs with no target: $100 over three brokerage specs is 33.34, 33.33, 33.33", () => {
-    const parts = threeParts("brokerage", "afterTax", "Retirement");
-    const specs = specsFor(parts, {
-      category: "brokerage",
-      taxTreatment: "after_tax",
-    });
-    expect(specs.every((s) => s.targetAnnual == null)).toBe(true);
-    const run = input(parts, {
-      contributionSpecs: specs,
-      specToAccount: new Map(
-        specs.map((s, i) => [specKeyOf(s), [indKey(parts[i]!)]]),
-      ),
-      accountsWithSpecs: new Set(parts.map((p) => indKey(p))),
-      slots: [makeAccumulationSlot("brokerage", { employeeContrib: 100 })],
-      overflow: 100,
-    });
-    const { indOverflow } = distributeContributions(run);
-    const placed = parts.map((p) => indOverflow.get(indKey(p)));
     expect(placed).toEqual(THIRDS);
     expectPlacedWhole(placed, RAW_THIRDS);
   });

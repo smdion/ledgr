@@ -344,20 +344,9 @@ describe("declareOpeningParts", () => {
     );
   });
 
-  // A stretch that saves with no contribution specs reaches each
-  // category routing fills, as Retirement money.
   const saving = (
-    extra: Partial<Parameters<typeof declareOpeningParts>[1]> = {},
-    contributionRate = 0.1,
-  ) => ({
-    ...NO_FLOWS,
-    accumulationDefaults: makeAccumulationDefaults({
-      contributionRate,
-      accountOrder: ["401k", "brokerage"],
-      accountSplits: { "401k": 0, "403b": 0, hsa: 0, ira: 0, brokerage: 0 },
-    }),
-    ...extra,
-  });
+    extra: Partial<Parameters<typeof declareOpeningParts>[1]>,
+  ) => ({ ...NO_FLOWS, ...extra });
   const ira = {
     ...retirementBrokerage,
     name: "Ann IRA",
@@ -365,25 +354,6 @@ describe("declareOpeningParts", () => {
     taxType: "preTax" as const,
     startingBasis: undefined,
   };
-
-  it("saving with no specs declares a projected Retirement part, both tax parts, of each category no Retirement part takes", () => {
-    const parts = declareOpeningParts([ira], saving());
-    expect(parts.map((p) => [p.name, p.taxType, p.origin])).toEqual([
-      ["Ann IRA", "preTax", undefined],
-      [PROJECTED_RETIREMENT_BROKERAGE_LABEL, "afterTax", "projected"],
-      ["Retirement 401k (projected)", "preTax", "projected"],
-      ["Ann IRA", "taxFree", "declared"],
-      ["Retirement 401k (projected)", "taxFree", "projected"],
-    ]);
-  });
-
-  it("a Retirement 401(k) part takes the 401(k)'s savings, so none is projected", () => {
-    const parts = declareOpeningParts(
-      [retirementBrokerage, roth401k],
-      saving(),
-    );
-    expect(parts.some((p) => p.origin === "projected")).toBe(false);
-  });
 
   // A spec that pays Ann's IRA, a part the run holds, so it declares none.
   const iraSpec = (account = paysInto(ira)) =>
@@ -393,31 +363,24 @@ describe("declareOpeningParts", () => {
       account,
     });
 
-  it("specs throughout, or a stretch that saves nothing, declare none", () => {
-    const spec = iraSpec();
-    const withSpecs = saving({ contributionSpecs: [spec] });
-    expect(declareOpeningParts([ira], withSpecs)).toHaveLength(3);
-    expect(declareOpeningParts([ira], saving({}, 0))).toHaveLength(3);
-  });
-
-  it("a profile switch to no specs that saves declares them; one that stops saving doesn't", () => {
-    const spec = iraSpec();
-    const switchTo = (contributionRate: number) =>
-      saving({
-        contributionSpecs: [spec],
-        profileSwitches: [
-          {
-            year: 2030,
-            contributionSpecs: [],
-            contributionRate,
-            employerMatchRateByCategory: zeroes,
-            baseYearContributions: zeroes,
-            baseYearEmployerMatch: zeroes,
-          },
-        ],
-      });
-    expect(declareOpeningParts([ira], switchTo(0.1))).toHaveLength(5);
-    expect(declareOpeningParts([ira], switchTo(0))).toHaveLength(3);
+  it("contributions into a held part, or none entered, declare no category's part, a later profile's too", () => {
+    const entered = saving({ contributionSpecs: [iraSpec()] });
+    expect(declareOpeningParts([ira], entered)).toHaveLength(3);
+    expect(declareOpeningParts([ira], NO_FLOWS)).toHaveLength(3);
+    const switchToNone = saving({
+      contributionSpecs: [iraSpec()],
+      profileSwitches: [
+        {
+          year: 2030,
+          contributionSpecs: [],
+          contributionRate: 0.1,
+          employerMatchRateByCategory: zeroes,
+          baseYearContributions: zeroes,
+          baseYearEmployerMatch: zeroes,
+        },
+      ],
+    });
+    expect(declareOpeningParts([ira], switchToNone)).toHaveLength(3);
   });
 
   /** The projected parts' category, tax type and parent. */
@@ -429,13 +392,10 @@ describe("declareOpeningParts", () => {
   it("year 0's amount in a category no spec pays, with specs throughout, declares a projected Retirement part there", () => {
     const parts = declareOpeningParts(
       [ira],
-      saving(
-        {
-          contributionSpecs: [iraSpec()],
-          baseYearContributions: { ...zeroes, hsa: 1200 },
-        },
-        0,
-      ),
+      saving({
+        contributionSpecs: [iraSpec()],
+        baseYearContributions: { ...zeroes, hsa: 1200 },
+      }),
     );
     expect(projected(parts)).toEqual([
       ["brokerage", "afterTax", "Retirement"],
@@ -447,7 +407,7 @@ describe("declareOpeningParts", () => {
     const portfolioIra = { ...ira, parentCategory: "Portfolio" };
     const parts = declareOpeningParts(
       [portfolioIra],
-      saving({ contributionSpecs: [iraSpec(paysInto(portfolioIra))] }, 0),
+      saving({ contributionSpecs: [iraSpec(paysInto(portfolioIra))] }),
     );
     expect(projected(parts)).toEqual([
       ["brokerage", "afterTax", "Retirement"],
@@ -459,13 +419,10 @@ describe("declareOpeningParts", () => {
   // An employer match reaches its category's Traditional side in any
   // stretch, specs or not.
   const matching = (match: Partial<typeof zeroes>, spec = iraSpec()) =>
-    saving(
-      {
-        contributionSpecs: [spec],
-        employerMatchRateByCategory: { ...zeroes, ...match },
-      },
-      0,
-    );
+    saving({
+      contributionSpecs: [spec],
+      employerMatchRateByCategory: { ...zeroes, ...match },
+    });
 
   it("a match in a category no part holds declares a projected Retirement part there, with specs too", () => {
     const parts = declareOpeningParts([ira], matching({ "401k": 0.04 }));
@@ -495,22 +452,19 @@ describe("declareOpeningParts", () => {
   it("a later stretch's match no spec claims declares the projected Retirement 401(k) too", () => {
     const portfolio401k = { ...roth401k, parentCategory: "Portfolio" };
     const held = [retirementBrokerage, portfolio401k];
-    const flows = saving(
-      {
-        contributionSpecs: [iraSpec()],
-        profileSwitches: [
-          {
-            year: 2030,
-            contributionSpecs: [iraSpec()],
-            contributionRate: 0,
-            employerMatchRateByCategory: { ...zeroes, "401k": 0.04 },
-            baseYearContributions: zeroes,
-            baseYearEmployerMatch: zeroes,
-          },
-        ],
-      },
-      0,
-    );
+    const flows = saving({
+      contributionSpecs: [iraSpec()],
+      profileSwitches: [
+        {
+          year: 2030,
+          contributionSpecs: [iraSpec()],
+          contributionRate: 0,
+          employerMatchRateByCategory: { ...zeroes, "401k": 0.04 },
+          baseYearContributions: zeroes,
+          baseYearEmployerMatch: zeroes,
+        },
+      ],
+    });
     expect(
       declareOpeningParts(held, flows)
         .filter((p) => p.origin === "projected" && p.category === "401k")
@@ -529,14 +483,11 @@ describe("declareOpeningParts", () => {
     // Year 0's 401(k) amount, with specs throughout, declares the $0 part.
     const parts = declareOpeningParts(
       [ira, portfolio401k],
-      saving(
-        {
-          contributionSpecs: [iraSpec()],
-          employerMatchRateByCategory: { ...zeroes, "401k": 0.04 },
-          baseYearContributions: { ...zeroes, "401k": 1200 },
-        },
-        0,
-      ),
+      saving({
+        contributionSpecs: [iraSpec()],
+        employerMatchRateByCategory: { ...zeroes, "401k": 0.04 },
+        baseYearContributions: { ...zeroes, "401k": 1200 },
+      }),
     );
     const declared = parts.find(
       (p) => p.origin === "projected" && p.category === "401k",
@@ -560,7 +511,6 @@ describe("declareOpeningParts", () => {
       specCuts: [],
       proRate: 1,
       useRealContributions: false,
-      overflow: 0,
       rampAmount: 0,
     });
     expect(indMatch.get(accountIdKeyOf(portfolio401k))).toBeUndefined();

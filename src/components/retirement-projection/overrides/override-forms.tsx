@@ -62,17 +62,15 @@ export function SimpleNumberForm({
   );
 }
 
-/** Routing mode selector form. */
+/** Withdrawal routing mode selector form. */
 export function RoutingForm({
-  isPostRetirement,
   onSubmit,
 }: {
-  isPostRetirement: boolean;
   onSubmit: (mode: string, notes: string) => void;
 }) {
   const [mode, setMode] = useState<
     "bracket_filling" | "waterfall" | "percentage"
-  >(isPostRetirement ? "bracket_filling" : "waterfall");
+  >("bracket_filling");
   const [notes, setNotes] = useState("");
 
   return (
@@ -84,11 +82,9 @@ export function RoutingForm({
           onChange={(e) => setMode(e.target.value as typeof mode)}
           className="border-strong mt-0.5 block w-48 rounded border px-2 py-1.5 text-sm"
         >
-          {isPostRetirement && (
-            <option value="bracket_filling">
-              Bracket Filling (tax-optimized)
-            </option>
-          )}
+          <option value="bracket_filling">
+            Bracket Filling (tax-optimized)
+          </option>
           <option value="waterfall">Waterfall (priority order)</option>
           <option value="percentage">Percentage (split by %)</option>
         </select>

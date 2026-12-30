@@ -118,8 +118,6 @@ export function buildProjectionState(
     rmdNoOwnerWarned: false,
     retirementSpendingSeedYear: null,
     firstDecumulationYearStatedNeed: null,
-    firstOverflowYear: null,
-    firstOverflowAmount: null,
     retirementDepletionYear: null,
     retirementDepletionAge: null,
     accountDepletions: [],

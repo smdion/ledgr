@@ -5,10 +5,6 @@
  */
 import { describe, expect, it } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
-import {
-  routePercentage,
-  routeWaterfall,
-} from "@/lib/pure/engine/contribution-routing";
 import { checkHouseholdIrmaa } from "@/lib/pure/engine/household-irmaa";
 import { distributeWithdrawals } from "@/lib/pure/engine/individual-accounts/withdrawals";
 import { validateEngineInputs } from "@/lib/pure/engine/input-validation";
@@ -29,19 +25,15 @@ import { noteTexts } from "../../helpers/note-texts";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import {
   makeAccountBalances,
-  makeAccumulationConfig,
   makeContributionSpec,
   makeDecumulationConfig,
   makeDecumulationSlot,
-  makeEmployerMatch,
-  makeYearLimits,
   ON_THE_POT,
 } from "../fixtures/engine-fixtures";
 import { annRoth, couple, people } from "../fixtures/gap-year-couple";
 import { noPortfolioMoney } from "../fixtures/no-held-ledger";
 import { acct, household } from "../fixtures/two-person-household";
 
-const noMatch = makeEmployerMatch({ "401k": 0 });
 const caps = (over: Partial<Record<"401k" | "ira" | "hsa", number>>) => ({
   ...buildCategoryRecord<number | null>(() => null),
   ...over,
@@ -121,65 +113,6 @@ describe("a run's notes", () => {
 });
 
 describe("a working year's notes", () => {
-  const waterfall = (
-    over: Parameters<typeof makeAccumulationConfig>[0],
-    target = 20_000.5,
-  ) =>
-    noteTexts(
-      routeWaterfall(
-        target,
-        makeAccumulationConfig({ accountOrder: ["401k"], ...over }),
-        makeYearLimits(),
-        noMatch,
-      ).warnings,
-    );
-
-  it("no account order to route by", () => {
-    expect(waterfall({ accountOrder: [] })).toEqual([
-      "No account order configured — contributions cannot be routed. Configure account priority in contribution settings.",
-    ]);
-  });
-
-  it("a tax-type cap moves the rest to the account's other side", () => {
-    expect(
-      waterfall({
-        taxSplits: { "401k": 1 },
-        taxTypeCaps: { traditional: null, roth: 10_000 },
-      }),
-    ).toEqual([
-      "Roth cap ($10,000) hit — $10,000.5 shifted to Traditional in 401k",
-    ]);
-    expect(
-      waterfall({
-        taxSplits: { "401k": 0 },
-        taxTypeCaps: { traditional: 10_000, roth: null },
-      }),
-    ).toEqual([
-      "Traditional cap ($10,000) hit — $10,000.5 shifted to Roth in 401k",
-    ]);
-  });
-
-  it("a split over its IRS limit", () => {
-    const { warnings } = routePercentage(
-      100_000,
-      makeAccumulationConfig({
-        accountSplits: {
-          "401k": 0.4,
-          "403b": 0,
-          hsa: 0,
-          ira: 0.15,
-          brokerage: 0.45,
-        },
-      }),
-      makeYearLimits(),
-      noMatch,
-    );
-    expect(noteTexts(warnings)).toEqual([
-      "401k: $16,500 overflow (IRS limit $23,500 exceeded)",
-      "ira: $8,000 overflow (IRS limit $7,000 exceeded)",
-    ]);
-  });
-
   it("people's contributions over an IRS limit name each of them, a joint one as joint", () => {
     const hsa = (contributionAccountId: number, ownerName?: string) =>
       makeContributionSpec({

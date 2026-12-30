@@ -134,8 +134,6 @@ export type ProjectionLoopState = {
   firstDecumulationYearStatedNeed: number | null;
 
   // Milestone tracking
-  firstOverflowYear: number | null;
-  firstOverflowAmount: number | null;
   retirementDepletionYear: number | null;
   retirementDepletionAge: number | null;
 

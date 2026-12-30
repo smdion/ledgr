@@ -77,7 +77,6 @@ export function BrokerageContent() {
     budgetLinks,
     deflate,
     totalDirectContribution,
-    totalOverflow,
     brokerageRamp,
     activeProfileName,
     hasContextOverrides,
@@ -107,7 +106,6 @@ export function BrokerageContent() {
         portfolioAccounts={portfolioAccounts}
         portfolioBrokerageAccounts={portfolioBrokerageAccounts}
         totalDirectContribution={totalDirectContribution}
-        totalOverflow={totalOverflow}
         updateCostBasis={updateCostBasis}
         saveRamp={saveRamp}
       />

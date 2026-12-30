@@ -44,7 +44,6 @@ describe("runStressTestScenarios (M2)", () => {
         budgetContributionLines: 0,
         accumulationDefaults: makeAccumulationDefaults({
           contributionRate: 0.15,
-          accountOrder: ["401k", "hsa", "ira", "brokerage"],
           accountSplits: {
             "401k": 0.5,
             "403b": 0,

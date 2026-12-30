@@ -34,7 +34,6 @@ const year2026: BrokerageGoalYear = {
   year: 2026,
   contribution: 0,
   employerMatch: 0,
-  overflow: 0,
   ramp: 0,
   growth: 0,
   goalWithdrawals: [],
@@ -61,7 +60,6 @@ const year2027: BrokerageGoalYear = {
   year: 2027,
   contribution: 12_100,
   employerMatch: 2_420,
-  overflow: 3_630,
   ramp: 1_210,
   growth: 24_200,
   plannedWithdrawals: [draw],
@@ -73,9 +71,8 @@ const year2027: BrokerageGoalYear = {
       name: "Alex Brokerage",
       category: "brokerage",
       balance: 133_100,
-      contribution: 14_520,
+      contribution: 12_100,
       intentionalContribution: 10_890,
-      overflowContribution: 3_630,
       employerMatch: 2_420,
       growth: 24_200,
     },
@@ -102,12 +99,10 @@ const amounts = (hover: string | null | undefined) =>
 
 describe("YearByYearTable's hovers", () => {
   it("show Today's $ amounts in the Today's $ view", () => {
-    const [contributions, overflow, growth, withdrawals, balance] =
-      hovers("real");
+    const [contributions, growth, withdrawals, balance] = hovers("real");
     expect(new Set(amounts(contributions))).toEqual(
       new Set(["$9,000.00", "$2,000.00", "$1,000.00", "$10,000.00"]),
     );
-    expect(new Set(amounts(overflow))).toEqual(new Set(["$3,000.00"]));
     expect(new Set(amounts(growth))).toEqual(new Set(["$20,000.00"]));
     expect(new Set(amounts(withdrawals))).toEqual(
       new Set(["$5,000.00", "$3,000.00", "$2,000.00", "$500.00"]),

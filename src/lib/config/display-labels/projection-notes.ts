@@ -7,7 +7,6 @@ import type {
 } from "@/lib/config/projection-notes";
 import {
   getDisplayConfig,
-  isRothType,
   type AccountCategory,
 } from "@/lib/config/account-types";
 import { formatPercent } from "@/lib/utils/percent";
@@ -54,16 +53,6 @@ function projectionReasonText(reason: ProjectionReason): string {
       return "No return rates configured — investment growth will be 0%";
     case "contributions-all-zero":
       return "All contribution accounts have $0 contributions configured";
-    case "account-order-missing":
-      return "No account order configured — contributions cannot be routed. Configure account priority in contribution settings.";
-    case "contribution-tax-type-cap": {
-      const [capped, other] = isRothType(reason.capped)
-        ? ["Roth", "Traditional"]
-        : ["Traditional", "Roth"];
-      return `${capped} cap (${dollars(reason.cap)}) hit — ${dollars(reason.shifted)} shifted to ${other} in ${reason.category}`;
-    }
-    case "contribution-split-over":
-      return `${reason.category}: ${dollars(reason.over)} overflow (IRS limit ${dollars(reason.limit)} exceeded)`;
     case "contributions-over-irs-limit":
       return `${accountLabel(reason.category)} contributions over the IRS limit (${reason.owners.map((owner) => owner ?? "joint").join(", ")}) — they stop at the limit, so ${dollars(reason.over)} isn't saved`;
     case "paycheck-missing":

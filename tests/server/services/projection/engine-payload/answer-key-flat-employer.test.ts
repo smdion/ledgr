@@ -17,8 +17,8 @@
  * - 2027: Ann 1,800 × 1.03 = 1,854; Bo 2,800 × 1.03 = 2,884.
  * - 2036, after Bo's last year (retires at 50, in 2035): Ann 1,800 × 1.03^10 =
  *   1,800 × 1.343916 = 2,419.05; Bo 0.
- * - Ann alone (single): the same 1,800 and 1,854. If she starts saving 10% of pay
- *   in 2028: 60,000 × 1.03^2 = 63,654, so 6,365.40 of her own, and 1,800 × 1.03^2 =
+ * - Ann alone (single): the same 1,800 and 1,854. With a 10% Retirement Contribution
+ *   Cap from 2028, a cap over $0 adds nothing: 0 of her own, and 1,800 × 1.03^2 =
  *   1,909.62 from her employer.
  * - Their HSAs, family coverage: Ann puts in $0 and her employer $1,000. One
  *   family limit covers both, employer money included (IRC § 223(b)(4)(B), (b)(5)).
@@ -309,7 +309,7 @@ describe("answer key: flat employer money on a contribution of $0 (ENG-34)", () 
     );
   });
 
-  it("engine/ENG-34-flat-rate [ENG-34] a person who puts in $0 can start saving in a later year", async () => {
+  it("engine/ENG-34-flat-rate [ENG-34] a contribution cap adds nothing to a contribution of $0, and her employer's money goes on", async () => {
     const { ann, moneyIn } = await household({
       withBo: false,
       changes: [{ year: 2028, contributionRate: 0.1 }],
@@ -320,7 +320,7 @@ describe("answer key: flat employer money on a contribution of $0 (ENG-34)", () 
         own: moneyIn(2028).own,
         employer: moneyIn(2028, ann.account).employer,
       },
-      { before: 0, own: 6_365.4, employer: 1_909.62 },
+      { before: 0, own: 0, employer: 1_909.62 },
     );
   });
 

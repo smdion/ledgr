@@ -11,7 +11,6 @@ import {
   contributionPart,
   configuredMoney,
   partYearMatchShares,
-  specsSizeSaving,
   type LimitGrowth,
 } from "../contribution-projection";
 import type { resolveAccumulationConfig } from "../override-resolution";
@@ -33,9 +32,8 @@ export function partYearBasis(
   /** The year's specs aren't the plan's: someone away, or some saving cut. */
   hasOwnSpecs: boolean,
 ) {
-  // Year 0 reads the paycheck's per-account amounts (salary × rate can make false overflow),
-  // unless the year has specs of its own: only they know what isn't saved. A job that starts or
-  // ends: its cut below.
+  // Year 0 reads the paycheck's per-account amounts, unless the year has specs of its own: only
+  // they know what isn't saved. A job that starts or ends: its cut below.
   const useRealContributions =
     yearIndex === 0 &&
     !hasOwnSpecs &&
@@ -78,6 +76,7 @@ export function yearContributionTarget(
       ? { projected: projectedSalaryByPerson, base: jobsPay.byPerson }
       : undefined,
   };
+  const specs = contributionSpecs ?? [];
   let targetContribution: number;
   if (useRealContributions) {
     targetContribution = roundToCents(
@@ -85,19 +84,14 @@ export function yearContributionTarget(
         proRate -
         totalLateYearCut,
     );
-  } else if (contributionSpecs && specsSizeSaving(state.contributionSpecs)) {
+  } else {
     // Each row's yearly money as configured, before the IRS caps (capSpecs reads the same).
     targetContribution = roundToCents(
-      sumBy(configuredMoney(contributionSpecs, amounts), (m) => m) * proRate,
-    );
-  } else {
-    targetContribution = roundToCents(
-      projectedSalary * Math.max(0, config.contributionRate) * proRate,
+      sumBy(configuredMoney(specs, amounts), (m) => m) * proRate,
     );
   }
 
   // Employer match (grows with salary in future years; pro-rated for year 0)
-  const specs = contributionSpecs ?? [];
   const match = partYearMatchShares(specs, proRate, setup.year);
   const matchBase = (category: AccountCategory) =>
     useRealContributions

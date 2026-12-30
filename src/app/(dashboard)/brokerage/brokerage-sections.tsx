@@ -142,7 +142,6 @@ export type BrokerageFundingPanelProps = {
   portfolioAccounts: RouterOutputs["contribution"]["computeSummary"]["jointAccountTypes"];
   portfolioBrokerageAccounts: RouterOutputs["performance"]["performanceAccounts"]["list"];
   totalDirectContribution: number;
-  totalOverflow: number;
   updateCostBasis: ReturnType<
     typeof trpc.performance.updateCostBasis.useMutation
   >;
@@ -162,7 +161,6 @@ export function BrokerageFundingPanel({
   portfolioAccounts,
   portfolioBrokerageAccounts,
   totalDirectContribution,
-  totalOverflow,
   updateCostBasis,
   saveRamp,
 }: BrokerageFundingPanelProps) {
@@ -198,7 +196,6 @@ export function BrokerageFundingPanel({
         <Card title="Funding Sources" className="lg:col-span-1">
           <FundingSources
             directContribution={totalDirectContribution}
-            overflow={totalOverflow}
             ramp={brokerageRamp}
             canEdit={canEdit}
             onRampChange={(amount) => saveRamp.mutate({ amount })}

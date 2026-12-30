@@ -284,7 +284,6 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
   return {
     accumulationDefaults: makeAccumulationDefaults({
       contributionRate: 0,
-      accountSplits: zero(),
       taxSplits: { "401k": 0, "403b": 0, ira: 0 },
     }),
     decumulationDefaults: {
@@ -346,7 +345,6 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
       limitsYear: YEAR,
       held: HELD_LIMIT_KEYS,
       people: people.map((p) => ({ id: p.id, birthYear: p.birthYear })),
-      accounts: [],
     },
     limitGrowthRate: 0,
     employerMatchRateByCategory: zero(),

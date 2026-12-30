@@ -1,5 +1,5 @@
-/** The brokerages of each parent: the ramp lands in the Portfolio ones; overflow
- *  and reinvested RMD money in the Retirement ones. */
+/** The brokerages of each parent: the ramp lands in the Portfolio ones;
+ *  reinvested RMD money in the Retirement ones. */
 import {
   getAllCategories,
   isOverflowTarget,
@@ -37,7 +37,7 @@ export function isPortfolioBrokerage(
   return isBrokerageOf(PERF_CATEGORY_ALL, category, parentCategory);
 }
 
-/** A Retirement brokerage: where overflow and reinvested RMD money land. */
+/** A Retirement brokerage: where reinvested RMD money lands. */
 export function isRetirementBrokerage(
   category: string,
   parentCategory: string | undefined,

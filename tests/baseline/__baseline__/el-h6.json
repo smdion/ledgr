@@ -273,7 +273,6 @@
   "Employer match": null,
   "Contributions to Roth": null,
   "Contributions to Traditional": null,
-  "Contributions over a limit, to brokerage": null,
   "Spending before retirement": null,
   "Need before withdrawals start": null,
   "Drawn before withdrawals start": null,
@@ -335,9 +334,6 @@
   },
   "By account: your contribution": {
    "Blake IRA (Index Funds IRA), Blake, preTax, Retirement": {"2026":0,"2027":0,"2028":0,"2029":0,"2030":0,"2031":0,"2032":0,"2033":0,"2034":0,"2035":0,"2036":0,"2037":0,"2038":0,"2039":0,"2040":0,"2041":0,"2042":0,"2043":0,"2044":0,"2045":0,"2046":0,"2047":0,"2048":0,"2049":0,"2050":0,"2051":0,"2052":0,"2053":0,"2054":0},
-   "Retirement brokerage (projected), no owner, afterTax, Retirement": {"2052":0,"2053":0,"2054":0}
-  },
-  "By account: contributed from over a limit": {
    "Retirement brokerage (projected), no owner, afterTax, Retirement": {"2052":0,"2053":0,"2054":0}
   },
   "By account: employer match": {

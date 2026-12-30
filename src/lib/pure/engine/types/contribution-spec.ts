@@ -36,7 +36,7 @@ export type ContributionSpec = {
   account: ContributionSpecAccount;
   /** User's self-imposed annual contribution target (null = no cap). */
   targetAnnual?: number | null;
-  /** Overflow allocation priority (lower = higher priority, 0 = default). */
+  /** Its place in the contribution-order check (lower first, 0 = default). It routes no money. */
   allocationPriority: number;
   /** Parent category from contribution account config (e.g. "Retirement", "Portfolio"). */
   parentCategory?: string;

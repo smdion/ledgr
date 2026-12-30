@@ -32,7 +32,7 @@ export function TaxBucketsContent() {
   const breakdown = trpc.projection.readings.getTaxBuckets.useQuery();
   const { data } = breakdown;
   // Profiles resolve as on every engine-backed page (the Plan's, else the active ones). With none,
-  // the server reads every contribution account as $0 and overflows the target to brokerage.
+  // the server reads every contribution account as $0.
   const {
     atRetirementQuery,
     updateRothBasis,

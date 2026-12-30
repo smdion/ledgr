@@ -49,14 +49,13 @@ export function runWorkingYearFlows(
     accountsWithSpecs,
   } = state;
   const { slots, rampAmount, proRate } = sized;
-  const { overflow, contributionSpecs, gapNeed, routeWarnings } = sized;
+  const { contributionSpecs, gapNeed, routeWarnings } = sized;
 
   creditYearLumpSums(config, ctx, state);
   const {
     indContributions: individualContributions,
     indMatch: individualMatch,
     indIntentional: individualIntentional,
-    indOverflow: individualOverflow,
     indRamp: individualRamp,
   } = distributeYearContributions(
     contributionSpecs,
@@ -72,7 +71,6 @@ export function runWorkingYearFlows(
     sized.specCuts,
     proRate,
     sized.useRealContributions,
-    overflow,
     rampAmount,
     sized.matchBySpec,
     individualBasis,
@@ -121,7 +119,6 @@ export function runWorkingYearFlows(
     individualContributions,
     individualMatch,
     individualIntentional,
-    individualOverflow,
     individualRamp,
     individualGrowth,
     gapRun,

@@ -97,9 +97,6 @@ describe("answer key: a later year's limits", () => {
               medicareStart: { year: 2028, month: 3 },
             },
           ],
-          accounts: [
-            { personId: 1, accountType: "hsa", hsaCoverageType: "self_only" },
-          ],
         },
         contributionSpecs: [
           {
@@ -151,9 +148,6 @@ describe("answer key: a later year's limits", () => {
           earlierLimits: [],
           held: [],
           people: [{ id: 1, birthYear: 1990 }],
-          accounts: [
-            { personId: 1, accountType: "ira", hsaCoverageType: null },
-          ],
         },
         contributionSpecs: [row(annIra, "ira", 7_000)],
       }),

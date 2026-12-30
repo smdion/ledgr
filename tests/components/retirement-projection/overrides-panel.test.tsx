@@ -177,11 +177,10 @@ describe("OverridesPanel", () => {
     expect(screen.queryByText(/Withdrawal Rate/)).not.toBeInTheDocument();
   });
 
-  it("always shows phase-agnostic options (Lump Sum, Account Routing, Reset)", () => {
+  it("always shows phase-agnostic options (Lump Sum, Reset)", () => {
     render(<OverridesPanel state={baseMockState()} />);
     openWizardToTypeStep(String(RET_YEAR - 5));
     expect(screen.getByText(/Lump Sum/)).toBeInTheDocument();
-    expect(screen.getByText(/Account Routing/)).toBeInTheDocument();
     expect(screen.getByText(/Back to profile settings/)).toBeInTheDocument();
   });
 
@@ -326,19 +325,21 @@ describe("OverridesPanel", () => {
     ]);
   });
 
-  it("completes the routing flow for a pre-retirement year (waterfall/percentage only)", () => {
-    const setAccumOverrides = vi.fn();
-    const s = baseMockState({ setAccumOverrides });
-    render(<OverridesPanel state={s} />);
+  it("offers no account routing for a pre-retirement year", () => {
+    render(<OverridesPanel state={baseMockState()} />);
     openWizardToTypeStep(String(RET_YEAR - 5));
-    fireEvent.click(screen.getByText(/Account Routing/));
+    expect(screen.getByText(/Retirement Contribution Cap/)).toBeInTheDocument();
+    expect(screen.queryByText(/Account Routing/)).not.toBeInTheDocument();
+  });
 
-    // Pre-retirement routing has no bracket_filling option.
-    expect(screen.queryByText(/Bracket Filling/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByText("Save"));
-
-    const result = setAccumOverrides.mock.calls[0]![0]([]);
-    expect(result).toEqual([{ year: RET_YEAR - 5, routingMode: "waterfall" }]);
+  it("a working-year routing row an older version saved can still be deleted", () => {
+    const setAccumOverrides = vi.fn();
+    const saved = [{ year: RET_YEAR - 5, routingMode: "waterfall" as const }];
+    const s = baseMockState({ setAccumOverrides, accumOverrides: saved });
+    render(<OverridesPanel state={s} />);
+    expect(screen.getByText(/Mode: waterfall/)).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Delete"));
+    expect(setAccumOverrides.mock.calls[0]![0](saved)).toEqual([]);
   });
 
   it("completes the reset flow for a pre-retirement year", () => {

@@ -7,8 +7,6 @@ exports[`engine snapshot parity > fixture 14: RMDs — birth year 1955 (RMD star
     "age": 90,
     "allAccountsBalance": 1781257.17,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -67,8 +65,6 @@ exports[`engine snapshot parity > fixture 15: RMDs — birth year 1965 (RMD star
     "age": 90,
     "allAccountsBalance": 99330.41,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -84,7 +80,7 @@ exports[`engine snapshot parity > fixture 15: RMDs — birth year 1965 (RMD star
     "allAccountsBalance": 777631.46,
     "phase": "accumulation",
     "projectedSalary": 0,
-    "slotCount": 5,
+    "slotCount": 0,
     "totalEmployee": 0,
     "totalEmployer": 0,
   },
@@ -98,8 +94,6 @@ exports[`engine snapshot parity > fixture 16: RMD forces withdrawal above bracke
     "age": 90,
     "allAccountsBalance": 3570432.44,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -127,8 +121,6 @@ exports[`engine snapshot parity > fixture 17: RMD + Roth conversion targeting 1`
     "age": 90,
     "allAccountsBalance": 2011054.11,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -169,8 +161,6 @@ exports[`engine snapshot parity > fixture 31: RMDs and IRMAA-capped Roth convers
     "age": 95,
     "allAccountsBalance": 4144339.19,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -198,8 +188,6 @@ exports[`engine snapshot parity > fixture 43: high income, RMDs and IRMAA-capped
     "age": 95,
     "allAccountsBalance": 10099639.44,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -240,8 +228,6 @@ exports[`engine snapshot parity > fixture 68: conversions run in the years befor
     "age": 80,
     "allAccountsBalance": 4457184.33,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
@@ -269,8 +255,6 @@ exports[`engine snapshot parity > fixture 69: the same household with conversion
     "age": 80,
     "allAccountsBalance": 5214719.24,
   },
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {

@@ -27,7 +27,6 @@ const parts: SimpleTaxModeParts = {
     baseYearContributions: zero,
     baseYearEmployerMatch: zero,
     employerMatchRateByCategory: zero,
-    accountSplits: { ...zero, "401k": 1 },
     taxSplits: {},
   },
 };

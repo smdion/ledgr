@@ -95,31 +95,6 @@ describe("engine snapshot parity", () => {
     expect(metrics).toMatchSnapshot();
   });
 
-  it("fixture 3: all accounts maxed, overflow to brokerage", () => {
-    const input = makeInput({
-      contributionSpecs: [], // only a rate's saving overflows
-      accumulationDefaults: makeAccumulationDefaults({
-        contributionRate: 0.5,
-        accountSplits: {
-          "401k": 0.4,
-          "403b": 0,
-          hsa: 0.1,
-          ira: 0.15,
-          brokerage: 0.35,
-        },
-      }),
-      currentSalary: 300000,
-    });
-    const result = calculateProjection(input);
-    const metrics = extractMetrics(result);
-
-    // With 50% contribution rate at $300k salary, overflow SHOULD occur
-    expect(result.firstOverflowYear).not.toBeNull();
-    expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(123785877.84);
-    expect(metrics).toMatchSnapshot();
-  });
-
   it("fixture 4: retirement phase only (age > retirement age)", () => {
     const input = makeInput({
       currentAge: 67,

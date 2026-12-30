@@ -113,8 +113,7 @@ export function capContributions<
     },
   );
   // Who holds which limited account, and each limit group's household
-  // limit (every shared limit counted once): what the pages show, and what
-  // the engine sizes limits from without specs.
+  // limit (every shared limit counted once): what the pages show.
   const irsLimitAccounts = activeContribs
     .filter((c) => getAccountTypeConfig(c.accountType).hasIrsLimit)
     .map((c) => ({
@@ -148,7 +147,6 @@ export function capContributions<
     irsLimitPeople,
     capHousehold,
     activeContribs,
-    irsLimitAccounts,
     irsGroupLimits,
     contribByCategory,
     employerMatchByCategory,

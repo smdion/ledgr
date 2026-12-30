@@ -9,10 +9,7 @@ import { rowLimitGrowth } from "../contribution-projection";
 import type { IrmaaCharge } from "./irmaa-charge";
 import { routeYearContributions } from "./year-contributions";
 import type { WorkPartCaps } from "./decumulation-spec-contributions";
-import {
-  distributeYearContributions,
-  yearContributionTotals,
-} from "./contribution-credits";
+import { distributeYearContributions } from "./contribution-credits";
 import { settle } from "./settle";
 import type {
   DecumulationSetup,
@@ -86,14 +83,6 @@ function workMonthsContributions(
   const { slots, cappedAmounts, specCuts, proRate } = sized;
   const { held, capRun } = sized.capsHeld;
   const workPart = { specs: specs ?? [], held, capRun };
-  const totals = yearContributionTotals(
-    slots,
-    false,
-    state,
-    setup.effectiveSalary,
-    setup.jobsPay.total,
-    year,
-  );
   // The brokerage ramp is 0: a retirement year's ramp is reported, never credited.
   const credits = distributeYearContributions(
     specs,
@@ -109,7 +98,6 @@ function workMonthsContributions(
     specCuts,
     proRate,
     false,
-    totals.overflow,
     0,
     sized.matchBySpec,
     state.indBasis,

@@ -183,9 +183,7 @@ export function AccumulationRow({
           ? "bg-blue-50 font-medium"
           : hasOverride
             ? "bg-emerald-50"
-            : yr.overflowToBrokerage > 0
-              ? "bg-amber-50/50"
-              : ""
+            : ""
       }`}
     >
       <Tooltip
@@ -325,7 +323,7 @@ export function AccumulationRow({
               return (
                 <Tooltip key={ofCat} content={finalOfTooltip} side="top">
                   <td
-                    className={`px-2 py-1.5 text-right ${accountTextColor(ofCat)}${yr.overflowToBrokerage > 0 ? "font-medium" : ""}`}
+                    className={`px-2 py-1.5 text-right ${accountTextColor(ofCat)}`}
                   >
                     {ofEmp + ofMatch > 0
                       ? formatCurrency(deflate(ofEmp + ofMatch, yr.year))
@@ -540,18 +538,6 @@ export function AccumulationRow({
             <span className="text-blue-500">
               {proRateMonths(yr.proRateFraction)}
               /12 mo remaining
-            </span>
-          </Tooltip>
-        )}
-        {yr.overflowToBrokerage > 0 && (
-          <Tooltip
-            content={`Saving didn't fit its own account — ${formatCurrency(deflate(yr.overflowToBrokerage, yr.year))} routed to brokerage`}
-            side="left"
-            maxWidth={240}
-          >
-            <span className="text-amber-800">
-              ↗ {formatCurrency(deflate(yr.overflowToBrokerage, yr.year))}{" "}
-              overflow
             </span>
           </Tooltip>
         )}

@@ -1,6 +1,5 @@
-import type { AccountCategory } from "@/lib/config/account-types";
 import type { LumpSum } from "./year-overrides";
-import type { RoutingMode, RoutingTaxType, TaxSplitConfig } from "./routing";
+import type { TaxSplitConfig } from "./routing";
 
 /**
  * Page-level defaults for accumulation — the "Projection Assumptions" baseline.
@@ -9,28 +8,10 @@ import type { RoutingMode, RoutingTaxType, TaxSplitConfig } from "./routing";
  */
 export type AccumulationDefaults = {
   /**
-   * Target contribution rate as decimal (e.g. 0.25 = 25% of gross salary).
-   * This is the total percentage of salary you want to save/invest each year.
+   * The rate the entered retirement contributions come to, as a decimal of gross salary (0.25 =
+   * 25%). It never sets what is saved: the contributions do. A typed rate caps them.
    */
   contributionRate: number;
-
-  /**
-   * How to route contributions across accounts.
-   * 'waterfall' = fill in priority order; 'percentage' = split by %.
-   */
-  routingMode: RoutingMode;
-
-  /**
-   * Waterfall-mode priority: the first account fills first. Brokerage, the unlimited overflow
-   * catch-all, usually goes last.
-   */
-  accountOrder: AccountCategory[];
-
-  /**
-   * Percentage-mode fractions of total contribution per account, summing to 1.0. Excess over an
-   * account's IRS limit redistributes proportionally to the rest.
-   */
-  accountSplits: Record<AccountCategory, number>;
 
   /**
    * Default Roth/Traditional split for 401k and IRA.
@@ -49,32 +30,14 @@ export type AccumulationDefaults = {
 export type AccumulationOverride = {
   year: number;
 
-  /** Target contribution rate as decimal. See AccumulationDefaults.contributionRate. */
+  /** The most retirement saving, as a decimal of gross salary (0 pauses it). */
   contributionRate?: number;
-
-  /** Routing mode. See AccumulationDefaults.routingMode. */
-  routingMode?: RoutingMode;
-
-  /**
-   * Account priority order for waterfall mode.
-   * Only meaningful when routingMode is 'waterfall'.
-   */
-  accountOrder?: AccountCategory[];
-
-  /**
-   * Percentage splits for percentage mode. Values should sum to 1.0.
-   * Only meaningful when routingMode is 'percentage'.
-   */
-  accountSplits?: Partial<Record<AccountCategory, number>>;
 
   /**
    * Roth fraction overrides for 401k and/or IRA.
    * Partial — only set the accounts whose split you want to change.
    */
   taxSplits?: Partial<TaxSplitConfig>;
-
-  /** Cap on total Roth or Traditional contributions across all accounts. */
-  taxTypeCaps?: Partial<Record<RoutingTaxType, number>>;
 
   /**
    * One-time dollar injections for this year. NOT sticky-forward.
@@ -97,10 +60,5 @@ export type ResolvedAccumulationConfig = {
   contributionRate: number;
   /** An override set the rate (this year or earlier): only such a rate caps the year's money. */
   contributionRateSet: boolean;
-  routingMode: RoutingMode;
-  accountOrder: AccountCategory[];
-  accountSplits: Record<AccountCategory, number>;
   taxSplits: TaxSplitConfig;
-  /** null = no cross-account tax-type cap. */
-  taxTypeCaps: Record<RoutingTaxType, number | null>;
 };
