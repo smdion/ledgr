@@ -623,18 +623,28 @@ describe("useProjectionDerived", () => {
     expect(result.current.personDepletionInfo).toEqual({ year: 2061, age: 66 });
   });
 
-  it("planYearOf gives each person their own age, from the people list, and yearText writes it", async () => {
+  it("planYearOf gives each person in the plan their own age, a listed child left out, and yearText writes it", async () => {
     const useProjectionDerived = await importHook();
+    const inPlan = [
+      { personId: 1, name: "Alice", birthYear: 1980, isPrimary: true },
+      { personId: 2, name: "Bob", birthYear: 1990, isPrimary: false },
+    ];
+    const child = { id: 3, name: "Cy", birthYear: 2015 };
+    const listed = [
+      ...inPlan.map(({ personId, ...p }) => ({ ...p, id: personId })),
+      child,
+    ];
+    const data = makeEngineData([], {
+      people: listed,
+      perPersonSettings: inPlan,
+    });
     const { result } = renderHook(() =>
       useProjectionDerived(
         makeForm(),
-        makeQueries(),
-        makeProps({
-          people: [
-            { id: 1, name: "Alice", birthYear: 1980 },
-            { id: 2, name: "Bob", birthYear: 1990 },
-          ],
+        makeQueries({
+          engineQuery: { data, isLoading: false, isFetching: false },
         }),
+        makeProps({ people: listed }),
       ),
     );
     expect(result.current.planYearOf(2025).ages).toEqual([

@@ -61,7 +61,7 @@ function figures() {
   setQuery(BUDGET, { netMonthlyIncome: 5000, weightedAnnualTotal: 48000 });
   setQuery(PROJECTION, {
     result: { sustainableWithdrawal: 80000, projectionByYear: [] },
-    people: [],
+    perPersonSettings: [],
   });
 }
 
@@ -193,9 +193,9 @@ describe("ComparePlans", () => {
           },
         ],
       },
-      people: [
-        { id: 1, name: "Alex", birthYear: 1980 },
-        { id: 2, name: "Sam", birthYear: 1984 },
+      perPersonSettings: [
+        { name: "Alex", birthYear: 1980, socialSecurityPia: "2000" },
+        { name: "Sam", birthYear: 1984, socialSecurityPia: "2000" },
       ],
     });
     render(<ComparePlans />);
@@ -203,6 +203,26 @@ describe("ComparePlans", () => {
       "title",
       "2050 (Alex 70, Sam 66)",
     );
+  });
+  it("a Plan whose Social Security isn't entered says whose; a typed $0 is an amount", () => {
+    plans.mockReturnValue({
+      plans: [plan],
+      activeIds: {},
+      planInUse: null,
+      apply,
+    });
+    setQuery(BUDGET, { netMonthlyIncome: 5000, weightedAnnualTotal: 48000 });
+    setQuery(PROJECTION, {
+      result: { sustainableWithdrawal: 80000, projectionByYear: [] },
+      perPersonSettings: [
+        { name: "Alex", socialSecurityPia: "0.00" },
+        { name: "Sam", socialSecurityPia: null },
+      ],
+    });
+    render(<ComparePlans />);
+    expect(
+      screen.getByText(/^Social Security not entered for Sam,/),
+    ).toBeInTheDocument();
   });
   it("the Plan in use runs exactly the dashboard's projection (same cached run)", () => {
     // The earlier test's answers stay registered, as they did before.

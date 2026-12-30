@@ -13,6 +13,7 @@ import {
   taxTypeRefusals,
   type RowFacts,
 } from "@/lib/pure/accounts/tax-buckets/rebooked-rows";
+import type { RequestScope } from "@/server/data/request-scope";
 import { getPreviousRows } from "@/server/data/snapshot-rows";
 import { getLatestSnapshot } from "@/server/data/snapshots";
 import { createPortfolioSnapshot } from "@/server/services/net-worth/snapshot-write";
@@ -21,11 +22,24 @@ import type { portfolioSnapshotInput } from "./portfolio-snapshot-input";
 
 /** Creates a snapshot, refusing a row entered with a tax type its account
  *  type doesn't hold or an owner not among the people; one carried over
- *  from an earlier snapshot is not new (`newRows`). */
+ *  from an earlier snapshot is not new (`newRows`). A row naming a new
+ *  account needs the permission that adding one needs. */
 export async function createCheckedPortfolioSnapshot(
-  ctx: { db: Db; scope: { today: string } },
+  ctx: { db: Db; scope: Pick<RequestScope, "today" | "can"> },
   input: z.infer<typeof portfolioSnapshotInput>,
 ) {
+  // The gate `performanceAccounts.create` and Update Performance have: this can add an account and
+  // say where its year starts.
+  if (
+    input.accounts.some(
+      (a) => a.newAccount || a.openedThatYear !== undefined,
+    ) &&
+    !ctx.scope.can("performance")
+  )
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "performance permission required",
+    });
   const rows = input.accounts.map((a) => ({
     ...a,
     subType: a.subType ?? null,

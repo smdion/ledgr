@@ -5,11 +5,16 @@
 import { MONTHS_PER_YEAR } from "@/lib/constants";
 import { finiteNumberOrNull, toNumber } from "@/lib/utils/numbers";
 import { zDecimal } from "@/lib/utils/zod-fields";
-import { missingSocialSecurityNote } from "@/lib/config/display-labels/retirement-projection";
+import { socialSecurityMark } from "@/lib/config/display-labels/retirement-projection";
 import {
   fraBirthYear,
   fullRetirementStartAge,
 } from "@/lib/config/social-security";
+import {
+  planPeople,
+  type PlanHousehold,
+} from "@/lib/pure/household/plan-people";
+import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { computeAdjustedBenefit } from "@/lib/pure/retirement/social-security";
 import type * as schema from "@/lib/db/schema";
 import { calendarMonth, calendarYear } from "@/lib/utils/date";
@@ -65,27 +70,28 @@ export const householdPersonValues = (profile: ActiveProfileRows) =>
   settingsFor(profile.household.personId, profile);
 
 /**
- * Each person's retirement settings in the active profile (per-person
- * age display and editing), with the what-if retirement age applied, and
- * a note naming each person with no benefit stored.
+ * The retirement settings of each person the plan is for (`planPeople`) in the
+ * active profile (per-person age display and editing), with the what-if
+ * retirement age applied, and the mark naming whose Social Security isn't
+ * entered as a note. `enginePeople` is everyone: an account's owner can be a
+ * child, or a parent the plan isn't for.
  */
 export function perPersonSettingsFor(
   people: RetirementData["people"],
   activeProfileRows: ActiveProfileRows,
-  opts: { retirementAgeDelta?: number },
+  plan: PlanHousehold & { retirementAgeDelta?: number | undefined },
 ) {
-  const notes: string[] = [];
-  const perPersonSettings = people.map((p) => {
+  const primaryId = getPrimaryPerson(people)?.id;
+  const perPersonSettings = planPeople(people, plan).map((p) => {
     const own = settingsFor(p.id, activeProfileRows);
-    if (own.socialSecurityPia == null)
-      notes.push(missingSocialSecurityNote(p.name));
     const ssStartAge = own.ssStartAge ?? fullRetirementStartAge(p.dateOfBirth);
     return {
       personId: p.id,
       name: p.name,
+      isPrimary: p.id === primaryId,
       birthYear: calendarYear(p.dateOfBirth),
       dateOfBirth: p.dateOfBirth,
-      retirementAge: own.retirementAge + (opts.retirementAgeDelta ?? 0),
+      retirementAge: own.retirementAge + (plan.retirementAgeDelta ?? 0),
       endAge: own.endAge,
       // The raise rate as typed: the per-person control edits it directly.
       // Null = none typed: pay follows inflation. A save never turns it into 0.
@@ -105,8 +111,6 @@ export function perPersonSettingsFor(
               ssStartAge * MONTHS_PER_YEAR,
             ),
       ruleOf55Override: own.ruleOf55Override,
-      // The stored spouse, only when one is stored (spousePair falls back without it).
-      ...(p.spousePersonId != null ? { spousePersonId: p.spousePersonId } : {}),
     };
   });
 
@@ -119,10 +123,16 @@ export function perPersonSettingsFor(
   }));
   // A per-person row's person is always among the people (it goes with them).
   const householdId = activeProfileRows.household.personId;
+  const own = householdPersonValues(activeProfileRows);
   const householdPerson = {
-    ...householdPersonValues(activeProfileRows),
-    ssStartAge: perPersonSettings.find((p) => p.personId === householdId)!
-      .ssStartAge,
+    ...own,
+    ssStartAge:
+      own.ssStartAge ??
+      fullRetirementStartAge(
+        people.find((p) => p.id === householdId)!.dateOfBirth,
+      ),
   };
+  const mark = socialSecurityMark(perPersonSettings);
+  const notes = mark === null ? [] : [mark];
   return { perPersonSettings, enginePeople, notes, householdPerson };
 }

@@ -35,7 +35,6 @@ const EMPLOYER_PLAN_FIELDS = {
   supportedTaxTreatments: ["pre_tax", "tax_free"],
   rothOrderingRules: "pro_rata",
   earlyAccessRule: "employer_plan",
-  qcdEligible: false,
   nonMedicalPenaltyRate: null,
   tripleTaxAdvantaged: false,
   paysMedicalExpenses: false,
@@ -135,7 +134,6 @@ export const ACCOUNT_TYPE_CONFIG = {
     supportedTaxTreatments: ["pre_tax", "tax_free"],
     rothOrderingRules: "basis_first",
     earlyAccessRule: "ira_59_half",
-    qcdEligible: true,
     nonMedicalPenaltyRate: null,
     tripleTaxAdvantaged: false,
     paysMedicalExpenses: false,
@@ -192,7 +190,6 @@ export const ACCOUNT_TYPE_CONFIG = {
     supportedTaxTreatments: ["hsa"],
     rothOrderingRules: null,
     earlyAccessRule: "hsa_non_medical",
-    qcdEligible: false,
     nonMedicalPenaltyRate: HSA_NON_MEDICAL_PENALTY_RATE,
     tripleTaxAdvantaged: true,
     paysMedicalExpenses: true,
@@ -257,7 +254,6 @@ export const ACCOUNT_TYPE_CONFIG = {
     supportedTaxTreatments: ["after_tax"],
     rothOrderingRules: null,
     earlyAccessRule: "none",
-    qcdEligible: false,
     nonMedicalPenaltyRate: null,
     tripleTaxAdvantaged: false,
     paysMedicalExpenses: false,
@@ -281,7 +277,7 @@ export const ACCOUNT_TYPE_CONFIG = {
     isPayrollDeductible: false,
     payrollFicaExempt: false,
     supportsPriorYearContrib: false,
-    parentCategory: "Portfolio",
+    parentCategory: null,
     displayGroup: "taxable",
     participatesInEngine: true,
     engineParent: null,
@@ -536,11 +532,6 @@ export function isEmployerPlanType(category: string): boolean {
   return hasEarlyAccessRule(category, "employer_plan");
 }
 
-/** A QCD can come from this category (`qcdEligible`); unknown: false. */
-export function isQcdEligible(category: string): boolean {
-  return CONFIG_BY_TEXT[category]?.qcdEligible === true;
-}
-
 /** Funded before every other tax-advantaged type (`tripleTaxAdvantaged`). */
 export function isTripleTaxAdvantaged(category: AccountCategory): boolean {
   return ACCOUNT_TYPE_CONFIG[category].tripleTaxAdvantaged;
@@ -579,8 +570,10 @@ export function parentCategoryEnum(): typeof PARENT_CATEGORY_VALUES {
   return PARENT_CATEGORY_VALUES;
 }
 
-/** Get the parent category for classification. */
-export function getParentCategory(category: AccountCategory): ParentCategory {
+/** The type's own parent category; null when a new account's must be chosen. */
+export function getParentCategory(
+  category: AccountCategory,
+): ParentCategory | null {
   return ACCOUNT_TYPE_CONFIG[category].parentCategory;
 }
 

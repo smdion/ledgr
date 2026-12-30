@@ -2,12 +2,12 @@
  * Tax Parameter Staleness Checker
  *
  * Validates that the tax-data file is current for the active tax year. Runs as a CI check and on a monthly schedule (Oct-Jan) when
- * IRS/CMS/HHS publishes new data.
+ * IRS/CMS publishes new data.
  *
  * Checks:
  *   1. the tax data (tax-data/us-federal/) has rows for the expected tax year in every
  *      reference table (contribution_limits, tax_brackets, ltcg_brackets,
- *      irmaa_brackets, fpl_by_household).
+ *      irmaa_brackets).
  *   1b. tax_params vintage rows don't claim a year the actual value
  *       tables haven't been seeded for — catches "bumped tax_params to 2027
  *       but forgot to add the 2027 brackets."
@@ -55,7 +55,6 @@ type TaxDataFileJson = {
       withholding?: { tables?: Record<string, unknown> };
       ltcg?: { brackets?: Record<string, unknown> };
       irmaa?: { brackets?: Record<string, unknown> };
-      fpl?: unknown;
     }
   >;
 };
@@ -70,7 +69,6 @@ function seedYearsForTable(data: string, table: string): number[] {
       tax_brackets: (y) => Object.keys(y.withholding?.tables ?? {}).length > 0,
       ltcg_brackets: (y) => Object.keys(y.ltcg?.brackets ?? {}).length > 0,
       irmaa_brackets: (y) => Object.keys(y.irmaa?.brackets ?? {}).length > 0,
-      fpl_by_household: (y) => y.fpl !== undefined,
       tax_params: () => true,
     };
   return Object.entries(file.years)

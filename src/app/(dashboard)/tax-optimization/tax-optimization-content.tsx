@@ -12,7 +12,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
-import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
+import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
@@ -106,8 +106,8 @@ export function TaxOptimizationContent() {
       <div className="space-y-4">
         <PageHeader title="Roth & conversions" />
         <EmptyState
-          message="No retirement projection yet"
-          hint={`Set up retirement settings and a Retirement budget on ${RETIREMENT_PROFILE_PLACE} — the conversion and withdrawal-strategy tools need a projection to optimise against.`}
+          message="No retirement projection yet."
+          link={EMPTY_PAGE_LINKS.retirement}
         />
       </div>
     );
@@ -159,7 +159,10 @@ export function TaxOptimizationContent() {
               conversionsOn={meta.settings.enableRothConversions}
             />
           ) : (
-            <WithdrawalComparison selection={selection} people={meta.people} />
+            <WithdrawalComparison
+              selection={selection}
+              people={meta.perPersonSettings}
+            />
           )}
         </div>
       </div>

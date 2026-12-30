@@ -134,6 +134,7 @@ describe("debts router", () => {
       expect(nw?.otherLiabilities).toBe(21500);
       expect(nw?.otherLiabilitiesParts).toEqual({
         manual: 1500,
+        manualEntered: true,
         itemized: 20000,
         creditCardMapped: 0,
         creditCardMissing: 0,

@@ -54,6 +54,8 @@ export interface DrawState {
   /** The tax multiplier: scales ordinary and gains tax, not the NIIT, as
    *  computeTaxFromSlots does. Omitted ⇒ 1. */
   taxMultiplier?: number;
+  /** The HSA money is taxed as income (`RouteBracketInfo.hsaTaxed`). */
+  hsaTaxed?: boolean;
 }
 
 /** A position or edge in whole cents (`roundToCents`), so a grown table's
@@ -186,15 +188,18 @@ export type DollarMove = {
 };
 
 /** What a dollar from each part is: ordinary income (whole, or the pro_rata
- *  Roth's taxed share), long-term gains at the gain share, or untaxed. */
-const PART_DOLLAR: Record<DrawPart, "ordinary" | "proRata" | "gains" | "free"> =
-  {
-    rothBasis: "free",
-    rothGrowth: "ordinary",
-    rothProRata: "proRata",
-    brokerage: "gains",
-    hsa: "ordinary",
-  };
+ *  Roth's taxed share), long-term gains at the gain share, untaxed, or
+ *  ordinary income only while its account is locked (`hsaTaxed`). */
+const PART_DOLLAR: Record<
+  DrawPart,
+  "ordinary" | "proRata" | "gains" | "free" | "whenLocked"
+> = {
+  rothBasis: "free",
+  rothGrowth: "ordinary",
+  rothProRata: "proRata",
+  brokerage: "gains",
+  hsa: "whenLocked",
+};
 /** The part draws long-term gains (brokerage), not ordinary income. */
 export const drawsGains = (part: DrawPart) => PART_DOLLAR[part] === "gains";
 
@@ -212,7 +217,8 @@ export function dollarMove(
     provisional: share,
   });
   const kind = PART_DOLLAR[part];
-  if (kind === "ordinary") return taxed(1);
+  if (kind === "ordinary" || (kind === "whenLocked" && at.hsaTaxed))
+    return taxed(1);
   if (kind === "proRata") return taxed(at.rothProRataTaxableShare);
   if (kind === "gains") {
     const gain = gainShareOf(at);

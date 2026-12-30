@@ -43,6 +43,20 @@ const couple = (overrides: Partial<ProjectionInput> = {}) =>
   );
 
 describe("one birth year per person", () => {
+  it("takes the years of some of the people: a listed child isn't in the plan", () => {
+    const input = couple();
+    const child = {
+      personId: 3,
+      birthYear: 2015,
+      birthMonth: 6,
+      medicarePartD: true,
+    };
+    const listed = { ...input, people: [...input.people, child] };
+    expect(calculateProjection(listed).projectionByYear).toEqual(
+      calculateProjection(input).projectionByYear,
+    );
+  });
+
   it("an account's owner is gated on their age in people, whatever the account says", () => {
     const input = couple();
     const stated = {
@@ -77,7 +91,7 @@ describe("one birth year per person", () => {
     expect(
       noteTexts(result.warnings).filter((w) => w.includes("Ann Roth IRA")),
     ).toEqual([
-      `Account "Ann Roth IRA" names an owner who isn't among the household's people. No person's age rules apply to it: early-withdrawal age, RMDs and QCDs. Its money still counts in the household's figures. Set its owner so its age rules apply.`,
+      `Account "Ann Roth IRA" names an owner who isn't among the household's people. No person's age rules apply to it: early-withdrawal age and required withdrawals (RMD). Its money still counts in the household's figures. Set its owner so its age rules apply.`,
     ]);
     const firstRetired = result.projectionByYear.find(
       (y): y is EngineDecumulationYear => y.phase === "decumulation",

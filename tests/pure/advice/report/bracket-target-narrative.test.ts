@@ -32,7 +32,7 @@ describe("describeBracketTargetQualitative", () => {
   it("names the target rate and explains the RMD-avoidance rationale", () => {
     const text = describeBracketTargetQualitative(0.22);
     expect(text).toMatch(/22% tax bracket/);
-    expect(text).toMatch(/Required Minimum Distribution/i);
+    expect(text).toMatch(/required withdrawal \(RMD\)/);
   });
 });
 
@@ -258,7 +258,7 @@ describe("describeBracketTargetChoice", () => {
       standardDeduction: 32200,
     });
     expect(text).toMatch(/bracket's ceiling sits at about \$75,000\.00/);
-    expect(text).toMatch(/Required Minimum Distribution/i);
+    expect(text).toMatch(/required withdrawal \(RMD\)/);
   });
 });
 

@@ -353,7 +353,7 @@ export const EVAL_CASES: readonly EvalCase[] = [
       expect(envelopeBreaks(reading, verdict)).toEqual([]);
       expect(figureOf(verdict, "planVerdict.successRate")).toMatchObject({
         value: rate,
-        label: "Portfolio Survival",
+        label: "Investment Survival",
         basis: "simulation",
       });
       expect(figureOf(verdict, "planVerdict.lastRun")).toMatchObject({

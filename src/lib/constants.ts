@@ -106,8 +106,8 @@ export const RULE_OF_55_AGE = 55;
  *  year's whole age, so met from the year the owner turns 60 (`AGE_RULES.penaltyFree`). */
 export const PENALTY_FREE_AGE = 59.5;
 
-/** Age HSA non-medical withdrawals stop incurring the 20% penalty (income tax still applies), charged
- *  through the plan year the owner reaches it. Qualified medical withdrawals are penalty- and tax-free at any age. */
+/** Age HSA non-medical withdrawals stop incurring the 20% penalty, charged through the plan year the
+ *  owner reaches it. After that year Ledgr assumes a withdrawal is medical (docs/CALCULATIONS.md RET-23). */
 export const HSA_NON_MEDICAL_PENALTY_AGE = 65;
 
 /** 10% early-withdrawal penalty (IRC §72(t)) for every gated account type but HSA, whose
@@ -267,6 +267,12 @@ export const MIN_RETURN_RATE = -1;
 /** Inflation rate's range: a hyperinflation guard (20%) and a deflation guard (-10%). */
 export const MAX_INFLATION_RATE = 0.2;
 export const MIN_INFLATION_RATE = -0.1;
+
+/** The ages a retirement save takes: a person's retirement age, and the last age a plan runs to. */
+export const MIN_RETIREMENT_AGE = 18;
+export const MAX_RETIREMENT_AGE = 100;
+export const MIN_PLAN_END_AGE = 30;
+export const MAX_PLAN_END_AGE = 120;
 
 /** The Spending raise's range: the engine clamps to it, a settings save refuses. */
 export const MIN_POST_RETIREMENT_RAISE = -0.1;

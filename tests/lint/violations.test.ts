@@ -2338,7 +2338,7 @@ const BUILT_AT_LOAD = [
   "src/lib/pure/household/what-if.schema.ts zSandboxContribAdditions",
   "src/server/routers/net-worth/portfolio-snapshot-input.ts portfolioSnapshotInput",
   "src/server/routers/net-worth/snapshot-accounts.ts snapshotAccountInput",
-  "src/server/routers/performance/accounts.ts performanceAccountInput",
+  "src/server/services/performance/create-account.ts performanceAccountInput",
   "src/server/services/projection/projection-run.ts accumulationOverrideArraySchema",
   "src/server/routers/projection/tax-optimization.ts withdrawalStrategyChoiceSchema",
   "src/server/routers/contribution/accounts.ts contributionAccountInput",

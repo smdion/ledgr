@@ -16,7 +16,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
   slug: "dual-income-family",
   name: "Dual Income Family",
   description:
-    "Two incomes, mortgage, kids, moderate portfolio — mid-career financial planning.",
+    "Two incomes, mortgage, kids, moderate investments — mid-career financial planning.",
   keyStats: { savingsRate: "23%" },
 
   people: [
@@ -354,6 +354,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       amount: "137000",
       label: null,
       ownerPersonName: "Jordan",
+      parentCategory: "Portfolio" as const,
       performanceAccountLabel: "Brokerage",
     },
   ],

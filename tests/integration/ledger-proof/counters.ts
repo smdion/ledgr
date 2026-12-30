@@ -33,7 +33,6 @@ const PARTS_ONLY = new Set([
   "accumulation.gapDraw",
   "accumulation.growth",
   "decumulation.growth",
-  "decumulation.qcd",
   "decumulation.conversion",
   "decumulation.surplus",
   "decumulation.beforeReconcile",

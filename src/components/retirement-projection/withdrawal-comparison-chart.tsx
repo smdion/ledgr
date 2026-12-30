@@ -36,7 +36,7 @@ export function StrategyComparisonChart({
           onClick={() => setChartMetric("retirementBalance")}
           className={`text-caption rounded px-2 py-0.5 ${chartMetric === "retirementBalance" ? "bg-blue-600 text-white" : "bg-surface-elevated text-faint"}`}
         >
-          Portfolio Balance
+          Investment Balance
         </button>
         <button
           onClick={() => setChartMetric("withdrawal")}

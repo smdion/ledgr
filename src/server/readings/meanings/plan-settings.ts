@@ -142,7 +142,7 @@ export const PLAN_SETTINGS_MEANINGS = {
     calculation: "SIM-18",
   },
   blendedVolatility: {
-    label: "Blended Volatility",
+    label: "Blended Swings",
     means:
       "The standard deviation of the mix's yearly return, counting how the asset classes move together.",
     calculation: "SIM-18",
@@ -210,7 +210,7 @@ const LATER_YEARS: Record<SpendingRule["laterYears"], string> = {
 export function spendingRuleText(rule: SpendingRule): string {
   const until =
     rule.budgetUntil === "rmd_age"
-      ? " Until each owner's RMD age, it spends the Retirement budget grown by inflation."
+      ? " Until each owner's required withdrawals (RMD) begin, it spends the Retirement budget grown by inflation."
       : "";
   return `${YEAR_ONE[rule.yearOne]} ${LATER_YEARS[rule.laterYears]}${until}`;
 }

@@ -3,26 +3,43 @@
 import { useState, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { Modal } from "@/components/ui/modal";
+import type { ReturnFilingStatus } from "@/lib/config/filing-status";
+import {
+  FIRST_RETIREMENT_VALUES,
+  type FirstRetirementValues,
+} from "@/components/retirement/first-retirement-settings";
 import {
   type PersonDraft,
   type JobDraft,
   type AdminDraft,
+  type SavingsDraft,
+  NO_SAVINGS,
   STEPS,
   type Step,
 } from "./wizard-state";
 import { WizardNav } from "./wizard-nav";
-import { restoreFromBackup } from "./wizard-saves";
+import { restoreFromBackup, useHouseholdSave } from "./wizard-saves";
 import { wizardNavigation } from "./wizard-navigation";
 import { WizardBody } from "./wizard-body";
 import { WizardProgress } from "./wizard-body";
 
 interface OnboardingWizardProps {
-  onComplete: () => void;
+  /** The household is about to be saved. Setup counts as done from the first person on, so
+   *  the page keeps the wizard open from here until `onComplete`. */
+  onSaveStart: () => void;
+  /** Closes the wizard; settles once it has. */
+  onComplete: () => void | Promise<void>;
+  /** Whether this server can open the demo: it needs PostgreSQL. */
+  demoAvailable: boolean;
 }
 
 // --- Main wizard ---
 
-export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
+export function OnboardingWizard({
+  onSaveStart,
+  onComplete,
+  demoAvailable,
+}: OnboardingWizardProps) {
   const [currentStep, setCurrentStep] = useState<Step>("Welcome");
   const [admin, setAdmin] = useState<AdminDraft>({
     name: "",
@@ -31,8 +48,14 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
     confirmPassword: "",
   });
   const [people, setPeople] = useState<PersonDraft[]>([]);
+  const [filingStatus, setFilingStatus] = useState<ReturnFilingStatus | null>(
+    null,
+  );
   const [jobs, setJobs] = useState<JobDraft[]>([]);
-  const [isSaving, setIsSaving] = useState(false);
+  const [savings, setSavings] = useState<SavingsDraft>(NO_SAVINGS);
+  const [retirement, setRetirement] = useState<FirstRetirementValues>(
+    FIRST_RETIREMENT_VALUES,
+  );
   const [taxDataSync, setTaxDataSync] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [stepError, setStepError] = useState<string | null>(null);
@@ -44,14 +67,9 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
   const firstRun = trpc.settings.getFirstRunState.useQuery();
   const adminNeeded = firstRun.data?.adminNeeded === true;
   const createLocalAdmin = trpc.settings.createLocalAdmin.useMutation();
-  const createPerson = trpc.people.create.useMutation();
-  const createJob = trpc.jobs.create.useMutation();
-  const patchEntry = trpc.salaryProfile.patchEntry.useMutation();
-  const completeOnboarding = trpc.settings.completeOnboarding.useMutation();
-  const setTaxDataSyncEnabled =
-    trpc.settings.taxDataSync.setEnabled.useMutation();
   const syncAll = trpc.sync.syncAll.useMutation();
   const utils = trpc.useUtils();
+  const { save, isSaving } = useHouseholdSave(setError);
 
   const handleRestore = () => {
     fileInputRef.current?.click();
@@ -79,40 +97,43 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
     );
   }
 
-  const canGoNext =
-    currentStep === "Welcome" ||
-    currentStep === "Done" ||
-    (currentStep === "Admin" && isAdminValid()) ||
-    currentStep === "OIDC" ||
-    (currentStep === "People" && people.length > 0) ||
-    currentStep === "Income";
-
-  /** Create the local admin account before advancing past the Admin step */
-  const { goNext, goBack, skipIncome, skipOidc } = wizardNavigation(
-    adminNeeded,
-    setError,
-    createLocalAdmin,
-    admin,
-    utils,
-    firstRun,
-    setCurrentStep,
-    setIsSaving,
-    people,
-    createPerson,
-    jobs,
-    createJob,
-    patchEntry,
-    setTaxDataSyncEnabled,
-    taxDataSync,
-    completeOnboarding,
-    onComplete,
-    canGoNext,
-    currentStep,
-    setStepError,
-    isAdminValid,
-    steps,
-    step,
-  );
+  const { addAccount, goNext, goBack, skipIncome, skipRetirement } =
+    wizardNavigation({
+      adminNeeded,
+      admin,
+      isAdminValid,
+      createLocalAdmin,
+      firstRun,
+      utils,
+      people,
+      filingStatus,
+      savings,
+      setSavings,
+      retirement,
+      saveHousehold: async (answers, onSaved) => {
+        // The People step can't be left without one.
+        if (filingStatus === null) return;
+        onSaveStart();
+        return save(
+          {
+            people,
+            filingStatus,
+            jobs,
+            savings,
+            taxDataSync,
+            retirement: answers,
+          },
+          onSaved,
+        );
+      },
+      onComplete,
+      currentStep,
+      steps,
+      step,
+      setCurrentStep,
+      setError,
+      setStepError,
+    });
 
   return (
     <Modal
@@ -135,18 +156,26 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
       />
 
       <WizardBody
+        addAccount={addAccount}
         admin={admin}
         currentStep={currentStep}
+        // Not while /login still offers the first admin: a look round would leave it open longer.
+        demoAvailable={demoAvailable && firstRun.data?.adminNeeded === false}
         error={error}
+        filingStatus={filingStatus}
         goNext={goNext}
         handleRestore={handleRestore}
         isRestoring={isRestoring}
-        isSaving={isSaving}
         jobs={jobs}
         people={people}
+        retirement={retirement}
+        savings={savings}
         setAdmin={setAdmin}
+        setFilingStatus={setFilingStatus}
         setJobs={setJobs}
         setPeople={setPeople}
+        setRetirement={setRetirement}
+        setSavings={setSavings}
         setTaxDataSync={setTaxDataSync}
         stepError={stepError}
         taxDataSync={taxDataSync}
@@ -156,10 +185,9 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
       <WizardNav
         currentStep={currentStep}
         goBack={goBack}
-        step={step}
         isSaving={isSaving}
-        skipOidc={skipOidc}
         skipIncome={skipIncome}
+        skipRetirement={skipRetirement}
         goNext={goNext}
       />
     </Modal>

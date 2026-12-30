@@ -52,7 +52,7 @@ export const retirementSettings = sqliteTable(
     /** Withdrawal/spending strategy (see withdrawal-strategies.ts registry). */
     withdrawalStrategy: text("withdrawal_strategy").notNull().default("fixed"),
     /** Within the cost-ranked tier, whether Roth basis or brokerage 0%-LTCG room drains first.
-     *  "brokerage_first" is a household opt-in: those gains still count toward MAGI for ACA/IRMAA,
+     *  "brokerage_first" is a household opt-in: those gains still count toward MAGI for IRMAA,
      *  trading that cost for using the annual 0%-LTCG room sooner. */
     discretionaryWithdrawalOrder: text("discretionary_withdrawal_order")
       .notNull()
@@ -121,7 +121,7 @@ export const retirementSettings = sqliteTable(
     vdSsInAmount: integer("vd_ss_in_amount", { mode: "boolean" }),
     rmdSsInAmount: integer("rmd_ss_in_amount", { mode: "boolean" }),
     vpwSsInAmount: integer("vpw_ss_in_amount", { mode: "boolean" }),
-    /** RMD-forced withdrawal beyond spending need (after QCD): "reinvest" into brokerage
+    /** RMD-forced withdrawal beyond spending need: "reinvest" into brokerage
      *  (default) or "spend" (consumed, so net worth ends lower). */
     rmdExcessHandling: text("rmd_excess_handling")
       .notNull()
@@ -132,8 +132,7 @@ export const retirementSettings = sqliteTable(
     rmdExcessTargetPerformanceAccountId: integer(
       "rmd_excess_target_performance_account_id",
     ).references(() => performanceAccounts.id, { onDelete: "set null" }),
-    /** Apply the largest QCD the RMD allows each year (capped by qcd_annual_limit and the
-     *  IRA-only Traditional balance; approximated in qcd.ts), excluded from taxable income. */
+    /** The removed "Maximize QCD" switch: nothing reads it, and the bridge release drops it. */
     qcdMaximize: integer("qcd_maximize", { mode: "boolean" })
       .notNull()
       .default(false),
@@ -164,11 +163,11 @@ export const retirementSettings = sqliteTable(
     irmaaOnTopOfBudget: integer("irmaa_on_top_of_budget", { mode: "boolean" })
       .notNull()
       .default(false),
-    /** Enable ACA subsidy awareness (pre-65): report MAGI headroom below the subsidy cliff and warn when a year crosses it; never caps MAGI. */
+    /** The removed marketplace (ACA) check's switch: nothing reads it, and the bridge release drops it. */
     enableAcaAwareness: integer("enable_aca_awareness", { mode: "boolean" })
       .notNull()
       .default(false),
-    /** Household size for ACA FPL calculation. */
+    /** The same check's household size: nothing reads it, and the bridge release drops it. */
     householdSize: integer("household_size").notNull().default(2),
     /** Filing status for retirement projections. Null = "Auto": follow
      *  this year's filing status (lib/pure/tax/filing-status.ts — the household
@@ -192,6 +191,7 @@ export const retirementSettings = sqliteTable(
       "distribution_tax_rate_traditional",
     ),
     distributionTaxRateRoth: decimalText("distribution_tax_rate_roth"),
+    /** A flat extra rate on HSA draws: nothing reads it, and the bridge release drops it. */
     distributionTaxRateHsa: decimalText("distribution_tax_rate_hsa"),
     distributionTaxRateBrokerage: decimalText(
       "distribution_tax_rate_brokerage",

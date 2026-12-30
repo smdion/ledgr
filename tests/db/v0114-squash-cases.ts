@@ -20,7 +20,7 @@ import {
   MERGED,
 } from "./property-tax-years-cases";
 import {
-  AFTER as SS_AFTER,
+  AFTER_ALL as SS_AFTER,
   amounts,
   PEOPLE as SS_PEOPLE,
   PERSON_ROWS as SS_PERSON_ROWS,
@@ -253,7 +253,7 @@ export function squashCases(db: SquashDatabase): void {
       expect(await stored()).toEqual(after);
     });
 
-    it("an install's typed Social Security Benefits become one amount at full retirement age", async () => {
+    it("an install's typed Social Security Benefits become one amount at full retirement age, and a stored $0 is not entered", async () => {
       await install(lineHashes);
       const insert = async (table: string, rows: readonly object[]) => {
         for (const row of rows)
@@ -284,8 +284,14 @@ export function squashCases(db: SquashDatabase): void {
       expect(
         (await db.columns()).get("retirement_profile_people"),
       ).not.toContain("social_security_monthly");
+      // A $0 typed after the upgrade stays $0.
+      await db.exec(
+        `UPDATE "retirement_profile_people" SET "social_security_pia" = '0.00' WHERE "id" = 23`,
+      );
       await db.migrate();
-      expect(await stored()).toEqual(SS_AFTER);
+      expect(await stored()).toEqual(
+        SS_AFTER.map((r) => (r.id === 23 ? { ...r, pia: 0 } : r)),
+      );
     });
 
     it("a v0.11.3 install moves onto the journal, backed up, every row kept; a second start changes nothing", async () => {

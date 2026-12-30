@@ -2,13 +2,13 @@ Retirement Projection
 Budget scenario: Standard
 Projection
 Projection Health
-Portfolio Survival?
+Investment Survival?
 30%
 runs out ~2062
 Lifetime Stability?
 30%
 vs budget
-Portfolio at Year End
+Investments at Year End
 $2,408,275.11
 Range $2,380,557.42 – $2,432,747.36
 Fixed-return plan: $2,290,416.67
@@ -84,7 +84,7 @@ Off
 Income?
 On
 Off
-Confidence Band?
+Range of outcomes?
 Off
 50%
 80%
@@ -236,7 +236,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$844,978.88
+$844,978.89
 1 warning
 2060
 DRAW
@@ -251,7 +251,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$480,774.50
+$480,774.51
 1 warning
 2065
 DRAW
@@ -266,7 +266,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$46,805.91
+$46,805.92
 1 warning
 2070
 DRAW
@@ -298,7 +298,7 @@ $0.00
 $0.00
 $0.00
 1 warning
-Lifetime Tax Paid (Retirement)$53,893.63(2.3% effective)
+Lifetime Tax Paid (Retirement)$50,256.00(2.1% effective)
 How contributions & distributions are projected
 How Contributions Are Projected?
 Account
@@ -318,10 +318,10 @@ Accumulation Engine?
 Routes contributions across 401k, IRA, HSA, and brokerage using waterfall, percentage, or per-account specs. Handles IRS limit growth, catch-up contributions (SECURE 2.0), employer matches, Roth/Traditional splits, and overflow to brokerage.
 Full methodology →
 Decumulation Engine?
-Computes annual need (budget × inflation − Social Security from each person's start age), grosses up for taxes, and routes withdrawals via bracket filling (Traditional to bracket cap, then whichever of Roth or Brokerage is cheaper that year, HSA last). Enforces RMDs, optional Roth conversions, 8 dynamic spending strategies (Morningstar), and IRMAA/ACA cliff awareness.
+Computes annual need (budget × inflation − Social Security from each person's start age), grosses up for taxes, and routes withdrawals via bracket filling (Traditional to bracket cap, then whichever of Roth or Brokerage is cheaper that year, HSA last). Enforces required withdrawals, optional Roth conversions, 8 dynamic spending strategies (Morningstar), and Medicare surcharge cliff awareness.
 Full methodology →
 The projection runs out in 2048 (Sam 72, Alex 70)
-Why Trust These Numbers??
+Why Trust These Numbers?
 Calibrated against the Trinity Study, cFIREsim backtesting, the IRS's published tax tables, and institutional asset data. Backed by thousands of automated tests, including mathematical invariants checked against random inputs.
 Full validation evidence →
 Sam IRA (Schwab) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.
@@ -337,33 +337,31 @@ Changes by year
 + Add a change
 No changes — every year uses the page settings
 What this plan doesn't include
-State and local income tax: every tax figure is federal.
-Pensions, annuities, and the dividends and interest a taxable brokerage pays each year: none of it is counted as income.
-Yearly tax on a taxable brokerage's dividends and interest: Ledgr charges none, so a brokerage balance can read high. Ledgr also leaves that income out of the income tests for ACA premium credits, Medicare surcharges and the 3.8% net investment income tax.
-A first death: both spouses are planned to the end. Ledgr shows no survivor benefit and no lower spending. The survivor would file as single, so tax on the same income would be higher than shown.
-An heir's step-up in basis: the Bracket Ceiling and withdrawal-strategy rankings value the money left at the end as if sold. So a brokerage's gain left then is taxed.
+State and local income tax is left out: every tax figure is federal.
+Pensions, annuities, dividends and interest aren't counted as income. A brokerage's yearly tax isn't charged, so its balance can read high, and Medicare surcharges and other income limits don't see that income.
+A first death: both spouses are planned to the end, with no survivor benefit, lower spending or single-filer tax.
+An heir's step-up in basis: strategy rankings tax a brokerage's gain left at the end as if sold.
 Roth conversion ladders, 72(t) payments and the five-year clocks: Ledgr counts money converted to a Roth account (a backdoor Roth included) as locked until 59½. If you plan to use one of these, the penalty shown can be too high.
-Medical use of HSA money in retirement: Ledgr taxes every HSA withdrawal as non-medical, so the tax shown can be high.
-Timing inside a year: each year's contributions earn a full year of growth, and each retirement year's withdrawals leave in January.
-Spending above your pay in the months you work in the year the last of you retires: Ledgr counts that pay as enough for those months.
-457(b), SIMPLE IRA and SEP IRA accounts: each has its own limit, so an account entered as another type gets the wrong limit.
+HSA withdrawals after the year the owner turns 65 are assumed to pay medical costs, so they aren't taxed. Before that, an HSA is drawn last, and taxed as income plus a 20% penalty.
+Timing inside a year: contributions earn a full year of growth, and retirement withdrawals leave in January.
+In the year the last of you retires, pay is taken to cover spending in the months you work, even if you spend more.
 Itemized deductions: every year takes the standard deduction.
-Standard Medicare Part B and D premiums: only the income-based surcharge is counted, so put the premiums in your Retirement budget.
-The senior deduction after the plan's first year: Ledgr phases it out on the year before's income, so the tax can read high the year after you stop work.
-Married filing separately, which isn't a supported filing status.
-Tax credits, such as the child tax credit: none is subtracted, so the tax shown can be more than you'd owe.
-The extra standard deduction for blindness.
-Payroll stopping at the 401(k) limit, and an employer's match true-up: a year's contributions are spread over all its paychecks.
-HSA coverage after a job ends (COBRA or a spouse's plan): the HSA limit ends with the job's HSA.
-Each spouse's share of a family HSA limit when one spouse's HSA job ends during the year.
-Money you put in this year at an employer you haven't entered as a job: it isn't counted against this year's limit.
-A pension, or a plan you haven't entered, as a plan at work: the Traditional IRA deduction doesn't shrink for it, so the tax shown can be less than you'd owe.
-The required Roth catch-up for high earners from 2026: catch-up money stays in the account type you chose.
-The 403(b) 15-year catch-up.
-The Saver's Match.
-A Roth employer match: the match always goes in pre-tax.
-Growth by each person's age: the Money Guy rule and the built-in mixes use the primary person's age. They count the household as retired when the last earner retires.
-Each spouse's own family HSA limit with three or more people: until you choose the spouses in Settings → People, each spouse gets the full family limit.
-Brokerage cost basis by lot: a sale's gain is its share of the account's whole gain (average cost), and losses aren't realized.
-Fund fees (expense ratios): returns are index returns before fees, so a fund's yearly fee lowers real results. A 0.05% fee takes about 1.5% off the balance over 30 years, and 0.5% about 14%.
+Standard Medicare Part B and D premiums: only the income surcharge is counted, so put them in your Retirement budget.
+Health insurance before 65: Ledgr doesn't price it, or a marketplace (ACA) subsidy, so put the premium you expect to pay in your Retirement budget.
+The senior deduction after the first year is phased out on the year before's income, so tax can read high the year after you stop work.
+Tax credits other than the child tax credit, and that credit in retired years or as a refund: tax can read higher than you'd owe.
+If you reach the 401(k) limit before December and your employer doesn't true up, you can lose match. Ledgr spreads contributions over every paycheck, so it doesn't show this.
+From 2026, high earners' 401(k) and 403(b) catch-up must go in as Roth. Ledgr keeps it in the account type you chose, so split the row yourself.
+When an HSA job ends, its limit ends too, even if other coverage goes on. Each spouse's share of a family limit isn't worked out.
+Plans Ledgr can't see: money put in at an employer you haven't entered doesn't count against this year's limit, and a pension or such a plan doesn't shrink the IRA deduction.
+Ages: the Money Guy rule and the built-in mixes use the primary person's age, and count the household retired when the last earner retires.
+A second tax return: two people with pay who aren't married, or a third adult with pay, aren't covered.
+Brokerage cost basis by lot: a sale takes its share of the account's whole gain (average cost), and losses aren't realized.
+Fund fees: returns are before fees. A 0.05% yearly fee takes about 1.5% off the balance over 30 years, and 0.5% about 14%.
+The Social Security earnings limit: no benefit is held back if you claim early and keep working.
+After-tax money in a Traditional IRA: it is taxed again when you take it out.
+The tax on a stock plan's discount when you sell the shares.
+Pay: every job pays Social Security tax, unpaid leave isn't taken off, and weekly pay's fifth check of a month isn't shown as extra (yearly totals are right).
+Unusual tax filers aren't covered, such as married filing separately, self-employment, or someone claimed as a dependent.
+Unusual plan rules aren't covered, such as 457(b) and SIMPLE limits, a Roth employer match, a charitable gift from an IRA, or putting off your first required withdrawal.
 Estimates from the figures and assumptions you entered. Not financial, tax or legal advice.

@@ -41,7 +41,7 @@ for. It does not cover everyone. "Ledgr doesn't cover this" is a good answer.
 **Not covered.** Each of these is one line on the page where the number is, and no code:
 
 - State and local income tax. Itemized deductions. Married filing separately. Self-employment.
-- Three or more adults. Two unmarried earners on separate returns.
+- A third adult with pay. Two unmarried earners on separate returns.
 - 457(b), SIMPLE and SEP accounts. The total limit on employer and employee money. The Roth-only catch-up for high
   earners.
 - Roth conversion ladders, 72(t) payments and the five-year clocks. Marketplace premium subsidies. Charitable gifts
@@ -95,7 +95,7 @@ what we remove.
 11. **Every profile is its own world.** A profile's settings and its changes by year belong to that profile. Money
     never crosses an account's category. An account held in parts is handled part by part, each with its owner.
 12. **One growth choice per profile.** The Fixed-return plan and the Simulation both obey it. The Simulation is the
-    plan with market swings. One bar judges the Simulation: 0.90, on Portfolio Survival.
+    plan with market swings. One bar judges the Simulation: 0.90, on Investment Survival.
 13. **A date for the whole plan shows the year. An age names whose it is.** Retirement logic never averages ages.
     A figure defined on age, such as the income multiples and the accumulator score, uses the household's average
     age. The Money Guy rate uses the primary person's age.
@@ -192,13 +192,9 @@ list in the change that makes it true.
 - **One calculation per figure** is broken in four places: "money in so far this year" has ten readings; income tax
   is reached three ways that agree; Performance totals are stored and also rebuilt; the plan and the Simulation
   grow at different rates.
-- **Coverage.** The child tax credit and a home with no mortgage are not built. HSA withdrawals are still
-  taxed as non-medical. Code still exists for
-  several "not covered" items. Seven of them have no "not covered" line yet, and the lines show on the Retirement
-  page only.
-- **Defaults.** A blank Social Security amount counts as $0; a new brokerage account defaults to Portfolio
-  money; an unset filing status is taxed as Single.
-- **Missing is missing.** About 40 places on pages still show $0 for a missing figure.
+- **Coverage.** A home with no mortgage is not built. Code still exists for
+  several "not covered" items, and some have no "not covered" line yet.
+- **Missing is missing.** Some totals and calculations still count a missing figure as $0. FALLBACKS.md lists them.
 - **Bad data stops.** Stored data is still read leniently, with notes, until the bridge release.
 - **A tax year is whole.** A hand-edited year can still lack a figure.
 - **Store what was typed.** Performance keeps about 36 saved copies and totals. Home value is stored on a loan.

@@ -27,7 +27,6 @@ function resolve(
     withholding,
     taxDataBrackets("ltcg") as TaxParamsRowSets["ltcgBrackets"],
     taxDataBrackets("irmaa") as TaxParamsRowSets["irmaaBrackets"],
-    years.map((taxYear) => ({ taxYear, amounts: { "1": 15650, "2": 21150 } })),
     asOfYear,
   );
 }
@@ -82,14 +81,10 @@ describe("resolveTaxYear — an earlier stored year missing a key its tables nee
       stored,
       taxDataBrackets("ltcg") as TaxParamsRowSets["ltcgBrackets"],
       taxDataBrackets("irmaa") as TaxParamsRowSets["irmaaBrackets"],
-      years.map((taxYear) => ({
-        taxYear,
-        amounts: { "1": 15650, "2": 21150 },
-      })),
       before,
     );
 
-  it.each(["qcd_annual_limit", "standard_deduction_mfj"])(
+  it.each(["standard_deduction_mfj"])(
     "%s: reads the next newer stored year's, with a warning naming the year and key",
     (key) => {
       const { earlierTaxYears, missingLimitsWarning } = withoutKey(key);

@@ -21,8 +21,6 @@ export const comparePairLabel = (pair: { earlier: Year; later: Year }) =>
 
 export const YEAR_COMPARE_WORDS = {
   noYears: "No year is recorded yet.",
-  noYearsHint:
-    "Add a portfolio snapshot on the Portfolio page. The year in progress then shows here.",
   oneYear:
     "Only one year is recorded, so there is nothing to compare it with yet.",
   notRecorded: "Not recorded",

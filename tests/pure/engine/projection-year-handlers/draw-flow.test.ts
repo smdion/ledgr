@@ -11,7 +11,7 @@ import { resolveDecumulationConfig } from "@/lib/pure/engine/override-resolution
 import { buildProjectionContext } from "@/lib/pure/engine/projection-year-handlers/context";
 import { buildProjectionState } from "@/lib/pure/engine/projection-year-handlers/state";
 import { runPreYearSetup } from "@/lib/pure/engine/projection-year-handlers/pre-year-setup";
-import { yearRmdAndQcd } from "@/lib/pure/engine/projection-year-handlers/year-rmd-qcd";
+import { yearRmds } from "@/lib/pure/engine/projection-year-handlers/year-rmds";
 import { growYearTaxTables } from "@/lib/pure/engine/projection-year-handlers/year-tax-tables";
 import {
   priceYearTax,
@@ -41,7 +41,7 @@ function year2026() {
     input.decumulationDefaults,
     ctx.sortedDecumulationOverrides,
   );
-  const rmds = yearRmdAndQcd(ctx, state, setup, config);
+  const rmds = yearRmds(ctx, state, setup);
   const drawYear = {
     year: 2026,
     age: setup.age,

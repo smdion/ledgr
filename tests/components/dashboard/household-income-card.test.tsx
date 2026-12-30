@@ -87,6 +87,8 @@ const summary = {
     agiBeforeIraDeduction: 63000,
     taxableIncome: 47250,
     additionalMedicare: 0,
+    taxBeforeCredits: 4000,
+    childTaxCredit: 0,
     federalTax: 4000,
     ficaSS: 4092,
     ficaMedicare: 957,
@@ -99,6 +101,7 @@ const summary = {
   defaultTaxYear: 2026,
   filingStatus: "Single",
   filingStatusSource: "retirementProfile" as const,
+  childBirthYears: null as number[] | null,
   // Fictional phase-out range.
   rothIra: {
     filingStatus: "Single",
@@ -151,6 +154,10 @@ beforeEach(() => {
 
 import { HouseholdIncomeCard } from "@/components/dashboard/household-income-card";
 import { TaxesContent } from "@/app/(dashboard)/taxes/taxes-content";
+import {
+  RETURN_NOT_COVERED,
+  THIRD_ADULT_LEFT_OUT,
+} from "@/lib/config/plan-exclusions";
 
 describe("HouseholdIncomeCard", () => {
   beforeEach(() => {
@@ -167,6 +174,22 @@ describe("HouseholdIncomeCard", () => {
     expect(screen.getByText("$49,900.00")).toBeInTheDocument();
   });
 
+  it("shows a dash for gross and net until someone's pay is entered", () => {
+    setQuery("paycheck.computeSummary", {
+      ...summary,
+      people: [],
+      householdIncome: null,
+      householdTax: null,
+      rothIra: null,
+    });
+    for (const mode of ["projected", "ytd", "blended"]) {
+      viewMode = mode;
+      const { unmount } = renderWithApp(<HouseholdIncomeCard />, user);
+      expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(2);
+      unmount();
+    }
+  });
+
   it("projected and year-end taxes are the household tax; notes stay on the Taxes page", () => {
     for (const mode of ["projected", "blended"]) {
       viewMode = mode;
@@ -177,6 +200,48 @@ describe("HouseholdIncomeCard", () => {
       ).not.toBeInTheDocument();
       unmount();
     }
+  });
+
+  it.each(["twoReturns", "noFilingStatus"] as const)(
+    "no one return to work out (%s): the reason, never a tax; YTD keeps what was withheld",
+    (reason) => {
+      setQuery("paycheck.computeSummary", {
+        ...summary,
+        householdTax: null,
+        rothIra: null,
+        returnNotCovered: reason,
+      });
+      const sentence = RETURN_NOT_COVERED[reason];
+      for (const mode of ["projected", "blended"]) {
+        viewMode = mode;
+        const { unmount } = renderWithApp(<HouseholdIncomeCard />, user);
+        expect(screen.getByText(sentence)).toBeInTheDocument();
+        expect(screen.queryByText("AGI from wages (est.)")).toBeNull();
+        unmount();
+      }
+      viewMode = "ytd";
+      const { unmount } = renderWithApp(<HouseholdIncomeCard />, user);
+      expect(screen.queryByText(sentence)).toBeNull();
+      unmount();
+      renderWithApp(<TaxesContent />, user);
+      expect(screen.getByRole("note")).toHaveTextContent(sentence);
+      expect(screen.queryByText("Federal income tax")).toBeNull();
+      expect(screen.queryByText(/No one has a paycheck set up/)).toBeNull();
+    },
+  );
+
+  it("a third adult without pay: the tax, and one line that their own return isn't in it", () => {
+    setQuery("paycheck.computeSummary", {
+      ...summary,
+      thirdAdultLeftOut: true,
+    });
+    const { unmount } = renderWithApp(<HouseholdIncomeCard />, user);
+    expect(screen.getByText("$9,049.00")).toBeInTheDocument();
+    expect(screen.getByText(THIRD_ADULT_LEFT_OUT)).toBeInTheDocument();
+    unmount();
+    renderWithApp(<TaxesContent />, user);
+    expect(screen.getByText("Federal income tax")).toBeInTheDocument();
+    expect(screen.getByText(THIRD_ADULT_LEFT_OUT)).toBeInTheDocument();
   });
 
   it("without portfolio access: the wage AGI, no Roth verdict", () => {
@@ -193,7 +258,9 @@ describe("HouseholdIncomeCard", () => {
     // to call, and Pat's pre-tax IRA money rules out the backdoor.
     expect(screen.getByText("$67,500.00")).toBeInTheDocument();
     expect(screen.getByText("Wait for final income")).toBeInTheDocument();
-    expect(screen.getByText("Roth IRA MAGI (est.)")).toBeInTheDocument();
+    expect(
+      screen.getByText("Income for the Roth IRA limit (MAGI, est.)"),
+    ).toBeInTheDocument();
     // The detail is on the Taxes page, not the card.
     expect(screen.queryByText(/pre-tax in IRAs/)).not.toBeInTheDocument();
     expect(screen.queryByText(/range width/)).not.toBeInTheDocument();
@@ -300,6 +367,31 @@ describe("Taxes page", () => {
     // A viewer sees the filing status; an admin gets the editor.
     expect(screen.getByText("Filing status")).toBeInTheDocument();
     expect(screen.getAllByText("Single").length).toBeGreaterThan(0);
+  });
+
+  it("shows the child tax credit between the tax before it and the tax owed, only when there is one", () => {
+    const { unmount } = renderWithApp(<TaxesContent />, user);
+    expect(screen.queryByText("Child tax credit")).not.toBeInTheDocument();
+    unmount();
+    setQuery("paycheck.computeSummary", {
+      ...summary,
+      childBirthYears: [2015],
+      householdTax: {
+        ...summary.householdTax,
+        childTaxCredit: 2200,
+        federalTax: 1800,
+      },
+    });
+    renderWithApp(<TaxesContent />, user);
+    expect(screen.getByText("2015")).toBeInTheDocument();
+    for (const [label, amount] of [
+      ["Income tax before credits", "$4,000.00"],
+      ["Child tax credit", "−$2,200.00"],
+      ["Federal income tax", "$1,800.00"],
+    ] as const)
+      expect(screen.getByText(label).parentElement).toHaveTextContent(
+        `${label}${amount}`,
+      );
   });
 
   it("names the tax year picked on the Paycheck page, and only then", () => {

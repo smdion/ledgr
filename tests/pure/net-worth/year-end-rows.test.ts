@@ -247,6 +247,19 @@ describe("storedYearEndRows", () => {
       ytdRatio: 1,
     });
   });
+  it("reads a stored AGI of 0 as none entered", () => {
+    const { history } = storedYearEndRows({
+      ...performance(),
+      nwRows: [
+        { ...nwRow("2019-12-31"), combinedAgi: "0.00" },
+        nwRow("2024-12-31"),
+      ],
+      mortgageBalanceByYear: new Map(),
+      homeImprovementsCumulativeByYear: new Map(),
+      propTaxByYear: new Map(),
+    });
+    expect(history.map((row) => row.combinedAgi)).toEqual([null, 80000]);
+  });
   it("reads each by-year figure from its own field (a swapped pair moves a figure)", () => {
     const perf = performance();
     const { history } = storedYearEndRows({

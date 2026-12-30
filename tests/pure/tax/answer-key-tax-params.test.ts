@@ -72,7 +72,6 @@ function stored(
         brackets: [{ magiThreshold: taxYear, annualSurcharge: 0 }],
       })),
     ),
-    fpl: years.map((taxYear) => ({ taxYear, amounts: { "1": taxYear } })),
   };
 }
 
@@ -92,7 +91,6 @@ function projection(
     rows.withholdingBrackets,
     rows.ltcgBrackets,
     rows.irmaaBrackets,
-    rows.fpl,
     asOfYear,
   );
 }

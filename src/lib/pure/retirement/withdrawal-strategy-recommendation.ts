@@ -52,7 +52,7 @@ export function recommendWithdrawalStrategy(
       rationale:
         "You have a budget linked and a 20–30 year horizon, so Vanguard " +
         "Dynamic Spending is a steady place to start: each year's " +
-        "withdrawal follows the portfolio, but can rise or fall only so " +
+        "withdrawal follows your investments, but can rise or fall only so " +
         "far from last year's spending.",
     };
   }

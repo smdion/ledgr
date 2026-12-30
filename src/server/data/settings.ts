@@ -35,7 +35,7 @@ export function upsertSetting(
 /** Save one app setting, or delete it on null (the default applies); the saved row, or null.
  *  The filing status also settles the upgrade marker, so the confirm prompt ends. The active
  *  Retirement Profile is refused when that profile is gone. All in one transaction. */
-export function writeAppSetting(db: Db, key: string, value: unknown) {
+export function writeAppSetting(db: DbOrTx, key: string, value: unknown) {
   return db.transaction(async (tx) => {
     if (key === SK_ACTIVE_RETIREMENT_PROFILE_ID && value !== null)
       // A value that is no row id names no profile: no row has the id 0.

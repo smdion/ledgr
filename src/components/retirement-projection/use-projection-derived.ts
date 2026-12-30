@@ -62,8 +62,7 @@ export function useProjectionDerived(
     viewSimulation,
   } = queries;
 
-  const { parentCategoryFilter, people, onContributionRates, dollarMode } =
-    props;
+  const { parentCategoryFilter, onContributionRates, dollarMode } = props;
 
   // --- Engine data narrowing ---
   // Alt-scenario views swap the deterministic source to that MC run's
@@ -350,7 +349,7 @@ export function useProjectionDerived(
     for (const cat of getAllCategories()) {
       const accounts = filteredBreakdown[cat];
       if (accounts && accounts.length > 0) {
-        const names = accounts.map((a) => a.name).join(",");
+        const names = accounts.map((a) => a.name).join(", ");
         tips[cat] = `${names}. Hover values for breakdown.`;
       } else {
         const cfg = getAccountTypeConfig(cat);
@@ -395,11 +394,11 @@ export function useProjectionDerived(
     }
     const account: Record<string, string> = {};
     for (const [colKey, names] of Object.entries(byCol)) {
-      account[colKey] = names.join(",");
+      account[colKey] = names.join(", ");
     }
     const taxType: Record<string, string> = {};
     for (const [tt, names] of Object.entries(byTaxType)) {
-      taxType[tt] = names.length > 0 ? names.join(",") : tt;
+      taxType[tt] = names.length > 0 ? names.join(", ") : tt;
     }
     return { account, taxType };
   }, [filteredBreakdown]);
@@ -427,11 +426,11 @@ export function useProjectionDerived(
     onContributionRates(rates);
   }, [result, onContributionRates]);
 
-  /** A year with every person's age, as the readings write it. */
-  const planPeople = people ?? enginePeople ?? [];
+  /** A year with the age of everyone the plan is for, as the readings write it. */
+  const planPeople = enginePerPersonSettings ?? [];
   const planYearOf = (year: number) => planYear(year, planPeople);
   const yearText = (year: number) => planYearOf(year).label;
-  const primaryName = planPeople.find((p) => p.id === primaryPersonId)?.name;
+  const primaryName = planPeople.find((p) => p.isPrimary)?.name;
   const planAges = result?.projectionByYear[0];
   /** A plan age's calendar year. */
   const yearOfAge = (age: number) =>

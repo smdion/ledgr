@@ -399,5 +399,21 @@ export const PUBLISHED_2027: PublishedYear = {
       value: 2_028,
       cite: "P.L. 119-21 § 70103, IRC § 151(d)(5)(C): taxable years 2025 through 2028",
     },
+    child_tax_credit_per_child: {
+      value: 2_300,
+      cite: "Rev. Proc. 2026-35 § 3.05(1), p. 992; Form W-4 (2027) Step 3(a) prints the same amount",
+    },
+    child_tax_credit_phaseout_start_mfj: {
+      value: 400_000,
+      cite: "IRC § 24(h)(3), joint return",
+    },
+    child_tax_credit_phaseout_start_other: {
+      value: 200_000,
+      cite: "IRC § 24(h)(3), any other case",
+    },
+    child_tax_credit_phaseout_per_1000: {
+      value: 50,
+      cite: "IRC § 24(b)(1): $50 for each $1,000 (or fraction thereof) over the threshold",
+    },
   },
 };

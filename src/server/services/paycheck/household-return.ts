@@ -13,6 +13,7 @@ import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { calendarYear } from "@/lib/utils/date";
 import { medicareLiabilityKey } from "@/lib/config/tax-params";
+import { childTaxCreditOf } from "@/lib/pure/tax/child-tax-credit";
 import {
   iraDeductionOf,
   type IraDeductionRow,
@@ -67,13 +68,13 @@ export function iraDeductionRows({
 
 /** Federal tax on the earners' combined wages under the return's filing status, with the 65+
  *  deductions of the people on it (ages and the senior deduction's window in the year being
- *  priced, not the tables') and the Traditional IRA deduction, FICA per person; null without
- *  that status's standard table. */
+ *  priced, not the tables'), the Traditional IRA deduction and the child tax credit, FICA per
+ *  person; null without that status's standard table. */
 export function householdReturnTax(
   results: {
     person: Pick<
       typeof schema.people.$inferSelect,
-      "id" | "dateOfBirth" | "spousePersonId" | "isPrimaryUser"
+      "id" | "dateOfBirth" | "isPrimaryUser"
     >;
     earnings: Earnings | null;
   }[],
@@ -99,11 +100,10 @@ export function householdReturnTax(
   priced.add(bracketRow);
   // The return's people 65+ in the year being priced (a one-person return: its filer).
   const people = results.map((r) => r.person);
-  const onReturn = returnPersonIds(
-    status,
-    people.map((p) => ({ id: p.id, spouseId: p.spousePersonId })),
-    [household.returnFilerId, getPrimaryPerson(people)?.id],
-  );
+  const onReturn = returnPersonIds(status, household.people, [
+    household.returnFilerId,
+    getPrimaryPerson(people)?.id,
+  ]);
   const over65 = people.filter(
     (p) =>
       onReturn.includes(p.id) &&
@@ -112,6 +112,7 @@ export function householdReturnTax(
   const earners = results.flatMap(({ person, earnings }) =>
     earnings ? [{ personId: person.id, earnings }] : [],
   );
+  const { childBirthYears } = household;
   const tax = calculateHouseholdTax({
     people: earners.map((e) => e.earnings),
     taxBrackets: liabilityBracketInput(bracketRow, limitsMap),
@@ -126,6 +127,13 @@ export function householdReturnTax(
       ...household,
       filingStatus: status,
     }),
+    ...(childBirthYears && {
+      childTaxCreditOn: childTaxCreditOf(childBirthYears, {
+        year: pricedYear,
+        filingStatus: status,
+        limits: limitsRecord,
+      }),
+    }),
   });
   // Withholding compares only with this year's tax, on a return every earner is on.
   const comparable =
@@ -135,6 +143,7 @@ export function householdReturnTax(
     ? withholdingShortfallNote(
         sumBy(earners, (e) => e.earnings.federalWithheld),
         tax.federalTax,
+        { childrenEntered: childBirthYears !== null },
       )
     : null;
   return shortfall ? { ...tax, warnings: [...tax.warnings, shortfall] } : tax;

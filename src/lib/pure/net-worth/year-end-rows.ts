@@ -49,16 +49,18 @@ export type YearEndRow = {
   portfolioByType: Record<string, number>; // keyed by accountType ('401k', '403b', 'ira', 'hsa', 'brokerage')
   // Non-portfolio assets
   cash: number;
+  /** False in an open year with no cash figure at all; a closed year's was reviewed. */
+  cashEntered: boolean;
   houseValue: number;
   otherAssets: number;
   homeImprovements: number;
   mortgageBalance: number;
   otherLiabilities: number;
-  // Income & tax (a null gross income isn't known)
+  // Income & tax (a null figure isn't known)
   grossIncome: number | null;
   /** Gross income through the row's day: the current year's so far (householdPaySoFar). */
   paySoFar: number | null;
-  combinedAgi: number;
+  combinedAgi: number | null;
   ssaEarnings: number | null;
   effectiveTaxRate: number | null;
   taxesPaid: number | null;
@@ -450,12 +452,14 @@ export function storedYearEndRows({
       isCurrent: false,
       netWorth,
       ...balances,
+      cashEntered: true,
       // Portfolio breakdown by accountType: prefer perf data, else the stored columns
       portfolioByType: perf?.byType ?? storedPortfolioByType(r),
       homeImprovements: homeImprovementsCumulativeByYear.get(year) ?? 0,
       grossIncome: toNumberOrNull(r.grossIncome),
       paySoFar: toNumberOrNull(r.grossIncome),
-      combinedAgi: toNumber(r.combinedAgi),
+      // The column can't be null: a close stores 0 until someone types the year's AGI.
+      combinedAgi: toNumber(r.combinedAgi) || null,
       ssaEarnings: r.ssaEarnings ? toNumber(r.ssaEarnings) : null,
       effectiveTaxRate: r.effectiveTaxRate
         ? toNumber(r.effectiveTaxRate)

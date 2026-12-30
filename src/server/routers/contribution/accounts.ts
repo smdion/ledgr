@@ -17,9 +17,9 @@ import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import {
   accountCategoryEnum,
   getAccountTypeConfig,
-  getParentCategory,
   parentCategoryEnum,
 } from "@/lib/config/account-types";
+import { categoryForNewAccount } from "@/server/services/household/category-for-new-account";
 import type { AccountCategory } from "@/lib/config/account-types";
 import {
   TAX_TREATMENT_VALUES,
@@ -60,8 +60,8 @@ export const contributionAccountInput = z.object({
   accountType: z.enum(accountCategoryEnum()),
   subType: z.string().nullable().optional(),
   label: z.string().nullable().optional(),
-  /** Omitted: a new account takes its type's; an edit keeps the stored one. A linked performance
-   *  account's wins. */
+  /** Omitted: a new account takes its type's (refused when the type has none); an edit keeps
+   *  the stored one. A linked performance account's wins. */
   parentCategory: z.enum(parentCategoryEnum()).optional(),
   taxTreatment: z.enum(TAX_TREATMENT_VALUES),
   employerMatchType: z.enum(EMPLOYER_MATCH_TYPE_VALUES),
@@ -120,13 +120,13 @@ export const contributionAccountsProcedures = {
       .mutation(async ({ ctx, input }) => {
         assertSavedAccount({ ...input, jobId: input.jobId ?? null });
         await personForSave(ctx.db, { sent: input.personId }, savedAccount);
-        // When linked to a master account, sync parentCategory from its parentCategory
-        let resolvedParentCategory =
-          input.parentCategory ?? getParentCategory(input.accountType);
+        // A linked master account's category wins over the one sent.
         const master = await trackedAccount(ctx.db, input.performanceAccountId);
-        if (master)
-          resolvedParentCategory = master.parentCategory as
-            "Retirement" | "Portfolio";
+        const resolvedParentCategory = categoryForNewAccount(
+          input.accountType,
+          (master?.parentCategory as "Retirement" | "Portfolio" | undefined) ??
+            input.parentCategory,
+        );
         const match = accountMatchWrite(
           {
             accountType: input.accountType,
@@ -136,55 +136,61 @@ export const contributionAccountsProcedures = {
           input,
           null,
         );
-        const created = await ctx.db
-          .insert(schema.contributionAccounts)
-          .values({
-            ...input,
-            ...match,
-            parentCategory: resolvedParentCategory,
-          })
-          .returning()
-          .then(writtenRow("Contribution account"));
+        // One transaction: a failed add leaves nothing for a retry to double.
+        const created = await ctx.db.transaction(async (tx) => {
+          const account = await tx
+            .insert(schema.contributionAccounts)
+            .values({
+              ...input,
+              ...match,
+              parentCategory: resolvedParentCategory,
+            })
+            .returning()
+            .then(writtenRow("Contribution account"));
 
-        // Auto-create inactive stubs for other supported tax treatments
-        // so the UI always shows the full account structure
-        if (input.performanceAccountId) {
-          const cfg = getAccountTypeConfig(input.accountType);
-          const existingTreatments = await ctx.db
-            .select({ taxTreatment: schema.contributionAccounts.taxTreatment })
-            .from(schema.contributionAccounts)
-            .where(
-              and(
-                eq(
-                  schema.contributionAccounts.performanceAccountId,
-                  input.performanceAccountId,
+          // Auto-create inactive stubs for other supported tax treatments
+          // so the UI always shows the full account structure
+          if (input.performanceAccountId) {
+            const cfg = getAccountTypeConfig(input.accountType);
+            const existingTreatments = await tx
+              .select({
+                taxTreatment: schema.contributionAccounts.taxTreatment,
+              })
+              .from(schema.contributionAccounts)
+              .where(
+                and(
+                  eq(
+                    schema.contributionAccounts.performanceAccountId,
+                    input.performanceAccountId,
+                  ),
                 ),
-              ),
+              );
+            const existingSet = new Set<string>(
+              existingTreatments.map((r) => r.taxTreatment),
             );
-          const existingSet = new Set<string>(
-            existingTreatments.map((r) => r.taxTreatment),
-          );
-          const missing = cfg.supportedTaxTreatments.filter(
-            (t) => !existingSet.has(t),
-          );
+            const missing = cfg.supportedTaxTreatments.filter(
+              (t) => !existingSet.has(t),
+            );
 
-          if (missing.length > 0) {
-            await ctx.db.insert(schema.contributionAccounts).values(
-              missing.map((taxTreatment) => ({
-                personId: input.personId,
-                jobId: input.jobId ?? null,
-                accountType: input.accountType,
-                parentCategory: resolvedParentCategory,
-                taxTreatment: taxTreatment as
-                  "pre_tax" | "tax_free" | "after_tax" | "hsa",
-                employerMatchType: "none" as const,
-                isActive: false,
-                ownership: input.ownership,
-                performanceAccountId: input.performanceAccountId,
-              })),
-            );
+            if (missing.length > 0) {
+              await tx.insert(schema.contributionAccounts).values(
+                missing.map((taxTreatment) => ({
+                  personId: input.personId,
+                  jobId: input.jobId ?? null,
+                  accountType: input.accountType,
+                  parentCategory: resolvedParentCategory,
+                  taxTreatment: taxTreatment as
+                    "pre_tax" | "tax_free" | "after_tax" | "hsa",
+                  employerMatchType: "none" as const,
+                  isActive: false,
+                  ownership: input.ownership,
+                  performanceAccountId: input.performanceAccountId,
+                })),
+              );
+            }
           }
-        }
+          return account;
+        });
 
         await netPayInputChanged(ctx);
         return created;

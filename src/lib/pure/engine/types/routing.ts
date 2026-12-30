@@ -66,7 +66,8 @@ export type DecumulationSlot = {
   withdrawal: number;
   /** Roth portion of withdrawal (only for 401k/IRA). */
   rothWithdrawal: number;
-  /** Traditional portion of withdrawal (only for 401k/IRA). */
+  /** Traditional portion of withdrawal, all income; for an HSA, a locked draw's (an open one is
+   *  untaxed: docs/CALCULATIONS.md RET-23). */
   traditionalWithdrawal: number;
   /** True if the artificial account cap was the binding constraint. */
   cappedByAccount: boolean;

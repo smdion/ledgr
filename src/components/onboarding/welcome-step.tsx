@@ -1,20 +1,23 @@
 "use client";
 
-/** The wizard's first step: start setting up, or restore a backup. */
+/** The wizard's first step: start setting up, restore a backup, or look at the demo first. */
+import { ButtonLink } from "@/components/ui/button-link";
 
 export function WelcomeStep({
   onNext,
   onRestore,
+  demoAvailable,
 }: {
   onNext: () => void;
   onRestore: () => void;
+  demoAvailable: boolean;
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-6 py-8 text-center">
       <div className="text-primary text-4xl font-bold">Welcome to Ledgr!</div>
       <p className="text-muted max-w-md text-lg">
-        Let&apos;s set up your financial dashboard. We&apos;ll walk you through
-        a few quick steps to get your household configured.
+        Tell Ledgr about your household, your pay and your retirement. You end
+        with a first answer: will your money last?
       </p>
       <button
         onClick={onNext}
@@ -33,6 +36,11 @@ export function WelcomeStep({
       >
         Restore from Backup
       </button>
+      {demoAvailable && (
+        <ButtonLink href="/demo" variant="ghost">
+          Try the demo first, with a sample household
+        </ButtonLink>
+      )}
     </div>
   );
 }

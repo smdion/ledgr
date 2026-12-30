@@ -39,6 +39,7 @@ $24,000.00
 $4,200.00
 $2,100.00
 $6,300.00
+If you reach the 401(k) limit before December and your employer doesn't true up, you can lose match. Ledgr spreads contributions over every paycheck, so it doesn't show this.
 Jordan — $200,000.00/yr
 Account
 Employee
@@ -101,6 +102,7 @@ No limit
 Total
 $12,000.00
 $0.00
+From 2026, high earners' 401(k) and 403(b) catch-up must go in as Roth. Ledgr keeps it in the account type you chose, so split the row yourself.
 Profile Comparison
 Metric
 Current

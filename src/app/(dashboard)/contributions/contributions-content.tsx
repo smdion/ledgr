@@ -11,6 +11,8 @@ import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { ChipToggle } from "@/components/ui/chip-toggle";
 import { HighIncomeLineEdit } from "@/components/dashboard/high-income-line-edit";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
 import {
   ContributionPeriodToggle,
   getPeriodSuffix,
@@ -37,6 +39,7 @@ import type {
   SavingsGroup,
 } from "@/lib/pure/contributions/savings-rate";
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
+import { ROTH_CATCHUP_NOT_COVERED } from "@/lib/config/plan-exclusions";
 
 export function ContributionsContent() {
   const { viewMode } = useScenario();
@@ -96,10 +99,10 @@ export function ContributionsContent() {
           subtitle="Household contribution breakdown and savings rates"
         />
         <Card>
-          <p className="text-muted py-8 text-center text-sm">
-            No contribution accounts configured. Add contribution accounts on
-            the Paycheck page.
-          </p>
+          <EmptyState
+            message="No contribution accounts configured."
+            link={EMPTY_PAGE_LINKS.person}
+          />
         </Card>
       </div>
     );
@@ -361,6 +364,10 @@ export function ContributionsContent() {
           viewMode={viewMode}
         />
       )}
+      {/* Under the tables' limits. */}
+      <p className="text-caption text-faint -mt-3 mb-6">
+        {ROTH_CATCHUP_NOT_COVERED}
+      </p>
 
       {/* Profile comparison */}
       {selectedProfileId && profileData && (

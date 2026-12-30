@@ -92,6 +92,13 @@
       "when": 1798447797729,
       "tag": "0012_v0122_one_social_security_amount",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1798528099059,
+      "tag": "0013_v0123_social_security_not_entered",
+      "breakpoints": true
     }
   ]
 }

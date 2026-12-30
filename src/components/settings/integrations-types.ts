@@ -1,6 +1,7 @@
 /** Shared TypeScript types, interfaces, and style constants for the budget API integration sub-components (YNAB/Actual). */
 
 import type { BudgetApiService } from "@/lib/config/budget-apps";
+import type { MatchStatus } from "@/lib/pure/sync/budget-preview";
 import type { RouterOutputs } from "@/lib/trpc";
 
 export type Service = BudgetApiService;
@@ -36,4 +37,11 @@ export const STATUS_STYLES = {
     text: "text-red-700",
     label: "Orphaned",
   },
+  // Linked to a category the household hid in the budget app: it is still there.
+  hidden: { bg: "bg-surface-elevated", text: "text-muted", label: "Hidden" },
 } as const;
+
+/** The match rows that offer a category to link: never linked, or linked to one not shown. */
+export function takesNewLink(status: MatchStatus): boolean {
+  return status === "unmatched" || status === "orphaned" || status === "hidden";
+}

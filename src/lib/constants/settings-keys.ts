@@ -57,6 +57,8 @@ export const SK_TAX_FILING_STATUS = "tax_filing_status";
 export const SK_TAX_FILING_STATUS_UPGRADE = "tax_filing_status_upgrade";
 /** The person id who files a one-person return (Single / HOH / QSS); unset or naming nobody = the primary person. */
 export const SK_TAX_RETURN_FILER = "tax_return_filer_person_id";
+/** The birth year of each child on the return (childBirthYearsSchema): [] is no children, unset is not entered. */
+export const SK_CHILD_BIRTH_YEARS = "child_birth_years";
 /** Dollars of HSA cash to keep uninvested; unset = the year's HDHP minimum deductible for the coverage. */
 export const SK_HSA_CASH_BUFFER = "hsa_cash_buffer";
 
@@ -149,6 +151,7 @@ export const DATA_SETTING_KEYS: readonly string[] = [
   SK_LAST_APPLIED_PLAN_ID,
   SK_RETIREMENT_SNAPSHOT_ID,
   SK_TAX_RETURN_FILER,
+  SK_CHILD_BIRTH_YEARS,
   SK_MILESTONE_FIRST_REACHED,
   SK_MILESTONE_CHECKLIST,
   SK_MILESTONE_CUSTOM_GOALS,

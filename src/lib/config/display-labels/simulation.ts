@@ -95,7 +95,7 @@ export const BLENDED_RETURN_TILE = {
     `${GROWTH_RATE_TODAY.means} Today's mix:`,
   ],
   tipTail:
-    "Same for every trial and every withdrawal strategy: strategies decide how much gets spent, not how the portfolio itself performs.",
+    "Same for every trial and every withdrawal strategy: strategies decide how much gets spent, not how your investments perform.",
 } as const;
 
 /** The growth figure for the whole plan: the typical run's yearly rates compounded from now to the
@@ -121,7 +121,7 @@ export const glidePathDescription = (preset: SimulationPresetKey) =>
 export const CLASS_TABLE_HEADERS = [
   "Return above inflation",
   "With your plan's inflation",
-  "Vol",
+  "Swing",
   "Alloc",
 ] as const;
 
@@ -134,9 +134,9 @@ export const SIMULATION_BAR_LABELS = {
     name: "Swings",
     note: "typical 8–19%",
     tipHead:
-      "Blended annual volatility (standard deviation of returns) across your current glide-path allocation:",
+      "Yearly swings (the standard deviation of returns), blended across your current glide-path allocation:",
     tipTail:
-      "Higher volatility means a wider range of possible outcomes per trial — this is what actually creates the spread between a “bad luck” and “good luck” simulated future, same for every withdrawal strategy.",
+      "Bigger swings mean a wider range of possible outcomes per trial — this is what actually creates the spread between a “bad luck” and “good luck” simulated future, same for every withdrawal strategy.",
   },
   inflation: { name: "Inflation", note: "typical 2–3%" },
   balanceNote: "of your balance",
@@ -146,7 +146,7 @@ export const SIMULATION_BAR_LABELS = {
   taxAwareTip:
     "Advanced tax mode: every trial taxes each account by its own rules (Traditional, Roth, HSA, brokerage) as it draws. Simple mode, the other choice, holds retirement money as one untaxed pot. It leaves out Portfolio savings and the Brokerage page's annual increase.",
   yourFiguresTip:
-    "One or more asset classes are using changed return/volatility figures instead of their stored ones — the return, volatility, and asset-mix figures below already reflect your numbers.",
+    "One or more asset classes are using changed return or swing figures instead of their stored ones — the return, swing and asset-mix figures below already reflect your numbers.",
 } as const;
 
 /** The panel's row under Guardrails: the range the runs anchored on (rates are fractions). */

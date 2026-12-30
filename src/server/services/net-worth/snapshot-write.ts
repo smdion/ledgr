@@ -1,4 +1,4 @@
-import type { Db } from "@/lib/db";
+import type { Db, DbOrTx } from "@/lib/db";
 import type {
   AccountCategory,
   ParentCategory,
@@ -21,24 +21,129 @@ import {
   resolveSnapshotAccountAmounts,
   takesLinkedBalances,
 } from "@/lib/pure/accounts/portfolio";
+import { categoryForNewAccount } from "@/server/services/household/category-for-new-account";
+import { linkNewAccounts } from "@/server/services/performance/track-new-accounts";
+
+type NewSnapshot = {
+  snapshotDate: string;
+  notes?: string | null;
+  accounts: {
+    institution: string;
+    taxType: PortfolioTaxType;
+    accountType: AccountCategory;
+    subType?: string | null;
+    label?: string | null;
+    parentCategory?: ParentCategory;
+    amount: string;
+    ownerPersonId: number | null;
+    performanceAccountId?: number | null;
+    /** The row names an account: link the tracked one, or add it (`linkNewAccounts`). */
+    newAccount?: boolean;
+    /** Whether an added account was opened in the snapshot's year; absent when nobody was asked. */
+    openedThatYear?: boolean;
+  }[];
+};
+
+/** Stores a snapshot, its account rows and the year figures they set, inside the caller's
+ *  transaction. Nothing goes to the budget app: `createPortfolioSnapshot` does that after. */
+export async function insertPortfolioSnapshot(
+  tx: DbOrTx,
+  input: NewSnapshot,
+  today: string,
+): Promise<typeof schema.portfolioSnapshots.$inferSelect> {
+  // Read before the insert, so the snapshot never follows itself.
+  const previousRows = await getPreviousRows(tx, input.snapshotDate);
+  const rows = await tx
+    .insert(schema.portfolioSnapshots)
+    .values({
+      snapshotDate: input.snapshotDate,
+      notes: input.notes ?? null,
+    })
+    .returning();
+  const snap = rows[0]!;
+  const accounts = await linkNewAccounts(tx, input.accounts);
+
+  // perfId → parentCategory (synced from the master) and the set of open
+  // masters, resolved once for both the account insert and the ending
+  // balances, so the snapshot has one view of its accounts.
+  const perfIds = accounts
+    .map((a) => a.performanceAccountId)
+    .filter((id): id is number => id != null);
+  const perfCatMap = new Map<number, string>();
+  const activeMasterIds = new Set<number>();
+  if (perfIds.length > 0) {
+    const perfRows = await tx
+      .select({
+        id: schema.performanceAccounts.id,
+        parentCategory: schema.performanceAccounts.parentCategory,
+        isActive: schema.performanceAccounts.isActive,
+      })
+      .from(schema.performanceAccounts)
+      .where(inArray(schema.performanceAccounts.id, perfIds));
+    for (const p of perfRows) {
+      perfCatMap.set(p.id, p.parentCategory);
+      if (p.isActive) activeMasterIds.add(p.id);
+    }
+  }
+  // A closed master's account keeps its row with a zeroed balance (see
+  // resolveSnapshotAccountAmounts: omitting it breaks period conservation).
+  const resolvedAccounts = resolveSnapshotAccountAmounts(
+    accounts,
+    activeMasterIds,
+  );
+
+  if (resolvedAccounts.length > 0) {
+    // Carry forward isActive from the previous matching accounts
+    const prevInactiveKeys = buildPrevInactiveKeys(previousRows);
+
+    await tx.insert(schema.portfolioAccounts).values(
+      resolvedAccounts.map((a) => ({
+        snapshotId: snap.id,
+        institution: a.institution,
+        taxType: a.taxType,
+        accountType: a.accountType,
+        subType: a.subType ?? null,
+        label: a.label ?? null,
+        parentCategory: categoryForNewAccount(
+          a.accountType,
+          resolveSnapshotParentCategory(a, perfCatMap, previousRows),
+        ),
+        amount: a.amount,
+        ownerPersonId: a.ownerPersonId,
+        performanceAccountId: a.performanceAccountId ?? null,
+        isActive: resolveAccountActiveStatus(
+          {
+            performanceAccountId: a.performanceAccountId ?? null,
+            taxType: a.taxType,
+            subType: a.subType ?? null,
+            ownerPersonId: a.ownerPersonId ?? null,
+          },
+          prevInactiveKeys,
+        ),
+      })),
+    );
+  }
+
+  // Year records, ending balances + annual rollups, shared with
+  // the latest-snapshot balance edit (RULES § How Ledgr calculates 1), from
+  // the same `resolvedAccounts` as the insert.
+  await refreshSnapshotYearDerivatives(
+    tx,
+    input.snapshotDate,
+    resolvedAccounts.map((a) => ({
+      performanceAccountId: a.performanceAccountId ?? null,
+      amount: a.amount,
+      openedThatYear: a.openedThatYear,
+    })),
+    today,
+  );
+
+  return snap;
+}
 
 export async function createPortfolioSnapshot(
   ctx: { db: Db; scope: { today: string } },
-  input: {
-    snapshotDate: string;
-    notes?: string | null;
-    accounts: {
-      institution: string;
-      taxType: PortfolioTaxType;
-      accountType: AccountCategory;
-      subType?: string | null;
-      label?: string | null;
-      parentCategory?: ParentCategory;
-      amount: string;
-      ownerPersonId: number | null;
-      performanceAccountId?: number | null;
-    }[];
-  },
+  input: NewSnapshot,
 ) {
   // A friendly message for a date already taken; the catch below covers a race.
   const existingForDate = await ctx.db
@@ -53,94 +158,10 @@ export async function createPortfolioSnapshot(
     });
   }
 
-  // Wrap all DB mutations in a transaction for atomicity.
-  // Budget API push happens after (external side effect, not rollback-able).
+  // One transaction. The budget API push happens after (external side effect, not
+  // rollback-able).
   const snapshot = await ctx.db
-    .transaction(async (tx) => {
-      // Read before the insert, so the snapshot never follows itself.
-      const previousRows = await getPreviousRows(tx, input.snapshotDate);
-      const rows = await tx
-        .insert(schema.portfolioSnapshots)
-        .values({
-          snapshotDate: input.snapshotDate,
-          notes: input.notes ?? null,
-        })
-        .returning();
-      const snap = rows[0]!;
-
-      // perfId → parentCategory (synced from the master) and the set of open
-      // masters, resolved once for both the account insert and the ending
-      // balances, so the snapshot has one view of its accounts.
-      const perfIds = input.accounts
-        .map((a) => a.performanceAccountId)
-        .filter((id): id is number => id != null);
-      const perfCatMap = new Map<number, string>();
-      const activeMasterIds = new Set<number>();
-      if (perfIds.length > 0) {
-        const perfRows = await tx
-          .select({
-            id: schema.performanceAccounts.id,
-            parentCategory: schema.performanceAccounts.parentCategory,
-            isActive: schema.performanceAccounts.isActive,
-          })
-          .from(schema.performanceAccounts)
-          .where(inArray(schema.performanceAccounts.id, perfIds));
-        for (const p of perfRows) {
-          perfCatMap.set(p.id, p.parentCategory);
-          if (p.isActive) activeMasterIds.add(p.id);
-        }
-      }
-      // A closed master's account keeps its row with a zeroed balance (see
-      // resolveSnapshotAccountAmounts: omitting it breaks period conservation).
-      const resolvedAccounts = resolveSnapshotAccountAmounts(
-        input.accounts,
-        activeMasterIds,
-      );
-
-      if (resolvedAccounts.length > 0) {
-        // Carry forward isActive from the previous matching accounts
-        const prevInactiveKeys = buildPrevInactiveKeys(previousRows);
-
-        await tx.insert(schema.portfolioAccounts).values(
-          resolvedAccounts.map((a) => ({
-            snapshotId: snap.id,
-            institution: a.institution,
-            taxType: a.taxType,
-            accountType: a.accountType,
-            subType: a.subType ?? null,
-            label: a.label ?? null,
-            parentCategory: resolveSnapshotParentCategory(a, perfCatMap),
-            amount: a.amount,
-            ownerPersonId: a.ownerPersonId,
-            performanceAccountId: a.performanceAccountId ?? null,
-            isActive: resolveAccountActiveStatus(
-              {
-                performanceAccountId: a.performanceAccountId ?? null,
-                taxType: a.taxType,
-                subType: a.subType ?? null,
-                ownerPersonId: a.ownerPersonId ?? null,
-              },
-              prevInactiveKeys,
-            ),
-          })),
-        );
-      }
-
-      // Year records, ending balances + annual rollups, shared with
-      // the latest-snapshot balance edit (RULES § How Ledgr calculates 1), from
-      // the same `resolvedAccounts` as the insert.
-      await refreshSnapshotYearDerivatives(
-        tx,
-        input.snapshotDate,
-        resolvedAccounts.map((a) => ({
-          performanceAccountId: a.performanceAccountId ?? null,
-          amount: a.amount,
-        })),
-        ctx.scope.today,
-      );
-
-      return snap;
-    })
+    .transaction((tx) => insertPortfolioSnapshot(tx, input, ctx.scope.today))
     .catch((e: unknown) => {
       // Another save took the date after the check above.
       const code =

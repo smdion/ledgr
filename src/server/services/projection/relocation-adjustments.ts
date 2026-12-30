@@ -1,4 +1,4 @@
-/** The FI projection's relocation year adjustments, typed amounts and large purchases, read as the analysis card reads them. */
+/** The FI projection's relocation year adjustments, typed amounts and large purchases. */
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import {

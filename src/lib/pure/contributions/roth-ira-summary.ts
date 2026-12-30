@@ -57,10 +57,9 @@ export function rothIraSummary(args: {
   limits: Record<string, number>;
   people: readonly {
     personId: number;
-    /** Their stored spouse (`people.spouse_person_id`); null = none stored. */
-    spouseId: number | null;
     name: string;
     birthYear: number;
+    isPrimary?: boolean;
     earnings: { gross: number; preTaxFederal: number } | null;
     /** Account types of the person's job-linked contribution accounts. */
     jobAccountTypes: readonly string[];
@@ -80,7 +79,7 @@ export function rothIraSummary(args: {
     phaseOut: keys && phaseOutRange(args.limits, keys),
     spouses: returnSpouses(
       args.filingStatus,
-      args.people.map((p) => ({ id: p.personId, spouseId: p.spouseId })),
+      args.people.map((p) => ({ ...p, id: p.personId })),
     ),
     people: args.people.map((p) => ({
       personId: p.personId,

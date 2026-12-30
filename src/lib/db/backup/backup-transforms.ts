@@ -880,6 +880,30 @@ export function transformV07xToCurrent(tables: TableData): TableData {
   return tables;
 }
 
+/** The tags from the "Social Security not entered" tag on: a $0 in a backup at one was typed. */
+const SINCE_SOCIAL_SECURITY_NOT_ENTERED = new Set(
+  TAGS_SINCE_V09.slice(
+    TAGS_SINCE_V09.indexOf("0013_v0123_social_security_not_entered"),
+  ),
+);
+
+/**
+ * That tag's SQL, for an older backup: a stored $0 of Social Security becomes "not entered".
+ * Decided by the version, since a $0 typed after the tag looks the same and stays. Runs after the
+ * converters: tag 0012's can turn a $0 Benefit into a $0 amount.
+ */
+function clearZeroSocialSecurity(
+  tables: TableData,
+  schemaVersion: string,
+): void {
+  if (SINCE_SOCIAL_SECURITY_NOT_ENTERED.has(schemaVersion)) return;
+  for (const row of (tables["retirement_profile_people"] ?? []).filter(isRow)) {
+    const amount = row["social_security_pia"];
+    if (amount != null && Number(amount) === 0)
+      row["social_security_pia"] = null;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
@@ -956,6 +980,7 @@ export function transformBackupToCurrentSchema(
   transformV095SsInAmount(cloned);
   restoreLinks(cloned, schemaVersion);
   convertRestoredBackup(cloned, madeAt);
+  clearZeroSocialSecurity(cloned, schemaVersion);
 
   log("info", "backup_transform_complete", {
     from: schemaVersion,

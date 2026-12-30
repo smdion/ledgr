@@ -29,7 +29,6 @@
    "rmdOverrodeRouting": true,
    "rmdShortfallAmount": 0,
    "rmdExcessAmount": 20210.72,
-   "qcdAmount": 0,
    "rothConversionAmount": 0,
    "rothConversionTaxCost": 0,
    "niitAmount": 0,
@@ -98,7 +97,6 @@
    "rmdShortfallAmount": 0,
    "rmdExcessAmount": 0,
    "rmdReassignedAmount": 20746.89,
-   "qcdAmount": 0,
    "rothConversionAmount": 0,
    "rothConversionTaxCost": 0,
    "niitAmount": 0,
@@ -131,103 +129,6 @@
        "gate": "age_59_half"
       },
       "penaltyFreeAmount": 500000,
-      "penaltyExposedAmount": 0
-     }
-    }
-   ]
-  }
- ],
- "qcd": [
-  {
-   "year": 2026,
-   "age": 78,
-   "projectedExpenses": 833.33,
-   "spending": 833.33,
-   "afterTaxNeed": 833.33,
-   "targetWithdrawal": 1041.66,
-   "totalWithdrawal": 21097.05,
-   "totalTraditionalWithdrawal": 21097.05,
-   "totalRothWithdrawal": 0,
-   "taxCost": 4219.41,
-   "ssTaxCost": 0,
-   "ssIncome": 0,
-   "taxableSS": 0,
-   "penaltyCost": 0,
-   "rmdAmount": 43824.32,
-   "rmdByPerson": [
-    {
-     "personId": 1,
-     "personName": "Ann",
-     "amount": 22727.27,
-     "divisor": 22,
-     "priorYearEndTradBalance": 500000,
-     "age": 78
-    },
-    {
-     "personId": 2,
-     "personName": "Bo",
-     "amount": 21097.05,
-     "divisor": 23.7,
-     "priorYearEndTradBalance": 500000,
-     "age": 76
-    }
-   ],
-   "rmdOverrodeRouting": true,
-   "rmdShortfallAmount": 0,
-   "rmdExcessAmount": 16044.31,
-   "qcdAmount": 111000,
-   "qcdByPerson": [
-    {
-     "personId": 1,
-     "qcdAmount": 111000
-    }
-   ],
-   "rothConversionAmount": 0,
-   "rothConversionTaxCost": 0,
-   "niitAmount": 0,
-   "irmaaCost": 0,
-   "accounts": [
-    {
-     "name": "Ann IRA",
-     "balance": 389000,
-     "contribution": 0,
-     "draw": {
-      "withdrawal": 0,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "age_reached",
-       "gate": "age_59_half"
-      },
-      "penaltyFreeAmount": 500000,
-      "penaltyExposedAmount": 0
-     }
-    },
-    {
-     "name": "Bo 401k",
-     "balance": 478902.95,
-     "contribution": 0,
-     "draw": {
-      "withdrawal": 21097.05,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "age_reached",
-       "gate": "age_59_half"
-      },
-      "penaltyFreeAmount": 500000,
-      "penaltyExposedAmount": 0
-     }
-    },
-    {
-     "name": "Retirement brokerage (projected)",
-     "balance": 16044.31,
-     "contribution": 0,
-     "draw": {
-      "withdrawal": 0,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "no_owner"
-      },
-      "penaltyFreeAmount": 0,
       "penaltyExposedAmount": 0
      }
     }
@@ -272,7 +173,6 @@
    "rmdOverrodeRouting": false,
    "rmdShortfallAmount": 0,
    "rmdExcessAmount": 0,
-   "qcdAmount": 0,
    "rothConversionAmount": 0,
    "rothConversionTaxCost": 0,
    "niitAmount": 0,
@@ -362,7 +262,6 @@
    "rmdOverrodeRouting": false,
    "rmdShortfallAmount": 0,
    "rmdExcessAmount": 0,
-   "qcdAmount": 0,
    "rothConversionAmount": 0,
    "rothConversionTaxCost": 0,
    "niitAmount": 0,
@@ -437,7 +336,6 @@
    "rmdOverrodeRouting": false,
    "rmdShortfallAmount": 0,
    "rmdExcessAmount": 0,
-   "qcdAmount": 0,
    "rothConversionAmount": 495000,
    "rothConversionTaxCost": 163533.97,
    "niitAmount": 9012.86,
@@ -517,7 +415,6 @@
    "rmdOverrodeRouting": false,
    "rmdShortfallAmount": 0,
    "rmdExcessAmount": 0,
-   "qcdAmount": 0,
    "rothConversionAmount": 0,
    "rothConversionTaxCost": 0,
    "niitAmount": 0,
@@ -905,7 +802,6 @@
    "rmdOverrodeRouting": false,
    "rmdShortfallAmount": 0,
    "rmdExcessAmount": 0,
-   "qcdAmount": 0,
    "rothConversionAmount": 0,
    "rothConversionTaxCost": 0,
    "niitAmount": 0,
@@ -982,7 +878,6 @@
    "rmdOverrodeRouting": false,
    "rmdShortfallAmount": 0,
    "rmdExcessAmount": 0,
-   "qcdAmount": 0,
    "rothConversionAmount": 0,
    "rothConversionTaxCost": 0,
    "niitAmount": 0,

@@ -3,8 +3,8 @@
  * restore runs it through the whole transform ladder. A current-shape
  * export of each baseline household, labelled 0013, comes back unchanged
  * apart from the displayNameActive rename, migration 0016's match rate
- * (a percent match's whole percent as a fraction) and the overlay switch.
- * Settings rows without a
+ * (a percent match's whole percent as a fraction), the overlay switch, and a
+ * $0 of Social Security, which becomes "not entered". Settings rows without a
  * retirement profile are the one state the ladder adds to: it creates one.
  */
 // First: the SQLite harness's mocks, then the baseline's.
@@ -114,9 +114,18 @@ function withOverlay(tables: Tables): Tables {
   return tables;
 }
 
+/** The v0.12.3 step: a stored $0 of Social Security becomes "not entered".
+ *  The households store it as "0" and as "0.00". */
+function withSocialSecurityNotEntered(tables: Tables): Tables {
+  for (const row of tables["retirement_profile_people"] ?? [])
+    if (["0", "0.00"].includes(String(row["social_security_pia"])))
+      row["social_security_pia"] = null;
+  return tables;
+}
+
 describe("a v0.10.1 backup (schema 0013) through the restore ladder", () => {
   it.each(HOUSEHOLDS.map((h) => [h.key, h] as const))(
-    "%s comes back unchanged except for the rename, the match rate and the overlay switch",
+    "%s comes back unchanged except for the rename, the match rate, the overlay switch and a $0 of Social Security",
     async (_key, household) => {
       const { input, expected } = withOldKey(await exported(household));
       const before = structuredClone(input);
@@ -127,7 +136,9 @@ describe("a v0.10.1 backup (schema 0013) through the restore ladder", () => {
       );
       expect(transformed).toBe(true);
       expect(tables).toEqual(
-        withSettledMarker(withOverlay(withMatchRates(expected))),
+        withSettledMarker(
+          withSocialSecurityNotEntered(withOverlay(withMatchRates(expected))),
+        ),
       );
       expect(input).toEqual(before);
     },

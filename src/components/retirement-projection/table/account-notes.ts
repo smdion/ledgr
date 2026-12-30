@@ -7,7 +7,7 @@ import {
   describeBracketTargetChoice,
   describeDiscretionaryCapacityMath,
 } from "@/lib/pure/advice/report/bracket-target-narrative";
-import { HSA_DRAW_TREATMENT } from "@/lib/pure/accounts/early-access";
+import { HSA_DRAW_TREATMENT } from "@/lib/config/eligibility-labels";
 import {
   getAccountTypeConfig,
   ACCOUNT_TYPE_CONFIG,
@@ -82,7 +82,7 @@ function buildRoutingReasonClause(
     // available, else the qualitative version.
     const targetClause =
       targetPercent != null
-        ? `Filled up to ${formatCurrency(deflate(room.traditionalCap, yearRow.year))} of ordinary income this year (a required minimum distribution counts inside this amount; one larger than it is drawn in full). ${describeBracketTargetChoice(
+        ? `Filled up to ${formatCurrency(deflate(room.traditionalCap, yearRow.year))} of ordinary income this year (a required withdrawal counts inside this amount; one larger than it is drawn in full). ${describeBracketTargetChoice(
             bracketOptimizerResult,
             targetPercent,
             {

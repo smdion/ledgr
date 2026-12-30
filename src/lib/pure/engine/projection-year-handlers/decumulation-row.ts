@@ -3,11 +3,10 @@ import { roundToCents } from "../../../utils/math";
 import { cloneAccountBalances } from "../balance-utils";
 import type { EngineDecumulationYear } from "../types/projection-result";
 import type { rmdIncomeByOwner } from "./decumulation-income";
-import type { qcdStep } from "./year-rmd-qcd";
 import type { reinvestYearSurplus } from "./tax-settlement";
 import type { fundingShortfallForYear } from "./funding-shortfall";
 import { withYearFunding } from "./year-funding";
-import type { yearCliffChecks } from "./year-cliffs";
+import type { IrmaaCharge } from "./irmaa-charge";
 import type { closeDecumulationYear } from "./year-end";
 import type { RepricedFlow } from "./conversion-year-reprice";
 import { shareOfYearReturn } from "./stated-need";
@@ -21,10 +20,9 @@ import type {
 /** The stages' results the row reads beyond the flow, by stage. */
 export type DecumulationRowParts = {
   owed: ReturnType<typeof rmdIncomeByOwner>;
-  qcd: ReturnType<typeof qcdStep>;
   settle: ReturnType<typeof reinvestYearSurplus>;
   shortfall: ReturnType<typeof fundingShortfallForYear>;
-  cliffs: ReturnType<typeof yearCliffChecks>;
+  irmaa: IrmaaCharge;
   closed: ReturnType<typeof closeDecumulationYear>;
 };
 
@@ -54,14 +52,13 @@ export function decumulationYearRow(
   const { taxableSSWithConversion } = flow.conversion;
   const { rmdSmoothingShortfall, rothConversionIrmaaCapped } = flow.conversion;
   const { taxCost, postConversionLtcgRate, niitAmount } = flow.repriced;
-  const { totalQcd, qcdByPerson } = parts.qcd;
   const { reinvested } = parts.settle;
   const { deliveredAfterTax, shortfallMaterialityFloor } = parts.shortfall;
   const { unmet, unmetNeedMaterial } = parts.shortfall;
   const { nonRetirementShortfall } = parts.shortfall;
   const { paid } = parts.shortfall.irmaaPayment;
   const leftAfterRmd = deliveredAfterTax - paid - reinvested.rmd;
-  const { irmaa, acaStatus, acaMagiHeadroom } = parts.cliffs;
+  const { irmaa } = parts;
 
   return withYearFunding(parts.shortfall, {
     year,
@@ -127,8 +124,6 @@ export function decumulationYearRow(
       : {}),
     ...parts.settle,
     rmdSmoothingShortfall,
-    qcdAmount: totalQcd,
-    qcdByPerson: qcdByPerson.length > 0 ? qcdByPerson : undefined,
     taxableSS: taxableSSWithConversion,
     ltcgRate: postConversionLtcgRate,
     rothConversionAmount,
@@ -138,9 +133,6 @@ export function decumulationYearRow(
     niitAmount,
     irmaaCost: irmaa.cost,
     ...(irmaa.onTop > 0 ? { irmaaPaid: irmaa.onTop } : {}),
-    acaStatus,
-    acaSubsidyPreserved: acaStatus === "kept",
-    acaMagiHeadroom,
     warnings: routeWarnings,
   });
 }

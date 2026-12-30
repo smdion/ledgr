@@ -9,6 +9,8 @@ Pre-tax money?−$6,480.00
 AGI (wages)$65,520.00
 Filing status?
 [Head of household (the Retirement Profile's)]
+Children's birth years?
+Not entered
 Taxable income$41,370.00
 Federal income tax$4,610.40
 Social Security$4,285.44
@@ -16,8 +18,9 @@ Medicare$1,002.24
 Total$9,898.08
 Effective · marginal?7.0% · 12.0%
 Withheld so far (federal + FICA)$2,062.10
+State and local income tax is left out: every tax figure is federal.
 Roth IRA
-Roth IRA MAGI (est.)?$65,520.00
+Income for this limit (MAGI, est.)?$65,520.00
 Phase-out $153,000–$168,000 (head of household)$87,480 below
 Direct Roth IRA contribution OK.
 Safety margin below the phase-out

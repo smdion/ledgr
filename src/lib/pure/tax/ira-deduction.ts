@@ -8,7 +8,7 @@ import {
 import {
   returnSpouses,
   type ReturnFilingStatus,
-  type SpouseLink,
+  type ReturnPerson,
 } from "@/lib/config/filing-status";
 import {
   iraDeductionPhaseoutKeys,
@@ -39,7 +39,7 @@ type IraDeductionReturn = {
   /** null: not known, so nothing is deducted. */
   filingStatus: ReturnFilingStatus | null;
   limits: Readonly<Record<string, number>>;
-  people: readonly (SpouseLink & { birthYear: number | null })[];
+  people: readonly ReturnPerson[];
 };
 
 /** The deduction at an income figured before it (219(g)(3)(A)(ii)). */

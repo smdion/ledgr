@@ -10,7 +10,7 @@ Year
 Age
 Net Worth Comparison ?
 Net Worth Location ?
-Portfolio
+Investments
 46%$618,000.00
 House
 51%$680,000.00
@@ -27,13 +27,13 @@ HSA
 5%$28,000.00
 Net Worth Composition ?
 Assets$1,338,000.00
-Portfolio46%
+Investments46%
 Home51%
 Cash3%
 Liabilities$456,396.14
 Net Worth$881,603.86
 Assets
-Investment Portfolioⓘ$618,000.00
+Investmentsⓘ$618,000.00
 By Tax Type
 Traditional$405,000.00
 After-tax$140,000.00
@@ -48,7 +48,7 @@ Total Assets$1,338,000.00
 Liabilities
 Mortgage Balance$456,396.14
 Other debts, not itemized?
-$0.00
+—
 Total Liabilities$456,396.14
 Home Equity ?$223,603.86
 Wealth Metrics ?

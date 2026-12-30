@@ -130,7 +130,7 @@ describe("wealthFormulaIncome", () => {
     expect(wealthFormulaIncome({ grossIncome: 0, combinedAgi: 160000 })).toBe(
       160000,
     );
-    expect(wealthFormulaIncome({ grossIncome: 0, combinedAgi: 0 })).toBe(0);
+    expect(wealthFormulaIncome({ grossIncome: 0, combinedAgi: null })).toBe(0);
   });
 
   it("an unknown gross income reads as the entered AGI, else as unknown", () => {
@@ -138,6 +138,6 @@ describe("wealthFormulaIncome", () => {
     expect(wealthFormulaIncome({ grossIncome, combinedAgi: 160000 })).toBe(
       160000,
     );
-    expect(wealthFormulaIncome({ grossIncome, combinedAgi: 0 })).toBeNull();
+    expect(wealthFormulaIncome({ grossIncome, combinedAgi: null })).toBeNull();
   });
 });

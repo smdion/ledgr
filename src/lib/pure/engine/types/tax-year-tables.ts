@@ -4,8 +4,6 @@ export type TaxTableField =
   | "taxBrackets"
   | "ltcgBrackets"
   | "irmaaBrackets"
-  | "fplByHousehold"
-  | "qcdAnnualLimit"
   | "standardDeduction"
   | "additionalStdDeduction65PerSenior"
   | "obbbaSeniorDeductionPerPerson"
@@ -15,8 +13,7 @@ export type TaxTableField =
   | "taxDataYear"
   | "taxBracketsYear"
   | "ltcgBracketsYear"
-  | "irmaaBracketsYear"
-  | "fplYear";
+  | "irmaaBracketsYear";
 
 /** One stored year's tax tables (`D` is `DecumulationDefaults`). */
 export type TaxYearTables<D extends { distributionTaxRates: object }> = Pick<

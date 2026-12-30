@@ -83,7 +83,6 @@ export function toSimpleTaxMode(
         ...input.decumulationDefaults.distributionTaxRates,
         traditionalFallbackRate: 0,
         roth: 0,
-        hsa: 0,
         brokerage: 0,
         grossUpForTaxes: false,
       },
@@ -109,12 +108,11 @@ export function toSimpleTaxMode(
         ...sw.retirementOnly,
       };
     }),
-    // Tax-free means no table-based tax either: no capital-gains brackets, NIIT, IRMAA or ACA
+    // Tax-free means no table-based tax either: no capital-gains brackets, NIIT or IRMAA
     // MAGI on the pot's gains.
     filingStatus: undefined,
     enableIrmaaAwareness: false,
     irmaaAwareRothConversions: false,
-    enableAcaAwareness: false,
     brokerageGoals: [],
     // The ramp is Portfolio saving, which the pot leaves out.
     brokerageContributionRamp: 0,

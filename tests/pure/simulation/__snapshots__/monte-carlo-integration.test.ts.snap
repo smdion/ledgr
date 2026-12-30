@@ -371,17 +371,17 @@ exports[`monte carlo integration > fixture 4: near-retirement — older person w
 {
   "distributions": {
     "failureAge": {
-      "max": 89,
-      "mean": 86.33,
-      "median": 85,
+      "max": 90,
+      "mean": 87,
+      "median": 86,
       "min": 85,
-      "p10": 85,
-      "p25": 85,
-      "p5": 85,
-      "p75": 87,
-      "p90": 88.2,
-      "p95": 88.6,
-      "stdDev": 1.89,
+      "p10": 85.2,
+      "p25": 85.5,
+      "p5": 85.1,
+      "p75": 88,
+      "p90": 89.2,
+      "p95": 89.6,
+      "stdDev": 2.16,
     },
     "sustainableWithdrawal": {
       "max": 116041.87,
@@ -486,7 +486,7 @@ exports[`monte carlo integration > fixture 4: near-retirement — older person w
   "worstCase": {
     "deepestCut": 1,
     "p5EndBalance": 385985.22,
-    "p5FailureAge": 89,
+    "p5FailureAge": 90,
   },
 }
 `;

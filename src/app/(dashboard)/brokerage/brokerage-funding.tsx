@@ -4,10 +4,12 @@ import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
 import { HelpTip } from "@/components/ui/help-tip";
 import {
+  currencyOrDash,
   formatCurrency,
   formatPercent,
   accountDisplayName,
 } from "@/lib/utils/format";
+import { enteredCostBasis } from "@/lib/pure/accounts/basis-consistency";
 import { budgetApiServiceLabel } from "@/lib/config/display-labels";
 import { sumBy } from "@/lib/utils/math";
 
@@ -30,7 +32,12 @@ export function CostBasisEditor({
   onSave: (performanceAccountId: number, costBasis: string) => void;
 }) {
   const [values, setValues] = useState<Record<number, string>>(() =>
-    Object.fromEntries(accounts.map((a) => [a.id, a.costBasis])),
+    Object.fromEntries(
+      accounts.map((a) => [
+        a.id,
+        enteredCostBasis(a.costBasis) === null ? "" : a.costBasis,
+      ]),
+    ),
   );
 
   return (
@@ -66,7 +73,7 @@ export function CostBasisEditor({
             </div>
           ) : (
             <span className="text-sm tabular-nums">
-              {formatCurrency(Number(a.costBasis))}
+              {currencyOrDash(enteredCostBasis(a.costBasis))}
             </span>
           )}
         </div>
@@ -202,7 +209,7 @@ export function ByAccountSummary({
   if (accounts.length === 0) {
     return (
       <p className="text-faint text-sm">
-        No portfolio-category contribution accounts configured.
+        No Portfolio-category contribution accounts configured.
       </p>
     );
   }

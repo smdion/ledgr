@@ -5,7 +5,6 @@ import {
   perPersonSettingsFor,
   type ActiveProfileRows,
 } from "@/server/services/projection/engine-payload/settings-for";
-import { missingSocialSecurityNote } from "@/lib/config/display-labels/retirement-projection";
 import { buildSocialSecurityEntries } from "@/lib/pure/retirement/social-security-entries";
 
 // An invented household: profile 1 is active, profile 2 is another one.
@@ -45,6 +44,9 @@ const rows = (over: Partial<Rows> = {}): Rows => ({
   household,
   ...over,
 });
+
+/** A plan from 2026 with nobody working. */
+const noJobs = { status: "Single", jobs: [], year: 2026 } as const;
 
 describe("settingsFor", () => {
   it("a person with no row reads the household person's ages and start age, and no benefit or raise rate", () => {
@@ -139,9 +141,11 @@ describe("settingsFor", () => {
     const { perPersonSettings, notes } = perPersonSettingsFor(
       people,
       profile,
-      {},
+      noJobs,
     );
-    expect(notes).toContain(missingSocialSecurityNote("Blake"));
+    expect(notes).toEqual([
+      expect.stringMatching(/^Social Security not entered for Blake,/),
+    ]);
     const entries = buildSocialSecurityEntries(perPersonSettings, "Single");
     expect(entries[1]!.annualAmount).toBe(0);
   });
@@ -158,7 +162,7 @@ describe("perPersonSettingsFor", () => {
     const [avery] = perPersonSettingsFor(
       people,
       rows({}),
-      {},
+      noJobs,
     ).perPersonSettings;
     expect(avery).toMatchObject({ birthYear: 1960, dateOfBirth: "1960-01-01" });
     const [entry] = buildSocialSecurityEntries(
@@ -177,7 +181,7 @@ describe("perPersonSettingsFor", () => {
     const { perPersonSettings, enginePeople, notes } = perPersonSettingsFor(
       people,
       rows({ profilePeople: [household, profilePerson({})] }),
-      { retirementAgeDelta: 2 },
+      { ...noJobs, retirementAgeDelta: 2 },
     );
     expect(enginePeople).toEqual([
       { personId: 1, birthYear: 1980, birthMonth: 4 },
@@ -187,6 +191,7 @@ describe("perPersonSettingsFor", () => {
       {
         personId: 1,
         name: "Avery",
+        isPrimary: true,
         birthYear: 1980,
         dateOfBirth: "1980-04-02",
         retirementAge: 67,
@@ -202,6 +207,7 @@ describe("perPersonSettingsFor", () => {
       {
         personId: 2,
         name: "Blake",
+        isPrimary: false,
         birthYear: 1982,
         dateOfBirth: "1982-09-15",
         retirementAge: 62,
@@ -230,15 +236,37 @@ describe("perPersonSettingsFor", () => {
     const { perPersonSettings, notes } = perPersonSettingsFor(
       people,
       rows({ profilePeople: [own, blake], household: own }),
-      {},
+      noJobs,
     );
-    expect(notes).toContain(missingSocialSecurityNote("Blake"));
-    expect(notes).not.toContain(missingSocialSecurityNote("Avery"));
+    expect(notes).toEqual([
+      expect.stringMatching(/^Social Security not entered for Blake,/),
+    ]);
     // Born 1960 or later: a full retirement age of 67.
     expect(perPersonSettings[1]).toMatchObject({
       socialSecurityPia: null,
       socialSecurityMonthlyAtStart: null,
       ssStartAge: 67,
+    });
+  });
+
+  it("a typed $0 is an amount: the plan pays none, the same as not entered, with no note", () => {
+    const people = [
+      { id: 1, name: "Avery", dateOfBirth: "1980-04-02" },
+    ] as Parameters<typeof perPersonSettingsFor>[0];
+    const run = (socialSecurityPia: string | null) => {
+      const own = { ...household, socialSecurityPia };
+      const { perPersonSettings, notes } = perPersonSettingsFor(
+        people,
+        rows({ profilePeople: [own], household: own }),
+        noJobs,
+      );
+      const [entry] = buildSocialSecurityEntries(perPersonSettings, "Single");
+      return { annual: entry!.annualAmount, notes };
+    };
+    expect(run("0.00")).toEqual({ annual: 0, notes: [] });
+    expect(run(null)).toEqual({
+      annual: 0,
+      notes: [expect.stringMatching(/^Social Security not entered,/)],
     });
   });
 });

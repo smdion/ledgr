@@ -59,11 +59,8 @@ function decumYear(
     rmdOverrodeRouting: false,
     rmdShortfallAmount: 0,
     rmdExcessAmount: 0,
-    qcdAmount: 0,
     rothConversionIrmaaCapped: false,
     irmaaCost: 0,
-    acaStatus: "kept",
-    acaMagiHeadroom: 0,
     rothConversionAmount: 0,
     config: {},
     ...overrides,
@@ -93,14 +90,13 @@ describe("buildReportNarrative noteYears", () => {
   it("counts the retirement years past each note's cent threshold", () => {
     const narrative = narrativeFor([
       { year: 2030, age: 55, phase: "accumulation", rmdExcessAmount: 900 },
-      decumYear({ year: 2040, rmdExcessAmount: 1200, qcdAmount: 0.01 }),
-      decumYear({ year: 2041, rmdExcessAmount: 0.02, qcdAmount: 500 }),
+      decumYear({ year: 2040, rmdExcessAmount: 1200 }),
+      decumYear({ year: 2041, rmdExcessAmount: 0.02 }),
       decumYear({ year: 2042, rothConversionIrmaaCapped: true }),
       decumYear({ year: 2043 }),
     ]);
     expect(narrative.noteYears).toEqual({
       rmdExcessYears: 2,
-      qcdYears: 1,
       irmaaCappedRothYears: 1,
     });
   });
@@ -108,7 +104,6 @@ describe("buildReportNarrative noteYears", () => {
   it("counts none when no retirement year has a note", () => {
     expect(narrativeFor([decumYear()]).noteYears).toEqual({
       rmdExcessYears: 0,
-      qcdYears: 0,
       irmaaCappedRothYears: 0,
     });
   });

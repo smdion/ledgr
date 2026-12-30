@@ -110,8 +110,9 @@ export function ContributionMethodologySection({
                     : withdrawalRoutingMode === "waterfall"
                       ? `waterfall (${withdrawalOrder.map((c) => getAccountTypeConfig(c).displayLabel).join(" →")})`
                       : "percentage split"}
-                  . Enforces RMDs, optional Roth conversions, 8 dynamic spending
-                  strategies (Morningstar), and IRMAA/ACA cliff awareness.
+                  . Enforces required withdrawals, optional Roth conversions, 8
+                  dynamic spending strategies (Morningstar), and Medicare
+                  surcharge cliff awareness.
                 </p>
                 <button
                   type="button"
@@ -125,7 +126,6 @@ export function ContributionMethodologySection({
               <div className="rounded-lg border border-green-100 bg-green-50/50 p-3 text-xs">
                 <h5 className="text-secondary mb-1.5 font-medium uppercase">
                   Why Trust These Numbers?
-                  <HelpTip text={METHODOLOGY_TIPS.validation} />
                 </h5>
                 <p className="text-muted mb-2">
                   Calibrated against the Trinity Study, cFIREsim backtesting,

@@ -590,7 +590,7 @@ describe("answer key through the engine: a conversion and Social Security", () =
     cents(
       {
         taxable: r.income.socialSecurity.taxable,
-        magi: yearMagi(r.income, "irmaa"),
+        magi: yearMagi(r.income),
       },
       { taxable: 17_000, magi: 77_000 },
     );
@@ -633,7 +633,7 @@ describe("answer key through the engine: a conversion and Social Security", () =
     cents(
       {
         gains: r.income.realizedGains,
-        magi: yearMagi(r.income, "irmaa"),
+        magi: yearMagi(r.income),
       },
       { gains: 9_000, magi: 69_000 },
     );

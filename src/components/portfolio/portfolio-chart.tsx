@@ -129,7 +129,7 @@ export function PortfolioChart({
 
   if (chartData.length === 0) {
     return (
-      <Card title="Portfolio Value">
+      <Card title="Investment Value">
         <p className="text-faint text-sm">
           No snapshot data for the selected time frame.
         </p>
@@ -168,7 +168,7 @@ export function PortfolioChart({
 
   return (
     <Card
-      title="Portfolio Value"
+      title="Investment Value"
       headerRight={
         <div className="flex items-center gap-3">
           <span

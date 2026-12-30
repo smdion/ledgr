@@ -108,7 +108,7 @@ function TaxSummaryCardBody({ summary }: { summary: LifetimeTaxSummary }) {
               boxed
               name="Avg Tax / Year"
               help={[
-                "Lifetime tax paid divided by the number of retirement years — a simple average, not accounting for RMD-heavy later years typically costing more than early bracket-filled ones.",
+                "Lifetime tax paid divided by the number of retirement years — a simple average, not accounting for later years heavy with required withdrawals typically costing more than early bracket-filled ones.",
               ]}
               note="in today's dollars"
             >

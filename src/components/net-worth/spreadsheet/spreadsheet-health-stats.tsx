@@ -82,7 +82,7 @@ const STAT_ROWS: RowDef[] = [
     isFlowMetric: true,
   },
   {
-    label: "Portfolio Contribution Rate",
+    label: "Investment Contribution Rate",
     format: (v) => formatPercent(v, 1),
     accessor: (r) => contributionRate(r, r.perfContributions),
     isFlowMetric: true,

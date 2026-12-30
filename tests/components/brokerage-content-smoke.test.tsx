@@ -105,6 +105,18 @@ describe("BrokerageContent smoke", () => {
     ).toHaveAttribute("href", "/profiles?tab=retirement");
   });
 
+  it("with no filing status, asks for one and links to where it is chosen", () => {
+    setQuery("projection.computeProjection", {
+      result: null,
+      notConfigured: "no_filing_status",
+    });
+    renderPage();
+    expect(screen.getByText(/Set a filing status first/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Choose it on Taxes" }),
+    ).toHaveAttribute("href", "/taxes");
+  });
+
   it("the annual increase shows its setting, not year 0's ramp (none yet)", () => {
     setQuery("projection.computeProjection", {
       ...engineData,

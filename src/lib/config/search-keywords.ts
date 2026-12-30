@@ -52,7 +52,6 @@ export const SEARCH_KEYWORDS: Record<string, readonly string[]> = {
     "roth conversion",
     "irmaa",
     "brackets",
-    "aca",
   ],
   "/taxes": [
     "taxes",

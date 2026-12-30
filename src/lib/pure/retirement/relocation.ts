@@ -1,19 +1,13 @@
 /**
- * Relocation calculator: current vs relocation budget — expense and left-over impact, the FI
- * target per scenario and the added nest egg, and the large purchases' monthly cost. The year by
- * year figures come from the FI projection (relocation-projection.ts).
+ * A relocation's large purchases: each one's cash, loan payments and ongoing costs, by year. The
+ * move's effects come from the FI projection (relocation-projection.ts).
  */
-import type {
-  RelocationInput,
-  RelocationLargePurchase,
-  RelocationResult,
-} from "./relocation.types";
+import type { RelocationLargePurchase } from "./relocation.types";
 import {
-  roundToCents,
   calculateLoanMonthlyPayment,
-  safeDivide,
+  roundToCents,
+  sumBy,
 } from "../../utils/math";
-import { fiTargetNeed, relocationFiTargets } from "../net-worth/fi-target";
 
 /** Pre-computed per-purchase data, read a year at a time. */
 type PurchasePrecomputed = {
@@ -84,82 +78,9 @@ export function purchasePortfolioImpactForYear(
   return roundToCents(impact);
 }
 
-/** Steady-state monthly cost in today's dollars of the purchases `made`, out of those `listed`: ongoing costs, and payments of loans still running in the last listed purchase year. */
-export function steadyStateMonthly(
-  listed: PurchasePrecomputed[],
-  made: PurchasePrecomputed[],
-): number {
-  const lastYear = Math.max(...listed.map((pc) => pc.purchaseYear));
-  return purchaseMonthlyForYear(lastYear, made, 1);
-}
-
-export function calculateRelocation(input: RelocationInput): RelocationResult {
-  const { current, relocation, largePurchases, retirementAge, withdrawalRate } =
-    input;
-  const currentAnnual = roundToCents(current.monthlyExpenses * 12);
-  const relocationAnnual = roundToCents(relocation.monthlyExpenses * 12);
-  const annualDelta = roundToCents(relocationAnnual - currentAnnual);
-  const monthlyDelta = roundToCents(
-    relocation.monthlyExpenses - current.monthlyExpenses,
-  );
-  // A decimal fraction (0.40 = 40%), as every *Percent/*Rate field in the engine.
-  const percentIncrease = safeDivide(annualDelta, currentAnnual, 0);
-
-  // No projection here says which move is shown, so every purchase counts.
-  const purchases = precomputePurchases(largePurchases);
-  const ssMonthly = steadyStateMonthly(purchases, purchases);
-
-  // Left over after spending, as a share of salary (not a savings rate)
-  const currentLeftOverRate =
-    roundToCents(
-      safeDivide(
-        current.combinedSalary - currentAnnual,
-        current.combinedSalary,
-        0,
-      ) * 100,
-    ) / 100;
-  const relocationLeftOverRate =
-    roundToCents(
-      safeDivide(
-        relocation.combinedSalary - relocationAnnual,
-        relocation.combinedSalary,
-        0,
-      ) * 100,
-    ) / 100;
-  const leftOverRateDrop =
-    roundToCents((currentLeftOverRate - relocationLeftOverRate) * 100) / 100;
-
-  // Relocation's spending adds the steady-state purchase costs: permanent expenses.
-  const fiTargets = relocationFiTargets(
-    { current: currentAnnual, relocation: relocationAnnual + ssMonthly * 12 },
-    input.fiSpending,
-    withdrawalRate,
-  );
-  const toCents = (t: number | null) => (t === null ? null : roundToCents(t));
-  const currentFiTarget = toCents(fiTargets.current);
-  const relocationFiTarget = toCents(fiTargets.relocation);
-  const additionalNestEgg = roundToCents(
-    fiTargetNeed(relocationFiTarget) - fiTargetNeed(currentFiTarget),
-  );
-
-  return {
-    current: {
-      annualExpenses: currentAnnual,
-      leftOverRate: currentLeftOverRate,
-      fiTarget: currentFiTarget,
-    },
-    relocation: {
-      annualExpenses: relocationAnnual,
-      leftOverRate: relocationLeftOverRate,
-      fiTarget: relocationFiTarget,
-    },
-    annualExpenseDelta: annualDelta,
-    monthlyExpenseDelta: monthlyDelta,
-    percentExpenseIncrease: percentIncrease,
-    leftOverRateDrop,
-    additionalNestEggNeeded: additionalNestEgg,
-    steadyStateMonthlyFromPurchases: ssMonthly,
-    retirementAge,
-    reasons: [],
-  };
+/** The purchases' ongoing costs a month, today's dollars: what they add to spending for good, so
+ *  what the FI target counts. A loan's payments end, so they aren't in it: the runs pay them in
+ *  their years (`purchaseMonthlyForYear`). */
+export function ongoingMonthlyCost(pcs: PurchasePrecomputed[]): number {
+  return roundToCents(sumBy(pcs, (pc) => pc.ongoingMonthlyCost));
 }

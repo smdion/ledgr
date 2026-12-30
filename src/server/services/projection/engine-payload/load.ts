@@ -60,7 +60,6 @@ export async function fetchRetirementData(
     allTaxBrackets: db.select().from(schema.taxBrackets),
     allLtcgBrackets: db.select().from(schema.ltcgBrackets),
     allIrmaaBrackets: db.select().from(schema.irmaaBrackets),
-    allFplByHousehold: db.select().from(schema.fplByHousehold),
     allTaxParams: db.select().from(schema.taxParams),
     brokerageGoalRows: db
       .select()

@@ -3,6 +3,6 @@ This year's tax on salary and bonus, and whether you can contribute to a Roth IR
 Confirm your filing status: this year's taxes use Married filing jointly, taken from the Retirement Profile. You can change it on the Taxes page.
 Confirm
 Filing Status
-No one has a paycheck set up, so there's no tax for this year to show. The filing status still sets the retirement projection's brackets.
+No one has a paycheck set up, so there's no tax for this year to show. The filing status still sets the retirement projection's brackets. Add a job on the Historical page →
 Filing status?
 [Married filing jointly (the Retirement Profile's)]

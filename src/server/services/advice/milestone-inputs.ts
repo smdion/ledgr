@@ -274,6 +274,7 @@ export async function loadMilestoneInputs(
     debts,
     otherDebt: {
       manual: otherDebt.manual,
+      manualEntered: otherDebt.manualEntered,
       creditCardMapped: otherDebt.creditCardMapped,
     },
     ...parseMilestoneSettings({

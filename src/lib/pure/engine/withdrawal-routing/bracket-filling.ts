@@ -62,7 +62,12 @@ export function routeWithdrawalsBracketFilling(
     bracketInfo.taxBrackets.length === 0 ||
     bracketInfo.rothBracketTarget == null
   ) {
-    return routeWithdrawalsWaterfall(targetWithdrawal, config, balances);
+    return routeWithdrawalsWaterfall(
+      targetWithdrawal,
+      config,
+      balances,
+      bracketInfo.hsaTaxed,
+    );
   }
 
   // The target bracket's Traditional cap (as applyRothBracketOverlay's), with its ceiling.
@@ -265,11 +270,12 @@ export function routeWithdrawalsBracketFilling(
         remaining = roundToCents(remaining - draw);
         tierRemaining = roundToCents(tierRemaining - draw);
         categoryWithdrawn.set(sbCat, alreadyDrawn + draw);
+        const income = bracketInfo.hsaTaxed ? draw : 0; // docs/CALCULATIONS.md RET-23
         const existing = slots.find((s) => s.category === sbCat);
         if (existing) {
           existing.withdrawal = roundToCents(existing.withdrawal + draw);
           existing.traditionalWithdrawal = roundToCents(
-            existing.traditionalWithdrawal + draw,
+            existing.traditionalWithdrawal + income,
           );
           existing.remainingNeed = remaining > 0 ? remaining : 0;
         } else {
@@ -277,7 +283,7 @@ export function routeWithdrawalsBracketFilling(
             category: sbCat,
             withdrawal: draw,
             rothWithdrawal: 0,
-            traditionalWithdrawal: draw, // taxed as ordinary income: docs/CALCULATIONS.md RET-23
+            traditionalWithdrawal: income,
             cappedByAccount: accountCap !== null && draw >= accountRoom,
             cappedByTaxType: false,
             remainingNeed: remaining > 0 ? remaining : 0,

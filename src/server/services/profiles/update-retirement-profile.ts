@@ -3,7 +3,7 @@
 import { eq } from "drizzle-orm";
 import type { FiSpendingMode } from "@/lib/config/fi-spending";
 import * as schema from "@/lib/db/schema";
-import type { Db } from "@/lib/db";
+import type { DbOrTx } from "@/lib/db";
 import { lockPickedProfile } from "@/server/data/lock-row";
 import { writtenRow } from "@/server/data/written-row";
 
@@ -25,7 +25,7 @@ export type RetirementProfileUpdate = {
 /** Writes the fields given; a Budget Profile id that names no profile is refused.
  *  A column indexes its own Budget Profile, so a profile given without one clears it. */
 export function updateRetirementProfile(
-  db: Db,
+  db: DbOrTx,
   { id, retirementBudgetAmount, ...fields }: RetirementProfileUpdate,
 ) {
   const clearsColumn =

@@ -1,6 +1,7 @@
 /** Data-driven tooltip renderer with a fixed section order — call sites supply a TooltipData shape and this module handles all layout, formatting, and recursive line-item rendering. */
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { UNMET_PART_LINE, unmetBasisNote } from "@/lib/config/display-labels";
+import { REQUIRED_WITHDRAWALS_BEGIN } from "@/lib/config/display-labels/plain-names";
 import { isRothType } from "@/lib/config/account-types";
 import type { TooltipLineItem, TooltipData } from "./types";
 import { tipColorClass } from "./projection-display";
@@ -154,7 +155,11 @@ export function renderTooltip(data: TooltipData): React.ReactNode {
           <div
             className={`flex justify-between gap-4 font-medium ${d.rmd.shortfallAmount > 0 ? tipColorClass.red : tipColorClass.amber}`}
           >
-            <span>{d.rmd.isStartYear ? "RMDs begin" : "RMD"}</span>
+            <span>
+              {d.rmd.isStartYear
+                ? REQUIRED_WITHDRAWALS_BEGIN
+                : "Required withdrawal"}
+            </span>
             <span className="tabular-nums">{formatCurrency(d.rmd.amount)}</span>
           </div>
           {d.rmd.shortfallAmount > 0 && (
@@ -170,16 +175,6 @@ export function renderTooltip(data: TooltipData): React.ReactNode {
                 Met in full by your withdrawals.
               </div>
             )}
-          {(d.rmd.qcdAmount ?? 0) > 0 && (
-            <div
-              className={`flex justify-between gap-4 ${tipColorClass.violet}/70 text-caption`}
-            >
-              <span>QCD to charity</span>
-              <span className="tabular-nums">
-                {formatCurrency(d.rmd.qcdAmount!)}
-              </span>
-            </div>
-          )}
           {d.rmd.divisorDetail && (
             <div className={`${tipColorClass.gray} text-caption`}>
               {d.rmd.divisorDetail}

@@ -211,6 +211,19 @@ describe("settings.appSettings", () => {
       expect(saved?.value).toEqual(value);
     });
 
+    it("saves the children's birth years as a list, refuses anything else, and clears them", async () => {
+      const key = "child_birth_years";
+      const save = (value: string | number | unknown[] | null) =>
+        caller.settings.appSettings.upsert({ key, value });
+      for (const bad of ["2014", 2014, ["2014"], [14]])
+        await expect(save(bad)).rejects.toThrow(/Invalid child_birth_years/);
+      expect((await save([2014, 2017]))?.value).toEqual([2014, 2017]);
+      expect((await save([]))?.value).toEqual([]);
+      await save(null);
+      const rows = await caller.settings.appSettings.list();
+      expect(rows.map((r) => r.key)).not.toContain(key);
+    });
+
     it.each([
       "retirement_dec_budget_profile_id",
       "retirement_decumulation_budget_column",

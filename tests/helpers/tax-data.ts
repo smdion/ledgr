@@ -77,7 +77,7 @@ export function taxDataBrackets(section: "ltcg" | "irmaa"): {
   );
 }
 
-/** The engine's yearly tax tables (and the QCD limit) for one year of the
+/** The engine's yearly tax tables for one year of the
  *  shipped file, in the shapes `distributionTaxRates` takes — pinned to a year (default 2026)
  *  so a new data release doesn't move every engine test. */
 export function shippedTaxTables(year = 2026): {
@@ -86,11 +86,9 @@ export function shippedTaxTables(year = 2026): {
     string,
     { magiThreshold: number; annualSurcharge: number }[]
   >;
-  fplByHousehold: Record<number, number>;
-  qcdAnnualLimit: number;
 } {
   const d = readTaxData().years[String(year)];
-  if (!d?.ltcg || !d.irmaa || !d.fpl)
+  if (!d?.ltcg || !d.irmaa)
     throw new Error(`The tax-data file has no complete ${year}`);
   return {
     ltcgBrackets: d.ltcg.brackets as Record<
@@ -101,9 +99,5 @@ export function shippedTaxTables(year = 2026): {
       string,
       { magiThreshold: number; annualSurcharge: number }[]
     >,
-    fplByHousehold: Object.fromEntries(
-      Object.entries(d.fpl.amounts).map(([k, v]) => [Number(k), v]),
-    ),
-    qcdAnnualLimit: d.limits.qcd_annual_limit!.value,
   };
 }

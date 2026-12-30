@@ -10,6 +10,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
 import { Disclaimer } from "@/components/ui/disclaimer";
 import { CardQueryBoundary, queryPending } from "@/components/dashboard/utils";
 import { useUser, isAdmin } from "@/lib/context/user-context";
@@ -92,7 +93,7 @@ export function MilestonesContent() {
         {header}
         <EmptyState
           message="No history yet."
-          hint="Add people, a paycheck and a portfolio snapshot to see your milestones."
+          link={EMPTY_PAGE_LINKS.snapshot}
         />
       </div>
     );

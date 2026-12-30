@@ -72,7 +72,6 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
         },
       },
@@ -420,7 +419,6 @@ describe("monte carlo integration", () => {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.24,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
           taxBrackets: [
             { threshold: 0, baseWithholding: 0, rate: 0.1 },
@@ -591,7 +589,6 @@ describe("monte carlo integration", () => {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
         },
       },

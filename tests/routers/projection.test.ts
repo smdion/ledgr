@@ -282,7 +282,7 @@ describe("projection router — computeProjection", () => {
     expect(response.result).toBeNull();
   });
 
-  it("always has a filing status, so retirement years tax gains by bracket: Single on Auto with none saved", async () => {
+  it("the settings carry the profile's filing status, and none on Auto with none saved", async () => {
     const filingStatus = async () => {
       const metadata = await caller.projection.getProjectionMetadata({});
       if (!("settings" in metadata)) throw new Error("no metadata");
@@ -291,7 +291,7 @@ describe("projection router — computeProjection", () => {
     expect(await filingStatus()).toBe("MFJ");
 
     db.update(schema.retirementSettings).set({ filingStatus: null }).run();
-    expect(await filingStatus()).toBe("Single");
+    expect(await filingStatus()).toBeNull();
     db.update(schema.retirementSettings).set({ filingStatus: "MFJ" }).run();
   });
 

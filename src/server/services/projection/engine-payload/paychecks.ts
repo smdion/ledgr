@@ -62,6 +62,7 @@ export function earnerPaychecks(
     };
   }
   return {
+    childBirthYears: data.capHousehold.childBirthYears,
     taxYear: data.taxYear,
     withholdingYear: data.resolvedTax?.sectionYears.withholding ?? undefined,
     byPerson,

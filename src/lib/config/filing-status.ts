@@ -40,6 +40,9 @@ export type W4FilingStatus = (typeof W4_FILING_STATUS_VALUES)[number] & {
 export type FilingStatusRules = {
   /** People on the return: one, or both spouses on a joint return. */
   readonly peopleOnReturn: 1 | 2;
+  /** Filed by someone with no spouse who keeps a home for a dependent (IRC 2(a), 2(b)): another
+   *  adult listed is that dependent, such as a child in college, not a partner. */
+  readonly keepsHomeForDependent: boolean;
   /** Position in every list of return statuses (pickers). */
   readonly order: number;
   /** The tax-table row for the rules the statute writes "joint return or surviving spouse":
@@ -50,9 +53,6 @@ export type FilingStatusRules = {
   readonly jointRow: FilingStatusKey;
   /** IRC 63(f)(3): married or a surviving spouse takes the lower 65+ add-on. */
   readonly marriedAddOn: boolean;
-  /** The fewest people in the return's ACA family (26 USC 36B(d)(1)): a joint return's two
-   *  spouses; an HOH's or QSS's qualifying person makes two (IRC 2(a), 2(b)). */
-  readonly minimumFamily: 1 | 2;
   /** The status the projection's years file as. QSS lasts the two years after the spouse's
    *  death (IRC 2(a)); with no death year, the projection takes the cautious Single. */
   readonly projectionStatus: ReturnFilingStatusSpelling;
@@ -64,39 +64,39 @@ export const FILING_STATUS_RULES: Readonly<
 > = {
   MFJ: {
     peopleOnReturn: 2,
+    keepsHomeForDependent: false,
     order: 0,
     survivorRow: "MFJ",
     jointRow: "MFJ",
     marriedAddOn: true,
-    minimumFamily: 2,
     projectionStatus: "MFJ",
   },
   Single: {
     peopleOnReturn: 1,
+    keepsHomeForDependent: false,
     order: 1,
     survivorRow: "Single",
     jointRow: "Single",
     marriedAddOn: false,
-    minimumFamily: 1,
     projectionStatus: "Single",
   },
   HOH: {
     peopleOnReturn: 1,
+    keepsHomeForDependent: true,
     order: 2,
     survivorRow: "HOH",
     jointRow: "HOH",
     marriedAddOn: false,
-    minimumFamily: 2,
     projectionStatus: "HOH",
   },
   // Qualifying surviving spouse: one person on the return (IRC 2(a)).
   QSS: {
     peopleOnReturn: 1,
+    keepsHomeForDependent: true,
     order: 3,
     survivorRow: "MFJ",
     jointRow: "Single",
     marriedAddOn: true,
-    minimumFamily: 2,
     projectionStatus: "Single",
   },
 };
@@ -149,39 +149,54 @@ export function parseReturnFilingStatus(
   return RETURN_FILING_STATUS_VALUES.find((s) => s === value) ?? null;
 }
 
-/** A person as the spouse rule reads them: their id and the spouse stored on their row
- *  (`people.spouse_person_id`; null or absent = none stored). */
-export type SpouseLink = {
+/** A person as the return's rules read them. */
+export type ReturnPerson = {
   readonly id: number;
-  readonly spouseId?: number | null;
+  /** null: unknown, so never read as the spouse while someone else is listed. */
+  readonly birthYear: number | null;
+  /** The household's primary person (getPrimaryPerson). With nobody marked, the first listed. */
+  readonly isPrimary?: boolean | undefined;
 };
 
-/** The two spouses on a joint return: the stored pair when both are among `people` and each
- *  names the other; otherwise, with no pair stored, exactly two people. null on a one-person
- *  return, and for a third adult with no pair stored. */
+/** The household's couple, in `people`'s order: the primary person, and whoever is nearest their
+ *  age. A parent or a child listed beside a partner is a generation away, so they aren't taken for
+ *  the partner. One person alone is just them. */
+export function householdCouple<P>(
+  people: readonly P[],
+  read: (p: P) => Omit<ReturnPerson, "id">,
+): P[] {
+  const primary = people.find((p) => read(p).isPrimary) ?? people[0];
+  if (primary === undefined) return [];
+  const primaryYear = read(primary).birthYear;
+  const yearsApart = (p: P) => {
+    const { birthYear } = read(p);
+    return birthYear === null || primaryYear === null
+      ? Number.MAX_SAFE_INTEGER
+      : Math.abs(birthYear - primaryYear);
+  };
+  const [partner] = people
+    .filter((p) => p !== primary)
+    .toSorted((a, b) => yearsApart(a) - yearsApart(b));
+  return people.filter((p) => p === primary || p === partner);
+}
+
+/** The two spouses on a joint return: the household's couple. null on a one-person return, and
+ *  with fewer than two people. */
 export function spousePair<P>(
   status: ReturnFilingStatus | null | undefined,
   people: readonly P[],
-  link: (p: P) => SpouseLink,
+  read: (p: P) => Omit<ReturnPerson, "id">,
 ): readonly [P, P] | null {
   if (status == null || filingRules(status).peopleOnReturn !== 2) return null;
-  for (const a of people) {
-    const { id, spouseId } = link(a);
-    if (spouseId == null || spouseId === id) continue;
-    const b = people.find((p) => link(p).id === spouseId);
-    if (b !== undefined && link(b).spouseId === id) return [a, b];
-  }
-  const [a, b] = people;
-  return people.length === 2 && a !== undefined && b !== undefined
-    ? [a, b]
-    : null;
+  const [a, b] = householdCouple(people, read);
+  return a !== undefined && b !== undefined ? [a, b] : null;
 }
 
-/** The ids of the joint return's two spouses (spousePair); none on another status or with no pair
- *  known. Only they join pay for a spousal IRA (IRC 219(c)) or share a family HSA limit (223(b)(5)). */
+/** The ids of the joint return's two spouses (spousePair); none without a pair. Only they join
+ *  pay for a spousal IRA (IRC 219(c)) or share a family HSA limit (223(b)(5)). */
 export function returnSpouses(
   filingStatus: string | null,
-  people: readonly SpouseLink[],
+  people: readonly ReturnPerson[],
 ): number[] {
   const status = parseReturnFilingStatus(filingStatus);
   const pair = spousePair(status, people, (p) => p);

@@ -39,6 +39,7 @@ import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summar
 import { renderJointAccount } from "./contribution-snapshot-joint";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 import { HSA_COVERAGE_LABELS } from "@/lib/config/display-labels/contributions";
+import { MATCH_TRUE_UP_NOT_COVERED } from "@/lib/config/plan-exclusions";
 
 export function ContributionSnapshot() {
   const { viewMode } = useScenario();
@@ -102,7 +103,7 @@ export function ContributionSnapshot() {
     },
     {
       key: "total",
-      label: includePortfolio ? "Total Portfolio" : "Total (retirement only)",
+      label: includePortfolio ? "Total Investments" : "Total (retirement only)",
       help: includePortfolio
         ? "All contributions combined: Retirement + Brokerage."
         : "Retirement accounts only — Brokerage is switched off in the savings rate.",
@@ -477,6 +478,15 @@ export function ContributionSnapshot() {
           );
         })}
       </div>
+
+      {[
+        ...activePeople.flatMap((p) => p.accountTypes),
+        ...jointAccountTypes,
+      ].some((a) => a.employerMatch > 0) && (
+        <p className="text-caption text-faint -mt-3 mb-4">
+          {MATCH_TRUE_UP_NOT_COVERED}
+        </p>
+      )}
 
       {/* Household totals */}
       {viewMode === "blended" && (

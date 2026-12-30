@@ -158,7 +158,7 @@ export const PAGE_CONTENTS = [
     cards: [
       "Profile",
       "Retirement Projection",
-      "Portfolio Survival",
+      "Investment Survival",
       "Coast FIRE",
       "Nest Egg at Retirement",
       "Peak Balance",
@@ -189,13 +189,13 @@ export const PAGE_CONTENTS = [
       "Profile",
       "Roth conversion explorer",
       "Withdrawal-strategy comparison",
-      "Medicare (IRMAA) surcharge exposure",
+      "Medicare surcharge (IRMAA) exposure",
     ],
   },
   {
     page: "Relocation",
     shows:
-      "How a move would change spending, what is left over and the retirement projection.",
+      "The earliest safe year to move, and what the move does to the FI target, the FI year and whether the money lasts.",
     cards: [],
   },
   {

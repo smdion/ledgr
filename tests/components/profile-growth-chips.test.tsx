@@ -76,6 +76,8 @@ describe("ProfileGrowthChips", () => {
     expect(returnsTip).toHaveTextContent(
       "The Fixed-return plan doesn't use this.",
     );
+    // The tip is about the source picked: market history names no forecaster.
+    expect(returnsTip).not.toHaveTextContent("Vanguard");
     expect(screen.getByText("Market history (1961–2026)")).toBeTruthy();
     expect(
       screen.getByText(`${name.conservative} · 63% stocks now`),

@@ -4,7 +4,25 @@ import {
   findMissingCostBasis,
   missingCostBasisWarning,
   missingRothBasisNotes,
+  unrealizedGainOf,
 } from "@/lib/pure/accounts/basis-consistency";
+
+describe("unrealizedGainOf", () => {
+  const paid = { balance: 5000, costBasis: "4000.00" };
+  const notEntered = { balance: 5000, costBasis: "0.00" };
+
+  it("leaves out an account with no basis, whose whole balance isn't gain", () => {
+    expect(unrealizedGainOf([paid, notEntered])).toEqual({
+      costBasis: 4000,
+      unrealized: 1000,
+    });
+  });
+
+  it("is missing when no account has a basis", () => {
+    expect(unrealizedGainOf([notEntered])).toBeNull();
+    expect(unrealizedGainOf([])).toBeNull();
+  });
+});
 
 describe("findMissingCostBasis", () => {
   const acct = (category: string, balance: number, costBasis: number) => ({

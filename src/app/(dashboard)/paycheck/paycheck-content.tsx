@@ -24,6 +24,7 @@ import {
   deductionFieldKind,
 } from "@/lib/db/shapes/profile-fields";
 import { EmptyState } from "@/components/ui/empty-state";
+import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { PersonPaycheck } from "@/components/paycheck/person-paycheck";
 import { ContributionSnapshot } from "@/components/contributions/contribution-snapshot";
@@ -38,6 +39,7 @@ import { salaryEntryEdit } from "@/lib/db/shapes/salary-entry-edit";
 import type { SalaryEntryWrite } from "@/lib/db/shapes/salary-entry-write";
 import { toast } from "@/lib/hooks/use-toast";
 import { TaxYearChips } from "@/components/paycheck/tax-year-chips";
+import { STATE_TAX_NOT_COVERED } from "@/lib/config/plan-exclusions";
 
 export function PaycheckContent() {
   const user = useUser();
@@ -290,7 +292,7 @@ export function PaycheckContent() {
       {views.length === 0 ? (
         <EmptyState
           message="No active jobs found."
-          hint="Add jobs on the Historical page to see paycheck breakdowns."
+          link={EMPTY_PAGE_LINKS.job}
         />
       ) : (
         <div
@@ -367,6 +369,7 @@ export function PaycheckContent() {
                                 : null,
                             w4FilingStatus: job.w4FilingStatus,
                             w4Box2cChecked: job.w4Box2cChecked,
+                            w4CreditsPerYear: job.w4CreditsPerYear,
                             additionalFedWithholding: Number(
                               job.additionalFedWithholding,
                             ),
@@ -601,6 +604,9 @@ export function PaycheckContent() {
             />
           ))}
         </div>
+      )}
+      {views.length > 0 && (
+        <p className="text-caption text-faint mt-3">{STATE_TAX_NOT_COVERED}</p>
       )}
 
       <ContributionSnapshot />

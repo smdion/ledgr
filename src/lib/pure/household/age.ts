@@ -13,28 +13,19 @@ import { safeDivide } from "@/lib/utils/math";
  *  isn't read. */
 export type Birth = { year: number; month: number };
 
-/** Whether someone born in `birthYear` (and `birthMonth`, 1–12, when
- *  known) meets `rule` by Dec 31 of `year`. */
+/** Whether someone born in `birthYear` meets `rule` by Dec 31 of `year`. */
 export function reachesAgeRule(
   birthYear: number,
   rule: AgeRuleKey,
   year: number,
-  birthMonth?: number,
 ): boolean {
-  const { age, measuredOn } = AGE_RULES[rule];
-  if (measuredOn === "dec31") return ageInYear(birthYear, year) >= age;
-  if (birthMonth == null)
-    throw new Error(`reachesAgeRule: "${rule}" is measured by birth month`);
-  return (
-    monthsOfAgeAtYearEnd({ year: birthYear, month: birthMonth }, year) >=
-    age * 12
-  );
+  return ageInYear(birthYear, year) >= AGE_RULES[rule].age;
 }
 
-/** Whole months of age at Dec 31 of `year`, counting from the birth month. */
-function monthsOfAgeAtYearEnd(birth: Birth, year: number): number {
-  return ageInYear(birth.year, year) * 12 + 12 - birth.month;
-}
+/** Whether someone born in `birthYear` counts as an adult in `year`: from the year they turn 18.
+ *  Anyone younger is a child, who can be listed in People but has no return or plan of their own. */
+export const isAdult = (birthYear: number, year: number) =>
+  ageInYear(birthYear, year) >= 18;
 
 /**
  * How many people meet `rule` in `year`. Without per-person birth years,

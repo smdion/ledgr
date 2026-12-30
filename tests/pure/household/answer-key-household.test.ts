@@ -35,8 +35,9 @@
  *   Percents over 100 in total scale down to 100; dollar goals over the
  *   surplus leave percent goals at $0. Both are flagged.
  *
- * Blocked: FI-FINAL ("a finalized year keeps the FI target it had") needs
- * a stored target column; the `it.todo` at the end. C92–C93 aren't run yet.
+ * C92 and C93 (a year of the budget, by one column or by month weights) are
+ * the budget/HH27 cases in
+ * `tests/pure/budget/answer-key-budget-totals.test.ts`.
  *
  * Inputs: invented households.
  */
@@ -57,6 +58,11 @@ import { findCoastFireAge } from "@/lib/pure/retirement/coast-fire";
 import { computePortfolioTotal } from "@/lib/pure/investments/year-close";
 import { inflateTarget } from "@/lib/pure/advice/milestones/milestones.shared";
 import type { NetWorthInput } from "@/lib/pure/net-worth/net-worth.types";
+import {
+  applyRecordedFiTargets,
+  fiRecordOf,
+} from "@/lib/pure/net-worth/recorded-fi-target";
+import type { YearEndRow } from "@/lib/pure/net-worth/year-end-rows";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import {
   withConsistentStart,
@@ -270,10 +276,38 @@ describe("household: the FI number and progress", () => {
     cents(inflateTarget(target, 2026, 2036, 0.03), 2_687_832.76);
   });
 
+  it("household/FI-FINAL [HH-74] a finalized year keeps its FI target when spending rises: 1,500,000 and 40%", () => {
+    // Closed on 60,000 of expenses at 4%: 60,000 ÷ .04 = 1,500,000, and
+    // (550,000 + 50,000) ÷ 1,500,000 = 40%. Expenses are 80,000 now, so
+    // today's target is 2,000,000, where the closed year would read 30%.
+    const closed = fiRecordOf({
+      annualExpenses: 60_000,
+      fiRate: 0.04,
+      fiRateIsDefault: false,
+      spending: { mode: "todays_budget" },
+    });
+    const today = present(netWorth({}).fiTarget);
+    cents(today, 2_000_000);
+    const row = {
+      year: 2025,
+      isCurrent: false,
+      portfolioTotal: 550_000,
+      cash: 50_000,
+      fiTarget: today,
+      fiProgress: 0.3,
+      fiTargetNotRecorded: false,
+    } as YearEndRow;
+    applyRecordedFiTargets(
+      [row],
+      [{ yearEndDate: "2025-12-31", ...closed }],
+      2026,
+    );
+    cents(present(row.fiTarget), 1_500_000);
+    cents(present(row.fiProgress), 0.4, 0.00005);
+    expect(row.fiTargetNotRecorded).toBe(false);
+  });
+
   // household/T1 (the Retirement budget mode) lives in answer-key-fi-target.test.ts.
-  it.todo(
-    'household/FI-FINAL: blocked on v0.11 Household math "One `fiTarget` in `lib/pure`" (a stored FI target per finalized year)',
-  );
 });
 
 describe("household: the wealth formula (Money Guy)", () => {
@@ -360,7 +394,6 @@ describe("household: Coast FIRE reads retirement money only", () => {
             ...shippedTaxTables(),
             traditionalFallbackRate: 0,
             roth: 0,
-            hsa: 0,
             brokerage: 0,
           },
         },

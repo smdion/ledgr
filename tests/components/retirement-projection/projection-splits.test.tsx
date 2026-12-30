@@ -361,7 +361,7 @@ describe("ProjectionHeroKpis", () => {
           }}
         />,
       );
-      expect(screen.getByText("Portfolio at Year End")).toBeInTheDocument();
+      expect(screen.getByText("Investments at Year End")).toBeInTheDocument();
       expect(screen.getByText("In 2026")).toBeInTheDocument();
       expect(screen.queryByText(/today's \$/)).toBeNull();
       unmount();
@@ -452,7 +452,7 @@ describe("ProjectionHeroKpis", () => {
     // Labels post v0.5.1 rename — was "Success Rate" / "End Balance" before.
     // Tailwind's uppercase class styles the display but leaves the DOM text
     // as-authored, so assertions use title case.
-    expect(screen.getByText("Portfolio Survival")).toBeInTheDocument();
+    expect(screen.getByText("Investment Survival")).toBeInTheDocument();
     expect(screen.getByText("End Balance")).toBeInTheDocument();
   });
 
@@ -556,7 +556,7 @@ describe("ProjectionHeroKpis", () => {
       />,
     );
     expect(screen.queryByText("42%")).not.toBeInTheDocument();
-    expect(screen.queryByText("Portfolio Survival")).not.toBeInTheDocument();
+    expect(screen.queryByText("Investment Survival")).not.toBeInTheDocument();
     unmount();
     render(
       <ProjectionHeroKpis

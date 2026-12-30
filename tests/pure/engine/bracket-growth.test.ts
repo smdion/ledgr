@@ -269,7 +269,6 @@ function makeInput(
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
           rothBracketTarget: 0.12,
           taxBrackets: MFJ_2025_SCHEDULE,
@@ -445,7 +444,6 @@ function makeLtcgHeavyInput(
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.1,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
           rothBracketTarget: 0.1, // small target -> lots of discretionary need
           taxBrackets: MFJ_2025_SCHEDULE,
@@ -852,7 +850,6 @@ function makeIrmaaHouseholdInput(): ProjectionInput {
           irmaaBrackets: IRMAA_MECHANISM_BRACKETS,
           traditionalFallbackRate: 0.15,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
           rothBracketTarget: 0.24,
           taxBrackets: MFJ_2025_SCHEDULE,
@@ -974,167 +971,6 @@ describe("end-to-end: IRMAA brackets grow through both the check and Roth-conver
   });
 });
 
-// Phase 4 end-to-end wiring guard (2026-08-31) -- ACA subsidy cliff (400%
-// FPL). Single call site (checkAca), single vintage (no 2-year lookback
-// the way IRMAA has -- confirmed via concept review: ACA premium tax
-// credits are computed on the coverage year's OWN income). Grown via a
-// `fplGrowthFactor` multiplier at the point of use rather than a
-// table-level `grow*` helper, since there's no `fpl_by_household`-style
-// DB override to grow (confirmed -- no such table in schema-pg.ts).
-//
-// Verified BY ACTUAL MUTATION: reverting `checkAca`'s
-// `getAcaSubsidyCliff(householdSize) * fplGrowthFactor` back to the raw
-// `getAcaSubsidyCliff(householdSize)` flips `acaSubsidyPreserved` from
-// `true` to `false` at year 2028 for this household (nominal MAGI grows
-// roughly in step with the correctly-grown cliff, staying just under it,
-// while the frozen cliff gets caught by 2028) -- two years earlier than
-// the fixed run's own flip at 2030 (a separate, unrelated dynamic in this
-// fixture's withdrawal routing, not part of what this test asserts).
-function makeAcaHouseholdInput(): ProjectionInput {
-  return engineInput(
-    withCapsAge<FixtureInput>({
-      budgetContributionLines: 0,
-      accumulationDefaults: makeAccumulationDefaults({
-        contributionRate: 0.2,
-        accountSplits: {
-          "401k": 0.2,
-          "403b": 0,
-          hsa: 0.05,
-          ira: 0.05,
-          brokerage: 0.7,
-        },
-        taxSplits: { "401k": 0.9, ira: 1.0 },
-      }),
-      decumulationDefaults: {
-        withdrawalRate: 0.04,
-        withdrawalRoutingMode: "bracket_filling",
-        withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
-        withdrawalSplits: {
-          "401k": 0.35,
-          "403b": 0,
-          ira: 0.25,
-          brokerage: 0.3,
-          hsa: 0.1,
-        },
-        withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
-        distributionTaxRates: {
-          rothBracketOverlay: true,
-          ...shippedTaxTables(),
-          traditionalFallbackRate: 0.15,
-          roth: 0,
-          hsa: 0,
-          brokerage: 0.15,
-          rothBracketTarget: 0.12,
-          taxBrackets: MFJ_2025_SCHEDULE,
-          // The shipped tables are 2026's; projection years grow from it.
-          taxDataYear: DATA_YEAR,
-          standardDeduction: 32200,
-          enableRothConversions: false,
-        },
-      },
-      accumulationOverrides: [],
-      decumulationOverrides: [],
-      currentAge: 60,
-      people: onePerson(new Date("2025-03-07").getFullYear() - 60),
-      retirementYear: new Date("2025-03-07").getFullYear() + 0,
-      projectionEndYear: new Date("2025-03-07").getFullYear() + 30,
-      currentSalary: 0,
-      salaryGrowthRate: 0.03,
-      salaryCap: null,
-      salaryOverrides: [],
-      budgetOverrides: [],
-      irsLimitCaps: capsFromBaseLimits({
-        baseLimits: {
-          "401k": 23500,
-          "403b": 23500,
-          hsa: 4300,
-          ira: 7000,
-          brokerage: 0,
-        },
-        catchupLimits: {
-          "401k": 7500,
-          ira: 1000,
-          hsa: 1000,
-          "401k_super": 11250,
-        },
-        currentAge: 60,
-      }),
-      limitGrowthRate: 0.02,
-
-      employerMatchRateByCategory: {
-        "401k": 0.03,
-        "403b": 0,
-        hsa: 0,
-        ira: 0,
-        brokerage: 0,
-      },
-      startingBalances: {
-        preTax: 900000,
-        taxFree: 0,
-        afterTax: 100000,
-        afterTaxBasis: 80000,
-        hsa: 0,
-      },
-      startingAccountBalances: {
-        "401k": { structure: "roth_traditional", traditional: 900000, roth: 0 },
-        "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-        hsa: { structure: "single_bucket", balance: 0 },
-        ira: { structure: "roth_traditional", traditional: 0, roth: 0 },
-        brokerage: {
-          structure: "basis_tracking",
-          balance: 100000,
-          basis: 80000,
-        },
-      },
-      annualExpenses: 74000,
-      decumulationAnnualExpenses: 74000,
-      inflationRate: 0.03,
-      returnRates: [{ label: "6%", rate: 0.06 }],
-      birthYear: 1965,
-      socialSecurityAnnual: 0,
-      ssStartAge: 67,
-      asOfDate: new Date("2025-03-07"),
-      filingStatus: "MFJ",
-      enableAcaAwareness: true,
-      householdSize: 2,
-    }),
-  );
-}
-
-describe("end-to-end: ACA subsidy cliff grows through checkAca", () => {
-  it("acaSubsidyPreserved reflects the grown (current-year) cliff, staying true through 2029 instead of flipping false by 2028", () => {
-    const r = calculateProjection(makeAcaHouseholdInput());
-    const y2028 = r.projectionByYear.find(
-      (y): y is EngineDecumulationYear =>
-        y.phase === "decumulation" && y.year === 2028,
-    )!;
-    const y2029 = r.projectionByYear.find(
-      (y): y is EngineDecumulationYear =>
-        y.phase === "decumulation" && y.year === 2029,
-    )!;
-    expect(y2028.acaSubsidyPreserved).toBe(true);
-    expect(y2029.acaSubsidyPreserved).toBe(true);
-    expect(y2028.acaStatus).toBe("kept");
-    expect(y2028.acaMagiHeadroom).toBeGreaterThan(0);
-  });
-
-  it("with awareness off every year is not checked, not lost (verdict N8)", () => {
-    const r = calculateProjection({
-      ...makeAcaHouseholdInput(),
-      enableAcaAwareness: false,
-    });
-    const rows = r.projectionByYear.filter(
-      (y): y is EngineDecumulationYear => y.phase === "decumulation",
-    );
-    expect(rows.length).toBeGreaterThan(0);
-    for (const y of rows) {
-      expect(y.acaStatus).toBe("not_checked");
-      expect(y.acaSubsidyPreserved).toBe(false);
-      expect(y.acaMagiHeadroom).toBe(0);
-    }
-  });
-});
-
 describe("taxTableYears — each table grows from its own year", () => {
   it("each table uses its own year", () => {
     expect(
@@ -1143,14 +979,12 @@ describe("taxTableYears — each table grows from its own year", () => {
         taxBracketsYear: 2026,
         ltcgBracketsYear: 2026,
         irmaaBracketsYear: 2025,
-        fplYear: 2027,
       }),
     ).toEqual({
       standardDeduction: 2027,
       brackets: 2026,
       ltcg: 2026,
       irmaa: 2025,
-      fpl: 2027,
     });
   });
 
@@ -1160,17 +994,15 @@ describe("taxTableYears — each table grows from its own year", () => {
       brackets: 2027,
       ltcg: 2027,
       irmaa: 2027,
-      fpl: 2027,
     });
   });
 
   it("no years at all means no growth, for every table alike", () => {
-    expect(taxTableYears({ irmaaBracketsYear: 2025, fplYear: 2025 })).toEqual({
+    expect(taxTableYears({ irmaaBracketsYear: 2025 })).toEqual({
       standardDeduction: undefined,
       brackets: undefined,
       ltcg: undefined,
       irmaa: undefined,
-      fpl: undefined,
     });
   });
 });
@@ -1182,13 +1014,10 @@ describe("yearTaxRates — a year reads its own stored tax year", () => {
     standardDeduction,
     ltcgBrackets: LTCG_BRACKETS,
     irmaaBrackets: IRMAA_BRACKETS,
-    fplByHousehold: { 1: 15_000 + taxDataYear },
-    qcdAnnualLimit: 100_000,
   });
   const rates = {
     traditionalFallbackRate: 0.1,
     roth: 0,
-    hsa: 0,
     brokerage: 0.15,
     rothBracketOverlay: false,
     taxMultiplier: 1,
@@ -1199,7 +1028,7 @@ describe("yearTaxRates — a year reads its own stored tax year", () => {
   it("a year before the newest reads the newest stored year at or before it", () => {
     expect(yearTaxRates(rates, 2026).standardDeduction).toBe(16_100);
     expect(yearTaxRates(rates, 2026).taxDataYear).toBe(2026);
-    expect(yearTaxRates(rates, 2025).fplByHousehold).toEqual({ 1: 17_025 });
+    expect(yearTaxRates(rates, 2025).standardDeduction).toBe(15_750);
   });
 
   it("the newest year and every later one read the newest", () => {

@@ -79,8 +79,7 @@ export function getRmdFactor(
   return UNIFORM_LIFETIME_TABLE[row] ?? null;
 }
 
-/** The RMD: prior-year-end Traditional balance ÷ `getRmdFactor`'s divisor, shared by
- *  enforcement and the QCD-ordering hoist (docs/RULES.md § How Ledgr calculates 1). null when
+/** The RMD: prior-year-end Traditional balance ÷ `getRmdFactor`'s divisor. null when
  *  `age` is below the table; callers decide what "no RMD" means. */
 export function computeRmdAmount(
   priorYearEndTradBalance: number,
@@ -96,15 +95,13 @@ export function computeRmdAmount(
  *  the other spouse of `spousePair` (Ledgr has no beneficiary input); none otherwise. */
 export function soleBeneficiarySpouseAges(
   filingStatus: ReturnFilingStatus | undefined,
-  people: ReadonlyMap<
-    number,
-    { birthYear: number; spousePersonId?: number | null }
-  >,
+  people: ReadonlyMap<number, { birthYear: number }>,
+  primaryPersonId: number | null,
   year: number,
 ): Map<number, number> {
   const pair = spousePair(filingStatus, [...people], ([id, p]) => ({
-    id,
-    spouseId: p.spousePersonId,
+    birthYear: p.birthYear,
+    isPrimary: id === primaryPersonId,
   }));
   if (!pair) return new Map();
   const [a, b] = pair;

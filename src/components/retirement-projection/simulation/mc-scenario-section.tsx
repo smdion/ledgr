@@ -73,7 +73,7 @@ export function ScenarioInputs({
           value={formatPercent(inputs.blendedReturn, 1)}
         />
         <AssumptionRow
-          label="Blended Volatility"
+          label="Blended Swings"
           value={formatPercent(inputs.blendedVol, 1)}
           tip="Standard deviation of the mix's yearly return, counting how the asset classes move together. Higher = wider range of outcomes. Typical range: 8-19% (diversified to all-equity)."
         />

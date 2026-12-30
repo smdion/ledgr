@@ -164,7 +164,7 @@ export function ProfilesContent() {
 }
 
 /** The Savings tab's live pool: the viewed budget's take-home less its budgeted spending, at the
- *  active column held inside that budget's columns. */
+ *  active column held inside that budget's columns; null with no pay entered. */
 function useLivePool(
   {
     summary,
@@ -185,18 +185,19 @@ function useLivePool(
       visibleCount: 0,
     });
   const column = clampBudgetColumn({ columnLabels: cols }, activeColumn);
+  const livePoolColumnLabel = isWeighted ? "Blended" : cols[column];
+  // With no pay entered there is no take-home to take the budget from.
+  if (!payroll) return { livePoolEstimate: null, livePoolColumnLabel };
   return {
     livePoolEstimate:
       isWeighted && columnMonths && allColumnResults
         ? weightedYear(
-            allColumnResults.map(
-              (r) => (payroll?.netMonthly ?? 0) - r.totalMonthly,
-            ),
+            allColumnResults.map((r) => payroll.netMonthly - r.totalMonthly),
             columnMonths,
           ) / 12
         : allColumnResults?.[column] != null
-          ? (payroll?.netMonthly ?? 0) - allColumnResults[column]!.totalMonthly
+          ? payroll.netMonthly - allColumnResults[column]!.totalMonthly
           : null,
-    livePoolColumnLabel: isWeighted ? "Blended" : cols[column],
+    livePoolColumnLabel,
   };
 }

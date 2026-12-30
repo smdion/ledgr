@@ -21,7 +21,6 @@ import {
   adminSession,
 } from "./setup";
 import * as engine from "@/lib/pure/engine";
-import { pricesAt } from "@/lib/pure/simulation/dollars";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
@@ -198,13 +197,14 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         largePurchases: [],
         moveYear: null,
       });
-      assert(result && !("notConfigured" in result));
+      assert(result && "projectionRows" in result);
 
       // FI target = annual budget ÷ 4% withdrawal rate: $2,000 vs $1,500 rent.
       expect(result!.currentFiTarget).toBeCloseTo((2000 * 12) / 0.04);
       expect(result!.relocationFiTarget).toBeCloseTo((1500 * 12) / 0.04);
-      expect(result!.relocationBalanceAtRetirement).toBeGreaterThan(0);
-      expect(result!.projectionRows.length).toBeGreaterThan(0);
+      expect(result!.projectionRows.at(-1)!.relocationBalance).toBeGreaterThan(
+        0,
+      );
       // Moving now works, so the move shown is the relocation run itself.
       expect(result!.move).toEqual({
         year: result!.projectionRows[0]!.year,
@@ -253,18 +253,20 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
           largePurchases: [],
           moveYear: null,
         });
-        assert(result && !("notConfigured" in result));
+        assert(result && "projectionRows" in result);
         return result;
       });
     };
-    // 2028 (the loan's last year) is the rent, inflated, plus a flat $12,000; 2030 is the rent
-    // alone, two more years of inflation (3%) on.
+    // In today's dollars the $1,500 rent is $18,000 every year. 2028, the loan's last year, adds
+    // its flat $12,000, which 3% inflation makes worth less each year; 2030 is the rent alone.
     const expectRentAloneIn2030 = (
       result: Awaited<ReturnType<typeof runWithLoan>>,
     ) => {
       const spent = (y: number) =>
         result.projectionRows.find((r) => r.year === y)!.relocationExpenses;
-      expect(spent(2030)).toBeCloseTo((spent(2028) - 12_000) * 1.03 ** 2, 1);
+      const yearsOn = 2028 - result.projectionRows[0]!.year;
+      expect(spent(2028)).toBeCloseTo(18_000 + 12_000 / 1.03 ** yearsOn, 1);
+      expect(spent(2030)).toBeCloseTo(18_000, 1);
     };
 
     it("with no adjustment", async () => {
@@ -284,12 +286,8 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       expectRentAloneIn2030(result);
       const spent = (y: number) =>
         result.projectionRows.find((r) => r.year === y)!.relocationExpenses;
-      // Today's dollars, inflated (3%) as the $1,500 budget the year before is.
-      expect(spent(2031)).toBeCloseTo(
-        ((4000 * 12 * spent(2030)) / (1500 * 12)) * 1.03,
-        0,
-      );
-      expect(spent(2032)).toBeCloseTo(spent(2030) * 1.03 ** 2, 1);
+      expect(spent(2031)).toBeCloseTo(4000 * 12, 1);
+      expect(spent(2032)).toBeCloseTo(18_000, 1);
     });
   });
 
@@ -310,7 +308,7 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         largePurchases: [],
         moveYear: null,
       });
-      assert(result && !("notConfigured" in result));
+      assert(result && "projectionRows" in result);
       expect(result.relocationFiTarget).toBeCloseTo((1500 * 12) / 0.04);
     });
   });
@@ -333,7 +331,7 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         largePurchases: [],
         moveYear: null,
       });
-      assert(result && !("notConfigured" in result));
+      assert(result && "projectionRows" in result);
 
       // Overrides replace the budget totals ($2,000 / $1,500).
       expect(result!.currentFiTarget).toBeCloseTo((3000 * 12) / 0.04);
@@ -359,7 +357,7 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         largePurchases: [],
         moveYear: null,
       });
-      assert(result && !("notConfigured" in result));
+      assert(result && "projectionRows" in result);
 
       // The relocation spends its budget's $1,500, not -$1.
       expect(result.relocationFiTarget).toBeCloseTo((1500 * 12) / 0.04);
@@ -390,7 +388,7 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         largePurchases: [],
         moveYear: null,
       });
-      assert(result && !("notConfigured" in result));
+      assert(result && "projectionRows" in result);
 
       expect(result.reasons).toContainEqual({
         kind: "year-adjustment-gap",
@@ -419,17 +417,15 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         largePurchases: [],
         moveYear: null,
       });
-      assert(result && !("notConfigured" in result));
+      assert(result && "projectionRows" in result);
 
       expect(result!.isViableNow).toBe(true);
       expect(result!.earliestRelocateYear).toBe(
         result!.projectionRows[0]!.year,
       );
-      // Today's $ starts there too: the snapshot's year, never the clock's.
       expect(result!.projectionRows[0]!.year).not.toBe(
         new Date().getFullYear(),
       );
-      expect(result!.planStart.year).toBe(result!.projectionRows[0]!.year);
     });
   });
 
@@ -453,7 +449,7 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         largePurchases: [],
         moveYear: nextYear,
       });
-      assert(result && !("notConfigured" in result));
+      assert(result && "projectionRows" in result);
 
       const rows = result!.blended!.rows;
       expect(rows.length).toBeGreaterThan(0);
@@ -465,16 +461,16 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       // egg. Re-anchoring a second run at the move year used to drop that
       // year's contributions and restart salary growth, landing well short.
       expect(result!.blended!.balanceAtRetirement).toBeCloseTo(
-        result!.relocationBalanceAtRetirement,
+        result!.projectionRows.at(-1)!.relocationBalance,
         0,
       );
       const moveRow = rows.find((r) => r.year === nextYear)!;
       const before = rows.find((r) => r.year === nextYear - 1)!;
-      expect(moveRow.contribution).toBeGreaterThan(before.contribution);
-      // Relocation expenses ($1,500/mo) carry the same inflation as the
-      // engine's own years: lower than the year before the move ($2,000/mo).
-      expect(moveRow.expenses).toBeLessThan(before.expenses);
-      expect(moveRow.expenses).toBeGreaterThan(1500 * 12);
+      // Pay still rises in the move year, before 3% inflation is taken out.
+      expect(moveRow.contribution * 1.03).toBeGreaterThan(before.contribution);
+      // The current $2,000 a month, then the relocation's $1,500, in today's dollars.
+      expect(before.expenses).toBeCloseTo(2000 * 12, 1);
+      expect(moveRow.expenses).toBeCloseTo(1500 * 12, 1);
     });
   });
 
@@ -497,19 +493,12 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         largePurchases: [],
         moveYear: null,
       });
-      assert(result && !("notConfigured" in result));
+      assert(result && "projectionRows" in result);
 
       const adjusted = result!.projectionRows.filter((r) => r.hasAdjustment);
       expect(adjusted.map((r) => r.year)).toEqual([nextYear]);
-      // Inflated (3%) as the $1,500 budget the year after is, not spent as typed.
-      const spent = (year: number) =>
-        result.projectionRows.find((r) => r.year === year)!.relocationExpenses;
-      const inflationAtNextYear = spent(nextYear + 1) / (1500 * 12) / 1.03;
-      expect(inflationAtNextYear).toBeGreaterThan(1);
-      expect(adjusted[0]!.relocationExpenses).toBeCloseTo(
-        1800 * 12 * inflationAtNextYear,
-        1, // the engine's rows are whole cents
-      );
+      // The run inflates it, so in today's dollars it reads as typed.
+      expect(adjusted[0]!.relocationExpenses).toBeCloseTo(1800 * 12, 1);
     });
   });
 
@@ -533,29 +522,22 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         largePurchases: [],
         moveYear,
       });
-      assert(result && !("notConfigured" in result));
+      assert(result && "projectionRows" in result);
 
-      // Year 0 is the engine's first row; the plan's inflation is 3%.
-      const baseYear = result.projectionRows[0]!.year;
-      const grown = (monthly: number, year: number) =>
-        monthly * 12 * 1.03 ** (year - baseYear);
       const relocationRun = (year: number) =>
         result.projectionRows.find((r) => r.year === year)!.relocationExpenses;
       const movingRun = (year: number) =>
         result.blended!.rows.find((r) => r.year === year)!.expenses;
       // The relocation run and the run moving partway both spend each
       // schedule row as sent: the $1,500 budget and the $1,800 adjustment,
-      // each grown once, from year 0 to its year.
-      expect(relocationRun(adjustedYear)).toBeCloseTo(
-        grown(1800, adjustedYear),
-        1,
-      );
-      expect(movingRun(moveYear)).toBeCloseTo(grown(1500, moveYear), 1);
-      expect(movingRun(adjustedYear)).toBeCloseTo(grown(1800, adjustedYear), 1);
+      // each grown once, so in today's dollars each reads as typed.
+      expect(relocationRun(adjustedYear)).toBeCloseTo(1800 * 12, 1);
+      expect(movingRun(moveYear)).toBeCloseTo(1500 * 12, 1);
+      expect(movingRun(adjustedYear)).toBeCloseTo(1800 * 12, 1);
     });
   });
 
-  it("a year adjustment naming a Budget Profile and column spends that column, as the analysis card does", async () => {
+  it("a year adjustment naming a Budget Profile and column spends that column", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       const { currentProfileId, relocProfileId } =
         await seedRelocationDataset(db);
@@ -596,38 +578,15 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       };
       const result =
         await caller.projection.computeRelocationFiProjection(input);
-      assert(result && !("notConfigured" in result));
+      assert(result && "projectionRows" in result);
       const spent = (year: number) =>
         result.projectionRows.find((r) => r.year === year)!;
       expect(spent(nextYear).hasAdjustment).toBe(true);
-      // The column is today's dollars, inflated (3%) as the $1,500 budget the year after is.
-      const inflationAtNextYear =
-        spent(nextYear + 1).relocationExpenses / (1500 * 12) / 1.03;
-      expect(spent(nextYear).relocationExpenses).toBeCloseTo(
-        1200 * 12 * inflationAtNextYear,
-        1, // the engine's rows are whole cents
-      );
-
-      // A page opened before the upgrade sends the profile and column as two keys; both read alike.
-      const stale = {
-        ...input,
-        yearAdjustments: [
-          {
-            year: nextYear,
-            monthlyExpenses: 0,
-            profileId: leanId,
-            budgetColumn: 1,
-          },
-        ],
-      };
-      const staleResult =
-        await caller.projection.computeRelocationFiProjection(stale);
-      assert(staleResult && !("notConfigured" in staleResult));
-      expect(staleResult.projectionRows).toEqual(result.projectionRows);
+      expect(spent(nextYear).relocationExpenses).toBeCloseTo(1200 * 12, 1);
     });
   });
 
-  it("a year adjustment naming a deleted Budget Profile reads as no adjustment, with a note on both", async () => {
+  it("a year adjustment naming a deleted Budget Profile reads as no adjustment, with a note", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       const { currentProfileId, relocProfileId } =
         await seedRelocationDataset(db);
@@ -645,8 +604,7 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
           {
             year: nextYear,
             monthlyExpenses: 0,
-            profileId: 99_999,
-            budgetColumn: 0,
+            budget: { profileId: 99_999, column: 0 },
           },
         ],
         largePurchases: [],
@@ -660,21 +618,13 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
 
       const result =
         await caller.projection.computeRelocationFiProjection(input);
-      assert(result && !("notConfigured" in result));
+      assert(result && "projectionRows" in result);
       const spent = (year: number) =>
         result.projectionRows.find((r) => r.year === year)!;
-      // That year spends the $1,500 budget, inflated as the year after is, not $0.
+      // That year spends the $1,500 budget, not $0.
       expect(spent(nextYear).hasAdjustment).toBe(false);
-      expect(spent(nextYear).relocationExpenses).toBeCloseTo(
-        spent(nextYear + 1).relocationExpenses / 1.03,
-        0,
-      );
+      expect(spent(nextYear).relocationExpenses).toBeCloseTo(1500 * 12, 1);
       expect(besideTarget(result)).toEqual([gone]);
-
-      const card = await caller.projection.computeRelocationAnalysis(input);
-      expect(
-        card.result!.reasons.filter((r) => r.kind === "year-adjustment-gap"),
-      ).toEqual([gone]);
     });
   });
 
@@ -689,11 +639,15 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         relocationProfileId: relocProfileId,
         relocationBudgetColumn: 0,
         yearAdjustments: [
-          { year: nextYear, monthlyExpenses: 0, profileId: relocProfileId },
+          {
+            year: nextYear,
+            monthlyExpenses: 0,
+            budget: { profileId: relocProfileId, column: null },
+          },
         ],
         moveYear: null,
       });
-      assert(result && !("notConfigured" in result));
+      assert(result && "projectionRows" in result);
       expect(
         result.projectionRows.find((r) => r.year === nextYear)!.hasAdjustment,
       ).toBe(false);
@@ -732,13 +686,13 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         ],
         moveYear: nextYear,
       });
-      assert(result && !("notConfigured" in result));
+      assert(result && "projectionRows" in result);
 
-      // The down payment hits the purchase year; the loan payment and
-      // upkeep raise what a move that year has to fund forever.
+      // The down payment hits the purchase year. The FI target rises by the $300 of upkeep and
+      // not by the loan, which ends: ($18,000 + $3,600) ÷ 4%.
       const hit = result!.projectionRows.find((r) => r.year === nextYear)!;
       expect(hit.largePurchaseImpact).toBeLessThan(0);
-      expect(result!.relocationFiTarget).toBeGreaterThan((1500 * 12) / 0.04);
+      expect(result!.relocationFiTarget).toBeCloseTo(540_000);
     });
   });
 
@@ -782,7 +736,7 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
             moveYear,
           });
         const first = await run([], null);
-        assert(first && !("notConfigured" in first));
+        assert(first && "projectionRows" in first);
         const years = first.projectionRows.map((r) => r.year);
         const { purchase, at, moveAt } = place(years);
         const adjustments = adjust(years);
@@ -792,8 +746,8 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
           moveAt ?? null,
           adjustments,
         );
-        assert(without && !("notConfigured" in without));
-        assert(withPurchase && !("notConfigured" in withPurchase));
+        assert(without && "projectionRows" in without);
+        assert(withPurchase && "projectionRows" in withPurchase);
         return { without, withPurchase, at, years };
       });
     }
@@ -806,6 +760,8 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       r: { projectionRows: { year: number; relocationBalance: number }[] },
       year: number,
     ) => r.projectionRows.find((row) => row.year === year)!.relocationBalance;
+    /** An amount of a year in today's dollars: the plan's inflation is 3% a year. */
+    const today = (amount: number, yearsOn: number) => amount / 1.03 ** yearsOn;
 
     it("a cash purchase lowers the relocation balance from its year on; the FI target doesn't move", async () => {
       const { without, withPurchase, at, years } = await runs((y) => ({
@@ -815,19 +771,20 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       expect(balance(withPurchase, years[1]!)).toBe(
         balance(without, years[1]!),
       );
-      // The draw is the $50,000 and its tax, before the year's growth.
+      // The draw is the $50,000 and its tax, before the year's growth; the year closes at most 3
+      // years on.
       expect(balance(without, at) - balance(withPurchase, at)).toBeGreaterThan(
-        50000,
+        today(50000, 3),
       );
-      expect(withPurchase.relocationBalanceAtRetirement).toBeLessThan(
-        without.relocationBalanceAtRetirement - 50000,
+      expect(balance(withPurchase, years.at(-1)!)).toBeLessThan(
+        balance(without, years.at(-1)!) - 50000,
       );
       expect(
         withPurchase.projectionRows.find((r) => r.year === at)!
           .largePurchaseImpact,
-      ).toBe(-50000);
-      expect(withPurchase.currentBalanceAtRetirement).toBe(
-        without.currentBalanceAtRetirement,
+      ).toBeCloseTo(today(-50000, 2));
+      expect(withPurchase.projectionRows.map((r) => r.currentBalance)).toEqual(
+        without.projectionRows.map((r) => r.currentBalance),
       );
       expect(withPurchase.relocationFiTarget).toBe(without.relocationFiTarget);
     });
@@ -838,62 +795,15 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         at: y[2]!,
       }));
       expect(balance(withPurchase, at) - balance(without, at)).toBeGreaterThan(
-        30000,
+        today(30000, 3),
       );
       expect(
         withPurchase.projectionRows.find((r) => r.year === at)!
           .largePurchaseImpact,
-      ).toBe(30000);
+      ).toBeCloseTo(today(30000, 2));
     });
 
-    it("moving partway: a purchase from the move year on is drawn, one before it is left out", async () => {
-      const before = await runs((y) => ({
-        purchase: cash,
-        at: y[2]!,
-        moveAt: y[3]!,
-      }));
-      expect(before.withPurchase.blended!.rows).toEqual(
-        before.without.blended!.rows,
-      );
-      // The response says so for the move year asked about.
-      expect(besideTarget(before.without)).toEqual([]);
-      expect(before.withPurchase.reasons).toContainEqual({
-        kind: "large-purchase-before-move",
-        name: "House",
-        year: before.at,
-        moveYear: before.years[3]!,
-      });
-      // Financed, with upkeep, and a move in retirement: none of its costs reach the run.
-      const spy = vi.spyOn(engine, "calculateProjection");
-      try {
-        for (const move of [
-          (y: number[]) => y[3]!,
-          (y: number[]) => y.at(-1)! + 2,
-        ]) {
-          const financed = await runs((y) => ({
-            purchase: (year) => ({
-              ...cash(year),
-              downPaymentPercent: 0.2,
-              loanRate: 0.06,
-              loanTermYears: 40,
-              ongoingMonthlyCost: 75,
-            }),
-            at: y[2]!,
-            moveAt: move(y),
-          }));
-          expect(financed.withPurchase.blended).toEqual(
-            financed.without.blended,
-          );
-          expect(financed.withPurchase.purchaseMonthlyCost).toBe(0);
-          expect(financed.withPurchase.relocationFiTarget).toBe(
-            financed.without.relocationFiTarget,
-          );
-          // The last run is the move's.
-          expect(spy.mock.lastCall![0].oneTimeExpenses).toEqual([]);
-        }
-      } finally {
-        spy.mockRestore();
-      }
+    it("moving partway: a purchase from the move year on is drawn", async () => {
       const after = await runs((y) => ({
         purchase: cash,
         at: y[4]!,
@@ -903,65 +813,25 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         r.blended!.rows.find((row) => row.year === after.at)!.balance;
       expect(
         blended(after.without) - blended(after.withPurchase),
-      ).toBeGreaterThan(50000);
+      ).toBeGreaterThan(today(50000, 5));
     });
 
-    it("the move, its purchases' cash and its FI year follow the planned move year", async () => {
-      const skipped = await runs((y) => ({
-        purchase: cash,
-        at: y[2]!,
-        moveAt: y[3]!,
-      }));
+    it("the move and its FI year follow the planned move year", async () => {
       const made = await runs((y) => ({
         purchase: cash,
         at: y[4]!,
         moveAt: y[3]!,
       }));
-      const moveNow = await runs((y) => ({ purchase: cash, at: y[2]! }));
-      expect(skipped.withPurchase.move).toEqual({
-        year: skipped.years[3],
+      expect(made.withPurchase.move).toEqual({
+        year: made.years[3],
         source: "planned",
       });
-      // The move-now run buys the $50,000 home; a later move skips it.
-      expect(moveNow.withPurchase.purchaseHit).toBe(50000);
-      expect(skipped.withPurchase.purchaseHit).toBe(0);
-      expect(made.withPurchase.purchaseHit).toBe(50000);
-      // The FI year is the planned path's first close at the target, in that December's prices.
+      // The FI year is the planned path's first close at the target, both in today's dollars.
       const r = made.withPurchase;
       const need = r.relocationFiTarget ?? 0;
       const expected =
-        r.blended!.rows.find(
-          (row) =>
-            row.balance >=
-            need *
-              pricesAt(
-                { planStart: r.planStart, annualInflation: r.annualInflation },
-                row.year,
-                "end",
-              ),
-        )?.year ?? null;
+        r.blended!.rows.find((row) => row.balance >= need)?.year ?? null;
       expect(r.relocationFiYear).toBe(expected);
-    });
-
-    it("a planned move year after retirement starts is named; its run still counts the move's purchases", async () => {
-      const spy = vi.spyOn(engine, "calculateProjection");
-      try {
-        const late = await runs((y) => ({
-          purchase: cash,
-          at: y.at(-1)! + 3,
-          moveAt: y.at(-1)! + 2,
-        }));
-        expect(late.without.reasons).toContainEqual({
-          kind: "move-after-retirement",
-          moveYear: late.years.at(-1)! + 2,
-        });
-        // The last run is the move's: the $50,000 home after it is drawn in retirement.
-        expect(spy.mock.lastCall![0].oneTimeExpenses).toContainEqual(
-          expect.objectContaining({ year: late.at, amount: 50000 }),
-        );
-      } finally {
-        spy.mockRestore();
-      }
     });
 
     it("with no move year, an earliest move that skips a purchase says so", async () => {
@@ -982,24 +852,23 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       ]);
     });
 
-    it("with no move year, the move path is the earliest move's: a planned move in that year reads the same", async () => {
-      const place = (y: number[]) => ({
-        purchase: (year: number) => ({ ...cash(year), purchasePrice: 5e6 }),
+    it("with no move year, the move path is the earliest move's: a move planned for that year without the skipped purchase reads the same", async () => {
+      const { withPurchase: unplanned, years } = await runs((y) => ({
+        purchase: (year) => ({ ...cash(year), purchasePrice: 5e6 }),
         at: y[2]!,
-      });
-      const { withPurchase: unplanned, years } = await runs(place);
+      }));
       const moveAt = unplanned.earliestRelocateYear!;
-      const { withPurchase: planned } = await runs((y) => ({
-        ...place(y),
+      const { without: planned } = await runs((y) => ({
+        purchase: cash,
+        at: y.at(-1)!,
         moveAt,
       }));
       expect(unplanned.move).toEqual({ year: moveAt, source: "earliest" });
       expect(unplanned.blended).toEqual(planned.blended);
       expect(unplanned.relocationFiYear).toBe(planned.relocationFiYear);
-      expect(unplanned.reasons).toEqual(planned.reasons);
+      expect(unplanned.relocationFiTarget).toBe(planned.relocationFiTarget);
       // The $5,000,000 home dated before the move is never bought, so its year's balance stays
       // the current run's.
-      expect(unplanned.purchaseHit).toBe(0);
       const at = years[2]!;
       expect(unplanned.blended!.rows.find((r) => r.year === at)!.balance).toBe(
         unplanned.projectionRows.find((r) => r.year === at)!.currentBalance,
@@ -1012,7 +881,7 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         at: y.at(-1)!,
       }));
       expect([withPurchase.move, withPurchase.blended]).toEqual([null, null]);
-      expect(withPurchase.purchaseHit).toBe(5_000_000);
+      expect(withPurchase.recommendedPortfolioToRelocate).toBeNull();
     });
 
     it("a purchase dated in a retirement year can fail the move: the working years stay, the verdict reads it", async () => {
@@ -1120,18 +989,42 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
     });
   });
 
-  it("a financed purchase with no loan term runs as paid in full in its year, with a note", async () => {
-    await withCaller(createTestCaller, async ({ caller, db }) => {
-      const { currentProfileId, relocProfileId } =
-        await seedRelocationDataset(db);
-      const purchase = {
-        name: "Car",
-        purchaseYear: new Date().getFullYear() + 1,
-        purchasePrice: 30000,
-        loanRate: 0.06,
-      };
-      const run = (downPaymentPercent: number) =>
-        caller.projection.computeRelocationFiProjection({
+  describe("a shape Relocation doesn't cover: the save refuses it, and a stored one has no result", () => {
+    // Born 1990 and retiring at 65, so withdrawals start in 2055.
+    const year = new Date().getFullYear();
+    const car = {
+      name: "Car",
+      purchaseYear: year + 1,
+      purchasePrice: 30000,
+      downPaymentPercent: 0.2,
+      loanRate: 0.06,
+      loanTermYears: 5,
+    };
+    it.each([
+      [
+        "a move after retirement",
+        { moveYear: 2055, largePurchases: [] },
+        "move-after-retirement",
+        /^Planned Move Year: 2055 isn't before you retire in 2055/,
+      ],
+      [
+        "a purchase dated before the move",
+        { moveYear: year + 2, largePurchases: [car] },
+        "purchase-before-move",
+        /^Purchase Year: Large purchase "Car" is dated/,
+      ],
+      [
+        "a purchase loan with no term",
+        { moveYear: null, largePurchases: [{ ...car, loanTermYears: 0 }] },
+        "purchase-loan-no-term",
+        /^Loan Term: Large purchase "Car" is financed with no term/,
+      ],
+    ])("%s", async (_, shape, kind, message) => {
+      const asAdmin = () => createTestCaller(adminSession);
+      await withCaller(asAdmin, async ({ caller, db }) => {
+        const { currentProfileId, relocProfileId } =
+          await seedRelocationDataset(db);
+        const params: RelocationScenarioParams = {
           currentProfileId,
           currentBudgetColumn: 0,
           currentExpenseOverride: null,
@@ -1141,22 +1034,90 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
           relocationExpenseOverride: null,
           relocationContributionProfileId: null,
           yearAdjustments: [],
-          largePurchases: [{ ...purchase, downPaymentPercent }],
-          moveYear: null,
-        });
-      const financed = await run(0.2);
-      const cash = await run(1);
-      assert(financed && !("notConfigured" in financed));
-      assert(cash && !("notConfigured" in cash));
+          ...shape,
+        };
+        const { relocationScenarios, computeRelocationFiProjection } =
+          caller.projection;
+        await expect(
+          relocationScenarios.save({ name: "Coast", params }),
+        ).rejects.toThrow(message);
+        expect(db.select().from(schema.relocationScenarios).all()).toEqual([]);
 
-      expect(financed.projectionRows).toEqual(cash.projectionRows);
-      expect(financed.relocationFiTarget).toBe(cash.relocationFiTarget);
-      expect(financed.notes).toContainEqual({
-        kind: "large-purchase-no-loan-term",
-        name: "Car",
-        year: purchase.purchaseYear,
+        // Saved by an earlier version: it lists and opens, and stays as stored.
+        db.insert(schema.relocationScenarios)
+          .values({ name: "Coast", params })
+          .run();
+        const [saved] = await relocationScenarios.list();
+        expect(saved!.params).toEqual(params);
+        expect(await computeRelocationFiProjection(saved!.params!)).toEqual({
+          refused: expect.objectContaining({ kind }),
+        });
       });
-      expect(cash.notes.filter((n) => typeof n !== "string")).toEqual([]);
+    });
+  });
+
+  it("a retired household moving in two years: only the house changes what the plan pays", async () => {
+    // By hand. A $300,000 house, 20% down: $60,000 in 2028. The $240,000 loan at 6% over 30 years
+    // is $1,438.92 a month, $17,267.06 a year to 2057. Upkeep of $400 a month grows 3% a year from
+    // 2026: $5,092.32 in 2028, $5,245.09 in 2029, $12,360.40 in 2058.
+    const byHand = { 2028: 82_359.38, 2029: 22_512.14, 2058: 12_360.4 };
+    await withCaller(createTestCaller, async ({ caller, db }) => {
+      const { currentProfileId, relocProfileId } =
+        await seedRelocationDataset(db);
+      db.delete(schema.jobs).run();
+      db.update(schema.people).set({ dateOfBirth: "1970-06-15" }).run();
+      db.update(schema.retirementProfilePeople)
+        .set({ retirementAge: 55 })
+        .run();
+      db.update(schema.portfolioSnapshots)
+        .set({ snapshotDate: "2026-01-01" })
+        .run();
+      const spy = vi.spyOn(engine, "calculateProjection");
+      try {
+        const result = await caller.projection.computeRelocationFiProjection({
+          currentProfileId,
+          currentBudgetColumn: 0,
+          currentExpenseOverride: null,
+          currentContributionProfileId: null,
+          relocationProfileId: relocProfileId,
+          relocationBudgetColumn: 0,
+          relocationExpenseOverride: 4000,
+          relocationContributionProfileId: null,
+          yearAdjustments: [],
+          largePurchases: [
+            {
+              name: "House",
+              purchaseYear: 2028,
+              purchasePrice: 300_000,
+              downPaymentPercent: 0.2,
+              loanRate: 0.06,
+              loanTermYears: 30,
+              ongoingMonthlyCost: 400,
+            },
+          ],
+          moveYear: 2028,
+        });
+        assert(result && "projectionRows" in result);
+        // ($4,000 + $400) × 12 ÷ 4%, whatever the loan.
+        expect(result.relocationFiTarget).toBeCloseTo(1_320_000, 0);
+        expect(result.move).toEqual({ year: 2028, source: "planned" });
+        expect(result.blended?.rows).toEqual([]);
+
+        const stay = spy.mock.calls[0]![0];
+        const move = spy.mock.calls.at(-1)![0];
+        const paid = new Map(
+          move.oneTimeExpenses!.map((e) => [e.year, e.amount]),
+        );
+        expect(Math.min(...paid.keys())).toBe(2028);
+        for (const [year, amount] of Object.entries(byHand))
+          expect(paid.get(Number(year))).toBeCloseTo(amount, 1);
+        expect(move.budgetOverrides).toEqual(stay.budgetOverrides);
+        expect(move.decumulationAnnualExpenses).toBe(
+          stay.decumulationAnnualExpenses,
+        );
+      } finally {
+        spy.mockRestore();
+      }
     });
   });
 
@@ -1199,8 +1160,8 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         loanTermYears: 50,
         ongoingMonthlyCost: 0,
       });
-      assert(stored && !("notConfigured" in stored));
-      assert(read && !("notConfigured" in read));
+      assert(stored && "projectionRows" in stored);
+      assert(read && "projectionRows" in read);
 
       expect(stored.relocationFiTarget).toBe(read.relocationFiTarget);
       expect(stored.projectionRows).toEqual(read.projectionRows);
@@ -1431,13 +1392,6 @@ describe("projection.relocationScenarios additional", () => {
       true,
     ],
     ["a typed amount", {}, true],
-    // A page opened before the upgrade sends the two keys.
-    ["a profile id alone, as two keys", { profileId: 4 }, false],
-    [
-      "a profile id and its column, as two keys",
-      { profileId: 4, budgetColumn: 0 },
-      true,
-    ],
   ])("a saved year adjustment naming %s", async (_, source, accepted) => {
     await withCaller(createTestCaller, async (ctx) => {
       const saved = ctx.caller.projection.relocationScenarios.save({
@@ -1451,16 +1405,10 @@ describe("projection.relocationScenarios additional", () => {
         await expect(saved).rejects.toThrow(/yearAdjustments/);
         return;
       }
-      // Stored as one budget value, whichever shape was sent.
       const row = await saved;
       assert(row);
-      const [stored] = row.params.yearAdjustments;
-      expect(stored).not.toHaveProperty("profileId");
-      expect(stored).not.toHaveProperty("budgetColumn");
-      expect(stored?.budget).toEqual(
-        Object.keys(source).length === 0
-          ? undefined
-          : { profileId: 4, column: 0 },
+      expect(row.params.yearAdjustments[0]?.budget).toEqual(
+        "budget" in source ? source.budget : undefined,
       );
     });
   });
@@ -1482,7 +1430,7 @@ describe("projection.relocation — move-year handoff", () => {
     // retires on its own amount. The relocation fails now; a move in year 0 is that run.
     async function query(
       moveYear: (plain: {
-        planStart: { year: number };
+        projectionRows: { year: number }[];
         earliestRelocateYear: number | null;
       }) => number | null,
     ) {
@@ -1553,14 +1501,14 @@ describe("projection.relocation — move-year handoff", () => {
           ...scenarios,
           moveYear: null,
         });
-        assert(plain && !("notConfigured" in plain));
+        assert(plain && "projectionRows" in plain);
         const year = moveYear(plain);
         if (year === null) return { plain, moved: null };
         const moved = await caller.projection.computeRelocationFiProjection({
           ...scenarios,
           moveYear: year,
         });
-        assert(moved && !("notConfigured" in moved));
+        assert(moved && "projectionRows" in moved);
         return { plain, moved };
       } finally {
         cleanup();
@@ -1569,9 +1517,11 @@ describe("projection.relocation — move-year handoff", () => {
     }
 
     it("not viable now: year 0 is not the earliest move, and a year-0 move falls short", async () => {
-      const { plain, moved } = await query((p) => p.planStart.year);
+      const { plain, moved } = await query((p) => p.projectionRows[0]!.year);
       expect(plain.isViableNow).toBe(false);
-      expect(plain.earliestRelocateYear).not.toBe(plain.planStart.year);
+      expect(plain.earliestRelocateYear).not.toBe(
+        plain.projectionRows[0]!.year,
+      );
       // A balance is left at retirement, yet the plan fails: the verdict is the plan's.
       expect(moved!.blended!.balanceAtRetirement).toBeGreaterThan(0);
       expect(moved!.blended!.problem).toBe("plan-fails");
@@ -1580,11 +1530,13 @@ describe("projection.relocation — move-year handoff", () => {
     it("a move in the earliest move year holds", async () => {
       const { plain, moved } = await query((p) => p.earliestRelocateYear);
       // This household has one, after year 0 (2026 under the fixed clock).
-      expect(plain.earliestRelocateYear).toBeGreaterThan(plain.planStart.year);
+      expect(plain.earliestRelocateYear).toBeGreaterThan(
+        plain.projectionRows[0]!.year,
+      );
       expect(moved!.blended!.problem).toBeNull();
     });
 
-    it("a move while working retires on the relocation's Retirement budget; a move year past retirement doesn't", async () => {
+    it("a move while working retires on the relocation's Retirement budget", async () => {
       const spy = vi.spyOn(engine, "calculateProjection");
       try {
         // The moved query's runs: the two scenarios, then the move-year run (the search is cached).
@@ -1598,9 +1550,6 @@ describe("projection.relocation — move-year handoff", () => {
         const [current, relocation, moving] = await retiresOn(2030);
         expect([current, relocation]).toEqual([33600, 45600]);
         expect(moving).toBe(relocation);
-        // Born 1990, retiring at 65: a move in 2060 never happens while working.
-        const [today, , late] = await retiresOn(2060);
-        expect(late).toBe(today);
       } finally {
         spy.mockRestore();
       }
@@ -1734,7 +1683,7 @@ describe("projection.relocation — move-year handoff", () => {
           moveYear,
         });
       const earliest = (result: Awaited<ReturnType<typeof query>>) => {
-        assert(result && !("notConfigured" in result));
+        assert(result && "projectionRows" in result);
         return [
           result.earliestRelocateYear,
           result.earliestRelocateAge,
@@ -1745,13 +1694,13 @@ describe("projection.relocation — move-year handoff", () => {
       spy.mockClear();
       const first = await query(null, 50_000_000);
       const searchedRuns = spy.mock.calls.length;
-      assert(first && !("notConfigured" in first));
+      assert(first && "projectionRows" in first);
       expect(first.isViableNow).toBe(false);
       expect(first.earliestRelocateYear).not.toBeNull();
       expect(searchedRuns).toBeGreaterThan(3);
 
       spy.mockClear();
-      const moved = await query(first.projectionRows[4]!.year, 50_000_000);
+      const moved = await query(first.projectionRows[1]!.year, 50_000_000);
       // The two scenarios and the blended run; no search.
       expect(spy).toHaveBeenCalledTimes(3);
       expect(earliest(moved)).toEqual(earliest(first));
@@ -1798,15 +1747,14 @@ describe("projection.relocation — move-year handoff", () => {
         ...scenarios,
         moveYear: null,
       });
-      assert(result && !("notConfigured" in result));
-      // Year 1, 2026: each 401(k) amount follows its limit, 23,500 → 24,500.
+      assert(result && "projectionRows" in result);
+      // Year 1, 2026: each 401(k) amount follows its limit, 23,500 → 24,500. The rows are in
+      // today's dollars, a year of 3% inflation back.
       const row = result.projectionRows[1]!;
       expect(row.year).toBe(2026);
-      expect(row.currentContribution).toBeCloseTo((6000 * 24_500) / 23_500, 0);
-      expect(row.relocationContribution).toBeCloseTo(
-        (12000 * 24_500) / 23_500,
-        0,
-      );
+      const limitGrowth = 24_500 / 23_500 / 1.03;
+      expect(row.currentContribution).toBeCloseTo(6000 * limitGrowth, 0);
+      expect(row.relocationContribution).toBeCloseTo(12000 * limitGrowth, 0);
 
       // Moving in year 2: the blended run saves the current profile's amount
       // before the move and the relocation profile's from it.
@@ -1815,7 +1763,7 @@ describe("projection.relocation — move-year handoff", () => {
         ...scenarios,
         moveYear,
       });
-      assert(blended && !("notConfigured" in blended));
+      assert(blended && "projectionRows" in blended);
       const savedIn = (year: number) =>
         blended.blended!.rows.find((r) => r.year === year)!.contribution;
       expect(savedIn(row.year)).toBeCloseTo(row.currentContribution, 0);

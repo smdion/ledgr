@@ -248,12 +248,11 @@ describe("Historical in January, before the year that ended is closed", () => {
       await ctx.caller.performance.finalizeYear({ year: 2026 });
       const rows = await history(ctx);
       expect(yearsOf(rows)).toEqual([2025, 2026, 2027]);
-      // A closed year's AGI starts at $0, and the close stores the tax split, which this page
-      // doesn't show. It stores the return to six decimals.
+      // The close stores the tax split, which this page doesn't show, and the return to six
+      // decimals.
       const closed = { ...rows[1]!, portfolioByTaxLocation: null };
       expect(closed).toEqual({
         ...open,
-        combinedAgi: 0,
         perfReturnPct: closed.perfReturnPct,
       });
       expect(closed.perfReturnPct).toBeCloseTo(Number(open.perfReturnPct), 6);

@@ -2,7 +2,7 @@
 import { DEFAULT_ROTH_BRACKET_TARGET } from "@/lib/constants";
 import {
   RAISE_WORDS,
-  SOCIAL_SECURITY_NOT_SET,
+  SOCIAL_SECURITY_NOT_ENTERED,
 } from "@/lib/config/display-labels/retirement-projection";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { buildSettingsPatch } from "./settings-patch";
@@ -28,12 +28,14 @@ export function raiseRateLabel(v: string, annualInflation: string): string {
     : formatPercent(Number(v) / 100, 2);
 }
 
-/** A monthly Social Security edit field as shown: dollars a month, or "Not set" when empty. */
+/** A monthly Social Security edit field as shown: dollars a month, or "Not entered" when empty. */
 export function monthlyBenefitLabel(v: string): string {
-  return v === "" ? SOCIAL_SECURITY_NOT_SET : `${formatCurrency(Number(v))}/mo`;
+  return v === ""
+    ? SOCIAL_SECURITY_NOT_ENTERED
+    : `${formatCurrency(Number(v))}/mo`;
 }
 
-/** The save for that field's text: cleared is null ("Not set"), an amount of $0 or more is
+/** The save for that field's text: cleared is null ("Not entered"), an amount of $0 or more is
  *  itself. Anything else saves nothing (null). */
 export function monthlyBenefitPatch(
   v: string,

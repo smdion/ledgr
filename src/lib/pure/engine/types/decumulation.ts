@@ -42,13 +42,12 @@ export type DecumulationDefaults = {
 
   /**
    * Distribution tax: `taxBrackets` (× `taxMultiplier`) price Traditional draws, else the flat
-   * `traditionalFallbackRate`; `roth` applies to qualified dollars only, `hsa` is an extra rate,
-   * `brokerage` the LTCG rate. Early-withdrawal penalties are priced separately, never here.
+   * `traditionalFallbackRate`; `roth` applies to qualified dollars only,
+   * `brokerage` is the LTCG rate. Early-withdrawal penalties are priced separately, never here.
    */
   distributionTaxRates: {
     traditionalFallbackRate: number;
     roth: number;
-    hsa: number;
     brokerage: number;
     /** W-4 withholding brackets (from DB, person's filing status), sorted by threshold ascending. */
     taxBrackets?: {
@@ -79,13 +78,6 @@ export type DecumulationDefaults = {
     ltcgBrackets: LtcgBracketTable;
     /** The year's IRMAA brackets by filing status (`irmaa_brackets`). */
     irmaaBrackets: IrmaaBracketTable;
-    /** The coverage year's poverty levels by household size
-     *  (`fpl_by_household`). */
-    fplByHousehold: Record<number, number>;
-    /** The most an IRA owner can give as qualified charitable
-     *  distributions in a year, per person (`qcd_annual_limit`, the limits
-     *  year's; CPI-indexed, grown from `taxDataYear`). */
-    qcdAnnualLimit: number;
     /** Annual standard deduction (filing-status-keyed): turns gross ordinary income into the
      *  taxable income LTCG brackets use; the ordinary path subtracts only its Pub 15-T residual
      *  (`toOrdinaryBracketIncome`). Undefined ⇒ 0 / gross unchanged. */
@@ -110,7 +102,7 @@ export type DecumulationDefaults = {
     obbbaSeniorSunsetYear?: number;
     /** Calendar year of the standard deduction (contribution limits), not the projection's
      *  `yearIndex`; undefined ⇒ no growth. Other tables grow from their own years
-     *  (`taxBracketsYear`, `ltcgBracketsYear`, `irmaaBracketsYear`, `fplYear`). */
+     *  (`taxBracketsYear`, `ltcgBracketsYear`, `irmaaBracketsYear`). */
     taxDataYear?: number;
     /** Year `taxBrackets` came from (database rows); undefined ⇒ `taxDataYear`. */
     taxBracketsYear?: number;
@@ -118,8 +110,6 @@ export type DecumulationDefaults = {
     ltcgBracketsYear?: number;
     /** Year `irmaaBrackets` came from; undefined ⇒ `taxDataYear`. */
     irmaaBracketsYear?: number;
-    /** Coverage year `fplByHousehold` came from; undefined ⇒ `taxDataYear`. */
-    fplYear?: number;
     /** Each stored year before `taxDataYear`, oldest first: a row reads its own (`yearTaxRates`). */
     earlierTaxYears?: TaxYearTables<DecumulationDefaults>[];
     /** `tax_params.version` for `taxDataYear`: an informational "rev N" counter. Undefined when
@@ -132,7 +122,7 @@ export type DecumulationDefaults = {
 
   /** In `bracket_filling`'s cost-ranked tier, whether Roth basis or brokerage 0%-LTCG room drains
    *  first (withdrawal-cost-ranking.ts). Default `"roth_first"`; brokerage gains still count toward
-   *  MAGI for ACA/IRMAA. */
+   *  MAGI for IRMAA. */
   discretionaryWithdrawalOrder?: "roth_first" | "brokerage_first";
 
   /**
@@ -144,17 +134,10 @@ export type DecumulationDefaults = {
   >;
 
   /**
-   * RMD money beyond spending need after any QCD: "reinvest" (default) into brokerage, or
+   * RMD money beyond spending need: "reinvest" (default) into brokerage, or
    * "spend" (consumed, so net worth ends lower).
    */
   rmdExcessHandling?: "reinvest" | "spend";
-
-  /**
-   * In RMD years, apply the largest QCD `qcd.ts` allows (annual limit, each person's IRA
-   * Traditional balance); it satisfies RMD, is untaxed and funds no spending. Needs individual
-   * accounts. Default `false`.
-   */
-  qcdMaximize?: boolean;
 
   /**
    * Size Roth conversions to shrink a future RMD toward projected spending need
@@ -199,9 +182,6 @@ export type ResolvedDecumulationConfig = {
   /** See DecumulationDefaults.rmdExcessHandling. Always resolved (never
    *  undefined) — defaults to `"reinvest"`. */
   rmdExcessHandling: "reinvest" | "spend";
-  /** See DecumulationDefaults.qcdMaximize. Always resolved (never
-   *  undefined) — defaults to `false`. */
-  qcdMaximize: boolean;
   /** See DecumulationDefaults.rmdSmoothingEnabled. Always resolved (never
    *  undefined) — defaults to `false`. */
   rmdSmoothingEnabled: boolean;

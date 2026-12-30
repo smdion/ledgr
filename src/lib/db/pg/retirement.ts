@@ -69,7 +69,7 @@ export const retirementSettings = pgTable(
       .notNull()
       .default("fixed"),
     /** Within the cost-ranked tier, whether Roth basis or brokerage 0%-LTCG room drains first.
-     *  "brokerage_first" is a household opt-in: those gains still count toward MAGI for ACA/IRMAA,
+     *  "brokerage_first" is a household opt-in: those gains still count toward MAGI for IRMAA,
      *  trading that cost for using the annual 0%-LTCG room sooner. */
     discretionaryWithdrawalOrder: varchar("discretionary_withdrawal_order", {
       length: 20,
@@ -174,7 +174,7 @@ export const retirementSettings = pgTable(
     vdSsInAmount: boolean("vd_ss_in_amount"),
     rmdSsInAmount: boolean("rmd_ss_in_amount"),
     vpwSsInAmount: boolean("vpw_ss_in_amount"),
-    /** RMD-forced withdrawal beyond spending need (after QCD): "reinvest" into brokerage
+    /** RMD-forced withdrawal beyond spending need: "reinvest" into brokerage
      *  (default) or "spend" (consumed, so net worth ends lower). */
     rmdExcessHandling: varchar("rmd_excess_handling", { length: 20 })
       .notNull()
@@ -185,8 +185,7 @@ export const retirementSettings = pgTable(
     rmdExcessTargetPerformanceAccountId: integer(
       "rmd_excess_target_performance_account_id",
     ).references(() => performanceAccounts.id, { onDelete: "set null" }),
-    /** Apply the largest QCD the RMD allows each year (capped by qcd_annual_limit and the
-     *  IRA-only Traditional balance; approximated in qcd.ts), excluded from taxable income. */
+    /** The removed "Maximize QCD" switch: nothing reads it, and the bridge release drops it. */
     qcdMaximize: boolean("qcd_maximize").notNull().default(false),
     /** Size Roth conversions to shrink a future RMD toward spending need, not just fill this
      *  year's bracket (pay tax sooner). Default false; per person, needs individual accounts. */
@@ -212,11 +211,11 @@ export const retirementSettings = pgTable(
     irmaaOnTopOfBudget: boolean("irmaa_on_top_of_budget")
       .notNull()
       .default(false),
-    /** Enable ACA subsidy awareness (pre-65): report MAGI headroom below the subsidy cliff and warn when a year crosses it; never caps MAGI. */
+    /** The removed marketplace (ACA) check's switch: nothing reads it, and the bridge release drops it. */
     enableAcaAwareness: boolean("enable_aca_awareness")
       .notNull()
       .default(false),
-    /** Household size for ACA FPL calculation. */
+    /** The same check's household size: nothing reads it, and the bridge release drops it. */
     householdSize: integer("household_size").notNull().default(2),
     /** Filing status for retirement projections. Null = "Auto": follow
      *  this year's filing status (lib/pure/tax/filing-status.ts — the household
@@ -247,6 +246,7 @@ export const retirementSettings = pgTable(
       precision: 8,
       scale: 6,
     }),
+    /** A flat extra rate on HSA draws: nothing reads it, and the bridge release drops it. */
     distributionTaxRateHsa: decimal("distribution_tax_rate_hsa", {
       precision: 8,
       scale: 6,

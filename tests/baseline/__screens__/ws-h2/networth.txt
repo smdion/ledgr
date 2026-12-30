@@ -12,7 +12,7 @@ Net Worth Over Time ?
 Journey to Abundance ?
 Net Worth Comparison ?
 Net Worth Location ?
-Portfolio
+Investments
 93%$85,000.00
 Cash
 7%$6,000.00
@@ -21,12 +21,12 @@ Traditional
 100%$85,000.00
 Net Worth Composition ?
 Assets$91,000.00
-Portfolio93%
+Investments93%
 Cash7%
 Liabilities$14,000.00
 Net Worth$77,000.00
 Assets
-Investment Portfolioⓘ$85,000.00
+Investmentsⓘ$85,000.00
 By Tax Type
 Traditional$85,000.00
 Total$85,000.00
@@ -37,7 +37,7 @@ Total Assets$91,000.00
 Liabilities
 Debts (list)$14,000.00
 Other debts, not itemized?
-$0.00
+—
 Total Liabilities$14,000.00
 Wealth Metrics ?
 Wealth Score53%
@@ -53,7 +53,7 @@ Difference$0.00
 Year-over-Year ?
 Year
 Net Worth
-Portfolio
+Investments
 Cash
 Liabilities
 $ Chg

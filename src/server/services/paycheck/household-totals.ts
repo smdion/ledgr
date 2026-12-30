@@ -9,6 +9,10 @@ import {
   sumHouseholdIncome,
 } from "@/lib/pure/household/household-income";
 import type { IraDeductionRow } from "@/lib/pure/tax/ira-deduction";
+import { parseReturnFilingStatus } from "@/lib/config/filing-status";
+import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
+import { returnCoverage } from "@/lib/pure/tax/return-coverage";
+import { calendarYear } from "@/lib/utils/date";
 import type { loadCapHousehold } from "@/server/services/contributions/caps";
 import type { ContribRowWithActiveFields } from "@/server/services/contributions/profile";
 import { householdReturnTax } from "@/server/services/paycheck/household-return";
@@ -38,8 +42,19 @@ export function householdTotals(
   // The return's filing status, the one the caps use (loadCapHousehold), never a W-4
   // on its own: a W-4 status is a withholding choice (married couples often pick Single).
   const householdFilingStatus = capHousehold.filingStatus || null;
+  // Pay that belongs on two returns has no one tax to show: no figure, and the reason.
+  const primaryId = getPrimaryPerson(results.map((r) => r.person))?.id;
+  const coverage = returnCoverage(
+    parseReturnFilingStatus(householdFilingStatus),
+    results.map((r) => ({
+      birthYear: calendarYear(r.person.dateOfBirth),
+      isPrimary: r.person.id === primaryId,
+      hasPay: r.earnings !== null,
+    })),
+    years.pricedYear,
+  );
   const householdTax =
-    earners.length > 0 && householdFilingStatus
+    earners.length > 0 && householdFilingStatus && !coverage.notCovered
       ? householdReturnTax(
           results,
           capHousehold,
@@ -59,9 +74,9 @@ export function householdTotals(
     limits: limitsRecord,
     people: results.map((r) => ({
       personId: r.person.id,
-      spouseId: r.person.spousePersonId,
       name: r.person.name,
       birthYear: Number(r.person.dateOfBirth.slice(0, 4)),
+      isPrimary: r.person.id === primaryId,
       earnings: r.earnings,
       jobAccountTypes: r.rawContribs
         .filter((c) => c.jobId !== null)
@@ -90,6 +105,8 @@ export function householdTotals(
     householdIncome,
     householdFilingStatus,
     householdTax,
+    returnNotCovered: coverage.notCovered,
+    thirdAdultLeftOut: coverage.thirdAdultLeftOut,
     rothIra,
     hsaBuffers,
   };

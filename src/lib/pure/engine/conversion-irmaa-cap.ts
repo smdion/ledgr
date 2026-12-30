@@ -58,17 +58,14 @@ function capUnderCliff(
   saleGainsAt: ((conversion: number) => number) | undefined,
 ): number | null {
   const income = conversionIncome(year);
-  const magiWithoutConversion = yearMagi(
-    {
-      wages: year.wages,
-      traditionalDraws: year.totalTraditionalWithdrawal,
-      rothConversions: 0,
-      rothTaxableGrowth: year.rothTaxableGrowth,
-      realizedGains: year.brokerageGainsPortion,
-      socialSecurity: { taxable: year.socialSecurity.taxable },
-    },
-    "irmaa",
-  );
+  const magiWithoutConversion = yearMagi({
+    wages: year.wages,
+    traditionalDraws: year.totalTraditionalWithdrawal,
+    rothConversions: 0,
+    rothTaxableGrowth: year.rothTaxableGrowth,
+    realizedGains: year.brokerageGainsPortion,
+    socialSecurity: { taxable: year.socialSecurity.taxable },
+  });
   const nextCliff = getNextIrmaaCliff(
     magiWithoutConversion,
     filingStatus,

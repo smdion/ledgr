@@ -8,6 +8,7 @@ import {
   YEAR_READING_LABELS as L,
 } from "@/lib/config/display-labels/retirement-projection";
 import { UNMET_PART_LINE, unmetBasisNote } from "@/lib/config/display-labels";
+import { REQUIRED_WITHDRAWALS_BEGIN } from "@/lib/config/display-labels/plain-names";
 import { SIMULATION_BAND_NAMES } from "@/lib/config/display-labels/simulation-runs";
 import { salaryRaisesLabel } from "@/lib/pure/household/raise-rates";
 import type { YearRate, YearReading } from "@/lib/pure/retirement/year-reading";
@@ -103,7 +104,7 @@ function FlowLines(props: {
   const rmdShort = f.rmdShortfall > 0;
   const rmdCls = rmdShort ? "text-red-400" : `${tipColorClass.amber}/70`;
   const caption = "text-caption";
-  const amounts = [f.withdrawal, f.socialSecurity, f.rmd, f.qcd];
+  const amounts = [f.withdrawal, f.socialSecurity, f.rmd];
   if (!f.unmetNeed && !reinvested.length && amounts.every((a) => a <= 0))
     return null;
   return (
@@ -155,7 +156,9 @@ function FlowLines(props: {
         >
           <Row
             className={f.rmdStarts ? "font-medium" : caption}
-            label={f.rmdStarts ? "RMDs begin" : "RMD (required withdrawal)"}
+            label={
+              f.rmdStarts ? REQUIRED_WITHDRAWALS_BEGIN : "Required withdrawal"
+            }
             value={formatCurrency(f.rmd)}
           />
           {!rmdShort && (
@@ -172,13 +175,6 @@ function FlowLines(props: {
         </div>
       )}
       <ReinvestedLines items={reinvested} />
-      {f.qcd > 0 && (
-        <Row
-          className={`${tipColorClass.violet}/70 ${caption}`}
-          label="QCD to charity"
-          value={formatCurrency(f.qcd)}
-        />
-      )}
     </div>
   );
 }

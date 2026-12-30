@@ -70,7 +70,7 @@ export function PortfolioPanels({
 
       {/* Portfolio value chart */}
       {showChart && snapshotTotals && snapshotTotals.length > 0 && (
-        <CardBoundary title="Portfolio Chart">
+        <CardBoundary title="Investment Value">
           <PortfolioChart
             snapshots={snapshotTotals}
             live={liveSinceSnapshot?.points}

@@ -137,7 +137,7 @@ export function filterYearByParentCategory(
 
   // targetWithdrawal/taxCost scale by the same ratio as the slots, so a fully
   // funded scoped plan never reads as underfunded (effectiveTaxRate is
-  // unchanged). Expenses and RMD/QCD figures stay household-wide obligations.
+  // unchanged). Expenses and RMD figures stay household-wide obligations.
   const targetRatio = safeDivide(totalWithdrawal, yearRow.totalWithdrawal, 1);
   const targetWithdrawal = roundToCents(yearRow.targetWithdrawal * targetRatio);
   // Only the withdrawal's tax scales; tax on Social Security is the

@@ -1,7 +1,7 @@
 {
   "$schema": "../schema/year.schema.json",
-  "revision": 5,
-  "source": "IRS Notice 2025-67; IRS Rev. Proc. 2025-19; IRC 223(b)(3); IRS Publication 15 (2026); Treas. Reg. 31.3402(g)-1; IRC 1(j); IRS Rev. Proc. 2025-32; IRC 3101(b)(2); OBBBA §70103; IRS Publication 15-T (2026); OBBBA §70102; CMS 2026 Medicare Parts A & B Premiums and Deductibles; HHS 2025 Poverty Guidelines",
+  "revision": 6,
+  "source": "IRS Notice 2025-67; IRS Rev. Proc. 2025-19; IRC 223(b)(3); IRS Publication 15 (2026); Treas. Reg. 31.3402(g)-1; IRC 1(j); IRS Rev. Proc. 2025-32; IRC 3101(b)(2); OBBBA §70103; IRC 24; IRS Publication 15-T (2026); OBBBA §70102; CMS 2026 Medicare Parts A & B Premiums and Deductibles; HHS 2025 Poverty Guidelines",
   "limits": {
     "401k_employee_limit": {
       "value": 24500,
@@ -227,6 +227,26 @@
       "value": 2028,
       "source": "OBBBA §70103",
       "notes": "Last tax year the senior deduction applies (it covers years before 2029)"
+    },
+    "child_tax_credit_per_child": {
+      "value": 2200,
+      "source": "IRS Rev. Proc. 2025-32",
+      "notes": "Child tax credit, per child under 17 at the end of the year (IRC 24(h)(2))"
+    },
+    "child_tax_credit_phaseout_start_mfj": {
+      "value": 400000,
+      "source": "IRC 24",
+      "notes": "Child tax credit AGI phase-out start, joint return (IRC 24(h)(3)); not indexed"
+    },
+    "child_tax_credit_phaseout_start_other": {
+      "value": 200000,
+      "source": "IRC 24",
+      "notes": "Child tax credit AGI phase-out start, any other return, a surviving spouse's included (IRC 24(h)(3)); not indexed"
+    },
+    "child_tax_credit_phaseout_per_1000": {
+      "value": 50,
+      "source": "IRC 24",
+      "notes": "Taken off the credit for each $1,000 of AGI over the start, or part of it (IRC 24(b)(1)); not indexed"
     },
     "qcd_annual_limit": {
       "value": 111000,
@@ -791,7 +811,8 @@
     "CMS 2026 Medicare Parts A & B Premiums and Deductibles": "https://www.cms.gov/newsroom/fact-sheets/2026-medicare-parts-b-premiums-deductibles",
     "HHS 2025 Poverty Guidelines": "https://aspe.hhs.gov/topics/poverty-economic-mobility/poverty-guidelines/prior-hhs-poverty-guidelines-federal-register-references/2025-poverty-guidelines-computations",
     "Treas. Reg. 31.3402(g)-1": "https://www.law.cornell.edu/cfr/text/26/31.3402(g)-1",
-    "IRC 1(j)": "https://www.law.cornell.edu/uscode/text/26/1"
+    "IRC 1(j)": "https://www.law.cornell.edu/uscode/text/26/1",
+    "IRC 24": "https://www.law.cornell.edu/uscode/text/26/24"
   },
   "notes": "Revision 2: IRMAA brackets corrected to CMS's 2026 figures (they held 2024 thresholds and estimated surcharges)."
 }

@@ -29,6 +29,7 @@ const row = (year: number, netWorth: number): HistoryRow => ({
   netWorth,
   portfolioTotal: 300_000,
   cash: 20_000,
+  cashEntered: true,
   houseValue: 400_000,
   mortgageBalance: 250_000,
   totalLiabilities: 260_000,
@@ -57,8 +58,13 @@ describe("chart summaries", () => {
       netWorthLineSummary([row(2024, 400_000), row(2025, 460_000)]),
     ).toEqual({
       label: "Net worth over time",
-      text: "Net worth over time, 2024 to 2025. 2025: Net Worth $460,000.00; Portfolio $300,000.00; House $400,000.00; Cash $20,000.00; Liabilities $260,000.00.",
+      text: "Net worth over time, 2024 to 2025. 2025: Net Worth $460,000.00; Investments $300,000.00; House $400,000.00; Cash $20,000.00; Liabilities $260,000.00.",
     });
+  });
+
+  it("net worth line, with cash nobody entered as a dash", () => {
+    const noCash = { ...row(2025, 1), cash: 0, cashEntered: false };
+    expect(netWorthLineSummary([noCash]).text).toContain("Cash —;");
   });
 
   it("net worth line, by age", () => {
@@ -91,29 +97,29 @@ describe("chart summaries", () => {
       },
     ];
     expect(journeySummary(points, false, true).text).toBe(
-      "Journey to abundance, Age 40 to Age 41. Age 41: Avg Wealth $610,000.00; Prodigious Wealth $1,220,000.00; Portfolio $330,000.00; Net Worth $550,000.00.",
+      "Journey to abundance, Age 40 to Age 41. Age 41: Avg Wealth $610,000.00; Prodigious Wealth $1,220,000.00; Investments $330,000.00; Net Worth $550,000.00.",
     );
     // The last year's income isn't known: both lines stop before it.
     const gap = { avgWealth: null, prodigiousWealth: null };
     expect(
       journeySummary([points[0]!, { ...points[1]!, ...gap }], true, true).text,
     ).toBe(
-      "Journey to abundance, 2024 to 2025. 2025: Portfolio $330,000.00; Net Worth $550,000.00.",
+      "Journey to abundance, 2024 to 2025. 2025: Investments $330,000.00; Net Worth $550,000.00.",
     );
     expect(journeySummary(points, true, false).text).toBe(
-      "Journey to abundance, 2024 to 2025. 2025: Portfolio $330,000.00; Net Worth $550,000.00.",
+      "Journey to abundance, 2024 to 2025. 2025: Investments $330,000.00; Net Worth $550,000.00.",
     );
   });
 
   it("location and spending pies", () => {
     expect(
       pieSummary("Net worth location", [
-        { name: "Portfolio", value: 300_000 },
+        { name: "Investments", value: 300_000 },
         { name: "Cash", value: 20_000.5 },
       ]),
     ).toEqual({
       label: "Net worth location",
-      text: "Net worth location: Portfolio $300,000.00; Cash $20,000.50.",
+      text: "Net worth location: Investments $300,000.00; Cash $20,000.50.",
     });
   });
 
@@ -205,7 +211,7 @@ describe("chart summaries", () => {
         { label: "Feb 5, 26", total: 101_000 },
       ]).text,
     ).toBe(
-      "Portfolio value, Jan 5, 26 to Feb 5, 26. Feb 5, 26: Total $101,000.00.",
+      "Investment value, Jan 5, 26 to Feb 5, 26. Feb 5, 26: Total $101,000.00.",
     );
     expect(
       portfolioSummary([
@@ -213,7 +219,7 @@ describe("chart summaries", () => {
         { label: "Feb 6, 26", total: null, live: 101_250.5 },
       ]).text,
     ).toBe(
-      "Portfolio value, Feb 5, 26 to Feb 6, 26. Feb 6, 26: Live estimate ≈ $101,250.50.",
+      "Investment value, Feb 5, 26 to Feb 6, 26. Feb 6, 26: Live estimate ≈ $101,250.50.",
     );
   });
 
@@ -230,7 +236,7 @@ describe("chart summaries", () => {
         ],
       ).text,
     ).toBe(
-      "Portfolio value by account, Jan 5, 26 to Feb 5, 26. Feb 5, 26: 401k $61,000.00; IRA $39,500.00.",
+      "Investment value by account, Jan 5, 26 to Feb 5, 26. Feb 5, 26: 401k $61,000.00; IRA $39,500.00.",
     );
   });
 
@@ -285,7 +291,7 @@ describe("chart summaries", () => {
     expect(
       strategyLinesSummary(rows, strategies, "retirementBalance").text,
     ).toBe(
-      "Portfolio balance by strategy, 2040 to 2070. 2070: Fixed $200,000.00; Guardrails $450,000.00.",
+      "Investment balance by strategy, 2040 to 2070. 2070: Fixed $200,000.00; Guardrails $450,000.00.",
     );
     expect(strategyLinesSummary(rows, strategies, "withdrawal").label).toBe(
       "Annual withdrawal by strategy",

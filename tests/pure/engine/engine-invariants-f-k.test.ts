@@ -7,7 +7,6 @@ import { makeAccumulationDefaults } from "../fixtures/engine-fixtures";
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import { calculateProjection } from "@/lib/pure/engine";
-import { medicareShareOfYear } from "@/lib/pure/household/medicare";
 import type {
   ProjectionInput,
   EngineDecumulationYear,
@@ -208,10 +207,10 @@ describe("engine invariants", () => {
   });
 
   // -------------------------------------------------------------------------
-  // Group G: IRMAA / ACA invariants
+  // Group G: IRMAA invariants
   // -------------------------------------------------------------------------
 
-  describe("G: IRMAA and ACA invariants", () => {
+  describe("G: IRMAA invariants", () => {
     it("12 — IRMAA cost is zero when age < 65", () => {
       fc.assert(
         fc.property(arbitraryInput(), (input) => {
@@ -225,32 +224,6 @@ describe("engine invariants", () => {
             if (year.phase !== "decumulation") continue;
             if (year.age < 65) {
               expect(year.irmaaCost).toBe(0);
-            }
-          }
-        }),
-        { numRuns: NUM_RUNS },
-      );
-    });
-
-    // Medicare ends the credit only for the person on it, so the check is
-    // skipped once everyone is on it all year (answer-key ret/A32,
-    // `tests/pure/engine/answer-key-aca.test.ts`).
-    it("13 — ACA isn't checked, and has no headroom, once everyone is on Medicare all year", () => {
-      fc.assert(
-        fc.property(arbitraryRetiredInput(), (input) => {
-          const inputWithAca: ProjectionInput = {
-            ...input,
-            enableAcaAwareness: true,
-          };
-          const result = calculateProjection(inputWithAca);
-          for (const year of result.projectionByYear) {
-            if (year.phase !== "decumulation") continue;
-            const everyoneOnMedicare = input.people.every(
-              (p) => medicareShareOfYear(p, year.year) === 1,
-            );
-            if (everyoneOnMedicare) {
-              expect(year.acaStatus).toBe("not_checked");
-              expect(year.acaMagiHeadroom).toBe(0);
             }
           }
         }),
@@ -378,7 +351,6 @@ describe("engine invariants", () => {
             ...shippedTaxTables(),
             traditionalFallbackRate: 0.22,
             roth: 0,
-            hsa: 0,
             brokerage: 0.15,
           },
           withdrawalStrategy: "guyton_klinger",

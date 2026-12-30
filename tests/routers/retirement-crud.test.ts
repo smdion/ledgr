@@ -106,10 +106,8 @@ describe("retirement.retirementSettings", () => {
       expect(result).toBeDefined();
       expect(result!.personId).toBe(personId);
       // The first save makes the saver's per-person row from the sent ages;
-      // Social Security starts "Not set", never a made-up amount or claiming age.
+      // Social Security starts "Not entered", never a made-up amount or claiming age.
       expect(ownAges()).toEqual([65, 95, null, null]);
-      // No size sent: the household's one person, not the column's 2.
-      expect(result!.householdSize).toBe(1);
     });
 
     it("list returns the inserted settings", async () => {
@@ -458,42 +456,6 @@ describe("retirement.retirementSettings", () => {
       const rows = await caller.retirement.retirementProfilePeople.list();
       expect(rows.length).toBeGreaterThanOrEqual(2);
       expect(rows.map((r) => r.endAge)).toEqual(rows.map(() => 95));
-    });
-  });
-
-  describe("ACA household size on a new row", () => {
-    it("counts the household's people unless a size is sent, and an update keeps it", async () => {
-      const ctx = await createTestCaller(adminSession);
-      try {
-        const a = await seedPerson(ctx.db);
-        const b = await seedPerson(ctx.db);
-        const row = (p: number) => ({ ...baseSettings(), personId: p });
-        const save = ctx.caller.retirement.retirementSettings.upsert;
-        expect((await save(row(a)))!.householdSize).toBe(2);
-        expect(
-          (await save({ ...row(b), householdSize: 4 }))!.householdSize,
-        ).toBe(4);
-        expect(
-          (await save({ ...row(a), retirementAge: 60 }))!.householdSize,
-        ).toBe(2);
-      } finally {
-        ctx.cleanup();
-      }
-    });
-
-    it("one person filing HOH saves a family of two", async () => {
-      const ctx = await createTestCaller(adminSession);
-      try {
-        const a = await seedPerson(ctx.db);
-        const saved = await ctx.caller.retirement.retirementSettings.upsert({
-          ...baseSettings(),
-          personId: a,
-          filingStatus: "HOH",
-        });
-        expect(saved!.householdSize).toBe(2);
-      } finally {
-        ctx.cleanup();
-      }
     });
   });
 

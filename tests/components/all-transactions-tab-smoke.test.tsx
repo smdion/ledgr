@@ -205,10 +205,10 @@ describe("AllTransactionsTab smoke", () => {
     const m = formatCurrency;
     expect(rowTexts()).toEqual([
       "Fund | Date | Description | Amount | After | Recurring | Settled?",
-      // History, newest first.
-      `Car→Travel | ${shortDate(midMonth(-4))} | transferRebalance | ${m(200)} | — | — | `,
-      `Car | ${shortDate(oldOpen)} | Oil change | −${m(80)} | — | — | 5mo ago — still open?Settle`,
-      `Car | ${shortDate(oldSettled)} | Registration | −${m(120.25)} | — | — | `,
+      // History, newest first: the same cells and actions as upcoming rows.
+      `Car→Travel | ${shortDate(midMonth(-4))} | transferRebalance | ${m(200)} | — | — | 4mo ago — still open?Settle×`,
+      `Car | ${shortDate(oldOpen)} | Oil change | −${m(80)} | — | — | 5mo ago — still open?Settle×`,
+      `Car | ${shortDate(oldSettled)} | Registration | −${m(120.25)} | — | — | ×`,
       `Car | ${shortDate(midMonth(1))} | Tires | −${m(400)} | ${m(1250.5)} | — | Settle×`,
       `Car→Travel | ${shortDate(midMonth(2))} | transferMove to car | ${m(150)} | — | — | Settle×`,
       `Travel | ${shortDate(midMonth(2))} | extra paycheckExtra paycheck | +${m(700)} | ${m(500)} | — | Settle`,
@@ -247,6 +247,32 @@ describe("AllTransactionsTab smoke", () => {
         isRecurring: false,
         recurrenceMonths: null,
       },
+    ]);
+  });
+
+  it("gives a past row a new date in place, and deletes it", () => {
+    mount();
+    const oil = () => screen.getByText("Oil change").closest("tr")!;
+    fireEvent.click(
+      within(oil()).getByRole("button", { name: shortDate(oldOpen) }),
+    );
+    const date = screen.getByDisplayValue(oldOpen);
+    fireEvent.change(date, { target: { value: midMonth(2) } });
+    fireEvent.keyDown(date, { key: "Enter" });
+    expect(mutationCalls("savings.plannedTransactions.update")).toEqual([
+      {
+        id: 1,
+        goalId: 1,
+        transactionDate: midMonth(2),
+        description: "Oil change",
+        amount: "-80",
+        isRecurring: false,
+        recurrenceMonths: null,
+      },
+    ]);
+    fireEvent.click(within(oil()).getByRole("button", { name: "×" }));
+    expect(mutationCalls("savings.plannedTransactions.delete")).toEqual([
+      { id: 1 },
     ]);
   });
 

@@ -26,25 +26,20 @@
  * 86, 1(h), 151(d)(5)(C), 1411 and Form 8960; IRC 3101(b)(2), 3102(f) and
  * the Form 8959 instructions (i8959); the IRS NIIT Q&A.
  *
- * Not written here, on purpose:
- * - MFS cases B6, B7, B12, L8, L14, P5, P10, E12, N1, A3, X5: closed under decision B2 (MFS
- *   stays disclosed as unsupported), v0.11 Tax "Filing statuses: no QSS;
- *   MFS unrepresentable".
- * - P26 and P27 (the Tax Table figure): closed, Ledgr uses the exact
- *   schedule and discloses it (spec BR-5); P26b below pins the schedule
- *   figure. v0.12 UI "Disclosure list additions".
- * - Self-employment and railroad (RRTA) cases P7, P8, P9, P12, P13, P14:
- *   closed, no such input is planned; v0.12 UI "Disclosure list additions".
- * - S18 (an adjustment larger than income): closed, adjustments to income
- *   can't be entered and none is planned; v0.12 UI "Disclosure list
- *   additions".
- * - P24 (a dependent's deduction, Pub 501 Dependent Example 1) and P25's
- *   dependent half (Example 3): closed, a dependent filer is disclosed,
- *   not built (owner, 2026-11-02 and 2026-11-03); v0.12 UI "Disclosure
- *   list additions". P25's blindness half stays below as `it.todo`.
+ * Not covered, so not written:
+ * - Married filing separately: B6, B7, B12, L8, L14, P5, P10, E12, N1, A3,
+ *   X5, D5.
+ * - The Tax Table's rounded figure: P26, P27 (Ledgr uses the exact schedule;
+ *   P26b below holds it).
+ * - Self-employment and railroad pay: P7, P8, P9, P12, P13, P14.
+ * - An adjustment larger than income: S18.
+ * - The add-on for blindness: D2, D3, P22. A filer claimed as a dependent:
+ *   P24, P25.
+ * - A pension, dividends and interest: G1-60.
+ * - A spouse who died within a day of turning 65: P29, P30.
  */
 import { describe, it } from "vitest";
-import { cents } from "../../fixtures/answer-key";
+import { cents, present } from "../../fixtures/answer-key";
 import { retiredYear } from "../../fixtures/answer-key-household";
 import { readTaxData, taxDataLimitMap } from "../../helpers/tax-data";
 import {
@@ -191,7 +186,6 @@ function yearTax(c: {
     taxRates: {
       traditionalFallbackRate: 0,
       roth: 0,
-      hsa: 0,
       brokerage: 0,
       taxBrackets: withholding(c.year, c.status),
       ltcgBrackets: ltcgBrackets(c.year),
@@ -246,31 +240,44 @@ function seniorDeduction(c: {
   });
 }
 
-/**
- * The return's deductions, composed from the shipped limits the way the
- * engine folds them (there's no one function yet: v0.11 Tax "One
- * `returnDeductions()`"): basic + one add-on per person 65+ (IRC 63(f)) +
- * the senior deduction on this return's MAGI.
- */
-function deductions(c: {
+/** What a return deducts on its year's shipped limits (`returnDeductions`),
+ *  with `seniors` people 65 or older. */
+function deductionParts(c: {
   year: Year;
   status: ReturnFilingStatus;
   seniors: number;
   magi: number;
 }) {
-  const rules = filingRules(c.status);
-  const addOn = limit(
-    c.year,
-    rules.marriedAddOn
-      ? "additional_std_deduction_65_married"
-      : "additional_std_deduction_65_unmarried",
+  const yearLimits = Object.fromEntries(
+    [...limits].flatMap(([key, value]) =>
+      key.startsWith(`${c.year}:`) ? [[key.slice(5), value]] : [],
+    ),
   );
-  return (
-    limit(c.year, `standard_deduction_${rules.survivorRow.toLowerCase()}`) +
-    c.seniors * addOn +
-    seniorDeduction(c)
-  );
+  const parts = returnDeductions({
+    terms: returnDeductionTerms(yearLimits, c.status),
+    over65: c.seniors,
+    magi: c.magi,
+    year: c.year,
+  });
+  return {
+    standard: present(parts.standardDeduction ?? null),
+    senior: parts.seniorDeduction,
+  };
 }
+
+/** The whole deduction: the standard one with its 65+ add-ons (IRC 63(f)),
+ *  and the senior deduction on this return's MAGI. */
+function deductions(c: Parameters<typeof deductionParts>[0]): number {
+  const { standard, senior } = deductionParts(c);
+  return standard + senior;
+}
+
+/** The standard deduction alone, with `seniors` people 65 or older. */
+const standardDeduction = (
+  year: Year,
+  status: ReturnFilingStatus,
+  seniors: number,
+) => deductionParts({ year, status, seniors, magi: 0 }).standard;
 
 /** The Taxes page's bracket input for a status, on the shipped 2026
  *  figures (the shape `buildLiabilityBracketInput` gives
@@ -1501,18 +1508,7 @@ describe("answer key: qualifying surviving spouse", () => {
   it("tax/D4 [TAX-21] 2026 QSS, 65: 33,850", () => {
     // Basic 32,200 (the joint amount) + the married add-on 1,650, one box
     // (as the unmarried add-on: 34,250).
-    const limits2026 = Object.fromEntries(
-      [...limits].flatMap(([k, v]) =>
-        k.startsWith("2026:") ? [[k.slice(5), v]] : [],
-      ),
-    );
-    const { standardDeduction } = returnDeductions({
-      terms: returnDeductionTerms(limits2026, "QSS"),
-      over65: 1,
-      magi: 0,
-      year: 2026,
-    });
-    cents(standardDeduction ?? Number.NaN, 33_850);
+    cents(standardDeduction(2026, "QSS", 1), 33_850);
   });
 
   it("tax/X4 [TAX-16] 2026 QSS, 60, wages 300,000, qualified dividends 30,000: 56,008.00", () => {
@@ -1543,33 +1539,32 @@ describe("answer key: qualifying surviving spouse", () => {
   });
 });
 
-// ── Blocked, with an item that unblocks them ────────────────────────────
+// ── The standard deduction with the 65+ add-on (IRC 63(c), 63(f)) ───────
 
-describe("answer key: tax cases blocked on a feature", () => {
-  // Inputs and figures for each are in the answer key's Tax § Blocked.
-  it.todo(
-    'tax/G1-60: blocked on v0.11 Tax "No income beyond portfolio and SS"',
-  );
+describe("answer key: the standard deduction by age", () => {
+  it("tax/D1 [TAX-21] 2026 Single, 65: 18,150", () => {
+    // 16,100 (RP25 § 4.14(1)) + 2,050, the unmarried add-on (§ 4.14(3)).
+    cents(standardDeduction(2026, "Single", 1), 18_150);
+  });
 
-  // D2, D3, P22 and P25's blindness half the blindness
-  // add-on built with it (v0.11 has no separate blindness item). P24 and
-  // P25's dependent half are closed (header).
-  const RETURN_DEDUCTIONS = 'v0.11 Tax "One returnDeductions()"';
-  it.todo(`tax/D1: blocked on ${RETURN_DEDUCTIONS}`);
-  it.todo(`tax/D2: blocked on ${RETURN_DEDUCTIONS}`);
-  it.todo(`tax/D3: blocked on ${RETURN_DEDUCTIONS}`);
-  it.todo(`tax/D5: blocked on ${RETURN_DEDUCTIONS}`);
-  it.todo(`tax/P21: blocked on ${RETURN_DEDUCTIONS}`);
-  it.todo(`tax/P22: blocked on ${RETURN_DEDUCTIONS}`);
-  it.todo(`tax/P23: blocked on ${RETURN_DEDUCTIONS}`);
-  it.todo(
-    `tax/P25: blindness half (Single, blind: the $2,000 add-on, Pub 501 Dependent Example 3) blocked on ${RETURN_DEDUCTIONS} (its blindness add-on)`,
-  );
-  it.todo(`tax/P28: blocked on ${RETURN_DEDUCTIONS}`);
+  it("tax/P21 [TAX-21] 2025 MFJ, both under 65 (Pub 501 Example 1): 31,500", () => {
+    cents(standardDeduction(2025, "MFJ", 0), 31_500);
+  });
 
-  // A spouse who died: the day-before-birthday rule (i1040 p.110).
-  const FIRST_DEATH =
-    'v0.11 Retirement rules "Add: survivor benefit and first death"';
-  it.todo(`tax/P29: blocked on ${FIRST_DEATH}`);
-  it.todo(`tax/P30: blocked on ${FIRST_DEATH}`);
+  it("tax/P23 [TAX-21] 2025 MFJ, both 65 or older (Pub 501 Example 3): 34,700", () => {
+    // 31,500 + 2 × 1,600, the married add-on (RP24 § 2.15(3)).
+    cents(standardDeduction(2025, "MFJ", 2), 34_700);
+  });
+
+  it("tax/P28 [TAX-21] 2025, one person 65 (i1040 p.35 chart): Single 17,750, head of household 25,625", () => {
+    // 15,750 + 2,000 and 23,625 + 2,000. The chart's married-separate rows,
+    // and its two-box surviving spouse (65 and blind), aren't covered.
+    cents(
+      {
+        single: standardDeduction(2025, "Single", 1),
+        hoh: standardDeduction(2025, "HOH", 1),
+      },
+      { single: 17_750, hoh: 25_625 },
+    );
+  });
 });

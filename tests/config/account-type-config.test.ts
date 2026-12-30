@@ -258,8 +258,8 @@ describe("getParentCategory", () => {
     expect(getParentCategory("hsa")).toBe("Retirement");
   });
 
-  it("brokerage maps to Portfolio", () => {
-    expect(getParentCategory("brokerage")).toBe("Portfolio");
+  it("brokerage has none of its own, so it is asked", () => {
+    expect(getParentCategory("brokerage")).toBeNull();
   });
 });
 
@@ -465,7 +465,7 @@ describe("display labels", () => {
 });
 
 describe("early-access behavior fields reproduce the identity branches", () => {
-  // Before the fields: IRA → 59½/Roth IRA rules and QCD, a Rule-of-55
+  // Before the fields: IRA → 59½/Roth IRA rules, a Rule-of-55
   // category → employer-plan rules, HSA → 20% non-medical penalty before 65.
   it.each(getAllCategories())("%s", (cat) => {
     const cfg = ACCOUNT_TYPE_CONFIG[cat];
@@ -478,7 +478,6 @@ describe("early-access behavior fields reproduce the identity branches", () => {
             ? "hsa_non_medical"
             : "none";
     expect(cfg.earlyAccessRule).toBe(expected);
-    expect(cfg.qcdEligible).toBe(cat === "ira");
     expect(cfg.nonMedicalPenaltyRate).toBe(cat === "hsa" ? 0.2 : null);
   });
 });

@@ -25,7 +25,9 @@ export function RothIraLine({ wageAgi }: { wageAgi: number }) {
     <div className="flex justify-between">
       {/* The detail is on Taxes this year → Roth IRA. */}
       <FocusLink focus={{ topic: "rothIra" }} className="hover:underline">
-        {available && view ? "Roth IRA MAGI (est.)" : "AGI from wages (est.)"}
+        {available && view
+          ? "Income for the Roth IRA limit (MAGI, est.)"
+          : "AGI from wages (est.)"}
       </FocusLink>
       <span>
         {j && (

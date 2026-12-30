@@ -10,6 +10,10 @@ import "../routers/setup-mocks";
 import "../baseline/mocks";
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
+import {
+  MATCH_TRUE_UP_NOT_COVERED,
+  STATE_TAX_NOT_COVERED,
+} from "@/lib/config/plan-exclusions";
 import { seededPage } from "../baseline/screen-mount";
 import { BASELINE_NOW } from "../baseline/router-suite";
 import { mutationCalls } from "./trpc-mock";
@@ -34,6 +38,8 @@ describe("Paycheck page", () => {
     expect(screen.getAllByText("Jordan").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Riley").length).toBeGreaterThan(0);
     expect(screen.getByText("$5,226.72")).toBeTruthy();
+    expect(screen.getByText(STATE_TAX_NOT_COVERED)).toBeTruthy();
+    expect(screen.getByText(MATCH_TRUE_UP_NOT_COVERED)).toBeTruthy();
   });
 
   it("saves a W-4 filing status once unlocked", async () => {

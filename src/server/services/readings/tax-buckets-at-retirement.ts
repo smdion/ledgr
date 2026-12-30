@@ -19,7 +19,7 @@ export async function taxBucketsAtRetirementReading(
     ...atRetirementView(now, run),
     notConfigured: ("notConfigured" in run && run.notConfigured) || null,
     hasSnapshot: now.hasSnapshot,
-    people: now.people,
+    people: run.result ? run.perPersonSettings : [],
     notes: [...now.unknownTypeNotes, ...now.ownerNotes, ...now.basisNotes],
   });
 }

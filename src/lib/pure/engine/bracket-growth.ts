@@ -1,7 +1,7 @@
 /**
  * Grows inflation-indexed federal tax thresholds (brackets, standard deduction, LTCG, IRMAA) by
  * `inflationRate`, not `limitGrowthRate`. NIIT and SS provisional-income thresholds are fixed
- * nominal by law (IRC §1411(b), §86) and stay flat; the ACA cliff grows in `checkAca`.
+ * nominal by law (IRC §1411(b), §86) and stay flat.
  */
 import type { WithholdingBracket } from "./tax-estimation";
 import type { DecumulationDefaults } from "./types/decumulation";
@@ -137,13 +137,11 @@ export function taxTableYears(taxRates: {
   taxBracketsYear?: number;
   ltcgBracketsYear?: number;
   irmaaBracketsYear?: number;
-  fplYear?: number;
 }): {
   standardDeduction: number | undefined;
   brackets: number | undefined;
   ltcg: number | undefined;
   irmaa: number | undefined;
-  fpl: number | undefined;
 } {
   const y = taxRates.taxDataYear;
   const own = (year: number | undefined) =>
@@ -153,6 +151,5 @@ export function taxTableYears(taxRates: {
     brackets: own(taxRates.taxBracketsYear),
     ltcg: own(taxRates.ltcgBracketsYear),
     irmaa: own(taxRates.irmaaBracketsYear),
-    fpl: own(taxRates.fplYear),
   };
 }

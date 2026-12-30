@@ -103,6 +103,8 @@ export type AccountRow = {
   checks?: PerfCheck[];
   /** The days its gain and balances are from, where that explains its difference. */
   gainsBehind?: GainsBehind | null;
+  /** The current year's first balance, for an account added during it (`firstBalanceOf`). */
+  firstBalance?: { balance: number; on: string } | null;
   /** The household's note, still-estimated figures, accepted gaps. */
   note?: string | null;
   estimatedFields?: PerfField[];
@@ -152,7 +154,8 @@ export type YearRowProps = {
     type: "annual" | "account" | "master" | "basis",
     id: number,
     field: string,
-    currentValue: number,
+    /** Null opens a blank box: nothing is entered yet. */
+    currentValue: number | null,
   ) => void;
   onEditValueChange: (v: string) => void;
   onSaveEdit: () => void;
@@ -179,6 +182,8 @@ export type UpdateFormRow = {
   /** Last year's ending for this account (part), when this year doesn't
    *  start there — from the row's `chain` check. */
   previousEnding: number | null;
+  /** The account row's own. */
+  firstBalance: AccountRow["firstBalance"];
   /** Employee-only portion of contributions (totalContributions - employerContributions). */
   employeeContrib: string;
   employerContributions: string;

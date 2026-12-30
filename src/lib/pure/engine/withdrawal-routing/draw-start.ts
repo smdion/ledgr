@@ -102,5 +102,6 @@ export function drawStart(
       }),
     discretionaryWithdrawalOrder: bracketInfo.discretionaryWithdrawalOrder,
     taxMultiplier: bracketInfo.taxMultiplier,
+    hsaTaxed: bracketInfo.hsaTaxed,
   };
 }

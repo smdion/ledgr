@@ -4,8 +4,10 @@ import "./setup-mocks";
 import { describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
+import type { Permission } from "@/lib/config/permissions";
 import {
   createTestCallerFor,
+  createViewerSessionWithPermissions,
   seedPerformanceAccount,
   seedSnapshot,
 } from "./setup";
@@ -23,6 +25,52 @@ const row = {
   accountType: "401k" as const,
 };
 
+describe("portfolioSnapshots.create with a new account", () => {
+  const withNew = {
+    snapshotDate: "2025-07-01",
+    accounts: [{ ...row, ownerPersonId: null, newAccount: true }],
+  };
+
+  it("needs the permission that adding an account needs", async () => {
+    const as = (permissions: Permission[]) => () =>
+      createTestCaller(createViewerSessionWithPermissions(permissions));
+    await withCaller(as(["portfolio"]), async ({ caller, db }) => {
+      const { create } = caller.netWorth.portfolioSnapshots;
+      await expect(create(withNew)).rejects.toThrow(
+        /performance permission required/,
+      );
+      // So does saying where an account's year starts.
+      const [added] = withNew.accounts;
+      const answered = { ...added!, newAccount: false, openedThatYear: false };
+      await expect(
+        create({ ...withNew, accounts: [answered] }),
+      ).rejects.toThrow(/performance permission required/);
+      expect(db.select().from(schema.performanceAccounts).all()).toEqual([]);
+    });
+    await withCaller(
+      as(["portfolio", "performance"]),
+      async ({ caller, db }) => {
+        await caller.netWorth.portfolioSnapshots.create(withNew);
+        expect(
+          db.select().from(schema.performanceAccounts).all(),
+        ).toMatchObject([
+          { accountLabel: "Joint 401k (Fidelity)", ownershipType: "joint" },
+        ]);
+      },
+    );
+  });
+
+  it("refuses one that names a closed account, and stores nothing", async () => {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
+      seedPerformanceAccount(db, { isActive: false });
+      await expect(
+        caller.netWorth.portfolioSnapshots.create(withNew),
+      ).rejects.toThrow(/is closed\. Reopen it/);
+      expect(db.select().from(schema.portfolioSnapshots).all()).toEqual([]);
+    });
+  });
+});
+
 describe("portfolioSnapshots.createAccount", () => {
   it("refuses an older snapshot", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
@@ -37,21 +85,45 @@ describe("portfolioSnapshots.createAccount", () => {
     });
   });
 
-  it("an unlinked row sent with no parent category takes its type's", async () => {
+  it("an unlinked brokerage row needs a category, and the next snapshot keeps it", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       const snap = seedSnapshot(db, "2025-06-01", []);
-      const brokerage = await caller.netWorth.portfolioSnapshots.createAccount({
+      const brokerage = {
         ...row,
-        taxType: "afterTax",
-        accountType: "brokerage",
-        snapshotId: snap,
-      });
-      expect(brokerage.parentCategory).toBe("Portfolio");
+        taxType: "afterTax" as const,
+        accountType: "brokerage" as const,
+      };
+      const add = (parentCategory?: "Retirement") =>
+        caller.netWorth.portfolioSnapshots.createAccount({
+          ...brokerage,
+          snapshotId: snap,
+          parentCategory,
+        });
+      await expect(add()).rejects.toThrow(/Choose a Category/);
+      expect((await add("Retirement")).parentCategory).toBe("Retirement");
       const ira = await caller.netWorth.portfolioSnapshots.createAccount({
         ...row,
         snapshotId: snap,
       });
       expect(ira.parentCategory).toBe("Retirement");
+
+      // The New snapshot form sends no category: a row already held keeps its
+      // own, and a new one is refused.
+      const save = (snapshotDate: string, institution: string) =>
+        caller.netWorth.portfolioSnapshots.create({
+          snapshotDate,
+          accounts: [{ ...brokerage, institution, ownerPersonId: null }],
+        });
+      await expect(save("2025-07-01", "Elsewhere")).rejects.toThrow(
+        /Choose a Category/,
+      );
+      const saved = await save("2025-07-01", "Fidelity");
+      const [stored] = db
+        .select()
+        .from(schema.portfolioAccounts)
+        .where(eq(schema.portfolioAccounts.snapshotId, saved.id))
+        .all();
+      expect(stored!.parentCategory).toBe("Retirement");
     });
   });
 

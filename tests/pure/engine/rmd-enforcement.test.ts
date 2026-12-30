@@ -25,19 +25,17 @@ function baseInput(
     totalTraditionalWithdrawal: 0,
     totalWithdrawal: 0,
     accountBalance: makeAccountBalances({ preTax: 500000, afterTax: 0 }),
-    qcdCredit: 0,
     nonRetirement: noPortfolioMoney(),
     ...overrides,
   };
 }
 
 describe("enforceRmd", () => {
-  it("draws only the RMD the year's QCDs leave, and reports the full RMD", () => {
-    // 100,000 at 75: 100,000 / 24.6 = 4,065.04 (Table III); a 3,000 QCD
-    // meets that much of it, so 1,065.04 is drawn.
-    const result = enforceRmd(baseInput({ qcdCredit: 3000 }));
+  it("draws the whole RMD as Traditional money and reports it", () => {
+    // 100,000 at 75: 100,000 / 24.6 = 4,065.04 (Table III).
+    const result = enforceRmd(baseInput({}));
     expect(result.rmdAmount).toBeCloseTo(4065.04, 2);
-    expect(result.totalTraditionalWithdrawal).toBeCloseTo(1065.04, 2);
+    expect(result.totalTraditionalWithdrawal).toBeCloseTo(4065.04, 2);
   });
 
   it("rmdShortfallAmount is 0 when the RMD is fully forced through", () => {
@@ -161,7 +159,7 @@ describe("enforceRmd", () => {
     expect(result.rmdAmount).toBe(30000); // requirement itself unaffected
     expect(result.totalTraditionalWithdrawal).toBe(20000); // capped to Retirement-only capacity
     expect(result.rmdShortfallAmount).toBe(10000); // 30000 - 20000
-    expect(noteTexts(result.warnings)[0]).toContain("RMD SHORTFALL");
+    expect(noteTexts(result.warnings)[0]).toContain("(RMD) shortfall");
   });
 
   it("the RMD REQUIREMENT itself stays computed off the full blended balance, not scoped by nonRetirement", () => {

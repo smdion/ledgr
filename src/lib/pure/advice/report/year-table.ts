@@ -21,18 +21,17 @@ export function taxYearFlags(
     | "rmdOverrodeRouting"
     | "rmdShortfallAmount"
     | "irmaaCost"
-    | "acaStatus"
     | "rothConversionAmount"
     | "rothConversionIrmaaCapped"
   >,
 ): string[] {
   const flags: string[] = [];
-  if (y.rmdOverrodeRouting) flags.push("RMD");
-  if (y.rmdShortfallAmount > 0) flags.push("RMD shortfall");
-  if (y.irmaaCost > 0) flags.push("IRMAA");
-  if (y.acaStatus === "lost") flags.push("ACA lost");
+  if (y.rmdOverrodeRouting) flags.push("Required withdrawal");
+  if (y.rmdShortfallAmount > 0) flags.push("Required withdrawal shortfall");
+  if (y.irmaaCost > 0) flags.push("Medicare surcharge");
   if (y.rothConversionAmount > 0) flags.push("Roth conversion");
-  if (y.rothConversionIrmaaCapped) flags.push("Roth capped (IRMAA)");
+  if (y.rothConversionIrmaaCapped)
+    flags.push("Roth capped (Medicare surcharge)");
   return flags;
 }
 

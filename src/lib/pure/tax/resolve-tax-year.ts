@@ -12,6 +12,7 @@ import {
   yearTableLimitKeys,
 } from "@/lib/pure/tax/distribution-tax-rates";
 import type { IrsLimitYears } from "@/lib/pure/tax/stored-tax-year";
+import { IRMAA_TABLES_LABEL } from "@/lib/config/settings-sections";
 import {
   ACCOUNT_LIMIT_KEYS,
   HELD_LIMIT_KEYS,
@@ -32,7 +33,6 @@ export function resolveTaxYear(
   allTaxBrackets: TaxParamsRowSets["withholdingBrackets"],
   allLtcgBrackets: TaxParamsRowSets["ltcgBrackets"],
   allIrmaaBrackets: TaxParamsRowSets["irmaaBrackets"],
-  allFplByHousehold: TaxParamsRowSets["fpl"],
   asOfYear: number,
 ) {
   const rows: TaxParamsRowSets = {
@@ -41,7 +41,6 @@ export function resolveTaxYear(
     withholdingBrackets: allTaxBrackets,
     ltcgBrackets: allLtcgBrackets,
     irmaaBrackets: allIrmaaBrackets,
-    fpl: allFplByHousehold,
   };
   // The active profile's pinned year (`tax_params_year`, null: the newest
   // enacted), even for a historical snapshot. An unseeded pin year takes
@@ -55,20 +54,13 @@ export function resolveTaxYear(
   const sectionNames: Record<TaxSection, string> = {
     withholding: "withholding tables (Tax Brackets)",
     ltcg: "capital-gains brackets (LTCG Brackets)",
-    irmaa: "Medicare brackets (IRMAA Tables)",
-    fpl: "poverty levels (ACA/FPL)",
+    irmaa: IRMAA_TABLES_LABEL,
   };
   const missingSections = resolvedTax.missing;
   const { sectionYears } = resolvedTax;
   const ltcgBracketData = resolvedTax.ltcgByStatus;
   const irmaaBracketData = resolvedTax.irmaaByStatus;
-  const fplByHouseholdData = resolvedTax.fplByHousehold;
-  if (
-    !everyTableYear(sectionYears) ||
-    !ltcgBracketData ||
-    !irmaaBracketData ||
-    !fplByHouseholdData
-  )
+  if (!everyTableYear(sectionYears) || !ltcgBracketData || !irmaaBracketData)
     throw new Error(
       `Tax data is missing: no complete year of ${
         missingSections.map((s) => sectionNames[s]).join(", ") || "a tax table"
@@ -109,14 +101,13 @@ export function resolveTaxYear(
     ],
     ltcgBracketData,
     irmaaBracketData,
-    fplByHouseholdData,
     bracketData,
     rateNotes,
   };
 }
 
 /** A year's limits and each table from its own newest complete year (a new
- *  year's limits can land before its withholding/IRMAA/FPL tables): the
+ *  year's limits can land before its withholding/LTCG/IRMAA tables): the
  *  engine grows each from that year. */
 function resolveYear(rows: TaxParamsRowSets, year: number | undefined) {
   return resolveTaxParams(rows, year, { onMissing: "nearest" });
@@ -131,11 +122,12 @@ function everyTableYear(
 
 /** The filing status's withholding table, read as the paycheck reads it (a
  *  negative rate reads as 0% with a note, the stored table kept); null when
- *  the year has none. */
+ *  the year has none. No status set: an empty table, and no projection runs. */
 function statusWithholding(
   resolved: ReturnType<typeof resolveYear>,
   filingStatus: ReturnType<typeof retirementFilingStatus>,
 ) {
+  if (filingStatus === null) return { bracketData: [], rateNotes: [] };
   const withholding =
     resolved.withholdingBrackets?.[filingRules(filingStatus).survivorRow]
       ?.false;
@@ -172,14 +164,12 @@ function earlierTaxYears(
     if (resolved.resolvedYear >= newestYear || resolved.resolvedYear === taken)
       continue;
     const withholding = statusWithholding(resolved, filingStatus);
-    const { ltcgByStatus, irmaaByStatus, fplByHousehold, sectionYears } =
-      resolved;
+    const { ltcgByStatus, irmaaByStatus, sectionYears } = resolved;
     if (
       !withholding ||
       !everyTableYear(sectionYears) ||
       !ltcgByStatus ||
-      !irmaaByStatus ||
-      !fplByHousehold
+      !irmaaByStatus
     )
       continue;
     years.push({
@@ -187,7 +177,6 @@ function earlierTaxYears(
       bracketData: withholding.bracketData,
       ltcgBracketData: ltcgByStatus,
       irmaaBracketData: irmaaByStatus,
-      fplByHousehold,
       latestTaxYear: resolved.resolvedYear,
       sectionYears,
     });

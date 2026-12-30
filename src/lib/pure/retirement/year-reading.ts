@@ -53,7 +53,6 @@ export type YearReading = PlanYear & {
     socialSecurityStarts: boolean;
     rmd: number;
     rmdStarts: boolean;
-    qcd: number;
     /** Required withdrawal that couldn't be taken (excise tax exposure). */
     rmdShortfall: number;
     /** A material unmet need, with the part Portfolio money could cover (≤ the whole; null when
@@ -205,7 +204,6 @@ export function yearReadingsOf(plan: {
               socialSecurityStarts: year === ssStartYear,
               rmd: shown(yearRow.rmdAmount),
               rmdStarts: year === rmdStartYear,
-              qcd: shown(yearRow.qcdAmount),
               rmdShortfall: shown(yearRow.rmdShortfallAmount),
               unmetNeed:
                 yearRow.unmetNeedMaterial && yearRow.unmetNeed !== undefined

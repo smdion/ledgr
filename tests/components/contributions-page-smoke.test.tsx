@@ -9,6 +9,10 @@ import "../routers/setup-mocks";
 import "../baseline/mocks";
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
+import {
+  MATCH_TRUE_UP_NOT_COVERED,
+  ROTH_CATCHUP_NOT_COVERED,
+} from "@/lib/config/plan-exclusions";
 import { seededPage } from "../baseline/screen-mount";
 import { mutationCalls } from "./trpc-mock";
 
@@ -46,6 +50,8 @@ describe("Contributions page", () => {
       "Profile Comparison",
     ]);
     expect(card("Employer Match")).toContain("$10,100.00");
+    expect(card("Employer Match")).toContain(MATCH_TRUE_UP_NOT_COVERED);
+    expect(screen.getByText(ROTH_CATCHUP_NOT_COVERED)).toBeTruthy();
     expect(card(/^Joint/)).toContain("Joint Brokerage");
     expect(card("Profile Comparison")).toContain("$40,000.00");
   });

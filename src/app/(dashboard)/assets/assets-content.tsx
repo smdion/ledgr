@@ -14,9 +14,11 @@ import { trpc } from "@/lib/trpc";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 import { Card, Metric } from "@/components/ui/card";
 import { AssetFigureEdit } from "./asset-figure-edit";
-import { formatCurrency } from "@/lib/utils/format";
+import { currencyOrDash, formatCurrency } from "@/lib/utils/format";
+import { enteredCash } from "@/lib/pure/net-worth/net-worth";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
+import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
 import { HelpTip } from "@/components/ui/help-tip";
 import { SyncBadge } from "@/components/net-worth/sync-badge";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
@@ -102,7 +104,7 @@ export function AssetsContent() {
         <PageHeader title="Assets" />
         <EmptyState
           message="No asset data available yet."
-          hint="Add year-end snapshots to start tracking assets."
+          link={EMPTY_PAGE_LINKS.snapshot}
         />
       </div>
     );
@@ -121,7 +123,7 @@ export function AssetsContent() {
         <Card
           title={
             <>
-              Non-Portfolio Assets{" "}
+              Non-Investment Assets{" "}
               <HelpTip text="Cash, home value and other assets, before the mortgage. Investment accounts are on Net Worth." />
             </>
           }
@@ -139,11 +141,13 @@ export function AssetsContent() {
           }
         >
           <Metric
-            value={formatCurrency(current.cash)}
+            value={currencyOrDash(enteredCash(current))}
             label={
               current.cashSource !== "manual"
                 ? `Synced from ${apiLabel.toUpperCase()}`
-                : "Manual entry"
+                : current.cashEntered
+                  ? "Manual entry"
+                  : "Not entered"
             }
           />
         </Card>
@@ -167,7 +171,7 @@ export function AssetsContent() {
             title={
               <>
                 Other Assets{" "}
-                <HelpTip text="Non-portfolio assets like vehicles, jewelry" />
+                <HelpTip text="Non-investment assets like vehicles, jewelry" />
               </>
             }
           >
@@ -184,7 +188,7 @@ export function AssetsContent() {
         title={
           <>
             Asset Breakdown{" "}
-            <HelpTip text="All non-portfolio assets for the current year. Click any value with a pencil icon to edit it." />
+            <HelpTip text="All non-investment assets for the current year. Click any value with a pencil icon to edit it." />
           </>
         }
         className="mb-6"
@@ -205,7 +209,7 @@ export function AssetsContent() {
               {current.cashSource === "manual" ? (
                 <AssetFigureEdit
                   canEdit={canEdit}
-                  value={current.cash}
+                  value={enteredCash(current)}
                   onSave={(cash) =>
                     updateMutation.mutate({
                       year: currentYear,
@@ -402,7 +406,7 @@ export function AssetsContent() {
 
           {/* Grand total */}
           <div className="border-strong flex items-center justify-between border-t-2 py-2 font-semibold">
-            <span>Non-Portfolio Assets (before mortgage)</span>
+            <span>Non-Investment Assets (before mortgage)</span>
             <span>{formatCurrency(current.totalAssets)}</span>
           </div>
         </div>

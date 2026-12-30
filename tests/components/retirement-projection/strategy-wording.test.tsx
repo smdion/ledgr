@@ -100,7 +100,7 @@ describe("a stored strategy key is worded as the strategy it runs as", () => {
         anchors={false}
       />,
     );
-    expect(tips()).toContain("ACTIVE withdrawal strategy (Fixed)");
+    expect(tips()).toContain("Your withdrawal strategy (Fixed)");
   });
 
   it.each([

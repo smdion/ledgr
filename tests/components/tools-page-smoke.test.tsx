@@ -98,17 +98,7 @@ const mockRelocData = {
     current: { budgetProfiles: pickerProfiles, contributions },
     relocation: { budgetProfiles: pickerProfiles, contributions },
   },
-  result: {
-    current: { fiTarget: 1000000, leftOverRate: 0.25 },
-    relocation: { fiTarget: 1150000, leftOverRate: 0.23 },
-    monthlyExpenseDelta: 500,
-    percentExpenseIncrease: 12,
-    additionalNestEggNeeded: 150000,
-    leftOverRateDrop: 0.02,
-    warnings: [],
-    reasons: [],
-    steadyStateMonthlyFromPurchases: 0,
-  },
+  notes: [],
 };
 
 // useBudgetProfilesList reads the active Plan's pins from scenario context.
@@ -138,8 +128,8 @@ describe("ToolsPage smoke", () => {
     setQuery("projection.relocationScenarios.list", []);
     setQuery("retirement.retirementProfiles.list", []);
     setQuery("projection.computeRelocationFiProjection", {
-      currentBalanceAtRetirement: 1500000,
-      relocationBalanceAtRetirement: 1200000,
+      currentFiTarget: 1000000,
+      fiTargetAdded: 150000,
       relocationFiTarget: 1150000,
       isViableNow: false,
       earliestRelocateAge: 50,
@@ -150,10 +140,6 @@ describe("ToolsPage smoke", () => {
       move: { year: 2036, source: "earliest" },
       currentFiYear: null,
       relocationFiYear: null,
-      purchaseHit: 0,
-      purchaseMonthlyCost: 0,
-      annualInflation: 0.035,
-      planStart: { year: 2026, yearShareLeft: 1 },
     });
     setQuery("projection.computeRelocationAnalysis", mockRelocData);
     // No write settles: the test reads that the save was sent.
@@ -179,6 +165,9 @@ describe("ToolsPage smoke", () => {
     expect(screen.getByText("Current Budget")).toBeInTheDocument();
     expect(screen.getByText("Relocation Budget")).toBeInTheDocument();
 
+    // The move's effect on the FI target
+    expect(screen.getByText("FI Target")).toBeInTheDocument();
+
     // Year-adjustments panel header
     expect(
       screen.getByText("Year-by-Year Expense Adjustments"),
@@ -186,7 +175,7 @@ describe("ToolsPage smoke", () => {
 
     // Portfolio projection comparison table header
     expect(
-      screen.getByText("Portfolio Projection Comparison"),
+      screen.getByText("Investment Projection Comparison"),
     ).toBeInTheDocument();
   });
 
@@ -216,7 +205,6 @@ describe("ToolsPage smoke", () => {
 
   it("with a budget profile and no analysis, it names retirement settings too", async () => {
     setQuery("projection.computeRelocationAnalysis", {
-      result: null,
       scenarios: null,
     });
     const { ToolsContent } =
@@ -475,6 +463,53 @@ describe("ToolsPage smoke", () => {
       "projection.computeRelocationFiProjection",
     ] as const)
       expect(new Set(queryCalls(path))).toEqual(new Set([skipToken]));
+  });
+
+  it("a scenario it doesn't cover shows one message in place of the result, and stays editable", async () => {
+    setQuery("projection.computeRelocationFiProjection", {
+      refused: { kind: "purchase-loan-no-term", name: "Boat", year: 2030 },
+    });
+    setQuery("projection.relocationScenarios.list", [
+      {
+        id: 5,
+        name: "Coast",
+        params: {
+          currentProfileId: 1,
+          currentBudgetColumn: 0,
+          currentExpenseOverride: null,
+          relocationProfileId: 1,
+          relocationBudgetColumn: 0,
+          relocationExpenseOverride: null,
+          yearAdjustments: [],
+          largePurchases: [
+            {
+              name: "Boat",
+              purchasePrice: 30000,
+              downPaymentPercent: 0.2,
+              purchaseYear: 2030,
+            },
+          ],
+          currentContributionProfileId: null,
+          relocationContributionProfileId: null,
+          moveYear: null,
+        },
+      },
+    ]);
+    const { ToolsContent } =
+      await import("@/app/(dashboard)/tools/tools-content");
+    renderWithApp(<ToolsContent />, { role: "admin" });
+    fireEvent.change(screen.getByLabelText("Saved scenario"), {
+      target: { value: "5" },
+    });
+    expect(
+      screen.getByText(/^Loan Term: Large purchase "Boat"/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Boat")).toBeInTheDocument();
+    expect(screen.queryByText("FI Target")).toBeNull();
+    expect(screen.queryByText("FI Year")).toBeNull();
+    expect(screen.queryByText("Investment Projection Comparison")).toBeNull();
+    expect(screen.getByLabelText("Planned Move Year")).toBeInTheDocument();
+    expect(screen.getByText("+ Add Purchase")).toBeInTheDocument();
   });
 
   it("invokes the save-scenario mutation path", async () => {

@@ -1,5 +1,5 @@
 /**
- * RMD-Based Spending (Morningstar Method 2), per owner: from their RMD age, their balance ÷ the
+ * Required Withdrawal Spending (Morningstar Method 2), per owner: from their RMD age, their balance ÷ the
  * IRS factor times a multiplier; before it, their share of the budget, fixed real. SWR 5.4%
  * (40/60 portfolio, 90% success, 30 years).
  */

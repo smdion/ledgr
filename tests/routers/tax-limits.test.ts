@@ -1,6 +1,6 @@
 /**
  * Tax limits router tests — CRUD for contributionLimits, taxBrackets,
- * ltcgBrackets, irmaaBrackets, and fplByHousehold.
+ * ltcgBrackets and irmaaBrackets.
  *
  * Each test uses its own createTestCaller() to get a fresh isolated DB,
  * avoiding conflicts with pre-seeded migration data.
@@ -494,83 +494,6 @@ describe("settings.irmaaBrackets", () => {
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// FPL BY HOUSEHOLD
-// ─────────────────────────────────────────────────────────────────────────────
-
-const SAMPLE_FPL = {
-  "1": 15650,
-  "2": 21150,
-  "3": 26650,
-  "4": 32150,
-  "5": 37650,
-  "6": 43150,
-  "7": 48650,
-  "8": 54150,
-};
-
-describe("settings.fplByHousehold", () => {
-  it("list returns the seeded reference rows", async () => {
-    await withCaller(createTestCaller, async ({ caller }) => {
-      const rows = await caller.settings.fplByHousehold.list();
-      // The test DB carries tax-data/us-federal/ (every shipped year).
-      expect(rows.some((r) => r.taxYear === 2026)).toBe(true);
-    });
-  });
-
-  it("create inserts an FPL row", async () => {
-    await withCaller(createTestCaller, async ({ caller }) => {
-      const result = await caller.settings.fplByHousehold.create({
-        taxYear: 2099,
-        amounts: SAMPLE_FPL,
-      });
-      expect(result).toBeDefined();
-      expect(result!.taxYear).toBe(2099);
-      expect((result!.amounts as Record<string, number>)["4"]).toBe(32150);
-    });
-  });
-
-  it("update changes FPL amounts", async () => {
-    await withCaller(createTestCaller, async ({ caller }) => {
-      const created = await caller.settings.fplByHousehold.create({
-        taxYear: 2098,
-        amounts: SAMPLE_FPL,
-      });
-      const updated = await caller.settings.fplByHousehold.update({
-        id: created!.id,
-        taxYear: 2098,
-        amounts: { ...SAMPLE_FPL, "1": 16000 },
-      });
-      expect((updated!.amounts as Record<string, number>)["1"]).toBe(16000);
-    });
-  });
-
-  it("delete removes the row", async () => {
-    await withCaller(createTestCaller, async ({ caller }) => {
-      const created = await caller.settings.fplByHousehold.create({
-        taxYear: 2097,
-        amounts: SAMPLE_FPL,
-      });
-      await caller.settings.fplByHousehold.delete({ id: created!.id });
-      const rows = await caller.settings.fplByHousehold.list();
-      const found = rows.find((r: { id: number }) => r.id === created!.id);
-      expect(found).toBeUndefined();
-    });
-  });
-
-  it("rejects a partial amounts map (missing household sizes)", async () => {
-    await withCaller(createTestCaller, async ({ caller }) => {
-      await expect(
-        caller.settings.fplByHousehold.create({
-          taxYear: 2099,
-          // @ts-expect-error — testing invalid input (missing sizes 5-8)
-          amounts: { "1": 15650, "2": 21150, "3": 26650, "4": 32150 },
-        }),
-      ).rejects.toThrow();
-    });
-  });
-});
-
 // Where a figure came from: an edit makes it the household's only when the
 // value changes; a shipped figure is reset, never deleted.
 describe("settings.contributionLimits — provenance", () => {
@@ -722,7 +645,6 @@ describe("settings.taxData", () => {
         tax_brackets: newest,
         ltcg_brackets: newest,
         irmaa_brackets: newest,
-        fpl_by_household: newest,
       });
       const ira = (await caller.settings.contributionLimits.list()).find(
         (r) => r.taxYear === 2031 && r.limitType === "ira_limit",

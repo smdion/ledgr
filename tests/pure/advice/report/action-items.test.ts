@@ -68,7 +68,6 @@ function decumYear(
     age: 65,
     phase: "decumulation",
     rmdShortfallAmount: 0,
-    acaStatus: "kept",
     ...overrides,
   } as unknown as EngineDecumulationYear;
 }
@@ -115,17 +114,8 @@ describe("buildActionItems", () => {
       decumYear({ rmdShortfallAmount: 5000 }),
     ]);
     expect(
-      result.items.some((i) => /Required Minimum Distribution/i.test(i.title)),
+      result.items.some((i) => /required withdrawals/i.test(i.title)),
     ).toBe(true);
-  });
-
-  it("recommends reviewing ACA income timing when the subsidy is lost in any year", () => {
-    const result = buildActionItems(projectionResult(), mcResult(), [
-      decumYear({ acaStatus: "lost" }),
-    ]);
-    expect(result.items.some((i) => /ACA subsidy cliff/i.test(i.title))).toBe(
-      true,
-    );
   });
 
   it("passes engine warnings through verbatim as disclosures, not parsed into recommendations", () => {

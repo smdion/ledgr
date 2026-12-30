@@ -53,8 +53,8 @@ function StrategyGuidePanel({
     >
       <p className="text-secondary mb-6 text-sm">
         Each strategy makes a different tradeoff between income stability,
-        portfolio preservation, and spending flexibility. There is no single
-        best choice — it depends on your priorities.
+        making your investments last, and spending flexibility. There is no
+        single best choice — it depends on your priorities.
       </p>
 
       <div className="space-y-6">

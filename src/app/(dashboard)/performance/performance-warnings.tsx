@@ -40,7 +40,7 @@ export function PerformanceWarnings({
             rows.filter((r) => r.year === latest),
             (r) => r.endingBalance,
           ),
-          costBasis: Number(m.costBasis ?? 0),
+          costBasis: m.costBasis,
         };
       }),
   );

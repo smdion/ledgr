@@ -249,6 +249,25 @@ describe("plan_settings meets the reading contract", () => {
     expect(envelope.notes).toHaveLength(2);
   });
 
+  it("says whose Social Security isn't entered, once, though the run and the Projection both say it", () => {
+    const missing = {
+      ...baseline,
+      perPersonSettings: [
+        { ...people[0], socialSecurityPia: "0.00" },
+        { ...people[1], socialSecurityPia: null },
+      ],
+    } as unknown as PlanSettingsBaseline;
+    const mark = planSettingsReadingOf(missing, peek).socialSecurityMark;
+    expect(mark).toMatch(/^Social Security not entered for Sam,/);
+    const twice = {
+      ...missing,
+      notes: [mark],
+      warnings: [mark],
+    } as unknown as PlanSettingsBaseline;
+    expect(planSettingsReadingOf(twice, peek).notes).toEqual([mark]);
+    expect(planSettingsReadingOf(baseline, peek).socialSecurityMark).toBeNull();
+  });
+
   it("under a raise strategy, carries the budget's buying power in the plan's last year", async () => {
     const k = byKey(await envelopeFor(planSettingsReadingOf(toEnd, ran)));
     // 25 years from 2031 to 2056 at a 2% raise under 3% inflation: (1.02 / 1.03)^25 = 0.78356.

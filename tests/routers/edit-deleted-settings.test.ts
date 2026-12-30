@@ -50,7 +50,7 @@ const EDITS: Record<
       ],
     }),
   "a carried figure": (c) =>
-    c.settings.taxData.confirm({ table: "fpl_by_household", id }),
+    c.settings.taxData.confirm({ table: "irmaa_brackets", id }),
   "a Plan": (c) => c.settings.scenarios.update({ id, name: "Lean" }),
   "a salary change by year": (c, personId) =>
     c.retirement.retirementSalaryOverrides.update({

@@ -9,6 +9,8 @@ Pre-tax money?−$34,980.00
 AGI (wages)$265,020.00
 Filing status?
 [Married filing jointly (the Retirement Profile's)]
+Children's birth years?
+Not entered
 Taxable income$232,820.00
 Federal income tax$41,072.80
 Social Security$15,749.24
@@ -18,8 +20,9 @@ Effective · marginal?15.5% · 24.0%
 Withheld so far (federal + FICA)$8,347.95
 Additional Medicare Tax: your household owes 0.9% on combined Medicare wages above $250,000, but employers only withhold it on one person's wages above $200,000 — about $176 more is due when you file (Form 8959).
 Federal withholding: at today's pay and W-4 settings, your jobs withhold about $29,752 of income tax this year. Before any tax credits, about $41,073 is owed, so you are about $11,321 short. A new Form W-4 raises the withholding on later checks. Add an amount in Step 4(c), or use Step 2 for two jobs or a working spouse.
+State and local income tax is left out: every tax figure is federal.
 Roth IRA
-Roth IRA MAGI (est.)?$265,020.00
+Income for this limit (MAGI, est.)?$265,020.00
 Phase-out $242,000–$252,000 (married filing jointly)above
 Over the limit — use the backdoor Roth.
 Safety margin below the phase-out

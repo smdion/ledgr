@@ -1,5 +1,4 @@
-import type { Db, DbOrTx } from "@/lib/db";
-import { HOUSEHOLD_SIZE_MAX } from "@/lib/config/aca-tables";
+import type { DbOrTx } from "@/lib/db";
 import { returnFilingStatusSchema } from "@/lib/config/filing-status.schema";
 import { eq, and, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
@@ -29,12 +28,15 @@ import {
 import { formatPercent } from "@/lib/utils/percent";
 import { formatList } from "@/lib/utils/format-list";
 import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
-import { listAppSettings } from "@/server/data/settings";
 import {
   adoptFirstRetirementProfile,
   lockFirstRetirementProfile,
 } from "@/server/services/profiles/first-retirement-profile";
-import { syncProfilePerson } from "@/server/services/profiles/retirement-profile-people";
+import {
+  syncProfilePerson,
+  zPlanEndAge,
+  zRetirementAge,
+} from "@/server/services/profiles/retirement-profile-people";
 import { personForSave } from "@/server/services/household/person-for-save";
 import { firstRow } from "@/lib/utils/first-row";
 import { lockedRow } from "@/server/data/lock-row";
@@ -43,7 +45,6 @@ import { withStoredUnknownEntries } from "@/server/services/projection/saved-ove
 import {
   DEFAULT_IRMAA_ON_TOP_OF_BUDGET,
   DEFAULT_ROTH_BRACKET_OVERLAY,
-  newRowAcaHouseholdSize,
   type RetirementSettingsInsert,
 } from "@/server/services/profiles/retirement-settings-row";
 
@@ -67,8 +68,8 @@ export const retirementSettingsInput = z.object({
   profileId: zId.nullable().optional(),
   /** The saver's ages and optional Social Security at full retirement age, read only when this save
    *  makes their per-person row (the usual case is a first save), which refuses without the ages. */
-  retirementAge: z.number().int().min(18).max(100).optional(),
-  endAge: z.number().int().min(30).max(120).optional(),
+  retirementAge: zRetirementAge.optional(),
+  endAge: zPlanEndAge.optional(),
   socialSecurityPia: zNonNegativeDecimal.optional(),
   /** These two are sent only when edited, so a stored value outside its range
    *  can't refuse another field's save. A new row must send them. */
@@ -114,15 +115,12 @@ export const retirementSettingsInput = z.object({
   /** Where reinvested RMD money goes — a Retirement brokerage's performance
    *  account; null = spread across the Retirement brokerages. */
   rmdExcessTargetPerformanceAccountId: zId.nullable().optional(),
-  qcdMaximize: z.boolean().optional(),
   rmdSmoothingEnabled: z.boolean().optional(),
   rmdSmoothingMaxBracketTarget: zDecimal.nullable().optional(),
   enableIrmaaAwareness: z.boolean().optional(),
   /** IRMAA surcharges on top of the budget rather than inside it. */
   irmaaOnTopOfBudget: z.boolean().optional(),
   gapYearStopSaving: z.boolean().optional(),
-  enableAcaAwareness: z.boolean().optional(),
-  householdSize: z.number().int().min(1).max(HOUSEHOLD_SIZE_MAX).optional(),
   filingStatus: returnFilingStatusSchema.nullable().optional(),
 });
 
@@ -197,7 +195,7 @@ function newRowFields(sent: z.output<typeof retirementSettingsInput>) {
 
 /** Unspent RMD money is retirement money: only an active Retirement
  *  brokerage may receive it. */
-async function assertRmdExcessTarget(db: Db, accountId: number) {
+async function assertRmdExcessTarget(db: DbOrTx, accountId: number) {
   const [target] = await db
     .select()
     .from(schema.performanceAccounts)
@@ -228,7 +226,7 @@ async function fillEmptyFiRate(tx: DbOrTx, profileId: number) {
 }
 
 export async function upsertRetirementSettings(
-  ctx: { db: Db; scope: { asOf: Date } },
+  ctx: { db: DbOrTx; scope: { asOf: Date } },
   input: z.output<typeof retirementSettingsInput>,
 ) {
   if (input.rmdExcessTargetPerformanceAccountId != null)
@@ -291,16 +289,6 @@ export async function upsertRetirementSettings(
           ? (existing[0]?.filingStatus ?? null)
           : input.filingStatus,
     };
-    const newRowHouseholdSize =
-      existing.length > 0 || resolvedInput.householdSize !== undefined
-        ? resolvedInput.householdSize
-        : newRowAcaHouseholdSize({
-            rowStatus: resolvedInput.filingStatus,
-            people: await tx
-              .select({ id: schema.people.id })
-              .from(schema.people),
-            appSettings: await listAppSettings(tx),
-          });
     const saved =
       existing.length > 0
         ? await tx
@@ -319,7 +307,6 @@ export async function upsertRetirementSettings(
             .values({
               ...resolvedInput,
               ...newRowFields(input),
-              householdSize: newRowHouseholdSize,
               rothBracketOverlay:
                 resolvedInput.rothBracketOverlay ??
                 DEFAULT_ROTH_BRACKET_OVERLAY,

@@ -1,11 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { performRothConversion } from "@/lib/pure/engine/roth-conversion";
 import { checkIrmaa } from "@/lib/pure/engine/irmaa-check";
-import { checkAca } from "@/lib/pure/engine/aca-check";
 import { checkHouseholdIrmaa } from "@/lib/pure/engine/household-irmaa";
 import type { RothConversionInput } from "@/lib/pure/engine/roth-conversion";
 import type { IrmaaInput } from "@/lib/pure/engine/irmaa-check";
-import type { AcaInput } from "@/lib/pure/engine/aca-check";
 import {
   makeTaxBuckets,
   makeAccountBalances,
@@ -434,7 +432,7 @@ describe("checkIrmaa", () => {
     expect(result.warnings.length).toBeGreaterThan(0);
     expect(noteTexts(result.warnings)[0]).toContain("IRMAA");
     expect(noteTexts(result.warnings)[0]).toBe(
-      "IRMAA: the 2026 Roth conversion of $20000 pushed 2026 MAGI over the $218,000 cliff — adding $1,148.4/yr to each person's surcharge",
+      "Medicare surcharge (IRMAA): the 2026 Roth conversion of $20000 pushed 2026 income for this limit (MAGI) over the $218,000 cliff — adding $1,148.4/yr to each person's surcharge",
     );
   });
 
@@ -517,190 +515,6 @@ describe("checkHouseholdIrmaa", () => {
       checkIrmaa({ ...input, anyPayer: true }).warnings,
     );
     expect(result.warnings).toHaveLength(1);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// checkAca
-// ---------------------------------------------------------------------------
-
-/** checkAca's input with the year's income streams flat, for overrides. */
-type AcaFixture = Omit<AcaInput, "income"> & {
-  totalTraditionalWithdrawal: number;
-  rothConversionAmount: number;
-  brokerageGainsPortion: number;
-  rothTaxableGrowth: number;
-  ssIncome: number;
-};
-
-function makeAcaInput(overrides: Partial<AcaFixture> = {}): AcaInput {
-  const {
-    totalTraditionalWithdrawal,
-    rothConversionAmount,
-    brokerageGainsPortion,
-    rothTaxableGrowth,
-    ssIncome,
-    ...rest
-  }: AcaFixture = {
-    enableAcaAwareness: true,
-    monthBeforeMedicare: true,
-    householdSize: 2,
-    totalTraditionalWithdrawal: 30000,
-    rothConversionAmount: 0,
-    brokerageGainsPortion: 5000,
-    rothTaxableGrowth: 0,
-    ssIncome: 0,
-    // factor 1 == no growth applied (matches
-    // taxGrowthFactor's own "year === dataYear" identity convention) --
-    // these existing fixture-driven tests were written before FPL growth
-    // existed and assert against the raw $84,600 (2-person) cliff, so
-    // keep them at the no-op factor rather than updating every literal.
-    fplGrowthFactor: 1,
-    fplByHousehold: shippedTaxTables().fplByHousehold,
-    ...overrides,
-  };
-  return {
-    ...rest,
-    income: {
-      traditionalDraws: totalTraditionalWithdrawal,
-      rothTaxableGrowth,
-      rothConversions: rothConversionAmount,
-      wages: 0,
-      realizedGains: brokerageGainsPortion,
-      socialSecurity: { gross: ssIncome },
-    },
-  };
-}
-
-describe("checkAca", () => {
-  // Verdict N8: a check that didn't run says so, never "lost"; the report
-  // reads the status (answer-key ret/A31,
-  // `tests/pure/advice/report/aca-irmaa-narrative.test.ts`).
-  it("is not checked, with no headroom, when awareness is off", () => {
-    const result = checkAca(makeAcaInput({ enableAcaAwareness: false }));
-    expect(result.acaStatus).toBe("not_checked");
-    expect(result.acaMagiHeadroom).toBe(0);
-    expect(result.warnings).toHaveLength(0);
-  });
-
-  // Medicare ends the credit only for the person on it (IRC 36B(c)(2)(B);
-  // Reg. 1.36B-2(c)(2)): a spouse under 65 is still checked (answer-key
-  // ret/A32, `tests/pure/engine/answer-key-aca.test.ts`), so only a
-  // household where everyone is 65+ goes unchecked.
-  it("is not checked, with no headroom, when everyone is 65 or older", () => {
-    const result = checkAca(makeAcaInput({ monthBeforeMedicare: false }));
-    expect(result.acaStatus).toBe("not_checked");
-    expect(result.acaMagiHeadroom).toBe(0);
-  });
-
-  it("preserves subsidy when MAGI is below cliff", () => {
-    // Household size 2: FPL = 21150, cliff = 84600
-    // MAGI = 30000 + 0 + 5000 + 0 = 35000 < 84600
-    const result = checkAca(makeAcaInput());
-    expect(result.acaStatus).toBe("kept");
-    expect(result.acaMagiHeadroom).toBeCloseTo(84600 - 35000, 0);
-    expect(result.warnings).toHaveLength(0);
-  });
-
-  it("warns when MAGI exceeds cliff", () => {
-    // Push MAGI over 84600 (household size 2)
-    const result = checkAca(
-      makeAcaInput({ totalTraditionalWithdrawal: 80000 }),
-    );
-    // MAGI = 80000 + 0 + 5000 + 0 = 85000 > 84600
-    expect(result.acaStatus).toBe("lost");
-    expect(result.acaMagiHeadroom).toBe(0);
-    expect(result.warnings.length).toBeGreaterThan(0);
-    expect(noteTexts(result.warnings)[0]).toContain("ACA");
-    expect(noteTexts(result.warnings)[0]).toContain("cliff");
-  });
-
-  it("reads the ACA MAGI to the cent, whatever the term order (exactly at the cliff)", () => {
-    // MAGI is 84,600.00 to the cent (84600 or 84599.99999999999 by term
-    // order), the 2-person cliff: kept with no headroom (IRC 36B(c)(1)(A):
-    // "not more than" 400% keeps the credit).
-    const result = checkAca(
-      makeAcaInput({
-        totalTraditionalWithdrawal: 15821.05,
-        rothConversionAmount: 46201.95,
-        brokerageGainsPortion: 7842.51,
-        rothTaxableGrowth: 3097.57,
-        ssIncome: 11636.92,
-      }),
-    );
-    expect(result.acaStatus).toBe("kept");
-    expect(result.acaMagiHeadroom).toBe(0);
-  });
-
-  it("one cent over the cliff loses the credit", () => {
-    // 84,600.01 > 84,600 (IRC 36B(c)(1)(A)).
-    const result = checkAca(
-      makeAcaInput({
-        totalTraditionalWithdrawal: 79600.01,
-        brokerageGainsPortion: 5000,
-      }),
-    );
-    expect(result.acaStatus).toBe("lost");
-    expect(result.acaMagiHeadroom).toBe(0);
-  });
-
-  it("warning attributes the overage to brokerage when brokerage gains could cover it", () => {
-    // MAGI = 80000 + 0 + 5000 + 0 = 85000, overage = 400, brokerageGainsPortion 5000 >= 400
-    const result = checkAca(
-      makeAcaInput({ totalTraditionalWithdrawal: 80000 }),
-    );
-    expect(noteTexts(result.warnings)[0]).toContain("sourcing");
-    expect(noteTexts(result.warnings)[0]).toContain("less from brokerage");
-  });
-
-  it("warning omits the brokerage attribution when brokerage gains can't cover the overage", () => {
-    // MAGI = 84700 + 0 + 0 + 0 = 84700, overage = 100, brokerageGainsPortion 0 < 100
-    const result = checkAca(
-      makeAcaInput({
-        totalTraditionalWithdrawal: 84700,
-        brokerageGainsPortion: 0,
-      }),
-    );
-    expect(result.acaStatus).toBe("lost");
-    expect(noteTexts(result.warnings)[0]).not.toContain("sourcing");
-  });
-
-  it("includes Roth conversion in MAGI calculation", () => {
-    // Base MAGI = 30000 + 5000 = 35000 (under cliff)
-    // With 60000 conversion: 35000 + 60000 = 95000 (over 84600 cliff)
-    const result = checkAca(makeAcaInput({ rothConversionAmount: 60000 }));
-    expect(result.acaStatus).toBe("lost");
-  });
-
-  it("includes full gross SS benefit (not just the taxable slice) in MAGI calculation", () => {
-    // Base MAGI = 30000 + 5000 = 35000 (under cliff)
-    // ACA MAGI must add back the FULL SS benefit (§36B(d)(2)(B)), not the
-    // 0-85% taxable slice used for IRMAA/income tax: 35000 + 50000 = 85000
-    // (over 84600 cliff)
-    const result = checkAca(makeAcaInput({ ssIncome: 50000 }));
-    expect(result.acaStatus).toBe("lost");
-  });
-
-  it("includes non-qualified Roth growth income in MAGI (previously omitted here while currentYearMagi/NIIT already included it)", () => {
-    // Base MAGI = 30000 + 5000 = 35000 (under cliff). Adding rothTaxableGrowth
-    // must push it over the same way rothConversionAmount/ssIncome already do:
-    // 35000 + 50000 = 85000 (over 84600 cliff).
-    const result = checkAca(makeAcaInput({ rothTaxableGrowth: 50000 }));
-    expect(result.acaStatus).toBe("lost");
-  });
-
-  it("adjusts cliff by household size (400% of the HHS 2025 guideline)", () => {
-    // HHS 2025 poverty guidelines (90 FR 5917), 48 states and DC, used for
-    // 2026 coverage. MAGI = 30000 + 5000 = 35000.
-    // Household size 1: FPL = 15650, cliff = 62600, headroom 27600
-    // Household size 4: FPL = 32150, cliff = 128600, headroom 93600
-    // Household size 9 (answer key ret/A22): FPL = 54150 + 5500 = 59650,
-    // cliff = 238600, headroom 203600
-    const headroom = (householdSize: number) =>
-      checkAca(makeAcaInput({ householdSize })).acaMagiHeadroom;
-    expect(headroom(1)).toBe(27600);
-    expect(headroom(4)).toBe(93600);
-    expect(headroom(9)).toBe(203600);
   });
 });
 

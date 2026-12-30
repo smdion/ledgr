@@ -25,6 +25,7 @@ Settled product and architecture choices. A changed decision replaces its entry;
 - **Every cost is in the budget unless Ledgr names it separately.** The Medicare surcharge (IRMAA) is on top by default. (11-02, 11-15)
 - **One bar judges a plan:** 90% of Simulation runs fund every year. "Watch" is a note. "On track" waits for a finished run. (11-03, 12-12)
 - **A page's Simulation takes at most 30 seconds.** (12-08)
+- **Setup asks what the first answer needs, then shows it:** the household, its pay, its savings accounts, the Retirement budget and Social Security. A typed $0 stays $0. (12-27, 12-29)
 - **Money never crosses between Retirement and Portfolio accounts.** (11-29)
 - **A goal's draw covers its own tax.** A planned withdrawal draws only its amount. (11-27)
 - **Withdrawal orders and Roth conversions rank by after-tax value.** (12-24)
@@ -93,22 +94,18 @@ All 12-27 unless dated.
 
 **Coverage**
 
-- Cover the child tax credit, W-4 Step 3 and the Traditional IRA deduction.
 - HSA withdrawals in retirement count as medical and untaxed.
 - Cover one or two adults on one return.
 - Before 59½, use brokerage and cash first. Locked money pays the 10% penalty.
 - Later, one switch covers a partner's death: the survivor files single, keeps the larger benefit, and spends a percentage of the budget or a Budget Profile.
-- Remove the ACA check and "Maximize QCD".
 - Say "not covered" where it matters: state tax, Roth-only catch-up, Roth ladders, 72(t), five-year clocks, self-employment, qualifying surviving spouse.
 - Relocation shows the earliest safe move year and three effects: FI target, retirement year, whether money lasts. It refuses three rare purchase shapes when they are saved; one already saved opens with a message and no result.
 
 **Defaults**
 
-- Setup asks about Social Security. A typed $0 stays $0.
 - Raises follow inflation.
 - Ledgr asks for a new brokerage account's category and a missing filing status.
 - No budget means no verdict.
-- Missing money shows a dash on every page.
 
 **Projection and Simulation**
 
@@ -127,7 +124,7 @@ All 12-27 unless dated.
 - A year with one spouse retired takes the year's tax, not the withholding.
 - A year's contributions have one path. The working-year routing lever goes.
 - A conversion's Medicare surcharge is charged once. A note says when no brokerage can pay its tax.
-- Remove RMD Smoothing, return limits, inflation spread and six small levers.
+- Remove Required Withdrawal Smoothing, return limits, inflation spread and six small levers.
 - Social Security is one amount, at full retirement age.
 - "Changes by year" belongs to the profile.
 - Everyone sees the tax behind a year. The Retirement page leads with the answer.

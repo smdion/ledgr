@@ -34,7 +34,7 @@ export function AddAccountButton({
         maxWidth={360}
         lines={[
           <>
-            <strong>+ Add Account</strong> creates a new portfolio-level account
+            <strong>+ Add Account</strong> creates a new investment account
             (e.g. a 401k at Fidelity).
           </>,
           ...(nextSteps.length > 0

@@ -295,7 +295,7 @@ function priceConversionYear(
   // --- NIIT (Net Investment Income Tax, 3.8% surtax) ---
   // Applies to lesser of net investment income or MAGI exceeding threshold.
   // Roth conversions raise MAGI but are NOT net investment income.
-  const currentYearMagi = yearMagi(income, "niit");
+  const currentYearMagi = yearMagi(income);
   const niitAmount = filingStatus
     ? computeNiit(currentYearMagi, brokerageGainsPortion, filingStatus)
     : 0;

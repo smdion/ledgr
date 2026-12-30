@@ -287,7 +287,7 @@ describe("investment_performance's years without a return", () => {
   });
 });
 
-describe("investment_performance's Portfolio Value", () => {
+describe("investment_performance's Investment Value", () => {
   it("is the snapshot's, recorded on its day, with the page's mismatch warning", async () => {
     const envelope = await envelopeOf(
       reading([year({})], {

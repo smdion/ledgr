@@ -60,8 +60,6 @@ const DECUM_FIELDS = [
   "rmdShortfallAmount",
   "rmdExcessAmount",
   "rmdReassignedAmount",
-  "qcdAmount",
-  "qcdByPerson",
   "rothConversionAmount",
   "rothConversionTaxCost",
   "niitAmount",
@@ -221,28 +219,6 @@ describe("the order names the other owner first: the RMD is drawn from its owner
   });
 
   it("pins the year", () => pin("rmd-owner-first", [y]));
-});
-
-describe("a QCD (A2 L3)", () => {
-  const y = decum(
-    household(
-      [acct("Ann IRA", "ira", 500000, 1), acct("Bo 401k", "401k", 500000, 2)],
-      {
-        annualExpenses: 1000,
-        decumulationAnnualExpenses: 1000,
-        socialSecurityEntries: [ss(1, 1948), ss(2, 1950)],
-        perPersonBirthYears: [1948, 1950],
-      },
-      { qcdMaximize: true },
-    ),
-  )[0]!;
-
-  it("takes the path", () => {
-    expect(y.qcdAmount).toBeGreaterThan(0);
-    expect(y.qcdByPerson).toEqual([{ personId: 1, qcdAmount: y.qcdAmount }]);
-  });
-
-  it("pins the year", () => pin("qcd", [y]));
 });
 
 describe("IRMAA paid on top of the budget (A2 L3)", () => {
@@ -594,7 +570,7 @@ describe("an RMD paid whole from Portfolio money adds nothing to the draw (RX1)"
     expect(y.totalTraditionalWithdrawal).toBe(0);
     expect(y.niitAmount).toBeGreaterThan(0);
     expect(
-      noteTexts(y.warnings).some((w) => w.startsWith("RMD SHORTFALL")),
+      noteTexts(y.warnings).some((w) => w.includes("(RMD) shortfall")),
     ).toBe(false);
   });
 
@@ -612,7 +588,7 @@ describe("an RMD paid whole from Portfolio money adds nothing to the draw (RX1)"
 });
 
 describe("a run whose parts are all synthetic takes the household path", () => {
-  // Unreached until such a run keeps its own ledger: per-owner RMDs, QCDs,
+  // Unreached until such a run keeps its own ledger: per-owner RMDs,
   // penalty eligibility and RMD smoothing, and a synthetic part's hidden row.
   const parts = (owned: boolean) =>
     [
@@ -638,7 +614,7 @@ describe("a run whose parts are all synthetic takes the household path", () => {
         socialSecurityEntries: [ss(1, 1948), ss(2, 1950)],
         perPersonBirthYears: [1948, 1950],
       },
-      { qcdMaximize: true, rmdSmoothingEnabled: true },
+      { rmdSmoothingEnabled: true },
     );
   const working = (owned: boolean) =>
     household(parts(owned), {
@@ -663,7 +639,7 @@ describe("a run whose parts are all synthetic takes the household path", () => {
     });
 
   it.each([
-    ["retired, RMDs, QCDs and smoothing on", retired],
+    ["retired, RMDs and smoothing on", retired],
     ["working, saving with no specs", working],
   ])("%s: owners change nothing and no per-account row shows", (_, make) => {
     const years = run(synthetic(make(true)));
@@ -673,7 +649,6 @@ describe("a run whose parts are all synthetic takes the household path", () => {
       (r): r is EngineDecumulationYear => r.phase === "decumulation",
     )) {
       expect(y.rmdByPerson).toBeUndefined();
-      expect(y.qcdByPerson).toBeUndefined();
     }
   });
 });

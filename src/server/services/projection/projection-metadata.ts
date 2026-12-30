@@ -102,7 +102,6 @@ export function projectionSettings(payload: Payload) {
     rmdExcessHandling: settings.rmdExcessHandling,
     rmdExcessTargetPerformanceAccountId:
       settings.rmdExcessTargetPerformanceAccountId,
-    qcdMaximize: settings.qcdMaximize,
     rmdSmoothingEnabled: settings.rmdSmoothingEnabled,
     rmdSmoothingMaxBracketTarget: settings.rmdSmoothingMaxBracketTarget,
     socialSecurityPia: householdPerson.socialSecurityPia,
@@ -110,8 +109,6 @@ export function projectionSettings(payload: Payload) {
     enableIrmaaAwareness: settings.enableIrmaaAwareness,
     irmaaOnTopOfBudget: settings.irmaaOnTopOfBudget,
     gapYearStopSaving: settings.gapYearStopSaving,
-    enableAcaAwareness: settings.enableAcaAwareness,
-    householdSize: settings.householdSize,
     filingStatus,
     filingStatusExplicit: settings.filingStatus ?? null,
     standardDeduction: distributionTaxRates.standardDeduction ?? null,

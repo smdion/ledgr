@@ -31,6 +31,8 @@ export function ContributionProfileManager({
     profiles,
     profilesQuery,
     compareData,
+    compareQuery,
+    settingsQuery,
     setSelectedProfileId,
     creatingNew,
     setCreatingNew,
@@ -49,10 +51,9 @@ export function ContributionProfileManager({
     isViewingNonActive,
   } = useProfileManagerState();
 
-  if (queryPending(profilesQuery))
-    return (
-      <ProfileTabPending query={profilesQuery} what="Contribution Profiles" />
-    );
+  const queries = [profilesQuery, compareQuery, settingsQuery];
+  if (queryPending(queries) || !compareData)
+    return <ProfileTabPending query={queries} what="Contribution Profiles" />;
 
   if (!profiles || profiles.length === 0) return null;
 
@@ -64,11 +65,11 @@ export function ContributionProfileManager({
 
   // Warn before a swap silently drops an account's active value.
   const handleActivate = async (id: number) => {
-    const outgoing = compareData?.profiles.find(
+    const outgoing = compareData.profiles.find(
       (p) => p.id === activeContributionId,
     );
-    const incoming = compareData?.profiles.find((p) => p.id === id);
-    if (compareData && outgoing) {
+    const incoming = compareData.profiles.find((p) => p.id === id);
+    if (outgoing) {
       const lines = diffContributionProfileSwap(
         outgoing.accountActiveFields,
         incoming?.accountActiveFields ?? {},

@@ -56,11 +56,18 @@ export function InlineEdit({
   const ended = useRef(false);
   // The text the edit opened with: leaving it unchanged saves nothing.
   const opened = useRef(value);
+  // A key ends the edit with focus in the field, which then goes away: the
+  // value takes it back. A blur has already put focus where the user wanted.
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const endedByKey = useRef(false);
 
   useEffect(() => {
-    if (editing && inputRef.current) {
-      inputRef.current.focus();
-      inputRef.current.select();
+    if (editing) {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    } else if (endedByKey.current) {
+      endedByKey.current = false;
+      buttonRef.current?.focus();
     }
   }, [editing]);
 
@@ -93,13 +100,11 @@ export function InlineEdit({
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      save();
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      cancel();
-    }
+    if (e.key !== "Enter" && e.key !== "Escape") return;
+    e.preventDefault();
+    endedByKey.current = true;
+    if (e.key === "Enter") save();
+    else cancel();
   };
 
   if (!isEditable) {
@@ -129,6 +134,7 @@ export function InlineEdit({
   const display = formatDisplay ? formatDisplay(value) : value;
   return (
     <button
+      ref={buttonRef}
       type="button"
       onClick={() => {
         ended.current = false;

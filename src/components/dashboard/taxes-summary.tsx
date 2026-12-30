@@ -7,6 +7,10 @@
  */
 import { HelpTip } from "@/components/ui/help-tip";
 import { DASHBOARD_TIPS } from "@/lib/config/display-labels/dashboard";
+import {
+  RETURN_NOT_COVERED,
+  THIRD_ADULT_LEFT_OUT,
+} from "@/lib/config/plan-exclusions";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { householdWithheldSoFar } from "@/lib/pure/paycheck/year-schedule";
 import type { RouterOutputs } from "@/lib/trpc";
@@ -25,6 +29,14 @@ export function TaxesSummary({
   const isBlended = viewMode === "blended";
   const hasPaycheck = data?.people.some((d) => d.paycheck) ?? false;
   const householdTax = data?.householdTax ?? null;
+  const notCovered = data?.returnNotCovered ?? null;
+  // What was withheld so far is each person's own, so YTD shows it on any household.
+  if (notCovered && !isYtd)
+    return (
+      <p className="border-subtle text-faint mt-2 border-t pt-2 text-xs">
+        {RETURN_NOT_COVERED[notCovered]}
+      </p>
+    );
   // householdTax is set whenever anyone had pay this year — a current job
   // or one that ended (its withholding counts in YTD).
   if (!householdTax && (!isYtd || !hasPaycheck)) return null;
@@ -71,6 +83,9 @@ export function TaxesSummary({
           </span>
         )}
       </div>
+      {data?.thirdAdultLeftOut && !isYtd && (
+        <p className="text-faint mt-0.5">{THIRD_ADULT_LEFT_OUT}</p>
+      )}
     </div>
   );
 }

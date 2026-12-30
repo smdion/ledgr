@@ -5,7 +5,6 @@ import {
   readTypedAmounts,
   relocationExpenseSchedule,
   resolveYearAdjustments,
-  scenarioMonthlySpending,
 } from "@/lib/pure/retirement/relocation-spending";
 import { precomputePurchases } from "@/lib/pure/retirement/relocation";
 import type { LargePurchaseReadField } from "@/lib/config/relocation-reasons";
@@ -177,7 +176,7 @@ describe("readLargePurchases", () => {
         purchaseYear: 2031,
       },
       { ...house, downPaymentPercent: -0.2, loanRate: 6.5, loanTermYears: 51 },
-      { ...house, name: "Boat", loanTermYears: -1 },
+      { ...house, name: "Boat", downPaymentPercent: 1, loanTermYears: -1 },
     ]);
     expect(read.purchases).toEqual([
       {
@@ -217,29 +216,6 @@ describe("readLargePurchases", () => {
       fieldRead("House", "loanRate", 6.5, 1),
       fieldRead("House", "loanTermYears", 51, 50),
       fieldRead("Boat", "loanTermYears", -1, 0),
-      { kind: "large-purchase-no-loan-term", name: "Boat", year: 2030 },
-    ]);
-  });
-
-  it("reads a financed purchase with no loan term, or a term of 0, as paid in full in its year, and names it", () => {
-    const car = {
-      name: "Car",
-      purchasePrice: 30_000,
-      downPaymentPercent: 0.2,
-      loanRate: 0.06,
-      purchaseYear: 2030,
-    };
-    const van = { ...car, name: "Van", loanTermYears: 0, purchaseYear: 2031 };
-    const cash = { ...car, name: "Cash", downPaymentPercent: 1 };
-    const read = readLargePurchases([car, van, cash]);
-    expect(read.purchases).toEqual([
-      { ...car, downPaymentPercent: 1 },
-      { ...van, downPaymentPercent: 1 },
-      cash,
-    ]);
-    expect(read.reasons).toEqual([
-      { kind: "large-purchase-no-loan-term", name: "Car", year: 2030 },
-      { kind: "large-purchase-no-loan-term", name: "Van", year: 2031 },
     ]);
   });
 });
@@ -267,39 +243,22 @@ describe("readScenarioAmounts", () => {
   });
 });
 
-describe("scenarioMonthlySpending", () => {
-  const spend = (profileId: number, column: number, typed: number | null) =>
-    scenarioMonthlySpending(profiles, {
-      profileId,
-      column,
-      typedMonthly: typed,
-    });
-
-  it("reads the column, rounded a year to the cent as the projection's budget is", () => {
-    expect(spend(1, 1, null)).toBe(3000);
-    expect(spend(1, 0, null)).toBe(48_000.05 / 12);
-  });
-
-  it("reads a column past the profile's as its last", () => {
-    expect(spend(1, 5, null)).toBe(3000);
-  });
-
-  it("weighs every column of a weighted profile by its months", () => {
-    expect(spend(2, 1, null)).toBe((3000 * 4 + 1500 * 8) / 12);
-  });
-
-  it("spends a typed amount, $0 included, over the profile", () => {
-    expect(spend(1, 1, 0)).toBe(0);
-    expect(spend(1, 1, 2500)).toBe(2500);
-  });
-
-  it("is null when no profile has its id, typed or not", () => {
-    expect(spend(9, 0, null)).toBeNull();
-    expect(spend(9, 0, 2500)).toBeNull();
-  });
-});
-
 describe("resolveYearAdjustments", () => {
+  it.each([
+    ["the column, rounded a year to the cent", 1, 0, 48_000.05 / 12],
+    ["a column past the profile's as its last", 1, 5, 3000],
+    ["a weighted profile by its months", 2, 1, (3000 * 4 + 1500 * 8) / 12],
+  ])("spends %s", (_name, profileId, column, monthlyExpenses) => {
+    const adjustment = {
+      year: 2027,
+      monthlyExpenses: 0,
+      budget: { profileId, column },
+    };
+    expect(
+      resolveYearAdjustments([adjustment], profiles).adjustments,
+    ).toMatchObject([{ monthlyExpenses }]);
+  });
+
   it("reads a profile's column and keeps a typed amount", () => {
     expect(
       resolveYearAdjustments(
@@ -387,23 +346,19 @@ describe("resolveYearAdjustments", () => {
     ]);
   });
 
-  // The year-adjustment-budget tag's case list: each stored kind, as a page opened before the
-  // upgrade sends it and as the tag stores it, resolves as before the tag.
-  it("resolves every stored kind the same before and after the tag", () => {
-    const read = (entries: readonly Record<string, unknown>[]) =>
-      resolveYearAdjustments(
-        entries.map((e) => yearAdjustmentSchema.parse(e)),
-        profiles,
-      );
-    const before = read(READABLE.map(([, entry]) => entry));
-    expect(read(READABLE.map(([, , entry]) => entry))).toEqual(before);
-    expect(before.adjustments.map((a) => [a.year, a.monthlyExpenses])).toEqual([
+  // The year-adjustment-budget tag's case list: each kind as the tag stores it.
+  it("resolves every stored kind", () => {
+    const read = resolveYearAdjustments(
+      READABLE.map(([, , stored]) => yearAdjustmentSchema.parse(stored)),
+      profiles,
+    );
+    expect(read.adjustments.map((a) => [a.year, a.monthlyExpenses])).toEqual([
       [2028, 3500],
       [2029, 3000],
       [2030, 48_000.05 / 12],
       [2032, 800],
     ]);
-    expect(before.reasons).toEqual(
+    expect(read.reasons).toEqual(
       [2031, 2033, 2034, 2035].map((year) =>
         expect.objectContaining({ kind: "year-adjustment-gap", year }),
       ),

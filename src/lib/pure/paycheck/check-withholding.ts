@@ -57,9 +57,15 @@ export function checkWithholding(
     adjustedAnnualWage,
     input.taxBrackets.brackets,
   );
+  // Worksheet 1A lines 3a to 3c: the W-4's Step 3 amount is for the year, so each check takes its
+  // part off the tax, not below $0.
+  const afterCredits = safeDivide(
+    Math.max(0, annualTax - input.w4CreditsPerYear),
+    periodsPerYear,
+    0,
+  )!;
   // W-4 Line 4c: a flat per-check extra, added after the bracket lookup (never annualized) and
   // kept out of marginalRate, which feeds the bonus supplemental-rate path.
-  const federalWithholding =
-    safeDivide(annualTax, periodsPerYear, 0)! + input.additionalFedWithholding;
+  const federalWithholding = afterCredits + input.additionalFedWithholding;
   return { marginalRate, federalWithholding };
 }

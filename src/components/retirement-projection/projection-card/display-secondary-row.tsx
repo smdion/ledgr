@@ -1,4 +1,4 @@
-/** The toolbar's lenses: fixed-return bars, income and confidence band. */
+/** The toolbar's lenses: fixed-return bars, income and range of outcomes. */
 import { HelpTip } from "@/components/ui/help-tip";
 import { CHART_LENSES } from "@/lib/config/display-labels/retirement-projection";
 import {
@@ -62,12 +62,12 @@ export function DisplaySecondaryRow({ state }: { state: ProjectionState }) {
       )}
       {hasSimulation && (
         <LabeledPillGroup
-          label="Confidence Band"
+          label="Range of outcomes"
           helpTip={
             <HelpTip
               maxWidth={360}
               lines={[
-                "Confidence bands show the range of simulation outcomes.",
+                "Each range is the middle share of Simulation runs, by year.",
                 ...SIMULATION_BAND_ORDER.map((range) => (
                   <span key={range}>
                     <strong className="text-purple-300">

@@ -38,7 +38,6 @@ describe("engine snapshot parity", () => {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
         },
       },
@@ -136,7 +135,6 @@ describe("engine snapshot parity", () => {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
         },
       },
@@ -197,7 +195,6 @@ describe("engine snapshot parity", () => {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
         },
       },
@@ -250,18 +247,17 @@ describe("engine snapshot parity", () => {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
         },
       },
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
-    expect(result.sustainableWithdrawal).toBe(188600.39);
+    expect(result.sustainableWithdrawal).toBe(183557.39);
     // Age 73 was $24.7k short of spending: the tax gross-up now funds what
     // routing delivers, and the percentage router places the excess of an
     // emptied account instead of dropping it — no year falls short.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(31248092.76);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(31515696.82);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -364,7 +360,6 @@ describe("engine snapshot parity", () => {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
           rothBracketTarget: 0.12,
           taxBrackets: [
@@ -468,7 +463,6 @@ describe("engine snapshot parity", () => {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
         },
       },
@@ -528,7 +522,6 @@ describe("engine snapshot parity", () => {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
           rothBracketTarget: 0.12,
           taxBrackets: [
@@ -597,7 +590,6 @@ describe("engine snapshot parity", () => {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
         },
       },

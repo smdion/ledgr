@@ -57,9 +57,6 @@ export type TooltipData =
         satisfiedNotably: boolean;
         shortfallAmount: number;
         excessAmount: number;
-        /** Money sent directly to charity, satisfying part of the RMD
-         *  tax-free. */
-        qcdAmount?: number;
         /** "Why is my RMD this amount": per-person divisor × balance text,
          *  pre-formatted by the caller from `rmdByPerson` (or the household
          *  `rmdDivisor` fallback); never re-derived here. */

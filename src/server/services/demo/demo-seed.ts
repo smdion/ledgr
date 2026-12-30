@@ -2,7 +2,7 @@ import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
 import type { DemoProfile } from "@/lib/demo";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
-import { getParentCategory } from "@/lib/config/account-types";
+import { categoryForNewAccount } from "@/server/services/household/category-for-new-account";
 import { accountMatchColumns } from "@/lib/pure/contributions/match-writes";
 import type { AccountCategory } from "@/lib/config/account-types";
 import {
@@ -186,9 +186,10 @@ export async function seedProfile(
           : null,
         personId: personIdByName.get(ca.personName)!,
         accountType: ca.accountType,
-        parentCategory:
-          ca.parentCategory ??
-          getParentCategory(ca.accountType as AccountCategory),
+        parentCategory: categoryForNewAccount(
+          ca.accountType as AccountCategory,
+          ca.parentCategory,
+        ),
         taxTreatment: ca.taxTreatment as "pre_tax",
         employerMatchType: ca.employerMatchType as "none",
         employerMatchValue: ca.employerMatchValue,
@@ -245,9 +246,10 @@ export async function seedProfile(
         snapshotId,
         institution: pa.institution,
         accountType: pa.accountType,
-        parentCategory:
-          pa.parentCategory ??
-          getParentCategory(pa.accountType as AccountCategory),
+        parentCategory: categoryForNewAccount(
+          pa.accountType as AccountCategory,
+          pa.parentCategory,
+        ),
         taxType: pa.taxType,
         amount: pa.amount,
         label: pa.label,

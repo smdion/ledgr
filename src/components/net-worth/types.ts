@@ -7,6 +7,7 @@ export type HistoryRow = {
   netWorthCostBasis?: number;
   portfolioTotal: number;
   cash: number;
+  cashEntered: boolean;
   houseValue: number;
   houseValueCostBasis?: number;
   mortgageBalance: number;

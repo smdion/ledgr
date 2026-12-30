@@ -94,7 +94,6 @@ function makeInput(): ProjectionInput {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
         },
       },
@@ -174,7 +173,6 @@ const ACCUMULATION = [
   "accumulation.beforeReconcile",
 ];
 const DECUMULATION = [
-  "decumulation.qcd",
   "decumulation.draws",
   "decumulation.conversion",
   "decumulation.surplus",

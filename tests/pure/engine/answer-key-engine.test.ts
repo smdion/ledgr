@@ -34,6 +34,7 @@
  * - S1, E8 (the server's spec-to-account match and cap pass), T4 and T6
  *   (the Retirement budget in the payload): `tests/server/services/projection/engine-payload/answer-key-payload.test.ts`.
  * - The ledgers H1–H7 and E3: `answer-key-ledgers.test.ts`.
+ * Not covered, so not written: HW-H6-pension (a pension).
  */
 import { describe, expect, it } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
@@ -72,7 +73,7 @@ function household(o: {
   endYear: number;
   returnRate?: number;
   inflation?: number;
-  routing?: "waterfall" | "bracket_filling";
+  routing?: "waterfall" | "bracket_filling" | "percentage";
   strategy?: string;
 }): LedgerHousehold {
   return {
@@ -300,10 +301,6 @@ describe("answer key: RMDs and taxable Social Security (hand worksheet H6)", () 
       GROSS_UP,
     );
   });
-
-  it.todo(
-    `engine/HW-H6-pension: blocked on v0.11 Tax "No income beyond portfolio and SS" (no pension input; +24,000 taxable pension, tax 6,443.95)`,
-  );
 });
 
 describe("answer key: NIIT funded before RMD money is reinvested (verdict E6)", () => {
@@ -543,6 +540,140 @@ describe("answer key: open money pays first, locked money the rest (DESIGN § Re
           ),
         ),
         { withdrawal: 26_271.43, tax: 1_017.14, penalty: 3_254.29, unmet: 0 },
+        GROSS_UP,
+      );
+  });
+});
+
+describe("answer key: an HSA after 65 is assumed to pay medical costs (RET-23)", () => {
+  // Owner decision, 2026-12: from the year after its owner turns 65, an HSA
+  // withdrawal counts as medical, so it isn't income (223(f)(1)). Through
+  // the year of 65 it is taxed (223(f)(2)) and pays 20% more (223(f)(4)).
+  // 0% return and inflation, no Social Security, 2026, in every routing
+  // mode, at a 12% Bracket Ceiling. The deduction adds 1,650 (married) or
+  // 2,050 and the senior deduction's 6,000 for each person 65 or older.
+  const modes = ["waterfall", "bracket_filling", "percentage"] as const;
+  const hsa = (owner: "A" | "B", balance: number): LedgerAccount => ({
+    id: `${owner}-hsa`,
+    owner,
+    category: "hsa",
+    tax: "hsa",
+    parent: "Retirement",
+    balance,
+  });
+  const year = (h: Parameters<typeof household>[0]) => {
+    const r = retired(household(h), 2026, { rothBracketTarget: 0.12 });
+    const drawn = (category: "hsa" | "ira") =>
+      r.slots.find((s) => s.category === category)?.withdrawal ?? 0;
+    return {
+      hsa: drawn("hsa"),
+      ira: drawn("ira"),
+      income: r.totalTraditionalWithdrawal,
+      tax: r.taxCost,
+      penalty: r.penaltyCost ?? 0,
+      unmet: r.unmetNeed ?? 0,
+    };
+  };
+
+  it("engine/HSA-70 [RET-23] a couple of 70 living on a 40,000 HSA pays no tax", () => {
+    // Taxed, the 40,000 would be income to Medicare's surcharge as well.
+    for (const routing of modes)
+      cents(
+        year({
+          status: "MFJ",
+          people: [
+            { id: "A", birthYear: 1956 },
+            { id: "B", birthYear: 1956 },
+          ],
+          accounts: [hsa("A", 40_000)],
+          spending: 40_000,
+          endYear: 2028,
+          routing,
+        }),
+        { hsa: 40_000, ira: 0, income: 0, tax: 0, penalty: 0, unmet: 0 },
+        GROSS_UP,
+      );
+  });
+
+  it("engine/HSA-ceiling [WDR-05] past the Bracket Ceiling the HSA pays the rest, with no tax", () => {
+    // Deduction 32,200 + 3,300 + 12,000 = 47,500; the 12% bracket ends at
+    // 100,800, so the IRA gives 148,300 and its tax is 2,480 + 12% × 76,000
+    // = 11,600. That leaves 136,700; the HSA pays the other 13,300.
+    cents(
+      year({
+        status: "MFJ",
+        people: [
+          { id: "A", birthYear: 1956 },
+          { id: "B", birthYear: 1956 },
+        ],
+        accounts: [ira("A", 1_000_000), hsa("A", 40_000)],
+        spending: 150_000,
+        endYear: 2028,
+        routing: "bracket_filling",
+      }),
+      {
+        hsa: 13_300,
+        ira: 148_300,
+        income: 148_300,
+        tax: 11_600,
+        penalty: 0,
+        unmet: 0,
+      },
+      GROSS_UP,
+    );
+  });
+
+  it("engine/HSA-spouses [RET-23] a spouse of 62's HSA is taxed with 20%; the one of 70's isn't", () => {
+    // The older owner's 20,000 is open and untaxed. The other 10,000 needs
+    // W − 0.2W, so W = 12,500, penalty 2,500. 12,500 of income is under the
+    // deduction: no income tax.
+    for (const routing of modes)
+      cents(
+        year({
+          status: "MFJ",
+          people: [
+            { id: "A", birthYear: 1956 },
+            { id: "B", birthYear: 1964 },
+          ],
+          accounts: [hsa("A", 20_000), hsa("B", 20_000)],
+          spending: 30_000,
+          endYear: 2028,
+          routing,
+        }),
+        {
+          hsa: 32_500,
+          ira: 0,
+          income: 12_500,
+          tax: 0,
+          penalty: 2_500,
+          unmet: 0,
+        },
+        GROSS_UP,
+      );
+  });
+
+  it("engine/HSA-65 [RET-22] in the year of 65 an HSA is still taxed with 20%", () => {
+    // Deduction 16,100 + 2,050 + 6,000 = 24,150; the 10% band ends at
+    // 12,400. W − 1,240 − 0.12(W − 36,550) − 0.2W = 40,000 → 0.68W =
+    // 36,854 → W = 54,197.06. Tax 3,357.65, penalty 10,839.41.
+    for (const routing of modes)
+      cents(
+        year({
+          status: "Single",
+          people: [{ id: "A", birthYear: 1961 }],
+          accounts: [hsa("A", 100_000)],
+          spending: 40_000,
+          endYear: 2028,
+          routing,
+        }),
+        {
+          hsa: 54_197.06,
+          ira: 0,
+          income: 54_197.06,
+          tax: 3_357.65,
+          penalty: 10_839.41,
+          unmet: 0,
+        },
         GROSS_UP,
       );
   });

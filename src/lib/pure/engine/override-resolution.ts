@@ -147,7 +147,6 @@ function decumulationDefaultsFor(
       defaults.distributionTaxRates.rothBracketOverlay,
     ),
     rmdExcessHandling: defaults.rmdExcessHandling ?? "reinvest",
-    qcdMaximize: defaults.qcdMaximize ?? false,
     rmdSmoothingEnabled: defaults.rmdSmoothingEnabled ?? false,
     rmdSmoothingMaxBracketTarget: defaults.rmdSmoothingMaxBracketTarget,
     discretionaryWithdrawalOrder:

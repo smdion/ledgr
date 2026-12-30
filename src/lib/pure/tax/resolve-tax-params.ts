@@ -50,10 +50,6 @@ interface IrmaaBracketRow {
   filingStatus: string;
   brackets: IrmaaBracketEntry[];
 }
-interface FplRow {
-  taxYear: number;
-  amounts: Record<string, number>;
-}
 
 export interface TaxParamsRowSets {
   vintage: TaxParamsVintageRow[];
@@ -61,7 +57,6 @@ export interface TaxParamsRowSets {
   withholdingBrackets: WithholdingBracketRow[];
   ltcgBrackets: LtcgBracketRow[];
   irmaaBrackets: IrmaaBracketRow[];
-  fpl: FplRow[];
 }
 
 interface ResolveTaxParamsOptions {
@@ -72,7 +67,7 @@ interface ResolveTaxParamsOptions {
 }
 
 /** The yearly tables besides contribution limits. */
-export type TaxSection = "withholding" | "ltcg" | "irmaa" | "fpl";
+export type TaxSection = "withholding" | "ltcg" | "irmaa";
 
 // ── Output shape ─────────────────────────────────────────────────────
 
@@ -91,8 +86,6 @@ interface ResolvedTaxParams {
   ltcgByStatus: Record<string, LtcgBracketEntry[]> | undefined;
   /** `irmaa_brackets` for `resolvedYear`, keyed by filing status. `undefined` when none. */
   irmaaByStatus: Record<string, IrmaaBracketEntry[]> | undefined;
-  /** `fpl_by_household` for `resolvedYear` as a `size -> dollars` map. `undefined` when none. */
-  fplByHousehold: Record<number, number> | undefined;
   /** The year each section's rows came from: its own newest complete year ≤ the limits year,
    *  else its oldest complete year (null = none at all). A section ahead of the limits year
    *  waits for that year's limits. */
@@ -207,10 +200,6 @@ export function resolveTaxParams(
     ),
     ltcg: pickSectionYear(completeYears(rows.ltcgBrackets), resolvedYear),
     irmaa: pickSectionYear(completeYears(rows.irmaaBrackets), resolvedYear),
-    fpl: pickSectionYear(
-      [...new Set(rows.fpl.map((r) => r.taxYear))].sort((a, b) => a - b),
-      resolvedYear,
-    ),
   };
 
   const whRows = rows.withholdingBrackets.filter(
@@ -244,13 +233,6 @@ export function resolveTaxParams(
       ? Object.fromEntries(irmaaRows.map((r) => [r.filingStatus, r.brackets]))
       : undefined;
 
-  const fplRow = rows.fpl.find((r) => r.taxYear === sectionYears.fpl);
-  const fplByHousehold = fplRow
-    ? Object.fromEntries(
-        Object.entries(fplRow.amounts).map(([k, v]) => [Number(k), v]),
-      )
-    : undefined;
-
   return {
     resolvedYear,
     version,
@@ -258,7 +240,6 @@ export function resolveTaxParams(
     withholdingBrackets,
     ltcgByStatus,
     irmaaByStatus,
-    fplByHousehold,
     sectionYears,
     missing: (Object.keys(sectionYears) as TaxSection[]).filter(
       (k) => sectionYears[k] === null,

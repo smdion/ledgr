@@ -207,8 +207,10 @@ export function RothExplorer({ selection, conversionsOn }: RothExplorerProps) {
                     <th className="px-2 py-1.5 text-left">Year</th>
                     <th className="px-2 py-1.5">Converted</th>
                     <th className="px-2 py-1.5">Tax now</th>
-                    <th className="px-2 py-1.5">RMD reduction</th>
-                    <th className="px-2 py-1.5">IRMAA Δ</th>
+                    <th className="px-2 py-1.5">
+                      Required withdrawal (RMD) reduction
+                    </th>
+                    <th className="px-2 py-1.5">Medicare surcharge Δ</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -257,7 +259,7 @@ function ScoreNote() {
   return (
     <p className="text-faint mb-1 text-[11px]">
       Every marginal bracket rate, scored on spending in retirement plus the
-      money left after tax (Traditional and HSA at{" "}
+      money left after tax (Traditional at{" "}
       {formatPercent(ASSUMED_TERMINAL_RATE, 0)}, brokerage gains at{" "}
       {formatPercent(ASSUMED_TERMINAL_GAIN_RATE, 0)}), in today&apos;s dollars.
       The money left is valued as if sold, so an heir&apos;s step-up in basis

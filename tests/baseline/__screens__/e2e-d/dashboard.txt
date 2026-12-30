@@ -8,19 +8,19 @@ Cash$50,000.00
 Snapshot Mar 1, 2026
 Household Income
 Profile: Current
-$0.00
+—
 Projected (salary + bonus)
-Net annual (after tax + deductions)$0.00
+Net annual (after tax + deductions)—
 Per-period take-home
 Financial Checkup?
-2/6 on track
+1/6 on track
 1 recommendation →
 Emergency Fund?
 Set up an emergency fund goal
 Employer Match?
 Needs a paycheck set up
 High-Interest Debt?
-No debt besides the mortgage
+No debts entered
 Savings Rate
 0%
 incl. match

@@ -28,10 +28,11 @@ import {
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
-import type * as sqliteSchema from "@/lib/db/schema-sqlite";
+import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import type { Db } from "@/lib/db";
 import { openingTotals } from "@/lib/pure/accounts/opening-totals";
 import { pastTypedBudgetNote } from "@/lib/config/display-labels/retirement-projection";
+import { projectionNotCovered } from "@/lib/config/plan-exclusions";
 
 describe("buildEnginePayload — single-person household", () => {
   let db: BetterSQLite3Database<typeof sqliteSchema>;
@@ -226,6 +227,20 @@ describe("buildEnginePayload — two-person household wiring", () => {
         ]),
       ),
     );
+  });
+
+  it("says a household that doesn't fit on one return isn't covered", async () => {
+    const notesFiling = async (filingStatus: "Single" | "MFJ") => {
+      db.update(sqliteSchema.retirementSettings).set({ filingStatus }).run();
+      const data = await fetchRetirementData(appDb, { contributionProfileId });
+      const payload = await buildEnginePayload(appDb, data, {
+        asOf: new Date(),
+      });
+      return payload!.baseEngineInput.inputWarnings ?? [];
+    };
+    const sentence = projectionNotCovered("twoReturns");
+    expect(await notesFiling("Single")).toContain(sentence);
+    expect((await notesFiling("MFJ")).join()).not.toContain("Not covered");
   });
 
   it("sends both people's birth years for the IRS-limit caps (H10)", async () => {

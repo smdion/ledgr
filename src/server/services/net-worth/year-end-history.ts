@@ -258,7 +258,7 @@ async function computeYearEndHistory(
     }
 
     const perfStamp = findStoredStamp(settings, "performance_last_updated");
-    const { cash } = await getEffectiveCash(db, settings);
+    const { cash, cashEntered } = await getEffectiveCash(db, settings);
     // Typed figure, debts list and mapped cards; a finalized year stores its own.
     const otherLiabilities = (
       await getEffectiveOtherLiabilities(db, { asOf: asOfDate })
@@ -332,13 +332,14 @@ async function computeYearEndHistory(
       isCurrent: true,
       netWorth,
       ...balances,
+      cashEntered,
       portfolioByType,
       homeImprovements: computeHomeImpCumulative(
         homeImprovementItems,
         currentYear,
       ),
       grossIncome: gross.grossIncome,
-      combinedAgi: 0,
+      combinedAgi: null,
       ssaEarnings: null,
       effectiveTaxRate: null,
       taxesPaid: null,

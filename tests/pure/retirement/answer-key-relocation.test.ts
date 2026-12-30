@@ -7,23 +7,25 @@
  *   payment share and gets the sale proceeds: one net a year.
  * - A loan payment is the monthly amortization payment of the financed part,
  *   P × r(1 + r)^n ÷ ((1 + r)^n − 1) with r the monthly rate and n the months
- *   (the standard fixed-rate loan formula).
+ *   (the standard fixed-rate loan formula), for the loan's term.
  * - The FI target is the yearly spending ÷ the FI rate, in Today's Budget
- *   mode (CALCULATIONS HH-26). Relocation's spending adds the ongoing costs
- *   and the payments of loans still running in the last purchase year.
- * - The card's Monthly Delta and Left Over After Spending are today's
- *   budgets alone, without the purchases' costs ("Loan endings").
+ *   mode (CALCULATIONS HH-26). Relocation's spending adds the ongoing costs.
+ *   Loan payments end, so they aren't in it.
  *
  * Every figure is invented, and every expected value is worked by hand.
  */
 import { describe, it } from "vitest";
 import {
-  calculateRelocation,
+  ongoingMonthlyCost,
   precomputePurchases,
+  purchaseMonthlyForYear,
   purchasePortfolioImpactForYear,
 } from "@/lib/pure/retirement/relocation";
 import type { RelocationLargePurchase } from "@/lib/pure/retirement/relocation.types";
-import { TODAYS_BUDGET_SPENDING } from "@/lib/pure/net-worth/fi-target";
+import {
+  relocationFiTargets,
+  TODAYS_BUDGET_SPENDING,
+} from "@/lib/pure/net-worth/fi-target";
 import { cents } from "../../fixtures/answer-key";
 
 /**
@@ -44,6 +46,16 @@ const PURCHASES: RelocationLargePurchase[] = [
   },
   { name: "Car", purchasePrice: 30_000, purchaseYear: 2032 },
 ];
+
+/** A five-year loan: 60,000 at 0%, so 60,000 ÷ 60 = 1,000 a month, 2032 to 2036. */
+const FIVE_YEAR_LOAN: RelocationLargePurchase = {
+  name: "Furniture",
+  purchasePrice: 60_000,
+  downPaymentPercent: 0,
+  loanRate: 0,
+  loanTermYears: 5,
+  purchaseYear: 2032,
+};
 
 describe("answer key: Relocation's purchases (HH-46)", () => {
   // 2030: −80,000 + 150,000 = +70,000. 2031: nothing bought, 0. 2032: the
@@ -71,75 +83,47 @@ describe("answer key: Relocation's purchases (HH-46)", () => {
     );
   });
 
-  // The loan: r = 0.005, n = 360, 320,000 × 0.005 × 1.005^360 ÷ (1.005^360
-  // − 1) = 1,918.56 a month. In 2032, the last purchase year, it still runs
-  // (2030 to 2059): 1,918.56 + 600 = 2,518.56 a month, 30,222.72 a year.
   // Spending 5,000 a month today and 6,000 after the move, at a 4% FI rate:
-  // today 60,000 ÷ 0.04 = 1,500,000; after (72,000 + 30,222.72) ÷ 0.04 =
-  // 2,555,568. The move needs 1,055,568 more. Salary 150,000: left over
-  // 90,000 ÷ 150,000 = 60% and 78,000 ÷ 150,000 = 52%, 8 points less.
-  it("retirement/HH46-fi-target [HH-46] the purchases raise the FI target by 2,518.56 a month: 2,555,568 against 1,500,000", () => {
-    const result = calculateRelocation({
-      current: { monthlyExpenses: 5_000, combinedSalary: 150_000 },
-      relocation: { monthlyExpenses: 6_000, combinedSalary: 150_000 },
-      largePurchases: PURCHASES,
-      retirementAge: 60,
-      withdrawalRate: 0.04,
-      fiSpending: TODAYS_BUDGET_SPENDING,
-    });
-    cents(
-      {
-        steadyMonthly: result.steadyStateMonthlyFromPurchases,
-        currentTarget: result.current.fiTarget ?? NaN,
-        relocationTarget: result.relocation.fiTarget ?? NaN,
-        added: result.additionalNestEggNeeded,
-        annualDelta: result.annualExpenseDelta,
-        currentLeftOver: result.current.leftOverRate,
-        relocationLeftOver: result.relocation.leftOverRate,
-        drop: result.leftOverRateDrop,
-      },
-      {
-        steadyMonthly: 2_518.56,
-        currentTarget: 1_500_000,
-        relocationTarget: 2_555_568,
-        added: 1_055_568,
-        annualDelta: 12_000,
-        currentLeftOver: 0.6,
-        relocationLeftOver: 0.52,
-        drop: 0.08,
-      },
-    );
-  });
-
-  // Furniture in 2030: 12,000, all financed at 0% for 1 year, so 12,000 ÷
-  // 12 = 1,000 a month, paid in 2030 alone. It is paid off before 2032, the
-  // last purchase year, so the steady cost stays 2,518.56 and the FI target
-  // 2,555,568.
-  it("retirement/HH46-loan-ended [HH-46] a loan paid off before the last purchase year adds nothing to the FI target", () => {
-    const result = calculateRelocation({
-      current: { monthlyExpenses: 5_000, combinedSalary: 150_000 },
-      relocation: { monthlyExpenses: 6_000, combinedSalary: 150_000 },
-      largePurchases: [
-        ...PURCHASES,
+  // today 60,000 ÷ 0.04 = 1,500,000. The home's 600 a month of upkeep is for
+  // good, so (72,000 + 7,200) ÷ 0.04 = 1,980,000. Neither the 30-year loan nor
+  // the five-year one changes that.
+  it.each([
+    ["the home and the car", PURCHASES],
+    ["with a five-year loan too", [...PURCHASES, FIVE_YEAR_LOAN]],
+  ])(
+    "retirement/HH46-fi-target [HH-46] the upkeep raises the FI target, the loans don't: 1,980,000 against 1,500,000 (%s)",
+    (_name, purchases) => {
+      const upkeep = ongoingMonthlyCost(precomputePurchases(purchases));
+      const targets = relocationFiTargets(
+        { current: 60_000, relocation: 72_000 + upkeep * 12 },
+        TODAYS_BUDGET_SPENDING,
+        0.04,
+      );
+      cents(
         {
-          name: "Furniture",
-          purchasePrice: 12_000,
-          downPaymentPercent: 0,
-          loanRate: 0,
-          loanTermYears: 1,
-          purchaseYear: 2030,
+          upkeep,
+          current: targets.current ?? NaN,
+          relocation: targets.relocation ?? NaN,
         },
-      ],
-      retirementAge: 60,
-      withdrawalRate: 0.04,
-      fiSpending: TODAYS_BUDGET_SPENDING,
-    });
+        { upkeep: 600, current: 1_500_000, relocation: 1_980_000 },
+      );
+    },
+  );
+
+  // The loans still cost money in the years they are paid. The home's: r =
+  // 0.005, n = 360, 320,000 × 0.005 × 1.005^360 ÷ (1.005^360 − 1) = 1,918.56 a
+  // month, so 1,918.56 + 600 = 2,518.56 from 2030. The five-year loan adds
+  // 1,000 a month in 2032 to 2036 and nothing in 2037.
+  it("retirement/HH46-loan-years [HH-46] each loan is paid in its own years: 2,518.56 in 2031, 3,518.56 to 2036, 2,518.56 in 2037", () => {
+    const pcs = precomputePurchases([...PURCHASES, FIVE_YEAR_LOAN]);
     cents(
       {
-        steadyMonthly: result.steadyStateMonthlyFromPurchases,
-        relocationTarget: result.relocation.fiTarget ?? NaN,
+        y2031: purchaseMonthlyForYear(2031, pcs, 1),
+        y2032: purchaseMonthlyForYear(2032, pcs, 1),
+        y2036: purchaseMonthlyForYear(2036, pcs, 1),
+        y2037: purchaseMonthlyForYear(2037, pcs, 1),
       },
-      { steadyMonthly: 2_518.56, relocationTarget: 2_555_568 },
+      { y2031: 2_518.56, y2032: 3_518.56, y2036: 3_518.56, y2037: 2_518.56 },
     );
   });
 });

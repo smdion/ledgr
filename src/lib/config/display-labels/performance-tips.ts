@@ -26,12 +26,12 @@ export const PERFORMANCE_TABLE_TIPS = {
   distributions:
     "Withdrawals or money taken out of accounts during the year. For ESPP this includes dividends kept in the ESPP account rather than wired out.",
   rollovers:
-    "Internal transfers between accounts. Positive = money rolled in, negative = money rolled out. For ESPP, negative rollovers are share sale proceeds wired to the brokerage. Should net to zero at Portfolio level.",
+    "Internal transfers between accounts. Positive = money rolled in, negative = money rolled out. For ESPP, negative rollovers are share sale proceeds wired to the brokerage. Should net to zero across all accounts.",
   fees: `${COST_KINDS.accountFees.label}: ${COST_KINDS.accountFees.help} ${COST_KINDS.fundCosts.label} (expense ratios) aren't here — they're inside the funds' prices and already in Gain/Loss; see Benchmarks.`,
   gainLoss:
     "Change in value after contributions, distributions, and fees. For ESPP accounts, this measures against the full market value at purchase — since shares are bought at a discount, your loss relative to what you actually paid is smaller than this figure alone shows.",
   ending:
-    "Balance based on tracked performance data. For in-progress years this may lag behind the Portfolio Value (which uses the latest snapshot).",
+    "Balance based on tracked performance data. For in-progress years this may lag behind the Investment Value (which uses the latest snapshot).",
   costBasis:
     "What you paid for the holdings. Only gains above it are taxed as capital gains when you sell. For an ESPP, enter the discounted price you paid, not the market value: the discount is taxed as pay. Blank for accounts that don't track cost basis (Retirement, HSA).",
   contributionBasis:
@@ -39,7 +39,7 @@ export const PERFORMANCE_TABLE_TIPS = {
   conversionBasis:
     "Roth conversion basis — tax-free, but counted as locked until 59½ (Ledgr doesn't track the five-year clocks). See Tax buckets & basis for the accessible-now/locked split.",
   unrealized:
-    "Ending balance minus cost basis: the capital gain if sold. For an ESPP, this includes the discount, which is taxed as pay, so the capital gain is smaller.",
+    "Ending balance minus cost basis: the capital gain if sold. A year's total leaves out an account with no cost basis entered. For an ESPP, this includes the discount, which is taxed as pay, so the capital gain is smaller.",
   return:
     "Gain/Loss divided by the money invested on average: the start balance plus half of what moved in or out. That fits when money moves evenly through the year. It can be off when a large amount moved early or late in the year.",
 };
@@ -51,7 +51,7 @@ export const PERFORMANCE_TIPS = {
   realizedVsAssumed:
     "Your actual yearly return on all investments (this page's All accounts return) next to the return your projections assume for the primary person's age that year: the active retirement profile's growth rate. Both compound into one yearly figure over the same years. Display only — projections keep their own assumptions.",
   portfolioValue:
-    "Current portfolio total from the latest snapshot. This may differ from the performance table's Ending balance, which reflects the last time performance data was manually updated.",
+    "What all your investments are worth in the latest snapshot. This may differ from the performance table's Ending balance, which reflects the last time performance data was manually updated.",
   lifetimeGains:
     "Total investment growth (or loss) across all years, separate from your contributions",
   cumulativeReturn:

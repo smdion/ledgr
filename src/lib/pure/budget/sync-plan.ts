@@ -75,9 +75,12 @@ export function planBudgetPush<T extends SyncLinkedItem & PushAmountSource>(
 }
 
 /** The pull into `column` (of `columns`): each pull-linked item whose
- *  category has a goal this month. Saved amounts with no such column are left
- *  out; the other columns keep what they hold. */
-export function planBudgetPull<T extends SyncLinkedItem>(
+ *  category has a goal this month. A line linked to a contribution takes its
+ *  amount from that, so a pull has nothing to write there. Saved amounts with
+ *  no such column are left out; the other columns keep what they hold. */
+export function planBudgetPull<
+  T extends SyncLinkedItem & { contributionAccountId: number | null },
+>(
   items: readonly T[],
   month: MonthGoalTargets,
   column: number,
@@ -87,7 +90,7 @@ export function planBudgetPull<T extends SyncLinkedItem>(
   for (const { item, categoryId } of linkedFor(items, "pull")) {
     const goal = month.get(categoryId);
     // No goal: nothing to pull, and writing 0 would wipe the amount.
-    if (goal == null) continue;
+    if (goal == null || item.contributionAccountId !== null) continue;
     const goalTarget = roundToCents(goal);
     const amounts = amountListWithColumn(item.amounts, column);
     const entry = { item, categoryId, goalTarget };

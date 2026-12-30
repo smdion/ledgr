@@ -73,8 +73,6 @@ export type AccountTypeConfig = {
    *  ordering, an employer plan's 59½ or Rule of 55 (IRC §72(t)(2)(A)(v)),
    *  an HSA's age for non-medical use, or none. */
   earlyAccessRule: EarlyAccessRule;
-  /** A Qualified Charitable Distribution can come from it (IRC 408(d)(8)). */
-  qcdEligible: boolean;
   /** The penalty rate on an early non-medical withdrawal, in place of the
    *  10% early-withdrawal one (IRC 223(f)(4)); null where there is none. */
   nonMedicalPenaltyRate: number | null;
@@ -136,7 +134,9 @@ export type AccountTypeConfig = {
   payrollFicaExempt: boolean;
 
   // --- Classification ---
-  parentCategory: "Retirement" | "Portfolio";
+  /** The category a new account of this type takes. Null: the type doesn't say
+   *  whether the money is for retirement, so creating one asks, with no default. */
+  parentCategory: "Retirement" | "Portfolio" | null;
   displayGroup: DisplayGroup;
   participatesInEngine: boolean;
   engineParent: string | null; // sub-types roll up (ESPP → brokerage)

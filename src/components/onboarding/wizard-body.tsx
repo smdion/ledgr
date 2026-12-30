@@ -1,26 +1,45 @@
 import { WelcomeStep } from "@/components/onboarding/welcome-step";
-import type { PersonDraft, JobDraft, AdminDraft, Step } from "./wizard-state";
+import {
+  withoutPerson,
+  type PersonDraft,
+  type JobDraft,
+  type AdminDraft,
+  type SavingsDraft,
+  type Step,
+} from "./wizard-state";
+import type { ReturnFilingStatus } from "@/lib/config/filing-status";
+import { typedTotal } from "@/lib/pure/accounts/typed-account";
+import type { FirstRetirementValues } from "@/components/retirement/first-retirement-settings";
 import { AdminStep } from "./admin-step";
-import { OidcStep } from "./oidc-step";
 import { PeopleStep } from "./people-step";
+import { SavingsStep } from "./savings-step";
 import { IncomeStep } from "./income-step";
-import { DoneStep } from "./done-step";
+import { RetirementStep } from "./retirement-step";
+import { AnswerStep } from "./answer-step";
 import type { Dispatch, SetStateAction } from "react";
 import { StepIndicator } from "@/components/onboarding/step-indicator";
 
 export type WizardBodyProps = {
+  /** Puts the account typed in the Savings step in its list. */
+  addAccount: () => void;
   admin: AdminDraft;
   currentStep: Step;
+  demoAvailable: boolean;
   error: string | null;
+  filingStatus: ReturnFilingStatus | null;
   goNext: () => Promise<void>;
   handleRestore: () => void;
   isRestoring: boolean;
-  isSaving: boolean;
   jobs: JobDraft[];
   people: PersonDraft[];
+  retirement: FirstRetirementValues;
+  savings: SavingsDraft;
   setAdmin: Dispatch<SetStateAction<AdminDraft>>;
+  setFilingStatus: Dispatch<SetStateAction<ReturnFilingStatus | null>>;
   setJobs: Dispatch<SetStateAction<JobDraft[]>>;
   setPeople: Dispatch<SetStateAction<PersonDraft[]>>;
+  setRetirement: Dispatch<SetStateAction<FirstRetirementValues>>;
+  setSavings: Dispatch<SetStateAction<SavingsDraft>>;
   setTaxDataSync: Dispatch<SetStateAction<boolean>>;
   stepError: string | null;
   taxDataSync: boolean;
@@ -28,18 +47,25 @@ export type WizardBodyProps = {
 
 /** The current step's content and the wizard's messages. */
 export function WizardBody({
+  addAccount,
   admin,
   currentStep,
+  demoAvailable,
   error,
+  filingStatus,
   goNext,
   handleRestore,
   isRestoring,
-  isSaving,
   jobs,
   people,
+  retirement,
+  savings,
   setAdmin,
+  setFilingStatus,
   setJobs,
   setPeople,
+  setRetirement,
+  setSavings,
   setTaxDataSync,
   stepError,
   taxDataSync,
@@ -48,24 +74,52 @@ export function WizardBody({
     <>
       {/* Step content */}
       {currentStep === "Welcome" && (
-        <WelcomeStep onNext={goNext} onRestore={handleRestore} />
+        <WelcomeStep
+          onNext={goNext}
+          onRestore={handleRestore}
+          demoAvailable={demoAvailable}
+        />
       )}
       {currentStep === "Admin" && (
         <AdminStep admin={admin} setAdmin={setAdmin} />
       )}
-      {currentStep === "OIDC" && <OidcStep />}
       {currentStep === "People" && (
-        <PeopleStep people={people} setPeople={setPeople} />
+        <PeopleStep
+          people={people}
+          setPeople={setPeople}
+          removePerson={(index) => {
+            const left = withoutPerson({ people, jobs, savings }, index);
+            setPeople(left.people);
+            setJobs(left.jobs);
+            setSavings(left.savings);
+          }}
+          filingStatus={filingStatus}
+          setFilingStatus={setFilingStatus}
+        />
       )}
       {currentStep === "Income" && (
         <IncomeStep people={people} jobs={jobs} setJobs={setJobs} />
       )}
-      {currentStep === "Done" && (
-        <DoneStep
-          isSaving={isSaving}
+      {currentStep === "Savings" && (
+        <SavingsStep
+          people={people}
+          savings={savings}
+          setSavings={setSavings}
+          addAccount={addAccount}
+        />
+      )}
+      {currentStep === "Retiring" && (
+        <RetirementStep
+          // The People step always leaves one person primary.
+          primaryName={people.find((p) => p.isPrimaryUser)!.name}
+          retirement={retirement}
+          setRetirement={setRetirement}
           taxDataSync={taxDataSync}
           setTaxDataSync={setTaxDataSync}
         />
+      )}
+      {currentStep === "Answer" && (
+        <AnswerStep savings={typedTotal(savings.added)} />
       )}
 
       {/* Restoring overlay */}

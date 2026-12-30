@@ -6,7 +6,7 @@ import type { FiSpendingMode } from "@/lib/config/fi-spending";
 import {
   RAISE_WORDS,
   SOCIAL_SECURITY_AMOUNT_LABEL,
-  SOCIAL_SECURITY_NOT_SET,
+  SOCIAL_SECURITY_NOT_ENTERED,
   socialSecurityPaysText,
   spendingRaiseText,
 } from "@/lib/config/display-labels/retirement-projection";
@@ -66,7 +66,6 @@ export function ReportAssumptionsSummary({
   fiSpending,
   perPersonSettings,
   rmdExcessYears = 0,
-  qcdYears = 0,
   irmaaCappedRothYears = 0,
 }: {
   settings: ReportEngineSettings | undefined;
@@ -78,8 +77,6 @@ export function ReportAssumptionsSummary({
   /** Years where RMD forced out more than the strategy needed, reinvested into brokerage;
    *  a plan-level count only. 0 = don't show the note. */
   rmdExcessYears?: number;
-  /** Years with a Qualified Charitable Distribution. 0 = don't show the note. */
-  qcdYears?: number;
   /** Years where a Roth conversion was reduced to stay under an IRMAA threshold
    *  (`irmaaAwareRothConversions`). 0 = don't show. */
   irmaaCappedRothYears?: number;
@@ -120,7 +117,6 @@ export function ReportAssumptionsSummary({
   const retirementAge = num(settings.retirementAge);
   const endAge = num(settings.endAge);
   const retirementYear = num(settings.retirementYear);
-  const householdSize = num(settings.householdSize);
   const annualInflation = num(settings.annualInflation);
   const spendingRaise = num(settings.spendingRaise);
   const salaryAnnualIncrease = num(settings.salaryAnnualIncrease);
@@ -151,9 +147,6 @@ export function ReportAssumptionsSummary({
               : "—"
           }
         />
-        {householdSize != null && (
-          <Row label="Household size" value={String(householdSize)} />
-        )}
         {settings.filingStatus && (
           <Row
             label="Tax filing status"
@@ -224,7 +217,7 @@ export function ReportAssumptionsSummary({
               }
               value={
                 p.socialSecurityMonthlyAtStart == null
-                  ? SOCIAL_SECURITY_NOT_SET
+                  ? SOCIAL_SECURITY_NOT_ENTERED
                   : `${formatCurrency(Number(p.socialSecurityPia))}. ${socialSecurityPaysText(
                       formatCurrency(p.socialSecurityMonthlyAtStart),
                       p.ssStartAge,
@@ -237,38 +230,24 @@ export function ReportAssumptionsSummary({
 
       <Section title="Healthcare & Medicare">
         <Row
-          label="IRMAA surcharge"
+          label="Medicare surcharge"
           value={
             settings.irmaaOnTopOfBudget
               ? "On top of the budget"
               : "In the budget"
           }
         />
-        {settings.enableAcaAwareness && (
-          <Row label="ACA subsidy awareness" value="Enabled" />
-        )}
       </Section>
 
       {rmdExcessYears > 0 && (
         <p className="text-faint mt-2 text-xs">
           Note: {rmdExcessYears} year{rmdExcessYears === 1 ? "" : "s"} in this
-          projection {rmdExcessYears === 1 ? "has" : "have"} Required Minimum
-          Distributions exceeding this projection&apos;s stated spending need —
+          projection {rmdExcessYears === 1 ? "has" : "have"} required
+          withdrawals exceeding this projection&apos;s stated spending need —
           {settings.rmdExcessHandling === "spend"
             ? " the excess is treated as spent, not reinvested."
             : " the excess is reinvested into a taxable brokerage account."}{" "}
           See the Retirement page for year-by-year detail.
-        </p>
-      )}
-
-      {qcdYears > 0 && (
-        <p className="text-faint mt-2 text-xs">
-          Note: {qcdYears} year{qcdYears === 1 ? "" : "s"} in this projection{" "}
-          {qcdYears === 1 ? "applies" : "apply"} a Qualified Charitable
-          Distribution — money sent directly to charity from an IRA, satisfying
-          part of the RMD without counting as taxable income. The gift sits on
-          top of your Retirement budget; it is not paid out of it. See the
-          Retirement page for year-by-year detail.
         </p>
       )}
 
@@ -278,9 +257,9 @@ export function ReportAssumptionsSummary({
           {irmaaCappedRothYears === 1 ? "" : "s"} in this projection{" "}
           {irmaaCappedRothYears === 1 ? "had a" : "had"} Roth conversion
           {irmaaCappedRothYears === 1 ? "" : "s"} capped to stay below the next
-          IRMAA (Medicare premium) threshold — converting more would have
-          crossed a surcharge cliff. The Roth &amp; conversions page flags the
-          affected years.
+          Medicare surcharge threshold — converting more would have crossed a
+          surcharge cliff. The Roth &amp; conversions page flags the affected
+          years.
         </p>
       )}
     </div>

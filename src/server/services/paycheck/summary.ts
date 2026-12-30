@@ -259,6 +259,8 @@ export async function computePaycheckSummary(
     householdIncome,
     householdFilingStatus,
     householdTax,
+    returnNotCovered,
+    thirdAdultLeftOut,
     rothIra,
     hsaBuffers,
   } = householdTotals(
@@ -277,6 +279,10 @@ export async function computePaycheckSummary(
     jointContribs,
     householdIncome,
     householdTax,
+    /** Why there is no household tax when the household doesn't fit on one return; null: it does. */
+    returnNotCovered,
+    /** A third adult without pay is listed: the household tax leaves out their own return. */
+    thirdAdultLeftOut,
     /** The tax-return filing status the household tax was figured for
      *  (null: none saved, and the active Retirement Profile is on Auto). */
     filingStatus: householdFilingStatus,
@@ -285,6 +291,8 @@ export async function computePaycheckSummary(
     filingStatusSource: householdFilingStatus
       ? capHousehold.filingStatusSource
       : null,
+    /** The children the credit counts, by birth year; null: not entered. */
+    childBirthYears: capHousehold.childBirthYears,
     rothIra,
     hsaBuffers,
     unknownTypeNotes: [

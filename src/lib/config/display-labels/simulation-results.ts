@@ -30,7 +30,7 @@ export const STABILITY_FLOOR_POINTS =
 export const LIFETIME_STABILITY_TIPS = [
   `% of simulated futures where NO retirement year fell below ${STABILITY_FLOOR} of your Retirement budget — a much stricter bar than "how does a typical year look," since it only takes one bad year, in one simulated future, to fail. See the Yearly Stability chart for each year.`,
   `"vs budget": the spending each year delivered against your Retirement budget, which grows by your ${RAISE_WORDS.spending}, else inflation. Measures whether your needs are met.`,
-  `Fixed spends your Retirement budget, so a year falls short only when the money you can draw runs out. Forgo, Guardrails and Spending Decline can spend less than it by design. Balance-based strategies (RMD-Based from the RMD age, Constant %, Endowment, Vanguard, VPW) follow the balance. For them, "vs budget" shows how often every year reaches ${STABILITY_FLOOR} of your Retirement budget.`,
+  `Fixed spends your Retirement budget, so a year falls short only when the money you can draw runs out. Forgo, Guardrails and Spending Decline can spend less than it by design. Balance-based strategies (Required Withdrawal from the age those begin, Constant %, Endowment, Vanguard, VPW) follow the balance. For them, "vs budget" shows how often every year reaches ${STABILITY_FLOOR} of your Retirement budget.`,
 ] as const;
 
 /** The strategy comparison's and analysis's own run: its fixed trials, apart from the Trials

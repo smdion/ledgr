@@ -108,6 +108,22 @@
           "$ref": "#/$defs/limit",
           "description": "Last year available (Senior deduction (2025–2028); fixed by law, year)"
         },
+        "child_tax_credit_per_child": {
+          "$ref": "#/$defs/limit",
+          "description": "Per child under 17 (Child tax credit; inflation-indexed, currency)"
+        },
+        "child_tax_credit_phaseout_start_mfj": {
+          "$ref": "#/$defs/limit",
+          "description": "Phase-out starts, married filing jointly (Child tax credit; fixed by law, currency)"
+        },
+        "child_tax_credit_phaseout_start_other": {
+          "$ref": "#/$defs/limit",
+          "description": "Phase-out starts, every other return (Child tax credit; fixed by law, currency)"
+        },
+        "child_tax_credit_phaseout_per_1000": {
+          "$ref": "#/$defs/limit",
+          "description": "Taken off per $1,000 of income over the start, or part of it (Child tax credit; fixed by law, currency)"
+        },
         "ss_wage_base": {
           "$ref": "#/$defs/limit",
           "description": "Social Security wage base (Social Security & Medicare; inflation-indexed, currency)"
@@ -198,7 +214,7 @@
         },
         "qcd_annual_limit": {
           "$ref": "#/$defs/limit",
-          "description": "Most an IRA can give to charity, per person (Charitable distributions (QCD); inflation-indexed, currency)"
+          "description": "Most an IRA can give to charity, per person (Charitable distributions (QCD, not used); inflation-indexed, currency)"
         },
         "supplemental_tax_rate": {
           "$ref": "#/$defs/limit",

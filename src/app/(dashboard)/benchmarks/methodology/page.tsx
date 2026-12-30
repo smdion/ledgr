@@ -154,8 +154,8 @@ export default function MethodologyPage() {
       >
         <p>
           For those years the comparison is year by year. Drops within a year,
-          volatility and the fund return aren&apos;t shown — five yearly points
-          are too few to measure them honestly.
+          swings and the fund return aren&apos;t shown — five yearly points are
+          too few to measure them honestly.
         </p>
         <p>
           Years with flat estimated amounts and no gain (placeholders) are not

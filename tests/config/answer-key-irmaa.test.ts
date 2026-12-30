@@ -39,14 +39,11 @@
  * compute IRMAA, charged on top) changes where the engine charges it, not
  * any figure here.
  *
- * Not written here (one header for the closed cases of the bulk group,
- * v0.11 Retirement rules "Answer key, retirement bulk group"):
- * - I16, I17, I18, I19, I20, I22 (married filing separately, lived with or
- *   apart from the spouse): closed, decision B2 keeps MFS unsupported and
- *   discloses it.
- * - C1, C2, C3, C4 (tax withheld from a conversion, rolling over an RMD):
- *   closed by the verdict's "Ignore" ruling.
- * Blocked with an item that unblocks them: the `it.todo`s at the end.
+ * Not covered, so not written:
+ * - Married filing separately: I16, I17, I18, I19, I20, I22.
+ * - Tax withheld from a conversion, rolling over an RMD: C1, C2, C3, C4.
+ * - The standard Part B and Part D premiums, which the plan says to put in
+ *   the Retirement budget: I31, I32, I33, I34, P26.
  */
 import { describe, expect, it } from "vitest";
 import { cents, runOneYear } from "../fixtures/answer-key";
@@ -303,8 +300,8 @@ describe("answer key: the 2025 table and IRMAA's MAGI", () => {
   });
 
   it("ret/I24 [RET-14] Single AGI 100,000 with 15,000 of nontaxable Social Security: MAGI 100,000, 0", () => {
-    // IM-3: nontaxable Social Security isn't added (it is for the ACA,
-    // ret/A26). Adding it would give 115,000 and 1,148.40.
+    // IM-3: nontaxable Social Security isn't added. Adding it would give
+    // 115,000 and 1,148.40.
     cents(irmaa(100_000, "Single"), 0);
   });
 });
@@ -559,23 +556,4 @@ describe("answer key: a person not on Part D", () => {
       "no Part B/Part D split",
     );
   });
-});
-
-// ---------------------------------------------------------------------------
-// F. Blocked on a feature
-// ---------------------------------------------------------------------------
-
-describe("answer key: IRMAA cases blocked on a feature", () => {
-  // Inputs and figures for each are in the spec's § 14.8 and § 14.1.
-  const PREMIUM_INPUT =
-    'v0.11 Tax "Absent rules to confirm in specs" (decision E6: optional Part B/D premium input)';
-  // I31, I32: base premiums for a full year, Part B 2,434.80 / 2,220.00
-  // and the Part D reference 467.88 / 441.36 (2026 / 2025); I33, I34: the
-  // Part D IRMAA formula at 35% and 85% (14.50, 91.00); P26: the 2027 Part
-  // D base premium, 41.33. Ledgr holds no base premiums.
-  it.todo(`ret/I31: blocked on ${PREMIUM_INPUT}`);
-  it.todo(`ret/I32: blocked on ${PREMIUM_INPUT}`);
-  it.todo(`ret/I33: blocked on ${PREMIUM_INPUT}`);
-  it.todo(`ret/I34: blocked on ${PREMIUM_INPUT}`);
-  it.todo(`ret/P26: blocked on ${PREMIUM_INPUT}`);
 });

@@ -11,14 +11,16 @@ import { createTestCallerFor, seedJob, seedPerson, TEST_NOW } from "./setup";
 import { loadCapHousehold } from "@/server/services/contributions/caps";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
-import { FILING_STATUS_IF_UNKNOWN } from "@/lib/pure/tax/filing-status";
 import { recommendationsFromFilingStatus } from "@/lib/pure/advice/recommendations-data";
 import { paycheckRouter } from "@/server/routers/paycheck";
+import { projectionRouter } from "@/server/routers/projection";
 import { retirementRouter } from "@/server/routers/retirement";
 import { settingsRouter } from "@/server/routers/settings";
+import { setRetirementBudget } from "./projection-coverage-helpers";
 
 const createTestCaller = createTestCallerFor({
   paycheck: paycheckRouter,
+  projection: projectionRouter,
   retirement: retirementRouter,
   settings: settingsRouter,
 });
@@ -147,7 +149,7 @@ describe("loadCapHousehold: no setting and no job", () => {
   });
 });
 
-describe("a Retirement Profile's filing status: Auto, saves, the fallback", () => {
+describe("a Retirement Profile's filing status: Auto, saves, the ask", () => {
   let ctx: Awaited<ReturnType<typeof createTestCaller>>;
   let personId: number;
   const base = {
@@ -180,14 +182,23 @@ describe("a Retirement Profile's filing status: Auto, saves, the fallback", () =
   });
   afterAll(() => ctx.cleanup());
 
-  it("Auto is stored empty — never defaulted — and nothing known means Single, flagged", async () => {
+  it("Auto is stored empty — never defaulted — and with nothing known the projection stops and asks", async () => {
     await ctx.caller.retirement.retirementSettings.upsert({
       personId,
       ...base,
       filingStatus: null,
     });
+    setRetirementBudget(ctx.db, 40_000);
     expect(stored()).toBeNull();
-    expect(await engineStatus()).toBe(FILING_STATUS_IF_UNKNOWN);
+    expect(await engineStatus()).toBeNull();
+    expect(await ctx.caller.projection.computeProjection({})).toEqual({
+      result: null,
+      notConfigured: "no_filing_status",
+    });
+    // The settings still load, so a status can be chosen there too.
+    expect(await ctx.caller.projection.getProjectionMetadata({})).toMatchObject(
+      { result: null, settings: { filingStatus: null } },
+    );
     const s = await ctx.caller.paycheck.computeSummary();
     expect(s.filingStatus).toBeNull();
     expect(recommendationsFromFilingStatus(s.filingStatus)).toHaveLength(1);
@@ -199,6 +210,8 @@ describe("a Retirement Profile's filing status: Auto, saves, the fallback", () =
       value: "HOH",
     });
     expect(await engineStatus()).toBe("HOH");
+    const { result } = await ctx.caller.projection.computeProjection({});
+    expect(result?.projectionByYear.length).toBeGreaterThan(0);
     expect(
       recommendationsFromFilingStatus(
         (await ctx.caller.paycheck.computeSummary()).filingStatus,

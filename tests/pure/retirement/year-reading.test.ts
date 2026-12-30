@@ -59,7 +59,6 @@ const retiredRow = (changes: Record<string, unknown> = {}) =>
     ssIncome: 0,
     rmdAmount: 0,
     rmdShortfallAmount: 0,
-    qcdAmount: 0,
     unmetNeedMaterial: false,
     strategyAction: null,
     ...changes,

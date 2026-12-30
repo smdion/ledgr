@@ -158,7 +158,7 @@ function unknownOwnerAccounts(input: ProjectionInput): Set<string> {
 
 /** A person's birth year is the one in `people`: each Social Security entry
  *  has one, `currentAge` is the primary's in the as-of year, and
- *  `perPersonBirthYears`, when sent, holds the same years. */
+ *  `perPersonBirthYears`, when sent, holds only years of theirs. */
 function validateOneBirthYearPerPerson(input: ProjectionInput): void {
   const { people } = input;
   for (const entry of input.socialSecurityEntries ?? [])
@@ -169,12 +169,11 @@ function validateOneBirthYearPerPerson(input: ProjectionInput): void {
     throw new Error(
       `currentAge ${input.currentAge} disagrees with person ${primary.personId}'s birth year ${primary.birthYear} (age ${primaryAge})`,
     );
-  const sent = input.perPersonBirthYears;
-  const sorted = (years: readonly number[]) => [...years].sort((a, b) => a - b);
-  const expected = sorted(people.map((p) => p.birthYear));
-  if (sent && sorted(sent).join() !== expected.join())
+  const sent = input.perPersonBirthYears ?? [];
+  const known = people.map((p) => p.birthYear);
+  if (!sent.every((year) => known.includes(year)))
     throw new Error(
-      `perPersonBirthYears ${sent.join(", ")} disagree with the people's birth years ${expected.join(", ")}`,
+      `perPersonBirthYears ${sent.join(", ")} disagree with the people's birth years ${known.join(", ")}`,
     );
 }
 

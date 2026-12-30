@@ -31,12 +31,10 @@
  * PW-3.15).
  *
  * Not written here, on purpose:
- * - C01, C02 (Pub 15 § 7 Ex. 1, a pre-2020 W-4 with allowances): Ledgr
- *   has no allowance field; decided 2026-11-02 to disclose, v0.12 UI
- *   "Disclosure list additions".
- * - C03, C05 (the aggregate method): Ledgr withholds bonuses at the flat
- *   rate only (U5); closed, v0.12 UI "Disclosure list additions".
- * - C18, HW-H2b, C52, C53: blocked, below as `it.todo`.
+ * - Not covered: C01, C02 (Pub 15 § 7 Ex. 1, a pre-2020 W-4 with
+ *   allowances); C03, C05 (the aggregate method: Ledgr withholds bonuses at
+ *   the flat rate); C52, C53 (bonuses past $1,000,000 in a year, counted
+ *   over several checks).
  * - C48's bonus-check split (a $20,000 bonus after regular pay used the
  *   whole base): written below on its year totals only (owner,
  *   2026-11-03). The bonus's own FICA and net on its check (spec
@@ -114,6 +112,28 @@ describe("paycheck/C16–C30: Worksheet 1A", () => {
       job({ salary: 120_000, period: "monthly", status: "MFJ" }),
     );
     cents(r.federalWithholding, 836.67);
+  });
+
+  it("paycheck/C18 [PAY-06] HOH, semimonthly, two children in Step 3", () => {
+    // 1a 4,000; 1c × 24 = 96,000; 1g 8,600; 2a 87,400. T26 HOH standard row
+    // A 83,000, C 7,740, D 22%: 2g 7,740 + 22% × 4,400 = 8,708.00; 2h / 24 =
+    // 362.8333. Lines 3a to 3c: 4,400 / 24 = 183.3333; 179.50.
+    const checkOf = (w4Credits: number, extraWithholding = 0) =>
+      calculatePaycheck(
+        job({
+          salary: 96_000,
+          period: "semimonthly",
+          status: "HOH",
+          w4Credits,
+          extraWithholding,
+        }),
+      ).federalWithholding;
+    cents(checkOf(0), 362.83);
+    cents(checkOf(4_400), 179.5);
+    // Step 3 past the tax withholds nothing, and Step 4(c) still comes on
+    // top (lines 3c, 4a and 4b).
+    cents(checkOf(12_000), 0);
+    cents(checkOf(12_000, 50), 50);
   });
 
   it("paycheck/C19 [PAY-09] Single, biweekly, the Step 2(c) box picks the table", () => {
@@ -623,6 +643,34 @@ describe("paycheck/HW-H1–H4: the CPA hand worksheet", () => {
     );
   });
 
+  it("paycheck/HW-H2b [PAY-06] HW-H2a with one child claimed in Step 3", () => {
+    // Worksheet 1A lines 3a to 3c: 2,200 / 24 = 91.6667 a check; 192.10 −
+    // 91.6667 = 100.4333. Net 3,000 − 270 − 100.43 − 178.56 − 41.76 =
+    // 2,409.25.
+    const r = calculatePaycheck(
+      job({
+        salary: 72_000,
+        period: "semimonthly",
+        status: "HOH",
+        w4Credits: 2_200,
+        accounts: [
+          account({
+            name: "401(k)",
+            perCheck: 150,
+            checks: 24,
+            treatment: "pre_tax",
+            rateOfGross: 0.05,
+          }),
+        ],
+        deductions: [deduction("Health", 120, "pre_tax")],
+      }),
+    );
+    cents(
+      { federal: r.federalWithholding, net: r.netPay },
+      { federal: 100.43, net: 2_409.25 },
+    );
+  });
+
   it("paycheck/HW-H3 [PAY-25] one earner, a March bonus, HSA family", () => {
     // MFJ, 45 and 44, $140,000 biweekly: gross 5,384.62. 15% bonus
     // (21,000) in March. Traditional 401(k) 10% incl. the bonus check
@@ -772,21 +820,4 @@ describe("paycheck/HW-H1–H4: the CPA hand worksheet", () => {
       { ss: 11_439, medicare: 3_135, additional: 90 },
     );
   });
-});
-
-// ── Blocked: an input Ledgr can't take yet ──────────────────────────────
-
-describe("paycheck: blocked cases", () => {
-  it.todo(
-    'paycheck/C18: blocked on v0.11 Paycheck "No W-4 Step 3 / 4(a) / 4(b) input" (HOH semimonthly $4,000, Step 3 $4,400: spec 179.50)',
-  );
-  it.todo(
-    'paycheck/HW-H2b: blocked on v0.11 Paycheck "No W-4 Step 3 / 4(a) / 4(b) input" (HOH, Step 3 $2,200: federal 100.43, net 2,409.25)',
-  );
-  it.todo(
-    'paycheck/C52: blocked on v0.11 Paycheck "37% supplemental over $1M" (needs earlier supplemental wages this year, $900,000)',
-  );
-  it.todo(
-    'paycheck/C53: blocked on v0.11 Paycheck "37% supplemental over $1M" (needs earlier supplemental wages this year, exactly $1,000,000)',
-  );
 });

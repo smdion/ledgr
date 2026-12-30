@@ -8,16 +8,19 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
-import { FormField } from "@/components/forms/form-field";
-import { FormInput } from "@/components/forms/form-input";
+import { FormError } from "@/components/ui/form-error";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { SettingsLink } from "@/components/ui/settings-link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isAdmin, useUser } from "@/lib/context/user-context";
-import { DEFAULT_INFLATION_RATE, DEFAULT_RETURN_RATE } from "@/lib/constants";
-import { SOCIAL_SECURITY_AMOUNT_LABEL } from "@/lib/config/display-labels/retirement-projection";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
-import { decimalToWhole, wholeToDecimal } from "./sections/helpers";
+import {
+  FIRST_RETIREMENT_VALUES,
+  FirstRetirementFields,
+  firstRetirementComplete,
+  firstRetirementProblem,
+  useFirstRetirementSave,
+} from "./first-retirement-settings";
 
 export function RetirementSetup() {
   const admin = isAdmin(useUser());
@@ -43,7 +46,7 @@ export function RetirementSetup() {
           <SettingsLink tab="general" section="people" />.
         </p>
       ) : admin ? (
-        <FirstSettingsForm personId={primary.id} />
+        <FirstSettingsForm personId={primary.id} name={primary.name} />
       ) : (
         <p className="text-faint text-sm">An admin can set them up.</p>
       )}
@@ -51,69 +54,53 @@ export function RetirementSetup() {
   );
 }
 
-const FIELDS = [
-  { key: "retirementAge", label: "Retirement age" },
-  { key: "endAge", label: "Projection through age" },
-  { key: "inflation", label: "Inflation (%)" },
-  {
-    key: "socialSecurityPia",
-    label: `Social Security: ${SOCIAL_SECURITY_AMOUNT_LABEL}`,
-  },
-] as const;
-
-function FirstSettingsForm({ personId }: { personId: number }) {
-  const [values, setValues] = useState({
-    retirementAge: "",
-    endAge: "",
-    inflation: decimalToWhole(String(DEFAULT_INFLATION_RATE)),
-    socialSecurityPia: "",
-  });
+function FirstSettingsForm({
+  personId,
+  name,
+}: {
+  personId: number;
+  name: string;
+}) {
+  const [values, setValues] = useState(FIRST_RETIREMENT_VALUES);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const utils = trpc.useUtils();
-  const create = trpc.retirement.retirementSettings.upsert.useMutation({
+  const saveFirstRetirement = useFirstRetirementSave();
+
+  const save = async () => {
+    const found = firstRetirementProblem(values);
+    setProblem(found);
+    if (found) return;
+    setSaving(true);
+    try {
+      await saveFirstRetirement(personId, values);
+    } catch {
+      // The app's failed-save toast says why.
+    }
+    setSaving(false);
     // All of it: the save also makes the new profile the active one.
-    onSuccess: () => utils.invalidate(),
-  });
-  const annualInflation = wholeToDecimal(values.inflation);
-  const complete =
-    values.retirementAge !== "" &&
-    values.endAge !== "" &&
-    annualInflation !== null;
+    await utils.invalidate();
+  };
 
   return (
     <form
       className="space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (complete)
-          create.mutate({
-            personId,
-            retirementAge: Number(values.retirementAge),
-            endAge: Number(values.endAge),
-            // Every row stores one; no projection reads it (growth comes from
-            // the profile's growth model).
-            returnAfterRetirement: String(DEFAULT_RETURN_RATE),
-            annualInflation,
-            // Blank is left out: the saver's row stores no amount ("Not set").
-            socialSecurityPia: values.socialSecurityPia || undefined,
-          });
+        void save();
       }}
     >
-      {FIELDS.map(({ key, label }) => (
-        <FormField key={key} label={label}>
-          <FormInput
-            type="number"
-            step="any"
-            value={values[key]}
-            onChange={(e) => setValues({ ...values, [key]: e.target.value })}
-          />
-        </FormField>
-      ))}
-      <p className="text-faint text-sm">
-        Everyone starts with these ages and inflation. The Social Security
-        amount is yours only. Your statement at ssa.gov shows it. Leave it blank
-        if you don&apos;t know it yet.
-      </p>
-      <Button type="submit" size="sm" disabled={!complete || create.isPending}>
+      <FirstRetirementFields
+        values={values}
+        setValues={setValues}
+        primaryName={name}
+      />
+      <FormError message={problem} />
+      <Button
+        type="submit"
+        size="sm"
+        disabled={!firstRetirementComplete(values) || saving}
+      >
         Create retirement settings
       </Button>
     </form>

@@ -299,7 +299,7 @@ export function RetirementContent() {
           <WithdrawalComparisonCard
             comparison={comparisonData}
             dollarMode={dollarMode}
-            people={peopleLookup}
+            people={perPersonSettings}
             onDollarModeChange={setDollarMode}
             annualInflation={parseFloat(settings.annualInflation)}
             analyzerInput={baseInput}

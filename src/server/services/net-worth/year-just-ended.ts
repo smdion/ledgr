@@ -71,7 +71,11 @@ async function loadYearJustEnded(
     inputs.mortgageLoans,
     inputs.fiBasis,
   );
-  return { ...row, combinedAgi: null, notClosed: true as const };
+  return {
+    ...row,
+    cashEntered: figures.cashEntered,
+    notClosed: true as const,
+  };
 }
 
 /** Historical's years: each year-end row, and the year that just ended while it isn't closed. */

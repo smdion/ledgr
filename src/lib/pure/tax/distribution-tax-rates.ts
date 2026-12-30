@@ -4,7 +4,6 @@
  */
 import { estimateEffectiveTaxRate } from "@/lib/pure/engine";
 import { getLtcgRate, ltcgStackBase } from "@/lib/pure/tax/ltcg";
-import { requireLimit } from "@/lib/pure/tax/tax-limits";
 import {
   returnDeductionKeys,
   returnDeductionTerms,
@@ -28,7 +27,6 @@ export type TaxYearInput = {
   bracketData: { threshold: number; baseWithholding: number; rate: number }[];
   ltcgBracketData: NonNullable<ResolvedTax["ltcgByStatus"]>;
   irmaaBracketData: NonNullable<ResolvedTax["irmaaByStatus"]>;
-  fplByHousehold: NonNullable<ResolvedTax["fplByHousehold"]>;
   latestTaxYear: number;
   /** The year each table came from (resolveTaxParams `sectionYears`, every table complete). */
   sectionYears: Record<TaxSection, number>;
@@ -39,7 +37,6 @@ type DistributionTaxRateInput = TaxYearInput & {
     distributionTaxRateTraditional: Decimal;
     distributionTaxRateBrokerage: Decimal;
     distributionTaxRateRoth: Decimal;
-    distributionTaxRateHsa: Decimal;
     taxMultiplier: Decimal;
     grossUpForTaxes: boolean;
     rothBracketTarget: Decimal;
@@ -57,27 +54,21 @@ type DistributionTaxRateInput = TaxYearInput & {
   annualExpensesVal: number;
 };
 
-const QCD_LIMIT_KEY = "qcd_annual_limit";
-
 /** The limit keys `yearTables` requires of a stored year. */
 export function yearTableLimitKeys(
   filingStatus: DistributionTaxRateInput["filingStatus"],
 ): string[] {
   const deduction = returnDeductionKeys(filingStatus);
-  return [
-    ...(deduction ? [deduction.basic, deduction.addOn] : []),
-    QCD_LIMIT_KEY,
-  ];
+  return deduction ? [deduction.basic, deduction.addOn] : [];
 }
 
-/** One tax year's tables, deductions and QCD limit, each table with the year it came from. */
+/** One tax year's tables and deductions, each table with the year it came from. */
 function yearTables(
   {
     limitsMap,
     bracketData,
     ltcgBracketData,
     irmaaBracketData,
-    fplByHousehold,
     latestTaxYear,
     sectionYears,
   }: TaxYearInput,
@@ -90,12 +81,10 @@ function yearTables(
     taxBrackets: bracketData.length > 0 ? bracketData : undefined,
     ltcgBrackets: ltcgBracketData,
     irmaaBrackets: irmaaBracketData,
-    fplByHousehold: fplByHousehold,
     // Each table's own year (taxTableYears grows each from it).
     taxBracketsYear: sectionYears.withholding,
     ltcgBracketsYear: sectionYears.ltcg,
     irmaaBracketsYear: sectionYears.irmaa,
-    fplYear: sectionYears.fpl,
     // Paired with `ltcgStackBase` (tax/ltcg.ts): LTCG lookups need taxable income. From
     // `contribution_limits`; undefined when not seeded, and the LTCG helper subtracts 0.
     standardDeduction: deductionTerms.basic,
@@ -104,8 +93,6 @@ function yearTables(
     obbbaSeniorPhaseoutStart: deductionTerms.senior.phaseoutStart,
     obbbaSeniorPhaseoutRate: deductionTerms.senior.phaseoutRate,
     obbbaSeniorSunsetYear: deductionTerms.senior.sunsetYear,
-    // Evergreen (IRC 408(d)(8)), so required like the deductions above.
-    qcdAnnualLimit: requireLimit(limitsMap, QCD_LIMIT_KEY),
     // The year `bracketData` and the deductions were seeded for, not necessarily the row's year,
     // so the engine grows indexed values from the right base (`taxDataYear`'s doc comment).
     taxDataYear: latestTaxYear,
@@ -184,10 +171,6 @@ export function buildDistributionTaxRates({
     roth:
       settings.distributionTaxRateRoth != null
         ? toNumber(settings.distributionTaxRateRoth)
-        : 0,
-    hsa:
-      settings.distributionTaxRateHsa != null
-        ? toNumber(settings.distributionTaxRateHsa)
         : 0,
     brokerage: effectiveBrokerageRate,
     ...yearTables(newest, filingStatus),

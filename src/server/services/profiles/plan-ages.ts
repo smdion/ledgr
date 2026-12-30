@@ -3,6 +3,7 @@ import {
   householdTimeline,
   type PlanYears,
 } from "@/lib/pure/household/household-timeline";
+import { planPeople } from "@/lib/pure/household/plan-people";
 import { plannedJobs } from "@/lib/pure/household/profiles";
 import { pickProfileSettingsRow } from "@/lib/pure/household/retirement-profile";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
@@ -12,7 +13,9 @@ import { toNumber } from "@/lib/utils/numbers";
 import type { Db } from "@/lib/db";
 import { getAllPeople, listJobs } from "@/server/data/people";
 import type { Reads } from "@/server/data/request-scope";
+import { listAppSettings } from "@/server/data/settings";
 import { getLatestSnapshotHead } from "@/server/data/snapshots";
+import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
 import {
   activeProfileRows,
   settingsFor,
@@ -32,7 +35,7 @@ export async function profilePlanAges(
   profileId: number,
   reads: Reads,
 ): Promise<ProfilePlan | null> {
-  const [people, profilePeople, settingsRows, snapshot, jobs] =
+  const [people, profilePeople, settingsRows, snapshot, jobs, appSettings] =
     await Promise.all([
       reads.load(getAllPeople),
       db
@@ -45,6 +48,7 @@ export async function profilePlanAges(
         .where(eq(schema.retirementSettings.profileId, profileId)),
       reads.load(getLatestSnapshotHead),
       listJobs(db),
+      reads.load(listAppSettings),
     ]);
   const primary = getPrimaryPerson(people);
   const settings =
@@ -52,15 +56,20 @@ export async function profilePlanAges(
   const rows = settings && activeProfileRows(profilePeople, settings.personId);
   if (!primary || !settings || !rows) return null;
   const asOfDate = snapshot ? parseLocalDateOnly(snapshot.snapshotDate) : asOf;
+  const planned = plannedJobs(jobs, asOf);
+  const baseYear = asOfDate.getFullYear();
+  const { status } = thisYearFilingStatus(appSettings, settings.filingStatus);
   const { currentAge, projectionEndYear, retirementYear } = householdTimeline({
-    people: people.map((p) => ({
-      personId: p.id,
-      birthYear: calendarYear(p.dateOfBirth),
-      ...settingsFor(p.id, rows),
-    })),
+    people: planPeople(people, { status, jobs: planned, year: baseYear }).map(
+      (p) => ({
+        personId: p.id,
+        birthYear: calendarYear(p.dateOfBirth),
+        ...settingsFor(p.id, rows),
+      }),
+    ),
     primaryPersonId: primary.id,
-    jobs: plannedJobs(jobs, asOf),
-    baseYear: asOfDate.getFullYear(),
+    jobs: planned,
+    baseYear,
   });
   return {
     asOfDate,

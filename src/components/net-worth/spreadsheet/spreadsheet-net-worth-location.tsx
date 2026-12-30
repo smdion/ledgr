@@ -30,7 +30,7 @@ function buildLocationRows(useMarketValue: boolean): LocationRow[] {
       format: "percent",
     },
     {
-      label: "Portfolio",
+      label: "Investments",
       accessor: (r) => r.portfolioTotal,
       format: "percent",
     },

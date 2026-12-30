@@ -6,6 +6,7 @@ import { getAllPeople, listJobs } from "@/server/data/people";
 import { listAppSettings } from "@/server/data/settings";
 import { listPaycheckEarnings } from "@/server/data/paycheck-earnings";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
+import { childBirthYearsSetting } from "@/lib/pure/tax/child-birth-years.schema";
 import { returnFilerSetting } from "@/lib/pure/tax/filing-status";
 import { accountDisplayName } from "@/lib/utils/account-name";
 import { resolveOwnerName } from "@/lib/utils/resolve-owner";
@@ -41,7 +42,6 @@ export async function loadCapHousehold(
     id: number;
     dateOfBirth: string;
     isPrimaryUser: boolean;
-    spousePersonId: number | null;
   }[],
   limits: Record<string, number> | null, // null: the tax year's
   asOf: Date,
@@ -49,18 +49,19 @@ export async function loadCapHousehold(
   reads: Reads = readsOf(db),
 ) {
   const appSettings = await reads.load(listAppSettings);
+  const primaryId = getPrimaryPerson(people)?.id ?? null;
   const settings = await loadActiveRetirementSettings(
     reads,
     appSettings,
-    getPrimaryPerson([...people])?.id ?? null,
+    primaryId,
   );
   // This year's return; unknown: married rules off, never assumed.
   const thisYear = thisYearFilingStatus(appSettings, settings?.filingStatus);
   return {
     people: people.map((p) => ({
       id: p.id,
-      spouseId: p.spousePersonId,
       birthYear: Number(p.dateOfBirth.slice(0, 4)),
+      isPrimary: p.id === primaryId,
     })),
     limits: limits ?? (await loadYearIrsLimits(reads, taxYear, settings)),
     filingStatus: thisYear.status ?? "",
@@ -68,6 +69,8 @@ export async function loadCapHousehold(
     retirementProfileFilingStatus: settings?.filingStatus ?? null,
     /** Who files a one-person return (returnFilerSetting); null: the primary person. */
     returnFilerId: returnFilerSetting(appSettings),
+    /** The children on the return, by birth year; null: not entered. */
+    childBirthYears: childBirthYearsSetting(appSettings),
     taxYear,
     asOf,
     earnings: await reads.load(listPaycheckEarnings),

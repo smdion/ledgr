@@ -12,7 +12,7 @@
  *
  * This file holds the households, phases, depletion and people cases. The
  * other `engine-snapshot-*.test.ts` parts hold contributions, withdrawals,
- * RMDs, QCDs, tax and Guardrails; `engine-snapshot-helpers.ts` holds the
+ * RMDs, tax and Guardrails; `engine-snapshot-helpers.ts` holds the
  * input and metrics they share.
  */
 import {
@@ -496,7 +496,6 @@ describe("engine snapshot parity", () => {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.15, // Low fallback — person expects low bracket
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
         },
       },
@@ -521,8 +520,6 @@ describe("engine snapshot parity", () => {
       perPersonBirthYears: [1962, 1967], // 5-year age gap
       people: [...onePerson(1962), ...onePerson(1967, 2)],
       enableIrmaaAwareness: true,
-      enableAcaAwareness: true,
-      householdSize: 2,
       socialSecurityAnnual: 50000,
       ssStartAge: 67,
       startingBalances: {
@@ -568,7 +565,6 @@ describe("engine snapshot parity", () => {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
           enableRothConversions: true,
           rothConversionTarget: 0.12,
@@ -611,7 +607,7 @@ describe("engine snapshot parity", () => {
   it("fixture 63: high-income single earner $250k (single-filer thresholds)", () => {
     // Exercises single-filer code paths at high income: 32% federal bracket,
     // single-filer standard deduction, single SS torpedo thresholds, IRMAA
-    // cliffs at the single-filer half-size levels, ACA household-of-1 caps.
+    // cliffs at the single-filer half-size levels.
     // Complements fixture 2 ($85k single) at the opposite end of the income curve.
     const input = makeInput({
       currentAge: 40,
@@ -619,9 +615,7 @@ describe("engine snapshot parity", () => {
       projectionEndYear: AS_OF.getFullYear() + 50,
       currentSalary: 250000,
       filingStatus: "Single",
-      householdSize: 1,
       enableIrmaaAwareness: true,
-      enableAcaAwareness: true,
       startingBalances: {
         preTax: 240000,
         taxFree: 110000,

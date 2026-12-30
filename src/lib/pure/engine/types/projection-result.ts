@@ -38,7 +38,7 @@ import type {
 } from "./decumulation";
 import type {
   ReturnFilingStatus,
-  SpouseLink,
+  ReturnPerson,
 } from "@/lib/config/filing-status";
 import type { RunAccountFacts, YearRowBase } from "./year-account-view";
 
@@ -126,7 +126,7 @@ export type ProjectionInput = {
     /** The household's filing status: married filers share a family HSA limit and can fund a
      *  spousal IRA. Required here even where the engine's own `filingStatus` is left out. */
     filingStatus: string;
-    people: (SpouseLink & { birthYear: number | null })[];
+    people: ReturnPerson[];
     accounts: {
       personId: number | null;
       accountType: string;
@@ -210,8 +210,6 @@ export type ProjectionInput = {
     birthYear: number;
     /** From the worker's claim month (`month` 1–12) on, in place of `annualAmount`: own plus a spousal excess (42 USC 402(b), (r)). */
     fromSpouseFiling?: { year: number; month: number; annualAmount: number };
-    /** Their stored spouse (people.spouse_person_id), for the RMD's `spousePair`; absent = none. */
-    spousePersonId?: number;
   }[];
   /** The primary person's birth year, for the RMD start age (SECURE 2.0); omitted, no RMDs. */
   birthYear?: number;
@@ -234,14 +232,10 @@ export type ProjectionInput = {
   returnFilerPersonId?: number;
   /** When true, cap Roth conversions to stay below the next IRMAA cliff (default: true when IRMAA awareness is on). */
   irmaaAwareRothConversions?: boolean;
-  /** Enable ACA subsidy awareness (pre-65): report MAGI headroom below the subsidy cliff and warn when a year crosses it; never caps MAGI. */
-  enableAcaAwareness?: boolean;
-  /** Household size for ACA FPL calculation (none sent: `acaHouseholdSize`). */
-  householdSize?: number;
   /** The household's people, one person included; EnginePerson says each field. */
   people: EnginePerson[];
-  /** Per-person birth years (IRMAA when ANY is ≥65, ACA when ALL are <65);
-   *  without them, ages come from `currentAge`. */
+  /** The birth years of the people the plan is for (`planPeople`), some or all of `people`: VPW
+   *  reads the youngest. Without them, ages come from `currentAge`. */
   perPersonBirthYears?: number[];
   /** The Retirement budget (today's $): spending resets to it, inflated, at retirement. */
   decumulationAnnualExpenses: number;
@@ -462,11 +456,6 @@ export type EngineDecumulationYear = YearRowBase & {
   /** Part of the household RMD-smoothing target not converted (`rmd-smoothing.ts`); undefined
    *  when smoothing is off or had nothing to convert. */
   rmdSmoothingShortfall?: number;
-  /** Total QCD this year (0 unless `qcdMaximize` and an eligible RMD); satisfies that much of
-   *  `rmdAmount` untaxed (approximation in `qcd.ts`). */
-  qcdAmount: number;
-  /** Per-person QCD breakdown, when nonzero. */
-  qcdByPerson?: { personId: number; qcdAmount: number }[];
   // --- SS Tax fields ---
   /** Taxable Social Security (IRS provisional income formula), the year's conversion counted. */
   taxableSS: number;
@@ -490,15 +479,9 @@ export type EngineDecumulationYear = YearRowBase & {
   irmaaCost: number;
   /** What of `irmaaCost` is charged on top of the budget (a part the year can't pay is in `unmetNeed`); absent when none. */
   irmaaPaid?: number;
-  // --- ACA fields ---
-  acaStatus: "kept" | "lost" | "not_checked";
-  /** @deprecated `acaStatus === "kept"`, kept for API clients; read `acaStatus`. */
-  acaSubsidyPreserved: boolean;
-  /** MAGI headroom below ACA cliff ($0 if not applicable). */
-  acaMagiHeadroom: number;
   /** The year's savings goals, drawn from Portfolio money (`retiredGoalDraws`); absent with none. */
   brokerageGoalWithdrawals?: BrokerageGoalDraw[];
-  /** Per-year notes (cap hits, RMDs, ACA); never the year's unmet need (`unmetNeed`). */
+  /** Per-year notes (cap hits, RMDs, IRMAA); never the year's unmet need (`unmetNeed`). */
   warnings: ProjectionNote[];
 };
 

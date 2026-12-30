@@ -18,8 +18,6 @@ export type OwnerRmd = {
 export type WorkingYearRmd = {
   amount: number;
   byPerson: OwnerRmd[];
-  /** The part a QCD met, untaxed. */
-  qcdAmount: number;
   /** What the owners' accounts couldn't pay (25% excise exposure). */
   shortfallAmount: number;
   /** The RMD's money past the year's need and the draw's cost, and what of it was reinvested

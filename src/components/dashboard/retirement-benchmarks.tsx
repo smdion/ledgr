@@ -299,7 +299,7 @@ export function RetirementBenchmarks({
       <Growth data={data} currentAge={currentAge} />
       <RetirementBridge
         projection={data.result.projectionByYear}
-        people={data.people}
+        people={data.perPersonSettings}
         prices={data.settings}
       />
     </div>

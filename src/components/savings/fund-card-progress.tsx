@@ -1,6 +1,6 @@
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { useToday } from "@/lib/hooks/use-today";
-import { formatCurrency, formatDate } from "@/lib/utils/format";
+import { currencyOrDash, formatCurrency, formatDate } from "@/lib/utils/format";
 import { sumBy } from "@/lib/utils/math";
 import type { EfundCardFigures, GoalProjection, RawGoal } from "./types";
 import { efundNeededLabel } from "@/lib/config/display-labels/savings";
@@ -213,6 +213,7 @@ export function FundBalanceHeadline({
   transactions: PlannedTransaction[];
 }) {
   const { canEdit, rawGoal, projection, onGoalUpdate } = goalEdit;
+  const target = rawGoal.targetAmount === null ? null : savingsGoal.target;
   return (
     <>
       <div className="mb-2 flex items-baseline justify-between">
@@ -246,20 +247,18 @@ export function FundBalanceHeadline({
                   {canEdit !== false ? (
                     <InlineEdit
                       type="dollars"
-                      value={String(savingsGoal.target)}
+                      value={target === null ? "" : String(target)}
                       onSave={(v) =>
                         onGoalUpdate(projection.goalId, "targetAmount", v)
                       }
                       formatDisplay={(v) =>
-                        v === "0"
-                          ? "$0 — set target"
-                          : formatCurrency(Number(v))
+                        v === "" ? "— set target" : formatCurrency(Number(v))
                       }
                       className="text-muted text-xl"
                     />
                   ) : (
                     <span className="text-muted text-xl">
-                      {formatCurrency(savingsGoal.target)}
+                      {currencyOrDash(target)}
                     </span>
                   )}
                 </>

@@ -204,7 +204,7 @@ describe("AccumulationRow smoke", () => {
           return screen.queryAllByRole("tooltip").map((t) => t.textContent);
         })
         .flat()
-        .filter((tip) => tip?.includes("of portfolio"));
+        .filter((tip) => tip?.includes("of investments"));
       expect(tips.length).toBeGreaterThan(0);
       for (const tip of tips) {
         expect(tip).toMatch(/0\.0% return \([1-9][\d.]*% annual\)/);
@@ -334,7 +334,7 @@ describe("DecumulationRow smoke", () => {
             return screen.queryAllByRole("tooltip").map((t) => t.textContent);
           })
           .flat()
-          .filter((tip) => tip?.includes("of portfolio"));
+          .filter((tip) => tip?.includes("of investments"));
         expect(tips.length).toBeGreaterThan(0);
         for (const tip of tips)
           expect(tip).toMatch(/0\.0% return \([1-9][\d.]*% annual\)/);

@@ -73,6 +73,10 @@ beforeEach(() => {
     named.map((p) => ({ ...p, isActive: p.id === 1, columnMonths: null })),
   );
   setQuery("savings.goalProfileAllocations.list", []);
+  setQuery("contributionProfile.getComparisonData", {
+    profiles: [],
+    accounts: [],
+  });
   setQuery("settings.appSettings.list", [
     { key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: 1 },
     { key: SK_ACTIVE_SALARY_PROFILE_ID, value: 1 },

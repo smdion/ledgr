@@ -36,7 +36,9 @@ export function describeTaxDataChanges(
   file: TaxDataFile,
 ): TaxDataChangeRow[] {
   const sectionLabel = (table: string) =>
-    TAX_DATA_SECTIONS.find((s) => s.table === table)?.label ?? table;
+    table === "fpl_by_household"
+      ? "Poverty levels (not used)"
+      : (TAX_DATA_SECTIONS.find((s) => s.table === table)?.label ?? table);
   return changes.map((c) => {
     const parts = c.key.split("|");
     const year = Number(parts[0]);

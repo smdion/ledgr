@@ -1,4 +1,4 @@
-import type { SpouseLink } from "@/lib/config/filing-status";
+import type { ReturnPerson } from "@/lib/config/filing-status";
 /** A plan row's employer: its job and its gross pay this year (null = unknown). */
 export type PlanEmployer = { key: number; pay: number | null };
 
@@ -21,9 +21,8 @@ export type CapRow = {
   alreadyIn?: true;
 };
 
-export type CapPerson = SpouseLink & {
-  /** null = unknown — capped at the most any age allows. */
-  birthYear: number | null;
+/** A null birth year = unknown: capped at the most any age allows. */
+export type CapPerson = ReturnPerson & {
   /** Taxable pay before pre-tax payroll money (the pass takes those rows off); null = unknown. */
   wages: number | null;
   /** The months an HSA covers (12-bit mask, bit 0 = January); absent = the whole year. */

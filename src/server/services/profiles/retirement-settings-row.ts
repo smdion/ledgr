@@ -3,9 +3,6 @@
  *  on, so a replay would undo a saved "off"), and where IRMAA is paid. */
 import type * as schema from "@/lib/db/schema";
 import { storedRothOverlay } from "@/lib/config/roth-bracket-overlay";
-import { acaHouseholdSize } from "@/lib/config/aca-tables";
-import type { ReturnFilingStatus } from "@/lib/config/filing-status";
-import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
 
 /** The insert type with the switch and the IRMAA choice required. */
 export type RetirementSettingsInsert =
@@ -16,17 +13,6 @@ export type RetirementSettingsInsert =
 
 /** A new household's Roth bracket overlay: off, so its order is its own until it turns it on. */
 export const DEFAULT_ROTH_BRACKET_OVERLAY = false;
-
-/** A new row's ACA household size when the writer sends none (it stays editable): from the
- *  people and this year's return status as `thisYearFilingStatus` resolves it for this row. */
-export function newRowAcaHouseholdSize(args: {
-  rowStatus: ReturnFilingStatus | null;
-  people: readonly unknown[];
-  appSettings: readonly { key: string; value: unknown }[];
-}): number {
-  const { status } = thisYearFilingStatus(args.appSettings, args.rowStatus);
-  return acaHouseholdSize(args.people.length, status);
-}
 
 type WithoutSwitch = Omit<RetirementSettingsInsert, "rothBracketOverlay">;
 

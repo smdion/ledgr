@@ -4,6 +4,7 @@ import type { OtherLiabilities } from "./other-liabilities";
 export function otherLiabilityParts(liabilities: OtherLiabilities) {
   return {
     manual: liabilities.manual,
+    manualEntered: liabilities.manualEntered,
     itemized: liabilities.itemized,
     creditCardMapped: liabilities.creditCardMapped,
     creditCardMissing: liabilities.creditCardMissing,

@@ -248,6 +248,50 @@ describe.each(["ynab", "actual"] as const)("sync plan (%s)", (service) => {
     });
   });
 
+  // Its amount is the contribution's: a pulled one would never show.
+  it("neither lists nor writes a line linked to a contribution", async () => {
+    await connect(service, [{ id: "c1", goalTarget: 250 }]);
+    await withLinkedProfile(async (ctx) => {
+      const person = ctx.db.select().from(sqliteSchema.people).get()!;
+      const contrib = ctx.db
+        .insert(sqliteSchema.contributionAccounts)
+        .values({
+          personId: person.id,
+          accountType: "ira",
+          parentCategory: "Retirement",
+          taxTreatment: "tax_free",
+          employerMatchType: "none",
+          isActive: true,
+          ownership: "individual",
+        })
+        .returning({ id: sqliteSchema.contributionAccounts.id })
+        .get();
+      const roth = seedBudgetItem(ctx.db, ctx.linked, {
+        subcategory: "Roth",
+        amounts: [100, 300],
+      });
+      await ctx.caller.budget.linkContributionAccount({
+        budgetItemId: roth,
+        contributionAccountId: contrib.id,
+      });
+      await linkItem(ctx, roth, "c1", "pull");
+
+      const plan = await ctx.caller.budget.computeSyncPlan({
+        direction: "pull",
+      });
+      expect(plan.entries).toEqual([]);
+      const result = await ctx.caller.budget.syncBudgetFromApi();
+      expect(result.updated).toBe(0);
+      expect(
+        ctx.db
+          .select({ amounts: sqliteSchema.budgetItems.amounts })
+          .from(sqliteSchema.budgetItems)
+          .where(eq(sqliteSchema.budgetItems.id, roth))
+          .get()!.amounts,
+      ).toEqual([100, 300]);
+    });
+  });
+
   it("the pull preview stops as the pull does when no month is cached", async () => {
     await connect(service, null);
     await withLinkedProfile(async ({ caller }) => {

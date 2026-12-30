@@ -5,7 +5,6 @@
  */
 import { describe, expect, it } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
-import { checkAca, type AcaInput } from "@/lib/pure/engine/aca-check";
 import {
   routePercentage,
   routeWaterfall,
@@ -82,7 +81,7 @@ describe("a run's notes", () => {
     input.decumulationDefaults.distributionTaxRates.rothBracketOverlay = null;
     expect(runNotes(input)).toEqual([
       "A note the server wrote.",
-      "Account \"Old 401k\" names an owner who isn't among the household's people. No person's age rules apply to it: early-withdrawal age, RMDs and QCDs. Its money still counts in the household's figures. Set its owner so its age rules apply.",
+      "Account \"Old 401k\" names an owner who isn't among the household's people. No person's age rules apply to it: early-withdrawal age and required withdrawals (RMD). Its money still counts in the household's figures. Set its owner so its age rules apply.",
       "Salary growth rate clamped from -200.0% to -100%",
       "Inflation rate clamped from 500.0% to 20%",
       "Spending raise clamped to 20%",
@@ -232,7 +231,7 @@ describe("a working year's notes", () => {
       yearNotes(
         couple({
           brokerageContributionRamp: 1_000,
-          paychecks: { byPerson: {} } as never,
+          paychecks: { childBirthYears: null, byPerson: {} } as never,
         }),
         2031,
       ),
@@ -245,7 +244,7 @@ describe("a working year's notes", () => {
   it("pay with no paycheck and no name to give it", () => {
     const unnamed = couple(
       {
-        paychecks: { byPerson: {} } as never,
+        paychecks: { childBirthYears: null, byPerson: {} } as never,
         socialSecurityEntries: people.map(({ personName: _, ...p }) => p),
       } as never,
       [annRoth()],
@@ -389,11 +388,10 @@ describe("a retired year's RMD notes", () => {
       totalTraditionalWithdrawal: 0,
       totalWithdrawal: 0,
       accountBalance: makeAccountBalances({ preTax: 0 }),
-      qcdCredit: 0,
       nonRetirement: noPortfolioMoney(),
     });
     expect(noteTexts(warnings)).toEqual([
-      "RMD SHORTFALL: $45455 of Traditional distribution still required this year but only $0 available. IRS penalty (25% excise tax) on the $45455 shortfall would be ~$11364. The rest of the balance is held as Portfolio money, in accounts Ledgr doesn't draw for retirement — take it from there to meet the RMD.",
+      "Required withdrawal (RMD) shortfall: $45455 of Traditional distribution still required this year but only $0 available. IRS penalty (25% excise tax) on the $45455 shortfall would be ~$11364. The rest of the balance is held as Portfolio money, in accounts Ledgr doesn't draw for retirement — take it from there to meet the required withdrawal.",
     ]);
   });
 
@@ -415,7 +413,7 @@ describe("a retired year's RMD notes", () => {
       nonRetirement: noPortfolioMoney(),
     });
     expect(noteTexts(warnings)).toEqual([
-      "RMD SHORTFALL: Bo's accounts can pay $1000 of the $5000 Traditional distribution required this year. IRS penalty (25% excise tax) on the $4000 shortfall would be ~$1000. The rest of Bo's balance is held as Portfolio money, in accounts Ledgr doesn't draw for retirement — take it from there to meet the RMD.",
+      "Required withdrawal (RMD) shortfall: Bo's accounts can pay $1000 of the $5000 Traditional distribution required this year. IRS penalty (25% excise tax) on the $4000 shortfall would be ~$1000. The rest of Bo's balance is held as Portfolio money, in accounts Ledgr doesn't draw for retirement — take it from there to meet the required withdrawal.",
     ]);
   });
 
@@ -425,12 +423,12 @@ describe("a retired year's RMD notes", () => {
       acct("Bo 401k", "401k", 500_000, 2),
     ]);
     expect(yearNotes(input, 2026)).toEqual([
-      "A Traditional account has no owner — its RMD is counted with the primary person's. Give it an owner so the RMD falls on the right person.",
+      "A Traditional account has no owner — its required withdrawal (RMD) is counted with the primary person's. Give it an owner so the required withdrawal falls on the right person.",
     ]);
   });
 });
 
-describe("a retired year's Medicare and ACA notes", () => {
+describe("a retired year's Medicare notes", () => {
   const irmaa = {
     filingStatus: "MFJ",
     irmaaBrackets: shippedTaxTables(2026).irmaaBrackets,
@@ -439,7 +437,7 @@ describe("a retired year's Medicare and ACA notes", () => {
     rothConversionAmount: 20_000,
   } as const;
   const conversion =
-    "IRMAA: the 2026 Roth conversion of $20000 pushed 2026 MAGI over the $218,000 cliff — adding $1,148.4/yr to each person's surcharge";
+    "Medicare surcharge (IRMAA): the 2026 Roth conversion of $20000 pushed 2026 income for this limit (MAGI) over the $218,000 cliff — adding $1,148.4/yr to each person's surcharge";
 
   it("a conversion over a Medicare cliff", () => {
     expect(
@@ -464,7 +462,7 @@ describe("a retired year's Medicare and ACA notes", () => {
       ),
     ).toEqual([
       conversion,
-      `IRMAA: the 2026 MAGI's tier has no Part B/Part D split, so the full surcharge is charged for ${whom} not on Part D`,
+      `Medicare surcharge (IRMAA): the tier for 2026 income has no Part B/Part D split, so the full surcharge is charged for ${whom} not on Part D`,
     ]);
   });
 
@@ -485,40 +483,7 @@ describe("a retired year's Medicare and ACA notes", () => {
       { year: 2026, magi: 300_000, rothConversion: 0, worked: true },
     );
     expect(noteTexts(warnings)).toEqual([
-      "IRMAA 2028: $6,355 surcharge from 2026 working-year income ($300,000 MAGI). Stopping work is a life-changing event: file Form SSA-44 and Social Security can use your lower income instead.",
+      "Medicare surcharge (IRMAA) in 2028: $6,355, from 2026 working-year income ($300,000 for this limit, MAGI). Stopping work is a life-changing event: file Form SSA-44 and Social Security can use your lower income instead.",
     ]);
   });
-
-  it.each([
-    [
-      80_000,
-      5_000,
-      "ACA: MAGI $85000 exceeds $84,600 cliff by $400 — subsidy lost — sourcing $400 less from brokerage (and more from Roth) would keep MAGI under the cliff",
-    ],
-    [
-      84_700,
-      0,
-      "ACA: MAGI $84700 exceeds $84,600 cliff by $100 — subsidy lost",
-    ],
-  ])(
-    "income over the ACA cliff: %i drawn, %i of gains",
-    (traditionalDraws, realizedGains, sentence) => {
-      const input: AcaInput = {
-        enableAcaAwareness: true,
-        monthBeforeMedicare: true,
-        householdSize: 2,
-        fplGrowthFactor: 1,
-        fplByHousehold: shippedTaxTables().fplByHousehold,
-        income: {
-          traditionalDraws,
-          realizedGains,
-          rothTaxableGrowth: 0,
-          rothConversions: 0,
-          wages: 0,
-          socialSecurity: { gross: 0 },
-        },
-      };
-      expect(noteTexts(checkAca(input).warnings)).toEqual([sentence]);
-    },
-  );
 });

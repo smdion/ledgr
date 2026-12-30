@@ -11,7 +11,7 @@ import { yearStandardDeduction } from "./year-deduction";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 
 /** The year's own tax year's tables, each grown from its table year: brackets,
- *  the standard deduction, LTCG and IRMAA brackets, and the ACA cliff's factor. */
+ *  the standard deduction, LTCG and IRMAA brackets. */
 export function growYearTaxTables(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
@@ -63,19 +63,11 @@ export function growYearTaxTables(
     2,
   );
 
-  // The ACA cliff (400% FPL) from its coverage year: one factor, since the
-  // credit reads the coverage year's own income, no lookback.
-  const fplGrowthFactor = ctx.inflation.growthSinceVintage(
-    year,
-    tableYears.fpl,
-  );
-
   return {
     grownTaxBrackets,
     grownStandardDeduction,
     grownLtcgBrackets,
     grownIrmaaBracketsForCheck,
     grownIrmaaBracketsForCap,
-    fplGrowthFactor,
   };
 }

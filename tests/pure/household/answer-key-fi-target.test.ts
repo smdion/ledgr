@@ -17,9 +17,11 @@
 import { describe, it, expect } from "vitest";
 import { cents, present } from "../../fixtures/answer-key";
 import { calculateNetWorth } from "@/lib/pure/net-worth/net-worth";
-import { computeFiTarget } from "@/lib/pure/net-worth/fi-target";
+import {
+  computeFiTarget,
+  relocationFiTargets,
+} from "@/lib/pure/net-worth/fi-target";
 import type { FiSpending } from "@/lib/pure/net-worth/fi-target";
-import { calculateRelocation } from "@/lib/pure/retirement/relocation";
 import type { NetWorthInput } from "@/lib/pure/net-worth/net-worth.types";
 
 type FiSpendingMode = FiSpending["mode"];
@@ -164,81 +166,65 @@ describe("household: the FI target by FI-spending mode", () => {
 
 describe("household: Relocation's FI targets by FI-spending mode", () => {
   /** Current spending 10,000 a month (120,000 a year) = T1's Budget. */
-  const relocationInput = (
+  const targets = (
     mode: FiSpendingMode,
     s: Spending,
     relocationMonthly = 12_000,
-  ) => ({
-    current: { monthlyExpenses: s.budget / 12, combinedSalary: 200_000 },
-    relocation: { monthlyExpenses: relocationMonthly, combinedSalary: 220_000 },
-    largePurchases: [],
-    retirementAge: 60,
-    withdrawalRate: s.rate,
-    fiSpending: fiSpendingOf(mode, s),
-  });
+  ) =>
+    relocationFiTargets(
+      { current: s.budget, relocation: relocationMonthly * 12 },
+      fiSpendingOf(mode, s),
+      s.rate,
+    );
 
   it("household/SP4-RELOC [HH-47] Retirement budget mode: 1,250,000, the same as Net Worth", () => {
     // One fiTarget: the Relocation card's "current" target equals Net Worth's
     // T1 figure, (90,000 − 40,000) / 0.04 = 1,250,000.
-    near(
-      calculateRelocation(relocationInput("retirement_budget", T1)).current
-        .fiTarget,
-      1_250_000,
-    );
+    near(targets("retirement_budget", T1).current, 1_250_000);
   });
 
-  it("household/SP4-RELOC-COVERED [HH-47] Social Security covers the current arm: it counts as 0 in the added nest egg", () => {
+  it("household/SP4-RELOC-COVERED [HH-47] Social Security covers the current arm: it counts as 0 in the difference", () => {
     // Retirement budget 30,000, Social Security 40,000: the current arm has no
     // target. The relocation arm spends its own column, 12,000 a month
     // (144,000): (144,000 − 40,000) / 0.04 = 2,600,000, all of it added.
     const covered = { ...T1, retirementBudget: 30_000 };
-    const r = calculateRelocation(
-      relocationInput("retirement_budget", covered),
-    );
-    expect(r.current.fiTarget).toBeNull();
-    near(r.relocation.fiTarget, 2_600_000);
-    near(r.additionalNestEggNeeded, 2_600_000);
+    const r = targets("retirement_budget", covered);
+    expect(r.current).toBeNull();
+    near(r.relocation, 2_600_000);
+    near(r.added, 2_600_000);
   });
 
   it("household/SP5-RELOC-ARM-COVERED [HH-47] Social Security covers the relocation arm: no target, and it counts as 0", () => {
     // The relocation arm spends 3,000 a month (36,000), below Social Security's
     // 40,000: no target (not $0). The current arm is (90,000 − 40,000) / 0.04 =
     // 1,250,000. Added: 0 − 1,250,000 = −1,250,000.
-    const r = calculateRelocation(
-      relocationInput("retirement_budget", T1, 3_000),
-    );
-    near(r.current.fiTarget, 1_250_000);
-    expect(r.relocation.fiTarget).toBeNull();
-    near(r.additionalNestEggNeeded, -1_250_000);
+    const r = targets("retirement_budget", T1, 3_000);
+    near(r.current, 1_250_000);
+    expect(r.relocation).toBeNull();
+    near(r.added, -1_250_000);
   });
 
   it("household/SP4-RELOC-ARM [HH-47] Retirement budget mode: the relocation arm's budget is its own column's total", () => {
     // The relocation arm's column is 12,000 a month (144,000):
     // (144,000 − 40,000) / 0.04 = 2,600,000. The current arm reads the
     // Retirement budget: 1,250,000. Added: 2,600,000 − 1,250,000 = 1,350,000.
-    const r = calculateRelocation(relocationInput("retirement_budget", T1));
-    near(r.relocation.fiTarget, 2_600_000);
-    near(r.additionalNestEggNeeded, 1_350_000);
+    const r = targets("retirement_budget", T1);
+    near(r.relocation, 2_600_000);
+    near(r.added, 1_350_000);
   });
 
   it("household/SP5-RELOC-SAME [HH-47] Retirement budget mode, the relocation arm spending today's 120,000: the arms still differ", () => {
     // The relocation arm: (120,000 − 40,000) / 0.04 = 2,000,000. The current
     // arm reads the Retirement budget (90,000), not today's spending:
     // 1,250,000. Added: 750,000 = (120,000 − 90,000) / 0.04.
-    const r = calculateRelocation(
-      relocationInput("retirement_budget", T1, 10_000),
-    );
-    near(r.current.fiTarget, 1_250_000);
-    near(r.relocation.fiTarget, 2_000_000);
-    near(r.additionalNestEggNeeded, 750_000);
+    const r = targets("retirement_budget", T1, 10_000);
+    near(r.current, 1_250_000);
+    near(r.relocation, 2_000_000);
+    near(r.added, 750_000);
   });
 
   it("household/SP4-RELOC-BUDGET [HH-47] Today's Budget mode: 3,000,000, the same as Net Worth", () => {
     // 120,000 / 0.04 = 3,000,000 on both screens.
-    near(
-      calculateRelocation(relocationInput("todays_budget", T1)).current
-        .fiTarget,
-      3_000_000,
-    );
+    near(targets("todays_budget", T1).current, 3_000_000);
   });
 });

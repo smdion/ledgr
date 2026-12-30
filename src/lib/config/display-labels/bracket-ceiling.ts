@@ -51,11 +51,11 @@ function conversionsSentence(
     ) === ceiling;
   if (!saved.enableRothConversions)
     return smoothingReaches
-      ? "RMD smoothing can convert up to this bracket."
+      ? "Required Withdrawal Smoothing can convert up to this bracket."
       : null;
   if (rate == null) return "Roth conversions also fill up to this bracket.";
   return smoothingReaches && rate < ceiling
-    ? "Roth conversions have their own bracket. RMD smoothing can raise them to this one."
+    ? "Roth conversions have their own bracket. Required Withdrawal Smoothing can raise them to this one."
     : "Roth conversions have their own bracket.";
 }
 

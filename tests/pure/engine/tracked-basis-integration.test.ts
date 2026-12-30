@@ -55,7 +55,6 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
-          hsa: 0,
           brokerage: 0.15,
         },
       },

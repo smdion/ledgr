@@ -25,7 +25,7 @@ type PerformanceTableProps = {
     type: "annual" | "account" | "master" | "basis",
     id: number,
     field: string,
-    currentValue: number,
+    currentValue: number | null,
   ) => void;
   onEditValueChange: (v: string) => void;
   onSaveEdit: () => void;

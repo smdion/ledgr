@@ -11,9 +11,16 @@ import { trpc } from "@/lib/trpc";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Card, Metric } from "@/components/ui/card";
-import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
+import {
+  currencyOrDash,
+  formatCurrency,
+  formatDate,
+  formatPercent,
+} from "@/lib/utils/format";
+import { enteredCash } from "@/lib/pure/net-worth/net-worth";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
+import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
 import { HelpTip } from "@/components/ui/help-tip";
 import {
   HISTORICAL_COLUMN_GROUPS as COLUMN_GROUPS,
@@ -131,13 +138,33 @@ export function HistoricalContent() {
       upsertNoteMutation.isPending ||
       upsertSalaryMutation.isPending,
   };
+  // Jobs are added here, so both reach them with no history yet.
+  const jobHistoryButton = (
+    <button
+      onClick={() => setShowJobHistory(!showJobHistory)}
+      className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+        showJobHistory
+          ? "border border-blue-300 bg-blue-100 text-blue-800"
+          : "bg-surface-elevated text-muted hover:bg-surface-strong border"
+      }`}
+    >
+      {showJobHistory ? "Hide" : "Show"} Job History
+    </button>
+  );
+  const jobHistory = showJobHistory && (
+    <div className="mb-6">
+      <JobsSettings />
+    </div>
+  );
+
   if (!data || data.history.length === 0) {
     return (
       <div>
-        <PageHeader title="Historical" />
+        <PageHeader title="Historical">{jobHistoryButton}</PageHeader>
+        {jobHistory}
         <EmptyState
           message="No historical data available yet."
-          hint="Add portfolio snapshots and close a year on the Performance page to build history."
+          link={EMPTY_PAGE_LINKS.snapshot}
         />
       </div>
     );
@@ -158,23 +185,10 @@ export function HistoricalContent() {
         <ButtonLink href="/historical/compare" variant="secondary" size="sm">
           Compare Years
         </ButtonLink>
-        <button
-          onClick={() => setShowJobHistory(!showJobHistory)}
-          className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-            showJobHistory
-              ? "border border-blue-300 bg-blue-100 text-blue-800"
-              : "bg-surface-elevated text-muted hover:bg-surface-strong border"
-          }`}
-        >
-          {showJobHistory ? "Hide" : "Show"} Job History
-        </button>
+        {jobHistoryButton}
       </PageHeader>
       <StoredDataNotes notes={data.payNotes} />
-      {showJobHistory && (
-        <div className="mb-6">
-          <JobsSettings />
-        </div>
-      )}
+      {jobHistory}
 
       <WarningBox warnings={data.warnings} className="mb-6" />
       <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -280,6 +294,7 @@ type HistoricalRow = {
   perfLastUpdated: string | null;
   snapshotDate: string | null;
   cash: number;
+  cashEntered: boolean;
   houseValue: number;
   otherAssets: number;
   homeImprovements: number;
@@ -402,7 +417,7 @@ function HistoricalTable({
                 colSpan={1 + portfolioBreakdownCols.length}
               >
                 <span className="inline-flex items-center gap-1">
-                  Portfolio Breakdown
+                  Investment Breakdown
                   <ColumnGroupLink
                     href="/brokerage"
                     title="View Portfolio page"
@@ -499,7 +514,7 @@ function HistoricalTable({
             )}
             {showPortfolio && (
               <>
-                <ColHeader border>Portfolio</ColHeader>
+                <ColHeader border>Investments</ColHeader>
                 {portfolioBreakdownCols.map((col) => (
                   <ColHeader key={col.key}>{col.label}</ColHeader>
                 ))}
@@ -573,8 +588,8 @@ function HistoricalTable({
                           side="bottom"
                           maxWidth={300}
                           lines={[
-                            `Portfolio: ${formatCurrency(row.portfolioTotal)}`,
-                            `Cash: ${formatCurrency(row.cash)}`,
+                            `Investments: ${formatCurrency(row.portfolioTotal)}`,
+                            `Cash: ${currencyOrDash(enteredCash(row))}`,
                             `House: ${formatCurrency(row.houseValue)}`,
                             ...(row.otherAssets > 0
                               ? [
@@ -715,7 +730,7 @@ function HistoricalTable({
                 {/* Assets — read-only, managed on Assets page */}
                 {showAssets && (
                   <>
-                    <NumCell value={row.cash} border />
+                    <NumCell value={enteredCash(row)} border />
                     <NumCell value={row.houseValue} />
                     <ReadOnlyLineItemCell
                       value={row.homeImprovements}

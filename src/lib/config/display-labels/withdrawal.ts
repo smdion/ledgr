@@ -35,7 +35,7 @@ export const ANCHOR_RATE_LABEL = "Anchor rate";
 
 /** What the anchor rate is. */
 export const ANCHOR_RATE_TIP =
-  "The rate your strategy defends with guardrails. In the first retirement year the portfolio pays, it is that year's spending less Social Security, over the balance as the year starts.";
+  "The rate your strategy defends with guardrails. In the first retirement year your investments pay, it is that year's spending less Social Security, over the balance as the year starts.";
 
 /** The rates an anchor's guardrails sit at, and the moves past them (fractions). */
 export type GuardrailRails = {

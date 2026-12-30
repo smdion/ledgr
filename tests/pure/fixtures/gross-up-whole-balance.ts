@@ -93,7 +93,6 @@ const CAPTURED: Omit<FixtureInput, "asOfDate"> = {
       obbba_senior_deduction_phaseout_start_unmarried: 75000,
       obbba_senior_deduction_phaseout_rate: 0.06,
       obbba_senior_deduction_sunset_year: 2028,
-      qcd_annual_limit: 111000,
     },
     people: [
       {
@@ -225,8 +224,6 @@ const CAPTURED: Omit<FixtureInput, "asOfDate"> = {
   irmaaOnTopOfBudget: false,
   gapYearStopSaving: false,
   primaryPersonId: 1,
-  enableAcaAwareness: false,
-  householdSize: 2,
   perPersonBirthYears: [1969],
   decumulationDefaults: {
     withdrawalRate: 0.04,
@@ -248,7 +245,6 @@ const CAPTURED: Omit<FixtureInput, "asOfDate"> = {
       rothBracketOverlay: true,
       traditionalFallbackRate: 0.06263157894736843,
       roth: 0,
-      hsa: 0,
       brokerage: 0,
       taxBrackets: [
         {
@@ -404,20 +400,9 @@ const CAPTURED: Omit<FixtureInput, "asOfDate"> = {
           },
         ],
       },
-      fplByHousehold: {
-        "1": 15650,
-        "2": 21150,
-        "3": 26650,
-        "4": 32150,
-        "5": 37650,
-        "6": 43150,
-        "7": 48650,
-        "8": 54150,
-      },
       taxBracketsYear: 2026,
       ltcgBracketsYear: 2026,
       irmaaBracketsYear: 2026,
-      fplYear: 2026,
       taxMultiplier: 1,
       grossUpForTaxes: true,
       rothBracketTarget: 0.12,
@@ -428,7 +413,6 @@ const CAPTURED: Omit<FixtureInput, "asOfDate"> = {
       obbbaSeniorPhaseoutStart: 75000,
       obbbaSeniorPhaseoutRate: 0.06,
       obbbaSeniorSunsetYear: 2028,
-      qcdAnnualLimit: 111000,
       taxDataYear: 2026,
       taxParamsVersion: 2,
     },
@@ -475,7 +459,6 @@ const CAPTURED: Omit<FixtureInput, "asOfDate"> = {
       },
     },
     rmdExcessHandling: "reinvest",
-    qcdMaximize: false,
     rmdSmoothingEnabled: false,
     discretionaryWithdrawalOrder: "roth_first",
   },

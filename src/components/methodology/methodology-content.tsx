@@ -18,12 +18,12 @@ export function MethodologyContent() {
       <ProseSection title="How It Works" defaultOpen>
         <p>
           The Simulation runs {SIMULATION_METHOD_FIGURES.trials} possible
-          futures for the portfolio by default. Instead of assuming one fixed
+          futures for the investments by default. Instead of assuming one fixed
           return every year, each trial draws random annual returns from a model
           built on market history, or Vanguard&apos;s forecasts if a profile
           picks them. The result is a <strong>fan chart</strong> showing the
           range of outcomes and a <strong>success rate</strong> — the percentage
-          of trials where your portfolio lasted through retirement.
+          of trials where your investments lasted through retirement.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -48,17 +48,17 @@ export function MethodologyContent() {
           For example, a 90% success rate means 9 out of 10 simulated futures
           sustained the planned spending. It does <em>not</em> guarantee a 90%
           chance of success in real life — it reflects the model&apos;s
-          assumptions about returns, volatility, and inflation.
+          assumptions about returns, swings and inflation.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
           Simple vs Advanced mode
         </h4>
         <p>
-          <strong>Simple mode</strong> collapses your portfolio into a single
+          <strong>Simple mode</strong> collapses your investments into a single
           tax-free balance with no withdrawal taxes. This is comparable to what
           cFIREsim, FireCalc, and the original Trinity Study model — a single
-          portfolio with a fixed withdrawal rate. Use this for apples-to-apples
+          balance with a fixed withdrawal rate. Use this for apples-to-apples
           comparisons with those tools. It simulates retirement money only:
           Portfolio savings, the Brokerage page&apos;s annual increase included,
           are left out.
@@ -67,11 +67,11 @@ export function MethodologyContent() {
           <strong>Advanced mode</strong> models your actual multi-account
           structure (401k, IRA, HSA, brokerage) with realistic tax treatment on
           each withdrawal. Traditional accounts are taxed as income, brokerage
-          withdrawals are taxed on gains only (basis-adjusted), and Roth/HSA
-          withdrawals are tax-free. The engine grosses up the expense needs to
-          cover the tax cost, which reduces the effective withdrawal rate and
-          typically lowers the success rate by 3-8 percentage points compared to
-          Simple mode.
+          withdrawals are taxed on gains only (basis-adjusted), and Roth
+          withdrawals and an HSA&apos;s after 65 are tax-free. The engine
+          grosses up the expense needs to cover the tax cost, which reduces the
+          effective withdrawal rate and typically lowers the success rate by 3-8
+          percentage points compared to Simple mode.
         </p>
 
         <GlidePathSourcesText />
@@ -81,13 +81,13 @@ export function MethodologyContent() {
         </h4>
         <p>
           <strong>Sequence of returns risk</strong> is the biggest threat to a
-          retirement portfolio. Two retirees can have the same average return
-          over 30 years but wildly different outcomes depending on <em>when</em>{" "}
-          the bad years occur. A bear market in years 1-3 of retirement forces
-          withdrawals from a shrinking portfolio — locking in losses and
-          reducing the base that would benefit from future recoveries. The same
-          bear market in years 25-27 has far less impact because the portfolio
-          had decades of growth first.
+          retiree&apos;s investments. Two retirees can have the same average
+          return over 30 years but wildly different outcomes depending on{" "}
+          <em>when</em> the bad years occur. A bear market in years 1-3 of
+          retirement forces withdrawals from shrinking investments — locking in
+          losses and reducing the base that would benefit from future
+          recoveries. The same bear market in years 25-27 has far less impact
+          because the investments had decades of growth first.
         </p>
         <p>
           This is why simulation matters: a single average return (deterministic
@@ -138,7 +138,7 @@ export function MethodologyContent() {
         <p>
           The glide path defines target allocations at key ages. Between them,
           allocations are linearly interpolated. Each year of the simulation,
-          the portfolio is rebalanced to the target allocation for that age. All
+          the money is rebalanced to the target allocation for that age. All
           asset classes must sum to 100% at every age.
         </p>
 
@@ -188,8 +188,7 @@ export function MethodologyContent() {
           <strong>Vanguard Dynamic</strong> (based on Morningstar&apos;s 2025
           retirement income research). Dynamic strategies support higher initial
           withdrawal rates with trade-offs in cash flow variability. Required
-          Minimum Distributions (RMDs) are enforced after age 73/75 per SECURE
-          2.0 rules.
+          withdrawals (RMD) are enforced after age 73/75 per SECURE 2.0 rules.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -349,7 +348,7 @@ export function MethodologyContent() {
                 <td>No</td>
               </tr>
               <tr>
-                <td className="py-1.5 pr-2">RMDs</td>
+                <td className="py-1.5 pr-2">Required withdrawals</td>
                 <td className="pr-2 font-medium">Yes (SECURE 2.0)</td>
                 <td className="pr-2">No</td>
                 <td className="pr-2">No</td>
@@ -375,7 +374,7 @@ export function MethodologyContent() {
                 <td>Fixed rate</td>
               </tr>
               <tr>
-                <td className="py-1.5 pr-2">IRMAA / ACA</td>
+                <td className="py-1.5 pr-2">Medicare surcharge (IRMAA)</td>
                 <td className="pr-2 font-medium">Yes (cliff awareness)</td>
                 <td className="pr-2">No</td>
                 <td className="pr-2">No</td>
@@ -420,8 +419,8 @@ export function MethodologyContent() {
             engine fills remaining bracket room with Traditional-to-Roth
             conversions each year, paying tax from brokerage. It does not yet
             optimize conversion timing across years or consider the interaction
-            between conversion amount and future RMDs. Changes by year can be
-            used to fine-tune.
+            between conversion amount and future required withdrawals. Changes
+            by year can be used to fine-tune.
           </li>
           <li>
             <strong>Social Security is modeled but simplified.</strong> You
@@ -433,16 +432,16 @@ export function MethodologyContent() {
             a survivor&apos;s benefit at the first death.
           </li>
           <li>
-            <strong>
-              ACA awareness is reporting-only; IRMAA caps conversions.
-            </strong>{" "}
-            The engine charges each retired person the IRMAA surcharge from the
-            month they turn 65, with awareness on or off. Simple tax mode (no
-            filing status) charges none. ACA awareness reports how close years
-            with retired months before Medicare come to the subsidy cliff. IRMAA
-            awareness caps Roth conversions under the next IRMAA cliff. ACA
-            never caps a conversion or withdrawal: adjust by hand with a change
-            by year. Neither ever reduces a Traditional withdrawal amount.
+            <strong>The Medicare surcharge can cap conversions.</strong> The
+            engine charges each retired person the surcharge (IRMAA) from the
+            month they turn 65, with its conversion limit on or off. Simple tax
+            mode (no filing status) charges none. With the limit on, Roth
+            conversions stop under the next surcharge cliff. It never reduces a
+            Traditional withdrawal amount.
+          </li>
+          <li>
+            <strong>Health insurance before 65 isn&apos;t priced.</strong> Put
+            the premium you expect to pay in your Retirement budget.
           </li>
           <li>
             <strong>Parametric vs historical.</strong> Log-normal returns can

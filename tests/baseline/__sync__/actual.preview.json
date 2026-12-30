@@ -516,6 +516,7 @@
   "skippedApiCategories": [],
   "summary": {
    "apiOnly": 0,
+   "hidden": 0,
    "linked": 0,
    "orphaned": 0,
    "suggested": 4,
@@ -797,6 +798,7 @@
    }
   ],
   "summary": {
+   "hidden": 0,
    "linked": 2,
    "orphaned": 0,
    "suggested": 0,

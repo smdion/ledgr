@@ -109,8 +109,8 @@ export function categoryWithdrawalItems(
 }
 
 /** A slot's line in the row's debug view: its draw, split into Traditional
- *  and Roth for a Roth-split type only (a single-bucket slot mirrors its
- *  draw into the traditional field). */
+ *  and Roth for a Roth-split type only (a locked HSA's taxed draw sits in the
+ *  traditional field too). */
 export function slotDebugLine(
   slot: DecumulationSlot,
   deflate: ProjectionState["deflate"],
@@ -301,12 +301,12 @@ export function reinvestedItems(
     items.push(
       reinvested.rmd === 0
         ? {
-            label: "RMD excess spent (not reinvested)",
+            label: "Required withdrawal excess spent (not reinvested)",
             amount: deflate(rmdExcessAmount, yearRow.year),
             color: "gray",
           }
         : {
-            label: "RMD excess reinvested",
+            label: "Required withdrawal excess reinvested",
             amount: deflate(rmdExcessAmount, yearRow.year),
             prefix: "+",
             color: "amber",

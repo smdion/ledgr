@@ -81,10 +81,11 @@ function plainText(cell: string): string {
   ).replace(/[,;]?\s*until (?:v\d[\w.]*|a later release)[^.;]*/g, "");
 }
 
-/** The docs' own words, in ones a household can be told. */
+/** The docs' own words, in ones a household can be told. "(MAGI)" stays: the plain name is before
+ *  it, as on screen (docs/GLOSSARY.md, "Plain names"). */
 const PLAIN_WORDS: readonly [RegExp, string][] = [
   [/\bowner design\b/gi, "Ledgr's own rule"],
-  [/\bMAGI\b/g, "modified adjusted gross income"],
+  [/(?<!\()\bMAGI\b|\bMAGI\b(?!\))/g, "modified adjusted gross income"],
 ];
 
 function plainWords(text: string): string {

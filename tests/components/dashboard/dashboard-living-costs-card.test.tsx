@@ -135,6 +135,10 @@ beforeEach(() => {
 });
 
 import { LivingCostsCard } from "@/components/dashboard/living-costs-card";
+import {
+  RETURN_NOT_COVERED,
+  THIRD_ADULT_LEFT_OUT,
+} from "@/lib/config/plan-exclusions";
 
 describe("LivingCostsCard load", () => {
   it("a failed query says so with Retry, never the no-budget hint", () => {
@@ -227,6 +231,45 @@ describe("LivingCostsCard math", () => {
     // Gross and Net waterfalls reconcile to the same total once Taxes and
     // Other Paycheck Deductions are both accounted for.
     expect(screen.getByText("Total: 100% of gross")).toBeInTheDocument();
+  });
+
+  it("a household that doesn't fit on one return: Gross says why Taxes and Unallocated aren't shown; Net is unchanged", () => {
+    const notCovered: Record<string, unknown> = {
+      ...paycheckQuery.data,
+      householdTax: null,
+      returnNotCovered: "twoReturns",
+    };
+    setQuery(
+      "paycheck.computeSummary",
+      notCovered as MockOutput<"paycheck.computeSummary">,
+    );
+    render(<LivingCostsCard />);
+    expect(screen.getByText("($26,800.00)")).toBeInTheDocument();
+    expect(screen.queryByText(/Not covered/)).toBeNull();
+    fireEvent.click(screen.getByText(/Gross \(/));
+    expect(
+      screen.getByText(
+        `Taxes and Unallocated aren't shown. ${RETURN_NOT_COVERED.twoReturns}`,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Taxes")).toBeNull();
+    expect(screen.queryByText("Unallocated")).toBeNull();
+  });
+
+  it("a third adult without pay: Gross says their own return isn't in the Taxes row", () => {
+    const thirdAdult: Record<string, unknown> = {
+      ...paycheckQuery.data,
+      thirdAdultLeftOut: true,
+    };
+    setQuery(
+      "paycheck.computeSummary",
+      thirdAdult as MockOutput<"paycheck.computeSummary">,
+    );
+    render(<LivingCostsCard />);
+    expect(screen.queryByText(THIRD_ADULT_LEFT_OUT)).toBeNull();
+    fireEvent.click(screen.getByText(/Gross \(/));
+    expect(screen.getByText("Taxes")).toBeInTheDocument();
+    expect(screen.getByText(THIRD_ADULT_LEFT_OUT)).toBeInTheDocument();
   });
 
   it("a bonus set to extra spending gets its own bar and leaves Unallocated", () => {

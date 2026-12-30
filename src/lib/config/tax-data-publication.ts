@@ -1,10 +1,11 @@
 /** When each yearly tax table is due in a release, for CI and the "tax data is behind" notice. A due
- *  month from July on falls the year before the tax year, an earlier one in it (HHS's FPL). A year
- *  ships whole, so its IRS and CMS tables share the date its last notice (Pub 15-T) allows. */
+ *  month from July on falls the year before the tax year, an earlier one in it. A year ships
+ *  whole, so its IRS and CMS tables share the date its last notice (Pub 15-T) allows. The poverty
+ *  levels aren't here: the file still carries them, and nothing reads them. */
 import type { ReferenceTable } from "@/lib/db/migrate/reference-data";
 
 export type TaxDataSection = {
-  table: Exclude<ReferenceTable, "tax_params">;
+  table: Exclude<ReferenceTable, "tax_params" | "fpl_by_household">;
   /** Plain-words name, as Settings → Reference Data shows it. */
   label: string;
   /** Who publishes it and when, in words. */
@@ -33,14 +34,8 @@ export const TAX_DATA_SECTIONS: readonly TaxDataSection[] = [
   },
   {
     table: "irmaa_brackets",
-    label: "Medicare (IRMAA) brackets",
+    label: "Medicare surcharge (IRMAA) brackets",
     usually: "Medicare publishes them in November",
     due: { month: 12, day: 31 },
-  },
-  {
-    table: "fpl_by_household",
-    label: "Poverty levels (ACA)",
-    usually: "HHS publishes them in January",
-    due: { month: 1, day: 31 },
   },
 ];

@@ -46,10 +46,9 @@ describe("fixed by law", () => {
     ]);
     expect(PENALTY_FREE_AGE).toBe(59.5);
     expect(RULE_OF_55_AGE).toBe(55);
-    expect(AGE_RULES.taxAge65).toEqual({ age: 65, measuredOn: "dec31" });
+    expect(AGE_RULES.taxAge65).toEqual({ age: 65 });
     expect(MEDICARE_AGE).toBe(65);
     expect(HSA_NON_MEDICAL_PENALTY_AGE).toBe(65);
-    expect(AGE_RULES.qcd).toEqual({ age: 70.5, measuredOn: "dec31ByMonth" });
     expect([1950, 1951, 1959, 1960].map(getRmdStartAge)).toEqual([
       72, 73, 73, 75,
     ]);

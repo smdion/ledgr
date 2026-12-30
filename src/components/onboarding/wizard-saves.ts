@@ -1,98 +1,78 @@
-import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
-import { type SetStateAction, type Dispatch } from "react";
+import { useState, type SetStateAction, type Dispatch } from "react";
 import { trpc } from "@/lib/trpc";
-import { calendarDateOf } from "@/lib/utils/calendar-date";
-import { type PersonDraft, type JobDraft } from "./wizard-state";
-import { w4BoxSetting } from "@/lib/pure/tax/filing-status";
+import {
+  firstRetirementAnswers,
+  type FirstRetirementValues,
+} from "@/components/retirement/first-retirement-settings";
+import {
+  savingsAnswers,
+  type PersonDraft,
+  type JobDraft,
+  type SavingsDraft,
+} from "./wizard-state";
+import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 
-/** Saves the household the wizard collected, then completes first run. */
-export function finishSetup(
-  setIsSaving: Dispatch<SetStateAction<boolean>>,
+type HouseholdDraft = {
+  people: PersonDraft[];
+  filingStatus: ReturnFilingStatus;
+  jobs: JobDraft[];
+  savings: SavingsDraft;
+  taxDataSync: boolean;
+  /** Null: that step was skipped, so no Retirement Profile is made. */
+  retirement: FirstRetirementValues | null;
+};
+
+/** Saves the household the wizard collected in one call, which also completes first run. `save`
+ *  calls `onSaved`, or gives `setError` the reason it failed; then nothing was stored. */
+export function useHouseholdSave(
   setError: Dispatch<SetStateAction<string | null>>,
-  people: PersonDraft[],
-  createPerson: ReturnType<typeof trpc.people.create.useMutation>,
-  jobs: JobDraft[],
-  createJob: ReturnType<typeof trpc.jobs.create.useMutation>,
-  utils: ReturnType<typeof trpc.useUtils>,
-  patchEntry: ReturnType<typeof trpc.salaryProfile.patchEntry.useMutation>,
-  setTaxDataSyncEnabled: ReturnType<
-    typeof trpc.settings.taxDataSync.setEnabled.useMutation
-  >,
-  taxDataSync: boolean,
-  completeOnboarding: ReturnType<
-    typeof trpc.settings.completeOnboarding.useMutation
-  >,
-  onComplete: () => void,
 ) {
-  const handleFinish = async () => {
+  const [isSaving, setIsSaving] = useState(false);
+  const utils = trpc.useUtils();
+  const saveSetup = trpc.settings.saveSetup.useMutation();
+
+  const save = async (
+    { jobs, savings, retirement, ...draft }: HouseholdDraft,
+    onSaved: () => void | Promise<void>,
+  ) => {
     setIsSaving(true);
     setError(null);
     try {
-      const createdPeopleIds: number[] = [];
-      for (const person of people) {
-        const created = await createPerson.mutateAsync(person);
-        createdPeopleIds.push(created!.id);
-      }
-
-      // Jobs carry no salary: each one's goes into the Salary Profile below.
-      const today = calendarDateOf(new Date());
-      const jobEntries: Record<
-        string,
-        { salary: number; payPeriod: JobDraft["payPeriod"] }
-      > = {};
-      for (const job of jobs) {
-        const personId = createdPeopleIds[job.personIndex];
-        if (personId === undefined) continue;
-        const created = await createJob.mutateAsync({
-          personId,
-          employerName: job.employerName,
-          startDate: today,
+      try {
+        await saveSetup.mutateAsync({
+          ...draft,
+          jobs: jobs.map(({ annualSalary, ...job }) => ({
+            ...job,
+            salary: Number(annualSalary),
+          })),
+          savings: savingsAnswers(savings, draft.people),
+          retirement: retirement && firstRetirementAnswers(retirement),
         });
-        if (created) {
-          jobEntries[String(created.id)] = {
-            salary: Number(job.annualSalary),
-            payPeriod: job.payPeriod,
-          };
-        }
-      }
-
-      // Each new job's Salary Profile entry: no bonus, the return's W-4 box.
-      if (Object.keys(jobEntries).length > 0) {
-        const profiles = await utils.salaryProfile.list.fetch();
-        const baseline = profiles[0];
-        const settings = await utils.settings.appSettings.list.fetch();
-        const w4Box = w4BoxSetting(
-          settings.map((r) => ({ key: r.key, value: r.value })),
+      } catch (e) {
+        // The save can finish on the server and its answer be lost on the way back. Sending it
+        // again is refused, so setup asks whether it is stored before it calls this a failure.
+        const { complete } = await utils.settings.getOnboardingStatus.fetch(
+          undefined,
+          { staleTime: 0 },
         );
-        // One entry each: the profile's other entries stay as stored.
-        if (baseline)
-          for (const [jobId, entry] of Object.entries(jobEntries))
-            await patchEntry.mutateAsync({
-              id: baseline.id,
-              jobId: Number(jobId),
-              fields: {
-                ...BLANK_SALARY_ENTRY,
-                salary: entry.salary,
-                payPeriod: entry.payPeriod,
-                ...(w4Box ? { w4FilingStatus: w4Box } : {}),
-              },
-            });
+        if (!complete) throw e;
       }
-
-      await setTaxDataSyncEnabled.mutateAsync({ enabled: taxDataSync });
-      await completeOnboarding.mutateAsync();
-      onComplete();
+      // The Dashboard under the wizard loaded an empty household. Not awaited: the answer
+      // step runs its own query.
+      void utils.invalidate();
+      // Awaited: the buttons stay off until the wizard has moved on.
+      await onSaved();
     } catch (e) {
       setError(
         e instanceof Error
           ? e.message
           : "Something went wrong. Please try again.",
       );
-      setIsSaving(false);
     }
+    setIsSaving(false);
   };
 
-  return { handleFinish };
+  return { save, isSaving };
 }
 
 /** Restores a backup file picked on the Welcome step, then reloads the page. */

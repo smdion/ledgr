@@ -62,7 +62,6 @@ const run = (
       taxRates: {
         traditionalFallbackRate: 0.1,
         roth: 0,
-        hsa: 0,
         brokerage: 0.15,
       },
       tables: {

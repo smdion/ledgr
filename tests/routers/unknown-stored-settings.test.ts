@@ -4,13 +4,15 @@
  * setting's documented default and says so, and the stored value is kept.
  */
 import "./setup-mocks";
-import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
+import { vi, describe, it, expect, assert, beforeAll, afterAll } from "vitest";
 import { eq } from "drizzle-orm";
 import {
   createTestCallerFor,
+  seedAppSetting,
   seedFirstProfileWithRaise,
   seedStandardDataset,
 } from "./setup";
+import { SK_TAX_FILING_STATUS } from "@/lib/constants/settings-keys";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as schema from "@/lib/db/schema-sqlite";
 import { contributionRouter } from "@/server/routers/contribution";
@@ -136,15 +138,16 @@ describe.each([
     expect(reading.notes).toContain(NOTE);
   });
 
-  it("Relocation's own warnings name it", async () => {
+  it("Relocation's notes name it", async () => {
     const budget = ctx.db.select().from(schema.budgetProfiles).get()!;
-    const { result } = await ctx.caller.projection.computeRelocationAnalysis({
+    const result = await ctx.caller.projection.computeRelocationFiProjection({
       currentProfileId: budget.id,
       currentBudgetColumn: 0,
       relocationProfileId: budget.id,
       relocationBudgetColumn: 0,
     });
-    expect(result?.warnings).toContain(NOTE);
+    assert(result && "projectionRows" in result);
+    expect(result.notes).toContain(NOTE);
   });
 
   it("the stored rate is kept", () => {
@@ -165,6 +168,8 @@ describe("a stored Retirement Profile filing status this version doesn't know", 
     ({ ctx, personId } = await householdWith({
       filingStatus: "MFS" as never,
     }));
+    // This year's status, which Auto reads.
+    seedAppSetting(ctx.db, SK_TAX_FILING_STATUS, "MFJ");
   });
   afterAll(() => ctx.cleanup());
 

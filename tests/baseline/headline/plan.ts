@@ -107,7 +107,6 @@ export function projectionFigures(result: Projection | null | undefined) {
       "Reinvested from required withdrawals": (y) => retired(y)?.reinvested.rmd,
       "Reinvested from Social Security": (y) =>
         retired(y)?.reinvested.socialSecurity,
-      "Given to charity from an IRA": (y) => retired(y)?.qcdAmount,
       "Converted to Roth": (y) => retired(y)?.rothConversionAmount,
       "Tax on the conversion": (y) => retired(y)?.rothConversionTaxCost,
       "Conversion target not reached": (y) => retired(y)?.rmdSmoothingShortfall,
@@ -180,7 +179,7 @@ export function planFigures(read: Read) {
 export function simulationFigures(read: Read) {
   const result = read("projection.computeSimulation")?.result;
   return page({
-    "Portfolio Survival": result?.successRate,
+    "Investment Survival": result?.successRate,
     "Lifetime Stability": result?.budgetStabilityRate,
     "Runs that fail, by reason": result?.failureReasonRates,
     "Age a failing run fails, middle": result?.distributions.failureAge?.median,

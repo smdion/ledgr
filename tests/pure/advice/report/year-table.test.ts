@@ -17,7 +17,6 @@ function decumYear(
     rmdOverrodeRouting: false,
     rmdShortfallAmount: 0,
     irmaaCost: 0,
-    acaStatus: "kept",
     rothConversionAmount: 0,
     ...overrides,
   } as unknown as EngineDecumulationYear;
@@ -43,8 +42,8 @@ describe("buildYearTableRows", () => {
       ],
       noopDeflate,
     );
-    expect(rows[0]!.flags).toEqual(["RMD"]);
-    expect(rows[1]!.flags).toEqual(["RMD shortfall"]);
+    expect(rows[0]!.flags).toEqual(["Required withdrawal"]);
+    expect(rows[1]!.flags).toEqual(["Required withdrawal shortfall"]);
   });
 
   it("collects multiple flags for the same year", () => {
@@ -52,13 +51,12 @@ describe("buildYearTableRows", () => {
       [
         decumYear({
           irmaaCost: 500,
-          acaStatus: "lost",
           rothConversionAmount: 10000,
         }),
       ],
       noopDeflate,
     );
-    expect(rows[0]!.flags).toEqual(["IRMAA", "ACA lost", "Roth conversion"]);
+    expect(rows[0]!.flags).toEqual(["Medicare surcharge", "Roth conversion"]);
   });
 
   it("produces no flags for an unremarkable year", () => {

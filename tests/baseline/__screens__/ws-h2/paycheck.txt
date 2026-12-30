@@ -34,6 +34,8 @@ $2,317.58
 Withholding (W-4)
 Filing status
 [Head of household]
+Credits a year (Step 3)?
+—
 Extra withholding?
 —
 Multiple jobs or spouse works (Step 2c)
@@ -56,6 +58,7 @@ Bonus %
 0.0%
 Check against a pay stub
 Contribution Accounts?(1)
+State and local income tax is left out: every tax figure is federal.
 Household Contribution Snapshot
 Per paycheck
 Monthly
@@ -69,5 +72,5 @@ Retirement?
 $3,600.00
 Brokerage?
 $0.00
-Total Portfolio?
+Total Investments?
 $3,600.00

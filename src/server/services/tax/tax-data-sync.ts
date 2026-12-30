@@ -27,7 +27,7 @@ import {
 import { checkTaxDataFile } from "@/lib/tax-data/checked-file";
 import { log } from "@/lib/logger";
 import { fetchChecked } from "@/lib/http/external-request";
-import type { Db } from "@/lib/db";
+import type { Db, DbOrTx } from "@/lib/db";
 import { writeStamp } from "@/lib/utils/clock";
 import { readStoredSetting } from "@/lib/db/stored-setting";
 import { z } from "zod/v4";
@@ -82,7 +82,7 @@ async function getSetting(db: Db, key: string): Promise<unknown> {
   return row?.value;
 }
 
-async function setSetting(db: Db, key: string, value: unknown) {
+async function setSetting(db: DbOrTx, key: string, value: unknown) {
   await db
     .insert(schema.appSettings)
     .values({ key, value })
@@ -100,7 +100,7 @@ export async function taxDataSyncOffReason(
     : "setting";
 }
 
-export async function setTaxDataSyncEnabled(db: Db, enabled: boolean) {
+export async function setTaxDataSyncEnabled(db: DbOrTx, enabled: boolean) {
   await setSetting(db, SK_TAX_DATA_SYNC_ENABLED, enabled);
 }
 

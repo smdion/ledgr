@@ -10,7 +10,10 @@ import type { AccountCategory } from "@/lib/config/account-types";
 import { accountTextColor } from "@/lib/utils/colors";
 import { strategyBudgetUse, taxTypeLabel } from "@/lib/config/display-labels";
 import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
-import { BROKERAGE_FIRST_MAGI_NOTE } from "@/lib/config/withdrawal-order-labels";
+import {
+  BROKERAGE_FIRST_INCOME,
+  BROKERAGE_FIRST_MAGI_NOTE,
+} from "@/lib/config/withdrawal-order-labels";
 import { formatPercent } from "@/lib/utils/format";
 import {
   getAccountTypeConfig,
@@ -258,7 +261,7 @@ export function DecumulationConfig({
             <div className="bg-surface-sunken rounded-lg p-3">
               <SectionHeader
                 title="Withdrawal Order"
-                help="Which accounts to draw from first. Tax-efficient default: 401k/IRA first (fill low brackets with Traditional, then Roth), brokerage as overflow, HSA last. RMDs are enforced regardless of order."
+                help="Which accounts to draw from first. Tax-efficient default: 401k/IRA first (fill low brackets with Traditional, then Roth), brokerage as overflow, HSA last. Required withdrawals are enforced regardless of order."
               />
               <WithdrawalOrderEditor
                 order={displayedOrder}
@@ -296,7 +299,7 @@ export function DecumulationConfig({
               <div className="mt-3 border-t pt-3">
                 <SectionHeader
                   title="Discretionary Withdrawal Order"
-                  help="Beyond the Traditional bracket target, which free source drains first: Roth basis, or brokerage's 0%-capital-gains room. Brokerage-first uses that room up sooner, but a brokerage gain still counts toward MAGI for ACA/IRMAA even at 0% federal tax — Roth withdrawals never touch MAGI."
+                  help={`Beyond the Traditional bracket target, which free source drains first: Roth basis, or brokerage's 0%-capital-gains room. ${BROKERAGE_FIRST_INCOME}`}
                 />
                 <div className="text-caption">
                   <span className="text-foreground font-medium">
@@ -323,7 +326,7 @@ export function DecumulationConfig({
             <div className="bg-surface-sunken rounded-lg p-3">
               <SectionHeader
                 title="Withdrawal Splits"
-                help="How to split your total withdrawal across accounts. Values should sum to 100%. If an account has insufficient funds, its shortfall redistributes proportionally."
+                help="How to split your total withdrawal across accounts. If an account has insufficient funds, its shortfall redistributes proportionally."
               />
               <div className="grid grid-cols-4 gap-3">
                 {getAllCategories().map((cat) => (

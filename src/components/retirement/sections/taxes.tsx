@@ -14,12 +14,15 @@ import {
   BROKERAGE_GAINS_RATE_TIP,
   filingStatusLabel,
 } from "@/lib/config/display-labels";
-import { BROKERAGE_FIRST_MAGI_NOTE } from "@/lib/config/withdrawal-order-labels";
+import {
+  BROKERAGE_FIRST_INCOME,
+  BROKERAGE_FIRST_MAGI_NOTE,
+} from "@/lib/config/withdrawal-order-labels";
 import { useId } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { MAX_TAX_MULTIPLIER } from "@/lib/constants";
 import { readTaxMultiplier } from "@/lib/pure/tax/tax-multiplier";
-import { HSA_DRAW_TREATMENT } from "@/lib/pure/accounts/early-access";
+import { HSA_DRAW_TREATMENT } from "@/lib/config/eligibility-labels";
 import { RunBadge } from "../run-badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatPercent } from "@/lib/utils/format";
@@ -116,8 +119,8 @@ export function TaxesSection({
           }}
         >
           <option value="">
-            {/* null after an "Auto" save, in the optimistic update until the refetch */}
-            Auto ({filingStatusLabel(filingStatus ?? "")})
+            {/* null: none set for the household either, and after an "Auto" save until the refetch */}
+            Auto ({filingStatus ? filingStatusLabel(filingStatus) : "Not set"})
           </option>
           {PROJECTION_FILING_STATUSES.map((s) => (
             <option key={s} value={s}>
@@ -126,7 +129,7 @@ export function TaxesSection({
           ))}
         </select>
         <span className="text-caption text-faint">brackets</span>
-        <HelpTip text="Tax filing status used for retirement tax estimates — affects federal brackets, LTCG rates, IRMAA thresholds, and Social Security taxation. Change it here if your filing status will change in retirement. This year's return has its own filing status on the Taxes page; a qualifying surviving spouse's lasts two years, so retirement years file as Single. Ledgr doesn't model married filing separately." />
+        <HelpTip text="Tax filing status used for retirement tax estimates — affects federal brackets, LTCG rates, Medicare surcharge thresholds, and Social Security taxation. Change it here if your filing status will change in retirement. This year's return has its own filing status on the Taxes page; a qualifying surviving spouse's lasts two years, so retirement years file as Single. Ledgr doesn't model married filing separately." />
         <RunBadge both />
         <div className="flex-1 border-t" />
       </div>
@@ -144,7 +147,9 @@ export function TaxesSection({
         </div>
         <div className="flex items-baseline gap-1.5">
           <span className="text-muted">HSA</span>
-          <span className="font-medium text-blue-600">Varies</span>
+          <span className={`font-medium ${taxTypeTextColor("taxFree")}`}>
+            0% after 65
+          </span>
           <HelpTip text={HSA_DRAW_TREATMENT} />
         </div>
         <div className="flex items-baseline gap-1.5">
@@ -221,7 +226,7 @@ export function TaxesSection({
             <span className="text-caption text-faint">
               {runningStrategyConfig(settings.withdrawalStrategy).spendingRule
                 .budgetUntil
-                ? "From the RMD age, no effect: "
+                ? "From the required withdrawal age, no effect: "
                 : "No effect with this strategy: "}
               it sets the withdrawal itself, tax comes out of it, and Social
               Security comes on top.
@@ -269,8 +274,8 @@ export function TaxesSection({
                 )}
                 {willChangeSmoothingCeiling && (
                   <span className="text-micro text-faint w-full">
-                    Will also update your RMD Smoothing ceiling (below) to{" "}
-                    {formatPercent(recommendedTarget)}.
+                    Will also update your Required Withdrawal Smoothing ceiling
+                    (below) to {formatPercent(recommendedTarget)}.
                   </span>
                 )}
               </div>
@@ -285,7 +290,9 @@ export function TaxesSection({
         <div>
           <label htmlFor={`${id}-order`} className="text-muted">
             Discretionary Withdrawal Order
-            <HelpTip text="Beyond your Traditional bracket target, which free source drains first: Roth basis (default) or brokerage's 0%-capital-gains room. Brokerage-first uses up the 0% room sooner, but a brokerage gain still counts toward MAGI for ACA/IRMAA even when it's taxed at 0% federally — Roth withdrawals never touch MAGI. So brokerage-first can raise the IRMAA surcharge the projection charges from 65, whether IRMAA awareness is on or off, and with awareness on it leaves less room for Roth conversions below the next cliff. Before 65 it can cost you an ACA subsidy." />
+            <HelpTip
+              text={`Beyond your Traditional bracket target, which free source drains first: Roth basis (default) or brokerage's 0%-capital-gains room. ${BROKERAGE_FIRST_INCOME} So brokerage-first can raise the Medicare surcharge the projection charges from 65, whether the surcharge's conversion limit is on or off. With the limit on, it leaves less room for Roth conversions below the next cliff. Before 65 it can cost you an ACA subsidy, which Ledgr doesn't price.`}
+            />
           </label>
           <div className="font-medium">
             <select
@@ -342,7 +349,7 @@ export function TaxesSection({
           <span className="text-muted text-xs font-medium tracking-wide uppercase">
             Withdrawal Order
           </span>
-          <HelpTip text="Your saved default account draw order. Waterfall mode drains accounts in exactly this sequence while the Roth Bracket Overlay is off; Bracket Filling uses the 401k/403b/IRA part of it to decide which Traditional account fills the bracket first. RMDs are enforced regardless of order. The Retirement page's Configure toggle can change this for one session without changing what's saved here." />
+          <HelpTip text="Your saved default account draw order. Waterfall mode drains accounts in exactly this sequence while the Roth Bracket Overlay is off; Bracket Filling uses the 401k/403b/IRA part of it to decide which Traditional account fills the bracket first. Required withdrawals are enforced regardless of order. The Retirement page's Configure toggle can change this for one session without changing what's saved here." />
         </div>
         <WithdrawalOrderEditor
           order={persistedOrder}

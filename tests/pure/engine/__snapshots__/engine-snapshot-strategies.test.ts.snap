@@ -66,8 +66,8 @@ exports[`engine snapshots by withdrawal strategy (pins current behavior) > const
     "2051 age 91 | expenses 67050.00 | spending 114657.63 | withdrawal 67050.00 | tax 8010.69 | ss 55618.32 | rmd 0.00 | action floor_applied | end 266698.64",
     "2052 age 92 | expenses 67050.00 | spending 115633.41 | withdrawal 67050.00 | tax 8425.37 | ss 57008.78 | rmd 0.00 | action floor_applied | end 212625.80",
     "2053 age 93 | expenses 67050.00 | spending 116735.12 | withdrawal 67050.00 | tax 8748.88 | ss 58434.00 | rmd 0.00 | action floor_applied | end 155038.23",
-    "2054 age 94 | expenses 67050.00 | spending 116962.31 | withdrawal 67050.00 | tax 9982.54 | ss 59894.85 | rmd 0.00 | action floor_applied | end 93707.46",
-    "2055 age 95 | expenses 67050.00 | spending 114157.87 | withdrawal 67050.00 | tax 14284.35 | ss 61392.22 | rmd 0.00 | action floor_applied | end 28390.19",
+    "2054 age 94 | expenses 67050.00 | spending 120200.76 | withdrawal 67050.00 | tax 6744.09 | ss 59894.85 | rmd 0.00 | action floor_applied | end 93707.46",
+    "2055 age 95 | expenses 67050.00 | spending 128442.22 | withdrawal 67050.00 | tax 0.00 | ss 61392.22 | rmd 0.00 | action floor_applied | end 28390.19",
   ],
 }
 `;
@@ -138,8 +138,8 @@ exports[`engine snapshots by withdrawal strategy (pins current behavior) > endow
     "2051 age 91 | expenses 67050.00 | spending 114657.63 | withdrawal 67050.00 | tax 8010.69 | ss 55618.32 | rmd 0.00 | action floor_applied | end 245386.48",
     "2052 age 92 | expenses 67050.00 | spending 115633.41 | withdrawal 67050.00 | tax 8425.37 | ss 57008.78 | rmd 0.00 | action floor_applied | end 189928.35",
     "2053 age 93 | expenses 67050.00 | spending 116735.12 | withdrawal 67050.00 | tax 8748.88 | ss 58434.00 | rmd 0.00 | action floor_applied | end 130865.44",
-    "2054 age 94 | expenses 67050.00 | spending 115329.26 | withdrawal 67050.00 | tax 11615.59 | ss 59894.85 | rmd 0.00 | action floor_applied | end 67963.44",
-    "2055 age 95 | expenses 67050.00 | spending 114157.87 | withdrawal 67050.00 | tax 14284.35 | ss 61392.22 | rmd 0.00 | action floor_applied | end 972.81",
+    "2054 age 94 | expenses 67050.00 | spending 126419.02 | withdrawal 67050.00 | tax 525.83 | ss 59894.85 | rmd 0.00 | action floor_applied | end 67963.44",
+    "2055 age 95 | expenses 67050.00 | spending 128442.22 | withdrawal 67050.00 | tax 0.00 | ss 61392.22 | rmd 0.00 | action floor_applied | end 972.81",
   ],
 }
 `;
@@ -384,8 +384,8 @@ exports[`engine snapshots by withdrawal strategy (pins current behavior) > vangu
     "2046 age 86 | expenses 77191.10 | spending 118387.51 | withdrawal 77191.10 | tax 7962.08 | ss 49158.49 | rmd 0.00 | action floor_applied | end 253867.78",
     "2047 age 87 | expenses 77142.86 | spending 118931.84 | withdrawal 77142.86 | tax 8598.48 | ss 50387.46 | rmd 0.00 | action floor_applied | end 188212.04",
     "2048 age 88 | expenses 77094.65 | spending 119729.94 | withdrawal 77094.65 | tax 9011.85 | ss 51647.14 | rmd 0.00 | action floor_applied | end 106672.70",
-    "2049 age 89 | expenses 77046.47 | spending 118364.12 | withdrawal 77046.47 | tax 11620.67 | ss 52938.32 | rmd 0.00 | action floor_applied | end 31551.93",
-    "2050 age 90 | expenses 76998.32 | spending 81299.33 | withdrawal 31551.93 | tax 4514.38 | ss 54261.78 | rmd 0.00 | action floor_applied | end 0.00",
+    "2049 age 89 | expenses 77046.47 | spending 129863.51 | withdrawal 77046.47 | tax 121.28 | ss 52938.32 | rmd 0.00 | action floor_applied | end 31551.93",
+    "2050 age 90 | expenses 76998.32 | spending 85813.71 | withdrawal 31551.93 | tax 0.00 | ss 54261.78 | rmd 0.00 | action floor_applied | end 0.00",
     "2051 age 91 | expenses 76950.20 | spending 55618.32 | withdrawal 0.00 | tax 0.00 | ss 55618.32 | rmd 0.00 | action floor_applied | end 0.00",
     "2052 age 92 | expenses 76902.11 | spending 57008.78 | withdrawal 0.00 | tax 0.00 | ss 57008.78 | rmd 0.00 | action floor_applied | end 0.00",
     "2053 age 93 | expenses 76854.05 | spending 58434.00 | withdrawal 0.00 | tax 0.00 | ss 58434.00 | rmd 0.00 | action floor_applied | end 0.00",

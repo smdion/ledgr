@@ -4,7 +4,7 @@
 export const HISTORICAL_COLUMN_GROUPS = {
   netWorth: "Net Worth",
   performance: "Performance",
-  portfolio: "Portfolio Breakdown",
+  portfolio: "Investment Breakdown",
   assets: "Assets",
   liabilities: "Liabilities",
   incomeTax: "Income & Tax",

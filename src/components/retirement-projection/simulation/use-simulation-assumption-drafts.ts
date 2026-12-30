@@ -56,7 +56,7 @@ export function useSimulationAssumptionDrafts(
   // Collect active override indicators
   const activeOverrides: string[] = [];
   if (hasOverrides)
-    activeOverrides.push("Asset class return/vol manually adjusted");
+    activeOverrides.push("Asset class return or swing manually adjusted");
   if (inputs.accumulationExpenseOverride != null)
     activeOverrides.push(
       `Budget set to ${formatCurrency(inputs.accumulationExpenseOverride)}/yr`,

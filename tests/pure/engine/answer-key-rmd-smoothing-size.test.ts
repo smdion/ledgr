@@ -23,7 +23,6 @@ const NO_TAX_IN_DRAW = {
   ...shippedTaxTables(),
   traditionalFallbackRate: 0,
   roth: 0,
-  hsa: 0,
   brokerage: 0,
   grossUpForTaxes: false,
 };

@@ -20,6 +20,7 @@ const year = (
   portfolioTotal: 90000,
   portfolioByType: {},
   cash: 10000,
+  cashEntered: true,
   houseValue: 0,
   mortgageBalance: 0,
   otherAssets: 0,

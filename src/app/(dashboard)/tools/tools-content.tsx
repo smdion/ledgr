@@ -38,6 +38,7 @@ import {
   DEFAULT_LOAN_RATE,
   DEFAULT_LOAN_TERM_YEARS,
 } from "@/lib/constants";
+import { relocationRefusalText } from "@/lib/config/display-labels/relocation";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
 import { useCurrentArmColumn } from "./use-current-arm-column";
 import { useRelocationArmBudget } from "./use-relocation-arm-budget";
@@ -155,16 +156,8 @@ export function ToolsContent() {
   const { salaryProfileId: effectiveSalaryProfileId } =
     useEffectiveSalaryProfileId();
 
-  // People for age display: the primary person's age, everyone's on hover.
+  // The primary person's age in a year.
   const { data: people } = trpc.people.list.useQuery();
-  const peopleLookup = useMemo(
-    () =>
-      people?.map((p) => ({
-        name: p.name,
-        birthYear: calendarYear(p.dateOfBirth),
-      })),
-    [people],
-  );
   const planBirthYear = useMemo(() => {
     const primary = getPrimaryPerson(people ?? []);
     return primary ? calendarYear(primary.dateOfBirth) : null;
@@ -172,13 +165,6 @@ export function ToolsContent() {
   const displayAge = useCallback(
     (year: number) => (planBirthYear !== null ? year - planBirthYear : null),
     [planBirthYear],
-  );
-  const ageTooltip = useCallback(
-    (year: number) =>
-      peopleLookup && peopleLookup.length > 1
-        ? planYear(year, peopleLookup).label
-        : undefined,
-    [peopleLookup],
   );
 
   // What the queries and a save send; null until the profiles and both columns are known.
@@ -315,8 +301,20 @@ export function ToolsContent() {
     relocFiState && "notConfigured" in relocFiState
       ? relocFiState.notConfigured
       : null;
+  const relocRefused =
+    relocFiState && "refused" in relocFiState ? relocFiState.refused : null;
   const relocFi =
-    relocFiState && !("notConfigured" in relocFiState) ? relocFiState : null;
+    relocFiState &&
+    !("notConfigured" in relocFiState) &&
+    !("refused" in relocFiState)
+      ? relocFiState
+      : null;
+  // On hover, the age of everyone the plan is for.
+  const relocPeople = relocFi?.people;
+  const ageTooltip = (year: number) =>
+    relocPeople && relocPeople.length > 1
+      ? planYear(year, relocPeople).label
+      : undefined;
   // The last answer stays held while the next loads; the cards and the table don't show it.
   const engineResult =
     relocFiQuery.isPending || relocFiQuery.isFetching ? undefined : relocFi;
@@ -332,7 +330,7 @@ export function ToolsContent() {
         title={
           <>
             Relocation Analysis
-            <HelpTip text="Compare how moving to a new area would affect your expenses, what is left over after spending, and retirement readiness" />
+            <HelpTip text="The earliest safe year to move, and what the move does to your FI target, your FI year and whether your money lasts." />
           </>
         }
         className="mb-6"
@@ -438,15 +436,22 @@ export function ToolsContent() {
                 )}
             </div>
 
-            <RelocationMetricsAndBanner
-              result={relocQuery.data.result}
-              engineResult={engineResult}
-              moveYear={relocMoveYear}
-            />
+            {relocRefused ? (
+              <p
+                role="note"
+                className="rounded bg-amber-50 px-3 py-2 text-sm text-amber-600"
+              >
+                {relocationRefusalText(relocRefused)}
+              </p>
+            ) : (
+              <RelocationMetricsAndBanner
+                payNotes={relocQuery.data.notes}
+                engineResult={engineResult}
+                moveYear={relocMoveYear}
+              />
+            )}
 
             <RelocationLargePurchases
-              result={relocQuery.data.result}
-              engineResult={engineResult}
               relocLargePurchases={relocLargePurchases}
               setRelocLargePurchases={setRelocLargePurchases}
               purchaseForm={purchaseForm}
@@ -463,17 +468,19 @@ export function ToolsContent() {
               setRelocAdjForm={setRelocAdjForm}
             />
 
-            <RelocationProjectionTable
-              showRelocAllYears={showRelocAllYears}
-              setShowRelocAllYears={setShowRelocAllYears}
-              relocYearAdjustments={relocYearAdjustments}
-              relocLargePurchases={relocLargePurchases}
-              peopleLookup={peopleLookup}
-              displayAge={displayAge}
-              ageTooltip={ageTooltip}
-              engineResult={engineResult}
-              moveYear={relocMoveYear}
-            />
+            {!relocRefused && (
+              <RelocationProjectionTable
+                showRelocAllYears={showRelocAllYears}
+                setShowRelocAllYears={setShowRelocAllYears}
+                relocYearAdjustments={relocYearAdjustments}
+                relocLargePurchases={relocLargePurchases}
+                peopleLookup={relocPeople}
+                displayAge={displayAge}
+                ageTooltip={ageTooltip}
+                engineResult={engineResult}
+                moveYear={relocMoveYear}
+              />
+            )}
           </div>
         ) : (
           <RelocationNotReady query={relocQuery} />

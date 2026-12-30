@@ -16,7 +16,6 @@ const HELPER_FIELDS = [
   "irsLimitGroup",
   "employerMatchSubType",
   "earlyAccessRule",
-  "qcdEligible",
   "nonMedicalPenaltyRate",
   "displayGroup",
   "payrollFicaExempt",
@@ -590,7 +589,7 @@ export const ratchetPlugin = {
     "no-config-reach-through": selectorRule(
       "An account-type field with its own helper is read through the helper.",
       `MemberExpression[property.name=/^(${HELPER_FIELDS})$/]:matches([object.callee.name='getAccountTypeConfig'], [object.object.name='ACCOUNT_TYPE_CONFIG'])`,
-      "Read this account-type field through its helper in lib/config/account-types.ts (isOverflowTarget, getLimitGroup, isQcdEligible, getDisplayConfig(…).displayLabel, …), not the config entry.",
+      "Read this account-type field through its helper in lib/config/account-types.ts (isOverflowTarget, getLimitGroup, getDisplayConfig(…).displayLabel, …), not the config entry.",
     ),
     "no-string-closed-set-field": selectorRule(
       "A field holding a closed set's value is typed by the set, not string.",

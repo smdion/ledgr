@@ -17,7 +17,6 @@ import {
 import { buildStrategyParams } from "@/lib/pure/retirement/projection-settings";
 import { simulationInputsOf } from "@/server/services/simulation/mc-inputs";
 import { hashEngineInput } from "@/server/services/projection/projection-cache";
-import { calendarYear } from "@/lib/utils/date";
 
 /** The plan every strategy runs, and the key its comparison is cached under; `ready` false
  *  when there is no plan to compare. */
@@ -51,7 +50,7 @@ export async function strategyComparisonPlan(
   const hasSimulation = notConfigured === null;
 
   // Each candidate overrides only withdrawalStrategy/strategyParams, so the household's saved
-  // RMD/QCD/routing/order/splits settings apply to all of them.
+  // RMD/routing/order/splits settings apply to all of them.
   const baseDecumulationDefaults = buildDecumulationDefaults(
     { ...settings, fiRate: payload.fiRate },
     { withdrawalTaxPreference: {} },
@@ -107,9 +106,9 @@ export async function strategyComparisonPlan(
     /** The flat inflation rate the page's Today's $ toggle reads. */
     annualInflation: settings.annualInflation,
     /** Whose ages a plan year names, as the page's Falls Short hover writes them. */
-    people: payload.people.map((p) => ({
+    people: payload.perPersonSettings.map((p) => ({
       name: p.name,
-      birthYear: calendarYear(p.dateOfBirth),
+      birthYear: p.birthYear,
     })),
   };
 }

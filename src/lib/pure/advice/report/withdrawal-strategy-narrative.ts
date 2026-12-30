@@ -5,6 +5,7 @@ import type { EngineDecumulationYear } from "@/lib/pure/engine/types/index";
 import type { BracketOptimizerResult } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
 import type { WithdrawalSourceKind } from "@/lib/pure/engine";
 import { formatCurrency } from "@/lib/utils/format";
+import { REQUIRED_WITHDRAWALS_BEGIN } from "@/lib/config/display-labels/plain-names";
 import { isRothType } from "@/lib/config/account-types";
 import type { ReportWithdrawalStrategySection } from "./types";
 import {
@@ -48,7 +49,7 @@ function describeTierRate(
   // lint-violation-ok: see the "roth"/"brokerage" note above — same
   // `WithdrawalSourceKind`, not an AccountCategory.
   if (source === "hsa") {
-    return `${cost}: a non-medical HSA withdrawal is taxed as income`;
+    return `${cost}: HSA money taken before 65 is taxed as income`;
   }
   // brokerage — the walk says whether it priced the surtax
   // (withdrawal-cost-ranking.ts), so nothing is inferred from the number.
@@ -148,7 +149,7 @@ export function buildWithdrawalStrategyNarrative(
   if (firstRmdYear) {
     highlights.push({
       year: firstRmdYear.year,
-      detail: `Required Minimum Distribution begins: ${formatRmdDivisorDetail(firstRmdYear, deflate, firstRmdYear.year)}`,
+      detail: `${REQUIRED_WITHDRAWALS_BEGIN}: ${formatRmdDivisorDetail(firstRmdYear, deflate, firstRmdYear.year)}`,
     });
   }
 

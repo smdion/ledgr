@@ -2,14 +2,7 @@
  *  tools/tools-content.tsx, read from what
  *  `projection.computeRelocationAnalysis` returns.
  */
-// The calculator-side result type lives in `lib/` and is the authoritative
-// shape for `relocQuery.data.result`. Re-exporting lets us keep lib imports
-// local to this module.
-import type {
-  RelocationAnalysisResult,
-  YearAdjustmentBudget,
-} from "@/lib/pure/retirement/relocation.types";
-import type { PlanStart } from "@/lib/pure/household/household-timeline";
+import type { YearAdjustmentBudget } from "@/lib/pure/retirement/relocation.types";
 import type { RouterOutputs } from "@/lib/trpc";
 import type { RelocationMoveSource } from "@/lib/pure/retirement/relocation-move";
 import type {
@@ -22,11 +15,6 @@ import type {
 export type RelocationScenarios = NonNullable<
   RouterOutputs["projection"]["computeRelocationAnalysis"]["scenarios"]
 >;
-
-/** Re-export of the analysis card's result under the local name so
- *  leaf components can import everything from one module.
- */
-export type RelocationResult = RelocationAnalysisResult;
 
 /** Year-adjustment UI row (client-side only — server doesn't round-trip `id`). */
 export type YearAdjustmentRow = {
@@ -58,7 +46,7 @@ export type ContributionProfileListItem = {
   name: string;
 };
 
-/** Year-by-year engine projection row returned by `computeRelocationFiProjection`. */
+/** Year-by-year engine projection row returned by `computeRelocationFiProjection`, in today's dollars. */
 export type EngineProjectionRow = {
   year: number;
   age: number;
@@ -90,21 +78,22 @@ type BlendedProjectionRow = {
   largePurchaseImpact: number;
 };
 
-/** Engine-backed projection result from `computeRelocationFiProjection`.
- *  Shared by metrics-and-banner and projection-table.
+/** Engine-backed projection result from `computeRelocationFiProjection`, every amount in today's
+ *  dollars. Shared by metrics-and-banner and projection-table.
  *  undefined = still loading; null = error or no retirement settings.
  */
 export type RelocationEngineResult = {
-  currentBalanceAtRetirement: number;
-  relocationBalanceAtRetirement: number;
   /** Both arms through relocationFiTargets, so the two can be compared; null when Social Security
    *  covers that arm's spending. The relocation's leaves out a purchase `move` skips. */
   relocationFiTarget: number | null;
   currentFiTarget: number | null;
+  /** What the move adds to the FI target (below 0: takes off); a covered arm counts as 0. */
+  fiTargetAdded: number;
   isViableNow: boolean;
   earliestRelocateAge: number | null;
   earliestRelocateYear: number | null;
-  recommendedPortfolioToRelocate: number;
+  /** The portfolio going into the earliest safe move year; null when no year works. */
+  recommendedPortfolioToRelocate: number | null;
   /** The plan's first retirement year, or the run's first year once retired. */
   retirementYear: number;
   /** Year-by-year accumulation rows from the engine — used by the two-column comparison table. */
@@ -122,13 +111,6 @@ export type RelocationEngineResult = {
   /** Each side's first working year at its FI target: the current run's and the move path's. */
   currentFiYear: number | null;
   relocationFiYear: number | null;
-  /** The move path's purchases' net cash out over the working years (negative: a net gain). */
-  purchaseHit: number;
-  /** The purchases `move` makes: their loan payments and upkeep a month, today's dollars. */
-  purchaseMonthlyCost: number;
-  /** With `annualInflation`, what the table's Today's $ deflates by and from. */
-  planStart: PlanStart;
-  annualInflation: number;
   /** What building the scenarios' inputs left out (the engine's input warnings), and each large
    *  purchase read differently. */
   notes: RelocationNote[];

@@ -27,6 +27,8 @@ import {
   returnFilerSetting,
 } from "@/lib/pure/tax/filing-status";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
+import { returnCoverage } from "@/lib/pure/tax/return-coverage";
+import { projectionNotCovered } from "@/lib/config/plan-exclusions";
 import { buildProfileContribData } from "@/lib/pure/contributions/profile-contrib-data";
 import { unlinkedSpecsNote } from "@/lib/pure/contributions/unlinked-specs";
 import { contributionProfileNotes } from "@/server/services/contributions/active-field-notes";
@@ -101,7 +103,6 @@ export async function buildEnginePayload(
     allTaxBrackets,
     allLtcgBrackets,
     allIrmaaBrackets,
-    allFplByHousehold,
     allTaxParams,
     brokerageGoalRows,
     allAppSettings,
@@ -134,7 +135,7 @@ export async function buildEnginePayload(
   if (!profileRows) return null;
 
   // This year's return, and retirement years' (the profile's, or "Auto": this year's). Nothing
-  // known: the cautious fallback, and the household is asked (lib/pure/tax/filing-status.ts).
+  // known: null, and the payload is not configured (`no_filing_status`).
   const profileStatus = readProfileFilingStatus(settings.filingStatus).value;
   const thisYearFiling = thisYearFilingStatus(allAppSettings, profileStatus);
   const filingStatus = retirementFilingStatus(
@@ -153,7 +154,6 @@ export async function buildEnginePayload(
     irsLimitYears,
     ltcgBracketData,
     irmaaBracketData,
-    fplByHouseholdData,
     bracketData,
     missingLimitsWarning,
     rateNotes,
@@ -166,16 +166,21 @@ export async function buildEnginePayload(
     allTaxBrackets,
     allLtcgBrackets,
     allIrmaaBrackets,
-    allFplByHousehold,
     currentYear,
   );
 
+  const heldJobs = plannedJobs(patchedJobs, opts.asOf);
   const {
     perPersonSettings: typedSettings,
     enginePeople,
     notes,
     householdPerson,
-  } = perPersonSettingsFor(people, profileRows, opts);
+  } = perPersonSettingsFor(people, profileRows, {
+    status: thisYearFiling.status,
+    jobs: heldJobs,
+    year: currentYear,
+    retirementAgeDelta: opts.retirementAgeDelta,
+  });
   const { budgetProfileSummaries } = await budgetSummaries(
     allBudgetProfiles,
     allBudgetItems,
@@ -185,10 +190,7 @@ export async function buildEnginePayload(
 
   // The jobs the plan pays, each between its own dates, read against today (the balances are the
   // snapshot's), and the ones that are each person's pay today.
-  const planned = withLastDays(
-    plannedJobs(patchedJobs, opts.asOf),
-    typedSettings,
-  );
+  const planned = withLastDays(heldJobs, typedSettings);
   const perPersonSettings = typedSettings.map((person) => ({
     ...person,
     stopsWorkingYear: stopsWorkingYear(person, planned),
@@ -266,7 +268,7 @@ export async function buildEnginePayload(
   } = capContributions(
     irsLimitYears,
     rises.irsLimitGrowthRate,
-    people,
+    people.map((p) => ({ id: p.id, isPrimary: p.id === primaryPerson.id })),
     birthYearByPersonId,
     thisYearFiling,
     asOfDate,
@@ -338,6 +340,19 @@ export async function buildEnginePayload(
   });
   inputWarnings.push(...years.notes, ...typed.notes, ...retirementBudget.notes);
   inputWarnings.push(...notes);
+  // The plan's own status, QSS included (`filingStatus` files those years as Single).
+  const { projection: notCovered } = returnCoverage(
+    profileStatus ?? thisYearFiling.status,
+    perPersonSettings.map((p) => ({
+      birthYear: p.birthYear,
+      isPrimary: p.isPrimary,
+      hasPay: plannedSalaries.some(
+        (s) => s.job.personId === p.personId && s.totalComp > 0,
+      ),
+    })),
+    currentYear,
+  );
+  if (notCovered) inputWarnings.push(projectionNotCovered(notCovered));
   const expenseEndings = await loadExpenseEndings(db, {
     items: allBudgetItems,
     accumulation: {
@@ -501,7 +516,6 @@ export async function buildEnginePayload(
     bracketData,
     ltcgBracketData,
     irmaaBracketData,
-    fplByHousehold: fplByHouseholdData,
     latestTaxYear,
     sectionYears: resolvedTax.sectionYears,
     earlierTaxYears,
@@ -546,7 +560,7 @@ export async function buildEnginePayload(
     irsLimitCaps: {
       ...irsLimitYears,
       people: irsLimitPeople,
-      filingStatus,
+      filingStatus: filingStatus ?? "", // as loadCapHousehold: unknown, married rules off
       accounts: irsLimitAccounts,
     },
     limitGrowthRate: rises.irsLimitGrowthRate,
@@ -575,25 +589,25 @@ export async function buildEnginePayload(
       ? toNumber(settings.spendingRaise)
       : undefined,
     returnRates: growth.rates,
-    // The household person's; with 2+ people the engine reads socialSecurityEntries instead.
+    // The primary person's, always in the plan; with 2+ people in it the engine reads
+    // socialSecurityEntries instead.
     socialSecurityAnnual: socialSecurity.find(
-      (e) => e.personId === profileRows.household.personId,
+      (e) => e.personId === primaryPerson.id,
     )!.annualAmount,
     ssStartAge: householdPerson.ssStartAge,
     // Two or more people, whoever earns: one person's SS goes through socialSecurityAnnual.
     socialSecurityEntries:
       perPersonSettings.length > 1 ? socialSecurity : undefined,
     birthYear: calendarYear(primaryPerson.dateOfBirth),
-    filingStatus,
+    // Always there when the plan runs: without one the payload is not configured.
+    ...(filingStatus && { filingStatus }),
     enableIrmaaAwareness: settings.enableIrmaaAwareness,
     irmaaOnTopOfBudget: settings.irmaaOnTopOfBudget,
     gapYearStopSaving: settings.gapYearStopSaving,
     primaryPersonId: primaryPerson.id,
     ...(returnFilerId !== null && { returnFilerPersonId: returnFilerId }),
-    enableAcaAwareness: settings.enableAcaAwareness,
-    householdSize: settings.householdSize,
     people: enginePeople,
-    perPersonBirthYears: enginePeople.map((p) => p.birthYear),
+    perPersonBirthYears: perPersonSettings.map((p) => p.birthYear),
     stockShareByAge:
       stockShareByAge(
         growthModel.mix,
@@ -644,11 +658,15 @@ export async function buildEnginePayload(
       .filter((v, i, a) => a.indexOf(v) === i)
       .sort((a, b) => a - b),
     relevantReturnRates: growth.rates,
-    /** Why projections can't run: no growth rate covers the current age, or no Retirement
-     *  budget says what to spend. */
+    /** Why projections can't run: no growth rate covers the current age, no Retirement
+     *  budget says what to spend, or no filing status says how the household files. */
     notConfigured:
       growth.notConfigured ??
-      (noRetirementBudget ? ("no_retirement_budget" as const) : null),
+      (noRetirementBudget
+        ? ("no_retirement_budget" as const)
+        : filingStatus === null
+          ? ("no_filing_status" as const)
+          : null),
     noRetirementBudget,
     growthModel,
     displayContribRate,

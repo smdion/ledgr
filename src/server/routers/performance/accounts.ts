@@ -7,29 +7,25 @@ import {
   performanceProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
-import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { countRows } from "@/lib/db/compat";
 import { canDeletePerformanceAccount } from "@/lib/pure/household/profiles";
 import { buildAccountLabel } from "@/lib/utils/format";
 import {
   isRetirementParent,
   tracksCostBasis,
-  accountCategoryEnum,
-  parentCategoryEnum,
 } from "@/lib/config/account-types";
-import {
-  ACCOUNT_OWNERSHIP_VALUES,
-  RETIREMENT_BEHAVIOR_VALUES,
-  CONTRIBUTION_SCALING_VALUES,
-} from "@/lib/config/enum-values";
 import {
   captureYearRollups,
   syncYearRollups,
 } from "@/server/services/performance/performance-rollups";
 import {
+  accountBounds,
+  createPerformanceAccount,
+  performanceAccountInput,
+} from "@/server/services/performance/create-account";
+import {
   updateInputOf,
   zId,
-  zInt4,
   zNonNegativeDecimal,
 } from "@/lib/utils/zod-fields";
 import { dropMappingsTo } from "@/server/data/delete-references";
@@ -42,30 +38,8 @@ import { removeUntypedRecordsOf } from "@/server/services/performance/year-recor
 import { writtenRow } from "@/server/data/written-row";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
 import { refuseNewMatchedSiblings } from "@/server/services/contributions/profile-entry-checks";
-import { personForSave } from "@/server/services/household/person-for-save";
 import { personForUpdate } from "@/server/services/household/person-for-update";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
-
-const performanceAccountInput = z.object({
-  institution: z.string().trim().min(1),
-  accountType: z.enum(accountCategoryEnum()),
-  subType: z.string().nullable().optional(),
-  label: z.string().trim().nullable().optional(),
-  displayName: z.string().trim().nullable().optional(),
-  ownerPersonId: zId.nullable().optional(),
-  ownershipType: z.enum(ACCOUNT_OWNERSHIP_VALUES),
-  retirementBehavior: z
-    .enum(RETIREMENT_BEHAVIOR_VALUES)
-    .default("stops_at_owner_retirement"),
-  contributionScaling: z
-    .enum(CONTRIBUTION_SCALING_VALUES)
-    .default("scales_with_salary"),
-  costBasis: zNonNegativeDecimal.default("0"),
-  parentCategory: z.enum(parentCategoryEnum()),
-  isActive: z.boolean().default(true),
-  displayOrder: zInt4.default(0),
-});
-const accountBounds = fitsColumnsOf(schema.performanceAccounts);
 
 export const accountProcedures = {
   updateCostBasis: performanceProcedure
@@ -99,34 +73,7 @@ export const accountProcedures = {
      */
     create: performanceProcedure
       .input(performanceAccountInput.superRefine(accountBounds))
-      .mutation(async ({ ctx, input }) => {
-        const owner = await personForSave(
-          ctx.db,
-          { sent: input.ownerPersonId },
-          "this account",
-        );
-        // The label names the owner; a joint account's says "Joint".
-        const ownerName =
-          input.ownershipType === "joint" ? JOINT_OWNER_LABEL : owner;
-        const accountLabel = buildAccountLabel({
-          ownerName,
-          accountType: input.accountType,
-          subType: input.subType ?? null,
-          label: input.label ?? null,
-          institution: input.institution,
-        });
-        const [created] = await ctx.db
-          .insert(schema.performanceAccounts)
-          .values({
-            ...input,
-            accountLabel,
-            ownerPersonId: input.ownerPersonId ?? null,
-            subType: input.subType ?? null,
-            label: input.label ?? null,
-          })
-          .returning();
-        return created;
-      }),
+      .mutation(({ ctx, input }) => createPerformanceAccount(ctx.db, input)),
     /**
      * Save an account; its label, owner and category carry to its year rows and linked accounts,
      * year totals follow, and an ineligible one is cleared as the unspent-RMD account.

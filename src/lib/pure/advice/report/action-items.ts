@@ -48,16 +48,8 @@ export function buildActionItems(
   );
   if (rmdShortfallYears.length > 0) {
     items.push({
-      title: "Review Required Minimum Distribution capacity",
-      detail: `In ${rmdShortfallYears.length} year${rmdShortfallYears.length !== 1 ? "s" : ""}, this projection's Traditional accounts couldn't fully cover a required distribution — this can trigger a 25% excise tax on the shortfall. Consider Roth conversions in earlier years to reduce future Traditional balances.`,
-    });
-  }
-
-  const acaLostYears = decumulationYears.filter((y) => y.acaStatus === "lost");
-  if (acaLostYears.length > 0) {
-    items.push({
-      title: "Review income timing around your ACA subsidy cliff",
-      detail: `Your ACA premium subsidy is projected to be lost in ${acaLostYears.length} year${acaLostYears.length !== 1 ? "s" : ""}. Adjusting withdrawal timing, Roth conversion amounts, or capital-gains realization in those years could help preserve it.`,
+      title: "Review what can cover required withdrawals",
+      detail: `In ${rmdShortfallYears.length} year${rmdShortfallYears.length !== 1 ? "s" : ""}, this projection's Traditional accounts couldn't fully cover a required withdrawal — this can trigger a 25% excise tax on the shortfall. Consider Roth conversions in earlier years to reduce future Traditional balances.`,
     });
   }
 

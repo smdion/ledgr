@@ -29,6 +29,8 @@ vi.mock("@/components/ui/confirm-dialog", () => ({
 
 vi.mock("@/lib/utils/format", () => ({
   formatCurrency: (n: number) => `$${Math.round(n).toLocaleString()}`,
+  currencyOrDash: (n: number | null) =>
+    n === null ? "—" : `$${Math.round(n).toLocaleString()}`,
   formatDate: (d: Date | string) => String(d),
   formatNumber: (n: number) => String(n),
 }));
@@ -270,6 +272,23 @@ describe("FundCard", () => {
       />,
     );
     expect(screen.getByText("Not funded")).toBeInTheDocument();
+  });
+
+  it("shows a fund with no target as a dash, and a typed $0 target as $0", () => {
+    const card = (targetAmount: string | null) => (
+      <FundCard
+        {...defaultProps}
+        defaultExpanded
+        canEdit={false}
+        rawGoal={makeRawGoal({ targetAmount })}
+        savingsGoal={makeSavingsGoal({ target: 0 })}
+      />
+    );
+    const { rerender } = render(card(null));
+    expect(screen.getByText("—")).toBeInTheDocument();
+    rerender(card("0"));
+    expect(screen.queryByText("—")).toBeNull();
+    expect(screen.getByText("$0")).toBeInTheDocument();
   });
 
   it("renders mini chart", () => {

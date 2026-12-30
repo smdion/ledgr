@@ -13,32 +13,17 @@ import {
   getAllPeople,
   lockPeopleRows,
 } from "@/server/data/people";
-import { storeSpousePair } from "@/server/services/household/spouse-pair";
 import {
   loadReturnSetup,
   storeReturnFiler,
 } from "@/server/services/household/return-filer";
-import { lockFirstRetirementProfile } from "@/server/services/profiles/first-retirement-profile";
-import { addPersonToRetirementProfile } from "@/server/services/profiles/duplicate-retirement-profile";
-import { updateInputOf, zCalendarDate, zId } from "@/lib/utils/zod-fields";
-import { speculativeJobValues } from "@/server/data/jobs";
-import { writtenRow } from "@/server/data/written-row";
-import { latchOnboardingFlag } from "@/server/data/first-run";
 import {
-  netPayInputChanged,
-  renewedAfter,
-} from "@/server/services/paycheck/net-pay-renewal";
-
-// --- Zod schemas ---
-
-const personInput = z.object({
-  name: z.string().min(1),
-  dateOfBirth: zCalendarDate,
-  isPrimaryUser: z.boolean().default(false),
-  /** Enrolled in Medicare Part D. Left out: a new person is enrolled, an edit keeps what's
-   *  stored. */
-  medicarePartD: z.boolean().optional(),
-});
+  createPerson,
+  personInput,
+} from "@/server/services/household/create-person";
+import { updateInputOf, zId } from "@/lib/utils/zod-fields";
+import { writtenRow } from "@/server/data/written-row";
+import { netPayInputChanged } from "@/server/services/paycheck/net-pay-renewal";
 
 export const peopleProcedures = {
   people: createTRPCRouter({
@@ -54,45 +39,11 @@ export const peopleProcedures = {
      */
     create: adminProcedure
       .input(personInput)
-      .mutation(async ({ ctx, input }) => {
-        return ctx.db.transaction(async (tx) => {
-          await lockPeopleRows(tx);
-          // Resolved BEFORE inserting the new person: existing retirement_profile
-          // rows are cloned from these people, never from the new one.
-          const existingPeople = await getAllPeople(tx);
-          const primaryPerson = getPrimaryPerson(existingPeople);
-
-          const person = await tx
-            .insert(schema.people)
-            .values(input)
-            .returning()
-            .then((r) => r[0]!);
-          if (person.isPrimaryUser)
-            await clearOtherPrimaryPeople(tx, person.id);
-          await latchOnboardingFlag(tx);
-          // Provision the speculative-job peg with the person, inserted directly (not
-          // via jobs.create) to skip the extra-paycheck rebuild.
-          await tx
-            .insert(schema.jobs)
-            .values(speculativeJobValues(person.id, ctx.scope.asOf));
-
-          // Completeness invariant: every profile holds rows for every person. Under the
-          // first-profile lock, so a concurrent first profile includes this person or is seen.
-          await lockFirstRetirementProfile(tx);
-          const existingProfiles = await tx
-            .select({ id: schema.retirementProfiles.id })
-            .from(schema.retirementProfiles);
-          for (const profile of existingProfiles)
-            await addPersonToRetirementProfile(
-              tx,
-              { profileId: profile.id, sourceProfileId: profile.id },
-              person.id,
-              primaryPerson?.id,
-            );
-
-          return person;
-        });
-      }),
+      .mutation(({ ctx, input }) =>
+        ctx.db.transaction((tx) =>
+          createPerson({ db: tx, scope: ctx.scope }, input),
+        ),
+      ),
     /** Saves a person; marked primary, they replace the primary person. */
     update: adminProcedure
       .input(updateInputOf(personInput))
@@ -112,21 +63,6 @@ export const peopleProcedures = {
         await netPayInputChanged(ctx);
         return saved;
       }),
-    /**
-     * Stores (or with null clears) a person's spouse on the household's joint return: one pair,
-     * each row naming the other; linking replaces any earlier pair. Returns everyone.
-     */
-    setSpouse: adminProcedure
-      .input(
-        z.object({
-          id: zId,
-          spousePersonId: zId.nullable(),
-        }),
-      )
-      // The pair on a married return shares one family HSA limit, which can cap a contribution.
-      .mutation(({ ctx, input: { id, spousePersonId } }) =>
-        renewedAfter(ctx, storeSpousePair(ctx.db, id, spousePersonId)),
-      ),
     /** This year's return status, the active Retirement Profile's, and who files a one-person
      *  return (null: the primary person). */
     getReturnSetup: protectedProcedure.query(({ ctx }) =>
@@ -202,7 +138,6 @@ export const peopleProcedures = {
             tx,
             speculative.map((j) => j.id),
           );
-          // Deleting them unlinks their spouse's row too (ON DELETE SET NULL).
           await lockPeopleRows(tx);
           // The household's own retirement settings live on the primary person's rows: someone
           // else must be primary first. Read under the lock a save that changes the mark takes.

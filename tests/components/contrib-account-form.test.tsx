@@ -105,6 +105,24 @@ describe("the contribution account form's match cap", () => {
     expect(cap()).toHaveValue(7);
   });
 
+  it("asks for an unlinked brokerage account's category, with no default", () => {
+    const { onSave } = renderForm({ accountType: "brokerage", personId: 1 });
+    const category = screen.getByLabelText("Category");
+    expect(category).toHaveValue("");
+    expect(screen.getByText("Create Account")).toBeDisabled();
+    fireEvent.change(category, { target: { value: "Retirement" } });
+    fireEvent.click(screen.getByText("Create Account"));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ parentCategory: "Retirement" }),
+    );
+  });
+
+  it("asks no category of a type that has its own, or of a linked account", () => {
+    renderForm(percentRow);
+    renderForm({ accountType: "brokerage", performanceAccountId: 4 });
+    expect(screen.queryByLabelText("Category")).not.toBeInTheDocument();
+  });
+
   it("asks for a discount once the row is linked to a stock plan's account", () => {
     renderForm({
       ...percentRow,

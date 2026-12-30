@@ -214,7 +214,7 @@ Savings rate
 37.8%
 +30.7 pts
 —
-Savings rate is the money put into investment accounts, the employer's included, divided by gross pay. Net Worth calls it Portfolio Contribution Rate.
+Savings rate is the money put into investment accounts, the employer's included, divided by gross pay. Net Worth calls it Investment Contribution Rate.
 2026 so far is divided by the pay so far. Money put in from outside pay can make it read high.
 The Contributions page works out its savings rate from the accounts' settings, so it can differ.
 Spending and Budget

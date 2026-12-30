@@ -163,14 +163,9 @@ type TaxYearRow = {
   cumulativeTax: number;
   retirementBalance: number;
   balanceByTaxType: EngineDecumulationYear["balanceByTaxType"];
-  qcdAmount: number;
   rmdShortfall: number;
   rmdExcess: number;
   unmetNeed: number;
-  /** @deprecated Read `acaStatus`. */
-  acaSubsidyPreserved: boolean;
-  acaStatus: EngineDecumulationYear["acaStatus"];
-  acaMagiHeadroom: number;
   rothConversionIrmaaCapped?: boolean;
   flags: string[];
 };
@@ -204,13 +199,9 @@ function toTaxYearRow(
     cumulativeTax,
     retirementBalance: y.retirementBalance,
     balanceByTaxType: y.balanceByTaxType,
-    qcdAmount: y.qcdAmount,
     rmdShortfall: y.rmdShortfallAmount,
     rmdExcess: y.rmdExcessAmount,
     unmetNeed: y.unmetNeedMaterial ? (y.unmetNeed ?? 0) : 0,
-    acaSubsidyPreserved: y.acaSubsidyPreserved,
-    acaStatus: y.acaStatus,
-    acaMagiHeadroom: y.acaMagiHeadroom,
     rothConversionIrmaaCapped: y.rothConversionIrmaaCapped,
     flags: taxYearFlags(y),
   };

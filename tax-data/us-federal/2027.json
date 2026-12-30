@@ -1,7 +1,7 @@
 {
   "$schema": "../schema/year.schema.json",
-  "revision": 4,
-  "source": "IRS Notice 2026-66; IRS Rev. Proc. 2026-24; IRC 223(b)(3); IRC 3101(a); IRC 3101(b)(1); IRC 3101(b)(2); IRC 3102(f)(1); Treas. Reg. 31.3402(g)-1; IRC 1(j); IRS Rev. Proc. 2026-35; IRS Publication 15-T (2027); IRS Publication 15 (2027); OBBBA §70103; CMS 2027 Medicare Parts A & B Premiums and Deductibles; HHS 2026 Poverty Guidelines; SSA 2027 COLA Fact Sheet",
+  "revision": 5,
+  "source": "IRS Notice 2026-66; IRS Rev. Proc. 2026-24; IRC 223(b)(3); IRC 3101(a); IRC 3101(b)(1); IRC 3101(b)(2); IRC 3102(f)(1); Treas. Reg. 31.3402(g)-1; IRC 1(j); IRS Rev. Proc. 2026-35; IRS Publication 15-T (2027); IRS Publication 15 (2027); OBBBA §70103; IRC 24; CMS 2027 Medicare Parts A & B Premiums and Deductibles; HHS 2026 Poverty Guidelines; SSA 2027 COLA Fact Sheet",
   "sources": {
     "IRS Notice 2026-66": "https://www.irs.gov/pub/irs-drop/n-26-66.pdf",
     "IRS Rev. Proc. 2026-24": "https://www.irs.gov/pub/irs-drop/rp-26-24.pdf",
@@ -18,7 +18,8 @@
     "HHS 2026 Poverty Guidelines": "https://www.govinfo.gov/content/pkg/FR-2026-01-15/pdf/2026-00755.pdf",
     "SSA 2027 COLA Fact Sheet": "https://www.ssa.gov/news/en/cola/factsheets/2027.html",
     "Treas. Reg. 31.3402(g)-1": "https://www.law.cornell.edu/cfr/text/26/31.3402(g)-1",
-    "IRC 1(j)": "https://www.law.cornell.edu/uscode/text/26/1"
+    "IRC 1(j)": "https://www.law.cornell.edu/uscode/text/26/1",
+    "IRC 24": "https://www.law.cornell.edu/uscode/text/26/24"
   },
   "limits": {
     "401k_employee_limit": {
@@ -245,6 +246,26 @@
       "value": 2028,
       "source": "OBBBA §70103",
       "notes": "Last tax year the senior deduction applies (it covers years before 2029)"
+    },
+    "child_tax_credit_per_child": {
+      "value": 2300,
+      "source": "IRS Rev. Proc. 2026-35",
+      "notes": "Child tax credit, per child under 17 at the end of the year (IRC 24(h)(2))"
+    },
+    "child_tax_credit_phaseout_start_mfj": {
+      "value": 400000,
+      "source": "IRC 24",
+      "notes": "Child tax credit AGI phase-out start, joint return (IRC 24(h)(3)); not indexed"
+    },
+    "child_tax_credit_phaseout_start_other": {
+      "value": 200000,
+      "source": "IRC 24",
+      "notes": "Child tax credit AGI phase-out start, any other return, a surviving spouse's included (IRC 24(h)(3)); not indexed"
+    },
+    "child_tax_credit_phaseout_per_1000": {
+      "value": 50,
+      "source": "IRC 24",
+      "notes": "Taken off the credit for each $1,000 of AGI over the start, or part of it (IRC 24(b)(1)); not indexed"
     },
     "qcd_annual_limit": {
       "value": 114000,

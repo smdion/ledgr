@@ -116,7 +116,7 @@ export function NetWorthLineChart({
             isAnimationActive={false}
             type="monotone"
             dataKey="portfolioTotal"
-            name="Portfolio"
+            name="Investments"
             stroke={c.portfolio}
             strokeWidth={2}
             dot={{ r: 3 }}

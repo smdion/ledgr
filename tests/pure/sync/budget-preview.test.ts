@@ -15,6 +15,8 @@ import {
   previewAssetAccounts,
   previewCash,
 } from "@/lib/pure/sync/budget-preview";
+import { mapCategoryGroup as mapActualGroup } from "@/lib/budget-api/actual-mappers";
+import { mapCategoryGroup as mapYnabGroup } from "@/lib/budget-api/ynab-mappers";
 
 const account = (
   id: string,
@@ -166,7 +168,7 @@ describe("previewApiCategories", () => {
 });
 
 describe("matching budget items and savings goals", () => {
-  const { apiCats, normalize } = previewApiCategories(month, groups);
+  const visible = previewApiCategories(month, groups);
   const item = (
     id: number,
     subcategory: string,
@@ -190,9 +192,8 @@ describe("matching budget items and savings goals", () => {
         item(3, "Gifts", null),
         item(4, "Pets", null),
       ],
-      apiCats,
+      visible,
       { index: 1, of: 2 },
-      normalize,
     );
     expect(budgetMatches.map((m) => [m.budgetItemId, m.status])).toEqual([
       [1, "linked"],
@@ -209,24 +210,90 @@ describe("matching budget items and savings goals", () => {
     expect([...usedApiIds].sort()).toEqual(["c1", "c4", "zz"]);
   });
 
+  // A category hidden in the budget app is still there: not an orphaned link.
+  const ynabGroup = (hidden: { group: boolean; category: boolean }) =>
+    mapYnabGroup({
+      id: "g9",
+      name: "Put away",
+      hidden: hidden.group,
+      deleted: false,
+      categories: [
+        {
+          id: "h1",
+          name: "Cable",
+          category_group_id: "g9",
+          hidden: hidden.category,
+          budgeted: 0,
+          activity: 0,
+          balance: 0,
+          deleted: false,
+        },
+      ],
+    });
+  const actualGroup = (hidden: { group: boolean; category: boolean }) =>
+    mapActualGroup({
+      id: "g9",
+      name: "Put away",
+      is_income: false,
+      hidden: hidden.group,
+      categories: [
+        { id: "h1", name: "Cable", group_id: "g9", hidden: hidden.category },
+      ],
+    });
+
+  it.each([
+    ["YNAB", ynabGroup],
+    ["Actual", actualGroup],
+  ])(
+    "%s: a link to a hidden category, or one in a hidden group, reads hidden",
+    (_app, group) => {
+      for (const hidden of [
+        { group: false, category: true },
+        { group: true, category: false },
+      ]) {
+        const found = previewApiCategories(month, [group(hidden)]);
+        const { budgetMatches } = matchBudgetItems(
+          [item(1, "Cable", "h1")],
+          found,
+          { index: 0, of: 2 },
+        );
+        const { savingsMatches, unmatchedApi } = matchSavingsGoals(
+          [
+            {
+              id: 2,
+              name: "Cable fund",
+              isEmergencyFund: false,
+              apiCategoryId: "h1",
+              apiCategoryName: "Stored name",
+              reimbursementApiCategoryId: null,
+            },
+          ],
+          found,
+          new Set(),
+          { skippedCategoryIds: null },
+        );
+        const expected = { status: "hidden", apiCategoryName: "Cable" };
+        expect(budgetMatches[0]).toMatchObject(expected);
+        expect(savingsMatches[0]).toMatchObject(expected);
+        expect(unmatchedApi).toEqual([]);
+      }
+    },
+  );
+
   it("reads an item whose amounts stop short of the linked column as unreadable (the push skips it)", () => {
     const short = { ...item(1, "Rent", "c1"), amounts: [1400] };
-    const { budgetMatches } = matchBudgetItems(
-      [short],
-      apiCats,
-      { index: 1, of: 2 },
-      normalize,
-    );
+    const { budgetMatches } = matchBudgetItems([short], visible, {
+      index: 1,
+      of: 2,
+    });
     expect(budgetMatches[0]).toMatchObject({ ledgrAmount: null });
   });
 
   it("matches savings goals to what the budget items left, and splits the rest by skipped", () => {
-    const { usedApiIds } = matchBudgetItems(
-      [item(1, "Rent", "c1")],
-      apiCats,
-      { index: 0, of: 2 },
-      normalize,
-    );
+    const { usedApiIds } = matchBudgetItems([item(1, "Rent", "c1")], visible, {
+      index: 0,
+      of: 2,
+    });
     const goal = (id: number, name: string) => ({
       id,
       name,
@@ -237,9 +304,8 @@ describe("matching budget items and savings goals", () => {
     });
     const { savingsMatches, unmatchedApi, skippedApi } = matchSavingsGoals(
       [goal(1, "Vacation"), goal(2, "Rent")],
-      apiCats,
+      visible,
       usedApiIds,
-      normalize,
       { skippedCategoryIds: ["c4"] },
     );
     expect(savingsMatches.map((m) => [m.goalId, m.status])).toEqual([

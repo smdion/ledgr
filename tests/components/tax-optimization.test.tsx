@@ -55,13 +55,9 @@ function row(overrides: Partial<TaxYearRow> = {}): TaxYearRow {
       afterTaxBasis: 100000,
       hsa: 0,
     },
-    qcdAmount: 0,
     rmdShortfall: 0,
     rmdExcess: 0,
     unmetNeed: 0,
-    acaSubsidyPreserved: true,
-    acaStatus: "kept",
-    acaMagiHeadroom: 0,
     flags: ["Roth conversion"],
     ...overrides,
   };
@@ -109,9 +105,11 @@ describe("IrmaaCliffAlert", () => {
         ]}
       />,
     );
-    expect(screen.getByText(/IRMAA\) surcharge exposure/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/2 years pay an IRMAA surcharge/i),
+      screen.getByText(/Medicare surcharge \(IRMAA\) exposure/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/2 years pay a Medicare surcharge/i),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/1 year had a Roth conversion capped/i),

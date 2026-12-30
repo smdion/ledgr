@@ -10,7 +10,7 @@
  *
  * Every figure is worked by hand. The household: Ann (person 1) and Bo
  * (person 2), married filing jointly, one engine year (2026, the fixture's
- * first), flat returns, no spending, no QCD, and no Social Security except
+ * first), flat returns, no spending, and no Social Security except
  * in excess/O5. The
  * fixture prices Traditional money at a flat 20% (`traditionalFallbackRate`;
  * it ships no ordinary brackets). The RMD is the prior December 31 balance

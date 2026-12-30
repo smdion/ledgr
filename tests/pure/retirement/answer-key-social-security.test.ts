@@ -28,6 +28,13 @@
  * ages are months from birth (62 = 744, 67 = 804, 70 = 840). The engine
  * claims in whole years, so S2's 59 months are reached only through the
  * multiplier (verdict U4).
+ *
+ * Not covered, so not written:
+ * - A survivor who claims before full retirement age, or whose partner died
+ *   before claiming or claimed early (the 82.5% floor): P16, P19, S23–S27.
+ *   The switch for a partner's death keeps the larger benefit, no more.
+ * - The earnings test: P20, P27, P28, S29–S39.
+ * - The five-year Roth clocks: P11. After-tax money in a Traditional IRA: P12.
  */
 import { describe, expect, it } from "vitest";
 import { cents } from "../../fixtures/answer-key";
@@ -352,34 +359,28 @@ describe("answer key: spousal benefits", () => {
     cents(spouseMonthly(1_000, 3_000, 1965, 840), 1_500);
   });
 
-  it("ret/S48 [RET-31] a third adult in the household: the stored pair keeps S21's 1,025", () => {
+  it("ret/S48 [RET-31] a child listed too: the spouse keeps S21's 1,025, the child gets none", () => {
     // S21's couple (worker born 1960, PIA 3,000, files at 67 in 2027;
-    // spouse born 1965, PIA 1,000, claims at 62 in 2027) plus a parent
-    // (born 1958, own PIA 1,400, no spouse in the household). Spousal
-    // entitlement follows the marriage (42 USC 402(b)(1)), not the number
-    // of adults: with the pair stored she gets 700 + 325 = 1,025 (402(r)
-    // deemed filing, as S16). With no pair stored Ledgr can't tell who the
-    // spouse is and pays own only: 1,000 × 0.70 = 700 (the
-    // fallback). The parent's own benefit is the same either way.
-    const household = (linked: boolean): SsPerson[] =>
-      [
-        { id: 1, birthYear: 1960, pia: 3_000, claimAge: 67, spouse: 2 },
-        { id: 2, birthYear: 1965, pia: 1_000, claimAge: 62, spouse: 1 },
-        { id: 3, birthYear: 1958, pia: 1_400, claimAge: 67, spouse: null },
-      ].map((p) => ({
-        personId: p.id,
-        name: `Person ${p.id}`,
-        birthYear: p.birthYear,
-        dateOfBirth: `${p.birthYear}-06-15`,
-        socialSecurityPia: String(p.pia),
-        ssStartAge: p.claimAge,
-        spousePersonId: linked ? p.spouse : null,
-      }));
-    const stored = buildSocialSecurityEntries(household(true), "MFJ");
-    const none = buildSocialSecurityEntries(household(false), "MFJ");
-    cents(stored[1]!.annualAmount / 12, 1_025);
-    cents(none[1]!.annualAmount / 12, 700);
-    expect(stored[2]!.annualAmount).toBe(none[2]!.annualAmount);
+    // spouse born 1965, PIA 1,000, claims at 62 in 2027) plus their child
+    // (born 2010, no benefit entered). Spousal entitlement follows the
+    // marriage (42 USC 402(b)(1)): she gets 700 + 325 = 1,025 (402(r)
+    // deemed filing, as S16), and nothing goes to the child.
+    const household: SsPerson[] = [
+      { id: 3, birthYear: 2010, pia: null, claimAge: 67 },
+      { id: 1, birthYear: 1960, pia: "3000", claimAge: 67 },
+      { id: 2, birthYear: 1965, pia: "1000", claimAge: 62 },
+    ].map((p) => ({
+      personId: p.id,
+      name: `Person ${p.id}`,
+      isPrimary: p.id === 1,
+      birthYear: p.birthYear,
+      dateOfBirth: `${p.birthYear}-06-15`,
+      socialSecurityPia: p.pia,
+      ssStartAge: p.claimAge,
+    }));
+    const [child, , spouse] = buildSocialSecurityEntries(household, "MFJ");
+    cents(spouse!.annualAmount / 12, 1_025);
+    cents(child!.annualAmount, 0);
   });
 
   it("ret/S47 [RET-31] own 1,550 at 70 is over half the worker's: own only, 1,550", () => {
@@ -598,49 +599,28 @@ describe("answer key: the claiming-age sweep", () => {
   });
 });
 
-// ── Blocked, with an item that unblocks them ────────────────────────────
+// ── A partner's death: decided, not built yet ───────────────────────────
 
-describe("answer key: Social Security cases blocked on a feature", () => {
-  // Inputs and figures for each are in the spec's § 14.1 and § 14.7.
-  // Survivor benefits (SV-1 to SV-9; decision E2):
-  const SURVIVOR =
-    'v0.11 Retirement rules "Add: survivor benefit and first death"';
-  it.todo(`ret/P16: blocked on ${SURVIVOR} (survivor benefit)`);
-  it.todo(`ret/P19: blocked on ${SURVIVOR} (survivor benefit)`);
-  it.todo(`ret/S22: blocked on ${SURVIVOR} (survivor benefit)`);
-  it.todo(`ret/S23: blocked on ${SURVIVOR} (survivor benefit)`);
-  it.todo(`ret/S24: blocked on ${SURVIVOR} (survivor benefit)`);
-  it.todo(`ret/S25: blocked on ${SURVIVOR} (survivor benefit)`);
-  it.todo(`ret/S26: blocked on ${SURVIVOR} (survivor benefit)`);
-  it.todo(`ret/S27: blocked on ${SURVIVOR} (survivor benefit)`);
-  it.todo(`ret/S28: blocked on ${SURVIVOR} (survivor benefit)`);
-
-  // The earnings test (ET-1 to ET-9; decision E5), in the same item:
-  const EARNINGS_TEST = `${SURVIVOR} (earnings test, decision E5)`;
-  it.todo(`ret/P20: blocked on ${EARNINGS_TEST}`);
-  it.todo(`ret/S29: blocked on ${EARNINGS_TEST}`);
-  it.todo(`ret/S30: blocked on ${EARNINGS_TEST}`);
-  it.todo(`ret/S31: blocked on ${EARNINGS_TEST}`);
-  it.todo(`ret/S32: blocked on ${EARNINGS_TEST}`);
-  it.todo(`ret/S33: blocked on ${EARNINGS_TEST}`);
-  it.todo(`ret/S34: blocked on ${EARNINGS_TEST}`);
-  it.todo(`ret/S35: blocked on ${EARNINGS_TEST}`);
-  it.todo(`ret/S36: blocked on ${EARNINGS_TEST}`);
-  it.todo(`ret/S37: blocked on ${EARNINGS_TEST}`);
-  it.todo(`ret/S38: blocked on ${EARNINGS_TEST}`);
-  it.todo(`ret/S39: blocked on ${EARNINGS_TEST}`);
-  // P27, P28 (SSA27): the 2027 exempt amounts, 670 × 72,800.33 ÷
-  // 22,935.42 = 2,126.68 → 2,130 a month (25,560 a year) and 2,500 ×
-  // 72,800.33 ÷ 32,154.82 = 5,660.14 → 5,660 (67,920), rounded to the
-  // nearest 10 (42 USC 403(f)(8)(B)). They also need 2027's tax data.
-  it.todo(`ret/P27: blocked on ${EARNINGS_TEST} and 2027 tax data`);
-  it.todo(`ret/P28: blocked on ${EARNINGS_TEST} and 2027 tax data`);
-
-  // P11 (Pub 590-B p.35): a Roth contribution's clock starts January 1 of
-  // its tax year (ROTH-5), which needs K-F's five-year clock. P12 (Pub
-  // 590-B pp.16-17, Rose): IRA pro rata, which needs IRA basis.
+// docs/DECISIONS.md: one switch; the survivor files Single and keeps the
+// larger benefit. The years and the RMD below come from the law cited on
+// each case. Each figure is worked, so the build starts from these.
+describe("answer key: a partner's death, waiting for its switch", () => {
+  // 42 USC 402(e)(2)(A); 20 CFR 404.338: the survivor's benefit is what the
+  // worker was paid. PIA 2,000 claimed at 70 (24% more): 2,480 a month.
+  it.todo("ret/S22: the worker claimed at 70 and dies: 2,480 a month");
+  // 20 CFR 404.407(b): one top-up to the larger, never both (3,680).
   it.todo(
-    'ret/P11: blocked on v0.11 Retirement rules "Retirement rules the skeptic confirmed" (K-F)',
+    "ret/S28: benefits of 2,480 and 1,200, the first ends: 2,480 a month",
   );
-  it.todo('ret/P12: blocked on v0.11 Retirement rules "No IRA basis input"');
+  // The smaller payment ends: 3,000 falls to 2,000.
+  it.todo(
+    "ret/D5: benefits of 2,000 and 1,000, one dies: 2,000 a month, 1,000 less",
+  );
+  // IRC 6013(a), 2(a): the year of death is still a joint return.
+  it.todo("ret/D1: both 72, one dies in 2026: MFJ in 2026, Single from 2027");
+  // Reg. 1.408-8(c)(1)(i), (c)(3): the year's own RMD is still taken, then
+  // the survivor's age sets the next (born 1956: 73 in 2029).
+  it.todo(
+    "ret/D3: the owner, 78, dies in 2026 owing a 15,000 RMD; the survivor, born 1956, takes it in 2026 and has none of their own until 2029",
+  );
 });

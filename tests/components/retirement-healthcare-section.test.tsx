@@ -5,7 +5,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { HealthcareSection } from "@/components/retirement/sections/healthcare";
-import { expectLabelReachesControl } from "./label-click";
+import { PLAN_EXCLUSIONS } from "@/lib/config/plan-exclusions";
 
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 vi.mock("@/components/retirement/sections/settings-patch", () => ({
@@ -27,7 +27,7 @@ const renderWith = (settings: Record<string, unknown>) => {
 describe("HealthcareSection — IRMAA surcharge", () => {
   it("shown while IRMAA awareness is off", () => {
     renderWith({ enableIrmaaAwareness: false });
-    expect(screen.getByText("IRMAA surcharge")).toBeInTheDocument();
+    expect(screen.getByText("Medicare surcharge")).toBeInTheDocument();
   });
 
   it("in the budget by default; a click puts it on top", () => {
@@ -42,9 +42,15 @@ describe("HealthcareSection — IRMAA surcharge", () => {
   });
 });
 
-describe("HealthcareSection — labels", () => {
-  it("clicking Household Size reaches its select", () => {
+describe("HealthcareSection — health insurance before 65", () => {
+  it("has no marketplace check: the plan says it isn't priced", () => {
+    // A stored switch from an earlier version stays unread.
     renderWith({ enableAcaAwareness: true, householdSize: 2 });
-    expectLabelReachesControl("Household Size");
+    expect(screen.queryByText(/ACA|Household Size/)).toBeNull();
+    expect(
+      PLAN_EXCLUSIONS.filter((line) =>
+        line.startsWith("Health insurance before 65"),
+      ),
+    ).toHaveLength(1);
   });
 });

@@ -51,7 +51,7 @@ export const NET_WORTH_MEANINGS = {
   },
   allAccounts: {
     label: "All accounts",
-    means: `Every investment account, Retirement and Portfolio alike, ${AT_YEAR_END}. The Year-over-Year History's Portfolio column. Not Portfolio money alone, and not the Projection's retirement money. ${OF_ROW}`,
+    means: `Every investment account, Retirement and Portfolio alike, ${AT_YEAR_END}. The Year-over-Year History's Investments column. Not Portfolio money alone, and not the Projection's retirement money. ${OF_ROW}`,
     glossary: "Retirement vs Portfolio money",
     calculation: "HH-21",
   },

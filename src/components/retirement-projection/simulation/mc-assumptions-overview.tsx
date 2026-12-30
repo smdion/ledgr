@@ -54,9 +54,9 @@ export function AssumptionsOverview({
         simulated futures. Each trial randomizes annual investment returns
         (correlated log-normal draws per asset class) and inflation (your{" "}
         {formatPercent(inputs.inflationRate, 1)} &plusmn;{" "}
-        {formatPercent(inputs.inflationRisk.stdDev, 1)} std dev). Your portfolio
-        follows a glide path that shifts from stocks to bonds as you age. At
-        your current allocation, the {growthRateToday()} is{" "}
+        {formatPercent(inputs.inflationRisk.stdDev, 1)} std dev). Your
+        investments follow a glide path that shifts from stocks to bonds as you
+        age. At your current allocation, the {growthRateToday()} is{" "}
         <span className="text-secondary font-semibold">
           {formatPercent(inputs.blendedReturn, 1)}
         </span>{" "}
@@ -64,7 +64,7 @@ export function AssumptionsOverview({
         <span className="text-secondary font-semibold">
           {formatPercent(inputs.blendedVol, 1)}
         </span>{" "}
-        volatility. The fan chart&apos;s band:{" "}
+        yearly swings. The fan chart&apos;s band:{" "}
         {
           SIMULATION_BANDS[fanBandRange === "off" ? "p25-p75" : fanBandRange]
             .name

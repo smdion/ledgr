@@ -25,6 +25,16 @@ export const SENIOR_PHASEOUT_START_KEY: Readonly<
   HOH: "obbba_senior_deduction_phaseout_start_unmarried",
 };
 
+/** The child tax credit's phase-out start row: joint returns have their own (IRC 24(h)(3)), every
+ *  other return the other one. */
+export const CHILD_CREDIT_PHASEOUT_START_KEY: Readonly<
+  Record<FilingStatusKey, string>
+> = {
+  MFJ: "child_tax_credit_phaseout_start_mfj",
+  Single: "child_tax_credit_phaseout_start_other",
+  HOH: "child_tax_credit_phaseout_start_other",
+};
+
 /** The yearly Roth IRA range rows for a filing status (lower-cased in the key, matching
  *  `standard_deduction_<status>`): a surviving spouse reads the joint range. */
 export function rothIraPhaseoutKeys(filingStatus: ReturnFilingStatus): {

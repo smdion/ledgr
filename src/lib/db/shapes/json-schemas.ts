@@ -111,13 +111,15 @@ export const irmaaBracketsSchema = z
       b.every((e) => e.magiThreshold >= 0 && e.annualSurcharge >= 0) &&
       nonDecreasing(b.map((e) => e.magiThreshold)) &&
       nonDecreasing(b.map((e) => e.annualSurcharge)),
-    { message: "IRMAA thresholds and surcharges must be positive and go up" },
+    {
+      message:
+        "Medicare surcharge thresholds and amounts must be positive and go up",
+    },
   );
 
 // ── fpl_by_household ────────────────────────────────────────────
 
-/** fpl_by_household.amounts: FPL dollars by household size, all 8 keys required since
- *  getAcaSubsidyCliff throws on a missing size. */
+/** fpl_by_household.amounts: poverty-level (FPL) dollars by household size, all 8 as published. */
 export const fplByHouseholdAmountsSchema = z.object({
   "1": z.number(),
   "2": z.number(),
@@ -230,6 +232,9 @@ export const salaryEntrySchema = z
     budgetPeriodsPerMonth: z.number().positive().nullable(),
     w4FilingStatus: w4FilingStatusSchema,
     w4Box2cChecked: z.boolean(),
+    /** W-4 Step 3 (child and other credits), dollars a year. Absent = none claimed, so older
+     *  entries need no backfill. */
+    w4CreditsPerYear: z.number().nonnegative().optional(),
     additionalFedWithholding: z.number().nonnegative(),
     /** 1-12, month when bonus is typically paid (null = unknown/spread). */
     bonusMonth: z.number().int().min(1).max(12).nullable(),

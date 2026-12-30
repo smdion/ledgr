@@ -32,7 +32,7 @@ export function NetWorthComposition({
   // one color across both views.
   const segments = [
     {
-      label: "Portfolio",
+      label: "Investments",
       value: portfolioTotal,
       color: CHART_COLORS.piPortfolio,
     },

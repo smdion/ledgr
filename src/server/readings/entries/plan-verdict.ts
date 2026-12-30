@@ -20,7 +20,7 @@ import {
   simulationMissing,
 } from "@/server/readings/envelopes/missing";
 
-const SHOWN_ON = { page: "Retirement", card: "Portfolio Survival" };
+const SHOWN_ON = { page: "Retirement", card: "Investment Survival" };
 
 const SPECS = {
   holds: { meaning: M.holds, basis: "fixedReturns" },

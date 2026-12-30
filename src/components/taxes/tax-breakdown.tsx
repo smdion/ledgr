@@ -5,9 +5,14 @@
  * withholding so far from the year schedule, and tax notes (e.g. Additional Medicare at filing).
  */
 import { Card } from "@/components/ui/card";
+import { ChildrenRow } from "@/components/taxes/children-row";
 import { FilingStatusRow } from "@/components/taxes/filing-status-row";
 import { OtherJobsNotes } from "@/components/taxes/other-jobs-note";
 import { HelpTip } from "@/components/ui/help-tip";
+import {
+  STATE_TAX_NOT_COVERED,
+  THIRD_ADULT_LEFT_OUT,
+} from "@/lib/config/plan-exclusions";
 import {
   formatCurrency,
   formatDate,
@@ -96,8 +101,22 @@ export function TaxBreakdown({ data }: { data: PaycheckSummary }) {
           status={data.filingStatus}
           source={data.filingStatusSource}
         />
+        <ChildrenRow birthYears={data.childBirthYears} />
         <Row label="Taxable income" value={formatCurrency(tax.taxableIncome)} />
         <div className="border-subtle my-2 border-t" />
+        {tax.childTaxCredit > 0 && (
+          <>
+            <Row
+              label="Income tax before credits"
+              value={formatCurrency(tax.taxBeforeCredits)}
+            />
+            <Row
+              label="Child tax credit"
+              value={`−${formatCurrency(tax.childTaxCredit)}`}
+              help="An amount for each child under 17 at the end of the year. It shrinks at high incomes. Ledgr stops it at $0 of tax: it doesn't count the part you can get back as a refund, or any other credit."
+            />
+          </>
+        )}
         <Row
           label="Federal income tax"
           value={formatCurrency(tax.federalTax)}
@@ -159,6 +178,10 @@ export function TaxBreakdown({ data }: { data: PaycheckSummary }) {
             {maskAmountsInText(w)}
           </p>
         ))}
+        {data.thirdAdultLeftOut && (
+          <p className="text-faint pt-1 text-xs">{THIRD_ADULT_LEFT_OUT}</p>
+        )}
+        <p className="text-faint pt-1 text-xs">{STATE_TAX_NOT_COVERED}</p>
       </div>
     </Card>
   );

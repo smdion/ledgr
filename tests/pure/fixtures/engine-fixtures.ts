@@ -112,7 +112,6 @@ export function makeDecumulationConfig(
     // every install saved before its switch existed.
     rothBracketOverlay: true,
     rmdExcessHandling: "reinvest",
-    qcdMaximize: false,
     rmdSmoothingEnabled: false,
     rmdSmoothingMaxBracketTarget: 0.24,
     discretionaryWithdrawalOrder: "roth_first",

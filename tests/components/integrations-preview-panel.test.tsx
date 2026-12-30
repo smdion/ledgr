@@ -131,6 +131,7 @@ function makePreview(): PreviewData {
         suggested: 1,
         unmatched: 1,
         orphaned: 0,
+        hidden: 0,
         apiOnly: 1,
       },
     },
@@ -159,7 +160,13 @@ function makePreview(): PreviewData {
           reimbursementApiCategoryId: null,
         },
       ],
-      summary: { linked: 0, suggested: 1, unmatched: 1, orphaned: 0 },
+      summary: {
+        linked: 0,
+        suggested: 1,
+        unmatched: 1,
+        orphaned: 0,
+        hidden: 0,
+      },
     },
   };
 }

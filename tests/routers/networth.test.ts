@@ -292,7 +292,7 @@ describe("netWorth router", () => {
       });
       expect(result.categories.length).toBeGreaterThanOrEqual(4);
       const portfolio = result.categories.find(
-        (c) => c.label === "Investment Portfolio",
+        (c) => c.label === "Investments",
       );
       expect(portfolio).toBeDefined();
       expect(portfolio!.delta).toBeCloseTo(30000, 0);
@@ -764,8 +764,8 @@ describe("portfolioSnapshots.create", () => {
         accounts: [
           {
             institution: "Vanguard",
-            taxType: "afterTax",
-            accountType: "brokerage",
+            taxType: "preTax",
+            accountType: "ira",
             amount: "500",
             ownerPersonId: null,
           },
@@ -777,7 +777,7 @@ describe("portfolioSnapshots.create", () => {
         .select()
         .from(schema.portfolioAccounts)
         .where(eq(schema.portfolioAccounts.snapshotId, result.id));
-      expect(created?.parentCategory).toBe("Portfolio");
+      expect(created?.parentCategory).toBe("Retirement");
     });
   });
 

@@ -10,8 +10,13 @@ import { TaxBreakdown } from "@/components/taxes/tax-breakdown";
 import { RothIraSection } from "@/components/taxes/roth-ira-section";
 import { FilingStatusRow } from "@/components/taxes/filing-status-row";
 import { FilingStatusConfirm } from "@/components/taxes/filing-status-confirm";
+import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
+import { RETURN_NOT_COVERED } from "@/lib/config/plan-exclusions";
 import { useFullYearNote } from "@/lib/hooks/use-full-year-note";
+import Link from "next/link";
+import { LINK_CLASS } from "@/components/ui/settings-link";
+import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
 
 export function TaxesContent() {
   const summary = useTaxesPageSummary();
@@ -41,11 +46,20 @@ export function TaxesContent() {
           <TaxBreakdown data={data} />
           {!data.householdTax && (
             <Card title="Filing Status">
-              <p className="text-faint mb-2 text-xs">
-                No one has a paycheck set up, so there&apos;s no tax for this
-                year to show. The filing status still sets the retirement
-                projection&apos;s brackets.
-              </p>
+              {data.returnNotCovered ? (
+                <Callout tone="warn" role="note" className="mb-2">
+                  {RETURN_NOT_COVERED[data.returnNotCovered]}
+                </Callout>
+              ) : (
+                <p className="text-faint mb-2 text-xs">
+                  No one has a paycheck set up, so there&apos;s no tax for this
+                  year to show. The filing status still sets the retirement
+                  projection&apos;s brackets.{" "}
+                  <Link href={EMPTY_PAGE_LINKS.job.href} className={LINK_CLASS}>
+                    {EMPTY_PAGE_LINKS.job.label}
+                  </Link>
+                </p>
+              )}
               <FilingStatusRow
                 status={data.filingStatus}
                 source={data.filingStatusSource}

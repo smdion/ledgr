@@ -529,7 +529,7 @@ describe("engine invariants", () => {
         ).toThrow(/retirement-only amounts/);
       });
 
-      it("the pot is tax-free: no capital-gains tax, NIIT, IRMAA or ACA check, whatever the filing status", () => {
+      it("the pot is tax-free: no capital-gains tax, NIIT or IRMAA, whatever the filing status", () => {
         const base = overflowInput();
         const simple = toSimpleTaxMode(
           {
@@ -537,7 +537,6 @@ describe("engine invariants", () => {
             returnRates: [{ label: "7%", rate: 0.07 }],
             filingStatus: "MFJ",
             enableIrmaaAwareness: true,
-            enableAcaAwareness: true,
           },
           parts,
         );

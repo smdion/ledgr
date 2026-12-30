@@ -23,7 +23,6 @@ import {
   categoriesWithTaxPreference,
   getAccountTypeConfig,
   isOverflowTarget,
-  isQcdEligible,
   nonMedicalPenaltyRate,
 } from "@/lib/config/account-types";
 import {
@@ -34,7 +33,7 @@ import {
 import { drawnAccountLabel } from "./account-notes";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 
-/** One account category's withdrawal tooltip: draws, lump sums, RMD excess, QCD. */
+/** One account category's withdrawal tooltip: draws, lump sums, RMD excess. */
 export function categoryWithdrawalTooltip(
   dSlotMap: Map<AccountCategory, DecumulationSlot>,
   cat: AccountCategory,
@@ -77,18 +76,6 @@ export function categoryWithdrawalTooltip(
     ? reinvestedItems(yearRow, deflate)
     : [];
   items.push(...reinvested);
-  // QCD: money sent from this account to charity, part of
-  // the RMD but not taxable income. Deducted before routing
-  // runs, so no slot line shows it; `qcdEligible` types only (by law).
-  const qcdAmount = yearRow.qcdAmount ?? 0;
-  if (qcdAmount > 0.01 && isQcdEligible(cat)) {
-    items.push({
-      label: "QCD to charity (excluded from taxable income)",
-      amount: deflate(qcdAmount, yearRow.year),
-      prefix: "-",
-      color: "violet",
-    });
-  }
   const catLumpTotal = lumpSumTotal(catLumps);
   // "Why was this account used": only the discretionary-tier source kinds
   // (roth/brokerage/hsa) that apply to THIS category, not the whole
@@ -103,7 +90,7 @@ export function categoryWithdrawalTooltip(
   );
   return renderTooltip({
     kind: "money",
-    header: `${catDisplayLabel[cat] ?? cat}${catLumpTotal > 0 || reinvested.length > 0 || qcdAmount > 0.01 ? " Activity" : " Withdrawals"}`,
+    header: `${catDisplayLabel[cat] ?? cat}${catLumpTotal > 0 || reinvested.length > 0 ? " Activity" : " Withdrawals"}`,
     items: items.length > 0 ? items : undefined,
     withdrawals:
       withdrawal > 0 && items.length === 0

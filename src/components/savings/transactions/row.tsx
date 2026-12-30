@@ -64,10 +64,11 @@ export function balanceAfterCell(
   );
 }
 
-export function UpcomingActionsCell({
+export function ActionsCell({
   canEdit,
   tx,
   settledOccurrences,
+  openForMonths,
   settleTx,
   tableLocked,
   isRuleRow,
@@ -78,6 +79,8 @@ export function UpcomingActionsCell({
   canEdit: boolean | undefined;
   tx: PlannedTransaction;
   settledOccurrences: Set<string>;
+  /** Months since the planned date, when that is long enough to ask about. */
+  openForMonths: number | null;
   settleTx: {
     mutate: (input: { plannedTxId: number; occurrenceMonth: string }) => void;
     isPending: boolean;
@@ -108,19 +111,29 @@ export function UpcomingActionsCell({
                   <CheckCircle2 className="h-3.5 w-3.5" />
                 </span>
               ) : (
-                <button
-                  onClick={() =>
-                    settleTx.mutate({
-                      plannedTxId: tx.id,
-                      occurrenceMonth: tx.transactionDate.slice(0, 7),
-                    })
-                  }
-                  disabled={settleTx.isPending}
-                  title="Mark settled — this happened, exclude it from future projections"
-                  className="text-faint text-xs transition-colors hover:text-green-600 disabled:opacity-50"
-                >
-                  Settle
-                </button>
+                <>
+                  {openForMonths !== null && (
+                    <span
+                      title="No matching real activity was found — settle it if it happened, or delete it if it didn't"
+                      className="text-caption whitespace-nowrap text-amber-600"
+                    >
+                      {openForMonths}mo ago — still open?
+                    </span>
+                  )}
+                  <button
+                    onClick={() =>
+                      settleTx.mutate({
+                        plannedTxId: tx.id,
+                        occurrenceMonth: tx.transactionDate.slice(0, 7),
+                      })
+                    }
+                    disabled={settleTx.isPending}
+                    title="Mark settled — this happened, exclude it from future projections"
+                    className="text-faint text-xs transition-colors hover:text-green-600 disabled:opacity-50"
+                  >
+                    Settle
+                  </button>
+                </>
               ))}
             {!tableLocked && !isRuleRow && (
               <button
@@ -144,7 +157,7 @@ export function UpcomingActionsCell({
   );
 }
 
-export function UpcomingAmountCells({
+export function AmountCells({
   rowEdit,
   isTransfer,
   tx,
@@ -209,7 +222,7 @@ export function UpcomingAmountCells({
   );
 }
 
-export function UpcomingDateAndDescriptionCells({
+export function DateAndDescriptionCells({
   rowEdit,
   tx,
   isTransfer,
@@ -293,7 +306,7 @@ export function UpcomingDateAndDescriptionCells({
   );
 }
 
-export function UpcomingFundCell({
+export function FundCell({
   rowEdit,
   tx,
   fundColorMap,
@@ -388,146 +401,6 @@ export function UpcomingFundCell({
           </CellButton>
         )}
       </td>
-    </>
-  );
-}
-
-export function HistoryRowCells({
-  isTransfer,
-  fundColorMap,
-  fromLeg,
-  fundNameMap,
-  toLeg,
-  color,
-  name,
-  tx,
-  canEdit,
-  settledOccurrences,
-  monthsAgo,
-  AGE_NUDGE_MONTHS,
-  settleTx,
-}: {
-  isTransfer: boolean;
-  fundColorMap: Map<number, string | undefined>;
-  fromLeg: PlannedTransaction | null;
-  fundNameMap: Map<number, string>;
-  toLeg: PlannedTransaction | null;
-  color: string | undefined;
-  name: string;
-  tx: PlannedTransaction;
-  canEdit: boolean | undefined;
-  settledOccurrences: Set<string>;
-  monthsAgo: (dateStr: string) => number;
-  AGE_NUDGE_MONTHS: number;
-  settleTx: {
-    mutate: (input: { plannedTxId: number; occurrenceMonth: string }) => void;
-    isPending: boolean;
-  };
-}) {
-  return (
-    <>
-      <td className="px-3 py-2 whitespace-nowrap">
-        {isTransfer ? (
-          <span className="text-caption inline-flex items-center gap-1">
-            <span
-              className="h-2 w-2 shrink-0 rounded-full"
-              style={{
-                backgroundColor: fundColorMap.get(fromLeg?.goalId ?? 0),
-              }}
-            />
-            <span className="text-faint">
-              {fundNameMap.get(fromLeg?.goalId ?? 0) ?? "?"}
-            </span>
-            <span className="text-faint/50">→</span>
-            <span
-              className="h-2 w-2 shrink-0 rounded-full"
-              style={{
-                backgroundColor: fundColorMap.get(toLeg?.goalId ?? 0),
-              }}
-            />
-            <span className="text-faint">
-              {fundNameMap.get(toLeg?.goalId ?? 0) ?? "?"}
-            </span>
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              className="h-2 w-2 shrink-0 rounded-full"
-              style={{ backgroundColor: color }}
-            />
-            <span className="text-faint font-medium">{name}</span>
-          </span>
-        )}
-      </td>
-      <td className="text-faint px-3 py-2 whitespace-nowrap tabular-nums">
-        {formatDate(new Date(tx.transactionDate + "T00:00:00"), "short")}
-      </td>
-      <td className="text-faint px-3 py-2">
-        {isTransfer && (
-          <Badge color="blue" case="normal" className="mr-1.5">
-            transfer
-          </Badge>
-        )}
-        {tx.description}
-      </td>
-      <td
-        className={`px-3 py-2 text-right font-medium whitespace-nowrap tabular-nums ${
-          isTransfer
-            ? "text-blue-400/70"
-            : tx.amount < 0
-              ? "text-red-400/70"
-              : "text-green-500/70"
-        }`}
-      >
-        {isTransfer
-          ? formatCurrency(Math.abs(tx.amount))
-          : `${tx.amount < 0 ? "−" : "+"}${formatCurrency(Math.abs(tx.amount))}`}
-      </td>
-      <td className="text-faint/40 px-3 py-2 text-right tabular-nums">
-        <span className="text-caption">—</span>
-      </td>
-      <td className="text-faint/40 px-3 py-2 text-center">
-        <span className="text-caption">—</span>
-      </td>
-      {canEdit !== false && (
-        <td className="px-3 py-2 text-right whitespace-nowrap">
-          {!isTransfer &&
-            (settledOccurrences.has(
-              occurrenceKey(tx.id, tx.transactionDate.slice(0, 7)),
-            ) ? (
-              <span
-                title="Settled — excluded from projections"
-                className="inline-block text-green-600"
-              >
-                <CheckCircle2 className="h-3.5 w-3.5" />
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5">
-                {monthsAgo(tx.transactionDate) >= AGE_NUDGE_MONTHS && (
-                  <span
-                    title="No matching real activity was found — settle it if it happened, or delete it if it didn't"
-                    className="text-caption text-amber-600"
-                  >
-                    {monthsAgo(tx.transactionDate)}mo ago — still open?
-                  </span>
-                )}
-                <button
-                  onClick={() =>
-                    settleTx.mutate({
-                      plannedTxId: tx.id,
-                      occurrenceMonth: tx.transactionDate.slice(0, 7),
-                    })
-                  }
-                  disabled={settleTx.isPending}
-                  title="Mark settled — this happened, exclude it from future projections"
-                  className="text-faint text-xs transition-colors hover:text-green-600 disabled:opacity-50"
-                >
-                  Settle
-                </button>
-              </span>
-            ))}
-        </td>
-      )}
     </>
   );
 }
