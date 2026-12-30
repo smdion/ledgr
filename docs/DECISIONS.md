@@ -25,6 +25,7 @@ Settled product and architecture choices. A changed decision replaces its entry;
 - **Every cost is in the budget unless Ledgr names it separately.** The Medicare surcharge (IRMAA) is on top by default. (11-02, 11-15)
 - **One bar judges a plan:** 90% of Simulation runs fund every year. "Watch" is a note. "On track" waits for a finished run. (11-03, 12-12)
 - **A page's Simulation takes at most 30 seconds.** (12-08)
+- **The Simulation runs 1,000 trials unless the user picks another count,** all on one seed. It has no return limits. The inflation spread stays. (12-29)
 - **Setup asks what the first answer needs, then shows it:** the household, its pay, the Retirement budget and Social Security. A typed $0 stays $0. (12-27)
 - **Money never crosses between Retirement and Portfolio accounts.** (11-29)
 - **A goal's draw covers its own tax.** A planned withdrawal draws only its amount. (11-27)
@@ -113,7 +114,6 @@ All 12-27 unless dated.
 
 - Each profile has one growth choice, for the plan and the Simulation. New profiles start on Balanced. The upgrade asks which choice each existing profile gets.
 - Growth rates typed by age are one of those choices. They are one set for the household.
-- 1,000 trials, with one seed per plan, if they fit in the 30 seconds. If not, the largest round count that does.
 - A mix's return source, history or Vanguard's forecast, stays as it is today.
 - Every year draws the spending that pay doesn't cover, and shows what it can't draw.
 - A job pays in the months between its own dates, read against today. A part year counts in months. (12-21)
@@ -127,7 +127,7 @@ All 12-27 unless dated.
 - A year with one spouse retired takes the year's tax, not the withholding.
 - A year's contributions have one path. The working-year routing lever goes.
 - A conversion's Medicare surcharge is charged once. A note says when no brokerage can pay its tax.
-- Remove RMD Smoothing, return limits, inflation spread and six small levers.
+- Remove RMD Smoothing and six small levers.
 - Social Security is one amount, at full retirement age.
 - "Changes by year" belongs to the profile.
 - Everyone sees the tax behind a year. The Retirement page leads with the answer.

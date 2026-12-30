@@ -674,10 +674,10 @@ These changes are decided and not built. Until each lands, the sections above ar
 **Levers**
 
 - Removed from the Projection: the Roth Bracket Overlay switch, the Gross-Up switch, the Discretionary Withdrawal Order and the recommended-strategy star.
-- Also removed: the lump sum's second Year box, the working-year routing change, and the Simulation's return limits and inflation spread.
+- Also removed: the lump sum's second Year box and the working-year routing change.
 - RMD Smoothing, Roth Conversions and the IRMAA switch become one control.
 - The five "Social Security comes out of this amount" switches become one. The unsaved withdrawal routing folds into the saved one. The contribution-rate setting is worded as a cap.
-- The Simulation runs 1,000 trials on one seed per plan, if they fit in the 30-second limit; if not, the largest round count that does. The headline and the strategy comparison share one run.
+- The Simulation's headline and the strategy comparison share one run.
 - Changes by year belong to the profile.
 - A Milestones card shows Money Guy's five levels of wealth. The tests Money Guy does not publish are named on the card as Ledgr's own.
 - The Projection's notes say what the plan did. Notes about unreadable stored values go at the stop.
