@@ -686,7 +686,7 @@ These changes are decided and not built. Until each lands, the sections above ar
 **Levers**
 
 - Removed from the Projection: the working-year routing change.
-- The five "Social Security comes out of this amount" switches become one. The unsaved withdrawal routing folds into the saved one.
+- The unsaved withdrawal routing folds into the saved one.
 - The Simulation's headline and the strategy comparison share one run.
 - Changes by year belong to the profile.
 - A Milestones card shows Money Guy's five levels of wealth. The tests Money Guy does not publish are named on the card as Ledgr's own.

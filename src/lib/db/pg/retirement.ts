@@ -166,7 +166,7 @@ export const retirementSettings = pgTable(
     /**
      * Per portfolio-sized strategy: true = Social Security pays part of the strategy's amount
      * (spending); false = the amount is what leaves the portfolio (the published definition).
-     * Null = the strategy's config default (false).
+     * Null = the strategy's config default (false). One choice: a save writes all five alike.
      */
     cpSsInAmount: boolean("cp_ss_in_amount"),
     enSsInAmount: boolean("en_ss_in_amount"),

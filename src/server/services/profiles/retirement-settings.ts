@@ -15,6 +15,7 @@ import {
 import { WITHDRAWAL_STRATEGY_VALUES } from "@/lib/config/withdrawal-strategies";
 import { WITHDRAWAL_ROUTING_MODES } from "@/lib/config/withdrawal-routing";
 import { strategyParamInputShape } from "@/lib/config/withdrawal-strategy-inputs";
+import { socialSecurityInAmountToSave } from "@/lib/pure/retirement/social-security-in-amount";
 import { zDecimal, zId, zNonNegativeDecimal } from "@/lib/utils/zod-fields";
 import { zDecimalFor } from "@/lib/db/column-bounds";
 import {
@@ -120,15 +121,10 @@ type SavedRouting = Partial<
 /** The sent order and splits, each with the stored row's (read under its
  *  lock) entries for types this version doesn't know merged back. An omitted
  *  one is kept as stored; `null` (Reset to default) clears them with it. */
-async function withStoredRouting(
-  tx: DbOrTx,
+function withStoredRouting(
   sent: SavedRouting,
-  storedRow: { id: number } | undefined,
-): Promise<SavedRouting> {
-  const stored: SavedRouting =
-    (storedRow &&
-      (await lockedRow(tx, schema.retirementSettings, storedRow.id))) ??
-    {};
+  stored: SavedRouting,
+): SavedRouting {
   const fields = (["withdrawalOrder", "withdrawalSplits"] as const).filter(
     (field) => sent[field] != null,
   );
@@ -265,9 +261,13 @@ export async function upsertRetirementSettings(
       socialSecurityPia,
       ...inputFields
     } = input;
+    const stored =
+      existing[0] &&
+      (await lockedRow(tx, schema.retirementSettings, existing[0].id));
     const resolvedInput = {
       ...inputFields,
-      ...(await withStoredRouting(tx, inputFields, existing[0])),
+      ...withStoredRouting(inputFields, stored ?? {}),
+      ...socialSecurityInAmountToSave(inputFields, stored),
       profileId: resolvedProfileId,
       filingStatus:
         input.filingStatus === undefined

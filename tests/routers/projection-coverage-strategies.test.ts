@@ -105,6 +105,39 @@ describe("projection router — computeStrategyComparison", () => {
     });
   });
 
+  it("a strategy's row is what changing to it gives, the Social Security choice carried along", async () => {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
+      const { personId } = seedFullProjectionData(db);
+      const profileId = db.select().from(schema.retirementProfiles).get()!.id;
+      const change = (
+        edit: Partial<
+          Parameters<typeof caller.retirement.retirementSettings.upsert>[0]
+        >,
+      ) =>
+        caller.retirement.retirementSettings.upsert({
+          personId,
+          profileId,
+          ...edit,
+        });
+      const endowment = async () => {
+        const { strategies } =
+          await caller.projection.computeStrategyComparison();
+        const row = strategies.find((s) => s.strategy === "endowment")!;
+        return row.yearByYear.map((y) => y.withdrawal);
+      };
+      await change({
+        withdrawalStrategy: "constant_percentage",
+        cpSsInAmount: false,
+      });
+      const onTop = await endowment();
+      await change({ cpSsInAmount: true });
+      const compared = await endowment();
+      await change({ withdrawalStrategy: "endowment" });
+      expect(await endowment()).toEqual(compared);
+      expect(compared).not.toEqual(onTop);
+    });
+  });
+
   it("strategy comparison with expense overrides", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);

@@ -113,7 +113,7 @@ export const retirementSettings = sqliteTable(
     /**
      * Per portfolio-sized strategy: true = Social Security pays part of the strategy's amount
      * (spending); false = the amount is what leaves the portfolio (the published definition).
-     * Null = the strategy's config default (false).
+     * Null = the strategy's config default (false). One choice: a save writes all five alike.
      */
     cpSsInAmount: integer("cp_ss_in_amount", { mode: "boolean" }),
     enSsInAmount: integer("en_ss_in_amount", { mode: "boolean" }),

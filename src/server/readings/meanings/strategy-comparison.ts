@@ -2,7 +2,7 @@
 import type { Meaning } from "@/server/tools/figures";
 
 const ROW =
-  "Its row names the strategy; every other setting is the household's saved plan, the active strategy with its own settings and each other one with its defaults.";
+  "Its row names the strategy; every other setting is the household's saved plan, the active strategy with its own settings and each other one with its defaults and the saved Social Security choice.";
 const calculation = "WDR-19";
 
 export const STRATEGY_COMPARISON_MEANINGS = {
