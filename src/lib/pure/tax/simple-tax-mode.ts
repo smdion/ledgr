@@ -5,8 +5,8 @@
  */
 import {
   buildCategoryRecord,
-  isOverflowTarget,
   isRetirementMoney,
+  tracksCostBasis,
   zeroBalance,
 } from "../../config/account-types";
 import { PERF_CATEGORY_RETIREMENT } from "../../config/display-labels";
@@ -127,7 +127,7 @@ export function toSimpleTaxMode(
     // household's rules, no per-account rows).
     individualAccounts: syntheticOpeningParts(
       buildCategoryRecord((cat) =>
-        isOverflowTarget(cat)
+        tracksCostBasis(cat)
           ? {
               structure: "basis_tracking" as const,
               balance: total,

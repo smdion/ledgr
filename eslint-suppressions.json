@@ -2965,11 +2965,6 @@
       "count": 3
     }
   },
-  "src/lib/pure/engine/roth-conversion.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 1
-    }
-  },
   "src/lib/pure/engine/spec-caps.ts": {
     "ratchet/no-unregistered-fallback": {
       "count": 1
@@ -3038,7 +3033,7 @@
   },
   "src/lib/pure/engine/withdrawal-routing/bracket-filling.ts": {
     "ratchet/no-abbreviation": {
-      "count": 11
+      "count": 8
     },
     "ratchet/no-unregistered-fallback": {
       "count": 1

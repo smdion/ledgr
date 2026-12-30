@@ -87,6 +87,7 @@ import {
   getAllCategories,
   getDefaultDecumulationOrder,
   isOverflowTarget,
+  isTaxedAsGains,
 } from "@/lib/config/account-types";
 import { ROTH_SPLIT_PARTS } from "@/lib/config/tax-treatment-buckets";
 import { CUSTOM_GOAL_METRICS } from "@/lib/config/milestones";
@@ -1868,10 +1869,12 @@ describe("RULES.md violations sweep — positive controls", () => {
 describe("config facts the engine relies on", () => {
   // A goal's draw is capped by the overflow targets' parts and priced at
   // their basis ratio, which counts basis-tracked parts only.
-  it("every overflow target category is basis-tracked", () => {
-    const targets = getAllCategories().filter(isOverflowTarget);
-    expect(targets.length).toBeGreaterThan(0);
-    for (const category of targets)
+  it("every category that takes overflow or is taxed as gains is basis-tracked", () => {
+    const tracked = getAllCategories().filter(
+      (c) => isOverflowTarget(c) || isTaxedAsGains(c),
+    );
+    expect(tracked.length).toBeGreaterThan(0);
+    for (const category of tracked)
       expect(getAccountTypeConfig(category).balanceStructure).toBe(
         "basis_tracking",
       );

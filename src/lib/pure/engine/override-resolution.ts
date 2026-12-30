@@ -21,7 +21,7 @@ import {
 } from "../../config/account-types";
 
 /**
- * Appends any engine category missing from `withdrawalOrder` (the schema allows partial arrays,
+ * Appends any category missing from `withdrawalOrder` (the schema allows partial arrays,
  * which would strand balances) in `getDefaultDecumulationOrder()` order. Only on this resolution
  * path: routing called directly with a partial order still draws only what's listed.
  */

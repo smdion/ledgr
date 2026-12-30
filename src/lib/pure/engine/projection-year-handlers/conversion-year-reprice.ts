@@ -9,7 +9,7 @@ import { estimateEffectiveTaxRate } from "../tax-estimation";
 import { unroundedTaxAbove } from "../draw-cost";
 import type { ConversionTaxOnTop, ConversionTaxTerms } from "../conversion-tax";
 import { yearMagi } from "@/lib/pure/tax/year-income";
-import { overflowTargetCategory } from "../../../config/account-types";
+import { conversionTaxCategory } from "../../../config/account-types";
 import { taxSaleGains } from "../individual-accounts/conversion";
 import type {
   DecumulationYear,
@@ -170,7 +170,7 @@ export function conversionTaxOnTop(
   let gainsOf: ReturnType<typeof taxSaleGains> | undefined;
   const saleGainsOf = (sold: number) => {
     if (sold <= 0) return 0;
-    gainsOf ??= taxSaleGains(parts, overflowTargetCategory());
+    gainsOf ??= taxSaleGains(parts, conversionTaxCategory());
     return gainsOf(sold);
   };
   // Exact (unrounded), and rising with the conversion: its ordinary tax, gains tax, NIIT and sale

@@ -7,7 +7,7 @@ import type {
   AccountBalances,
 } from "../accounts/account-balances.types";
 import { roundToCents } from "../../utils/math";
-import { overflowTargetCategory } from "../../config/account-types";
+import { conversionTaxCategory } from "../../config/account-types";
 import { conversionCategoryShares } from "./conversion-categories";
 import type { IrmaaBracket } from "../../config/irmaa-tables";
 import { irmaaConversionCap } from "./conversion-irmaa-cap";
@@ -99,8 +99,8 @@ export function performRothConversion(
     nonRetirement,
     parts,
   } = input;
-  // The isOverflowTarget category (brokerage today): the tax's capacity gate and payer.
-  const overflowCat = overflowTargetCategory();
+  // Brokerage: what it holds limits the conversion, and it pays the tax.
+  const payingCategory = conversionTaxCategory();
   // Set at the IRMAA-cliff clamp below; `zero()` carries it on every later early
   // return (a conversion clamped to exactly $0 of headroom exits through it).
   let irmaaCapped = false;
@@ -163,7 +163,7 @@ export function performRothConversion(
   // The tax is paid from Retirement brokerage money only, never Traditional or Roth; a short brokerage
   // shrinks the conversion. Brokerage is the one after-tax category: a second needs its own exclusion.
   const retirementOnlyAfterTax = roundToCents(
-    balances.afterTax - nonRetirement.total[overflowCat],
+    balances.afterTax - nonRetirement.total[payingCategory],
   );
   const paid = conversionTaxPaid(
     yearTaxableIncome,
@@ -179,12 +179,12 @@ export function performRothConversion(
   const taxCostOfConversion = paid.tax;
 
   // Traditional → Roth on each category's parts, by Retirement-only balance;
-  // the tax from the overflow category's parts, by balance.
+  // the tax from the paying category's parts, by balance.
   debitConvertedParts(
     parts,
     conversionCategoryShares(accountBalance, conversion, nonRetirement),
   );
-  payConversionTaxFromParts(parts, overflowCat, taxCostOfConversion);
+  payConversionTaxFromParts(parts, payingCategory, taxCostOfConversion);
 
   return {
     rothConversionAmount: conversion,

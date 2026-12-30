@@ -198,7 +198,7 @@ Every account has a **parent category**: Retirement or Portfolio. Retirement mon
 
 **Odd today.**
 
-- Some config fields mark exactly one account type. The engine's tax code finds the HSA by asking for the "single-bucket" account, and brokerage by "overflow target". A new account type is one config entry only when it behaves like an existing one.
+- Some config fields mark exactly one account type, such as where extra money lands and which type pays a Roth conversion's tax. A new account type is one config entry only when it behaves like an existing one. New tax behaviour is engine work.
 - The engine prices every Retirement brokerage's gains at one basis ratio.
 
 ## Contributions and limits

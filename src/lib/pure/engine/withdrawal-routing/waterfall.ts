@@ -4,9 +4,9 @@ import type { ResolvedDecumulationConfig } from "../types/decumulation";
 import type { AccountBalances } from "../../accounts/account-balances.types";
 import { roundToCents } from "../../../utils/math";
 import {
-  getAccountTypeConfig,
-  isOverflowTarget,
+  isTaxedAsGains,
   isTraditionalType,
+  paysMedical,
 } from "../../../config/account-types";
 import {
   getTraditionalBalance,
@@ -56,16 +56,15 @@ export function routeWithdrawalsWaterfall(
     let tradWithdrawal = 0;
     let cappedByTaxType = false;
 
-    if (getAccountTypeConfig(category).balanceStructure === "single_bucket") {
-      // Single bucket (an HSA): untaxed, or all income
+    if (paysMedical(category)) {
+      // An HSA: untaxed, or all income
       const available = getTotalBalance(balances[category]);
       withdrawal = roundToCents(Math.min(maxFromAccount, available));
       tradWithdrawal = hsaTaxed ? withdrawal : 0;
-    } else if (isOverflowTarget(category)) {
-      // Overflow target (e.g. brokerage): single bucket, after-tax
+    } else if (isTaxedAsGains(category)) {
       const available = getTotalBalance(balances[category]);
       withdrawal = roundToCents(Math.min(maxFromAccount, available));
-      // Brokerage is neither roth nor traditional — tracked separately
+      // A sale is neither roth nor traditional: the year's tax prices its gain.
     } else {
       const balance = balances[category];
       const tradBalance = getTraditionalBalance(balance);

@@ -202,7 +202,6 @@ export type ProjectionContext = {
 
   // Constants
   ACCOUNT_CATEGORIES: AccountCategory[];
-  OVERFLOW_CATEGORY: AccountCategory;
 };
 
 /** A year's phase. A decumulation year carries its Portfolio-parented balances, computed once

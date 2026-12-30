@@ -5,9 +5,8 @@ import {
   hasOwnSubTypeDisplay,
   isAfterTaxTreatment,
   isHsaTreatment,
-  isKnownCategory,
-  isOverflowTarget,
   isRetirementMoney,
+  isTaxableCategory,
   isTaxFree,
 } from "@/lib/config/account-types";
 import type { TaxTreatment } from "@/lib/config/enum-values";
@@ -293,19 +292,19 @@ export function contributionGroup(
   };
 }
 
-/** The name shown beside an overflow account's type: its sub-type's own
+/** The name shown beside a brokerage account's type: its sub-type's own
  *  label, else its label, else its sub-type; null when it has neither. */
 export function contributionSubTypeLabel(
   row: Pick<GroupRow, "accountType" | "subType" | "label">,
 ): string | null {
-  if (!isOverflowType(row.accountType) || !(row.subType || row.label))
+  if (!isTaxableCategory(row.accountType) || !(row.subType || row.label))
     return null;
   return hasOwnSubTypeDisplay(row.accountType, row.subType)
     ? getDisplayConfig(row.accountType, row.subType).displayLabel
     : (row.label ?? row.subType);
 }
 
-/** Its type's label (a sub-type's own first, as ESPP). An overflow type takes the
+/** Its type's label (a sub-type's own first, as ESPP). A brokerage takes the
  *  linked account's name (identity: its id), then "<label> Brokerage", then a
  *  brokerage of its own stored parent category. */
 function groupName(
@@ -315,7 +314,7 @@ function groupName(
 ): { label: string; identity: string | number } {
   const named = (label: string) => ({ label, identity: label });
   const display = getDisplayConfig(row.accountType, row.subType);
-  if (!isOverflowType(row.accountType) || ownSubType)
+  if (!isTaxableCategory(row.accountType) || ownSubType)
     return named(display.displayLabel);
   if (linkedAccountLabel)
     return {
@@ -328,9 +327,4 @@ function groupName(
       ? UNNAMED_BROKERAGE_LABEL.retirement
       : UNNAMED_BROKERAGE_LABEL.portfolio,
   );
-}
-
-/** A stored type this version doesn't know absorbs no overflow. */
-function isOverflowType(accountType: string): boolean {
-  return isKnownCategory(accountType) && isOverflowTarget(accountType);
 }

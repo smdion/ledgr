@@ -10,6 +10,7 @@ import {
   getAllCategories,
   getAccountTypeConfig,
   isTraditionalType,
+  paysMedical,
   type AccountCategory,
 } from "../../../config/account-types";
 import {
@@ -111,7 +112,7 @@ export function routeWithdrawalsPercentage(
       let tradWithdrawal = 0;
       let cappedByTaxType = false;
 
-      if (getAccountTypeConfig(category).balanceStructure === "single_bucket") {
+      if (paysMedical(category)) {
         tradWithdrawal = hsaTaxed ? withdrawal : 0;
       } else if (getAccountTypeConfig(category).supportsRothSplit) {
         const balance = balances[category];

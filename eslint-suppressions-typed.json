@@ -51,7 +51,7 @@
   },
   "src/components/retirement-projection/table/account-notes.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
+      "count": 2
     }
   },
   "src/components/retirement/sections/withdrawal-splits.tsx": {

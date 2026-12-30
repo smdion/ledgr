@@ -1,5 +1,5 @@
 /**
- * Every overflow-target (basis-tracked) category's draw has its gain priced.
+ * Every taxed-as-gains (basis-tracked) category's draw has its gain priced.
  * The engine keeps one after-tax bucket, so each such category sells at the
  * shared basis ratio; the year's tax prices the sum of their draws, and the
  * year's slots each carry their share of its basis and gain.
@@ -30,7 +30,7 @@ function slot(category: string, withdrawal: number): DecumulationSlot {
   return s;
 }
 
-describe("a second overflow-target category", () => {
+describe("a second taxed-as-gains category", () => {
   it("both categories' draws have their gain priced at the shared basis ratio", () => {
     withSyntheticCategory(() => {
       const slots = [

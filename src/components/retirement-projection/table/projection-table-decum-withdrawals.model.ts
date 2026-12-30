@@ -23,6 +23,7 @@ import {
   categoriesWithTaxPreference,
   getAccountTypeConfig,
   isOverflowTarget,
+  isTaxedAsGains,
   nonMedicalPenaltyRate,
 } from "@/lib/config/account-types";
 import {
@@ -81,7 +82,7 @@ export function categoryWithdrawalTooltip(
   // (roth/brokerage/hsa) that apply to THIS category, not the whole
   // household's breakdown.
   const catSourceKinds = new Set<"roth" | "brokerage" | "hsa">();
-  if (catCfg.isOverflowTarget) catSourceKinds.add("brokerage");
+  if (isTaxedAsGains(cat)) catSourceKinds.add("brokerage");
   if (nonMedicalPenaltyRate(cat) !== null) catSourceKinds.add("hsa");
   if (catCfg.supportsRothSplit && (dSlot?.rothWithdrawal ?? 0) > 0.01)
     catSourceKinds.add("roth");

@@ -5,7 +5,7 @@
 import type { TaxBuckets } from "../accounts/account-balances.types";
 import type { DecumulationSlot } from "./types/routing";
 import { roundToCents, sumBy } from "../../utils/math";
-import { isOverflowTarget } from "../../config/account-types";
+import { isTaxedAsGains } from "../../config/account-types";
 import { scheduleDGainsTax } from "@/lib/pure/tax/ltcg";
 import { NO_SALE, sellSlots, type SaleShare } from "./brokerage-basis";
 import { MAX_EFFECTIVE_TAX_RATE } from "../../constants";
@@ -223,7 +223,7 @@ export interface ComputeTaxFromSlotsResult {
   brokerageBasisPortion: number;
   /** Taxable-gains portion of the after-tax sale. */
   brokerageGainsPortion: number;
-  /** Each overflow-target slot's share of the sale, in slot order (none with no sale). */
+  /** Each taxed-as-gains slot's share of the sale, in slot order (none with no sale). */
   sale: readonly SaleShare[];
   /** Tax on the brokerage withdrawal alone (subset of taxCost), in cents: its own line. */
   brokerageTaxCost: number;
@@ -232,7 +232,7 @@ export interface ComputeTaxFromSlotsResult {
   ssTaxCost: number;
   totalTraditionalWithdrawal: number;
   totalRothWithdrawal: number;
-  /** The overflow-target slots' draws: the after-tax sale, when after-tax money holds any. */
+  /** The taxed-as-gains slots' draws: the after-tax sale, when after-tax money holds any. */
   brokerageWithdrawal: number;
   /** Echoes `input.rothTaxableGrowth` — the portion of
    *  `totalRothWithdrawal` taxed as ordinary income this year. */
@@ -261,7 +261,7 @@ export function computeTaxFromSlots(
   const totalRothWithdrawal =
     input.totalRothWithdrawal ??
     roundToCents(sumBy(slots, (s) => s.rothWithdrawal));
-  const basisSlots = slots.filter((s) => isOverflowTarget(s.category));
+  const basisSlots = slots.filter((s) => isTaxedAsGains(s.category));
   const brokerageWithdrawal = sumBy(basisSlots, (s) => s.withdrawal);
   // Non-qualified Roth growth is ordinary income: it enters
   // actualTaxableIncome before bracket/LTCG stacking.

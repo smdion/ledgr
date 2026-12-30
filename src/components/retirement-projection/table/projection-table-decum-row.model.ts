@@ -5,9 +5,9 @@ import {
   ACCOUNT_TYPE_CONFIG,
   getAccountTypeConfig,
   getAllCategories,
-  isOverflowTarget,
+  isTaxableCategory,
+  isTaxedAsGains,
   isTaxFreeBucket,
-  overflowTargetCategory,
 } from "@/lib/config/account-types";
 import type {
   DecumulationSlot,
@@ -118,7 +118,7 @@ export function yearTaxLines(
 ): string[] {
   const money = (v: number) => formatCurrency(deflate(v, yearRow.year));
   const drewBrokerage = yearRow.slots.some(
-    (s) => isOverflowTarget(s.category) && s.withdrawal > 0,
+    (s) => isTaxedAsGains(s.category) && s.withdrawal > 0,
   );
   return [
     ...(yearRow.taxableSS > 0
@@ -232,7 +232,7 @@ export function totalWithdrawalItems(
             label: getAccountTypeConfig(sbCat).displayLabel,
             amount: deflate(sbWithdrawal, yearRow.year),
             prefix: "-",
-            color: sbCat === overflowTargetCategory() ? "amber" : "emerald",
+            color: isTaxableCategory(sbCat) ? "amber" : "emerald",
           });
       }
     }

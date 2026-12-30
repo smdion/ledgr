@@ -5,10 +5,7 @@ import type { DecumulationSlot } from "../types/routing";
 import type { ResolvedDecumulationConfig } from "../types/decumulation";
 import type { AccountBalances } from "../../accounts/account-balances.types";
 import type { AccountCategory } from "../../../config/account-types";
-import {
-  getAccountTypeConfig,
-  getAllCategories,
-} from "../../../config/account-types";
+import { getAllCategories, paysMedical } from "../../../config/account-types";
 import { earlyWithdrawalPenaltyRate } from "@/lib/config/early-withdrawal-penalty-rate";
 import { roundToCents } from "../../../utils/math";
 import { subtractExcluded, applySlotsToBalances } from "../balance-utils";
@@ -105,7 +102,7 @@ function lockedRates(exposure: EligibilityRecord | undefined): number[] {
 function drawsLockedHsa(rate: number, exposure: EligibilityRecord): boolean {
   return getAllCategories().some(
     (c) =>
-      getAccountTypeConfig(c).balanceStructure === "single_bucket" &&
+      paysMedical(c) &&
       exposure.penaltyExposedTotal[c] > 0 &&
       earlyWithdrawalPenaltyRate(c) <= rate,
   );

@@ -8,8 +8,8 @@ import {
   getAllCategories,
   getAccountTypeConfig,
   getDisplayConfig,
+  isTaxableCategory,
   isTaxFreeBucket,
-  isOverflowTarget,
 } from "@/lib/config/account-types";
 import { catDisplayLabel } from "../projection-display";
 import { itemTaxType, proRateMonths } from "./projection-columns";
@@ -59,7 +59,7 @@ export function contributionTaxTypeTotals(
       .map((c): Line & { color: TipColor } => ({
         keep: (p) => p.category === c,
         label: getDisplayConfig(c).displayLabel,
-        color: isOverflowTarget(c) ? "amber" : "emerald",
+        color: isTaxableCategory(c) ? "amber" : "emerald",
       })),
   ];
   return lines.flatMap(({ keep, label, color }) => {

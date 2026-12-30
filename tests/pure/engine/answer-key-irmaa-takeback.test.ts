@@ -33,7 +33,7 @@ import { reinvestYearSurplus } from "@/lib/pure/engine/projection-year-handlers/
 import { reinvestRmdExcess } from "@/lib/pure/engine/balance-deduction";
 import { payConversionTaxFromParts } from "@/lib/pure/engine/individual-accounts/conversion";
 import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
-import { overflowTargetCategory } from "@/lib/config/account-types";
+import { conversionTaxCategory } from "@/lib/config/account-types";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
 import { makeIndividualAccount } from "../fixtures/engine-fixtures";
 
@@ -106,7 +106,7 @@ function runYear(brokerages: IndividualAccountInput[], y: Year) {
     rothBasis: new Map(),
     year: 2026,
   };
-  payConversionTaxFromParts(parts, overflowTargetCategory(), y.tax);
+  payConversionTaxFromParts(parts, conversionTaxCategory(), y.tax);
   const result = reinvestYearSurplus(
     ctx as never,
     { indBalance: balances, brokBasis: basis } as never,

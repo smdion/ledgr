@@ -4,10 +4,7 @@
 import { runInflationPath, type InflationPath } from "../inflation-path";
 import type { ProjectionInput } from "../types/projection-result";
 import type { AccountCategory } from "../../../config/account-types";
-import {
-  getAllCategories,
-  overflowTargetCategory,
-} from "../../../config/account-types";
+import { getAllCategories } from "../../../config/account-types";
 import { MONTHS_PER_YEAR } from "../../../constants";
 import type { WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
 import { runningStrategyParams } from "@/lib/config/strategy-params";
@@ -37,7 +34,6 @@ export function buildProjectionContext(
   },
 ): Omit<ProjectionContext, "lumpSumTargets" | "lumpSumsByYear"> {
   const ACCOUNT_CATEGORIES: AccountCategory[] = getAllCategories();
-  const OVERFLOW_CATEGORY = overflowTargetCategory();
 
   // Pre-sort profile switches
   const sortedProfileSwitches = [...(input.profileSwitches ?? [])].sort(
@@ -125,7 +121,6 @@ export function buildProjectionContext(
     primaryPersonId: input.primaryPersonId ?? input.people[0]?.personId ?? null,
     yearsToProject,
     ACCOUNT_CATEGORIES,
-    OVERFLOW_CATEGORY,
   };
 }
 

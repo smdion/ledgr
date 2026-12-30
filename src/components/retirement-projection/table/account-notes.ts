@@ -13,6 +13,7 @@ import {
   getAccountTypeConfig,
   ACCOUNT_TYPE_CONFIG,
   isRothType,
+  isTaxedAsGains,
   isTaxFreeBucket,
   nonMedicalPenaltyRate,
   categoriesWithTaxPreference,
@@ -118,7 +119,7 @@ function buildRoutingReasonClause(
   const hsaNote = hsaDraw ? HSA_DRAW_TREATMENT : undefined; // ranked or not
   if (!yearRow.discretionaryTierBreakdown?.length) return hsaNote;
   let sourceKind: "roth" | "brokerage" | "hsa" | undefined;
-  if (catCfg?.isOverflowTarget) sourceKind = "brokerage";
+  if (isTaxedAsGains(ia.category)) sourceKind = "brokerage";
   else if (hsaDraw) sourceKind = "hsa";
   else if (catCfg?.supportsRothSplit && isTaxFreeBucket(ia.taxType))
     sourceKind = "roth";
@@ -133,7 +134,8 @@ function buildRoutingReasonClause(
   // "Why isn't brokerage draining before Roth" (shared with the advisor report): household-wide,
   // on roth/brokerage rows only, once per year (`includeCapacityNote` marks the first such row).
   const capacityClause =
-    includeCapacityNote && (isRothType(sourceKind) || catCfg.isOverflowTarget)
+    includeCapacityNote &&
+    (isRothType(sourceKind) || isTaxedAsGains(ia.category))
       ? describeDiscretionaryCapacityMath(
           yearRow.rothBasisCapacity != null &&
             yearRow.brokerageZeroLtcgCapacity != null

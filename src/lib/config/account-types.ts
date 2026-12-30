@@ -57,6 +57,7 @@ const EMPLOYER_PLAN_FIELDS = {
   isHouseholdLimit: false,
   fooStep: null,
   isOverflowTarget: false,
+  paysConversionTax: false,
   fixedContribScalesWithSalary: false,
 } as const;
 
@@ -136,6 +137,7 @@ export const ACCOUNT_TYPE_CONFIG = {
     isHouseholdLimit: false,
     fooStep: 5,
     isOverflowTarget: false,
+    paysConversionTax: false,
     fixedContribScalesWithSalary: false,
     defaultWithdrawalSplit: 0.25,
     decumulationRank: 3,
@@ -183,6 +185,7 @@ export const ACCOUNT_TYPE_CONFIG = {
     isHouseholdLimit: true,
     fooStep: 5,
     isOverflowTarget: false,
+    paysConversionTax: false,
     fixedContribScalesWithSalary: false,
     defaultWithdrawalSplit: 0.1,
     decumulationRank: 5,
@@ -234,6 +237,7 @@ export const ACCOUNT_TYPE_CONFIG = {
     isHouseholdLimit: false,
     fooStep: null,
     isOverflowTarget: true,
+    paysConversionTax: true,
     fixedContribScalesWithSalary: true,
     defaultWithdrawalSplit: 0.3,
     decumulationRank: 4,
@@ -418,6 +422,15 @@ export function isOverflowTarget(category: AccountCategory): boolean {
 /** The one overflow-target category; a config test holds it at one. */
 export const overflowTargetCategory = (): AccountCategory =>
   getAllCategories().find(isOverflowTarget)!;
+
+/** Whether money leaves this category by a sale, taxed on its gain alone (`withdrawalTaxType`). */
+export function isTaxedAsGains(category: AccountCategory): boolean {
+  return ACCOUNT_TYPE_CONFIG[category].withdrawalTaxType === "capital_gains";
+}
+
+/** The one category that pays a Roth conversion's tax; a config test holds it at one. */
+export const conversionTaxCategory = (): AccountCategory =>
+  getAllCategories().find((c) => ACCOUNT_TYPE_CONFIG[c].paysConversionTax)!;
 
 /** Get the limit group for a category (for shared IRS limits like 401k/403b). */
 export function getLimitGroup(category: string): string | null {

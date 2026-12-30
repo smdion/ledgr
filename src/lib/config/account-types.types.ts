@@ -8,7 +8,8 @@ import type { PortfolioTaxType } from "./enum-values";
 export type BalanceStructure =
   "roth_traditional" | "single_bucket" | "basis_tracking";
 
-/** How withdrawals from this account type are taxed. */
+/** How withdrawals from this account type are taxed: as income (its Roth side aside), not at all
+ *  (an HSA's, spent on medical costs), or as a sale, on the gain alone. */
 type WithdrawalTaxType = "income" | "none" | "capital_gains";
 
 /** Display grouping for paycheck/contribution views. */
@@ -124,7 +125,11 @@ export type AccountTypeConfig = {
   supportsPriorYearContrib: boolean;
 
   // --- Routing ---
+  /** Where money with no other home lands: contributions past the IRS limits, required
+   *  withdrawals not spent, lump sums. How its sales are taxed is `withdrawalTaxType`. */
   isOverflowTarget: boolean;
+  /** Its Retirement money pays the tax on a Roth conversion. */
+  paysConversionTax: boolean;
   fixedContribScalesWithSalary: boolean;
   defaultWithdrawalSplit: number;
   /** Position in the default withdrawal order (lowest drawn first). */

@@ -7,7 +7,9 @@ import {
   categoriesWithIrsLimit,
   getAccountTypeConfig,
   getRothFraction,
+  conversionTaxCategory,
   isOverflowTarget,
+  isTaxedAsGains,
   overflowTargetCategory,
   getLimitGroup,
   getParentCategory,
@@ -189,6 +191,21 @@ describe("isOverflowTarget", () => {
 
   it("overflowTargetCategory names that one category", () => {
     expect(overflowTargetCategory()).toBe("brokerage");
+  });
+});
+
+describe("how brokerage money is taxed", () => {
+  it("only a brokerage withdrawal is a sale, taxed on its gain", () => {
+    expect(getAllCategories().filter(isTaxedAsGains)).toEqual(["brokerage"]);
+  });
+
+  it("one category pays a Roth conversion's tax, by a sale taxed on its gain", () => {
+    expect(
+      getAllCategories().filter(
+        (c) => getAccountTypeConfig(c).paysConversionTax,
+      ),
+    ).toEqual(["brokerage"]);
+    expect(isTaxedAsGains(conversionTaxCategory())).toBe(true);
   });
 });
 
