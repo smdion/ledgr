@@ -1252,11 +1252,11 @@
       {
         "id": "ENG-08",
         "section": "Engine",
-        "computes": "Salary growth per person: the raise typed, else the year's inflation (in the Simulation, the run's own); whose salary each working year's is",
+        "computes": "Salary growth per person: the raise typed, else the year's inflation (in the Simulation, the run's own), held to the Salary Cap, which is in today's dollars and rises with the same inflation; whose salary each working year's is",
         "authority": "Ledgr's own rule (user assumption)",
         "status": "Ledgr's own rule",
-        "tests": "1 test case worked out by hand is known to fail today.",
-        "gaps": "The Salary Cap stays at the amount typed and doesn't rise with prices, so a later year's pay can read low"
+        "tests": "1 test case worked out by hand passes.",
+        "gaps": "none known"
       },
       {
         "id": "ENG-09",
@@ -2898,7 +2898,7 @@
       "heading": "Additional engine inputs",
       "text": [
         "- salary growth rate — annual salary increase rate (e.g. 0.03 = 3%; null = follows inflation). In a two-person household each person's salary grows at their own rate.",
-        "- salary cap — maximum salary ceiling (null = no cap)",
+        "- salary cap — the most pay grows to, in today's dollars: it rises each year with inflation (null = no cap)",
         "- limit growth rate — annual IRS limit inflation rate",
         "- catch-up age — age at which catch-up contributions begin (50 for most accounts)",
         "- brokerage ramp — optional additional annual brokerage contribution that increases each year"
@@ -3424,7 +3424,7 @@
       "text": [
         "- 148 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 44 more are plain arithmetic on the other figures, such as a total.",
-        "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 636 pass and 6 are known to fail today."
+        "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 637 pass and 5 are known to fail today."
       ]
     },
     {

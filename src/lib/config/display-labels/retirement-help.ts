@@ -44,7 +44,8 @@ export const INCOME_TIPS = {
     "Combined yearly pay from your jobs, salary and bonus. This is your starting income. It grows each year by the Pre-Retirement Raise until retirement.",
   raise:
     "Yearly raise while working, set per person. With none typed, pay follows Inflation. Type 0 for no raise. Contributions and employer match that are a share of pay grow with it.",
-  salaryCap: "Growth stops at this amount. Leave blank for no cap.",
+  salaryCap:
+    "Pay grows no higher than this, in today's dollars. The cap rises each year with Inflation. Leave blank for no cap.",
   salaryProfile:
     "The Salary Profile this projection reads pay from. Picking one here makes it the active Salary Profile on every page.",
   contributionProfile:

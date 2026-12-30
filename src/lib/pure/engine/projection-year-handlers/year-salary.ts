@@ -24,8 +24,9 @@ export const startingPay = (
 });
 
 /** A paid year's pay from the year before's: each earner's salary change for the year, else, after
- *  year 0, their own raise (the household's for a person not listed; a cut too), capped and floored
- *  at $0. With no raise typed, pay follows the year's inflation, as the working budget does. */
+ *  year 0, their own raise (the household's for a person not listed; a cut too), floored at $0 and
+ *  held to the Salary Cap, an amount in today's dollars that rises with the run's inflation. With no
+ *  raise typed, pay follows the year's inflation, as the working budget does. */
 export function projectPay(
   ctx: SalaryContext,
   prior: PayTrack,
@@ -43,7 +44,7 @@ export function projectPay(
       if (yearIndex === 0 || rate === 0) return pay;
       const grown = Math.max(0, pay * (1 + rate));
       return input.salaryCap !== null
-        ? Math.min(grown, input.salaryCap)
+        ? Math.min(grown, input.salaryCap * ctx.inflation.growth(yearIndex))
         : grown;
     };
     for (const i of places) byJob[i] = raised(byJob[i]!);

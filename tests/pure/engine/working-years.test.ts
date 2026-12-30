@@ -370,7 +370,8 @@ describe("each person's own raise rate", () => {
         salaryGrowthRateByPerson: { 1: 0.04, 2: 0 },
       }),
     );
-    expect(years[1]!.projectedSalaryByPerson![1]).toBe(91000);
+    // The cap in today's dollars, a year of 2.5% inflation on: below the raise's 93,600.
+    expect(years[1]!.projectedSalaryByPerson![1]).toBeCloseTo(93275, 2);
   });
 });
 

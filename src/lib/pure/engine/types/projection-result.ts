@@ -99,6 +99,7 @@ export type ProjectionInput = {
    *  (`salaryByPerson`), null as above; a person missing here grows at `salaryGrowthRate`.
    *  A scenario that sets one household rate leaves this undefined. */
   salaryGrowthRateByPerson?: Record<number, number | null>;
+  /** The most each earner's raises take their pay to, in today's dollars; null: no cap. */
   salaryCap: number | null;
   salaryOverrides: RetirementYearOverride[];
   /** Per-person starting salaries (personId → annual), summing to currentSalary; lets per-person

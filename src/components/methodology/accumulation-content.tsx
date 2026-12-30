@@ -168,7 +168,8 @@ export function AccumulationMethodologyContent() {
             household each person&apos;s salary grows at their own rate.
           </li>
           <li>
-            <strong>salaryCap</strong> — maximum salary ceiling (null = no cap)
+            <strong>salaryCap</strong> — the most pay grows to, in today&apos;s
+            dollars: it rises each year with inflation (null = no cap)
           </li>
           <li>
             <strong>limitGrowthRate</strong> — annual IRS limit inflation rate

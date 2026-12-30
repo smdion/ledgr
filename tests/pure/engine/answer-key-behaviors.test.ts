@@ -50,7 +50,6 @@ import {
 
 const D12_2 = `v0.11.1 EN2 D12.2 "Contribution limits grow by IRS indexing, rounded down by each limit's rule" (decision D12.2, UD-12)`;
 const D12_9 = `v0.11.1 EN2 D12.9 "Indexed tax figures grow year by year with IRS rounding" (decision D12.9, UD-22)`;
-const D12_10 = `v0.11.1 EN2 D12.10 "The salary cap is a ceiling in today's dollars" (decision D12.10, UD-23)`;
 const D12_16 = `v0.11.1 EN2 D12.16 "The tax multiplier scales income tax, above 1 too" (decision D12.16, UD-29)`;
 const D12_18 = `v0.11.1 EN2 D12.18 "A lump sum in retirement covers the year's need first" (decision D12.18, UD-31)`;
 
@@ -465,34 +464,30 @@ describe("answer key: the standard deduction grown into 2027 (decision D12.9)", 
 
 describe("answer key: the salary cap in today's dollars (decision D12.10)", () => {
   // Ann earns 100,000, raised 5% a year (none in year 0, which D12.10
-  // also decides and today already does), capped at 105,000 in today's
+  // also decides), capped at 105,000 in today's
   // dollars; inflation 3%. D12.10: the cap is a ceiling in today's
   // dollars, so it grows one year of inflation a year from year 0
   // (D12.11's index). 2028: 100,000 × 1.05² = 110,250 under the cap's
   // 105,000 × 1.03² = 111,394.50; 2029: 115,762.50 over the cap's
-  // 105,000 × 1.03³ = 114,736.34. Today the cap is nominal: 105,000 from
-  // 2027 on.
-  xfail({
-    id: "engine/D12.10 [ENG-08]",
-    todo: D12_10,
-    tolerance: 0.01,
-    run: () => {
-      const ys = years(
-        {
-          ...WORKING,
-          salaryGrowthRate: 0.05,
-          salaryCap: 105_000,
-          inflationRate: 0.03,
-        },
-        [acct("Roth IRA", "ira", 1_000_000, 1, "taxFree")],
-      );
-      return {
+  // 105,000 × 1.03³ = 114,736.34.
+  it("engine/D12.10 [ENG-08] a 105,000 cap is 114,736.34 in 2029", () => {
+    const ys = years(
+      {
+        ...WORKING,
+        salaryGrowthRate: 0.05,
+        salaryCap: 105_000,
+        inflationRate: 0.03,
+      },
+      [acct("Roth IRA", "ira", 1_000_000, 1, "taxFree")],
+    );
+    cents(
+      {
         s2028: workingRow(ys, 2028).projectedSalary,
         s2029: workingRow(ys, 2029).projectedSalary,
-      };
-    },
-    expected: { s2028: 110_250, s2029: 114_736.34 },
-    today: { s2028: 105_000, s2029: 105_000 },
+      },
+      { s2028: 110_250, s2029: 114_736.34 },
+      0.01,
+    );
   });
 });
 

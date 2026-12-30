@@ -95,7 +95,7 @@ The Retirement page calls `projection.computeProjection`. The path is:
 - **The jobs.** `plannedJobs` (`src/lib/pure/household/profiles.ts`) takes every job that hasn't ended by the household's today, whatever the snapshot's date. Each one pays in the months between its own dates, so a person can change jobs, hold two, or start one later. The rule is one file, `src/lib/pure/household/job-pay.ts`: a month a job starts or ends in counts by its days. The engine pays each year from it (`payInYear`), and the contributions are sized on the same pay.
 - **The people.** `planPeople` (`src/lib/pure/household/plan-people.ts`) says who the plan is for: the household's couple, and any other adult with a job. Only their retirement ages, end ages and Social Security count. A child, or a parent with no job, takes no part. On Head of household or Qualifying surviving spouse there is no partner: another adult without a job is the filer's dependent, such as a child in college.
 - **The dates.** `householdTimeline` gives the retirement year and the end year. Withdrawals start when the last person with a job retires.
-- **The pay.** `payByJob` and `salariesByPerson` (`engine-payload/pay.ts`), with each person's raise. A raise nobody typed follows inflation: the plan's rate, and in the Simulation each run's own. A typed 0% means no raise.
+- **The pay.** `payByJob` and `salariesByPerson` (`engine-payload/pay.ts`), with each person's raise. A raise nobody typed follows inflation: the plan's rate, and in the Simulation each run's own. A typed 0% means no raise. The Salary Cap holds pay to an amount in today's dollars, so the cap rises with the same inflation (`year-salary.ts`).
 - **This year's contributions.** The paycheck's own totals per account type (`baseYearContributions`, `baseYearEmployerMatch`).
 - **Later years' contributions.** Each contribution row becomes a `ContributionSpec` (`buildProfileContribData`). `capContributions` holds the specs to the limits. `profileYearSteps` builds them again for each later year whose jobs, pay or age limits differ, and sends each result as a "profile switch".
 - **The opening balances.** `startingAccounts` and `openingParts` turn the snapshot's rows into `individualAccounts`: one entry per account part.
@@ -663,7 +663,7 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 - Take-home pay in a year one spouse has retired comes from the year's tax, not from withholding.
 - Household brokerage money is taken from the parts by balance, not owner first.
-- The Salary Cap is in today's dollars. A lump sum in a retirement year covers that year's need first.
+- A lump sum in a retirement year covers that year's need first.
 - The pay-stub check compares a stub with Ledgr's paycheck and suggests no cause.
 
 **What Ledgr covers**
