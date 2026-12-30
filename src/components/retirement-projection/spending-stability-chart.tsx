@@ -186,7 +186,7 @@ export function SpendingStabilityChart({ state }: { state: ProjectionState }) {
             swings to trigger, so the deterministic bars are hidden here by
             default (they&apos;d just be a flat, uneventful line) — look at the
             range of outcomes below for where the real variation actually shows
-            up, or switch {CHART_LENSES.fixedReturn} to On above to see them
+            up, or switch {CHART_LENSES.fixedReturn} to On in Adjust to see them
             anyway.
           </>
         )}

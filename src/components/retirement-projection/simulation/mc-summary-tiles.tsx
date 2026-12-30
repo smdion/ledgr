@@ -158,7 +158,7 @@ export function SimulationRunTiles({
           tip={
             <HelpTip
               maxWidth={260}
-              text={`What you spend in ${firstYear.year}, your first retirement year, shown as a full year's amount. Your withdrawal strategy (${runningStrategyConfig(si.withdrawalStrategy).label}) and any changes you set for that year decide it. It isn't a flat rate on today's balance. Shown in ${dollarMode === "nominal" ? "future" : "today's"} dollars, matching the Dollars toggle above the chart.`}
+              text={`What you spend in ${firstYear.year}, your first retirement year, shown as a full year's amount. Your withdrawal strategy (${runningStrategyConfig(si.withdrawalStrategy).label}) and any changes you set for that year decide it. It isn't a flat rate on today's balance. Shown in ${dollarMode === "nominal" ? "future" : "today's"} dollars. Dollars, in Adjust, changes that.`}
             />
           }
           money={deflate(firstYear.spending, firstYear.year)}
