@@ -535,6 +535,58 @@ describe("the salary and savings rate a row shows", () => {
     expect(noteOf("all")).toBe(true);
     expect(noteOf(1)).toBe(false);
   });
+
+  /** The Retirement view's tooltip lines for a household year with a typed 15% cap. */
+  const cappedYearLines = (own: number, extra: object = {}) => {
+    const cappedYear = {
+      ...year(null),
+      individualAccountBalances: [{ ownerPersonId: 1, contribution: own }],
+      sliceTotals: [{ ownerPersonId: 1, contribution: own }],
+      rateCeilingScale: null,
+      config: { contributionRate: 0.15, contributionRateSet: true },
+      ...extra,
+    } as unknown as EngineAccumulationYear;
+    const data = dataOf(
+      savingsRateTooltip(
+        cappedYear,
+        savingsRateShown(cappedYear, "all", false),
+        false,
+        deflate,
+        PERF_CATEGORY_RETIREMENT,
+        [],
+        undefined,
+        renderTooltip,
+      ),
+    ) as { lines: { text: string }[] };
+    return data.lines.slice(1).map((l) => l.text);
+  };
+  const CAP_LINE =
+    "Retirement Contribution Cap (retirement accounts, your money): 15.0%";
+
+  it("with a cap and nothing entered, says nothing is entered", () => {
+    expect(cappedYearLines(0, { noRetirementContribution: true })).toEqual([
+      CAP_LINE,
+      "Nothing saved: no retirement contribution is entered for anyone working this year",
+    ]);
+  });
+
+  it("with a contribution entered but its limit already reached, keeps the general reason", () => {
+    expect(cappedYearLines(0)).toEqual([
+      CAP_LINE,
+      "Actual lower — per-account specs / IRS limits",
+    ]);
+  });
+
+  it("with less entered than the cap, keeps the general reason", () => {
+    expect(cappedYearLines(20000)).toEqual([
+      CAP_LINE,
+      "Actual lower — per-account specs / IRS limits",
+    ]);
+  });
+
+  it("gives no reason in a year nobody saves: the phase says HOLD", () => {
+    expect(cappedYearLines(0, { savingStopped: true })).toEqual([CAP_LINE]);
+  });
 });
 
 describe("the withdrawal total a retirement year shows", () => {

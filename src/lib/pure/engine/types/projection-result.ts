@@ -279,6 +279,9 @@ export type EngineAccumulationYear = YearRowBase & {
   rmd?: WorkingYearRmd;
   /** Nobody saved this year; absent when someone could. */
   savingStopped?: true;
+  /** No retirement contribution is entered for anyone at work this year; absent when one is,
+   *  even if a limit, the calendar or short pay leaves nothing of it to save. */
+  noRetirementContribution?: true;
   /** Retirement money at end of year: every account minus the
    *  Portfolio-parented ones (savings outside retirement accounts) — what
    *  retirement answers count (depletion, success, nest egg). */

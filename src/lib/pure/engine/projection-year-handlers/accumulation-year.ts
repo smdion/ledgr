@@ -12,7 +12,19 @@ import { sizeYearContributions } from "./year-contributions";
 import { runWorkingYearFlows } from "./working-year-flows";
 import { closeYearAccounts } from "./year-end-accounts";
 import { salaryByPersonOf } from "./salary-by-person";
-import { rowLimitGrowth } from "../contribution-projection";
+import { asConfigured, rowLimitGrowth } from "../contribution-projection";
+import { isRetirementMoney } from "../../../config/account-types";
+
+/** Whether `specs` hold retirement money the household entered, before any limit cuts it. An
+ *  Auto Maximize row is one, whatever its amount. */
+const retirementContributionEntered = (
+  specs: ProjectionLoopState["contributionSpecs"],
+): boolean =>
+  (specs ?? []).some(
+    (spec) =>
+      isRetirementMoney(spec.parentCategory) &&
+      (spec.maximize !== undefined || asConfigured(spec).value > 0),
+  );
 
 /**
  * Runs a single working year: mutates state in place and pushes the year's
@@ -107,6 +119,11 @@ export function runAccumulationYear(
     ...(brokerageWithdrawals.length > 0 ? { brokerageWithdrawals } : {}),
     ...(gapDraw ? { gapDraw } : {}),
     ...(setup.savingStopped ? { savingStopped: true as const } : {}),
+    ...(retirementContributionEntered(
+      setup.yearSpecs ?? state.contributionSpecs,
+    )
+      ? {}
+      : { noRetirementContribution: true as const }),
     ...(flows.gapRun.rmd ? { rmd: flows.gapRun.rmd } : {}),
     ...flows.gapRun.oneTime,
     retirementBalance,

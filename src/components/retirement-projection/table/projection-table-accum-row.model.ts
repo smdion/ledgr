@@ -268,7 +268,7 @@ export function savingsRateTooltip(
       style: "header",
     },
     {
-      text: `Retirement target (retirement accounts, your money): ${formatPercent(yearRow.config.contributionRate, 1)}`,
+      text: `${yearRow.config.contributionRateSet ? "Retirement Contribution Cap" : "Retirement target"} (retirement accounts, your money): ${formatPercent(yearRow.config.contributionRate, 1)}`,
       style: "meta",
     },
   ];
@@ -293,16 +293,20 @@ export function savingsRateTooltip(
     });
   }
   // Comparable with the retirement target only when it's the same measure:
-  // the household's retirement accounts, its own money only.
+  // the household's retirement accounts, its own money only. The phase cell says when nobody
+  // saves (HOLD).
   if (
     rate.ofHousehold &&
     yearRow.rateCeilingScale == null &&
+    !yearRow.savingStopped &&
     parentCategoryFilter === PERF_CATEGORY_RETIREMENT
   ) {
     const diff = employeeRate - yearRow.config.contributionRate;
     if (Math.abs(diff) > 0.001) {
       lines.push({
-        text: `Actual ${diff > 0 ? "higher" : "lower"} — per-account specs${diff < 0 ? " / IRS limits" : ""}`,
+        text: yearRow.noRetirementContribution
+          ? "Nothing saved: no retirement contribution is entered for anyone working this year"
+          : `Actual ${diff > 0 ? "higher" : "lower"} — per-account specs${diff < 0 ? " / IRS limits" : ""}`,
         style: "note",
         color: "amber",
       });
