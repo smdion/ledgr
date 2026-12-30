@@ -74,9 +74,12 @@ export function recordedTargetMix({
   classes,
 }: Pick<AssetMixReading, "target" | "classes">): YearCloseRecord["targetMix"] {
   const { key, label, source, profile, mixIssue, pickNote } = target.glidePath;
+  const cantBeUsed = { status: "notRecorded", reason: "cantBeUsed" } as const;
   if (profile === null) return NOT_SET_UP;
-  if (mixIssue !== "none" || pickNote !== null)
-    return { status: "notRecorded", reason: "cantBeUsed" };
+  if (pickNote !== null) return cantBeUsed;
+  // No growth choice made yet, so there is no target.
+  if (key === null) return NOT_SET_UP;
+  if (mixIssue !== "none") return cantBeUsed;
   const targeted = classes.flatMap((c) =>
     c.targetPct === null ? [] : [{ name: c.name, target: c.targetPct }],
   );

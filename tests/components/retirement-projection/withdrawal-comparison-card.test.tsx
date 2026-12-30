@@ -125,7 +125,7 @@ function baseProps({
       retirementAge: 65,
       notes,
       planStart: { year: 2045, yearShareLeft: 1 },
-      run: { taxMode: "advanced" },
+      run: { numTrials: 1000, taxMode: "advanced" },
     },
     dollarMode: "nominal" as const,
     people: [
@@ -230,7 +230,7 @@ describe("WithdrawalComparisonCard", () => {
     setQuery(ANALYZE, {
       strategyLabel: "Fixed Withdrawal",
       baseline: { successRate: 0.9, stabilityRate: 0.8 },
-      run: { taxMode: "advanced" },
+      run: { numTrials: 1000, taxMode: "advanced" },
       recommendations: [
         {
           label: "Withdrawal Rate",
@@ -253,20 +253,20 @@ describe("WithdrawalComparisonCard", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/Withdrawal Rate: 4% → 3.5%/)).toBeInTheDocument();
     expect(
-      screen.getByText(/200 trials each, Advanced Tax Mode\.$/),
+      screen.getByText(/1,000 trials each, Advanced Tax Mode\.$/),
     ).toBeInTheDocument();
   });
 
-  it("says the comparison runs its own 200 trials, apart from the Trials setting", () => {
+  it("says the trials and Tax Mode the comparison ran", () => {
     render(<WithdrawalComparisonCard {...baseProps()} />);
     expect(
       screen.getByText(
-        /· Success % via simulation, 200 trials each, Advanced Tax Mode$/,
+        /· Success % via simulation, 1,000 trials each, Advanced Tax Mode$/,
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("Success")).toHaveAttribute(
       "title",
-      "Every retirement year funded through the end of the projection (200 trials each, Advanced Tax Mode)",
+      "Every retirement year funded through the end of the projection (1,000 trials each, Advanced Tax Mode)",
     );
   });
 
@@ -279,20 +279,23 @@ describe("WithdrawalComparisonCard", () => {
     const { rerender } = render(<WithdrawalComparisonCard {...props} />);
     expect(
       screen.getByText(
-        /· Success % via simulation, 200 trials each, Advanced Tax Mode$/,
+        /· Success % via simulation, 1,000 trials each, Advanced Tax Mode$/,
       ),
     ).toBeInTheDocument();
 
-    const simple = { ...props.comparison, run: { taxMode: "simple" as const } };
+    const simple = {
+      ...props.comparison,
+      run: { numTrials: 1000, taxMode: "simple" as const },
+    };
     rerender(<WithdrawalComparisonCard {...props} comparison={simple} />);
     expect(
       screen.getByText(
-        /· Success % via simulation, 200 trials each, Simple Tax Mode$/,
+        /· Success % via simulation, 1,000 trials each, Simple Tax Mode$/,
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("Success")).toHaveAttribute(
       "title",
-      "Every retirement year funded through the end of the projection (200 trials each, Simple Tax Mode)",
+      "Every retirement year funded through the end of the projection (1,000 trials each, Simple Tax Mode)",
     );
 
     // The analysis names its own run, not the comparison's or the settings'.
@@ -300,7 +303,7 @@ describe("WithdrawalComparisonCard", () => {
       strategyLabel: "Fixed Withdrawal",
       diagnosis: null,
       baseline: { successRate: 0.9, stabilityRate: 0.8 },
-      run: { taxMode: "advanced" },
+      run: { numTrials: 1000, taxMode: "advanced" },
       recommendations: [
         {
           label: "Withdrawal Rate",
@@ -315,7 +318,7 @@ describe("WithdrawalComparisonCard", () => {
     });
     fireEvent.click(screen.getByText("Analyze My Strategy →"));
     expect(
-      screen.getByText(/200 trials each, Advanced Tax Mode\.$/),
+      screen.getByText(/1,000 trials each, Advanced Tax Mode\.$/),
     ).toBeInTheDocument();
   });
 
@@ -334,7 +337,7 @@ describe("WithdrawalComparisonCard", () => {
       strategyLabel: "Fixed Withdrawal",
       diagnosis: null,
       baseline: { successRate: 0.896, stabilityRate: 0.8 },
-      run: { taxMode: "advanced" },
+      run: { numTrials: 1000, taxMode: "advanced" },
       recommendations: [
         {
           label: "Withdrawal Rate",

@@ -155,6 +155,7 @@ const PROFILES_CONTENT: Pick<ManifestPage, "calls" | "notOnLoad"> = {
       "projection.computeSocialSecurityClaimingSweep",
       "settings.taxBrackets.list",
       "growthModel.get",
+      "growthModel.listUnanswered",
     ].map((path) => [path, PROFILE_TAB_READS]),
   ),
 };
@@ -532,7 +533,7 @@ export const PAGES: ManifestPage[] = [
   {
     route: "/settings",
     file: "settings/page.tsx",
-    calls: [call("budget.computeActiveSummary", none), call("people.list")],
+    calls: [call("people.list")],
     notOnLoad: {
       "people.getReturnSetup":
         "People's Tax return section only, once it is opened",
@@ -547,7 +548,6 @@ export const PAGES: ManifestPage[] = [
           "settings.taxDataSync.computePreview",
           "settings.getOidcStatus",
           "settings.rbacGroups.get",
-          "growthRates.get",
           "systemGlidePaths.list",
           "simplefin.getCollectionStats",
           "simplefin.listAccounts",

@@ -18,8 +18,9 @@ describe("expectedNetWorth", () => {
     expect(expectedNetWorth(30, 100_000)).toBe(150_000);
   });
 
-  it("no income expects no net worth", () => {
-    expect(expectedNetWorth(50, 0)).toBe(0);
+  it("no income, or none known, has nothing to measure against", () => {
+    expect(expectedNetWorth(50, 0)).toBeNull();
+    expect(expectedNetWorth(50, null)).toBeNull();
   });
 });
 

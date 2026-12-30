@@ -24,7 +24,6 @@ export function RealizedVsAssumedCard() {
   const { data: model } = useActiveGrowthModel();
   const { data: people } = trpc.people.list.useQuery();
   if (!perf || !model || !people) return null;
-  const rates = model.rates.points;
 
   const primary = getPrimaryPerson(people);
   const primaryYear = calendarYear(String(primary?.dateOfBirth ?? ""));
@@ -33,7 +32,7 @@ export function RealizedVsAssumedCard() {
       .filter((r) => r.category === PERF_CATEGORY_ALL)
       .map((r) => ({ ...r, returnPct: r.annualReturnPct })),
     primaryYear > 1900 ? primaryYear : null,
-    rates.map((r) => ({ age: r.age, rate: Number(r.rate) })),
+    model.rates,
     today.getFullYear(),
   );
   if (rows.length === 0 || realizedAnnual === null || assumedAnnual === null)

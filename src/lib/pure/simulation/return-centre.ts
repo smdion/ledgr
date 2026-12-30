@@ -19,8 +19,8 @@ import { returnRateAtAge, returnRatesByAge } from "./return-rate-breakpoints";
 
 /**
  * The scale for each of `ages`. The table's last rate holds past its end; a rate of -100% or
- * below holds k at 0 (the year lands on the clamp). Below the first rate k = 1: the routers
- * refuse that case first (`no_return_rate`).
+ * below holds k at 0 (the year loses everything). Below the first rate k = 1; the lines a
+ * profile's choice gives start at age 0.
  */
 export function centredReturnScales(args: {
   ages: readonly number[];
@@ -112,21 +112,21 @@ export function trialYearDraws(
 }
 
 /** Each year's return as the trial runs it: the draw with `inflationAt` the year (the rate of
- *  the prices at its close), scaled when centred, then clamped (extreme returns are cut). */
+ *  the prices at its close), scaled when centred. */
 export function trialYearReturns(
   setup: TrialSetup,
   draws: readonly number[],
   inflationAt: (yearIndex: number) => number,
 ): { label: string; rate: number }[] {
   const startAge = setup.engineInput.currentAge;
-  return draws.map((draw, yearIndex) => {
-    const scale = setup.returnScales?.[yearIndex] ?? 1;
-    const rate = centredReturn(draw, scale, inflationAt(yearIndex));
-    return {
-      label: `Age ${startAge + yearIndex}`,
-      rate: Math.min(Math.max(rate, setup.clampMin), setup.clampMax),
-    };
-  });
+  return draws.map((draw, yearIndex) => ({
+    label: `Age ${startAge + yearIndex}`,
+    rate: centredReturn(
+      draw,
+      setup.returnScales?.[yearIndex] ?? 1,
+      inflationAt(yearIndex),
+    ),
+  }));
 }
 
 /** A year's blended mean and deviation as the trial draws them, at the plan's own inflation

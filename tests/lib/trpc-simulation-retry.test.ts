@@ -1,7 +1,7 @@
 /**
  * A failed Simulation is not sent again on its own: each retry would be a whole new run (a Coast
- * FIRE search would start over). The page shows the error and its Run button. Other queries keep
- * the client's retries.
+ * FIRE search would start over). The page shows the error and a way to try again. Other queries
+ * keep the client's retries.
  */
 import { describe, expect, it } from "vitest";
 import { QueryClient } from "@tanstack/react-query";

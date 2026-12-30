@@ -15,6 +15,7 @@ import {
   seedPerformanceAccount,
   seedSnapshot,
 } from "../../../../routers/setup";
+import { seedGrowthRates } from "../../../../helpers/growth-seed";
 import * as schema from "@/lib/db/schema-sqlite";
 import { calculateProjection } from "@/lib/pure/engine";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
@@ -37,9 +38,6 @@ async function plan(jobs: Job[], snapshot = "2026-01-01") {
   const ctx = await createTestCaller();
   try {
     const { db } = ctx;
-    db.insert(schema.returnRateTable)
-      .values({ age: 0, rateOfReturn: "0.05" })
-      .run();
     const personId = await seedPerson(db, "Alex", "1985-06-15");
     db.insert(schema.retirementSettings)
       .values({
@@ -55,6 +53,7 @@ async function plan(jobs: Job[], snapshot = "2026-01-01") {
       socialSecurityPia: "2000",
       ssStartAge: 67,
     });
+    seedGrowthRates(db, [{ age: 0, rate: 0.05 }]);
     const account = seedPerformanceAccount(db, {
       parentCategory: "Retirement",
       accountType: "401k",

@@ -8,7 +8,7 @@ import "./setup-mocks";
 import { describe, it, expect, vi } from "vitest";
 import * as engine from "@/lib/pure/engine";
 import { createTestCallerFor, adminSession } from "./setup";
-import { noGrowthRateToday } from "../helpers/db-harness";
+import { noGrowthChoice } from "../helpers/growth-seed";
 import { withCaller } from "../helpers/with-caller";
 import {
   seedFullProjectionData,
@@ -37,13 +37,13 @@ const MARRIED_NO_RAISE_STORED: ProjectionHousehold = {
 };
 
 describe("projection router — computeWithdrawalBracketOptimizer", () => {
-  it("no return rate: says to set one, instead of the engine throwing", async () => {
+  it("no growth choice: asks for one, instead of the engine throwing", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db, MARRIED_NO_RAISE_STORED);
-      noGrowthRateToday(db);
+      noGrowthChoice(db);
       expect(
         await caller.projection.computeWithdrawalBracketOptimizer({}),
-      ).toEqual({ result: null, notConfigured: "no_return_rate", notes: [] });
+      ).toEqual({ result: null, notConfigured: "no_growth_choice", notes: [] });
     });
   });
 

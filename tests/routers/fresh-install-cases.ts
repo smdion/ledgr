@@ -180,21 +180,25 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
   );
 
   it(
-    "grows at the shipped rule with no rows, so no projection asks to set a growth rate first",
+    "starts with the Balanced mix, so nothing asks what the plan grows at",
     async () => {
       const install = await fresh();
       await firstRun(install);
       const admin = install.caller(firstAdminSession);
       expect(await install.count("return_rate_table")).toBe(0);
-      expect(await admin.growthRates.get()).toMatchObject({
-        source: "rule",
-        rule: { startRate: "0.100000", endRate: "0.055000" },
+      const [profile] = await admin.retirement.retirementProfiles.list();
+      expect(
+        await admin.growthModel.get({ retirementProfileId: profile!.id }),
+      ).toMatchObject({ growthChoice: "default", mixIssue: "none" });
+      expect(await admin.growthModel.listUnanswered()).toEqual({
+        profiles: [],
+        typedRates: false,
       });
       expect(await admin.projection.computeProjection({})).not.toMatchObject({
-        notConfigured: "no_return_rate",
+        notConfigured: "no_growth_choice",
       });
       expect(await admin.projection.computeCoastFire({})).not.toMatchObject({
-        notConfigured: "no_return_rate",
+        notConfigured: "no_growth_choice",
       });
     },
     timeout,

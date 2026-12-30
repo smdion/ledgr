@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  distinctRates,
-  ratesWithoutAges,
   refusedMixClasses,
   storedMixRows,
+  storedTypedRates,
+  typedRatesMissing,
   wireMix,
 } from "@/lib/pure/simulation/growth-edit";
 
@@ -29,6 +29,31 @@ describe("growth model edits", () => {
     ]);
   });
 
+  it("storedTypedRates sorts by age and drops a row that repeats the rate before it", () => {
+    expect(
+      storedTypedRates([
+        { age: 65, rate: "0.05" },
+        { age: 0, rate: "0.07" },
+        { age: 40, rate: "0.0700" },
+        { age: 70, rate: "0.07" },
+      ]),
+    ).toEqual([
+      { age: 0, rateOfReturn: "0.070000" },
+      { age: 65, rateOfReturn: "0.050000" },
+      { age: 70, rateOfReturn: "0.070000" },
+    ]);
+  });
+
+  it("typedRatesMissing wants a rate in effect at today's age", () => {
+    expect(typedRatesMissing([], 40)).toMatch(/^No growth rates are typed yet/);
+    expect(typedRatesMissing([], null)).toMatch(/^No growth rates/);
+    expect(typedRatesMissing([45, 65], 40)).toBe(
+      "Your growth rates start at age 45, and the primary person is 40. Add a rate that starts at age 40 or younger.",
+    );
+    expect(typedRatesMissing([65, 40], 40)).toBeNull();
+    expect(typedRatesMissing([45], null)).toBeNull();
+  });
+
   it("refusedMixClasses wants exactly the active classes at every age", () => {
     const active = new Set([1, 2]);
     expect(refusedMixClasses([row(40, [1, 0.6], [2, 0.4])], active)).toBe(null);
@@ -38,41 +63,5 @@ describe("growth model edits", () => {
     expect(
       refusedMixClasses([row(50, [1, 0.5], [2, 0.4], [9, 0.1])], active),
     ).toBe("Age 50 names an asset class that doesn't exist or is turned off");
-  });
-
-  it("distinctRates sorts by age and drops a row that repeats the rate before it", () => {
-    expect(
-      distinctRates([
-        { age: 50, rate: "0.060000" },
-        { age: 0, rate: "0.07" },
-        { age: 30, rate: "0.070000" },
-        { age: 70, rate: "0.07" },
-      ]),
-    ).toEqual([
-      { age: 0, rate: "0.07" },
-      { age: 50, rate: "0.060000" },
-      { age: 70, rate: "0.07" },
-    ]);
-  });
-
-  it("ratesWithoutAges keeps the table and gives no rate today or from the mix", () => {
-    const table = [
-      { age: 50, rate: 0.06 },
-      { age: 0, rate: 0.1 },
-    ];
-    expect(ratesWithoutAges(table)).toEqual({
-      rateSource: "table",
-      points: [
-        { age: 0, rate: "0.100000" },
-        { age: 50, rate: "0.060000" },
-      ],
-    });
-  });
-
-  it("ratesWithoutAges on an empty table names the rule, with no line (it needs the plan's ages)", () => {
-    expect(ratesWithoutAges([])).toMatchObject({
-      rateSource: "rule",
-      points: [],
-    });
   });
 });

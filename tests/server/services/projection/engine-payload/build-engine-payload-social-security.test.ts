@@ -45,7 +45,7 @@ describe("buildEnginePayload — socialSecurityPia, one-person household", () =>
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     profileId = (db as any)
       .insert(schema.retirementProfiles)
-      .values({ name: "Current Plan" })
+      .values({ name: "Current Plan", growthChoice: "default" })
       .returning({ id: schema.retirementProfiles.id })
       .get().id;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -183,7 +183,7 @@ describe("buildEnginePayload — socialSecurityPia, two-person household", () =>
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     profileId = (db as any)
       .insert(schema.retirementProfiles)
-      .values({ name: "Current Plan" })
+      .values({ name: "Current Plan", growthChoice: "default" })
       .returning({ id: schema.retirementProfiles.id })
       .get().id;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -342,7 +342,7 @@ describe("buildEnginePayload — spousal 'worker has filed' gate, mismatched bir
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const profileId = (db as any)
       .insert(schema.retirementProfiles)
-      .values({ name: "Current Plan" })
+      .values({ name: "Current Plan", growthChoice: "default" })
       .returning({ id: schema.retirementProfiles.id })
       .get().id;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

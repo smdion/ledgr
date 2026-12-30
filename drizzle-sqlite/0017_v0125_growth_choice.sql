@@ -1,0 +1,1 @@
+ALTER TABLE `retirement_profiles` ADD `growth_choice` text;

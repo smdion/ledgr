@@ -3,25 +3,24 @@ Budget scenario: Standard
 Projection
 Projection Health
 Investment Survival?
-30%
-runs out ~2062
+0%
+runs out ~2052
 Lifetime Stability?
-30%
+10%
 vs budget
 Investments at Year End
-$2,408,275.11
-Range $2,380,557.42 – $2,432,747.36
+$2,472,216.59
+Range $2,162,503.96 – $2,826,327.08 · Custom glide path
 Fixed-return plan: $2,290,416.67
 End Balance
 $0.00
-Range $0.00 – $1,025,006.66 in 2073
+Range $0.00 – $0.00 in 2073
 Fixed-return plan: $0.00
 Coast FIRE?
 Not reachable
 Already retired: the plan doesn't pass.
 Simulated: not run yet
 Run
-The Fixed-return plan grows at your growth rates, about 0.0% a year. A typical Simulation run grows at about 4.2%, from market history. Both include inflation.
 Profile— your saved settings·Current Retirement
 View only — unlock to edit
 When
@@ -33,18 +32,17 @@ Inflation?0.00%
 Print Chart & Table
 Print Full Report
 Simulation— what was run
-Balanced mix?Returns: Market history (1961–2026)Tax-aware?10 trials?last run just now
-Re-run
+Custom mix?Returns: Market history (1961–2026)Tax-aware?Your figures?10 trials?last run just now
 Clear Cache
 View Assumptions →
 Growth today?
-4.15%
+0.00%
 inflation included
 Growth to 2073?
-3.59%
+0.00%
 inflation included
 Swings?
-9.00%
+16.70%
 typical 8–19%
 Inflation?
 0.00%
@@ -66,7 +64,7 @@ Joint
 Sam
 Alex
 Trials
-[500]
+[1,000]
 Tax Mode?
 Simple
 Advanced
@@ -135,7 +133,7 @@ $200,000.00
 $40,000.00
 $1,400,416.67
 $2,290,416.67
-$2,408,275.11
+$2,472,216.59
 2030
 DRAW
 ---
@@ -149,7 +147,7 @@ $200,000.00
 $40,000.00
 $949,155.77
 $1,839,155.77
-$2,136,673.59
+$2,086,604.88
 2035
 DRAW
 ---
@@ -163,7 +161,7 @@ $200,000.00
 $40,000.00
 $411,405.77
 $1,301,405.77
-$2,171,035.43
+$2,133,494.79
 2040
 DRAW
 ---
@@ -177,7 +175,7 @@ $200,000.00
 $40,000.00
 $411,405.77
 $763,655.77
-$1,813,193.89
+$1,375,929.78
 ~$8,410.00 tax (7.8% eff.)
 2045
 DRAW
@@ -192,7 +190,7 @@ $0.00
 $40,000.00
 $185,905.77
 $225,905.77
-$1,490,864.46
+$680,601.98
 2048
 DRAW
 ---
@@ -206,7 +204,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$1,368,122.10
+$351,505.87
 1 warning
 2050
 DRAW
@@ -221,7 +219,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$1,212,582.78
+$155,761.49
 1 warning
 2055
 DRAW
@@ -236,7 +234,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$844,978.89
+$0.00
 1 warning
 2060
 DRAW
@@ -251,7 +249,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$480,774.51
+$0.00
 1 warning
 2065
 DRAW
@@ -266,7 +264,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$46,805.92
+$0.00
 1 warning
 2070
 DRAW
@@ -355,7 +353,7 @@ From 2026, high earners' 401(k) and 403(b) catch-up must go in as Roth. Ledgr ke
 Ledgr doesn't check the IRS limit on your money and your employer's together in one 401(k) or 403(b). Only a very large employer contribution reaches it.
 When an HSA job ends, its limit ends too, even if other coverage goes on. Each spouse's share of a family limit isn't worked out.
 Plans Ledgr can't see: money put in at an employer you haven't entered doesn't count against this year's limit, and a pension or such a plan doesn't shrink the IRA deduction.
-Ages: the Money Guy rule and the built-in mixes use the primary person's age, and count the household retired when the last earner retires.
+Ages: Money Guy's growth rate, growth rates typed by age and the built-in mixes use the primary person's age. The mixes count the household retired when the last earner retires.
 A second tax return: two people with pay who aren't married, or a third adult with pay, aren't covered.
 Brokerage cost basis by lot: a sale takes its share of the account's whole gain (average cost), and losses aren't realized.
 Fund fees: returns are before fees. A 0.05% yearly fee takes about 1.5% off the balance over 30 years, and 0.5% about 14%.

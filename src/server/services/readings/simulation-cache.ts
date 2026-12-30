@@ -15,7 +15,7 @@ type CoastFireRunInput = Omit<
 
 export type PortfolioRunInput = Omit<
   Parameters<typeof computeMonteCarloProjection>[1],
-  "forceRefresh" | "peekOnly" | "runId"
+  "peekOnly" | "runId"
 >;
 
 /** The Coast FIRE Simulation's last run for this input, or a null result when none is cached. */

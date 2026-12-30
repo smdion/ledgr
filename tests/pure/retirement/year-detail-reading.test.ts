@@ -78,13 +78,13 @@ describe("yearDetailReadingOf", () => {
       views: null,
     });
     const notSetUp = yearDetailReadingOf(
-      { result: null, notConfigured: "no_return_rate" },
+      { result: null, notConfigured: "no_growth_choice" },
       { result: null, computedAt: null },
       ASKED_YEAR,
     );
     expect(notSetUp).toMatchObject({
       leads: "none",
-      baseline: { absent: "notConfigured", why: "no_return_rate" },
+      baseline: { absent: "notConfigured", why: "no_growth_choice" },
     });
   });
 });

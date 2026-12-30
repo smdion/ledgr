@@ -29,6 +29,7 @@ import * as schema from "@/lib/db/schema-sqlite";
 import { yearIrsLimits } from "@/lib/pure/tax/stored-tax-year";
 import { HELD_LIMIT_KEYS } from "@/lib/config/tax-limit-keys";
 import { clearSimulationPresets } from "../helpers/db-harness";
+import { seedGrowthRates } from "../helpers/growth-seed";
 
 const createTestCaller = createTestCallerFor({});
 
@@ -136,6 +137,10 @@ describe("engine input snapshot guard", () => {
       socialSecurityPia: "2500",
       ssStartAge: 67,
     });
+    seedGrowthRates(db, [
+      { age: 30, rate: 0.07 },
+      { age: 65, rate: 0.05 },
+    ]);
 
     // Fetch + build the payload that feeds every compute endpoint
     const data = await fetchRetirementData(testCaller.rawDb, {
@@ -327,15 +332,9 @@ describe("engine input snapshot guard", () => {
     expect(bei.contributionSpecs!.length).toBeGreaterThan(0);
     expect(bei.contributionSpecs![0]!.category).toBe("401k");
 
-    // returnRates — no returnRateTable rows → the shipped rule's line from today's age to the
-    // plan's retirement age, one row a year, 5.5% at the end
-    const retirementAge =
-      bei.currentAge + bei.retirementYear - bei.asOfDate.getFullYear();
-    expect(bei.returnRates).toHaveLength(retirementAge - bei.currentAge + 1);
-    expect(bei.returnRates[0]?.label).toBe(`Age ${bei.currentAge}`);
-    expect(bei.returnRates.at(-1)).toEqual({
-      label: `Age ${retirementAge}`,
-      rate: 0.055,
-    });
+    // returnRates — what the profile's growth choice grows at, by age: 7%, then 5% from 65.
+    expect(bei.returnRates[0]!.rate).toBeCloseTo(0.07, 9);
+    expect(bei.returnRates.at(-1)!.label).toBe("Age 65");
+    expect(bei.returnRates.at(-1)!.rate).toBeCloseTo(0.05, 9);
   });
 });

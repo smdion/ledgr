@@ -9,9 +9,6 @@ import type { ProjectionState } from "@/components/retirement-projection/project
 vi.mock("@/components/retirement-projection/projection-hero-kpis", () => ({
   ProjectionHeroKpis: () => <div>cards</div>,
 }));
-vi.mock("@/components/retirement-projection/why-results-differ", () => ({
-  WhyResultsDiffer: () => null,
-}));
 
 const MARK = /^Social Security not entered/;
 

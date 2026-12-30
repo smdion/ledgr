@@ -12,6 +12,7 @@ import { snapshotColumns, UpgradePathError } from "../../db-migrate";
 import type { SquashedLine } from "@/lib/db/migrate/squashed-lines";
 import { sampleJournalPoints } from "../helpers/journal-sample";
 import { CASES, CLASSES, reading } from "./correlation-source-cases";
+import { CASES as COUNTS_AS_CASES, CATEGORIES } from "./counts-as-cases";
 import { addInventedTag, withoutColumn } from "./invented-tag";
 import {
   centsByYear,
@@ -40,6 +41,7 @@ import {
   AFTER as SCALING_AFTER,
   scalings,
 } from "./limited-account-scaling-cases";
+import { COUNTS_AS_TAG } from "@/lib/db/backup/restore-counts-as";
 
 type Row = Record<string, unknown>;
 type Entry = { idx: number; tag: string; when: number };
@@ -63,6 +65,8 @@ export type SquashDatabase = {
 
 /** On SQLite the migrations table is among the household's. */
 const MIGRATIONS = "__drizzle_migrations";
+
+const GROWTH_TAG = "0017_v0125_growth_choice";
 
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
 
@@ -371,6 +375,98 @@ export function squashCases(db: SquashDatabase): void {
       await db.migrate();
       expect(await stored()).toEqual(SCALING_AFTER);
     });
+
+    const placeOf = (tag: string) =>
+      shippedEntries.findIndex((e) => e.tag === tag);
+    /** A v0.11.3 install, then one at each tag from v0.12.3's last to the one before `tag`. */
+    const startsBefore = (tag: string) =>
+      [
+        ["a v0.11.3 install", () => install(lineHashes)],
+        ...shippedEntries
+          .slice(placeOf(FIGURES_TAG) - 1, placeOf(tag))
+          .map(
+            (at) =>
+              [
+                `an install at ${at.tag}`,
+                () => installThrough(placeOf(at.tag) + 1),
+              ] as const,
+          ),
+      ] as const;
+
+    it.each(startsBefore(GROWTH_TAG))(
+      "%s: its profiles have no growth choice yet, whatever their Simulation ran on; an answer stays",
+      async (_from, start) => {
+        await start();
+        await db.exec(
+          `INSERT INTO "retirement_profiles" ("id", "name", "glide_path") VALUES (1, 'Example 1', 'default'), (2, 'Example 2', 'conservative'), (3, 'Example 3', 'moneyGuy')`,
+        );
+        const stored = async () =>
+          (
+            await db.rows(
+              `SELECT "id", "growth_choice", "glide_path" FROM "retirement_profiles" ORDER BY "id"`,
+            )
+          ).map((r) => [r["growth_choice"], r["glide_path"]]);
+        await db.migrate();
+        expect(await stored()).toEqual([
+          [null, "default"],
+          [null, "conservative"],
+          [null, "moneyGuy"],
+        ]);
+        await db.exec(
+          `UPDATE "retirement_profiles" SET "growth_choice" = 'aggressive' WHERE "id" = 2`,
+        );
+        await db.migrate();
+        expect(await stored()).toEqual([
+          [null, "default"],
+          ["aggressive", "conservative"],
+          [null, "moneyGuy"],
+        ]);
+      },
+    );
+
+    /** One budget line per category, and Settings' stored mapping. */
+    async function addBudget(stored: string | null) {
+      await db.exec(
+        `INSERT INTO "budget_profiles" ("id", "name", "column_labels") VALUES (4, 'Example', '["Standard"]')`,
+      );
+      for (const [i, category] of CATEGORIES.entries())
+        await db.exec(
+          `INSERT INTO "budget_items" ("id", "profile_id", "category", "subcategory", "amounts") VALUES (${i + 1}, 4, '${category}', 'Line ${i + 1}', '[100]')`,
+        );
+      if (stored !== null)
+        await db.exec(
+          `INSERT INTO "app_settings" ("key", "value") VALUES ('living_cost_mapping', '${stored}')`,
+        );
+    }
+    const countsAs = async () =>
+      Object.fromEntries(
+        (
+          await db.rows(`SELECT "category", "counts_as" FROM "budget_items"`)
+        ).map((r) => [r["category"], r["counts_as"]]),
+      );
+
+    it.each(
+      startsBefore(COUNTS_AS_TAG).flatMap(([from, start]) =>
+        COUNTS_AS_CASES.map(
+          ([name, stored, after]) =>
+            [from, name, start, stored, after] as const,
+        ),
+      ),
+    )(
+      "%s: its budget lines say what they count as: %s",
+      async (_from, _name, start, stored, after) => {
+        await start();
+        await addBudget(stored);
+        await db.migrate();
+        expect(await countsAs()).toEqual(after);
+        // A line left unsorted after the upgrade stays unsorted.
+        await db.exec(`UPDATE "budget_items" SET "counts_as" = NULL`);
+        await db.migrate();
+        expect(new Set(Object.values(await countsAs()))).toEqual(
+          new Set([null]),
+        );
+      },
+    );
 
     it("a v0.11.3 install moves onto the journal, backed up, every row kept; a second start changes nothing", async () => {
       await install(lineHashes);

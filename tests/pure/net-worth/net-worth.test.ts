@@ -94,8 +94,7 @@ describe("calculateNetWorth", () => {
     mortgageBalance: 260000,
     otherLiabilities: 0,
     averageAge: 35, // average of all people
-    effectiveIncome: 230000, // combinedAgi (optionally averaged)
-    lifetimeEarnings: 1700000, // cumulative AGI
+    effectiveIncome: 230000, // the last three years' average
     annualExpenses: 84000, // ~$7,000/month
     fiRate: 0.04,
     asOfDate: AS_OF_DATE,
@@ -115,18 +114,13 @@ describe("calculateNetWorth", () => {
     expect(result.netWorthCostBasis).toBe(835000);
   });
 
-  it("computes wealth score as net worth / lifetime earnings", () => {
-    const result = calculateNetWorth(input);
-    // 960000 / 1700000 ≈ 0.565
-    expect(result.wealthScoreMarket).toBeCloseTo(0.565, 2);
-  });
-
-  it("computes AAW score using Money Guy formula (no x2)", () => {
+  it("computes the Wealth Score with Money Guy's formula (no x2)", () => {
     const result = calculateNetWorth(input);
     // Expected NW = (35 × 230000) / (10 + max(0, 40-35))
     // = 8050000 / 15 = 536666.67
-    // AAW = 960000 / 536666.67 ≈ 1.789
-    expect(result.aawScoreMarket).toBeCloseTo(1.789, 1);
+    // 960000 / 536666.67 ≈ 1.789, and 835000 at cost basis ≈ 1.556
+    expect(result.wealthScoreMarket).toBeCloseTo(1.789, 3);
+    expect(result.wealthScoreCostBasis).toBeCloseTo(1.556, 3);
   });
 
   it("computes FI progress from portfolio + cash only", () => {
@@ -138,34 +132,25 @@ describe("calculateNetWorth", () => {
   });
 
   describe("age 40+ adjustment", () => {
-    it("uses denominator of 10 for age 40+ in AAW", () => {
+    it("uses denominator of 10 for age 40+", () => {
       const older = { ...input, averageAge: 45 };
       const result = calculateNetWorth(older);
       // Expected NW = (45 × 230000) / 10 = 1,035,000
-      // AAW = 960000 / 1035000 ≈ 0.928
-      expect(result.aawScoreMarket).toBeCloseTo(0.928, 2);
+      // 960000 / 1035000 ≈ 0.928
+      expect(result.wealthScoreMarket).toBeCloseTo(0.928, 2);
     });
   });
 
   describe("edge cases", () => {
     it("gives a retiree with no pay no score, never 0", () => {
-      const retired = {
+      const result = calculateNetWorth({
         ...input,
         portfolioTotal: 1290000,
         averageAge: 67,
         effectiveIncome: 0,
-      };
-      const result = calculateNetWorth(retired);
-      expect(result.aawScoreMarket).toBeNull();
-      expect(result.aawScoreCostBasis).toBeNull();
-      // The years they worked still count toward lifetime earnings.
-      expect(result.wealthScoreMarket).toBeCloseTo(1600000 / 1700000, 6);
-      const noPayOnRecord = calculateNetWorth({
-        ...retired,
-        lifetimeEarnings: 0,
       });
-      expect(noPayOnRecord.wealthScoreMarket).toBeNull();
-      expect(noPayOnRecord.wealthScoreCostBasis).toBeNull();
+      expect(result.wealthScoreMarket).toBeNull();
+      expect(result.wealthScoreCostBasis).toBeNull();
     });
 
     it("handles zero expenses without error", () => {

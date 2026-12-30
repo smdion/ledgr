@@ -91,13 +91,13 @@ describe("planVerdictReadingOf", () => {
 
   it("names a Projection that isn't set up", () => {
     const reading = planVerdictReadingOf(
-      { result: null, notConfigured: "no_return_rate" },
+      { result: null, notConfigured: "no_growth_choice" },
       { result: null, computedAt: null },
     );
     expect(reading).toMatchObject({
       leads: "none",
       verdict: { kind: "notConfigured" },
-      baseline: { absent: "notConfigured", why: "no_return_rate" },
+      baseline: { absent: "notConfigured", why: "no_growth_choice" },
     });
   });
 });

@@ -24,15 +24,20 @@ export function strategyRows(inputs: SimulationInputs) {
           highlight
         />
       )}
-      {inputs.decumulationExpenseOverride != null && (
-        <AssumptionRow
-          label="Set amount"
-          value={`${formatCurrency(inputs.decumulationExpenseOverride)}/yr`}
-          tip={`Your Retirement budget, set as an amount. ${strategyBudgetUse(cfg.label, retirementBudgetUse(cfg.spendingRule))}.`}
-          highlight
-        />
-      )}
     </>
+  );
+}
+
+/** A year's Retirement budget, and what the strategy does with it. */
+export function RetirementBudgetRow({ inputs }: { inputs: SimulationInputs }) {
+  const cfg = runningStrategyConfig(inputs.withdrawalStrategy);
+  return (
+    <AssumptionRow
+      label="Retirement budget"
+      value={formatCurrency(inputs.retirementBudget)}
+      highlight={inputs.decumulationExpenseOverride != null}
+      tip={`What you plan to spend a year in retirement, in today's dollars. ${strategyBudgetUse(cfg.label, retirementBudgetUse(cfg.spendingRule))}.`}
+    />
   );
 }
 

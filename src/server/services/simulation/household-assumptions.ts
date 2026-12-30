@@ -1,19 +1,10 @@
 /**
  * The household-wide Simulation assumptions every glide path shares (Q-GROWTH-MODEL): the
- * asset-class changes a household saved, the saved inflation spread and the saved clamp. A
- * glide path is only a mix; none of these varies by preset.
+ * asset-class changes a household saved and the saved inflation spread. A glide path is only a
+ * mix; neither varies by preset.
  */
 import { inArray } from "drizzle-orm";
 import { z } from "zod/v4";
-import {
-  SK_SIMULATION_CENTRE_ON_RATE_TABLE,
-  SK_SIMULATION_CUSTOM_CLAMP_BOUNDS,
-} from "@/lib/constants/settings-keys";
-import { SIMULATION_CENTRE_LABELS } from "@/lib/config/display-labels/growth";
-import {
-  SIMULATION_RETURN_CLAMP_MAX,
-  SIMULATION_RETURN_CLAMP_MIN,
-} from "@/lib/constants";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import { readStoredSetting } from "@/lib/db/stored-setting";
@@ -30,11 +21,7 @@ const SK_SIMULATION_INFLATION_OVERRIDES = "mc_inflation_overrides";
 
 export type AssetClassOverride = z.infer<typeof assetClassOverrideSchema>;
 
-/** The stored shapes, as `updateClampBounds` and `updateAssetClassOverrides` write them. */
-const clampBounds = z.looseObject({
-  returnClampMin: z.number(),
-  returnClampMax: z.number(),
-});
+/** The stored shapes, as `updateInflationOverrides` and `updateAssetClassOverrides` write them. */
 const savedInflation = z.looseObject({ stdDev: z.number() });
 const assetClassOverrides: z.ZodType<AssetClassOverride[]> = z.array(
   z.looseObject({
@@ -48,8 +35,6 @@ const assetClassOverrides: z.ZodType<AssetClassOverride[]> = z.array(
 const KEYS = [
   SK_SIMULATION_ASSET_CLASS_OVERRIDES,
   SK_SIMULATION_INFLATION_OVERRIDES,
-  SK_SIMULATION_CUSTOM_CLAMP_BOUNDS,
-  SK_SIMULATION_CENTRE_ON_RATE_TABLE,
 ];
 
 export type HouseholdAssumptions = {
@@ -57,25 +42,7 @@ export type HouseholdAssumptions = {
   savedAssetOverrides: AssetClassOverride[];
   /** The saved inflation spread (null when none is saved). */
   savedInflationOverrides: SavedInflationOverrides;
-  /** The return clamp: the saved bounds, else −50% / +100%. */
-  clamp: { returnClampMin: number; returnClampMax: number };
-  /** The Simulation's trials centre on the growth rate table; unset or unreadable: off. */
-  centreOnRateTable: boolean;
-  /** A saved assumption this version couldn't read, named; it reads as its default. */
-  unreadable: string[];
 };
-
-/** The centring switch as stored: a boolean, else off with a note naming it. */
-function readCentreSwitch(row: { value: unknown } | undefined) {
-  if (row === undefined) return { centreOnRateTable: false, unreadable: [] };
-  const read = z.boolean().safeParse(row.value);
-  return read.success
-    ? { centreOnRateTable: read.data, unreadable: [] }
-    : {
-        centreOnRateTable: false,
-        unreadable: [SIMULATION_CENTRE_LABELS.unreadable],
-      };
-}
 
 /** The household's saved assumptions, from app_settings rows a request has already read. */
 export function householdAssumptionsFrom(
@@ -83,9 +50,6 @@ export function householdAssumptionsFrom(
 ): HouseholdAssumptions {
   const row = (key: string) => rows.find((r) => r.key === key);
   const assets = row(SK_SIMULATION_ASSET_CLASS_OVERRIDES);
-  const bounds = row(SK_SIMULATION_CUSTOM_CLAMP_BOUNDS);
-  const saved =
-    bounds && readStoredSetting(bounds.key, bounds.value, clampBounds);
   const inflation = savedInflation.safeParse(
     row(SK_SIMULATION_INFLATION_OVERRIDES)?.value,
   );
@@ -97,11 +61,6 @@ export function householdAssumptionsFrom(
     savedInflationOverrides: inflation.success
       ? { stdDev: inflation.data.stdDev }
       : null,
-    clamp: {
-      returnClampMin: saved?.returnClampMin ?? SIMULATION_RETURN_CLAMP_MIN,
-      returnClampMax: saved?.returnClampMax ?? SIMULATION_RETURN_CLAMP_MAX,
-    },
-    ...readCentreSwitch(row(SK_SIMULATION_CENTRE_ON_RATE_TABLE)),
   };
 }
 

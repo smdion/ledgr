@@ -79,8 +79,9 @@ export function netWorthFigures(read: Read) {
     "FI progress": result?.fiProgress,
     "Wealth score": result?.wealthScoreMarket,
     "Wealth score at cost basis": result?.wealthScoreCostBasis,
-    "Accumulator score": result?.aawScoreMarket,
-    "Accumulator score at cost basis": result?.aawScoreCostBasis,
+    "Net worth vs. income earned": result?.vsIncomeEarned.market,
+    "Net worth vs. income earned at cost basis":
+      result?.vsIncomeEarned.costBasis,
     ...table(comparison?.categories, (c) => c.label, {
       "Compared with January 1: then": (c) => c.from,
       "Compared with January 1: now": (c) => c.to,
@@ -98,7 +99,7 @@ export function netWorthFigures(read: Read) {
       "Milestones: average age": (y) => y.age,
       "Milestones: money you can reach": (y) => y.liquid,
       "Milestones: retirement money": (y) => y.retirement,
-      "Milestones: accumulator score": (y) => y.wealthScore,
+      "Milestones: wealth score": (y) => y.wealthScore,
       "Milestones: FI progress": (y) => y.fiProgress,
     }),
     "Milestones: FI target": milestones?.fiTarget,
@@ -280,7 +281,6 @@ export function historicalFigures(read: Read) {
           ([name]) => name,
           ([, pay]) => pay.total,
         ),
-      "Lifetime earnings": (y) => y.lifetimeEarnings,
       "Yearly spending": (y) => y.annualExpenses,
       "Net worth": (y) => y.netWorth,
       "Investment total": (y) => y.portfolioTotal,

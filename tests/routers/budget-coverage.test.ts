@@ -2120,6 +2120,10 @@ describe("budget router — duplicateProfile", () => {
         })
         .where(eq(sqliteSchema.budgetItems.id, seed.itemIds[1]!))
         .run();
+      db.update(sqliteSchema.budgetItems)
+        .set({ countsAs: "housing" })
+        .where(eq(sqliteSchema.budgetItems.subcategory, "Rent"))
+        .run();
 
       const copy = await caller.budget.duplicateProfile({
         sourceProfileId: seed.profileId,
@@ -2149,6 +2153,7 @@ describe("budget router — duplicateProfile", () => {
       const rent = copiedItems.find((i) => i.subcategory === "Rent");
       expect(rent).toBeTruthy();
       expect(rent!.isEssential).toBe(true);
+      expect(rent!.countsAs).toBe("housing");
 
       const copiedAllocations = await db
         .select()

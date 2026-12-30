@@ -18,7 +18,7 @@ beforeEach(() => resetTrpcMock());
 
 const MIX = [
   "growthModel.get.invalidate",
-  "growthRates.get.invalidate",
+  "growthModel.listUnanswered.invalidate",
   "investments.computeYearReturnRanges.invalidate",
   "investments.getHoldingsOverview.invalidate",
   "systemGlidePaths.list.invalidate",

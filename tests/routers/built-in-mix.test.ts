@@ -15,10 +15,10 @@ import type { SystemGlidePathKey } from "@/lib/constants/glide-path";
 
 type Db = BetterSQLite3Database<typeof schema>;
 
-/** A profile on `glidePath`, each person with their own retirement age. */
+/** A profile on `growthChoice`, each person with their own retirement age. */
 async function seedPlan(
   db: Db,
-  glidePath: SystemGlidePathKey,
+  growthChoice: SystemGlidePathKey,
   people: { born: number; retiresAt: number }[],
 ) {
   const ids: number[] = [];
@@ -26,7 +26,7 @@ async function seedPlan(
     ids.push(await seedPerson(db, `Person ${i + 1}`, `${p.born}-06-01`));
   const profileId = db
     .insert(schema.retirementProfiles)
-    .values({ name: `Plan ${glidePath}`, glidePath })
+    .values({ name: `Plan ${growthChoice}`, growthChoice })
     .returning()
     .get().id;
   db.insert(schema.retirementSettings)
@@ -145,13 +145,13 @@ describe("a built-in glide path follows the plan's retirement age", () => {
       expect(beside.retirementAge).toBe(60);
       expect(beside.vanguardStocks![60]).toBeCloseTo(0.5, 9);
       expect(beside.vanguardStocks![35]).toBeCloseTo(0.9, 9);
-      for (const glidePath of ["default", "moneyGuy"] as const) {
-        await caller.growthModel.setGlidePath({
+      for (const growthChoice of ["default", "moneyGuy"] as const) {
+        await caller.growthModel.setGrowthChoice({
           retirementProfileId: id,
-          glidePath,
+          growthChoice,
         });
         const onThatLine = await caller.investments.getHoldingsOverview();
-        expect(onThatLine.vanguardStocks, glidePath).toBeNull();
+        expect(onThatLine.vanguardStocks, growthChoice).toBeNull();
         expect(onThatLine.retirementAge).toBe(60);
       }
     });

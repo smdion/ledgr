@@ -526,7 +526,7 @@ export const SKIPPED: Record<string, string> = {
     "needs the chat set up, which no household here has; server/services/household-query.test.ts covers it",
   "growthModel.get": "routers/growth-model-edit.test.ts covers it",
   "systemGlidePaths.list": "routers/system-growth-edit.test.ts covers it",
-  "growthRates.get": "routers/system-growth-edit.test.ts covers it",
+  "growthModel.listUnanswered": "routers/growth-model-edit.test.ts covers it",
 };
 
 /** Queries deleted in v0.10.0 commits 28–31 (the 30/90-day balance

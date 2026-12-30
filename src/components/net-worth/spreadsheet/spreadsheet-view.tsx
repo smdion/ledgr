@@ -4,11 +4,10 @@
  *  Two-column layout: tables on left, charts on right.
  *  Reuses existing chart components — no reimplementation. */
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import { SpreadsheetControls } from "./spreadsheet-controls";
 import { useScenario } from "@/lib/context/scenario-context";
-import { isAdmin, useUser } from "@/lib/context/user-context";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
 import { SpreadsheetYearOverYearTable } from "./spreadsheet-year-over-year-table";
 import { SpreadsheetHealthStats } from "./spreadsheet-health-stats";
@@ -62,7 +61,6 @@ export function SpreadsheetView({
   chartXAxis,
   onChartXAxisChange,
 }: SpreadsheetViewProps) {
-  const utils = trpc.useUtils();
   const targeting = useYearEndTargetingInput();
   // Re-read each time it opens: this year's contribution rates count the contributions and pay set
   // up on other pages, which don't refresh this one.
@@ -70,29 +68,6 @@ export function SpreadsheetView({
     targeting,
     { staleTime: 0 },
   );
-  const { data: appSettings } = trpc.settings.appSettings.list.useQuery();
-
-  const upsertSetting = trpc.settings.appSettings.upsert.useMutation({
-    onSuccess: () => {
-      utils.settings.appSettings.invalidate();
-      utils.netWorth.invalidate();
-    },
-  });
-
-  const canEdit = isAdmin(useUser()); // the averaging save is admin-only
-  const useSalaryAverage = useMemo(() => {
-    const setting = appSettings?.find(
-      (s: { key: string }) => s.key === "use_salary_average_3_year",
-    );
-    return setting?.value === 1;
-  }, [appSettings]);
-
-  const handleToggleSalaryAverage = useCallback(() => {
-    upsertSetting.mutate({
-      key: "use_salary_average_3_year",
-      value: useSalaryAverage ? 0 : 1,
-    });
-  }, [upsertSetting, useSalaryAverage]);
 
   // Available years from detailed history
   const availableYears = useMemo(
@@ -148,8 +123,6 @@ export function SpreadsheetView({
         onYearBChange={setYearB}
         useMarketValue={useMarketValue}
         onToggleMarketValue={onToggleMarketValue}
-        useSalaryAverage={useSalaryAverage}
-        onToggleSalaryAverage={canEdit ? handleToggleSalaryAverage : undefined}
         showOutdated={showOutdated}
         onToggleShowOutdated={() => setShowOutdated((v) => !v)}
       />

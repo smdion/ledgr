@@ -72,7 +72,7 @@ export function WithdrawalComparisonCard({
   );
 
   if (strategies.length === 0) return null;
-  const comparisonRun = comparisonRunWords(comparison.run.taxMode);
+  const comparisonRun = comparisonRunWords(comparison.run);
 
   const deflate = viewDeflator(dollarMode, { ...comparison, annualInflation });
   const chartData = strategyChartRows(strategies, chartMetric, deflate);

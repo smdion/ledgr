@@ -118,7 +118,7 @@ describe("asset_mix meets the reading contract", () => {
       {
         key: "targetMix",
         status: "notSetUp",
-        enterOn: { page: "Profiles", card: "Mix" },
+        enterOn: { page: "Profiles", card: "Growth choice" },
       },
     ]);
     expect(envelope.figures.some((f) => f.key === "assetMix.rowDrift")).toBe(
@@ -130,11 +130,11 @@ describe("asset_mix meets the reading contract", () => {
     const { caller, db } = await investorPages();
     const profile = db.select().from(schema.retirementProfiles).get()!;
     db.update(schema.retirementProfiles)
-      .set({ glidePath: "a-newer-path" as "default" })
+      .set({ growthChoice: "a-newer-path" as "default" })
       .run();
     const reading = await caller.projection.readings.getAssetMix();
     expect(reading.target.glidePath).toMatchObject({
-      key: "default",
+      key: null,
       profile: { id: profile.id, name: profile.name },
       pickNote: expect.stringContaining(
         '"a-newer-path" is not one this version knows',

@@ -10,7 +10,7 @@ export function useRefreshMix() {
   return () =>
     Promise.all([
       utils.growthModel.get.invalidate(),
-      utils.growthRates.get.invalidate(),
+      utils.growthModel.listUnanswered.invalidate(),
       utils.systemGlidePaths.list.invalidate(),
       utils.investments.getHoldingsOverview.invalidate(),
       utils.investments.computeYearReturnRanges.invalidate(),

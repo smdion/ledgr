@@ -19,7 +19,10 @@ import { resolveProfileSelection } from "@/server/services/profile-selection";
 import { calculateMortgage } from "@/lib/pure/debts/mortgage";
 import { resolveSyncTarget } from "@/lib/pure/budget/sync-target";
 import { profilesWithResolvedActive } from "@/lib/pure/budget/listed-profiles";
-import { listBudgetProfiles } from "@/server/data/budget-rows";
+import {
+  listBudgetProfiles,
+  listProfileBudgetItems,
+} from "@/server/data/budget-rows";
 import { listAppSettings } from "@/server/data/settings";
 import { getLastSnapshotRow } from "@/server/data/snapshot-rows";
 import { loadPortfolioParts } from "@/server/services/sync/portfolio-parts";
@@ -127,16 +130,10 @@ export async function computeSyncPreview(
   let budgetItemRows: Parameters<typeof matchBudgetItems>[0] = [];
   const columns = activeProfile ? activeProfile.columnLabels.length : 0;
   if (activeProfile) {
-    const rawBudgetItemRows = await ctx.db
-      .select({
-        id: schema.budgetItems.id,
-        category: schema.budgetItems.category,
-        subcategory: schema.budgetItems.subcategory,
-        amounts: schema.budgetItems.amounts,
-        contributionAccountId: schema.budgetItems.contributionAccountId,
-      })
-      .from(schema.budgetItems)
-      .where(eq(schema.budgetItems.profileId, activeProfile.id));
+    const rawBudgetItemRows = await listProfileBudgetItems(
+      ctx.db,
+      activeProfile.id,
+    );
     const previewItemLinks = await loadBudgetItemLinks(
       ctx.db,
       rawBudgetItemRows.map((i) => i.id),

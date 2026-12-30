@@ -185,6 +185,7 @@ erDiagram
     integer contribution_account_id FK
     integer mortgage_loan_id FK
     boolean is_essential
+    text counts_as
     integer sort_order
   }
   budget_profiles {
@@ -617,6 +618,7 @@ erDiagram
     integer retirement_budget_profile_id FK
     integer retirement_budget_column
     numeric_14_2 retirement_budget_amount
+    varchar_20 growth_choice
     varchar_20 glide_path
     varchar_10 return_source
     varchar_10 growth
@@ -1237,6 +1239,7 @@ erDiagram
 | contribution_account_id | integer                  |          |          | FK → contribution_accounts.id (on delete set null) |
 | mortgage_loan_id        | integer                  |          |          | FK → mortgage_loans.id (on delete set null)        |
 | is_essential            | boolean                  | yes      | `true`   |                                                    |
+| counts_as               | text                     |          |          |                                                    |
 | sort_order              | integer                  | yes      | `0`      |                                                    |
 
 - Unique: (profile_id, category, subcategory)
@@ -1858,6 +1861,7 @@ erDiagram
 | retirement_budget_profile_id | integer                  |          |                   | FK → budget_profiles.id (on delete set null) |
 | retirement_budget_column     | integer                  |          |                   |                                              |
 | retirement_budget_amount     | numeric(14, 2)           |          |                   |                                              |
+| growth_choice                | varchar(20)              |          |                   |                                              |
 | glide_path                   | varchar(20)              | yes      | `'default'`       |                                              |
 | return_source                | varchar(10)              | yes      | `'history'`       |                                              |
 | growth                       | varchar(10)              | yes      | `'table'`         |                                              |

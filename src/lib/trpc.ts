@@ -14,7 +14,7 @@ import type { AppRouter } from "@/server/routers";
 export const trpc = createTRPCReact<AppRouter>();
 
 /** The queries that run a Simulation: a retry would be a whole new run, so a failed one isn't
- *  sent again. Its error shows, with the Run button. */
+ *  sent again. Its error shows, with a way to try again. */
 const SIMULATION_QUERIES = [
   "projection.computeSimulation",
   "projection.computeCoastFireSimulation",

@@ -1,6 +1,6 @@
 /**
- * The household-wide parts of the growth model as Settings reads and edits them: the three
- * system glide paths and the fixed-rate table.
+ * The household-wide part of the growth model as Settings reads and edits it: the three system
+ * glide paths.
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
@@ -12,21 +12,16 @@ import {
 } from "./setup";
 import { clearSimulationPresets } from "../helpers/db-harness";
 import * as sqlite from "@/lib/db/schema-sqlite";
-import { ruleLine } from "@/lib/pure/simulation/growth-rule";
 import {
   growthModelRouter,
-  growthRatesRouter,
   systemGlidePathsRouter,
 } from "@/server/routers/growth-model";
 
 const createTestCaller = createTestCallerFor({
   growthModel: growthModelRouter,
   systemGlidePaths: systemGlidePathsRouter,
-  growthRates: growthRatesRouter,
 });
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
-
-const RULE = { startAge: 20, startRate: 0.1, endRate: 0.055 };
 
 const mix = (age: number, stocks: number, s: number, b: number) => ({
   age,
@@ -36,7 +31,7 @@ const mix = (age: number, stocks: number, s: number, b: number) => ({
   ],
 });
 
-describe("system glide paths and growth rates, on two classes of the household's own", () => {
+describe("system glide paths, on two classes of the household's own", () => {
   let ctx: Ctx;
   let stocks: number;
   let bonds: number;
@@ -69,17 +64,23 @@ describe("system glide paths and growth rates, on two classes of the household's
     }
     onConservative = db
       .insert(sqlite.retirementProfiles)
-      .values({ name: "System A", glidePath: "conservative", growth: "mix" })
+      .values({ name: "System A", growthChoice: "conservative" })
       .returning()
       .get().id;
-    db.insert(sqlite.retirementProfiles).values({ name: "System B" }).run();
+    db.insert(sqlite.retirementProfiles)
+      .values([
+        { name: "System B", growthChoice: "default" },
+        // Its growth choice isn't made, so it runs on none of them.
+        { name: "System unanswered", glidePath: "aggressive" },
+      ])
+      .run();
   });
   afterAll(() => ctx.cleanup());
 
   it("counts a Money Guy profile under Balanced, whose mix it runs on", async () => {
     const id = ctx.db
       .insert(sqlite.retirementProfiles)
-      .values({ name: "System C", glidePath: "moneyGuy" })
+      .values({ name: "System C", growthChoice: "moneyGuy" })
       .returning()
       .get().id;
     const usedBy = async () =>
@@ -138,61 +139,6 @@ describe("system glide paths and growth rates, on two classes of the household's
     });
   });
 
-  it("the fixed rates start on the rule, a typed table collapses repeats, refuses a stale tab and Reset returns to the rule", async () => {
-    const before = await ctx.caller.growthRates.get();
-    expect(before.source).toBe("rule");
-    expect(before.rule).toEqual({
-      name: "Money Guy Wealth Multiplier",
-      url: "https://moneyguy.com/tool/wealth-multiplier/",
-      startAge: 20,
-      startRate: "0.100000",
-      endRate: "0.055000",
-    });
-    expect(before.line).toEqual(
-      before.retirementAge === null
-        ? []
-        : ruleLine(RULE, before.retirementAge).map((b) => ({
-            age: b.age,
-            rate: b.rate.toFixed(6),
-          })),
-    );
-    // Every profile's Fixed-return plan grows at it, whatever its stored growth column says.
-    expect(before.usedBy).toBe(2);
-    const saved = await ctx.caller.growthRates.save({
-      rows: [
-        { age: 40, rate: "0.070000" },
-        { age: 0, rate: "0.07" },
-        { age: 60, rate: "0.05" },
-      ],
-      expectedRevision: before.revision,
-    });
-    expect(saved.line).toEqual([
-      { age: 0, rate: "0.070000" },
-      { age: 60, rate: "0.050000" },
-    ]);
-    expect(saved.source).toBe("table");
-    await expect(
-      ctx.caller.growthRates.save({
-        rows: [{ age: 0, rate: "0.06" }],
-        expectedRevision: before.revision,
-      }),
-    ).rejects.toMatchObject({ code: "CONFLICT" });
-    const reset = await ctx.caller.growthRates.reset({
-      expectedRevision: saved.revision,
-    });
-    expect(reset.source).toBe("rule");
-    expect(reset.line).toEqual(before.line);
-    expect(ctx.db.select().from(sqlite.returnRateTable).all()).toHaveLength(0);
-  });
-
-  it("the switch that centres the Simulation on the table: off by default, saved on and off", async () => {
-    expect((await ctx.caller.growthRates.get()).centreSimulation).toBe(false);
-    const on = await ctx.caller.growthRates.setSimulationCentre({ on: true });
-    expect(on.centreSimulation).toBe(true);
-    const off = await ctx.caller.growthRates.setSimulationCentre({ on: false });
-    expect(off.centreSimulation).toBe(false);
-  });
-
   it("household-wide writes need admin", async () => {
     const planner = await createTestCaller(
       createViewerSessionWithPermissions(["scenario"]),
@@ -200,12 +146,6 @@ describe("system glide paths and growth rates, on two classes of the household's
     try {
       await expect(
         planner.caller.systemGlidePaths.reset({ key: "default" }),
-      ).rejects.toMatchObject({ code: "FORBIDDEN" });
-      await expect(planner.caller.growthRates.reset({})).rejects.toMatchObject({
-        code: "FORBIDDEN",
-      });
-      await expect(
-        planner.caller.growthRates.setSimulationCentre({ on: true }),
       ).rejects.toMatchObject({ code: "FORBIDDEN" });
     } finally {
       planner.cleanup();

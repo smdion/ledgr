@@ -10,7 +10,7 @@
  *
  * cFIREsim export: tests/benchmarks/cfiresim-export.csv
  *
- * The cases, their trials and the bounds each accepts live in
+ * The cases, their trials, results and the bounds each accepts live in
  * src/lib/config/validation-benchmarks.ts, which Methodology → Validation shows.
  */
 import { describe, it } from "vitest";
@@ -22,7 +22,7 @@ import {
 import {
   benchmarkMCInput,
   benchmarkRunName,
-  expectWithin,
+  expectSuccessRate,
 } from "./benchmark-helpers";
 
 // ---------------------------------------------------------------------------
@@ -38,7 +38,7 @@ const named = (cases: readonly SuccessRateCase[]) =>
   cases.map((c) => [benchmarkRunName(c), c] as const);
 
 function check(_name: string, c: SuccessRateCase) {
-  expectWithin(calculateMonteCarlo(benchmarkMCInput(c)).successRate, c.accepts);
+  expectSuccessRate(calculateMonteCarlo(benchmarkMCInput(c)).successRate, c);
 }
 
 describe("cFIREsim apples-to-apples comparison", { timeout: 300_000 }, () => {

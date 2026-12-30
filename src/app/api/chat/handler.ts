@@ -7,6 +7,7 @@ import {
   type ChatStreamEvent,
 } from "@/lib/config/chat-stream";
 import { MAX_JSON_BODY_BYTES, withBodyLimit } from "@/lib/http/body-limit";
+import { STREAM_PING_MS, UNBUFFERED_HEADERS } from "@/lib/http/keep-alive";
 import { log } from "@/lib/logger";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { answerQuestion } from "@/server/chat/answer";
@@ -29,8 +30,6 @@ export type ChatRouteDeps<Block extends ReplyBlock = ReplyBlock> = {
   loadSetup: (db: Context["db"]) => Promise<ChatSetup<Block> | null>;
 };
 
-/** How often a quiet stream says it is alive: under a proxy's idle limit. */
-export const PING_MS = 15_000;
 const MAX_MESSAGES = 40;
 const MAX_MESSAGE_CHARS = 8000;
 
@@ -69,7 +68,7 @@ function eventStream(
         if (!left.signal.aborted)
           controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
       };
-      ping = setInterval(() => send({ type: "ping" }), PING_MS);
+      ping = setInterval(() => send({ type: "ping" }), STREAM_PING_MS);
       void run(send, left.signal).finally(() => {
         clearInterval(ping);
         if (!left.signal.aborted) controller.close();
@@ -85,7 +84,7 @@ function eventStream(
       "Content-Type": CHAT_STREAM_TYPE,
       // Neither a compressor nor a proxy may hold the events back.
       "Cache-Control": "no-cache, no-transform",
-      "X-Accel-Buffering": "no",
+      ...UNBUFFERED_HEADERS,
     },
   });
 }

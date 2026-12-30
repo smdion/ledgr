@@ -58,6 +58,7 @@ const UNION_TYPED: Record<UnionTypedColumn, "checked" | "not versioned"> = {
   "holdingPeriods.basis": "checked",
   "investmentTransactions.kindOverride": "checked",
   "budgetItems.apiSyncDirection": "checked",
+  "budgetItems.countsAs": "checked",
   "budgetItemCategoryLinks.service": "checked",
   "budgetItemCategoryLinks.syncDirection": "checked",
   "contributionAccounts.taxTreatment": "checked",
@@ -76,6 +77,7 @@ const UNION_TYPED: Record<UnionTypedColumn, "checked" | "not versioned"> = {
   "performanceAccounts.retirementBehavior": "checked",
   "performanceAccounts.contributionScaling": "checked",
   "portfolioAccounts.taxType": "checked",
+  "retirementProfiles.growthChoice": "checked",
   "retirementProfiles.glidePath": "checked",
   "retirementProfiles.growth": "checked",
   "retirementProfiles.returnSource": "checked",
@@ -331,6 +333,7 @@ describe("the follow-up defaults and refusals", () => {
     ["contribution_accounts", "ownership", "community"],
     ["performance_accounts", "retirement_behavior", "never"],
     ["performance_accounts", "contribution_scaling", "doubles"],
+    ["retirement_profiles", "growth_choice", "guesswork"],
   ])("%s.%s still refuses %s", (table, column, value) => {
     expect(() =>
       checkImportedValues({ [table]: [{ id: 1, [column]: value }] }),

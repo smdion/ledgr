@@ -48,6 +48,7 @@ export const debtPayoffProfile: DemoProfile = {
     {
       profileName: "Debt Focus",
       category: "Housing",
+      countsAs: "housing",
       subcategory: "Rent",
       isEssential: true,
       amounts: [1100, 1100, 1100],
@@ -55,6 +56,7 @@ export const debtPayoffProfile: DemoProfile = {
     {
       profileName: "Debt Focus",
       category: "Housing",
+      countsAs: "utilities",
       subcategory: "Utilities",
       isEssential: true,
       amounts: [100, 130, 150],
@@ -62,6 +64,7 @@ export const debtPayoffProfile: DemoProfile = {
     {
       profileName: "Debt Focus",
       category: "Housing",
+      countsAs: "insurance",
       subcategory: "Insurance",
       isEssential: true,
       amounts: [25, 25, 25],
@@ -69,6 +72,7 @@ export const debtPayoffProfile: DemoProfile = {
     {
       profileName: "Debt Focus",
       category: "Food",
+      countsAs: "food",
       subcategory: "Groceries",
       isEssential: true,
       amounts: [250, 350, 450],
@@ -76,6 +80,7 @@ export const debtPayoffProfile: DemoProfile = {
     {
       profileName: "Debt Focus",
       category: "Food",
+      countsAs: "food",
       subcategory: "Dining Out",
       isEssential: false,
       amounts: [0, 50, 150],
@@ -83,6 +88,7 @@ export const debtPayoffProfile: DemoProfile = {
     {
       profileName: "Debt Focus",
       category: "Transportation",
+      countsAs: "debts",
       subcategory: "Car Payment",
       isEssential: true,
       amounts: [280, 280, 280],
@@ -90,6 +96,7 @@ export const debtPayoffProfile: DemoProfile = {
     {
       profileName: "Debt Focus",
       category: "Transportation",
+      countsAs: "transportation",
       subcategory: "Gas & Insurance",
       isEssential: true,
       amounts: [130, 160, 180],
@@ -97,6 +104,7 @@ export const debtPayoffProfile: DemoProfile = {
     {
       profileName: "Debt Focus",
       category: "Debt",
+      countsAs: "debts",
       subcategory: "Student Loans",
       isEssential: true,
       amounts: [450, 450, 0],
@@ -104,6 +112,7 @@ export const debtPayoffProfile: DemoProfile = {
     {
       profileName: "Debt Focus",
       category: "Debt",
+      countsAs: "debts",
       subcategory: "Credit Card",
       isEssential: true,
       amounts: [200, 200, 0],
@@ -111,6 +120,7 @@ export const debtPayoffProfile: DemoProfile = {
     {
       profileName: "Debt Focus",
       category: "Health",
+      countsAs: "insurance",
       subcategory: "Insurance Premium",
       isEssential: true,
       amounts: [80, 80, 80],
@@ -118,6 +128,7 @@ export const debtPayoffProfile: DemoProfile = {
     {
       profileName: "Debt Focus",
       category: "Personal",
+      countsAs: "personal",
       subcategory: "Subscriptions",
       isEssential: false,
       amounts: [15, 30, 50],
@@ -125,6 +136,7 @@ export const debtPayoffProfile: DemoProfile = {
     {
       profileName: "Debt Focus",
       category: "Personal",
+      countsAs: "recreation",
       subcategory: "Entertainment",
       isEssential: false,
       amounts: [20, 60, 150],
@@ -287,13 +299,6 @@ export const debtPayoffProfile: DemoProfile = {
     socialSecurityPia: "1800",
     ssStartAge: 67,
   },
-
-  returnRates: [
-    { age: 25, rateOfReturn: "0.08" },
-    { age: 50, rateOfReturn: "0.07" },
-    { age: 65, rateOfReturn: "0.06" },
-    { age: 80, rateOfReturn: "0.05" },
-  ],
 
   debts: [
     {

@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import {
   accumulationAverageRate,
   averageRateOverAges,
-  redundantReturnRateIds,
   returnRateAtAge,
 } from "@/lib/pure/simulation/return-rate-breakpoints";
 
@@ -51,26 +50,6 @@ describe("accumulationAverageRate", () => {
 
   it("is null when no age to retirement has a rate", () => {
     expect(accumulationAverageRate(rates, 20, 25)).toBeNull();
-  });
-});
-
-describe("redundantReturnRateIds", () => {
-  it("returns rows that repeat the previous breakpoint's rate", () => {
-    const rows = [
-      { id: 3, age: 66, rateOfReturn: "0.055000" },
-      { id: 1, age: 64, rateOfReturn: "0.056" },
-      { id: 2, age: 65, rateOfReturn: "0.055" },
-      { id: 4, age: 67, rateOfReturn: 0.055 },
-      { id: 5, age: 68, rateOfReturn: "0.06" },
-    ];
-    expect(redundantReturnRateIds(rows)).toEqual([3, 4]);
-  });
-
-  it("keeps the first row and an empty table alone", () => {
-    expect(redundantReturnRateIds([])).toEqual([]);
-    expect(
-      redundantReturnRateIds([{ id: 1, age: 20, rateOfReturn: "0.1" }]),
-    ).toEqual([]);
   });
 });
 

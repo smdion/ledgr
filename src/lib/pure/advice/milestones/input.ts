@@ -85,7 +85,7 @@ export function milestoneYearFromHistory(row: {
   /** All the money that went in, the employer's included. */
   perfContributions: number | null;
   perfGainLoss: number | null;
-  aawScoreMarket: number | null;
+  wealthScoreMarket: number | null;
   fiProgress: number | null;
   mortgageBalance: number;
   otherLiabilities: number;
@@ -115,7 +115,7 @@ export function milestoneYearFromHistory(row: {
     grossIncome: row.grossIncome,
     contributions: !row.isCurrent ? row.perfContributions : null,
     gain: !row.isCurrent ? row.perfGainLoss : null,
-    wealthScore: row.aawScoreMarket,
+    wealthScore: row.wealthScoreMarket,
     fiProgress: row.fiProgress,
     mortgageBalance: row.mortgageBalance,
     otherLiabilities: row.otherLiabilities,

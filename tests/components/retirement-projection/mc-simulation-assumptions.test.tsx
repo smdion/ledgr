@@ -12,7 +12,6 @@ import {
 } from "@testing-library/react";
 import { SimulationAssumptions } from "@/components/retirement-projection/simulation/mc-simulation-assumptions";
 import { InflationRiskRow } from "@/components/retirement-projection/simulation/mc-scenario-inputs";
-import { ReturnClampSection } from "@/components/retirement-projection/simulation/mc-bounds";
 import { useSimulationAssumptionDrafts } from "@/components/retirement-projection/simulation/use-simulation-assumption-drafts";
 import { CLASS_FORECAST_SOURCE } from "@/lib/config/class-forecasts";
 import { ANCHOR_RATE_TIP } from "@/lib/config/display-labels/withdrawal";
@@ -43,7 +42,7 @@ function baseInputs(
   overrides: Partial<SimulationInputs> = {},
 ): SimulationInputs {
   return {
-    seed: null,
+    seed: 42,
     computedAt: null,
     withdrawalStrategy: "fixed",
     guardrails: null,
@@ -53,6 +52,7 @@ function baseInputs(
     startingBalance: 500000,
     annualContributions: 20000,
     annualExpenses: 60000,
+    retirementBudget: 48000,
     inflationRate: 0.025,
     salary: 150000,
     assetClasses: [
@@ -70,7 +70,6 @@ function baseInputs(
     glidePathAges: [45],
     glidePath: [{ age: 45, allocations: { 1: 1 } }],
     preset: "default",
-    centred: false,
     presetLabel: "Default",
     presetDescription: "Baseline assumptions",
     returns: { source: "history" as const, unusedBecause: null },
@@ -83,14 +82,32 @@ function baseInputs(
     taxMode: "simple",
     hasAssetClassOverrides: false,
     classFigures: { published: CLASS_FORECAST_SOURCE, own: [] },
-    whyResultsDiffer: null,
     correlations: [],
     correlationSources: { history: "1961 to 2026", estimate: false, own: [] },
-    returnClampMin: -1,
-    returnClampMax: 1,
     ...overrides,
   };
 }
+
+describe("SimulationAssumptions — the budgets", () => {
+  it("shows the Retirement budget beside the working years' one, set as an amount or not", () => {
+    for (const decumulationExpenseOverride of [undefined, 48000]) {
+      const { unmount } = render(
+        <SimulationAssumptions
+          firstBand={FIRST_BAND}
+          inputs={baseInputs({ decumulationExpenseOverride })}
+          numTrials={200}
+          people={PEOPLE}
+        />,
+      );
+      const working = screen.getByText("Budget (working years)").parentElement!;
+      expect(working).toHaveTextContent("Budget (working years)$60,000");
+      expect(working.nextElementSibling).toHaveTextContent(
+        "Retirement budget$48,000",
+      );
+      unmount();
+    }
+  });
+});
 
 describe("SimulationAssumptions — the strategy's rows", () => {
   it.each(["guyton_klinger", "constant_percentage", "rmd_spending", "fixed"])(
@@ -250,24 +267,6 @@ describe("Simulation settings save a typed percent from its digits", () => {
     );
     fireEvent.click(screen.getByText("OK"));
     expect(onInflationRiskChange).toHaveBeenCalledWith(0.011);
-  });
-
-  it("the return clamp bounds: -39.3% and 60.7% save -0.393 and 0.607", () => {
-    const onClampBoundsChange = vi.fn();
-    render(
-      <ReturnClampSection
-        draftClampMin="-39.3"
-        draftClampMax="60.7"
-        editingClamps
-        inputs={baseInputs({ preset: "custom" })}
-        onClampBoundsChange={onClampBoundsChange}
-        setDraftClampMax={vi.fn()}
-        setDraftClampMin={vi.fn()}
-        setEditingClamps={vi.fn()}
-      />,
-    );
-    fireEvent.click(screen.getByText("Apply"));
-    expect(onClampBoundsChange).toHaveBeenCalledWith(-0.393, 0.607);
   });
 
   it("an asset class's return and volatility: 1.1% and 39.3% save 0.011 and 0.393", () => {

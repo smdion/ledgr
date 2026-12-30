@@ -7,7 +7,7 @@ import { trialYearReturns } from "./return-centre";
 import { returnRatesByAge } from "./return-rate-breakpoints";
 
 /** The rate a typical trial compounds at, by age: the mix's median at the plan's own inflation,
- *  scaled and clamped as a draw is. A centred run's is the line it is centred on. */
+ *  scaled as a draw is. A centred run's is the line it is centred on. */
 export function forecastReturnsOf(setup: TrialSetup): Map<number, number> {
   const { currentAge, inflationRate } = setup.engineInput;
   const years = planEndAge(setup.engineInput) - currentAge + 1;

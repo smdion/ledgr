@@ -10,11 +10,17 @@ describe("wealth formula", () => {
     return byId(evaluateMilestones(input), "wealthFormula");
   };
 
-  it("uses the book's bands: UAW at ½ or less is an alert", () => {
-    expect(score(0.4)).toMatchObject({ status: "behind", alert: true });
-    expect(score(0.5).alert).toBe(true);
-    expect(score(0.8)).toMatchObject({ status: "behind", alert: false });
-    expect(score(1.5)).toMatchObject({ status: "onTrack", alert: false });
+  it("uses Money Guy's bands: behind under 1×, reached at 2×", () => {
+    expect(score(0.4)).toMatchObject({ status: "behind", alert: false });
+    expect(score(0.99)).toMatchObject({
+      status: "behind",
+      headline: "0.99× · Below average",
+    });
+    expect(score(1)).toMatchObject({ status: "onTrack" });
+    expect(score(1.96)).toMatchObject({
+      status: "onTrack",
+      headline: "1.96× · Close to Prodigious",
+    });
     expect(score(2.2)).toMatchObject({ status: "reached", reachedYear: 2026 });
   });
 

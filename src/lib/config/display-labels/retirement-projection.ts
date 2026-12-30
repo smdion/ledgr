@@ -230,8 +230,7 @@ export const PROFILE_PANEL_LABELS = {
  *  meaning names it with these. Inside a sentence it is `THE_FIXED_RETURN_PLAN`. */
 export const FIXED_RETURN_PLAN = "Fixed-return plan";
 export const THE_FIXED_RETURN_PLAN = "the fixed-return plan";
-/** A fixed-return figure under a simulated one. It doesn't say whose rates it grows at: they are
- *  the typed table's, or the shipped rule's while none is typed. */
+/** A fixed-return figure under a simulated one. */
 export const fixedReturnFigure = (amount: string) =>
   `${FIXED_RETURN_PLAN}: ${amount}`;
 

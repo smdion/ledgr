@@ -68,6 +68,7 @@ describe("ReportAssumptionsSummary — IRMAA-capped note", () => {
     const { rerender } = render(
       <ReportAssumptionsSummary
         settings={{ fiRate: 0.04 }}
+        retirementBudget={60000}
         irmaaCappedRothYears={3}
       />,
     );
@@ -80,6 +81,7 @@ describe("ReportAssumptionsSummary — IRMAA-capped note", () => {
     rerender(
       <ReportAssumptionsSummary
         settings={{ fiRate: 0.04 }}
+        retirementBudget={60000}
         irmaaCappedRothYears={0}
       />,
     );

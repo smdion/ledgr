@@ -12,6 +12,11 @@ import {
 } from "@/components/ui/table-frame";
 import { ApiCategoryPicker } from "./api-category-picker";
 import { BudgetAmountText } from "./budget-amount-text";
+import {
+  CountsAsCell,
+  CountsAsChoiceRow,
+  type CountsAsChoice,
+} from "./counts-as-controls";
 import type { RawItem } from "./types";
 import { budgetItemAmount } from "@/lib/pure/budget/item-amount";
 import { CONVERT_TO_FUND_LABEL } from "@/lib/config/display-labels/item-to-fund";
@@ -34,6 +39,9 @@ type BudgetItemRowProps = {
   onDeleteItem: (id: number) => void;
   onConvertToGoal?: (id: number, name: string) => void;
   onReorderItem: (id: number, direction: "up" | "down") => void;
+  onSetCountsAs: (items: CountsAsChoice[]) => void;
+  /** The connected budget app; null with none. */
+  apiService: string | null;
   categoryNames: string[];
   currentCategory: string;
   contributionMonthly: number | null;
@@ -152,6 +160,8 @@ export function BudgetItemRow({
   onDeleteItem,
   onConvertToGoal,
   onReorderItem,
+  onSetCountsAs,
+  apiService,
   categoryNames,
   currentCategory,
   contributionMonthly,
@@ -170,8 +180,9 @@ export function BudgetItemRow({
     setShowPicker(!showPicker);
   };
   const isLinked = !!item.apiCategoryId;
+  const [isChoosingCountsAs, setIsChoosingCountsAs] = useState(false);
 
-  return (
+  const row = (
     <tr
       className={`group border-subtle border-b transition-colors hover:bg-blue-50/60 ${index % 2 === 1 ? "bg-surface-sunken/60" : "bg-surface-primary"}`}
     >
@@ -274,6 +285,16 @@ export function BudgetItemRow({
           )}
         </span>
       </td>
+      {!amountsOnly && (
+        <td className="px-3 py-1.5">
+          <CountsAsCell
+            item={item}
+            canEdit={canEdit}
+            isOpen={isChoosingCountsAs}
+            onToggle={() => setIsChoosingCountsAs(!isChoosingCountsAs)}
+          />
+        </td>
+      )}
       {Array.from({ length: numCols }, (_, col) => {
         // The server's per-column figure first; contribAmount is only the
         // selected column's figure, the fallback.
@@ -336,5 +357,19 @@ export function BudgetItemRow({
         </td>
       )}
     </tr>
+  );
+  return (
+    <>
+      {row}
+      {isChoosingCountsAs && (
+        <CountsAsChoiceRow
+          item={item}
+          apiService={apiService}
+          colSpan={numCols + (showApiColumn ? 3 : 2)}
+          onChoose={(countsAs) => onSetCountsAs([{ id: item.id, countsAs }])}
+          onDone={() => setIsChoosingCountsAs(false)}
+        />
+      )}
+    </>
   );
 }

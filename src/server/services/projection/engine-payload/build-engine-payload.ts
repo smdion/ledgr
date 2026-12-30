@@ -216,7 +216,11 @@ export async function buildEnginePayload(
     planWithdrawalsStartAge(planDates),
     data,
   );
-  const growth = planGrowth(growthModel, planDates);
+  const growth = planGrowth(
+    growthModel,
+    planDates,
+    toNumber(settings.annualInflation),
+  );
   const paycheckData = await payloadPaycheckData(db, asOfDate, data, opts);
   const years = payloadJobYears(
     planned,
@@ -667,7 +671,7 @@ export async function buildEnginePayload(
       .filter((v, i, a) => a.indexOf(v) === i)
       .sort((a, b) => a - b),
     relevantReturnRates: growth.rates,
-    /** Why projections can't run: no growth rate covers the current age, no Retirement
+    /** Why projections can't run: the profile's growth choice gives no rates, no Retirement
      *  budget says what to spend, or no filing status says how the household files. */
     notConfigured:
       growth.notConfigured ??

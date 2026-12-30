@@ -1,7 +1,7 @@
 /**
- * A profile's growth model, one definition: its glide path (a system one or its own Custom
- * rows), the growth rate table the Fixed-return plan grows at, and the household-wide
- * assumptions every glide path shares (the centring switch among them).
+ * A profile's growth model, one definition: its one growth choice (a system glide path, its own
+ * Custom rows or Money Guy's rates), the yearly rates the plan grows at under it, and the
+ * household-wide assumptions every choice shares.
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
@@ -10,11 +10,8 @@ import { createTestCallerFor } from "./setup";
 import { clearSimulationPresets } from "../helpers/db-harness";
 import * as sqlite from "@/lib/db/schema-sqlite";
 import {
-  growthAboveShipped,
-  growthModelView,
-  hasGrowthRate,
   loadGrowthModel,
-  planGrowthRates,
+  planGrowth,
 } from "@/server/services/simulation/growth-model";
 
 const createTestCaller = createTestCallerFor({});
@@ -25,6 +22,7 @@ const plan = {
   retirementYear: 2046,
   projectionEndYear: 2056,
 };
+const INFLATION = 0.03;
 
 describe("growth model", () => {
   let ctx: Awaited<ReturnType<typeof createTestCaller>>;
@@ -39,14 +37,10 @@ describe("growth model", () => {
   /** A profile's model for a plan that retires at 60. */
   const modelOf = (profileId: number | null) =>
     loadGrowthModel(ctx.rawDb, profileId, 60);
-  const profile = (name: string, glidePath: string, growth = "table") =>
+  const profile = (name: string, growthChoice: string | null) =>
     ctx.db
       .insert(sqlite.retirementProfiles)
-      .values({
-        name,
-        glidePath: glidePath as "default",
-        growth: growth as "table",
-      })
+      .values({ name, growthChoice: growthChoice as "default" | null })
       .returning()
       .get().id;
   const shares = (age: number, stockShare: number) => [
@@ -69,7 +63,6 @@ describe("growth model", () => {
     const db = ctx.db;
     clearSimulationPresets(db);
     db.delete(sqlite.retirementProfileGlidePaths).run();
-    db.delete(sqlite.returnRateTable).run();
     const cls = (name: string, meanReturn: string, stdDev: string) =>
       db
         .insert(sqlite.assetClassParams)
@@ -94,12 +87,6 @@ describe("growth model", () => {
         { age: 40, assetClassId: bonds, allocation: "0.9" },
       ])
       .run();
-    db.insert(sqlite.returnRateTable)
-      .values([
-        { age: 30, rateOfReturn: "0.08" },
-        { age: 50, rateOfReturn: "0.06" },
-      ])
-      .run();
     onModerate = profile("GM Moderate", "default");
     onCustom = profile("GM Custom", "custom");
     otherCustom = profile("GM Other custom", "custom");
@@ -108,9 +95,9 @@ describe("growth model", () => {
   });
   afterAll(() => ctx.cleanup());
 
-  it("a system glide path: its own rows, the table's classes and the household's spread and clamp", async () => {
+  it("a system glide path: its own rows, the table's classes and the household's spread", async () => {
     const m = await modelOf(onModerate);
-    expect(m.glidePath).toBe("default");
+    expect(m.growthChoice).toBe("default");
     expect(m.found).toBe(true);
     expect(m.mix[0]!.allocations[stocks]).toBeCloseTo(0.6);
     expect(m.assetClasses.find((c) => c.id === stocks)).toMatchObject({
@@ -118,13 +105,12 @@ describe("growth model", () => {
       stdDev: 0.16,
     });
     expect(m.inflationRisk.stdDev).toBe(0.012);
-    expect([m.returnClampMin, m.returnClampMax]).toEqual([-0.5, 1]);
     expect(m.notConfigured).toBeNull();
   });
 
   it("Custom reads this profile's rows, never another's or the retired household table", async () => {
     const m = await modelOf(onCustom);
-    expect(m.glidePath).toBe("custom");
+    expect(m.growthChoice).toBe("custom");
     expect(m.label).toBe("Custom");
     expect(m.mix[0]!.allocations[stocks]).toBeCloseTo(0.3);
     const other = await modelOf(otherCustom);
@@ -157,23 +143,31 @@ describe("growth model", () => {
     expect(off.mixIssue).toBe("off_100");
   });
 
-  it("a stored key this version doesn't know reads as its default, with a note naming it", async () => {
-    // The stored growth column is no longer read, so even a value no version knows says nothing.
-    const id = profile("GM Unknown", "balanced", "wild");
-    const m = await modelOf(id);
-    expect(m.glidePath).toBe("default");
-    expect(m).not.toHaveProperty("growth");
-    expect(m.unreadable).toHaveLength(1);
-    expect(m.unreadable[0]).toContain("balanced");
+  it("no growth choice, or one this version doesn't know: no mix and no rates, never Balanced", async () => {
+    const unanswered = await modelOf(profile("GM Unanswered", null));
+    const unknown = await modelOf(profile("GM Unknown", "balanced"));
+    for (const m of [unanswered, unknown]) {
+      expect(m).toMatchObject({
+        growthChoice: null,
+        label: "Not chosen yet",
+        mix: [],
+        mixIssue: "no_choice",
+        source: null,
+      });
+      expect(planGrowth(m, plan, INFLATION)).toEqual({
+        rates: [],
+        notConfigured: "no_growth_choice",
+      });
+    }
+    expect(unanswered.unreadable).toEqual([]);
+    expect(unknown.unreadable).toEqual([
+      'This profile\'s growth choice "balanced" is not one this version knows. Choose one again.',
+    ]);
   });
 
-  it("no profile: Moderate, with the Simulation not centred", async () => {
+  it("no profile: Balanced", async () => {
     const m = await modelOf(null);
-    expect(m).toMatchObject({
-      profileId: null,
-      glidePath: "default",
-      centreOnRateTable: false,
-    });
+    expect(m).toMatchObject({ profileId: null, growthChoice: "default" });
     expect(m.unreadable).toEqual([]);
     expect(m.mix[0]!.allocations[stocks]).toBeCloseTo(0.6);
   });
@@ -224,10 +218,6 @@ describe("growth model", () => {
           value: [{ id: stocks, meanReturn: 0.1 }],
         },
         { key: "mc_inflation_overrides", value: { stdDev: 0.02 } },
-        {
-          key: "mc_custom_clamp_bounds",
-          value: { returnClampMin: -0.4, returnClampMax: 0.8 },
-        },
       ])
       .run();
     for (const id of [onModerate, onCustom]) {
@@ -237,7 +227,6 @@ describe("growth model", () => {
         0.09,
       );
       expect(m.inflationRisk.stdDev).toBe(0.02);
-      expect([m.returnClampMin, m.returnClampMax]).toEqual([-0.4, 0.8]);
     }
     ctx.db
       .delete(sqlite.appSettings)
@@ -247,139 +236,58 @@ describe("growth model", () => {
       .delete(sqlite.appSettings)
       .where(eq(sqlite.appSettings.key, "mc_inflation_overrides"))
       .run();
-    ctx.db
-      .delete(sqlite.appSettings)
-      .where(eq(sqlite.appSettings.key, "mc_custom_clamp_bounds"))
-      .run();
   });
 
-  it("the centring switch: off by default, on when saved, and off with a note when unreadable", async () => {
-    const key = "simulation_centre_on_rate_table";
-    const read = () => modelOf(onModerate);
-    expect((await read()).centreOnRateTable).toBe(false);
-    ctx.db.insert(sqlite.appSettings).values({ key, value: true }).run();
-    expect((await read()).centreOnRateTable).toBe(true);
-    // The fixed rates don't move with it.
-    expect(planGrowthRates(await read(), plan)).toEqual([
-      { label: "Age 30", rate: 0.08 },
-      { label: "Age 50", rate: 0.06 },
-    ]);
-    ctx.db
-      .update(sqlite.appSettings)
-      .set({ value: "yes" })
-      .where(eq(sqlite.appSettings.key, key))
-      .run();
-    const unreadable = await read();
-    expect(unreadable.centreOnRateTable).toBe(false);
-    expect(unreadable.unreadable).toEqual([
-      expect.stringContaining(
-        "centre the Simulation on your growth rate table",
-      ),
-    ]);
-    ctx.db
-      .delete(sqlite.appSettings)
-      .where(eq(sqlite.appSettings.key, key))
-      .run();
-  });
-
-  it("sim/GR1 [SIM-31] growth rates: the Fixed-return plan always grows at the table's rows from today's age, never the mix", async () => {
-    const onTable = await modelOf(onModerate);
-    expect(planGrowthRates(onTable, plan)).toEqual([
-      { label: "Age 30", rate: 0.08 },
-      { label: "Age 50", rate: 0.06 },
-    ]);
-    // A profile on another mix, even one whose stored growth column says "mix", grows alike.
-    const storedMix = profile("GM Stored mix", "custom", "mix");
-    customMix(storedMix, 0.3);
-    const onMix = await modelOf(storedMix);
-    expect(planGrowthRates(onMix, plan)).toEqual(
-      planGrowthRates(onTable, plan),
+  it("sim/GR1 [SIM-31] on a mix, the plan grows at what the mix compounds at, the plan's inflation included", async () => {
+    // 60% at a 9% mean and 16% swings, 40% at 4% and 5%, uncorrelated: a 7% mean, variance
+    // .36 × .0256 + .16 × .0025 = .009616. It compounds at 1.07 ÷ √(1 + .009616 ÷ 1.07²) − 1 =
+    // 6.55347% above inflation; 1.0655347 × 1.03 − 1 = 9.75007%.
+    const { rates, notConfigured } = planGrowth(
+      await modelOf(onModerate),
+      plan,
+      INFLATION,
     );
+    expect(notConfigured).toBeNull();
+    expect(rates[0]!.rate).toBeCloseTo(0.0975007, 6);
+    // One more point of inflation is one more point of growth: 1.0655347 × 1.04 − 1.
+    const higher = planGrowth(await modelOf(onModerate), plan, 0.04);
+    expect(higher.rates[0]!.rate).toBeCloseTo(0.1081561, 6);
+    // Another profile's mix grows at its own rate.
+    const other = planGrowth(await modelOf(onCustom), plan, INFLATION);
+    expect(other.rates[0]!.rate).toBeLessThan(rates[0]!.rate);
   });
 
-  it("growth rates: none when the table has no row at or below today's age; a mix that can't run doesn't stop them", async () => {
-    const onTable = await modelOf(onModerate);
-    const young = { ...plan, currentAge: 20 };
-    expect(hasGrowthRate(onTable, plan)).toBe(true);
-    expect(hasGrowthRate(onTable, young)).toBe(false);
-    // The rows after today's age still list, as the plan's payload always listed them.
-    expect(planGrowthRates(onTable, young)).toHaveLength(2);
-    const noMix = await modelOf(none());
-    expect(hasGrowthRate(noMix, plan)).toBe(true);
-    expect(planGrowthRates(noMix, plan)).toHaveLength(2);
-    const view = growthModelView(noMix, plan);
-    expect(view.mixIssue).toBe("no_rows");
-    expect(view.rates).toMatchObject({
-      points: [
-        { age: 30, rate: "0.080000" },
-        { age: 50, rate: "0.060000" },
-      ],
+  it("a mix that can't be used stops the plan with the Simulation's own reason; Money Guy's rates don't need one", async () => {
+    const none = await modelOf(profile("GM None", "custom"));
+    expect(none.notConfigured).toBe("no_glide_path");
+    expect(planGrowth(none, plan, INFLATION)).toEqual({
+      rates: [],
+      notConfigured: "no_glide_path",
     });
-    function none() {
-      return ctx.db
-        .insert(sqlite.retirementProfiles)
-        .values({ name: "GM None", glidePath: "custom" })
-        .returning()
-        .get().id;
-    }
-  });
-
-  it("fills the wire shape: the table's steps", async () => {
-    const onTable = await modelOf(onModerate);
-    expect(growthModelView(onTable, plan).rates).toEqual({
-      rateSource: "table",
-      points: [
-        { age: 30, rate: "0.080000" },
-        { age: 50, rate: "0.060000" },
-      ],
-    });
-  });
-
-  it("checks a typed table against the rule's line for the plan's retirement age, never a glide path's", async () => {
-    const onTable = await modelOf(onModerate);
-    // 8% from 30 against the rule retiring at 60: 10% − 20 × 0.1125 = 7.75% at 40.
-    expect(growthAboveShipped(onTable, plan)).toEqual({
-      age: 40,
-      rate: 0.08,
-      shipped: 0.0775,
-      sourceName: "Money Guy Wealth Multiplier",
-    });
-    // Retiring at 65 the rule is 8.0% at 40 and 7.9% at 41.
-    const at65 = { ...plan, retirementYear: 2051 };
-    expect(growthAboveShipped(onTable, at65)).toMatchObject({
-      age: 41,
-      shipped: 0.079,
-    });
-  });
-
-  it("an empty table grows at the rule's line, sliding to 5.5% at the plan's retirement age", async () => {
-    const onRule = {
-      ...(await modelOf(onModerate)),
-      returnTable: [],
+    const moneyGuy = {
+      ...(await modelOf(profile("GM Money Guy", "moneyGuy"))),
+      notConfigured: "no_glide_path" as const,
     };
-    const rates = planGrowthRates(onRule, plan)!;
-    // Retiring at 60 (2046): 7.75% at 40, one row a year, 5.5% from 60.
-    expect(rates).toHaveLength(21);
-    expect(rates[0]).toEqual({ label: "Age 40", rate: 0.0775 });
-    expect(rates[10]).toEqual({ label: "Age 50", rate: 0.06625 });
-    expect(rates.at(-1)).toEqual({ label: "Age 60", rate: 0.055 });
-    // Retiring at 65 the same profile reads 8.0% today.
-    const at65 = { ...plan, retirementYear: 2051 };
-    expect(planGrowthRates(onRule, at65)![0]).toEqual({
-      label: "Age 40",
-      rate: 0.08,
-    });
-    // Already retired: the floor row, 5.5%.
-    const retired = { ...plan, retirementYear: 2020 };
-    expect(planGrowthRates(onRule, retired)).toEqual([
-      { label: "Age 34", rate: 0.055 },
+    const grown = planGrowth(moneyGuy, plan, INFLATION);
+    expect(grown.notConfigured).toBeNull();
+    expect(grown.rates.length).toBeGreaterThan(0);
+  });
+
+  it("Money Guy is one rate for the whole plan, whatever inflation or the retirement age is", async () => {
+    const m = await modelOf(profile("GM Money Guy rates", "moneyGuy"));
+    const { rates } = planGrowth(m, plan, INFLATION);
+    // At 40, 8% compounded monthly: (1 + .08 ÷ 12)^12 − 1.
+    expect(rates).toEqual([
+      { label: "Age 0", rate: expect.closeTo(0.0829995, 6) },
     ]);
-    expect(hasGrowthRate(onRule, plan)).toBe(true);
-    expect(growthAboveShipped(onRule, plan)).toBeNull();
-    expect(growthModelView(onRule, plan).rates).toMatchObject({
-      rateSource: "rule",
-    });
-    const points = growthModelView(onRule, plan).rates.points;
-    expect(points.find((p) => p.age === 40)?.rate).toBe("0.077500");
+    expect(planGrowth(m, plan, 0.05).rates).toEqual(rates);
+    for (const retirementYear of [2020, 2051])
+      expect(
+        planGrowth(m, { ...plan, retirementYear }, INFLATION).rates,
+      ).toEqual(rates);
+    // A year older: 7.9%.
+    expect(
+      planGrowth(m, { ...plan, currentAge: 41 }, INFLATION).rates[0]!.rate,
+    ).toBeCloseTo((1 + 0.079 / 12) ** 12 - 1, 9);
   });
 });

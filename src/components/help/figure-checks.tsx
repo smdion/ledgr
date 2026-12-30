@@ -4,6 +4,7 @@
 import { ProseSection } from "@/components/ui/prose-section";
 import { SIMULATION_DEFAULT_TRIALS } from "@/lib/constants";
 import COUNTS from "@/lib/generated/figure-checks.json";
+import { formatNumber } from "@/lib/utils/format";
 import { HEADING, List } from "./chat-security";
 
 type Counts = typeof COUNTS;
@@ -92,8 +93,8 @@ export function FigureChecksContent({ counts = COUNTS }: { counts?: Counts }) {
           The Simulation&rsquo;s success rate is the share of its random-return
           trials where retirement money lasts as long as it is needed and no
           year&rsquo;s spending goes unmet. By default the Simulation runs{" "}
-          {SIMULATION_DEFAULT_TRIALS} trials. The rate holds only as far as
-          those trials resemble the years ahead.
+          {formatNumber(SIMULATION_DEFAULT_TRIALS)} trials. The rate holds only
+          as far as those trials resemble the years ahead.
         </li>
       </List>
     </ProseSection>

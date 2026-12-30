@@ -28,13 +28,13 @@ const money = {
 };
 
 describe("Net Worth's score card", () => {
-  it("shows dashes and names the years each score needs", () => {
+  it("shows a dash and names the years the score needs", () => {
     render(
       <MetricsRow
         {...money}
         wealthScore={null}
-        aawScore={null}
-        scoreIncomeNeeded={{ wealth: [2024, 2026], aaw: [2026] }}
+        scoreIncomeNeeded={[2024, 2026]}
+        vsIncomeEarned={{ share: null, years: 6, needed: [2019, 2024, 2026] }}
       />,
     );
     expect(screen.getAllByText("—")).toHaveLength(2);
@@ -45,23 +45,28 @@ describe("Net Worth's score card", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "AAW Score needs gross income for 2026. An admin can add it on Historical.",
+        "Net worth vs. income earned needs gross income for 2019, 2024 and 2026. An admin can add it on Historical.",
       ),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/Accumulator/)).toBeNull();
+    expect(screen.queryByText(/Accumulator|on record/)).toBeNull();
   });
 
-  it("keeps the AAW Score when only an earlier year is unknown", () => {
+  it("shows both scores, the band and the years when every year is known", () => {
     render(
       <MetricsRow
         {...money}
-        wealthScore={null}
-        aawScore={1.2}
-        scoreIncomeNeeded={{ wealth: [2024], aaw: [] }}
+        wealthScore={1.0079}
+        scoreIncomeNeeded={undefined}
+        vsIncomeEarned={{ share: 510 / 330, years: 3, needed: [] }}
       />,
     );
-    expect(screen.getByText("1.2x")).toBeInTheDocument();
-    expect(screen.queryByText(/AAW Score needs/)).toBeNull();
+    expect(screen.getByText("1.01×")).toBeInTheDocument();
+    expect(screen.getByText("AAW — Average Accumulator")).toBeInTheDocument();
+    expect(screen.getByText("155%")).toBeInTheDocument();
+    expect(
+      screen.getByText("Over 3 years of income on record"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/needs gross income/)).toBeNull();
   });
 });
 
@@ -106,25 +111,21 @@ describe("the spreadsheet's Financial Health Stats", () => {
     ytdRatio: 1,
     wealthScoreMarket: 0.5,
     wealthScoreCostBasis: 0.5,
-    aawScoreMarket: 1,
-    aawScoreCostBasis: 1,
+    vsIncomeEarned: { market: 2.5, costBasis: 2.4, years: 1, needed: [] },
     fiTargetNotRecorded: false,
     averageAge: 40,
     effectiveIncome: 80_000,
-    lifetimeEarnings: 800_000,
     ...fields,
   });
 
-  it("dashes the scores and the three contribution rates of the unknown year alone", () => {
+  it("dashes the score and the three contribution rates of the unknown year alone", () => {
     render(
       <SpreadsheetHealthStats
         yearA={year(2026, {
           grossIncome: null,
           contributionRates: rates(null),
           effectiveIncome: null,
-          lifetimeEarnings: null,
           wealthScoreMarket: null,
-          aawScoreMarket: null,
         })}
         yearB={year(2025, {})}
         useMarketValue
@@ -135,8 +136,8 @@ describe("the spreadsheet's Financial Health Stats", () => {
         .getAllByRole("cell")
         .slice(1)
         .map((c) => c.textContent);
-    expect(cells("Wealth Score")).toEqual(["—", "50%"]);
-    expect(cells("AAW Score")).toEqual(["—", "1.0"]);
+    expect(cells("Wealth Score")).toEqual(["—", "0.50×"]);
+    expect(cells("Net worth vs. income earned")).toEqual(["250%", "250%"]);
     expect(cells("Investment Contribution Rate")).toEqual(["—", "10.0%"]);
     expect(cells("Retirement Contribution Rate")).toEqual(["—", "0.0%"]);
     expect(cells("Brokerage/ESPP Contribution Rate")).toEqual(["—", "0.0%"]);

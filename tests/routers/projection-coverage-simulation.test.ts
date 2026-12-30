@@ -18,7 +18,6 @@ import {
   seedCorrelations,
   seedGlidePath,
   setProfileGrowth,
-  centreSimulationOnRateTable,
   seedCustomGlidePath,
 } from "./projection-coverage-helpers";
 
@@ -36,28 +35,27 @@ describe("projection router — computeSimulation", () => {
     });
   });
 
-  it("Custom's clamp bounds are saved and the simulation reads them", async () => {
-    await withCaller(createTestCaller, async ({ caller, db }) => {
-      seedFullProjectionData(db);
-      seedAssetClasses(db);
-      seedCorrelations(db);
-      seedGlidePath(db);
-      await caller.projection.updateClampBounds({
-        preset: "custom",
-        returnClampMin: -0.2,
-        returnClampMax: 0.4,
+  it.each<[string, number | null, number]>([
+    // The seeded budget's lines: (2,000 + 600 + 200) × 12.
+    ["its Budget Profile's total", null, 33_600],
+    ["the amount set", 48_000, 48_000],
+  ])(
+    "reports the Retirement budget it ran on: %s",
+    async (_name, set, want) => {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
+        seedFullProjectionData(db);
+        seedAssetClasses(db);
+        seedCorrelations(db);
+        seedGlidePath(db);
+        if (set !== null) setRetirementBudget(db, set);
+        const { simulationInputs } = await caller.projection.computeSimulation({
+          numTrials: 100,
+          taxMode: "simple",
+        });
+        expect(simulationInputs!.retirementBudget).toBe(want);
       });
-      const response = await caller.projection.computeSimulation({
-        numTrials: 100,
-        taxMode: "simple",
-        seed: 42,
-      });
-      expect(response.simulationInputs).toMatchObject({
-        returnClampMin: -0.2,
-        returnClampMax: 0.4,
-      });
-    });
-  });
+    },
+  );
 
   it("runs the Simulation on the profile's own Custom glide path", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
@@ -85,10 +83,9 @@ describe("projection router — computeSimulation", () => {
     });
   });
 
-  it("uncentred, the run's fixed-return line stays on the table and the mix compounds below its mean (SIM baseline, D5)", async () => {
-    // The table holds 5% from 65: the run's fixed-return line grows at it, never at the mix.
-    // The mix's own compounding (median) rate sits below its arithmetic mean whenever there's
-    // volatility (SP-10). Which median is right is v0.11's (answer key K6, decision F2).
+  it("the run's fixed-return line grows at the rate the mix compounds at, below its mean", async () => {
+    // Today's rate is the one the panel shows. A mix's compounding (median) rate sits below its
+    // arithmetic mean whenever there's volatility (SP-10).
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
@@ -99,15 +96,9 @@ describe("projection router — computeSimulation", () => {
         taxMode: "simple",
         seed: 42,
       });
-      expect(response.simulationInputs!.centred).toBe(false);
-      const retired =
-        response.result!.deterministicProjection.projectionByYear.filter(
-          (y) => y.age >= 65,
-        );
-      expect(retired.length).toBeGreaterThan(0);
-      for (const y of retired)
-        expect(y.returnRate, `${y.year}`).toBeCloseTo(0.05, 6);
       const shown = response.simulationInputs!;
+      const [today] = response.result!.deterministicProjection.projectionByYear;
+      expect(today!.returnRate).toBeCloseTo(shown.blendedMedianRate, 9);
       expect(shown.blendedMedianRate).toBeLessThan(shown.blendedReturn);
     });
   });
@@ -140,34 +131,26 @@ describe("projection router — computeSimulation", () => {
     });
   });
 
-  it("with Settings' switch on, a typical run compounds at the table; off, at the mix", async () => {
-    // The table holds 7% at 35 and 5% from 65. Centred, the shown return is the glide path's
-    // mix moved so that its compounding rate is the table's 7% at 35. The line runs on the
-    // table either way.
+  it("on Money Guy, a typical run compounds at Money Guy's rate for today's age", async () => {
+    // At 35: 10% less 0.1 of a point for each of the 15 years since 20 is 8.5%, compounded monthly.
+    const yearly = (1 + 0.085 / 12) ** 12 - 1;
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      const run = { numTrials: 100, taxMode: "simple", seed: 42 } as const;
-      setProfileGrowth(db, { glidePath: "default" });
-      const uncentred = await caller.projection.computeSimulation(run);
-      centreSimulationOnRateTable(db);
-      const response = await caller.projection.computeSimulation(run);
-      const shown = response.simulationInputs!;
-      expect(shown.centred).toBe(true);
-      expect(shown.blendedMedianRate).toBeCloseTo(0.07, 6);
-      for (const result of [response.result!, uncentred.result!]) {
-        const retired = result.deterministicProjection.projectionByYear.filter(
-          (y) => y.age >= 65,
-        );
-        for (const y of retired) expect(y.returnRate).toBeCloseTo(0.05, 6);
-      }
-      expect(uncentred.simulationInputs!.centred).toBe(false);
-      expect(uncentred.simulationInputs!.blendedReturn).not.toBeCloseTo(
-        shown.blendedReturn,
-        3,
+      setProfileGrowth(db, { growthChoice: "moneyGuy" });
+      const response = await caller.projection.computeSimulation({
+        numTrials: 100,
+        taxMode: "simple",
+        seed: 42,
+      });
+      expect(response.simulationInputs!.blendedMedianRate).toBeCloseTo(
+        yearly,
+        6,
       );
+      const [today] = response.result!.deterministicProjection.projectionByYear;
+      expect(today!.returnRate).toBeCloseTo(yearly, 6);
     });
   });
 
@@ -200,7 +183,6 @@ describe("projection router — computeSimulation", () => {
           numTrials: 100,
           taxMode,
           seed: 42,
-          forceRefresh: true,
         });
       const before = await run("simple");
 
@@ -266,7 +248,7 @@ describe("projection router — computeSimulation", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      setProfileGrowth(db, { glidePath: "default" });
+      setProfileGrowth(db, { growthChoice: "default" });
 
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
@@ -558,12 +540,17 @@ describe("projection router — MC edge cases", () => {
       seedCorrelations(db);
       seedGlidePath(db);
       seedCustomGlidePath(db);
-      setProfileGrowth(db, { glidePath: "aggressive" });
+      setProfileGrowth(db, { growthChoice: "aggressive" });
       const mc = await caller.projection.computeSimulation({
         numTrials: 100,
         seed: 42,
       });
-      expect(mc).toMatchObject({ result: null, notConfigured: "no_presets" });
+      expect(mc.result).toBeNull();
+      // The plan stops with the Simulation, and its card says why.
+      expect(await caller.projection.computeProjection({})).toMatchObject({
+        result: null,
+        notConfigured: "no_presets",
+      });
       const comparison = await caller.projection.computeStrategyComparison();
       expect(comparison).toMatchObject({ notConfigured: "no_presets" });
       const analysis = await caller.projection.computeStrategyAnalysis();
@@ -580,7 +567,7 @@ describe("projection router — MC edge cases", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       // The profile is on Custom with no rows of its own.
-      setProfileGrowth(db, { glidePath: "custom" });
+      setProfileGrowth(db, { growthChoice: "custom" });
 
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
@@ -588,7 +575,10 @@ describe("projection router — MC edge cases", () => {
       });
 
       expect(response.result).toBeNull();
-      expect(response).toMatchObject({ notConfigured: "no_glide_path" });
+      expect(await caller.projection.computeProjection({})).toMatchObject({
+        result: null,
+        notConfigured: "no_glide_path",
+      });
     });
   });
 

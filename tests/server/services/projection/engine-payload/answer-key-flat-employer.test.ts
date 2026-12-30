@@ -38,6 +38,7 @@ import { buildDecumulationDefaults } from "@/server/services/projection/projecti
 import { contributionRouter } from "@/server/routers/contribution";
 import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { cents } from "../../../../fixtures/answer-key";
+import { seedGrowthRates } from "../../../../helpers/growth-seed";
 import {
   createTestCallerFor,
   seedContributionAccount,
@@ -109,9 +110,6 @@ async function household({
 } = {}) {
   const { db, rawDb, cleanup } = await createTestCaller();
   cleanups.push(cleanup);
-  db.insert(sqliteSchema.returnRateTable)
-    .values({ age: 0, rateOfReturn: "0.05" })
-    .run();
   const profileId = db
     .insert(sqliteSchema.retirementProfiles)
     .values({ name: "Invented Plan" })
@@ -207,6 +205,7 @@ async function household({
       })
       .run();
   }
+  seedGrowthRates(db, [{ age: 0, rate: 0.05 }]);
   const contributionProfileId = seedContributionProfile(db, {
     contributionActiveFields: { contributionAccounts: entries, deductions: {} },
   });

@@ -18,12 +18,7 @@
  * inflation shock, plan inflation 0 (SP-116). The counts are exact.
  */
 import { describe, expect, it } from "vitest";
-import {
-  ALL_IN_ONE,
-  NO_CLAMP,
-  p2,
-  retiree,
-} from "../fixtures/answer-key-simulation";
+import { ALL_IN_ONE, p2, retiree } from "../fixtures/answer-key-simulation";
 import {
   createPRNG,
   sampleCorrelatedReturns,
@@ -266,7 +261,6 @@ describe("answer key: P0, one class, no flows", () => {
         assetClasses: [{ id: 1, name: "One", meanReturn: 0.07, stdDev: 0.15 }],
         correlations: [],
         glidePath: ALL_IN_ONE,
-        ...NO_CLAMP,
       });
       expect(r.percentileBands).toHaveLength(30);
       const t = r.today.terminalBalance;

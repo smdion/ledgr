@@ -213,6 +213,7 @@ export const recentlyRetiredProfile: DemoProfile = {
     {
       profileName: "Retirement Budget",
       category: "Housing",
+      countsAs: "housing",
       subcategory: "Property Tax",
       isEssential: true,
       amounts: [500, 500, 500],
@@ -220,6 +221,7 @@ export const recentlyRetiredProfile: DemoProfile = {
     {
       profileName: "Retirement Budget",
       category: "Housing",
+      countsAs: "insurance",
       subcategory: "Homeowners Insurance",
       isEssential: true,
       amounts: [200, 200, 200],
@@ -227,6 +229,7 @@ export const recentlyRetiredProfile: DemoProfile = {
     {
       profileName: "Retirement Budget",
       category: "Housing",
+      countsAs: "utilities",
       subcategory: "Utilities",
       isEssential: true,
       amounts: [200, 250, 250],
@@ -234,6 +237,7 @@ export const recentlyRetiredProfile: DemoProfile = {
     {
       profileName: "Retirement Budget",
       category: "Housing",
+      countsAs: "housing",
       subcategory: "Maintenance",
       isEssential: true,
       amounts: [200, 350, 350],
@@ -242,6 +246,7 @@ export const recentlyRetiredProfile: DemoProfile = {
     {
       profileName: "Retirement Budget",
       category: "Food",
+      countsAs: "food",
       subcategory: "Groceries",
       isEssential: true,
       amounts: [500, 650, 700],
@@ -249,6 +254,7 @@ export const recentlyRetiredProfile: DemoProfile = {
     {
       profileName: "Retirement Budget",
       category: "Food",
+      countsAs: "food",
       subcategory: "Dining Out",
       isEssential: false,
       amounts: [100, 250, 400],
@@ -257,6 +263,7 @@ export const recentlyRetiredProfile: DemoProfile = {
     {
       profileName: "Retirement Budget",
       category: "Transportation",
+      countsAs: "transportation",
       subcategory: "Gas & Maintenance",
       isEssential: true,
       amounts: [200, 300, 350],
@@ -264,6 +271,7 @@ export const recentlyRetiredProfile: DemoProfile = {
     {
       profileName: "Retirement Budget",
       category: "Transportation",
+      countsAs: "insurance",
       subcategory: "Insurance",
       isEssential: true,
       amounts: [180, 180, 180],
@@ -272,6 +280,7 @@ export const recentlyRetiredProfile: DemoProfile = {
     {
       profileName: "Retirement Budget",
       category: "Health",
+      countsAs: "insurance",
       subcategory: "Medicare Premiums",
       isEssential: true,
       amounts: [400, 400, 400],
@@ -279,6 +288,7 @@ export const recentlyRetiredProfile: DemoProfile = {
     {
       profileName: "Retirement Budget",
       category: "Health",
+      countsAs: "medical",
       subcategory: "Prescriptions & Copays",
       isEssential: true,
       amounts: [100, 200, 200],
@@ -287,6 +297,7 @@ export const recentlyRetiredProfile: DemoProfile = {
     {
       profileName: "Retirement Budget",
       category: "Personal",
+      countsAs: "recreation",
       subcategory: "Travel",
       isEssential: false,
       amounts: [300, 800, 2000],
@@ -294,6 +305,7 @@ export const recentlyRetiredProfile: DemoProfile = {
     {
       profileName: "Retirement Budget",
       category: "Personal",
+      countsAs: "recreation",
       subcategory: "Hobbies & Golf",
       isEssential: false,
       amounts: [100, 250, 350],
@@ -301,6 +313,7 @@ export const recentlyRetiredProfile: DemoProfile = {
     {
       profileName: "Retirement Budget",
       category: "Personal",
+      countsAs: "personal",
       subcategory: "Subscriptions",
       isEssential: false,
       amounts: [30, 60, 60],
@@ -309,6 +322,7 @@ export const recentlyRetiredProfile: DemoProfile = {
     {
       profileName: "Retirement Budget",
       category: "Giving",
+      countsAs: "giving",
       subcategory: "Charitable",
       isEssential: false,
       amounts: [200, 400, 600],
@@ -316,6 +330,7 @@ export const recentlyRetiredProfile: DemoProfile = {
     {
       profileName: "Retirement Budget",
       category: "Giving",
+      countsAs: "personal",
       subcategory: "Family Gifts",
       isEssential: false,
       amounts: [100, 250, 500],
@@ -739,15 +754,6 @@ export const recentlyRetiredProfile: DemoProfile = {
       socialSecurityPia: "1612.90",
       ssStartAge: 70,
     },
-  ],
-
-  // ── Return-rate table (age-based glide path) ────────────────────────────
-  returnRates: [
-    { age: 65, rateOfReturn: "0.06" },
-    { age: 70, rateOfReturn: "0.055" },
-    { age: 75, rateOfReturn: "0.05" },
-    { age: 80, rateOfReturn: "0.045" },
-    { age: 85, rateOfReturn: "0.04" },
   ],
 
   // ── Mortgages (paid-off home — empty active loans) ──────────────────────

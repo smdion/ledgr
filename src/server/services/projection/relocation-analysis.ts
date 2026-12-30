@@ -3,11 +3,9 @@
 import type { z } from "zod/v4";
 import { relocationQuerySchema } from "@/lib/db/shapes/relocation-scenario";
 import type { RequestScope } from "@/server/data/request-scope";
-import { householdWithdrawalsStart } from "@/server/services/profiles/retirement-year";
 import { capResolvedProfile } from "@/server/services/contributions/caps";
 import { loadCapHousehold } from "@/server/services/contributions/cap-household";
 import type { CapPassed } from "@/lib/pure/contributions/contribution-caps";
-import { loadAverageGrowthRate } from "@/server/services/simulation/growth-model";
 import { listPerformanceAccounts } from "@/server/data/account-names";
 import { listBudgetItems, listBudgetProfiles } from "@/server/data/budget-rows";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
@@ -28,16 +26,12 @@ import {
   isRetirementParent,
   type AccountCategory,
 } from "@/lib/config/account-types";
-import { ageInYearOf } from "@/lib/pure/household/age";
 import { parseLocalDateOnly } from "@/lib/utils/date";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
 import { loadProfilePeople } from "@/server/data/retirement-settings";
-import {
-  activeProfileRows,
-  householdPersonValues,
-} from "@/server/services/projection/engine-payload/settings-for";
+import { activeProfileRows } from "@/server/services/projection/engine-payload/settings-for";
 import type { Db } from "@/lib/db";
 import { loadProfileNotes as readNotes } from "@/server/services/contributions/active-field-notes";
 
@@ -101,12 +95,11 @@ export async function computeRelocationAnalysis(
     summariesUnder(input.relocationContributionProfileId),
   ]);
 
-  // The plan's age by year (as householdTimeline), in the latest snapshot's year, else today's
+  // The plan's first year (as householdTimeline): the latest snapshot's, else today's.
   const referenceDate = snapshotData?.snapshot.snapshotDate
     ? parseLocalDateOnly(snapshotData.snapshot.snapshotDate)
     : ctx.scope.asOf;
   const year = referenceDate.getFullYear();
-  const age = ageInYearOf(primaryPerson.dateOfBirth, year);
   const heldJobs = filterActiveJobs(allJobs, ctx.scope.asOf);
   const { salaryMap, notes: salaryNotes } =
     await loadEffectiveSalaryProfileNoted(
@@ -205,19 +198,6 @@ export async function computeRelocationAnalysis(
   const profilePeople = await loadProfilePeople(ctx.db, settings);
   const profileRows = activeProfileRows(profilePeople, settings.personId);
   if (!profileRows) return { scenarios: null };
-  // When the plan's withdrawals start, as the primary person's age.
-  const plannedYear = await householdWithdrawalsStart(ctx.db, ctx.scope.asOf);
-  const retirementAge =
-    plannedYear !== null
-      ? age + plannedYear - year
-      : householdPersonValues(profileRows).retirementAge;
-  const growth = await loadAverageGrowthRate(
-    ctx.db,
-    referenceDate,
-    age,
-    retirementAge,
-  );
-  if ("notConfigured" in growth) return { scenarios: null, ...growth };
 
   return {
     notes: salaryNotes,

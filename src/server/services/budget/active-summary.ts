@@ -206,6 +206,7 @@ export async function computeBudgetActiveSummary(
        *  profiles, the same in every column. Null for unlinked items. */
       contribAmounts: linked?.contribAmounts ?? null,
       isEssential: i.isEssential,
+      countsAs: i.countsAs,
       apiCategoryId: i.apiCategoryId,
       apiCategoryName: i.apiCategoryName,
       apiSyncDirection: i.apiSyncDirection,

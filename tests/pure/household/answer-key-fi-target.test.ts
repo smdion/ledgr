@@ -62,7 +62,6 @@ function fiTargetInput(
     otherLiabilities: 0,
     averageAge: 40,
     effectiveIncome: 100_000,
-    lifetimeEarnings: 1_000_000,
     annualExpenses: s.budget,
     fiRate: s.rate,
     asOfDate: new Date("2026-06-01T12:00:00Z"),

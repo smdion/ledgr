@@ -13,6 +13,7 @@ import {
   seedPerformanceAccount,
   seedSnapshot,
 } from "../../../../routers/setup";
+import { seedGrowthRates } from "../../../../helpers/growth-seed";
 import * as schema from "@/lib/db/schema-sqlite";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
@@ -44,9 +45,6 @@ describe("the split retirement year's parts, capped together", () => {
     const ctx = await createTestCaller();
     contexts.push(ctx);
     const { db } = ctx;
-    db.insert(schema.returnRateTable)
-      .values({ age: 0, rateOfReturn: "0.05" })
-      .run();
     const people = [
       { name: "Sam", endDate: "2050-03-31" },
       { name: "Alex", endDate: "2050-09-30" },
@@ -66,6 +64,7 @@ describe("the split retirement year's parts, capped together", () => {
         .run();
     }
     seedFirstProfileWithRaise(db, null, new Map(ids.map((id) => [id, PLAN])));
+    seedGrowthRates(db, [{ age: 0, rate: 0.05 }]);
     const performanceAccountId = seedPerformanceAccount(db, {
       parentCategory: "Retirement",
       accountType: "401k",

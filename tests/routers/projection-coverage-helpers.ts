@@ -101,10 +101,10 @@ export function seedGlidePath(db: BetterSQLite3Database<typeof sqliteSchema>) {
     .run();
 }
 
-/** The active Retirement Profile's glide path; a profile is made first when none exists. */
+/** The active Retirement Profile's growth choice; a profile is made first when none exists. */
 export function setProfileGrowth(
   db: BetterSQLite3Database<typeof sqliteSchema>,
-  pick: { glidePath: SimulationPresetKey },
+  pick: { growthChoice: SimulationPresetKey },
 ): number {
   if (db.select().from(schema.retirementProfiles).all().length === 0)
     seedFirstProfileWithRaise(db, "0", PERSON_VALUES);
@@ -112,20 +112,11 @@ export function setProfileGrowth(
   return db.select().from(schema.retirementProfiles).get()!.id;
 }
 
-/** Settings' switch that centres the Simulation on the growth rate table. */
-export function centreSimulationOnRateTable(
-  db: BetterSQLite3Database<typeof sqliteSchema>,
-) {
-  db.insert(schema.appSettings)
-    .values({ key: "simulation_centre_on_rate_table", value: true })
-    .run();
-}
-
 /** The active profile on its own Custom glide path, holding the seeded mix. */
 export function seedCustomGlidePath(
   db: BetterSQLite3Database<typeof sqliteSchema>,
 ) {
-  const profileId = setProfileGrowth(db, { glidePath: "custom" });
+  const profileId = setProfileGrowth(db, { growthChoice: "custom" });
   db.insert(schema.retirementProfileGlidePaths)
     .values(SEEDED_MIX.map((row) => ({ profileId, ...row })))
     .run();

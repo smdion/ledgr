@@ -10,7 +10,7 @@ import {
   WITHDRAWALS_START_LABEL,
 } from "@/lib/config/display-labels/withdrawal";
 import { WORST_RUNS } from "@/lib/config/display-labels/simulation-runs";
-import { MONEY_GUY_BASED_RATES } from "@/lib/config/display-labels/glide-path-names";
+import { GROWTH_CHOICE_NAME } from "@/lib/config/display-labels/growth-choice";
 import type { Meaning } from "@/server/tools/figures";
 
 const TODAY = "Deflated by the plan's inflation as the Retirement page does.";
@@ -75,19 +75,19 @@ export const PLAN_SETTINGS_MEANINGS = {
   returnNow: {
     label: "Return rate now",
     means:
-      "The fixed-return plan's yearly return, nominal, from the growth rate table at the primary person's age: the plan's first year. Left out when the table has no row there.",
+      "The fixed-return plan's yearly return, nominal: what the profile's growth choice grows at, at the primary person's age in the plan's first year.",
     calculation: "ENG-06",
   },
   returnAfterStart: {
     label: "Return rate in retirement",
     means:
-      "The fixed-return plan's yearly return, nominal, from the growth rate table at the primary person's age, the year after withdrawals start: its last row at or before that age. Left out when the table has none.",
+      "The fixed-return plan's yearly return, nominal: what the profile's growth choice grows at, at the primary person's age the year after withdrawals start.",
     calculation: "ENG-06",
   },
   returnTableRow: {
     label: "Return rate from this age",
     means:
-      "One row of the growth rate table: the yearly return, nominal, from the row's age until the next row's. Rows before today's age are left out, except the one in force today.",
+      "What the profile's growth choice grows at: the yearly return, nominal, from the row's age until the next row's. Rows before today's age are left out, except the one in force today.",
     calculation: "ENG-06",
   },
   firstYearRate: {
@@ -120,15 +120,9 @@ export const PLAN_SETTINGS_MEANINGS = {
     glossary: "QSS",
     calculation: "TAX-24",
   },
-  glidePath: {
-    label: "Glide path",
-    means:
-      "The active Retirement Profile's glide path: the mix by age the Simulation runs on. Custom is the profile's own mix. Money Guy holds Balanced's mix, which sets only its swings. Every glide path runs the household's one set of asset-class figures.",
-    calculation: "SIM-16",
-  },
-  simulationCentre: {
-    label: "Simulation centre",
-    means: `What a typical Simulation run compounds at: by default the glide path's own median rate; when the Simulation is centred, the growth rate table's rate at each age, the rate the Fixed-return plan grows at. On the Money Guy glide path it is always ${MONEY_GUY_BASED_RATES}, which are not a forecast.`,
+  growthChoice: {
+    label: GROWTH_CHOICE_NAME,
+    means: `The active Retirement Profile's one growth choice: the fixed-return plan grows at its rate, and the Simulation's returns swing around the same rate. A mix grows at its own typical rate, plus the plan's inflation; Custom is the profile's own mix. Money Guy grows at one published rate for the whole plan, set by the primary person's age today, which is not a forecast. Your rates by age grows each year at the rate the household typed for the primary person's age that year; a rate applies until the next age typed, and the last one to every age after. Both hold Balanced's mix, which sets only their swings.`,
     calculation: "SIM-31",
   },
   mixWeight: {
@@ -180,16 +174,6 @@ export const PLAN_SETTINGS_MEANINGS = {
     calculation: "SIM-29",
   },
 } satisfies Record<string, Meaning>;
-
-/** What the Simulation centres on: the glide path's own yearly rates, else by the household's
- *  setting. */
-export const simulationCentreLabel = (s: {
-  centred: boolean;
-  ownRates?: true;
-}) => {
-  if (s.ownRates) return "Yearly rates based on Money Guy's";
-  return s.centred ? "Your growth rate table" : "Your glide path's own returns";
-};
 
 const YEAR_ONE: Record<SpendingRule["yearOne"], string> = {
   budget: "The first year spends the Retirement budget.",

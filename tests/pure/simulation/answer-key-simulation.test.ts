@@ -13,7 +13,6 @@ import { describe, expect, it } from "vitest";
 import { cents } from "../../fixtures/answer-key";
 import {
   ALL_IN_ONE,
-  NO_CLAMP,
   STOCKS,
   BONDS,
   STOCK_BOND_CORRELATION,
@@ -59,7 +58,6 @@ function flatSimulation(h: Retiree, rate: number): MonteCarloInput {
     assetClasses: [{ id: 1, name: "One", meanReturn: rate, stdDev: 0 }],
     correlations: [],
     glidePath: ALL_IN_ONE,
-    ...NO_CLAMP,
   };
 }
 

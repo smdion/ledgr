@@ -33,6 +33,7 @@ import {
   API_SYNC_DIRECTION_VALUES,
   COMPOSITION_BUCKET_VALUES,
   CONTRIBUTION_SCALING_VALUES,
+  COUNTS_AS_VALUES,
   DEBT_KIND_VALUES,
   EMPLOYER_MATCH_TYPE_VALUES,
   FACTS_BASIS_VALUES,
@@ -115,6 +116,7 @@ export function closedSetColumns(): ClosedSetColumn[] {
     ...columnsOf(
       s.retirementProfiles,
       {
+        growthChoice: SIMULATION_PRESET_KEYS,
         glidePath: SIMULATION_PRESET_KEYS,
         growth: GROWTH_CHOICES,
         returnSource: RETURN_SOURCES,
@@ -171,7 +173,10 @@ export function closedSetColumns(): ClosedSetColumn[] {
     ...columnsOf(s.fplByHousehold, { origin }, ["origin"]),
     ...columnsOf(
       s.budgetItems,
-      { apiSyncDirection: API_SYNC_DIRECTION_VALUES },
+      {
+        apiSyncDirection: API_SYNC_DIRECTION_VALUES,
+        countsAs: COUNTS_AS_VALUES,
+      },
       ["apiSyncDirection"],
     ),
     ...columnsOf(s.budgetItemCategoryLinks, {

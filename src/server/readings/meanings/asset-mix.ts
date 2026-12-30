@@ -18,7 +18,7 @@ export const ASSET_MIX_MEANINGS = {
   glidePath: {
     label: "Target from",
     means:
-      "The active Retirement Profile's glide path, by its name: the mix by age the target is read from, at the primary person's age. The Simulation runs on the same glide path. Money Guy holds Balanced's mix.",
+      "The active Retirement Profile's glide path, by its name: the mix by age the target is read from, at the primary person's age. The plan and the Simulation grow at the same choice. Money Guy and Your rates by age hold Balanced's mix.",
     glossary: "Glide path",
     calculation: ROW,
   },
