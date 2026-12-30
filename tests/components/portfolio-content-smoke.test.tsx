@@ -48,7 +48,12 @@ vi.mock("@/components/ui/card", () => ({
   ),
 }));
 vi.mock("@/components/ui/empty-state", () => ({
-  EmptyState: ({ message }: { message: string }) => <div>{message}</div>,
+  EmptyState: ({ message, hint }: { message: string; hint?: string }) => (
+    <div>
+      <div>{message}</div>
+      <div>{hint}</div>
+    </div>
+  ),
 }));
 vi.mock("@/components/ui/skeleton", () => ({
   Skeleton: () => <div data-testid="skeleton" />,
@@ -195,6 +200,20 @@ describe("PortfolioContent smoke", () => {
     // Open New Snapshot — NewSnapshotForm should mount
     fireEvent.click(screen.getByRole("button", { name: /New Snapshot/i }));
     expect(screen.getByText("Snapshot Date")).toBeInTheDocument();
+  });
+
+  it("says so with no snapshot yet, and points only an admin at the button", async () => {
+    setQuery("netWorth.computeSummary", { ...mockSummary, snapshotDate: null });
+    const { PortfolioContent } =
+      await import("@/app/(dashboard)/portfolio/portfolio-content");
+    const admin = renderWithApp(<PortfolioContent />, { role: "admin" });
+    expect(screen.getByText("No portfolio snapshots yet.")).toBeInTheDocument();
+    expect(screen.getByText("Add one with New Snapshot.")).toBeInTheDocument();
+    admin.unmount();
+
+    renderWithApp(<PortfolioContent />, { role: "viewer" });
+    expect(screen.getByText("No portfolio snapshots yet.")).toBeInTheDocument();
+    expect(screen.queryByText("Add one with New Snapshot.")).toBeNull();
   });
 
   it("Per Person puts every owner not among the people in one row", async () => {

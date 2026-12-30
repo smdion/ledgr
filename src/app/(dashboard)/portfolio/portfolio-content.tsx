@@ -103,6 +103,13 @@ export function PortfolioContent() {
         syncServiceLabel={syncServiceLabel}
       />
 
+      {!snapshotDate && (
+        <EmptyState
+          message="No portfolio snapshots yet."
+          hint={canEdit ? "Add one with New Snapshot." : undefined}
+        />
+      )}
+
       <PortfolioPanels
         canEdit={canEdit}
         invalidateSnapshotQueries={invalidateSnapshotQueries}
