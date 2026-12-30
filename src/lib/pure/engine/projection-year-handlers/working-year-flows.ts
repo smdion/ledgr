@@ -78,7 +78,7 @@ export function runWorkingYearFlows(
   settle(ctx, state, "accumulation.contributions");
   const { gapRun, gapDraw } = yearGapDraw(ctx, state, gapNeed, routeWarnings);
   settle(ctx, state, "accumulation.gapDraw");
-  const wages = workingYearWages(ctx, setup, sized, sized.wagesBefore);
+  const { wages } = workingYearWages(ctx, setup, sized, sized.wagesBefore);
   const income = wholeTaxYear(
     workingYearIncome(wages, gapRun.income),
     // RMD and one-time expense money stays whole; a working year converts nothing.

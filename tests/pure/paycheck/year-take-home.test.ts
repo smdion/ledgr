@@ -1,41 +1,15 @@
-/** A year of one paycheck at a year's pay: the gap year's take-home (worked by hand). */
+/** A year of one paycheck at a year's pay, before income tax (worked by hand). */
 import { describe, expect, it } from "vitest";
 import { payCalendarDayOf } from "@/lib/utils/date";
 import { calendarFrom } from "../../helpers/pay-calendar";
 import {
   paycheckAtPay,
-  yearTakeHome,
+  yearBeforeIncomeTax,
 } from "@/lib/pure/paycheck/year-take-home";
-import type {
-  ContributionAccountInput,
-  PaycheckInput,
-} from "@/lib/pure/paycheck/paycheck.types";
+import type { PaycheckInput } from "@/lib/pure/paycheck/paycheck.types";
 
-const row = (
-  name: string,
-  annual: number,
-  taxTreatment: ContributionAccountInput["taxTreatment"],
-  rateOfGross: number | null = null,
-): ContributionAccountInput => ({
-  name,
-  annualContribution: annual,
-  perPeriodContribution: annual / 12,
-  rateOfGross,
-  taxTreatment,
-  isPayrollDeducted: true,
-  fromBonus: rateOfGross !== null,
-  group: "retirement",
-  employerMatch: 0,
-  employerMatchOnBonus: 0,
-  employerMatchTaxTreatment: "pre_tax",
-  ficaExemptAnnualCap: null,
-});
-
-/** 60,000 a year, monthly; 10% above 10,000; no FICA. */
-const paycheck = (
-  rows: ContributionAccountInput[],
-  bonusPercent = 0,
-): PaycheckInput => ({
+/** 60,000 a year, monthly; Social Security 6.2% to 184,500 and Medicare 1.45%. */
+const paycheck = (over: Partial<PaycheckInput> = {}): PaycheckInput => ({
   annualSalary: 60_000,
   payPeriod: "monthly",
   payWeek: "na",
@@ -44,7 +18,7 @@ const paycheck = (
   supplementalMandatory: { rate: 0.37, threshold: 1_000_000 },
   w4CreditsPerYear: 0,
   additionalFedWithholding: 0,
-  contributionAccounts: rows,
+  contributionAccounts: [],
   deductions: [],
   earnings: [],
   taxBrackets: {
@@ -57,55 +31,61 @@ const paycheck = (
     standardDeduction: 0,
     w4Adjustment: 0,
     socialSecurityWageBase: 184_500,
-    socialSecurityRate: 0,
-    medicareRate: 0,
-    medicareAdditionalRate: 0,
+    socialSecurityRate: 0.062,
+    medicareRate: 0.0145,
+    medicareAdditionalRate: 0.009,
     medicareAdditionalThreshold: 200_000,
   },
   limits: {},
-  bonusPercent,
+  bonusPercent: 0,
   bonusMultiplier: 1,
   bonusOverride: null,
   monthsInBonusYear: 12,
   bonusMonth: null,
   bonusDayOfMonth: null,
   asOfDate: payCalendarDayOf("2026-01-01"),
+  ...over,
 });
 
-/** No growth: the table as it is. */
-const SAME_TABLE = { table: 1, limits: 1 };
+describe("a year of a paycheck before income tax", () => {
+  it("is the year's pay less payroll tax: 60,000 − 4,590", () => {
+    // A check: Social Security 310, Medicare 72.50; 12 × 382.50 = 4,590.
+    expect(yearBeforeIncomeTax(paycheck())).toEqual({
+      beforeIncomeTax: 55_410,
+      payrollTax: 4_590,
+      deductions: 0,
+      preTaxDeductions: 0,
+    });
+  });
 
-describe("a year of a paycheck's take-home", () => {
-  it("grows its withholding table's dollar amounts from the table's year and its limits from theirs, its rates and Additional Medicare's threshold kept", () => {
-    // Table × 1.1: 10,000 → 11,000; 1g 500 → 550. Limits × 1.2: deduction
-    // 1,000 → 1,200; wage base 184,500 → 221,400.
-    const base = paycheck([]);
-    const table = {
-      ...base.taxBrackets,
-      w4Adjustment: 500,
-      standardDeduction: 1_000,
-    };
-    const grown = paycheckAtPay(
-      { ...base, taxBrackets: table },
-      1,
-      { preTax: 0, hsa: 0 },
-      { table: 1.1, limits: 1.2 },
-      1,
-    ).taxBrackets;
-    expect(grown.brackets[1]!.min).toBeCloseTo(11_000, 6);
-    expect(grown.brackets[0]!.max).toBeCloseTo(11_000, 6);
-    expect(grown.brackets[1]!.max).toBeNull();
-    expect(grown.brackets[1]!.rate).toBe(0.1);
-    expect(grown.w4Adjustment).toBeCloseTo(550, 6);
-    expect(grown.standardDeduction).toBeCloseTo(1_200, 6);
-    expect(grown.socialSecurityWageBase).toBeCloseTo(221_400, 6);
-    expect(grown.medicareAdditionalThreshold).toBe(200_000);
+  it("takes off its deductions and names the pre-tax ones", () => {
+    // A 200 health premium out of payroll wages, and 50 after tax. A check: 4,800 of payroll wages,
+    // 297.60 + 69.60; the year 4,406.40. 60,000 − 4,406.40 − 3,000 = 52,593.60.
+    const deductions = [
+      {
+        name: "Health",
+        amount: 200,
+        taxTreatment: "pre_tax" as const,
+        ficaExempt: true,
+      },
+      {
+        name: "Parking",
+        amount: 50,
+        taxTreatment: "after_tax" as const,
+        ficaExempt: false,
+      },
+    ];
+    expect(yearBeforeIncomeTax(paycheck({ deductions }))).toEqual({
+      beforeIncomeTax: 52_593.6,
+      payrollTax: 4_406.4,
+      deductions: 3_000,
+      preTaxDeductions: 2_400,
+    });
   });
 
   it("grows its other pay with its pay: 100 a check at 1.5 × pay is 150", () => {
-    // A taxable cash stipend of 100 a check on 60,000 a year, at 1.5 × pay:
-    // the year of 90,000 with 150 a check. Withheld (7,650 × 12 − 10,000) ×
-    // 10% / 12 = 681.666…; net 7,650 − 681.67 = 6,968.33; 12 × = 83,619.96.
+    // 90,000 and 1,800 of a taxable cash stipend: a check of 7,650 pays 474.30 + 110.93 (110.925),
+    // the year 7,022.76. 91,800 − 7,022.76 = 84,777.24.
     const stipend = {
       name: "Stipend",
       amount: 100,
@@ -113,82 +93,36 @@ describe("a year of a paycheck's take-home", () => {
       federalTaxable: true,
       ficaTaxable: true,
     };
-    const atPay = paycheckAtPay(
-      { ...paycheck([]), earnings: [stipend] },
-      1.5,
-      { preTax: 0, hsa: 0 },
-      SAME_TABLE,
-      1,
-    );
+    const atPay = paycheckAtPay(paycheck({ earnings: [stipend] }), 1.5, 0, 1);
     expect(atPay.earnings).toEqual([{ ...stipend, amount: 150 }]);
-    expect(yearTakeHome(atPay).takeHome).toBeCloseTo(83_619.96, 2);
+    const { beforeIncomeTax, deductions } = yearBeforeIncomeTax(atPay);
+    expect(beforeIncomeTax).toBeCloseTo(84_777.24, 2);
+    expect(deductions).toBe(-1_800);
   });
 
-  it("takes the share of W-4 Step 3 still claimed off the withholding: half of 2,400 is 100 a check", () => {
-    // No rows: 5,000 a year withheld, 416.67 a check. Step 3 at 1,200 for the year leaves
-    // 3,800, 316.67 a check: net 4,683.33, and 12 × = 56,199.96.
-    const atPay = paycheckAtPay(
-      { ...paycheck([]), w4CreditsPerYear: 2_400 },
-      1,
-      { preTax: 0, hsa: 0 },
-      SAME_TABLE,
-      0.5,
+  it("saves the year's HSA money, out of payroll wages, in place of its own rows", () => {
+    // 1,200 a year, 100 a check: 4,900 of payroll wages pay 303.80 + 71.05, the year 4,498.20.
+    // What it saves is the caller's to take: 60,000 − 4,498.20 = 55,501.80.
+    const own = paycheckAtPay(paycheck(), 1, 6_000, 1);
+    const atPay = paycheckAtPay(own, 1, 1_200, 1);
+    expect(atPay.contributionAccounts.map((a) => a.annualContribution)).toEqual(
+      [1_200],
     );
-    expect(yearTakeHome(atPay).takeHome).toBeCloseTo(56_199.96, 2);
+    expect(yearBeforeIncomeTax(atPay).beforeIncomeTax).toBeCloseTo(55_501.8, 2);
   });
 
-  it("adds its contributions back, check by check to the cent", () => {
-    // No rows: withheld 416.666… a check, net 4,583.33, the year 54,999.96.
-    // 500 pre-tax and 100 Roth a check: withheld (4,500 × 12 − 10,000) ×
-    // 10% / 12 = 366.666…, net 4,033.33, plus 600 back: 12 × 4,633.33 =
-    // 55,599.96.
-    const rows = [
-      row("401k", 6_000, "pre_tax"),
-      row("Roth", 1_200, "tax_free"),
-    ];
-    expect(yearTakeHome(paycheck([])).takeHome).toBeCloseTo(54_999.96, 2);
-    expect(yearTakeHome(paycheck(rows)).takeHome).toBeCloseTo(55_599.96, 2);
-    // Withheld 12 × 366.67 to the cent: 4,400.04.
-    expect(yearTakeHome(paycheck(rows)).withheld).toBeCloseTo(4_400.04, 2);
-  });
-
-  it("at another pay, it saves the year's own pre-tax money in place of its rows: 3,000 on 61,800", () => {
-    // Pay 61,800, a check 5,150, pre-tax 250: withheld (4,900 × 12 −
-    // 10,000) × 10% / 12 = 406.666…; net 5,150 − 250 − 406.666… =
-    // 4,493.33, plus 250 back: 12 × 4,743.33 = 56,919.96. Its own rows
-    // (the 6,000 pre-tax, the Roth) are gone.
-    const rows = [
-      row("401k", 6_000, "pre_tax"),
-      row("Roth", 1_200, "tax_free"),
-    ];
-    const atPay = paycheckAtPay(
-      paycheck(rows),
-      1.03,
-      { preTax: 3_000, hsa: 0 },
-      SAME_TABLE,
-      1,
+  it("adds its bonus check, less its payroll tax", () => {
+    // A 10% bonus, 6,000, pays 372 + 87 = 459: 55,410 + 5,541 = 60,951.
+    const { beforeIncomeTax, payrollTax } = yearBeforeIncomeTax(
+      paycheck({ bonusPercent: 0.1 }),
     );
-    const saved = atPay.contributionAccounts.map((a) => a.annualContribution);
-    expect(saved).toEqual([3_000, 0]);
-    expect(yearTakeHome(atPay).takeHome).toBeCloseTo(56_919.96, 2);
+    expect(beforeIncomeTax).toBeCloseTo(60_951, 2);
+    expect(payrollTax).toBeCloseTo(5_049, 2);
   });
 
-  it("a Roth-only paycheck with a bonus-check row: the year's 6,000 pre-tax sets withholding, and the bonus check takes nothing", () => {
-    // A 10% bonus, 6,000, withheld at 22%: 1,320, net 4,680. Regular
-    // checks save the year's 6,000 pre-tax, 500 each: withheld 366.666…,
-    // net 4,133.33, plus 500 back: 12 × 4,633.33 = 55,599.96. The year
-    // 60,279.96. The bonus check's own 10% row would save 600 more pre-tax.
-    const rows = [
-      row("Roth", 1_200, "tax_free"),
-      row("401k", 0, "pre_tax", 0.1),
-    ];
-    const atPay = paycheckAtPay(
-      paycheck(rows, 0.1),
-      1,
-      { preTax: 6_000, hsa: 0 },
-      SAME_TABLE,
-      1,
-    );
-    expect(yearTakeHome(atPay).takeHome).toBeCloseTo(60_279.96, 2);
+  it("grows Social Security's wage base with the limits, not Additional Medicare's threshold", () => {
+    const { taxBrackets } = paycheckAtPay(paycheck(), 1, 0, 1.2);
+    expect(taxBrackets.socialSecurityWageBase).toBeCloseTo(221_400, 6);
+    expect(taxBrackets.medicareAdditionalThreshold).toBe(200_000);
   });
 });

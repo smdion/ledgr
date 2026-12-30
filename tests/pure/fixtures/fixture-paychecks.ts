@@ -1,4 +1,4 @@
-/** Earners' paychecks for engine fixtures: a gap year's take-home is the paycheck's net. */
+/** Earners' paychecks for engine fixtures: a gap year's take-home is their pay less the year's tax. */
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import type {
   ContributionAccountInput,

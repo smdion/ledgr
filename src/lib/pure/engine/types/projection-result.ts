@@ -84,7 +84,7 @@ export type ProjectionInput = {
   /** Each earner's typed retirement year (personId → year). One before `retirementYear`
    *  ends their jobs that have no last day (`runsInto`); the years to `retirementYear` run on. */
   retirementYearByPerson?: Record<number, number>;
-  /** Each earner's Paycheck page input, with its limits' and withholding tables' years. */
+  /** Each earner's Paycheck page input, with its limits' year. */
   paychecks?: EarnerPaychecks;
   /** The working budget's contribution lines, a year, in today's dollars. */
   budgetContributionLines: number;

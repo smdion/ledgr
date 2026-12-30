@@ -96,7 +96,7 @@ Total
 $40,000.00$50,100.00 w/ match
 Saved so far this year $9,427.88 ($9,427.88 estimated)Estimated
 Retirement
-$2,052,565.92
+$2,052,577.81
 Nest egg in 2046 (today's $, fixed-return plan)
 Run a simulation on the Retirement page to see the simulated range.
 Years to retirement20 yrs (2026 → 2046)
@@ -107,7 +107,7 @@ HSA$28,000.00
 Contributions$28,000.00/yr(+ $10,100.00 match)
 Tax-advantaged room left this year$29,750.00
 Retirement budget$62,400.00/yr
-First-year withdrawal?$115,538.57/yr(Variable Percentage (VPW), varies)
+First-year withdrawal?$115,539.24/yr(Variable Percentage (VPW), varies)
 Coast FIRE?Fixed-return plan: 2029 (Jordan 45, Riley 43)(simulated: not run yet)
 DurationLasts to 97+
 Riley IRA (Vanguard) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.

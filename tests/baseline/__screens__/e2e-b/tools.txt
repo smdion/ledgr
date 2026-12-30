@@ -88,17 +88,17 @@ $5,200.00/mo
 2044
 60
 $6,300.00
-$2,013,930.83
+$2,013,936.73
 $6,300.00
-$2,013,930.83
+$2,013,936.73
 $0.00
 $5,200.00/mo
 2045
 61
 $6,300.00
-$2,091,943.66
+$2,091,955.77
 $6,300.00
-$2,091,943.66
+$2,091,955.77
 $0.00
 $5,200.00/mo
 FIInvestments meet the current FI target?FI (relocation)Investments meet the relocation FI target?MOVEEarliest year to relocate and still retire on budget?*Custom expense amount applies this year?$A large purchase hits this year?

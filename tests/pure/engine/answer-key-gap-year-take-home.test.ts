@@ -1,10 +1,10 @@
 /**
- * Answer key, a gap year's take-home (decision D7, UD-11): the earner's
- * paycheck net, from the Paycheck page's own calculation at the year's
- * pay, its withholding table grown as the year's return tables are
- * (owner Q-D7-INDEX); the draw's tax stacked on the wages. Worked by
- * hand from the paycheck
- * below, never read from `src/`. Invented household only.
+ * Answer key, a gap year's take-home (decision 29): the earner's pay less
+ * the income tax the year's return owes on it (IRC § 1), Social Security
+ * and Medicare (§ 3101) and the paycheck's deductions; the draw's tax
+ * stacked on the same wages. What the W-4 withholds counts nowhere.
+ * Worked by hand from the paycheck below, never read from `src/`.
+ * Invented household only.
  *
  * MFJ, Ann and Bo born 1966 (60 in 2026: past 59½, under 65). As of
  * 2026-01-01, so year 0 is a whole year. Ann retires before 2026; Bo works
@@ -12,21 +12,18 @@
  * health premium a check (Section 125: out of federal and FICA wages) and
  * no saving. Spending 100,000, 3% inflation. No Social Security.
  *
- * Bo's withholding table (annual, Pub 15-T's form): 0% to 10,000, 10%
- * above, no line 1g adjustment. FICA 6.2% and 1.45%; his pay is under
- * the Additional Medicare threshold.
+ * The return's table: 0% to 10,000, 10% above. FICA 6.2% and 1.45%; his
+ * pay is under the Additional Medicare threshold.
  *
- * 2026, a check: gross 5,000; federal wages 4,800, × 12 = 57,600; tax
- * (57,600 − 10,000) × 10% = 4,760 a year, 396.666… a check; FICA wages
- * 4,800: Social Security 297.60, Medicare 69.60. Net from the lines to
- * the cent, 5,000 − 200 − 396.67 − 297.60 − 69.60 = 4,036.13; the
- * year 12 × 4,036.13 = 48,433.56. Need 100,000 − 48,433.56 = 51,566.44.
+ * 2026: federal wages 60,000 − 2,400 = 57,600; tax (57,600 − 10,000) ×
+ * 10% = 4,760. A check's FICA wages 4,800: Social Security 297.60,
+ * Medicare 69.60, the year 12 × 367.20 = 4,406.40. Home: 60,000 − 2,400
+ * − 4,760 − 4,406.40 = 48,433.60. Need 100,000 − 48,433.60 = 51,566.40.
  *
- * 2027, pay 61,800, a check 5,150: federal wages 4,950, × 12 = 59,400; on
- * the table grown 3%, (59,400 − 10,300) × 10% = 4,910, 409.166… a check;
- * Social Security 306.90, Medicare 71.78. Net 5,150 − 200 − 409.17 −
- * 306.90 − 71.78 = 4,162.15; the year 49,945.80. Spending 103,000;
- * need 103,000 − 49,945.80 = 53,054.20.
+ * 2027, pay 61,800: federal wages 59,400; on the table grown 3%,
+ * (59,400 − 10,300) × 10% = 4,910. A check: Social Security 306.90,
+ * Medicare 71.78, the year 4,544.16. Home: 61,800 − 2,400 − 4,910 −
+ * 4,544.16 = 49,945.84. Spending 103,000; need 53,054.16.
  */
 import { assert, describe, expect, it } from "vitest";
 import { payCalendarDayOf } from "@/lib/utils/date";
@@ -116,14 +113,11 @@ function gapYear(
     "afterTax",
   ),
   byPerson: Record<number, PaycheckInput> = { 2: BO_PAYCHECK },
-  /** The paycheck tables' year: 2026's, as the return tables'. */
-  taxYear: number | undefined = 2026,
-  /** The withholding tables' year when earlier than the limits'. */
-  withholdingYear?: number,
-  /** Both people's birth year, and the raise typed (null: none). */
+  /** Both people's birth year, the raise typed (null: none) and the children's birth years. */
   { birthYear = 1966, raise = 0.03, childBirthYears = null }: Couple = {},
 ) {
-  const rates = household([]).decumulationDefaults.distributionTaxRates;
+  const base = household([]);
+  const rates = base.decumulationDefaults.distributionTaxRates;
   const input = household(
     [account],
     {
@@ -141,7 +135,18 @@ function gapYear(
       annualExpenses: 100_000,
       decumulationAnnualExpenses: 100_000,
       inflationRate: 0.03,
-      paychecks: { childBirthYears, taxYear, withholdingYear, byPerson },
+      paychecks: { childBirthYears, taxYear: 2026, byPerson },
+      // The child tax credit's 2026 terms (IRC 24(b), (h); Rev. Proc. 2025-32 § 4.05).
+      irsLimitCaps: {
+        ...base.irsLimitCaps,
+        filingStatus: "MFJ",
+        limits: {
+          ...base.irsLimitCaps.limits,
+          child_tax_credit_per_child: 2_200,
+          child_tax_credit_phaseout_start_mfj: 400_000,
+          child_tax_credit_phaseout_per_1000: 50,
+        },
+      },
     },
     {
       distributionTaxRates: {
@@ -164,10 +169,10 @@ function gapYear(
 const gapDraw = (...args: Parameters<typeof gapYear>) =>
   gapYear(...args).gapDraw!;
 
-describe("answer key: a gap year's take-home is the paycheck's net (decision D7)", () => {
-  it("engine/D7-year0 [ENG-15] 2026 brings home 12 checks of 4,036.13: the need is 51,566.44", () => {
-    // Withheld a check: 396.67 + 297.60 + 69.60 = 763.87, the year
-    // 9,166.44 of tax; the premium's 2,400 is the paycheck's deduction.
+describe("answer key: a gap year's pay less the year's tax (decision 29)", () => {
+  it("engine/D7-year0 [ENG-15] 2026 brings home 48,433.60: the need is 51,566.40", () => {
+    // Income tax 4,760 and payroll tax 4,406.40: 9,166.40 of tax; the
+    // premium's 2,400 is the paycheck's deduction.
     const gap = gapDraw(2026);
     cents(
       {
@@ -175,73 +180,96 @@ describe("answer key: a gap year's take-home is the paycheck's net (decision D7)
         taxOnIncome: gap.taxOnIncome,
         paycheckDeductions: gap.paycheckDeductions,
       },
-      { need: 51_566.44, taxOnIncome: 9_166.44, paycheckDeductions: 2_400 },
+      { need: 51_566.4, taxOnIncome: 9_166.4, paycheckDeductions: 2_400 },
     );
   });
 
-  it("engine/D7-later [ENG-15] 2027 at 61,800 on the grown table: 12 checks of 4,162.15, the need 53,054.20", () => {
-    cents({ need: gapDraw(2027).need }, { need: 53_054.2 });
+  it("engine/D7-later [ENG-15] 2027 at 61,800 on the grown table: home 49,945.84, the need 53,054.16", () => {
+    cents({ need: gapDraw(2027).need }, { need: 53_054.16 });
   });
 
-  it("engine/D7-indexed [ENG-15] 2035's withholding grows with the year's tax tables: 12 checks of 5,316.43, the need 66,680.16", () => {
-    // Nine years of 3%: g = 1.03^9 = 1.3047732. Pay 60,000g, a check
-    // 6,523.87; federal wages 6,323.87 × 12 = 75,886.44; the table's
-    // 10,000 grown to 13,047.73, as the return's: tax 6,283.87 a year,
-    // 523.66 a check; Social Security 392.08, Medicare 91.70. Net
-    // 6,523.87 − 200 − 523.66 − 392.08 − 91.70 = 5,316.43, the year
-    // 63,797.16. Spending 100,000g = 130,477.32; need 66,680.16.
-    cents({ need: gapDraw(2035).need }, { need: 66_680.16 });
+  it("engine/D7-indexed [ENG-15] 2035's tax is on the year's grown table: home 63,797.21, the need 66,680.10", () => {
+    // Nine years of 3%: g = 1.03^9 = 1.3047732. Pay 60,000g = 78,286.39,
+    // 12 checks of 6,523.87 = 78,286.44; federal wages 78,286.39 − 2,400 =
+    // 75,886.39; the table's 10,000 grown to 13,047.732: tax 6,283.866. A
+    // check: Social Security 392.08, Medicare 91.70, the year 5,805.36.
+    // Home: 78,286.44 − 2,400 − 6,283.866 − 5,805.36 = 63,797.214. Spending
+    // 100,000g = 130,477.318; need 66,680.10.
+    cents({ need: gapDraw(2035).need }, { need: 66_680.1 });
   });
 
-  it("engine/D7-own-year [ENG-15] a 2027 paycheck table grows from 2027, not the return tables' 2026: the need 66,718.08", () => {
-    // 1.03^8 = 1.2667701: the 10,000 grown to 12,667.70; tax (75,886.44 −
-    // 12,667.70) × 10% / 12 = 526.82 a check; net 5,313.27, the year
-    // 63,759.24; need 130,477.32 − 63,759.24 = 66,718.08.
-    const account = acct("Bo Brokerage", "brokerage", 1_000_000, 2, "afterTax");
-    const gap = gapDraw(2035, account, { 2: BO_PAYCHECK }, 2027);
-    cents({ need: gap.need }, { need: 66_718.08 });
+  it("engine/D29-w4 [ENG-15] the W-4 moves nothing: two jobs ticked, extra withheld and Step 3 claimed, the need is still 51,566.40", () => {
+    const { taxBrackets } = BO_PAYCHECK;
+    const withheldMore = {
+      ...BO_PAYCHECK,
+      additionalFedWithholding: 100,
+      w4CreditsPerYear: 500,
+      // The two-jobs table: its brackets start at half the income.
+      taxBrackets: {
+        ...taxBrackets,
+        w4Checkbox: true,
+        brackets: [
+          { min: 0, max: 5_000, rate: 0 },
+          { min: 5_000, max: null, rate: 0.1 },
+        ],
+      },
+    };
+    const gap = gapDraw(2026, undefined, { 2: withheldMore });
+    cents({ need: gap.need }, { need: 51_566.4 });
   });
 
-  it("engine/D7-table-year [ENG-15] 2027 limits with 2026's withholding tables: the table grows from 2026, the need 66,680.16", () => {
-    // 2027's tables aren't stored, so the paycheck reads 2026's: the
-    // 10,000 grows 1.03^9 to 13,047.73, as engine/D7-indexed (66,680.16).
-    // Bo's pay never reaches the wage base and the table takes no standard
-    // deduction, so the limits' year moves nothing here.
-    const account = acct("Bo Brokerage", "brokerage", 1_000_000, 2, "afterTax");
-    const gap = gapDraw(2035, account, { 2: BO_PAYCHECK }, 2027, 2026);
-    cents({ need: gap.need }, { need: 66_680.16 });
+  it("engine/D29-premium [ENG-15] a pre-tax premium lowers the year's tax: 2,400 of it costs 1,976.40 of take-home", () => {
+    // IRC 125: it leaves federal wages, 10% × 2,400 = 240, and payroll
+    // wages, 7.65% × 2,400 = 183.60. 2,400 − 423.60 = 1,976.40. With none:
+    // 60,000 − 5,000 of tax − 4,590 = 50,410 home, the need 49,590.
+    const without = { ...BO_PAYCHECK, deductions: [] };
+    const none = gapDraw(2026, undefined, { 2: without }).need;
+    cents(
+      { none, costs: gapDraw(2026).need - none },
+      { none: 49_590, costs: 1_976.4 },
+    );
   });
 
-  it("engine/D7-stacked [ENG-15] the draw's tax stacks on 60,000 of wages: 62,237.77 drawn, 10,671.33 of tax", () => {
-    // Wages 60,000 owe 5,000 alone. A draw D above 40,000 reaches the 30%
-    // band: its tax is 9,000 + 0.3 × (D − 40,000) − 5,000. D less its tax
-    // is the need: 0.7 × D + 8,000 = 51,566.44, D = 62,237.7714.
+  it("engine/D29-bonus [ENG-15] a bonus owes the year's rate, not the 22% withheld: the need is 49,590.08", () => {
+    // The Salary Profile's 60,000 is 54,545.45 of salary and its 10% bonus,
+    // so the paycheck reads 54,545.45 + 5,454.55 = 60,000 of pay, taxed as
+    // engine/D7-year0's. With no premium: tax 5,000. A check of 4,545.45:
+    // Social Security 281.82, Medicare 65.91, the year 4,172.76; the bonus
+    // check's 338.18 + 79.09 = 417.27. Home: 54,545.40 + 5,454.55 − 5,000 −
+    // 4,590.03 = 50,409.92; need 49,590.08.
+    const paid = {
+      ...BO_PAYCHECK,
+      annualSalary: 54_545.45,
+      bonusPercent: 0.1,
+      deductions: [],
+    };
+    const gap = gapDraw(2026, undefined, { 2: paid });
+    cents({ need: gap.need }, { need: 49_590.08 }, 0.02);
+  });
+
+  it("engine/D7-stacked [ENG-15] the draw's tax stacks on 57,600 of wages: 61,552.00 drawn, 9,985.60 of tax", () => {
+    // Wages 57,600 owe 4,760 alone. A draw D above 42,400 reaches the 30%
+    // band: its tax is 9,000 + 0.3 × (D − 42,400) − 4,760. D less its tax
+    // is the need: 0.7 × D + 8,480 = 51,566.40, D = 61,552.00.
     const gap = gapDraw(2026, acct("Bo IRA", "ira", 1_000_000, 2, "preTax"));
     cents(
       { withdrawal: gap.withdrawal, taxCost: gap.taxCost },
-      { withdrawal: 62_237.77, taxCost: 10_671.33 },
+      { withdrawal: 61_552, taxCost: 9_985.6 },
       0.02,
     );
   });
 
-  it("engine/D7-step3 [ENG-15] Step 3 of 2,400 for one child: the need is 49,166.44, until the child turns 17", () => {
-    // 200 a check less withheld: 196.67, net 4,236.13, the year 50,833.56;
-    // need 100,000 − 50,833.56 = 49,166.44. Born 2010, the child is 17 at
-    // the end of 2027, so that year is engine/D7-later's 53,054.20.
+  it("engine/D7-step3 [ENG-15] one child's 2,200 credit comes off the year's tax: the need is 49,366.40, until the child turns 17", () => {
+    // Tax 4,760 − 2,200 = 2,560. Born 2010, the child is 17 at the end of
+    // 2027, so that year is engine/D7-later's 53,054.16.
     const need = (year: number, childBirthYears: number[] | null) =>
-      gapDraw(
-        year,
-        undefined,
-        { 2: { ...BO_PAYCHECK, w4CreditsPerYear: 2_400 } },
-        undefined,
-        undefined,
-        { childBirthYears },
-      ).need;
-    cents({ need: need(2026, [2010]) }, { need: 49_166.44 });
-    cents({ need: need(2027, [2010]) }, { need: 53_054.2 });
-    // Children not entered: the Projection can't tell when they turn 17, so
-    // it counts no Step 3.
-    cents({ need: need(2026, null) }, { need: 51_566.44 });
+      gapDraw(year, undefined, undefined, { childBirthYears }).need;
+    cents({ need: need(2026, [2010]) }, { need: 49_366.4 });
+    cents({ need: need(2027, [2010]) }, { need: 53_054.16 });
+    // Three children's 6,600 is more than the 4,760 owed: none is paid back.
+    cents({ need: need(2026, [2012, 2014, 2016]) }, { need: 46_806.4 });
+    // Children not entered: no credit.
+    cents({ need: need(2026, null) }, { need: 51_566.4 });
   });
 
   it("engine/D7-absent [ENG-15] Bo paid with no paycheck brings home $0, named: the need is the whole 100,000", () => {
@@ -265,32 +293,29 @@ describe("answer key: a gap year paid from locked money, by the raise typed", ()
       2027,
       acct("Bo IRA", "ira", 1_000_000, 2, "preTax"),
       undefined,
-      undefined,
-      undefined,
       { birthYear: 1980, raise },
     );
     const { need, withdrawal } = row.gapDraw!;
     return { need, withdrawal, penalty: yearPenalty(row)?.cost ?? 0 };
   };
 
-  it("engine/raise-locked-blank [ENG-15] no raise typed: pay follows 3% inflation to 61,800, and 74,690.33 is drawn with a 7,469.03 penalty", () => {
-    // The need is engine/D7-later's 53,054.20. 41,200 of room: tax
-    // 0.3 × D − 8,240. D − tax − 0.1 × D = 0.6 × D + 8,240 = 53,054.20.
+  it("engine/raise-locked-blank [ENG-15] no raise typed: pay follows 3% inflation to 61,800, and 73,890.27 is drawn with a 7,389.03 penalty", () => {
+    // The need is engine/D7-later's 53,054.16. Wages 59,400 leave 43,600 of
+    // room: tax 0.3 × D − 8,720. D − tax − 0.1 × D = 0.6 × D + 8,720.
     cents(
       locked2027(null),
-      { need: 53_054.2, withdrawal: 74_690.33, penalty: 7_469.03 },
+      { need: 53_054.16, withdrawal: 73_890.27, penalty: 7_389.03 },
       0.02,
     );
   });
 
-  it("engine/raise-locked-zero [ENG-15] 0% typed: pay stays 60,000, and 76,560.73 is drawn with a 7,656.07 penalty", () => {
-    // A check: tax (57,600 − 10,300) × 10% / 12 = 394.17; net 5,000 − 200 −
-    // 394.17 − 297.60 − 69.60 = 4,038.63, the year 48,463.56; need 103,000 −
-    // 48,463.56 = 54,536.44. 43,000 of room: tax 0.3 × D − 8,600.
-    // 0.6 × D + 8,600 = 54,536.44.
+  it("engine/raise-locked-zero [ENG-15] 0% typed: pay stays 60,000, and 75,760.67 is drawn with a 7,576.07 penalty", () => {
+    // Tax (57,600 − 10,300) × 10% = 4,730. Home: 60,000 − 2,400 − 4,730 −
+    // 4,406.40 = 48,463.60; need 103,000 − 48,463.60 = 54,536.40. 45,400 of
+    // room: tax 0.3 × D − 9,080. 0.6 × D + 9,080 = 54,536.40.
     cents(
       locked2027(0),
-      { need: 54_536.44, withdrawal: 76_560.73, penalty: 7_656.07 },
+      { need: 54_536.4, withdrawal: 75_760.67, penalty: 7_576.07 },
       0.02,
     );
   });
@@ -298,13 +323,12 @@ describe("answer key: a gap year paid from locked money, by the raise typed", ()
 
 describe("answer key: one spouse already retired, the other's pay below the budget", () => {
   // Ann retired before the plan and has no job in it: nobody stops work while it runs. Bo earns
-  // 60,000 with no raise and saves 6%, 3,600, pre-tax: 300 a check. The 2026 table is 0% to 32,200,
-  // then 10%. A check: (60,000 − 3,600 − 32,200) × 10% / 12 = 201.67; Social Security 310, Medicare
-  // 72.50. Net 5,000 − 300 − 201.67 − 382.50 = 4,115.83, the year 49,389.96. Budget 96,000: short
-  // 46,610.04.
-  // 2032: the table's 32,200 × 1.03^6 = 38,448.48, tax (56,400 − 38,448.48) × 10% / 12 = 149.60,
-  // net 4,167.90, the year 50,014.80. Budget 96,000 × 1.03^6 = 114,629.02: short 64,614.22.
-  it("engine/ONE-RETIRED [ENG-15] draws 46,610.04 in 2026 and 64,614.22 in 2032", () => {
+  // 60,000 with no raise and saves 6%, 3,600, pre-tax. The 2026 table is 0% to 32,200, then 10%: tax
+  // (60,000 − 3,600 − 32,200) × 10% = 2,420. Social Security 3,720, Medicare 870. Home after saving:
+  // 60,000 − 3,600 − 2,420 − 4,590 = 49,390. Budget 96,000: short 46,610.
+  // 2032: the table's 32,200 × 1.03^6 = 38,448.48, tax (56,400 − 38,448.48) × 10% = 1,795.15, home
+  // 50,014.85. Budget 96,000 × 1.03^6 = 114,629.02: short 64,614.17.
+  it("engine/ONE-RETIRED [ENG-15] draws 46,610 in 2026 and 64,614.17 in 2032", () => {
     const table = [
       { threshold: 0, baseTax: 0, rate: 0 },
       { threshold: 32_200, baseTax: 0, rate: 0.1 },
@@ -397,13 +421,13 @@ describe("answer key: one spouse already retired, the other's pay below the budg
     };
     cents(
       { y2026: needIn(2026), y2032: needIn(2032) },
-      { y2026: 46_610.04, y2032: 64_614.22 },
+      { y2026: 46_610, y2032: 64_614.17 },
     );
   });
 });
 
 describe("answer key: saving paid from the bank stops before savings are drawn", () => {
-  // Bo's paycheck above brings home 48,433.56 in 2026. From the bank he puts 6,000 a year in a
+  // Bo's paycheck above brings home 48,433.60 in 2026. From the bank he puts 6,000 a year in a
   // Roth IRA and 2,000 in a Portfolio brokerage, after tax, so neither moves his paycheck.
   const bank = (
     annualExpenses: number,
@@ -496,23 +520,23 @@ describe("answer key: saving paid from the bank stops before savings are drawn",
   };
 
   it("engine/BANK-covered [ENG-15] pay that covers it all: all 8,000 saved, nothing drawn", () => {
-    // 48,433.56 − 40,000 = 8,433.56 left, over the 8,000.
+    // 48,433.60 − 40,000 = 8,433.60 left, over the 8,000.
     cents(bank(40_000), { ira: 6_000, brokerage: 2_000, need: 0 });
   });
 
   it("engine/BANK-part [ENG-15] pay that covers half: each row saves half, nothing drawn", () => {
-    // 48,433.56 − 44,433.56 = 4,000 left of the 8,000.
-    cents(bank(44_433.56), { ira: 3_000, brokerage: 1_000, need: 0 });
+    // 48,433.60 − 44,433.60 = 4,000 left of the 8,000.
+    cents(bank(44_433.6), { ira: 3_000, brokerage: 1_000, need: 0 });
   });
 
   it("engine/BANK-none [ENG-15] pay under the budget: none saved, and the draw is spending alone", () => {
-    // 100,000 − 48,433.56 = 51,566.44; the 8,000 isn't in it.
-    cents(bank(100_000), { ira: 0, brokerage: 0, need: 51_566.44 });
+    // 100,000 − 48,433.60 = 51,566.40; the 8,000 isn't in it.
+    cents(bank(100_000), { ira: 0, brokerage: 0, need: 51_566.4 });
   });
 
   it("engine/BANK-payroll [ENG-15] retirement saving taken from the paycheck goes on", () => {
-    // The IRA's 6,000 stays: 51,566.44 + 6,000.
-    cents(bank(100_000, {}), { ira: 6_000, brokerage: 0, need: 57_566.44 });
+    // The IRA's 6,000 stays: 51,566.40 + 6,000.
+    cents(bank(100_000, {}), { ira: 6_000, brokerage: 0, need: 57_566.4 });
   });
 });
 
@@ -523,17 +547,15 @@ describe("answer key: a cut gap year 0's paychecks save what the cut slots hold"
   // hold 5,000, and the part's cut is 12,000 × 0.5 − 5,000 = 1,000. Bo's
   // paycheck as above, no health premium. Spending 42,110 × 0.5 = 21,055.
   // Sized first: the checks save (5,000 + 1,000) ÷ 0.5 = 12,000 a year;
-  // federal wages 48,000, tax (48,000 − 10,000) × 10% / 12 = 316.67 a
-  // check; net 5,000 − 1,000 − 316.67 − 310 − 72.50 = 3,300.83, take-home
-  // 4,300.83 a check, 51,609.96 a year, 25,804.98 in the plan. Need 21,055 −
-  // (25,804.98 − 5,000) = 250.02, so the Portfolio saving keeps
-  // (5,000 − 250.02) ÷ 5,000 = 0.949996 of itself: 4,749.98 held, cut
-  // 949.996. The checks then save (4,749.98 + 949.996) ÷ 0.5 = 11,399.952,
-  // 950.00 a check: tax (48,600.05 − 10,000) × 10% / 12 = 321.67; take-home
-  // 5,000 − 321.67 − 382.50 = 4,295.83, the year 51,549.96, 25,774.98 in
-  // the plan. Need 21,055 − (25,774.98 − 4,749.98) = 30.00, under the $50
-  // floor: no draw.
-  it("engine/D7-cut-saving [ENG-15] the year holds 4,749.98 of the 5,000 and draws nothing", () => {
+  // federal wages 48,000, the year's tax (48,000 − 10,000) × 10% = 3,800,
+  // half of it the plan's: 1,900. Payroll tax 382.50 a check, 2,295 in the
+  // plan. Home before saving 30,000 − 1,900 − 2,295 = 25,805. Need 21,055 −
+  // (25,805 − 5,000) = 250, so the Portfolio saving keeps (5,000 − 250) ÷
+  // 5,000 = 0.95 of itself: 4,750 held, cut 950. The checks then save
+  // (4,750 + 950) ÷ 0.5 = 11,400: tax (48,600 − 10,000) × 10% ÷ 2 = 1,930,
+  // home 25,775. Need 21,055 − (25,775 − 4,750) = 30, under the $50 floor:
+  // no draw.
+  it("engine/D7-cut-saving [ENG-15] the year holds 4,750 of the 5,000 and draws nothing", () => {
     const portfolio401k = {
       ...acct("Bo Portfolio 401k", "401k", 0, 2),
       parentCategory: "Portfolio",
@@ -602,6 +624,6 @@ describe("answer key: a cut gap year 0's paychecks save what the cut slots hold"
     assert(row?.phase === "accumulation", "2026 is a working year");
     expect(row.gapDraw).toBeUndefined();
     const saved = row.slots.reduce((sum, s) => sum + s.employeeContrib, 0);
-    cents({ saved }, { saved: 4_749.98 });
+    cents({ saved }, { saved: 4_750 });
   });
 });

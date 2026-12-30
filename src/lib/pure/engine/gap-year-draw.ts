@@ -266,7 +266,7 @@ function gapDrawYear(
       enableRothConversions: false,
       grossUpForTaxes: true,
     },
-    tables: sized.tables(),
+    tables: sized.tables,
     ssIncome: sized.figures.ssIncome,
     retirementBasisRatio: retirementBrokerageBasisRatio(
       indAccounts,

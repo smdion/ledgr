@@ -1,4 +1,4 @@
-/** Each earner's paycheck input as the Paycheck page builds it: what a gap year's take-home reads. */
+/** Each earner's paycheck input as the Paycheck page builds it: what a working year's take-home reads. */
 import type { Db } from "@/lib/db";
 import { salaryOfAllJobs } from "@/lib/pure/household/job-pay";
 import type {
@@ -36,8 +36,8 @@ export function payloadPaycheckData(
 }
 
 /** Each earner's paycheck input (their first job today, `todaysJobs`, at the pay of all of them; same
- *  profiles, no What-If, the formula bonus), its limits' year and its withholding tables' year,
- *  which later years grow each from. A job matching no withholding table is left out: the engine names it. */
+ *  profiles, no What-If, the formula bonus) and its limits' year, which later years grow from. A
+ *  job matching no withholding table is left out: the engine names it. */
 export function earnerPaychecks(
   data: PaycheckData,
   jobSalaries: readonly {
@@ -68,7 +68,6 @@ export function earnerPaychecks(
   return {
     childBirthYears: data.capHousehold.childBirthYears,
     taxYear: data.taxYear,
-    withholdingYear: data.resolvedTax?.sectionYears.withholding ?? undefined,
     byPerson,
   };
 }

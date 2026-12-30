@@ -19,7 +19,7 @@ import { gapYearNeed, type GapYearNeed } from "../gap-year-need";
 import { rmdIncomeByOwner } from "./decumulation-income";
 import { growYearTaxTables } from "./year-tax-tables";
 import {
-  fullYearSkipped,
+  fullYearHsaPayroll,
   wagesBeforePlan,
   workingYearWages,
 } from "./working-year-wages";
@@ -62,10 +62,7 @@ export function sizeYearContributions(
   // None of these changes as the year's saving is re-sized.
   const owed = rmdIncomeByOwner(ctx, state, year);
   const before = wagesBeforePlan(ctx, setup);
-  // The tables are grown only when the need or its draw reads them: a Simulation runs this year in
-  // every trial.
-  let grown: ReturnType<typeof growYearTaxTables> | undefined;
-  const tables = () => (grown ??= growYearTaxTables(ctx, state, year, age));
+  const tables = growYearTaxTables(ctx, state, year, age);
   // The year's need, from the sized year's pay and contributions before any is credited. The last
   // sizing's is kept: the year ends on it.
   let last: { sized: typeof first; ramp: number; is: GapYearNeed } | undefined;
@@ -84,7 +81,7 @@ export function sizeYearContributions(
       employeeContributions:
         roundToCents(sumBy(slots, (s) => s.employeeContrib)) + ramp,
       yearWages: workingYearWages(ctx, setup, sized, before),
-      saving: fullYearSkipped(sized),
+      hsaPayroll: fullYearHsaPayroll(sized),
       tables,
       balances: state.balances,
       owed,

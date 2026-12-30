@@ -1,5 +1,5 @@
 /** The Projection's earner paychecks are the Paycheck page's: the same input, the same net. A
- *  gap year's take-home is that paycheck's net at the year's pay (decision D7, payload/D7). */
+ *  working year's take-home is that paycheck's year less the year's tax (payload/D7). */
 import "../../../../routers/setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {

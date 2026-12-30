@@ -201,12 +201,10 @@ export type BonusTerms = {
 };
 
 /** Each earner's paycheck input by person id (their first job today, `todaysJobs`, at all their pay), its
- *  limits' year (none: no growth) and its withholding tables' year (earlier while a year's tables
- *  aren't all stored; none: the limits'), and the children's birth years, which say how much of
- *  today's Step 3 a later year's checks still claim (`stillUnder17Share`; null: not entered). */
+ *  limits' year (none: no growth), and the children's birth years, which the year's child tax
+ *  credit reads (`childTaxCreditOf`; null: not entered, so none). */
 export type EarnerPaychecks = {
   childBirthYears: readonly number[] | null;
   taxYear?: number;
-  withholdingYear?: number;
   byPerson: Record<number, PaycheckInput>;
 };
