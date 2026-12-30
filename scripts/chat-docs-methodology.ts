@@ -31,7 +31,6 @@ const CODE_WORDS: Readonly<Record<string, string>> = {
   limitGrowthRate: "limit growth rate",
   salaryCap: "salary cap",
   salaryGrowthRate: "salary growth rate",
-  taxSplits: "tax splits",
 };
 const CODE_NAME = new RegExp(
   `\\b(?:${Object.keys(CODE_WORDS).join("|")})\\b`,

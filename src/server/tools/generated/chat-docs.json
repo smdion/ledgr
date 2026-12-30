@@ -2850,7 +2850,7 @@
       "heading": "What it computes each year",
       "text": [
         "- Salary — grows by your configured salary growth rate, capped at the salary ceiling if set. Per-person salaries are tracked independently for joint households.",
-        "- Target contribution — the contributions entered for the year. With none entered, your contribution rate (e.g. 25%) applied to gross salary. In year 0, contributions are pro-rated to the remaining months in the calendar year.",
+        "- Contributions — the amounts entered for the year. With none entered, nothing is saved from pay. In year 0, contributions are pro-rated to the remaining months in the calendar year.",
         "- IRS limit growth — each account's IRS contribution limit grows by the IRS limit growth rate. Catch-up contributions apply at age 50+, with SECURE 2.0 super catch-up for ages 60-63.",
         "- Contribution routing — money goes to each account as you entered it (see below), up to its IRS limit. What is over the limit isn't saved: it stays in pay.",
         "- Employer match — applied per account and grows with salary. Always goes to the traditional (pre-tax) side.",
@@ -2862,9 +2862,7 @@
       "section": "How It Works",
       "heading": "Contribution routing",
       "text": [
-        "Each account takes the dollar amount or share of salary entered for it, with its own Roth share, and stops at its IRS limit. Only when no contributions are entered does one of these two rules split the target contribution instead.",
-        "- Waterfall — fills accounts in a configured priority order (e.g. 401k → HSA → IRA → brokerage). Each account fills to its IRS limit before overflow moves to the next. Brokerage is always the unlimited catch-all at the end.",
-        "- Percentage — splits contributions by fixed percentages across accounts (e.g. 60% to 401k, 20% to IRA, 20% to brokerage). If a percentage requests more than the IRS limit allows, the excess redistributes proportionally to the remaining accounts."
+        "Each account takes the dollar amount or share of salary entered for it, with its own Roth share, and stops at its IRS limit."
       ]
     },
     {
@@ -2900,7 +2898,7 @@
       "section": "Changes by year (carry forward)",
       "heading": null,
       "text": [
-        "A change by year sets any accumulation setting starting at a specific calendar year. It carries forward: once set, a field keeps that value until a later change sets it again. Each field is independent — changing contribution rate in 2030 does not affect the tax splits from a 2028 change."
+        "A change by year starts at a specific calendar year. It carries forward: once set, a field keeps that value until a later change sets it again."
       ]
     },
     {
@@ -2925,23 +2923,15 @@
       "heading": "Retirement contribution cap",
       "text": [
         "Each projected year saves the contributions entered for it. A retirement contribution cap, set for a year in the Changes by year panel, holds the household's own contributions to retirement accounts to salary × contribution rate from that year on. The first projection year follows the paychecks, not the cap. Employer money and savings into Portfolio accounts don't count and are never scaled. For example, a household that contributes $81k to retirement accounts on a $280k salary saves ~29%. A cap of 20% holds it to $56k; a cap of 35% changes nothing.",
-        "When those contributions come to more than the cap, each is scaled down proportionally to fit. Below the cap, saving follows the contributions entered, so a higher cap doesn't add any. With no contributions entered, the rate is what the plan saves, not a cap."
+        "When those contributions come to more than the cap, each is scaled down proportionally to fit. Below the cap, saving follows the contributions entered, so a higher cap doesn't add any. With no contributions entered, nothing is saved from pay for retirement, whatever the cap."
       ]
     },
     {
       "page": "Accumulation Methodology",
       "section": "Technical Details",
-      "heading": "Overflow handling",
+      "heading": "Money over a limit",
       "text": [
-        "A contribution you entered stops at its IRS limit, and the rest stays pay. When a target contribution is split instead, what an account can't take under its IRS limit goes to the next account in waterfall mode, or is shared in proportion in percentage mode. Brokerage takes what is left: a Retirement brokerage (a projected $0 one if there is none). Portfolio savings — the Brokerage page's contributions, yearly increase and lump sums — stay in Portfolio accounts."
-      ]
-    },
-    {
-      "page": "Accumulation Methodology",
-      "section": "Technical Details",
-      "heading": "Cross-account tax-type caps",
-      "text": [
-        "Tax-type caps limit total Roth or Traditional contributions across all accounts in a year. For example, setting a Roth cap of $15,000 means the combined Roth contributions across 401k + IRA can't exceed $15,000 — any excess converts to Traditional within the same account. These caps are checked during routing and can be changed for any year."
+        "A contribution stops at its IRS limit, and the rest stays pay. Portfolio savings — the Brokerage page's contributions, yearly increase and lump sums — stay in Portfolio accounts."
       ]
     },
     {

@@ -53,7 +53,7 @@ export const OVERRIDE_OPTIONS: {
   {
     key: "routing",
     label: "Account Routing",
-    description: "How contributions are split, or withdrawals are routed",
+    description: "Which accounts withdrawals come from",
     icon: "🔀",
     phase: "post",
   },

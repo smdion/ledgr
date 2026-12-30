@@ -226,7 +226,6 @@ describe("the extract", () => {
     const text = lines.join("\n");
     expect(text).toContain("(1 + limit growth rate)^year");
     expect(text).toContain("salary × contribution rate");
-    expect(text).toContain("changing contribution rate in 2030");
     expect(text).toContain("cFIREsim");
     expect(text).not.toContain("()");
     // A code name the pages gain needs its words in chat-docs-methodology.ts.

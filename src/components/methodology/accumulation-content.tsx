@@ -31,10 +31,10 @@ export function AccumulationMethodologyContent() {
             tracked independently for joint households.
           </li>
           <li>
-            <strong>Target contribution</strong> — the contributions entered for
-            the year. With none entered, your contribution rate (e.g. 25%)
-            applied to gross salary. In year 0, contributions are pro-rated to
-            the remaining months in the calendar year.
+            <strong>Contributions</strong> — the amounts entered for the year.
+            With none entered, nothing is saved from pay. In year 0,
+            contributions are pro-rated to the remaining months in the calendar
+            year.
           </li>
           <li>
             <strong>IRS limit growth</strong> — each account&apos;s IRS
@@ -62,24 +62,8 @@ export function AccumulationMethodologyContent() {
         </h4>
         <p>
           Each account takes the dollar amount or share of salary entered for
-          it, with its own Roth share, and stops at its IRS limit. Only when no
-          contributions are entered does one of these two rules split the target
-          contribution instead.
+          it, with its own Roth share, and stops at its IRS limit.
         </p>
-        <ul className="list-disc space-y-2 pl-5">
-          <li>
-            <strong>Waterfall</strong> — fills accounts in a configured priority
-            order (e.g. 401k → HSA → IRA → brokerage). Each account fills to its
-            IRS limit before overflow moves to the next. Brokerage is always the
-            unlimited catch-all at the end.
-          </li>
-          <li>
-            <strong>Percentage</strong> — splits contributions by fixed
-            percentages across accounts (e.g. 60% to 401k, 20% to IRA, 20% to
-            brokerage). If a percentage requests more than the IRS limit allows,
-            the excess redistributes proportionally to the remaining accounts.
-          </li>
-        </ul>
 
         <h4 className="text-secondary mt-4 font-semibold">
           Tax splits (Roth vs Traditional)
@@ -113,45 +97,18 @@ export function AccumulationMethodologyContent() {
                 </td>
                 <td className="pr-3">Decimal</td>
                 <td>
-                  Fraction of gross salary to save for retirement (e.g. 0.25 =
-                  25%) — Portfolio-account savings come on top
-                </td>
-              </tr>
-              <tr>
-                <td className="text-label py-1.5 pr-3 font-mono">
-                  routingMode
-                </td>
-                <td className="pr-3">Enum</td>
-                <td>
-                  &apos;waterfall&apos;, &apos;percentage&apos;, or
-                  &apos;bracket_filling&apos;
-                </td>
-              </tr>
-              <tr>
-                <td className="text-label py-1.5 pr-3 font-mono">
-                  accountOrder
-                </td>
-                <td className="pr-3">Array</td>
-                <td>
-                  Priority order for waterfall mode (e.g. [401k, hsa, ira,
-                  brokerage])
-                </td>
-              </tr>
-              <tr>
-                <td className="text-label py-1.5 pr-3 font-mono">
-                  accountSplits
-                </td>
-                <td className="pr-3">Record</td>
-                <td>
-                  Per-account percentages for percentage mode (must sum to 1.0)
+                  What your entered retirement contributions come to, as a
+                  fraction of gross salary (e.g. 0.25 = 25%). It doesn&apos;t
+                  set what is saved
                 </td>
               </tr>
               <tr>
                 <td className="text-label py-1.5 pr-3 font-mono">taxSplits</td>
                 <td className="pr-3">Record</td>
                 <td>
-                  Roth fraction per account type (e.g. {"{"}401k: 0.7, ira: 1.0
-                  {"}"} = 70% Roth 401k, 100% Roth IRA)
+                  Roth fraction per account type in the first projection year
+                  (e.g. {"{"}401k: 0.7, ira: 1.0{"}"} = 70% Roth 401k, 100% Roth
+                  IRA). Later years use each contribution&apos;s own Roth share
                 </td>
               </tr>
             </tbody>
@@ -188,18 +145,9 @@ export function AccumulationMethodologyContent() {
 
       <ProseSection title="Changes by year (carry forward)">
         <p>
-          A change by year sets any accumulation setting starting at a specific
-          calendar year. It <strong>carries forward</strong>: once set, a field
-          keeps that value until a later change sets it again. Each field is
-          independent — changing
-          <code className="text-label bg-surface-elevated rounded px-1">
-            contributionRate
-          </code>{" "}
-          in 2030 does not affect the{" "}
-          <code className="text-label bg-surface-elevated rounded px-1">
-            taxSplits
-          </code>{" "}
-          from a 2028 change.
+          A change by year starts at a specific calendar year. It{" "}
+          <strong>carries forward</strong>: once set, a field keeps that value
+          until a later change sets it again.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -219,36 +167,6 @@ export function AccumulationMethodologyContent() {
                 </td>
               </tr>
               <tr>
-                <td className="text-label py-1.5 pr-3 font-mono">
-                  routingMode
-                </td>
-                <td>Switch routing mode (waterfall ↔ percentage)</td>
-              </tr>
-              <tr>
-                <td className="text-label py-1.5 pr-3 font-mono">
-                  accountOrder
-                </td>
-                <td>New waterfall priority order</td>
-              </tr>
-              <tr>
-                <td className="text-label py-1.5 pr-3 font-mono">
-                  accountSplits
-                </td>
-                <td>New percentage splits (merged with existing)</td>
-              </tr>
-              <tr>
-                <td className="text-label py-1.5 pr-3 font-mono">taxSplits</td>
-                <td>New Roth fractions (merged with existing)</td>
-              </tr>
-              <tr>
-                <td className="text-label py-1.5 pr-3 font-mono">
-                  taxTypeCaps
-                </td>
-                <td>
-                  Cross-account caps on total Roth or Traditional contributions
-                </td>
-              </tr>
-              <tr>
                 <td className="text-label py-1.5 pr-3 font-mono">reset</td>
                 <td>
                   When true, ALL fields revert to page-level defaults from this
@@ -263,16 +181,12 @@ export function AccumulationMethodologyContent() {
         <p className="bg-surface-sunken rounded border p-3 font-mono text-xs leading-relaxed">
           Year 2028: contributionRate → 0.20 (hold retirement savings to 20%)
           <br />
-          Year 2030: taxSplits → {"{"}401k: 0.0{"}"} (switch 401k to 100%
-          Traditional)
-          <br />
           Year 2033: reset → true (revert everything to defaults)
         </p>
         <p className="text-faint mt-1 text-xs">
-          In this example, 2028-2029 save at most 20% of pay for retirement,
-          with the original tax splits. In 2030-2032 the 20% cap still holds
-          (sticky) but 401k is 100% Traditional. From 2033 onward, everything
-          reverts to whatever your page-level defaults are.
+          In this example, 2028-2032 save at most 20% of pay for retirement.
+          From 2033 onward, everything reverts to whatever your page-level
+          defaults are.
         </p>
       </ProseSection>
 
@@ -319,30 +233,17 @@ export function AccumulationMethodologyContent() {
           When those contributions come to more than the cap, each is scaled
           down proportionally to fit. Below the cap, saving follows the
           contributions entered, so a higher cap doesn&apos;t add any. With no
-          contributions entered, the rate is what the plan saves, not a cap.
-        </p>
-
-        <h4 className="text-secondary mt-4 font-semibold">Overflow handling</h4>
-        <p>
-          A contribution you entered stops at its IRS limit, and the rest stays
-          pay. When a target contribution is split instead, what an account
-          can&apos;t take under its IRS limit goes to the next account in
-          waterfall mode, or is shared in proportion in percentage mode.
-          Brokerage takes what is left: a Retirement brokerage (a projected $0
-          one if there is none). Portfolio savings — the Brokerage page&apos;s
-          contributions, yearly increase and lump sums — stay in Portfolio
-          accounts.
+          contributions entered, nothing is saved from pay for retirement,
+          whatever the cap.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
-          Cross-account tax-type caps
+          Money over a limit
         </h4>
         <p>
-          Tax-type caps limit total Roth or Traditional contributions across all
-          accounts in a year. For example, setting a Roth cap of $15,000 means
-          the combined Roth contributions across 401k + IRA can&apos;t exceed
-          $15,000 — any excess converts to Traditional within the same account.
-          These caps are checked during routing and can be changed for any year.
+          A contribution stops at its IRS limit, and the rest stays pay.
+          Portfolio savings — the Brokerage page&apos;s contributions, yearly
+          increase and lump sums — stay in Portfolio accounts.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
