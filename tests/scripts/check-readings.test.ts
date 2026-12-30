@@ -93,22 +93,12 @@ describe("registeredToolQueries", () => {
     ]);
   });
 
-  it("leaves out the readings registry's generated tools", () => {
-    const files: Record<string, string> = {
-      "tools/index.ts": `import { a } from "./one";
-        import { readingTools } from "./reading-tools";
-        export const tools = createToolRegistry([...readingTools, a]);`,
-      "tools/one.ts": `export const a = defineTool({ procedure: "x.listY" });`,
-    };
-    expect(registeredToolQueries((f) => files[f]!, "tools/index.ts")).toEqual([
-      "x.listY",
-    ]);
-  });
-
   it("reads the real registry", () => {
     expect(registeredToolQueries((f) => readFileSync(f, "utf8"))).toEqual([
+      "chat.getDataRows",
       null,
-      "projection.readings.getPlanWhatIf",
+      "projection.computePlanChange",
+      null,
     ]);
   });
 });

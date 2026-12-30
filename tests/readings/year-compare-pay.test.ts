@@ -25,7 +25,7 @@ import {
   coupleWithRecords,
   LAST_YEAR,
   UNRECORDED_YEAR as YEAR_BEFORE,
-} from "../server/tools/chat-eval/households";
+} from "../fixtures/reading-households";
 import { shapedBy } from "./contract";
 
 type Db = Parameters<typeof coupleWithRecords>[0];

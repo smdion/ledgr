@@ -117,7 +117,10 @@ describe("projection.readings.getYearCompareSpending", () => {
         .mockResolvedValue([tx("2024-01-05", -20), tx("2025-01-06", -40)]);
       mockClientFor.mockResolvedValue({ getTransactions, getMonthBudgets });
       const reading = await compare(2024, 2025);
-      expect(getTransactions).toHaveBeenCalledExactlyOnceWith("2024-01-01");
+      expect(getTransactions).toHaveBeenCalledExactlyOnceWith(
+        "2024-01-01",
+        undefined,
+      );
       expect(reading.spending?.total).toMatchObject({ earlier: 20, later: 40 });
       expect(mockCacheSet).not.toHaveBeenCalled();
     });

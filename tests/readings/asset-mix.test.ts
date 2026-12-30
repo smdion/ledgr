@@ -16,7 +16,7 @@ import {
   viewerSession,
 } from "../routers/setup";
 import { createTestCaller } from "../routers/setup-app";
-import { investor } from "../server/tools/chat-eval/households";
+import { investor } from "../fixtures/reading-households";
 import { unexplainedFigures } from "../server/tools/figure-meanings";
 import { shapedBy } from "./contract";
 
@@ -178,7 +178,7 @@ describe("asset_mix meets the reading contract", () => {
     cleanups.push(cleanup);
     const [outcome] = await chatTools.run(
       { db: rawDb, session: viewerSession, source: { kind: "household" } },
-      [{ name: "asset_mix", input: {} }],
+      [{ name: "page", input: { topic: "asset_mix" } }],
     );
     expect(outcome).toMatchObject({ ok: false });
   });

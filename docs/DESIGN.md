@@ -354,7 +354,7 @@ They are stored in three tables: `projection_overrides`, `retirement_salary_over
 
 **How one is built.** Take the nest egg from step 6. It has a service that gathers the runs, a pure function that decides, and a query. It also has an entry file, a meaning file, a hook and a component. The entry (`src/server/readings/entries/`) names the figures and the chat tool. The meaning (`meanings/`) says what each figure is and names its CALCULATIONS row.
 
-**Who reads them.** Pages and the Dashboard, through `projection.readings`. The chat, which gets one tool per reading. `scripts/gen-figures-doc.ts`, which writes FIGURES.md from the registry. `pnpm check:readings` checks that each reading has a chat tool or a listed gap, a contract test and a marked card.
+**Who reads them.** Pages and the Dashboard, through `projection.readings`. The chat, whose `page` tool has one topic per reading. `scripts/gen-figures-doc.ts`, which writes FIGURES.md from the registry. `pnpm check:readings` checks that each reading has a chat topic or a listed gap, a contract test and a marked card.
 
 **Odd today.**
 
@@ -366,15 +366,30 @@ They are stored in three tables: `projection_overrides`, `retirement_salary_over
 
 **Data.** Conversations are not stored; they live in the browser until the panel closes. The server keeps a daily usage count. The API key is stored encrypted in `api_connections`.
 
-**How it works.** The route is `src/app/api/chat/route.ts`. `answerQuestion` (`src/server/tools/chat.ts`) builds the system prompt from fixed instructions, the glossary, the list of pages, and the day and active profiles. The model is called through `src/lib/anthropic/client.ts`.
+**How it works.** The route is `src/app/api/chat/route.ts`. `answerQuestion` (`src/server/chat/answer.ts`) lets the model look things up, up to the admin's limit, then answer in its own words. Its instructions (`instructions.ts`) list the pages, the tables this person may query, the day, and the days spending is known for. The model is called through `src/lib/anthropic/client.ts`.
 
-The chat computes nothing. Its tools (`src/server/tools/`) are the readings, one tool that explains Ledgr from bundled docs, and one what-if tool. The explaining tool reads only the bundled docs. Each of the others calls one tRPC query as the signed-in person. A tool whose procedure is not a query is refused when the tools load, so the chat cannot write household data.
+There are four tools (`src/server/tools/`), and each runs as the signed-in person. A tool whose procedure is not a query is refused when the tools load, so the chat cannot write household data.
+
+| Tool            | What it gives                                                                       |
+| --------------- | ----------------------------------------------------------------------------------- |
+| `page`          | A page's own answer, by topic: one topic per reading. For anything Ledgr works out. |
+| `query`         | One SELECT over copies of the household's tables. For everything else.              |
+| `try_plan`      | The saved plan beside the same plan with changes, at fixed returns.                 |
+| `explain_ledgr` | The bundled docs.                                                                   |
+
+**How a query is kept safe** (`src/server/services/household-query/`).
+
+- `stored-tables.ts` and `shaped-tables.ts` list what can be read. A new table, a key, a sign-in, a note or a memo is unseen until someone adds it. Holdings need the Portfolio permission.
+- Only the tables a query names are read, through the app's own database code, so SQLite and PostgreSQL installs answer alike.
+- The query runs over those copies in a separate Node process, started with `--permission` and no environment. It can't open a file, a program or a connection, and SQLite is told to allow only reads. It is stopped at 5 seconds or 256 MB, and one query runs at a time.
+- Older years are fetched from the budget app before the query takes its turn (`older-years.ts`), so a slow app holds up no other query. One question's queries wait at most 60 seconds for them in all, then get the synced years, and the model is told the rest didn't come in time. People asking for the same years at once share one fetch.
+- Account-number-like digits are masked before anything is sent.
+
+A year before the first spending in the budget app reads as not known, never $0, whatever else the app holds from it (`firstSpendingDay`).
+
+Nothing checks the answer's figures. The panel lists what was looked at, with each query, under "What I looked at".
 
 The bundled docs are `src/server/tools/generated/chat-docs.json`. `scripts/gen-chat-docs.ts` builds it from GLOSSARY.md, CALCULATIONS.md and the in-app Methodology and Help text. `pnpm docs:verify` fails when it is stale.
-
-An answer checker (`src/server/chat/`) tests every number the model writes itself, as the answer streams. A failed answer is regenerated once. A second failure gives a fixed fallback.
-
-**Odd today.** The code is split between `src/server/chat/` and `src/server/tools/`.
 
 ## Sign-in and permissions
 
@@ -708,7 +723,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 - A bank account that returns to the feed is never paired without asking.
 - Extra-paycheck take-home is worked out when read.
 - Demo runs only as its own server.
-- The chat gets one general lookup that replaces several, and loses its word-list checks.
 
 **Old data: one bridge, one stop**
 

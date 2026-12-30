@@ -1,11 +1,7 @@
-/** The chat eval's made-up households, each seeded into an empty test database. The values
- *  the eval's expected facts come from are exported beside the seeding. */
+/** Made-up households for the readings' tests, each seeded into an empty test database. The
+ *  values those tests expect are exported beside the seeding. */
 import { eq } from "drizzle-orm";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
-import { vi } from "vitest";
-import { BUDGET_PROVIDERS } from "@/lib/budget-api/providers";
-import { YnabClient } from "@/lib/budget-api/ynab-client";
-import { encryptJson } from "@/lib/crypto";
 import * as schema from "@/lib/db/schema-sqlite";
 import {
   SK_ACTIVE_CONTRIB_PROFILE_ID,
@@ -22,23 +18,19 @@ import {
   seedPerformanceAccount,
   seedRetirementProfilePerson,
   seedSnapshot,
-} from "../../../routers/setup";
+} from "../routers/setup";
 
 type Db = BetterSQLite3Database<typeof schema>;
 type Settings = typeof schema.retirementSettings.$inferInsert;
 
-export const ALEX = { name: "Alex", born: "1985-03-01", retiresAt: 62 };
-export const SAM = { name: "Sam", born: "1987-09-01", retiresAt: 58 };
-export const RETIREMENT_YEAR = {
-  alex: 1985 + ALEX.retiresAt,
-  sam: 1987 + SAM.retiresAt,
-};
+const ALEX = { name: "Alex", born: "1985-03-01", retiresAt: 62 };
+const SAM = { name: "Sam", born: "1987-09-01", retiresAt: 58 };
 
-export const INFLATION = 0.025;
-export const SPENDING_RAISE = 0.02;
-export const RETURN_NOW = 0.06;
-export const RETURN_LATER = 0.045;
-export const SNAPSHOT_DATE = "2025-01-15";
+const INFLATION = 0.025;
+const SPENDING_RAISE = 0.02;
+const RETURN_NOW = 0.06;
+const RETURN_LATER = 0.045;
+const SNAPSHOT_DATE = "2025-01-15";
 export const RETIREMENT_MONEY = 300_000;
 export const PORTFOLIO_MONEY = 50_000;
 /** The year end with no taxes recorded. */
@@ -231,72 +223,6 @@ export async function couple(
   yearEnd(db, UNRECORDED_YEAR);
 }
 
-/** What the couple's budget app holds: each line's budget a month, and what it spent last year
- *  and this year, January to March (the test clock's month). Dining and Electricity are over in
- *  both years. */
-const APP_LINES = [
-  { name: "Groceries", budgeted: 600, spent: [1_620, 1_890] },
-  { name: "Dining", budgeted: 200, spent: [780, 780] },
-  { name: "Electricity", budgeted: 150, spent: [516, 540] },
-  { name: "Gifts", budgeted: 100, spent: [186, 186] },
-];
-
-/** The couple with YNAB connected and synced today. Its month budgets come from a stand-in
- *  client, so no network call runs. */
-export async function coupleWithBudgetApp(db: Db) {
-  await couple(db);
-  seedAppSetting(db, "active_budget_api", "ynab");
-  db.insert(schema.apiConnections)
-    .values({
-      service: "ynab",
-      // The column holds the encrypted envelope under a generic type.
-      config: encryptJson({
-        accessToken: "made-up",
-        budgetId: "made-up",
-      }) as never,
-    })
-    .run();
-  const synced = APP_LINES.flatMap(({ name, spent }) =>
-    spent.map((amount, i) => ({
-      id: `${name}-${i}`,
-      accountId: "checking",
-      accountName: "Checking",
-      date: `${LAST_YEAR + i}-01-05`,
-      amount: -amount,
-      payeeName: null,
-      categoryId: name,
-      categoryName: name,
-      memo: null,
-      cleared: true,
-      approved: true,
-      deleted: false,
-    })),
-  );
-  db.insert(schema.budgetApiCache)
-    .values({
-      service: "ynab",
-      cacheKey: "transactions",
-      data: synced,
-      fetchedAt: new Date(),
-    })
-    .run();
-  const client = new YnabClient("made-up", "made-up");
-  vi.spyOn(BUDGET_PROVIDERS.ynab, "createClient").mockReturnValue(
-    Object.assign(client, {
-      getMonthBudgets: async (months: readonly string[]) =>
-        months.map((month) => ({
-          month,
-          categories: APP_LINES.map(({ name, budgeted }) => ({
-            id: name,
-            name,
-            groupName: "Everyday",
-            budgeted,
-          })),
-        })),
-    }),
-  );
-}
-
 /** The couple with last year's taxes recorded and a mortgage on their home. */
 export async function coupleWithRecords(db: Db) {
   await couple(db);
@@ -316,7 +242,7 @@ export async function coupleWithRecords(db: Db) {
 }
 
 /** The investor's two funds, each all one category, in the 401(k). */
-export const INVESTOR_FUNDS = { stocks: 90_000, bonds: 10_000 };
+const INVESTOR_FUNDS = { stocks: 90_000, bonds: 10_000 };
 /** The investor's target mix: stocks' share at every age (bonds hold the rest). */
 const INVESTOR_STOCK_TARGET = 0.6;
 
@@ -432,51 +358,3 @@ export async function investor(db: Db) {
     )
     .run();
 }
-
-/** One earner on Vanguard Dynamic: the stored Spending raise drives nothing. */
-export async function single(db: Db) {
-  const alex = person(db, ALEX, true);
-  seedJob(db, alex, { annualSalary: "110000" });
-  filesJointly(db);
-  budget(db);
-  accounts(db, RETIREMENT_MONEY, PORTFOLIO_MONEY);
-  plan(db, alex, { withdrawalStrategy: "vanguard_dynamic" });
-}
-
-/** One retired person with no job, on RMD-Based Spending. */
-export async function retired(db: Db) {
-  const alex = person(db, { name: "Alex", born: "1955-03-01" }, true);
-  seedAppSetting(db, SK_TAX_FILING_STATUS, "Single");
-  budget(db);
-  accounts(db, 1_500_000, PORTFOLIO_MONEY);
-  plan(db, alex, { retirementAge: 65, withdrawalStrategy: "rmd_spending" });
-}
-
-/** A plan the Projection can't fund: little saved, retiring at 45. */
-export async function failing(db: Db) {
-  const alex = person(db, ALEX, true);
-  seedJob(db, alex, { annualSalary: "60000" });
-  filesJointly(db);
-  budget(db);
-  accounts(db, 20_000, 0);
-  plan(db, alex, { retirementAge: 45 });
-}
-
-/** People and paychecks; no Retirement settings and no Budget profile. */
-export async function notSetUp(db: Db) {
-  const alex = person(db, ALEX, true);
-  seedJob(db, alex, { annualSalary: "90000" });
-  filesJointly(db);
-}
-
-export const HOUSEHOLDS = {
-  couple,
-  coupleWithBudgetApp,
-  coupleWithRecords,
-  single,
-  retired,
-  failing,
-  notSetUp,
-  investor,
-};
-export type HouseholdName = keyof typeof HOUSEHOLDS;

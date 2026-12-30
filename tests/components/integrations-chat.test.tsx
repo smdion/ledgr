@@ -73,7 +73,14 @@ describe("ChatCard", () => {
   it("says names go with each question, Ledgr saves no conversation, and links to Help", async () => {
     trpcMock.setQuery("chat.getStatus", NO_KEY);
     await renderCard();
-    expect(screen.getByText(/with the names and figures/)).toBeVisible();
+    expect(
+      screen.getByText(
+        /names, figures and single transactions \(date, payee, category, account, amount\)/,
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/Nothing double-checks the chat's figures/),
+    ).toBeVisible();
     expect(screen.getByText(/Ledgr saves no conversation/)).toBeVisible();
     expect(
       screen.getByRole("link", { name: "Is the chat secure?" }),

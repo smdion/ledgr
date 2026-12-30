@@ -38,9 +38,9 @@ const LAYERS = {
   data: "^src/server/data/",
   services: "^src/server/services/",
   routers: "^src/server/routers/",
-  // Chat tools: one query through the person's caller, or the generated docs.
-  // chat/ is the chat's answer path and readings/ holds its meanings, both
-  // held to the tools' rules.
+  // Chat tools: queries through the person's caller, or the generated docs.
+  // chat/ is the loop that asks the model and readings/ holds the pages'
+  // answers it is given, both held to the tools' rules.
   tools: "^src/server/(tools|chat|readings)/",
   serverCore: "^src/server/(trpc|auth|auth\\.config|trpc-server)\\.ts$",
   // Request helpers below the server core: the environment, local admins and

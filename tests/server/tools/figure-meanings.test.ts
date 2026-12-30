@@ -4,9 +4,6 @@
  * glossary term or CALCULATIONS row the docs don't have.
  */
 import { describe, it, expect } from "vitest";
-import { numberTokens } from "@/server/chat/cite-scan";
-import { PLAN_YEAR_MEANINGS } from "@/server/readings/meanings/plan-year";
-import { SIMULATION_MEANINGS } from "@/server/readings/meanings/simulation";
 import { READINGS } from "@/server/readings/registry";
 import type { Meaning } from "@/server/tools/figures";
 import { unexplainedFigures } from "./figure-meanings";
@@ -66,35 +63,6 @@ describe("unexplainedFigures", () => {
   });
 });
 
-describe("the readings' labels", () => {
-  const meanings: Meaning[] = [
-    ...READINGS.flatMap((r) => Object.values(r.figures)).map(
-      (spec) => spec.meaning,
-    ),
-    ...Object.values(PLAN_YEAR_MEANINGS),
-    ...Object.values(SIMULATION_MEANINGS),
-  ];
-  // A label's digits are fine only in a name the answer check masks (59½, a band's name).
-  it("hold no number the answer check would read, so the model can repeat a label", () => {
-    const labels = meanings.map((m) => m.label);
-    expect(labels.filter((l) => numberTokens(l).length > 0)).toEqual([]);
-  });
-
-  it("and no label or meaning writes a number the answer check would refuse", () => {
-    const written = meanings.flatMap(({ label, means }) =>
-      [label, means].flatMap((text) =>
-        numberTokens(text).map((n) => `${n.text}: ${text}`),
-      ),
-    );
-    // Known: the rebalancing band's three sizes, until the asset mix sends them as figures.
-    const band =
-      /^\d+%?: Yes when the row is off target by more than \d+ points/;
-    const known = [...new Set(written)].filter((w) => band.test(w));
-    expect(known).toHaveLength(3);
-    expect([...new Set(written)].filter((w) => !band.test(w))).toEqual([]);
-  });
-});
-
 describe("the readings' meanings", () => {
   // A share compares in today's dollars: a rate, with no dollars of its own.
   const SHARE = new Set(["budgetBuyingPower"]);
@@ -109,11 +77,5 @@ describe("the readings' meanings", () => {
       )
       .map(([name]) => name);
     expect(restated).toEqual([]);
-  });
-
-  it("send an age as written by its year's cite, so it is cited alone only without its year", () => {
-    expect(PLAN_YEAR_MEANINGS.age.means).toContain(
-      "That year's cite writes this age unless the answer cites it before its year or later in the same sentence. In a later sentence, leave it out: the year's cite already wrote it.",
-    );
   });
 });

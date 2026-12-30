@@ -103,7 +103,7 @@ describe("chat settings", () => {
       model: DEFAULT_CHAT_MODEL,
       effort: "medium",
       dailyQuestionCap: 50,
-      toolCallCap: 8,
+      toolCallCap: 20,
     });
   });
 
@@ -183,7 +183,7 @@ describe("chat settings", () => {
 
   it("reads a stored value that doesn't fit as its default", async () => {
     await upsertSetting(ctx.rawDb, "chat_tool_call_cap", "many");
-    expect((await loadChatSettings(ctx.rawDb)).toolCallCap).toBe(8);
+    expect((await loadChatSettings(ctx.rawDb)).toolCallCap).toBe(20);
     // A model outside the allowed list never reads as the one in use.
     await upsertSetting(ctx.rawDb, "chat_model", "claude-older-model");
     expect((await loadChatSettings(ctx.rawDb)).model).toEqual(

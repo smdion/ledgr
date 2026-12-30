@@ -1,6 +1,11 @@
 {
-  "otherQueries": [],
+  "otherQueries": ["chat.getDataRows", "projection.computePlanChange"],
   "gaps": [
+    {
+      "topic": "merchantSpending",
+      "page": "Expenses",
+      "headline": "Spending at a Merchant (the chat queries the transactions themselves)"
+    },
     {
       "topic": "budgetStability",
       "page": "Retirement",

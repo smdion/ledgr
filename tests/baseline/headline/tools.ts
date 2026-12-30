@@ -209,8 +209,8 @@ export function chatFigures(read: Read) {
   const emergency = read("projection.readings.getEmergencyFund");
   const paycheck = read("projection.readings.getPaycheck");
   const settings = read("projection.readings.getPlanSettings");
-  const sooner = read("projection.readings.getPlanWhatIf", "retire-sooner");
-  const more = read("projection.readings.getPlanWhatIf", "spend-more");
+  const sooner = read("projection.computePlanChange", "retire-sooner");
+  const more = read("projection.computePlanChange", "spend-more");
   const page1 = read("projection.readings.getCoastFire", "page");
   const saved = read("projection.readings.getCoastFire", "saved");
   type ComparedRow = { label: string; later: number | null };
@@ -252,11 +252,9 @@ export function chatFigures(read: Read) {
     "Simulated growth": settings?.simulation?.blendedReturn,
     "Simulated swings": settings?.simulation?.blendedVolatility,
     "Retiring two years sooner: nest egg":
-      sooner?.scenario?.atRetirement?.fixed?.today,
-    "Retiring two years sooner: end balance":
-      sooner?.scenario?.atEnd?.fixed?.today,
-    "Spending $1,000 more a month: end balance":
-      more?.scenario?.atEnd?.fixed?.today,
+      sooner?.changedPlan?.nestEggAtRetirement,
+    "Retiring two years sooner: end balance": sooner?.changedPlan?.leftAtEnd,
+    "Spending $1,000 more a month: end balance": more?.changedPlan?.leftAtEnd,
     "Net worth by year": by(
       read("projection.readings.getNetWorthHistory")?.years,
       (y) => y.year,

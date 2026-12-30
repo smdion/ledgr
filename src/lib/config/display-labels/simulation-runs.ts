@@ -13,8 +13,7 @@ export const SIMULATION_RUN_LABELS = {
   notRun: "Simulated: not run yet",
 } as const;
 
-/** The Simulation range tooltip's percentile rows: the table cell writes them, and the chat's
- *  answer check reads them as names, not figures. */
+/** The Simulation range tooltip's percentile rows, as the table cell writes them. */
 export const PERCENTILE_ROW_NAMES = {
   p95: "95th",
   p75: "75th",

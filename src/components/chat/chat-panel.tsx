@@ -8,12 +8,35 @@
 import { useEffect, useRef, useState } from "react";
 import { SlidePanel } from "@/components/ui/slide-panel";
 import { Button } from "@/components/ui/button";
+import type { LookedAt } from "@/lib/config/chat-stream";
 import { CHAT_PANEL } from "@/lib/config/display-labels/chat";
 import { type ChatReply, readChatReply, UNREACHABLE } from "./read-chat-reply";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 /** A message as shown: its place in the thread is its key. */
-type ShownMessage = ChatMessage & { id: number };
+type ShownMessage = ChatMessage & { id: number; lookedAt?: LookedAt[] };
+
+/** Under an answer, folded: the queries and pages it came from, so a person can check it. */
+function LookedAtFold({ lookedAt }: { lookedAt: LookedAt[] }) {
+  return (
+    <details className="text-muted mt-2 text-xs">
+      <summary className="cursor-pointer">{CHAT_PANEL.lookedAt}</summary>
+      <ol className="mt-1 list-decimal space-y-2 pl-5">
+        {lookedAt.map(({ said, detail }, i) => (
+          // eslint-disable-next-line react/no-array-index-key -- the same page can be read twice; the list never changes
+          <li key={i}>
+            {said}
+            {detail && (
+              <pre className="bg-surface-sunken mt-1 overflow-x-auto rounded p-2 whitespace-pre-wrap">
+                {detail}
+              </pre>
+            )}
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
 
 export default function ChatPanel({ onClose }: { onClose: () => void }) {
   const [messages, setMessages] = useState<ShownMessage[]>([]);
@@ -57,10 +80,10 @@ export default function ChatPanel({ onClose }: { onClose: () => void }) {
     setPending(false);
     setWriting("");
     if ("answer" in reply) {
-      const answer = reply.answer;
+      const { answer, lookedAt } = reply;
       setMessages([
         ...thread,
-        { id: thread.length, role: "assistant", content: answer },
+        { id: thread.length, role: "assistant", content: answer, lookedAt },
       ]);
       return;
     }
@@ -94,6 +117,7 @@ export default function ChatPanel({ onClose }: { onClose: () => void }) {
               }`}
             >
               {m.content}
+              {m.lookedAt && <LookedAtFold lookedAt={m.lookedAt} />}
             </div>
           ))}
           {writing && (

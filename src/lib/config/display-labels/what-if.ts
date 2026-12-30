@@ -32,14 +32,10 @@ export const WHAT_IF_REFUSALS: Record<WhatIfRefusal, string> = {
     "The what-if can't lower spending that far: the Retirement budget would go below $0.",
 };
 
-/** Where a what-if's own figures show: only in the chat's answer. */
-export const WHAT_IF_SHOWN_ON = { page: "Chat", card: "What-if answer" };
-
-/** What each side of a what-if covers. */
-export const WHAT_IF_SIDES = {
-  saved: "Your saved plan",
-  scenario: "The what-if",
-} as const;
+/** More saved each month until retirement, in words: "Save $500 a month more". */
+export function extraSavingChange(monthly: number) {
+  return `Save ${formatCurrency(monthly, Number.isInteger(monthly) ? 0 : 2)} a month more`;
+}
 
 /** What every what-if answer says it is. */
 export const WHAT_IF_NOT_YOUR_PLAN =
@@ -52,6 +48,10 @@ export const WHAT_IF_NO_SIMULATION =
 /** What a what-if keeps from the saved plan. */
 export const WHAT_IF_KEEPS_CHANGES_BY_YEAR =
   "Changes by year stay on their calendar years; they don't move with a moved retirement.";
+
+/** Where extra saving goes, and what it leaves out. */
+export const WHAT_IF_EXTRA_SAVING =
+  "Extra saving goes into a taxable brokerage account held as Retirement money, once a year, rising with inflation, from next month until the year before retirement. It doesn't model an employer match, a tax deduction or a Roth account, so saving in a 401(k), IRA or HSA with room left would do better. It assumes spending falls to pay for it.";
 
 /** Why a spending change misses the years whose spending is typed by year. */
 export const WHAT_IF_TYPED_SPENDING =

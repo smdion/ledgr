@@ -17,7 +17,7 @@ import {
   seedPerson,
 } from "./setup";
 import { createTestCaller } from "./setup-app";
-import { investor } from "../server/tools/chat-eval/households";
+import { investor } from "../fixtures/reading-households";
 import { recordedMatchTerms } from "@/lib/pure/net-worth/year-close-record";
 import { activeProfileNames } from "@/server/data/active-profile-names";
 import { computePaycheckSummary } from "@/server/services/paycheck/summary";

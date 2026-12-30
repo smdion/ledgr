@@ -2,12 +2,6 @@
  *  topic, from the generated docs extract. Every result is general. */
 import { describe, it, expect } from "vitest";
 import docs from "@/server/tools/generated/chat-docs.json";
-import { partsOf } from "@/server/chat/answer";
-import {
-  numberTokens,
-  SECOND_PERSON,
-  SENTENCE_END,
-} from "@/server/chat/cite-scan";
 import { CALCULATION_ALIASES } from "@/server/tools/explain-aliases";
 import { explainLedgr, explainLedgrTool } from "@/server/tools/explain-ledgr";
 
@@ -122,6 +116,10 @@ describe("explain_ledgr", () => {
     }
     const text = JSON.stringify(docs.security);
     expect(text).toContain("does not anonymize");
+    expect(text).toContain(
+      "Single transactions can be sent: the date, payee, category, account and amount",
+    );
+    expect(text).toContain("Nothing double-checks the chat’s figures");
     expect(text).toContain("error log records");
     expect(text).toContain("A restore by anyone else keeps today");
   });
@@ -197,14 +195,10 @@ describe("explain_ledgr", () => {
     ).toThrow(/expected one of/);
   });
 
-  it("never pairs a number with you or your, which the answer check reads as the household's", () => {
-    const { calculations, methodology, security, figureChecks } = docs;
-    const paired = partsOf([calculations, methodology, security, figureChecks])
-      .flatMap((text) => text.split(SENTENCE_END))
-      .filter((s) => SECOND_PERSON.test(s))
-      .filter((s) => numberTokens(s).length > 0);
-    // Known: a cited source's own title, kept as published.
-    const title = /"Are you a Prodigious Accumulator of Wealth"/;
-    expect(paired.filter((s) => !title.test(s))).toEqual([]);
+  it("gives a term's own words from the glossary, three at most", () => {
+    const { terms } = calculation("What is the Retirement budget?");
+    expect(terms?.[0]).toMatch(/^Retirement budget: /);
+    expect(terms?.length).toBeLessThanOrEqual(3);
+    expect(calculation("SIM-09")).not.toHaveProperty("terms");
   });
 });

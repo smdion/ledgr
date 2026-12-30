@@ -2,11 +2,10 @@
  *  key and the admin settings; with no key or chat off, the route answers
  *  that the chat isn't available. */
 import { getAnthropicApiKey } from "@/lib/anthropic/connection";
-import { activeProfileNames } from "@/server/data/active-profile-names";
 import { loadChatSettings } from "@/server/data/chat-settings";
 import { consumeChatQuestion } from "@/server/data/chat-usage";
+import { claudeModel } from "@/server/chat/claude-model";
 import { createContext } from "@/server/trpc";
-import { claudeModel } from "@/server/tools/claude-model";
 import { createChatRoute, refuse } from "./handler";
 
 const answer = createChatRoute({
@@ -24,7 +23,6 @@ const answer = createChatRoute({
         maxTokens: settings.model.maxTokens,
       },
       toolCallCap: settings.toolCallCap,
-      profiles: await activeProfileNames(db),
       takeQuestion: (userId, day) =>
         consumeChatQuestion(db, userId, day, settings.dailyQuestionCap),
     };

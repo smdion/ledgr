@@ -35,7 +35,8 @@ for. It does not cover everyone. "Ledgr doesn't cover this" is a good answer.
 - A budget and savings goals, a home, a mortgage, utilities, net worth, Performance and Portfolio history.
 - Relocation: the earliest safe year to move, and what the move does to the FI target, the retirement year and
   whether the money lasts.
-- Stock plans as accounts held and shown. A printed report. A chat that reads Ledgr's numbers.
+- Stock plans as accounts held and shown. A printed report. A chat that reads Ledgr's numbers
+  and the household's data.
 - A partner's death, as one small switch. It is decided and comes later.
 
 **Not covered.** Each of these is one line on the page where the number is, and no code:
@@ -159,7 +160,9 @@ Clean, documented, shared code is the point of the project. These standards are 
    a group they are in.
 6. **Only an admin exports or restores a backup,** and a restore never changes who can sign in.
 7. **Budget-app pushes send only clear links.** A value Ledgr owns is never overwritten by a pull.
-8. **The chat is read-only,** and every number it states comes from Ledgr.
+8. **The chat is read-only.** It sees what the signed-in person may see: the pages' own answers, and copies of listed
+   tables, queried in a process that can reach nothing else. It can send single transactions to Anthropic, never a key,
+   a sign-in, a transaction's memo or a typed note. Nothing double-checks its figures, and Help says so.
 9. **Nothing about a real household goes in this repository.** Tests use made-up households.
 
 ## Tests and changes

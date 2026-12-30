@@ -1,14 +1,17 @@
 /**
- * The chat's data tools (src/server/tools/): each runs its query as
- * the signed-in person and sends the model a summary with its units, years
- * rather than ages, and at most one year's figures.
+ * The readings as the chat's `page` tool runs them (src/server/tools/reading-tools.ts), each
+ * under its topic: its query runs as the signed-in person and it sends a summary with its units,
+ * years rather than ages, and at most one year's figures.
  */
 import "../../routers/setup-mocks";
 import { describe, it, expect, afterEach } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
 import type { Context } from "@/server/trpc";
+import { READINGS } from "@/server/readings/registry";
 import { chatTools } from "@/server/tools";
-import { readingTool } from "@/server/tools/reading-tools";
+import { pageInput } from "@/server/tools/page";
+import { readingTool, toolOf } from "@/server/tools/reading-tools";
+import { createToolRegistry } from "@/server/tools/registry";
 import {
   RETIRED_PLAN_FAILS,
   RETIRED_PLAN_HOLDS,
@@ -29,10 +32,11 @@ import { createTestCaller } from "../../routers/setup-app";
 import { served } from "../../readings/contract";
 import type { Envelope } from "@/server/readings/envelope";
 import { SIMULATION_NOT_RUN } from "@/lib/config/display-labels/plan-verdict-sentences";
-import { investor } from "./chat-eval/households";
+import { investor } from "../../fixtures/reading-households";
 import { unexplainedFigures } from "./figure-meanings";
 
-/** The registry's tools first, in its order, then the hand-written ones. */
+const readings = createToolRegistry(READINGS.map(toolOf));
+/** The topics, in the registry's order. */
 const TOOL_NAMES = [
   "retirement_verdict",
   "coast_fire",
@@ -47,7 +51,6 @@ const TOOL_NAMES = [
   "compare_years",
   "compare_spending_years",
   "budget",
-  "merchant_spending",
   "spending_by_category",
   "asset_mix",
   "investment_performance",
@@ -112,19 +115,17 @@ function readingCaller(
   return caller as unknown as Parameters<typeof coastFire.run>[0];
 }
 
-/** The input each tool needs: its year or years, or a merchant for merchant_spending. */
+/** The input each topic needs: its year or years. */
 const inputFor = (name: string) =>
   name === "year_detail"
     ? { year: ASKED_YEAR }
-    : name === "merchant_spending"
-      ? { merchant: "corner cafe" }
-      : name === "compare_spending_years"
-        ? { yearA: ASKED_YEAR - 5, yearB: ASKED_YEAR - 4 }
-        : {};
+    : name === "compare_spending_years"
+      ? { yearA: ASKED_YEAR - 5, yearB: ASKED_YEAR - 4 }
+      : {};
 
-/** Every tool's answer, by tool name, after one model turn calls them all. */
+/** Every topic's answer, by name. */
 async function callAll(ctx: Context) {
-  const outcomes = await chatTools.run(
+  const outcomes = await readings.run(
     ctx,
     TOOL_NAMES.map((name) => ({
       name,
@@ -135,13 +136,15 @@ async function callAll(ctx: Context) {
 }
 
 describe("the chat's tools", () => {
-  it("are the data tools, explain_ledgr and what_if, each a closed object", () => {
+  it("are four, each a closed object, and `page` offers every reading as a topic", () => {
     expect(chatTools.definitions.map((d) => d.name)).toEqual([
-      ...TOOL_NAMES,
+      "query",
+      "page",
+      "try_plan",
       "explain_ledgr",
-      "what_if",
     ]);
-    for (const d of chatTools.definitions)
+    expect(pageInput.shape.topic.options).toEqual(TOOL_NAMES);
+    for (const d of [...chatTools.definitions, ...readings.definitions])
       expect(d.input_schema).toMatchObject({
         type: "object",
         additionalProperties: false,
@@ -157,7 +160,7 @@ describe("the chat's tools", () => {
       session,
       source: { kind: "household" },
     };
-    const [outcome] = await chatTools.run(ctx, [
+    const [outcome] = await readings.run(ctx, [
       { name: "asset_mix", input: {} },
     ]);
     expect(outcome).toMatchObject({ ok: true });

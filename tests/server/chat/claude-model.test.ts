@@ -1,5 +1,5 @@
 /**
- * The chat's Claude model (src/server/tools/claude-model.ts): chat.ts's
+ * The chat's Claude model (src/server/chat/claude-model.ts): model.ts's
  * request goes to `client.beta.messages.create` with no refusal fallback,
  * and the reply comes back as the SDK gave it. A mocked SDK client only:
  * no network and no real key.
@@ -7,8 +7,8 @@
 import "../../routers/setup-mocks";
 import { describe, it, expect, vi } from "vitest";
 import { chatTools } from "@/server/tools/index";
-import { claudeModel } from "@/server/tools/claude-model";
-import type { ModelRequest } from "@/server/tools/chat";
+import { claudeModel } from "@/server/chat/claude-model";
+import type { ModelRequest } from "@/server/chat/model";
 
 const sdk = vi.hoisted(() => ({ options: [] as unknown[], stream: vi.fn() }));
 vi.mock("@anthropic-ai/sdk", () => ({

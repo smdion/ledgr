@@ -14,7 +14,7 @@ import {
   LAST_YEAR,
   LAST_YEAR_TAXES,
   UNRECORDED_YEAR,
-} from "../server/tools/chat-eval/households";
+} from "../fixtures/reading-households";
 import { shapedBy } from "./contract";
 
 const history = readingTool("netWorthHistory");

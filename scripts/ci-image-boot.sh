@@ -163,8 +163,8 @@ check_non_demo() {
   PLAYWRIGHT_BASE_URL="http://localhost:3000" \
     pnpm exec playwright test --project=non-demo --reporter=line \
     --output "test-results/non-demo-$current_project" ||
-    fail "$current_file: the non-demo specs (sign-in, signed-in page policy, integrations) failed (Playwright output above)."
-  echo "$current_file: sign-in page, signed-in page policy and integrations as the admin: ok"
+    fail "$current_file: the non-demo specs (sign-in, signed-in page policy, integrations, the chat's query) failed (Playwright output above)."
+  echo "$current_file: sign-in page, signed-in page policy, integrations and the chat's query as the admin: ok"
 }
 
 boot() {
