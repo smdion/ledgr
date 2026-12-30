@@ -47,6 +47,7 @@ export const retirementSettings = pgTable(
     taxMultiplier: decimal("tax_multiplier", { precision: 8, scale: 6 })
       .notNull()
       .default("1.0"),
+    /** Read by nothing; the bridge drops it. */
     grossUpForTaxes: boolean("gross_up_for_taxes").notNull().default(true),
     /** Target marginal rate for Roth optimization (e.g. 0.12 = stay in 12% bracket); writers keep it set. */
     rothBracketTarget: decimal("roth_bracket_target", {

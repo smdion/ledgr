@@ -90,7 +90,6 @@ export const retirementSettingsInput = z.object({
       message: `Must be from 0 to ${MAX_TAX_MULTIPLIER}`,
     })
     .optional(),
-  grossUpForTaxes: z.boolean().optional(),
   rothBracketTarget: zDecimal.optional(),
   enableRothConversions: z.boolean().optional(),
   rothConversionTarget: zDecimal.nullable().optional(),

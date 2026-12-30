@@ -81,7 +81,6 @@ export function projectionSettings(payload: Payload) {
     // The viewed profile's FI rate (the FI target's), as a number.
     fiRate: payload.fiRate,
     taxMultiplier: settings.taxMultiplier,
-    grossUpForTaxes: settings.grossUpForTaxes,
     rothBracketTarget: settings.rothBracketTarget,
     enableRothConversions: settings.enableRothConversions,
     rothConversionTarget: settings.rothConversionTarget,

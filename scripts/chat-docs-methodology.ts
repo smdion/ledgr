@@ -29,7 +29,6 @@ const CODE_WORDS: Readonly<Record<string, string>> = {
   brokerageRamp: "brokerage ramp",
   catchupAge: "catch-up age",
   contributionRate: "contribution rate",
-  grossUpForTaxes: "gross up for taxes",
   limitGrowthRate: "limit growth rate",
   salaryCap: "salary cap",
   salaryGrowthRate: "salary growth rate",

@@ -1661,10 +1661,10 @@
   },
   "src/components/retirement/sections/taxes.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
+      "count": 1
     },
     "ratchet/no-raw-button": {
-      "count": 3
+      "count": 2
     }
   },
   "src/components/retirement/sections/withdrawal-splits.tsx": {

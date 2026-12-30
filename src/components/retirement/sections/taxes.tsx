@@ -4,7 +4,6 @@
  */
 "use client";
 
-import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import {
   parseReturnFilingStatus,
   PROJECTION_FILING_STATUSES,
@@ -199,41 +198,6 @@ export function TaxesSection({
           </div>
         </div>
         <div>
-          <span className="text-muted">
-            Gross-Up
-            <HelpTip text="ON: withdraw extra so after-tax covers expenses. OFF: taxes reduce spendable income." />
-          </span>
-          <div className="font-medium">
-            <button
-              onClick={() => {
-                upsertSettings.mutate(
-                  buildSettingsPatch(settings, {
-                    grossUpForTaxes: !settings.grossUpForTaxes,
-                  }),
-                );
-              }}
-              disabled={!isEditable}
-              className={`rounded px-2 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50 ${
-                settings.grossUpForTaxes
-                  ? "bg-green-100 text-green-700"
-                  : "bg-surface-elevated text-muted"
-              }`}
-            >
-              {settings.grossUpForTaxes ? "On" : "Off"}
-            </button>
-          </div>
-          {withdrawalSized(settings) && (
-            <span className="text-caption text-faint">
-              {runningStrategyConfig(settings.withdrawalStrategy).spendingRule
-                .budgetUntil
-                ? "From the required withdrawal age, no effect: "
-                : "No effect with this strategy: "}
-              it sets the withdrawal itself, tax comes out of it, and Social
-              Security comes on top.
-            </span>
-          )}
-        </div>
-        <div>
           <label htmlFor={`${id}-ceiling`} className="text-muted">
             Bracket Ceiling
             <HelpTip text={ceilingEffectTip(settings, ceiling)} />
@@ -384,15 +348,4 @@ export function TaxesSection({
       </div>
     </div>
   );
-}
-
-/** The active strategy sizes the portfolio withdrawal with Social Security
- *  on top (its "comes out of this amount" switch off) — nothing is grossed
- *  up then. */
-function withdrawalSized(settings: Settings): boolean {
-  const meta = runningStrategyConfig(settings.withdrawalStrategy);
-  const field = meta.paramFields.find((f) => f.key === "ssInAmount");
-  if (!field) return false;
-  const stored = (settings as Record<string, unknown>)[field.column];
-  return stored == null ? field.default !== true : stored !== true;
 }

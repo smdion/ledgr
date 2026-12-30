@@ -34,6 +34,7 @@ export const retirementSettings = sqliteTable(
     spendingRaise: decimalText("post_retirement_inflation"),
     salaryCap: decimalText("salary_cap"),
     taxMultiplier: decimalText("tax_multiplier").notNull().default("1.0"),
+    /** Read by nothing; the bridge drops it. */
     grossUpForTaxes: integer("gross_up_for_taxes", { mode: "boolean" })
       .notNull()
       .default(true),

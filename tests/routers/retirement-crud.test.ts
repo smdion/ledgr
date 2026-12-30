@@ -295,7 +295,6 @@ describe("retirement.retirementSettings", () => {
         spendingRaise: "0.025",
         salaryCap: "200000",
         taxMultiplier: "1.25",
-        grossUpForTaxes: true,
         filingStatus: "MFJ",
       });
       expect(result!.spendingRaise).toBe("0.025");

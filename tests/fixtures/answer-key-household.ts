@@ -97,7 +97,6 @@ function taxRates(h: KeyHousehold, limits: Record<string, number>) {
       distributionTaxRateBrokerage: "0.15",
       distributionTaxRateRoth: "0",
       taxMultiplier: "1",
-      grossUpForTaxes: true,
       rothBracketTarget: "0.12",
       enableRothConversions: false,
       rothConversionTarget: null,

@@ -58,9 +58,9 @@ export type DecumulationDefaults = {
     /** Multiplier on computed tax (1.0 = current law, 0.8 = 20% lower). Default 1.0. */
     taxMultiplier?: number;
     /**
-     * When true (default), the engine increases withdrawals to cover taxes so
-     * after-tax proceeds meet expenses. When false, withdrawals equal the raw
-     * expense need — tax cost is still calculated and reported but not grossed up.
+     * Unless false, the engine increases withdrawals to cover taxes so after-tax
+     * proceeds meet expenses. Only Simple tax mode sets false (simple-tax-mode.ts):
+     * its withdrawals equal the raw expense need.
      */
     grossUpForTaxes?: boolean;
     /** Target marginal rate for Roth optimization (bracket filling, conversions, RMD smoothing). */

@@ -22,6 +22,7 @@ import {
 const NOT_UPSERTED = [
   "id",
   "rothBracketOverlay",
+  "grossUpForTaxes",
   "gapYearDraws",
   "enableAcaAwareness",
   "householdSize",
