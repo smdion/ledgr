@@ -108,7 +108,11 @@ function stubWages(
 export function checkPaystub(
   ledgr: PaystubLedgrCheck,
   stub: PaystubFigures,
-): { findings: PaystubFinding[]; allMatch: boolean } {
+): {
+  findings: PaystubFinding[];
+  /** Over the figures compared; a skipped one decides nothing. */
+  verdict: "matches" | "off" | "nothing_compared";
+} {
   const findings: PaystubFinding[] = [];
   const push = (f: PaystubFinding | null) => f && findings.push(f);
 
@@ -174,9 +178,15 @@ export function checkPaystub(
   );
   push(compare("netPay", stub.netPay, ledgr.netPay, PAYSTUB_TOLERANCE));
 
+  const compared = findings.filter((f) => f.status !== "skipped");
   return {
     findings,
-    allMatch: findings.length > 0 && findings.every((f) => f.status !== "off"),
+    verdict:
+      compared.length === 0
+        ? "nothing_compared"
+        : compared.every((f) => f.status === "match")
+          ? "matches"
+          : "off",
   };
 }
 

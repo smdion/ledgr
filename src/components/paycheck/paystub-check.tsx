@@ -86,7 +86,8 @@ export function PaystubCheck({
   );
   const isBonusCheck = paycheck.bonusPeriod === n;
   const result = useMemo(() => {
-    if (otherYear) return { findings: [], allMatch: false };
+    if (otherYear)
+      return { findings: [], verdict: "nothing_compared" as const };
     const stub: PaystubFigures = {};
     for (const f of FIELDS) {
       const v = values[f.key];
@@ -199,10 +200,13 @@ export function PaystubCheck({
               </p>
             ) : (
               <>
-                {result.allMatch && (
+                {result.verdict === "matches" && (
                   <p className={`font-medium ${STATUS_COLORS.green.text}`}>
                     Matches your stub.
                   </p>
+                )}
+                {result.verdict === "nothing_compared" && (
+                  <p className="text-muted font-medium">Nothing to compare.</p>
                 )}
                 <ul className="space-y-2">
                   {result.findings.map((f) => (

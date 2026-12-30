@@ -119,6 +119,30 @@ describe("PaystubCheck", () => {
     expect(screen.getByText("Matches your stub.")).toBeTruthy();
   });
 
+  it("says nothing was compared when the only figure typed is skipped", () => {
+    render(
+      <PaystubCheck
+        paycheck={highPaycheck}
+        rates={rates}
+        payPeriod="biweekly"
+        anchor={new Date(`${Y}-01-02`)}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /pay stub/i }));
+    // Late in the year, past the Social Security wage base.
+    fireEvent.change(screen.getByLabelText("Stub pay date"), {
+      target: { value: `${Y}-12-20` },
+    });
+    type("Social Security tax", 0);
+    expect(screen.getByText("Nothing to compare.")).toBeTruthy();
+    expect(screen.getByText(/passes the wage base/)).toBeTruthy();
+    expect(screen.queryByText("Matches your stub.")).toBeNull();
+
+    type("Gross pay", Math.round(highPaycheck.gross * 100) / 100);
+    expect(screen.getByText("Matches your stub.")).toBeTruthy();
+    expect(screen.queryByText("Nothing to compare.")).toBeNull();
+  });
+
   it("a difference shows both figures and guesses no cause", () => {
     open();
     const std = paycheck.preTaxDeductions.find((d) => d.name === "STD")!;

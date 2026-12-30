@@ -36,14 +36,14 @@ describe("checkPaystub", () => {
       federalWithholding: 412,
       netPay: 2_870,
     });
-    expect(r.allMatch).toBe(true);
+    expect(r.verdict).toBe("matches");
     expect(r.findings.every((f) => f.status === "match")).toBe(true);
   });
 
   it("only the figures entered are compared", () => {
     const r = checkPaystub(ledgr, { gross: 4_000 });
     expect(r.findings.map((f) => f.key)).toEqual(["gross"]);
-    expect(checkPaystub(ledgr, {}).allMatch).toBe(false);
+    expect(checkPaystub(ledgr, {}).findings).toEqual([]);
   });
 
   it("a difference is shown as the two figures, with no cause guessed", () => {
@@ -55,7 +55,7 @@ describe("checkPaystub", () => {
       federalWithholding: 450,
       netPay: 2_850,
     });
-    expect(r.allMatch).toBe(false);
+    expect(r.verdict).toBe("off");
     expect(r.findings.map((f) => f.status)).toEqual(Array(6).fill("off"));
     expect(r.findings.filter((f) => f.note !== undefined)).toEqual([]);
   });
@@ -97,6 +97,25 @@ describe("checkPaystub", () => {
         "medicareWages",
       ).status,
     ).toBe("match");
+  });
+
+  it("with every typed figure skipped, nothing matched: nothing was compared", () => {
+    const r = checkPaystub(
+      { ...ledgr, ssStopped: true },
+      { socialSecurity: 0 },
+    );
+    expect(r.verdict).toBe("nothing_compared");
+    expect(r.findings[0]!.note).toMatch(/wage base/);
+  });
+
+  it("a skipped figure beside compared ones leaves them to decide", () => {
+    const stopped = { ...ledgr, ssStopped: true };
+    expect(
+      checkPaystub(stopped, { socialSecurity: 0, gross: 4_000 }).verdict,
+    ).toBe("matches");
+    expect(
+      checkPaystub(stopped, { socialSecurity: 0, gross: 4_100 }).verdict,
+    ).toBe("off");
   });
 
   it("withholding: a few dollars' band, whatever the taxable wages say", () => {
@@ -191,7 +210,7 @@ describe("ledgrCheckFor: Ledgr's figures for one check", () => {
       federalWithholding: check.federalWithholding,
       netPay: check.netPay,
     });
-    expect(f.allMatch).toBe(true);
+    expect(f.verdict).toBe("matches");
   });
 
   it("a mid-year bonus check uses its own place in the year (Social Security room, Additional Medicare)", () => {
