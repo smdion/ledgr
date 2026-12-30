@@ -12,7 +12,8 @@
 #      (tests/e2e/first-run.spec.ts; no DEMO_ONLY, no Authentik);
 #   5. on SQLite, signed in as that admin, the specs DEMO_ONLY skips
 #      (Playwright's non-demo project: the sign-in page, a signed-in
-#      page's script policy, integrations).
+#      page's script policy, integrations, an edit that survives a reload,
+#      a restored backup).
 #
 # Usage: bash scripts/ci-image-boot.sh   (writes ./.env, removes it on exit)
 # Steps 4-5 need Playwright's Chromium (`npx playwright install chromium`);
@@ -155,16 +156,17 @@ check_first_run() {
 
 # The specs DEMO_ONLY skips (playwright.config.ts's non-demo project), on
 # the install first-run just set up, signed in as its admin. SQLite only:
-# they test the app's pages, not the database.
+# they test the app's pages, not the database. One worker: one spec restores
+# a backup, which replaces the database the others read.
 check_non_demo() {
   if [ "${SKIP_FIRST_RUN_E2E:-}" = "true" ] || [ "$current_project" != ledgr-ci-sqlite ]; then
     return
   fi
   PLAYWRIGHT_BASE_URL="http://localhost:3000" \
-    pnpm exec playwright test --project=non-demo --reporter=line \
+    pnpm exec playwright test --project=non-demo --workers=1 --reporter=line \
     --output "test-results/non-demo-$current_project" ||
-    fail "$current_file: the non-demo specs (sign-in, signed-in page policy, integrations) failed (Playwright output above)."
-  echo "$current_file: sign-in page, signed-in page policy and integrations as the admin: ok"
+    fail "$current_file: the non-demo specs (sign-in, signed-in page policy, integrations, edits and backups) failed (Playwright output above)."
+  echo "$current_file: sign-in page, signed-in page policy, integrations, an edit and a restore as the admin: ok"
 }
 
 boot() {

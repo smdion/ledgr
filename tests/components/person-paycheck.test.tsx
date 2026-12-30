@@ -17,10 +17,6 @@ vi.mock("@/components/ui/inline-edit", () => ({
   ),
 }));
 
-vi.mock("@/lib/utils/format", () => ({
-  formatCurrency: (n: number) => `$${Math.round(n).toLocaleString()}`,
-}));
-
 vi.mock("@/lib/context/scenario-context", () => ({
   useScenario: () => ({ isInScenario: false }),
 }));
@@ -168,7 +164,7 @@ describe("PersonPaycheck", () => {
   it("heads the card with the person, their salary, employer and title", () => {
     render(<PersonPaycheck {...defaultProps} />);
     expect(screen.getByText("Alice")).toBeInTheDocument();
-    expect(screen.getByText("$120,000")).toBeInTheDocument();
+    expect(screen.getByText("$120,000.00")).toBeInTheDocument();
     expect(screen.getByText("Software Engineer")).toBeInTheDocument();
     expect(screen.getByText("Acme Corp")).toBeInTheDocument();
   });
@@ -176,7 +172,7 @@ describe("PersonPaycheck", () => {
   it("shows the bonus right below the annual salary, the figure the card computes", () => {
     render(<PersonPaycheck {...defaultProps} />);
     const salaryCaption = screen.getByText("annual salary");
-    const bonus = screen.getByText("$12,000 bonus");
+    const bonus = screen.getByText("$12,000.00 bonus");
     expect(salaryCaption.nextElementSibling).toBe(bonus);
   });
 
