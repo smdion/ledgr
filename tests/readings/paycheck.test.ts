@@ -173,7 +173,9 @@ describe("the paycheck reading equals the pages", () => {
           .map((a) => ({
             label: expect.any(String),
             limit: a.limit,
-            room: a.views.projected.fundingMissing,
+            roomAfterPlan: a.views.projected.fundingMissing,
+            roomToday:
+              a.soFar.notRecorded === "all" ? null : a.views.ytd.fundingMissing,
             overBy: a.overBy,
           })),
         personId: p.person.id,
@@ -389,18 +391,21 @@ describe("money in so far, and the room under each IRS limit", () => {
     ).toMatch(/\(ended job\)$/);
     expect(values("yearLimit").toSorted()).toEqual([24_500, 7500]);
     // 24,500 − 5,250 − 3,000 in − 3 checks × 250; and 7,500 − 1,000 planned.
-    expect(values("roomLeft").toSorted()).toEqual([15_500, 6500]);
+    expect(values("roomAfterPlan").toSorted()).toEqual([15_500, 6500]);
+    // 24,500 − 5,250 − 3,000. The IRA's money isn't recorded, so its room today isn't known.
+    expect(values("roomToday")).toEqual([16_250]);
     expect(values("overLimitBy")).toEqual([]);
   });
 
-  it("sends one limit and no room for a 401(k) and a 403(b), which share it", async () => {
+  it("sends one limit and one room for a 401(k) and a 403(b), which share it", async () => {
     const { caller } = await cara("403b");
     const envelope = await envelopeOfReading(
       await caller.projection.readings.getPaycheck(),
     );
     const values = (name: string) => sent(envelope, name).map((f) => f.value);
     expect(values("yearLimit").toSorted()).toEqual([24_500, 7500]);
-    expect(values("roomLeft")).toEqual([6500]);
+    expect(values("roomAfterPlan").toSorted()).toEqual([15_500, 6500]);
+    expect(values("roomToday")).toEqual([16_250]);
   });
 
   it("says an account with no record is not recorded, never $0", async () => {

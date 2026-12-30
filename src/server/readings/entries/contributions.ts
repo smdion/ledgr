@@ -43,7 +43,8 @@ export const CONTRIBUTION_SPECS = {
   soFarEmployer: soFar(M.soFarEmployer),
   soFarKnown: { meaning: M.soFarKnown, basis: "setting", shownOn },
   yearLimit: money(M.yearLimit),
-  roomLeft: money(M.roomLeft),
+  roomAfterPlan: money(M.roomAfterPlan),
+  roomToday: money(M.roomToday),
   overLimitBy: money(M.overLimitBy),
   totalWithoutMatch: money(M.totalWithoutMatch),
   totalWithMatch: money(M.totalWithMatch),
@@ -111,7 +112,8 @@ export const personContributions = (
   ...person.limits.flatMap((l) =>
     f.within("account", ledgr(l.label), () => [
       f.money("yearLimit", l.limit),
-      ...(l.room === null ? [] : [f.money("roomLeft", l.room)]),
+      f.money("roomAfterPlan", l.roomAfterPlan),
+      ...(l.roomToday === null ? [] : [f.money("roomToday", l.roomToday)]),
       ...(l.overBy > 0 ? [f.money("overLimitBy", l.overBy)] : []),
     ]),
   ),

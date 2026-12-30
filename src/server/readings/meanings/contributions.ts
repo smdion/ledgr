@@ -59,13 +59,19 @@ export const CONTRIBUTION_MEANINGS = {
   yearLimit: {
     label: "IRS limit this year",
     means:
-      "The most this person can put into all their accounts of the named type or types together this tax year, any catch-up for their age included. A 401(k) and a 403(b) share one limit; with money in both, no room is sent: say Ledgr doesn't show it.",
+      "The most this person can put into all their accounts of the named type or types together this tax year, any catch-up for their age included. A 401(k) and a 403(b) share one limit.",
     calculation: "LIM-01",
   },
-  roomLeft: {
+  roomAfterPlan: {
     label: "Room left after what is planned",
     means:
       "What the person could still add this year on top of their plan: the IRS limit, less the money in so far, less the money planned for the rest of the year. Money from a job that ended this year counts. $0 with contributions still planned means the plan fills the limit. Two spouses under one family HSA limit share one room: never add theirs together.",
+    calculation: "LIM-06",
+  },
+  roomToday: {
+    label: "Room left today",
+    means:
+      "The IRS limit less the money in so far, before the money still planned this year: the plan can use part of it or all of it. Not sent while an account's money on this limit is not recorded: the room today is not known then. Where an amount is marked part not recorded, the real room can be less.",
     calculation: "LIM-06",
   },
   overLimitBy: {

@@ -109,12 +109,17 @@ function moneySoFarOf({ soFar, views }: Account) {
   };
 }
 
-/** Each IRS limit a person's cards are held to, once however many cards share it, and the room the
- *  Projected view shows under it: an ended job's money fills it too. A card's room is its own type's
- *  alone, so two types under one limit (a 401(k) and a 403(b)) have no room the page shows: null. */
+/** Each IRS limit a person's cards are held to, once however many cards share it, and the room each
+ *  of them shows under it: an ended job's money fills it too. The room today is null while money on
+ *  the limit isn't recorded, as the page shows no bar there. */
 function limitsOf(cards: readonly Account[]) {
   const groups = Map.groupBy(categoriesWithIrsLimit(), getLimitGroup).values();
   return [...groups].flatMap((types) => {
+    const isUnknown = cards.some(
+      (a) =>
+        types.some((type) => type === a.categoryKey) &&
+        a.soFar.notRecorded === "all",
+    );
     const held = types.flatMap((type) => {
       const ofType = cards.filter((a) => a.categoryKey === type && a.limit > 0);
       // An ended job's line holds no overage or Medicare note, so a current card is read first.
@@ -130,7 +135,8 @@ function limitsOf(cards: readonly Account[]) {
           held.map(({ type }) => getDisplayConfig(type).displayLabel),
         ),
         limit,
-        room: held.length === 1 ? views.projected.fundingMissing : null,
+        roomAfterPlan: views.projected.fundingMissing,
+        roomToday: isUnknown ? null : views.ytd.fundingMissing,
         overBy: sumBy(held, ({ card }) => card.overBy),
         ...(medicareNote && { medicareNote }),
       },

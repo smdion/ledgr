@@ -33,6 +33,15 @@ const ira = {
   },
 };
 
+/** What the reading sends of its limit. */
+const iraLimit = {
+  label: "IRA",
+  limit: 7500,
+  roomAfterPlan: 4500,
+  roomToday: 6300,
+  overBy: 0,
+};
+
 /** The same totals in every view: pay, and the saving all in Retirement. */
 const view = (pay: number, withoutMatch: number, withMatch: number) => ({
   compensation: pay,
@@ -122,9 +131,7 @@ describe("contributionsReadingOf", () => {
       null,
       { employee: 1200, employerMatch: 0 },
     ]);
-    expect(people[0]?.limits).toEqual([
-      { label: "IRA", limit: 7500, room: 4500, overBy: 0 },
-    ]);
+    expect(people[0]?.limits).toEqual([{ ...iraLimit, roomToday: null }]);
   });
 
   it("passes each card's figures through, outside payroll included, and marks a person with no active job", () => {
@@ -180,7 +187,7 @@ describe("contributionsReadingOf", () => {
             },
           ],
           pastAccounts: [],
-          limits: [{ label: "IRA", limit: 7500, room: 4500, overBy: 0 }],
+          limits: [iraLimit],
           totalWithoutMatch: 3000,
           totalWithMatch: 3000,
           views: saved(60_000, 3000, 3000),
@@ -200,7 +207,7 @@ describe("contributionsReadingOf", () => {
               },
             },
           ],
-          limits: [{ label: "IRA", limit: 7500, room: 4500, overBy: 0 }],
+          limits: [iraLimit],
           totalWithoutMatch: 0,
           totalWithMatch: 0,
           views: saved(0, 0, 0),
