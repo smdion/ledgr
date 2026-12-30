@@ -7,6 +7,7 @@ import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { useFocusMatch } from "@/lib/hooks/use-focus";
 import { HelpTip } from "@/components/ui/help-tip";
 import { useSavingsRateOptions } from "@/lib/hooks/use-savings-rate-options";
+import { ScrollEdges } from "@/components/ui/scroll-edges";
 import { Toggle } from "@/components/ui/toggle";
 import { PillBtn, LabeledPillGroup } from "@/components/ui/pill-btn";
 import { accountTextColor, taxTypeTextColor } from "@/lib/utils/colors";
@@ -136,7 +137,10 @@ export function ProjectionTable({
               size="xs"
             />
           </div>
-          <div className="projection-table-scroll max-h-[28rem] overflow-x-auto overflow-y-auto print:max-h-none print:overflow-visible">
+          <ScrollEdges
+            surface="page"
+            className="projection-table-scroll max-h-[28rem] overflow-y-auto print:max-h-none print:overflow-visible"
+          >
             <table
               className="projection-table text-xs print:text-[7px]"
               aria-label="Year-by-year retirement projection table with contributions, balances by tax bucket, and withdrawals"
@@ -396,7 +400,7 @@ export function ProjectionTable({
                 })}
               </tbody>
             </table>
-          </div>
+          </ScrollEdges>
         </>
       )}
 

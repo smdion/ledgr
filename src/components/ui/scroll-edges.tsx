@@ -44,7 +44,8 @@ export function useScrollEdges<T extends HTMLElement>() {
   return { ref, ...edges };
 }
 
-/** The fades themselves; the parent is `relative` and holds the scroller. */
+/** The fades themselves; the parent is `relative` and holds the scroller. Paper doesn't scroll, so
+ *  none prints. */
 export function EdgeFades({
   start,
   end,
@@ -58,7 +59,7 @@ export function EdgeFades({
   /** w-7 (28px) for tables, w-8 (32px) for tab strips. */
   width?: "w-7" | "w-8";
 }) {
-  const edge = `pointer-events-none absolute inset-y-0 z-10 ${width} ${FADE_FROM[surface]} to-transparent`;
+  const edge = `pointer-events-none absolute inset-y-0 z-10 print:hidden ${width} ${FADE_FROM[surface]} to-transparent`;
   return (
     <>
       {start && (
