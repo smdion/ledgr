@@ -39,6 +39,7 @@ export function OnboardingWizard({
 }: OnboardingWizardProps) {
   const [currentStep, setCurrentStep] = useState<Step>("Welcome");
   const [admin, setAdmin] = useState<AdminDraft>({
+    setupCode: "",
     name: "",
     email: "",
     password: "",
@@ -87,6 +88,7 @@ export function OnboardingWizard({
   /** Validate whether the current step allows proceeding */
   function isAdminValid(): boolean {
     return (
+      admin.setupCode.trim().length > 0 &&
       admin.name.trim().length > 0 &&
       /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(admin.email) &&
       admin.password.length >= 12 &&

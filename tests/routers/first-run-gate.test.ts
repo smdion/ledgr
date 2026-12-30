@@ -12,6 +12,7 @@ import { log } from "@/lib/logger";
 import { settleFirstRunGate } from "@/server/data/first-run";
 import { settingsRouter } from "@/server/routers/settings";
 import { versionRouter } from "@/server/routers/version";
+import { setupCodeFromLog } from "../helpers/setup-code";
 
 const createTestCaller = createTestCallerFor({
   settings: settingsRouter,
@@ -94,6 +95,7 @@ describe("settleFirstRunGate", () => {
 
 describe("a stored false, once Authentik is configured", () => {
   const firstAdmin = {
+    setupCode: setupCodeFromLog(),
     name: "First Admin",
     email: "admin@example.test",
     password: "Gate-test-pass-1",

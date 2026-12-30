@@ -36,7 +36,22 @@ export async function registerNodeHandlers(): Promise<void> {
   } catch (err) {
     log("warn", "household_timezone_load_failed", { error: String(err) });
   }
+  await logSetupCodeIfNeeded();
   await startNetPayRenewal();
+}
+
+/** An install with no admin finds its setup code in the log from the start: firstRunState logs
+ *  it. After a failed read here, opening /login does. */
+async function logSetupCodeIfNeeded() {
+  try {
+    const [{ db }, { firstRunState }] = await Promise.all([
+      import("@/lib/db"),
+      import("@/server/data/first-run"),
+    ]);
+    await firstRunState(db);
+  } catch (err) {
+    log("warn", "setup_code_check_failed", { error: String(err) });
+  }
 }
 
 /** Renews the saved extra-paycheck net pay before the first request, then through its route

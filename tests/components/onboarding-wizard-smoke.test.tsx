@@ -131,9 +131,10 @@ describe("first-run setup", () => {
 
     // Admin: created before anything about the household is asked or saved.
     expect(screen.getByText("Step 2 of 7")).toBeInTheDocument();
-    const [name, email, password, confirm] = Array.from(
+    const [setupCode, name, email, password, confirm] = Array.from(
       container.querySelectorAll("input:not([type=file])"),
     );
+    fireEvent.change(setupCode!, { target: { value: "ABCD-2345-EFGH-6789" } });
     fireEvent.change(name!, { target: { value: "Robin" } });
     fireEvent.change(email!, { target: { value: "robin@example.com" } });
     fireEvent.change(password!, { target: { value: "Smoke-admin-pass-1" } });

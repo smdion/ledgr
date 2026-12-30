@@ -73,6 +73,7 @@ export function wizardNavigation({
     setError(null);
     try {
       await createLocalAdmin.mutateAsync({
+        setupCode: admin.setupCode,
         name: admin.name.trim(),
         email: admin.email.trim(),
         password: admin.password,

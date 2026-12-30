@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { trpc } from "@/lib/trpc";
+import { SetupCodeHelp } from "@/components/onboarding/setup-code-help";
 import { friendlyMutationError } from "@/lib/utils/mutation-error";
 
 const INPUT_CLASS =
@@ -32,6 +33,7 @@ export function FirstAdminForm({
   /** The account exists but signing in with it failed. */
   onCreatedNotSignedIn: () => void;
 }) {
+  const [setupCode, setSetupCode] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -46,7 +48,7 @@ export function FirstAdminForm({
     if (problem) return;
     setIsLoading(true);
     try {
-      await createLocalAdmin.mutateAsync({ name, email, password });
+      await createLocalAdmin.mutateAsync({ setupCode, name, email, password });
     } catch (err) {
       onError(
         friendlyMutationError(err) ?? "Could not create the admin account.",
@@ -106,6 +108,15 @@ export function FirstAdminForm({
           with email and password.
         </p>
       </div>
+      {field(
+        "admin-setup-code",
+        "Setup code",
+        setupCode,
+        setSetupCode,
+        "text",
+        "off",
+      )}
+      <SetupCodeHelp />
       {field("admin-name", "Name", name, setName, "text", "name")}
       {field("admin-email", "Email", email, setEmail, "email", "email")}
       {field(

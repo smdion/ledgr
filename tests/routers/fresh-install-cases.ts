@@ -11,6 +11,7 @@ import { it, expect } from "vitest";
 import { spawnSync } from "node:child_process";
 import * as path from "node:path";
 import { childFailure } from "../helpers/child-failure";
+import { setupCodeFromLog } from "../helpers/setup-code";
 import type { Session } from "next-auth";
 import type { AppRouter } from "@/server/routers";
 import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
@@ -127,6 +128,7 @@ async function firstRun(
 
 const createFirstAdmin = (install: FreshInstall) =>
   install.caller(null).settings.createLocalAdmin({
+    setupCode: setupCodeFromLog(),
     name: "First Admin",
     email: "admin@fresh.local",
     password: "Fresh-install-pass-1",

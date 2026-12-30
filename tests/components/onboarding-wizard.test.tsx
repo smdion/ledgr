@@ -36,9 +36,10 @@ const renderWizard = () =>
   render(<OnboardingWizard onSaveStart={() => {}} onComplete={() => {}} />);
 
 function fillAdmin(container: HTMLElement) {
-  const [name, email, password, confirm] = Array.from(
+  const [setupCode, name, email, password, confirm] = Array.from(
     container.querySelectorAll("input:not([type=file])"),
   );
+  fireEvent.change(setupCode!, { target: { value: "ABCD-2345-EFGH-6789" } });
   fireEvent.change(name!, { target: { value: "Robin" } });
   fireEvent.change(email!, { target: { value: "robin@example.com" } });
   fireEvent.change(password!, { target: { value: "Wizard-admin-pass-1" } });
@@ -79,6 +80,7 @@ describe("OnboardingWizard Admin step", () => {
     await waitFor(() => expect(peopleHeading()).toBeInTheDocument());
     expect(mutationCalls(CREATE_ADMIN)).toEqual([
       {
+        setupCode: "ABCD-2345-EFGH-6789",
         name: "Robin",
         email: "robin@example.com",
         password: "Wizard-admin-pass-1",
