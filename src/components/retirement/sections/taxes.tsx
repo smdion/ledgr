@@ -252,7 +252,10 @@ export function TaxesSection({
               disabled={!isEditable}
               className="rounded border px-1.5 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <CeilingOptions saved={ceiling} withIncome />
+              <CeilingOptions
+                saved={ceiling}
+                incomeTops={optimizer?.incomeTops}
+              />
             </select>
             <EngineWarnings warnings={optimizer?.notes ?? []} />
             {recommendedTarget != null && (

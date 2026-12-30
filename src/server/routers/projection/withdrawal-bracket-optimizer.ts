@@ -5,6 +5,7 @@
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
 import { createTRPCRouter, protectedProcedure } from "../../trpc";
+import { bracketIncomeTops } from "@/lib/pure/retirement/bracket-income-tops";
 import { optimizeRothBracketTarget } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
 import {
   prepareEngineInput,
@@ -42,10 +43,11 @@ export const withdrawalBracketOptimizerRouter = createTRPCRouter({
       });
       // `notes` on every branch: the Profiles page's Retirement tab
       // (TaxesSection) reads them off the response it is passed.
-      if (!payload) return { result: null, notes: [] };
+      if (!payload) return { result: null, incomeTops: null, notes: [] };
       if (payload.notConfigured)
         return {
           result: null,
+          incomeTops: null,
           notConfigured: payload.notConfigured,
           notes: [],
         };
@@ -54,6 +56,11 @@ export const withdrawalBracketOptimizerRouter = createTRPCRouter({
 
       return {
         result: optimizeRothBracketTarget(engineInput),
+        // The Bracket Ceiling's list shows them.
+        incomeTops: bracketIncomeTops(
+          engineInput.decumulationDefaults.distributionTaxRates,
+          engineInput.asOfDate.getFullYear(),
+        ),
         // The input's setup notes (inputWarnings), each once: the same
         // notes the projection shows.
         notes: setupNotes([engineInput], []),

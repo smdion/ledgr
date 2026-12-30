@@ -1,6 +1,7 @@
 /** The rate selects' entries (Roth conversion rate, Bracket Ceiling, RMD smoothing's ceiling). A saved
  *  rate always shows as itself: one outside the list gets its own entry. */
-import { formatPercent } from "@/lib/utils/format";
+import type { BracketIncomeTops } from "@/lib/pure/retirement/bracket-income-tops";
+import { compactCurrency, formatPercent } from "@/lib/utils/format";
 
 /** The select's value for a saved rate: the rate as a number string, or "" (none saved). */
 export const savedRateValue = (saved: string | null | undefined) =>
@@ -81,30 +82,24 @@ export function SmoothingCeilingOptions({
   );
 }
 
-/** The Bracket Ceiling's entries; `withIncome` adds each bracket's rough MFJ income top. */
+/** The Bracket Ceiling's entries; `incomeTops` adds the income each bracket ends at. */
 export function CeilingOptions({
   saved,
-  withIncome = false,
+  incomeTops,
 }: {
   saved: number;
-  withIncome?: boolean;
+  incomeTops?: BracketIncomeTops | null | undefined;
 }) {
-  const income: Record<number, string> = {
-    0.1: "~$30k",
-    0.12: "~$116k",
-    0.22: "~$226k",
-    0.24: "~$414k",
-    0.32: "~$526k",
-  };
   return (
     <SavedRateOptions
       saved={saved}
       rates={CEILING_RATES}
-      label={(r) =>
-        withIncome && income[r]
-          ? `${formatPercent(r, 0)} (${income[r]} MFJ)`
-          : formatPercent(r, 0)
-      }
+      label={(r) => {
+        const top = incomeTops?.tops.find(({ rate }) => rate === r);
+        return top
+          ? `${formatPercent(r, 0)} (~${compactCurrency(top.income)} in ${incomeTops!.year})`
+          : formatPercent(r, 0);
+      }}
     />
   );
 }

@@ -43,7 +43,12 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
       noGrowthChoice(db);
       expect(
         await caller.projection.computeWithdrawalBracketOptimizer({}),
-      ).toEqual({ result: null, notConfigured: "no_growth_choice", notes: [] });
+      ).toEqual({
+        result: null,
+        incomeTops: null,
+        notConfigured: "no_growth_choice",
+        notes: [],
+      });
     });
   });
 
@@ -51,7 +56,7 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
     await withCaller(createTestCaller, async ({ caller }) => {
       const response =
         await caller.projection.computeWithdrawalBracketOptimizer({});
-      expect(response).toEqual({ result: null, notes: [] });
+      expect(response).toEqual({ result: null, incomeTops: null, notes: [] });
     });
   });
 
@@ -72,6 +77,27 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
         expect(c).toHaveProperty("depleted");
       }
     });
+  });
+
+  it("gives each bracket's income top for the plan's own filing status", async () => {
+    const top12 = async (household: ProjectionHousehold) => {
+      const { caller, db, cleanup } = await createTestCaller(adminSession);
+      try {
+        seedFullProjectionData(db, household);
+        const { incomeTops } =
+          await caller.projection.computeWithdrawalBracketOptimizer({});
+        return incomeTops!.tops.find((t) => t.rate === 0.12)!.income;
+      } finally {
+        cleanup();
+      }
+    };
+    const single = await top12({
+      ...MARRIED_NO_RAISE_STORED,
+      filingStatus: "Single",
+    });
+    // The 12% bracket and the standard deduction are each twice as wide on a joint return.
+    const joint = await top12(MARRIED_NO_RAISE_STORED);
+    expect(Math.abs(joint - 2 * single)).toBeLessThanOrEqual(100);
   });
 
   it("returns exactly what a direct call to optimizeRothBracketTarget produces for the same resolved engine input", async () => {

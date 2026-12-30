@@ -3,11 +3,12 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { CeilingOptions } from "@/components/retirement/sections/rate-options";
+import type { BracketIncomeTops } from "@/lib/pure/retirement/bracket-income-tops";
 
-function renderCeiling(saved: number) {
+function renderCeiling(saved: number, incomeTops?: BracketIncomeTops) {
   render(
     <select aria-label="ceiling" value={String(saved)} onChange={() => {}}>
-      <CeilingOptions saved={saved} />
+      <CeilingOptions saved={saved} incomeTops={incomeTops} />
     </select>,
   );
   const select = screen.getByLabelText("ceiling") as HTMLSelectElement;
@@ -25,6 +26,17 @@ describe("CeilingOptions", () => {
       shown: "22%",
       labels: ["10%", "12%", "22%", "24%", "32%"],
     });
+  });
+
+  it("adds the income a bracket ends at, with its tables' year", () => {
+    const tops = [{ rate: 0.12, income: 66500 }];
+    expect(renderCeiling(0.12, { year: 2026, tops }).labels).toEqual([
+      "10%",
+      "12% (~$67k in 2026)",
+      "22%",
+      "24%",
+      "32%",
+    ]);
   });
 
   it.each([

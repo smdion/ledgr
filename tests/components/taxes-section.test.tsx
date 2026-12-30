@@ -47,7 +47,11 @@ function renderTaxesSection(
       upsertSettings={{ mutate }}
       isEditable={true}
       optimizer={
-        bracketOptimizerResult && { result: bracketOptimizerResult, notes }
+        bracketOptimizerResult && {
+          result: bracketOptimizerResult,
+          incomeTops: { year: 2026, tops: [{ rate: 0.12, income: 133000 }] },
+          notes,
+        }
       }
     />,
   );
@@ -88,7 +92,7 @@ describe("TaxesSection — withdrawal bracket optimizer recommendation", () => {
       { recommendedTarget: 0.22, currentTarget: 0.12, candidates: [] },
     );
     expect(screen.getByText(/Currently recommended/)).toBeInTheDocument();
-    expect(screen.getByText("22%")).toBeInTheDocument();
+    expect(screen.getByText("22%", { selector: "span" })).toBeInTheDocument();
     expect(screen.getByText("Apply")).toBeInTheDocument();
   });
 
@@ -105,6 +109,7 @@ describe("TaxesSection — withdrawal bracket optimizer recommendation", () => {
             currentTarget: 0.12,
             candidates: [],
           },
+          incomeTops: null,
           notes: [],
         }}
       />,
@@ -279,12 +284,15 @@ describe("TaxesSection — Roth conversion rate picker", () => {
 
 describe("TaxesSection — Bracket Ceiling picker", () => {
   it.each([
-    ["0.12", "12% (~$116k MFJ)"],
+    ["0.12", "12% (~$133k in 2026)"],
     ["0", "0%"],
     ["0.35", "35%"],
     ["0.37", "37%"],
   ])("a saved ceiling of %s shows as itself (%s), selected", (saved, label) => {
-    renderTaxesSection({ rothBracketTarget: saved });
+    renderTaxesSection(
+      { rothBracketTarget: saved },
+      { recommendedTarget: null, currentTarget: 0.12, candidates: [] },
+    );
     const select = screen.getByLabelText(/Bracket Ceiling/, {
       selector: "select",
     }) as HTMLSelectElement;
