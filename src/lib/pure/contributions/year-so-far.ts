@@ -181,6 +181,7 @@ export function yearSoFar(
       const missing = yearlyAmountsLeft(
         together.map(planOf),
         together.map(moneyIn).reduce(addMoney, NOTHING),
+        day,
       ).get(row.id)!;
       const share = (side: keyof AccountMoney) =>
         safeDivide(missing[side], planned[side], 1);

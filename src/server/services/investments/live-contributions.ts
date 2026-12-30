@@ -153,6 +153,7 @@ async function readLiveContributions(
           ...yearlyAmountsLeft(
             m.yearPlans,
             addMoney(recorded, estimated),
+            today,
           ).values(),
         ]
       : [];

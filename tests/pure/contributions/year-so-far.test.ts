@@ -61,20 +61,25 @@ const plan = (employee: number, match = 0) => ({
   matchAvailable: match,
 });
 
-/** The year so far on July 1 for `rows`, with these accounts holding money. */
+/** The year so far on `day` (July 1) for `rows`, with these accounts holding money. */
 function soFarOn(
   rows: Row[],
   accounts: KnownYear["accounts"],
   {
     everyRow = rows,
     job = JOB,
-  }: { everyRow?: KnownYear["everyRow"]; job?: typeof JOB } = {},
+    day = "2026-07-01",
+  }: {
+    everyRow?: KnownYear["everyRow"];
+    job?: typeof JOB;
+    day?: string;
+  } = {},
 ) {
   return yearSoFar(
     rows,
     [job],
     { jobs: [job], jobPay: PAY },
-    payCalendarDayOf("2026-07-01"),
+    payCalendarDayOf(day),
     {
       accounts,
       unlinked: new Map(),
@@ -126,6 +131,16 @@ describe("yearSoFar", () => {
     expect(moneyIn.contributions).toBe(1_000);
     expect(left.contributions).toBeCloseTo(5_000 / 6_000, 10);
     expect(onceAYear).toBe(true);
+  });
+
+  it("a once-a-year IRA brings nothing more once the year has ended", () => {
+    const { byRow } = soFarOn([ira()], new Map([[20, recorded(5_000)]]), {
+      day: "2026-12-31",
+    });
+    expect(byRow.get(2)).toMatchObject({
+      moneyIn: { contributions: 5_000 },
+      left: { contributions: 0 },
+    });
   });
 
   it("a recorded $0 is none in, and the checks left are still to come", () => {

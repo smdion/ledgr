@@ -234,7 +234,9 @@ export async function computeContributionSummary(
     plans.flatMap((p) => p.yearPlans.map((y) => [y.contribId, y.remaining])),
   );
   const yearlyLeft = new Map(
-    plans.flatMap((p) => [...yearlyAmountsLeft(p.yearPlans, p.money)]),
+    plans.flatMap((p) => [
+      ...yearlyAmountsLeft(p.yearPlans, p.money, asOfDate),
+    ]),
   );
   const results: PersonSnapshot[] = await Promise.all(
     people.map(async (person) => {
