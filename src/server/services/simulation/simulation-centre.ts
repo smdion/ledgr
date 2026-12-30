@@ -16,7 +16,7 @@ export const centreRatesFor = (model: GrowthModel) => (plan: PlanYears) =>
     : undefined;
 
 /** The line past years' return ranges centre on, as every range is today's assumptions: Money Guy's
- *  rate today at every age, or the typed rates, each from its age; undefined under a mix. */
+ *  rates for a plan that starts today, or the typed ones, each from its age; undefined under a mix. */
 export function pastYearRates(model: GrowthModel, currentAge: number) {
   if (!growsAtOwnRates(model.growthChoice)) return undefined;
   return ownRateLine(model, currentAge).map((r) => ({

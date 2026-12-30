@@ -407,16 +407,21 @@ describe("projection router — computeStrategyAnalysis", () => {
     return { base, later };
   }
 
-  it("retire later on Money Guy: the plan keeps the rate today's age sets", async () => {
+  it("retire later on Money Guy: the plan keeps the rate today's age sets, and the drop at 65", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       const { base, later } = await retireLaterRuns(caller, db, "moneyGuy");
-      expect(base.returnRates).toHaveLength(1);
-      // At 35, 8.5% compounded monthly.
-      expect(base.returnRates[0]!.rate).toBeCloseTo(
-        (1 + 0.085 / 12) ** 12 - 1,
-        9,
-      );
+      // At 35, 8.5% compounded monthly; from 65, 5.5%.
+      expect(base.returnRates).toEqual([
+        {
+          label: "Age 0",
+          rate: expect.closeTo((1 + 0.085 / 12) ** 12 - 1, 9),
+        },
+        {
+          label: "Age 65",
+          rate: expect.closeTo((1 + 0.055 / 12) ** 12 - 1, 9),
+        },
+      ]);
       expect(later.returnRates).toEqual(base.returnRates);
       expect(later.stockShareByAge).toEqual(base.stockShareByAge);
     });

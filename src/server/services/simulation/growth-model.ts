@@ -19,10 +19,7 @@ import {
   type PlanAges,
   type PlanYears,
 } from "@/lib/pure/household/household-timeline";
-import {
-  compoundedMonthly,
-  publishedRateAtAge,
-} from "@/lib/pure/simulation/growth-rule";
+import { growthRuleLine } from "@/lib/pure/simulation/growth-rule";
 import { shippedGrowthRates } from "@/server/data/shipped-growth-rates";
 import { simulationNotConfigured } from "@/lib/pure/simulation/monte-carlo";
 import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
@@ -287,22 +284,15 @@ export const returnsOf = ({
     growthChoice !== null && isOwnRatePick(growthChoice) ? growthChoice : null,
 });
 
-/** The rates a choice with rates of its own grows at: the typed ones, each from its age, or Money
- *  Guy's one rate for a household at `currentAge` today, the same at every age. */
+/** The rates a choice with rates of its own grows at, each from its age: the typed ones, or Money
+ *  Guy's for a household at `currentAge` today. */
 export const ownRateLine = (
   model: GrowthModel,
   currentAge: number,
 ): ReturnBand[] =>
   model.growthChoice === "typedRates"
     ? model.typedRates
-    : [
-        {
-          age: 0,
-          rate: compoundedMonthly(
-            publishedRateAtAge(shippedGrowthRates(), currentAge),
-          ),
-        },
-      ];
+    : growthRuleLine(shippedGrowthRates(), currentAge);
 
 /** The rates the profile's choice grows at, by age to the plan's end, or why there are none. A mix
  *  that can't be used stops the plan as it stops the Simulation; under a choice with rates of its own

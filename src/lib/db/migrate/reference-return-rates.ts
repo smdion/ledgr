@@ -1,6 +1,7 @@
 /**
- * The shipped growth rule (reference-data/return-rates.json, Money Guy's Know Your Number): one
- * yearly rate for a whole plan, by the age it starts at. A profile that chose Money Guy grows at it.
+ * The shipped growth rule (reference-data/return-rates.json, Money Guy's Know Your Number): a
+ * yearly rate by the age a plan starts at. A profile that chose Money Guy grows by it
+ * (lib/pure/simulation/growth-rule.ts).
  */
 import * as fs from "fs";
 import * as path from "path";

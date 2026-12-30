@@ -1,7 +1,6 @@
 /**
  * Money Guy's growth rate (growth-rule.ts), worked by hand from what Know Your Number publishes: 10%
- * at 20 or younger, 0.1 point lower for each year of age, 5.5% at 65 or older; the rate at today's
- * age holds for the whole plan and compounds monthly.
+ * at 20 or younger, 0.1 point lower for each year of age, 5.5% at 65 or older, compounded monthly.
  */
 import { describe, it, expect } from "vitest";
 import {

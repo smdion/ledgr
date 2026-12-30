@@ -1,8 +1,10 @@
 /**
- * Money Guy's growth rate as Know Your Number publishes it (reference-data/return-rates.json): one
- * rate for the whole plan, by the age it starts at, compounded monthly. A profile that chose Money
- * Guy grows at it every year, before and after retirement.
+ * Money Guy's growth rate as Know Your Number publishes it (reference-data/return-rates.json): a
+ * rate by the age a plan starts at, compounded monthly. A profile that chose Money Guy grows at the
+ * rate for today's age until the primary person reaches the rule's end age, then at its end rate.
+ * That second step is Ledgr's own: Money Guy publishes no rate for each year past the end age.
  */
+import type { ReturnBand } from "./return-rate-breakpoints";
 
 export type GrowthRule = {
   startAge: number;
@@ -25,3 +27,13 @@ export function publishedRateAtAge(rule: GrowthRule, age: number): number {
 /** What a yearly rate earns in a year when it compounds monthly. */
 export const compoundedMonthly = (yearlyRate: number) =>
   (1 + yearlyRate / 12) ** 12 - 1;
+
+/** What a plan grows at under the rule, by the primary person's age: the rate for `currentAge`, then
+ *  the end rate from the end age, whenever the plan retires. */
+export const growthRuleLine = (
+  rule: GrowthRule,
+  currentAge: number,
+): ReturnBand[] => [
+  { age: 0, rate: compoundedMonthly(publishedRateAtAge(rule, currentAge)) },
+  { age: rule.endAge, rate: compoundedMonthly(rule.endRate) },
+];
