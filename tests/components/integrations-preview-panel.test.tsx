@@ -358,7 +358,6 @@ describe("PreviewPanel — portfolio section writes", () => {
         assetName: "Remote IRA",
         balance: 50000,
         remoteAccountId: "remote-1",
-        syncDirection: "pull",
       },
     ]);
     expectOnlyPreviewInvalidated(1);

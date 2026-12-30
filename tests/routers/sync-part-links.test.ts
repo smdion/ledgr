@@ -326,6 +326,39 @@ describe.each(BUDGET_API_SERVICE_VALUES)(
         expected: [30000, 21000],
       },
       {
+        what: "each part, linked by its owner to its own budget account, takes that account's balance",
+        date: "2026-07-06",
+        links: () => [
+          link(shared, ALEX, "r-one", { ...pulls, ownerPersonId: alex }),
+          link(shared, SAM, "r-two", { ...pulls, ownerPersonId: sam }),
+        ],
+        balance: 31000,
+        expected: [31000, 45000],
+        sent: { "r-one": 31000, "r-two": 45000 },
+      },
+      {
+        what: "links saved without an owner tell the two parts by name",
+        date: "2026-07-07",
+        links: () => [
+          link(shared, ALEX, "r-one", pulls),
+          link(shared, SAM, "r-two", pulls),
+        ],
+        balance: 31000,
+        expected: [31000, 45000],
+        sent: { "r-one": 31000, "r-two": 45000 },
+      },
+      {
+        what: "links to two budget accounts whose saved names fit no part leave both parts as typed, and send nothing",
+        date: "2026-07-08",
+        links: () => [
+          link(shared, "Old Alex IRA", "r-one", pulls),
+          link(shared, "Old Sam IRA", "r-two", pulls),
+        ],
+        balance: 31000,
+        expected: [30000, 20000],
+        sent: {},
+      },
+      {
         what: "links of both parts to one budget account share its balance",
         date: "2026-07-02",
         links: () => [

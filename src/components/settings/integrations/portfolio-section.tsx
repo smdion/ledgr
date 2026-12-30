@@ -2,15 +2,15 @@
 
 /**
  * Integrations preview section mapping Ledgr performance/asset/mortgage/debt accounts to the budget
- * API's tracking accounts: per-mapping sync direction, an "Add new mapping" row, and creating
+ * API's tracking accounts: which way each link goes, an "Add new mapping" row, and creating
  * assets from unmapped remote accounts.
  */
 import React, { useState } from "react";
 import { formatCurrency } from "@/lib/utils/format";
+import { API_SYNC_DIRECTION_VALUES } from "@/lib/config/enum-values";
 import {
-  allowedDirectionsForLocalId,
-  allowedDirectionsForMapping,
-  isPullOnlyLocalId,
+  isCashOrDebtLocalId,
+  linkDirection,
   mappingsWithTypedIds,
 } from "@/lib/pure/sync/account-mapping";
 import type { PreviewData, Service } from "../integrations-types";
@@ -43,22 +43,10 @@ export function PortfolioSection({ service, portfolio }: Props) {
 
   const [newPortfolioLocal, setNewPortfolioLocal] = useState("");
   const [newPortfolioRemote, setNewPortfolioRemote] = useState("");
-  const [newPortfolioDirection, setNewPortfolioDirection] = useState<
-    "push" | "pull" | "both"
-  >("push");
 
-  // Was re-derived 4x below with the identical two-way startsWith check.
-  // Cash, Credit Card and debts only pull (Ledgr has no figure of its own
-  // to push to them) and can be any budget account, on-budget included.
-  const newPortfolioIsCashOrCredit = isPullOnlyLocalId(
-    newPortfolioLocal.split("|")[0] ?? "",
-  );
-
-  // Directions the picked Ledgr account allows (a portfolio account is push
-  // only; Cash, Credit Card and debts pull only). Empty pick: no limit.
-  const newPortfolioAllowed = allowedDirectionsForLocalId(
-    newPortfolioLocal.split("|")[0] ?? "",
-  );
+  const newPortfolioLocalId = newPortfolioLocal.split("|")[0] ?? "";
+  const newPortfolioIsCashOrCredit = isCashOrDebtLocalId(newPortfolioLocalId);
+  const newPortfolioDirection = linkDirection({ localId: newPortfolioLocalId });
 
   if (portfolio.trackingAccounts.length === 0) return null;
 
@@ -104,6 +92,12 @@ export function PortfolioSection({ service, portfolio }: Props) {
                   (a) => a.id === m.remoteAccountId,
                 ) ??
                 portfolio.allAccounts.find((a) => a.id === m.remoteAccountId);
+              const direction = linkDirection(m);
+              // The other direction an older version saved on this link: shown as
+              // saved, and a click sets the link's own.
+              const oldDirection = API_SYNC_DIRECTION_VALUES.find(
+                (d) => d === m.syncDirection && d !== direction,
+              );
               return (
                 <div
                   // remoteAccountId included: many Cash/Credit Card rows
@@ -127,32 +121,24 @@ export function PortfolioSection({ service, portfolio }: Props) {
                   <span className="text-muted flex-1 truncate">
                     {tracking?.name ?? m.remoteAccountId.slice(0, 12) + "..."}
                   </span>
-                  {/* Fixed when only one direction is allowed: Cash/Credit Card/debts pull
-                   * only, portfolio accounts push only (a pull would double-count them). */}
-                  {allowedDirectionsForMapping(m).length === 1 ? (
-                    <SyncDirectionChip
-                      direction={
-                        allowedDirectionsForMapping(m)[0] === "push"
-                          ? "push"
-                          : "pull"
-                      }
-                    />
-                  ) : (
-                    <SyncDirectionChip
-                      direction={m.syncDirection}
-                      onChange={(syncDirection) =>
+                  <SyncDirectionChip
+                    direction={oldDirection ?? direction}
+                    onChange={
+                      oldDirection &&
+                      (() =>
                         updateMappingsMut.mutate({
                           service,
                           mappings: mappingsWithTypedIds(
                             portfolio.existingMappings.map((em, j) =>
-                              j === i ? { ...em, syncDirection } : em,
+                              j === i
+                                ? { ...em, syncDirection: direction }
+                                : em,
                             ),
                           ),
-                        })
-                      }
-                      disabled={updateMappingsMut.isPending}
-                    />
-                  )}
+                        }))
+                    }
+                    disabled={updateMappingsMut.isPending}
+                  />
                   {tracking && (
                     <span className="text-faint text-caption whitespace-nowrap tabular-nums">
                       {formatCurrency(tracking.balance)}
@@ -178,9 +164,7 @@ export function PortfolioSection({ service, portfolio }: Props) {
           </div>
         )}
 
-        {/* Rollup summary: show which local accounts aggregate to each tracking account */}
-        {portfolio.existingMappings.length > 1 &&
-          renderRollupSummary(portfolio)}
+        {renderRollupSummary(portfolio)}
 
         {/* Unmapped tracking accounts */}
         {renderUnmappedTracking(
@@ -231,28 +215,13 @@ export function PortfolioSection({ service, portfolio }: Props) {
             <label className="text-caption text-muted mb-0.5 block font-medium">
               Dir
             </label>
-            {newPortfolioAllowed.length === 1 ? (
-              // One allowed direction — see the fixed-direction note on
-              // existing rows above.
-              <div className="text-label border-strong bg-surface-sunken text-faint w-full rounded border px-1 py-1">
-                {newPortfolioAllowed[0] === "push" ? "Push" : "Pull"}
-              </div>
-            ) : (
-              <select
-                aria-label="Dir"
-                value={newPortfolioDirection}
-                onChange={(e) =>
-                  setNewPortfolioDirection(
-                    e.target.value as "push" | "pull" | "both",
-                  )
-                }
-                className="text-label border-strong bg-surface-primary w-full rounded border px-1 py-1"
-              >
-                <option value="push">Push</option>
-                <option value="pull">Pull</option>
-                <option value="both">Both</option>
-              </select>
-            )}
+            <div className="text-label border-strong bg-surface-sunken text-faint w-full rounded border px-1 py-1">
+              {!newPortfolioLocal
+                ? "—"
+                : newPortfolioDirection === "push"
+                  ? "Push"
+                  : "Pull"}
+            </div>
           </div>
           <button
             onClick={() => {
@@ -262,11 +231,7 @@ export function PortfolioSection({ service, portfolio }: Props) {
                 {
                   ...pickedAccount(newPortfolioLocal, portfolio),
                   remoteAccountId: newPortfolioRemote,
-                  syncDirection: newPortfolioAllowed.includes(
-                    newPortfolioDirection,
-                  )
-                    ? newPortfolioDirection
-                    : newPortfolioAllowed[0]!,
+                  syncDirection: newPortfolioDirection,
                 },
               ];
               updateMappingsMut.mutate({

@@ -282,6 +282,62 @@ export function backupFenceCases(fresh: () => Promise<FenceDb>) {
     }
   });
 
+  it("a restore gives back each owner's link to a shared account, and an older link without an owner as it was", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { schema, createVersion, restoreVersion } = await app();
+      const people = await db
+        .insert(schema.people)
+        .values([
+          { name: "Alex", dateOfBirth: "1980-01-01", isPrimaryUser: true },
+          { name: "Sam", dateOfBirth: "1982-01-01" },
+        ])
+        .returning();
+      const [shared] = await db
+        .insert(schema.performanceAccounts)
+        .values({
+          institution: "Acme",
+          accountType: "ira",
+          accountLabel: "Shared IRA",
+          ownershipType: "joint",
+          parentCategory: "Retirement",
+        })
+        .returning();
+      const link = (name: string) => ({
+        localName: `${name} IRA (Acme)`,
+        remoteAccountId: `remote-${name}`,
+        syncDirection: "push" as const,
+        performanceAccountId: shared!.id,
+      });
+      const byOwner = people.map((p) => ({
+        ...link(p.name),
+        ownerPersonId: p.id,
+      }));
+      const byName = people.map((p) => link(p.name));
+      await household(db, "Shared", ["ynab", "actual"]);
+      const save = (accountMappings: typeof byName) =>
+        db.update(schema.apiConnections).set({ accountMappings });
+      const saved = async () =>
+        (await connections(db)).map((c) => c.accountMappings);
+
+      for (const links of [byOwner, byName]) {
+        await save(links);
+        const version = await createVersion(db, {
+          name: "before",
+          type: "manual",
+          createdBy: "test",
+        });
+        for (const caller of [notAdmin, admin]) {
+          await save([]);
+          await restoreVersion(db, version.id, caller);
+          expect(await saved()).toStrictEqual([links, links]);
+        }
+      }
+    } finally {
+      await done();
+    }
+  });
+
   it("a non-admin import of another household's backup keeps no mapping or linked profile naming today's rows", async () => {
     const { db, done } = await fresh();
     try {
