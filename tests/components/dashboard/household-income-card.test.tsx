@@ -421,7 +421,7 @@ describe("Taxes page", () => {
     renderWithApp(<TaxesContent />, user);
     expect(
       screen.getByText(
-        "Showing 2027's tables, the tax year picked on the Paycheck page. Pick 2026 there to go back.",
+        "Showing 2027's pay and tax, the tax year picked on the Paycheck page. Pick 2026 there to go back.",
       ),
     ).toBeInTheDocument();
   });

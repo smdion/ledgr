@@ -75,7 +75,7 @@ describe("Paycheck page", () => {
         "aria-checked",
         "true",
       );
-      expect(screen.queryByText(/Comparing/)).toBeNull();
+      expect(screen.queryByText(/its own paychecks/)).toBeNull();
     } finally {
       vi.setSystemTime(BASELINE_NOW);
       page.fresh();

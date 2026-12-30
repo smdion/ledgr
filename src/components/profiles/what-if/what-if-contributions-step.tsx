@@ -1,4 +1,5 @@
 import type { useSandboxState } from "./use-what-if-sandbox";
+import { soFarLabel } from "@/lib/config/display-labels/view-notes";
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import { formatCurrency } from "@/lib/utils/format";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,6 +19,8 @@ export type WhatIfContributionsStepProps = {
   /** The household's own money and the employer's in the view; null while loading. */
   contributionTotals: { own: number; match: number } | null;
   viewMode: ViewMode;
+  /** The Tax Year picked, when it isn't this year. */
+  pickedYear: number | undefined;
   makeRealPendingId: number | null;
   /** Absent when the user can't save a contribution account. */
   onMakeAccountReal?: (addition: ContributionAddition) => void;
@@ -32,6 +35,7 @@ export function WhatIfContributionsStep({
   contributionProfileName,
   contributionTotals,
   viewMode,
+  pickedYear,
   makeRealPendingId,
   onMakeAccountReal,
   onMakeDeductionReal,
@@ -49,7 +53,7 @@ export function WhatIfContributionsStep({
       headerExtra={
         views.length > 0 && contributionProfileName && contributionTotals ? (
           <span className="text-xs font-semibold text-indigo-700">
-            {isSoFar && "So far this year: "}
+            {isSoFar && `${soFarLabel(pickedYear)} `}
             {formatCurrency(contributionTotals.own)}
             {unit} you
             {contributionTotals.match > 0 && (

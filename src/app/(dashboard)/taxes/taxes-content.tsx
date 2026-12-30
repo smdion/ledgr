@@ -33,7 +33,7 @@ export function TaxesContent() {
       <p className="text-caption text-faint -mt-2">{VIEW_NOTES.yearTax}</p>
       {data && data.taxYear !== data.defaultTaxYear && (
         <p className="text-xs font-medium text-amber-600">
-          Showing {data.taxYear}&apos;s tables, the tax year picked on the
+          Showing {data.taxYear}&apos;s pay and tax, the tax year picked on the
           Paycheck page. Pick {data.defaultTaxYear} there to go back.
         </p>
       )}

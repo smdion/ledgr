@@ -671,7 +671,7 @@ describe("WhatIfTab smoke", () => {
       const first = committedPaycheckInputs[0] as { taxYearOverride?: number };
       expect(first.taxYearOverride).toBeUndefined();
       expect(chip("2026")).toHaveAttribute("aria-checked", "true");
-      expect(screen.queryByText(/Comparing/)).toBeNull();
+      expect(screen.queryByText(/Showing 20/)).toBeNull();
 
       fireEvent.click(chip("2027"));
       expect(paycheckViews.mock.lastCall![0]).toMatchObject({
@@ -679,7 +679,20 @@ describe("WhatIfTab smoke", () => {
       });
       expect(chip("2027")).toHaveAttribute("aria-checked", "true");
       expect(chip("2026")).toHaveAttribute("aria-checked", "false");
-      expect(screen.getByText("Comparing 2027 tables")).toBeTruthy();
+      expect(
+        screen.getByText(
+          "Showing 2027: its own paychecks, limits and tax tables",
+        ),
+      ).toBeTruthy();
+      // Year to date's real pay is the picked year's too, and says so.
+      viewMode = "ytd";
+      fireEvent.click(chip("2026"));
+      expect(document.body).toHaveTextContent("So far this year:Priya");
+      fireEvent.click(chip("2027"));
+      expect(document.body).toHaveTextContent("So far in 2027:Priya");
+      expect(
+        paycheckViews.mock.calls.slice(-2).map(([opts]) => opts),
+      ).toMatchObject([{ taxYearOverride: 2027 }, { taxYearOverride: 2027 }]);
 
       // Picking the default year picks none.
       fireEvent.click(chip("2026"));

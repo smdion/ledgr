@@ -362,6 +362,7 @@ export function WhatIfTab() {
         views={views}
         shownPay={shown.views}
         viewMode={viewMode}
+        pickedYear={taxYear}
       />
 
       {/* ── Step 2: Contribution accounts + deductions — both resolve via
@@ -371,6 +372,7 @@ export function WhatIfTab() {
         contributionProfileName={contributionProfileName}
         contributionTotals={contributionTotals}
         viewMode={viewMode}
+        pickedYear={taxYear}
         makeRealPendingId={makeReal.pendingId}
         onMakeAccountReal={canSave ? makeReal.startAccount : undefined}
         onMakeDeductionReal={canSave ? makeReal.makeDeductionReal : undefined}

@@ -5,7 +5,7 @@
  * view: the regular pay on Paycheck's year panel. The caller passes the real pay for Year to date.
  */
 
-import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
+import { soFarLabel, VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import { formatCurrency } from "@/lib/utils/format";
 import { sumBy } from "@/lib/utils/math";
@@ -14,9 +14,11 @@ import type { PaycheckPersonView } from "@/lib/hooks/use-paycheck-person-views";
 export function WhatIfPaycheckSummary({
   views,
   viewMode,
+  pickedYear,
 }: {
   views: Pick<PaycheckPersonView, "person" | "years">[];
   viewMode: ViewMode;
+  pickedYear: number | undefined;
 }) {
   if (views.length === 0) return null;
 
@@ -29,7 +31,7 @@ export function WhatIfPaycheckSummary({
 
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-md bg-green-50 px-3 py-2 text-xs text-green-700">
-      {isSoFar && <span className="text-faint">So far this year:</span>}
+      {isSoFar && <span className="text-faint">{soFarLabel(pickedYear)}</span>}
       {views.map((d) => (
         <span key={d.person.id}>
           <span className="text-faint">{d.person.name} net: </span>

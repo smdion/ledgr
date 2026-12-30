@@ -14,6 +14,10 @@ export const VIEW_NOTES = {
     "Your expected tax for the whole year. The view buttons don't change it.",
 } as const;
 
+/** Before What-If's money so far; `pickedYear` when another tax year is picked. */
+export const soFarLabel = (pickedYear: number | undefined) =>
+  pickedYear === undefined ? "So far this year:" : `So far in ${pickedYear}:`;
+
 /** Beside the yearly limits, in every view: Projected can plan more than the room it shows. */
 export const ROOM_COUNTS_MONEY_IN =
   "Room under a yearly limit counts the money already in.";

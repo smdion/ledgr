@@ -16,6 +16,8 @@ export type WhatIfSalaryStepProps = {
   /** The pay the take-home line shows: `views`, or the real pay for Year to date. */
   shownPay: PaycheckPersonView[];
   viewMode: ViewMode;
+  /** The Tax Year picked, when it isn't this year. */
+  pickedYear: number | undefined;
 };
 
 export function WhatIfSalaryStep({
@@ -26,6 +28,7 @@ export function WhatIfSalaryStep({
   views,
   shownPay,
   viewMode,
+  pickedYear,
 }: WhatIfSalaryStepProps) {
   return (
     <WhatIfStep
@@ -53,7 +56,11 @@ export function WhatIfSalaryStep({
             entries={sandbox.salaryEntries}
             onChange={sandbox.setSalaryField}
           />
-          <WhatIfPaycheckSummary views={shownPay} viewMode={viewMode} />
+          <WhatIfPaycheckSummary
+            views={shownPay}
+            viewMode={viewMode}
+            pickedYear={pickedYear}
+          />
         </div>
       )}
     </WhatIfStep>
