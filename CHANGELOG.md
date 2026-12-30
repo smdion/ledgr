@@ -79,7 +79,7 @@ In each entry the new figure is the right one. All the households are made up.
 - **"Your rates by age"** as a growth choice, with its table on the profile. An admin edits it. There is one set of rates for the household.
 - **Your Retirement budget** in the Simulation's assumptions and in the printed report.
 - **The growth choice and its rate** in the printed report.
-- **Ledgr's own result beside each benchmark** on the methodology page's validation section.
+- **Ledgr's own result beside each benchmark,** under "Full validation evidence" on the Retirement page.
 
 ### Changed
 
