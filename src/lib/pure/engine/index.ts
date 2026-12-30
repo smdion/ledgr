@@ -29,8 +29,6 @@ export {
 } from "./tax-estimation";
 export { taxTableYears, yearTaxRates } from "./bracket-growth";
 
-export type { /** @public */ WithholdingBracket } from "./tax-estimation";
-
 export {
   /** @public */ walkDiscretionaryDraw,
 } from "./withdrawal-cost-ranking";

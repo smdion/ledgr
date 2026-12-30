@@ -187,7 +187,7 @@ describe("OBBBA senior deduction — end-to-end engine integration", () => {
     // statutory amount (unlike the base standard deduction and §63(f)
     // addon, which are); computeObbbaSeniorDeduction already resolves the
     // correct nominal figure for the projection year, so folding it in
-    // after growWithholdingBrackets/growAmount preserves that.
+    // after growRateTable/growAmount preserves that.
     expect(
       yr2With.standardDeduction! - yr2Without.standardDeduction!,
     ).toBeCloseTo(6000, 0);

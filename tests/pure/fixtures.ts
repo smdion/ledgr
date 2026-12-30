@@ -10,9 +10,10 @@ import type {
   ContributionAccountInput,
 } from "@/lib/pure/paycheck/paycheck.types";
 import type { PaycheckInput } from "@/lib/pure/paycheck/paycheck.types";
-import { toTaxableIncomeBrackets } from "@/lib/pure/tax/tax-brackets";
+import type { ReturnTaxTables } from "@/lib/pure/tax/tax";
 import { payCalendarDayOf } from "@/lib/utils/date";
 import { calendarFrom } from "../helpers/pay-calendar";
+import { shippedRateTable } from "../helpers/tax-data";
 
 // A single source for the 2026 figures repeated across this
 // file's bracket fixtures below, so a January bump is one edit here
@@ -47,45 +48,16 @@ export const MFJ_2C_BRACKETS: TaxBracketInput = {
   medicareAdditionalThreshold: 200000,
 };
 
-// ── 2026 MFJ Tax Brackets (NO checkbox) ──
-// Standard brackets for annual tax estimation and paycheck withholding.
-// Source: tax-data/us-federal/ tax_brackets (2026, MFJ, false). This
-// fixture once dropped the 24% bracket entirely and duplicated 0.37 in its
-// place (jumped 230700@0.22 -> 422850@0.32) — fixed.
-const MFJ_NO_CHECKBOX_BRACKETS: TaxBracketInput = {
-  filingStatus: "MFJ",
-  w4Checkbox: false,
-  brackets: [
-    { min: 0, max: 19300, rate: 0 },
-    { min: 19300, max: 44100, rate: 0.1 },
-    { min: 44100, max: 120100, rate: 0.12 },
-    { min: 120100, max: 230700, rate: 0.22 },
-    { min: 230700, max: 422850, rate: 0.24 },
-    { min: 422850, max: 531750, rate: 0.32 },
-    { min: 531750, max: 788000, rate: 0.35 },
-    { min: 788000, max: null, rate: 0.37 },
-  ],
+// ── 2026 MFJ tables for the year's return: the shipped rate table, on
+// taxable income (Rev. Proc. 2025-32) ──
+export const MFJ_TAXABLE_INCOME_BRACKETS: ReturnTaxTables = {
+  brackets: shippedRateTable("MFJ"),
   standardDeduction: FIXTURE_STANDARD_DEDUCTION_MFJ_2026,
-  // Pub 15-T Worksheet 1A line 1g, MFJ standard table:
-  // standardDeduction (32200) - this row's first non-zero threshold (19300).
-  w4Adjustment: 12900,
   socialSecurityWageBase: FIXTURE_SS_WAGE_BASE_2026,
   socialSecurityRate: 0.062,
   medicareRate: 0.0145,
   medicareAdditionalRate: 0.009,
   medicareAdditionalThreshold: 200000,
-};
-
-// ── 2026 MFJ Tax Brackets, real Form 1040 taxable-income space ──
-// This is what calculateTax actually needs — MFJ_NO_CHECKBOX_BRACKETS above
-// is Pub 15-T withholding-space (for calculatePaycheck); feeding THAT
-// directly to calculateTax was a double-deduction bug. Production
-// derives this the same way, via buildLiabilityBracketInput ->
-// toTaxableIncomeBrackets — this fixture reuses that exact function so it
-// can't silently drift from what tax.ts actually receives.
-export const MFJ_TAXABLE_INCOME_BRACKETS: TaxBracketInput = {
-  ...MFJ_NO_CHECKBOX_BRACKETS,
-  brackets: toTaxableIncomeBrackets(MFJ_NO_CHECKBOX_BRACKETS.brackets),
 };
 
 // ── Person A's Paycheck Input ──

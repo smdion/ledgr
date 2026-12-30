@@ -253,8 +253,8 @@ describe("answer key: a brokerage too small for the conversion's tax (decision D
         ],
         taxRates({
           taxBrackets: [
-            { threshold: 0, baseWithholding: 0, rate: 0.1 },
-            { threshold: 500_000, baseWithholding: 50_000, rate: 0.37 },
+            { threshold: 0, baseTax: 0, rate: 0.1 },
+            { threshold: 500_000, baseTax: 50_000, rate: 0.37 },
           ],
           enableRothConversions: true,
           rothConversionTarget: 0.1,

@@ -2,13 +2,12 @@
 import { roundToCents, safeDivide } from "../../utils/math";
 import { MAX_EFFECTIVE_TAX_RATE } from "../../constants";
 import { estimateEffectiveTaxRate } from "./tax-estimation";
-import { deductionResidual } from "./deduction-residual";
-import type { WithholdingBracket } from "./tax-estimation";
+import type { RateTableRow } from "@/lib/pure/tax/rate-tables";
 import { largestFitting, type ConversionIncome } from "./conversion-income";
 
 /** The year's tables a conversion's tax is priced on. */
 export interface ConversionTaxTables {
-  taxBrackets: WithholdingBracket[];
+  taxBrackets: RateTableRow[];
   taxMultiplier?: number;
   standardDeduction?: number;
 }
@@ -34,29 +33,31 @@ function yearTax(income: number, t: ConversionTaxTables): number {
  *  piecewise-linear schedule × the multiplier, capped at MAX_EFFECTIVE_TAX_RATE) is at most
  *  `tax`, solved bracket by bracket. */
 function incomeForTax(tax: number, t: ConversionTaxTables): number {
-  const brackets = t.taxBrackets;
-  const multiplier = t.taxMultiplier ?? 1;
+  const {
+    taxBrackets: brackets,
+    taxMultiplier: multiplier = 1,
+    standardDeduction = 0,
+  } = t;
   const first = brackets[0];
   // No brackets or no multiplier: the year is untaxed, any income fits.
   if (!first || multiplier <= 0) return Infinity;
-  const residual =
-    t.standardDeduction == null
-      ? 0
-      : deductionResidual(brackets, t.standardDeduction);
   const target = safeDivide(tax, multiplier);
   // Below every bracket's base: the schedule is untaxed to the first threshold.
-  let scheduleIncome = first.threshold;
+  let taxableIncome = first.threshold;
   for (let i = brackets.length - 1; i >= 0; i--) {
     const b = brackets[i]!;
-    if (b.baseWithholding > target) continue;
+    if (b.baseTax > target) continue;
     const next = brackets[i + 1]?.threshold ?? Infinity;
-    scheduleIncome =
+    taxableIncome =
       b.rate > 0
-        ? Math.min(next, b.threshold + (target - b.baseWithholding) / b.rate)
+        ? Math.min(next, b.threshold + (target - b.baseTax) / b.rate)
         : next;
     break;
   }
-  return Math.max(scheduleIncome + residual, tax / MAX_EFFECTIVE_TAX_RATE);
+  return Math.max(
+    taxableIncome + standardDeduction,
+    tax / MAX_EFFECTIVE_TAX_RATE,
+  );
 }
 
 /** A conversion's year with its tax sale's gains: the year's taxable benefits, and the conversion's

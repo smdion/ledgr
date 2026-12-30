@@ -2,7 +2,11 @@
 import { filingRules } from "@/lib/config/filing-status";
 import type { retirementFilingStatus } from "@/lib/pure/tax/filing-status";
 import {
-  readWithholdingTables,
+  rateTableFor,
+  type RateTableRow,
+  type RateTables,
+} from "@/lib/pure/tax/rate-tables";
+import {
   resolveTaxParams,
   type TaxParamsRowSets,
   type TaxSection,
@@ -14,7 +18,7 @@ import { HELD_LIMIT_KEYS } from "@/lib/config/tax-limit-keys";
 
 /**
  * The tax year every per-year slice is resolved on, through one call,
- * and the plan's withholding table. A missing table stops the
+ * and the plan's rate table. A missing table stops the
  * projection rather than pricing that tax at a guess.
  */
 export function resolveTaxYear(
@@ -27,6 +31,7 @@ export function resolveTaxYear(
   allLtcgBrackets: TaxParamsRowSets["ltcgBrackets"],
   allIrmaaBrackets: TaxParamsRowSets["irmaaBrackets"],
   asOfYear: number,
+  rateTables: RateTables,
 ) {
   const rows: TaxParamsRowSets = {
     vintage: allTaxParams,
@@ -61,10 +66,10 @@ export function resolveTaxYear(
     );
 
   // A complete year has every status's table: never a guessed empty one.
-  const withholding = statusWithholding(resolvedTax, filingStatus);
-  if (!withholding) throw new Error(`No ${filingStatus} withholding table.`);
-  const { bracketData, rateNotes } = withholding;
-  const earlier = earlierTaxYears(rows, filingStatus, asOfYear, latestTaxYear);
+  const statusRates = (year: number) =>
+    statusRateTable(rateTables, year, filingStatus);
+  const bracketData = statusRates(sectionYears.withholding);
+  const earlier = earlierTaxYears(rows, statusRates, asOfYear, latestTaxYear);
   // The IRS limits of the same stored years: each projection year, and the
   // pages' year-0 caps, read their own (`yearIrsLimits`).
   const irsLimitYears: IrsLimitYears = {
@@ -87,7 +92,6 @@ export function resolveTaxYear(
     ltcgBracketData,
     irmaaBracketData,
     bracketData,
-    rateNotes,
   };
 }
 
@@ -105,30 +109,18 @@ function everyTableYear(
   return Object.values(sectionYears).every((year) => year != null);
 }
 
-/** The filing status's withholding table, read as the paycheck reads it (a
- *  negative rate reads as 0% with a note, the stored table kept); null when
- *  the year has none. No status set: an empty table, and no projection runs. */
-function statusWithholding(
-  resolved: ReturnType<typeof resolveYear>,
+/** The filing status's rate table for a stored tax year. No status set: an
+ *  empty table, and no projection runs. */
+function statusRateTable(
+  rateTables: RateTables,
+  year: number,
   filingStatus: ReturnType<typeof retirementFilingStatus>,
-) {
-  if (filingStatus === null) return { bracketData: [], rateNotes: [] };
-  const withholding =
-    resolved.withholdingBrackets?.[filingRules(filingStatus).survivorRow]
-      ?.false;
-  if (!withholding) return null;
-  const { tables, rateNotes } = readWithholdingTables([
-    {
-      filingStatus,
-      w4Checkbox: false,
-      brackets: withholding as {
-        threshold: number;
-        baseWithholding: number;
-        rate: number;
-      }[],
-    },
-  ]);
-  return { bracketData: tables[0]!.brackets, rateNotes };
+): RateTableRow[] {
+  if (filingStatus === null) return [];
+  const { survivorRow } = filingRules(filingStatus);
+  const table = rateTableFor(rateTables, year, survivorRow);
+  if (!table) throw new Error(`No ${filingStatus} income tax rate table.`);
+  return table;
 }
 
 /**
@@ -138,7 +130,7 @@ function statusWithholding(
  */
 function earlierTaxYears(
   rows: TaxParamsRowSets,
-  filingStatus: ReturnType<typeof retirementFilingStatus>,
+  statusRates: (year: number) => RateTableRow[],
   asOfYear: number,
   newestYear: number,
 ) {
@@ -148,18 +140,12 @@ function earlierTaxYears(
     const taken = years.at(-1)?.latestTaxYear;
     if (resolved.resolvedYear >= newestYear || resolved.resolvedYear === taken)
       continue;
-    const withholding = statusWithholding(resolved, filingStatus);
     const { ltcgByStatus, irmaaByStatus, sectionYears } = resolved;
-    if (
-      !withholding ||
-      !everyTableYear(sectionYears) ||
-      !ltcgByStatus ||
-      !irmaaByStatus
-    )
+    if (!everyTableYear(sectionYears) || !ltcgByStatus || !irmaaByStatus)
       continue;
     years.push({
       limitsMap: resolved.limits,
-      bracketData: withholding.bracketData,
+      bracketData: statusRates(sectionYears.withholding),
       ltcgBracketData: ltcgByStatus,
       irmaaBracketData: irmaaByStatus,
       latestTaxYear: resolved.resolvedYear,

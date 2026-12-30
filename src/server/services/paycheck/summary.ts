@@ -45,11 +45,9 @@ export async function computePaycheckSummary(
     allContributions,
     resolvedTax,
     taxYear,
-    allBrackets,
     tableNotesOf,
     priced,
     limitsRecord,
-    limitsMap,
     salaryProfileActiveMap,
     accountActiveFields,
     effectiveJobs,
@@ -275,11 +273,9 @@ export async function computePaycheckSummary(
     results,
     capHousehold,
     iraDeductionRows(data),
-    allBrackets,
-    limitsMap,
+    data.rateTableOf,
     limitsRecord,
     { pricedYear: data.pricedYear, asOfYear: asOfDate.getFullYear() },
-    priced,
   );
 
   return {

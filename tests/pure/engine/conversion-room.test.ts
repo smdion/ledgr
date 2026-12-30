@@ -10,15 +10,13 @@ import {
   conversionRoutingInputs,
 } from "@/lib/pure/engine/conversion-room";
 import { conversionIncome } from "@/lib/pure/engine/conversion-income";
-import type { WithholdingBracket } from "@/lib/pure/engine/tax-estimation";
 import { accountBalancesFromTaxBuckets } from "../fixtures/tax-bucket-split";
 import { conversionParts, partsExclusion } from "../fixtures/conversion-parts";
-import { readTaxData } from "../../helpers/tax-data";
+import { shippedRateTable } from "../../helpers/tax-data";
 
-const { tables } = readTaxData().years["2026"]!.withholding;
 const FILING = {
-  MFJ: { table: tables.MFJ!.standard, standardDeduction: 32_200 },
-  Single: { table: tables.Single!.standard, standardDeduction: 16_100 },
+  MFJ: { table: shippedRateTable("MFJ"), standardDeduction: 32_200 },
+  Single: { table: shippedRateTable("Single"), standardDeduction: 16_100 },
 };
 
 /** The room of a year with `drawn` of Traditional withdrawals and no benefits. */
@@ -41,7 +39,7 @@ const room = (
       filingStatus: filing,
     }),
     saleGainsAt: undefined,
-    taxBrackets: FILING[filing].table as WithholdingBracket[],
+    taxBrackets: FILING[filing].table,
     standardDeduction: FILING[filing].standardDeduction,
   });
 

@@ -34,8 +34,8 @@ import {
   liabilityInput,
   limit,
 } from "../fixtures/paycheck-answer-key";
-import { readTaxData } from "../../helpers/tax-data";
-import { sumBracketTax } from "@/lib/pure/tax/tax-brackets";
+import { readTaxData, shippedRateTable } from "../../helpers/tax-data";
+import { incomeTaxOn } from "@/lib/pure/tax/rate-tables";
 import { getLtcgRate, ltcgBracketAt } from "@/lib/pure/tax/ltcg";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
 import { computeAnnualEarnings } from "@/lib/pure/household/household-income";
@@ -146,57 +146,44 @@ describe("answer key: wage AGI", () => {
 
 // ── TAX-04: the rate schedule, band by band (IRC 1; RP25 § 4.01) ────────
 
-/** The 2026 schedule as RP25 § 4.01 prints its bands (written here from
- *  the publication, not read from tax data). */
-type Status = "MFJ" | "Single" | "HOH";
-const RP25: Record<Status, number[]> = {
-  MFJ: [24_800, 100_800, 211_400, 403_550, 512_450, 768_700],
-  Single: [12_400, 50_400, 105_700, 201_775, 256_225, 640_600],
-  HOH: [17_700, 67_450, 105_700, 201_750, 256_200, 640_600],
-};
-const RATES = [0.1, 0.12, 0.22, 0.24, 0.32, 0.35, 0.37];
-const schedule = (status: Status) => {
-  const tops = RP25[status];
-  return RATES.map((rate, i) => ({
-    min: i === 0 ? 0 : tops[i - 1]!,
-    max: tops[i] ?? null,
-    rate,
-  }));
-};
+/** Tax on the shipped 2026 table (the input under test). */
+const taxOn = (income: number, status: FilingStatusKey) =>
+  incomeTaxOn(income, shippedRateTable(status));
 
 describe("answer key: the rate schedule", () => {
   it("tax/TAX04-1 [TAX-04] MFJ at $250,000: 24% band", () => {
     // RP25 Table 1: over 211,400, not over 403,550: 35,932 + 24% ×
     // (250,000 − 211,400) = 35,932 + 9,264 = 45,196.00; marginal 24%.
-    const r = sumBracketTax(250_000, schedule("MFJ"));
-    cents(r.total, 45_196);
+    const r = taxOn(250_000, "MFJ");
+    cents(r.tax, 45_196);
     expect(r.marginalRate).toBe(0.24);
   });
 
   it("tax/TAX04-2 [TAX-04] MFJ at a band's top: the lower band's rate", () => {
     // "Over 24,800 but not over 100,800": 2,480 + 12% × 76,000 = 11,600.00,
     // and 100,800 itself is taxed in the 12% band.
-    const r = sumBracketTax(100_800, schedule("MFJ"));
-    cents(r.total, 11_600);
+    const r = taxOn(100_800, "MFJ");
+    cents(r.tax, 11_600);
     expect(r.marginalRate).toBe(0.12);
   });
 
   it("tax/TAX04-3 [TAX-04] Single at $1,000,000: the top band", () => {
     // RP25 Table 3: over 640,600: 192,979.25 + 37% × 359,400 =
     // 192,979.25 + 132,978 = 325,957.25.
-    const r = sumBracketTax(1_000_000, schedule("Single"));
-    cents(r.total, 325_957.25);
+    const r = taxOn(1_000_000, "Single");
+    cents(r.tax, 325_957.25);
     expect(r.marginalRate).toBe(0.37);
   });
 
   it("tax/TAX04-4 [TAX-04] HOH at $80,000", () => {
     // RP25 Table 2: over 67,450, not over 105,700: 7,740 + 22% × 12,550 =
     // 7,740 + 2,761 = 10,501.00.
-    cents(sumBracketTax(80_000, schedule("HOH")).total, 10_501);
+    cents(taxOn(80_000, "HOH").tax, 10_501);
   });
 
   it("tax/TAX04-5 [TAX-04] nothing at or below zero", () => {
-    cents(sumBracketTax(0, schedule("Single")).total, 0);
+    cents(taxOn(0, "Single").tax, 0);
+    cents(taxOn(-5_000, "Single").tax, 0);
   });
 });
 

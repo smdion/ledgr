@@ -31,8 +31,8 @@ function bands(top: number): Partial<ProjectionInput["decumulationDefaults"]> {
     distributionTaxRates: {
       ...household([]).decumulationDefaults.distributionTaxRates,
       taxBrackets: [
-        { threshold: 0, baseWithholding: 0, rate: 0.1 },
-        { threshold: top, baseWithholding: top / 10, rate: 0.3 },
+        { threshold: 0, baseTax: 0, rate: 0.1 },
+        { threshold: top, baseTax: top / 10, rate: 0.3 },
       ],
       standardDeduction: undefined,
     },

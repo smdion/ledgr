@@ -12,14 +12,12 @@ import type { DrawSources, DrawState } from "@/lib/pure/engine/draw-position";
 import {
   computeTaxableSS,
   computeTaxFromSlots,
-  type WithholdingBracket,
 } from "@/lib/pure/engine/tax-estimation";
 import { computeNiit } from "@/lib/pure/tax/niit";
 import type { DecumulationSlot } from "@/lib/pure/engine/types";
-import { readTaxData, shippedTaxTables } from "../../helpers/tax-data";
+import { shippedRateTable, shippedTaxTables } from "../../helpers/tax-data";
 
-const MFJ_2026 = readTaxData().years["2026"]!.withholding.tables["MFJ"]!
-  .standard as WithholdingBracket[];
+const MFJ_2026 = shippedRateTable("MFJ");
 const LTCG_2026 = shippedTaxTables(2026).ltcgBrackets;
 const STD_MFJ_2026 = 32_200;
 

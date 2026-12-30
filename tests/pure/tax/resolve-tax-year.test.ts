@@ -1,10 +1,8 @@
-/**
- * resolveTaxYear reads a stored withholding table the engine prices tax on:
- * a negative rate (a hand-edited table) reads as 0% with a note, and the
- * stored rows are kept as they are.
- */
+/** The tax years resolveTaxYear gives the projection, and the rate table it prices tax on. */
 import { describe, expect, it } from "vitest";
 import {
+  shippedRateTable,
+  shippedRateTables,
   taxDataBrackets,
   taxDataLimitMap,
   taxDataLimits,
@@ -28,6 +26,7 @@ function resolve(
     taxDataBrackets("ltcg") as TaxParamsRowSets["ltcgBrackets"],
     taxDataBrackets("irmaa") as TaxParamsRowSets["irmaaBrackets"],
     asOfYear,
+    shippedRateTables(),
   );
 }
 
@@ -64,38 +63,13 @@ describe("resolveTaxYear — the stored years before the newest", () => {
   });
 });
 
-describe("resolveTaxYear — withholding table rates", () => {
-  it("passes a valid table through unchanged, with no note", () => {
-    const { bracketData, rateNotes } = resolve(taxDataWithholding());
-    expect(bracketData.every((b) => b.rate >= 0)).toBe(true);
-    expect(rateNotes).toEqual([]);
-  });
-
-  it("reads a negative rate as 0% with a note, keeping the stored row", () => {
-    const stored = taxDataWithholding().map((r) =>
-      r.filingStatus === "MFJ" && !r.w4Checkbox
-        ? {
-            ...r,
-            brackets: r.brackets.map((b, i) =>
-              i === 1 ? { ...b, rate: -0.1 } : b,
-            ),
-          }
-        : r,
-    );
-    const { bracketData, rateNotes, latestTaxYear } = resolve(stored);
-    const storedTable = stored.find(
-      (r) =>
-        r.taxYear === latestTaxYear &&
-        r.filingStatus === "MFJ" &&
-        !r.w4Checkbox,
-    )!.brackets;
-
-    expect(bracketData[1]!.rate).toBe(0);
-    expect(bracketData[1]!.threshold).toBe(storedTable[1]!.threshold);
-    expect(bracketData[2]).toEqual(storedTable[2]);
-    expect(storedTable[1]!.rate).toBe(-0.1);
-    expect(rateNotes).toHaveLength(1);
-    expect(rateNotes[0]).toContain("negative rate");
-    expect(rateNotes[0]).toContain("Settings → Reference Data");
+describe("resolveTaxYear — the income tax rate table", () => {
+  it("is the year's rate table, whatever the stored withholding tables say", () => {
+    const edited = taxDataWithholding().map((r) => ({
+      ...r,
+      brackets: [{ threshold: 0, baseWithholding: 0, rate: 0.5 }],
+    }));
+    const { bracketData, latestTaxYear } = resolve(edited);
+    expect(bracketData).toEqual(shippedRateTable("MFJ", latestTaxYear));
   });
 });

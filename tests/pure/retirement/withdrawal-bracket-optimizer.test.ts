@@ -38,16 +38,16 @@ import { engineInput } from "../fixtures/engine-input";
 const AS_OF = new Date("2025-03-07");
 
 /** Invented and deliberately discontinuous: tax falls by $4,925 crossing
- *  $96,950 (its 12% band starts from $2,385, not the 10% band's $7,310).
- *  Just under the cliff a year can't meet its need, so the gross-up funds it
- *  at or above the cliff and spends up to the jump over budget. Also builds
- *  the depleting-candidate household. */
+ *  $73,100 of taxable income (its 12% band starts from $2,385, not the 10%
+ *  band's $7,310). Just under the cliff a year can't meet its need, so the
+ *  gross-up funds it at or above the cliff and spends up to the jump over
+ *  budget. */
 const CLIFF_BRACKETS = [
-  { threshold: 23850, baseWithholding: 0, rate: 0.1 },
-  { threshold: 96950, baseWithholding: 2385, rate: 0.12 },
-  { threshold: 206700, baseWithholding: 11157, rate: 0.22 },
-  { threshold: 394600, baseWithholding: 35302, rate: 0.24 },
-  { threshold: 501050, baseWithholding: 61149, rate: 0.32 },
+  { threshold: 0, baseTax: 0, rate: 0.1 },
+  { threshold: 73100, baseTax: 2385, rate: 0.12 },
+  { threshold: 182850, baseTax: 11157, rate: 0.22 },
+  { threshold: 370750, baseTax: 35302, rate: 0.24 },
+  { threshold: 477200, baseTax: 61149, rate: 0.32 },
 ];
 
 /**
@@ -257,7 +257,7 @@ function scoredRun(input: ProjectionInput, rows: DecumulationOverride[]) {
  */
 function makeDepletionHousehold(
   currentTarget: number,
-  shape = { preTax: 1_700_000, brokerage: 50_000, expenses: 70_000 },
+  shape = { preTax: 1_700_000, brokerage: 200_000, expenses: 70_000 },
 ): ProjectionInput {
   const { preTax, brokerage, expenses } = shape;
   return engineInput(
@@ -291,7 +291,8 @@ function makeDepletionHousehold(
           roth: 0,
           brokerage: 0.15,
           rothBracketTarget: currentTarget,
-          taxBrackets: CLIFF_BRACKETS,
+          taxBrackets: MFJ_2025_SCHEDULE,
+          standardDeduction: 32200,
           enableRothConversions: true,
           rothConversionTarget: currentTarget,
         },
@@ -398,7 +399,7 @@ describe("optimizeRothBracketTarget", () => {
               ...shippedTaxTables(),
               taxBrackets: [
                 ...MFJ_2025_SCHEDULE.slice(0, 2),
-                { threshold: 150000, baseWithholding: 13700, rate: 0.15 },
+                { threshold: 150000, baseTax: 13700, rate: 0.15 },
               ],
             },
           ],
@@ -489,9 +490,9 @@ describe("optimizeRothBracketTarget", () => {
     // there less the 12% band's base.
     const [ten, twelve] = CLIFF_BRACKETS;
     const jump =
-      ten!.baseWithholding +
+      ten!.baseTax +
       ten!.rate * (twelve!.threshold - ten!.threshold) -
-      twelve!.baseWithholding;
+      twelve!.baseTax;
     expect(jump).toBeCloseTo(4925, 2);
     for (const target of [0.1, 0.12, 0.22, 0.24]) {
       const result = calculateProjection(
@@ -522,7 +523,7 @@ describe("optimizeRothBracketTarget", () => {
     // every survivor -- depletion is a hard exclusion, not a ranking
     // input averaged against the value.
     const order = result.candidates.map((c) => c.depleted);
-    expect(order).toEqual([false, false, true, true, true]);
+    expect(order).toEqual([false, false, true, true, true, true, true]);
     expect(result.recommendedTarget).toBe(result.candidates[0]!.target);
     expect([0.1, 0.12]).toContain(result.recommendedTarget);
   });
@@ -530,11 +531,10 @@ describe("optimizeRothBracketTarget", () => {
   it("an empty brokerage still converts the tax-free room, so no candidate depletes (CV1)", () => {
     // A conversion's tax comes only from the brokerage, and a short
     // brokerage shrinks the conversion to what it can pay: with none, to
-    // the room that costs no tax. The earlier depletion shape (empty
-    // brokerage, 1,500,000 Traditional, 60,000 of spending) skipped every
-    // conversion; now each candidate survives. 0.12 costs exactly what
-    // the current 0.22 does, so the current target stays.
-    const shape = { preTax: 1_500_000, brokerage: 0, expenses: 60_000 };
+    // the room that costs no tax. Spending 25,000 of Traditional leaves
+    // room under the 32,200 deduction until inflation closes it. 0.12
+    // costs exactly what the current 0.22 does, so the current target stays.
+    const shape = { preTax: 800_000, brokerage: 0, expenses: 25_000 };
     const years = calculateProjection(
       makeDepletionHousehold(0.1, shape),
     ).projectionByYear;

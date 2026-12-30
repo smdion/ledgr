@@ -94,9 +94,9 @@ const people = [1, 2].map((personId) => ({
 /** The household's return table: 10% from 10,000, 30% from 100,000, no
  *  standard deduction. */
 const returnTable = [
-  { threshold: 0, baseWithholding: 0, rate: 0 },
-  { threshold: 10_000, baseWithholding: 0, rate: 0.1 },
-  { threshold: 100_000, baseWithholding: 9_000, rate: 0.3 },
+  { threshold: 0, baseTax: 0, rate: 0 },
+  { threshold: 10_000, baseTax: 0, rate: 0.1 },
+  { threshold: 100_000, baseTax: 9_000, rate: 0.3 },
 ];
 
 type Couple = {
@@ -306,8 +306,8 @@ describe("answer key: one spouse already retired, the other's pay below the budg
   // net 4,167.90, the year 50,014.80. Budget 96,000 × 1.03^6 = 114,629.02: short 64,614.22.
   it("engine/ONE-RETIRED [ENG-15] draws 46,610.04 in 2026 and 64,614.22 in 2032", () => {
     const table = [
-      { threshold: 0, baseWithholding: 0, rate: 0 },
-      { threshold: 32_200, baseWithholding: 0, rate: 0.1 },
+      { threshold: 0, baseTax: 0, rate: 0 },
+      { threshold: 32_200, baseTax: 0, rate: 0.1 },
     ];
     const bo401k = withAccountId(acct("Bo 401k", "401k", 0, 2));
     const rates = household([]).decumulationDefaults.distributionTaxRates;

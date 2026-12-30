@@ -16,7 +16,7 @@ import {
   payConversionTaxFromParts,
   type ConversionParts,
 } from "./individual-accounts/conversion";
-import type { WithholdingBracket } from "./tax-estimation";
+import type { RateTableRow } from "@/lib/pure/tax/rate-tables";
 import {
   conversionOff,
   conversionRoomFor,
@@ -33,10 +33,10 @@ import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 
 export interface RothConversionInput {
   enableRothConversions: boolean | undefined;
-  taxBrackets: WithholdingBracket[] | null | undefined;
+  taxBrackets: RateTableRow[] | null | undefined;
   taxMultiplier?: number;
-  /** Standard deduction (Pub 15-T Worksheet 1A residual) for bracket room and conversion tax;
-   *  undefined omits it, overstating income. */
+  /** Standard deduction for bracket room and conversion tax; undefined omits it, overstating
+   *  income. */
   standardDeduction?: number;
   rothConversionTarget: number | undefined;
   rothBracketTarget: number | undefined;

@@ -4,7 +4,6 @@ import type {
   ContributionAccountInput,
   PaycheckInput,
 } from "@/lib/pure/paycheck/paycheck.types";
-import { deductionResidual } from "@/lib/pure/engine/deduction-residual";
 import { taxTableYears } from "@/lib/pure/engine/bracket-growth";
 import { utcPayCalendarDay } from "@/lib/utils/date";
 import { calendarFrom } from "../../helpers/pay-calendar";
@@ -30,9 +29,8 @@ export type FixturePayroll = {
 };
 
 /**
- * Each earner's monthly paycheck, withheld on the fixture's own tax table as Pub 15-T reads it
- * (the standard deduction's residual off the top, no tax multiplier; with no table, the flat
- * fallback rate), with
+ * Each earner's monthly paycheck, withheld on the fixture's own rate table (the standard deduction
+ * off the top, no tax multiplier; with no table, the flat fallback rate), with
  * `payroll` (none when absent) and the earner's pre-tax and HSA rows. A lone earner then
  * withholds the tax the wages alone owe, while the table isn't grown.
  */
@@ -50,10 +48,7 @@ export function fixturePaychecks(
           rate: b.rate,
         }))
       : [{ min: 0, max: null, rate: rates.traditionalFallbackRate }];
-  const w4Adjustment =
-    table.length > 0 && rates.standardDeduction != null
-      ? deductionResidual(table, rates.standardDeduction)
-      : 0;
+  const w4Adjustment = table.length > 0 ? (rates.standardDeduction ?? 0) : 0;
   const earners: [number, number][] = input.salaryByPerson
     ? Object.entries(input.salaryByPerson).map(([id, pay]) => [Number(id), pay])
     : input.salaryPersonId !== undefined

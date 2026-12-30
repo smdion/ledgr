@@ -202,9 +202,9 @@ describe("engine invariants", () => {
               enableRothConversions: true,
               rothConversionTarget: 0.22,
               taxBrackets: [
-                { threshold: 0, baseWithholding: 0, rate: 0.1 },
-                { threshold: 23200, baseWithholding: 2320, rate: 0.12 },
-                { threshold: 94300, baseWithholding: 10852, rate: 0.22 },
+                { threshold: 0, baseTax: 0, rate: 0.1 },
+                { threshold: 23200, baseTax: 2320, rate: 0.12 },
+                { threshold: 94300, baseTax: 10852, rate: 0.22 },
               ],
               grossUpForTaxes: true,
               taxMultiplier: 1.0,

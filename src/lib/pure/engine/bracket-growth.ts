@@ -3,9 +3,9 @@
  * `inflationRate`, not `limitGrowthRate`. NIIT and SS provisional-income thresholds are fixed
  * nominal by law (IRC §1411(b), §86) and stay flat.
  */
-import type { WithholdingBracket } from "./tax-estimation";
 import type { DecumulationDefaults } from "./types/decumulation";
 import type { TaxYearTables } from "./types/tax-year-tables";
+import type { RateTableRow } from "../tax/rate-tables";
 import { storedYearFor } from "../tax/stored-year";
 import type { LtcgBracketTable } from "../../config/tax-tables";
 import {
@@ -64,16 +64,16 @@ export function growAmount(
 }
 
 /**
- * Grows W-4 brackets: scales `threshold` and `baseWithholding` by the same factor, since tax is
+ * Grows the rate table: scales `threshold` and `baseTax` by the same factor, since tax is
  * homogeneous of degree 1 in the thresholds; scaling only one breaks every upper bracket.
  */
-export function growWithholdingBrackets(
-  brackets: WithholdingBracket[],
+export function growRateTable(
+  brackets: RateTableRow[],
   growthFactor: number,
-): WithholdingBracket[] {
+): RateTableRow[] {
   return brackets.map((b) => ({
     threshold: b.threshold * growthFactor,
-    baseWithholding: b.baseWithholding * growthFactor,
+    baseTax: b.baseTax * growthFactor,
     rate: b.rate,
   }));
 }

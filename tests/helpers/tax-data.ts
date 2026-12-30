@@ -10,6 +10,11 @@ import {
   type TaxDataFile,
   type TaxDataYear,
 } from "@/lib/db/migrate/reference-reconcile-core";
+import {
+  filingRules,
+  type ReturnFilingStatus,
+} from "@/lib/config/filing-status";
+import type { RateTableRow, RateTables } from "@/lib/pure/tax/rate-tables";
 
 /** The repo's tax data (one file a year), assembled as installs read it. */
 export function readTaxData(): TaxDataFile {
@@ -71,6 +76,23 @@ export function taxDataWithholding(): {
       })),
     ),
   );
+}
+
+/** The shipped income tax rate tables, by year. */
+export function shippedRateTables(): RateTables {
+  return Object.fromEntries(
+    years().map(([taxYear, d]) => [taxYear, d.incomeTax?.brackets ?? {}]),
+  );
+}
+
+/** One shipped year's income tax rate table; a surviving spouse reads the joint one. */
+export function shippedRateTable(
+  status: ReturnFilingStatus,
+  year = 2026,
+): RateTableRow[] {
+  const table = shippedRateTables()[year]?.[filingRules(status).survivorRow];
+  if (!table) throw new Error(`no ${year} ${status} rate table`);
+  return table;
 }
 
 /** `ltcg_brackets` / `irmaa_brackets` rows. */

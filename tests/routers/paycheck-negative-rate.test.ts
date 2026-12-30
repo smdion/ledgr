@@ -1,9 +1,9 @@
 /**
- * A stored withholding table with a negative rate (a hand edit, or a newer
- * Ledgr's table) reads as 0% in the paycheck and in job net pay, the same
- * reader the projection uses (resolveTaxYear), never a negative tax. The
- * paycheck page names it; the stored rows are kept as they are. Invented
- * household only.
+ * A hand-edited withholding table changes withholding only: the year's tax
+ * reads the rate table. A negative rate (a hand edit, or a newer Ledgr's
+ * table) reads as 0% in the paycheck and in job net pay, never a negative
+ * tax; the paycheck page names it and the stored rows are kept as they are.
+ * Invented household only.
  */
 import "./setup-mocks";
 import { describe, it, expect, vi } from "vitest";
@@ -39,6 +39,10 @@ async function withSecondRate(rate: number) {
       payPeriod: "biweekly",
       w4FilingStatus: "Single",
     });
+    ctx.db
+      .insert(sqliteSchema.appSettings)
+      .values({ key: "tax_filing_status", value: "Single" })
+      .run();
     const rows = ctx.db.select().from(sqliteSchema.taxBrackets).all();
     for (const row of rows.filter((r) => !r.w4Checkbox))
       ctx.db
@@ -63,6 +67,26 @@ async function withSecondRate(rate: number) {
     ctx.cleanup();
   }
 }
+
+describe("a hand-edited withholding table", () => {
+  it("changes the paycheck's withholding and leaves the year's tax alone", async () => {
+    const [shipped, edited] = [
+      await withSecondRate(0.1),
+      await withSecondRate(0.3),
+    ];
+    expect(edited.netPay.netPayPerCheck).toBeLessThan(
+      shipped.netPay.netPayPerCheck,
+    );
+    const taxOf = (r: typeof shipped) => {
+      const tax = r.summary.householdTax!;
+      return [tax.taxableIncome, tax.federalTax, tax.marginalRate];
+    };
+    // 150,000 less the 2026 single deduction, 16,100. Rev. Proc. 2025-32: 17,966 + 24% of
+    // 133,900 - 105,700.
+    expect(taxOf(shipped)).toEqual([133_900, 24_734, 0.24]);
+    expect(taxOf(edited)).toEqual(taxOf(shipped));
+  });
+});
 
 describe("a negative stored withholding rate", () => {
   it("reads as 0% in the paycheck and job net pay, named on the page, kept stored", async () => {

@@ -2,12 +2,10 @@
  * Answer key, the Projection's rate lookups (v0.10.5 overnight batch):
  * the effective rate on a year's ordinary income (TAX-13), and the
  * marginal rate and the income cap for a target rate (TAX-14). Both read
- * the Pub 15-T standard withholding table and take the return's whole
- * deduction ([^tax-c]: the table is the 1040 schedule moved by its first
- * taxed threshold, the standard deduction less Worksheet 1A line 1g), so
- * on the same year and income they must give the
- * Form 1040 figure. Every expected figure is worked by hand on the 1040
- * rate schedule first, never on the withholding table or from `src/`.
+ * the year's rate table and take the return's whole deduction, so on the
+ * same year and income they must give the Form 1040 figure. Every
+ * expected figure is worked by hand on the 1040 rate schedule first,
+ * never from `src/`.
  * Invented households only.
  *
  * Citations: Rev. Proc. 2025-32 (RP25, 2026) § 4.01 Tables 1 and 3 (MFJ
@@ -20,21 +18,13 @@
  */
 import { describe, expect, it } from "vitest";
 import { cents } from "../../fixtures/answer-key";
-import { readTaxData } from "../../helpers/tax-data";
+import { shippedRateTable as table } from "../../helpers/tax-data";
 import {
   estimateEffectiveTaxRate,
   incomeCapForMarginalRate,
-  type WithholdingBracket,
 } from "@/lib/pure/engine/tax-estimation";
 import { ordinaryBracketAt } from "@/lib/pure/engine/draw-position";
-import type { ReturnFilingStatus } from "@/lib/config/filing-status";
-
-/** The 2026 Pub 15-T standard table, as shipped (the input). */
-function table(status: ReturnFilingStatus): WithholdingBracket[] {
-  const t = readTaxData().years["2026"]!.withholding.tables[status];
-  if (!t) throw new Error(`no 2026 ${status} table`);
-  return t.standard as WithholdingBracket[];
-}
+import type { RateTableRow } from "@/lib/pure/tax/rate-tables";
 
 describe("answer key: the Projection's effective rate", () => {
   it("tax/TAX13-1 [TAX-13] MFJ, $100,000 ordinary, the basic deduction", () => {
@@ -79,7 +69,7 @@ describe("answer key: the Projection's marginal rate and rate caps", () => {
     // 43,900, over 12,400 not over 50,400: 12%. Single 16,000: TI 0: 0.
     const rate = (
       income: number,
-      taxBrackets: WithholdingBracket[],
+      taxBrackets: RateTableRow[],
       standardDeduction: number,
     ) => ordinaryBracketAt(income, { taxBrackets, standardDeduction }).rate;
     expect([

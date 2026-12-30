@@ -1,9 +1,7 @@
 /** The bracket target's room: its ceiling in gross income, the other income under it, the cap. */
 import { roundToCents } from "../../../utils/math";
-import {
-  incomeCapForMarginalRate,
-  type WithholdingBracket,
-} from "../tax-estimation";
+import type { RateTableRow } from "@/lib/pure/tax/rate-tables";
+import { incomeCapForMarginalRate } from "../tax-estimation";
 
 /** A bracket-filling year's target bracket: its gross-income ceiling, the year's other taxable
  *  income routing measured against it, and the Traditional room left under it (≥ 0). */
@@ -15,7 +13,7 @@ export type BracketRoom = {
 
 /** The routing input the room reads (`RouteBracketInfo`'s bracket fields). */
 type BracketInput = {
-  taxBrackets?: WithholdingBracket[];
+  taxBrackets?: RateTableRow[];
   rothBracketTarget?: number;
   standardDeduction?: number;
   taxableSS: number;

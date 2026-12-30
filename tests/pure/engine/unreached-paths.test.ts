@@ -255,12 +255,12 @@ describe("a Roth conversion year with brokerage gains and NIIT (A2 L3.4)", () =>
         rothConversionTarget: 0.32,
         // Invented brackets: a conversion fills to a rate in these.
         taxBrackets: [
-          { threshold: 0, baseWithholding: 0, rate: 0.1 },
-          { threshold: 24000, baseWithholding: 2400, rate: 0.12 },
-          { threshold: 96000, baseWithholding: 11040, rate: 0.22 },
-          { threshold: 205000, baseWithholding: 35020, rate: 0.24 },
-          { threshold: 390000, baseWithholding: 79420, rate: 0.32 },
-          { threshold: 495000, baseWithholding: 113020, rate: 0.35 },
+          { threshold: 0, baseTax: 0, rate: 0.1 },
+          { threshold: 24000, baseTax: 2400, rate: 0.12 },
+          { threshold: 96000, baseTax: 11040, rate: 0.22 },
+          { threshold: 205000, baseTax: 35020, rate: 0.24 },
+          { threshold: 390000, baseTax: 79420, rate: 0.32 },
+          { threshold: 495000, baseTax: 113020, rate: 0.35 },
         ],
       },
     },

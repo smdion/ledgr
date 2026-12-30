@@ -105,6 +105,7 @@ export async function buildEnginePayload(
     allLtcgBrackets,
     allIrmaaBrackets,
     allTaxParams,
+    rateTables,
     brokerageGoalRows,
     allAppSettings,
     classBucketRows,
@@ -161,7 +162,6 @@ export async function buildEnginePayload(
     ltcgBracketData,
     irmaaBracketData,
     bracketData,
-    rateNotes,
   } = resolveTaxYear(
     filingStatus,
     retProfiles,
@@ -172,6 +172,7 @@ export async function buildEnginePayload(
     allLtcgBrackets,
     allIrmaaBrackets,
     currentYear,
+    rateTables,
   );
 
   const heldJobs = plannedJobs(patchedJobs, opts.asOf);
@@ -319,7 +320,7 @@ export async function buildEnginePayload(
   const { switchProfileMap, switchSalaryProfileMap, switchWarnings } =
     await loadSwitchProfiles(db, profileSwitchOverrides, data.allJobs);
   const typed = typedBudgets(budgetOverrideRows, activeProfileId, currentYear);
-  inputWarnings.push(...switchWarnings, ...rateNotes);
+  inputWarnings.push(...switchWarnings);
   inputWarnings.push(...contributionProfileNotes(data, switchProfileMap));
 
   inputWarnings.push(...growthModel.unreadable);

@@ -92,6 +92,18 @@ function projection(
     rows.ltcgBrackets,
     rows.irmaaBrackets,
     asOfYear,
+    // Each limits year's own rate table, named like the withholding ones.
+    Object.fromEntries(
+      rows.vintage.map(({ taxYear }) => [
+        taxYear,
+        Object.fromEntries(
+          TAX_TABLE_ROWS.map((s) => [
+            s,
+            [{ threshold: taxYear, baseTax: 0, rate: RATE[s]! }],
+          ]),
+        ),
+      ]),
+    ),
   );
 }
 
@@ -153,7 +165,7 @@ describe("answer key: the year's tax parameters (TAX-24)", () => {
 
   // Each status reads its own table: HOH 30%, Single 20%. A qualifying
   // surviving spouse reads the MFJ table, 10%.
-  it("tax/TAX24-status [TAX-24] each filing status's own withholding table; QSS reads MFJ's", () => {
+  it("tax/TAX24-status [TAX-24] each filing status's own rate table; QSS reads MFJ's", () => {
     const rows = stored([2031]);
     const rate = (s: Parameters<typeof resolveTaxYear>[0]) =>
       projection(rows, s, 2031).bracketData[0]?.rate ?? NaN;
@@ -179,8 +191,9 @@ describe("answer key: the year's tax parameters (TAX-24)", () => {
   });
 
   // The same years, but 2030's withholding has the MFJ table only. 2030 is
-  // kept with its own limits (2030). Its withholding comes from the newest
-  // complete year at or before it, 2029, as the paycheck reads it.
+  // kept with its own limits (2030). Its withholding year is the newest
+  // complete year at or before it, 2029, as the paycheck reads it, and its
+  // rate table is that year's.
   it("tax/TAX24-borrow [TAX-24] a stored year missing a table is kept and reads it from the kept year before: 2030 reads 2029's", () => {
     const r = projection(
       stored([2029, 2030, 2031], { 2030: ["MFJ"] }),

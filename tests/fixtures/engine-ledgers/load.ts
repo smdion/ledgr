@@ -34,7 +34,11 @@ import type {
   ProjectionInput,
 } from "@/lib/pure/engine/types";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
-import { readTaxData, shippedTaxTables } from "../../helpers/tax-data";
+import {
+  readTaxData,
+  shippedRateTable,
+  shippedTaxTables,
+} from "../../helpers/tax-data";
 import { makeAccumulationDefaults } from "../../pure/fixtures/engine-fixtures";
 import {
   withAccountId,
@@ -198,8 +202,6 @@ function taxRates(
 ) {
   const d = readTaxData().years[String(YEAR)]!;
   const tables = shippedTaxTables(YEAR);
-  const bracketData = d.withholding.tables[h.filingStatus]?.standard;
-  if (!bracketData) throw new Error(`no ${YEAR} ${h.filingStatus} table`);
   const rates = buildDistributionTaxRates({
     settings: {
       distributionTaxRateTraditional: "0",
@@ -212,11 +214,7 @@ function taxRates(
     },
     filingStatus: h.filingStatus,
     limitsMap: limits,
-    bracketData: bracketData as {
-      threshold: number;
-      baseWithholding: number;
-      rate: number;
-    }[],
+    bracketData: shippedRateTable(h.filingStatus, YEAR),
     ltcgBracketData: tables.ltcgBrackets as never,
     irmaaBracketData: tables.irmaaBrackets as never,
     latestTaxYear: YEAR,

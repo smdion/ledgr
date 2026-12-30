@@ -19,8 +19,8 @@ function lookupFederalWithholding(
   let marginalRate = 0;
   let bracketMin = 0;
 
-  // Highest bracket reached (>=, even with a 0 slice at the boundary), unlike sumBracketTax's
-  // marginalRate: bracketMin/baseWithholding for the withholding-table display need it.
+  // Highest bracket reached (>=, even with a 0 slice at the boundary):
+  // bracketMin/baseWithholding for the withholding-table display need it.
   for (let i = brackets.length - 1; i >= 0; i--) {
     const bracket = brackets[i]!;
     if (adjustedAnnualWage >= bracket.min) {
@@ -30,8 +30,7 @@ function lookupFederalWithholding(
     }
   }
 
-  // Total tax: shared with tax.ts's annual-liability bracket walk
-  const annualTax = sumBracketTax(adjustedAnnualWage, brackets).total;
+  const annualTax = sumBracketTax(adjustedAnnualWage, brackets);
 
   // Base withholding = total tax minus the marginal bracket's contribution
   // This matches the IRS withholding table format: "base + rate × (wage - bracket floor)"

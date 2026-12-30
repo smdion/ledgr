@@ -12,19 +12,17 @@
  */
 import { describe, expect, it } from "vitest";
 import { cents } from "../../fixtures/answer-key";
-import { readTaxData } from "../../helpers/tax-data";
+import { shippedRateTable } from "../../helpers/tax-data";
 import { performRothConversion } from "@/lib/pure/engine/roth-conversion";
 import { taxSaleGains } from "@/lib/pure/engine/individual-accounts/conversion";
 import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
 import { openingTotals } from "@/lib/pure/accounts/opening-totals";
 import { initRothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
-import type { WithholdingBracket } from "@/lib/pure/engine/tax-estimation";
 import { makeIndividualAccount } from "../fixtures/engine-fixtures";
 import { partsExclusion, settleConversion } from "../fixtures/conversion-parts";
 
-const mfjTable = readTaxData().years["2026"]!.withholding.tables.MFJ!
-  .standard as WithholdingBracket[];
+const mfjTable = shippedRateTable("MFJ");
 
 type Owner = number | undefined;
 

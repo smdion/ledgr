@@ -16,18 +16,14 @@
  * 100,800, 22% to 211,400, 24% to 403,550) and the 2026 basic standard
  * deduction 32,200 (§ 4.14), under 65, no add-ons, so a gross ordinary
  * income G is taxed on G − 32,200: 2,480 at 57,000 and 11,600 at
- * 133,000. Gains: 0% to taxable income 98,900, 15% above (§ 4.03). Ledgr
- * prices with the Pub 15-T (2026) standard MFJ withholding table and the
- * deduction's residual (owner design, spec GU-3); for 2026 its rows are
- * the rate schedule moved by 32,200, so the figures agree to the cent
- * (the table is checked against Pub 15-T in
- * `tests/tax-data/irs-published.test.ts`).
+ * 133,000. Gains: 0% to taxable income 98,900, 15% above (§ 4.03). The
+ * shipped rate table is checked against the publication in
+ * `tests/tax-data/irs-published.test.ts`.
  */
 import { describe, expect, it } from "vitest";
 import { cents, runOneYear } from "../../fixtures/answer-key";
 import { routeForMode } from "@/lib/pure/engine/withdrawal-routing";
 import { computeTaxFromSlots } from "@/lib/pure/engine/tax-estimation";
-import type { WithholdingBracket } from "@/lib/pure/engine/tax-estimation";
 import { estimateWithdrawalTaxCost } from "@/lib/pure/engine/withdrawal-solver";
 import { NO_INCOME_BESIDE } from "@/lib/pure/engine/draw-cost";
 import { getAllCategories, zeroBalance } from "@/lib/config/account-types";
@@ -47,7 +43,7 @@ import {
   makeDecumulationConfig,
   makeTaxBuckets,
 } from "../fixtures/engine-fixtures";
-import { readTaxData, shippedTaxTables } from "../../helpers/tax-data";
+import { shippedRateTable, shippedTaxTables } from "../../helpers/tax-data";
 import { acct, household } from "../fixtures/two-person-household";
 import {
   noHeldLedger,
@@ -65,9 +61,8 @@ import { noteTexts } from "../../helpers/note-texts";
 // Inputs
 // ---------------------------------------------------------------------------
 
-/** The shipped 2026 Pub 15-T standard MFJ table (input under test). */
-const MFJ_2026 = readTaxData().years["2026"]!.withholding.tables["MFJ"]!
-  .standard as WithholdingBracket[];
+/** The shipped 2026 MFJ rate table (input under test). */
+const MFJ_2026 = shippedRateTable("MFJ");
 const LTCG_2026 = shippedTaxTables(2026).ltcgBrackets;
 /** Rev. Proc. 2025-32 § 4.14: MFJ basic standard deduction, 2026. */
 const STD_MFJ_2026 = 32_200;

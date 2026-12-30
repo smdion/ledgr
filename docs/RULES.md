@@ -191,8 +191,7 @@ These rules state where Ledgr is going. The code doesn't follow them yet. Don't 
 don't add to it. **Don't remove an old protection early either: it stays until its replacement lands.** That covers
 the lenient readers and converters. Each item leaves this list in the change that makes it true.
 
-- **One calculation per figure** is broken in two places: income tax is reached three ways that agree;
-  Performance totals are stored and also rebuilt.
+- **One calculation per figure** is broken in one place: Performance totals are stored and also rebuilt.
 - **Coverage.** A home with no mortgage is not built. Code still exists for
   several "not covered" items, and some have no "not covered" line yet.
 - **Missing is missing.** Some totals and calculations still count a missing figure as $0. FALLBACKS.md lists them.

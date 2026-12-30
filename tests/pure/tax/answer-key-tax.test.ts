@@ -9,10 +9,7 @@
  * Tables: the shipped `tax-data/us-federal/<year>.json` (read through
  * `tests/helpers/tax-data.ts`), the figures Rev. Proc. 2024-40 (RP24, 2025),
  * Rev. Proc. 2025-32 (RP25, 2026) and Rev. Proc. 2026-35 (RP26, 2027)
- * publish. The Form 1040 rate schedules
- * are the Pub 15-T standard tables shifted down by their first taxed
- * threshold (`toTaxableIncomeBrackets`, spec BR-6), the path the Taxes page
- * takes. Every expected figure below is worked from the publication, never
+ * publish. Every expected figure below is worked from the publication, never
  * read from those tables or from `src/`.
  *
  * Citations: RP24 (2025) § 2.01 Tables 1-3 (MFJ, HOH, Single rate
@@ -41,24 +38,24 @@
 import { describe, it } from "vitest";
 import { cents, present } from "../../fixtures/answer-key";
 import { retiredYear } from "../../fixtures/answer-key-household";
-import { readTaxData, taxDataLimitMap } from "../../helpers/tax-data";
 import {
-  sumBracketTax,
-  toTaxableIncomeBrackets,
-} from "@/lib/pure/tax/tax-brackets";
+  readTaxData,
+  shippedRateTable,
+  taxDataLimitMap,
+} from "../../helpers/tax-data";
+import { liabilityInput } from "../fixtures/paycheck-answer-key";
+import { incomeTaxOn } from "@/lib/pure/tax/rate-tables";
 import type { LtcgBracketTable } from "@/lib/config/tax-tables";
 import { computeLtcgTax } from "@/lib/pure/tax/ltcg";
 import {
   computeTaxableSS,
   computeTaxFromSlots,
   taxableSSFor,
-  type WithholdingBracket,
 } from "@/lib/pure/engine/tax-estimation";
 import { computeObbbaSeniorDeduction } from "@/lib/pure/tax/return-deductions";
 import { computeNiit } from "@/lib/pure/tax/niit";
 import { calculateHouseholdTax } from "@/lib/pure/tax/tax";
 import type { DecumulationSlot } from "@/lib/pure/engine/types";
-import type { TaxBracketInput } from "@/lib/pure/paycheck/paycheck.types";
 import {
   filingRules,
   jointTable,
@@ -94,34 +91,13 @@ function limit(year: Year, key: string): number {
   return v;
 }
 
-/** The Pub 15-T standard (non-2(c)) withholding table, as shipped: the
- *  status's rate-table row (a surviving spouse reads the joint one). */
-function withholding(year: Year, status: ReturnFilingStatus) {
-  const row = filingRules(status).survivorRow;
-  const t = shippedYear(year).withholding.tables[row];
-  if (!t) throw new Error(`no ${year} ${status} withholding table`);
-  return t.standard as WithholdingBracket[];
-}
-
-/** The Form 1040 rate schedule rebuilt from the withholding table. */
-function rateSchedule(year: Year, status: ReturnFilingStatus) {
-  const rows = withholding(year, status);
-  return toTaxableIncomeBrackets(
-    rows.map((r, i) => ({
-      min: r.threshold,
-      max: rows[i + 1]?.threshold ?? null,
-      rate: r.rate,
-    })),
-  );
-}
-
 function ltcgBrackets(year: Year): LtcgBracketTable {
   return shippedYear(year).ltcg!.brackets as LtcgBracketTable;
 }
 
 /** TAX(status, x): the exact schedule (spec BR-2), as the Taxes page runs it. */
 function scheduleTax(year: Year, status: ReturnFilingStatus, ti: number) {
-  return sumBracketTax(ti, rateSchedule(year, status)).total;
+  return incomeTaxOn(ti, shippedRateTable(status, year)).tax;
 }
 
 /** QDCG worksheet line 23, as `computeLtcgTax`'s callers build it: the
@@ -187,7 +163,7 @@ function yearTax(c: {
       traditionalFallbackRate: 0,
       roth: 0,
       brokerage: 0,
-      taxBrackets: withholding(c.year, c.status),
+      taxBrackets: shippedRateTable(c.status, c.year),
       ltcgBrackets: ltcgBrackets(c.year),
       standardDeduction: c.deductions,
       ...(c.multiplier === undefined ? {} : { taxMultiplier: c.multiplier }),
@@ -279,27 +255,6 @@ const standardDeduction = (
   seniors: number,
 ) => deductionParts({ year, status, seniors, magi: 0 }).standard;
 
-/** The Taxes page's bracket input for a status, on the shipped 2026
- *  figures (the shape `buildLiabilityBracketInput` gives
- *  `calculateHouseholdTax`). */
-function liabilityInput(status: ReturnFilingStatus): TaxBracketInput {
-  return {
-    filingStatus: filingRules(status).survivorRow,
-    w4Checkbox: false,
-    brackets: rateSchedule(2026, status),
-    standardDeduction: limit(
-      2026,
-      `standard_deduction_${filingRules(status).survivorRow.toLowerCase()}`,
-    ),
-    w4Adjustment: 0,
-    socialSecurityWageBase: limit(2026, "ss_wage_base"),
-    socialSecurityRate: limit(2026, "fica_ss_rate"),
-    medicareRate: limit(2026, "fica_medicare_rate"),
-    medicareAdditionalRate: limit(2026, "fica_medicare_surtax_rate"),
-    medicareAdditionalThreshold: limit(2026, "fica_medicare_surtax_threshold"),
-  };
-}
-
 /**
  * The household's 2026 annual tax (`calculateHouseholdTax`), one entry per
  * job's wages. The Additional Medicare liability threshold is the status's
@@ -315,7 +270,7 @@ function householdTax(status: ReturnFilingStatus, jobs: number[]) {
       ficaWages: w,
       hsaOutsidePayroll: 0,
     })),
-    taxBrackets: liabilityInput(status),
+    taxBrackets: liabilityInput(filingRules(status).survivorRow),
     medicareLiabilityThreshold: limit(2026, medicareLiabilityKey(status)),
   });
 }

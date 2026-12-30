@@ -108,8 +108,8 @@ describe("yearGainsTax: a working year's gains at that year's rate", () => {
     const y = year(filingStatus, 0);
     const top = BANDS[filingStatus];
     const taxBrackets = [
-      { threshold: 0, baseWithholding: 0, rate: 0.1 },
-      { threshold: top, baseWithholding: top / 10, rate: 0.12 },
+      { threshold: 0, baseTax: 0, rate: 0.1 },
+      { threshold: top, baseTax: top / 10, rate: 0.12 },
     ];
     return {
       ...y,

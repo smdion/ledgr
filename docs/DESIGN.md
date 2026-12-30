@@ -177,7 +177,6 @@ A typed salary crosses many files and changes shape many times before it reaches
 - **The payload builder.** `buildEnginePayload` does three jobs in one function: it picks the profile, builds the engine's input, and builds extra fields the pages read. Nothing separates the engine's fields from the page's until near the end.
 - **One-person and two-person fields.** `ProjectionInput` (`engine/types/projection-result.ts`) has dozens of fields, most optional. With one earner it uses `salaryPersonId`; with two, `salaryByPerson`. With one person it uses `socialSecurityAnnual` and `ssStartAge`; with two, `socialSecurityEntries`. A couple with one earner uses one of each. A person's age has several copies. The engine branches on `hasPerPersonSalary` in many files.
 - **Three contribution paths.** One `if` in `contribution-slots.ts` picks. The first year reads the paycheck's totals. Later years read the specs. A household with no contribution rows gets a savings-rate split (`contribution-routing.ts`).
-- **Tax reached three ways.** The tax data holds the published rate table. Startup shifts it into a withholding table and stores that. This year's return shifts it back (`toTaxableIncomeBrackets`). The engine shifts the income (`deduction-residual.ts`) and walks the table with its own loop (`tax-estimation.ts`). All three give the same tax.
 - **Limits applied in three places.** On the pages (`capForRequest`), in the payload for each later year that differs (`profileYearSteps`), and in the engine every year (`capSpecs`). The rule itself is shared.
 - **Long argument lists in the working year.** Its stages pass many positional arguments. The retirement year's stages pass one named object, which is easier to follow.
 - **Many words for a part year.** "Year 0", "part year", "split year", "work months", "pro rate" and "first-year fraction" name parts of one idea.
@@ -453,7 +452,7 @@ At every start, `reconcileSteps` (`src/lib/db/migrate/reference-reconcile-core.t
 
 **A year is whole.** `missingFigures` (`src/lib/pure/tax/whole-tax-year.ts`) names the figures a year lacks: every limit Ledgr knows, and each filing status's withholding, capital gains and Medicare surcharge tables. In Settings, "+ Year" copies every figure, a figure is edited in place, and a year is deleted whole. A save that would leave a year without a figure is refused and names it. So calculations don't handle a missing limit.
 
-**The one calculation.** `withholdingTablesFrom` (`src/lib/pure/tax/withholding-tables.ts`) derives each withholding table from the rate table and the standard deduction. Nobody keys a withholding table by hand. `resolveTaxYear` picks the Projection's base year: the profile's tax year, else the newest. A plan year before it reads its own stored year. A table missing from a year comes from the nearest complete year. The Paycheck reads the calendar year (`resolvePaycheckTaxParams`).
+**The one calculation.** `withholdingTablesFrom` (`src/lib/pure/tax/withholding-tables.ts`) derives each withholding table from the rate table and the standard deduction. Nobody keys a withholding table by hand. Withholding reads it. The year's income tax, on Taxes and in the Projection, reads the rate table itself (`incomeTaxOn` in `src/lib/pure/tax/rate-tables.ts`), so editing a withholding table changes withholding only. The rate tables stay in the files: `incomeTaxRateTables` (`src/server/services/tax/figure-provenance.ts`) reads them. A year added by hand reads the newest one before it. `resolveTaxYear` picks the Projection's base year: the profile's tax year, else the newest. A plan year before it reads its own stored year. A table missing from a year comes from the nearest complete year. The Paycheck reads the calendar year (`resolvePaycheckTaxParams`).
 
 A year past the newest file is grown from it. Brackets, the standard deduction and the surcharge tiers grow with inflation (`year-tax-tables.ts`, `bracket-growth.ts`). Contribution limits grow at their own rate.
 
@@ -466,7 +465,6 @@ An install can also fetch a signed tax-data file between releases (`src/server/s
 **Odd today.**
 
 - A year added by hand in an earlier version can lack a tax table. It then reads the nearest complete year's.
-- A withholding table edited by hand also changes retirement-year tax, because the engine reads the withholding table.
 - Grown limits are not rounded to the IRS's steps.
 
 ## Demo mode
@@ -693,7 +691,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 - One input per person: a household is a list of people.
 - One path for a year's contributions.
-- Income tax from the published rate table, once. A hand-edited withholding table then changes withholding only.
 - Whole years with one part year, counted in months.
 - A Roth conversion's tax sale is priced once, in whole dollars.
 - Named inputs for the working year's stages.

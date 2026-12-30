@@ -16,6 +16,7 @@ import {
   PERSON_VALUES,
   seedRetirementSettings,
 } from "./build-engine-payload-helpers";
+import { shippedRateTable } from "../../../../helpers/tax-data";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
@@ -86,6 +87,21 @@ describe("buildEnginePayload — irmaa_brackets wiring", () => {
     const irmaa = payload!.distributionTaxRates.irmaaBrackets;
     expect(irmaa!.Single?.[0]?.magiThreshold).toBe(999000);
     expect(irmaa!.Single?.[0]?.annualSurcharge).toBe(4321);
+  });
+
+  it("a hand-edited withholding table leaves the Projection's rate table alone", async () => {
+    const schema = await getSchema();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
+    (db as any)
+      .update(schema.taxBrackets)
+      .set({ brackets: [{ threshold: 0, baseWithholding: 0, rate: 0.5 }] })
+      .run();
+
+    const data = await fetchRetirementData(appDb, {});
+    const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
+    expect(payload!.distributionTaxRates.taxBrackets).toEqual(
+      shippedRateTable("Single", 2027),
+    );
   });
 });
 

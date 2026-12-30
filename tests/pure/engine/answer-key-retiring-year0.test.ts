@@ -274,7 +274,7 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
       },
       [acct("Bo IRA", "ira", 2_000_000, 2)],
       taxRates({
-        taxBrackets: [{ threshold: 0, baseWithholding: 0, rate: 0 }],
+        taxBrackets: [{ threshold: 0, baseTax: 0, rate: 0 }],
         standardDeduction: undefined,
       }),
     );
@@ -301,7 +301,7 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
       },
       [acct("Bo IRA", "ira", 2_000_000, 2)],
       taxRates({
-        taxBrackets: [{ threshold: 0, baseWithholding: 0, rate: 0 }],
+        taxBrackets: [{ threshold: 0, baseTax: 0, rate: 0 }],
         standardDeduction: undefined,
       }),
     );
@@ -330,7 +330,7 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
           },
           [acct("Bo IRA", "ira", 2_000_000, 2)],
           taxRates({
-            taxBrackets: [{ threshold: 0, baseWithholding: 0, rate: 0 }],
+            taxBrackets: [{ threshold: 0, baseTax: 0, rate: 0 }],
             standardDeduction: undefined,
           }),
         ),

@@ -3,7 +3,7 @@
  * Medicare per person, and 0.9% Additional Medicare above the LIABILITY threshold. Tax-exempt
  * interest isn't in provisional income for SS taxation (no muni data model).
  */
-import type { TaxBracketInput } from "../paycheck/paycheck.types";
+import type { PayrollTaxTerms } from "../paycheck/paycheck.types";
 import {
   additionalMedicareOwed,
   additionalMedicareWithheld,
@@ -12,7 +12,7 @@ import { roundToCents, safeDivide, sumBy } from "../../utils/math";
 import { formatCurrency } from "../../utils/format";
 import type { ChildTaxCreditOn } from "./child-tax-credit";
 import type { IraDeductionOn } from "./ira-deduction";
-import { sumBracketTax } from "./tax-brackets";
+import { incomeTaxOn, type RateTableRow } from "./rate-tables";
 import {
   returnDeductions,
   type ReturnDeductionTerms,
@@ -29,10 +29,16 @@ type TaxEarnings = {
   hsaOutsidePayroll: number;
 };
 
+/** The year's tables for the return's filing status: its rate table, basic standard deduction and
+ *  payroll tax terms. */
+export type ReturnTaxTables = PayrollTaxTerms & {
+  brackets: readonly RateTableRow[];
+  standardDeduction: number;
+};
+
 type HouseholdTaxInput = {
   people: TaxEarnings[];
-  /** Liability brackets (non-2(c)) with the filing status's standard deduction. */
-  taxBrackets: TaxBracketInput;
+  taxBrackets: ReturnTaxTables;
   /** The filing status's Additional Medicare LIABILITY threshold
    *  (`fica_medicare_surtax_liability_<status>`). */
   medicareLiabilityThreshold: number;
@@ -103,8 +109,11 @@ export function calculateHouseholdTax(
     0,
     wageAgi - standardDeduction - seniorDeduction,
   );
-  const bracketResult = sumBracketTax(taxableIncome, taxBrackets.brackets);
-  const taxBeforeCredits = roundToCents(bracketResult.total);
+  const { tax, marginalRate } = incomeTaxOn(
+    taxableIncome,
+    taxBrackets.brackets,
+  );
+  const taxBeforeCredits = roundToCents(tax);
   const childTaxCredit = input.childTaxCreditOn
     ? Math.min(taxBeforeCredits, input.childTaxCreditOn(wageAgi))
     : 0;
@@ -165,7 +174,7 @@ export function calculateHouseholdTax(
     taxBeforeCredits,
     childTaxCredit,
     federalTax,
-    marginalRate: bracketResult.marginalRate,
+    marginalRate,
     ficaSS,
     ficaMedicare,
     additionalMedicare,

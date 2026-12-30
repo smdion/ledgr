@@ -3,7 +3,7 @@ import fc from "fast-check";
 import { taxForOnePerson, type OnePersonTaxInput } from "./tax-helpers";
 import { roundToCents } from "@/lib/utils/math";
 import { MFJ_TAXABLE_INCOME_BRACKETS, AS_OF_DATE } from "../fixtures";
-import type { TaxBracketInput } from "@/lib/pure/paycheck/paycheck.types";
+import type { ReturnTaxTables } from "@/lib/pure/tax/tax";
 
 describe("household tax, one person", () => {
   describe("household combined income (MFJ, no checkbox)", () => {
@@ -14,9 +14,6 @@ describe("household tax, one person", () => {
     //   Person B: Trad 401k = 12% of $110,000 = $13,200
     //   Person B: HSA = $200 × 26 = $5,200
     //   Total pre-tax annual = $24,588
-    // calculateTax needs real Form 1040 taxable-income-space brackets,
-    // not the raw Pub 15-T withholding brackets (production derives this via
-    // buildLiabilityBracketInput -> toTaxableIncomeBrackets).
     const input: OnePersonTaxInput = {
       annualGross: 230000,
       preTaxDeductionsAnnual: 24588,
@@ -93,16 +90,13 @@ describe("household tax, one person", () => {
 // Simplified bracket set for boundary testing.
 // standardDeduction: 0 so taxableIncome === annualGross — makes boundary math exact.
 // FICA rates zeroed so these tests only exercise the federal bracket walk.
-const BOUNDARY_BRACKETS: TaxBracketInput = {
-  filingStatus: "Single",
-  w4Checkbox: false,
+const BOUNDARY_BRACKETS: ReturnTaxTables = {
   standardDeduction: 0,
-  w4Adjustment: 0,
   brackets: [
-    { min: 0, max: 10000, rate: 0.1 },
-    { min: 10000, max: 40000, rate: 0.12 },
-    { min: 40000, max: 100000, rate: 0.22 },
-    { min: 100000, max: null, rate: 0.24 },
+    { threshold: 0, baseTax: 0, rate: 0.1 },
+    { threshold: 10000, baseTax: 1000, rate: 0.12 },
+    { threshold: 40000, baseTax: 4600, rate: 0.22 },
+    { threshold: 100000, baseTax: 17800, rate: 0.24 },
   ],
   socialSecurityWageBase: 200000,
   socialSecurityRate: 0,

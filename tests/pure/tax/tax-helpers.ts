@@ -2,15 +2,17 @@
  * One person's tax through the household calculator — the shape the IRS
  * golden tests are written in (gross + pre-tax for a household of one).
  */
-import { calculateHouseholdTax } from "@/lib/pure/tax/tax";
-import type { TaxBracketInput } from "@/lib/pure/paycheck/paycheck.types";
+import {
+  calculateHouseholdTax,
+  type ReturnTaxTables,
+} from "@/lib/pure/tax/tax";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 
 export type OnePersonTaxInput = {
   annualGross: number;
   preTaxDeductionsAnnual: number;
   filingStatus?: ReturnFilingStatus;
-  taxBrackets: TaxBracketInput;
+  taxBrackets: ReturnTaxTables;
   /** Defaults to annualGross. */
   ficaWagesAnnual?: number;
   /** Defaults to the per-employee withholding threshold (equal for Single/HoH). */

@@ -130,14 +130,14 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
   const OCTOBER = new Date(2026, 9, 1);
   const BO_IRA = () => [acct("Bo IRA", "ira", 2_000_000, 2)];
   const noTax = taxRates({
-    taxBrackets: [{ threshold: 0, baseWithholding: 0, rate: 0 }],
+    taxBrackets: [{ threshold: 0, baseTax: 0, rate: 0 }],
     standardDeduction: undefined,
   });
   /** A flat 10% with no deduction but the senior one: 6,000 a person 65+,
    *  less 6% of MAGI over 150,000 (MFJ), through 2028. */
   const tenPercent = (changes: Parameters<typeof taxRates>[0] = {}) =>
     taxRates({
-      taxBrackets: [{ threshold: 0, baseWithholding: 0, rate: 0.1 }],
+      taxBrackets: [{ threshold: 0, baseTax: 0, rate: 0.1 }],
       standardDeduction: 0,
       additionalStdDeduction65PerSenior: 0,
       obbbaSeniorDeductionPerPerson: 6_000,
@@ -274,8 +274,8 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
       ],
       tenPercent({
         taxBrackets: [
-          { threshold: 0, baseWithholding: 0, rate: 0.1 },
-          { threshold: 1_000_000, baseWithholding: 100_000, rate: 0.3 },
+          { threshold: 0, baseTax: 0, rate: 0.1 },
+          { threshold: 1_000_000, baseTax: 100_000, rate: 0.3 },
         ],
         enableRothConversions: true,
         rothConversionTarget: 0.1,

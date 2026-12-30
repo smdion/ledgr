@@ -40,7 +40,7 @@ import type { computeWithdrawalEligibility } from "@/lib/pure/accounts/eligibili
 import type {
   growIrmaaBrackets,
   growLtcgBrackets,
-  growWithholdingBrackets,
+  growRateTable,
 } from "../bracket-growth";
 import type { socialSecurityForYear } from "../social-security-income";
 import type { IncomeBeside } from "../draw-cost";
@@ -259,7 +259,7 @@ export type DecumulationSetup = Extract<
 
 /** The year's tax tables, each grown to the year (year-tax-tables.ts). */
 export type YearTaxTables = {
-  grownTaxBrackets: ReturnType<typeof growWithholdingBrackets> | undefined;
+  grownTaxBrackets: ReturnType<typeof growRateTable> | undefined;
   grownStandardDeduction: number | undefined;
   grownLtcgBrackets: ReturnType<typeof growLtcgBrackets>;
   grownIrmaaBracketsForCheck: ReturnType<typeof growIrmaaBrackets>;

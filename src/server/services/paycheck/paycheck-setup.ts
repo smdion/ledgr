@@ -55,6 +55,9 @@ import {
 } from "@/lib/pure/paycheck/paycheck-lines";
 import { ficaCapContext } from "@/lib/pure/contributions/irs-limits";
 import { buildBracketInput } from "@/lib/pure/paycheck/withholding";
+import type { FilingStatusKey } from "@/lib/config/filing-status";
+import { rateTableFor } from "@/lib/pure/tax/rate-tables";
+import { incomeTaxRateTables } from "@/server/services/tax/figure-provenance";
 import {
   candidateYears,
   readWithholdingTables,
@@ -103,6 +106,7 @@ export async function loadPaycheckData(
     { known: allContributions, notes: accountNotes },
     taxRows,
     allEarnings,
+    rateTables,
   ] = await Promise.all([
     ctx.scope.load(getAllPeople),
     ctx.scope.load(listJobs),
@@ -110,6 +114,7 @@ export async function loadPaycheckData(
     loadPageContributionAccounts(ctx.db, ctx.scope),
     ctx.scope.load(loadPaycheckTaxRows),
     ctx.scope.load(listPaycheckEarnings),
+    incomeTaxRateTables(ctx.db),
   ]);
 
   // The request's local day on the pay calendar: its year and every check count below.
@@ -140,6 +145,12 @@ export async function loadPaycheckData(
     ...rateNotesOf(used),
   ];
   const priced = new Set<(typeof allBrackets)[number]>(); // the tables read
+  /** A filing status's income tax rate table, for the year's return; undefined for a year with
+   *  no tax tables. */
+  const rateTableOf = (status: FilingStatusKey) =>
+    withholdingYear == null
+      ? undefined
+      : rateTableFor(rateTables, withholdingYear, status);
 
   const limitsRecord: Record<string, number> = resolvedTax?.limits ?? {};
   const limitsMap = new Map<string, number>(Object.entries(limitsRecord));
@@ -224,6 +235,7 @@ export async function loadPaycheckData(
     allBrackets,
     tableNotesOf,
     priced,
+    rateTableOf,
     limitsRecord,
     limitsMap,
     effectiveSalaryMap,

@@ -2,7 +2,7 @@
 import {
   growIrmaaBrackets,
   growLtcgBrackets,
-  growWithholdingBrackets,
+  growRateTable,
   taxTableYears,
   yearTaxRates,
 } from "../bracket-growth";
@@ -32,7 +32,7 @@ export function growYearTaxTables(
     tableYears.brackets,
   );
   const grownTaxBrackets = taxRates.taxBrackets
-    ? growWithholdingBrackets(taxRates.taxBrackets, bracketGrowth)
+    ? growRateTable(taxRates.taxBrackets, bracketGrowth)
     : undefined;
   const { grownStandardDeduction } = yearStandardDeduction(
     ctx.input,

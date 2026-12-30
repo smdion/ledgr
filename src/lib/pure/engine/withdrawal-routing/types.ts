@@ -1,7 +1,7 @@
 /** Routing's bracket input and the result every mode returns. */
 import type { DecumulationSlot } from "../types/routing";
 import type { BracketRoom } from "./bracket-room";
-import type { WithholdingBracket } from "../tax-estimation";
+import type { RateTableRow } from "@/lib/pure/tax/rate-tables";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import type { ProjectionReason } from "@/lib/config/projection-notes";
 import type {
@@ -12,7 +12,7 @@ import type {
 type BasisRankingInputs = ReturnType<typeof deriveBasisRankingInputs>;
 
 export interface RouteBracketInfo {
-  taxBrackets?: WithholdingBracket[];
+  taxBrackets?: RateTableRow[];
   rothBracketTarget?: number;
   /** The rate this year's Roth conversion targets when it differs from rothBracketTarget (a
    *  plan or per-year override: `resolvedConversionTarget`). Omitted ⇒ rothBracketTarget. */

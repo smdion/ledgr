@@ -4,7 +4,7 @@ import {
   taxGrowthYears,
   taxGrowthFactor,
   growAmount,
-  growWithholdingBrackets,
+  growRateTable,
   growLtcgBrackets,
   growIrmaaBrackets,
   taxTableYears,
@@ -90,22 +90,19 @@ describe("growAmount", () => {
   });
 });
 
-describe("growWithholdingBrackets", () => {
+describe("growRateTable", () => {
   it("is a no-op at growthFactor 1 — must not change today's numbers", () => {
-    expect(growWithholdingBrackets(TEST_BRACKETS, 1)).toEqual(TEST_BRACKETS);
+    expect(growRateTable(TEST_BRACKETS, 1)).toEqual(TEST_BRACKETS);
   });
 
-  it("scales both threshold and baseWithholding by the identical factor", () => {
-    const grown = growWithholdingBrackets(TEST_BRACKETS, 1.5);
+  it("scales both threshold and baseTax by the identical factor", () => {
+    const grown = growRateTable(TEST_BRACKETS, 1.5);
     for (let i = 0; i < TEST_BRACKETS.length; i++) {
       expect(grown[i]!.threshold).toBeCloseTo(
         TEST_BRACKETS[i]!.threshold * 1.5,
         5,
       );
-      expect(grown[i]!.baseWithholding).toBeCloseTo(
-        TEST_BRACKETS[i]!.baseWithholding * 1.5,
-        5,
-      );
+      expect(grown[i]!.baseTax).toBeCloseTo(TEST_BRACKETS[i]!.baseTax * 1.5, 5);
       expect(grown[i]!.rate).toBe(TEST_BRACKETS[i]!.rate); // rate never scales
     }
   });
@@ -117,7 +114,7 @@ describe("growWithholdingBrackets", () => {
   // formula, executing it.
   it("preserves tax(k·x) = k·tax(x): tax computed against the grown table at k·income equals k times tax computed against the base table at income", () => {
     const k = 2.5;
-    const grown = growWithholdingBrackets(TEST_BRACKETS, k);
+    const grown = growRateTable(TEST_BRACKETS, k);
     for (const income of [10000, 50000, 100000, 250000, 500000]) {
       const baseTax = estimateEffectiveTaxRate(income, TEST_BRACKETS) * income;
       const grownTax =
@@ -129,7 +126,7 @@ describe("growWithholdingBrackets", () => {
   it("preserves the same identity even with a standardDeduction applied, when the deduction is grown by the SAME factor (the coupling this fix depends on)", () => {
     const k = 1.75;
     const standardDeduction = 32200;
-    const grown = growWithholdingBrackets(TEST_BRACKETS, k);
+    const grown = growRateTable(TEST_BRACKETS, k);
     const grownStandardDeduction = growAmount(standardDeduction, k)!;
     for (const income of [40000, 80000, 150000, 300000]) {
       const baseTax =
@@ -145,7 +142,7 @@ describe("growWithholdingBrackets", () => {
   it("desyncs (fails the identity) when standardDeduction is NOT grown by the same factor — guards against ever re-introducing this bug", () => {
     const k = 1.75;
     const standardDeduction = 32200;
-    const grown = growWithholdingBrackets(TEST_BRACKETS, k);
+    const grown = growRateTable(TEST_BRACKETS, k);
     const income = 80000;
     const baseTax =
       estimateEffectiveTaxRate(income, TEST_BRACKETS, 1, standardDeduction) *
@@ -199,7 +196,7 @@ describe("growLtcgBrackets", () => {
   });
 
   // The specific correctness risk: unlike ordinary brackets, LTCG tax has
-  // no baseWithholding-style cumulative shortcut, but computeLtcgTax DOES
+  // no baseTax-style cumulative shortcut, but computeLtcgTax DOES
   // take two income arguments (ordinary income AND capital gains) that
   // both need to scale together with the grown thresholds. Proven here by
   // actually computing tax, not just asserting the formula holds.

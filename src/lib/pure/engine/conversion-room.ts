@@ -1,7 +1,7 @@
 /** A Roth conversion's room this year: the bracket target it fills to and the income under that target's top. */
 import { roundToCents } from "../../utils/math";
 import { incomeCapForMarginalRate } from "./tax-estimation";
-import type { WithholdingBracket } from "./tax-estimation";
+import type { RateTableRow } from "@/lib/pure/tax/rate-tables";
 import { getAllCategories } from "../../config/account-types";
 import type {
   AccountBalances,
@@ -68,7 +68,7 @@ interface ConversionRoomInput {
   /** The gains a conversion's tax sale realizes (`conversionSaleGains`); the benefits they make
    *  taxable fill the band too (`income.ordinary`), the gains themselves are taxed above it. */
   saleGainsAt: ((conversion: number) => number) | undefined;
-  taxBrackets: WithholdingBracket[];
+  taxBrackets: RateTableRow[];
   standardDeduction?: number;
 }
 

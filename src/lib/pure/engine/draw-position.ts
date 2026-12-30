@@ -3,9 +3,8 @@
  * it, MAGI, Social Security's provisional income) and how one dollar from
  * each source moves it: the walk in `withdrawal-cost-ranking.ts` prices from here.
  */
-import type { WithholdingBracket } from "./tax-estimation";
 import { estimateEffectiveTaxRate } from "./tax-estimation";
-import { deductionResidual } from "./deduction-residual";
+import type { RateTableRow } from "@/lib/pure/tax/rate-tables";
 import {
   computeLtcgTaxUnrounded,
   ltcgBracketAt,
@@ -38,9 +37,9 @@ export interface DrawState {
   gains: number;
   /** MAGI, for the NIIT: before this draw, plus what it has drawn. */
   magi: number;
-  taxBrackets: WithholdingBracket[];
+  taxBrackets: RateTableRow[];
   ltcgBrackets: Record<string, { threshold: number | null; rate: number }[]>;
-  /** Gross to taxable income for the gains stack; undefined subtracts nothing. */
+  /** Gross to taxable income; undefined subtracts nothing. */
   standardDeduction?: number;
   /** 0..1: the share of a brokerage withdrawal that is basis, not gain. */
   brokerageBasisRatio: number;
@@ -73,17 +72,13 @@ export function ordinaryBracketAt(
   income: number,
   {
     taxBrackets: brackets,
-    standardDeduction: deduction,
+    standardDeduction: deduction = 0,
   }: Pick<DrawState, "taxBrackets" | "standardDeduction">,
 ): { rate: number; top: number; start: number; base: number } {
-  // Rows start at their threshold plus the deduction's part the table leaves
-  // out (`toOrdinaryBracketIncome`); under the first row nothing is taxed.
-  const untaxed =
-    deduction !== undefined && brackets.some((b) => b.rate > 0)
-      ? deductionResidual(brackets, deduction)
-      : 0;
-  if (cents(income) < cents(untaxed))
-    return { rate: 0, top: untaxed, start: 0, base: 0 };
+  // In gross income, rows start at their threshold plus the deduction; under it
+  // nothing is taxed.
+  if (cents(income) < cents(deduction))
+    return { rate: 0, top: deduction, start: 0, base: 0 };
   // The row in force is the latest start at or under `income` (the last such
   // row on a tie); the top is the nearest start above it, rows in any order.
   let rate = 0;
@@ -91,10 +86,9 @@ export function ordinaryBracketAt(
   let base = 0;
   let top = Infinity;
   for (const b of brackets) {
-    const from = b.threshold + untaxed;
+    const from = b.threshold + deduction;
     if (cents(from) > cents(income)) top = Math.min(top, from);
-    else if (from >= start)
-      [start, rate, base] = [from, b.rate, b.baseWithholding];
+    else if (from >= start) [start, rate, base] = [from, b.rate, b.baseTax];
   }
   // `base` is the row's tax at its gross `start` (0 with no row in force).
   return { rate, top, start: Number.isFinite(start) ? start : 0, base };

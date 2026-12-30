@@ -2,17 +2,12 @@ import { describe, it, expect } from "vitest";
 import { bracketRoomFor } from "@/lib/pure/engine/withdrawal-routing/bracket-room";
 import { makeAccountBalances } from "../../fixtures/engine-fixtures";
 import { noHeldRanking } from "../../fixtures/no-held-ledger";
-import { readTaxData } from "../../../helpers/tax-data";
-import type { WithholdingBracket } from "@/lib/pure/engine/tax-estimation";
+import { shippedRateTable } from "../../../helpers/tax-data";
 import type { RouteBracketInfo } from "@/lib/pure/engine/withdrawal-routing/types";
-
-const y2026 = readTaxData().years["2026"]!;
-const singleTable = y2026.withholding.tables.Single!
-  .standard as WithholdingBracket[];
 
 /** Single 2026 at the 12% target: the band's gross top is 50,400 + 16,100 = 66,500. */
 const info = (taxableSS: number): RouteBracketInfo => ({
-  taxBrackets: singleTable,
+  taxBrackets: shippedRateTable("Single"),
   standardDeduction: 16_100,
   rothBracketTarget: 0.12,
   taxableSS,

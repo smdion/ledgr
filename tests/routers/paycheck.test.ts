@@ -20,7 +20,8 @@ import {
   seedRetirementProfilePerson,
 } from "./setup";
 import { eq, sql } from "drizzle-orm";
-import { buildLiabilityBracketInput } from "@/lib/pure/paycheck/liability-brackets";
+import { returnTaxTables } from "@/lib/pure/tax/return-tax-tables";
+import { shippedRateTable } from "../helpers/tax-data";
 import { buildBracketInput } from "@/lib/pure/paycheck/withholding";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
@@ -1924,7 +1925,8 @@ describe("buildBracketInput — withholding vs tax-return standard deduction", (
       const withholding = buildBracketInput(standard, limits);
       expect(withholding.w4Adjustment).toBe(12900);
       expect(
-        buildLiabilityBracketInput(standard, limits).standardDeduction,
+        returnTaxTables(shippedRateTable("MFJ", 2025), "MFJ", limits)
+          .standardDeduction,
       ).toBe(31500);
     } finally {
       cleanup();

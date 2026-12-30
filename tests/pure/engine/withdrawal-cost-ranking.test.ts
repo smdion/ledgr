@@ -408,15 +408,15 @@ describe("walkDiscretionaryDraw: the Social Security each dollar makes taxable",
 describe("walkDiscretionaryDraw: a hand-edited bracket table", () => {
   // Settings › Tax brackets accepts rows in any order and rates that fall.
   const falling = [
-    { threshold: 0, baseWithholding: 0, rate: 0 },
-    { threshold: 30000, baseWithholding: 0, rate: 0.3 },
-    { threshold: 50000, baseWithholding: 6000, rate: 0.2 },
-    { threshold: 130000, baseWithholding: 22000, rate: 0.4 },
+    { threshold: 0, baseTax: 0, rate: 0 },
+    { threshold: 30000, baseTax: 0, rate: 0.3 },
+    { threshold: 50000, baseTax: 6000, rate: 0.2 },
+    { threshold: 130000, baseTax: 22000, rate: 0.4 },
   ];
   const unsorted = [
-    { threshold: 30000, baseWithholding: 0, rate: 0.1 },
-    { threshold: 0, baseWithholding: 0, rate: 0 },
-    { threshold: 130000, baseWithholding: 11540, rate: 0.22 },
+    { threshold: 30000, baseTax: 0, rate: 0.1 },
+    { threshold: 0, baseTax: 0, rate: 0 },
+    { threshold: 130000, baseTax: 11540, rate: 0.22 },
   ];
   const walk = (overrides: Partial<DrawState>) =>
     walkDiscretionaryDraw(

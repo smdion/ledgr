@@ -20,6 +20,7 @@ import {
 } from "@/server/data/contribution-accounts";
 import { applySalaryProfileRow } from "@/lib/pure/household/compensation";
 import { fetchEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
+import { incomeTaxRateTables } from "@/server/services/tax/figure-provenance";
 import {
   applyContribProfileRow,
   fetchContributionProfile,
@@ -61,6 +62,7 @@ export async function fetchRetirementData(
     allLtcgBrackets: db.select().from(schema.ltcgBrackets),
     allIrmaaBrackets: db.select().from(schema.irmaaBrackets),
     allTaxParams: db.select().from(schema.taxParams),
+    rateTables: incomeTaxRateTables(db),
     brokerageGoalRows: db
       .select()
       .from(schema.brokerageGoals)

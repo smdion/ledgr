@@ -17,6 +17,7 @@ import { calendarYear } from "@/lib/utils/date";
 import type { loadCapHousehold } from "@/server/services/contributions/cap-household";
 import type { ContribRowWithActiveFields } from "@/server/services/contributions/profile";
 import { householdReturnTax } from "@/server/services/paycheck/household-return";
+import type { PaycheckData } from "@/server/services/paycheck/paycheck-setup";
 
 /** The most a person's rows of one limit can put in over the year: the money in, and the most still
  *  to come; null with no bound. */
@@ -34,11 +35,9 @@ export function householdTotals(
   }[],
   capHousehold: Awaited<ReturnType<typeof loadCapHousehold>>,
   contributions: readonly IraDeductionRow[],
-  allBrackets: (typeof schema.taxBrackets.$inferSelect)[],
-  limitsMap: Map<string, number>,
+  rateTableOf: PaycheckData["rateTableOf"],
   limitsRecord: Record<string, number>,
   years: { pricedYear: number; asOfYear: number },
-  priced: Set<typeof schema.taxBrackets.$inferSelect>,
 ) {
   // Household income and this year's return (household-return.ts): federal
   // tax on combined income, FICA per person, Additional Medicare on combined
@@ -68,11 +67,9 @@ export function householdTotals(
           results,
           capHousehold,
           contributions,
-          allBrackets,
-          limitsMap,
+          rateTableOf,
           limitsRecord,
           years,
-          priced,
         )
       : null;
 

@@ -28,12 +28,11 @@ import {
 import { runOneYear } from "../../fixtures/answer-key";
 import { noteTexts } from "../../helpers/note-texts";
 import { calculateProjection } from "@/lib/pure/engine";
-import { readTaxData } from "../../helpers/tax-data";
+import { readTaxData, shippedRateTable } from "../../helpers/tax-data";
 import { performRothConversion } from "@/lib/pure/engine/roth-conversion";
 import { NO_INCOME_BESIDE } from "@/lib/pure/engine/draw-cost";
 import { repriceConversionYear } from "@/lib/pure/engine/projection-year-handlers/conversion-year-reprice";
 import { accountBalancesFromTaxBuckets } from "../fixtures/tax-bucket-split";
-import type { WithholdingBracket } from "@/lib/pure/engine/tax-estimation";
 import type { ConversionSaleYear } from "@/lib/pure/engine/conversion-tax";
 import type { LtcgBracketTable } from "@/lib/config/tax-tables";
 import { getIrmaaCost } from "@/lib/config/irmaa-tables";
@@ -54,9 +53,8 @@ import {
 } from "../fixtures/conversion-parts";
 
 const y2026 = readTaxData().years["2026"]!;
-const mfjTable = y2026.withholding.tables.MFJ!.standard as WithholdingBracket[];
-const singleTable = y2026.withholding.tables.Single!
-  .standard as WithholdingBracket[];
+const mfjTable = shippedRateTable("MFJ");
+const singleTable = shippedRateTable("Single");
 const ltcg2026 = y2026.ltcg!.brackets as LtcgBracketTable;
 
 /** One MFJ 2026 conversion at the 12% target, after `traditional` of

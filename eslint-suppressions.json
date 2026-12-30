@@ -3345,9 +3345,6 @@
     }
   },
   "src/lib/pure/tax/resolve-tax-year.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 1
     }

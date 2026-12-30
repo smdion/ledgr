@@ -28,22 +28,25 @@ export type EarningLine = {
   ficaTaxable: boolean;
 };
 
-export type TaxBracketInput = {
-  /** The table's status: the W-4 box for withholding, the return's for
-   *  the year's liability. */
-  filingStatus: FilingStatusKey;
-  w4Checkbox: boolean; // whether this bracket set is the 2(c) checked version
-  brackets: { min: number; max: number | null; rate: number }[];
-  standardDeduction: number;
-  /** Pub 15-T Worksheet 1A line 1g: subtracted from annualized wages before
-   *  the bracket lookup when the W-4 2(c) box is unchecked; 0 when checked.
-   *  Withholding only: calculateHouseholdTax doesn't use it. */
-  w4Adjustment: number;
+/** A year's Social Security and Medicare rates, wage base and withholding threshold. */
+export type PayrollTaxTerms = {
   socialSecurityWageBase: number;
   socialSecurityRate: number;
   medicareRate: number;
   medicareAdditionalRate: number;
   medicareAdditionalThreshold: number;
+};
+
+/** What a check's withholding reads. The year's tax reads `ReturnTaxTables` instead. */
+export type TaxBracketInput = PayrollTaxTerms & {
+  /** The table's status: the W-4 box. */
+  filingStatus: FilingStatusKey;
+  w4Checkbox: boolean; // whether this bracket set is the 2(c) checked version
+  brackets: { min: number; max: number | null; rate: number }[];
+  standardDeduction: number;
+  /** Pub 15-T Worksheet 1A line 1g: subtracted from annualized wages before
+   *  the bracket lookup when the W-4 2(c) box is unchecked; 0 when checked. */
+  w4Adjustment: number;
 };
 
 export type ContributionAccountInput = {

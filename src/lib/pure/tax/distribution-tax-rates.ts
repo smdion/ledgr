@@ -4,6 +4,7 @@
  */
 import { estimateEffectiveTaxRate } from "@/lib/pure/engine";
 import { getLtcgRate, ltcgStackBase } from "@/lib/pure/tax/ltcg";
+import type { RateTableRow } from "@/lib/pure/tax/rate-tables";
 import { returnDeductionTerms } from "@/lib/pure/tax/return-deductions";
 import { toNumber } from "@/lib/utils/numbers";
 import {
@@ -21,7 +22,8 @@ type ResolvedTax = ReturnType<typeof resolveTaxParams>;
 /** One stored tax year, resolved: its limits and each table. */
 export type TaxYearInput = {
   limitsMap: Record<string, number>;
-  bracketData: { threshold: number; baseWithholding: number; rate: number }[];
+  /** The filing status's rate table (`rateTableFor`). */
+  bracketData: RateTableRow[];
   ltcgBracketData: NonNullable<ResolvedTax["ltcgByStatus"]>;
   irmaaBracketData: NonNullable<ResolvedTax["irmaaByStatus"]>;
   latestTaxYear: number;
