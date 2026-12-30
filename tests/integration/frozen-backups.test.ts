@@ -158,6 +158,12 @@ const DEMO_CHANGES: {
     columns: "*",
     why: "the demo seeded its yearly Performance rows by another category, with other balances and returns",
   },
+  {
+    before: "v0.12.4",
+    table: "account_performance",
+    columns: ["figures_through"],
+    why: "the demo's 2026 money ran through the day it was seeded, not through March 31 (96d4c0395)",
+  },
 ];
 
 type Row = Record<string, unknown>;

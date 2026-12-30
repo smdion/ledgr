@@ -249,6 +249,7 @@ const jobAt = (
   payPeriod,
   ...dates,
   isSpeculative: false,
+  firstCheckEarlyYear: null,
   anchorPayDate: null,
   bonusMonth: null,
   bonusDayOfMonth: null,

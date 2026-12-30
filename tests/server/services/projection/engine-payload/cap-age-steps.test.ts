@@ -21,6 +21,7 @@ const job = (id: number, startDate: string, endDate: string | null) => ({
   startDate,
   endDate,
   isSpeculative: false,
+  firstCheckEarlyYear: null,
   payPeriod: "monthly" as const,
   anchorPayDate: null,
   bonusMonth: null,

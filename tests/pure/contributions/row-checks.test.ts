@@ -34,6 +34,7 @@ function rowsThisYear(
     startDate: "2020-01-01",
     endDate: null,
     isSpeculative: false,
+    firstCheckEarlyYear: null,
     bonusMonth: null,
     bonusDayOfMonth: null,
     ...terms,
@@ -198,6 +199,7 @@ describe("contrib/27-paydays-room [LIM-06, PAY-22] a yearly limit is spread even
       startDate: "2020-01-01",
       endDate: null,
       isSpeculative: false,
+      firstCheckEarlyYear: null,
       bonusMonth: null,
       bonusDayOfMonth: null,
     };

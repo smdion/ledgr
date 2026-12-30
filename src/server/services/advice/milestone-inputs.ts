@@ -169,6 +169,7 @@ export async function loadMilestoneInputs(
     {
       rows: history,
       fi: { fiTarget },
+      inputs: { planPeople },
     }, // today's target, from the rows' own build
     settingRows,
     debtRows,
@@ -225,7 +226,7 @@ export async function loadMilestoneInputs(
   // debt: the household's average age, as every other milestone uses —
   // 0, the most lenient band, only when there are no people at all).
   const today = calendarDateOf(asOfDate);
-  const householdAge = householdAverageAge(people, asOfYear);
+  const householdAge = householdAverageAge(planPeople, asOfYear);
   const ageOf = (personId: number | null) => {
     const p = people.find((x) => x.id === personId);
     return p ? ageOnDate(p.dateOfBirth, asOfDate) : householdAge;

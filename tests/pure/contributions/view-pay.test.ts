@@ -8,6 +8,7 @@ const job = {
   id: 1,
   personId: 1,
   isSpeculative: false,
+  firstCheckEarlyYear: null,
   payPeriod: "biweekly" as const,
   anchorPayDate: "2026-01-02",
   startDate: "2020-01-01",

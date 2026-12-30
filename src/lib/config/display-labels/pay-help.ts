@@ -53,6 +53,28 @@ export const PAY_SCHEDULE_TIPS = {
     "How many paychecks a month the budget counts on. Blank uses the usual number for the pay schedule.",
 };
 
+/** The note on a year with an unusual number of checks (yearPaycheckCount), and its picker. The days
+ *  come formatted. */
+export const PAYCHECK_COUNT_TEXT = {
+  unusual: (count: number, year: number, usual: number) =>
+    `${count} paychecks in ${year}, not the usual ${usual}`,
+  /** This year's January 1 check is marked as paid the December before. */
+  paidEarly: (count: number, year: number) =>
+    `${count} paychecks in ${year}: your January 1 check was paid in December ${year - 1}`,
+  /** The next year's January 1 check, not marked. */
+  mayBeEarly: (nextYear: number) =>
+    `Your January 1, ${nextYear} check may be paid in December`,
+  paydays: (first: string, last: string, known: string | null) =>
+    known === null
+      ? `Paydays run from ${first} to ${last}, counted from your start date. Set a known payday to be sure.`
+      : `Paydays run from ${first} to ${last}, counted from your known payday, ${known}.`,
+  picker: (year: number) => `Paychecks in ${year}`,
+  pickThisYear: (usual: number, year: number) =>
+    `Pick ${usual} if your January 1 check was paid in December ${year - 1}.`,
+  pickNextYear: (more: number, year: number) =>
+    `Pick ${more} if your January 1, ${year + 1} check is paid in December ${year}.`,
+} as const;
+
 /** The Paycheck card's other tips. */
 export const PAYCHECK_TIPS = {
   ficaShare: "Your share of FICA",

@@ -10,6 +10,7 @@ import type { EarningLine } from "@/lib/pure/paycheck/paycheck.types";
 const monthly = {
   payPeriod: "monthly" as const,
   anchorPayDate: null,
+  firstCheckEarlyYear: null,
   startDate: "2026-03-01",
   endDate: "2026-06-30",
   bonusMonth: null,
@@ -74,6 +75,7 @@ describe("endedJobPay", () => {
       ...monthly,
       payPeriod: "biweekly" as const,
       anchorPayDate: "2026-01-09",
+      firstCheckEarlyYear: null,
       startDate: "2015-01-01",
     };
     const at130 = { salary: 130_000, bonusGross: 0, earnings: [] };
@@ -96,6 +98,7 @@ describe("endedJobPay", () => {
         payPeriod: "biweekly",
         salaryDivisor: "paydays",
         anchorPayDate: "2026-01-01",
+        firstCheckEarlyYear: null,
         startDate: "2015-01-01",
         endDate: "2026-02-28",
         bonusMonth: null,

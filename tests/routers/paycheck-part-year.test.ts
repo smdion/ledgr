@@ -18,6 +18,7 @@ import {
   withheldThroughPeriod,
 } from "@/lib/pure/paycheck/year-schedule";
 import { paycheckRouter } from "@/server/routers/paycheck";
+import { calendarFrom } from "../helpers/pay-calendar";
 
 const createTestCaller = createTestCallerFor({
   paycheck: paycheckRouter,
@@ -67,11 +68,16 @@ describe("paycheck: a person who changed jobs this year", () => {
     const s = await ctx.caller.paycheck.computeSummary();
     const newChecks =
       26 -
-      periodsBeforeStart(TODAY, "biweekly", new Date("2026-06-05"), NEW_START);
+      periodsBeforeStart(
+        TODAY,
+        "biweekly",
+        calendarFrom("2026-06-05"),
+        NEW_START,
+      );
     const oldChecks = checksPaidYtd(
       payCalendarDayOf(OLD_END),
       "biweekly",
-      new Date("2026-01-09"),
+      calendarFrom("2026-01-09"),
       "2019-04-01",
     );
     expect(newChecks).toBeLessThan(26);
@@ -124,7 +130,12 @@ describe("paycheck: a job started this year, no earlier job in Ledgr", () => {
     const s = await ctx.caller.paycheck.computeSummary();
     const checks =
       26 -
-      periodsBeforeStart(TODAY, "biweekly", new Date("2026-06-05"), NEW_START);
+      periodsBeforeStart(
+        TODAY,
+        "biweekly",
+        calendarFrom("2026-06-05"),
+        NEW_START,
+      );
     expect(s.householdIncome!.salary).toBeCloseTo((104_000 * checks) / 26, 0);
     expect(s.people[0]!).toMatchObject({
       yearPayNote: { startDate: NEW_START },
@@ -169,7 +180,7 @@ describe("paycheck: no job now, one that ended this year", () => {
     const checks = checksPaidYtd(
       payCalendarDayOf(OLD_END),
       "biweekly",
-      new Date("2026-01-09"),
+      calendarFrom("2026-01-09"),
       "2010-03-01",
     );
     expect(s.people[0]!.paycheck).toBeNull();
@@ -243,13 +254,13 @@ describe("paycheck: a job whose last day is later this year", () => {
     const toDate = checksPaidYtd(
       TODAY,
       "biweekly",
-      new Date("2026-01-09"),
+      calendarFrom("2026-01-09"),
       null,
     );
     const toEnd = checksPaidYtd(
       payCalendarDayOf(LAST_DAY),
       "biweekly",
-      new Date("2026-01-09"),
+      calendarFrom("2026-01-09"),
       "2012-03-01",
     );
     expect(toEnd).toBeGreaterThan(toDate);

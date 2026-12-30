@@ -15,6 +15,7 @@ const JOB = {
   startDate: "2020-01-01",
   endDate: null,
   isSpeculative: false,
+  firstCheckEarlyYear: null,
   bonusMonth: null,
   bonusDayOfMonth: null,
 };

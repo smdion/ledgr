@@ -49,6 +49,7 @@ const jobOf = (
   startDate,
   endDate: null as string | null,
   isSpeculative: false,
+  firstCheckEarlyYear: null,
   anchorPayDate,
   bonusMonth: null,
   bonusDayOfMonth: null,
@@ -104,7 +105,7 @@ function paycheckCount(job: Job, asOf = MAR_1) {
   const paid = checksPaidYtd(
     day,
     job.payPeriod,
-    dates.anchorPayDate,
+    dates.payCalendar,
     dates.startDate,
   );
   return { total, paid };

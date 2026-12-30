@@ -2,7 +2,10 @@
 import { type RouterOutputs } from "@/lib/trpc";
 import { currencyOrDash } from "@/lib/utils/format";
 import { ExtraPaycheckDestinationToggle } from "@/components/savings/extra-paycheck-rules-editor";
+import { PaycheckCountNote } from "@/components/paycheck/paycheck-count-note";
 import { PayScheduleSection } from "@/components/paycheck/pay-schedule-section";
+import { yearPaycheckCount } from "@/lib/pure/paycheck/year-paycheck-count";
+import { useToday } from "@/lib/hooks/use-today";
 import { TaxWithholdingSection } from "@/components/paycheck/tax-withholding-section";
 import {
   BonusTerms,
@@ -189,7 +192,11 @@ export function EntrySections({
   onUpdate: (field: string, value: string) => void;
   isActiveProfile: boolean;
 }) {
-  const canRemoveLines = isAdmin(useUser());
+  const admin = isAdmin(useUser());
+  const today = useToday();
+  const job = sd.jobOptions.find((jo) => jo.id === sd.jobId);
+  const yearChecks =
+    job && job.hasEntry && yearPaycheckCount(job, today.getFullYear());
   return (
     <div className="sticky left-4 grid w-[calc(100cqw-2rem)] max-w-full gap-4 @2xl:grid-cols-2">
       <div className="space-y-4">
@@ -197,7 +204,15 @@ export function EntrySections({
           job={sd}
           onUpdateJob={onUpdate}
           readOnly={!editable}
-        />
+        >
+          {job && yearChecks && (
+            <PaycheckCountNote
+              jobId={job.id}
+              checks={yearChecks}
+              canPick={editable && admin}
+            />
+          )}
+        </PayScheduleSection>
         <TaxWithholdingSection
           job={{ ...sd, w4CreditsPerYear: sd.w4CreditsPerYear }}
           onUpdateJob={onUpdate}
@@ -229,7 +244,7 @@ export function EntrySections({
             }
             readOnly={!editable}
             lineReadOnly={!editable}
-            canRemove={editable && canRemoveLines}
+            canRemove={editable && admin}
             note="Amounts: this profile · lines: every profile"
           />
         )}

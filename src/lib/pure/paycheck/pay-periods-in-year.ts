@@ -18,11 +18,30 @@ const WEEKLY_INTERVAL_DAYS: Readonly<Record<string, number>> = {
 /** A day of the month later than every month's end: `paydaysInYear` reads it as the last day. */
 const LAST_DAY = 31;
 
+/** What a job's paydays are counted from: one payday (`anchor`), and the year whose January 1
+ *  check was paid the December before (null: none was). Built by `payCalendarOf`, or
+ *  `payCalendarFrom` when the payday is in hand, so no count can leave the early check out. */
+export type PayCalendar = { anchor: Date; firstCheckEarlyYear: number | null };
+
+/** The year a job's January 1 check was paid early (jobs.firstCheckEarlyYear). */
+export type FirstCheckEarly = Pick<PayCalendar, "firstCheckEarlyYear">;
+
+/** The pay calendar counted from a payday in hand. */
+export const payCalendarFrom = (
+  payday: string | Date,
+  { firstCheckEarlyYear }: FirstCheckEarly,
+): PayCalendar => ({ anchor: new Date(payday), firstCheckEarlyYear });
+
+/** A job's pay calendar, counted from `anchorPayday`. */
+export const payCalendarOf = (
+  job: Parameters<typeof anchorPayday>[0] & FirstCheckEarly,
+): PayCalendar => payCalendarFrom(anchorPayday(job), job);
+
 /**
  * The payday a job's calendar is counted from: its known payday. With none, a job paid by the
  * week counts from its start date, and one paid by the month from the 1st.
  */
-export function anchorPayday(job: {
+function anchorPayday(job: {
   payPeriod: string | null | undefined;
   anchorPayDate?: string | Date | null | undefined;
   startDate: string | Date;
@@ -56,13 +75,38 @@ function firstOfYear(anchor: Date, year: number, step: number): number {
   return anchor.getTime() + toFirst * step;
 }
 
-/** Every payday of `year` on a job's calendar, in order: walked from `anchor` (anchorPayday) by
- *  the week, or on its days of the month, a day past a month's end being its last. */
+/** Whether a job paid every `step` milliseconds has a payday on `year`'s January 1. */
+const paysJanuary1 = (anchor: Date, year: number, step: number) =>
+  firstOfYear(anchor, year, step) === Date.UTC(year, 0, 1);
+
+/** Whether `year`'s January 1 check was paid on December 31 before it. A year picked for a calendar
+ *  since changed, with no payday that day, says nothing. */
+const paidEarly = (calendar: PayCalendar, year: number, step: number) =>
+  calendar.firstCheckEarlyYear === year &&
+  paysJanuary1(calendar.anchor, year, step);
+
+/** Whether a job paid by the week has a payday on `year`'s January 1, the one an employer may pay
+ *  the December before. False for one paid by the month, whose count never varies. */
+export function hasJanuary1Payday(
+  payPeriod: string,
+  calendar: PayCalendar,
+  year: number,
+): boolean {
+  const interval = WEEKLY_INTERVAL_DAYS[payPeriod];
+  return (
+    interval !== undefined &&
+    paysJanuary1(calendar.anchor, year, interval * MS_PER_DAY)
+  );
+}
+
+/** Every payday of `year` on a job's calendar, in order: walked from its anchor by the week, or on
+ *  its days of the month, a day past a month's end being its last. */
 export function paydaysInYear(
   payPeriod: string,
-  anchor: Date,
+  calendar: PayCalendar,
   year: number,
 ): Date[] {
+  const { anchor } = calendar;
   const interval = WEEKLY_INTERVAL_DAYS[payPeriod];
   if (interval === undefined) {
     const days = monthPaydays(payPeriod, anchor);
@@ -77,7 +121,9 @@ export function paydaysInYear(
   const december31 = Date.UTC(year, 11, 31);
   const paydays: Date[] = [];
   let payday = firstOfYear(anchor, year, step);
+  if (paidEarly(calendar, year, step)) payday += step;
   for (; payday <= december31; payday += step) paydays.push(new Date(payday));
+  if (paidEarly(calendar, year + 1, step)) paydays.push(new Date(december31));
   return paydays;
 }
 
@@ -89,7 +135,7 @@ export function paydaysInYear(
 export function periodsBeforeStart(
   asOfDate: PayCalendarDay,
   payPeriod: string,
-  anchorPayDate: Date,
+  calendar: PayCalendar,
   startDate: string | Date | null | undefined,
 ): number {
   if (!startDate) return 0;
@@ -98,7 +144,7 @@ export function periodsBeforeStart(
   // The start is a UTC day: the day before is its UTC day before.
   const dayBefore = utcPayCalendarDay(new Date(start.getTime() - MS_PER_DAY));
   if (dayBefore.getUTCFullYear() !== asOfDate.getUTCFullYear()) return 0;
-  return countPeriodsElapsed(dayBefore, payPeriod, anchorPayDate);
+  return countPeriodsElapsed(dayBefore, payPeriod, calendar);
 }
 
 /** Checks a job has paid so far this year: paydays so far less those
@@ -106,13 +152,13 @@ export function periodsBeforeStart(
 export function checksPaidYtd(
   asOfDate: PayCalendarDay,
   payPeriod: string,
-  anchorPayDate: Date,
+  calendar: PayCalendar,
   startDate: string | Date | null | undefined,
 ): number {
   return Math.max(
     0,
-    countPeriodsElapsed(asOfDate, payPeriod, anchorPayDate) -
-      periodsBeforeStart(asOfDate, payPeriod, anchorPayDate, startDate),
+    countPeriodsElapsed(asOfDate, payPeriod, calendar) -
+      periodsBeforeStart(asOfDate, payPeriod, calendar, startDate),
   );
 }
 
@@ -179,32 +225,33 @@ export function contribRemainingFraction(
 export function countPeriodsElapsed(
   asOfDate: PayCalendarDay,
   payPeriod: string,
-  anchorPayDate: Date,
+  calendar: PayCalendar,
 ): number {
   const year = asOfDate.getUTCFullYear();
   const interval = WEEKLY_INTERVAL_DAYS[payPeriod];
   if (interval !== undefined)
-    return weeklyPaydaysThrough(
-      anchorPayDate,
-      year,
-      interval,
-      asOfDate.getTime(),
-    );
-  return paydaysInYear(payPeriod, anchorPayDate, year).filter(
+    return weeklyPaydaysThrough(calendar, year, interval, asOfDate.getTime());
+  return paydaysInYear(payPeriod, calendar, year).filter(
     (payday) => payday <= asOfDate,
   ).length;
 }
 
-/** How many of `year`'s paydays of a job paid every `interval` days fall at or before `time`. */
+/** How many of `year`'s paydays of a job paid every `interval` days fall at or before `time`, a
+ *  time in `year`: paydaysInYear's, counted. */
 function weeklyPaydaysThrough(
-  anchor: Date,
+  calendar: PayCalendar,
   year: number,
   interval: number,
   time: number,
 ): number {
   const step = interval * MS_PER_DAY;
-  const first = firstOfYear(anchor, year, step);
-  return Math.max(0, Math.floor((time - first) / step) + 1);
+  const first = firstOfYear(calendar.anchor, year, step);
+  const count = Math.max(0, Math.floor((time - first) / step) + 1);
+  if (calendar.firstCheckEarlyYear === null) return count;
+  const paidBefore = paidEarly(calendar, year, step) ? 1 : 0;
+  const paidAhead =
+    paidEarly(calendar, year + 1, step) && time >= Date.UTC(year, 11, 31);
+  return count - paidBefore + (paidAhead ? 1 : 0);
 }
 
 /** The paydays in the whole of `year` of a job paid by the week (`paydaysInYear`'s count), or
@@ -212,24 +259,24 @@ function weeklyPaydaysThrough(
  *  it in every working year of every trial. */
 export function weeklyPaydaysInYear(
   payPeriod: string,
-  anchor: Date,
+  calendar: PayCalendar,
   year: number,
 ): number | null {
   const interval = WEEKLY_INTERVAL_DAYS[payPeriod];
   return interval === undefined
     ? null
-    : weeklyPaydaysThrough(anchor, year, interval, Date.UTC(year, 11, 31));
+    : weeklyPaydaysThrough(calendar, year, interval, Date.UTC(year, 11, 31));
 }
 
 /** The first payday after `asOfDate` (YYYY-MM-DD). */
 export function findNextPayDate(
   asOfDate: PayCalendarDay,
   payPeriod: PayPeriod,
-  anchorPayDate: Date,
+  calendar: PayCalendar,
 ): string {
   const year = asOfDate.getUTCFullYear();
   const next = [year, year + 1]
-    .flatMap((y) => paydaysInYear(payPeriod, anchorPayDate, y))
+    .flatMap((y) => paydaysInYear(payPeriod, calendar, y))
     .find((payday) => payday > asOfDate);
   return utcDayOf(next!);
 }
@@ -246,10 +293,10 @@ function monthDayLabel(day: number): string {
 export function buildPayFrequencyLabel(
   payPeriod: PayPeriod,
   payWeek: "even" | "odd" | "na",
-  anchorPayDate: Date,
+  { anchor }: PayCalendar,
 ): string {
   const base = payPeriodLabel(payPeriod);
-  const days = monthPaydays(payPeriod, anchorPayDate).map(monthDayLabel);
+  const days = monthPaydays(payPeriod, anchor).map(monthDayLabel);
   if (days.length > 0) return `${base} (${days.join(" & ")})`;
   if (payPeriod === "biweekly" && payWeek !== "na") {
     return `${base} (${payWeek === "even" ? "Even" : "Odd"} Weeks)`;

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "22d54bd4-4d3a-4e7e-a3ce-5a4e5249ae7f",
+  "id": "c74960ca-3f38-4521-95ec-8805632b5c19",
   "prevId": "e6415fe8-a30d-41c8-afa8-d373b9ab6ba6",
   "tables": {
     "jobs": {
@@ -66,6 +66,13 @@
         },
         "after_tax_contribution_year": {
           "name": "after_tax_contribution_year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "first_check_early_year": {
+          "name": "first_check_early_year",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
@@ -4717,13 +4724,6 @@
         },
         "retirement_budget_amount": {
           "name": "retirement_budget_amount",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "growth_choice": {
-          "name": "growth_choice",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

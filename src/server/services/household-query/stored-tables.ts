@@ -33,10 +33,10 @@ export type HouseholdTable = {
   load: (ctx: QueryCtx, older: OlderYears) => Promise<Cell[][]>;
 };
 
-/** Columns no question needs: free text notes, housekeeping stamps and other apps' ids. JSON
- *  columns are left out by type. */
+/** Columns no question needs: free text notes, housekeeping stamps, other apps' ids, and the two
+ *  growth settings that `growth_choice` replaced. JSON columns are left out by type. */
 const LEFT_OUT =
-  /^(notes?|description|sort_order|display_order|source|created_.*|updated_.*|external_.*|api_.*|is_seeded|.*_seen_at|transfer_pair_id|last_synced_at|voided_at)$/;
+  /^(notes?|description|sort_order|display_order|source|created_.*|updated_.*|external_.*|api_.*|is_seeded|.*_seen_at|transfer_pair_id|last_synced_at|voided_at|glide_path|growth)$/;
 
 /** A stored value as SQLite holds it: money as a number, yes/no as 1/0, a typed text with any
  *  account number hidden; a missing one stays missing. */
@@ -111,7 +111,7 @@ export const STORED_TABLES: readonly HouseholdTable[] = [
   stored(
     schema.jobs,
     "jobs",
-    "Pay isn't here: it's in the paycheck page. is_speculative = 1 is a what-if job, not a real one.",
+    "Pay isn't here: it's in the paycheck page. is_speculative = 1 is a what-if job, not a real one. first_check_early_year is a year the person picked because its January 1 paycheck was paid the December before: that year counts one check fewer (26, not 27) and the year before one more. Empty means none was picked.",
   ),
   stored(
     schema.historicalSalaries,
@@ -237,7 +237,7 @@ export const STORED_TABLES: readonly HouseholdTable[] = [
   stored(
     schema.retirementProfiles,
     "retirement_profiles",
-    "The plan's settings, one row per profile: see active_profiles for the one in use.",
+    "The plan's settings, one row per profile: see active_profiles for the one in use. growth_choice is what the plan and the Simulation grow at: default is Balanced, moneyGuy is Money Guy's rate, typedRates is the rates in return_rate_table. NULL: nobody has picked one yet, so there is no plan.",
   ),
   stored(
     schema.retirementProfilePeople,
@@ -249,7 +249,11 @@ export const STORED_TABLES: readonly HouseholdTable[] = [
     "retirement_budget_changes",
     "A plan's spending changes by year.",
   ),
-  stored(schema.returnRateTable, "return_rate_table", "Growth rates by age."),
+  stored(
+    schema.returnRateTable,
+    "return_rate_table",
+    "The household's own growth rates by the primary person's age. A plan uses them only where its growth_choice is typedRates.",
+  ),
   stored(schema.scenarios, "scenarios", "Saved sets of profiles."),
   stored(schema.securities, "securities", "The funds and stocks held.", {
     needs: "portfolio",

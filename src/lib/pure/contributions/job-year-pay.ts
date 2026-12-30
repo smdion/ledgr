@@ -25,6 +25,7 @@ export type CapJob = JobRef &
     | "payPeriod"
     | "salaryDivisor"
     | "anchorPayDate"
+    | "firstCheckEarlyYear"
     | "bonusMonth"
     | "bonusDayOfMonth"
   >;

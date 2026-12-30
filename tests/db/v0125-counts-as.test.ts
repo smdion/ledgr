@@ -1,5 +1,5 @@
 /**
- * Tag 0018: each budget line's "Counts as" is filled once from the mapping by category name. A
+ * Tag 0019: each budget line's "Counts as" is filled once from the mapping by category name. A
  * backup from before the tag restores the same way; one taken at the tag keeps a line left unsorted.
  * The real migrator runs the SQL on both databases in v0114-squash-cases.ts.
  */

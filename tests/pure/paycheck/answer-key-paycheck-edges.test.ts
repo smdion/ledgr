@@ -18,6 +18,7 @@ import { account, deduction, job } from "../fixtures/paycheck-answer-key";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
 import { yearEarnings } from "@/lib/pure/paycheck/person-paycheck";
 import { yearTotals } from "@/lib/pure/paycheck/year-totals";
+import { calendarFrom } from "../../helpers/pay-calendar";
 
 describe("answer key: the wage base on FICA wages", () => {
   it("paycheck/PAY16-P4 [PAY-16] § 125 money leaves the bonus room under the base", () => {
@@ -160,7 +161,7 @@ describe("answer key: a part-year job's HSA FICA-exempt cap", () => {
           }),
         ],
       }),
-      anchorPayDate: new Date("2026-01-01"),
+      payCalendar: calendarFrom("2026-01-01"),
       startDate: new Date("2026-07-01"),
     });
     cents(

@@ -8,6 +8,145 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 # v0.12
 
+## [0.12.4] - 2026-12-30
+
+v0.12.4 gives you one figure for money in so far this year, and one rule for the room left under each IRS limit. A new chat replaces the old one and answers many more questions. Net Worth Location now takes off what you owe. **Some figures will change,** above all the room on Contributions after a raise in saving or a job change. It upgrades from v0.12.3, v0.12.2, v0.12.1, v0.12.0, v0.11.4 or v0.11.3.
+
+### Upgrading
+
+**Before you upgrade:**
+
+1. **Back up the database itself.** On PostgreSQL, make a `pg_dump -Fc` dump. On SQLite, stop Ledgr and copy the database file, with any `-wal` or `-shm` file beside it.
+2. **If you use the chat, decide whether it may send single transactions.** The new chat can send them to Anthropic, store names included. If you don't want that, switch off "Chat on" in Settings → Integrations → Chat before you upgrade. If you never saved an Anthropic API key, the chat is off and nothing is sent.
+3. **Coming from an older version?** Read the Upgrading notes of each version in between too. If you run something older than v0.11.3, start v0.11.3 once first.
+
+**After you upgrade:**
+
+1. **Save Update Performance once, with every account up to date.** Each account now keeps the day its money is recorded through. The upgrade gives this year's accounts the one day Ledgr had for all of them. An account you hadn't updated by then stays off until you save it.
+2. **If your plan has an employer match, check "Employer added" on Update Performance.** If you typed only a total, Ledgr counts the match as your own money, so your room reads too low.
+3. **If someone works past 65 and pays into an HSA, check "Medicare starts" in Settings → People.** Left empty, it means the month they turn 65. Type the month if their Medicare starts later.
+4. **If you are paid weekly or every two weeks, look for a note on Paycheck.** It shows in a year with 27 or 53 paychecks, or when a payday falls on January 1. If that check was paid in December, an admin can pick the right count.
+5. **A contribution close to its IRS limit can be refused the next time you save it.** In a year with 27 or 53 paychecks, an amount per check now counts every check. The message says the most you can enter.
+6. **The first projection and Simulation take longer,** because Ledgr calculates them again.
+
+**What the database steps do.** Coming from v0.12.3, Ledgr runs four steps on start, by itself. They run together: if one fails, nothing is changed and Ledgr doesn't start. The container log says why. Restoring an older backup does the same.
+
+- **Tag 0014: adds the day each Performance row is recorded through,** and fills it in once. No amount you typed changes.
+- **Tag 0015: adds an empty "Medicare starts" month** for each person.
+- **Tag 0016: turns "Scales with salary" into "Grows with limits"** on each 401(k), 403(b), IRA and HSA. They always grew that way, so no figure moves.
+- **Tag 0017: adds an empty column to jobs,** for a January 1 check that was paid in December.
+
+**To go back:** stop Ledgr, restore the dump or copy you made, then start your old version. On SQLite, first remove any `-wal` or `-shm` file the upgraded database left.
+
+### Changed figures
+
+In each entry the new figure is the right one. All the households are made up.
+
+**Money in so far this year**
+
+- **Every page reads one figure for it.** It is what Performance records for each account, plus the plan on the paychecks since then, marked "estimated". Before, saving one account moved the others.
+  - Take a couple on $95,000 and $70,000 who last updated Performance on June 30. On July 15 they read $12,661.65, which fell to $12,138.46 once they saved one account. Both now read $12,761.54.
+- **A contribution linked to no tracked account counts too.** One person with a Roth IRA, an HSA and a joint brokerage read $0 on June 30. They now read $3,650, estimated.
+- **An amount typed as once a year reads "Not recorded" until Performance has money for it.** Ledgr can't tell when it goes in. This includes a 401(k) typed as dollars a year.
+- **This year's contribution rates on Trends no longer dip when you save one account.** They are money in so far divided by pay so far. The couple above read 14.18%, or 13.66% after saving one account. They now read 14.36%.
+  - Compare Years and the chat read the same rate. Finished years don't change.
+
+**Room under an IRS limit**
+
+- **Room is the limit, less the money in so far, less what your plan adds on the paychecks left.** Ledgr used to read today's rate as if you had it all year.
+  - Take someone on $120,000 who saved 5% since January and goes to 20% on November 1. Their 401(k) read $24,000 for the year, and now reads $8,250.
+  - Going to 50% was refused as $35,500 over the limit. It now saves, because the year comes to $12,750.
+  - The year's tax, take-home and savings rate follow the same money.
+  - If Performance has nothing recorded, a raise in saving still reads as paid all year.
+- **Room counts the job you left this year.** With $6,000 in at the old job and $7,200 planned at the new one, room read $17,300. It now reads $11,300.
+- **A 401(k) and a 403(b) share one limit.** Take someone with $6,000 for the year in a 401(k) and $3,000 in an earlier job's 403(b). The two cards read $18,500 and $21,500 of room. Both now read $15,500.
+- **No HSA money counts for months on Medicare.** Someone who turns 65 in June 2026, with self-only coverage, read a limit of $5,400. It now reads $2,250 for 2026 and $0 for each later year. The Projection's later years follow it.
+- **A couple who each had a family HSA at work, and both left in one year, share one family limit.** They read $11,666.66, and now read $5,833.33.
+- **Ledgr no longer checks the limit on your money and your employer's together.** Only a very large employer contribution reaches it. With $60,000 from the employer, your own 401(k) money was held to $12,000. It is now held to $24,500, and a line on Contributions says what isn't checked.
+
+**Pay**
+
+- **In a year with 27 or 53 paychecks, the extra one is an ordinary paycheck.** It took nothing for a 401(k), IRA or HSA. On $140,000 with 10% into a 401(k), the year read $14,000 and now reads $14,538.46.
+  - At a limit, the money is spread over all the checks. $24,500 over 27 checks is $907.41 each.
+  - An amount typed for the month or the year stays as typed. A flat yearly amount from the employer is spread over the year's checks too.
+- **HSA money you paid in from the bank is taken off your taxable income.** Take an HSA paid through payroll, with $1,500 more recorded from the bank. "HSA paid outside payroll" on Taxes read $0, and now reads $1,500.
+- **An extra paycheck that no savings rule covers is no longer counted as saved.** With three extra $1,500 paychecks and a rule that covers one, the Dashboard's Extra Paycheck read $4,500. It now reads $1,500, and the rest is in Unallocated.
+- **Closing a year saves a take-home that follows the money recorded.** Take someone on $120,000 whose plan is 5%, or $6,000, with $5,000 recorded for the whole year. It saved $88,570.08, and now saves $89,350.08. Years you already closed don't change.
+
+**The retirement plan**
+
+- **A contribution stops at its IRS limit, and the rest stays in your pay.** The Projection used to invest the rest in a brokerage account. Someone of 47 with $36,000 a year typed into a Roth 401(k) read $36,000 saved in 2026. They now read $24,500.
+- **When the first year falls short and saving is cut, only the paychecks left count.** One single person of 45 on $120,000 read $28,900 of paycheck saving in 2026, and now reads $27,695.83.
+- **The plan's first year follows the changes above,** so later balances can move a little.
+
+**Net worth**
+
+- **Net Worth Location takes off what you owe.** The house counts as home equity, other debts are a minus line, and percentages are shares of your net worth. Net worth itself doesn't change.
+  - Take a $680,000 house with a $456,396.14 mortgage, and a net worth of $881,603.86. The house read 51%. It now reads 25%, as $223,603.86 of home equity, and investments go from 46% to 70%.
+  - With other debts, what you own can add up to more than 100%. The debts bring it back to 100%.
+
+**Spending**
+
+- **Expenses' store search no longer reads $0.00 for years before your budget app had any spending.** They read "Before the app's history". It happened when a car or a house you track there has older entries.
+
+### Added
+
+- **A new chat replaces the old one.** It searches your data, reads the pages' own answers and does its own arithmetic. On 20 ordinary questions about a made-up family it got 18 right, and the old one got 5.
+  - **Ask it about** your spending by store, month or category, your money in so far, the room left under a limit, or several changes to your plan at once. It can't change your settings or data.
+  - **It needs an Anthropic API key.** It stays off until an admin saves one in Settings → Integrations → Chat, and it is always off on a demo. A key you saved before still works.
+  - **What is sent:** each question goes to Anthropic, with the names, figures and single transactions its answer needs. A transaction's row can hold its date, payee, category, account and amount.
+  - **What is held back:** no lookup sends a saved password, token or key, or a full birth date. No search can read a transaction's memo or the notes you typed. Names and amounts are sent as they are.
+  - **Who can see it:** anyone signed in can see single transactions through the chat, even though no page lists them. Fund holdings need the Portfolio permission.
+  - **Nothing double-checks its figures, and it can be wrong.** "What I looked at" under an answer shows where it came from. Check a figure that matters on its page.
+  - Help's "Is the chat secure?" lists what each lookup sends.
+- **A note on a year with 27 or 53 paychecks,** on Paycheck and in the Salary Profile's pay schedule. It says which paydays Ledgr counted. When a payday falls on January 1, an admin can pick the count. One pick sets both years.
+- **"Medicare starts" for each person,** in Settings → People. The Medicare surcharge counts from the same month.
+- **Mortgage, Home equity and Other debts** in Spreadsheet View's "Net Worth Year over Year", and Other debts on the Dashboard's Net Worth card.
+- **A "Not assigned" line on Savings,** under Paychecks & Growth, for each extra paycheck that no rule covers.
+- **"Social Security not entered" beside Net Worth's FI target,** when it follows the Retirement budget.
+- **A line beside "Employer added" on Update Performance,** when your plan has a match and the field is $0.
+
+### Changed
+
+- **Year to date says how sure an amount is:** "estimated", "part not recorded" or "Not recorded". "Maxed out" and "Target met" don't show while part of the amount is an estimate.
+- **A contribution you switched off this year keeps a line** for the money it put in.
+- **The Dashboard's "on its way" amount is gone.** "Saved so far this year" now includes that money and says how much is estimated.
+- **"Contribution scaling" on a 401(k), 403(b), IRA or HSA** offers "Grows with limits" and "Fixed dollars". "Scales with salary" stays for brokerage accounts.
+- **"Retirement Contribution Rate" is now "Retirement Contribution Cap",** in the Projection's changes by year. It only holds saving down, as before.
+- **A tax year is saved whole.** In Settings → Reference Data → Tax Data, "+ Year" copies every figure, and you edit each in place. A save that would leave one out is refused and names it.
+  - If a year you added by hand lacks a limit, Ledgr fills it from the nearest year it ships when it starts.
+- **The chat may look up to 20 things for one question,** up from 8. A number you saved stays.
+- **Two demo households show a slightly different savings rate:** 22% where one read 21%, and 50% where one read 51%.
+
+### Removed
+
+- **The old chat, with its check on each figure.**
+- **"Copy from" and the separate delete buttons in Tax Data.** One "Delete" removes a whole year you added.
+- **The notes about a limit missing from the tax data,** on Paycheck, Contributions, the Projection and Taxes.
+- **"Outdated" on this year's contribution rates** in Spreadsheet View.
+
+### Fixed
+
+- **Spreadsheet View's two ring charts no longer name a year.** They always show today's figures.
+- **An open Net Worth page follows a Salary or Retirement Profile you switch in the header.**
+- **The example text for a paycheck deduction no longer suggests an HSA.** One entered there skips the HSA limit.
+
+### If you run your own scripts
+
+This is only for scripts that call `/api/trpc`. `docs/API_ROUTERS.md` lists today's procedures.
+
+- `projection.readings.getPlanWhatIf` is replaced by `projection.computePlanChange`, which takes several changes at once.
+- `/api/chat`: the answer event also lists what was looked at. `chat.getDataRows` and `chat.listDataTables` are new.
+- `jobs.setFirstCheckEarly` is new, for an admin. A job has `firstCheckEarlyYear`, and a person has `medicareStart`.
+- `contribution.computeSummary`: cards carry `soFar`, `isLimitMissing` is gone, and an account's limit is a number, never null. The savings pace total has `estimated` in place of `unposted`.
+- A saved SimpleFIN fill sends each row's `filled` day in place of `baselines` and `estimatedThrough`.
+- `netWorth.computeDetailedHistory`: each year has `contributionRates` in place of `paySoFar`.
+- `settings.contributionLimits`, `taxBrackets`, `ltcgBrackets` and `irmaaBrackets` have no `create`. Use `settings.taxData.addYear`, which returns nothing. Their `update` takes the id and the figure.
+- `settings.taxBrackets`, `ltcgBrackets` and `irmaaBrackets` have no `delete`. `settings.taxData.deleteYear` deletes a whole year you added.
+- `settings.contributionLimits.delete` refuses a limit its year needs.
+
+---
+
 ## [0.12.3] - 2026-12-29
 
 v0.12.3 makes Ledgr ask when something is missing, instead of guessing. Social Security nobody typed is now "not entered", and a missing filing status gets a question instead of tax figures. Ledgr says beside the number what it doesn't cover. It now counts the child tax credit, and first-time setup ends with a first answer. **Some plans' figures will change,** above all if you list a child in People or have an HSA. It upgrades from v0.12.2, v0.12.1, v0.12.0, v0.11.4 or v0.11.3.

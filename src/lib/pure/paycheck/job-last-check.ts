@@ -9,11 +9,11 @@ import {
 import { addDays, payCalendarDayOf } from "@/lib/utils/date";
 import { safeDivide } from "@/lib/utils/math";
 import { yearPaydays } from "./year-paydays";
-import { type JobForPaycheckInput, jobScheduleDates } from "./paycheck-input";
+import { type JobSchedule, jobScheduleDates } from "./paycheck-input";
 
 type JobEnd = Pick<
   PaycheckInput,
-  "asOfDate" | "payPeriod" | "anchorPayDate" | "endDate"
+  "asOfDate" | "payPeriod" | "payCalendar" | "endDate"
 >;
 
 /** The job's last day when it falls in the schedule's year (`asOfDate`'s), else null. */
@@ -34,7 +34,7 @@ export function lastCheckThisYear(input: JobEnd): number {
   if (!end) return paydays;
   return Math.min(
     paydays,
-    countPeriodsElapsed(end, input.payPeriod, input.anchorPayDate),
+    countPeriodsElapsed(end, input.payPeriod, input.payCalendar),
   );
 }
 
@@ -46,7 +46,7 @@ export function jobChecksThisYear(
   const beforeStart = periodsBeforeStart(
     input.asOfDate,
     input.payPeriod,
-    input.anchorPayDate,
+    input.payCalendar,
     input.startDate,
   );
   const lastCheck = lastCheckThisYear(input);
@@ -68,7 +68,7 @@ export const spreadChecks = (input: PaycheckInput): number =>
  *  share of the year's paydays, or of a row's covered checks (`covered`, coveredChecks): a year of
  *  27 paydays pays 27/26 of a percent of the salary. */
 export function jobCheckShare(
-  job: Pick<JobForPaycheckInput, "anchorPayDate" | "startDate" | "endDate">,
+  job: JobSchedule,
   payPeriod: PaycheckInput["payPeriod"],
   asOfDate: PaycheckInput["asOfDate"],
   { lastDay, covered }: { lastDay?: string; covered?: number | undefined } = {},
@@ -96,7 +96,7 @@ export function jobChecksLeft(
   const { total, periods, paydays, dates } = checks;
   const paid = Math.min(
     total,
-    checksPaidYtd(asOfDate, payPeriod, dates.anchorPayDate, dates.startDate),
+    checksPaidYtd(asOfDate, payPeriod, dates.payCalendar, dates.startDate),
   );
   return {
     ...checks,
