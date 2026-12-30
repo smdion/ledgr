@@ -54,7 +54,7 @@ New roof$0.00
 $18,000.00 short by Jun 2028
 Monthly pool$0.00/mo
 Budget & Spending?
-Household budget · full-year view
+Household budget · a full year at today's rate
 $5,200.00/monthEssential $3,900.00 · Discretionary $1,300.00
 % of:
 Net ($215,242.05)
@@ -105,7 +105,7 @@ Pre-tax$405,000.00
 Roth$45,000.00
 HSA$28,000.00
 Contributions$28,000.00/yr(+ $10,100.00 match)
-Tax-advantaged room$29,750.00/yr
+Tax-advantaged room left this year$29,750.00
 Retirement budget$62,400.00/yr
 First-year withdrawal?$115,538.57/yr(Variable Percentage (VPW), varies)
 Coast FIRE?Fixed-return plan: 2029 (Jordan 45, Riley 43)(simulated: not run yet)

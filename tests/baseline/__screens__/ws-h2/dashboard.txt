@@ -40,7 +40,7 @@ Estimates from the figures and assumptions you entered. Not financial, tax or le
 Savings Goals
 Monthly pool$0.00/mo
 Budget & Spending?
-1 of 1 meet Ramsey's range · Household budget · full-year view
+1 of 1 meet Ramsey's range · Household budget · a full year at today's rate
 $3,650.00/monthEssential $3,400.00 · Discretionary $250.00
 % of:
 Net ($55,621.92)
@@ -75,7 +75,7 @@ Years to retirement27 yrs (2026 → 2053)
 Retirement accounts$85,000.00
 Pre-tax$85,000.00
 Contributions$3,600.00/yr
-Tax-advantaged room$16,927.00/yr
+Tax-advantaged room left this year$16,927.00
 Retirement budget$43,800.00/yr
 First-year withdrawal?$45,792.15/yr(Spending Decline, varies)
 Coast FIRE?Fixed-return plan: 2030 (Taylor 42)(simulated: not run yet)

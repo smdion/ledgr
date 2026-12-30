@@ -138,13 +138,13 @@ export function TaxRoomRow({
   if (room <= 0) return null;
   return (
     <div className="flex justify-between">
-      <span className="text-muted">Tax-advantaged room</span>
+      <span className="text-muted">Tax-advantaged room left this year</span>
       <FocusLink
         focus={{ topic: "contributionElections" }}
         className="text-amber-600 hover:underline"
         title="See contribution elections on Paycheck"
       >
-        {formatCurrency(room)}/yr
+        {formatCurrency(room)}
       </FocusLink>
     </div>
   );

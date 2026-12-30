@@ -8,7 +8,9 @@ import { memo, useState, type ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
 import { DASHBOARD_TIPS } from "@/lib/config/display-labels/dashboard";
+import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 import { Disclaimer } from "@/components/ui/disclaimer";
+import { ViewNote } from "@/components/ui/view-note";
 import { formatSavingsRate } from "@/lib/utils/format";
 import { CHECKUP_MILESTONES } from "@/lib/config/milestone-definitions";
 import { type MilestoneResult } from "@/lib/pure/advice/milestones/milestones";
@@ -258,6 +260,7 @@ function FinancialCheckupCardImpl() {
         </Link>
       }
     >
+      <ViewNote text={VIEW_NOTES.milestones} className="mb-2" />
       <div className="divide-y">
         {steps.map((step) => (
           <CheckupRow key={step.label} step={step} />

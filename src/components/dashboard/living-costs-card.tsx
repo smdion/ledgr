@@ -348,7 +348,7 @@ function LivingCostsCardImpl() {
         <>
           Budget &amp; Spending
           <HelpTip
-            text={`${RAMSEY_RANGES_HELP} Always shows the Projected picture, regardless of the header's View (Projected / Year-end estimate / Year to date) — every number here besides income is this year's plan, not a real posted-transaction year-to-date total: budget spending, savings and extra-paycheck routing are yearly rates, and retirement and portfolio are this tax year's contributions (a job that starts or ends this year counts only its checks this year). So scoping just the income side to "so far this year" would push every percentage well past 100%. Retirement/Portfolio/Savings/Extra Paycheck/Bonus/Unallocated below show where the rest of your ${incomeLabel} income goes: Net counts only non-payroll contributions (IRA, manually-funded brokerage/HSA) actually funded from take-home pay — payroll-deducted contributions, Roth included, never touch net pay; Gross counts your full contribution total, payroll and non-payroll combined, plus taxes and any other payroll deduction (health/dental/vision insurance, etc.) — those already come out before net pay is computed too, so Gross names them explicitly instead of leaving them invisibly baked into Net. Extra Paycheck is this year's 3rd-biweekly-paycheck months currently set to route to a savings goal (see the Savings/Budget toggle on Salary Profile or the Paycheck page) — computed from the real pay calendar, not from which months have already been transferred. Bonus is the take-home of any bonus set to \"Extra spending\" on the Paycheck page. Unallocated is money no row above names.`}
+            text={`${RAMSEY_RANGES_HELP} Income, taxes and contributions are a full year at today's rate: the jobs held today as if held all year, whatever was paid or put in so far. A yearly budget needs a full year's income beside it, so the view buttons (Projected, Year-end, YTD) don't change this card. After a job change, its income differs from Projected, which counts only the new job's paychecks this year. Retirement/Portfolio/Savings/Extra Paycheck/Bonus/Unallocated below show where the rest of your ${incomeLabel} income goes: Net counts only non-payroll contributions (IRA, manually-funded brokerage/HSA) actually funded from take-home pay — payroll-deducted contributions, Roth included, never touch net pay; Gross counts your full contribution total, payroll and non-payroll combined, plus taxes and any other payroll deduction (health/dental/vision insurance, etc.) — those already come out before net pay is computed too, so Gross names them explicitly instead of leaving them invisibly baked into Net. Extra Paycheck is this year's 3rd-biweekly-paycheck months currently set to route to a savings goal (see the Savings/Budget toggle on Salary Profile or the Paycheck page) — computed from the real pay calendar, not from which months have already been transferred. Bonus is the take-home of any bonus set to \"Extra spending\" on the Paycheck page. Unallocated is money no row above names.`}
           />
         </>
       }
@@ -356,7 +356,7 @@ function LivingCostsCardImpl() {
         comparedRows.length > 0 &&
           `${metCount} of ${comparedRows.length} meet Ramsey's range`,
         activeBudgetProfileName,
-        fullYearNote ?? "full-year view",
+        fullYearNote ?? "a full year at today's rate",
       ]
         .filter(Boolean)
         .join(" · ")}

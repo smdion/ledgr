@@ -93,6 +93,7 @@ vi.mock("@/lib/trpc", async () => ({
 }));
 
 import { FinancialCheckupCard } from "@/components/dashboard/financial-checkup-card";
+import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 
 /** What contribution.computeSummary answers (loaded, no error), and the savings rate
  *  reading the server builds from it. */
@@ -310,6 +311,7 @@ describe("FinancialCheckupCard smoke", () => {
     expect(
       screen.getByText("$12,000.00/year of $60,000.00 total comp"),
     ).toBeInTheDocument();
+    expect(screen.getByText(VIEW_NOTES.milestones)).toBeInTheDocument();
     expect(
       queryCalls("projection.readings.getSavingsRate").at(-1),
     ).toMatchObject({ isFullYear: true, viewMode: "projected" });
