@@ -1292,7 +1292,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "19 test cases worked out by hand pass.",
-        "gaps": "Under a strategy that sizes the withdrawal from the balance, a lump sum lands whole, as it does when it is for a Traditional, Roth or HSA account. It doesn't pay the year's tax or a one-time purchase. A lump sum is cash in: a brokerage lump sum's basis is its amount, and a Roth lump sum adds no Roth basis. A rollover's own basis can't be entered"
+        "gaps": "Under a strategy that sizes the withdrawal from the balance, a lump sum lands whole, unless \"Social Security comes out of this amount\" is on: then it pays the need first too. One for a Traditional, Roth, HSA or Portfolio account always lands whole. Whose money it is follows its account type: only a brokerage's can be Portfolio money. It doesn't pay the year's tax or a one-time purchase. A lump sum is cash in: a brokerage lump sum's basis is its amount, and a Roth lump sum adds no Roth basis. A rollover's own basis can't be entered"
       },
       {
         "id": "ENG-14",
