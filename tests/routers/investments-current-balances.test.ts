@@ -227,8 +227,12 @@ describe("investments.getCurrentBalances", () => {
     const seenToday = quietFeed("sf-quiet", "2026-11-02T18:00:00Z");
     const seenThursday = quietFeed("sf-unseen", "2026-10-29T15:00:00Z");
     const r = await computeCurrentBalances(ctx.rawDb, new Date());
+    // Asking for a close dates no report again: each account asks for several.
+    const dated = vi.spyOn(Intl.DateTimeFormat.prototype, "formatToParts");
     expect(r.balanceAtClose(seenToday, "2026-10-30", true)).toBe(500);
     expect(r.balanceAtClose(seenThursday, "2026-10-30", true)).toBeNull();
     expect(r.balanceAtClose(seenThursday, "2026-10-28", true)).toBe(500);
+    expect(dated).not.toHaveBeenCalled();
+    dated.mockRestore();
   });
 });

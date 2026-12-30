@@ -1,11 +1,12 @@
 /**
  * Page work limit (CI blocks on it). The page timer (scripts/perf/page-calls.ts) loads every
  * manifest page once, cold then warm, on a SQLite test database seeded with the e2e-d household,
- * its clock stopped at the baseline suite's instant. scripts/ratchets/page-work.json records each
- * page's SQL statements and engine runs per pass, and the shell's. A page fails over twice its
- * recorded statements (a new query per row), or on one more engine run (a lost cache). A new or
- * removed page is recorded with `--update`, which also lowers the counts that fell and never
- * raises one; check-ratchets holds the file against the base.
+ * its clock stopped at the baseline suite's instant, then the Dashboard on a household with bank
+ * feeds. scripts/ratchets/page-work.json records each page's SQL statements and engine runs per
+ * pass, and the shell's: not its time, so slow code between statements passes. A page fails over
+ * twice its recorded statements (a new query per row), or on one more engine run (a lost cache).
+ * A new or removed page is recorded with `--update`, which also lowers the counts that fell and
+ * never raises one; check-ratchets holds the file against the base.
  *
  *   pnpm check:page-work [--update]
  */
@@ -18,6 +19,8 @@ import { fileURLToPath } from "node:url";
 import { PAGE_WORK_FILE, type Counts } from "./ratchets/counts";
 
 const HOUSEHOLD = "e2e-d";
+/** scripts/perf/feed-households.ts */
+const FEED_HOUSEHOLD = "feeds-120";
 /** tests/baseline/router-suite.ts's BASELINE_NOW. */
 const FIXED_NOW = "2026-03-07T18:00:00.000Z";
 
@@ -109,8 +112,20 @@ export function judge(recorded: Counts, measured: Counts): Verdict {
   };
 }
 
-/** Seeds a new SQLite test database and runs the timer once per page. */
+/** Every page on the e2e-d household, then the Dashboard on one with 120 reports from each of ten
+ *  bank feeds, its counts named `feeds-120 …`. */
 function measure(): Counts {
+  const withFeeds = timed(FEED_HOUSEHOLD, ["--pages", "/"]);
+  return {
+    ...timed(HOUSEHOLD),
+    ...Object.fromEntries(
+      Object.entries(withFeeds).map(([k, n]) => [`${FEED_HOUSEHOLD} ${k}`, n]),
+    ),
+  };
+}
+
+/** Seeds a new SQLite test database and runs the timer once per page. */
+function timed(household: string, pages: string[] = []): Counts {
   const dir = fs.mkdtempSync(path.join(tmpdir(), "page-work-"));
   try {
     const out = path.join(dir, "report.json");
@@ -124,7 +139,8 @@ function measure(): Counts {
       [
         "scripts/perf/page-calls.ts",
         "--seed",
-        HOUSEHOLD,
+        household,
+        ...pages,
         "--reps",
         "1",
         "--now",
