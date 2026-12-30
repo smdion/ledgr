@@ -270,13 +270,13 @@ describe("glidePathDescription", () => {
   it("Money Guy is named alone, and its description says what sets its rate and whose swings it has", () => {
     expect(glidePathName("moneyGuy")).toBe("Money Guy");
     expect(glidePathDescription("moneyGuy")).toBe(
-      "Money Guy grows at one rate for the whole plan, set by the primary person's age today, with Balanced's swings.",
+      "On Money Guy, the plan grows at the rate Money Guy publishes for the primary person's age today, and at 5.5% from the year they turn 65, with Balanced's swings. The change at 65 is Ledgr's own step: Money Guy publishes one rate by the age you start, not a rate for each later year.",
     );
     expect(glidePathName("typedRates")).toBe("Your rates by age");
     expect(glidePathStocksText("typedRates", 83.2)).toBe("Your rates by age");
     const tip = (preset: "default" | "moneyGuy" | "typedRates") =>
       blendedReturnRow({ preset, blendedMedianRate: 0.07 }).tip;
-    expect(tip("moneyGuy")).toContain("Centred on Money Guy's rate");
+    expect(tip("moneyGuy")).toContain("Centred on Money Guy's rates");
     expect(tip("typedRates")).toContain("Centred on your rates by age");
     expect(tip("default")).not.toContain("Centred on");
     expect(YOUR_RATE_NOTE).toContain("swing around the same rate");

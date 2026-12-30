@@ -2,7 +2,7 @@ import { OWN_RATES_TEXT } from "@/lib/config/display-labels/growth";
 import type { PickOwnRates } from "@/lib/config/growth-model.schema";
 import { PublishedSource } from "./published-source";
 
-/** What the Money Guy pick grows at: its one rate and its source, what its mix alone would grow
+/** What the Money Guy pick grows at: its rates and their source, what its mix alone would grow
  *  at, and where the swings come from. */
 export function OwnRatesAbout({ ownRates }: { ownRates: PickOwnRates }) {
   const { today, source, onForecasts } = ownRates;

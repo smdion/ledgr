@@ -24,7 +24,7 @@ v0.12.5 gives each Retirement profile one growth choice, and both the plan and t
 
 1. **Choose what each Retirement profile grows at.** Go to Profiles → Retirement and answer "What should each Retirement profile grow at?" Until you do, that profile has no plan and no Simulation, and other pages show a dash for its figures. You can change the choice later. Ledgr doesn't pick for you:
    - **Balanced, More stocks or Fewer stocks** grow at what that mix of investments typically earns. The question names the mix your Simulation ran on until now. Choose the same one to keep your Simulation close to where it was.
-   - **Money Guy** grows at the one yearly rate Money Guy publishes for the primary person's age today.
+   - **Money Guy** grows at the yearly rate Money Guy publishes for the primary person's age today, and at 5.5% from the year they turn 65.
    - **Your rates by age** grows at rates you type. If you typed growth rates in Settings before, they are kept, and this is the choice that goes on using them.
    - **Custom** grows at a mix you type yourself.
 2. **If you typed limits on a year's return, they no longer apply.** They were "Return Clamp Bounds", in the Simulation's assumptions. Your success rate can move if your limits were tight.
@@ -48,13 +48,14 @@ In each entry the new figure is the right one. All the households are made up.
   - Take a single retiree of 70 who spends $42,000 a year. The plan said the money runs out in 2050, while 68% of Simulation runs lasted. On Balanced the plan now lasts through 2050, with $72,281 left. The success rate stays at 68%.
   - On Money Guy the plan still runs out in 2050, and the success rate falls to 45%, so the two agree.
   - Take a single person of 45 on $120,000. Their retirement balance was $1,208,455. It is $1,481,864 on Balanced and $1,433,145 on Money Guy.
-- **Money Guy's rate is the one Money Guy publishes.** It is one rate for the whole plan, set by the primary person's age today: 10% at 20 or younger, 0.1 points lower for each year of age, and 5.5% at 65 or older. It used to fall every year of the plan.
+- **Money Guy's rate is the one Money Guy publishes.** The primary person's age today sets it: 10% at 20 or younger, 0.1 points lower for each year of age, and 5.5% at 65 or older. It holds until the year they turn 65. It used to fall every year of the plan.
   - A dollar invested at 30 was worth $11.76 at 65. It is now worth $23.06, as in Money Guy's own table.
-  - Each January the rate drops a little, until age 65. So the same plan reads a little lower each year.
+  - From the year they turn 65, the plan grows at 5.5%. This change at 65 is Ledgr's own step: Money Guy publishes one rate by the age you start, not a rate for each later year.
+  - Each January the starting rate drops a little, until age 65. So the same plan reads a little lower each year.
 - **On Your rates by age, the plan doesn't move and the Simulation comes to it.** Take the retiree above, with 7% typed until 65 and 5% after. Their success rate was 68%, and is now 33%.
 - **The inflation and asset class returns you type now move the plan too.** On a mix, they moved only the Simulation before.
 - **The same plan always gives the same success rate.** It could move by about 2.6 points for no reason. Each Simulation now runs 1,000 trials, up from 500, on the same made-up markets every time. A Trials number you saved stays.
-- **Coast FIRE's Simulation follows the same rules,** so its age can move. A single person of 28 on $65,000 read 45. They now read 44 on Balanced and 35 on Money Guy.
+- **Coast FIRE's Simulation follows the same rules,** so its age can move. A single person of 28 on $65,000 read 45. They now read 44 on Balanced and 40 on Money Guy.
 
 **Net worth**
 

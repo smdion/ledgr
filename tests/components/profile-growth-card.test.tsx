@@ -223,10 +223,10 @@ describe("ProfileGrowthCard", () => {
       name: "Money Guy",
     });
     expect(mix).toHaveTextContent(
-      "The plan grows at one rate every year, before and after retirement, and the Simulation's returns swing around it. The primary person's age today sets it: 10.0% at 20 or younger, 0.1 pts lower for each year of age, 5.5% at 65 or older. It includes inflation. At age 40 that is 8.0%, compounded monthly, which grows 8.3% in a year. Each January the rate for the whole plan drops, until age 65.",
+      "The primary person's age today sets the plan's rate: 10.0% at 20 or younger, 0.1 pts lower for each year of age, 5.5% at 65 or older. The plan grows at that rate until the year they turn 65, and at 5.5% from then on, whenever it retires. The change at 65 is Ledgr's own step: Money Guy publishes one rate by the age you start, not a rate for each later year. The Simulation's returns swing around the same rates. They include inflation. At age 40 today's rate is 8.0%, compounded monthly, which grows 8.3% in a year. Each January the primary person's age goes up, so today's rate drops by 0.1 pts, until age 65.",
     );
     expect(mix).toHaveTextContent(
-      "This is Money Guy's published rate, not a forecast. On market history, the Balanced mix would grow at about 6.6% a year now and 6.1% at age 60, including your plan's inflation.",
+      "These are Money Guy's published rates, not a forecast. On market history, the Balanced mix would grow at about 6.6% a year now and 6.1% at age 60, including your plan's inflation.",
     );
     expect(mix).toHaveTextContent("swings from year to year come from");
     expect(mix).toHaveTextContent(
@@ -255,7 +255,9 @@ describe("ProfileGrowthCard", () => {
         },
       }),
     );
-    expect(mix).toHaveTextContent("At age 70 that is 5.5%, compounded monthly");
+    expect(mix).toHaveTextContent(
+      "At age 70 today's rate is 5.5%, compounded monthly",
+    );
     expect(mix).not.toHaveTextContent("Each January");
     expect(mix).not.toHaveTextContent("would grow at about");
   });
@@ -296,7 +298,7 @@ describe("ProfileGrowthCard", () => {
       }),
     );
     expect(
-      screen.getByText("Not used: Money Guy grows at its own rate."),
+      screen.getByText("Not used: Money Guy grows at its own rates."),
     ).toBeTruthy();
     onPickReturns.mockClear();
     fireEvent.click(screen.getByText("Vanguard's forecast"));

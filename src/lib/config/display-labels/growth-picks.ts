@@ -64,12 +64,12 @@ export const RETURNS_PICK_LABELS = {
     forecast: "Vanguard's forecast",
   } satisfies Record<ReturnSource, string>,
   unusedBecause: {
-    moneyGuy: "Not used: Money Guy grows at its own rate.",
+    moneyGuy: "Not used: Money Guy grows at its own rates.",
     typedRates: "Not used: this profile grows at your rates by age.",
   } satisfies Record<OwnRatePick, string>,
   /** What the Simulation bar names instead while the run doesn't take the pick. */
   centredOn: {
-    moneyGuy: "Centred on Money Guy's rate",
+    moneyGuy: "Centred on Money Guy's rates",
     typedRates: "Centred on your rates by age",
   } satisfies Record<OwnRatePick, string>,
 } as const;
