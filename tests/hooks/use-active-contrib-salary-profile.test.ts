@@ -90,6 +90,7 @@ describe.each([
       "contribution.invalidate",
       "paycheck.invalidate",
       "projection.invalidate",
+      "netWorth.invalidate",
       "retirement.invalidate",
       "brokerage.invalidate",
       "budget.invalidate",

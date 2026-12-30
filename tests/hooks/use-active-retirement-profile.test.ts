@@ -71,6 +71,7 @@ describe("useActiveRetirementProfile", () => {
       "settings.appSettings.list.invalidate",
       "retirement.invalidate",
       "projection.invalidate",
+      "netWorth.invalidate",
       "brokerage.invalidate",
       "budget.invalidate",
       "savings.invalidate",
