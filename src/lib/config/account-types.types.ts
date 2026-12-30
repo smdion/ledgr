@@ -125,8 +125,8 @@ export type AccountTypeConfig = {
   supportsPriorYearContrib: boolean;
 
   // --- Routing ---
-  /** Where money with no other home lands: contributions past the IRS limits, required
-   *  withdrawals not spent, lump sums. How its sales are taxed is `withdrawalTaxType`. */
+  /** Where money with no other home lands: required withdrawals not spent, lump sums. How its
+   *  sales are taxed is `withdrawalTaxType`. */
   isOverflowTarget: boolean;
   /** Its Retirement money pays the tax on a Roth conversion. */
   paysConversionTax: boolean;

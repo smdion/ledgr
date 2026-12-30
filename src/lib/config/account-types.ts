@@ -415,7 +415,8 @@ export function getRothFraction(
   return taxSplits[category] ?? 0;
 }
 
-/** Whether this category absorbs overflow from other accounts. */
+/** Whether money with no other home lands in this category: required withdrawals not spent, and
+ *  lump sums. */
 export function isOverflowTarget(category: AccountCategory): boolean {
   return ACCOUNT_TYPE_CONFIG[category].isOverflowTarget;
 }
