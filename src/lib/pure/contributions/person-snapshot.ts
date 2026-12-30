@@ -147,7 +147,8 @@ export function perContributionRows(
   resolveContributionPriorYearLimit: LimitResolver,
   household: CoverageHousehold,
 ) {
-  const perContribData: PerContributionData[] = rawContribs.map((rc, i) => {
+  type LimitData = Omit<PerContributionData, "employerMatch">;
+  const perContribData: LimitData[] = rawContribs.map((rc, i) => {
     const annual = yearAccounts[i]!.annualContribution;
     const matchAnnual = yearAccounts[i]!.employerMatch;
     const group = getLimitGroup(rc.accountType as AccountCategory);

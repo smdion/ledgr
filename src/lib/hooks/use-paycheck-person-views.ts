@@ -24,6 +24,7 @@ import {
   categoriesWithIrsLimit,
 } from "@/lib/config/account-types";
 import type { AccountCategory } from "@/lib/config/account-types";
+import type { PerContributionData } from "@/lib/pure/contributions/summary.types";
 import type { RouterInputs } from "@/lib/trpc";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
@@ -37,14 +38,7 @@ export type SandboxSalaryEntries = NonNullable<
 >;
 
 /** Per-contribution computed figures the contribution cards render. */
-export type PerContribView = {
-  contribId: number;
-  annualAmount: number;
-  employerMatchAnnual: number;
-  limit: number;
-  siblingAnnualTotal: number;
-  limitGroup: string | null;
-};
+export type PerContribView = Omit<PerContributionData, "priorYear">;
 
 export type PaycheckPersonView = {
   person: { id: number; name: string };
@@ -344,7 +338,7 @@ export function usePaycheckPersonViews({
           coverageNoteGroup: alignedData?.coverageNotes[index as 0 | 1]?.group,
           otherJointContributions: jointContribs,
           perContribData: (personContribution?.perContribData ??
-            []) as PerContribView[],
+            []) satisfies PerContribView[],
           incompleteAccountIds: ((d as Record<string, unknown>)
             .incompleteAccountIds ?? []) as number[],
         };
@@ -354,6 +348,8 @@ export function usePaycheckPersonViews({
 
   return {
     views,
+    /** What Contributions reads, on the same profiles and what-if amounts. */
+    contributions: contributionData,
     rawData,
     isLoading,
     error,

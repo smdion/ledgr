@@ -46,10 +46,12 @@ export function ContributionCard({
   onUpdateInstitution,
   _methodLabel,
   annualLimit,
-  employerMatchAnnual = 0,
+  employerMatch,
+  viewMode,
   readOnly,
   contributionValueReadOnly,
 }: ContributionCardProps) {
+  const matchInView = employerMatch?.[viewMode] ?? 0;
   const valueEditable = !readOnly && !contributionValueReadOnly;
   const subTypeLabel = contributionSubTypeLabel(c);
   const [editingInstitution, setEditingInstitution] = useState(false);
@@ -287,10 +289,11 @@ export function ContributionCard({
       )}
       {c.employerMatchType === "none" && (
         <div className="text-caption text-faint mt-1">
-          {employerMatchAnnual > 0 && (
+          {matchInView > 0 && (
             <span className="text-muted mr-1">
-              Employer match: {formatCurrency(employerMatchAnnual)}/yr (combined
-              with this account&apos;s other tax-treatment split) ·
+              Employer match: {formatCurrency(matchInView)}
+              {viewMode === "ytd" ? " so far this year" : "/yr"} (combined with
+              this account&apos;s other tax-treatment split) ·
             </span>
           )}
           <select
@@ -303,7 +306,7 @@ export function ContributionCard({
             className="text-caption text-faint hover:text-secondary cursor-pointer border-none bg-transparent focus:outline-none"
           >
             <option value="none">
-              {noEmployerMatchLabel(c, employerMatchAnnual > 0)}
+              {noEmployerMatchLabel(c, (employerMatch?.projected ?? 0) > 0)}
             </option>
             <option value="percent_of_contribution">Add % match</option>
             <option value="dollar_match">Add $ match</option>

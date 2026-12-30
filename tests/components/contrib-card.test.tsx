@@ -104,7 +104,7 @@ const defaultProps = {
   onDeleteContribution: vi.fn(),
   _methodLabel: (m: string) => m,
   annualLimit: 23000,
-  employerMatchAnnual: 0,
+  viewMode: "projected" as const,
 };
 
 describe("ContribCard", () => {
@@ -113,6 +113,25 @@ describe("ContribCard", () => {
     expect(screen.getByText("401k")).toBeInTheDocument();
     expect(screen.getByText("Traditional")).toBeInTheDocument();
   });
+
+  it.each([
+    ["projected", "Employer match: $7,200.00/yr"],
+    ["blended", "Employer match: $6,150.00/yr"],
+    ["ytd", "Employer match: $5,250.00 so far this year"],
+  ] as const)(
+    "a row with no match terms of its own shows its match in the %s view",
+    (viewMode, line) => {
+      render(
+        <ContributionCard
+          {...defaultProps}
+          contrib={{ ...baseContrib, employerMatchType: "none" }}
+          viewMode={viewMode}
+          employerMatch={{ projected: 7_200, blended: 6_150, ytd: 5_250 }}
+        />,
+      );
+      expect(document.body).toHaveTextContent(line);
+    },
+  );
 
   it("an ESPP shows its discount as a percent, but a dollar match in dollars", () => {
     const espp = (employerMatchType: string, employerMatchValue: string) => ({

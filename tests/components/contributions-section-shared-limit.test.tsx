@@ -61,6 +61,11 @@ function renderGroup(
     contribId,
     annualAmount,
     employerMatchAnnual,
+    employerMatch: {
+      projected: employerMatchAnnual,
+      blended: employerMatchAnnual,
+      ytd: employerMatchAnnual,
+    },
     limit,
     siblingAnnualTotal,
     limitGroup: accountType,
@@ -69,6 +74,7 @@ function renderGroup(
   render(
     <TooltipProvider>
       <ContributionsSection
+        viewMode="projected"
         rawContribs={[row(1, accountType), row(2, accountType)]}
         perContribData={[
           view(1, 2_000, 1_000, 1_500),

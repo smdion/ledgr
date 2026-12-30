@@ -106,7 +106,7 @@ const contribution = (save: Save, over: Partial<RawContrib> = {}) => {
       onDeleteContribution={vi.fn()}
       _methodLabel={(m: string) => m}
       annualLimit={23_000}
-      employerMatchAnnual={0}
+      viewMode="projected"
     />
   );
 };

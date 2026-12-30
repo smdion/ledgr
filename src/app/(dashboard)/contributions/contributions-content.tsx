@@ -34,9 +34,10 @@ import { useSavingsRateReading } from "@/lib/hooks/use-savings-rate-reading";
 import { useTopPaycheckAction } from "@/lib/hooks/use-top-paycheck-action";
 import { contributionsSummaryLine } from "@/lib/pure/advice/plain-summary";
 import { PlainSummary } from "@/components/ui/plain-summary";
-import type {
-  HouseholdSavings,
-  SavingsGroup,
+import {
+  employerMatchIn,
+  type HouseholdSavings,
+  type SavingsGroup,
 } from "@/lib/pure/contributions/savings-rate";
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
 import { ROOM_COUNTS_MONEY_IN } from "@/lib/config/display-labels/view-notes";
@@ -138,9 +139,7 @@ export function ContributionsContent() {
   const totalRetirementWithout = group(savingsWithout, "retirement").total;
   const totalPortfolioWith = group(savingsWith, "portfolio").total;
   const totalPortfolioWithout = group(savingsWithout, "portfolio").total;
-  const totalWith = savingsWith.total;
-  const totalWithout = savingsWithout.total;
-  const totalEmployerMatch = totalWith - totalWithout;
+  const totalEmployerMatch = employerMatchIn(savingsWith, savingsWithout);
 
   const pl = getPeriodSuffix(period);
 

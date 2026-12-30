@@ -1191,11 +1191,6 @@
       "count": 2
     }
   },
-  "src/components/profiles/what-if/what-if-contributions-step.tsx": {
-    "ratchet/no-abbreviation": {
-      "count": 2
-    }
-  },
   "src/components/profiles/what-if/what-if-editors.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
@@ -2284,7 +2279,7 @@
   },
   "src/lib/hooks/use-paycheck-person-views.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 18
+      "count": 17
     },
     "ratchet/no-abbreviation": {
       "count": 7

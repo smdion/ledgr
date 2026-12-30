@@ -8,7 +8,13 @@
 
 import { useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { useScenario } from "@/lib/context/scenario-context";
 import { isAdmin, useUser } from "@/lib/context/user-context";
+import {
+  countedPeople,
+  employerMatchIn,
+  householdSavings,
+} from "@/lib/pure/contributions/savings-rate";
 import { toast } from "@/lib/hooks/use-toast";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
@@ -92,7 +98,8 @@ export function WhatIfTab() {
   const [taxYear, setTaxYear] = useState<number | undefined>(undefined);
 
   // ── Paycheck panel ──
-  const { views, isLoading, rawData } = usePaycheckPersonViews({
+  const { viewMode } = useScenario();
+  const { views, contributions, isLoading, rawData } = usePaycheckPersonViews({
     contributionProfileId: contribId,
     salaryProfileId: salaryId,
     taxYearOverride: taxYear,
@@ -284,19 +291,17 @@ export function WhatIfTab() {
   const salaryProfileName =
     salaryProfiles?.find((p) => p.id === salaryId)?.name ?? null;
 
-  // Callout showing the picked Contribution Profile's effect, from the
-  // perContribData usePaycheckPersonViews already resolved.
+  // The household's year in the header's view, as Contributions totals it.
   const contributionTotals = useMemo(() => {
-    let annual = 0;
-    let match = 0;
-    for (const v of views) {
-      for (const c of v.perContribData) {
-        annual += c.annualAmount;
-        match += c.employerMatchAnnual;
-      }
-    }
-    return { annual, match };
-  }, [views]);
+    if (!contributions) return null;
+    const { people, jointAccountTypes } = contributions;
+    const savings = (excludeMatch: boolean) =>
+      householdSavings(countedPeople(people), jointAccountTypes, viewMode, {
+        excludeMatch,
+      });
+    const own = savings(true);
+    return { own: own.total, match: employerMatchIn(savings(false), own) };
+  }, [contributions, viewMode]);
 
   const editedAmountCount = sandbox.budgetDrafts.size;
   const duplicateLabel = duplicateProfile.isPending
@@ -353,7 +358,8 @@ export function WhatIfTab() {
           amount of its own, see DESIGN.md's Salary Profile layer section) ── */}
       <WhatIfContributionsStep
         contributionProfileName={contributionProfileName}
-        contribTotals={contributionTotals}
+        contributionTotals={contributionTotals}
+        viewMode={viewMode}
         makeRealPendingId={makeReal.pendingId}
         onMakeAccountReal={canSave ? makeReal.startAccount : undefined}
         onMakeDeductionReal={canSave ? makeReal.makeDeductionReal : undefined}

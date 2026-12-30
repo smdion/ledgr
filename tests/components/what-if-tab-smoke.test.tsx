@@ -17,6 +17,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, fireEvent, waitFor, within } from "@testing-library/react";
 import type { PaycheckPersonView } from "@/lib/hooks/use-paycheck-person-views";
+import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import {
   SK_ACTIVE_CONTRIB_PROFILE_ID,
   SK_ACTIVE_RETIREMENT_PROFILE_ID,
@@ -37,28 +38,67 @@ vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
 
-const view = (
-  id: number,
-  name: string,
-  salary: number,
-  contrib: { annual: number; match: number },
-) =>
+let viewMode: ViewMode = "projected";
+vi.mock("@/lib/context/scenario-context", () => ({
+  useScenario: () => ({ viewMode }),
+}));
+
+const view = (id: number, name: string, salary: number) =>
   ({
     person: { id, name },
     job: { id: id * 10 },
     salary,
     resolvedBonusTerms: { bonusPercent: 0.05, bonusMultiplier: 1 },
-    perContribData: [
-      { annualAmount: contrib.annual, employerMatchAnnual: contrib.match },
-    ],
+    perContribData: [],
     rawDeductions: [],
     rawContribs: [],
   }) as unknown as PaycheckPersonView;
 
-const views = [
-  view(1, "Priya", 118000, { annual: 14160, match: 3540 }),
-  view(2, "Tomas", 76000, { annual: 4560, match: 2280 }),
-];
+const views = [view(1, "Priya", 118000), view(2, "Tomas", 76000)];
+
+/** A person's own money and match in each view, all of it Retirement. */
+const savedBy = (byView: Record<ViewMode, { own: number; match: number }>) => ({
+  result: {},
+  accountTypes: [],
+  totals: {
+    views: Object.fromEntries(
+      Object.entries(byView).map(([mode, { own, match }]) => [
+        mode,
+        {
+          compensation: 0,
+          retirementWithoutMatch: own,
+          retirementWithMatch: own + match,
+          portfolioWithoutMatch: 0,
+          portfolioWithMatch: 0,
+        },
+      ]),
+    ),
+  },
+});
+/** What Contributions reads: Priya raised her rate late in the year; Tomas kept his. A joint
+ *  brokerage account brings $1,200 a year. */
+const joint = (own: number) => ({ employeeContrib: own, totalContrib: own });
+const contributions = {
+  people: [
+    savedBy({
+      projected: { own: 14_160, match: 3540 },
+      blended: { own: 8000, match: 3000 },
+      ytd: { own: 6000, match: 2500 },
+    }),
+    savedBy({
+      projected: { own: 4560, match: 2280 },
+      blended: { own: 4560, match: 2280 },
+      ytd: { own: 3800, match: 1900 },
+    }),
+  ],
+  jointAccountTypes: [
+    {
+      parentCategory: "Portfolio",
+      taxSides: { projected: {}, blended: {}, ytd: {} },
+      views: { projected: joint(1200), blended: joint(1200), ytd: joint(1000) },
+    },
+  ],
+};
 const paycheckViews = vi.fn((_opts: unknown) => ({
   views,
   isLoading: false,
@@ -73,7 +113,7 @@ vi.mock("@/lib/hooks/use-paycheck-person-views", async () => {
       useEffect(() => {
         committedPaycheckInputs.push(opts);
       });
-      return paycheckViews(opts);
+      return { contributions, ...paycheckViews(opts) };
     },
   };
 });
@@ -104,6 +144,7 @@ import { renderWithApp, type AppUser } from "../helpers/render-with-app";
 import { WhatIfTab } from "@/components/profiles/what-if/what-if-tab";
 
 beforeEach(() => {
+  viewMode = "projected";
   resetTrpcMock();
   localStorage.clear();
   paycheckViews.mockClear();
@@ -157,12 +198,24 @@ describe("WhatIfTab smoke", () => {
     expect(salaryInput("Priya")).toHaveValue(118000);
     expect(salaryInput("Tomas")).toHaveValue(76000);
     expect(screen.getByTestId("paycheck-summary")).toBeInTheDocument();
-    // Step 2: the picked contribution profile's totals.
-    expect(document.body).toHaveTextContent(`${formatCurrency(18720)}/yr`);
-    expect(document.body).toHaveTextContent(`${formatCurrency(5820)}/yr`);
     // Nothing edited yet: no reset offered.
     expect(screen.queryByRole("button", { name: /reset sandbox/i })).toBeNull();
   });
+
+  // Own: 14,160 + 4,560 + 1,200 joint; 8,000 + 4,560 + 1,200; 6,000 + 3,800 + 1,000.
+  // Match: 3,540 + 2,280; 3,000 + 2,280; 2,500 + 1,900.
+  it.each([
+    ["projected", "$19,920.00/yr you · $5,820.00/yr employer match"],
+    ["blended", "$13,760.00/yr you · $5,280.00/yr employer match"],
+    ["ytd", "So far this year: $10,800.00 you · $4,400.00 employer match"],
+  ] as const)(
+    "step 2 totals the household's contributions in the %s view",
+    (mode, line) => {
+      viewMode = mode;
+      renderTab();
+      expect(document.body).toHaveTextContent(line);
+    },
+  );
 
   describe("a budget with two columns", () => {
     // Take-home $5,000: $1,000 is left on Standard, $2,200 on Tight.

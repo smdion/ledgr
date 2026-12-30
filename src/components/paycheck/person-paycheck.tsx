@@ -409,6 +409,7 @@ export function PersonPaycheck({
           <ContributionsSection
             rawContribs={rawContribs}
             perContribData={perContribData}
+            viewMode={mode}
             onUpdateContrib={onUpdateContrib}
             onToggleAutoMax={handlers?.onToggleAutoMax}
             onDeleteContrib={handlers?.onDeleteContrib}

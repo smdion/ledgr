@@ -46,7 +46,7 @@ function renderCard() {
       onDeleteContribution={vi.fn()}
       _methodLabel={(m: string) => m}
       annualLimit={23000}
-      employerMatchAnnual={0}
+      viewMode="projected"
     />,
   );
   fireEvent.click(screen.getByText(/^6(\.0+)?% of salary$/));

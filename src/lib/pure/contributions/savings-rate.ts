@@ -1,5 +1,5 @@
 import { isRetirementMoney } from "@/lib/config/account-types";
-import { safeDivide, sumBy } from "@/lib/utils/math";
+import { roundToCents, safeDivide, sumBy } from "@/lib/utils/math";
 import type { ViewMode } from "./view-mode";
 import type { ViewAwareTotals } from "./view-metrics";
 import type { TaxSideMoney } from "./tax-side-money";
@@ -129,3 +129,9 @@ export function householdSavings(
 }
 
 export type HouseholdSavings = ReturnType<typeof householdSavings>;
+
+/** The employer's part of the household's savings: them with its match, less them without. */
+export const employerMatchIn = (
+  withMatch: Pick<HouseholdSavings, "total">,
+  withoutMatch: Pick<HouseholdSavings, "total">,
+): number => roundToCents(withMatch.total - withoutMatch.total);

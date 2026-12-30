@@ -63,7 +63,11 @@ export type AccountTypeSnapshot = {
 /** Per-raw-contrib computed data: consumers (the Paycheck page) read it, not re-deriving it. */
 export type PerContributionData = {
   contribId: number;
-  annualAmount: number; // employee money, the bonus check's included
+  /** The row's employer match in each view, as its card on Contributions counts it. */
+  employerMatch: Record<ViewMode, number>;
+  /** The money its yearly limit counts, the bonus check's included, and that money's match: the
+   *  same in every view. With no limit on the row, a full year at its rate. */
+  annualAmount: number;
   employerMatchAnnual: number;
   limit: number; // resolved IRS limit (with coverage variant + catchup); 0 as on the card
   siblingAnnualTotal: number; // the person's other rows in the limit group, plus others' money on a shared limit

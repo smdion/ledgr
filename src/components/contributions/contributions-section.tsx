@@ -31,11 +31,13 @@ import {
   othersOnLimit,
 } from "@/lib/pure/contributions/contribution-group";
 import type { PerContribView } from "@/lib/hooks/use-paycheck-person-views";
+import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 export function ContributionsSection({
   rawContribs,
   perContribData,
+  viewMode,
   onUpdateContrib,
   onToggleAutoMax,
   onDeleteContrib,
@@ -58,6 +60,7 @@ export function ContributionsSection({
    * same profile ids as the rest of the page. Never query here: it must stay a prop.
    */
   perContribData: PerContribView[];
+  viewMode: ViewMode;
   onUpdateContrib: (id: number, field: string, value: string) => void;
   onToggleAutoMax?: (
     id: number,
@@ -252,7 +255,8 @@ export function ContributionsSection({
                         onUpdateInstitution={onUpdateInstitution}
                         _methodLabel={methodLabel}
                         annualLimit={pcd?.limit}
-                        employerMatchAnnual={pcd?.employerMatchAnnual ?? 0}
+                        employerMatch={pcd?.employerMatch}
+                        viewMode={viewMode}
                         readOnly={readOnly}
                         contributionValueReadOnly={contribValueReadOnly}
                       />

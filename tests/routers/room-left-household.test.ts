@@ -269,7 +269,13 @@ describe("the room left after a rate change on November 1", () => {
   it("20% from November 1 is 20% of pay in Projected, and its room counts the money in", async () => {
     const { save, shown } = await cara(SINCE_JANUARY);
     await save("20");
-    const { views, totals } = await shown();
+    const { views, totals, card } = await shown();
+    // Paycheck's row shows the same match.
+    expect(card.employerMatch).toEqual({
+      projected: 7_200,
+      blended: 6_150,
+      ytd: 5_250,
+    });
     // Projected: 24 × 1,000, matched on 6% of 120,000. Year-end: the money in and three checks.
     expect(views).toMatchObject({
       projected: { employeeContrib: 24_000, employerMatch: 7_200 },

@@ -71,6 +71,7 @@ import {
   taxSideOf,
 } from "@/lib/pure/contributions/contribution-group";
 import { salaryThisYear } from "@/lib/pure/contributions/this-year-amounts";
+import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import { splitYtdActuals } from "@/lib/pure/contributions/ytd-actuals";
 import { addPastMoneyLines } from "@/lib/pure/contributions/ended-job-lines";
 import { switchedOffRows } from "@/lib/pure/contributions/switched-off-rows";
@@ -314,6 +315,7 @@ export async function computeContributionSummary(
       );
 
       const { categoryMap } = newCategoryMap();
+      const matchByRow = new Map<number, Record<ViewMode, number>>();
       for (let i = 0; i < accounts.length; i++) {
         const account = accounts[i]!;
         const rawContribution = rawContribs[i]!;
@@ -374,6 +376,11 @@ export async function computeContributionSummary(
           };
         }
         addRowMoney(entry, rawContribution, rowSoFar, yearEnd);
+        matchByRow.set(rawContribution.id, {
+          projected: roundToCents(projected.match),
+          blended: roundToCents(yearEnd.employerMatch),
+          ytd: roundToCents(rowSoFar.employerMatch),
+        });
         const pyAmount =
           rawContribution.priorYearContribYear === priorYear
             ? toNumber(rawContribution.priorYearContribAmount)
@@ -471,7 +478,10 @@ export async function computeContributionSummary(
         checksThisYear: checks.total,
         checksLeft: checks.total - checks.paid,
         accountTypes,
-        perContribData,
+        perContribData: perContribData.map((row) => ({
+          ...row,
+          employerMatch: matchByRow.get(row.contribId)!,
+        })),
         totals: {
           views: totalsViews,
           ytdActualRetirement: group.ytdActualRetirement,
