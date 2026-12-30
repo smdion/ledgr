@@ -1,16 +1,13 @@
 /**
  * "Check against your pay stub": one check's figures from a real stub (any subset) against
- * Ledgr's own taxable and FICA wages, withholding and deductions, with each difference's likely
- * cause and where to fix it. Nothing is stored.
+ * Ledgr's own taxable and FICA wages, withholding and net pay. It compares only: it doesn't
+ * guess why two figures differ. Nothing is stored.
  */
-import { formatCurrency } from "@/lib/utils/format";
 import {
-  PAYSTUB_MAX_LINES as MAX_LINES,
   PAYSTUB_TOLERANCE,
   PAYSTUB_WITHHOLDING_TOLERANCE as WITHHOLDING_TOLERANCE,
 } from "@/lib/constants";
 import { countPeriodsElapsed } from "@/lib/pure/paycheck/pay-periods-in-year";
-import { isPreTax } from "@/lib/pure/paycheck/taxable-wages";
 import { bonusCheckNet } from "@/lib/pure/paycheck/year-totals";
 import type { PaycheckResult } from "@/lib/pure/paycheck/paycheck.types";
 
@@ -29,16 +26,6 @@ export type PaystubLedgrCheck = {
    *  withholding threshold by this check. */
   additionalMedicare: boolean;
   rates: { socialSecurity: number; medicare: number };
-  /** The check's deduction lines: before federal tax or not, and exempt
-   *  from Social Security/Medicare (Section 125) or not. */
-  lines: readonly {
-    name: string;
-    amount: number;
-    pretax: boolean;
-    ficaExempt: boolean;
-  }[];
-  /** A taxable benefit (never paid) is already entered under Other pay. */
-  hasNonCashEarnings: boolean;
 };
 
 /** The year's FICA figures from the tax data (paycheck.computeSummary). */
@@ -77,7 +64,7 @@ export type PaystubFinding = {
   stub: number | null;
   ledgr: number;
   status: "match" | "off" | "skipped";
-  /** Why it differs and where to fix it, or why it was skipped. */
+  /** Why a skipped figure wasn't compared. */
   note?: string;
 };
 
@@ -90,60 +77,15 @@ const LABELS: Record<PaystubFindingKey, string> = {
   netPay: "Net pay",
 };
 
-/** Every combination of lines whose amounts add up to `target` (within a
- *  cent per line). Lines past MAX_LINES aren't considered. */
-export function linesSummingTo<T extends { amount: number }>(
-  lines: readonly T[],
-  target: number,
-): T[][] {
-  const pool = lines.filter((l) => l.amount > 0).slice(0, MAX_LINES);
-  const out: T[][] = [];
-  for (let mask = 1; mask < 1 << pool.length; mask++) {
-    const picked = pool.filter((_, i) => mask & (1 << i));
-    const sum = picked.reduce((s, l) => s + l.amount, 0);
-    if (Math.abs(sum - target) <= 0.01 * picked.length) out.push(picked);
-  }
-  return out;
-}
-
-const names = (ls: readonly { name: string }[]) =>
-  ls.map((l) => l.name).join(" + ");
-
-/** "X looks after-tax on your stub" — or the combinations that could. */
-function linesNote(
-  combos: { name: string }[][],
-  looks: string,
-): string | undefined {
-  if (combos.length === 0) return undefined;
-  if (combos.length === 1) {
-    const one = combos[0]!;
-    return `${names(one)} ${one.length === 1 ? "looks" : "look"} ${looks} on your stub — change it on the pay stub.`;
-  }
-  return `One of these looks ${looks} on your stub: ${combos
-    .slice(0, 3)
-    .map(names)
-    .join("; or ")}${combos.length > 3 ? "; …" : ""}.`;
-}
-
 function compare(
   key: PaystubFindingKey,
   stub: number | undefined,
   ledgr: number,
   tolerance: number,
-  explain: (diff: number) => string | undefined,
 ): PaystubFinding | null {
   if (stub === undefined) return null;
-  const diff = stub - ledgr;
-  if (Math.abs(diff) <= tolerance)
-    return { key, label: LABELS[key], stub, ledgr, status: "match" };
-  return {
-    key,
-    label: LABELS[key],
-    stub,
-    ledgr,
-    status: "off",
-    note: explain(diff),
-  };
+  const status = Math.abs(stub - ledgr) <= tolerance ? "match" : "off";
+  return { key, label: LABELS[key], stub, ledgr, status };
 }
 
 /** Wages from the stub: its wage box, else worked back from the tax. */
@@ -170,66 +112,17 @@ export function checkPaystub(
   const findings: PaystubFinding[] = [];
   const push = (f: PaystubFinding | null) => f && findings.push(f);
 
+  push(compare("gross", stub.gross, ledgr.gross, PAYSTUB_TOLERANCE));
   push(
-    compare("gross", stub.gross, ledgr.gross, PAYSTUB_TOLERANCE, (d) =>
-      d > 0
-        ? `Your stub pays ${formatCurrency(d)} more a check — pay Ledgr doesn't have (add it under Other pay) or a different salary.`
-        : `Your stub pays ${formatCurrency(-d)} less a check — check the salary in your Salary Profile.`,
+    compare(
+      "federalTaxableWages",
+      stub.federalTaxableWages,
+      ledgr.federalTaxableGross,
+      PAYSTUB_TOLERANCE,
     ),
   );
 
-  const taxable = compare(
-    "federalTaxableWages",
-    stub.federalTaxableWages,
-    ledgr.federalTaxableGross,
-    PAYSTUB_TOLERANCE,
-    (d) => {
-      // Lower on the stub: something Ledgr counts as after-tax comes out
-      // before tax there — and the reverse.
-      const fromLines =
-        d < 0
-          ? linesNote(
-              linesSummingTo(
-                ledgr.lines.filter((l) => !l.pretax),
-                -d,
-              ),
-              "before-tax",
-            )
-          : linesNote(
-              linesSummingTo(
-                ledgr.lines.filter((l) => l.pretax),
-                d,
-              ),
-              "after-tax",
-            );
-      if (fromLines) return fromLines;
-      if (d > 0 && !ledgr.hasNonCashEarnings)
-        return `A taxable benefit of ${formatCurrency(d)} a check (e.g. group life insurance over the tax-free amount)? Add it under Other pay as a taxable benefit.`;
-      return "Not explained by your deduction lines — compare them with the stub's.";
-    },
-  );
-  push(taxable);
-
   // Social Security / Medicare wages, against Ledgr's FICA wages.
-  const ficaNote = (d: number) =>
-    d < 0
-      ? (linesNote(
-          linesSummingTo(
-            ledgr.lines.filter((l) => !l.ficaExempt),
-            -d,
-          ),
-          "exempt from Social Security and Medicare (Section 125)",
-        ) ??
-        "Not explained by your deduction lines — compare them with the stub's.")
-      : (linesNote(
-          linesSummingTo(
-            ledgr.lines.filter((l) => l.ficaExempt),
-            d,
-          ),
-          "subject to Social Security and Medicare",
-        ) ??
-        "Not explained by your deduction lines — compare them with the stub's.");
-
   const ss = stubWages(
     stub.socialSecurityWages,
     stub.socialSecurity,
@@ -247,13 +140,7 @@ export function checkPaystub(
       });
     else
       push(
-        compare(
-          "socialSecurityWages",
-          ss.value,
-          ledgr.ficaWages,
-          ss.tolerance,
-          ficaNote,
-        ),
+        compare("socialSecurityWages", ss.value, ledgr.ficaWages, ss.tolerance),
       );
   }
 
@@ -274,51 +161,18 @@ export function checkPaystub(
       ledgr.rates.medicare,
     );
     if (med)
-      push(
-        compare(
-          "medicareWages",
-          med.value,
-          ledgr.ficaWages,
-          med.tolerance,
-          ficaNote,
-        ),
-      );
+      push(compare("medicareWages", med.value, ledgr.ficaWages, med.tolerance));
   }
 
-  if (stub.federalWithholding !== undefined) {
-    // Withholding follows the taxable wages: compared only once they match.
-    if (taxable?.status !== "match")
-      push({
-        key: "federalWithholding",
-        label: LABELS.federalWithholding,
-        stub: stub.federalWithholding,
-        ledgr: ledgr.federalWithholding,
-        status: "skipped",
-        note: taxable
-          ? "Fix the federal taxable wages first — withholding follows them."
-          : "Enter the stub's federal taxable wages too — withholding follows them.",
-      });
-    else
-      push(
-        compare(
-          "federalWithholding",
-          stub.federalWithholding,
-          ledgr.federalWithholding,
-          WITHHOLDING_TOLERANCE,
-          () =>
-            "Wages match, withholding doesn't — check the W-4 in your Salary Profile: filing status, Step 2(c) (multiple jobs), extra withholding.",
-        ),
-      );
-  }
-
-  const othersOff = findings.some((f) => f.status === "off");
   push(
-    compare("netPay", stub.netPay, ledgr.netPay, PAYSTUB_TOLERANCE, () =>
-      othersOff
-        ? "Follows from the differences above."
-        : "Something on the stub isn't in Ledgr — another deduction or pay line.",
+    compare(
+      "federalWithholding",
+      stub.federalWithholding,
+      ledgr.federalWithholding,
+      WITHHOLDING_TOLERANCE,
     ),
   );
+  push(compare("netPay", stub.netPay, ledgr.netPay, PAYSTUB_TOLERANCE));
 
   return {
     findings,
@@ -345,7 +199,6 @@ export function ledgrCheckFor(
   paycheck: PaycheckResult,
   rates: FicaRates,
   n: number,
-  lineName: (name: string) => string = (name) => name,
   kind: "regular" | "bonus" = "regular",
 ): PaystubLedgrCheck {
   const period = paycheck.yearSchedule[n - 1];
@@ -358,23 +211,9 @@ export function ledgrCheckFor(
     kind === "bonus" ||
     (paycheck.bonusPeriod !== null && paycheck.bonusPeriod <= n);
   const medicareWagesYtd = regularYtd + (bonusPaid ? bonus.bonusFicaWages : 0);
-  const lineOf = (d: {
-    name: string;
-    amount: number;
-    taxTreatment: string;
-    ficaExempt: boolean;
-  }) => ({
-    name: lineName(d.name),
-    amount: d.amount,
-    pretax: isPreTax(d.taxTreatment),
-    ficaExempt: d.ficaExempt,
-  });
   const base = {
     additionalMedicare: medicareWagesYtd > rates.medicareWithholdingThreshold,
     rates: { socialSecurity: rates.socialSecurity, medicare: rates.medicare },
-    hasNonCashEarnings: paycheck.earnings.some(
-      (e) => !e.isCash && e.federalTaxable,
-    ),
   };
   if (kind === "bonus") {
     // The bonus check as the year schedule pays it (an undated one on the last check),
@@ -405,7 +244,6 @@ export function ledgrCheckFor(
       ssStopped:
         rates.socialSecurityWageBase - regularThrough <
         bonus.bonusFicaWages - 0.01,
-      lines: bonus.bonusLines.map(lineOf),
     };
   }
   return {
@@ -420,8 +258,5 @@ export function ledgrCheckFor(
     ssStopped: period
       ? period.ficaSS < paycheck.ficaWages * rates.socialSecurity - 0.01
       : false,
-    lines: [...paycheck.preTaxDeductions, ...paycheck.postTaxDeductions].map(
-      lineOf,
-    ),
   };
 }

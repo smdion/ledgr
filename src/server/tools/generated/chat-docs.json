@@ -559,7 +559,7 @@
       {
         "id": "PAY-29",
         "section": "Paycheck",
-        "computes": "Check against a pay stub: differences, likely cause",
+        "computes": "Check against a pay stub: differences",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",

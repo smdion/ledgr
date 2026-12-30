@@ -22,7 +22,6 @@ import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { STATUS_COLORS } from "@/lib/utils/colors";
-import { deductionDisplayName } from "./deduction-row";
 import type { PaycheckResult } from "./types";
 
 const FIELDS: { key: keyof PaystubFigures; label: string; hint?: string }[] = [
@@ -53,7 +52,7 @@ const CHECK_KINDS = [
 
 /**
  * "Check against a pay stub": enter any of a real stub's figures (regular or bonus check) and
- * see where Ledgr's paycheck differs and the likely fix. Nothing is saved.
+ * see where Ledgr's paycheck differs. Nothing is saved.
  */
 export function PaystubCheck({
   paycheck,
@@ -94,10 +93,7 @@ export function PaystubCheck({
       if (v !== undefined && v.trim() !== "" && Number.isFinite(Number(v)))
         stub[f.key] = Number(v);
     }
-    return checkPaystub(
-      ledgrCheckFor(paycheck, rates, n, deductionDisplayName, kind),
-      stub,
-    );
+    return checkPaystub(ledgrCheckFor(paycheck, rates, n, kind), stub);
   }, [values, paycheck, rates, n, otherYear, kind]);
 
   return (

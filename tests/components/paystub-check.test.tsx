@@ -37,15 +37,12 @@ const highPaycheck = calculatePaycheck({
 });
 
 describe("ledgrCheckFor", () => {
-  it("takes the check's wages and lines from the paycheck", () => {
+  it("takes the check's wages from the paycheck", () => {
     const c = ledgrCheckFor(paycheck, rates, 5);
     expect(c.federalTaxableGross).toBe(paycheck.federalTaxableGross);
     expect(c.ficaWages).toBe(paycheck.ficaWages);
     expect(c.ssStopped).toBe(false);
     expect(c.additionalMedicare).toBe(false);
-    expect(c.lines).toHaveLength(
-      paycheck.preTaxDeductions.length + paycheck.postTaxDeductions.length,
-    );
   });
 
   it("past the wage base and the Additional Medicare threshold late in a high-pay year", () => {
@@ -122,11 +119,13 @@ describe("PaystubCheck", () => {
     expect(screen.getByText("Matches your stub.")).toBeTruthy();
   });
 
-  it("names the deduction line a federal-taxable gap points to", () => {
+  it("a difference shows both figures and guesses no cause", () => {
     open();
     const std = paycheck.preTaxDeductions.find((d) => d.name === "STD")!;
     type("Federal taxable wages", paycheck.federalTaxableGross + std.amount);
-    expect(screen.getByText(/STD looks after-tax/)).toBeTruthy();
+    expect(screen.getByText("Off")).toBeTruthy();
+    expect(screen.getByText(/^Stub \$.* Ledgr \$/)).toBeTruthy();
+    expect(screen.queryByText(/looks after-tax/)).toBeNull();
     expect(screen.queryByText("Matches your stub.")).toBeNull();
   });
 
