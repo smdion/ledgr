@@ -127,16 +127,8 @@ export const HSA_NON_MEDICAL_PENALTY_RATE = 0.2;
 // Withdrawal Strategy Defaults
 // ---------------------------------------------------------------------------
 
-/** Default withdrawal percentage shared by constant-percentage, Vanguard
- *  dynamic, and endowment withdrawal strategies. */
-export const DEFAULT_STRATEGY_WITHDRAWAL_PERCENT = 0.05;
-
-/** Default spending floor (as a fraction of the initial withdrawal amount)
- *  shared by the constant-percentage and endowment withdrawal strategies. */
-export const DEFAULT_STRATEGY_FLOOR_PERCENT = 0.9;
-
 /** Default rolling-average window (years) for the endowment withdrawal
- *  strategy: the engine, the server fallback and the UI all read it. */
+ *  strategy, read by its config entry. */
 export const DEFAULT_ENDOWMENT_ROLLING_YEARS = 10;
 
 // ---------------------------------------------------------------------------

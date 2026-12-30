@@ -272,11 +272,11 @@ export function applyGuytonKlingerStrategy(
 ): SpendingStrategyResult {
   const p = params as GuytonKlingerStrategyParams;
   const gkParams: GuytonKlingerParams = {
-    upperGuardrail: p.upperGuardrail ?? 0.8,
-    lowerGuardrail: p.lowerGuardrail ?? 1.2,
-    increasePercent: p.increasePercent ?? 0.1,
-    decreasePercent: p.decreasePercent ?? 0.1,
-    skipInflationAfterLoss: p.skipInflationAfterLoss ?? true,
+    upperGuardrail: p.upperGuardrail,
+    lowerGuardrail: p.lowerGuardrail,
+    increasePercent: p.increasePercent,
+    decreasePercent: p.decreasePercent,
+    skipInflationAfterLoss: p.skipInflationAfterLoss,
   };
 
   const gkResult = applyGuytonKlinger({

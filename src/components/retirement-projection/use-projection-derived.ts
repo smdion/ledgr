@@ -181,7 +181,7 @@ export function useProjectionDerived(
 
   /** Resolved display name for the active person filter. */
   const personFilterName =
-    isPersonFiltered && engineQuery.data?.result && engineQuery.data.people
+    isPersonFiltered && engineQuery.data?.result
       ? (engineQuery.data.people.find(
           (p: { id: number; name: string }) => p.id === personFilter,
         )?.name ?? "")
@@ -315,19 +315,15 @@ export function useProjectionDerived(
         // per-account and per-tax-type figures are one collapsed bucket, so
         // only the Balance total shows (hasIndividualAccountData above).
         if (hasIndividualAccountData) {
-          if (yearRow.balanceByAccount) {
-            for (const seg of getAccountSegments()) {
-              if (getSegmentBalance(yearRow.balanceByAccount, seg) !== 0)
-                balanceAccounts.add(seg.key);
-            }
+          for (const seg of getAccountSegments()) {
+            if (getSegmentBalance(yearRow.balanceByAccount, seg) !== 0)
+              balanceAccounts.add(seg.key);
           }
-          if (yearRow.balanceByTaxType) {
-            const bt = yearRow.balanceByTaxType;
-            if (bt.preTax !== 0) balanceTaxTypes.add("preTax");
-            if (bt.taxFree !== 0) balanceTaxTypes.add("taxFree");
-            if (bt.hsa !== 0) balanceTaxTypes.add("hsa");
-            if (bt.afterTax !== 0) balanceTaxTypes.add("afterTax");
-          }
+          const bt = yearRow.balanceByTaxType;
+          if (bt.preTax !== 0) balanceTaxTypes.add("preTax");
+          if (bt.taxFree !== 0) balanceTaxTypes.add("taxFree");
+          if (bt.hsa !== 0) balanceTaxTypes.add("hsa");
+          if (bt.afterTax !== 0) balanceTaxTypes.add("afterTax");
         }
       }
     }

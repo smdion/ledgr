@@ -10,7 +10,6 @@ import type { IrmaaCharge } from "./irmaa-charge";
 import type { closeDecumulationYear } from "./year-end";
 import type { RepricedFlow } from "./conversion-year-reprice";
 import { shareOfYearReturn } from "./stated-need";
-import type { decumulationPortfolioContributions } from "./portfolio-contributions";
 import type {
   DecumulationYear,
   ProjectionContext,
@@ -31,9 +30,7 @@ export function decumulationYearRow(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   thisYear: DecumulationYear,
-  flow: RepricedFlow & {
-    contributions: ReturnType<typeof decumulationPortfolioContributions>;
-  },
+  flow: RepricedFlow,
   parts: DecumulationRowParts,
 ): EngineDecumulationYear {
   const { balances, accountBalance } = state;

@@ -2776,7 +2776,7 @@
   },
   "src/lib/pure/debts/mortgage.ts": {
     "ratchet/no-unregistered-fallback": {
-      "count": 2
+      "count": 1
     }
   },
   "src/lib/pure/engine/balance-deduction.ts": {

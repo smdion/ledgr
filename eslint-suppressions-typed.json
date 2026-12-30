@@ -59,26 +59,6 @@
       "count": 3
     }
   },
-  "src/components/retirement-projection/table/projection-columns.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
-  "src/components/retirement-projection/table/projection-table-decum-balances.model.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
-  "src/components/retirement-projection/table/projection-table-decum-row.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 8
-    }
-  },
-  "src/components/retirement-projection/use-projection-derived.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
-    }
-  },
   "src/components/retirement/sections/withdrawal-splits.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
@@ -134,11 +114,6 @@
       "count": 1
     }
   },
-  "src/lib/pure/debts/mortgage.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "src/lib/pure/engine/contribution-routing.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 3
@@ -162,21 +137,6 @@
   "src/lib/pure/engine/spec-routing.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
-    }
-  },
-  "src/lib/pure/engine/spending-strategies/constant-percentage.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
-  "src/lib/pure/engine/spending-strategies/endowment.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
-    }
-  },
-  "src/lib/pure/engine/spending-strategies/guyton-klinger.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 5
     }
   },
   "src/lib/pure/engine/withdrawal-routing/bracket-filling.ts": {
@@ -204,11 +164,6 @@
       "count": 1
     }
   },
-  "src/server/data/investments.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "src/server/routers/assets.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
@@ -220,11 +175,6 @@
     }
   },
   "src/server/routers/version.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
-  "src/server/services/performance/performance-edit.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
     }
