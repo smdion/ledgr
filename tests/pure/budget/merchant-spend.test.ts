@@ -242,13 +242,16 @@ describe("merchantSpendingReadingOf", () => {
     expect(reading.sentence).toContain("history starts 2023-07-07");
   });
 
-  it("reads every year as missing when the app holds no transaction", () => {
+  it.each([
+    ["no transaction", []],
+    ["only a tracking account's", [tx({ amount: 900, categoryId: null })]],
+  ])("reads every year as missing when the app holds %s", (_, transactions) => {
     const reading = merchantSpendingReadingOf({
       ...base,
-      cached: { transactions: [], from: "2025-01-01", through: "2026-12-10" },
+      cached: { transactions, from: "2025-01-01", through: "2026-12-10" },
       older: null,
     });
     expect(reading.years.every((y) => y.spent === null)).toBe(true);
-    expect(reading.sentence).toContain("holds no transactions");
+    expect(reading.sentence).toContain("holds no spending in these years");
   });
 });

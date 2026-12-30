@@ -13,7 +13,11 @@ import {
 } from "@/lib/config/budget-apps";
 import type { CalendarDate } from "@/lib/utils/calendar-date";
 import { roundToCents, sumBy } from "@/lib/utils/math";
-import { spendingPlace, type SpendCategoryGroup } from "./category-spend";
+import {
+  firstSpendingDay,
+  spendingPlace,
+  type SpendCategoryGroup,
+} from "./category-spend";
 import { transactionLines, type SyncedTransaction } from "./transaction-lines";
 
 /** The most calendar years a search looks back, this year included. */
@@ -97,8 +101,8 @@ export type MerchantSpendingReading = {
   through: CalendarDate | null;
   /** Why earlier years asked for weren't searched; null when none were asked for, or all were. */
   olderFailed: OlderFailure | null;
-  /** The day of the budget app's first transaction in what was read; years before it are
-   *  missing, not $0. Null when the app held no transaction at all. */
+  /** The day of the budget app's first spending in what was read; years before it are
+   *  missing, not $0. Null when the app held no spending at all. */
   historyFrom: string | null;
   /** `spent` and `count` are null for a year before the app's history. */
   years: {
@@ -181,12 +185,11 @@ export function merchantSpendingReadingOf(
   const from = fetched?.from ?? cached.from;
   const olderFailed = older && "failed" in older ? older.failed : null;
   const read = transactionsRead(cached, older);
-  const historyFrom =
-    read
-      .filter((t) => !t.deleted)
-      .map((t) => t.date)
-      .sort()[0] ?? null;
-  // A year before the app's first transaction has no data to search: missing, never $0.
+  const historyFrom = firstSpendingDay(
+    read,
+    spendingPlace(input.groups, input.excludedNames),
+  );
+  // A year before the app's first spending has no data to search: missing, never $0.
   const beforeHistory = (year: number) =>
     historyFrom === null || year < yearOf(historyFrom);
   const found = merchantSpend(

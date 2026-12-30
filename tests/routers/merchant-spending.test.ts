@@ -152,6 +152,46 @@ describe("projection.readings.getMerchantSpending", () => {
     },
   );
 
+  it.each([
+    ["ynab", "YNAB"],
+    ["actual", "Actual Budget"],
+  ] as const)(
+    "reads %s's years with only a tracking account's entries as no data, never $0",
+    async (service, app) => {
+      mockActive.mockResolvedValue(service);
+      // Entries typed on an old account's value: no category, so no spending.
+      const tracked = (date: string, amount: number) => ({
+        ...tx(date, amount),
+        categoryId: null,
+        categoryName: null,
+      });
+      const synced = [
+        tx("2026-02-02", -50, "Hardware Barn"),
+        tx("2025-03-04", -120),
+      ];
+      cacheWith(synced);
+      mockClientFor.mockResolvedValue({
+        getTransactions: vi
+          .fn()
+          .mockResolvedValue([
+            tracked("2023-02-01", 21_000),
+            tracked("2024-02-01", -3_000),
+            ...synced,
+          ]),
+      });
+      const reading = await search({ search: "corner", fromYear: 2023 });
+      expect(reading.years.map((y) => [y.year, y.spent, y.count])).toEqual([
+        [2026, 0, 0],
+        [2025, 120, 1],
+        [2024, null, null],
+        [2023, null, null],
+      ]);
+      expect(reading.sentence).toContain(
+        `${app}'s history starts 2025-03-04: earlier years have no data, not $0.`,
+      );
+    },
+  );
+
   it("fetches nothing when the year asked for is already synced", async () => {
     mockActive.mockResolvedValue("ynab");
     cacheWith([]);

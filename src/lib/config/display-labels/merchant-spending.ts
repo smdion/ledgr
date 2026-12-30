@@ -31,7 +31,7 @@ const OLDER_FAILED: Record<OlderFailure, (app: string) => string> = {
     `${app} is limiting requests just now, so earlier years weren't searched; try again later.`,
 };
 
-/** What a year before the budget app's first transaction reads: no data, never $0. */
+/** What a year before the budget app's first spending reads: no data, never $0. */
 export const BEFORE_HISTORY = "Before the app's history";
 
 export const MERCHANT_SPENDING_SENTENCES = {
@@ -46,7 +46,7 @@ export const MERCHANT_SPENDING_SENTENCES = {
     from: string;
     through: string;
     olderFailed: OlderFailure | null;
-    /** The app's first transaction day; null when it holds none in the years read. */
+    /** The app's first day of spending; null when it holds none in the years read. */
     historyFrom: string | null;
     /** Some year searched lies before that day. */
     missingYears: boolean;
@@ -62,7 +62,7 @@ export const MERCHANT_SPENDING_SENTENCES = {
       ? ""
       : p.historyFrom
         ? ` ${app}'s history starts ${p.historyFrom}: earlier years have no data, not $0.`
-        : ` ${app} holds no transactions in these years: they have no data, not $0.`;
+        : ` ${app} holds no spending in these years: they have no data, not $0.`;
     return `${head}, in ${app} from ${p.from} through ${p.through}.${failed}${history}`;
   },
 } as const;
