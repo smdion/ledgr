@@ -15,11 +15,12 @@ import * as schema from "@/lib/db/schema";
 import * as pgSchema from "@/lib/db/schema-pg";
 import type { Permission } from "@/lib/config/permissions";
 import type { Db } from "@/lib/db";
-import type { RequestScope } from "@/server/data/request-scope";
+import type { ReadMemo, RequestScope } from "@/server/data/request-scope";
 import { maskNumbers } from "@/lib/utils/mask-numbers";
+import type { OlderYears } from "./older-years";
 import type { Cell } from "./sandbox";
 
-export type QueryCtx = { db: Db; scope: RequestScope };
+export type QueryCtx = { db: Db; scope: RequestScope; reads?: ReadMemo };
 
 export type HouseholdTable = {
   name: string;
@@ -28,8 +29,8 @@ export type HouseholdTable = {
   note: string;
   /** The permission the page showing these rows asks for; absent: any signed-in person. */
   needs?: Permission;
-  /** `olderFromYear` is the first year of older transactions asked for. */
-  load: (ctx: QueryCtx, asked: { olderFromYear?: number }) => Promise<Cell[][]>;
+  /** `older` is the older transactions fetched for this query. */
+  load: (ctx: QueryCtx, older: OlderYears) => Promise<Cell[][]>;
 };
 
 /** Columns no question needs: free text notes, housekeeping stamps and other apps' ids. JSON

@@ -23,6 +23,7 @@ import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
 import { getActiveBudgetColumn } from "@/server/data/column-settings";
 import { syncedHistory } from "@/server/services/budget/synced-history";
 import { planRuns } from "@/server/services/readings/plan-run";
+import type { OlderYears } from "./older-years";
 import type { Cell } from "./sandbox";
 import { cellOf, type HouseholdTable, type QueryCtx } from "./stored-tables";
 
@@ -33,17 +34,14 @@ function shaped<K extends string>(spec: {
   /** The columns that can be missing (NULL). */
   missing?: readonly K[];
   note: string;
-  rows: (
-    ctx: QueryCtx,
-    asked: { olderFromYear?: number },
-  ) => Promise<Record<K, unknown>[]>;
+  rows: (ctx: QueryCtx, older: OlderYears) => Promise<Record<K, unknown>[]>;
 }): HouseholdTable {
   return {
     name: spec.name,
     columns: spec.columns.map((c) => (spec.missing?.includes(c) ? `${c}?` : c)),
     note: spec.note,
-    load: async (ctx, asked) =>
-      (await spec.rows(ctx, asked)).map((row): Cell[] =>
+    load: async (ctx, older) =>
+      (await spec.rows(ctx, older)).map((row): Cell[] =>
         spec.columns.map((c) => cellOf(row[c])),
       ),
   };
@@ -74,19 +72,20 @@ const activeProfiles = shaped({
     })),
 });
 
-/** What the budget app holds: the synced years, and older ones read for this question. */
-export async function appTransactions(ctx: QueryCtx, olderFromYear?: number) {
-  const history = await syncedHistory(ctx, olderFromYear);
+/** What the budget app holds: the synced years, and `older` ones fetched for this question. */
+export async function appTransactions(ctx: QueryCtx, older: OlderYears) {
+  const history = await syncedHistory(ctx);
   if (history.service === null) return { state: "notConnected" as const };
   if (history.cached === null) return { state: "notSynced" as const };
-  const { cached, older, groups, excludedNames } = history;
+  const { cached, groups, excludedNames } = history;
+  const fetched = older && "from" in older ? older : null;
   return {
     state: "read" as const,
-    entries: transactionsRead(cached, older),
+    entries: transactionsRead(cached, fetched),
     placeOf: spendingPlace(groups, excludedNames),
-    from: older && "from" in older ? older.from : cached.from,
+    from: fetched?.from ?? cached.from,
     through: cached.through,
-    olderFailed: Boolean(older && "failed" in older),
+    olderFailed: older && "failed" in older ? older.failed : null,
   };
 }
 
@@ -107,8 +106,8 @@ const transactions = shaped({
   ],
   missing: ["payee", "category", "category_group", "spent"],
   note: "The budget app's transactions, one row per line of a split. amount is signed (money out is negative). spent is money out as a plus, refunds as a minus, and NULL for transfers and income: sum(spent) is spending. Count purchases with count(distinct transaction_no). month is 'YYYY-MM'. A month in progress is partial.",
-  rows: async (ctx, { olderFromYear }) => {
-    const read = await appTransactions(ctx, olderFromYear);
+  rows: async (ctx, older) => {
+    const read = await appTransactions(ctx, older);
     if (read.state !== "read") return [];
     return read.entries.flatMap((t, i) =>
       transactionLines([t]).map((line) => {

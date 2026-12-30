@@ -51,19 +51,29 @@ export const monthBudgets = (
     months: await client.getMonthBudgets(months),
   }));
 
-/** Transactions from 1 January of `fromYear`, or why they couldn't be read. A request's calls
- *  on its own db share one fetch per app and year. */
+/** Transactions from 1 January of `fromYear`, or why they couldn't be read. Rejects if `signal`
+ *  stops it between requests. */
+export function readOlderTransactions(
+  db: Db,
+  service: BudgetApiService,
+  fromYear: number,
+  signal?: AbortSignal,
+) {
+  const from: CalendarDate = `${fromYear}-01-01`;
+  return fromApp(db, service, async (client) => ({
+    from,
+    transactions: await client.getTransactions(from, signal),
+  }));
+}
+
+/** `readOlderTransactions`, where a request's calls on its own db share one fetch per app and
+ *  year. */
 export function olderTransactions(
   ctx: AppHistoryCtx,
   service: BudgetApiService,
   fromYear: number,
 ) {
-  const from: CalendarDate = `${fromYear}-01-01`;
-  const run = () =>
-    fromApp(ctx.db, service, async (client) => ({
-      from,
-      transactions: await client.getTransactions(from),
-    }));
+  const run = () => readOlderTransactions(ctx.db, service, fromYear);
   return ctx.db === ctx.scope.db
     ? ctx.scope.share(`budgetApp.older:${service}:${fromYear}`, run)
     : run();

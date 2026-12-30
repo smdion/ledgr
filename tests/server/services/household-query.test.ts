@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { saveAnthropicConnection } from "@/lib/anthropic/connection";
 import type { BudgetApiService } from "@/lib/config/budget-apps";
 import * as schema from "@/lib/db/schema-sqlite";
+import { createReadMemo } from "@/server/data/request-scope";
 import { upsertSetting } from "@/server/data/settings";
 import { seedDevDatabase } from "@/server/services/demo/dev-seed";
 import {
@@ -23,6 +24,7 @@ import {
   entry,
   MEMO,
   seedBudgetApp,
+  slowBudgetApp,
   type Entry,
 } from "../../fixtures/budget-app";
 import {
@@ -525,6 +527,108 @@ describe.each(["ynab", "actual"] as const)("spending from %s", (service) => {
     },
     30_000,
   );
+
+  describe("when the app is slow", () => {
+    const SQL = "select sum(spent) from transactions where year = 2022";
+    /** A whole fetch at a second a call, and no more: the query's own 5-second limit runs on the
+     *  same clock. Actual sends its three lists at once, then one call for each of 5 accounts. */
+    const FETCH_MS = service === "actual" ? 6_000 : 1_000;
+    /** One person's question: every query in it shares the request's reads. */
+    const question = () =>
+      createCallerFactory(chatRouter)({
+        db: harness.rawDb,
+        session: viewerSession,
+        source: { kind: "household" },
+        reads: createReadMemo(),
+      });
+    const openSlow = async (delayMs: number) => {
+      await open(viewerSession, service, OLDER);
+      vi.useFakeTimers({
+        toFake: ["setTimeout", "clearTimeout", "performance"],
+      });
+      return slowBudgetApp(delayMs);
+    };
+    /** Lets everything but the timers run until the app has been asked. */
+    const asked = async (calls: string[]) => {
+      while (calls.length === 0)
+        await new Promise((resolve) => setImmediate(resolve));
+    };
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("a query that needs no older years doesn't wait, and two people share one fetch", async () => {
+      const calls = await openSlow(1_000);
+      const older = [question(), question()].map((q) =>
+        q.getDataRows({ sql: SQL, olderFromYear: 2022 }),
+      );
+      await asked(calls);
+      // No time passes here: this would never settle if it waited for the app.
+      expect(rowsOf(await question().getDataRows({ sql: SQL }))).toEqual([
+        [null],
+      ]);
+      await vi.advanceTimersByTimeAsync(FETCH_MS);
+      for (const result of await Promise.all(older))
+        expect(rowsOf(result)).toEqual([[75]]);
+      expect(new Set(calls).size).toBe(calls.length);
+    });
+
+    it("waits 60 seconds a question in all, then answers for the synced years", async () => {
+      // Actual answers each call within its 15 seconds, but needs one per account. YNAB sends
+      // one call, given up three times in 48 seconds, so its second year runs out of time.
+      const calls = await openSlow(service === "actual" ? 14_000 : 100_000);
+      const q = question();
+      if (service === "ynab") {
+        const first = q.getDataRows({ sql: SQL, olderFromYear: 2023 });
+        await asked(calls);
+        await vi.advanceTimersByTimeAsync(48_000);
+        expect((await first).coverage).toMatch(/couldn't be read/);
+      }
+      const before = calls.length;
+      const all = q.getDataRows({
+        sql: "select year, round(sum(spent), 2) from transactions where spent is not null group by year order by year",
+        olderFromYear: 2022,
+      });
+      while (calls.length === before)
+        await new Promise((resolve) => setImmediate(resolve));
+      await vi.advanceTimersByTimeAsync(service === "actual" ? 60_000 : 12_000);
+      const result = await all;
+      expect(rowsOf(result)).toEqual([
+        [2025, 635],
+        [2026, 197.25],
+      ]);
+      expect(result.coverage).toMatch(
+        /^Spending is known from 2025-03-04 .* didn't send earlier years in time/,
+      );
+      // Asked again, the question doesn't wait or ask the app.
+      const stopped = calls.length;
+      const again = await q.getDataRows({ sql: SQL, olderFromYear: 2021 });
+      expect(again.coverage).toBe(result.coverage);
+      expect(rowsOf(again)).toEqual([[null]]);
+      // The fetch ends too: Actual isn't asked for its last account.
+      await vi.advanceTimersByTimeAsync(120_000);
+      if (service === "actual") {
+        expect(calls).toHaveLength(stopped);
+        expect(calls.filter((c) => c.includes("/transactions"))).toHaveLength(
+          4,
+        );
+      }
+    });
+
+    it("turns away a query past ten that are reading older years", async () => {
+      const calls = await openSlow(1_000);
+      const ten = Array.from({ length: 10 }, () =>
+        question().getDataRows({ sql: SQL, olderFromYear: 2022 }),
+      );
+      await asked(calls);
+      expect(
+        await question().getDataRows({ sql: SQL, olderFromYear: 2022 }),
+      ).toEqual({ error: expect.stringMatching(/Too many/) });
+      await vi.advanceTimersByTimeAsync(FETCH_MS);
+      for (const result of await Promise.all(ten))
+        expect(rowsOf(result)).toEqual([[75]]);
+    });
+  });
 
   it("answers over five years and 12,000 more transactions", async () => {
     const many = Array.from({ length: 12_000 }, (_, i) =>

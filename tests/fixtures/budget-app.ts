@@ -35,6 +35,8 @@ const ACCOUNTS = [
   { id: "Checking", offbudget: false, closed: false },
   { id: "Old Bank", offbudget: false, closed: true },
   { id: "Old Car (tracking)", offbudget: true, closed: false },
+  // No entries: only one more list to ask Actual for.
+  { id: "Empty Savings", offbudget: false, closed: false },
 ];
 
 type Line = [category: string | null, amount: number];
@@ -301,6 +303,24 @@ export function breakBudgetApp(how: "refused" | "slow") {
     if (how === "refused") return new Response("{}", { status: 401 });
     throw new DOMException("This operation was aborted", "AbortError");
   });
+}
+
+/** From now on the app takes `delayMs` to answer each call, and a call given up fails as a real
+ *  one does. Returns the calls it gets, as they come. */
+export function slowBudgetApp(delayMs: number) {
+  const answer = globalThis.fetch;
+  const calls: string[] = [];
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    calls.push(url);
+    await new Promise<void>((resolve, reject) => {
+      setTimeout(resolve, delayMs);
+      init?.signal?.addEventListener("abort", () =>
+        reject(new DOMException("This operation was aborted", "AbortError")),
+      );
+    });
+    return answer(url, init);
+  });
+  return calls;
 }
 
 /** Connects `service`, synced now, holding the entries above and `more`. The app answers any

@@ -137,7 +137,7 @@ describe("projection.readings.getMerchantSpending", () => {
         .mockResolvedValue([tx("2019-05-05", -20), tx("2026-02-02", -9)]);
       mockClientFor.mockResolvedValue({ getTransactions });
       const reading = await search({ search: "corner", fromYear: 2000 });
-      expect(getTransactions).toHaveBeenCalledWith("2017-01-01");
+      expect(getTransactions).toHaveBeenCalledWith("2017-01-01", undefined);
       expect(reading).toMatchObject({ leads: "fetched", from: "2017-01-01" });
       expect(reading.years.find((y) => y.year === 2026)).toMatchObject({
         spent: 9,

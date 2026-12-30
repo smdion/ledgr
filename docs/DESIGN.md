@@ -379,6 +379,7 @@ There are four tools (`src/server/tools/`), and each runs as the signed-in perso
 - `stored-tables.ts` and `shaped-tables.ts` list what can be read. A new table, a key, a sign-in, a note or a memo is unseen until someone adds it. Holdings need the Portfolio permission.
 - Only the tables a query names are read, through the app's own database code, so SQLite and PostgreSQL installs answer alike.
 - The query runs over those copies in a separate Node process, started with `--permission` and no environment. It can't open a file, a program or a connection, and SQLite is told to allow only reads. It is stopped at 5 seconds or 256 MB, and one query runs at a time.
+- Older years are fetched from the budget app before the query takes its turn (`older-years.ts`), so a slow app holds up no other query. One question's queries wait at most 60 seconds for them in all, then get the synced years, and the model is told the rest didn't come in time. People asking for the same years at once share one fetch.
 - Account-number-like digits are masked before anything is sent.
 
 A year before the first spending in the budget app reads as not known, never $0, whatever else the app holds from it (`firstSpendingDay`).
