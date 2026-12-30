@@ -57,7 +57,7 @@ import { ficaCapContext } from "@/lib/pure/contributions/irs-limits";
 import { buildBracketInput } from "@/lib/pure/paycheck/withholding";
 import type { FilingStatusKey } from "@/lib/config/filing-status";
 import { rateTableFor } from "@/lib/pure/tax/rate-tables";
-import { incomeTaxRateTables } from "@/server/services/tax/figure-provenance";
+import { incomeTaxRateTables } from "@/server/services/tax/installed-tax-files";
 import {
   candidateYears,
   readWithholdingTables,

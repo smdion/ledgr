@@ -1,19 +1,12 @@
-import { eq, max } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
-import * as schema from "@/lib/db/schema";
-import type { RateTables } from "@/lib/pure/tax/rate-tables";
 import {
-  isCompleteTaxDataYear,
   sameReferenceValue,
   shippedReferenceRows,
 } from "@/lib/db/migrate/reference-reconcile-core";
-import {
-  approvedCommunityFile,
-  readTaxDataFile,
-} from "@/lib/db/migrate/reference-data";
 import { citationsOf } from "@/lib/tax-data/validate";
 import type { Db } from "@/lib/db";
 import { writeStamp } from "@/lib/utils/clock";
+import { installedTaxFiles } from "./installed-tax-files";
 
 // --- Where a figure came from (lib/db/migrate/reference-reconcile-core.ts) ---
 
@@ -59,8 +52,6 @@ type Shipped = {
   limitCitations: Map<string, Citation[]>;
   /** By year: each table section's citations (withholding, ltcg, …). */
   sectionCitations: Record<string, Partial<Record<TaxDataSection, Citation[]>>>;
-  /** Each complete year's income tax rate tables: the files hold them, no table stores them. */
-  rateTables: RateTables;
 };
 type TaxDataSection = "withholding" | "ltcg" | "irmaa";
 const linked = (
@@ -68,22 +59,18 @@ const linked = (
   links: Record<string, string> | undefined,
 ): Citation[] =>
   citationsOf(source).map((name) => ({ name, url: links?.[name] ?? null }));
-let shippedCache: { version: number; shipped: Shipped } | undefined;
+let shippedCache:
+  | {
+      files: Awaited<ReturnType<typeof installedTaxFiles>>["files"];
+      shipped: Shipped;
+    }
+  | undefined;
 export async function shippedData(db: Db): Promise<Shipped> {
-  const [row] = (await db
-    .select({ v: max(schema.taxDataUpdates.dataVersion) })
-    .from(schema.taxDataUpdates)
-    .where(eq(schema.taxDataUpdates.status, "applied"))) as {
-    v: number | null;
-  }[];
-  const version = row?.v ?? 0;
-  if (shippedCache?.version !== version) {
-    const shippedFile = readTaxDataFile();
-    const community = await approvedCommunityFile(db, shippedFile.dataVersion);
-    const files = [shippedFile, ...(community ? [community] : [])];
+  const { files } = await installedTaxFiles(db);
+  if (shippedCache?.files !== files) {
     const rows = files.flatMap(shippedReferenceRows);
     shippedCache = {
-      version,
+      files,
       shipped: {
         keys: new Set(rows.map((r) => `${r.table}|${keyText(r.keyVals)}`)),
         years: new Set(rows.map((r) => Number(r.keyVals[0]))),
@@ -122,25 +109,10 @@ export async function shippedData(db: Db): Promise<Shipped> {
             ),
           ),
         ),
-        rateTables: Object.fromEntries(
-          files.flatMap((f) =>
-            Object.entries(f.years).flatMap(([y, d]) =>
-              d.incomeTax && isCompleteTaxDataYear(d)
-                ? [[y, d.incomeTax.brackets]]
-                : [],
-            ),
-          ),
-        ),
       },
     };
   }
   return shippedCache.shipped;
-}
-
-/** The income tax rate tables this install has, by year. A withholding table edited in Settings
- *  doesn't change them. */
-export async function incomeTaxRateTables(db: Db): Promise<RateTables> {
-  return (await shippedData(db)).rateTables;
 }
 
 /** Does the tax data ship this row (same table and key)? */

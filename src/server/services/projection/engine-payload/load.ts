@@ -20,7 +20,7 @@ import {
 } from "@/server/data/contribution-accounts";
 import { applySalaryProfileRow } from "@/lib/pure/household/compensation";
 import { fetchEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
-import { incomeTaxRateTables } from "@/server/services/tax/figure-provenance";
+import { incomeTaxRateTables } from "@/server/services/tax/installed-tax-files";
 import {
   applyContribProfileRow,
   fetchContributionProfile,

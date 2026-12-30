@@ -4074,14 +4074,6 @@
       "count": 1
     }
   },
-  "src/server/services/tax/figure-provenance.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
-    }
-  },
   "src/server/services/tax/tax-bucket-breakdown.ts": {
     "ratchet/no-abbreviation": {
       "count": 1
