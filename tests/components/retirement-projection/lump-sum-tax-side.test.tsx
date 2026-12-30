@@ -68,7 +68,6 @@ function savedFromChangesByYear(picks: [string, string][]) {
     <LumpSumFields
       isPostRetirement={false}
       resetWizard={vi.fn()}
-      selectedYear="2040"
       state={
         {
           individualAccountNames: rows.map((r) => accountOption(r)),

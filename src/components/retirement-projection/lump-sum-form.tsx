@@ -26,8 +26,9 @@ type LumpSumFormProps = {
   onAdd: (ls: LumpSumEvent) => void;
   /** Allow negative amounts (withdrawals). Default false. */
   allowWithdrawals?: boolean;
-  /** Default year for the form. */
-  defaultYear?: string;
+  /** The year it lands in, where the page has already asked for it: the form
+   *  then has no Year box. */
+  year?: number;
   /** What the projection has invested at the start of a year — sizes Money
    *  Guy's Goldilocks tip for money coming in. Omitted = no tip. */
   investedAtStartOf?: (year: number) => number | undefined;
@@ -37,13 +38,13 @@ export function LumpSumForm({
   accounts,
   onAdd,
   allowWithdrawals = false,
-  defaultYear,
+  year: chosenYear,
   investedAtStartOf,
 }: LumpSumFormProps) {
   const choices = pickerChoices(accounts);
   const today = useToday();
   const [form, setForm] = useState({
-    year: defaultYear ?? String(today.getFullYear() + 1),
+    year: String(today.getFullYear() + 1),
     direction: "in" as "in" | "out",
     amount: "",
     targetAccountName: choices[0]?.picked.targetAccountName ?? "",
@@ -53,6 +54,8 @@ export function LumpSumForm({
     label: "",
   });
 
+  const year = chosenYear === undefined ? form.year : String(chosenYear);
+
   const handleSubmit = () => {
     const amount = parseFloat(form.amount);
     if (isNaN(amount) || amount <= 0) return;
@@ -61,7 +64,7 @@ export function LumpSumForm({
 
     onAdd({
       id: crypto.randomUUID(),
-      year: form.year,
+      year,
       amount: finalAmount,
       targetAccount: form.targetAccount,
       ...pickedTarget(accounts, form),
@@ -75,28 +78,32 @@ export function LumpSumForm({
     form.direction === "in" && investedAtStartOf
       ? goldilocksPlan(
           parseFloat(form.amount),
-          investedAtStartOf(Number(form.year)) ?? 0,
+          investedAtStartOf(Number(year)) ?? 0,
         )
       : null;
+
+  const columns = allowWithdrawals
+    ? "grid-cols-[80px_80px_1fr_1fr_1fr_auto]"
+    : "grid-cols-[80px_1fr_1fr_1fr_auto]";
 
   return (
     <div className="space-y-1">
       <div
         className={`grid items-end gap-2 text-sm ${
-          allowWithdrawals
-            ? "grid-cols-[80px_80px_1fr_1fr_1fr_auto]"
-            : "grid-cols-[80px_1fr_1fr_1fr_auto]"
+          chosenYear === undefined ? columns : "grid-cols-[1fr_1fr_1fr_auto]"
         }`}
       >
-        <label className="block">
-          <span className="text-caption text-muted">Year</span>
-          <input
-            type="number"
-            value={form.year}
-            onChange={(e) => setForm((f) => ({ ...f, year: e.target.value }))}
-            className="border-strong mt-0.5 block w-full rounded border px-2 py-1 text-sm"
-          />
-        </label>
+        {chosenYear === undefined && (
+          <label className="block">
+            <span className="text-caption text-muted">Year</span>
+            <input
+              type="number"
+              value={form.year}
+              onChange={(e) => setForm((f) => ({ ...f, year: e.target.value }))}
+              className="border-strong mt-0.5 block w-full rounded border px-2 py-1 text-sm"
+            />
+          </label>
+        )}
         {allowWithdrawals && (
           <label className="block">
             <span className="text-caption text-muted">Type</span>

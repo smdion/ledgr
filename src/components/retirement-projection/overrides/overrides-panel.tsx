@@ -181,7 +181,6 @@ export function OverridesPanel({
             <LumpSumFields
               isPostRetirement={isPostRetirement}
               resetWizard={resetWizard}
-              selectedYear={selectedYear}
               state={state}
               year={year}
             />
