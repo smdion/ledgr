@@ -4,7 +4,6 @@
  */
 
 import { HydrationBoundary } from "@tanstack/react-query";
-import { demoOpensHere } from "@/server/data-source";
 import { prefetchForPage } from "@/server/trpc-server";
 import { DashboardContent } from "./dashboard-content";
 
@@ -17,7 +16,7 @@ export default async function DashboardPage() {
 
   return (
     <HydrationBoundary state={dehydratedState}>
-      <DashboardContent demoAvailable={demoOpensHere()} />
+      <DashboardContent />
     </HydrationBoundary>
   );
 }

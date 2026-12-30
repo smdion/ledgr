@@ -397,13 +397,12 @@ The bundled docs are `src/server/tools/generated/chat-docs.json`. `scripts/gen-c
 
 **How it works.** `src/server/trpc.ts` defines the kinds of procedure: `publicProcedure`, `protectedProcedure` (any signed-in person), `adminProcedure`, and one procedure per permission built by `withPermission`. The permissions are listed in `src/lib/config/permissions.ts`. They come from the provider's groups. An admin holds all of them.
 
-The first admin is made by `settings.createLocalAdmin`, a public procedure. It runs only while `firstRunState` (`src/server/data/first-run.ts`) says no admin exists and setup is not complete. Finishing setup or adding a person closes that gate. A reset, restore or import settles it again (`settleFirstRunGate`): it stays closed while someone can sign in, and reopens when nobody can.
+The first admin is made by `settings.createLocalAdmin`, a public procedure. It runs only while `firstRunState` (`src/server/data/first-run.ts`) says no admin exists and setup is not complete, and only with the setup code. That code (`src/server/data/setup-code.ts`) is made and logged whenever `firstRunState` finds an admin is needed, from the server's start on. It lives in memory: a restart makes a new one, and it works once. Nothing but the log shows it. Finishing setup or adding a person closes that gate. A reset, restore or import settles it again (`settleFirstRunGate`): it stays closed while someone can sign in, and reopens when nobody can.
 
 A backup export, import or restore needs the `version` permission or admin. A non-admin's export leaves out logins, access settings and credentials, and their restore keeps today's (`src/lib/db/backup/installation-rows.ts`).
 
 **Odd today.**
 
-- Whoever reaches a fresh install first can create the admin. Nothing proves they own the server.
 - A viewer does not read everything: some investment queries need a permission.
 - The first-admin step is the only code that creates a local login.
 
@@ -465,17 +464,13 @@ An install can also fetch a signed tax-data file between releases (`src/server/s
 
 **Data.** Five made-up households in `src/lib/demo/profiles/`.
 
-**How it works.** `requestDataSource` (`src/server/data-source.ts`) decides, per request, whose data is read: the household's, a demo profile's or none. There are two ways in:
+**How it works.** `requestDataSource` (`src/server/data-source.ts`) decides, per request, whose data is read: the household's, a demo profile's or none. The demo runs only as its own server: `DEMO_ONLY=true` makes the whole server a demo, with no sign-in. A household install never opens one: `/demo` answers 404, the demo's procedures refuse, and a leftover demo cookie is ignored.
 
-- `DEMO_ONLY=true` makes the whole server a demo, with no sign-in. `demoOnlyGuard` in `src/server/trpc.ts` refuses every mutation except the demo's own. API routes outside tRPC check the variable themselves.
-- Inside a household install, choosing a demo profile sets a cookie for a day.
+On the demo server, choosing a profile sets a cookie for a day. `demoOnlyGuard` in `src/server/trpc.ts` refuses every mutation except the demo's own. API routes outside tRPC check the variable themselves.
 
 On PostgreSQL each demo profile gets its own schema, built from the seed (`src/server/services/demo/demo-schema.ts`). A middleware points the request at it. Everyone viewing a profile shares that schema.
 
-**Odd today.**
-
-- Inside a household install, a demo is not read-only. Edits go to the demo schema.
-- Choosing a profile needs PostgreSQL.
+**Odd today.** Choosing a profile needs PostgreSQL.
 
 ## Ledgr's own rules, by area
 
@@ -715,14 +710,13 @@ These changes are decided and not built. Until each lands, the sections above ar
 **Outside the calculations**
 
 - Two roles, admin and viewer, replace the permissions. Only an admin exports or restores, and a restore never changes who can sign in. A viewer's visit still records a milestone reached. Only an admin applies a Plan.
-- A one-time setup code replaces the first-admin gate.
+- The first-admin gate's latches go: the one-time setup code replaces them.
 - One household write lock replaces the named locks.
 - Budget columns and the active profile get real ids. Budget-app links that never sent anything are removed. The bridge asks once about investment links that pull.
 - A pull gives each owner's part of an account its own linked balance.
 - Turning a budget item into a savings goal keeps its amount: each Budget profile's goal gets that profile's own amount.
 - A bank account that returns to the feed is never paired without asking.
 - Extra-paycheck take-home is worked out when read.
-- Demo runs only as its own server.
 
 **Old data: one bridge, one stop**
 

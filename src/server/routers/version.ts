@@ -27,7 +27,6 @@ import { getValidCronSecret } from "@/lib/auth/cron";
 import { tablesLostOnRestore } from "@/lib/db/backup/restore-data-loss";
 import { previewedRows } from "@/lib/db/backup/installation-rows";
 import { BackupRefusal } from "@/lib/db/backup/backup-refusal";
-import { DEMO_SHARED_TABLES } from "@/lib/db/migrate/demo-schema-marker";
 import {
   VERSION_PREVIEW_WITHHELD_TABLES,
   VERSION_TABLE_NAMES,
@@ -168,11 +167,8 @@ export const versionRouter = createTRPCRouter({
           if (!(err instanceof BackupRefusal)) throw err;
           throw new TRPCError({ code: "BAD_REQUEST", message: err.message });
         })
-        // Failed too: the error can come after the settings are stored. A demo's zone is never the server's.
-        .finally(async () => {
-          if (ctx.source.kind === "household")
-            await loadHouseholdTimeZone(ctx.db);
-        });
+        // Failed too: the error can come after the settings are stored.
+        .finally(() => loadHouseholdTimeZone(ctx.db));
       await settleFirstRunGate(ctx.db, "restore");
       await renewAfterRestore(ctx);
       return restored;
@@ -274,8 +270,6 @@ export const versionRouter = createTRPCRouter({
         "state_version_tables",
         "app_settings",
         "local_admins",
-        // A demo's reset would empty the household's own copy of these.
-        ...(ctx.source.kind === "household" ? [] : DEMO_SHARED_TABLES),
       ]);
 
       // Truncate all user data tables

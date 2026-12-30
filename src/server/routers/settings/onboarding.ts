@@ -8,6 +8,7 @@ import {
 import * as schema from "@/lib/db/schema";
 import { hashPassword } from "@/lib/auth/password";
 import { onboardingWizardDone, firstRunState } from "@/server/data/first-run";
+import { forgetSetupCode, isSetupCode } from "@/server/data/setup-code";
 import { lockForTransaction } from "@/server/data/lock-row";
 import {
   firstHouseholdInput,
@@ -47,12 +48,14 @@ export const onboardingProcedures = {
   getFirstRunState: publicProcedure.query(({ ctx }) => firstRunState(ctx.db)),
 
   /**
-   * Create the first local admin. Public (no session yet); allowed only while
-   * `firstRunState` says one is needed, rechecked under a transaction lock.
+   * Create the first local admin. Public (no session yet); allowed only with the setup code from
+   * the server's log, while `firstRunState` says an admin is needed, rechecked under a
+   * transaction lock.
    */
   createLocalAdmin: publicProcedure
     .input(
       z.object({
+        setupCode: z.string().min(1, "Setup code is required").max(100),
         name: z.string().min(1, "Name is required").max(100),
         email: z.string().email("Invalid email address").max(200),
         password: z
@@ -67,6 +70,12 @@ export const onboardingProcedures = {
     .mutation(async ({ ctx, input }) => {
       // Refused cheaply, before the write transaction and the password hash.
       await requireAdminNeeded(ctx.db);
+      if (!isSetupCode(input.setupCode))
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message:
+            "That isn't the setup code. Use the newest setup_code line in the server's log: each restart makes a new code.",
+        });
       const passwordHash = await hashPassword(input.password);
       const admin = await ctx.db.transaction(async (tx) => {
         await lockForTransaction(tx, "first-local-admin");
@@ -81,6 +90,7 @@ export const onboardingProcedures = {
           .returning({ id: schema.localAdmins.id });
         return created!;
       });
+      forgetSetupCode();
 
       return { id: admin.id };
     }),

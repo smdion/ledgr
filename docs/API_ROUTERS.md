@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**438 procedures across 33 routers.**
+**437 procedures across 33 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -139,11 +139,10 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 
 ## `demo`
 
-| Procedure              | Kind     | Auth                 | Source    | Description                                                                                                                                                                                    |
-| ---------------------- | -------- | -------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `demo.activateProfile` | mutation | `protectedProcedure` | `demo.ts` | Activate a demo profile: rebuild its shared schema and seed it, at most 5 a minute per visitor. protectedProcedure on purpose: must work in DEMO_ONLY mode (RULES.md § Security 1 exception).  |
-| `demo.deactivateDemo`  | mutation | `protectedProcedure` | `demo.ts` | Deactivate demo mode by clearing the HttpOnly cookie. protectedProcedure on purpose: it changes cookie state, not app data, and must work in DEMO_ONLY mode (RULES.md § Security 1 exception). |
-| `demo.listProfiles`    | query    | `protectedProcedure` | `demo.ts` | List available demo profiles.                                                                                                                                                                  |
+| Procedure              | Kind     | Auth                 | Source    | Description                                                                                                                  |
+| ---------------------- | -------- | -------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `demo.activateProfile` | mutation | `protectedProcedure` | `demo.ts` | Activate a demo profile: build its shared schema unless today's is there, at most 5 a minute per visitor. Demo-only servers. |
+| `demo.listProfiles`    | query    | `protectedProcedure` | `demo.ts` | List available demo profiles. Demo-only servers.                                                                             |
 
 ## `growthModel`
 
@@ -216,11 +215,11 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 
 ## `milestones`
 
-| Procedure                    | Kind     | Auth                 | Source          | Description                                                                                                                                                                      |
-| ---------------------------- | -------- | -------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `milestones.computeInputs`   | query    | `protectedProcedure` | `milestones.ts` | Year-end history mapped for the Milestones engine, plus the household's own goals and checklist.                                                                                 |
-| `milestones.getFirstReached` | query    | `protectedProcedure` | `milestones.ts` | When each milestone was first reached (null before any recording).                                                                                                               |
-| `milestones.recordReached`   | mutation | `protectedProcedure` | `milestones.ts` | Record newly reached milestones, judged on the active profiles (never a page's What-If or browser-sent ids). Any signed-in visit can record; not change-logged; never in a demo. |
+| Procedure                    | Kind     | Auth                 | Source          | Description                                                                                                                                                     |
+| ---------------------------- | -------- | -------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `milestones.computeInputs`   | query    | `protectedProcedure` | `milestones.ts` | Year-end history mapped for the Milestones engine, plus the household's own goals and checklist.                                                                |
+| `milestones.getFirstReached` | query    | `protectedProcedure` | `milestones.ts` | When each milestone was first reached (null before any recording).                                                                                              |
+| `milestones.recordReached`   | mutation | `protectedProcedure` | `milestones.ts` | Record newly reached milestones, judged on the active profiles (never a page's What-If or browser-sent ids). Any signed-in visit can record; not change-logged. |
 
 ## `mortgage`
 
@@ -465,7 +464,7 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `settings.contributionLimits.list`           | query    | `protectedProcedure`     | `settings/tax-limits.ts`    | Each row says whether Ledgr ships it (Reset to default vs delete).                                                                                                                                                                    |
 | `settings.contributionLimits.resetToShipped` | mutation | `adminTaxTableProcedure` | `settings/tax-limits.ts`    | Hand a shipped figure back: the reconcile restores the shipped value now and keeps it current.                                                                                                                                        |
 | `settings.contributionLimits.update`         | mutation | `adminTaxTableProcedure` | `settings/tax-limits.ts`    | Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone.                                                                                                                               |
-| `settings.createLocalAdmin`                  | mutation | `publicProcedure`        | `settings/onboarding.ts`    | Create the first local admin. Public (no session yet); allowed only while `firstRunState` says one is needed, rechecked under a transaction lock.                                                                                     |
+| `settings.createLocalAdmin`                  | mutation | `publicProcedure`        | `settings/onboarding.ts`    | Create the first local admin. Public (no session yet); allowed only with the setup code from the server's log, while `firstRunState` says an admin is needed, rechecked under a transaction lock.                                     |
 | `settings.getDataFreshness`                  | query    | `protectedProcedure`     | `settings/admin.ts`         | The latest snapshot's date and the performance and basis last-updated stamps.                                                                                                                                                         |
 | `settings.getFirstRunState`                  | query    | `publicProcedure`        | `settings/onboarding.ts`    | Signed-out callers read this too: /login and the wizard offer "Create the first admin" only while it says so.                                                                                                                         |
 | `settings.getOidcStatus`                     | query    | `publicProcedure`        | `settings/onboarding.ts`    | Test whether OIDC (Authentik) is configured and reachable. Checks env vars and fetches the issuer's well-known endpoint.                                                                                                              |

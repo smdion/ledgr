@@ -3315,7 +3315,7 @@
         "- Ledgr asks Anthropic to cache each request, so the next step can reuse it.",
         "- When an admin opens or changes the chat’s model settings, Ledgr asks Anthropic for its model list. That call carries none of your household’s data.",
         "- Every call carries the saved key and your server’s system type and software versions.",
-        "- On a demo server, or with a demo profile open, the chat is off."
+        "- On a demo server, the chat is off."
       ]
     },
     {

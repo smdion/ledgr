@@ -13,6 +13,7 @@ import {
 } from "./setup";
 import { PERMISSIONS } from "@/lib/config/permissions";
 import { settingsRouter } from "@/server/routers/settings";
+import { setupCodeFromLog } from "../helpers/setup-code";
 import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
@@ -168,6 +169,9 @@ describe("settings.getOidcStatus", () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 const firstAdmin = {
+  get setupCode() {
+    return setupCodeFromLog();
+  },
   name: "First Admin",
   email: "first@example.com",
   password: "SecurePass123!",
@@ -243,6 +247,7 @@ describe("settings.createLocalAdmin", () => {
   it("creates a local admin on a fresh database", async () => {
     await withCaller(createTestCaller, async ({ caller }) => {
       const result = await caller.settings.createLocalAdmin({
+        setupCode: setupCodeFromLog(),
         name: "Admin User",
         email: "admin@example.com",
         password: "SecurePass123!",
@@ -257,6 +262,7 @@ describe("settings.createLocalAdmin", () => {
     await withCaller(createTestCaller, async ({ caller }) => {
       // Create the first admin
       await caller.settings.createLocalAdmin({
+        setupCode: setupCodeFromLog(),
         name: "First Admin",
         email: "first@example.com",
         password: "SecurePass123!",
@@ -265,6 +271,7 @@ describe("settings.createLocalAdmin", () => {
       // Attempting to create a second should throw
       await expect(
         caller.settings.createLocalAdmin({
+          setupCode: setupCodeFromLog(),
           name: "Second Admin",
           email: "second@example.com",
           password: "AnotherPass456!",
@@ -306,6 +313,7 @@ describe("settings.createLocalAdmin", () => {
   it("normalizes email to lowercase and trims name", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       const result = await caller.settings.createLocalAdmin({
+        setupCode: setupCodeFromLog(),
         name: "  Padded Name  ",
         email: "UPPER@Example.COM",
         password: "SecurePass123!",
@@ -325,6 +333,7 @@ describe("settings.createLocalAdmin", () => {
   it("stores the hashed password (not the plaintext)", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       const result = await caller.settings.createLocalAdmin({
+        setupCode: setupCodeFromLog(),
         name: "Hash Test",
         email: "hash@example.com",
         password: "SecurePass123!",
@@ -343,6 +352,7 @@ describe("settings.createLocalAdmin", () => {
     await withCaller(createTestCaller, async ({ caller }) => {
       await expect(
         caller.settings.createLocalAdmin({
+          setupCode: setupCodeFromLog(),
           name: "Short Pass",
           email: "short@example.com",
           password: "Short1A",
@@ -355,6 +365,7 @@ describe("settings.createLocalAdmin", () => {
     await withCaller(createTestCaller, async ({ caller }) => {
       await expect(
         caller.settings.createLocalAdmin({
+          setupCode: setupCodeFromLog(),
           name: "No Upper",
           email: "noupper@example.com",
           password: "alllowercase!",
@@ -367,6 +378,7 @@ describe("settings.createLocalAdmin", () => {
     await withCaller(createTestCaller, async ({ caller }) => {
       await expect(
         caller.settings.createLocalAdmin({
+          setupCode: setupCodeFromLog(),
           name: "",
           email: "valid@example.com",
           password: "SecurePass123!",
@@ -379,6 +391,7 @@ describe("settings.createLocalAdmin", () => {
     await withCaller(createTestCaller, async ({ caller }) => {
       await expect(
         caller.settings.createLocalAdmin({
+          setupCode: setupCodeFromLog(),
           name: "Valid Name",
           email: "not-an-email",
           password: "SecurePass123!",

@@ -10,6 +10,7 @@ import { createTestCallerFor, adminSession, seedAppSetting } from "./setup";
 import { peopleProcedures } from "@/server/routers/people";
 import { settingsRouter } from "@/server/routers/settings";
 import { SK_ONBOARDING_COMPLETED } from "@/lib/constants/settings-keys";
+import { setupCodeFromLog } from "../helpers/setup-code";
 
 vi.mock("@/lib/auth/password", () => ({
   hashPassword: vi.fn().mockResolvedValue("hashed"),
@@ -23,6 +24,7 @@ const createTestCaller = createTestCallerFor({
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 
 const firstAdmin = {
+  setupCode: setupCodeFromLog(),
   name: "First Admin",
   email: "admin@example.test",
   password: "Latch-test-pass-1",

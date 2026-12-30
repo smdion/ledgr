@@ -103,9 +103,7 @@ export default async function DashboardLayout({
       >
         Skip to content
       </a>
-      {demoProfile && (
-        <DemoBanner profileName={demoProfile.name} isDemoOnly={isDemoOnly} />
-      )}
+      {demoProfile && <DemoBanner profileName={demoProfile.name} />}
       <PrivacyProvider initialPrivacy={privacy}>
         {/* Wraps the sidebar too, so its Data indicator can check permissions. */}
         <UserProvider

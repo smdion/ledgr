@@ -11,9 +11,11 @@ import { it, expect } from "vitest";
 import { spawnSync } from "node:child_process";
 import * as path from "node:path";
 import { childFailure } from "../helpers/child-failure";
+import { setupCodeFromLog } from "../helpers/setup-code";
 import type { Session } from "next-auth";
 import type { AppRouter } from "@/server/routers";
 import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
+import { PERMISSIONS } from "@/lib/config/permissions";
 import {
   SK_ACTIVE_CONTRIB_PROFILE_ID,
   SK_ACTIVE_RETIREMENT_PROFILE_ID,
@@ -125,8 +127,12 @@ async function firstRun(
   await install.caller(firstAdminSession).settings.saveSetup(sent);
 }
 
-const createFirstAdmin = (install: FreshInstall) =>
+const createFirstAdmin = (
+  install: FreshInstall,
+  setupCode = setupCodeFromLog(),
+) =>
   install.caller(null).settings.createLocalAdmin({
+    setupCode,
     name: "First Admin",
     email: "admin@fresh.local",
     password: "Fresh-install-pass-1",
@@ -135,6 +141,98 @@ const createFirstAdmin = (install: FreshInstall) =>
 /** Register every case. `fresh` returns a newly migrated empty database. */
 export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
   const timeout = 180_000;
+
+  it(
+    "once an admin exists, only an admin saves the household, and nobody overwrites it",
+    async () => {
+      const install = await fresh();
+      await createFirstAdmin(install);
+      const admin = install.caller(firstAdminSession);
+      const visitors = [
+        install.caller(null),
+        install.caller({
+          ...firstAdminSession,
+          user: {
+            ...firstAdminSession.user,
+            role: "viewer",
+            permissions: [...PERMISSIONS],
+          },
+        }),
+      ];
+      const refuseVisitors = async () => {
+        const [signedOut, viewer] = visitors;
+        await expect(
+          signedOut!.settings.saveSetup(answers),
+        ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+        await expect(viewer!.settings.saveSetup(answers)).rejects.toMatchObject(
+          { code: "FORBIDDEN" },
+        );
+      };
+
+      await refuseVisitors();
+      expect(await install.count("people")).toBe(0);
+
+      await admin.settings.saveSetup(answers);
+      const saved = await admin.people.list();
+      const jobsSaved = await install.count("jobs");
+      await refuseVisitors();
+      await expect(
+        admin.settings.saveSetup({
+          ...answers,
+          people: [{ ...answers.people[0]!, name: "Someone Else" }],
+        }),
+      ).rejects.toMatchObject({ code: "CONFLICT" });
+      expect(await admin.people.list()).toEqual(saved);
+      expect(await install.count("jobs")).toBe(jobsSaved);
+    },
+    timeout,
+  );
+
+  it(
+    "setup's last two calls: a wrong code stores nothing, and a save that fails after the admin exists needs only the save again",
+    async () => {
+      const install = await fresh();
+      const signedIn = install.caller(firstAdminSession).settings;
+      const stored = async () => ({
+        admins: await install.count("local_admins"),
+        people: await install.count("people"),
+        ...(await signedIn.getFirstRunState()),
+        ...(await signedIn.getOnboardingStatus()),
+      });
+      const untouched = {
+        admins: 0,
+        people: 0,
+        adminNeeded: true,
+        complete: false,
+      };
+      await expect(
+        createFirstAdmin(install, "0000-0000-0000-0000"),
+      ).rejects.toThrow(/isn't the setup code/);
+      expect(await stored()).toEqual(untouched);
+
+      await createFirstAdmin(install);
+      const { annualInflation: _left, ...noInflation } =
+        answers.retirement.settings;
+      await expect(
+        signedIn.saveSetup({
+          ...answers,
+          retirement: { settings: noInflation },
+        }),
+      ).rejects.toThrow(/needs its inflation rate/);
+      const adminOnly = { ...untouched, admins: 1, adminNeeded: false };
+      expect(await stored()).toEqual(adminOnly);
+      // Sent again by mistake, the admin is refused and stays one.
+      await expect(createFirstAdmin(install)).rejects.toThrow(/already exists/);
+
+      await signedIn.saveSetup(answers);
+      expect(await stored()).toEqual({
+        ...adminOnly,
+        people: 1,
+        complete: true,
+      });
+    },
+    timeout,
+  );
 
   it(
     "migrates an empty database and fills the tax tables",

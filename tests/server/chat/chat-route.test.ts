@@ -148,7 +148,6 @@ async function route(
   model: ChatModel,
   options: {
     session?: Context["session"];
-    source?: Context["source"];
     setUp?: boolean;
     allowed?: boolean;
     toolCallCap?: number;
@@ -177,7 +176,7 @@ async function route(
     context: async () => ({
       db: rawDb,
       session: options.session === undefined ? viewerSession : options.session,
-      source: options.source ?? { kind: "household" },
+      source: { kind: "household" },
     }),
     loadSetup: async () => (options.setUp === false ? null : setup),
   });
@@ -226,16 +225,11 @@ describe("POST /api/chat refuses, before counting a question", () => {
     expect(response.status).toBe(404);
   });
 
-  it("a signed-out request, and one under a demo profile", async () => {
+  it("a signed-out request", async () => {
     const { model } = scriptedModel();
     const signedOut = await route(model, { session: null });
     expect((await signedOut.ask(question)).status).toBe(401);
-    const demo = await route(model, {
-      source: { kind: "demo", profile: "single-income" },
-    });
-    expect((await demo.ask(question)).status).toBe(409);
     expect(signedOut.takeQuestion).not.toHaveBeenCalled();
-    expect(demo.takeQuestion).not.toHaveBeenCalled();
     expect(model.create).not.toHaveBeenCalled();
   });
 

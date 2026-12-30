@@ -5,18 +5,15 @@
  */
 import "./setup-mocks";
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { eq, and } from "drizzle-orm";
-import { adminSession, createTestCallerFor, seedPerson } from "./setup";
-import { createCallerFactory, createTRPCRouter } from "@/server/trpc";
+import { createTestCallerFor, seedPerson } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import { versionRouter } from "@/server/routers/version";
 import { applyHouseholdTimeZone } from "@/server/data/household-timezone";
 import { exportBackup } from "@/lib/db/backup/version-logic";
 import { reconcileReferenceData } from "@/lib/db/migrate/reference-data";
 import { POST } from "@/app/api/versions/import/route";
-import { ROUTERS_ON_POSTGRES } from "./postgres-router-db";
 
 vi.mock("@/lib/db/migrate/reference-data", async (original) => {
   const actual =
@@ -53,12 +50,11 @@ const savedZone = (ctx: Ctx) =>
     .all()
     .find((s) => s.key === KEY)?.value;
 
-/** Imports `backup` through the route, as `next dev`'s admin with no demo open.
+/** Imports `backup` through the route, as `next dev`'s admin.
  *  Gives back what the route answered. */
 async function importFile(backup: unknown): Promise<unknown> {
   vi.stubEnv("NODE_ENV", "development");
   vi.stubEnv("ALLOW_DEV_MODE", "true");
-  vi.mocked(cookies).mockResolvedValueOnce({ get: () => undefined } as never);
   const body = new FormData();
   body.append("file", new File([JSON.stringify(backup)], "backup.json"));
   await POST(
@@ -169,22 +165,4 @@ describe("the household's time zone after its setting is replaced", () => {
     expect(savedZone(ctx)).toBe(NOW);
     expect(process.env.TZ).toBe(NOW);
   });
-
-  // On PostgreSQL a demo session needs its demo schema.
-  it.skipIf(ROUTERS_ON_POSTGRES)(
-    "a restore in a demo leaves the server in the household's zone",
-    async () => {
-      const id = await versionIn(THEN);
-      const demo = createCallerFactory(
-        createTRPCRouter({ version: versionRouter }),
-      )({
-        db: ctx.rawDb,
-        session: adminSession,
-        source: { kind: "demo", profile: "single-income" },
-      });
-      await demo.version.restore({ id });
-      expect(savedZone(ctx)).toBe(THEN);
-      expect(process.env.TZ).toBe(NOW);
-    },
-  );
 });

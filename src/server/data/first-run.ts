@@ -8,6 +8,7 @@ import { log } from "@/lib/logger";
 import { oidcConfigured } from "@/server/auth-mode";
 import type { Db, DbOrTx } from "@/lib/db";
 import { mergeSettingAtomically, upsertSetting } from "@/server/data/settings";
+import { ensureSetupCode } from "@/server/data/setup-code";
 import { SK_ONBOARDING_COMPLETED } from "@/lib/constants/settings-keys";
 import { onboardingClosesGate } from "@/lib/db/onboarding-gate";
 
@@ -52,6 +53,9 @@ async function signInRemains(db: DbOrTx): Promise<boolean> {
  * Needed while no local admin exists and onboarding isn't complete (OIDC-only installs
  * close it by onboarding). `onboarding_completed = false` keeps it open only until
  * Authentik is configured. Never in DEMO_ONLY.
+ *
+ * A yes also makes sure the server's log holds the setup code that admin needs. Doing it here
+ * covers every way the gate can open.
  */
 export async function firstRunState(
   db: DbOrTx,
@@ -62,7 +66,9 @@ export async function firstRunState(
   const flag = await onboardingFlag(db);
   if (flag === false && oidcConfigured()) return { adminNeeded: false };
   const people = flag === null && (await peopleExist(db));
-  return { adminNeeded: !onboardingClosesGate(flag, people) };
+  const adminNeeded = !onboardingClosesGate(flag, people);
+  if (adminNeeded) ensureSetupCode();
+  return { adminNeeded };
 }
 
 /** Adding a person completes onboarding: sets `onboarding_completed` true, so deleting every
@@ -88,10 +94,11 @@ export async function settleFirstRunGate(
 ): Promise<void> {
   const canSignIn = await signInRemains(db);
   await upsertSetting(db, SK_ONBOARDING_COMPLETED, canSignIn);
-  if (!canSignIn)
-    log("warn", "first_admin_gate_open", {
-      after,
-      message:
-        "No local admin and no Authentik configured: /login offers creating the first admin.",
-    });
+  if (canSignIn) return;
+  ensureSetupCode();
+  log("warn", "first_admin_gate_open", {
+    after,
+    message:
+      "No local admin and no Authentik configured: /login offers creating the first admin, with the setup code in this log.",
+  });
 }

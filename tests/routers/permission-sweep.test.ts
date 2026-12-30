@@ -16,11 +16,9 @@ import { createTestCaller } from "./setup-app";
  *  new entry needs the same review as a change to a procedure's gate. */
 const UNGATED_MUTATIONS: Record<string, string> = {
   "settings.createLocalAdmin":
-    "the first admin on a fresh install (no session yet); refused once firstRunState says an admin exists",
+    "the first admin on a fresh install (no session yet), with the setup code from the server's log; refused once firstRunState says an admin exists",
   "demo.activateProfile":
-    "sets the demo cookie (session state, not household data); callable in DEMO_ONLY",
-  "demo.deactivateDemo":
-    "clears the demo cookie (session state, not household data); callable in DEMO_ONLY",
+    "sets the demo cookie (session state, not household data); refused unless DEMO_ONLY",
   "milestones.recordReached":
     "records a milestone first reached, a fact derived from the household's own data, on any viewer's page load",
 };

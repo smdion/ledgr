@@ -23,7 +23,8 @@ type HouseholdDraft = {
 };
 
 /** Saves the household the wizard collected in one call, which also completes first run. `save`
- *  calls `onSaved`, or gives `setError` the reason it failed; then nothing was stored. */
+ *  calls `onSaved` and answers true, or gives `setError` the reason it failed and answers false;
+ *  then nothing was stored. */
 export function useHouseholdSave(
   setError: Dispatch<SetStateAction<string | null>>,
 ) {
@@ -34,9 +35,10 @@ export function useHouseholdSave(
   const save = async (
     { jobs, savings, retirement, ...draft }: HouseholdDraft,
     onSaved: () => void | Promise<void>,
-  ) => {
+  ): Promise<boolean> => {
     setIsSaving(true);
     setError(null);
+    let saved = false;
     try {
       try {
         await saveSetup.mutateAsync({
@@ -57,6 +59,7 @@ export function useHouseholdSave(
         );
         if (!complete) throw e;
       }
+      saved = true;
       // The Dashboard under the wizard loaded an empty household. Not awaited: the answer
       // step runs its own query.
       void utils.invalidate();
@@ -70,6 +73,7 @@ export function useHouseholdSave(
       );
     }
     setIsSaving(false);
+    return saved;
   };
 
   return { save, isSaving };

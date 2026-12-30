@@ -82,11 +82,7 @@ describe("picking the same backup file again", () => {
     const { OnboardingWizard } =
       await import("@/components/onboarding/onboarding-wizard");
     const { container } = renderWithApp(
-      <OnboardingWizard
-        onSaveStart={() => {}}
-        onComplete={() => {}}
-        demoAvailable={false}
-      />,
+      <OnboardingWizard onSaveStart={() => {}} onComplete={() => {}} />,
       { role: "admin" },
     );
     const input =
