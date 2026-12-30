@@ -26,7 +26,8 @@ import { IrsLimitGrowthSetting } from "./irs-limit-growth";
 import { GrowthSettings } from "@/components/growth/growth-settings";
 import { FixedByLaw } from "./fixed-by-law";
 import { Tabs } from "@/components/ui/tabs";
-import { NewYearForm } from "./tax-year-actions";
+import { DeleteYear, NewYearForm, useAddTaxYear } from "./tax-year-actions";
+import { FormError } from "@/components/ui/form-error";
 import { useDeepLinkParam } from "@/components/settings/use-deep-link-param";
 import {
   SETTINGS_SECTION_PARAM,
@@ -86,15 +87,8 @@ export function TaxDataSettings() {
   );
   // The growth section and Fixed by Law have no year axis.
   const isYearSection = TAX_YEAR_SECTIONS.some((s) => s.key === section);
-  // Years added via "+Year" that no table has a row for yet (not persisted;
-  // a year with a row appears in the union below).
-  const [extraYears, setExtraYears] = useState<number[]>([]);
-
   const unionYears = Array.from(
-    new Set([
-      ...Object.values(yearsByTable).flatMap((s) => Array.from(s)),
-      ...extraYears,
-    ]),
+    new Set(Object.values(yearsByTable).flatMap((s) => Array.from(s))),
   ).sort((a, b) => b - a);
 
   const coverage: Record<number, string> = {};
@@ -114,25 +108,33 @@ export function TaxDataSettings() {
   const activeYear = unionYears.includes(persistedYear)
     ? persistedYear
     : (unionYears[0] ?? persistedYear);
+  // A year Ledgr ships can't be deleted (it would come back on restart).
+  const canDeleteYear =
+    admin &&
+    unionYears.includes(activeYear) &&
+    limitsData !== undefined &&
+    !limitsData.some((r) => r.taxYear === activeYear && r.shipped);
 
   const [showAddYear, setShowAddYear] = useState(false);
   const [newYear, setNewYear] = useState("");
 
-  const utils = trpc.useUtils();
-  const addYear = trpc.settings.taxData.addYear.useMutation({
-    onSuccess: () => utils.settings.invalidate(),
-  });
+  const addYear = useAddTaxYear();
 
   /** One step: every table copies its latest year forward as carried
    *  (replaced when a Ledgr update brings the real figures). */
-  const handleAddYear = async () => {
+  const handleAddYear = () => {
     const year = parseInt(newYear, 10);
     if (isNaN(year) || year < TAX_YEAR_MIN || year > TAX_YEAR_MAX) return;
-    await addYear.mutateAsync({ year: year });
-    if (!unionYears.includes(year)) setExtraYears((prev) => [...prev, year]);
-    setPersistedYear(year);
-    setShowAddYear(false);
-    setNewYear("");
+    addYear.mutate(
+      { year },
+      {
+        onSuccess: () => {
+          setPersistedYear(year);
+          setShowAddYear(false);
+          setNewYear("");
+        },
+      },
+    );
   };
 
   return (
@@ -174,11 +176,12 @@ export function TaxDataSettings() {
                 onCancel={() => setShowAddYear(false)}
               />
             )}
+            <FormError error={addYear.error} />
+            {canDeleteYear && <DeleteYear key={activeYear} year={activeYear} />}
           </div>
         )}
 
-        {/* All sections stay mounted so drafts (add-year/add-row dialogs,
-            copy-from selections) survive switching; only visibility toggles. */}
+        {/* All sections stay mounted so drafts survive switching; only visibility toggles. */}
         <div className={section === "limits" ? "" : "hidden"}>
           <ContributionLimitsSettings year={activeYear} />
           <IrsLimitGrowthSetting />

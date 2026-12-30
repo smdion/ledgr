@@ -24,6 +24,8 @@ type RetirementBudgetSpending = {
   socialSecurity: number;
   /** Why the budget read isn't the one the profile chose, where it isn't. */
   budgetIssues?: readonly RetirementBudgetIssue[];
+  /** The mark for a person whose Social Security isn't entered (socialSecurityMark). */
+  socialSecurityMark?: string;
 };
 
 /** What a screen says of the spending a target covers: its mode and notes. */
@@ -31,6 +33,8 @@ export type FiSpendingBasis = {
   mode: FiSpendingMode;
   noProjection: boolean;
   budgetIssues: readonly RetirementBudgetIssue[];
+  /** Null when everyone's Social Security is entered, or the target doesn't read it. */
+  socialSecurityMark: string | null;
 };
 
 /** The default choice, which reads no Retirement Profile figure. */
@@ -43,11 +47,13 @@ export function fiSpendingBasisOf(spending: FiSpending): FiSpendingBasis {
         mode: spending.mode,
         noProjection: spending.noProjection === true,
         budgetIssues: [],
+        socialSecurityMark: null,
       }
     : {
         mode: spending.mode,
         noProjection: false,
         budgetIssues: spending.budgetIssues ?? [],
+        socialSecurityMark: spending.socialSecurityMark ?? null,
       };
 }
 

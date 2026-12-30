@@ -1411,8 +1411,9 @@ describe("computeSummary — married, a Self Only spouse whose partner is on Fam
         expect(ytd.employeeContrib).toBe(0);
         expect(ytd.fundingPct).toBeCloseTo(pct, 10);
         expect(ytd.fundingMissing).toBe(missing);
-        // Sam's planned year, less what the catch-up holds at 57.
-        const planned = birth.startsWith("1969") ? 7750 : 8750;
+        // Sam's year is the $8,750 planned and the employer's $500, held to the shared limit; at 57
+        // the catch-up holds the first $1,000 of the $9,250.
+        const planned = birth.startsWith("1969") ? 8250 : 8750;
         expect(projected.fundingPct).toBeCloseTo(planned / 8750, 10);
       });
     },

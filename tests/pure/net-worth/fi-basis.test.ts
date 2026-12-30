@@ -61,6 +61,7 @@ describe("fiFigures", () => {
         mode: "todays_budget",
         noProjection: false,
         budgetIssues: [],
+        socialSecurityMark: null,
       },
     });
   });
@@ -74,6 +75,7 @@ describe("fiFigures", () => {
       mode: "retirement_budget",
       noProjection: false,
       budgetIssues: [],
+      socialSecurityMark: null,
     });
   });
 
@@ -86,12 +88,18 @@ describe("fiFigures", () => {
       mode: "retirement_budget",
       noProjection: false,
       budgetIssues: ["profile_gone"],
+      socialSecurityMark: null,
     });
     expect(
       fiFigures({
         ...basis,
         spending: { mode: "todays_budget", noProjection: true },
       }).fiSpendingBasis,
-    ).toEqual({ mode: "todays_budget", noProjection: true, budgetIssues: [] });
+    ).toEqual({
+      mode: "todays_budget",
+      noProjection: true,
+      budgetIssues: [],
+      socialSecurityMark: null,
+    });
   });
 });

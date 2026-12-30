@@ -26,11 +26,15 @@ import { ingestInvestmentData, type IngestSummary } from "./ingest";
 import { reidentifySimplefinAccounts } from "./reidentify";
 import { upsertSimplefinAccounts } from "./accounts";
 import {
-  DEFAULT_MAX_WINDOW_DAYS,
+  getWindowLimitDays,
+  INVESTMENTS_FIRST_SYNCED_AT_KEY,
+  WINDOW_LIMIT_KEY,
+} from "./coverage";
+import {
   outFeeds,
   transactionWindowStart,
-  windowGapWarnings,
 } from "@/lib/pure/sync/simplefin-window";
+import { windowGapWarnings } from "@/lib/pure/sync/simplefin-window-warnings";
 import { toDecimalColumn } from "@/lib/utils/math";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import type { Db, DbOrTx } from "@/lib/db";
@@ -47,8 +51,6 @@ type SimplefinSyncResult = {
   investments?: Omit<IngestSummary, "warnings">;
 };
 
-const WINDOW_LIMIT_KEY = "simplefin_window_limit_days";
-
 const LAST_ERROR_SETTING_KEY = "simplefin_last_error";
 const PARTIAL_SYNC_STATE_KEY = "simplefin_partial_sync_state";
 /** Same-day retry cap for a partial sync (an account silently missing), so a
@@ -57,7 +59,6 @@ const PARTIAL_SYNC_STATE_KEY = "simplefin_partial_sync_state";
 export const MAX_PARTIAL_SYNC_RETRIES_PER_DAY = 3;
 
 const INVESTMENTS_SYNCED_AT_KEY = "simplefin_investments_synced_at";
-const INVESTMENTS_FIRST_SYNCED_AT_KEY = "simplefin_investments_first_synced_at";
 
 /** When holdings and transactions were last stored completely, or null if never. */
 export async function getInvestmentsSyncedAt(db: Db): Promise<Date | null> {
@@ -84,36 +85,6 @@ async function setInvestmentsSyncedAt(db: Db, at: Date): Promise<void> {
     .insert(schema.appSettings)
     .values({ key: INVESTMENTS_FIRST_SYNCED_AT_KEY, value: at.toISOString() })
     .onConflictDoNothing();
-}
-
-/**
- * The earliest day stored transactions are complete from: SimpleFIN's
- * 90-day window before the first complete ingest. Null before any ingest.
- */
-export async function getTransactionCoverageStart(
-  db: Db,
-): Promise<Date | null> {
-  const rows = await db
-    .select({ value: schema.appSettings.value })
-    .from(schema.appSettings)
-    .where(eq(schema.appSettings.key, INVESTMENTS_FIRST_SYNCED_AT_KEY));
-  const value = rows[0]?.value;
-  if (typeof value !== "string") return null;
-  const first = new Date(value);
-  if (Number.isNaN(first.getTime())) return null;
-  return transactionWindowStart(null, first, await getWindowLimitDays(db));
-}
-
-/** How many days of history to request: the default, or less if the provider said its limit is lower. */
-export async function getWindowLimitDays(db: Db): Promise<number> {
-  const rows = await db
-    .select({ value: schema.appSettings.value })
-    .from(schema.appSettings)
-    .where(eq(schema.appSettings.key, WINDOW_LIMIT_KEY));
-  const stored = Number(rows[0]?.value);
-  return Number.isFinite(stored) && stored > 0
-    ? Math.min(DEFAULT_MAX_WINDOW_DAYS, stored)
-    : DEFAULT_MAX_WINDOW_DAYS;
 }
 
 /** Remember a lower limit the provider reported (one day inside it, like the default). */

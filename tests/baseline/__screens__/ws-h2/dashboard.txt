@@ -6,6 +6,7 @@ Market
 All accounts$85,000.00
 Projected by now?$77,951 · $7,049 ahead
 Cash$6,000.00
+Other debts-$14,000.00
 Snapshot Mar 1, 2026
 Household Income
 Profile: Current
@@ -13,11 +14,11 @@ $72,000.00
 Projected (salary + bonus)
 Taylor
 $72,000.00
-Net annual (after tax + deductions)$55,621.92
+Net annual (after tax + deductions)$52,125.60
 Per-period take-home$2,317.58
-Income for the Roth IRA limit (MAGI, est.)Direct OK$65,520.00
-Taxes (annual)$9,898.08
-Federal $4,610.40 · FICA $5,287.687.0% effective?· 12.0% marginal?
+Income for the Roth IRA limit (MAGI, est.)Direct OK$61,547.00
+Taxes (annual)$9,421.32
+Federal $4,133.64 · FICA $5,287.686.7% effective?· 12.0% marginal?
 Financial Checkup?
 2/6 on track
 4 recommendations →
@@ -42,14 +43,14 @@ Budget & Spending?
 2 of 3 at or under range · Household budget · full-year view
 $3,650.00/monthEssential $3,400.00 · Discretionary $250.00
 % of:
-Net ($55,621.92)
+Net ($52,125.60)
 Gross ($72,000.00)
 0%10%20%30%40%
-Housing37% / 25%-35%
-Food14% / 10%-15%
-Transportation13% / 10%-15%
-Unallocated21% ($11,821.92)
-Total: 85% of net
+Housing39% / 25%-35%
+Food15% / 10%-15%
+Transportation14% / 10%-15%
+Unallocated16% ($8,325.60)
+Total: 84% of net
 On target Below Above Target?
 Contributions
 Per paycheck
@@ -58,8 +59,8 @@ Annual
 Taylor
 401kTarget met
 $3,600.00(5% of pay)
-15% of $24,500.00-$20,900.00
-Need +29% to max
+31% of $24,500.00-$16,927.00
+Need +23% to max
 Retirement
 $3,600.00
 Brokerage

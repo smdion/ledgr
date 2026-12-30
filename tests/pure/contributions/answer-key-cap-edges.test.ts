@@ -280,7 +280,9 @@ describe("answer key: this year's pay on the contribution summary", () => {
         bonusDayOfMonth: 15,
         payPeriod: "biweekly",
         anchorPayDate: "2026-01-02",
+        firstCheckEarlyYear: null,
         startDate: "2020-01-01",
+        endDate: null,
       },
       person: { id: 1, dateOfBirth: "1986-05-01" },
       pay: { salary: 100_000, bonusGross: 10_000 },
@@ -301,7 +303,12 @@ describe("answer key: this year's pay on the contribution summary", () => {
     const views = computeViewAwareTotals({
       projected: saved,
       blended: saved,
-      ytdActuals: null,
+      ytdActuals: {
+        retirement: 0,
+        retirementMatch: 0,
+        portfolio: 0,
+        portfolioMatch: 0,
+      },
       pay: { projected: 110_000, blended: 110_000, ytd: 110_000 },
     });
     const rate = personSavingsRate(personSavedIn(views.projected), {
@@ -327,7 +334,9 @@ describe("answer key: this year's pay on the contribution summary", () => {
           bonusDayOfMonth: day,
           payPeriod: "biweekly",
           anchorPayDate: "2026-01-02",
+          firstCheckEarlyYear: null,
           startDate: "2020-01-01",
+          endDate: null,
         },
         person: { id: 1, dateOfBirth: "1986-05-01" },
         pay: { salary: 100_000, bonusGross: 10_000 },

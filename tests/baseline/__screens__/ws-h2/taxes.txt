@@ -5,23 +5,23 @@ Confirm
 Projected tax
 Tax year 2026
 Salary + bonus?$72,000.00
-Pre-tax money?−$6,480.00
-AGI (wages)$65,520.00
+Pre-tax money?−$10,453.00
+AGI (wages)$61,547.00
 Filing status?
 [Head of household (the Retirement Profile's)]
 Children's birth years?
 Not entered
-Taxable income$41,370.00
-Federal income tax$4,610.40
+Taxable income$37,397.00
+Federal income tax$4,133.64
 Social Security$4,285.44
 Medicare$1,002.24
-Total$9,898.08
-Effective · marginal?7.0% · 12.0%
-Withheld so far (federal + FICA)$2,062.10
+Total$9,421.32
+Effective · marginal?6.7% · 12.0%
+Withheld so far (federal + FICA)$1,962.80
 State and local income tax is left out: every tax figure is federal.
 Roth IRA
-Income for this limit (MAGI, est.)?$65,520.00
-Phase-out $153,000–$168,000 (head of household)$87,480 below
+Income for this limit (MAGI, est.)?$61,547.00
+Phase-out $153,000–$168,000 (head of household)$91,453 below
 Direct Roth IRA contribution OK.
 Safety margin below the phase-out
 $15,000 (range width)

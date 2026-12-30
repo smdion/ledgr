@@ -21,7 +21,7 @@ export type LimitGrowth = (
 /**
  * Each dollar row's IRS-limit growth in `year`: its own limit's stored path, limit(year) ÷
  * limit(as-of year), grown at the rate past the newest stored year. A row whose type has no
- * IRS limit, or whose limit isn't stored, grows at the rate from the as-of year.
+ * IRS limit, or whose limit is $0, grows at the rate from the as-of year.
  */
 export function rowLimitGrowth(
   input: {
@@ -40,7 +40,7 @@ export function rowLimitGrowth(
     const key = irsLimitBaseKey(keys, spec.hsaCoverageType ?? null);
     const from = yearIrsLimit(caps, key, asOfYear, rate);
     const to = yearIrsLimit(caps, key, year, rate);
-    return from && to !== undefined ? to / from : flat;
+    return from > 0 ? to / from : flat;
   };
 }
 
@@ -112,9 +112,9 @@ export function partYearCut(
 export const heldThisPart = (capped: number, proRate: number, cut: number) =>
   roundToCents(Math.max(0, capped * proRate - cut));
 
-/** Each spec's money over its IRS limits in the year's part, in the year's money, which overflows:
- *  its configured full-year money over the part (its checks' share, else the months') less what
- *  the part holds (`held`). A whole year's is the configured money less the capped. */
+/** What the limits took off each spec's money in the year's part: its configured full-year money
+ *  over the part (its checks' share, else the months') less what the part holds (`held`). A whole
+ *  year's is the configured money less the capped. */
 export function partOverLimit(
   specs: readonly Pick<ContributionSpec, "partYear">[],
   { year, proRate }: { year: number; proRate: number },
@@ -193,16 +193,18 @@ type MatchSpec = Pick<
   "category" | "employerShare" | "partYear"
 >;
 
-/** A year's employer match. A spec's share: in a part year its checks (as its contribution's),
- *  else the months'. A category's factor: its months' share less each spec's employer share ×
+/** A year's employer match. A spec's share: in a part year its checks (as its contribution's, but
+ *  for a `matchShare`), else the months'. A category's factor: its months' share less each spec's employer share ×
  *  (months' share − its share). A spec's weight in it: employer share × share ÷ factor. */
 export function partYearMatchShares(
   specs: readonly MatchSpec[],
   proRate: number,
   year: number,
 ) {
-  const share = (spec: Pick<ContributionSpec, "partYear">) =>
-    partYearOf(spec, year)?.share ?? proRate;
+  const share = (spec: Pick<ContributionSpec, "partYear">) => {
+    const part = partYearOf(spec, year);
+    return part?.matchShare ?? part?.share ?? proRate;
+  };
   const factors = new Map<AccountCategory, number>();
   const factor = (category: AccountCategory) =>
     factors.get(category) ?? proRate;
@@ -236,12 +238,12 @@ export function specLimitGrowth(
     : limitGrowthFactor(spec);
 }
 
-/** A row whose account's scaling sets its money (with limits, or none), whatever its method:
- *  it takes that ahead of the rows that share a slot by weight. */
+/** A row whose account keeps the same dollars every year, whatever its method: it takes them ahead
+ *  of the rows that share a slot by weight. */
 export function setsItsDollars(
   spec: Pick<ContributionSpec, "contributionScaling">,
 ): boolean {
-  return scalingGrowth(spec.contributionScaling) !== "account_type";
+  return scalingGrowth(spec.contributionScaling) === "none";
 }
 
 /** What a row's yearly amount follows: pay, IRS limit growth, or nothing (the same dollars). A
@@ -261,7 +263,7 @@ export function contributionGrowth(
 }
 
 /** The spec as configured: an over-limit row's own value and yearly money in place of its capped
- *  ones (the IRS limits cap the configured money each year, the rest overflows). */
+ *  ones (the IRS limits cap the configured money each year). */
 export const asConfigured = <S extends Pick<ContributionSpec, "configured">>(
   spec: S,
 ): S => (spec.configured ? { ...spec, ...spec.configured } : spec);

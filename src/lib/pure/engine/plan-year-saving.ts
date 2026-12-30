@@ -4,7 +4,6 @@ import { MONTHS_PER_YEAR } from "../../constants";
 import { parseLocalDateOnly } from "../../utils/date";
 import { roundToCents, sumBy } from "../../utils/math";
 import { planMonthsLeft } from "../household/household-timeline";
-import { asConfigured } from "./contribution-projection";
 import {
   type PayInput,
   payRulesOf,
@@ -19,8 +18,8 @@ type PlanYearInput = PayInput &
     Pick<ProjectionInput, "contributionSpecs" | "baseYearEmployerMatch">
   >;
 
-/** The first year's saving: `yearly`, a whole year at today's setup, employer money and money over
- *  a limit included; `until`, the share of the year it runs (below 1: retirement in the year). */
+/** The first year's saving: `yearly`, a whole year at today's setup within the limits, employer
+ *  money included; `until`, the share of the year it runs (below 1: retirement in the year). */
 type PlanYearSaving = { yearly: number; until: number };
 
 /** The saving of the plan's first year; null when it's retired. Someone not at work `today` (a job
@@ -68,6 +67,6 @@ export function planYearSaving(
       : sumBy(specs, (s) =>
           s.employerShare ? s.employerShare * match[s.category] : 0,
         );
-  const employee = sumBy(specs, (s) => asConfigured(s).baseAnnual);
+  const employee = sumBy(specs, (s) => s.baseAnnual);
   return { yearly: roundToCents(employee + employer), until };
 }

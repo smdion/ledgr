@@ -1,4 +1,6 @@
-/** Which stored tax year a calendar year reads: one picker for the tax tables and IRS limits. */
+/** The IRS limits a calendar year reads from the stored tax years, grown past the newest. */
+import { storedYearFor } from "@/lib/pure/tax/stored-year";
+import { requireLimit } from "@/lib/pure/tax/tax-limits";
 import { roundToCents } from "@/lib/utils/math";
 import { toNumber } from "@/lib/utils/numbers";
 import {
@@ -22,22 +24,6 @@ export function readIrsLimitGrowthRate(
       : (planInflation ?? DEFAULT_INFLATION_RATE);
   const rate = Math.min(Math.max(wanted, 0), IRS_LIMIT_GROWTH_RATE_MAX);
   return rate === wanted ? { rate } : { rate, clampedFrom: wanted };
-}
-
-/**
- * The newest stored year at or before `year` (`earlier` runs oldest first, `newest` last), else
- * the oldest: a year before every stored one reads the oldest unchanged (never grown backward).
- */
-export function storedYearFor<T>(
-  earlier: readonly T[],
-  newest: T,
-  yearOf: (entry: T) => number,
-  year: number,
-): T {
-  if (yearOf(newest) <= year) return newest;
-  let picked = earlier[0] ?? newest;
-  for (const entry of earlier) if (yearOf(entry) <= year) picked = entry;
-  return picked;
 }
 
 /** A plan's IRS limits: the newest stored year's, and each stored year before it. */
@@ -72,16 +58,15 @@ function storedLimitsAndGrowth(
   };
 }
 
-/** One limit `year` reads, as yearIrsLimits grows it but unrounded; undefined when not stored. */
+/** One limit `year` reads, as yearIrsLimits grows it but unrounded. */
 export function yearIrsLimit(
   caps: IrsLimitYears,
   key: string,
   year: number,
   limitGrowthRate: number,
-): number | undefined {
+): number {
   const { stored, growth } = storedLimitsAndGrowth(caps, year, limitGrowthRate);
-  const value = stored.limits[key];
-  if (value === undefined) return undefined;
+  const value = requireLimit(stored.limits, key);
   return grows(caps, key) ? value * growth : value;
 }
 

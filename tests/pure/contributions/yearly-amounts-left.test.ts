@@ -14,7 +14,7 @@ const money = (contributions: number, employerMatch = 0) => ({
 const once = (contribId: number, amount: number, match = 0): YearPlan => ({
   contribId,
   onceAYear: true,
-  remaining: 0,
+  remaining: money(0),
   planned: money(amount, match),
   scheduled: money(0),
 });
@@ -34,7 +34,7 @@ describe("yearlyAmountsLeft", () => {
     const monthly: YearPlan = {
       contribId: 2,
       onceAYear: false,
-      remaining: 9 / 12,
+      remaining: money(9 / 12, 9 / 12),
       planned: money(6_000),
       scheduled: money(4_500),
     };
@@ -73,7 +73,7 @@ describe("yearPlansByAccount", () => {
   const yearMoney = new Map([
     [1, { employee: 6_000, match: 1_200, ...noBonus }],
   ]);
-  const asOf = () => payCalendarDayOf("2026-03-20");
+  const asOf = payCalendarDayOf("2026-03-20");
 
   it("has a December bonus still to come in full, beside half the paychecks", () => {
     // 26 checks from Jan 9: 13 by Jun 26. Half of $6,000, and the $1,000 bonus.
@@ -85,6 +85,7 @@ describe("yearPlansByAccount", () => {
       startDate: "2020-01-03",
       endDate: null,
       isSpeculative: false,
+      firstCheckEarlyYear: null,
       bonusMonth: 12,
       bonusDayOfMonth: 15,
     };
@@ -94,7 +95,7 @@ describe("yearPlansByAccount", () => {
       [{ ...paid, contributionMethod: "percent_of_salary" as const }],
       [job],
       new Map([[1, { ...money401k, matchOnBonus: 0 }]]),
-      () => payCalendarDayOf("2026-06-26"),
+      payCalendarDayOf("2026-06-26"),
     );
     expect(plans.get(7)![0]!.scheduled.contributions).toBeCloseTo(4_000, 2);
   });
@@ -105,11 +106,45 @@ describe("yearPlansByAccount", () => {
       {
         contribId: 1,
         onceAYear: false,
-        remaining: 9 / 12,
+        remaining: money(9 / 12, 9 / 12),
         planned: money(6_000, 1_200),
         scheduled: money(4_500, 900),
       },
     ]);
+  });
+
+  it("spreads a flat yearly employer amount over the year's 27 paydays", () => {
+    // Paydays every other Thursday from Jan 1 to Dec 31, 2026: 5 of 27 paid by Mar 7. A per-check
+    // amount's year is kept on 26 checks, so 22/26 of it is to come; 22/27 of the flat $950.
+    const job = {
+      id: 5,
+      personId: 1,
+      payPeriod: "biweekly" as const,
+      anchorPayDate: "2026-01-01",
+      startDate: "2020-01-02",
+      endDate: null,
+      isSpeculative: false,
+      firstCheckEarlyYear: null,
+      bonusMonth: null,
+      bonusDayOfMonth: null,
+    };
+    const perCheck = {
+      ...row,
+      jobId: 5,
+      contributionMethod: "fixed_per_period" as const,
+      employerMatchType: "fixed_annual" as const,
+    };
+    const [plan] = yearPlansByAccount(
+      [perCheck],
+      [job],
+      new Map([[1, { employee: 7_776, match: 950, ...noBonus }]]),
+      payCalendarDayOf("2026-03-07"),
+    ).get(7)!;
+    expect(plan!.remaining.contributions).toBeCloseTo(22 / 26, 10);
+    expect(plan!.remaining.employerMatch).toBeCloseTo(22 / 27, 10);
+    // 288 x 22, and 950 x 22/27.
+    expect(plan!.scheduled.contributions).toBeCloseTo(6_336, 2);
+    expect(plan!.scheduled.employerMatch).toBeCloseTo(774.07, 2);
   });
 
   it("has none for a row that is off, untracked, or whose job isn't held", () => {

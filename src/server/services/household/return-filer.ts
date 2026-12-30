@@ -7,7 +7,7 @@ import { parseReturnFilingStatus } from "@/lib/config/filing-status";
 import { SK_TAX_RETURN_FILER } from "@/lib/constants/settings-keys";
 import { getAllPeople, lockPeopleRows } from "@/server/data/people";
 import { upsertSetting } from "@/server/data/settings";
-import { loadCapHousehold } from "@/server/services/contributions/caps";
+import { loadCapHousehold } from "@/server/services/contributions/cap-household";
 
 /** This year's return status (as the caps read it), the active Retirement Profile's (null: Auto or
  *  a value this version doesn't know) and the stored filer when that names someone in the

@@ -102,14 +102,14 @@ export function FundingSources({
       amount: directContribution,
       help: "Employee + employer contributions to Portfolio-category accounts",
     },
-    // Contributions over the IRS limits go to retirement accounts; they
+    // Contributions over an account's cap go to a brokerage of their own kind; Retirement's
     // reach a Portfolio account only when there's no retirement brokerage.
     ...(overflow > 0
       ? [
           {
             label: "Retirement overflow",
             amount: overflow,
-            help: "Contributions over the IRS limits on retirement accounts. They normally go to a Retirement brokerage; they land here because you have none.",
+            help: "Retirement saving that doesn't fit its accounts. It normally goes to a Retirement brokerage; it lands here because you have none.",
           },
         ]
       : []),

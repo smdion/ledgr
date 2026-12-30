@@ -498,6 +498,82 @@ describe("a gap year's Portfolio saving", () => {
   });
 });
 
+// The plan starts on January 1, a payday on twice-a-month pay, so 23 of the year's 24 checks are
+// left: Bo's $6,000 a year 401(k) puts in 6,000 × 23/24 = $5,750, whether or not the household's
+// pay covers its other saving: $6,000 a year from the bank, in Portfolio money.
+describe("the first year's paycheck saving when other saving is cut", () => {
+  const checksLeft = { share: 23 / 24, paid: 1 / 24, left: 5750, over: 0 };
+  const bo401k = acct("Bo 401k", "401k", 0, 2);
+  const contributionSpecs = [
+    {
+      ...boSavingSpecs[0]!,
+      salaryFraction: 0.375,
+      employerShare: 0,
+      partYear: { 2026: checksLeft },
+    },
+    {
+      ...portfolioSavingSpecs[0]!,
+      contributionAccountId: 2,
+      outsidePayroll: true,
+    },
+  ] satisfies ProjectionInput["contributionSpecs"];
+  const run = (annualExpenses: number) => {
+    const row = year(
+      couple(
+        {
+          contributionSpecs,
+          annualExpenses,
+          baseYearContributions: {
+            "401k": 6000,
+            "403b": 0,
+            hsa: 0,
+            ira: 6000,
+            brokerage: 0,
+          },
+          baseYearEmployerMatch: {
+            "401k": 0,
+            "403b": 0,
+            hsa: 0,
+            ira: 0,
+            brokerage: 0,
+          },
+        },
+        [annRoth(), bo401k, portfolioRoth],
+      ),
+      2026,
+    );
+    const put = (category: "401k" | "ira") =>
+      row.slots.find((s) => s.category === category)?.employeeContrib;
+    const portfolioSlots = row.slots.reduce(
+      (sum, s) => sum + (s.portfolioContrib ?? 0),
+      0,
+    );
+    return {
+      paycheck: put("401k"),
+      bank: put("ira"),
+      portfolioSlots,
+      isCut: noteTexts(row.warnings).some((w) => w.includes("saving skipped")),
+    };
+  };
+
+  it("counts the paychecks left when the pay covers it all", () => {
+    expect(run(60_000)).toMatchObject({
+      paycheck: 5750,
+      bank: 6000,
+      isCut: false,
+    });
+  });
+
+  it("counts the paychecks left when some of it is cut", () => {
+    const { paycheck, bank, portfolioSlots, isCut } = run(108_000);
+    expect(isCut).toBe(true);
+    expect(paycheck).toBe(5750);
+    expect(bank).toBeGreaterThan(0);
+    expect(bank).toBeLessThan(6000);
+    expect(portfolioSlots).toBe(bank);
+  });
+});
+
 // The same $6,000 a year, into Bo's stock plan (ESPP) with a $1,200 discount.
 // The plan's discount comes only with a purchase, so a skipped part of the
 // purchase loses its part of the discount.

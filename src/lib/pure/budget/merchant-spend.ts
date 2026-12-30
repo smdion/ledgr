@@ -1,7 +1,7 @@
 /**
- * Spending at one merchant per calendar year, as one reading; the Expenses page's search and
- * the chat's spending tool read it. A transaction's lines count as the Expenses comparison
- * counts them (spendingPlace), so transfers and income stay out and refunds net.
+ * Spending at one merchant per calendar year, as one reading: the Expenses page's search. A
+ * transaction's lines count as the Expenses comparison counts them (spendingPlace), so
+ * transfers and income stay out and refunds net.
  */
 import {
   MERCHANT_SPENDING_SENTENCES as SAYS,
@@ -13,7 +13,11 @@ import {
 } from "@/lib/config/budget-apps";
 import type { CalendarDate } from "@/lib/utils/calendar-date";
 import { roundToCents, sumBy } from "@/lib/utils/math";
-import { spendingPlace, type SpendCategoryGroup } from "./category-spend";
+import {
+  firstSpendingDay,
+  spendingPlace,
+  type SpendCategoryGroup,
+} from "./category-spend";
 import { transactionLines, type SyncedTransaction } from "./transaction-lines";
 
 /** The most calendar years a search looks back, this year included. */
@@ -97,8 +101,8 @@ export type MerchantSpendingReading = {
   through: CalendarDate | null;
   /** Why earlier years asked for weren't searched; null when none were asked for, or all were. */
   olderFailed: OlderFailure | null;
-  /** The day of the budget app's first transaction in what was read; years before it are
-   *  missing, not $0. Null when the app held no transaction at all. */
+  /** The day of the budget app's first spending in what was read; years before it are
+   *  missing, not $0. Null when the app held no spending at all. */
   historyFrom: string | null;
   /** `spent` and `count` are null for a year before the app's history. */
   years: {
@@ -149,6 +153,23 @@ const absent = (
   years: [],
 });
 
+/** The transactions a request reads: the synced ones through the sync day, and the fetched ones
+ *  from before the synced years, so none counts twice. */
+export function transactionsRead<T extends PayeeTransaction>(
+  cached: {
+    transactions: readonly T[];
+    from: CalendarDate;
+    through: CalendarDate;
+  },
+  older: { transactions: readonly T[] } | { failed: OlderFailure } | null,
+): T[] {
+  const fetched = older && "transactions" in older ? older.transactions : [];
+  return [
+    ...cached.transactions.filter((t) => t.date <= cached.through),
+    ...fetched.filter((t) => t.date < cached.from),
+  ];
+}
+
 /** The reading: no budget app, an app not synced yet, or the search over the cached years and
  *  any older years fetched for it. Only days from `from` through the sync day are read. */
 export function merchantSpendingReadingOf(
@@ -163,16 +184,12 @@ export function merchantSpendingReadingOf(
   const fetched = older && "from" in older ? older : null;
   const from = fetched?.from ?? cached.from;
   const olderFailed = older && "failed" in older ? older.failed : null;
-  const read = [
-    ...cached.transactions.filter((t) => t.date <= cached.through),
-    ...(fetched?.transactions.filter((t) => t.date < cached.from) ?? []),
-  ];
-  const historyFrom =
-    read
-      .filter((t) => !t.deleted)
-      .map((t) => t.date)
-      .sort()[0] ?? null;
-  // A year before the app's first transaction has no data to search: missing, never $0.
+  const read = transactionsRead(cached, older);
+  const historyFrom = firstSpendingDay(
+    read,
+    spendingPlace(input.groups, input.excludedNames),
+  );
+  // A year before the app's first spending has no data to search: missing, never $0.
   const beforeHistory = (year: number) =>
     historyFrom === null || year < yearOf(historyFrom);
   const found = merchantSpend(

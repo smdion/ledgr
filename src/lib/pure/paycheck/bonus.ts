@@ -7,7 +7,7 @@ import type {
 } from "./paycheck.types";
 import { roundToCents, sumBy } from "../../utils/math";
 import { isPreTax, regularFicaExemptPerPeriod } from "./taxable-wages";
-import { moneyCarryingChecks } from "./job-last-check";
+import { spreadChecks } from "./job-last-check";
 import { bonusCheckNet } from "./year-totals";
 import { additionalMedicareWithheld } from "./additional-medicare";
 import { supplementalWithholding } from "./supplemental-withholding";
@@ -131,8 +131,9 @@ export function calculateBonus(
     // All of it is out when there is no cap, or nothing when the bonus check takes none:
     // neither needs the checks counted.
     if (cap === Infinity || fromBonus === 0) return fromBonus;
-    const checks = moneyCarryingChecks(ca, input); // the regular checks it covers
-    const capLeft = cap - regularFicaExemptPerPeriod(ca, input) * checks;
+    const onChecks =
+      regularFicaExemptPerPeriod(ca, input) * spreadChecks(input);
+    const capLeft = cap - onChecks;
     return Math.min(fromBonus, Math.max(0, capLeft));
   });
   const bonusFicaWages = Math.max(0, bonusGross - bonusFicaExempt);

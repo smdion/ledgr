@@ -14,13 +14,13 @@ import type {
 import { toNumber } from "@/lib/utils/numbers";
 import { payCalendarDay, payCalendarDayOf } from "@/lib/utils/date";
 import { requireLimit } from "@/lib/pure/tax/tax-limits";
-import { anchorPayday } from "@/lib/pure/paycheck/pay-periods-in-year";
+import { payCalendarOf } from "@/lib/pure/paycheck/pay-periods-in-year";
 import { checkBasis } from "@/lib/pure/paycheck/year-paydays";
 
 /**
  * Fields from the resolved Salary Profile entry (`startDate` from the job). Callers pass only a
  * complete entry, so `undefined` means a broken upstream contract; `null` is a real value
- * (`anchorPayDate: null` = no known payday, see `anchorPayday`).
+ * (`anchorPayDate: null` = no known payday, see `payCalendarOf`).
  */
 export interface JobForPaycheckInput {
   payPeriod: PaycheckInput["payPeriod"] | undefined;
@@ -28,6 +28,8 @@ export interface JobForPaycheckInput {
   salaryDivisor?: PaycheckInput["salaryDivisor"];
   payWeek: PaycheckInput["payWeek"] | undefined;
   anchorPayDate: string | Date | null | undefined;
+  /** The job's own, whatever its Salary Profile entry (jobs.firstCheckEarlyYear). */
+  firstCheckEarlyYear: number | null;
   startDate: string | Date;
   endDate: string | null | undefined;
   bonusMonth: number | null | undefined;
@@ -71,7 +73,13 @@ export function buildPaycheckInputForJob(
       resolved.limitsMap,
       "supplemental_tax_rate",
     ),
-    supplementalMandatory: supplementalMandatoryOf(resolved.limitsMap),
+    supplementalMandatory: {
+      rate: requireLimit(resolved.limitsMap, "supplemental_mandatory_rate"),
+      threshold: requireLimit(
+        resolved.limitsMap,
+        "supplemental_mandatory_threshold",
+      ),
+    },
     w4CreditsPerYear:
       job.w4CreditsPerYear === undefined ? 0 : job.w4CreditsPerYear,
     additionalFedWithholding: toNumber(
@@ -98,26 +106,20 @@ export function buildPaycheckInputForJob(
   };
 }
 
-/** The year's mandatory supplemental rate and its threshold; null unless both are keyed. */
-function supplementalMandatoryOf(
-  limits: Map<string, number>,
-): PaycheckInput["supplementalMandatory"] {
-  const rate = limits.get("supplemental_mandatory_rate");
-  const threshold = limits.get("supplemental_mandatory_threshold");
-  return rate === undefined || threshold === undefined
-    ? null
-    : { rate, threshold };
-}
+/** What a job's checks are counted from, beside its pay period: a known payday, a January check
+ *  paid early, and its days. */
+export type JobSchedule = Pick<
+  JobForPaycheckInput,
+  "anchorPayDate" | "firstCheckEarlyYear" | "startDate" | "endDate"
+>;
 
-/** A job's dates as the paycheck reads them: the payday its calendar is counted from
- *  (`anchorPayday`), its start, and its last day on the pay calendar (payCalendarDayOf). */
+/** A job's dates as the paycheck reads them: its pay calendar (`payCalendarOf`), its start, and
+ *  its last day on that calendar (payCalendarDayOf). */
 export function jobScheduleDates(
-  job: Pick<JobForPaycheckInput, "anchorPayDate" | "startDate" | "endDate"> & {
-    payPeriod: JobForPaycheckInput["payPeriod"] | null;
-  },
+  job: JobSchedule & { payPeriod: JobForPaycheckInput["payPeriod"] | null },
 ) {
   return {
-    anchorPayDate: anchorPayday(job),
+    payCalendar: payCalendarOf(job),
     startDate: new Date(job.startDate),
     endDate: job.endDate ? payCalendarDayOf(job.endDate) : null,
   };
@@ -126,16 +128,13 @@ export function jobScheduleDates(
 /** A job's check basis in `asOfDate`'s year (checkBasis): its contribution accounts are built
  *  before its paycheck input. */
 export function jobCheckBasis(
-  job: Pick<
-    JobForPaycheckInput,
-    "payPeriod" | "salaryDivisor" | "anchorPayDate" | "startDate" | "endDate"
-  >,
+  job: JobSchedule & Pick<JobForPaycheckInput, "payPeriod" | "salaryDivisor">,
   asOfDate: Date,
 ) {
   return checkBasis({
     asOfDate: payCalendarDay(asOfDate),
     payPeriod: job.payPeriod!,
-    anchorPayDate: jobScheduleDates(job).anchorPayDate,
+    payCalendar: payCalendarOf(job),
     ...(job.salaryDivisor ? { salaryDivisor: job.salaryDivisor } : {}),
   });
 }

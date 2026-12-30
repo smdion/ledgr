@@ -9,22 +9,16 @@ import {
 import { MAX_JSON_BODY_BYTES, withBodyLimit } from "@/lib/http/body-limit";
 import { log } from "@/lib/logger";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
+import { answerQuestion } from "@/server/chat/answer";
+import type { ChatAsks, ChatModel, ReplyBlock } from "@/server/chat/model";
 import { failureForLog, failureMessage } from "@/server/chat/model-failure";
 import type { Context } from "@/server/trpc";
-import {
-  answerQuestion,
-  type ChatAsks,
-  type ChatModel,
-  type ReplyBlock,
-} from "@/server/tools/chat";
 
 /** The chat as the household set it up; absent with no key or chat off. */
 export type ChatSetup<Block extends ReplyBlock = ReplyBlock> = {
   model: ChatModel<Block>;
   asks: ChatAsks;
   toolCallCap: number;
-  /** Each kind's active profile name; null where none is active. */
-  profiles: Record<string, string | null>;
   /** Counts one question for `userId` on the household `day` unless the
    *  daily cap is reached, checked and counted in one step. */
   takeQuestion: (userId: string, day: string) => Promise<{ allowed: boolean }>;
@@ -131,7 +125,7 @@ export function createChatRoute<Block extends ReplyBlock>(
           model: setup.model,
           asks: setup.asks,
           toolCallCap: setup.toolCallCap,
-          household: { day, profiles: setup.profiles },
+          day,
           thread: parsed.data.messages,
           onText: (text) => send({ type: "text", text }),
           onDiscard: () => send({ type: "discard" }),
@@ -148,7 +142,7 @@ export function createChatRoute<Block extends ReplyBlock>(
           error: failureMessage(settled.reason, isAdmin),
         });
       } else if ("answer" in settled.value)
-        send({ type: "answer", answer: settled.value.answer });
+        send({ type: "answer", ...settled.value });
       else
         send({
           type: "error",

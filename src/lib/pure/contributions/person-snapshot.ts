@@ -26,6 +26,8 @@ import { roundToCents } from "@/lib/utils/math";
 import { jobBonusPayday } from "@/lib/pure/paycheck/bonus-check";
 import { bonusCheckContribution } from "@/lib/pure/paycheck/bonus";
 import { toNumber } from "@/lib/utils/numbers";
+import { jobCheckBasis } from "@/lib/pure/paycheck/paycheck-input";
+import { checkShare } from "@/lib/pure/paycheck/year-paydays";
 import { buildContribAccounts } from "@/lib/pure/contributions/paycheck-accounts";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import type {
@@ -34,7 +36,7 @@ import type {
 } from "@/lib/pure/contributions/person-snapshot.types";
 import type { PerContributionData } from "@/lib/pure/contributions/summary.types";
 import { personLimitCoverage, type CoverageHousehold } from "./limit-coverage";
-import { othersOnLimit } from "./contribution-group";
+import { heldLimit, othersOnLimit } from "./contribution-group";
 import { isOnPersonCards } from "./row-pay";
 
 export function personPay(
@@ -82,20 +84,35 @@ export function contributionAccountsFor<R extends ContributionAccountRow>({
     activeJob && pay.bonusGross > 0
       ? jobBonusPayday(activeJob, asOfDate)
       : null;
-  // With no current job, no paycheck takes a per-paycheck amount: it plans $0.
-  const checks = activeJob ? periodsPerYear : 0;
-  const accounts = buildContribAccounts(
-    jobContributions,
-    personalContributions,
-    salary,
-    { periodsPerYear: checks, salaryDivisor: periodsPerYear },
-    ficaCapContext(limitsRecord, person.dateOfBirth, asOfDate.getFullYear()),
-    pay.bonusGross,
+  // A year of `checks` checks that pay `yearPay`. With no current job, no paycheck takes a
+  // per-paycheck amount: it plans $0.
+  const yearOf = (checks: number, yearPay: number) =>
+    buildContribAccounts(
+      jobContributions,
+      personalContributions,
+      yearPay,
+      {
+        periodsPerYear: activeJob ? checks : 0,
+        salaryDivisor: checks,
+        paydays: checks,
+      },
+      ficaCapContext(limitsRecord, person.dateOfBirth, asOfDate.getFullYear()),
+      pay.bonusGross,
+    );
+  // A year at the job's rate, which the part of the year to come is a share of.
+  const accounts = yearOf(periodsPerYear, salary);
+  // The year on every payday it has (27 biweekly, in some years).
+  const { paydays, salaryDivisor } = activeJob
+    ? jobCheckBasis(activeJob, asOfDate)
+    : { paydays: periodsPerYear, salaryDivisor: periodsPerYear };
+  const onPaydays = yearOf(
+    paydays,
+    salary * checkShare(paydays, salaryDivisor),
   );
   const rawContribs = [...jobContributions, ...personalContributions];
   const input: ContributionInput = {
-    // The year's money: regular checks plus what the bonus check takes.
-    contributionAccounts: accounts.map((a) => ({
+    // The year's money: its paydays' checks plus what the bonus check takes.
+    contributionAccounts: onPaydays.map((a) => ({
       ...a,
       annualContribution:
         a.annualContribution + bonusCheckContribution(a, pay.bonusGross),
@@ -136,7 +153,8 @@ export function perContributionRows(
     const group = getLimitGroup(rc.accountType as AccountCategory);
     // At the coverage the cap sizes the person's limit at (a spouse's Family included).
     const coverage = personLimitCoverage(rc.accountType, household);
-    const limit = resolveContributionLimit(rc.accountType, coverage);
+    const limit =
+      heldLimit([rc]) ?? resolveContributionLimit(rc.accountType, coverage);
     // The person's other group rows (match too when it counts), plus others' money on a shared limit.
     const siblingAnnualTotal = group
       ? computeSiblingTotal(

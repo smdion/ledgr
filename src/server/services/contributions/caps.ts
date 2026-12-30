@@ -3,11 +3,6 @@ import { limitHolder } from "@/lib/pure/contributions/joint-caps";
 import { TRPCError } from "@trpc/server";
 import { listCountingContributionAccounts } from "@/server/data/contribution-accounts";
 import { getAllPeople, listJobs } from "@/server/data/people";
-import { listAppSettings } from "@/server/data/settings";
-import { listPaycheckEarnings } from "@/server/data/paycheck-earnings";
-import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
-import { childBirthYearsSetting } from "@/lib/pure/tax/child-birth-years.schema";
-import { returnFilerSetting } from "@/lib/pure/tax/filing-status";
 import { accountDisplayName } from "@/lib/utils/account-name";
 import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import { getLimitGroup } from "@/lib/config/account-types";
@@ -16,16 +11,14 @@ import type {
   JobRef,
   JobSalaryRef,
 } from "@/lib/pure/contributions/contribution-rows";
-import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import * as schema from "@/lib/db/schema";
 import { readContributionActiveFields } from "@/lib/db/stored-active-fields";
-import { readsOf, type Reads } from "@/server/data/request-scope";
-import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
+import { readsOf } from "@/server/data/request-scope";
 import { householdWithdrawalsStart } from "@/server/services/profiles/retirement-year";
 import { mergeSalaryProfileJobFields } from "@/lib/pure/household/compensation";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import type { Db } from "@/lib/db";
-import { capForSaveCheck } from "@/lib/pure/contributions/cap-request";
+import { capForRequest } from "@/lib/pure/contributions/cap-request";
 import {
   capEffectiveContribs,
   type CapPassHousehold,
@@ -33,49 +26,8 @@ import {
   type CappedRowFields,
 } from "@/lib/pure/contributions/cap-pass";
 import { activeProfileId } from "@/server/data/active-profile";
-import { loadYearIrsLimits } from "./year-irs-limits";
-
-/** The household's cap context: birth years, spouses, limits, filing status, jobs' other-pay rows; the one source for caps. */
-export async function loadCapHousehold(
-  db: Db,
-  people: readonly {
-    id: number;
-    dateOfBirth: string;
-    isPrimaryUser: boolean;
-  }[],
-  limits: Record<string, number> | null, // null: the tax year's
-  asOf: Date,
-  taxYear = asOf.getFullYear(),
-  reads: Reads = readsOf(db),
-) {
-  const appSettings = await reads.load(listAppSettings);
-  const primaryId = getPrimaryPerson(people)?.id ?? null;
-  const settings = await loadActiveRetirementSettings(
-    reads,
-    appSettings,
-    primaryId,
-  );
-  // This year's return; unknown: married rules off, never assumed.
-  const thisYear = thisYearFilingStatus(appSettings, settings?.filingStatus);
-  return {
-    people: people.map((p) => ({
-      id: p.id,
-      birthYear: Number(p.dateOfBirth.slice(0, 4)),
-      isPrimary: p.id === primaryId,
-    })),
-    limits: limits ?? (await loadYearIrsLimits(reads, taxYear, settings)),
-    filingStatus: thisYear.status ?? "",
-    filingStatusSource: thisYear.source,
-    retirementProfileFilingStatus: settings?.filingStatus ?? null,
-    /** Who files a one-person return (returnFilerSetting); null: the primary person. */
-    returnFilerId: returnFilerSetting(appSettings),
-    /** The children on the return, by birth year; null: not entered. */
-    childBirthYears: childBirthYearsSetting(appSettings),
-    taxYear,
-    asOf,
-    earnings: await reads.load(listPaycheckEarnings),
-  };
-}
+import { loadCapHousehold } from "./cap-household";
+import { loadKnownYear } from "./known-year";
 
 /** A resolved profile's rows (resolveProfile's output) capped on its own jobs and pay. */
 export function capResolvedProfile<
@@ -123,11 +75,13 @@ async function irsLimitJudge(
   judgedProfileId: number | null,
   asOf: Date,
 ): Promise<(agesAsOf: number) => string[]> {
-  const [allContribs, allJobs, people, salaryMap] = await Promise.all([
-    listCountingContributionAccounts(readsOf(db), asOf),
-    listJobs(db),
-    getAllPeople(db),
+  const reads = readsOf(db);
+  const [allContribs, allJobs, people, salaryMap, known] = await Promise.all([
+    listCountingContributionAccounts(reads, asOf),
+    reads.load(listJobs),
+    reads.load(getAllPeople),
     loadEffectiveSalaryProfile(db, null),
+    loadKnownYear(db, asOf, reads),
   ]);
   let profileFields: AccountFields = {};
   if (check.before === undefined || check.after === undefined) {
@@ -139,12 +93,15 @@ async function irsLimitJudge(
           .contributionAccounts
       : {};
   }
-  const household = await loadCapHousehold(db, people, null, asOf);
-  if (Object.keys(household.limits).length === 0)
-    throw new TRPCError({
-      code: "PRECONDITION_FAILED",
-      message: `The ${asOf.getFullYear()} IRS contribution limits aren't in the tax data yet, so this contribution can't be checked against them.`,
-    });
+  const thisYear = asOf.getFullYear();
+  const household = await loadCapHousehold(
+    db,
+    people,
+    null,
+    asOf,
+    thisYear,
+    reads,
+  );
   const jobs = mergeSalaryProfileJobFields(allJobs, salaryMap);
   const nameOf = new Map(people.map((p) => [p.id, p.name]));
   return (agesAsOf) => {
@@ -152,7 +109,7 @@ async function irsLimitJudge(
       fields: AccountFields,
       rowsAfter?: ReadonlyMap<number, ContribRowPatch>,
     ) =>
-      capForSaveCheck(
+      capForRequest(
         applyContribActiveFields(
           allContribs
             .map((c) => ({ ...c, ...rowsAfter?.get(c.id) }))
@@ -163,6 +120,8 @@ async function irsLimitJudge(
         jobs,
         salaryMap,
         new Map(),
+        // Before and after both count the money in as it is before the save.
+        agesAsOf === thisYear ? known : undefined,
       );
     const before = passFor(check.before ?? profileFields);
     const after = passFor(check.after ?? profileFields, check.rowsAfter);

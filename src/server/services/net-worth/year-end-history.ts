@@ -270,9 +270,11 @@ async function computeYearEndHistory(
     );
 
     gross = await loadYearGross(reads, salaryProfileActiveMap, asOfDate);
-    const payDay = recordedThrough(
+    const payDay = payCalendarDay(asOfDate);
+    // The yearly comparison prorates recorded flows, so it runs to the day they were recorded.
+    const recordedDay = recordedThrough(
       perfStamp ? payCalendarDay(new Date(perfStamp)) : null,
-      payCalendarDay(asOfDate),
+      payDay,
     );
     payNotes = salaryProfileNotes(salaryProfile, gross.unpaid, gross.unpaid);
 
@@ -384,7 +386,7 @@ async function computeYearEndHistory(
       performanceByParentCategory:
         perfByParentCategoryByYear.get(currentYear) ?? {},
       portfolioByTaxLocation: portfolioByTaxLocationFrom(snapshotData.accounts),
-      ytdRatio: paidShareOfYear(gross.perPerson, payDay),
+      ytdRatio: paidShareOfYear(gross.perPerson, recordedDay),
       paySoFar: householdPaySoFar(gross.perPerson, payDay),
       // Placeholders — computed in final pass
       wealthScoreMarket: 0,

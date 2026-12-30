@@ -1,5 +1,5 @@
-/** The current year's pay so far, as Net Worth's contribution rate divides by it, and its share
- *  of the year, as the year-over-year comparison prorates flows by it. */
+/** The current year's pay so far, as Net Worth's contribution rates divide by it, and the share of
+ *  the year's checks paid, as the year-over-year comparison prorates recorded flows by it. */
 import { jobPayThrough } from "@/lib/pure/paycheck/ended-job-pay";
 import { jobChecksLeft } from "@/lib/pure/paycheck/job-last-check";
 import {

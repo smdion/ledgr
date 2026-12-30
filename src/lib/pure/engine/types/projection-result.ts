@@ -36,10 +36,8 @@ import type {
   DecumulationOverride,
   ResolvedDecumulationConfig,
 } from "./decumulation";
-import type {
-  ReturnFilingStatus,
-  ReturnPerson,
-} from "@/lib/config/filing-status";
+import type { ReturnFilingStatus } from "@/lib/config/filing-status";
+import type { CapPerson } from "../../contributions/contribution-caps.types";
 import type { RunAccountFacts, YearRowBase } from "./year-account-view";
 
 // --- Engine Input ---
@@ -121,12 +119,12 @@ export type ProjectionInput = {
 
   // --- IRS limits ---
   /** Inputs for the IRS-limit caps (contribution-caps.ts): each stored year's limits (grown at
-   *  limitGrowthRate), the people (Dec 31 ages, spouses) and the household's limited accounts. */
+   *  limitGrowthRate), the people (ages, spouses, Medicare) and the household's limited accounts. */
   irsLimitCaps: IrsLimitYears & {
     /** The household's filing status: married filers share a family HSA limit and can fund a
      *  spousal IRA. Required here even where the engine's own `filingStatus` is left out. */
     filingStatus: string;
-    people: ReturnPerson[];
+    people: Omit<CapPerson, "wages" | "coveredMonths">[];
     accounts: {
       personId: number | null;
       accountType: string;
@@ -143,7 +141,7 @@ export type ProjectionInput = {
   // --- Per-account contribution specs (from paycheck/contributions page) ---
   /**
    * Per-account contribution specs; years 1+ then compute per account: percent_of_salary follows
-   * salary, fixed ones IRS limit growth; tax-advantaged ones cap at IRS limits, overflow to brokerage.
+   * salary, fixed ones IRS limit growth; tax-advantaged ones stop at IRS limits.
    */
   contributionSpecs?: ContributionSpec[];
 

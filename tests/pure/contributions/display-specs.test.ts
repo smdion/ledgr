@@ -5,6 +5,7 @@ import {
   makeJob,
   makeJobSalary,
 } from "../../fixtures/contribution-rows";
+import { shippedLimits } from "../../helpers/tax-data";
 
 // ---------------------------------------------------------------------------
 // buildContributionDisplaySpecs
@@ -28,7 +29,7 @@ describe("buildContributionDisplaySpecs", () => {
       people,
       jobs,
       jobSalaryRefs,
-      {},
+      shippedLimits(),
     );
 
     expect(specs).toHaveLength(1);
@@ -45,7 +46,7 @@ describe("buildContributionDisplaySpecs", () => {
       [{ id: 1, name: "Alice" }],
       [makeJob()],
       [makeJobSalary()],
-      {},
+      shippedLimits(),
     );
     expect(specs).toHaveLength(0);
   });
@@ -62,7 +63,7 @@ describe("buildContributionDisplaySpecs", () => {
       [{ id: 1, name: "Alice" }],
       [makeJob()],
       [makeJobSalary()],
-      {},
+      shippedLimits(),
     );
     expect(specs.map((s) => [s.baseAnnual, s.matchAnnual])).toEqual([
       [0, 1800],
@@ -99,7 +100,7 @@ describe("buildContributionDisplaySpecs", () => {
       people,
       jobs,
       salaries,
-      {},
+      shippedLimits(),
     );
 
     expect(specs).toHaveLength(2);
@@ -134,7 +135,7 @@ describe("buildContributionDisplaySpecs", () => {
       [{ id: 1, name: "Alice" }],
       [makeJob()],
       [makeJobSalary()],
-      {},
+      shippedLimits(),
     );
     // 15% of pay in, matched 100% up to 6%: 7200 once, not per row.
     const totalMatch = specs.reduce((s, sp) => s + sp.matchAnnual, 0);

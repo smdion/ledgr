@@ -12,14 +12,10 @@ import {
 } from "@trpc/server";
 import { userMessageFor } from "@/lib/budget-api/errors";
 import { log } from "@/lib/logger";
+import { maskNumbers } from "@/lib/utils/mask-numbers";
 import { createCallerFactory, type Context } from "@/server/trpc";
 import { appRouter } from "@/server/routers";
-import {
-  gated,
-  questionFigures,
-  type QuestionFigures,
-} from "@/server/chat/gate";
-import { maskNumbers } from "./privacy";
+import { shareable } from "./privacy";
 
 type AppRecord = (typeof appRouter)["_def"]["record"];
 
@@ -62,9 +58,6 @@ export type ChatTool = {
   description: string;
   input: z.ZodObject;
   procedure: string | null;
-  /** Calls one question can make of this tool, outside the tool-call limit; absent: it counts
-   *  against that limit only. */
-  perQuestionCap?: number;
   run: (caller: AppCaller, input: unknown) => Promise<unknown>;
 };
 
@@ -81,7 +74,6 @@ export function defineTool<P extends QueryPath, I extends z.ZodObject>(spec: {
     caller: AppCaller,
   ) => QueryInput<P> | Promise<QueryInput<P>>;
   shape: (output: QueryOutput<P>, query: QueryInput<P>) => unknown;
-  perQuestionCap?: number;
 }): ChatTool {
   const { name, description, input, procedure, args, shape } = spec;
   return {
@@ -89,9 +81,6 @@ export function defineTool<P extends QueryPath, I extends z.ZodObject>(spec: {
     description,
     input,
     procedure,
-    ...(spec.perQuestionCap !== undefined && {
-      perQuestionCap: spec.perQuestionCap,
-    }),
     run: async (caller, raw) => {
       const query = await args(input.parse(raw), caller);
       const call = procedureOf(caller, procedure);
@@ -148,9 +137,9 @@ function failure(tool: string, error: unknown): ToolOutcome {
   return refused("INTERNAL_SERVER_ERROR", "INTERNAL_SERVER_ERROR");
 }
 
-/** An outcome as it may leave: its content through the gate, its error text masked. */
-function shared(outcome: ToolOutcome, table: QuestionFigures): ToolOutcome {
-  if (outcome.ok) return { ok: true, content: gated(outcome.content, table) };
+/** An outcome as it may leave: no memo in its content, and no account number in any text. */
+function shared(outcome: ToolOutcome): ToolOutcome {
+  if (outcome.ok) return { ok: true, content: shareable(outcome.content) };
   return { ...outcome, error: maskNumbers(outcome.error) };
 }
 
@@ -182,23 +171,22 @@ export function createToolRegistry(tools: readonly ChatTool[]) {
   });
 
   /** One turn's calls as the request's person (`internal` off: each spends their rate limit),
-   *  each outcome gated into the question's `table` in call order; a failed call never stops
-   *  the others. A call outside a question numbers from f1. */
+   *  in call order; a failed call never stops the others. */
   async function run(
     ctx: Context,
     calls: readonly ToolCall[],
-    table: QuestionFigures = questionFigures(),
   ): Promise<ToolOutcome[]> {
-    const caller = createAppCaller({ ...ctx, internal: false });
-    const outcomes = await Promise.all(
+    const asPerson = caller(ctx);
+    return Promise.all(
       calls.map(async (call) => {
-        const [result] = await Promise.allSettled([runCall(caller, call)]);
-        return result.status === "fulfilled"
-          ? result.value
-          : failure(call.name, result.reason);
+        const [result] = await Promise.allSettled([runCall(asPerson, call)]);
+        return shared(
+          result.status === "fulfilled"
+            ? result.value
+            : failure(call.name, result.reason),
+        );
       }),
     );
-    return outcomes.map((outcome) => shared(outcome, table));
   }
 
   async function runCall(
@@ -213,8 +201,8 @@ export function createToolRegistry(tools: readonly ChatTool[]) {
     return { ok: true, content: await tool.run(caller, parsed.data) };
   }
 
-  /** The tool's own per-question limit, if it has one. */
-  const capOf = (name: string) => byName.get(name)?.perQuestionCap;
+  /** The app router as the request's person calls it. */
+  const caller = (ctx: Context) => createAppCaller({ ...ctx, internal: false });
 
-  return { definitions, run, capOf };
+  return { definitions, run, caller };
 }

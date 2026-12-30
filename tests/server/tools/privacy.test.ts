@@ -12,14 +12,15 @@ import { z } from "zod/v4";
 import * as schema from "@/lib/db/schema-sqlite";
 import type { Context } from "@/server/trpc";
 import { chatTools } from "@/server/tools";
+import { READINGS } from "@/server/readings/registry";
+import { toolOf } from "@/server/tools/reading-tools";
 import {
   LABEL_LIMIT,
-  maskedPieces,
-  maskNumbers,
   shareable,
   typedForModel,
   untrusted,
 } from "@/server/tools/privacy";
+import { maskNumbers } from "@/lib/utils/mask-numbers";
 import { createToolRegistry, defineTool } from "@/server/tools/registry";
 import {
   seedBudgetItem,
@@ -61,7 +62,7 @@ describe("untrusted", () => {
 
   it("keeps short numbers, amounts and dates", () => {
     const text =
-      "Card ending 1234: $125000 due 2026-12-11, 2026-2030 plan, $1,234,567";
+      "Card ending 1234: $125000 due 2026-12-11, 2026-2030 plan, 2026-03, $1,234,567";
     expect(untrusted(text, 200).untrusted).toBe(text);
   });
 
@@ -131,37 +132,6 @@ describe("typedForModel", () => {
   });
 });
 
-describe("maskedPieces", () => {
-  const whole = `Card ${CARD}, $125000 due 2026-12-11 14:05, id 00012 - 3456 ok`;
-
-  it("sends only what the whole text's mask starts with, wherever it is cut", () => {
-    for (let i = 0; i <= whole.length; i++)
-      for (let j = i; j <= whole.length; j++) {
-        let sent = "";
-        const push = maskedPieces((piece) => {
-          sent += piece;
-        });
-        push(whole.slice(0, i));
-        push(whole.slice(i, j));
-        push(whole.slice(j));
-        expect(maskNumbers(whole).startsWith(sent), `${i},${j}: ${sent}`).toBe(
-          true,
-        );
-        expect(sent).toBe(maskNumbers(whole));
-      }
-  });
-
-  it("holds back digits a later piece could join into a number", () => {
-    const sent: string[] = [];
-    const push = maskedPieces((piece) => sent.push(piece));
-    push("Card 41");
-    push("11 1111 11");
-    expect(sent.join("")).toBe("Card");
-    push("11 1111 is paid");
-    expect(sent.join("")).toBe(`Card ${HIDDEN} is paid`);
-  });
-});
-
 describe("shareable", () => {
   it("drops every memo and masks every string, at any depth", () => {
     expect(
@@ -218,7 +188,7 @@ describe("a tool's answer as it leaves", () => {
   });
 });
 
-describe("the five tools' household text", () => {
+describe("a page's answer's household text", () => {
   it("is marked untrusted, capped and masked", async () => {
     const { db, ctx } = await household();
     const { personId, profileId } = seedStandardDataset(db);
@@ -232,11 +202,18 @@ describe("the five tools' household text", () => {
       amounts: [100],
     });
 
-    const [paycheck, budget] = await chatTools.run(ctx, [
+    const [paycheck, budget] = await createToolRegistry(
+      READINGS.map(toolOf),
+    ).run(ctx, [
       { name: "paycheck", input: {} },
       { name: "budget", input: {} },
     ]);
-    const text = JSON.stringify([paycheck, budget]);
+    // As the model reads it: masked, under a key that says a person typed it.
+    const [page] = await chatTools.run(ctx, [
+      { name: "page", input: { topic: "paycheck" } },
+    ]);
+    expect(JSON.stringify(page)).toContain(`"typedOf":["Alex ${HIDDEN}"]`);
+    const text = JSON.stringify([paycheck, budget, page]);
     expect(text).not.toContain("4111");
     expect(paycheck).toMatchObject({
       content: {

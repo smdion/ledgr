@@ -23,7 +23,7 @@ describe("contributionCard", () => {
     { whose: "a joint", isJoint: true },
   ])("$whose card never shows more match than is available", ({ isJoint }) => {
     const entry = {
-      ...newGroupEntry(contributionGroup(plan, null), plan, null, isJoint),
+      ...newGroupEntry(contributionGroup(plan, null), plan, isJoint),
       employee: 3000.004,
       bonus: 500,
       match: 600,
@@ -32,6 +32,7 @@ describe("contributionCard", () => {
       contributionCard("k", { ...entry, matchAvailable }, [], {
         limit: 0,
         limitCoverage: null,
+        isMaxedOut: false,
         views: groupViews(entry, 0, 0, false),
       });
     expect(card(500)).toMatchObject({

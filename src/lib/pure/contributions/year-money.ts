@@ -1,4 +1,5 @@
 /** Each row's money over the checks the cap pass counts, after the pass's cut. */
+import type { AccountMoney } from "./account-money-shares";
 import {
   computeGroupedEmployerMatch,
   matchDeferralRoom,
@@ -6,12 +7,7 @@ import {
 import type { CapPassed } from "./contribution-caps";
 import type { ContributionRow } from "./contribution-rows";
 import { matchDollarsRow } from "./groupable-match-row";
-import {
-  type RowChecks,
-  rowAmountsOverChecks,
-  withoutExtraCheck,
-} from "./this-year-amounts";
-import type { AccountMoney } from "./account-money-shares";
+import { type RowChecks, rowAmountsOverChecks } from "./this-year-amounts";
 
 type RowAmounts = {
   annualById: ReadonlyMap<number, number>;
@@ -24,9 +20,15 @@ type CapRoomFields = { id: number } & Pick<
   "cap" | "room" | "payThisYear"
 >;
 
+const capRoomFields = (c: CapRoomFields | undefined) => ({
+  cap: c?.cap,
+  room: c?.room,
+  payThisYear: c?.payThisYear,
+});
+
 /** The grouped match on the given money and pay, each row's money times `factorOf(id)`. `roomOf`
  *  bounds the match available (matchDeferralRoom); `() => null` where only matchAnnual is read. */
-export function matchWithCuts(
+function matchWithCuts(
   rows: readonly ContributionRow[],
   { annualById, salaryById }: RowAmounts,
   limits: Readonly<Record<string, number>>,
@@ -52,13 +54,54 @@ export type RowYearMoney = {
   match: number;
   matchOnBonus: number;
   matchAvailable: number;
-  /** The part an extra payday adds; absent for a row it adds nothing to. */
-  extraPayday?: AccountMoney;
 };
+
+/** A row's year once some of its money is in: that money, and the shares of its year's plan still to
+ *  come, of the regular checks' money by side and of the bonus check's. */
+export type RowSoFar = {
+  moneyIn: AccountMoney;
+  left: AccountMoney;
+  bonusLeft: number;
+  /** Its value is the whole year's amount, so a change of it is all still to come. */
+  onceAYear: boolean;
+};
+
+/** Of a row's money on a year of its plan, what is still to come. */
+export const toComeOf = (
+  { left, bonusLeft }: RowSoFar,
+  m: Pick<RowYearMoney, "employee" | "bonus" | "match" | "matchOnBonus">,
+): AccountMoney => ({
+  contributions:
+    (m.employee - m.bonus) * left.contributions + m.bonus * bonusLeft,
+  employerMatch:
+    (m.match - m.matchOnBonus) * left.employerMatch +
+    m.matchOnBonus * bonusLeft,
+});
+
+/** A row's money this year: what is in (`employeeIn`, once held to the limits), and of its plan at
+ *  the rate from now on what is still to come. */
+export function yearWithMoneyIn(
+  soFar: RowSoFar,
+  employeeIn: number,
+  plan: RowYearMoney,
+): RowYearMoney {
+  const toCome = toComeOf(soFar, plan);
+  const available = toComeOf(soFar, { ...plan, match: plan.matchAvailable });
+  const employee = employeeIn + toCome.contributions;
+  const match = soFar.moneyIn.employerMatch + toCome.employerMatch;
+  return {
+    employee,
+    bonus: Math.min(plan.bonus, employee),
+    match,
+    matchOnBonus: Math.min(plan.matchOnBonus, match),
+    matchAvailable: soFar.moneyIn.employerMatch + available.employerMatch,
+  };
+}
 
 /** Each row's money over the pass's checks (`all`, rowAmountsOverChecks), cut by `factorOf`:
  *  the bonus-check part is the money less the same checks' money with no bonus. The match
- *  available stops at each match group's IRS room, read from the pass's rows (`capped`). */
+ *  available stops at each match group's IRS room, read from the pass's rows (`capped`; none
+ *  before the pass: no bound). */
 export function rowYearMoney(
   rows: readonly ContributionRow[],
   all: RowAmounts,
@@ -73,10 +116,7 @@ export function rowYearMoney(
   const regular = rowAmountsOverChecks(rows, noBonus);
   const capsById = new Map(capped.map((c) => [c.id, c]));
   const roomOf = matchDeferralRoom(
-    rows.map((r) => {
-      const { cap, room, payThisYear } = capsById.get(r.id)!;
-      return { ...r, cap, room, payThisYear };
-    }),
+    rows.map((r) => ({ ...r, ...capRoomFields(capsById.get(r.id)) })),
   );
   const match = matchWithCuts(rows, all, ctx.limits, roomOf)(factorOf);
   // The bonus-check part reads matchAnnual only.
@@ -86,22 +126,6 @@ export function rowYearMoney(
     ctx.limits,
     () => null,
   )(factorOf);
-  // An extra payday's part: the regular checks' money less the same rows' without that check.
-  const fewer = withoutExtraCheck(rows, noBonus);
-  const fewerAmounts = fewer && rowAmountsOverChecks(rows, fewer);
-  const fewerMatch =
-    fewerAmounts &&
-    matchWithCuts(rows, fewerAmounts, ctx.limits, () => null)(factorOf);
-  const extraPaydayOf = (id: number, factor: number) => {
-    if (!fewerAmounts || !fewerMatch) return {};
-    const own = regular.annualById.get(id)! - fewerAmounts.annualById.get(id)!;
-    const contributions = own * factor;
-    const employerMatch =
-      regularMatch.get(id)!.matchAnnual - fewerMatch.get(id)!.matchAnnual;
-    return contributions === 0 && employerMatch === 0
-      ? {}
-      : { extraPayday: { contributions, employerMatch } };
-  };
   return new Map(
     rows.map((r) => {
       const factor = factorOf(r.id);
@@ -115,7 +139,6 @@ export function rowYearMoney(
           match: matchAnnual,
           matchOnBonus: matchAnnual - regularMatch.get(r.id)!.matchAnnual,
           matchAvailable: matchAvailableAnnual,
-          ...extraPaydayOf(r.id, factor),
         },
       ];
     }),

@@ -165,7 +165,7 @@ export const YEAR_COMPARE_MEANINGS = {
   },
   savingsRate: {
     label: SAVINGS_RATE_ROW,
-    means: `Money put into the investment accounts during the year, the employer's included, divided by the year's gross pay. The year in progress counts both so far. It is not the Contributions page's savings rate. Absent: the year has no contribution total or no known pay. ${OWN_YEAR}`,
+    means: `Money put into the investment accounts during the year, the employer's included, divided by the year's gross pay. The year in progress counts both so far, its money with the contributions planned since Performance was last updated. It is not the Contributions page's savings rate. Absent: the year has no contribution total or no known pay. ${OWN_YEAR}`,
     calculation: "HH-77",
   },
   fiTarget: {

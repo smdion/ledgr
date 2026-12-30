@@ -32,6 +32,9 @@ type SpreadsheetViewProps = {
   cash: number;
   /** Current other assets value. */
   otherAssets: number;
+  /** Today's mortgage balance and other debts. */
+  mortgageBalance: number;
+  otherLiabilities: number;
   /** Portfolio broken down by tax type. */
   byTaxType: Map<string, number>;
   /** Market value toggle state. */
@@ -51,6 +54,8 @@ export function SpreadsheetView({
   displayHomeValue,
   cash,
   otherAssets,
+  mortgageBalance,
+  otherLiabilities,
   byTaxType,
   useMarketValue,
   onToggleMarketValue,
@@ -59,8 +64,12 @@ export function SpreadsheetView({
 }: SpreadsheetViewProps) {
   const utils = trpc.useUtils();
   const targeting = useYearEndTargetingInput();
-  const { data: detailedData } =
-    trpc.netWorth.computeDetailedHistory.useQuery(targeting);
+  // Re-read each time it opens: this year's contribution rates count the contributions and pay set
+  // up on other pages, which don't refresh this one.
+  const { data: detailedData } = trpc.netWorth.computeDetailedHistory.useQuery(
+    targeting,
+    { staleTime: 0 },
+  );
   const { data: appSettings } = trpc.settings.appSettings.list.useQuery();
 
   const upsertSetting = trpc.settings.appSettings.upsert.useMutation({
@@ -160,7 +169,6 @@ export function SpreadsheetView({
             yearA={yearARow}
             yearB={yearBRow}
             useMarketValue={useMarketValue}
-            showOutdated={showOutdated}
           />
 
           <SpreadsheetTaxLocation
@@ -219,8 +227,9 @@ export function SpreadsheetView({
             houseValue={displayHomeValue}
             cash={cash}
             otherAssets={otherAssets}
+            mortgageBalance={mortgageBalance}
+            otherLiabilities={otherLiabilities}
             byTaxType={byTaxType}
-            yearLabel={effectiveYearA}
             className="grid grid-cols-1 gap-4"
           />
         </div>

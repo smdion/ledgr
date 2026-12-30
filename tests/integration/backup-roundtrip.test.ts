@@ -57,6 +57,10 @@ async function seedHousehold(db: TestCtx["db"]) {
     profileId,
     perfAcctId: perf,
   } = seedStandardDataset(db);
+  // As a save stores a 401(k): it can't be set to follow pay, and a restore turns that round.
+  db.update(sqliteSchema.performanceAccounts)
+    .set({ contributionScaling: "fixed_amount" })
+    .run();
   const second = await seedPerson(db, "Second Person", "1992-03-01");
   // A stored spouse pair (tag 0024): each row points at the other, so the
   // restore's insert holds a self-reference to a row later in the batch.

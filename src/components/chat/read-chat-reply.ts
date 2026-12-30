@@ -1,9 +1,22 @@
 /** What POST /api/chat answered, read as data and never trusted in shape:
  *  a refusal is one JSON object, a taken question a stream of events. */
-import { CHAT_STREAM_TYPE } from "@/lib/config/chat-stream";
+import { CHAT_STREAM_TYPE, type LookedAt } from "@/lib/config/chat-stream";
 
 /** The reply, or why there is none. */
-export type ChatReply = { answer: string } | { error: string };
+export type ChatReply =
+  { answer: string; lookedAt?: LookedAt[] } | { error: string };
+
+/** What the answer says was looked at; an entry in another shape is left out. */
+function lookedAtOf(value: unknown): LookedAt[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    const fields = fieldsOf(entry);
+    const said = fields.get("said");
+    const detail = fields.get("detail");
+    if (typeof said !== "string") return [];
+    return [{ said, ...(typeof detail === "string" && { detail }) }];
+  });
+}
 
 export const UNREACHABLE =
   "Ledgr couldn't be reached, or its answer couldn't be read.";
@@ -42,7 +55,10 @@ async function readEvents(
       const type = event.get("type");
       const answer = event.get("answer");
       const text = event.get("text");
-      if (type === "answer" && typeof answer === "string") return { answer };
+      if (type === "answer" && typeof answer === "string") {
+        const lookedAt = lookedAtOf(event.get("lookedAt"));
+        return lookedAt.length > 0 ? { answer, lookedAt } : { answer };
+      }
       if (type === "error") return errorOf(event);
       if (type === "discard") written = "";
       else if (type === "text" && typeof text === "string") written += text;

@@ -124,7 +124,7 @@ export const expensesComparison = defineReading({
     answers:
       "Call this for how much the household spent in each budget category this month, quarter or year to date, against the same months a year before, from its budget app (YNAB or Actual Budget): each category's spending in both periods and the change. Each figure's `row` names its category.",
     notFor:
-      "It doesn't give spending at one merchant: merchant_spending does. It doesn't give what the budget plans to spend: budget does.",
+      "It doesn't give spending at one merchant. It doesn't give what the budget plans to spend: budget does.",
     input: z.strictObject({
       period: z
         .enum(COMPARISON_PERIODS)

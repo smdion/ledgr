@@ -808,15 +808,15 @@ export function DecumulationMethodologyContent() {
           <strong>The Medicare surcharge</strong> (Income-Related Monthly
           Adjustment Amount) is added to Part B and D premiums, set by your
           income for this limit (MAGI) two years prior. The engine charges it
-          for retired months from the month someone turns 65, with its
-          conversion limit on or off (not in Simple tax mode: no filing status).
-          On, the limit also caps a Roth conversion under the next tier. In
-          Healthcare you choose whether the surcharge is in your budget (nothing
-          more is withdrawn) or on top of it (it&apos;s added to what the year
-          needs). The first two retirement years read the last working
-          years&apos; wages, as Social Security does until a Form SSA-44 is
-          filed. Standard Part B and D premiums aren&apos;t modeled: put them in
-          your budget.
+          for retired months from the month Medicare starts (65, unless another
+          is set in Settings), with its conversion limit on or off (not in
+          Simple tax mode: no filing status). On, the limit also caps a Roth
+          conversion under the next tier. In Healthcare you choose whether the
+          surcharge is in your budget (nothing more is withdrawn) or on top of
+          it (it&apos;s added to what the year needs). The first two retirement
+          years read the last working years&apos; wages, as Social Security does
+          until a Form SSA-44 is filed. Standard Part B and D premiums
+          aren&apos;t modeled: put them in your budget.
         </p>
         <p>
           <strong>Health insurance before 65</strong> isn&apos;t priced, and

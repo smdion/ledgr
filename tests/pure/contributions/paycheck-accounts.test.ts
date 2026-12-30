@@ -15,6 +15,7 @@ const limits = {
   hsa_family_limit: 8000,
   hsa_catchup_limit: 1000,
   "401k_employee_limit": 20000,
+  "401k_compensation_limit": 360_000,
 };
 
 function row(
@@ -46,7 +47,7 @@ const build = (r: ContribRowWithActiveFields & CapPassed, ageAtYearEnd = 40) =>
     [r],
     [],
     100000,
-    { periodsPerYear: 26, salaryDivisor: 26 },
+    { periodsPerYear: 26, salaryDivisor: 26, paydays: 26 },
     { limits, ageAtYearEnd },
   )[0]!;
 
@@ -101,7 +102,7 @@ describe("buildContribAccounts — employer match on bonus checks", () => {
       [r],
       [],
       100000,
-      { periodsPerYear: 26, salaryDivisor: 26 },
+      { periodsPerYear: 26, salaryDivisor: 26, paydays: 26 },
       { limits, ageAtYearEnd: 40 },
       20000,
     )[0]!;

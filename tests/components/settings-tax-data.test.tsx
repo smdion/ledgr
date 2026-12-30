@@ -2,7 +2,7 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, fireEvent } from "@testing-library/react";
 import { renderWithApp } from "../helpers/render-with-app";
-import { resetTrpcMock, setQuery } from "./trpc-mock";
+import { mutationCalls, resetTrpcMock, setQuery } from "./trpc-mock";
 
 // Smoke tests for src/components/settings/tax-data.tsx — the shell that
 // consolidates IRS Limits / Tax Brackets / LTCG Brackets / IRMAA Tables
@@ -90,7 +90,7 @@ import { SK_SETTINGS_TAX_DATA_SECTION } from "@/lib/constants/settings-keys";
 describe("TaxDataSettings smoke", () => {
   beforeEach(() => {
     currentRole = "admin";
-    // No test here writes: nothing to hold.
+    store.clear();
     resetTrpcMock();
     setQuery("settings.appSettings.list", []);
     setQuery("settings.contributionLimits.list", limits2025);
@@ -166,6 +166,32 @@ describe("TaxDataSettings smoke", () => {
     fireEvent.click(screen.getByRole("tab", { name: /2024/ }));
     fireEvent.click(screen.getByRole("tab", { name: "IRS Limits" }));
     expect(screen.getByText(/No limits configured for 2024 yet/)).toBeVisible();
+  });
+
+  it("deletes a year whole, once confirmed; a year Ledgr ships offers no delete", () => {
+    setQuery(
+      "settings.contributionLimits.list",
+      limits2025.map((l) => ({ ...l, shipped: true })),
+    );
+    renderWithApp(<TaxDataSettings />, { role: currentRole });
+    expect(screen.queryByText("Delete 2025")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: /2024/ }));
+    fireEvent.click(screen.getByText("Delete 2024"));
+    expect(
+      screen.getByText("Delete all 2024 tax data? This cannot be undone."),
+    ).toBeInTheDocument();
+    expect(mutationCalls("settings.taxData.deleteYear")).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(mutationCalls("settings.taxData.deleteYear")).toEqual([
+      { year: 2024 },
+    ]);
+  });
+
+  it("offers a viewer no Delete", () => {
+    currentRole = "viewer";
+    renderWithApp(<TaxDataSettings />, { role: currentRole });
+    fireEvent.click(screen.getByRole("tab", { name: /2024/ }));
+    expect(screen.queryByText("Delete 2024")).toBeNull();
   });
 
   it("hides the year toggle on the growth section (no year axis)", () => {

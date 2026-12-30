@@ -42,17 +42,23 @@ export function capsFromBaseLimits(legacy: {
   /** The one person's age now, when there are no participants. */
   currentAge?: number;
 }): ProjectionInput["irsLimitCaps"] {
-  const byId = new Map<number, number | null>();
+  const byId = new Map<number, number>();
   for (const list of Object.values(legacy.catchupGroupParticipants ?? {}))
     for (const p of list) byId.set(p.personId, p.birthYear);
+  // No age yet: 40 until withCapsAge sizes the finished input.
   if (byId.size === 0)
-    byId.set(
-      1,
-      legacy.currentAge === undefined
-        ? null
-        : new Date().getFullYear() - legacy.currentAge,
-    );
-  const limits: Record<string, number> = {};
+    byId.set(1, new Date().getFullYear() - (legacy.currentAge ?? 40));
+  // What these fixtures don't name, at a figure that keeps it out of theirs: no total limit
+  // reached, and no Traditional IRA money deducted by someone with a plan at work.
+  const limits: Record<string, number> = {
+    "401k_total_additions_limit": 1_000_000_000,
+    ira_deduction_phaseout_start_single: 0,
+    ira_deduction_phaseout_end_single: 0,
+    ira_deduction_phaseout_start_mfj: 0,
+    ira_deduction_phaseout_end_mfj: 0,
+    roth_ira_phaseout_start_mfj: 0,
+    roth_ira_phaseout_end_mfj: 0,
+  };
   for (const [group, keys] of Object.entries(KEYS)) {
     for (const k of keys.base) limits[k] = legacy.baseLimits[group] ?? 0;
     if (keys.catchup) limits[keys.catchup] = legacy.catchupLimits?.[group] ?? 0;

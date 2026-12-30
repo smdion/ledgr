@@ -18,15 +18,6 @@ describe("supplementalWithholding", () => {
     expect(supplementalWithholding(1_500_000, rates)).toBeCloseTo(405_000, 9);
   });
 
-  it("withholds the flat rate on all of it where the year keys no mandatory rate", () => {
-    expect(
-      supplementalWithholding(1_500_000, {
-        ...rates,
-        supplementalMandatory: null,
-      }),
-    ).toBeCloseTo(330_000, 9);
-  });
-
   it("keeps the flat-rate figure byte for byte under the threshold", () => {
     expect(supplementalWithholding(12_345.67, rates)).toBe(12_345.67 * 0.22);
   });

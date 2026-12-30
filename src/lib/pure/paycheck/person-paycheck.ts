@@ -53,7 +53,7 @@ export function checkPaychecks(
           contributionPay(salary, bonusTerms, comp.bonusOverride).bonusGross,
         ),
       })
-    : null;
+    : paycheck;
   // The nominal formula figure, ignoring any current-year pin — lets
   // the UI show "target" (formula) alongside "actual" (resolved)
   // instead of only ever showing the resolved value.

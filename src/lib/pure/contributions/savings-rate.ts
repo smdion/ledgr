@@ -1,13 +1,12 @@
 import { isRetirementMoney } from "@/lib/config/account-types";
 import { safeDivide, sumBy } from "@/lib/utils/math";
-import type { ExtraPayday, ViewMode } from "./view-mode";
+import type { ViewMode } from "./view-mode";
 import type { ViewAwareTotals } from "./view-metrics";
 import type { TaxSideMoney } from "./tax-side-money";
 
 /** The part of a card (AccountTypeSnapshot) the savings rate reads (`endedJob`: withCardsIn). */
 export type SavingsAccount = {
   endedJob?: true | undefined;
-  extraPayday?: ExtraPayday | undefined;
   parentCategory: string;
   taxSides: Record<ViewMode, TaxSideMoney>;
   views: Record<ViewMode, { employeeContrib: number; totalContrib: number }>;

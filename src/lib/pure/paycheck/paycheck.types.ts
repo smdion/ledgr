@@ -4,6 +4,7 @@
 
 import type { SalaryDivisor, TaxTreatment } from "@/lib/config/enum-values";
 import type { FilingStatusKey } from "@/lib/config/filing-status";
+import type { PayCalendar } from "@/lib/pure/paycheck/pay-periods-in-year";
 import type { PayCalendarDay } from "@/lib/utils/date";
 
 export type PayPeriodType = "weekly" | "biweekly" | "semimonthly" | "monthly";
@@ -74,16 +75,6 @@ export type ContributionAccountInput = {
    *  wages (payrollFicaExemptCap); null = they are FICA wages; Infinity =
    *  exempt in full (a capped row, or a cap that can't be sized). */
   ficaExemptAnnualCap: number | null;
-  /** Set when the year has checks past the ones this account's yearly money covers (a 27th or
-   *  53rd payday): those checks, and whether a check past them takes nothing (an IRS-limited row). */
-  extraCheck?: { coveredChecks: number; takesNothing: boolean };
-};
-
-/** What a check past an account's covered checks doesn't take (an IRS-limited row's money). */
-export type ContributionCut = {
-  preTax: number;
-  postTax: number;
-  ficaExempt: number;
 };
 
 export type PeriodBreakdown = {
@@ -104,8 +95,6 @@ export type PeriodBreakdown = {
   /** A payday this year after the job's last day — not this job's check
    *  (every amount 0). */
   afterEnd?: true;
-  /** A check past an account's covered checks that takes less than its usual amount. */
-  contributionCut?: ContributionCut;
 };
 
 export type BonusEstimate = {
@@ -132,11 +121,11 @@ export type PaycheckInput = {
    *  pay schedule's usual periods (DEFAULT_SALARY_DIVISOR). */
   salaryDivisor?: SalaryDivisor;
   payWeek: "even" | "odd" | "na";
-  anchorPayDate: Date; // a known payday for this job, used to derive extra paycheck months
+  payCalendar: PayCalendar; // what the job's paydays are counted from
   supplementalTaxRate: number; // IRS supplemental withholding rate (e.g. 0.22)
   /** The mandatory rate on a year's supplemental pay over its threshold (Treas. Reg.
-   *  31.3402(g)-1(a)(2)); null where the year's limits don't key it. */
-  supplementalMandatory: { rate: number; threshold: number } | null;
+   *  31.3402(g)-1(a)(2)). */
+  supplementalMandatory: { rate: number; threshold: number };
   /** W-4 Step 3: dollars a YEAR taken off the withholding, spread over the year's checks. A bonus
    *  at the flat rate ignores it. */
   w4CreditsPerYear: number;

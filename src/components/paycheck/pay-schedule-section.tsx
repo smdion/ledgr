@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { FieldRow } from "@/components/ui/field-row";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -31,6 +32,7 @@ export function PayScheduleSection({
   onUpdateJob,
   readOnly,
   note,
+  children,
 }: {
   job: {
     payPeriod: string;
@@ -43,6 +45,8 @@ export function PayScheduleSection({
   readOnly?: boolean;
   /** Where this section's edits save. */
   note?: string;
+  /** Under the fields: the note on the year's checks. */
+  children?: ReactNode;
 }) {
   const editable = !readOnly;
   const selectClass =
@@ -141,6 +145,7 @@ export function PayScheduleSection({
             ariaLabel="Paychecks per month in the budget"
           />
         </FieldRow>
+        {children}
       </div>
     </div>
   );

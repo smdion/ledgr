@@ -26,6 +26,7 @@ import {
   verdictNowSays,
 } from "@/lib/config/display-labels/year-compare-outlook";
 import * as schema from "@/lib/db/schema-sqlite";
+import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { roundToCents as cents, sumBy } from "@/lib/utils/math";
 import type { Envelope } from "@/server/readings/envelope";
 import { clearSharedBuilds } from "@/server/services/shared-builds";
@@ -37,7 +38,7 @@ import {
   coupleWithRecords,
   LAST_YEAR,
   UNRECORDED_YEAR,
-} from "../server/tools/chat-eval/households";
+} from "../fixtures/reading-households";
 import { shapedBy } from "./contract";
 
 const compare = readingTool("yearCompare");
@@ -329,6 +330,8 @@ describe("compare_years meets the reading contract", () => {
             { year: LAST_YEAR, totalContributions: "28500" },
             { year: LAST_YEAR + 1, totalContributions: "9000" },
           ].map((year) => ({
+            // Typed today, so none of this year's money is the plan's.
+            figuresThrough: calendarDateOf(new Date()),
             ...year,
             performanceAccountId: account!.id,
             institution: "Example Funds",

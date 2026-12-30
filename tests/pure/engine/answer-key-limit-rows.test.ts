@@ -72,12 +72,12 @@ function years(overrides: Parameters<typeof household>[1]) {
   ).projectionByYear;
 }
 
-/** Year `year`'s IRA limit and the year's money over the limits. */
+/** Year `year`'s IRA limit and its notes, one for money over a limit. */
 function iraYear(ys: EngineYearProjection[], year: number) {
   const y = ys.find((r) => r.year === year);
   if (y?.phase !== "accumulation") throw new Error(`${year} isn't working`);
   const slot = y.slots.find((s) => s.category === "ira")!;
-  return { limit: slot.irsLimit, over: y.overflowToBrokerage };
+  return { limit: slot.irsLimit, over: y.warnings.length };
 }
 
 describe("answer key: a dollar row follows its own limit's stored path (N44, RQ13)", () => {

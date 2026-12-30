@@ -12,7 +12,6 @@ import {
   seedJob,
   seedPerson,
 } from "./setup";
-import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
 import { SK_TAX_FILING_STATUS } from "@/lib/constants/settings-keys";
 import { contributionRouter } from "@/server/routers/contribution";
@@ -80,35 +79,6 @@ async function summaryOf(
     contributionProfileId: profileId,
   });
 }
-
-describe("a shared family limit the tax data can't size", () => {
-  it("one spouse's catch-up missing: both cards say so", async () => {
-    await withCaller(createTestCaller, async (t) => {
-      t.db
-        .delete(schema.contributionLimits)
-        .where(eq(schema.contributionLimits.limitType, "hsa_catchup_limit"))
-        .run();
-      const result = await summaryOf(
-        t,
-        "MFJ",
-        ({ alex, sam }) => [
-          { personId: alex, coverage: "family" },
-          { personId: sam, coverage: "family" },
-        ],
-        undefined,
-        undefined,
-        "1969-03-02", // 57 this year: the catch-up is Alex's
-      );
-      for (const p of result.people) {
-        const card = p.accountTypes.find((a) => a.categoryKey === "hsa")!;
-        expect(card.isLimitMissing).toBe(true);
-        expect(card.capMessages).toEqual([
-          expect.stringContaining("tax data lacks this IRS limit"),
-        ]);
-      }
-    });
-  });
-});
 
 describe("a joint HSA row's limit", () => {
   it("reads the shared family limit the cap holds it to, whatever its own coverage", async () => {

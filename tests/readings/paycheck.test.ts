@@ -5,7 +5,7 @@
  * on a household where one person saves only outside payroll.
  */
 import "../routers/setup-mocks";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import {
   RETURN_NOT_COVERED,
@@ -24,6 +24,7 @@ import {
   seedContributionAccount,
   seedContributionProfile,
   seedJob,
+  seedPerformanceAccount,
   seedPerson,
 } from "../routers/setup";
 import { createTestCaller } from "../routers/setup-app";
@@ -153,9 +154,30 @@ describe("the paycheck reading equals the pages", () => {
       outsidePayroll: a.nonPayrollContrib,
       fromBonus: a.bonusContrib,
       employerMatch: a.employerMatch,
+      soFar: {
+        ...a.soFar,
+        money:
+          a.soFar.notRecorded === "all"
+            ? null
+            : {
+                employee: a.views.ytd.employeeContrib,
+                employerMatch: a.views.ytd.employerMatch,
+              },
+      },
     });
     expect(contributions.people).toEqual(
       page.people.map((p) => ({
+        pastAccounts: [],
+        limits: p.accountTypes
+          .filter((a) => a.limit > 0)
+          .map((a) => ({
+            label: expect.any(String),
+            limit: a.limit,
+            roomAfterPlan: a.views.projected.fundingMissing,
+            roomToday:
+              a.soFar.notRecorded === "all" ? null : a.views.ytd.fundingMissing,
+            overBy: a.overBy,
+          })),
         personId: p.person.id,
         name: p.person.name,
         status: "counted",
@@ -265,6 +287,137 @@ describe("the paycheck reading equals the pages", () => {
       { of: ["Alex"], value: false },
     ]);
     expect(sent(envelope, "employee")).toEqual([]);
+  });
+});
+
+/** Cara, 37, is paid $120,000 twice a month and saves 5% in her 401(k): $250 a check, matched. On
+ *  November 1, 2026 Performance holds 21 checks of it, and three are left. She plans $1,000 into an
+ *  IRA with no record. A job that ended in June has $3,000 of hers in its own plan (`oldType`). */
+async function cara(oldType: "401k" | "403b" = "401k") {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 10, 1, 12) });
+  const t = await createTestCaller();
+  cleanups.push(t.cleanup, () => vi.useRealTimers());
+  const personId = await seedPerson(t.db, "Cara", "1989-05-05");
+  const jobAccount = (
+    employerName: string,
+    accountType: "401k" | "403b",
+    endDate: string | null,
+    own: number,
+    employer: number,
+  ) => {
+    const jobId = seedJob(t.db, personId, {
+      employerName,
+      annualSalary: "120000",
+      payPeriod: "semimonthly",
+      w4FilingStatus: "Single",
+      endDate,
+    });
+    const account = {
+      institution: "Example Bank",
+      accountLabel: `${employerName} plan`,
+      ownerPersonId: personId,
+    };
+    const performanceAccountId = seedPerformanceAccount(t.db, {
+      ...account,
+      accountType,
+    });
+    const total = (own + employer).toFixed(2);
+    t.db
+      .insert(schema.accountPerformance)
+      .values({
+        ...account,
+        year: 2026,
+        beginningBalance: "0",
+        totalContributions: total,
+        employerContributions: employer.toFixed(2),
+        figuresThrough: "2026-11-01",
+        yearlyGainLoss: "0",
+        endingBalance: total,
+        parentCategory: "Retirement",
+        performanceAccountId,
+      })
+      .run();
+    return seedContributionAccount(t.db, {
+      personId,
+      jobId,
+      accountType,
+      performanceAccountId,
+      employerMatchType: "percent_of_contribution",
+      employerMatchValue: "100",
+      employerMaxMatchPct: "0.06",
+    });
+  };
+  jobAccount("Old Co", oldType, "2026-06-30", 3000, 0);
+  const now = jobAccount("New Co", "401k", null, 5250, 5250);
+  const ira = seedContributionAccount(t.db, {
+    personId,
+    jobId: null,
+    accountType: "ira",
+  });
+  const value = seedContributionProfile(t.db, {
+    contributionActiveFields: {
+      contributionAccounts: {
+        [String(now)]: {
+          contributionMethod: "percent_of_salary",
+          contributionValue: "5",
+        },
+        [String(ira)]: {
+          contributionMethod: "fixed_annual",
+          contributionValue: "1000",
+        },
+      },
+    },
+  });
+  t.db
+    .insert(schema.appSettings)
+    .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value })
+    .onConflictDoUpdate({ target: schema.appSettings.key, set: { value } })
+    .run();
+  return t;
+}
+
+// 2026: $24,500 to a 401(k) (IRC 402(g)) and $7,500 to an IRA (IRC 219(b)(5)), Notice 2025-67.
+describe("money in so far, and the room under each IRS limit", () => {
+  it("sends the recorded money, an ended job's too, and the room it leaves", async () => {
+    const { caller } = await cara();
+    const envelope = await envelopeOfReading(
+      await caller.projection.readings.getPaycheck(),
+    );
+    const values = (name: string) => sent(envelope, name).map((f) => f.value);
+    expect(values("soFarEmployee").toSorted()).toEqual([3000, 5250]);
+    expect(values("soFarEmployer").toSorted()).toEqual([0, 5250]);
+    expect(
+      sent(envelope, "soFarEmployee").find((f) => f.value === 3000)?.of[1],
+    ).toMatch(/\(ended job\)$/);
+    expect(values("yearLimit").toSorted()).toEqual([24_500, 7500]);
+    // 24,500 − 5,250 − 3,000 in − 3 checks × 250; and 7,500 − 1,000 planned.
+    expect(values("roomAfterPlan").toSorted()).toEqual([15_500, 6500]);
+    // 24,500 − 5,250 − 3,000. The IRA's money isn't recorded, so its room today isn't known.
+    expect(values("roomToday")).toEqual([16_250]);
+    expect(values("overLimitBy")).toEqual([]);
+  });
+
+  it("sends one limit and one room for a 401(k) and a 403(b), which share it", async () => {
+    const { caller } = await cara("403b");
+    const envelope = await envelopeOfReading(
+      await caller.projection.readings.getPaycheck(),
+    );
+    const values = (name: string) => sent(envelope, name).map((f) => f.value);
+    expect(values("yearLimit").toSorted()).toEqual([24_500, 7500]);
+    expect(values("roomAfterPlan").toSorted()).toEqual([15_500, 6500]);
+    expect(values("roomToday")).toEqual([16_250]);
+  });
+
+  it("says an account with no record is not recorded, never $0", async () => {
+    const { caller } = await cara();
+    const envelope = await envelopeOfReading(
+      await caller.projection.readings.getPaycheck(),
+    );
+    const [unknown] = sent(envelope, "soFarKnown");
+    expect(unknown?.value).toBe("Not recorded");
+    expect(sent(envelope, "soFarEmployee").map((f) => f.of)).not.toContainEqual(
+      unknown?.of,
+    );
   });
 });
 

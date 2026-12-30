@@ -99,6 +99,34 @@
       "when": 1798528097613,
       "tag": "0013_v0123_social_security_not_entered",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798554412094,
+      "tag": "0014_v0124_figures_through",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798588130861,
+      "tag": "0015_v0124_medicare_start",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798588132406,
+      "tag": "0016_v0124_limited_account_scaling",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798602928193,
+      "tag": "0017_v0124_first_check_early",
+      "breakpoints": true
     }
   ]
 }

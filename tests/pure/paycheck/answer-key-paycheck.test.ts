@@ -64,6 +64,7 @@ import type {
 } from "@/lib/pure/paycheck/paycheck.types";
 import type { FilingStatusKey } from "@/lib/config/filing-status";
 import { NO_IRA, NO_ONE_65 } from "../tax/tax-helpers";
+import { calendarFrom } from "../../helpers/pay-calendar";
 
 const row = (r: PaycheckResult, check: number) => r.yearSchedule[check - 1]!;
 const sum = (xs: number[]) =>
@@ -434,7 +435,7 @@ describe("paycheck/C38–C51: wage bases on the year schedule", () => {
         bonusMonth: 5,
         bonusDay: 1,
       }),
-      anchorPayDate: new Date("2026-01-11"),
+      payCalendar: calendarFrom("2026-01-11"),
       startDate: new Date("2026-04-21"),
     });
     expect(r.bonusPeriod).toBe(9);

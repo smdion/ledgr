@@ -14,6 +14,7 @@ import {
   isRetirementParent,
   tracksCostBasis,
 } from "@/lib/config/account-types";
+import { contributionScalingFor } from "@/lib/config/contribution-scaling";
 import {
   captureYearRollups,
   syncYearRollups,
@@ -118,6 +119,13 @@ export const accountProcedures = {
             .update(schema.performanceAccounts)
             .set({
               ...data,
+              // Left out, the edit keeps what's stored.
+              ...(data.contributionScaling && {
+                contributionScaling: contributionScalingFor(
+                  data.accountType,
+                  data.contributionScaling,
+                ),
+              }),
               accountLabel,
               ownerPersonId: data.ownerPersonId ?? null,
               subType: data.subType ?? null,

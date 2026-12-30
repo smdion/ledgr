@@ -12,6 +12,7 @@ import type {
 import type { PaycheckInput } from "@/lib/pure/paycheck/paycheck.types";
 import { toTaxableIncomeBrackets } from "@/lib/pure/tax/tax-brackets";
 import { payCalendarDayOf } from "@/lib/utils/date";
+import { calendarFrom } from "../helpers/pay-calendar";
 
 // A single source for the 2026 figures repeated across this
 // file's bracket fixtures below, so a January bump is one edit here
@@ -145,9 +146,9 @@ export const PERSON_A_PAYCHECK_INPUT: PaycheckInput = {
   annualSalary: 120000,
   payPeriod: "biweekly",
   payWeek: "even",
-  anchorPayDate: new Date("2025-01-03"),
+  payCalendar: calendarFrom("2025-01-03"),
   supplementalTaxRate: 0.22,
-  supplementalMandatory: null,
+  supplementalMandatory: { rate: 0.37, threshold: 1_000_000 },
   w4CreditsPerYear: 0,
   additionalFedWithholding: 0,
   contributionAccounts: PERSON_A_CONTRIBUTIONS,
@@ -252,9 +253,9 @@ export const PERSON_B_PAYCHECK_INPUT: PaycheckInput = {
   annualSalary: 110000,
   payPeriod: "biweekly",
   payWeek: "odd",
-  anchorPayDate: new Date("2025-01-10"),
+  payCalendar: calendarFrom("2025-01-10"),
   supplementalTaxRate: 0.22,
-  supplementalMandatory: null,
+  supplementalMandatory: { rate: 0.37, threshold: 1_000_000 },
   w4CreditsPerYear: 0,
   additionalFedWithholding: 0,
   contributionAccounts: PERSON_B_CONTRIBUTIONS,

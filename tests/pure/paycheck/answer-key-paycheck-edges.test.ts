@@ -18,6 +18,7 @@ import { account, deduction, job } from "../fixtures/paycheck-answer-key";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
 import { yearEarnings } from "@/lib/pure/paycheck/person-paycheck";
 import { yearTotals } from "@/lib/pure/paycheck/year-totals";
+import { calendarFrom } from "../../helpers/pay-calendar";
 
 describe("answer key: the wage base on FICA wages", () => {
   it("paycheck/PAY16-P4 [PAY-16] § 125 money leaves the bonus room under the base", () => {
@@ -140,30 +141,27 @@ describe("answer key: a part-year job's HSA FICA-exempt cap", () => {
     );
   });
 
-  it("paycheck/PAY04-W9:27 [PAY-04] in a 27-payday year only the checks that carry the HSA share its cap", () => {
+  it("paycheck/PAY04-W9:27 [PAY-04] in a 27-payday year the 27th check shares the cap too", () => {
     // $52,000 biweekly ($2,000 a check, divisor 26) from Thursday January
-    // 1: 27 paydays, the 27th (December 31) takes no HSA (PAY-22). From
-    // July 1, paydays 14 to 27 are the job's; 14 to 26 carry the $200
-    // HSA. Cap 2,340 ÷ 13 = 180 a check outside FICA. FICA wages 2,000 −
-    // 180 = 1,820: SS 6.2% = 112.84; Medicare 1.45% = 26.39.
+    // 1: 27 paydays, the last December 31. From July 1, paydays 14 to 27
+    // are the job's, and all 14 carry the $200 HSA (PAY-22). Cap 2,520 ÷ 14
+    // = 180 a check outside FICA. FICA wages 2,000 − 180 = 1,820: SS 6.2% =
+    // 112.84; Medicare 1.45% = 26.39.
     const p = calculatePaycheck({
       ...job({
         salary: 52_000,
         period: "biweekly",
         accounts: [
-          {
-            ...account({
-              name: "HSA",
-              perCheck: 200,
-              checks: 13,
-              treatment: "hsa",
-              ficaExemptAnnualCap: 2_340,
-            }),
-            extraCheck: { coveredChecks: 26, takesNothing: true },
-          },
+          account({
+            name: "HSA",
+            perCheck: 200,
+            checks: 14,
+            treatment: "hsa",
+            ficaExemptAnnualCap: 2_520,
+          }),
         ],
       }),
-      anchorPayDate: new Date("2026-01-01"),
+      payCalendar: calendarFrom("2026-01-01"),
       startDate: new Date("2026-07-01"),
     });
     cents(

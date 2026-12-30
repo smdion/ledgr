@@ -294,6 +294,9 @@ export const accountPerformance = pgTable(
     rollovers: decimal("rollovers", { precision: 14, scale: 2 })
       .notNull()
       .default("0"),
+    /** The day the row's contributions and employer money run through. Null: nothing recorded yet,
+     *  so the year's money is known through December 31 of the year before. */
+    figuresThrough: date("figures_through"),
     parentCategory: text("parent_category").notNull(),
     isActive: boolean("is_active").notNull().default(true),
     isFinalized: boolean("is_finalized").notNull().default(false),

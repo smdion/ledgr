@@ -52,7 +52,6 @@ export type {
   Envelope,
   Figure,
   FigureId,
-  PersonAge,
 } from "./envelope-types";
 
 /** What a reading declares of each figure it can send. */
@@ -82,13 +81,6 @@ type PlanYearSent = Pick<Figure, "basis" | "shownOn"> & { ages: PersonAge[] };
 /** A {fN} in a page sentence. */
 export const FIGURE_TOKEN = /\{(f\d+)\}/g;
 
-/** `template` with each {fN} renamed by `rename`: still Ledgr's sentence. */
-export const renumbered = (
-  template: LedgrText,
-  rename: (id: string) => string,
-): LedgrText =>
-  ledgr(template.replace(FIGURE_TOKEN, (_, id: string) => `{${rename(id)}}`));
-
 const whereOf = ({ page, card }: ShownOn): Where => ({
   page: ledgr(page),
   card: ledgr(card),
@@ -100,7 +92,7 @@ const agesOf = (when: PlanYear): PersonAge[] =>
     age,
   }));
 
-/** Only envelopes built here pass the gate as envelopes. */
+/** The envelopes built here: no other object reads as one. */
 const BUILT = new WeakSet<object>();
 
 /** Whether `value` is an envelope `envelopeOf` built. */

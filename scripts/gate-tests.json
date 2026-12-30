@@ -82,12 +82,9 @@
       ]
     },
     {
-      "why": "The figure checks are sent in the chat's docs and eval cases.",
+      "why": "The figure checks are sent in the chat's docs.",
       "paths": ["src/lib/generated/figure-checks.json"],
-      "tests": [
-        "tests/scripts/gen-chat-docs.test.ts",
-        "tests/server/tools/chat-eval.test.ts"
-      ]
+      "tests": ["tests/scripts/gen-chat-docs.test.ts"]
     },
     {
       "why": "Frozen backups and their figures.",

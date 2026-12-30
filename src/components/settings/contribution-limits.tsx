@@ -1,22 +1,18 @@
 "use client";
 
-/** Settings tab for managing IRS contribution limits, FICA rates, and standard deductions by tax year with inline editing, year duplication, and year-over-year change indicators. */
+/** Settings tab for managing IRS contribution limits, FICA rates, and standard deductions by tax year with inline editing and year-over-year change indicators. */
 import { SourceLinks } from "./source-links";
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { TextAction } from "@/components/ui/text-action";
 import { gainLossTextColor } from "@/lib/utils/colors";
-import { DeleteYearConfirm } from "./tax-year-actions";
+import { AddYearPanel } from "./tax-year-actions";
 import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { SettingsQueryBoundary, queryPending } from "./settings-query-boundary";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import {
-  isTaxLimitKey,
   taxLimitGroups,
   type TaxLimitFormat,
 } from "@/lib/config/tax-limit-keys";
@@ -44,9 +40,6 @@ export function ContributionLimitsSettings({ year }: { year: number }) {
   const updateMut = trpc.settings.contributionLimits.update.useMutation({
     onSuccess: () => utils.settings.contributionLimits.list.invalidate(),
   });
-  const createMut = trpc.settings.contributionLimits.create.useMutation({
-    onSuccess: () => utils.settings.contributionLimits.list.invalidate(),
-  });
   const deleteMut = trpc.settings.contributionLimits.delete.useMutation({
     onSuccess: () => utils.settings.contributionLimits.list.invalidate(),
   });
@@ -54,92 +47,30 @@ export function ContributionLimitsSettings({ year }: { year: number }) {
     onSuccess: () => utils.settings.contributionLimits.list.invalidate(),
   });
 
-  const [copyFrom, setCopyFrom] = useState<number | null>(null);
-  const [confirmDeleteYear, setConfirmDeleteYear] = useState<number | null>(
-    null,
-  );
-
   if (queryPending(query)) return <SettingsQueryBoundary query={query} />;
 
-  // Get unique years, sorted descending (newest first)
-  const years = Array.from(
-    new Set((query.data ?? []).map((l) => l.taxYear)),
-  ).sort((a, b) => b - a);
-  const activeYear = year;
-  const yearData = (query.data ?? []).filter((l) => l.taxYear === activeYear);
+  const yearData = (query.data ?? []).filter((l) => l.taxYear === year);
+  if (yearData.length === 0)
+    return (
+      <Card title="Contribution & Tax Limits" titleAs="h2">
+        <AddYearPanel
+          message={<>No limits configured for {year} yet.</>}
+          admin={admin}
+          year={year}
+        />
+      </Card>
+    );
 
-  // Build a lookup: type -> record for the active year
-  const limitsMap = new Map<
-    string,
-    {
-      id: number;
-      value: string;
-      taxYear: number;
-      notes: string | null;
-      origin: string;
-      shipped: boolean;
-      shippedValue: number | null;
-      shippedSources: { name: string; url: string | null }[];
-    }
-  >();
-  for (const l of yearData) {
-    limitsMap.set(l.limitType, l);
-  }
+  const limitsMap = new Map(yearData.map((l) => [l.limitType, l]));
 
-  /** "+ Set" adds a missing limit: a carried-forward 0 until it's filled in or the real figure ships. */
   const handleSave = (
-    limitType: string,
+    { id, notes }: (typeof yearData)[number],
     value: string,
     format: LimitFormat,
   ) => {
     // A cleared field is no edit, never 0.
     if (value.trim() === "") return;
-    const existing = limitsMap.get(limitType);
-    const numericValue = fromInput(value, format);
-
-    if (existing) {
-      updateMut.mutate({
-        id: existing.id,
-        taxYear: existing.taxYear,
-        limitType,
-        value: numericValue,
-        notes: existing.notes,
-      });
-    } else {
-      createMut.mutate({
-        taxYear: activeYear,
-        limitType,
-        value: numericValue,
-        notes: null,
-        carried: true,
-      });
-    }
-  };
-
-  /** Copies `copyFrom`'s known limits into the active year, while it has none. */
-  const handleCopyYear = async () => {
-    if (!copyFrom || yearData.length > 0) return;
-    const sourceData = (query.data ?? []).filter((l) => l.taxYear === copyFrom);
-    for (const l of sourceData) {
-      if (!isTaxLimitKey(l.limitType)) continue;
-      // Carried forward: a release with this year's real figure replaces it.
-      await createMut.mutateAsync({
-        taxYear: activeYear,
-        limitType: l.limitType,
-        value: l.value,
-        notes: l.notes,
-        carried: true,
-      });
-    }
-    setCopyFrom(null);
-  };
-
-  const handleDeleteYear = async (yr: number) => {
-    const toDelete = (query.data ?? []).filter((l) => l.taxYear === yr);
-    for (const l of toDelete) {
-      await deleteMut.mutateAsync({ id: l.id });
-    }
-    setConfirmDeleteYear(null);
+    updateMut.mutate({ id, value: fromInput(value, format), notes });
   };
 
   const limitGroups = taxLimitGroups();
@@ -148,66 +79,18 @@ export function ContributionLimitsSettings({ year }: { year: number }) {
     limitGroups.flatMap((g) => g.keys.map((k) => k.key)),
   );
   const unusedLimits = yearData.filter((l) => !knownTypes.has(l.limitType));
-  // A year Ledgr ships can't be deleted (it would come back on restart).
-  const yearShipped = yearData.some((l) => l.shipped);
 
   // Compare with previous year for change indicators
-  const prevYear = years.find((y) => y < activeYear);
-  const prevYearMap = new Map<string, number>();
-  if (prevYear) {
-    for (const l of (query.data ?? []).filter((d) => d.taxYear === prevYear)) {
-      prevYearMap.set(l.limitType, Number(l.value));
-    }
-  }
+  const earlier = (query.data ?? []).filter((l) => l.taxYear < year);
+  const prevYear = Math.max(...earlier.map((l) => l.taxYear));
+  const prevYearMap = new Map(
+    earlier
+      .filter((l) => l.taxYear === prevYear)
+      .map((l) => [l.limitType, Number(l.value)]),
+  );
 
   return (
     <Card title="Contribution & Tax Limits" titleAs="h2">
-      {/* Copy-from-year shortcut — only offered when the active year has no
-          rows at all yet; once any row exists, each group's own "+ Set"
-          fallback (below) covers filling in the rest one at a time. */}
-      {admin && yearData.length === 0 && years.length > 0 && (
-        <Callout tone="info" className="mb-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-secondary text-sm">
-              No limits configured for {activeYear} yet.
-            </span>
-            <label className="text-secondary text-sm">
-              Copy from:
-              <select
-                value={copyFrom ?? years[0] ?? ""}
-                onChange={(e) =>
-                  setCopyFrom(e.target.value ? Number(e.target.value) : null)
-                }
-                className="ml-2 rounded border px-2 py-1 text-sm"
-              >
-                {years.map((yearRow) => (
-                  <option key={yearRow} value={yearRow}>
-                    {yearRow}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Button
-              size="sm"
-              onClick={handleCopyYear}
-              disabled={createMut.isPending}
-              className="!font-normal"
-            >
-              Copy
-            </Button>
-          </div>
-        </Callout>
-      )}
-
-      {/* Delete year confirmation */}
-      {confirmDeleteYear === activeYear && (
-        <DeleteYearConfirm
-          message={<>Delete all {activeYear} limits? This cannot be undone.</>}
-          onDelete={() => handleDeleteYear(activeYear)}
-          onCancel={() => setConfirmDeleteYear(null)}
-        />
-      )}
-
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {limitGroups.map((group) => (
           <div key={group.label} className="overflow-hidden rounded-lg border">
@@ -217,12 +100,12 @@ export function ContributionLimitsSettings({ year }: { year: number }) {
             <div className="p-3">
               {group.keys.map((type, index) => {
                 const record = limitsMap.get(type.key);
+                // A year Ledgr ships past the senior deduction's last has no figure for it.
+                if (!record) return null;
                 const prevVal = prevYearMap.get(type.key);
-                const currVal = record ? Number(record.value) : null;
+                const currVal = Number(record.value);
                 const changed =
-                  prevVal !== undefined &&
-                  currVal !== null &&
-                  Math.abs(currVal - prevVal) > 0.0001;
+                  prevVal !== undefined && Math.abs(currVal - prevVal) > 0.0001;
 
                 return (
                   <div
@@ -231,13 +114,11 @@ export function ContributionLimitsSettings({ year }: { year: number }) {
                   >
                     <span className="text-muted">
                       {type.label}
-                      {record && (
-                        <SourceLinks
-                          citations={record.shippedSources}
-                          className="text-caption text-faint ml-2"
-                        />
-                      )}
-                      {record?.origin === "user" &&
+                      <SourceLinks
+                        citations={record.shippedSources}
+                        className="text-caption text-faint ml-2"
+                      />
+                      {record.origin === "user" &&
                         record.shippedValue !== null &&
                         Math.abs(Number(record.value) - record.shippedValue) >=
                           5e-7 && (
@@ -246,7 +127,7 @@ export function ContributionLimitsSettings({ year }: { year: number }) {
                             {display(record.shippedValue, type.format)}
                           </span>
                         )}
-                      {admin && record?.shipped && record.origin === "user" && (
+                      {admin && record.shipped && record.origin === "user" && (
                         <TextAction
                           tone="link"
                           onClick={() => resetMut.mutate({ id: record.id })}
@@ -260,37 +141,26 @@ export function ContributionLimitsSettings({ year }: { year: number }) {
                     <div className="flex items-center gap-1.5">
                       {changed && (
                         <span
-                          className={`text-micro ${gainLossTextColor(currVal! - prevVal!)}`}
-                          title={`${prevYear}: ${display(prevVal!, type.format)}`}
+                          className={`text-micro ${gainLossTextColor(currVal - prevVal)}`}
+                          title={`${prevYear}: ${display(prevVal, type.format)}`}
                         >
-                          {currVal! > prevVal! ? "▲" : "▼"}
+                          {currVal > prevVal ? "▲" : "▼"}
                         </span>
                       )}
-                      {record ? (
-                        <InlineEdit
-                          value={toInput(record.value, type.format)}
-                          onSave={(v) => handleSave(type.key, v, type.format)}
-                          formatDisplay={(v) =>
-                            display(
-                              Number(fromInput(v, type.format)),
-                              type.format,
-                            )
-                          }
-                          type="number"
-                          min={0}
-                          className="font-medium"
-                          isEditable={admin}
-                        />
-                      ) : admin ? (
-                        <TextAction
-                          tone="link"
-                          onClick={() => handleSave(type.key, "0", type.format)}
-                        >
-                          + Set
-                        </TextAction>
-                      ) : (
-                        <span className="text-faint text-xs">—</span>
-                      )}
+                      <InlineEdit
+                        value={toInput(record.value, type.format)}
+                        onSave={(v) => handleSave(record, v, type.format)}
+                        formatDisplay={(v) =>
+                          display(
+                            Number(fromInput(v, type.format)),
+                            type.format,
+                          )
+                        }
+                        type="number"
+                        min={0}
+                        className="font-medium"
+                        isEditable={admin}
+                      />
                     </div>
                   </div>
                 );
@@ -334,22 +204,9 @@ export function ContributionLimitsSettings({ year }: { year: number }) {
         </div>
       )}
 
-      <div className="mt-4 flex items-center justify-between">
-        <p className="text-faint text-xs">
-          Source: IRS annual limits. Click any value to edit.
-        </p>
-        {admin &&
-          years.length > 1 &&
-          !yearShipped &&
-          confirmDeleteYear !== activeYear && (
-            <TextAction
-              tone="danger"
-              onClick={() => setConfirmDeleteYear(activeYear)}
-            >
-              Delete {activeYear}
-            </TextAction>
-          )}
-      </div>
+      <p className="text-faint mt-4 text-xs">
+        Source: IRS annual limits. Click any value to edit.
+      </p>
     </Card>
   );
 }

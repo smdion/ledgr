@@ -1062,7 +1062,7 @@
   },
   "src/components/performance/update-performance-form.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 5
+      "count": 2
     },
     "ratchet/no-abbreviation": {
       "count": 1
@@ -1921,14 +1921,9 @@
   },
   "src/components/settings/bracket-table-editor.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
+      "count": 1
     },
     "ratchet/no-string-closed-set-field": {
-      "count": 1
-    }
-  },
-  "src/components/settings/contribution-limits.tsx": {
-    "ratchet/no-abbreviation": {
       "count": 1
     }
   },
@@ -1999,24 +1994,16 @@
   },
   "src/components/settings/irmaa-brackets.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
+      "count": 1
     }
   },
   "src/components/settings/ltcg-brackets.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 3
+      "count": 2
     }
   },
   "src/components/settings/tax-brackets.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 4
-    },
-    "ratchet/no-abbreviation": {
-      "count": 1
-    }
-  },
-  "src/components/settings/tax-year-actions.tsx": {
-    "ratchet/no-abbreviation": {
       "count": 1
     }
   },
@@ -2603,9 +2590,6 @@
     },
     "ratchet/no-abbreviation": {
       "count": 4
-    },
-    "ratchet/no-unregistered-fallback": {
-      "count": 2
     }
   },
   "src/lib/pure/contributions/accumulation-order.ts": {
@@ -2632,7 +2616,7 @@
       "count": 2
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 2
+      "count": 1
     }
   },
   "src/lib/pure/contributions/category-totals.ts": {
@@ -2642,12 +2626,9 @@
   },
   "src/lib/pure/contributions/contribution-caps.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 7
+      "count": 4
     },
     "ratchet/no-abbreviation": {
-      "count": 1
-    },
-    "ratchet/no-guarded-division": {
       "count": 1
     },
     "ratchet/no-string-closed-set-field": {
@@ -2709,9 +2690,6 @@
       "count": 9
     },
     "ratchet/no-string-closed-set-field": {
-      "count": 1
-    },
-    "ratchet/no-unregistered-fallback": {
       "count": 1
     }
   },
@@ -2809,11 +2787,6 @@
   "src/lib/pure/contributions/view-metrics.ts": {
     "ratchet/no-abbreviation": {
       "count": 2
-    }
-  },
-  "src/lib/pure/contributions/ytd-actuals.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 3
     }
   },
   "src/lib/pure/debts/debt-rules.ts": {
@@ -2945,11 +2918,6 @@
   },
   "src/lib/pure/engine/projection-year-handlers/decumulation-row.ts": {
     "ratchet/no-guarded-division": {
-      "count": 1
-    }
-  },
-  "src/lib/pure/engine/projection-year-handlers/decumulation-spec-contributions.ts": {
-    "ratchet/no-abbreviation": {
       "count": 1
     }
   },
@@ -3771,7 +3739,7 @@
   },
   "src/server/routers/settings/tax-limits.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 7
+      "count": 6
     }
   },
   "src/server/routers/simplefin/connections.ts": {
@@ -3889,7 +3857,7 @@
   },
   "src/server/services/contributions/summary.ts": {
     "ratchet/no-abbreviation": {
-      "count": 8
+      "count": 5
     }
   },
   "src/server/services/debts/other-liabilities.ts": {
@@ -3912,16 +3880,6 @@
   },
   "src/server/services/investments/current-balances.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "src/server/services/investments/fill-suggestions.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 1
-    }
-  },
-  "src/server/services/investments/live-contributions.ts": {
-    "ratchet/no-guarded-division": {
       "count": 1
     }
   },
@@ -4252,11 +4210,6 @@
   "tests/routers/account-insights.test.ts": {
     "ratchet/no-lint-violation-ok": {
       "count": 1
-    }
-  },
-  "tests/routers/investment-suggestions.test.ts": {
-    "ratchet/no-lint-violation-ok": {
-      "count": 2
     }
   },
   "tests/routers/investments.test.ts": {

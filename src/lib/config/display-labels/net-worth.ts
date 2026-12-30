@@ -3,7 +3,7 @@
 /** The Trends page's chart and table tips. */
 export const NET_WORTH_TIPS = {
   locationPie:
-    "Where your net worth is held: investments, real estate, cash, and other assets",
+    "Where your net worth is held. Home equity is your home's value less the mortgage, and other debts are taken off.",
   composition: "How your net worth breaks down between assets and liabilities",
   lineChart:
     "Multi-line view: Net Worth (thick indigo line), Investments (red line), House (blue line), Cash (amber line), Liabilities (dashed purple line). Current year marked with *.",

@@ -8,7 +8,11 @@ import {
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
 import { showsMatch } from "@/components/contributions/shown-people";
-import { LIMIT_MISSING_LABEL } from "@/lib/config/display-labels/irs-limit-notes";
+import {
+  isNotRecorded,
+  SoFarMoney,
+} from "@/components/contributions/so-far-money";
+import { categoriesWithIrsLimit } from "@/lib/config/account-types";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 import type {
   AccountTypeSnapshot,
@@ -78,15 +82,9 @@ function AccountsCard({
   );
 }
 
-/** In place of a limit bar: the limit is missing from the tax data (null), or none is drawn. */
-function NoLimitBar({ limit }: { limit: number | null }) {
-  return (
-    <span
-      className={`text-xs ${limit === null ? "text-amber-600" : "text-muted"}`}
-    >
-      {limit === null ? LIMIT_MISSING_LABEL : "No limit"}
-    </span>
-  );
+/** In place of a limit bar, where none is drawn. */
+function NoLimitBar() {
+  return <span className="text-muted text-xs">No limit</span>;
 }
 
 /** An account's name, own money and match; its row adds the limit and how full it is. */
@@ -114,10 +112,12 @@ function AccountCells({
         </span>
       </td>
       <td className="py-2 text-right">
-        {money(a.views[viewMode].employeeContrib)}
+        <SoFarMoney card={a} viewMode={viewMode}>
+          {money(a.views[viewMode].employeeContrib)}
+        </SoFarMoney>
       </td>
       <td className="py-2 text-right">
-        {showsMatch(a, viewMode) ? (
+        {showsMatch(a, viewMode) && !isNotRecorded(a, viewMode) ? (
           <span className="text-emerald-600">
             {money(a.views[viewMode].employerMatch)}
           </span>
@@ -132,6 +132,11 @@ function AccountCells({
 function PersonAccountRow({ a, view }: { a: AccountTypeSnapshot; view: View }) {
   const { preTax, taxFree } = a.taxSides[view.viewMode];
   const { fundingPct } = a.views[view.viewMode];
+  // By type, not amount: $0 is a limit too (Medicare all year).
+  const hasLimit = categoriesWithIrsLimit().some(
+    (type) => type === a.categoryKey,
+  );
+  const limit = hasLimit ? a.limit : null;
   const utilPercent = fundingPct * 100;
   const barColor =
     utilPercent >= 95
@@ -152,10 +157,10 @@ function PersonAccountRow({ a, view }: { a: AccountTypeSnapshot; view: View }) {
         )}
       </AccountCells>
       <td className="text-muted py-2 text-right">
-        {a.limit ? formatCurrency(a.limit) : "—"}
+        {limit === null ? "—" : formatCurrency(limit)}
       </td>
       <td className="py-2 pl-4">
-        {a.limit ? (
+        {isNotRecorded(a, view.viewMode) ? null : limit !== null ? (
           <div className="flex items-center gap-2">
             <div className="bg-surface-elevated h-2 flex-1 overflow-hidden rounded-full">
               <div
@@ -168,7 +173,7 @@ function PersonAccountRow({ a, view }: { a: AccountTypeSnapshot; view: View }) {
             </span>
           </div>
         ) : (
-          <NoLimitBar limit={a.limit} />
+          <NoLimitBar />
         )}
       </td>
     </tr>
@@ -208,6 +213,13 @@ export function PersonAccountsCard({
       {person.accountTypes.map((a) => (
         <React.Fragment key={a.groupKey}>
           <PersonAccountRow a={a} view={view} />
+          {a.medicareNote && (
+            <tr className="border-subtle border-b">
+              <td colSpan={5} className="text-caption text-muted py-1">
+                {a.medicareNote}
+              </td>
+            </tr>
+          )}
           <PriorYearRow
             a={a}
             fieldName={priorYearFieldName(
@@ -249,7 +261,7 @@ export function JointAccountsCard({
           <AccountCells a={a} view={view} />
           <td className="text-muted py-2 text-right">—</td>
           <td className="py-2 pl-4">
-            <NoLimitBar limit={a.limit} />
+            <NoLimitBar />
           </td>
         </tr>
       ))}

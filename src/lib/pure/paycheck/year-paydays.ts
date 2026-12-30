@@ -8,19 +8,16 @@ import type { PaycheckInput } from "./paycheck.types";
 import { weeklyPaydaysInYear } from "./pay-periods-in-year";
 import { safeDivide } from "../../utils/math";
 
-type PayCalendar = Pick<
-  PaycheckInput,
-  "asOfDate" | "payPeriod" | "anchorPayDate"
->;
+type PayYear = Pick<PaycheckInput, "asOfDate" | "payPeriod" | "payCalendar">;
 
 /** The paydays in `asOfDate`'s year on the job's pay calendar (the year schedule's rows): a
- *  weekly or biweekly job's real paydays, walked from its anchor payday (27 biweekly, or 53
- *  weekly, in some years); the pay schedule's usual periods for the others. */
-export function yearPaydays(input: PayCalendar): number {
-  const { asOfDate, payPeriod, anchorPayDate } = input;
+ *  weekly or biweekly job's real paydays (27 biweekly, or 53 weekly, in some years); the pay
+ *  schedule's usual periods for the others. */
+export function yearPaydays(input: PayYear): number {
+  const { asOfDate, payPeriod, payCalendar } = input;
   const year = asOfDate.getUTCFullYear();
   return (
-    weeklyPaydaysInYear(payPeriod, anchorPayDate, year) ??
+    weeklyPaydaysInYear(payPeriod, payCalendar, year) ??
     getPeriodsPerYear(payPeriod)
   );
 }
@@ -28,7 +25,7 @@ export function yearPaydays(input: PayCalendar): number {
 /** What the salary is divided by for each check: the pay schedule's usual periods (the
  *  default), or the year's paydays when the Salary Profile entry says so. */
 export function salaryDivisor(
-  input: PayCalendar & Pick<PaycheckInput, "salaryDivisor">,
+  input: PayYear & Pick<PaycheckInput, "salaryDivisor">,
 ): number {
   return (input.salaryDivisor ?? DEFAULT_SALARY_DIVISOR) === "paydays"
     ? yearPaydays(input)
@@ -41,16 +38,15 @@ export function checkShare(checks: number, divisor: number): number {
 }
 
 /** A job's year of checks as its contributions read it: the pay schedule's periods (a year of
- *  contribution money) and the salary divisor (each check's share of the salary). */
+ *  per-check amounts), the salary divisor (each check's share of the salary) and the paydays. */
 export type CheckBasis = {
   periodsPerYear: number;
   salaryDivisor: number;
-  /** The year's paydays; absent: the periods (no check past them). */
-  paydays?: number;
+  paydays: number;
 };
 
 export function checkBasis(
-  input: PayCalendar & Pick<PaycheckInput, "salaryDivisor">,
+  input: PayYear & Pick<PaycheckInput, "salaryDivisor">,
 ): CheckBasis {
   return {
     periodsPerYear: getPeriodsPerYear(input.payPeriod),
@@ -60,14 +56,17 @@ export function checkBasis(
 }
 
 /** The Paycheck page's checks-a-year label: in a year with more paydays than the pay schedule's
- *  usual periods, the year's checks and what each one divides the salary by. */
+ *  usual periods, the year's checks and what each one divides the salary by. `noted`: a note
+ *  beside it (yearPaycheckCount) gives the count, so only the division is left to say. */
 export function checksPerYearLabel(
   paydays: number,
   job: { payPeriod: string; salaryDivisor?: SalaryDivisor | undefined },
+  noted: boolean,
 ): string {
   const usual = getPeriodsPerYear(job.payPeriod);
-  if (paydays === usual) return `${paydays} checks/yr`;
   const divisor = job.salaryDivisor ?? DEFAULT_SALARY_DIVISOR;
   const each = divisor === "paydays" ? paydays : usual;
+  if (noted) return `salary ÷ ${each} each`;
+  if (paydays === usual) return `${paydays} checks/yr`;
   return `${paydays} checks this year (salary ÷ ${each} each)`;
 }

@@ -10,6 +10,7 @@ import {
   jobPayThrough,
   type PayJob,
 } from "@/lib/pure/paycheck/ended-job-pay";
+import type { FirstCheckEarly } from "@/lib/pure/paycheck/pay-periods-in-year";
 import { jobEarningLines } from "@/lib/pure/paycheck/paycheck-lines";
 
 /** A job held in the year, on its Salary Profile entry: its dates and pay calendar, and its pay. */
@@ -37,9 +38,12 @@ type EarningRows = Parameters<typeof jobEarningLines>[0];
 export const yearIncomeTotal = (income: PersonYearIncome) =>
   income.salary + income.bonus + income.otherCash;
 
+/** A job as stored: what its checks in the year are counted from, beside its entry. */
+type StoredJob = JobLike & FirstCheckEarly & { id: number };
+
 /** A job on its Salary Profile entry (YearJob), or null when no pay is recorded for it. */
 function yearJobOf(
-  { id, startDate, endDate }: JobLike & { id: number },
+  { id, startDate, endDate, firstCheckEarlyYear }: StoredJob,
   salaryProfileActiveMap: SalaryProfileActiveMap,
   earningRows: EarningRows,
   year: number,
@@ -50,7 +54,7 @@ function yearJobOf(
   const { salary, bonusGross } = pay;
   const earnings = jobEarningLines(earningRows, id, entry);
   return {
-    job: { ...entry, startDate, endDate },
+    job: { ...entry, startDate, endDate, firstCheckEarlyYear },
     terms: { salary, bonusGross, earnings },
   };
 }
@@ -64,7 +68,7 @@ export function resolvePersonYearIncome(
   year: number,
   currentYear: number,
   historicalRow: { salary: string | null; bonus: string | null } | undefined,
-  personJobs: readonly (JobLike & { id: number })[],
+  personJobs: readonly StoredJob[],
   salaryProfileActiveMap: SalaryProfileActiveMap,
   earningRows: EarningRows,
 ): PersonYearIncome | null {
@@ -139,7 +143,7 @@ export function yearGrossIncome<P extends { id: number }>(
   year: number,
   currentYear: number,
   allPeople: readonly P[],
-  allJobs: readonly (JobLike & { id: number })[],
+  allJobs: readonly StoredJob[],
   salaryRowByPerson: Map<
     number,
     NonNullable<Parameters<typeof resolvePersonYearIncome>[2]>

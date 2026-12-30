@@ -84,7 +84,7 @@ export function endedJobYear(
         countPeriodsElapsed(
           end < data.asOfDate ? end : data.asOfDate,
           job.payPeriod!,
-          dates.anchorPayDate,
+          dates.payCalendar,
         ),
         endedPaycheck.periodsPerYear,
       ),
@@ -111,7 +111,10 @@ function heldJobYear(
 ) {
   if (job.w4FilingStatus == null) return { unpriced: "no-salary" as const };
   if (!data.resolvedTax) return { unpriced: "no-tax-year" as const };
-  const held = jobPaycheckSetup(data, job, person, { sandbox: false });
+  const held = jobPaycheckSetup(data, job, person, {
+    sandbox: false,
+    year: true,
+  });
   if (!held) return { unpriced: "no-table" as const };
   const paycheck = calculatePaycheck(held.paycheckInput);
   return {

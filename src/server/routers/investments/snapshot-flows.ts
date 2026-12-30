@@ -3,7 +3,7 @@ import { z } from "zod/v4";
 import { createTRPCRouter, portfolioProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { flowsSince } from "@/lib/pure/net-worth/snapshot-flows";
-import { getTransactionCoverageStart } from "@/server/services/sync/simplefin/sync";
+import { getTransactionCoverageStart } from "@/server/services/sync/simplefin/coverage";
 import { REDACTED_MEDICAL_DESCRIPTION } from "@/server/services/sync/simplefin/ingest";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { INVESTMENT_TRANSACTION_KIND_LABELS } from "@/lib/config/display-labels";

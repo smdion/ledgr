@@ -25,6 +25,7 @@ const job = (over: Partial<Job> & Pick<Job, "id" | "personId">) => ({
   payPeriod: "monthly" as const,
   anchorPayDate: null,
   isSpeculative: false,
+  firstCheckEarlyYear: null,
   bonusMonth: null,
   bonusDayOfMonth: null,
   ...over,
@@ -36,7 +37,12 @@ const AS_OF = new Date(2026, 2, 1);
 const paidFrom =
   (comp: EndedJobComp) =>
   ({ startDate, endDate }: { startDate: string; endDate: string }) => {
-    const terms = { ...comp.calendar, startDate, endDate };
+    const terms = {
+      ...comp.calendar,
+      firstCheckEarlyYear: null,
+      startDate,
+      endDate,
+    };
     const { wages, bonusUndated } = endedJobPay(terms, comp);
     return { wages, bonusUndated, grossOnly: false };
   };
@@ -234,7 +240,12 @@ describe("jobYears: year 0's wages of a job that ended before the plan", () => {
   });
 });
 
-const limits = { "401k_employee_limit": 20000, "401k_catchup_limit": 7000 };
+const limits = {
+  "401k_employee_limit": 20000,
+  "401k_catchup_limit": 7000,
+  "401k_total_additions_limit": 72_000,
+  "401k_compensation_limit": 360_000,
+};
 const household = {
   people: [
     { id: 1, birthYear: 1980 },

@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { mutationCalls } from "./trpc-mock";
 import { PersonPaycheck } from "@/components/paycheck/person-paycheck";
 import type { PaycheckResult } from "@/lib/pure/paycheck/paycheck.types";
 
@@ -17,8 +18,12 @@ vi.mock("@/components/ui/inline-edit", () => ({
   ),
 }));
 
-vi.mock("@/lib/utils/format", () => ({
+vi.mock("@/lib/utils/format", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/utils/format")>()),
   formatCurrency: (n: number) => `$${Math.round(n).toLocaleString()}`,
+}));
+vi.mock("@/lib/trpc", async () => ({
+  trpc: (await import("./trpc-mock")).trpc,
 }));
 
 vi.mock("@/lib/context/scenario-context", () => ({
@@ -87,8 +92,11 @@ const baseJob = {
   bonusOverride: null as string | null,
   bonusMonth: 3 as number | null,
   bonusDayOfMonth: 15 as number | null,
-  payPeriod: "biweekly",
+  payPeriod: "biweekly" as const,
   payWeek: "A",
+  anchorPayDate: "2026-01-09" as string | null,
+  firstCheckEarlyYear: null as number | null,
+  endDate: null,
   personId: 1,
   w4FilingStatus: "married",
   w4Box2cChecked: false,
@@ -138,6 +146,7 @@ const defaultProps = {
   job: baseJob,
   salary: 120000,
   paycheck: basePaycheck,
+  paystubPaycheck: basePaycheck,
   resolvedBonusTerms: {
     bonusPercent: 0.1,
     bonusMultiplier: 1,
@@ -245,6 +254,101 @@ describe("PersonPaycheck", () => {
 
   // pay-schedule-info.tsx is retired (Stage B) — its 4 fields moved into
   // the Salary Profile entry editor (SalaryProfileManager).
+
+  // The year's checks, worked by hand: paid every two weeks from Thursday January 1, 2026, that is
+  // 27 to December 31; from Friday January 1, 2027, 2026 has 26, the last on December 18.
+  describe("the note on an unusual number of checks", () => {
+    beforeEach(() =>
+      vi.useFakeTimers({
+        toFake: ["Date"],
+        now: new Date("2026-07-01T18:00:00Z"),
+      }),
+    );
+    afterEach(() => vi.useRealTimers());
+
+    const show = (job: Partial<typeof baseJob>, setupReadOnly = false) =>
+      render(
+        <PersonPaycheck
+          {...defaultProps}
+          setupReadOnly={setupReadOnly}
+          paycheck={{ ...basePaycheck, periodsPerYear: 27 }}
+          job={{ ...baseJob, ...job }}
+        />,
+      );
+    const thursdays = { anchorPayDate: "2026-01-01" };
+
+    it("says how many and from what, once, and picking 26 marks the check as early", () => {
+      show(thursdays);
+      expect(
+        screen.getByText("27 paychecks in 2026, not the usual 26"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "Paydays run from Jan 1 to Dec 31, counted from your known payday, Jan 1, 2026.",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "Pick 26 if your January 1 check was paid in December 2025.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/salary ÷ 26 each/)).toBeInTheDocument();
+      expect(screen.queryByText(/checks this year/)).toBeNull();
+      expect(screen.getByRole("radio", { name: "27" })).toBeChecked();
+      fireEvent.click(screen.getByRole("radio", { name: "26" }));
+      expect(mutationCalls("jobs.setFirstCheckEarly")).toEqual([
+        { id: 1, year: 2026, early: true },
+      ]);
+    });
+
+    it("says why once 26 is picked", () => {
+      show({ ...thursdays, firstCheckEarlyYear: 2026 });
+      expect(
+        screen.getByText(
+          "26 paychecks in 2026: your January 1 check was paid in December 2025",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/^Paydays run from Jan 15/)).toBeInTheDocument();
+    });
+
+    it("asks the year before, and picking 27 marks the next January's check", () => {
+      show({ anchorPayDate: "2027-01-01" });
+      expect(
+        screen.getByText("Your January 1, 2027 check may be paid in December"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "Pick 27 if your January 1, 2027 check is paid in December 2026.",
+        ),
+      ).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("radio", { name: "27" }));
+      expect(mutationCalls("jobs.setFirstCheckEarly").at(-1)).toEqual({
+        id: 1,
+        year: 2027,
+        early: true,
+      });
+    });
+
+    it("shows a viewer the note without the picker", () => {
+      show(
+        { ...thursdays, anchorPayDate: null, startDate: "2020-01-09" },
+        true,
+      );
+      expect(
+        screen.getByText(
+          "Paydays run from Jan 1 to Dec 31, counted from your start date. Set a known payday to be sure.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("Paychecks in 2026")).toBeNull();
+      expect(screen.queryByText(/^Pick 26/)).toBeNull();
+    });
+
+    it("says nothing for a job that started this year", () => {
+      show({ ...thursdays, startDate: "2026-03-01" });
+      expect(screen.queryByText(/paychecks in 2026/)).toBeNull();
+      expect(screen.getByText(/27 checks this year/)).toBeInTheDocument();
+    });
+  });
 
   it("renders without title when job.title is null", () => {
     render(

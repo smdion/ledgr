@@ -13,6 +13,7 @@ import {
   shippedReferenceRows,
   type TaxDataFile,
 } from "@/lib/db/migrate/reference-reconcile-core";
+import { TAX_LIMIT_KEYS } from "@/lib/config/tax-limit-keys";
 import { REFERENCE_TABLES, toSql } from "@/lib/db/migrate/reference-data";
 import { PgDialect } from "drizzle-orm/pg-core";
 
@@ -184,7 +185,29 @@ describe("reconcile", () => {
     expect(Number(limit(db, 2026, "ira_limit").value)).toBe(7500);
   });
 
-  it("a year the file doesn't have is never touched or removed", () => {
+  it("a hand-added year before the shipped ones gets each limit it lacks from the oldest, its own kept", () => {
+    const file = readTaxData();
+    const oldest = Math.min(...Object.keys(file.years).map(Number));
+    const db = openTestSqlite();
+    db.prepare(
+      "INSERT INTO contribution_limits (tax_year, limit_type, value, origin) VALUES (?, 'ira_limit', '5000', 'user')",
+    ).run(oldest - 1);
+    reconcile(db);
+    expect(limit(db, oldest - 1, "ira_limit")).toMatchObject({
+      value: "5000",
+      origin: "user",
+    });
+    for (const { key } of TAX_LIMIT_KEYS) {
+      if (key === "ira_limit") continue;
+      const filled = limit(db, oldest - 1, key);
+      expect(filled.origin).toBe("carried");
+      expect(Number(filled.value)).toBe(
+        file.years[String(oldest)]!.limits[key]!.value,
+      );
+    }
+  });
+
+  it("a figure in a year the file doesn't have is never touched or removed", () => {
     const db = openTestSqlite();
     db.prepare(
       "INSERT INTO contribution_limits (tax_year, limit_type, value, origin) VALUES (2030, 'ira_limit', '9000', 'carried')",

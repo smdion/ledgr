@@ -4,6 +4,7 @@ import { describe, it, expect } from "vitest";
 import type { ContributionRow } from "@/lib/pure/contributions/contribution-rows";
 import { rowAmountsOverChecks } from "@/lib/pure/contributions/this-year-amounts";
 import { rowYearMoney } from "@/lib/pure/contributions/year-money";
+import { shippedLimits } from "../../helpers/tax-data";
 
 const row = (over: Partial<ContributionRow> & { id: number }) =>
   ({
@@ -62,10 +63,10 @@ const ctx = {
       job: { id: 1, personId: 1 },
       salary: 120_000,
       bonusGross: 12_000,
-      share: 0.5,
+      checks: { periodsPerYear: 12, salaryDivisor: 12, paydays: 12, total: 6 },
     },
   ],
-  limits: {},
+  limits: shippedLimits(),
 };
 const money = (factorOf: (id: number) => number) =>
   rowYearMoney(

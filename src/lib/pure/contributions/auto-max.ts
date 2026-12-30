@@ -27,7 +27,8 @@ export type AutoMaxInput = {
 export type AutoMaxTarget = {
   method:
     "percent_of_salary" | "fixed_per_period" | "fixed_monthly" | "fixed_annual";
-  /** Each in the method's unit, and as the money put in from now to the year's end. */
+  /** Each in the method's unit, and as the money it puts in this year: what is in, and what it
+   *  brings from now to the year's end. */
   current: number;
   currentThisYear: number;
   target: number;
@@ -57,16 +58,16 @@ const targetOf = (method: ContributionMethod, most: number) =>
   method === "percent_of_salary" ? Math.floor(most) : floorToCent(most);
 
 function sizeTarget(input: AutoMaxInput, most: number): AutoMaxTarget | null {
-  const { contributionMethod: method, yearUnit } = input.row;
-  if (yearUnit === undefined) return null; // the pass gives a most and a unit together
+  const { contributionMethod: method, yearUnit, cap } = input.row;
+  if (yearUnit === undefined || !cap) return null; // the pass gives a most, a unit and a cap together
   const current = Number(input.row.contributionValue);
   const target = targetOf(method, most);
   return {
     method,
     current,
-    currentThisYear: current * yearUnit,
+    currentThisYear: cap.annual,
     target,
-    targetThisYear: target * yearUnit,
+    targetThisYear: cap.annual + (target - current) * yearUnit,
     underLimitThisYear: roundToCents((most - target) * yearUnit),
     wouldChange:
       method === "percent_of_salary"
@@ -108,9 +109,6 @@ export function autoMaxView(input: AutoMaxInput): AutoMaxView {
     hasIrsLimit: categoriesWithIrsLimit().includes(row.accountType),
     target: most !== undefined && !full ? sizeTarget(input, most) : null,
     limitUsedByOthers: othersFill,
-    currentThisYear:
-      row.yearUnit === undefined
-        ? undefined
-        : Number(row.contributionValue) * row.yearUnit,
+    currentThisYear: row.yearUnit === undefined ? undefined : row.cap?.annual,
   };
 }

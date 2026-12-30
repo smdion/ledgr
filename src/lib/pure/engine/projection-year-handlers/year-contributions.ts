@@ -9,9 +9,9 @@ import {
   partOverLimit,
   specsSizeSaving,
 } from "../contribution-projection";
-import { overflowByParent, scaleRetirementPart } from "../overflow-by-parent";
+import { scaleRetirementPart } from "../overflow-by-parent";
 import { yearIraDeduction } from "../spec-caps";
-import { untaxedOver, untaxedShares } from "../spec-routing";
+import { untaxedShares } from "../spec-routing";
 import { overflowAfterTax } from "./over-limit-tax";
 import { yearContributionTotals } from "./contribution-credits";
 import { roundToCents, sumBy } from "../../../utils/math";
@@ -296,11 +296,7 @@ export function routeYearContributions(
     capRun.year,
   );
   // The rate ceiling scaled Retirement's overflow, so its untaxed part too.
-  const limitUntaxed = untaxedOver(specs, overLimit);
-  const untaxed = scaleRetirementPart(
-    overflowByParent((p) => limitUntaxed[p] + routed.capUntaxed[p]),
-    rateCeilingScale ?? 1,
-  );
+  const untaxed = scaleRetirementPart(routed.capUntaxed, rateCeilingScale ?? 1);
   const specOverflow = overflowAfterTax(
     ctx,
     state,

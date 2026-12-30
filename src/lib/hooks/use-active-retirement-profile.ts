@@ -29,6 +29,7 @@ export function useActiveRetirementProfile(): [
       Promise.all([
         utils.settings.appSettings.list.invalidate(),
         refreshPlan(),
+        utils.netWorth.invalidate(),
         utils.brokerage.invalidate(),
         utils.budget.invalidate(),
         utils.savings.invalidate(),

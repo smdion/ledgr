@@ -8,6 +8,7 @@ import {
   type CompareYear,
 } from "@/lib/pure/net-worth/year-compare";
 import type { RequestScope } from "@/server/data/request-scope";
+import { loadAccountsSoFar } from "@/server/services/net-worth/accounts-so-far";
 import { loadYearAssets } from "@/server/services/net-worth/year-assets";
 import { withYearJustEnded } from "@/server/services/net-worth/year-just-ended";
 import { computePerformanceSummary } from "@/server/services/performance/summary";
@@ -80,7 +81,10 @@ export async function yearCompareReading(
       ),
       pay: await paySection(ctx, years, loaded.yearEnd.inputs, await closes()),
       taxes: taxesSection(years, loaded.yearEnd.payNotes),
-      savingsRate: savingsRateSection(years),
+      savingsRate: savingsRateSection(
+        years,
+        await loadAccountsSoFar(ctx, [years.earlier, years.later]),
+      ),
       outlook: outlookSection(
         years,
         rows,

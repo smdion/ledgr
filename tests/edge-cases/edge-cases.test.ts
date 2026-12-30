@@ -31,9 +31,9 @@ describe("paycheck edge cases", () => {
     annualSalary: 0,
     payPeriod: "biweekly",
     payWeek: "even",
-    anchorPayDate: new Date("2025-01-03"),
+    payCalendar: calendarFrom("2025-01-03"),
     supplementalTaxRate: 0.22,
-    supplementalMandatory: null,
+    supplementalMandatory: { rate: 0.37, threshold: 1_000_000 },
     w4CreditsPerYear: 0,
     additionalFedWithholding: 0,
     contributionAccounts: [],
@@ -649,6 +649,7 @@ import { noteTexts } from "../helpers/note-texts";
 import { shippedTaxTables } from "../helpers/tax-data";
 import { makeAccumulationDefaults } from "../pure/fixtures/engine-fixtures";
 import { onePerson } from "../fixtures/engine-people";
+import { calendarFrom } from "../helpers/pay-calendar";
 import { engineInput, type FixtureInput } from "../pure/fixtures/engine-input";
 
 const EMPTY_ACCOUNT_BALANCES = {

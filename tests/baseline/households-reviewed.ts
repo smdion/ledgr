@@ -13,7 +13,9 @@
  * ($2,200), worked in paycheck/HW-H2b. H3v's bonus is entered as the equal
  * share of salary, not as dollars. H4's 401(k)s are entered at the
  * worksheet's shared-limit split ($13,611.11 and $10,888.89): the app
- * refuses the $27,000 asked, over the shared $24,500.
+ * refuses the $27,000 asked, over the shared $24,500. H3's HSA is entered at
+ * $288 a check, not $300: 2026 has 27 paydays on that job, and 27 x $300 is
+ * over the $7,800 its $950 of employer money leaves.
  */
 import type { Household } from "./seed";
 import {
@@ -299,7 +301,7 @@ export const REVIEWED_HOUSEHOLDS: Household[] = [
             isPayrollDeducted: true,
             employerMatchType: "fixed_annual",
             employerMatchValue: "950",
-            value: "300",
+            value: "288",
             method: "fixed_per_period",
           },
         ],

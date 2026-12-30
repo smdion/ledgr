@@ -122,8 +122,7 @@ function fixed401kSpec(
 }
 
 /** Two earners saving into their own 401(k)s with a 4% match: Ann sets
- *  $30,000, over the IRS limit, so the rest overflows to the projected
- *  brokerage; Bo sets $10,000 Traditional and $5,000 Roth. `boShared` lists
+ *  $30,000, over the IRS limit; Bo sets $10,000 Traditional and $5,000 Roth. `boShared` lists
  *  Bo's Traditional spec as paying both owners' parts. */
 export function cappedEarners(boShared = false) {
   const [ann, bo] = people;

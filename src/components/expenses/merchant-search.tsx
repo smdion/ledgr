@@ -53,12 +53,7 @@ function Search({ thisYear }: { thisYear: number }) {
   const reading = asked ? query.data : undefined;
 
   return (
-    <Card
-      title="Spending at a Merchant"
-      titleAs="h2"
-      reading="merchantSpending"
-      className="mt-4"
-    >
+    <Card title="Spending at a Merchant" titleAs="h2" className="mt-4">
       <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
         <label className="text-secondary text-sm">
           Merchant

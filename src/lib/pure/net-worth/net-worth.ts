@@ -53,6 +53,19 @@ export const netWorthOf = (row: {
   row.mortgageBalance -
   row.otherLiabilities;
 
+/** Where net worth sits, as the location cards list it: the home less its mortgage, other debts
+ *  as a minus. The parts add up to netWorth. */
+export function netWorthLocation(row: Parameters<typeof netWorthOf>[0]) {
+  return {
+    investments: row.portfolioTotal,
+    homeEquity: row.houseValue - row.mortgageBalance,
+    cash: row.cash,
+    otherAssets: row.otherAssets,
+    otherDebts: 0 - row.otherLiabilities,
+    netWorth: netWorthOf(row),
+  };
+}
+
 export function calculateNetWorth(input: NetWorthInput): NetWorthResult {
   const warnings: string[] = [];
   const {

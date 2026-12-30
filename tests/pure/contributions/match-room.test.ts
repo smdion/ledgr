@@ -20,6 +20,9 @@ const limits = {
   "401k_employee_limit": 20000,
   "401k_catchup_limit": 7000,
   "401k_super_catchup_limit": 10000,
+  // Past any pay here, so neither bounds a match.
+  "401k_compensation_limit": 1_000_000,
+  "401k_total_additions_limit": 1_000_000,
   hsa_individual_limit: 4000,
   hsa_family_limit: 8000,
   hsa_catchup_limit: 1000,
@@ -47,7 +50,7 @@ describe("computeGroupedEmployerMatch — deferralRoomShare", () => {
     ...over,
   });
   const matchOf = (over: Partial<GroupableMatchRow>) =>
-    computeGroupedEmployerMatch([row(over)], {}).get(1)!;
+    computeGroupedEmployerMatch([row(over)], limits).get(1)!;
   const ROOM = 20000 / 300000;
 
   it("a cap past the room: the match available stops at the room", () => {
@@ -105,6 +108,8 @@ function contrib(
   } satisfies ContributionRow & Record<string, unknown>;
 }
 
+const BIWEEKLY = { periodsPerYear: 26, salaryDivisor: 26, paydays: 26 };
+
 /** The cap pass's context for person 1 at `age`, paid by each of `jobs` (ids 10, 20, …)
  *  for its `share` of the year. */
 function passContext({ age = 40, jobs = [{ pay: 300000, share: 1 }] }) {
@@ -112,7 +117,7 @@ function passContext({ age = 40, jobs = [{ pay: 300000, share: 1 }] }) {
     job: { id: 10 * (i + 1), personId: 1 },
     salary: pay,
     totalComp: pay * share,
-    share,
+    checks: { ...BIWEEKLY, total: BIWEEKLY.paydays * share },
   }));
   return {
     activeJobs: jobSalaries.map(({ job }) => ({
@@ -141,7 +146,7 @@ function accounts(
       capped.filter((c) => c.jobId === job.id) as never,
       [],
       salary,
-      { periodsPerYear: 26, salaryDivisor: 26 },
+      BIWEEKLY,
       { limits, ageAtYearEnd: age },
     ),
   );
@@ -214,7 +219,7 @@ describe("buildContribAccounts — the match available within the IRS room", () 
     expect(b!.fullMatchShareOfPay).toBeCloseTo(10000 / 150000, 6);
   });
 
-  it("an HSA match counts toward its limit: available where employee + match fill it", () => {
+  it("an HSA's employer money comes off its limit: available on the room it leaves", () => {
     const [a] = accounts(
       [
         contrib({
@@ -224,13 +229,13 @@ describe("buildContribAccounts — the match available within the IRS room", () 
           hsaCoverageType: "self_only",
           contributionMethod: "fixed_annual",
           contributionValue: "1000",
-          employerMaxMatchPct: "0.03",
+          employerMaxMatchPct: "0.05",
         }),
       ],
       { jobs: [{ pay: 100000, share: 1 }] },
     );
-    // 2,000 employee + 2,000 match = the 4,000 limit (the 3,000 cap isn't reachable).
-    expect(a!.employerMatchAvailable).toBeCloseTo(2000, 0);
+    // 4,000 − the 1,000 match = 3,000 of employee money at most, under the match's 5,000 cap.
+    expect(a!.employerMatchAvailable).toBeCloseTo(3000, 0);
   });
 });
 

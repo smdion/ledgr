@@ -101,15 +101,16 @@ describe("UpdatePerformanceForm", () => {
     });
   });
 
-  it("fills from SimpleFIN and saves what the fill counted", () => {
+  /** What a fill suggests for each row: $1,000 more from account 1's feed since Mar 31. */
+  const suggestionsAre = () =>
     setQuery("investments.listPerformanceSuggestions", {
       year: 2026,
       accounts: [
         {
           accountPerformanceId: 1,
           feed: "linked",
-          baseline: "2026-03-31",
           since: "2026-03-31",
+          filledThrough: "2026-03-31",
           missingBefore: null,
           counted: { 41: "contribution", 42: "fee" },
           added: {
@@ -133,7 +134,6 @@ describe("UpdatePerformanceForm", () => {
         {
           accountPerformanceId: 2,
           feed: "none",
-          baseline: "2025-12-31",
           missingBefore: null,
           counted: {},
           added: {},
@@ -142,6 +142,35 @@ describe("UpdatePerformanceForm", () => {
         },
       ],
     });
+
+  it("sends no day for a filled row typed over since: its figures run through today", () => {
+    suggestionsAre();
+    render(
+      <UpdatePerformanceForm
+        currentYear={2026}
+        accountRows={accountRows}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Fill from SimpleFIN" }),
+    );
+    // Fidelity's row comes first; after Beginning comes You added.
+    fireEvent.change(screen.getAllByRole("spinbutton")[1]!, {
+      target: { value: "11000" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save Update" }));
+    const input = mutationCalls(BATCH)[0] as { simplefinFill?: unknown };
+    expect(input.simplefinFill).toEqual({
+      year: 2026,
+      counted: { 41: "contribution", 42: "fee" },
+      filled: {},
+    });
+  });
+
+  it("fills from SimpleFIN and saves what the fill counted", () => {
+    suggestionsAre();
     render(
       <UpdatePerformanceForm
         currentYear={2026}
@@ -171,9 +200,8 @@ describe("UpdatePerformanceForm", () => {
     };
     expect(input.simplefinFill).toEqual({
       year: 2026,
-      baselines: { 1: "2026-03-31" },
       counted: { 41: "contribution", 42: "fee" },
-      estimatedThrough: {},
+      filled: { 1: "2026-03-31" },
     });
     const acct1 = input.accounts.find((a) => a.id === 1)!;
     expect(acct1).toMatchObject({
@@ -204,8 +232,8 @@ describe("UpdatePerformanceForm", () => {
         {
           accountPerformanceId: 1,
           feed: "linked",
-          baseline: "2026-03-31",
           since: "2026-03-31",
+          filledThrough: "2026-03-31",
           missingBefore: null,
           counted: {},
           added: {
@@ -340,8 +368,8 @@ describe("UpdatePerformanceForm", () => {
         {
           accountPerformanceId: 1,
           feed: "linked",
-          baseline: "2026-03-31",
           since: "2026-03-31",
+          filledThrough: "2026-03-31",
           missingBefore: null,
           counted: {},
           added: { contributions: 0, estimated: false },
@@ -376,6 +404,39 @@ describe("UpdatePerformanceForm", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/not every part of this account/)).toBeNull();
     expect(endingSaved()).toBe("115000.00");
+  });
+
+  it("asks for the employer's part only while a plan with a match has $0 of it", () => {
+    setQuery("investments.listPerformanceSuggestions", {
+      year: 2026,
+      accounts: [
+        { accountPerformanceId: 1, planHasMatch: true },
+        { accountPerformanceId: 2, planHasMatch: false },
+      ],
+    });
+    render(
+      <UpdatePerformanceForm
+        currentYear={2026}
+        accountRows={accountRows.map((r) => ({
+          ...r,
+          employerContributions: 0,
+        }))}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+    const line =
+      "Your plan has a match for this account. If part of the total came from your employer, type it here and take it off You added.";
+    // Fidelity's plan has one; Vanguard's has none.
+    expect(screen.getAllByText(line)).toHaveLength(1);
+    // Each account's fields: Beginning, You added, Employer added.
+    const employer = screen.getAllByRole("spinbutton")[2]!;
+    expect(employer).toHaveAccessibleDescription(line);
+    fireEvent.change(employer, { target: { value: "2000" } });
+    expect(screen.queryByText(line)).toBeNull();
+    fireEvent.change(employer, { target: { value: "" } });
+    expect(screen.getByText(line)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save Update" })).toBeEnabled();
   });
 
   it("renders without crashing and shows both account rows", () => {

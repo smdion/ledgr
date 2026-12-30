@@ -301,14 +301,14 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "projection.readings.getBudget" },
   // The saved plan beside a what-if of each lever.
   {
-    path: "projection.readings.getPlanWhatIf",
+    path: "projection.computePlanChange",
     variant: "retire-sooner",
-    input: () => ({ lever: "retireYears", years: -2 }),
+    input: () => ({ retireYears: -2, retirementSpending: 0, extraSaving: 0 }),
   },
   {
-    path: "projection.readings.getPlanWhatIf",
+    path: "projection.computePlanChange",
     variant: "spend-more",
-    input: () => ({ lever: "retirementSpending", monthly: 1000 }),
+    input: () => ({ retireYears: 0, retirementSpending: 1000, extraSaving: 0 }),
   },
   { path: "projection.readings.getPerformance" },
   { path: "projection.readings.getPortfolio" },
@@ -520,6 +520,10 @@ export const SKIPPED: Record<string, string> = {
     "no household here saves an account type this version doesn't know; routers/unknown-account-type.test.ts covers it",
   "netWorth.portfolioSnapshots.getYearStartQuestion":
     "what a form asks, no household figure; routers/year-records.test.ts covers it",
+  "chat.listDataTables":
+    "needs the chat set up, which no household here has; server/services/household-query.test.ts covers it",
+  "chat.getDataRows":
+    "needs the chat set up, which no household here has; server/services/household-query.test.ts covers it",
   "growthModel.get": "routers/growth-model-edit.test.ts covers it",
   "systemGlidePaths.list": "routers/system-growth-edit.test.ts covers it",
   "growthRates.get": "routers/system-growth-edit.test.ts covers it",

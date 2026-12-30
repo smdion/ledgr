@@ -85,7 +85,14 @@ const view = (
   pctOfSalaryToMax: 5,
 });
 
+/** Money so far that is all in Performance, short of the limit. */
+const recorded = {
+  soFar: { isEstimated: false, notRecorded: "none" },
+  isMaxedOut: false,
+} as const;
+
 const acct401k = {
+  ...recorded,
   performanceAccountIds: [1],
   accountType: "401(k)",
   categoryKey: "401k",
@@ -108,6 +115,7 @@ const acct401k = {
 };
 
 const acctEspp = {
+  ...recorded,
   accountType: "ESPP",
   performanceAccountIds: [],
   categoryKey: "espp",
@@ -219,7 +227,7 @@ describe("ContributionsCard smoke", () => {
     paceQueryIs({
       data: {
         accounts: [{ performanceAccountId: 1, status: "on_pace" }],
-        total: { saved: 9000, unposted: 500, status: "on_pace" },
+        total: { saved: 9500, estimated: 500, status: "on_pace" },
       },
     });
     renderWithApp(<ContributionsCard />, {
@@ -227,8 +235,9 @@ describe("ContributionsCard smoke", () => {
       permissions: ["portfolio"],
     });
     expect(screen.getAllByText("On pace").length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText(/Saved so far this year/)).toBeInTheDocument();
-    expect(screen.getByText(/on its way/)).toBeInTheDocument();
+    expect(screen.getByText(/Saved so far this year/)).toHaveTextContent(
+      "Saved so far this year $9,500.00 ($500.00 estimated)",
+    );
     paceQueryIs({ data: undefined });
   });
 
@@ -304,6 +313,28 @@ describe("ContributionsCard smoke", () => {
     expect(screen.getByTitle("You: $2,400.00")).toBeInTheDocument();
   });
 
+  it("shows Maxed out in Year to date only when the card says so", () => {
+    shownView.mode = "ytd";
+    for (const isMaxedOut of [true, false]) {
+      const [person] = mockData.people;
+      const accountTypes = [{ ...acct401k, isMaxedOut }];
+      const people = [{ ...person!, accountTypes }];
+      contribQueryIs({
+        data: { ...mockData, people },
+        isLoading: false,
+        error: null,
+      });
+      const { unmount } = renderWithApp(<ContributionsCard />, {
+        role: "viewer",
+      });
+      expect(screen.queryAllByText(/Maxed out/i)).toHaveLength(
+        isMaxedOut ? 1 : 0,
+      );
+      unmount();
+    }
+    shownView.mode = "projected";
+  });
+
   it.each([
     { mode: "projected", lines: ["Traditional: $6,000.00", "Roth: $4,000.00"] },
     { mode: "blended", lines: ["Traditional: $5,500.00", "Roth: $1,500.00"] },
@@ -336,6 +367,30 @@ describe("ContributionsCard smoke", () => {
     shownView.mode = "projected";
     const shown = screen.queryAllByText(/^(Traditional|Roth): \$/);
     expect(shown.map((line) => line.textContent)).toEqual(lines);
+  });
+
+  it("a $0 HSA limit, on Medicare all year, is a limit and says why", () => {
+    const note = "With Medicare from June 2026, this limit is lower.";
+    const hsa = {
+      ...acct401k,
+      accountType: "HSA",
+      categoryKey: "hsa",
+      limit: 0,
+      medicareNote: note,
+      views: { ...acct401k.views, projected: view(5000, 0, 0) },
+    };
+    contribQueryIs({
+      data: {
+        ...mockData,
+        people: [{ ...mockData.people[0], accountTypes: [hsa] }],
+      },
+      isLoading: false,
+      error: null,
+    });
+    renderWithApp(<ContributionsCard />, { role: "viewer" });
+    expect(screen.getByText(/of \$0\.00/)).toBeInTheDocument();
+    expect(screen.getByText(note)).toBeInTheDocument();
+    expect(screen.queryByText(/No IRS limit/)).toBeNull();
   });
 
   it("shows the 'Over' badge when funding exceeds the over-limit threshold", () => {

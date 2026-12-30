@@ -6,17 +6,14 @@ import type { CapJobPay } from "./this-year-amounts";
 import { type JobLike, hasJobEnded } from "@/lib/pure/household/profiles";
 import {
   type JobForPaycheckInput,
+  jobCheckBasis,
   jobScheduleDates,
 } from "@/lib/pure/paycheck/paycheck-input";
-import {
-  jobCheckShare,
-  jobChecksThisYear,
-} from "@/lib/pure/paycheck/job-last-check";
+import { jobChecksThisYear } from "@/lib/pure/paycheck/job-last-check";
 import { bonusCheckNumber } from "@/lib/pure/paycheck/bonus-check";
 import { jobPayThrough, payOnChecks } from "@/lib/pure/paycheck/ended-job-pay";
 import type { jobEarningLines } from "@/lib/pure/paycheck/paycheck-lines";
 import type { EarningLine } from "@/lib/pure/paycheck/paycheck.types";
-import { checkShare, salaryDivisor } from "@/lib/pure/paycheck/year-paydays";
 import { getPeriodsPerYear } from "@/lib/config/pay-periods";
 import type { PayCalendarDay } from "@/lib/utils/date";
 
@@ -28,6 +25,7 @@ export type CapJob = JobRef &
     | "payPeriod"
     | "salaryDivisor"
     | "anchorPayDate"
+    | "firstCheckEarlyYear"
     | "bonusMonth"
     | "bonusDayOfMonth"
   >;
@@ -72,9 +70,8 @@ export function yearRatePay(
   return { ...base, earnings, ...fields };
 }
 
-/** A job's pay on every check it pays this tax year, each salary ÷ its divisor (an extra payday
- *  adds a check), its bonus only on one of them, and whether it ended before `asOf`. `share`: its
- *  contribution money's share of a year, on its pay schedule's periods. */
+/** A job's pay on every check it pays this tax year (`checks`), each salary ÷ its divisor, its
+ *  bonus only on one of them, and whether it ended before `asOf`. */
 export function payOnYearChecks(
   job: CapJob,
   pay: JobYearPay,
@@ -88,22 +85,14 @@ export function payOnYearChecks(
     bonusDayOfMonth: job.bonusDayOfMonth ?? null,
     ...jobScheduleDates(job),
   };
-  const { share, total: regular } = jobCheckShare(job, job.payPeriod, asOf);
   const { total } = jobChecksThisYear(input);
-  // A job whose only check is the extra payday has no regular check to show it apart from.
-  const hasExtra = regular > 0 && regular < total;
-  const divisor = salaryDivisor({
-    ...input,
-    ...(job.salaryDivisor ? { salaryDivisor: job.salaryDivisor } : {}),
-  });
+  const basis = jobCheckBasis(job, asOf);
   const check = bonusCheckNumber(input, pay.bonusGross);
   return {
     ...pay,
     bonusGross: check !== null ? pay.bonusGross : 0,
-    share,
-    salaryShare: checkShare(total, divisor),
-    ...(hasExtra && { regularPart: regular / total }),
-    ...payFields(pay, total, divisor, check !== null),
+    checks: { ...basis, total },
+    ...payFields(pay, total, basis.salaryDivisor, check !== null),
     ...(hasJobEnded(job, asOf) ? { ended: true as const } : {}),
   };
 }

@@ -53,7 +53,8 @@ describe("the split retirement year's parts, capped together", () => {
     ];
     const ids: number[] = [];
     for (const { name } of people) {
-      const personId = await seedPerson(db, name, "1985-06-15");
+      // 65 in October 2050: neither is on Medicare while they still save.
+      const personId = await seedPerson(db, name, "1985-10-15");
       ids.push(personId);
       db.insert(schema.retirementSettings)
         .values({
@@ -134,7 +135,8 @@ describe("the split retirement year's parts, capped together", () => {
   };
 
   // Whole years, $12,000 is over the family limit, and Sam's row takes its room first. Sam's 3
-  // checks and Alex's 9 are $1,500 and $4,500: $6,000 in all, under the limit, so both hold.
+  // checks and Alex's 9 are $1,500 and $4,500: $6,000 in all, under nine months of the limit and
+  // each one's catch-up ($8,062.50), so both hold.
   it("holds Sam's 3 checks and Alex's 9, $1,500 and $4,500, without a switch", async () => {
     expect(in2050(await planOf())).toEqual([1500, 4500]);
   });

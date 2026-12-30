@@ -4,6 +4,16 @@ import {
   personSavingsRate,
 } from "@/lib/pure/contributions/contributions-reading";
 
+/** One view of a card: the person's own money, and the room its type has left under the limit. */
+const moneyIn = (employeeContrib: number, fundingMissing: number) => ({
+  employeeContrib,
+  employerMatch: 0,
+  totalContrib: employeeContrib,
+  fundingPct: 0,
+  fundingMissing,
+  pctOfSalaryToMax: null,
+});
+
 const ira = {
   accountType: "IRA",
   categoryKey: "ira",
@@ -13,6 +23,23 @@ const ira = {
   payrollDeductedContrib: 0,
   nonPayrollContrib: 3000,
   bonusContrib: 0,
+  limit: 7500,
+  overBy: 0,
+  soFar: { isEstimated: false, notRecorded: "none" as const },
+  views: {
+    projected: moneyIn(3000, 4500),
+    blended: moneyIn(3000, 4500),
+    ytd: moneyIn(1200, 6300),
+  },
+};
+
+/** What the reading sends of its limit. */
+const iraLimit = {
+  label: "IRA",
+  limit: 7500,
+  roomAfterPlan: 4500,
+  roomToday: 6300,
+  overBy: 0,
 };
 
 /** The same totals in every view: pay, and the saving all in Retirement. */
@@ -82,6 +109,31 @@ describe("contributionsReadingOf", () => {
     ]);
   });
 
+  it("sends no amount for money that isn't recorded, and one limit for two cards of a type", () => {
+    const unrecorded = { isEstimated: false, notRecorded: "all" as const };
+    const { people } = contributionsReadingOf({
+      people: [
+        {
+          person: { id: 1, name: "Sam" },
+          accountTypes: [
+            { ...ira, soFar: unrecorded },
+            { ...ira, accountType: "Second IRA" },
+          ],
+          totals: projected(60_000, 6000, 6000),
+          result: {},
+        },
+      ],
+      jointAccountTypes: [],
+      jointTotals: { totalWithoutMatch: 0, totalWithMatch: 0 },
+      unknownTypeNotes: [],
+    });
+    expect(people[0]?.accounts.map((a) => a.soFar.money)).toEqual([
+      null,
+      { employee: 1200, employerMatch: 0 },
+    ]);
+    expect(people[0]?.limits).toEqual([{ ...iraLimit, roomToday: null }]);
+  });
+
   it("passes each card's figures through, outside payroll included, and marks a person with no active job", () => {
     const reading = contributionsReadingOf({
       people: [
@@ -93,10 +145,11 @@ describe("contributionsReadingOf", () => {
         },
         {
           person: { id: 2, name: "Alex" },
-          // An ended job's line isn't in Projected, so it isn't sent.
+          // An ended job's line isn't in Projected: only its money so far and the limit are sent.
           accountTypes: [
             {
               ...ira,
+              accountType: "IRA (ended job)",
               employeeContrib: 0,
               nonPayrollContrib: 0,
               endedJob: true as const,
@@ -126,8 +179,15 @@ describe("contributionsReadingOf", () => {
               outsidePayroll: 3000,
               fromBonus: 0,
               employerMatch: 0,
+              soFar: {
+                isEstimated: false,
+                notRecorded: "none",
+                money: { employee: 1200, employerMatch: 0 },
+              },
             },
           ],
+          pastAccounts: [],
+          limits: [iraLimit],
           totalWithoutMatch: 3000,
           totalWithMatch: 3000,
           views: saved(60_000, 3000, 3000),
@@ -137,6 +197,17 @@ describe("contributionsReadingOf", () => {
           name: "Alex",
           status: "noActiveJob",
           accounts: [],
+          pastAccounts: [
+            {
+              label: "IRA (ended job)",
+              soFar: {
+                isEstimated: false,
+                notRecorded: "none",
+                money: { employee: 1200, employerMatch: 0 },
+              },
+            },
+          ],
+          limits: [iraLimit],
           totalWithoutMatch: 0,
           totalWithMatch: 0,
           views: saved(0, 0, 0),

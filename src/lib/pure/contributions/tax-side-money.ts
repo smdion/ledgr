@@ -19,19 +19,13 @@ const inCents = (m: TaxSideMoney): TaxSideMoney => ({
   hsa: roundToCents(m.hsa),
 });
 
-/** Each view's split, from the rows' own money in it. With no figures so far (`ytd` null), every
- *  view is the planned year, as the card's views are. */
+/** Each view's split, from the rows' own money in it. */
 export function taxSidesByView(
-  e: TaxSideMoney & {
-    ytd: object | null;
-    soFarBySide: TaxSideMoney;
-    yearEndBySide: TaxSideMoney;
-  },
+  e: TaxSideMoney & { soFarBySide: TaxSideMoney; yearEndBySide: TaxSideMoney },
 ): Record<ViewMode, TaxSideMoney> {
-  const projected = inCents(e);
   return {
-    projected,
-    blended: e.ytd ? inCents(e.yearEndBySide) : projected,
-    ytd: e.ytd ? inCents(e.soFarBySide) : projected,
+    projected: inCents(e),
+    blended: inCents(e.yearEndBySide),
+    ytd: inCents(e.soFarBySide),
   };
 }

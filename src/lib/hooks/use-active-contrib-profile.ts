@@ -26,6 +26,7 @@ export function useActiveContributionProfile(): [
         utils.contribution.invalidate(),
         utils.paycheck.invalidate(),
         utils.projection.invalidate(),
+        utils.netWorth.invalidate(),
         utils.retirement.invalidate(),
         utils.brokerage.invalidate(),
         utils.budget.invalidate(),

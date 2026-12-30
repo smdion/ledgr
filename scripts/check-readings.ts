@@ -13,8 +13,8 @@
  * 5. a registry reading's card or its marker, or a gap's page, is wrong
  *    (scripts/reading-coverage.ts).
  *
- * The chat's tools are the readings registry's (src/server/readings/registry.ts)
- * and the hand-written ones tools/index.ts registers.
+ * The chat reads each entry of the readings registry (src/server/readings/registry.ts) as a
+ * topic of its `page` tool; its other tools are the ones tools/index.ts registers.
  *
  * Usage: pnpm check:readings
  */
@@ -109,7 +109,8 @@ export function readingProblems({
   return errors;
 }
 
-/** Each hand-written tool `index.ts` registers, by its `procedure` (null: it calls no query). */
+/** Each tool `index.ts` registers, by its `procedure` (null: it calls no one query of its own;
+ *  the `page` tool's topics are the readings registry's, which main reads). */
 export function registeredToolQueries(
   read: (file: string) => string,
   indexFile = "src/server/tools/index.ts",
@@ -142,15 +143,7 @@ export function registeredToolQueries(
   visit(index);
   if (!registered)
     throw new Error(`${indexFile}: no createToolRegistry([...]) list`);
-  // The readings registry's generated tools: main reads their queries from the registry.
-  const handWritten = registered.filter(
-    (element) =>
-      !(
-        ts.isSpreadElement(element) &&
-        element.expression.getText(index) === "readingTools"
-      ),
-  );
-  return handWritten.map((element) => {
+  return registered.map((element) => {
     const from = imports.get(element.getText(index));
     if (!from)
       throw new Error(

@@ -21,6 +21,7 @@ import {
   makeJob,
   makeJobSalary,
 } from "../../fixtures/contribution-rows";
+import { shippedLimits } from "../../helpers/tax-data";
 
 // One job paying 120,000. A 401(k): 2% Traditional (2,400) with a match of
 // 100% up to 4% of pay, and 4% Roth (4,800). Combined, 6% of pay passes the
@@ -55,7 +56,7 @@ describe("answer key: contributions by category (LIM-21)", () => {
       rows,
       [makeJob()],
       [makeJobSalary()],
-      {},
+      shippedLimits(),
     );
     const k = totals.contribByCategory["401k"];
     cents(

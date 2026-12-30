@@ -125,10 +125,10 @@ describe("answer key: a pay-following Portfolio row carries its last paid year's
   });
 });
 
-describe("answer key: a continuing Portfolio row over its limit in a part year (decision C4)", () => {
+describe("answer key: a continuing Portfolio row over its limit in a part year", () => {
   // Bo's Portfolio IRA row continues after retirement: configured 10,000 a
   // year, capped at the 7,000 IRA limit (no catch-up, no limit growth unless
-  // a case says so). Its money over the limit is reported to the Portfolio
+  // a case says so). It stops there: nothing goes to the Portfolio
   // brokerage. The limit is the calendar year's: the retired months take
   // what is left of the year's capped money after what the row held before
   // them, at most the configured money over them.
@@ -174,9 +174,8 @@ describe("answer key: a continuing Portfolio row over its limit in a part year (
     },
     currentAge: 78,
   });
-  /** Year `year`'s money each Portfolio part records: the IRA's, the
-   *  brokerage's (the money over the limit) and, with `others`, the IRA
-   *  parts of those rows too. */
+  /** Year `year`'s money each Portfolio part records: the IRA's (with
+   *  `others`, the IRA parts of those rows too) and the brokerage's. */
   function recorded(
     overrides: Parameters<typeof household>[1],
     year: number,
@@ -208,12 +207,10 @@ describe("answer key: a continuing Portfolio row over its limit in a part year (
   }
 
   // Bo retires in 2027 after 3 work months. The work months save as a
-  // working year: min(7,000, 10,000 × 3/12) = 2,500 to the IRA, none over.
+  // working year: min(7,000, 10,000 × 3/12) = 2,500 to the IRA.
   // The 9 retired months take what is left of the year's 7,000:
-  // min(10,000 × 9/12, 7,000 − 2,500) = 4,500, and
-  // 10,000 × 9/12 − 4,500 = 3,000 is over. The IRA records 7,000 for the
-  // year, the brokerage 3,000.
-  it("engine/C4-decum-split [ENG-05] 3 work months save 2,500; the 9 retired months report 4,500 to the IRA and 3,000 over: 7,000 for the year", () => {
+  // min(10,000 × 9/12, 7,000 − 2,500) = 4,500. The IRA records 7,000.
+  it("engine/C4-decum-split [ENG-05] 3 work months save 2,500; the 9 retired months report 4,500 to the IRA: 7,000 for the year", () => {
     cents(
       recorded(
         {
@@ -223,29 +220,28 @@ describe("answer key: a continuing Portfolio row over its limit in a part year (
         },
         2027,
       ),
-      { ira: 7_000, brokerage: 3_000 },
+      { ira: 7_000, brokerage: 0 },
     );
   });
 
   // A working year 0 as of April 1 (9 months left): the 3 months before the
   // plan held min(7,000, 10,000 × 3/12) = 2,500 of the year's limit, so the 9
-  // months save min(10,000 × 9/12, 7,000 − 2,500) = 4,500 to the IRA and
-  // 7,500 − 4,500 = 3,000 is over. Retired since 2013, Bo has no pay in 2026,
-  // so his IRA takes nothing (IRC § 219(b)(1)(B)) and all 7,500 is over.
-  it("engine/C4-decum-y0 [ENG-05] year 0 as of April 1 saves 4,500 to the IRA and 3,000 over at work, 0 and 7,500 retired since 2013", () => {
+  // months save min(10,000 × 9/12, 7,000 − 2,500) = 4,500 to the IRA. Retired
+  // since 2013, Bo has no pay in 2026, so his IRA takes nothing (IRC §
+  // 219(b)(1)(B)).
+  it("engine/C4-decum-y0 [ENG-05] year 0 as of April 1 saves 4,500 to the IRA at work, 0 retired since 2013", () => {
     const asOf = { asOfDate: new Date(2026, 3, 1) };
-    cents(recorded(asOf, 2026), { ira: 0, brokerage: 7_500 });
+    cents(recorded(asOf, 2026), { ira: 0, brokerage: 0 });
     cents(recorded({ ...asOf, ...WORKING }, 2026), {
       ira: 4_500,
-      brokerage: 3_000,
+      brokerage: 0,
     });
   });
 
   // Bo earns 12,000 a year and retires in 2027 after 3 work months: 3,000 of
   // pay in the year. The work months save min(7,000, 10,000 × 3/12) = 2,500.
   // An IRA takes at most the year's pay (IRC § 219(b)(1)(B)), so the 9 retired
-  // months take 3,000 − 2,500 = 500, and 7,500 − 500 = 7,000 is over. 2028 has
-  // no pay: 0 to the IRA, 10,000 over.
+  // months take 3,000 − 2,500 = 500. 2028 has no pay: 0 to the IRA.
   it("engine/IRA-retired-pay [LIM-11] a retirement year's IRA takes at most its 3,000 of pay, and the year after takes nothing", () => {
     const retiring = {
       ...WORKING,
@@ -254,22 +250,22 @@ describe("answer key: a continuing Portfolio row over its limit in a part year (
       retirementYear: 2027,
       retirementYearWorkMonths: { 2: 3 },
     };
-    cents(recorded(retiring, 2027), { ira: 3_000, brokerage: 7_000 });
-    cents(recorded(retiring, 2028), { ira: 0, brokerage: 10_000 });
+    cents(recorded(retiring, 2027), { ira: 3_000, brokerage: 0 });
+    cents(recorded(retiring, 2028), { ira: 0, brokerage: 0 });
     // His job's 12,000 of other pay is wages, not IRA pay, as in a working year.
     const jobs = planJobs({
       2: { pay: 12_000, otherWages: 12_000, end: "2027-03-31" },
     });
     cents(recorded({ ...retiring, jobs }, 2027), {
       ira: 3_000,
-      brokerage: 7_000,
+      brokerage: 0,
     });
   });
 
   // Bo's job ended before the plan starts on April 1, 2026, after paying him
   // 6,000 this year, and he has no other. The months before the plan held
   // min(7,000, 10,000 × 3/12) = 2,500 of the IRA's room, which is his pay, so
-  // the 9 retired months take 6,000 − 2,500 = 3,500 and 4,000 is over.
+  // the 9 retired months take 6,000 − 2,500 = 3,500.
   it("engine/IRA-ended-pay [LIM-11] an ended job's 6,000 this year leaves a retired year 0's IRA 3,500", () => {
     cents(
       recorded(
@@ -279,16 +275,16 @@ describe("answer key: a continuing Portfolio row over its limit in a part year (
         },
         2026,
       ),
-      { ira: 3_500, brokerage: 4_000 },
+      { ira: 3_500, brokerage: 0 },
     );
   });
 
   // Bo's Portfolio 401(k) row at a job: 30,000 a year against a 23,500 limit
   // (no catch-up). Year 0 as of April 1 is retired, with no pay in it. The 3
   // months before the plan held min(23,500, 30,000 × 3/12) = 7,500 of the
-  // limit, so the 9 months report min(22,500, 23,500 − 7,500) = 16,000 and
-  // 6,500 is over: 23,500 to the 401(k) for the year.
-  it("engine/C4-decum-401k [ENG-05] a retired year 0's 401(k) row keeps the 7,500 it held before the plan: 16,000 and 6,500 over", () => {
+  // limit, so the 9 months report min(22,500, 23,500 − 7,500) = 16,000:
+  // 23,500 to the 401(k) for the year.
+  it("engine/C4-decum-401k [ENG-05] a retired year 0's 401(k) row keeps the 7,500 it held before the plan: 16,000", () => {
     const k401 = withAccountId({
       ...acct("Bo Portfolio 401k", "401k", 0, 2, "taxFree"),
       parentCategory: "Portfolio",
@@ -307,7 +303,6 @@ describe("answer key: a continuing Portfolio row over its limit in a part year (
               value: 23_500,
               baseAnnual: 23_500,
               configured: { value: 30_000, baseAnnual: 30_000 },
-              employer: { jobId: 30, payShare: 1 },
               account: paysInto(k401),
             }),
           ],
@@ -324,7 +319,7 @@ describe("answer key: a continuing Portfolio row over its limit in a part year (
         k401: part("Bo Portfolio 401k"),
         brokerage: part("Bo Portfolio brokerage"),
       },
-      { k401: 16_000, brokerage: 6_500 },
+      { k401: 16_000, brokerage: 0 },
     );
   });
 
@@ -332,9 +327,8 @@ describe("answer key: a continuing Portfolio row over its limit in a part year (
   // retires in 2031 (year 5) after 3 work months. The year's IRA limit is
   // 7,000 × 1.03^5 = 8,114.92 (to the cent). The work months save
   // min(8,114.92, 10,000 × 3/12) = 2,500. The 9 retired months take
-  // min(10,000 × 9/12, 8,114.92 − 2,500) = 5,614.92, and
-  // 7,500 − 5,614.92 = 1,885.08 is over. The IRA records 8,114.92.
-  it("engine/C4-decum-growth [ENG-05] a split year 5 at 3% limit growth: the retired months take 5,614.92 of the year's 8,114.92 limit, 1,885.08 over", () => {
+  // min(10,000 × 9/12, 8,114.92 − 2,500) = 5,614.92. The IRA records 8,114.92.
+  it("engine/C4-decum-growth [ENG-05] a split year 5 at 3% limit growth: the retired months take 5,614.92 of the year's 8,114.92 limit", () => {
     cents(
       recorded(
         {
@@ -346,7 +340,7 @@ describe("answer key: a continuing Portfolio row over its limit in a part year (
         },
         2031,
       ),
-      { ira: 8_114.92, brokerage: 1_885.08 },
+      { ira: 8_114.92, brokerage: 0 },
     );
   });
 
@@ -357,9 +351,9 @@ describe("answer key: a continuing Portfolio row over its limit in a part year (
   // row saves min(2,882.35, 7,000 × 3/12) = 1,750, the Portfolio row
   // min(4,117.65, 10,000 × 3/12) = 2,500. The 9 retired months take what the
   // year's 7,000 leaves after both rows' money: min(7,500, 7,000 − 1,750 −
-  // 2,500) = 2,750, and 7,500 − 2,750 = 4,750 is over. The year's IRA money
-  // is 1,750 + 2,500 + 2,750 = 7,000, the limit.
-  it("engine/C4-decum-shared [ENG-05] a shared IRA limit: the retired months take the 2,750 both rows leave, the year's IRA money 7,000, 4,750 over", () => {
+  // 2,500) = 2,750. The year's IRA money is 1,750 + 2,500 + 2,750 = 7,000,
+  // the limit.
+  it("engine/C4-decum-shared [ENG-05] a shared IRA limit: the retired months take the 2,750 both rows leave, the year's IRA money 7,000", () => {
     cents(
       recorded(
         {
@@ -381,7 +375,7 @@ describe("answer key: a continuing Portfolio row over its limit in a part year (
           }),
         ],
       ),
-      { ira: 7_000, brokerage: 4_750 },
+      { ira: 7_000, brokerage: 0 },
     );
   });
 
@@ -534,6 +528,7 @@ describe("answer key: a continuing Portfolio row over its limit in a part year (
       endDate: "2026-06-30",
       isSpeculative: false,
       anchorPayDate: null,
+      firstCheckEarlyYear: null,
       bonusMonth: null,
       bonusDayOfMonth: null,
     };
@@ -587,20 +582,17 @@ describe("answer key: a continuing Portfolio row over its limit in a part year (
   // under the limit, so the 6 left after April 1 put in
   // 5,000 × 6/13 = 2,307.69 in the work months. The checks hold 5,000 of the
   // year's 7,000, so the retired months take min(10,000 × 6/12,
-  // 7,000 − 5,000) = 2,000, and 5,000 − 2,000 = 3,000 is over. The IRA
-  // records 2,307.69 + 2,000 = 4,307.69, the brokerage 3,000.
-  it("engine/C4-decum-y0-split-job [ENG-05] a split year 0 on its job's checks: the retired months take the 2,000 the checks leave, 3,000 over", () => {
-    cents(year0Split(30), { ira: 4_307.69, brokerage: 3_000 });
+  // 7,000 − 5,000) = 2,000. The IRA records 2,307.69 + 2,000 = 4,307.69.
+  it("engine/C4-decum-y0-split-job [ENG-05] a split year 0 on its job's checks: the retired months take the 2,000 the checks leave", () => {
+    cents(year0Split(30), { ira: 4_307.69, brokerage: 0 });
   });
 
   // A row with no job: a yearly 10,000 spread by month. The 3 months before
   // the plan carry 2,500, the 3 work months min(7,000, 10,000 × 6/12) −
   // 2,500 = 2,500, and the 6 retired months min(10,000 × 6/12,
-  // 7,000 − 5,000) = 2,000 to the IRA and 5,000 − 2,000 = 3,000 over. In the
-  // plan: IRA 4,500, brokerage 3,000; with the months before it, 10,000.
-  it("engine/C4-decum-y0-jobless [ENG-05] a jobless row whose person's job ends in year 0 puts in 10,000 for the year: 4,500 to the IRA and 3,000 over in the plan", () => {
-    const y = year0Split(null);
-    cents(y, { ira: 4_500, brokerage: 3_000 });
-    cents({ year: y.ira + y.brokerage + 2_500 }, { year: 10_000 });
+  // 7,000 − 5,000) = 2,000. In the plan: 4,500; with the months before it,
+  // the 7,000 limit.
+  it("engine/C4-decum-y0-jobless [ENG-05] a jobless row whose person's job ends in year 0 stops at the 7,000 limit: 4,500 in the plan", () => {
+    cents(year0Split(null), { ira: 4_500, brokerage: 0 });
   });
 });

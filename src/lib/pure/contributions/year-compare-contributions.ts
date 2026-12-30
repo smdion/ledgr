@@ -21,7 +21,7 @@ import {
 } from "@/lib/pure/net-worth/year-compare";
 import { formatList } from "@/lib/utils/format-list";
 import { sumBy } from "@/lib/utils/math";
-import { irsLimitOrNull } from "./irs-limits";
+import { resolveIrsLimit } from "./irs-limits";
 
 /** `totalContributions` includes the employer's. */
 type Added = { totalContributions: number; employerContributions: number };
@@ -89,7 +89,8 @@ export function limitYear(
     year: number;
     accounts: readonly AccountRow[];
     categories: readonly CategoryRow[];
-    limits: Record<string, number>;
+    /** null: no tax year is stored for it. */
+    limits: Record<string, number> | null;
   },
 ): LimitYear | null {
   const inGroup = accounts.filter((r) =>
@@ -101,9 +102,9 @@ export function limitYear(
   );
   const [type] = types;
   if ((own.length === 0 && !unowned) || type === undefined) return null;
+  if (limits === null) return { limit: null, room: null, issue: null };
   const age = ageInYearOf(person.dateOfBirth, year);
-  const limit = irsLimitOrNull(type, age, null, limits);
-  if (limit === null) return { limit, room: null, issue: null };
+  const limit = resolveIrsLimit(type, age, null, limits);
 
   const category = accountTypeToPerformanceCategory(type);
   const total = categories.find((r) => r.category === category);

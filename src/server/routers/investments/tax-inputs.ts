@@ -10,7 +10,7 @@ import * as schema from "@/lib/db/schema";
 import {
   getTransactionCoverageStart,
   getWindowLimitDays,
-} from "@/server/services/sync/simplefin/sync";
+} from "@/server/services/sync/simplefin/coverage";
 import { addDays } from "@/lib/utils/date";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import {

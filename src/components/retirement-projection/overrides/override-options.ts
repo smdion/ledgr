@@ -16,9 +16,9 @@ export const OVERRIDE_OPTIONS: {
 }[] = [
   {
     key: "contribution_rate",
-    label: "Retirement Contribution Rate",
+    label: "Retirement Contribution Cap",
     description:
-      "Change how much you save for retirement (Portfolio savings come on top)",
+      "The most of your pay to save for retirement (Portfolio savings come on top)",
     icon: "📈",
     phase: "pre",
   },

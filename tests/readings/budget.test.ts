@@ -16,7 +16,7 @@ import {
   BUDGET_COLUMNS,
   couple,
   MONTHLY_BUDGET,
-} from "../server/tools/chat-eval/households";
+} from "../fixtures/reading-households";
 import { shapedBy } from "./contract";
 
 const budget = readingTool("budget");

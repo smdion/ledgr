@@ -7,17 +7,10 @@ import {
   type TaxParamsRowSets,
   type TaxSection,
 } from "@/lib/pure/tax/resolve-tax-params";
-import {
-  type TaxYearInput,
-  yearTableLimitKeys,
-} from "@/lib/pure/tax/distribution-tax-rates";
+import type { TaxYearInput } from "@/lib/pure/tax/distribution-tax-rates";
 import type { IrsLimitYears } from "@/lib/pure/tax/stored-tax-year";
 import { IRMAA_TABLES_LABEL } from "@/lib/config/settings-sections";
-import {
-  ACCOUNT_LIMIT_KEYS,
-  HELD_LIMIT_KEYS,
-  requireTaxLimitKey,
-} from "@/lib/config/tax-limit-keys";
+import { HELD_LIMIT_KEYS } from "@/lib/config/tax-limit-keys";
 
 /**
  * The tax year every per-year slice is resolved on, through one call,
@@ -71,11 +64,7 @@ export function resolveTaxYear(
   const withholding = statusWithholding(resolvedTax, filingStatus);
   if (!withholding) throw new Error(`No ${filingStatus} withholding table.`);
   const { bracketData, rateNotes } = withholding;
-  const { years: earlier, warnings: standInWarnings } = withNewerRequiredLimits(
-    earlierTaxYears(rows, filingStatus, asOfYear, latestTaxYear),
-    { year: latestTaxYear, limits: resolvedTax.limits },
-    yearTableLimitKeys(filingStatus),
-  );
+  const earlier = earlierTaxYears(rows, filingStatus, asOfYear, latestTaxYear);
   // The IRS limits of the same stored years: each projection year, and the
   // pages' year-0 caps, read their own (`yearIrsLimits`).
   const irsLimitYears: IrsLimitYears = {
@@ -95,10 +84,6 @@ export function resolveTaxYear(
     latestTaxYear,
     earlierTaxYears: earlier,
     irsLimitYears,
-    missingLimitsWarning: [
-      ...missingLimitsWarning(resolvedTax.limits, allLimits, latestTaxYear),
-      ...standInWarnings,
-    ],
     ltcgBracketData,
     irmaaBracketData,
     bracketData,
@@ -182,60 +167,4 @@ function earlierTaxYears(
     });
   }
   return years;
-}
-
-/**
- * A key an earlier stored year's tables require (`yearTableLimitKeys`) that its data lacks reads
- * the next newer stored year's figure, with a warning naming the year and key, never a throw.
- */
-function withNewerRequiredLimits(
-  earlier: TaxYearInput[],
-  newest: { year: number; limits: Record<string, number> },
-  keys: readonly string[],
-) {
-  const stored = [
-    ...earlier.map((y) => ({ year: y.latestTaxYear, limits: y.limitsMap })),
-    newest,
-  ];
-  const warnings: string[] = [];
-  const years = earlier.map((entry, i) => {
-    const standIns: Record<string, number> = {};
-    for (const key of keys) {
-      if (key in entry.limitsMap) continue;
-      const source = stored.slice(i + 1).find((y) => key in y.limits);
-      if (!source) continue;
-      standIns[key] = source.limits[key]!;
-      const { group, label } = requireTaxLimitKey(key);
-      warnings.push(
-        `The ${entry.latestTaxYear} tax data has no "${group}: ${label}"; the ${source.year} figure stands in. An admin can add it in Settings → Reference Data.`,
-      );
-    }
-    return Object.keys(standIns).length === 0
-      ? entry
-      : { ...entry, limitsMap: { ...entry.limitsMap, ...standIns } };
-  });
-  return { years, warnings };
-}
-
-/** An account-type IRS limit an earlier year has and the resolved year lacks
- *  leaves the contributions that need it uncapped (`irsLimitOrNull`): say which. */
-export function missingLimitsWarning(
-  limits: Record<string, number>,
-  allLimits: readonly { taxYear: number; limitType: string }[],
-  taxYear: number,
-): string[] {
-  const missing = new Set(
-    allLimits
-      .filter((r) => r.taxYear < taxYear && ACCOUNT_LIMIT_KEYS.has(r.limitType))
-      .map((r) => r.limitType)
-      .filter((key) => !(key in limits)),
-  );
-  if (missing.size === 0) return [];
-  const names = [...missing].map((key) => {
-    const entry = requireTaxLimitKey(key);
-    return `${entry.group} ${entry.label.toLowerCase()}`;
-  });
-  return [
-    `The ${taxYear} tax data has no ${names.join(", ")} limit, so contributions that need it aren't held to an IRS limit. An admin can add it in Settings → Reference Data.`,
-  ];
 }

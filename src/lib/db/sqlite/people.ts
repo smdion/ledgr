@@ -36,6 +36,9 @@ export const people = sqliteTable(
     medicarePartD: integer("medicare_part_d", { mode: "boolean" })
       .notNull()
       .default(true),
+    /** The first month Medicare covers them ("YYYY-MM"). Null: the month they turn 65
+     *  (`medicareStartMonth`). */
+    medicareStart: text("medicare_start"),
   },
   (table) => [index("people_spouse_person_id_idx").on(table.spousePersonId)],
 );
@@ -61,6 +64,9 @@ export const jobs = sqliteTable(
      *  deferrals), and that year. Null: not entered. Another year's amount reads as not entered. */
     afterTaxContributionAmount: decimalText("after_tax_contribution_amount"),
     afterTaxContributionYear: integer("after_tax_contribution_year"),
+    /** The year whose January 1 check was paid the December before, set by the person. Null: every
+     *  check is paid on its calendar day (PayCalendar in lib/pure/paycheck/pay-periods-in-year.ts). */
+    firstCheckEarlyYear: integer("first_check_early_year"),
   },
   (table) => [
     index("jobs_person_id_idx").on(table.personId),

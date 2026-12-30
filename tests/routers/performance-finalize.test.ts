@@ -51,6 +51,12 @@ describe("performance.finalizeYear", () => {
       expect(rows.every((r) => r.isFinalized)).toBe(true);
       const portfolio = rows.find((r) => r.category === "Portfolio");
       expect(Number(portfolio?.endingBalance)).toBe(1600);
+      // The closed year's money runs through its last day; the next year holds none yet.
+      const records = db.select().from(schema.accountPerformance).all();
+      expect(records.map((r) => [r.year, r.figuresThrough])).toEqual([
+        [2024, "2024-12-31"],
+        [2025, null],
+      ]);
       await expect(
         caller.performance.finalizeYear({ year: 2024 }),
       ).rejects.toThrow(/already finalized/);

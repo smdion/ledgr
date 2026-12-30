@@ -75,7 +75,7 @@ The year's tax return is a second calculation on the same income. `computeAnnual
 
 Federal tax only: no state tax is in either figure. The child tax credit comes off the return once the children's birth years are typed on Taxes (`src/lib/pure/tax/child-tax-credit.ts`), and off each check when the job's W-4 claims it in Step 3. The Projection's working years count that Step 3 only for the children still under 17 in the year. Retired years count no credit. The return takes off a Traditional IRA contribution, less as income rises for someone who has a plan at work, or whose spouse has one (`src/lib/pure/tax/ira-deduction.ts`). Withholding never reads it.
 
-"A known payday" sets the days a job pays on (`pay-periods-in-year.ts`): the 15th and the last day when it is a month's last day. With none, weekly and biweekly pay counts from the start date, twice-a-month pay is on the 1st and the 15th, and monthly pay is on the 1st.
+"A known payday" sets the days a job pays on (`pay-periods-in-year.ts`): the 15th and the last day when it is a month's last day. With none, weekly and biweekly pay counts from the start date, twice-a-month pay is on the 1st and the 15th, and monthly pay is on the 1st. An employer may pay a January 1 check the December before. The job stores the one year whose first check was paid early (`first_check_early_year`): that year has one check fewer and the year before one more. Everything that counts paydays reads it through `PayCalendar`. Nothing stored means the calendar.
 
 ### 3. How a job and its contributions become the Projection's input
 
@@ -113,7 +113,7 @@ The result is cached. `projectionResultFor` (`projection-result.ts`, with the re
 **A working year** is `runAccumulationYear`:
 
 1. `sizeYearContributions` sizes the year's contributions and the employer match, and holds them to the limits (`capSpecs`, the same limit rule the pages call).
-2. Money over a limit goes to a brokerage account of the same parent category, after income tax.
+2. A contribution stops at its IRS limit, and the rest stays pay. Money over the household's own account cap goes to a brokerage account of the same parent category, after income tax.
 3. `runWorkingYearFlows` credits lump sums and contributions to the account parts, then grows every part (`growYear`).
 4. `closeYearAccounts` writes the year's rows.
 
@@ -207,34 +207,45 @@ Every account has a **parent category**: Retirement or Portfolio. Retirement mon
 
 - the limit group: a 401(k) and a 403(b) share one limit;
 - the age at December 31, for catch-ups;
-- the family HSA limit that a couple shares, and the months an HSA covers;
-- the IRA's limit to pay: the person's own, plus the spouse's unused pay on a joint return;
-- the total limit on employee and employer money in one employer's plan;
-- money already in through a job that ended this year.
+- the family HSA limit that a couple shares, and the months an HSA covers, up to the month that person's Medicare starts (blank in Settings → People: the month they turn 65);
+- the IRA's limit to pay: the person's own from every job held in the year, plus the spouse's unused pay on a joint return;
+- the money in so far this year, and what the plan still brings.
 
-`irsLimitOrNull` (`irs-limits.ts`) reads a limit and returns null when the year has none.
+**One rule for the room.** Room is the limit, less the money in so far, less the money planned on the paychecks left. Only the money to come gives way. Money in that is over the limit by itself shows as over. Contributions, Paycheck, the save check, Auto Maximize and the Projection's first year all read it.
+
+The money in is the one figure below ("Money in so far this year"). `loadKnownYear` (`src/server/services/contributions/known-year.ts`) reads it, and `yearSoFar` (`year-so-far.ts`) splits it among the contributions. It counts an ended job's money, and the money in an account whose contribution is switched off. It counts the bank feeds for every viewer, so a limit is the same for everyone. Where nothing is recorded, it is the plan on the checks paid. A Projection run from an older snapshot reads the plan too.
+
+It doesn't check the total limit on employee and employer money in one employer's plan (415(c)). Only the after-tax room reads that limit (`after-tax-room.ts`).
+
+`resolveIrsLimit` (`irs-limits.ts`) reads a limit with the age's catch-up. Every stored tax year has every limit, so a missing one is an error, never $0 or no limit.
 
 The employer match terms sit on the contribution row, and a Contribution Profile's entry can replace them. The match is worked out in `employer-match.ts`, in the same folder. In the Projection, a year's match goes to the account whose contribution earns it (`engine/individual-accounts/contributions.ts`). It always goes to the Traditional side; a Roth match isn't covered. On a stock plan the typed percent is the plan's discount off the share price, so it is worth paid × d ÷ (1 − d). The account type says which (`employerContribKind`), by the contribution's own sub-type or else its tracked account's (`contributionSubType`).
 
 When a contribution account is created already linked to a tracked account, inactive rows are made for the account type's other tax sides. Linking an existing one later makes none.
 
-**"Money in so far this year" has no single figure.** Each page works it out its own way:
+**Money in so far this year.** Each account has one figure (`src/lib/pure/contributions/money-so-far.ts`, built by `loadLiveContributions` in `src/server/services/investments/live-contributions.ts`). Contributions, the Dashboard, the fill suggestions and this year's contribution rates (Net Worth's, and Compare Years' savings rate) read it.
 
-- Performance, Net Worth and Historical show only what was typed into the account's year record.
-- The Dashboard and Contributions add bank-feed deposits or an estimate. `loadLiveContributions` (`src/server/services/investments/live-contributions.ts`) builds that.
-- The Paycheck page shows the plan times the paychecks paid. It reads no record.
-- With nothing recorded, Contributions and the Dashboard show the whole year's plan as year to date.
+- **What is recorded.** The year record's figures, and the deposits its bank feed sent after the record's day. `account_performance.figures_through` holds that day, one per record. Typing contributions sets it to today, and a fill to the day the fill runs through. Changing only a withdrawal, a transfer or a fee leaves it. Closing the year sets December 31. Blank means nothing is recorded.
+- **Then the plan.** The planned contributions on the paychecks and months after that day, or after the feed's latest transaction when that is later, through today (`plannedSince`). This part is marked "estimated".
+- **The year-end** is the money so far and the plan after today.
+- **A contribution linked to no account** has its plan so far, estimated. It reads "Not recorded" when it is a once-a-year amount, or when the household tracks an open account of the same type it may be in: the same person's or a joint one. "Not recorded" adds nothing to a total.
+- **A contribution switched off** keeps a line for the money its account already holds, when nothing else pays into that account.
 
-Each reading also has its own idea of the day the figures are known through.
+The amounts on Performance, Net Worth and Historical are the record alone.
+
+**The three views** (`view-mode.ts`, the header's buttons) each answer one question, with the same meaning for every account:
+
+- **Projected:** what am I set up to save? Today's rates and pay on all of the year's checks, held to the yearly limits, whatever is in so far (`projectedMoney` in `cap-request.ts`). An ended job's plan takes room under the new job's limit. The savings rate is that money over that pay.
+- **Year-end:** where will I land? The money in, and the plan after today.
+- **Year to date:** where am I now? The money in.
+
+The room under a yearly limit counts the money in, in every view (`limitMoney`). So a card can show $24,000 a year at today's rate beside a bar that has counted $8,250. Living Costs' Gross view uses the same money, because the tax beside it does.
+
+**The year's pay reads the money in.** Its take-home and tax, and the take-home a year's close records, take each limited contribution's money so far plus what the paychecks left bring, spread evenly over the year's checks. All of a 401(k)'s or 403(b)'s own money came from a paycheck. An HSA or IRA paid through payroll can also hold money from the bank, and the record doesn't say which is which. So Ledgr counts as from pay at most what the plan has for the checks paid, an ended job's too, and the rest as from the bank (`fromBank`). That part never lowers take-home, and the return deducts it by its own rules. When a job's contribution to the same account is now off or at $0, what its checks took isn't known, and all of the money counts as from pay. No earlier amount is stored, so after an amount is lowered during the year, what the checks took above today's amount counts as the bank's.
 
 **Odd today.**
 
-- The save check and the Auto Maximize card price every check of the year, past ones too, at today's rate. They count an ended job's planned money, but not what is recorded as gone in.
-- After a job change, the one yearly 401(k) limit counts the old job's planned contribution, not what is recorded as gone in. An old contribution that is switched off or not entered is not counted.
-- Once any account has recorded money, a contribution with no record of its own shows $0 so far.
-- A biweekly year with a 27th payday takes no contribution to a limited account from that check. A payroll contribution with no IRS limit, such as an ESPP, is still taken.
-
-All four are in [Not true yet](#not-true-yet).
+- When nothing is recorded and no bank feed is linked, the money in so far is an estimate at today's rate. Raising the rate late in the year raises that estimate too.
 
 ## Performance, snapshots and closing a year
 
@@ -323,7 +334,7 @@ The active Salary, Contribution and Retirement profile ids are app settings (`sr
 
 **Changes by year** are settings that change from a year onward and stay until the next change. A lump sum is the exception: it happens once, in its year. The panel (`src/components/retirement-projection/overrides/`) offers six, and a seventh choice, "Back to profile settings", that ends them:
 
-- the retirement contribution rate;
+- the retirement contribution cap: the most of pay that goes to Retirement accounts;
 - a lump sum;
 - a salary change or a switch of Contribution Profile;
 - the Retirement budget;
@@ -351,7 +362,7 @@ They are stored in three tables: `projection_overrides`, `retirement_salary_over
 
 **How one is built.** Take the nest egg from step 6. It has a service that gathers the runs, a pure function that decides, and a query. It also has an entry file, a meaning file, a hook and a component. The entry (`src/server/readings/entries/`) names the figures and the chat tool. The meaning (`meanings/`) says what each figure is and names its CALCULATIONS row.
 
-**Who reads them.** Pages and the Dashboard, through `projection.readings`. The chat, which gets one tool per reading. `scripts/gen-figures-doc.ts`, which writes FIGURES.md from the registry. `pnpm check:readings` checks that each reading has a chat tool or a listed gap, a contract test and a marked card.
+**Who reads them.** Pages and the Dashboard, through `projection.readings`. The chat, whose `page` tool has one topic per reading. `scripts/gen-figures-doc.ts`, which writes FIGURES.md from the registry. `pnpm check:readings` checks that each reading has a chat topic or a listed gap, a contract test and a marked card.
 
 **Odd today.**
 
@@ -363,15 +374,30 @@ They are stored in three tables: `projection_overrides`, `retirement_salary_over
 
 **Data.** Conversations are not stored; they live in the browser until the panel closes. The server keeps a daily usage count. The API key is stored encrypted in `api_connections`.
 
-**How it works.** The route is `src/app/api/chat/route.ts`. `answerQuestion` (`src/server/tools/chat.ts`) builds the system prompt from fixed instructions, the glossary, the list of pages, and the day and active profiles. The model is called through `src/lib/anthropic/client.ts`.
+**How it works.** The route is `src/app/api/chat/route.ts`. `answerQuestion` (`src/server/chat/answer.ts`) lets the model look things up, up to the admin's limit, then answer in its own words. Its instructions (`instructions.ts`) list the pages, the tables this person may query, the day, and the days spending is known for. The model is called through `src/lib/anthropic/client.ts`.
 
-The chat computes nothing. Its tools (`src/server/tools/`) are the readings, one tool that explains Ledgr from bundled docs, and one what-if tool. The explaining tool reads only the bundled docs. Each of the others calls one tRPC query as the signed-in person. A tool whose procedure is not a query is refused when the tools load, so the chat cannot write household data.
+There are four tools (`src/server/tools/`), and each runs as the signed-in person. A tool whose procedure is not a query is refused when the tools load, so the chat cannot write household data.
+
+| Tool            | What it gives                                                                       |
+| --------------- | ----------------------------------------------------------------------------------- |
+| `page`          | A page's own answer, by topic: one topic per reading. For anything Ledgr works out. |
+| `query`         | One SELECT over copies of the household's tables. For everything else.              |
+| `try_plan`      | The saved plan beside the same plan with changes, at fixed returns.                 |
+| `explain_ledgr` | The bundled docs.                                                                   |
+
+**How a query is kept safe** (`src/server/services/household-query/`).
+
+- `stored-tables.ts` and `shaped-tables.ts` list what can be read. A new table, a key, a sign-in, a note or a memo is unseen until someone adds it. Holdings need the Portfolio permission.
+- Only the tables a query names are read, through the app's own database code, so SQLite and PostgreSQL installs answer alike.
+- The query runs over those copies in a separate Node process, started with `--permission` and no environment. It can't open a file, a program or a connection, and SQLite is told to allow only reads. It is stopped at 5 seconds or 256 MB, and one query runs at a time.
+- Older years are fetched from the budget app before the query takes its turn (`older-years.ts`), so a slow app holds up no other query. One question's queries wait at most 60 seconds for them in all, then get the synced years, and the model is told the rest didn't come in time. People asking for the same years at once share one fetch.
+- Account-number-like digits are masked before anything is sent.
+
+A year before the first spending in the budget app reads as not known, never $0, whatever else the app holds from it (`firstSpendingDay`).
+
+Nothing checks the answer's figures. The panel lists what was looked at, with each query, under "What I looked at".
 
 The bundled docs are `src/server/tools/generated/chat-docs.json`. `scripts/gen-chat-docs.ts` builds it from GLOSSARY.md, CALCULATIONS.md and the in-app Methodology and Help text. `pnpm docs:verify` fails when it is stale.
-
-An answer checker (`src/server/chat/`) tests every number the model writes itself, as the answer streams. A failed answer is regenerated once. A second failure gives a fixed fallback.
-
-**Odd today.** The code is split between `src/server/chat/` and `src/server/tools/`.
 
 ## Sign-in and permissions
 
@@ -423,7 +449,9 @@ A migration that rewrites data runs a **converter**: a function in `src/lib/db/m
 
 **Data.** `tax-data/us-federal/<year>.json` holds one year's figures: contribution limits, the income tax rate table, capital gains brackets, Medicare surcharge tiers and the poverty line. Each figure names its source. `tax-data/us-federal/index.json` holds a data version. [`tax-data/README.md`](../tax-data/README.md) says how to add a year.
 
-At every start, `reconcileSteps` (`src/lib/db/migrate/reference-reconcile-core.ts`) loads the files into the database: `contribution_limits`, `tax_brackets`, `ltcg_brackets`, `irmaa_brackets`, `fpl_by_household` and `tax_params`. A shipped row older than the files' data version is updated. A row an admin edited is marked as the user's and is skipped.
+At every start, `reconcileSteps` (`src/lib/db/migrate/reference-reconcile-core.ts`) loads the files into the database: `contribution_limits`, `tax_brackets`, `ltcg_brackets`, `irmaa_brackets`, `fpl_by_household` and `tax_params`. A shipped row older than the files' data version is updated. A row an admin edited is marked as the user's and is skipped. A stored year the files don't have gets each limit it lacks from the nearest shipped year, marked as carried forward.
+
+**A year is whole.** `missingFigures` (`src/lib/pure/tax/whole-tax-year.ts`) names the figures a year lacks: every limit Ledgr knows, and each filing status's withholding, capital gains and Medicare surcharge tables. In Settings, "+ Year" copies every figure, a figure is edited in place, and a year is deleted whole. A save that would leave a year without a figure is refused and names it. So calculations don't handle a missing limit.
 
 **The one calculation.** `withholdingTablesFrom` (`src/lib/pure/tax/withholding-tables.ts`) derives each withholding table from the rate table and the standard deduction. Nobody keys a withholding table by hand. `resolveTaxYear` picks the Projection's base year: the profile's tax year, else the newest. A plan year before it reads its own stored year. A table missing from a year comes from the nearest complete year. The Paycheck reads the calendar year (`resolvePaycheckTaxParams`).
 
@@ -437,7 +465,7 @@ An install can also fetch a signed tax-data file between releases (`src/server/s
 
 **Odd today.**
 
-- A year can be half-entered in Settings. A missing figure is then handled in several different ways: a stop, no limit, $0, or an earlier year's table.
+- A year added by hand in an earlier version can lack a tax table. It then reads the nearest complete year's.
 - A withholding table edited by hand also changes retirement-year tax, because the engine reads the withholding table.
 - Grown limits are not rounded to the IRS's steps.
 
@@ -545,7 +573,7 @@ Each of these settles one figure that could reasonably have gone another way.
 - Guardrails' capital-preservation cut stops in the Projection's final 15 years. It counts back from the Projection's last year, not from anyone's age (`guyton-klinger.ts`).
 - With pay and no contributions entered, a household saves nothing. The 25% default is used only when there are contributions and no pay is known (`profileSwitchFrom`).
 - When a changed contribution rate has no contribution to follow, its money goes to Retirement accounts of that kind, by balance. With $0 in them, it follows each person's other part of the same account, then goes in equal shares (`partShares`).
-- A contribution that runs into a retirement year and passes its limit is listed as overflow, as in a working year. It is reported and never added to a balance (`decumulation-spec-contributions.ts`).
+- A contribution that runs into a retirement year stops at its limit, as in a working year. It is reported and never added to a balance (`decumulation-spec-contributions.ts`).
 - Spending stability compares what a year delivered with its Retirement budget, never with the balance left (`stability-reading.ts`).
 - A goal's sale is taxed on the year's own return, standard deduction included (`yearGainsTax`).
 
@@ -638,8 +666,7 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 - Take-home pay in a year one spouse has retired comes from the year's tax, not from withholding.
 - A plan that starts retired charges a conversion's Medicare surcharge once. A year notes when conversions cannot run because no brokerage can pay the tax.
-- "Scales with salary" goes as a choice for a 401(k), IRA or HSA amount. It stays for brokerage.
-- The Medicare surcharge reads retired years only. It starts in the same Medicare month as the HSA limit.
+- The Medicare surcharge reads retired years only.
 - Household brokerage money is taken from the parts by balance, not owner first.
 - The Salary Cap is in today's dollars. A lump sum in a retirement year covers that year's need first.
 - The pay-stub check compares a stub with Ledgr's paycheck and suggests no cause.
@@ -648,7 +675,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 - A home gets its own record, so a home with no mortgage counts.
 - Ledgr says where it stops, on the page where the number is. That covers state income tax, the Roth-only catch-up for high earners, and the total limit on an after-tax 401(k).
-- Each person gets one optional Medicare start month. Blank means the month of the 65th birthday.
 - Only a brokerage account can be Portfolio money. Every other account type is Retirement money.
 - Paycheck and Contributions say, beside the match, that contributions are spread over the year and a true-up is not checked.
 - Later, and small: a partner's death, as one switch. The survivor files single, keeps the larger benefit, and spends a percentage of the budget or a Budget profile.
@@ -657,27 +683,17 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 - Setup asks for Social Security. Until it is answered, the retirement answer is marked "Social Security not entered".
 - A new brokerage account asks for its category when it is created.
-- A 27th biweekly payday is an ordinary paycheck.
 
 **A tax year is whole, or it is not used**
 
 - One check runs when a tax year is saved. The several ways of handling a missing figure go.
-
-**One "money in so far this year"**
-
-- Each account has one figure: what is recorded, with the day it is known through, then the plan on the paychecks since. Every page reads it.
-
-**One rule for room in a limited account**
-
-- Room is the limit, less the money in so far, less the money planned on the paychecks left. After a job change, one limit counts what went in at the old job. An IRA's pay limit reads all of a person's pay for the year.
-- Money over a limit stops at the limit. It no longer flows to a brokerage account.
 
 **Levers**
 
 - Removed from the Projection: the Roth Bracket Overlay switch, the Gross-Up switch, the Discretionary Withdrawal Order and the recommended-strategy star.
 - Also removed: the lump sum's second Year box, the working-year routing change, and the Simulation's return limits and inflation spread.
 - Required Withdrawal Smoothing, Roth Conversions and the Medicare surcharge conversion limit become one control.
-- The five "Social Security comes out of this amount" switches become one. The unsaved withdrawal routing folds into the saved one. The contribution-rate setting is worded as a cap.
+- The five "Social Security comes out of this amount" switches become one. The unsaved withdrawal routing folds into the saved one.
 - **One growth choice per profile.** The Fixed-return plan and the Simulation both read it; the Simulation is the plan with swings. A new profile starts on the Balanced mix. The upgrade asks which choice each existing profile gets. A mix keeps its return source: history or Vanguard's forecast.
 - The "Money Guy" choice is one rate for the whole plan, set by the primary person's age today, as Money Guy publishes it. Balanced supplies its swings.
 - The Simulation runs 1,000 trials on one seed per plan, if they fit in the 30-second limit; if not, the largest round count that does. The headline and the strategy comparison share one run.
@@ -715,7 +731,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 - A bank account that returns to the feed is never paired without asking.
 - Extra-paycheck take-home is worked out when read.
 - Demo runs only as its own server.
-- The chat gets one general lookup that replaces several, and loses its word-list checks.
 
 **Old data: one bridge, one stop**
 

@@ -63,7 +63,12 @@ describe("netPaySnapshot", () => {
 
 describe("keptExtraPaycheck", () => {
   const twoChecks = { netPay: 3000, perMonth: 2 };
-  const job = { ...entry, startDate: "2020-01-01", endDate: null };
+  const job = {
+    ...entry,
+    startDate: "2020-01-01",
+    endDate: null,
+    firstCheckEarlyYear: null,
+  };
 
   it("is one more check at today's net pay, whatever amount is saved for later months", () => {
     const extraPaycheckRouting = {

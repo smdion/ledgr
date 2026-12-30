@@ -137,9 +137,8 @@ describe("othersOnLimit", () => {
   const cap = {
     group: "hsa",
     annual: 2000,
-    regularAnnual: 2000,
-    bonusAnnual: 0,
     cappedAnnual: 2000,
+    moneyIn: 0,
     overBy: 0,
     limit: 8000,
     maxEmployee: 5000,

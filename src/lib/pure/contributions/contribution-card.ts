@@ -1,9 +1,10 @@
 /** One group's card, a person's or a joint one: its entry's money, in cents. */
 import { capMessage } from "@/lib/pure/contributions/contribution-caps";
+import { medicareLimitNote } from "@/lib/config/display-labels/irs-limit-notes";
 import { combinedCoverage } from "@/lib/pure/contributions/limit-coverage";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import type { ContributionGroupEntry } from "@/lib/pure/contributions/contribution-group";
-import { cardExtraPayday } from "@/lib/pure/contributions/extra-payday-money";
+import { soFarMarks } from "@/lib/pure/contributions/money-so-far";
 import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
 import { taxSidesByView } from "@/lib/pure/contributions/tax-side-money";
 import { roundToCents, sumBy } from "@/lib/utils/math";
@@ -16,11 +17,12 @@ export function contributionCard(
   limitRows: readonly ContributionAccountRow[],
   own: Pick<
     AccountTypeSnapshot,
-    "limit" | "limitCoverage" | "views" | "priorYear"
+    "limit" | "limitCoverage" | "views" | "priorYear" | "isMaxedOut"
   >,
 ): AccountTypeSnapshot {
   // A row the cap pass didn't hold has no overage.
   const caps = limitRows.flatMap((c) => (c.cap ? [c.cap] : []));
+  const medicareStart = caps.find((cap) => cap.medicareStart)?.medicareStart;
   const employerMatch = roundToCents(e.match);
   const bonusContrib = roundToCents(e.bonus);
   const employeeContrib = roundToCents(e.employee) + bonusContrib;
@@ -39,7 +41,7 @@ export function contributionCard(
     capMessages: [...new Set(limitRows.map(capMessage))].filter(
       (m) => m !== null,
     ),
-    isLimitMissing: caps.some((cap) => cap.reason === "no-limit-data"),
+    ...(medicareStart && { medicareNote: medicareLimitNote(medicareStart) }),
     employeeContrib,
     employerMatch,
     // Never less than what is received.
@@ -48,6 +50,10 @@ export function contributionCard(
       roundToCents(e.matchAvailable),
     ),
     totalContrib: employeeContrib + employerMatch,
+    limitMoney: {
+      contributions: roundToCents(e.limitMoney.contributions),
+      employerMatch: roundToCents(e.limitMoney.employerMatch),
+    },
     // The payroll election as set up ("15% of pay"), not dollars ÷ salary: that ratio mixes in
     // bonus-check money and differs from what the household elects.
     currentPctOfSalary: e.electedPercent,
@@ -56,6 +62,7 @@ export function contributionCard(
         ? null
         : roundToCents(e.fullMatchShareOfPay * 100),
     taxSides: taxSidesByView(e),
+    soFar: soFarMarks(e.soFarKnown),
     nonPayrollContrib: roundToCents(e.nonPayroll),
     payrollDeductedContrib: roundToCents(e.payrollDeducted),
     bonusContrib,
@@ -65,6 +72,5 @@ export function contributionCard(
     targetAnnual: e.targetAnnual,
     allocationPriority: e.allocationPriority,
     ...(e.endedJob && { endedJob: true }),
-    ...cardExtraPayday(e),
   };
 }

@@ -22,7 +22,7 @@ import {
   pointAtTestDatabase,
   skipWithoutPostgres,
 } from "./setup-postgres";
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -204,6 +204,62 @@ describe.skipIf(skipWithoutPostgres)("seeded routers on PostgreSQL", () => {
       async (_name, read) => {
         const result = await read(await caller());
         expect(nanPaths(result)).toEqual([]);
+      },
+      timeout,
+    );
+
+    it(
+      "the chat's query reads every table it offers, money as numbers",
+      async () => {
+        const c = await caller();
+        await c.chat.saveKey({ apiKey: "sk-invented-chat-key-0005" });
+        const { tables } = await c.chat.listDataTables();
+        expect(tables.length).toBeGreaterThan(30);
+        for (const { name, columns } of tables) {
+          const listed = columns.map((column) => column.replace("?", ""));
+          const result = await c.chat.getDataRows({
+            sql: `select ${listed.join(", ")} from ${name}`,
+          });
+          expect(result, name).toHaveProperty("rows");
+        }
+        expect(
+          await c.chat.getDataRows({
+            sql: "select count(*) from portfolio_accounts where typeof(amount) not in ('real', 'integer')",
+          }),
+        ).toMatchObject({ rows: [[0]] });
+      },
+      timeout,
+    );
+
+    it.each(["actual", "ynab"] as const)(
+      "the chat's query reads %s's transactions, an older year fetched",
+      async (service) => {
+        const { seedBudgetApp } = await import("../fixtures/budget-app");
+        const { db } = await import("@/lib/db");
+        await seedBudgetApp(db, service);
+        try {
+          expect(
+            await (
+              await caller()
+            ).chat.getDataRows({
+              sql: "select year, round(sum(spent), 2) from transactions where year < 2026 group by year order by year",
+              olderFromYear: 2023,
+            }),
+          ).toMatchObject({
+            rows: [
+              [2023, null],
+              [2024, null],
+              [2025, 635],
+            ],
+          });
+        } finally {
+          vi.unstubAllGlobals();
+          await admin.query(
+            `DELETE FROM app_settings WHERE key = 'active_budget_api';
+             DELETE FROM api_connections WHERE service = '${service}';
+             DELETE FROM budget_api_cache WHERE service = '${service}'`,
+          );
+        }
       },
       timeout,
     );

@@ -108,7 +108,7 @@ export function householdText(cell: string): string {
   return plainWords(householdClauses(cell));
 }
 
-/** The glossary as the chat's system prompt carries it. */
+/** The glossary as `explain_ledgr` searches it, a term to a line. */
 export function chatGlossary(glossary: string): string {
   const lines: string[] = [];
   for (const section of sectionsOf(glossary)) {

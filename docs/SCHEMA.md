@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0013_v0123_social_security_not_entered`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0017_v0124_first_check_early`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                              | PostgreSQL | SQLite |
 | ---- | --------------------------------- | ---------- | ------ |
@@ -24,6 +24,10 @@
 | 0011 | v0121_after_tax_contribution      | yes        | yes    |
 | 0012 | v0122_one_social_security_amount  | yes        | yes    |
 | 0013 | v0123_social_security_not_entered | yes        | yes    |
+| 0014 | v0124_figures_through             | yes        | yes    |
+| 0015 | v0124_medicare_start              | yes        | yes    |
+| 0016 | v0124_limited_account_scaling     | yes        | yes    |
+| 0017 | v0124_first_check_early           | yes        | yes    |
 
 ## Relations
 
@@ -59,6 +63,7 @@ erDiagram
     numeric_14_2 fees
     numeric_14_2 distributions
     numeric_14_2 rollovers
+    date figures_through
     text parent_category
     boolean is_active
     boolean is_finalized
@@ -361,6 +366,7 @@ erDiagram
     boolean is_speculative
     numeric_14_2 after_tax_contribution_amount
     integer after_tax_contribution_year
+    integer first_check_early_year
   }
   local_admins {
     serial id PK
@@ -505,6 +511,7 @@ erDiagram
     boolean is_primary_user
     integer spouse_person_id FK
     boolean medicare_part_d
+    text medicare_start
   }
   performance_accounts {
     serial id PK
@@ -1052,6 +1059,7 @@ erDiagram
 | fees                   | numeric(14, 2) | yes      | `'0'`   |                                                   |
 | distributions          | numeric(14, 2) | yes      | `'0'`   |                                                   |
 | rollovers              | numeric(14, 2) | yes      | `'0'`   |                                                   |
+| figures_through        | date           |          |         |                                                   |
 | parent_category        | text           | yes      |         |                                                   |
 | is_active              | boolean        | yes      | `true`  |                                                   |
 | is_finalized           | boolean        | yes      | `false` |                                                   |
@@ -1497,6 +1505,7 @@ erDiagram
 | is_speculative                | boolean        | yes      | `false` |                                     |
 | after_tax_contribution_amount | numeric(14, 2) |          |         |                                     |
 | after_tax_contribution_year   | integer        |          |         |                                     |
+| first_check_early_year        | integer        |          |         |                                     |
 
 - Unique: (person_id) where is_speculative = true
 
@@ -1696,6 +1705,7 @@ erDiagram
 | is_primary_user  | boolean | yes      | `false` |                                     |
 | spouse_person_id | integer |          |         | FK → people.id (on delete set null) |
 | medicare_part_d  | boolean | yes      | `true`  |                                     |
+| medicare_start   | text    |          |         |                                     |
 
 ### performance_accounts
 

@@ -1,11 +1,16 @@
 /**
- * A plan what-if: the payload options one lever sets, why a lever can't run on this plan, and the
- * reading that sets the saved plan beside the what-if, both at fixed returns.
+ * A plan what-if: what a change to the saved plan sets in the engine's input, why it can't run on
+ * this plan, and one side of the saved plan beside the changed one, both at fixed returns.
  */
 import { MONTHS_PER_YEAR } from "@/lib/constants";
 import type { WhatIfRefusal } from "@/lib/config/what-if-levers";
-import type { SpendingSourceFacts } from "@/lib/pure/engine/types/index";
-import type { WhatIf } from "./what-if.schema";
+import { overflowTargetCategory } from "@/lib/config/account-types";
+import type {
+  AccumulationOverride,
+  SpendingSourceFacts,
+} from "@/lib/pure/engine/types/index";
+import { calendarMonth, calendarYear } from "@/lib/utils/date";
+import { roundToCents } from "@/lib/utils/math";
 import type { NestEggReading } from "./nest-egg-reading";
 import type { PlanVerdictReading } from "./plan-verdict-reading";
 
@@ -18,14 +23,58 @@ export type WhatIfPayloadOptions = {
   retirementExpenseDelta?: number;
 };
 
-/** The engine payload options a what-if sets. */
+/** One or more changes to the saved plan, each 0 when not asked for: whole years later, dollars a
+ *  month more in retirement, and dollars a month more saved until then. */
+export type PlanChange = {
+  retireYears: number;
+  retirementSpending: number;
+  extraSaving: number;
+};
+
+/** The engine payload options a what-if sets. Extra saving isn't one: `withExtraSaving`. */
 export function payloadOptionsOf(
-  whatIf: WhatIf | undefined,
+  change: PlanChange | undefined,
 ): WhatIfPayloadOptions {
-  if (!whatIf) return {};
-  return whatIf.lever === "retireYears"
-    ? { retirementAgeDelta: whatIf.years }
-    : { retirementExpenseDelta: whatIf.monthly * MONTHS_PER_YEAR };
+  if (!change) return {};
+  return {
+    ...(change.retireYears && { retirementAgeDelta: change.retireYears }),
+    ...(change.retirementSpending && {
+      retirementExpenseDelta: change.retirementSpending * MONTHS_PER_YEAR,
+    }),
+  };
+}
+
+/** `overrides` with `monthly` more saved from next month to the year before retirement, in today's
+ *  dollars: one deposit a year into the taxable account of Retirement money. */
+export function withExtraSaving(
+  overrides: readonly AccumulationOverride[],
+  monthly: number,
+  plan: { today: string; retirementYear: number; inflation: number },
+): AccumulationOverride[] {
+  if (monthly <= 0) return [...overrides];
+  const first = calendarYear(plan.today);
+  const deposits: AccumulationOverride[] = [];
+  for (let year = first; year < plan.retirementYear; year++) {
+    const months =
+      year === first
+        ? MONTHS_PER_YEAR - calendarMonth(plan.today)
+        : MONTHS_PER_YEAR;
+    const amount = roundToCents(
+      monthly * months * Math.pow(1 + plan.inflation, year - first),
+    );
+    if (amount > 0)
+      deposits.push({
+        year,
+        lumpSums: [
+          {
+            amount,
+            targetAccount: overflowTargetCategory(),
+            targetParentCategory: "Retirement",
+          },
+        ],
+      });
+  }
+  return [...overrides, ...deposits].sort((a, b) => a.year - b.year);
 }
 
 /** The Retirement budget a year with a what-if's change; unchanged with none. */
@@ -87,20 +136,20 @@ export function spendingLeverReach(
   };
 }
 
-/** Why `whatIf` can't run on `plan`, or null. A retire-age move reads only earners, as the
+/** Why `change` can't run on `plan`, or null. A retire-age move reads only earners, as the
  *  withdrawal start year does; with none, it can't say whose retirement moves. */
 export function whatIfRefusal(
-  whatIf: WhatIf,
+  change: PlanChange,
   plan: WhatIfPlan,
 ): WhatIfRefusal | null {
-  if (whatIf.lever === "retirementSpending")
-    return plan.retirementBudget + whatIf.monthly * MONTHS_PER_YEAR < 0
-      ? "spendingBelowZero"
-      : null;
+  const spending = change.retirementSpending * MONTHS_PER_YEAR;
+  if (spending < 0 && plan.retirementBudget + spending < 0)
+    return "spendingBelowZero";
+  if (change.retireYears === 0) return null;
   if (plan.earners.length === 0) return "noEarner";
   for (const { retirementYear, endYear } of plan.earners) {
     if (retirementYear < plan.firstYear) return "alreadyRetired";
-    const moved = retirementYear + whatIf.years;
+    const moved = retirementYear + change.retireYears;
     if (moved < plan.firstYear) return "retiresInThePast";
     if (moved >= endYear) return "retiresAtPlanEnd";
   }
@@ -109,7 +158,10 @@ export function whatIfRefusal(
 
 /** One side at fixed returns: whether the plan holds, when money runs out, the nest egg at
  *  retirement and the end balance; null when the Fixed-return plan isn't set up. */
-function fixedSide(verdict: PlanVerdictReading, nestEgg: NestEggReading) {
+export function fixedSide(
+  verdict: PlanVerdictReading,
+  nestEgg: NestEggReading,
+) {
   if ("absent" in verdict.baseline || !nestEgg.atRetirement) return null;
   const point = (p: NonNullable<NestEggReading["atRetirement"]>) => ({
     year: p.year,
@@ -123,32 +175,3 @@ function fixedSide(verdict: PlanVerdictReading, nestEgg: NestEggReading) {
     atEnd: point(nestEgg.atEnd),
   };
 }
-
-type Side = { verdict: PlanVerdictReading; nestEgg: NestEggReading };
-
-/** The saved plan and the what-if side by side at fixed returns, from their plan verdict and
- *  nest egg readings, with the saved plan's cached Simulation; a what-if runs none.
- *  `spendingReach`: where the what-if's Retirement budget change can't reach. */
-export function whatIfReadingOf(input: {
-  whatIf: WhatIf;
-  saved: Side;
-  scenario: Side;
-  spendingReach: ReturnType<typeof spendingLeverReach>;
-}) {
-  const { whatIf, saved, scenario, spendingReach } = input;
-  return {
-    topic: "whatIf" as const,
-    whatIf,
-    /** Both sides compare at fixed returns. */
-    leads: "baseline" as const,
-    sentence: null,
-    today: saved.verdict.today,
-    saved: fixedSide(saved.verdict, saved.nestEgg),
-    savedSimulation: saved.verdict.simulated,
-    scenario: fixedSide(scenario.verdict, scenario.nestEgg),
-    spendingReach,
-    notes: [...new Set([...scenario.verdict.notes, ...scenario.nestEgg.notes])],
-  };
-}
-
-export type WhatIfReading = ReturnType<typeof whatIfReadingOf>;

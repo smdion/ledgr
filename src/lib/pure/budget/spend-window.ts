@@ -11,9 +11,12 @@ import type {
 } from "@/lib/config/display-labels/year-compare-spending";
 import type { CalendarDate } from "@/lib/utils/calendar-date";
 import { calendarMonth, calendarYear } from "@/lib/utils/date";
-import { spendingPlace, type SpendCategoryGroup } from "./category-spend";
-import type { PayeeTransaction } from "./merchant-spend";
-import { transactionLines } from "./transaction-lines";
+import {
+  firstSpendingDay,
+  spendingPlace,
+  type SpendCategoryGroup,
+} from "./category-spend";
+import { transactionsRead, type PayeeTransaction } from "./merchant-spend";
 
 export const SIDES = ["earlier", "later"] as const;
 type Side = (typeof SIDES)[number];
@@ -49,17 +52,9 @@ export function spendWindow(h: SpendHistory): {
   startsLate?: string;
 } {
   const { cached, older, years } = h;
-  const fetched = older && "transactions" in older ? older.transactions : [];
-  const read = [
-    ...cached.transactions.filter((t) => t.date <= cached.through),
-    ...fetched.filter((t) => t.date < cached.from),
-  ];
-  // Only spending dates the history: a tracking account's entries can be years older.
+  const read = transactionsRead(cached, older);
   const placeOf = spendingPlace(h.groups, h.excludedNames);
-  const historyFrom = transactionLines(read)
-    .filter(placeOf)
-    .map((line) => line.date)
-    .sort()[0];
+  const historyFrom = firstSpendingDay(read, placeOf);
   const syncedYear = calendarYear(cached.through);
   const reached = bySide((side): SpendMonths | SpendGap => {
     const year = years[side];
@@ -83,6 +78,6 @@ export function spendWindow(h: SpendHistory): {
   return {
     read,
     held: bySide(() => ({ from, to })),
-    ...(from > 1 && { startsLate: historyFrom }),
+    ...(from > 1 && historyFrom && { startsLate: historyFrom }),
   };
 }

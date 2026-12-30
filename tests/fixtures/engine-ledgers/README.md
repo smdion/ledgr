@@ -8,7 +8,7 @@ Hand-style year-by-year ledgers for the engine's answer key (`tests/pure/engine/
 | H2        | MFJ, two earners, A stops 2027, B stops 2032    | 2026-2044 | per-owner tracking, gap years 2028-2032, phase change 2033, first RMDs 2039 and 2043                                              |
 | H3        | MFJ, retired, no jobs                           | 2026-2037 | decumulation from year 0, senior deduction to 2028, first RMDs 2027 (age 73) and 2035 (age 75)                                    |
 | H4        | Single, retired at 48 on a Retirement brokerage | 2026-2054 | average-cost gains, 0% LTCG, brokerage runs out in 2046, first RMD 2053                                                           |
-| H5        | Single, retires 2039 at 60                      | 2026-2056 | limit binds and overflows, catch-up at 50, lump sum 2031, rate step at 60, Roth exempt from RMD, first RMD 2054                   |
+| H5        | Single, retires 2039 at 60                      | 2026-2056 | limit binds, the rest stays pay, catch-up at 50, lump sum 2031, rate step at 60, Roth exempt from RMD, first RMD 2054             |
 | H6        | Single, one Traditional IRA, retired at 49      | 2026-2054 | 10% penalty in the gross-up, 59 1/2 on Jan 1 2037, first RMD 2052 above the need                                                  |
 | H7        | Single, plan fails                              | 2026-2036 | first RMD 2029 inside the draw, depletion 2034, unmet need                                                                        |
 
@@ -27,16 +27,16 @@ Result: 153 household-years, 454 account-years, 0 problems. Changing one tax cel
 
 `start + contributions + growth - withdrawals - tax = end`, to the cent, for Retirement money (`ret_*`) and for all accounts (`all_*`).
 
-- `contributions`: employee, match, overflow and lump sums.
+- `contributions`: employee, match and lump sums.
 - `withdrawals`: after-tax money that leaves the accounts for spending.
-- `tax`: federal tax and penalty paid out of the accounts. In a retirement year that is all of it. In a gap year (a working year whose pay is short of spending) it is what the draw and Social Security add on top of the tax already taken from pay (`wage_only_tax`). In other working years pay covers the budget, so it is 0. Portfolio saving gives way before anything is drawn: H5 saves less of its $6,000 in 2026-2029 (2026: 130,000 - 36,000 - 9,945 - 19,934 - 62,000 = $2,121).
+- `tax`: federal tax and penalty paid out of the accounts. In a retirement year that is all of it. In a gap year (a working year whose pay is short of spending) it is what the draw and Social Security add on top of the tax already taken from pay (`wage_only_tax`). In other working years pay covers the budget, so it is 0. Portfolio saving gives way before anything is drawn.
 - `gross_distributions = withdrawals + tax + reinvested`. Reinvested RMD money moves between accounts, so it isn't in the balance line.
 
 Spending check, retirement and gap years: `withdrawals + social_security + take_home + unmet_need = spending`, within a few cents (the gross-up stops at the first whole cent that covers the need).
 
 ## Order used each year
 
-Working year: contributions, match, overflow, lump sum, then growth on the result. Retirement or gap year: gross-up and routing, RMD top-up, deduct, reinvest, then growth on the result. Conversions and QCDs are off.
+Working year: contributions, match, lump sum, then growth on the result. Retirement or gap year: gross-up and routing, RMD top-up, deduct, reinvest, then growth on the result. Conversions and QCDs are off.
 
 ## Assumptions, and why no ledger depends on an undefined rule
 
@@ -61,12 +61,12 @@ Each input was chosen so readings of an undefined rule agree. Feed the input as 
 
 Four things are not avoidable. A row that depends on one is **conditional**: if the decision differs, that row changes and the ledger must be rebuilt, not read as a bug.
 
-| Assumption                                                                                                                                            | Rows                                                                      |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| C1. Indexed tax figures grow at the plan's inflation from 2026, unrounded (allowed by annual-tax IX-2; UD-22)                                         | Every row after 2026 with tax                                             |
-| C2. Gap-year take-home = pay - employee contributions - FICA - federal tax on wages alone, by the annual method, and the draw stacks on wages (UD-11) | H2 2028-2032                                                              |
-| C3. Limits grow at `limitGrowth` from 2026, unrounded, with the catch-up (UD-12)                                                                      | H5 2027-2038: split between 401(k) and overflow only; totals don't change |
-| C4. Average-cost basis (UD-17)                                                                                                                        | H4 2026-2046, H4 tax 2046                                                 |
+| Assumption                                                                                                                                            | Rows                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| C1. Indexed tax figures grow at the plan's inflation from 2026, unrounded (allowed by annual-tax IX-2; UD-22)                                         | Every row after 2026 with tax                                |
+| C2. Gap-year take-home = pay - employee contributions - FICA - federal tax on wages alone, by the annual method, and the draw stacks on wages (UD-11) | H2 2028-2032                                                 |
+| C3. Limits grow at `limitGrowth` from 2026, unrounded, with the catch-up (UD-12)                                                                      | H5 2027-2038: what the 401(k) takes, and every later balance |
+| C4. Average-cost basis (UD-17)                                                                                                                        | H4 2026-2046, H4 tax 2046                                    |
 
 Spending and benefits: `today's figure × (1 + inflation)^(year - 2026)`, so 2026 uses the figure as typed (UD-24). Salary grows the same way at its own rate, with no cap (UD-23). Per-account growth, flows and tax are rounded to the cent (UD-28). A comparison with an engine must allow $1 a row for rounding and convergence (UD-25), which carries through to balances.
 

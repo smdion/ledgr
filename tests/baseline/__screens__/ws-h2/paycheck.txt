@@ -43,15 +43,15 @@ Projected year
 Gross pay
 $72,000.00
 Before-tax deductions
-$6,480.00
+$10,452.96
 Federal withholding
-$4,610.40
+$4,133.76
 Social Security + Medicare?
 $5,287.68
 After-tax deductions
 $0.00
 Net pay
-$55,621.92
+$52,125.60
 24 of 24 checks
 Bonus
 Bonus %
@@ -66,8 +66,8 @@ Annual
 Account types:401k — employer-sponsored retirementIRA — individual retirementHSA — health savings (tax-free)Brokerage — taxable investmentESPP — employee stock purchase
 401k
 $3,600.00(5% of pay)
-15% of $24,500.00-$20,900.00
-Need +29% to max
+31% of $24,500.00-$16,927.00
+Need +23% to max
 Retirement?
 $3,600.00
 Brokerage?

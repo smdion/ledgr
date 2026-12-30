@@ -1,7 +1,7 @@
 /**
- * contribution.computeSummary reads live contribution actuals (Performance
- * plus what SimpleFIN has seen since) only for a viewer who holds the
- * portfolio permission (admins hold all), through ctx.scope.can.
+ * contribution.computeSummary builds money so far one way for every viewer. What SimpleFIN has
+ * seen since the record is in it only for a viewer who holds the portfolio permission (admins
+ * hold all), through ctx.scope.can. The IRS limits count it for everyone.
  */
 import "./setup-mocks";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -11,15 +11,19 @@ import {
   createViewerSessionWithPermissions,
   viewerSession,
 } from "./setup";
-import type { Session } from "next-auth";
 import { contributionRouter } from "@/server/routers/contribution";
+import type { loadLiveContributions } from "@/server/services/investments/live-contributions";
 
 const createTestCaller = createTestCallerFor({
   contribution: contributionRouter,
 });
 
 const { loadLive } = vi.hoisted(() => ({
-  loadLive: vi.fn(async () => []),
+  loadLive: vi.fn<typeof loadLiveContributions>(async () => ({
+    accounts: [],
+    unlinked: new Map(),
+    contributedThrough: new Map(),
+  })),
 }));
 vi.mock("@/server/services/investments/live-contributions", async (orig) => ({
   ...(await orig<
@@ -28,31 +32,37 @@ vi.mock("@/server/services/investments/live-contributions", async (orig) => ({
   loadLiveContributions: loadLive,
 }));
 
-describe("contribution.computeSummary live actuals by permission", () => {
+describe("contribution.computeSummary money so far by permission", () => {
   afterEach(() => loadLive.mockClear());
 
-  const run = async (session: Session) => {
+  it.each([
+    { who: "an admin", session: adminSession, seesFeeds: true },
+    {
+      who: "a viewer with portfolio",
+      session: createViewerSessionWithPermissions(["portfolio"]),
+      seesFeeds: true,
+    },
+    {
+      who: "a viewer without portfolio",
+      session: viewerSession,
+      seesFeeds: false,
+    },
+    {
+      who: "a viewer with another permission",
+      session: createViewerSessionWithPermissions(["brokerage"]),
+      seesFeeds: false,
+    },
+  ])("reads what the feeds saw: $who", async ({ session, seesFeeds }) => {
     const { caller, cleanup } = await createTestCaller(session);
     try {
       await caller.contribution.computeSummary();
     } finally {
       cleanup();
     }
-  };
-
-  it("reads them for an admin", async () => {
-    await run(adminSession);
-    expect(loadLive).toHaveBeenCalledTimes(1);
-  });
-
-  it("reads them for a viewer with portfolio", async () => {
-    await run(createViewerSessionWithPermissions(["portfolio"]));
-    expect(loadLive).toHaveBeenCalledTimes(1);
-  });
-
-  it("skips them for a viewer without portfolio", async () => {
-    await run(viewerSession);
-    await run(createViewerSessionWithPermissions(["brokerage"]));
-    expect(loadLive).not.toHaveBeenCalled();
+    // The cards' read, then the limits': those count everyone's money whoever looks.
+    expect(loadLive.mock.calls.map((args) => args[3])).toEqual([
+      seesFeeds,
+      true,
+    ]);
   });
 });

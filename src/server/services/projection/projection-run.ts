@@ -42,8 +42,10 @@ import {
 import { buildStrategyParams } from "@/lib/pure/retirement/projection-settings";
 import { engineProfileOptions } from "@/lib/pure/household/profile-selection";
 import type { ProfileSelection } from "@/lib/pure/household/profile-selection.schema";
-import { payloadOptionsOf } from "@/lib/pure/retirement/what-if";
-import type { WhatIf } from "@/lib/pure/retirement/what-if.schema";
+import {
+  payloadOptionsOf,
+  type PlanChange,
+} from "@/lib/pure/retirement/what-if";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import type { Db } from "@/lib/db";
@@ -59,7 +61,7 @@ export function prepareProjectionRun(
   request: {
     selection?: ProfileSelection;
     snapshotId?: number;
-    whatIf?: WhatIf;
+    whatIf?: PlanChange;
   },
 ) {
   const options = engineProfileOptions(request.selection);
@@ -83,7 +85,7 @@ async function buildProjectionRun(
   db: Db,
   asOf: Date,
   options: ReturnType<typeof engineProfileOptions>,
-  request: { snapshotId?: number; whatIf?: WhatIf },
+  request: { snapshotId?: number; whatIf?: PlanChange },
   reads: Reads | undefined,
 ) {
   // The profile ids go to the reads only; the payload reads them from `data`.

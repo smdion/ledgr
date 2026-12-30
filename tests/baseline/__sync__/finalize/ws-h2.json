@@ -98,6 +98,7 @@
      "fees": "0",
      "distributions": "0",
      "rollovers": "0",
+     "figuresThrough": "2025-12-31",
      "parentCategory": "Retirement",
      "isActive": true,
      "isFinalized": true,
@@ -228,12 +229,12 @@
        "taxes": "federal",
        "taxYear": 2025,
        "gross": 72000,
-       "regular": 55410,
+       "regular": 54838.08,
        "bonus": 0,
        "people": [
         {
          "person": "Taylor",
-         "regular": 55410,
+         "regular": 54838.08,
          "bonus": 0
         }
        ],
@@ -345,6 +346,7 @@
      "fees": "0",
      "distributions": "0",
      "rollovers": "0",
+     "figuresThrough": "2026-12-31",
      "parentCategory": "Retirement",
      "isActive": true,
      "isFinalized": true,
@@ -368,6 +370,7 @@
      "fees": "0",
      "distributions": "0",
      "rollovers": "0",
+     "figuresThrough": null,
      "parentCategory": "Retirement",
      "isActive": true,
      "isFinalized": false,

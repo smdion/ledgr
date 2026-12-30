@@ -3,9 +3,11 @@
  *  per-paycheck divisor on the same checks. Invented household and amounts only. */
 import "./setup-mocks";
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { eq } from "drizzle-orm";
 import {
   adminSession,
   createTestCallerFor,
+  seedAppSetting,
   seedContributionAccount,
   seedContributionProfile,
   seedJob,
@@ -14,8 +16,10 @@ import {
 } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { contributionRouter } from "@/server/routers/contribution";
-import { savedIn, shownPeople } from "@/components/contributions/shown-people";
+import { shownPeople } from "@/components/contributions/shown-people";
 import { savingsRateReadingOf } from "@/lib/pure/contributions/savings-rate-reading";
+import { roundToCents } from "@/lib/utils/math";
+import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 
 const createTestCaller = createTestCallerFor({
   contribution: contributionRouter,
@@ -68,8 +72,10 @@ function trackedAccount(
 async function summaryFor(
   job: Parameters<typeof seedJob>[2],
   rows: readonly RowSpec[],
+  /** The day to read it on, the profile the active one: its money in so far is then estimated. */
+  activeOn?: Date,
 ) {
-  vi.useFakeTimers({ toFake: ["Date"], now: AS_OF });
+  vi.useFakeTimers({ toFake: ["Date"], now: activeOn ?? AS_OF });
   const ctx = await createTestCaller(adminSession);
   try {
     const alex = await seedPerson(ctx.db, "Alex");
@@ -103,6 +109,17 @@ async function summaryFor(
       name: "This year",
       contributionActiveFields: { contributionAccounts: active },
     });
+    if (activeOn) {
+      ctx.db
+        .delete(sqliteSchema.appSettings)
+        .where(eq(sqliteSchema.appSettings.key, SK_ACTIVE_CONTRIB_PROFILE_ID))
+        .run();
+      seedAppSetting(
+        ctx.db,
+        SK_ACTIVE_CONTRIB_PROFILE_ID,
+        contributionProfileId,
+      );
+    }
     const summary = await ctx.caller.contribution.computeSummary({
       contributionProfileId,
     });
@@ -538,8 +555,8 @@ describe("the Per paycheck view in a year of 27 paydays (January 1 to December 3
     viewMode: "projected" | "blended" | "ytd" = "projected",
   ) {
     const p = await summaryFor({ ...biweekly, ...job }, rows);
-    const shown = shownPeople([p], viewMode, "paycheck");
-    const reading = savingsRateReadingOf(
+    const shown = shownPeople([p], viewMode);
+    const { withMatch, withoutMatch } = savingsRateReadingOf(
       { people: [p], jointAccountTypes: [], unknownTypeNotes: [] },
       {
         match: "include",
@@ -549,7 +566,6 @@ describe("the Per paycheck view in a year of 27 paydays (January 1 to December 3
       },
       { viewMode },
     );
-    const { withMatch, withoutMatch } = savedIn(reading, "paycheck");
     const [own] = shown.people;
     const cardOf = (key: string) => {
       const card = own!.accountTypes.find((a) => a.categoryKey === key);
@@ -602,9 +618,9 @@ describe("the Per paycheck view in a year of 27 paydays (January 1 to December 3
     expect(yearEnd.brokerage).toBe(300);
     expect(yearEnd.total).toBe(600);
     expect(yearEnd.household).toBe(600);
-    // Money so far is divided as it is: 1,500 ÷ 26.
+    // Money so far is divided as it is: 1,500 ÷ 27.
     const soFar = await perPaycheck({}, rows, "ytd");
-    expect(soFar.brokerage).toBe(57.69);
+    expect(soFar.brokerage).toBe(55.56);
   });
 
   it("a job started February 1", async () => {
@@ -621,7 +637,7 @@ describe("the Per paycheck view in a year of 27 paydays (January 1 to December 3
     expect(await perPaycheck(paydays, [brokerage])).toEqual(alone);
   });
 
-  it("a flat employer amount is no part of the extra payday", async () => {
+  it("a flat employer amount is the year's, over its 27 checks", async () => {
     const flat = {
       ...brokerage,
       row: {
@@ -631,9 +647,49 @@ describe("the Per paycheck view in a year of 27 paydays (January 1 to December 3
         employerMatchValue: "2600",
       },
     };
+    // 2,600 ÷ 27.
     const each = await perPaycheck({}, [flat]);
-    expect([each.brokerage, each.match]).toEqual([300, 100]);
+    expect([each.brokerage, each.match]).toEqual([300, 96.3]);
   });
+
+  // $288 a check to an HSA nothing records, and a flat $950 a year from the employer.
+  // By Mar 7, 5 of 27 checks: 1,440 and 950 x 5/27. On Dec 31, all 27: 7,776 and 950.
+  it.each([
+    ["March 7", AS_OF, [1_440, 175.93]],
+    ["December 31", new Date("2026-12-31T12:00:00"), [7_776, 950]],
+  ])(
+    "a flat employer amount's money in so far on %s, and its year",
+    async (_, asOf, soFar) => {
+      const p = await summaryFor(
+        { ...biweekly, annualSalary: "140000" },
+        [
+          {
+            row: {
+              accountType: "hsa",
+              parentCategory: "Retirement",
+              taxTreatment: "hsa",
+              hsaCoverageType: "family",
+              employerMatchType: "fixed_annual",
+              employerMatchValue: "950",
+            },
+            fields: {
+              contributionMethod: "fixed_per_period",
+              contributionValue: "288",
+            },
+          },
+        ],
+        asOf,
+      );
+      const { projected, ytd, blended } = typeOf(p, "hsa").views;
+      const moneyOf = (v: typeof ytd) =>
+        [v.employeeContrib, v.employerMatch].map(roundToCents);
+      expect([ytd, projected, blended].map(moneyOf)).toEqual([
+        soFar,
+        [7_776, 950],
+        [7_776, 950],
+      ]);
+    },
+  );
 
   it("a monthly row alone, its match held at 3% of pay: one check's $90", async () => {
     const monthly = {
@@ -647,7 +703,8 @@ describe("the Per paycheck view in a year of 27 paydays (January 1 to December 3
         contributionValue: "500",
       },
     };
+    // $6,000 a year ÷ 27.
     const each = await perPaycheck({}, [monthly]);
-    expect([each.brokerage, each.match]).toEqual([230.77, 90]);
+    expect([each.brokerage, each.match]).toEqual([222.22, 90]);
   });
 });

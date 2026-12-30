@@ -20,8 +20,14 @@ import { ExtraPaycheckDestinationToggle } from "@/components/savings/extra-paych
 import { SectionHeader } from "./section-header";
 import { OtherPaySection } from "./other-pay-section";
 import type { ExtraPaycheckRoutingData } from "@/lib/db/schema-pg";
-import type { BonusDestination, SalaryDivisor } from "@/lib/config/enum-values";
-import { anchorPayday } from "@/lib/pure/paycheck/pay-periods-in-year";
+import type {
+  BonusDestination,
+  PayPeriod,
+  SalaryDivisor,
+} from "@/lib/config/enum-values";
+import { payCalendarOf } from "@/lib/pure/paycheck/pay-periods-in-year";
+import type { JobSchedule } from "@/lib/pure/paycheck/paycheck-input";
+import { yearPaycheckCount } from "@/lib/pure/paycheck/year-paycheck-count";
 import { checksPerYearLabel } from "@/lib/pure/paycheck/year-paydays";
 import type {
   PaycheckResult,
@@ -34,7 +40,9 @@ import type {
   EarningRow,
 } from "./types";
 import type { ContribAccountFormValues } from "../contributions/contrib-account-form";
+import { PaycheckCountNote } from "./paycheck-count-note";
 import { PaystubCheck } from "./paystub-check";
+import { useToday } from "@/lib/hooks/use-today";
 import type { FicaRates } from "@/lib/pure/paycheck/paystub-check";
 import type { PerContribView } from "@/lib/hooks/use-paycheck-person-views";
 import type {
@@ -135,12 +143,10 @@ export function PersonPaycheck({
     w4Box2cChecked: boolean;
     w4CreditsPerYear: number | undefined;
     additionalFedWithholding: number;
-    payPeriod: string;
+    payPeriod: PayPeriod;
     salaryDivisor?: SalaryDivisor;
-    anchorPayDate?: string | null;
-    startDate: string;
     extraPaycheckRouting: ExtraPaycheckRoutingData | null;
-  };
+  } & JobSchedule;
   salary: number;
   /** The bonus terms actually in effect (Salary Profile pin, if any, else
    *  unset) — a job carries no bonus terms of its own any more, so this is
@@ -153,9 +159,8 @@ export function PersonPaycheck({
   };
   paycheck: PaycheckResult;
   /** The paycheck on the configured contributions — what payroll actually
-   *  deducts, for the pay-stub check — when a contribution is over an IRS
-   *  limit (null/absent = same as `paycheck`). */
-  paystubPaycheck?: PaycheckResult | null;
+   *  deducts, for the pay-stub check. */
+  paystubPaycheck: PaycheckResult;
   /** The nominal formula bonus, ignoring any current-year pin — lets
    *  BonusSection show "target" alongside "actual" when
    *  resolvedBonusTerms.bonusOverride is set. */
@@ -210,6 +215,8 @@ export function PersonPaycheck({
     isPretax: boolean;
   } | null>(null);
 
+  const yearChecks = yearPaycheckCount(job, useToday().getFullYear());
+
   const readOnly = interaction.kind === "readonly";
   const handlers = interaction.kind === "live" ? interaction.handlers : null;
   const onUpdateJob = handlers?.onUpdateJob ?? NOOP;
@@ -262,7 +269,11 @@ export function PersonPaycheck({
               {" · "}
               Next: {paycheck.nextPayDate}
               {" · "}
-              {checksPerYearLabel(paycheck.periodsPerYear, job)}
+              {checksPerYearLabel(
+                paycheck.periodsPerYear,
+                job,
+                yearChecks !== null,
+              )}
               {paycheck.extraPaycheckMonths.length > 0 && (
                 <>
                   {" · "}3-check months:{" "}
@@ -285,6 +296,15 @@ export function PersonPaycheck({
             <HeaderPayCaptions bonusGross={paycheck.bonusEstimate.bonusGross} />
           </div>
         </div>
+        {yearChecks && (
+          <div className="mt-3">
+            <PaycheckCountNote
+              jobId={job.id}
+              checks={yearChecks}
+              canPick={!readOnly && !setupReadOnly}
+            />
+          </div>
+        )}
       </div>
 
       {/* Body: two balanced columns, the pay stub with W-4 and extra-paycheck
@@ -379,10 +399,10 @@ export function PersonPaycheck({
       <div className="border-subtle space-y-4 border-t px-5 pt-4 pb-5">
         {ficaRates && (
           <PaystubCheck
-            paycheck={paystubPaycheck ?? paycheck}
+            paycheck={paystubPaycheck}
             rates={ficaRates}
             payPeriod={job.payPeriod}
-            anchor={anchorPayday(job)}
+            payCalendar={payCalendarOf(job)}
           />
         )}
         <div ref={contribsRef}>

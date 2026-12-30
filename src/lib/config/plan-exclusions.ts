@@ -18,6 +18,10 @@ export const MATCH_TRUE_UP_NOT_COVERED =
 export const ROTH_CATCHUP_NOT_COVERED =
   "From 2026, high earners' 401(k) and 403(b) catch-up must go in as Roth. Ledgr keeps it in the account type you chose, so split the row yourself.";
 
+/** Beside the limits on Contributions. */
+export const TOTAL_LIMIT_NOT_COVERED =
+  "Ledgr doesn't check the IRS limit on your money and your employer's together in one 401(k) or 403(b). Only a very large employer contribution reaches it.";
+
 /** Why there is no one return to work out (`returnCoverage`). `noFilingStatus`: none is set, so
  *  Ledgr asks. `thirdAdultWithPay`: an adult with pay beside a couple on a joint return.
  *  `twoReturns`: two adults with pay on a status that takes one person, so each files their own. */
@@ -92,6 +96,8 @@ export const PLAN_EXCLUSIONS: readonly string[] = [
   MATCH_TRUE_UP_NOT_COVERED,
   // CALCULATIONS § Rules Ledgr doesn't model: IRC 414(v)(7).
   ROTH_CATCHUP_NOT_COVERED,
+  // CALCULATIONS § Rules Ledgr doesn't model: IRC 415(c).
+  TOTAL_LIMIT_NOT_COVERED,
   // LIM-08 Gaps: coverage after a job ends, and the per-spouse family ceiling.
   "When an HSA job ends, its limit ends too, even if other coverage goes on. Each spouse's share of a family limit isn't worked out.",
   // LIM-06: no input for money put in at an employer that isn't a job.

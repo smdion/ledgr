@@ -1,6 +1,7 @@
 /** The group a contribution account is shown and totalled under. */
 import {
   getDisplayConfig,
+  getLimitGroup,
   hasOwnSubTypeDisplay,
   isAfterTaxTreatment,
   isHsaTreatment,
@@ -18,8 +19,9 @@ import {
   computeViewAwareAccountMetrics,
   type AccountViewMetrics,
 } from "./view-metrics";
-import type { ExtraPayday, ViewMode } from "./view-mode";
-import { addMoney, type AccountMoney } from "./account-money-shares";
+import type { ViewMode } from "./view-mode";
+import { addMoney, type AccountMoney, NOTHING } from "./account-money-shares";
+import type { MoneySoFar } from "./money-so-far";
 import { noTaxSideMoney, type TaxSideMoney } from "./tax-side-money";
 
 type GroupRow = Pick<
@@ -48,6 +50,9 @@ export type ContributionGroup = {
 export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   employee: number;
   match: number;
+  /** What the year's limit counts of the rows' money: money in, and the plan on the checks left.
+   *  `employee` and `match` are the plan all year. */
+  limitMoney: AccountMoney;
   matchAvailable: number;
   preTax: number;
   taxFree: number;
@@ -62,9 +67,10 @@ export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   allocationPriority: number;
   priorYearAmount: number;
   priorYearContributions: { id: number; amount: number }[];
-  /** The rows' shares of their accounts' money so far: $0 for a row with none (nothingSoFar), and
-   *  null when no row of the household has one. */
-  ytd: AccountMoney | null;
+  /** The rows' money so far; one that isn't recorded adds nothing. */
+  ytd: AccountMoney;
+  /** What is known of each row's money so far. */
+  soFarKnown: MoneySoFar["known"][];
   blendedEmployee: number;
   blendedMatch: number;
   /** The rows' own money in `ytd` and in `blendedEmployee`, by tax side (addRowMoney). */
@@ -77,10 +83,8 @@ export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   /** What the bonus check takes for it (bonusCheckContribution). */
   bonus: number;
   fullMatchShareOfPay: number | null;
-  /** Only on an ended job's line (addEndedJobLines). */
+  /** Only on the line of an ended job, or of a contribution switched off (addPastMoneyLines). */
   endedJob?: true;
-  /** The part of its planned year and of its year-end an extra payday adds (addExtraPayday). */
-  extraPayday?: ExtraPayday;
 };
 
 /** The side of the cards' four-way tax split a row's money lands on: after-tax and HSA money is
@@ -91,17 +95,18 @@ export function taxSideOf(taxTreatment: TaxTreatment): keyof TaxSideMoney {
   return isHsaTreatment(taxTreatment) ? "hsa" : "preTax";
 }
 
-/** Adds one row's money to its group: its share so far (none: no figures of its own), and its
- *  year-end. Its own money lands on its tax side in both. */
+/** Adds one row's money to its group: its money so far, and its year-end. Its own money lands on its
+ *  tax side in both. */
 export function addRowMoney(
   entry: ContributionGroupEntry,
   row: { taxTreatment: TaxTreatment },
-  soFar: AccountMoney | undefined,
+  soFar: MoneySoFar,
   yearEnd: AccountMoney,
 ) {
   const side = taxSideOf(row.taxTreatment);
   entry.ytd = addMoney(entry.ytd, soFar);
-  entry.soFarBySide[side] += soFar ? soFar.contributions : 0;
+  entry.soFarKnown.push(soFar.known);
+  entry.soFarBySide[side] += soFar.contributions;
   entry.blendedEmployee += yearEnd.contributions;
   entry.blendedMatch += yearEnd.employerMatch;
   entry.yearEndBySide[side] += yearEnd.contributions;
@@ -112,15 +117,13 @@ export function newCategoryMap() {
   return { categoryMap: new Map<string, ContributionGroupEntry>() };
 }
 
-/** A group's entry before its rows' money (`ytd`: nothingSoFar's): its target, priority and labels
- *  are its first row's. */
+/** A group's entry before its rows' money: its target, priority and labels are its first row's. */
 export function newGroupEntry(
   group: ContributionGroup,
   row: Pick<
     ContributionAccountRow,
     "accountType" | "subType" | "targetAnnual" | "allocationPriority"
   >,
-  ytd: AccountMoney | null,
   isJoint = false,
 ): ContributionGroupEntry {
   const display = getDisplayConfig(row.accountType, row.subType);
@@ -130,6 +133,7 @@ export function newGroupEntry(
     categoryKey: group.categoryKey,
     employee: 0,
     match: 0,
+    limitMoney: NOTHING,
     matchAvailable: 0,
     preTax: 0,
     taxFree: 0,
@@ -144,7 +148,8 @@ export function newGroupEntry(
     allocationPriority: row.allocationPriority,
     priorYearAmount: 0,
     priorYearContributions: [],
-    ytd,
+    ytd: NOTHING,
+    soFarKnown: [],
     blendedEmployee: 0,
     blendedMatch: 0,
     soFarBySide: noTaxSideMoney(),
@@ -165,13 +170,14 @@ export type ViewSums = Pick<
   | "blendedEmployee"
   | "blendedMatch"
   | "ytd"
+  | "soFarKnown"
   | "priorYearAmount"
   | "priorYearContributions"
 >;
 
-/** One person's groups of one type key, added up: the IRS limit and its
- *  room are the type's, however many groups (one per parent) it shows as. */
-export function typeSums(
+/** One person's groups that share `categoryKey`'s IRS limit, added up: a 401(k) and a 403(b) have
+ *  one (IRC 402(g)(3)), and so do a type's groups, one per parent. With no limit, the type's own. */
+export function limitSums(
   categoryMap: Map<string, ContributionGroupEntry>,
   categoryKey: string,
 ): ViewSums {
@@ -181,18 +187,23 @@ export function typeSums(
     bonus: 0,
     blendedEmployee: 0,
     blendedMatch: 0,
-    ytd: null,
+    ytd: NOTHING,
+    soFarKnown: [],
     priorYearAmount: 0,
     priorYearContributions: [],
   };
+  const limitOf = (key: string) => getLimitGroup(key) ?? key;
   for (const d of categoryMap.values()) {
-    if (d.categoryKey !== categoryKey) continue;
-    sums.employee += d.employee;
-    sums.match += d.match;
-    sums.bonus += d.bonus;
+    if (limitOf(d.categoryKey) !== limitOf(categoryKey)) continue;
+    // An ended job's line plans $0, and its money so far still fills the year's limit.
+    sums.employee += d.endedJob
+      ? d.blendedEmployee
+      : d.limitMoney.contributions;
+    sums.match += d.endedJob ? d.blendedMatch : d.limitMoney.employerMatch;
     sums.blendedEmployee += d.blendedEmployee;
     sums.blendedMatch += d.blendedMatch;
     sums.ytd = addMoney(sums.ytd, d.ytd);
+    sums.soFarKnown.push(...d.soFarKnown);
     sums.priorYearAmount += d.priorYearAmount;
     sums.priorYearContributions.push(...d.priorYearContributions);
   }
@@ -201,18 +212,27 @@ export function typeSums(
 
 /** Others' money on the person's limit (the other spouse's on a shared family HSA), as the cap
  *  pass holds it (`cap.othersShare`), read off their own rows. 0 when none of them is capped. */
-export function othersOnLimit(
-  rows: readonly Pick<ContributionAccountRow, "ownership" | "cap">[],
-): number {
-  const cap = rows.find((r) => r.ownership !== "joint" && r.cap)?.cap;
+export function othersOnLimit(rows: readonly LimitRow[]): number {
+  const cap = ownCap(rows);
   return cap ? cap.othersShare : 0;
 }
 
-/** The projected, Year-End and year-to-date views of a group's (or a type's) sums. `others`: money
- *  of others that counts toward the limit, this tax year's and so far; only a type's room reads it. */
+/** The limit the cap pass held a person's own rows to: an HSA's for its months, where the type's
+ *  yearly limit counts all twelve. Null when none of them was held to one. */
+export const heldLimit = (rows: readonly LimitRow[]): number | null => {
+  const limit = ownCap(rows)?.limit;
+  return limit == null ? null : roundToCents(limit);
+};
+
+type LimitRow = Pick<ContributionAccountRow, "ownership" | "cap">;
+const ownCap = (rows: readonly LimitRow[]) =>
+  rows.find((r) => r.ownership !== "joint" && r.cap)?.cap;
+
+/** The projected, Year-End and year-to-date views of a group's (or a limit's) sums. `others`: money
+ *  of others that counts toward the limit, this tax year's and so far; only a limit's room reads it. */
 export function groupViews(
   sums: ViewSums,
-  limit: number | null,
+  limit: number,
   salary: number,
   matchCountsTowardLimit: boolean,
   others = { thisYear: 0, soFar: 0 },
@@ -229,7 +249,7 @@ export function groupViews(
       employeeContrib: roundToCents(sums.blendedEmployee) + others.thisYear,
       employerMatch: roundToCents(sums.blendedMatch),
     },
-    ytdActual: sums.ytd && {
+    ytdActual: {
       contributions: sums.ytd.contributions + others.soFar,
       employerMatch: sums.ytd.employerMatch,
     },
@@ -239,16 +259,16 @@ export function groupViews(
   });
 }
 
-/** A group's own figures, with its type's limit share and room. */
-export function withTypeRoom(
+/** A group's own figures, with the share and room of the limit it counts toward (limitSums). */
+export function withLimitRoom(
   own: Record<ViewMode, AccountViewMetrics>,
-  type: Record<ViewMode, AccountViewMetrics>,
+  onLimit: Record<ViewMode, AccountViewMetrics>,
 ): Record<ViewMode, AccountViewMetrics> {
   const view = (mode: ViewMode): AccountViewMetrics => ({
     ...own[mode],
-    fundingPct: type[mode].fundingPct,
-    fundingMissing: type[mode].fundingMissing,
-    pctOfSalaryToMax: type[mode].pctOfSalaryToMax,
+    fundingPct: onLimit[mode].fundingPct,
+    fundingMissing: onLimit[mode].fundingMissing,
+    pctOfSalaryToMax: onLimit[mode].pctOfSalaryToMax,
   });
   return {
     projected: view("projected"),

@@ -6,7 +6,7 @@
 import type { WithholdingBracket } from "./tax-estimation";
 import type { DecumulationDefaults } from "./types/decumulation";
 import type { TaxYearTables } from "./types/tax-year-tables";
-import { storedYearFor } from "../tax/stored-tax-year";
+import { storedYearFor } from "../tax/stored-year";
 import type { LtcgBracketTable } from "../../config/tax-tables";
 import {
   irmaaPartB,

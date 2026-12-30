@@ -291,9 +291,8 @@ describe("AccumulationRow tax-type contribution cells", () => {
     expect(bucketSum).toBeCloseTo(total, 2);
   });
 
-  it("the household's cells add up to its Total, the overflow included", () => {
+  it("the household's cells add up to its Total", () => {
     const { yr, bucketSum, total } = contributionCells("all");
-    expect(yr.overflowToBrokerage).toBeGreaterThan(0);
     expect(bucketSum).toBeCloseTo(total, 2);
     // The Total, read from the parts, is the year's slot totals.
     expect(total).toBeCloseTo(yr.totalEmployee + yr.totalEmployer, 2);

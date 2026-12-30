@@ -16,6 +16,7 @@ import {
 } from "@/lib/config/account-types";
 import type { EmployerMoneyKind } from "@/lib/config/account-types.types";
 import { rowTakesFromBonusCheck } from "@/lib/pure/paycheck/bonus";
+import { requireLimit } from "@/lib/pure/tax/tax-limits";
 import { applyCeiling, storedCeiling } from "@/lib/utils/ceiling";
 import { percentFromRate } from "@/lib/utils/match-rate";
 import { safeDivide, sumBy } from "@/lib/utils/math";
@@ -79,7 +80,7 @@ export function computeEmployerMatch(
 }
 
 /** The pay a plan counts for its match: min(pay, the year's IRC 401(a)(17) limit) where the
- *  account type has one; all of pay where it has none or the year's limits don't key it. */
+ *  account type has one; all of pay where it has none. */
 export function planCompensation(
   accountType: string,
   pay: number,
@@ -88,8 +89,7 @@ export function planCompensation(
   const category = categoriesWithIrsLimit().find((c) => c === accountType);
   const key =
     category && getAccountTypeConfig(category).irsLimitKeys?.compensationLimit;
-  const limit = key ? limits[key] : undefined;
-  return limit === undefined ? pay : Math.min(pay, limit);
+  return key ? Math.min(pay, requireLimit(limits, key)) : pay;
 }
 
 const isPercentOfPay = (row: Pick<GroupableMatchRow, "contributionMethod">) =>
@@ -179,9 +179,9 @@ export type GroupableMatchRow = {
   deferralRoomShare: number | null;
 };
 
-/** Each row's match-group room (GroupableMatchRow.deferralRoomShare): the row's room (RowRoom) and
- *  its match group's other rows, over this year's pay. All of a match group's rows count toward
- *  its one limit: limited types take no after-tax money. */
+/** Each row's match-group room (GroupableMatchRow.deferralRoomShare): the row's room (RowRoom), its
+ *  money already in and its match group's other rows, over this year's pay. All of a match group's
+ *  rows count toward its one limit: limited types take no after-tax money. */
 export function matchDeferralRoom(
   rows: readonly (Parameters<typeof matchGroupKey>[0] &
     Pick<CapPassed, "cap" | "room" | "payThisYear">)[],
@@ -194,7 +194,8 @@ export function matchDeferralRoom(
     if (share.has(key) || room === undefined || !pay) continue;
     // A sibling has this row's account type (matchGroupKey), so the cap pass gave it a cap too.
     const siblings = rows.filter((m) => m !== r && matchGroupKey(m) === key);
-    const groupRoom = room + sumBy(siblings, (m) => m.cap!.annual);
+    const groupRoom =
+      room + r.cap!.moneyIn + sumBy(siblings, (m) => m.cap!.annual);
     share.set(key, Math.max(0, groupRoom) / pay);
   }
   return (row) => share.get(matchGroupKey(row)) ?? null;

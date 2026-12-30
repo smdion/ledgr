@@ -23,14 +23,14 @@ export type ViewAwareTotals = {
 
 function limitMetrics(
   towardLimit: number,
-  limit: number | null,
+  limit: number,
   salary: number,
 ): {
   fundingPct: number;
   fundingMissing: number;
   pctOfSalaryToMax: number | null;
 } {
-  if (limit === null || limit <= 0)
+  if (limit <= 0)
     return { fundingPct: 0, fundingMissing: 0, pctOfSalaryToMax: null };
   const missing = Math.max(0, limit - towardLimit);
   const pctOfSalaryToMax =
@@ -49,8 +49,8 @@ function limitMetrics(
 export function computeViewAwareAccountMetrics(input: {
   projected: { employeeContrib: number; employerMatch: number };
   blended: { employeeContrib: number; employerMatch: number };
-  ytdActual: { contributions: number; employerMatch: number } | null;
-  limit: number | null;
+  ytdActual: { contributions: number; employerMatch: number };
+  limit: number;
   salary: number;
   matchCountsTowardLimit: boolean;
 }): Record<ViewMode, AccountViewMetrics> {
@@ -87,14 +87,6 @@ export function computeViewAwareAccountMetrics(input: {
     false,
   );
 
-  if (!ytdActual) {
-    return {
-      projected: projectionView,
-      blended: projectionView,
-      ytd: projectionView,
-    };
-  }
-
   const blendedView = buildView(
     blended.employeeContrib,
     blended.employerMatch,
@@ -122,13 +114,12 @@ export function computeViewAwareTotals(input: {
     portfolioWithoutMatch: number;
     portfolioWithMatch: number;
   };
-  /** Null: no actuals, so every view reads the planned year. All $0 is a real $0. */
   ytdActuals: {
     retirement: number;
     portfolio: number;
     retirementMatch: number;
     portfolioMatch: number;
-  } | null;
+  };
   /** The pay each view's savings rate divides by (payByView). */
   pay: Record<ViewMode, number>;
 }): Record<ViewMode, ViewAwareTotals> {
@@ -149,14 +140,6 @@ export function computeViewAwareTotals(input: {
   }
 
   const projectionView = buildView(projected, "projected");
-
-  if (!ytdActuals) {
-    return {
-      projected: projectionView,
-      blended: buildView(projected, "blended"),
-      ytd: buildView(projected, "ytd"),
-    };
-  }
 
   const blendedView = buildView(blended, "blended");
 

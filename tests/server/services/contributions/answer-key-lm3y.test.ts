@@ -20,7 +20,6 @@ import {
 import { jobChecksThisYear } from "@/lib/pure/paycheck/job-last-check";
 import { checksPaidYtd } from "@/lib/pure/paycheck/pay-periods-in-year";
 import { jobScheduleDates } from "@/lib/pure/paycheck/paycheck-input";
-import { getPeriodsPerYear } from "@/lib/config/pay-periods";
 import { payCalendarDay } from "@/lib/utils/date";
 import { calculateProjection } from "@/lib/pure/engine";
 import type { ContributionSpec } from "@/lib/pure/engine/types";
@@ -33,6 +32,8 @@ const limits = {
   "401k_employee_limit": 23500,
   "401k_catchup_limit": 7500,
   "401k_super_catchup_limit": 11250,
+  "401k_total_additions_limit": 72_000,
+  "401k_compensation_limit": 360_000,
   hsa_individual_limit: 4400,
   hsa_catchup_limit: 1000,
 };
@@ -48,6 +49,7 @@ const jobOf = (
   startDate,
   endDate: null as string | null,
   isSpeculative: false,
+  firstCheckEarlyYear: null,
   anchorPayDate,
   bonusMonth: null,
   bonusDayOfMonth: null,
@@ -94,16 +96,16 @@ function yearZeroOf(job: Job, rows: Row[], asOf = MAR_1) {
 /** Paycheck's own count: the job's checks this year and those paid by `asOf`. */
 function paycheckCount(job: Job, asOf = MAR_1) {
   const day = payCalendarDay(asOf);
-  const periods = getPeriodsPerYear(job.payPeriod);
   const dates = jobScheduleDates(job);
-  const { total } = jobChecksThisYear(
-    { asOfDate: day, payPeriod: job.payPeriod, ...dates },
-    periods,
-  );
+  const { total } = jobChecksThisYear({
+    asOfDate: day,
+    payPeriod: job.payPeriod,
+    ...dates,
+  });
   const paid = checksPaidYtd(
     day,
     job.payPeriod,
-    dates.anchorPayDate,
+    dates.payCalendar,
     dates.startDate,
   );
   return { total, paid };
@@ -160,15 +162,35 @@ describe("answer key: LM3Y, year 0 by each job's checks left", () => {
     });
   });
 
-  it("limits/LM3Y-biweekly-27 [ENG-05] anchored Thursday Jan 1: 27 paydays, but the 27th adds no money, so 26 checks, 5 paid, 21/26", () => {
-    // Jan 1, 15, 29, Feb 12, 26 are paid; Dec 31 is the 27th payday. A
-    // 27th payday never adds money (owner, Q-LM3Y-27): the share counts the
-    // 26 checks that carry it. 6,000 × 21/26 = 4,846.15.
+  it("limits/LM3Y-biweekly-27 [ENG-05] anchored Thursday Jan 1: 27 paydays, every one an ordinary check, 5 paid, 22/27", () => {
+    // Jan 1, 15, 29, Feb 12, 26 are paid; Dec 31 is the 27th payday. The
+    // 6,000 set for the year is spread over all 27: 6,000 × 22/27 = 4,888.89.
     cents(shareCase(jobOf("biweekly", "2026-01-01")), {
-      total: 26,
+      total: 27,
       paid: 5,
-      share: 21 / 26,
-      left: 4846.15,
+      share: 22 / 27,
+      left: 4888.89,
+    });
+  });
+
+  it("limits/LM3Y-biweekly-27-percent [ENG-05] a 401(k) percent counts the 27th check, 22/26 left; near the limit, the limit less what is in", () => {
+    const percent = (contributionValue: string) => {
+      const [row] = yearZeroOf(jobOf("biweekly", "2026-01-01"), [
+        rowOf({ contributionMethod: "percent_of_salary", contributionValue }),
+      ]);
+      const { share, left, over } = row!.partYear![2026]!;
+      return { share, left: left!, over: over! };
+    };
+    // 5% of 120,000 is 230.77 a check. 22 checks are left: 5,076.92.
+    cents(percent("5"), { share: 22 / 26, left: 5076.92, over: 0 });
+    // 20% is 923.08 a check, 24,923.08 over 27 checks. The 5 paid took
+    // 4,615.38, so 23,500 − 4,615.38 = 18,884.62 is left, 1,423.08 short of
+    // the 22 checks' 20,307.69.
+    const paid = (5 * 24_000) / 26;
+    cents(percent("20"), {
+      share: 22 / 26,
+      left: 23_500 - paid,
+      over: 1423.08,
     });
   });
 
@@ -240,50 +262,6 @@ describe("answer key: LM3Y, year 0 by each job's checks left", () => {
     );
   });
 
-  // Decision C4: year 0's money over the limit is this year's configured
-  // money on the checks left less what they hold.
-  it("limits/LM3Y-over [ENG-12] over the limit in year 0: 6,500 on Mar 1, 4,615.38 on Nov 1, 2,500 for the July job", () => {
-    // 30,000 × 21/26 = 24,230.77 still to come less 17,730.77 left = 6,500;
-    // Nov 1: 30,000 × 4/26 = 4,615.38, none left. The July job: 6 checks of
-    // 2,000 = 12,000 to come less 9,500 left = 2,500.
-    const job = jobOf("biweekly", "2026-01-02");
-    const over = [rowOf({ contributionValue: "30000" })];
-    const overOn = (asOf: Date) =>
-      yearZeroOf(job, over, asOf)[0]!.partYear?.[2026]?.over;
-    const july = yearZeroOf(
-      jobOf("biweekly", "2026-07-03", "2026-07-01"),
-      [
-        rowOf({
-          contributionMethod: "fixed_per_period",
-          contributionValue: "2000",
-        }),
-      ],
-      new Date(2026, 9, 1),
-    )[0]!.partYear?.[2026]?.over;
-    cents(
-      {
-        mar1: overOn(MAR_1) ?? Number.NaN,
-        nov1: overOn(new Date(2026, 10, 1)) ?? Number.NaN,
-        july: july ?? Number.NaN,
-      },
-      { mar1: 6500, nov1: 4615.38, july: 2500 },
-    );
-  });
-
-  it("limits/LM3Y-over-job-ends [ENG-12] a 36,000-a-year row on a job ending Jun 30: 13 checks this year, 18,000, under the limit, so nothing over", () => {
-    // Biweekly from Jan 2: Jan 2 … Jun 26 is 13 checks of 1,384.62 =
-    // 18,000 this year, under 23,500. Configured 36,000 for a whole year is
-    // over, but this year's checks are not.
-    const job = { ...jobOf("biweekly", "2026-01-02"), endDate: "2026-06-30" };
-    const [row] = yearZeroOf(job, [
-      rowOf({
-        contributionMethod: "fixed_per_period",
-        contributionValue: "1384.62",
-      }),
-    ]);
-    cents(row!.partYear?.[2026]?.over ?? Number.NaN, 0);
-  });
-
   it("limits/LM3Y-person-row [ENG-05] a row with no job of its own takes its person's job's checks: 21/26", () => {
     const [row] = yearZeroOf(jobOf("biweekly", "2026-01-02"), [
       rowOf({ jobId: null }),
@@ -319,7 +297,7 @@ describe("answer key: LM3Y, year 0 by each job's checks left", () => {
     );
   });
 
-  it("limits/LM3Y-extra-payday-no-limit [PAY-22] 27 paydays: a payroll brokerage row counts the 27th check, 22/26 left; with the salary ÷ 27, 22/27; a yearly amount, 21/26", () => {
+  it("limits/LM3Y-extra-payday-no-limit [PAY-22] 27 paydays: a payroll brokerage row counts the 27th check, 22/26 left; with the salary ÷ 27, or a yearly amount, 22/27", () => {
     // Jan 1, 15, 29, Feb 12 and 26 are paid, so 22 of the 27 are left. 5% of
     // 120,000 is 6,000 over 26 checks: 6,000 × 22/26 = 5,076.92 is left. A
     // salary ÷ 27 spreads the same 6,000 over all 27: 6,000 × 22/27.
@@ -349,8 +327,40 @@ describe("answer key: LM3Y, year 0 by each job's checks left", () => {
         percent: 5076.92,
         perCheck: 5076.92,
         byPaydays: 4888.89,
-        yearly: 4846.15,
+        yearly: 4888.89,
       },
+    );
+  });
+
+  it("limits/LM3Y-extra-payday-flat-match [PAY-22] 27 paydays: a flat yearly employer amount is spread over the 27, whatever the row's own checks", () => {
+    // 22 of 27 left on Mar 1. A percent row's own money keeps 22/26; the flat amount 22/27.
+    const matchShare = (employerMatchType: string, anchor: string) => {
+      const [row] = yearZeroOf(jobOf("biweekly", anchor), [
+        rowOf({
+          accountType: "brokerage",
+          taxTreatment: "after_tax",
+          contributionMethod: "percent_of_salary",
+          contributionValue: "5",
+          employerMatchType,
+          employerMatchValue: "950",
+          employerMaxMatchPct: "1",
+        }),
+      ]);
+      const spec = {
+        category: "brokerage" as const,
+        employerShare: 1,
+        partYear: row!.partYear,
+      };
+      return partYearMatchShares([spec], MONTHS, 2026).share(spec);
+    };
+    cents(
+      {
+        flat: 950 * matchShare("fixed_annual", "2026-01-01"),
+        percent: 950 * matchShare("percent_of_contribution", "2026-01-01"),
+        flatOn26: 950 * matchShare("fixed_annual", "2026-01-02"),
+      },
+      // 950 x 22/27, x 22/26 and x 21/26.
+      { flat: 774.07, percent: 803.85, flatOn26: 767.31 },
     );
   });
 

@@ -34,7 +34,7 @@ import {
   couple,
   PORTFOLIO_MONEY,
   RETIREMENT_MONEY,
-} from "../server/tools/chat-eval/households";
+} from "../fixtures/reading-households";
 import { shapedBy } from "./contract";
 
 const emergencyFund = readingTool("emergencyFund");

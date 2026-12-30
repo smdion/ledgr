@@ -19,31 +19,20 @@ const createTestCaller = createTestCallerFor({
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 
 const id = 999_999;
-const taxYear = 2026;
 const EDITS: Record<
   string,
   (c: Ctx["caller"], personId: number, goalId: number) => Promise<unknown>
 > = {
   "a contribution limit": (c) =>
-    c.settings.contributionLimits.update({
-      id,
-      taxYear,
-      limitType: "ira_limit",
-      value: "7000",
-    }),
+    c.settings.contributionLimits.update({ id, value: "7000" }),
   "a withholding table": (c) =>
     c.settings.taxBrackets.update({
       id,
-      taxYear,
-      filingStatus: "Single",
-      w4Checkbox: false,
       brackets: [{ threshold: 0, baseWithholding: 0, rate: 0.1 }],
     }),
   "a capital gains table": (c) =>
     c.settings.ltcgBrackets.update({
       id,
-      taxYear,
-      filingStatus: "Single",
       brackets: [
         { threshold: 50000, rate: 0 },
         { threshold: null, rate: 0.15 },

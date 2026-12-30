@@ -33,6 +33,7 @@ const base: AutoMaxInput = {
       group: "401k",
       annual: 10_000,
       cappedAnnual: 10_000,
+      moneyIn: 0,
       overBy: 0,
       limit: 21_500,
       maxEmployee: 16_500,
@@ -41,9 +42,17 @@ const base: AutoMaxInput = {
     },
   },
 };
-const withRow = (row: Partial<AutoMaxInput["row"]>): AutoMaxInput => ({
-  row: { ...base.row, ...row },
-});
+/** `moneyIn`: this year's money already in, beside what the value still brings. */
+const withRow = (
+  over: Partial<AutoMaxInput["row"]>,
+  moneyIn = 0,
+): AutoMaxInput => {
+  const row = { ...base.row, ...over };
+  const toCome = Number(row.contributionValue) * (row.yearUnit ?? 0);
+  return {
+    row: { ...row, cap: { ...row.cap!, annual: moneyIn + toCome, moneyIn } },
+  };
+};
 
 describe("autoMaxView", () => {
   it("sizes a percent of salary in whole percents, rounded down", () => {
@@ -76,6 +85,19 @@ describe("autoMaxView", () => {
     const view = autoMaxView(withRow({ maxValue: 7.5, yearUnit: 600 }));
     expect(view.target?.currentThisYear).toBe(6_000);
     expect(view.target?.targetThisYear).toBe(4_200);
+    expect(view.currentThisYear).toBe(6_000);
+  });
+
+  it("limits/ROOM-C2 counts the money in: 5% since January, 100% from November 1 puts in $20,250", () => {
+    // $120,000 twice a month: $5,250 is in, and three checks of $5,000 are left, $150 a percent.
+    // All of them bring $15,000, so $24,500 − $20,250 = $4,250 stays under the limit.
+    const row = { contributionValue: "5", maxValue: 100, yearUnit: 150 };
+    const view = autoMaxView(withRow(row, 5_250));
+    expect(view.target).toMatchObject({
+      currentThisYear: 6_000,
+      target: 100,
+      targetThisYear: 20_250,
+    });
     expect(view.currentThisYear).toBe(6_000);
   });
 

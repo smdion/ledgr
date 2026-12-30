@@ -11,24 +11,16 @@ export function hasMoney({ contributions, employerMatch }: AccountMoney) {
   return roundToCents(contributions) !== 0 || roundToCents(employerMatch) !== 0;
 }
 
-/** Two sums of money so far added up; null (no figures) only when both are. */
-export function addMoney(
-  a: AccountMoney | null,
-  b: AccountMoney | null | undefined,
-): AccountMoney | null {
-  if (!a || !b) return a ?? b ?? null;
+/** The person's and the employer's money together. */
+export const accountTotal = (m: AccountMoney): number =>
+  m.contributions + m.employerMatch;
+
+/** Two sums of money added up. */
+export function addMoney(a: AccountMoney, b: AccountMoney): AccountMoney {
   return {
     contributions: a.contributions + b.contributions,
     employerMatch: a.employerMatch + b.employerMatch,
   };
-}
-
-/** What a card with no figures has so far, given every row's share: $0 beside any money so far.
- *  Null when the household has none: then every card shows its planned year. */
-export function nothingSoFar(
-  shares: ReadonlyMap<number, AccountMoney>,
-): AccountMoney | null {
-  return shares.size > 0 ? NOTHING : null;
 }
 
 /** A card that shows money: a person's or a joint one. */
@@ -48,7 +40,7 @@ function takersOf(unshown: PayingRow, rows: readonly PayingRow[]) {
 
 /** Each row's share by its expected year to date, or equal shares when every row expects $0.
  *  takersOf's rows divide an unshown share the same way; with none, an ended job's row keeps it
- *  (addEndedJobLines). Shares add up to the account's money to the cent. */
+ *  (addPastMoneyLines). Shares add up to the account's money to the cent. */
 export function accountMoneyShares(
   actual: AccountMoney,
   rows: readonly PayingRow[],

@@ -5,12 +5,11 @@ import type { JobForPaycheckInput } from "@/lib/pure/paycheck/paycheck-input";
 import type { PayCalendarDay } from "@/lib/utils/date";
 import type { isOnPersonCards } from "./row-pay";
 
-/** An account type's IRS limit for the person at a coverage. 0: the type has none. Null: the year's
- *  tax data lacks it. */
+/** An account type's IRS limit for the person at a coverage. 0: the type has none. */
 export type LimitResolver = (
   accountType: string,
   hsaCoverageType: string | null,
-) => number | null;
+) => number;
 
 /** contributionAccountsFor's input, by name: several of its figures share a
  *  type (this year's and last year's IRS limits; age and periods per year),
@@ -28,7 +27,12 @@ export type PersonContributionAccountsInput<R extends ContributionAccountRow> =
           bonusDayOfMonth?: number | null;
         } & Pick<
           JobForPaycheckInput,
-          "payPeriod" | "anchorPayDate" | "startDate"
+          | "payPeriod"
+          | "anchorPayDate"
+          | "firstCheckEarlyYear"
+          | "startDate"
+          | "endDate"
+          | "salaryDivisor"
         >)
       | null;
     person: { id: number; dateOfBirth: string };

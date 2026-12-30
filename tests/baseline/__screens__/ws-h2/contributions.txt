@@ -7,7 +7,7 @@ Monthly
 Per paycheck
 Fixed-return plan: contributions could stop in 2030 (Taylor 42) and retirement would still work, on average returns (the Simulation can be stricter) — see Coast FIRE on Retirement.
 Prior-year contributions: You can designate IRA and HSA contributions for tax year 2025 until April 15, 2026. Set prior-year amounts on individual accounts in the Portfolio settings.
-You're saving 5% of your pay — $3,600.00 a year (employer match included). Next: Taylor 401k: $20,900.00 more reaches the 2026 IRS limit — about $1,100.00 more a paycheck for the 19 left this year.
+You're saving 5% of your pay — $3,600.00 a year (employer match included). Next: Taylor 401k: $16,927.00 more reaches the 2026 IRS limit — about $890.89 more a paycheck for the 19 left this year.
 Counts
 Employer match
 Portfolio
@@ -33,16 +33,16 @@ Utilization
 $3,600.00
 —
 $24,500.00
-15%
+31%
 After-tax money in at Lakeside Clinic?
 []
-Up to $68,400.00 left
+Up to $63,483.00 left
 $72,000.00
 Total
 $3,600.00
 $0.00
 Savings rate: 5% (w/ match)
-From 2026, high earners' 401(k) and 403(b) catch-up must go in as Roth. Ledgr keeps it in the account type you chose, so split the row yourself.
+From 2026, high earners' 401(k) and 403(b) catch-up must go in as Roth. Ledgr keeps it in the account type you chose, so split the row yourself. Ledgr doesn't check the IRS limit on your money and your employer's together in one 401(k) or 403(b). Only a very large employer contribution reaches it.
 Profile Comparison
 Metric
 Current

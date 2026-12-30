@@ -59,7 +59,7 @@ export const peopleProcedures = {
           if (data.isPrimaryUser) await clearOtherPrimaryPeople(tx, person.id);
           return person;
         });
-        // A birth date sets catch-up limits, which can cap a contribution.
+        // A birth date sets catch-up limits and a Medicare month an HSA's: both cap a contribution.
         await netPayInputChanged(ctx);
         return saved;
       }),

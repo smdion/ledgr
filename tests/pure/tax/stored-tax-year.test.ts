@@ -6,10 +6,10 @@
 import { describe, expect, it } from "vitest";
 import {
   readIrsLimitGrowthRate,
-  storedYearFor,
   yearIrsLimit,
   yearIrsLimits,
 } from "@/lib/pure/tax/stored-tax-year";
+import { storedYearFor } from "@/lib/pure/tax/stored-year";
 import { rowLimitGrowth } from "@/lib/pure/engine/contribution-projection";
 import {
   DEFAULT_INFLATION_RATE,
@@ -99,7 +99,6 @@ describe("yearIrsLimit and rowLimitGrowth — a row follows its limit's stored p
   it("one limit, as stored, then grown unrounded past the newest year", () => {
     expect(yearIrsLimit(caps, key, 2026, 0.02)).toBe(24_500);
     expect(yearIrsLimit(caps, key, 2029, 0.02)).toBeCloseTo(26_530.2, 6);
-    expect(yearIrsLimit(caps, "no_such_limit", 2026, 0.02)).toBeUndefined();
   });
 
   it("a held limit holds, as yearIrsLimits holds it", () => {
@@ -132,17 +131,10 @@ describe("yearIrsLimit and rowLimitGrowth — a row follows its limit's stored p
 
 describe("capContributions — the pages' year-0 caps are the engine's row 0", () => {
   const capped = (asOf: Date) =>
-    capContributions(
-      caps,
-      0.02,
-      [],
-      new Map(),
-      { status: "Single" },
-      asOf,
-      [],
-      [],
-      { jobSalaries: [], endedThisYear: [] },
-    ).limitsMap["401k_employee_limit"];
+    capContributions(caps, 0.02, [], { status: "Single" }, asOf, [], [], {
+      jobSalaries: [],
+      endedThisYear: [],
+    }).limitsMap["401k_employee_limit"];
   const engineYear0 = (year: number) =>
     yearCapContext(
       {

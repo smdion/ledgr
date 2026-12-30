@@ -47,6 +47,7 @@
 // modules the helpers import transitively. The parity fixtures below are all
 // hand-built PG-style string rows — no real database is touched.
 import "../helpers/setup-mocks";
+import { shippedLimits } from "../helpers/tax-data";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { CapPassed } from "@/lib/pure/contributions/contribution-caps";
 import { getTableName } from "drizzle-orm";
@@ -188,9 +189,9 @@ describe("contribution.ts — PG string mode", () => {
       [row],
       [],
       100000,
-      { periodsPerYear: 26, salaryDivisor: 26 },
+      { periodsPerYear: 26, salaryDivisor: 26, paydays: 26 },
       {
-        limits: {},
+        limits: shippedLimits(),
         ageAtYearEnd: 40,
       },
     );
@@ -256,6 +257,7 @@ describe("paycheck-input.ts — PG string mode", () => {
       payPeriod: "biweekly",
       payWeek: "even",
       anchorPayDate: "2026-01-02",
+      firstCheckEarlyYear: null,
       startDate: "2020-01-01",
       endDate: null,
       bonusMonth: 3,
@@ -273,8 +275,8 @@ describe("paycheck-input.ts — PG string mode", () => {
       contributionAccounts: [],
       deductions: [],
       taxBrackets: {} as ResolvedPaycheckInputs["taxBrackets"],
-      limitsMap: new Map([["supplemental_tax_rate", 0.22]]),
-      limitsRecord: { supplemental_tax_rate: 0.22 },
+      limitsMap: new Map(Object.entries(shippedLimits())),
+      limitsRecord: shippedLimits(),
       asOfDate: new Date("2026-06-01"),
     } as unknown as ResolvedPaycheckInputs;
 

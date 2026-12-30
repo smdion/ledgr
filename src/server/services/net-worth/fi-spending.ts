@@ -4,6 +4,7 @@
  * payload reads, so a target and its projection spend the same budget.
  */
 import type { Db } from "@/lib/db";
+import { socialSecurityMark } from "@/lib/config/display-labels/retirement-projection";
 import type { FiSpendingMode } from "@/lib/config/fi-spending";
 import {
   TODAYS_BUDGET_SPENDING,
@@ -30,7 +31,12 @@ export function fiSpendingFromPayload(
     buildSocialSecurityEntries(payload.perPersonSettings, payload.filingStatus),
   );
   const { issues } = payload.retirementBudget;
-  return issues.length > 0 ? { ...spending, budgetIssues: issues } : spending;
+  const mark = socialSecurityMark(payload.perPersonSettings);
+  return {
+    ...spending,
+    ...(issues.length > 0 && { budgetIssues: issues }),
+    ...(mark !== null && { socialSecurityMark: mark }),
+  };
 }
 
 /** A choice's figures for a reader with no payload of its own: Today's

@@ -283,7 +283,7 @@ describe("buildRothIraView", () => {
             personId: 2,
             name: "B",
             compensation: 0,
-            iraLimit: null,
+            iraLimit: 7000,
             hasEmployerPlan: false,
             iraRoom: null,
             rothRoute: null,
@@ -329,8 +329,7 @@ describe("buildRothIraView", () => {
       }).judgement!.people[0]!.maxDirect,
     ).toBe(2000);
     expect(v.judgement!.verdict).toBe("tooClose");
-    // A person whose IRA limit is missing from the data is left out.
-    expect(v.judgement!.people.map((p) => p.personId)).toEqual([1]);
+    expect(v.judgement!.people.map((p) => p.personId)).toEqual([1, 2]);
     expect(v.proRata).toEqual([
       { personId: 1, name: "A", amount: 1234, hasEmployerPlan: true },
     ]);
@@ -365,62 +364,6 @@ describe("buildRothIraView", () => {
   });
 });
 
-describe("a spouse whose IRA limit isn't known", () => {
-  /** Pat, 55 with no catch-up limit stored, earns `pay` and puts in $5,000 of Roth IRA money and
-   *  $1,000 of traditional. Sam has no pay and no IRA. The most Sam can put in a Roth IRA. */
-  const samsRoom = (pay: number, spouses: number[]) => {
-    const person = {
-      hasEmployerPlan: false,
-      iraRoom: null,
-      rothRoute: null,
-    };
-    const { judgement } = buildRothIraView({
-      rothIra: {
-        filingStatus: "MFJ",
-        phaseOut: MFJ,
-        spouses,
-        people: [
-          {
-            ...person,
-            personId: 1,
-            name: "Pat",
-            compensation: pay,
-            iraLimit: null,
-          },
-          {
-            ...person,
-            personId: 2,
-            name: "Sam",
-            compensation: 0,
-            iraLimit: 7500,
-          },
-        ],
-      },
-      wageAgi: pay,
-      investmentIncome: 0,
-      preTaxIraByPerson: [],
-      otherIraByPerson: [
-        { personId: 1, amount: 1000, roth: 5000 },
-        { personId: 2, amount: 0, roth: 0 },
-      ],
-      marginOverride: null,
-    });
-    return judgement!.people;
-  };
-
-  it("still brings their pay to the couple's, less the IRA money they put in (219(c))", () => {
-    expect(samsRoom(150_000, [1, 2])).toEqual([
-      { personId: 2, name: "Sam", maxDirect: 7500 },
-    ]);
-    // $9,000 of pay less Pat's $6,000.
-    expect(samsRoom(9000, [1, 2])[0]!.maxDirect).toBe(3000);
-  });
-
-  it("brings nothing to someone who isn't their spouse on the return", () => {
-    expect(samsRoom(150_000, [])[0]!.maxDirect).toBe(0);
-  });
-});
-
 describe("iraMoney", () => {
   it("sums the capped money of IRA rows, Roth apart from the rest; 401(k) rows don't count", () => {
     const cap = (cappedAnnual: number) => ({ cappedAnnual });
@@ -441,6 +384,8 @@ describe("rothIraSummary", () => {
     ira_catchup_limit: 1000,
     roth_ira_phaseout_start_mfj: 200_000,
     roth_ira_phaseout_end_mfj: 210_000,
+    roth_ira_phaseout_start_single: 150_000,
+    roth_ira_phaseout_end_single: 165_000,
   };
   const people = [
     {
@@ -505,15 +450,7 @@ describe("rothIraSummary", () => {
     ]);
   });
 
-  it("missing rows read softly; no filing status → null", () => {
-    const s = rothIraSummary({
-      filingStatus: "Single",
-      pricedYear: 2026,
-      limits: {},
-      people,
-    })!;
-    expect(s.phaseOut).toBeNull();
-    expect(s.people[0]!.iraLimit).toBeNull();
+  it("no filing status → null", () => {
     expect(
       rothIraSummary({
         filingStatus: null,
@@ -541,7 +478,7 @@ describe("backdoorPlanned and phase-out keys", () => {
 });
 
 describe("pro-rata materiality", () => {
-  const view = (amount: number, iraLimit: number | null = 7000) =>
+  const view = (amount: number) =>
     buildRothIraView({
       rothIra: {
         filingStatus: "MFJ",
@@ -552,7 +489,7 @@ describe("pro-rata materiality", () => {
             personId: 1,
             name: "A",
             compensation: 150_000,
-            iraLimit,
+            iraLimit: 7000,
             hasEmployerPlan: true,
             iraRoom: null,
             rothRoute: null,
@@ -569,7 +506,6 @@ describe("pro-rata materiality", () => {
     expect(view(0.12).proRata).toEqual([]);
     expect(view(69).proRata).toEqual([]); // under 1% of the $7,000 limit
     expect(view(70).proRata).toHaveLength(1);
-    expect(view(5000, null).proRata).toEqual([]); // limit unknown
   });
 });
 

@@ -26,7 +26,11 @@ const year = (
   otherAssets: 0,
   otherLiabilities: 0,
   grossIncome: 80000,
-  paySoFar: 80000,
+  contributionRates: {
+    retirement: { rate: 0, isEstimated: false },
+    brokerage: { rate: 0, isEstimated: false },
+    portfolio: { rate: 0, isEstimated: false },
+  },
   combinedAgi: 80000,
   isCurrent: false,
   perfLastUpdated: null,
@@ -55,7 +59,6 @@ const renderPair = (yearA: DetailedHistoryRow, yearB: DetailedHistoryRow) =>
       yearA={yearA}
       yearB={yearB}
       useMarketValue={true}
-      showOutdated={false}
     />,
   );
 

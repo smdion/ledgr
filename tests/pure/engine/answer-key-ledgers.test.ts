@@ -475,7 +475,7 @@ describe("answer key: engine ledger H1 (one earner, Portfolio saving alongside)"
 describe("answer key: engine ledger H5 (single, retires at 60)", () => {
   // Single, born 1979-01-15, 130,000 pay (3% raises), works to 2038: a flat
   // 36,000 a year to a Roth 401(k), above the deferral limit on purpose, so
-  // the excess overflows to the Retirement brokerage; 100% match to 3% into
+  // the rest stays pay; 100% match to 3% into
   // the Traditional 401(k); 6,000 flat to a Portfolio brokerage. Catch-up
   // from 50, a 50,000 lump sum in 2031, 7% then 5% from 60.
   it("engine/H5 [ENG-01] every ledger row 2026–2056", () => {

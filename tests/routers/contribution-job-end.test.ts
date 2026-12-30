@@ -49,6 +49,7 @@ describe("contribution summary — a job ending this year", () => {
         accountLabel: "Example 401k",
         performanceAccountId: perfId,
         beginningBalance: "0",
+        figuresThrough: "2026-04-08",
         totalContributions: "3500",
         employerContributions: "0",
         yearlyGainLoss: "0",

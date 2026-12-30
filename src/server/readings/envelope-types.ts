@@ -3,7 +3,8 @@ import type { Dollars, Missing } from "@/lib/pure/readings/reading-state";
 import type { Untrusted } from "@/server/tools/privacy";
 import type { LedgrText } from "./ledgr-text";
 
-/** A figure's id within one question: f1, f2, … The gate numbers them. */
+/** A figure's id within its envelope (f1, f2, …): how an answer and the page's sentence name it.
+ *  The model is never sent one. */
 export type FigureId = `f${number}`;
 export type Basis =
   "fixedReturns" | "simulation" | "recorded" | "setting" | "budget" | "general";
@@ -31,7 +32,7 @@ export type Figure = {
   key: string;
   label: LedgrText;
   kind: Kind;
-  /** Raw, for the answer check only. */
+  /** Raw; the model is sent `display`. */
   value: number | boolean | string;
   /** Exactly as the page writes it. */
   display: LedgrText;

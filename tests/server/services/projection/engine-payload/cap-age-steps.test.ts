@@ -12,6 +12,8 @@ const limits = {
   "401k_employee_limit": 20000,
   "401k_catchup_limit": 7000,
   "401k_super_catchup_limit": 10000,
+  "401k_total_additions_limit": 72_000,
+  "401k_compensation_limit": 360_000,
 };
 const job = (id: number, startDate: string, endDate: string | null) => ({
   id,
@@ -19,6 +21,7 @@ const job = (id: number, startDate: string, endDate: string | null) => ({
   startDate,
   endDate,
   isSpeculative: false,
+  firstCheckEarlyYear: null,
   payPeriod: "monthly" as const,
   anchorPayDate: null,
   bonusMonth: null,
@@ -87,12 +90,12 @@ function steps(rows: ReturnType<typeof row>[], held: Held[], through: number) {
 const ALWAYS = { job: job(10, "2015-01-01", null), salary: 200_000 };
 
 describe("profileYearSteps", () => {
-  // 15% of 200,000, 30,000, is past the 20,000 limit, then the 27,000 at 50. The rate stays 15%:
-  // money over a limit is saved elsewhere.
+  // 15% of 200,000, 30,000, stops at the 20,000 limit (10% of pay), then at the 27,000 at 50
+  // (13.5%). What is over is pay, not saving.
   it("steps at the first year, then at each year the ages cap differently", () => {
     expect(steps([row(1, 10, "15")], [ALWAYS], 2036)).toEqual([
-      [2030, 0.15, 1],
-      [2035, 0.15, 1],
+      [2030, 0.1, 1],
+      [2035, 0.135, 1],
     ]);
   });
 

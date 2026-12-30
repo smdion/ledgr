@@ -195,12 +195,12 @@ export function contributionFigures(read: Read) {
     "Savings rate verdict": rate?.verdict.kind,
     ...table(saved?.accounts, (a) => a.label, {
       "Saved so far": (a) => a.saved,
-      "Not posted yet": (a) => a.unposted,
+      "Of it, estimated": (a) => a.estimated,
       "Planned for the year": (a) => a.planYear,
       "Expected at year end": (a) => a.yearEnd,
     }),
     "All accounts: saved so far": saved?.total.saved,
-    "All accounts: not posted yet": saved?.total.unposted,
+    "All accounts: of it, estimated": saved?.total.estimated,
     "All accounts: planned for the year": saved?.total.planYear,
     "All accounts: expected at year end": saved?.total.yearEnd,
   });

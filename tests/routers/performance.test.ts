@@ -160,6 +160,43 @@ describe("performance router", () => {
     });
   });
 
+  describe("contribution scaling", () => {
+    const save = {
+      institution: "Example Bank",
+      ownershipType: "individual",
+      parentCategory: "Retirement",
+    } as const;
+
+    it.each([
+      ["401k", "fixed_amount"],
+      ["hsa", "fixed_amount"],
+      ["brokerage", "scales_with_salary"],
+    ] as const)(
+      "a %s saved with no choice, or to follow pay, stores %s",
+      async (accountType, stored) => {
+        const { create, update } = caller.performance.performanceAccounts;
+        const account = await create({ ...save, accountType });
+        expect(account!.contributionScaling).toBe(stored);
+        const saved = await update({
+          ...save,
+          id: account!.id,
+          accountType,
+          contributionScaling: "scales_with_salary",
+        });
+        expect(saved.contributionScaling).toBe(stored);
+      },
+    );
+
+    it("fixed dollars stay on an account with a limit", async () => {
+      const account = await caller.performance.performanceAccounts.create({
+        ...save,
+        accountType: "ira",
+        contributionScaling: "fixed_dollars",
+      });
+      expect(account!.contributionScaling).toBe("fixed_dollars");
+    });
+  });
+
   describe("listAccounts (after create)", () => {
     it("returns the created accounts", async () => {
       const accounts = await caller.performance.performanceAccounts.list();
@@ -409,6 +446,8 @@ describe("performance router", () => {
       expect(row!.yearlyGainLoss).toBe("6000");
       expect(row!.endingBalance).toBe("73000");
       expect(row!.fees).toBe("200");
+      // Typed contributions run through today, held inside the row's own year.
+      expect(row!.figuresThrough?.slice(0, 4)).toBe(String(row!.year));
     });
 
     it("updates annualReturnPct to a specific value", async () => {

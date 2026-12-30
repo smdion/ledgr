@@ -269,7 +269,8 @@ function ContributionsCard({
         <div
           className={`mt-1.5 border-t border-blue-100 pt-1.5 font-medium ${STATUS_COLORS.amber.text}`}
         >
-          Contributions exceed IRS limits starting {result.firstOverflowYear} —{" "}
+          Saving doesn&apos;t fit its own accounts from{" "}
+          {result.firstOverflowYear} —{" "}
           {formatCurrency(
             deflate(result.firstOverflowAmount ?? 0, result.firstOverflowYear),
           )}

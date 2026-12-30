@@ -24,7 +24,7 @@ const plain = (amount: number) => `$${amount.toFixed(0)}`;
 const accountLabel = (category: AccountCategory) =>
   getDisplayConfig(category).displayLabel.toUpperCase();
 
-/** An account paid from pay: its pre-tax money over a limit is taxed before it is invested. */
+/** An account paid from pay: its pre-tax money over a cap is taxed before it is invested. */
 const lessPayTax = (category: AccountCategory) =>
   getAccountTypeConfig(category).isPayrollDeductible
     ? ", less any income tax on pre-tax pay in it"
@@ -76,7 +76,7 @@ function projectionReasonText(reason: ProjectionReason): string {
     case "contribution-split-over":
       return `${reason.category}: ${dollars(reason.over)} overflow (${reason.by === "account-cap" ? "account cap" : "IRS limit"} ${dollars(reason.limit)} exceeded)`;
     case "contributions-over-irs-limit":
-      return `${accountLabel(reason.category)} contributions over the IRS limit (${reason.owners.map((owner) => owner ?? "joint").join(", ")}) — ${dollars(reason.over)} overflow → brokerage${lessPayTax(reason.category)}`;
+      return `${accountLabel(reason.category)} contributions over the IRS limit (${reason.owners.map((owner) => owner ?? "joint").join(", ")}) — they stop at the limit, so ${dollars(reason.over)} isn't saved`;
     case "contributions-over-account-cap":
       return `${accountLabel(reason.category)} contributions exceed account limit ${dollars(reason.cap)} — ${dollars(reason.over)} overflow → brokerage${lessPayTax(reason.category)}`;
     case "paycheck-missing":

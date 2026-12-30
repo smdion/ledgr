@@ -172,7 +172,7 @@ export async function loadFeedContext(db: DbOrTx): Promise<FeedContext> {
  * rolling out of, for accounts whose row that year records money rolling in
  * (positive rollovers) while another's records it rolling out.
  */
-async function recordedMovesIn(db: Db, reads: Reads) {
+async function recordedMovesIn(db: DbOrTx, reads: Reads) {
   const [rows, names] = await Promise.all([
     db
       .select({
@@ -201,8 +201,12 @@ async function recordedMovesIn(db: Db, reads: Reads) {
   return out;
 }
 
-/** SimpleFIN accounts with stored investment data, by id. */
-export async function loadAccounts(db: Db, reads: Reads) {
+/** SimpleFIN accounts with stored investment data, by id. Read once a request: each reading of the
+ *  transactions starts from them. */
+export const loadAccounts = (db: DbOrTx, reads: Reads) =>
+  reads.share("investment-accounts", () => readAccounts(db, reads));
+
+async function readAccounts(db: DbOrTx, reads: Reads) {
   const rows = await db
     .select({
       id: schema.simplefinAccounts.id,
@@ -276,7 +280,7 @@ export async function loadAccounts(db: Db, reads: Reads) {
 type BalanceHistory = Map<number, { day: string; balance: number }[]>;
 
 /** Each account's stored balances by the household's day, ascending — input to {@link balanceAsOf}. */
-export async function loadBalanceHistory(db: Db): Promise<BalanceHistory> {
+export async function loadBalanceHistory(db: DbOrTx): Promise<BalanceHistory> {
   const rows = await db
     .select()
     .from(schema.simplefinAccountBalances)
@@ -313,7 +317,7 @@ type ClassifiedTransactionRow = {
 
 /** Stored transactions with the kind each is shown as (worked out now, never stored). */
 export async function loadClassifiedTransactions(
-  db: Db,
+  db: DbOrTx,
   reads: Reads,
   filter: {
     simplefinAccountId?: number;
@@ -323,7 +327,7 @@ export async function loadClassifiedTransactions(
 ): Promise<ClassifiedTransactionRow[]> {
   const [accounts, balances] = await Promise.all([
     loadAccounts(db, reads),
-    loadBalanceHistory(db),
+    reads.load(loadBalanceHistory),
   ]);
   const t = schema.investmentTransactions;
   // Transfers pair rows across accounts and a few days, so read every
@@ -405,7 +409,9 @@ export async function loadClassifiedTransactions(
   }
 
   // Deposits that are probably money already recorded as moved in.
-  const recorded = await recordedMovesIn(db, reads);
+  const recorded = await reads.share("recorded-moves-in", () =>
+    recordedMovesIn(db, reads),
+  );
   const likely = recordedMoveDeposits(
     classified
       .filter((r) => !r.pending && !r.voided)

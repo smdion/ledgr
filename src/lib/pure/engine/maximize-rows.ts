@@ -129,7 +129,7 @@ function splitByWeight(
 
 /**
  * The cap pass on `money` with each maximize row at its room (maximizedMoney). A maximize row's
- * cut is never over: its money was sized to what the limits leave, so the cut overflows nothing.
+ * cut is never over, so no note names it: its money was sized to what the limits leave.
  */
 export function capAtRoom(
   specs: readonly ContributionSpec[],

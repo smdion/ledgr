@@ -1,29 +1,57 @@
 /** The IRS-limit cap pass: a row keeps `contributionValue` and gains `cappedValue` (what every figure reads) and `cap`. */
 import {
+  type CappedContribution,
   type CapPassed,
   capContributionsByLimitGroup,
+  computeValue,
 } from "./contribution-caps";
+import type { CapRow } from "./contribution-caps.types";
+import { type AccountMoney, NOTHING } from "./account-money-shares";
 import { keptShare } from "./kept-share";
 import {
   isPreTaxTreatment,
   isHsaTreatment,
   getLimitGroup,
+  isEmployerPlanType,
 } from "@/lib/config/account-types";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
-import { sumBy } from "@/lib/utils/math";
-import { jobPay, planFields } from "./annual-additions";
+import { roundToCents, safeDivide, sumBy } from "@/lib/utils/math";
+import { jobEnded, jobPay } from "./annual-additions";
 import type { ContributionRow } from "./contribution-rows";
 import {
   type CapPassPerson,
   type RowChecks,
   rowAmountsOverChecks,
 } from "./this-year-amounts";
-import { matchWithCuts, rowYearMoney } from "./year-money";
-import { rowRooms } from "./row-room";
+import {
+  type RowSoFar,
+  type RowYearMoney,
+  rowYearMoney,
+  toComeOf,
+  yearWithMoneyIn,
+} from "./year-money";
+import { type RowToCome, rowRooms } from "./row-room";
 
 export type CappedRowFields = CapPassed;
 
+/** What is in so far this year for the pass's rows, and in accounts whose contributions are off. */
+export type YearSoFar = {
+  byRow: ReadonlyMap<number, RowSoFar>;
+  switchedOff: readonly (AccountOnLimit & { moneyIn: AccountMoney })[];
+  /** Accounts a row that is on pays into, and a job's row now off may have earlier this year. */
+  unplanned?: ReadonlySet<number>;
+};
+
+/** A row less what it plans: a contribution that is off plans nothing. */
+export type AccountOnLimit = Omit<
+  CapPassRow,
+  "contributionMethod" | "contributionValue"
+>;
+
 export type CapPassContext = RowChecks & {
+  /** Reads the money in, given each row's year as configured (yearSoFar). Absent, or for a row it
+   *  says nothing of: the whole year's plan is still to come. */
+  soFar?: (plan: ReadonlyMap<number, RowYearMoney>) => YearSoFar;
   people: readonly CapPassPerson[];
   limits: Record<string, number>;
   filingStatus: string;
@@ -32,7 +60,7 @@ export type CapPassContext = RowChecks & {
 
 /** What the pass needs from the household, the same for every row set in a request (this tax
  *  year) whichever profile's pay applies; CapRequestHousehold adds its date (capForRequest). */
-export type CapPassHousehold = Omit<CapPassContext, keyof RowChecks>;
+export type CapPassHousehold = Omit<CapPassContext, keyof RowChecks | "soFar">;
 export type CapRequestHousehold = CapPassHousehold & { asOf: Date };
 
 /** The fields of an effective row the pass reads (DB, profile, sandbox, engine rows). */
@@ -75,6 +103,32 @@ const asContributionRow = (c: CapPassRow): ContributionRow => ({
   fromBonus: c.fromBonus,
 });
 
+/** Whose limit a row counts against, and whether its money is left out of W-2 wages (pre-tax and HSA
+ *  payroll money). */
+const limitFields = (c: AccountOnLimit) => ({
+  personId: c.personId,
+  account: c.performanceAccountId,
+  accountType: c.accountType,
+  hsaCoverageType: c.hsaCoverageType ?? null,
+  reducesCompensation:
+    isPaidThroughPayroll(c) &&
+    (isPreTaxTreatment(c.taxTreatment ?? "pre_tax") ||
+      isHsaTreatment(c.taxTreatment ?? "pre_tax")),
+});
+
+const inBySide = (money: AccountMoney) => ({
+  employee: money.contributions,
+  employer: money.employerMatch,
+});
+
+/** An ended job's row when nothing says what is in: its whole plan. */
+const wholePlanIn = (money: RowYearMoney): RowSoFar => ({
+  moneyIn: { contributions: money.employee, employerMatch: money.match },
+  left: NOTHING,
+  bonusLeft: 0,
+  onceAYear: false,
+});
+
 /** Run once per row set: after the profile and any What-If sandbox apply, before any yearly figure. */
 export function capEffectiveContribs<R extends CapPassRow>(
   rows: readonly R[],
@@ -92,34 +146,51 @@ export function capPassWithYearMoney<R extends CapPassRow>(
   const configured = rows.map(({ ...r }) => {
     const fields = r as Partial<CappedRowFields>;
     delete fields.cappedValue;
+    delete fields.yearValue;
+    delete fields.fromBank;
     delete fields.cap;
     delete (fields as { capPassed?: true }).capPassed;
     return r as R;
   });
   const passRows = configured.map(asContributionRow);
   const amounts = rowAmountsOverChecks(passRows, ctx);
-  const { annualById } = amounts;
-  const matchCut = matchWithCuts(passRows, amounts, ctx.limits, () => null);
-  const matchAt = (scaled: ReadonlySet<number>, factor: number) =>
-    matchCut((id) => (scaled.has(id) ? factor : 1));
-  const matchAt1 = matchAt(new Set(), 1);
+  // The year's plan as configured, and what of it is in and still to come.
+  const plan = rowYearMoney(passRows, amounts, ctx, () => 1, []);
+  const known = ctx.soFar?.(plan);
+  const soFarById = new Map(known?.byRow);
+  for (const c of passRows)
+    if (!soFarById.has(c.id) && jobEnded(c.jobId, ctx.jobSalaries))
+      soFarById.set(c.id, wholePlanIn(plan.get(c.id)!));
+  const toComeOfPlan = (id: number): AccountMoney => {
+    const soFar = soFarById.get(id);
+    const money = plan.get(id)!;
+    return soFar
+      ? toComeOf(soFar, money)
+      : { contributions: money.employee, employerMatch: money.match };
+  };
+  const switchedOff = (known?.switchedOff ?? []).map((r): CapRow => ({
+    ...limitFields(r),
+    id: r.id,
+    employeeAnnual: 0,
+    employerAnnual: 0,
+    moneyIn: inBySide(r.moneyIn),
+  }));
 
   const { byRow } = capContributionsByLimitGroup(
-    configured.map((c) => ({
-      id: c.id,
-      personId: c.personId,
-      account: c.performanceAccountId,
-      accountType: c.accountType,
-      hsaCoverageType: c.hsaCoverageType ?? null,
-      employeeAnnual: annualById.get(c.id)!,
-      employerAnnual: matchAt1.get(c.id)!.matchAnnual,
-      ...planFields(c.jobId, ctx.jobSalaries),
-      // Pre-tax and HSA payroll money is left out of W-2 wages.
-      reducesCompensation:
-        isPaidThroughPayroll(c) &&
-        (isPreTaxTreatment(c.taxTreatment ?? "pre_tax") ||
-          isHsaTreatment(c.taxTreatment ?? "pre_tax")),
-    })),
+    [
+      ...configured.map((c): CapRow => {
+        const toCome = toComeOfPlan(c.id);
+        const soFar = soFarById.get(c.id);
+        return {
+          ...limitFields(c),
+          id: c.id,
+          employeeAnnual: toCome.contributions,
+          employerAnnual: toCome.employerMatch,
+          ...(soFar && { moneyIn: inBySide(soFar.moneyIn) }),
+        };
+      }),
+      ...switchedOff,
+    ],
     {
       taxYear: ctx.taxYear,
       filingStatus: ctx.filingStatus,
@@ -131,31 +202,68 @@ export function capPassWithYearMoney<R extends CapPassRow>(
           jobPay,
         ),
       })),
-      // A match figured on the contribution moves with the cut.
-      employerAt: (rowIds, factor) => {
-        const m = matchAt(new Set(rowIds), factor);
-        return sumBy(rowIds, (id) => m.get(id)!.matchAnnual);
-      },
     },
   );
 
-  // A row's room: one unit of its value is linear money this year (rowAmountsOverChecks).
-  const units = rowAmountsOverChecks(
-    passRows.map((r) => ({ ...r, contributionValue: 1 })),
+  // One unit of a row's value is linear money: over the year's checks, and still to come.
+  const oneEach = passRows.map((r) => ({ ...r, contributionValue: 1 }));
+  const units = rowYearMoney(
+    oneEach,
+    rowAmountsOverChecks(oneEach, ctx),
     ctx,
-  ).annualById;
-  const roomOf = rowRooms(
-    configured,
-    byRow,
-    (id) => units.get(id)!,
-    (c) => planFields(c.jobId, ctx.jobSalaries).alreadyIn === true,
+    () => 1,
+    [],
   );
+  const later = new Map(
+    configured.map((c): [number, RowToCome] => {
+      const soFar = soFarById.get(c.id);
+      const unit = units.get(c.id)!;
+      const isShare = soFar && !soFar.onceAYear;
+      return [
+        c.id,
+        {
+          money: toComeOfPlan(c.id).contributions,
+          value: Number(c.contributionValue),
+          unit: isShare ? toComeOf(soFar, unit).contributions : unit.employee,
+        },
+      ];
+    }),
+  );
+  const roomOf = rowRooms(configured, byRow, (id) => later.get(id)!);
   const limited = new Set(
     configured.filter((c) => getLimitGroup(c.accountType)).map((c) => c.id),
   );
   const factorOf = (id: number) =>
-    limited.has(id) ? keptShare(byRow.get(id)!) : 1;
-  const capped = configured.map((c): R & CappedRowFields => {
+    limited.has(id) ? keptShare(byRow.get(id)!, later.get(id)!.money) : 1;
+  /** The row's value from now on: what its limit leaves of its money to come, in its own terms. */
+  const cappedValueOf = (c: R) => {
+    const { money, unit, value } = later.get(c.id)!;
+    const factor = factorOf(c.id);
+    return soFarById.get(c.id)?.onceAYear
+      ? value - safeDivide(money * (1 - factor), unit, 0)
+      : value * factor;
+  };
+  const moneyAt = (factor: (id: number) => number) =>
+    rowYearMoney(passRows, amounts, ctx, factor, passed);
+  // The plan at the values from now on, over all of the year's checks.
+  const planMoney = () => {
+    const share = new Map(
+      passed.map((c) => [
+        c.id,
+        safeDivide(computeValue(c), later.get(c.id)!.value, 1),
+      ]),
+    );
+    return moneyAt((id) => share.get(id)!);
+  };
+  const yearMoney = () =>
+    new Map(
+      [...moneyAt(factorOf)].map(([id, money]) => {
+        const soFar = soFarById.get(id);
+        if (!soFar || !limited.has(id)) return [id, money];
+        return [id, yearWithMoneyIn(soFar, byRow.get(id)!.moneyIn, money)];
+      }),
+    );
+  const passed = configured.map((c): R & CappedRowFields => {
     const cap = byRow.get(c.id)!;
     if (!getLimitGroup(c.accountType)) return { ...c, capPassed: true };
     return {
@@ -163,11 +271,42 @@ export function capPassWithYearMoney<R extends CapPassRow>(
       capPassed: true,
       cap,
       payThisYear: amounts.salaryById.get(c.id)!,
-      cappedValue: Number(c.contributionValue ?? 0) * keptShare(cap),
+      cappedValue: cappedValueOf(c),
+      ...yearValueOf(c, cap),
       ...roomOf(c),
     };
   });
-  const yearMoney = () =>
-    rowYearMoney(passRows, amounts, ctx, factorOf, capped);
-  return { rows: capped, yearMoney };
+  /** Money in that the paychecks can't have brought. Money goes into a plan at work only from pay.
+   *  An HSA or IRA also takes its owner's own deposits, and Performance doesn't say which are
+   *  which: of its account's money in, the checks paid took what every payroll row there plans for
+   *  them, at most (an ended job's row too, whose share a current row holds). None where a row now
+   *  off or at $0 may have paid in: what its checks took isn't known. */
+  function fromBankOf(c: R, cap: CappedContribution) {
+    const accountId = c.performanceAccountId;
+    if (!isPaidThroughPayroll(c) || isEmployerPlanType(c.accountType)) return 0;
+    if (accountId === null || known?.unplanned?.has(accountId)) return 0;
+    const together = configured.filter(
+      (r) => r.performanceAccountId === accountId && isPaidThroughPayroll(r),
+    );
+    if (together.some((r) => Number(r.contributionValue) === 0)) return 0;
+    const moneyIn = sumBy(together, (r) => byRow.get(r.id)!.moneyIn);
+    const planned = sumBy(
+      together,
+      (r) => plan.get(r.id)!.employee - toComeOfPlan(r.id).contributions,
+    );
+    const fromBank = Math.max(0, moneyIn - planned);
+    return roundToCents(fromBank * safeDivide(cap.moneyIn, moneyIn, 0));
+  }
+  /** With money in: the one value that brings the year's money on all of the year's checks, and the
+   *  money that came from the bank instead. */
+  function yearValueOf(c: R, cap: CappedContribution) {
+    const unit = units.get(c.id)!.employee;
+    if (!soFarById.has(c.id) || unit <= 0) return {};
+    const fromBank = fromBankOf(c, cap);
+    return {
+      yearValue: (cap.cappedAnnual - fromBank) / unit,
+      ...(fromBank > 0 && { fromBank }),
+    };
+  }
+  return { rows: passed, planMoney, yearMoney };
 }

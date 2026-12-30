@@ -1,6 +1,5 @@
 import type { ReturnPerson } from "@/lib/config/filing-status";
-/** A plan row's employer: its job and its gross pay this year (null = unknown). */
-export type PlanEmployer = { key: number; pay: number | null };
+import type { CalendarMonth } from "@/lib/pure/retirement/social-security-start";
 
 export type CapRow = {
   id: number;
@@ -8,25 +7,25 @@ export type CapRow = {
   account?: number | null; // the tracked account it pays into: a joint one has one owner's limit
   accountType: string;
   hsaCoverageType: string | null;
-  /** Employee money over the tax year, regular and bonus checks together. */
+  /** Employee money still to come this tax year, regular and bonus checks together: the whole
+   *  year's when `moneyIn` is absent. */
   employeeAnnual: number;
-  /** Employer money over the year at the configured contribution (counts toward 415(c), and toward
-   *  the group's limit when `matchCountsTowardLimit`); CapContext.employerAt says how it moves. */
+  /** Employer money beside it (counts toward the limit when `matchCountsTowardLimit`). */
   employerAnnual: number;
   /** Pre-tax payroll money: off the person's W-2 box 1 pay, which bounds an IRA. */
   reducesCompensation: boolean;
-  /** The plan's employer and its gross pay; none = no employer known (no 415(c) step). */
-  employer?: PlanEmployer;
-  /** Money already in this year (an ended job's): counted first, cut only by a limit it passes alone. */
-  alreadyIn?: true;
+  /** Money already in this year: counted first, cut only by a limit it passes alone. */
+  moneyIn?: { employee: number; employer: number };
 };
 
-/** A null birth year = unknown: capped at the most any age allows. */
 export type CapPerson = ReturnPerson & {
+  birthYear: number;
   /** Taxable pay before pre-tax payroll money (the pass takes those rows off); null = unknown. */
   wages: number | null;
   /** The months an HSA covers (12-bit mask, bit 0 = January); absent = the whole year. */
   coveredMonths?: number;
+  /** The first month of their Medicare (`capPeopleOf`): no HSA money from then on. Absent: none. */
+  medicareStart?: CalendarMonth;
 };
 
 export type CapContext = {
@@ -35,10 +34,4 @@ export type CapContext = {
   /** Every IRS limit key for the year (base, catch-ups, coverage variants); a projected year's grown. */
   limits: Record<string, number>;
   people: readonly CapPerson[];
-  /**
-   * Employer money for these rows when their employee money is scaled by
-   * `factor` (a match figured on the contribution moves with it). Must not
-   * fall as the factor grows. Absent = each row's fixed `employerAnnual`.
-   */
-  employerAt?: (rowIds: readonly number[], factor: number) => number;
 };

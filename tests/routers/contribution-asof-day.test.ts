@@ -41,7 +41,6 @@ describe("contributions: the as-of is the household's calendar day", () => {
   beforeAll(async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-08-07T12:00:00Z"));
-    // No portfolio permission: actuals are Performance's, so a stale gap is filled.
     ctx = await createTestCaller(createViewerSessionWithPermissions([]));
     const { db } = ctx;
     const alex = await seedPerson(db, "Alex Example", "1985-06-10");
@@ -63,6 +62,7 @@ describe("contributions: the as-of is the household's calendar day", () => {
         beginningBalance: "0",
         totalContributions: "4500",
         employerContributions: "0",
+        figuresThrough: "2026-08-06",
         yearlyGainLoss: "0",
         endingBalance: "4500",
         parentCategory: "Retirement",
@@ -147,10 +147,14 @@ describe("contributions: the as-of is the household's calendar day", () => {
     expect(evening).toEqual(noon);
   });
 
-  it("the data's date is its local day: a payday after it is a check to fill (Chicago)", async () => {
-    // Data from the evening of Aug 6, read on Aug 7: 15 checks of $300 are in, and Aug 7's and
+  it("a payday after the record's day is a check to fill (Chicago)", async () => {
+    // Recorded through Aug 6, read on Aug 7: 15 checks of $300 are in, Aug 7's is estimated, and
     // the 10 after it are to come.
     const alex = await alexAt("America/Chicago", "2026-08-07T12:00:00-05:00");
+    expect(alex.accountTypes[0]).toMatchObject({
+      soFar: { isEstimated: true },
+      views: { ytd: { totalContrib: 4_800 } },
+    });
     expect(alex.accountTypes[0]!.views.blended.totalContrib).toBe(7_800);
   });
 

@@ -187,7 +187,7 @@ describe("othersSoFar", () => {
   });
   /** Made-up 2026 limits: family 8,000, catch-up 1,200. Person 2 is the other spouse. */
   const household = (
-    spouse: { birthYear: number | null; coveredMonths?: number },
+    spouse: { birthYear: number; coveredMonths?: number },
     soFar = new Map([
       [12, money(4000, 1000)],
       [13, money(3000)],
@@ -217,12 +217,9 @@ describe("othersSoFar", () => {
     expect(othersSoFar("hsa", household(halfYear))).toBe(4400);
   });
 
-  it("is unknown with no money in anywhere, or with the spouse's age unknown", () => {
+  it("is $0 with no money in", () => {
     const nothingIn = household({ birthYear: 1985 }, new Map());
-    expect(othersSoFar("hsa", nothingIn)).toBeNull();
-    const unknownAge = household({ birthYear: null });
-    const couple = { ...unknownAge, people: unknownAge.people.slice(0, 2) };
-    expect(othersSoFar("hsa", couple)).toBeNull();
+    expect(othersSoFar("hsa", nothingIn)).toBe(0);
   });
 });
 
@@ -298,16 +295,5 @@ describe("othersPriorYear", () => {
     ];
     expect(othersPriorYear("hsa", household(rows, "Single"))).toBe(0);
     expect(othersPriorYear("brokerage", household(rows))).toBe(0);
-  });
-
-  it("is unknown (null) when a spouse with money has a limit the year can't size", () => {
-    const rows = [withPriorYear(hsa(2, "family"), "2500")];
-    const noCatchup = { hsa_family_limit: 8000, hsa_individual_limit: 4000 };
-    const old = household(rows, "MFJ", "1970-06-01");
-    const unsized = {
-      ...old,
-      priorYear: { ...old.priorYear, limits: noCatchup },
-    };
-    expect(othersPriorYear("hsa", unsized)).toBeNull();
   });
 });

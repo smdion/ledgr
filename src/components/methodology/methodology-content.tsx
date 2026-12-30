@@ -434,10 +434,11 @@ export function MethodologyContent() {
           <li>
             <strong>The Medicare surcharge can cap conversions.</strong> The
             engine charges each retired person the surcharge (IRMAA) from the
-            month they turn 65, with its conversion limit on or off. Simple tax
-            mode (no filing status) charges none. With the limit on, Roth
-            conversions stop under the next surcharge cliff. It never reduces a
-            Traditional withdrawal amount.
+            month their Medicare starts, with its conversion limit on or off:
+            65, unless another month is set in Settings. Simple tax mode (no
+            filing status) charges none. With the limit on, Roth conversions
+            stop under the next surcharge cliff. It never reduces a Traditional
+            withdrawal amount.
           </li>
           <li>
             <strong>Health insurance before 65 isn&apos;t priced.</strong> Put

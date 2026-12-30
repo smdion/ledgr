@@ -54,7 +54,7 @@ export type BrokerageGoalYear = {
   contribution: number;
   /** Employer match total (subset of contribution, shown separately in tooltips). */
   employerMatch: number;
-  /** IRS limit overflow routed to brokerage by the engine. */
+  /** Saving that doesn't fit its own account, routed to brokerage by the engine. */
   overflow: number;
   /** A working year's annual increase (the ramp), within `contribution`. */
   ramp: number;

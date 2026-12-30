@@ -59,8 +59,12 @@ export interface BudgetAPIClient {
 
   // -- Transactions --
 
-  /** List transactions since a date */
-  getTransactions(sinceDate: string): Promise<BudgetTransaction[]>;
+  /** List transactions since a date. `signal` stops a list that takes several
+   *  requests before its next one. */
+  getTransactions(
+    sinceDate: string,
+    signal?: AbortSignal,
+  ): Promise<BudgetTransaction[]>;
 
   /** Create a new transaction, returns the transaction ID */
   createTransaction(tx: NewBudgetTransaction): Promise<string>;

@@ -1,5 +1,4 @@
-// The merchant spending reading's sentence: every surface that shows the reading says it.
-// It quotes no search, payee name or amount, so the chat sends it as it stands.
+// The merchant spending reading's words. The sentence quotes no search, payee name or amount.
 
 import {
   BUDGET_SERVICES,
@@ -14,9 +13,8 @@ const syncedSpan = (years: number) =>
       ? "this year and last"
       : `this year and the ${years - 1} before it`;
 
-/** The calendar years a sync covers, as the search's default look-back and the chat say it. */
-export const SYNCED_YEARS = syncedSpan(SYNCED_TRANSACTION_YEARS);
-/** The same words opening an entry ("This year and last"). */
+const SYNCED_YEARS = syncedSpan(SYNCED_TRANSACTION_YEARS);
+/** The calendar years a sync covers, as the search's default look-back ("This year and last"). */
 export const SYNCED_YEARS_ENTRY =
   SYNCED_YEARS.charAt(0).toUpperCase() + SYNCED_YEARS.slice(1);
 
@@ -33,18 +31,8 @@ const OLDER_FAILED: Record<OlderFailure, (app: string) => string> = {
     `${app} is limiting requests just now, so earlier years weren't searched; try again later.`,
 };
 
-/** The words for why earlier years weren't searched, for a surface that shows them apart from
- *  the search's sentence. */
-export const olderFailedSays = (
-  failure: OlderFailure,
-  service: BudgetApiService,
-) => OLDER_FAILED[failure](BUDGET_SERVICES[service].label);
-
-/** What a year before the budget app's first transaction reads: no data, never $0. */
+/** What a year before the budget app's first spending reads: no data, never $0. */
 export const BEFORE_HISTORY = "Before the app's history";
-/** The same, as the chat is told it. */
-export const BEFORE_HISTORY_SAYS =
-  "Before the budget app's history: it has no transactions that year, so nothing was searched.";
 
 export const MERCHANT_SPENDING_SENTENCES = {
   noBudgetApp:
@@ -58,7 +46,7 @@ export const MERCHANT_SPENDING_SENTENCES = {
     from: string;
     through: string;
     olderFailed: OlderFailure | null;
-    /** The app's first transaction day; null when it holds none in the years read. */
+    /** The app's first day of spending; null when it holds none in the years read. */
     historyFrom: string | null;
     /** Some year searched lies before that day. */
     missingYears: boolean;
@@ -74,7 +62,7 @@ export const MERCHANT_SPENDING_SENTENCES = {
       ? ""
       : p.historyFrom
         ? ` ${app}'s history starts ${p.historyFrom}: earlier years have no data, not $0.`
-        : ` ${app} holds no transactions in these years: they have no data, not $0.`;
+        : ` ${app} holds no spending in these years: they have no data, not $0.`;
     return `${head}, in ${app} from ${p.from} through ${p.through}.${failed}${history}`;
   },
 } as const;

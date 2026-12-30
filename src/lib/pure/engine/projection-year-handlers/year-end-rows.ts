@@ -26,15 +26,12 @@ function recordedInflows(
   work: WorkMonthsSaving["credits"],
   reported: ReturnType<typeof decumulationPortfolioContributions>,
 ) {
-  const { specs, overflow, ramp } = reported.byKind;
+  const { specs, ramp } = reported.byKind;
   return {
-    contribs: [specs, overflow, ramp].reduce(
-      summed,
-      new Map(work?.indContributions),
-    ),
+    contribs: [specs, ramp].reduce(summed, new Map(work?.indContributions)),
     match: work?.indMatch,
     intentional: summed(work?.indIntentional, specs),
-    overflow: summed(work?.indOverflow, overflow),
+    overflow: work?.indOverflow,
     ramp: summed(work?.indRamp, ramp),
   };
 }

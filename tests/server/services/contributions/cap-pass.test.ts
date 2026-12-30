@@ -10,7 +10,6 @@ import {
   type CapPassRow,
 } from "@/lib/pure/contributions/cap-pass";
 import {
-  capAtYearRate,
   capForRequest,
   withLeftThisYear,
 } from "@/lib/pure/contributions/cap-request";
@@ -30,6 +29,8 @@ const limits = {
   "401k_employee_limit": 20000,
   "401k_catchup_limit": 7000,
   "401k_super_catchup_limit": 10000,
+  "401k_total_additions_limit": 72_000,
+  "401k_compensation_limit": 360_000,
   ira_limit: 6000,
   ira_catchup_limit: 1000,
   hsa_individual_limit: 4000,
@@ -136,7 +137,7 @@ describe("capEffectiveContribs", () => {
     expect(out!.cap!.cappedAnnual).toBeCloseTo(20000, 2);
   });
 
-  it("an HSA with a 100% match lands exactly on the limit, the match figured on the capped amount", () => {
+  it("an HSA with a match lands exactly on the limit, the match on the capped amount too", () => {
     const hsa = row({
       personId: 2,
       jobId: 20,
@@ -147,6 +148,7 @@ describe("capEffectiveContribs", () => {
       contributionValue: "400", // 4,800/yr
       employerMatchType: "percent_of_contribution" as const,
       employerMatchValue: "100",
+      employerMaxMatchPct: "0.02", // 1,200 of 60,000
     });
     const [out] = capEffectiveContribs([hsa], ctx);
     const agg = aggregateContributionsByCategory(
@@ -155,7 +157,7 @@ describe("capEffectiveContribs", () => {
       jobSalaries,
       ctx.limits,
     );
-    expect(agg.contribByCategory.hsa.annual).toBeCloseTo(2000, 2);
+    expect(agg.contribByCategory.hsa.annual).toBeCloseTo(2800, 2);
     expect(
       agg.contribByCategory.hsa.annual + agg.employerMatchByCategory.hsa,
     ).toBeCloseTo(4000, 2);
@@ -173,11 +175,12 @@ describe("capEffectiveContribs", () => {
         contributionValue: "400",
         employerMatchType: "percent_of_contribution" as const,
         employerMatchValue,
+        employerMaxMatchPct: "0.02", // 1,200 of 60,000
       });
     const [plain] = capEffectiveContribs([hsa("100")], ctx);
     const [trailing] = capEffectiveContribs([hsa("100abc")], ctx);
     expect(trailing!.cappedValue).toBeCloseTo(plain!.cappedValue!, 10);
-    expect(trailing!.cappedValue).toBeCloseTo(2000 / 12, 2);
+    expect(trailing!.cappedValue).toBeCloseTo(2800 / 12, 2);
   });
 
   it("a re-run starts from the configured value (never compounds)", () => {
@@ -211,7 +214,7 @@ describe("capEffectiveContribs", () => {
       [{ ...out!, isActive: true } as never],
       [],
       60000,
-      { periodsPerYear: 12, salaryDivisor: 12 },
+      { periodsPerYear: 12, salaryDivisor: 12, paydays: 12 },
       { limits, ageAtYearEnd: 40 },
       0,
     );
@@ -246,6 +249,7 @@ const jobAt = (
   payPeriod,
   ...dates,
   isSpeculative: false,
+  firstCheckEarlyYear: null,
   anchorPayDate: null,
   bonusMonth: null,
   bonusDayOfMonth: null,
@@ -273,10 +277,15 @@ const salaryEntry = (salary: number): SalaryEntry => ({
 describe("capForRequest — a What-If salary is the current job's only", () => {
   // Two current jobs: job 1 (first on file, the current job) pays 50,000 and job 2 pays
   // 100,000 on the Salary Profile; a What-If salary of 2,000. Job 1 is paid 2,000, so its
-  // 5,000 401(k) is held to that pay (415(c)(1)(B)); job 2 keeps 100,000, so its 15,000
-  // fits; the IRA's compensation is 2,000 + 100,000 − 2,000 − 15,000 = 85,000 (219(f)(1)).
+  // 10% 401(k) is 200; job 2 keeps 100,000, so its 15% is 15,000; the IRA's compensation is
+  // 2,000 + 100,000 − 200 − 15,000 = 86,800 (219(f)(1)).
+  const percent = { contributionMethod: "percent_of_salary" as const };
   const capped = capForRequest(
-    [planRow(1, 1, 5000), planRow(2, 2, 15000), planRow(3, null, 7500)],
+    [
+      { ...planRow(1, 1, 10), ...percent },
+      { ...planRow(2, 2, 15), ...percent },
+      planRow(3, null, 7500),
+    ],
     {
       people: [{ id: 1, birthYear: 1990 }],
       limits: limits415,
@@ -296,7 +305,7 @@ describe("capForRequest — a What-If salary is the current job's only", () => {
     capped.find((c) => c.id === id)!.cap!.cappedAnnual;
 
   it("pays the What-If salary at the current job", () => {
-    expect(kept(1)).toBeCloseTo(2000, 2);
+    expect(kept(1)).toBeCloseTo(200, 2);
   });
   it("keeps the other job's Salary Profile pay", () => {
     expect(kept(2)).toBeCloseTo(15000, 2);
@@ -322,10 +331,9 @@ describe("capForRequest — this tax year's checks", () => {
   const run = (
     rows: ReturnType<typeof perCheck>[],
     jobs: ReturnType<typeof jobAt>[],
-    pass = capForRequest<ReturnType<typeof perCheck>>,
     asOf = new Date(2030, 7, 14),
   ) =>
-    pass(
+    capForRequest(
       rows,
       {
         people: [{ id: 1, birthYear: 1990 }],
@@ -349,15 +357,11 @@ describe("capForRequest — this tax year's checks", () => {
     endDate: string | null = null,
   ) => jobAt(id, { startDate, endDate }, "monthly");
 
-  it("a job started July 1 pays six checks: a 500 HSA check fits this year, the rate is cut", () => {
-    // Six monthly checks of 500 = 3,000, under 4,000; a year of them (6,000) is cut to 4,000.
+  it("a job started July 1 pays six checks: a 500 HSA check fits this year", () => {
+    // Six monthly checks of 500 = 3,000, under 4,000.
     const rows = [perCheck(1, 1, "hsa", 500)];
     const jobs = [monthly(1, "2030-07-01")];
     expect(run(rows, jobs)[0]!.cappedValue).toBeCloseTo(500, 2);
-    expect(run(rows, jobs, capAtYearRate)[0]!.cappedValue).toBeCloseTo(
-      4000 / 12,
-      2,
-    );
   });
 
   it.each(["Pacific/Auckland", "America/Chicago"])(
@@ -371,7 +375,7 @@ describe("capForRequest — this tax year's checks", () => {
       try {
         const rows = [perCheck(1, 1, "hsa", 500)];
         const jobs = [monthly(1, "2030-07-01")];
-        const [hsa] = run(rows, jobs, capForRequest, new Date(2030, 0, 1));
+        const [hsa] = run(rows, jobs, new Date(2030, 0, 1));
         expect(hsa!.cappedValue).toBeCloseTo(500, 2);
       } finally {
         process.env.TZ = zone;
@@ -486,7 +490,7 @@ describe("withLeftThisYear — engine year 0 for a job starting or ending this y
   // in answer-key-lm3y.test.ts.
 });
 
-// The paycheck's extra-check rule reads `cap` as "the row is in an IRS limit group".
+// The paycheck reads `cap` as "held to an IRS limit": such a row's money is exempt from FICA in full.
 describe("the cap pass gives a row a verdict exactly when its type has a limit group", () => {
   it.each(getAllCategories())("%s", (accountType) => {
     const [out] = capEffectiveContribs(

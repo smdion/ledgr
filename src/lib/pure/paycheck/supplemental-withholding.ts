@@ -9,7 +9,6 @@ export function supplementalWithholding(
   rates: Pick<PaycheckInput, "supplementalTaxRate" | "supplementalMandatory">,
 ): number {
   const mandatory = rates.supplementalMandatory;
-  if (mandatory === null) return taxable * rates.supplementalTaxRate;
   const over = Math.max(0, taxable - mandatory.threshold);
   return (taxable - over) * rates.supplementalTaxRate + over * mandatory.rate;
 }

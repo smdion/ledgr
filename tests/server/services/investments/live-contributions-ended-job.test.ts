@@ -123,6 +123,13 @@ async function seedDana(
         pending: false,
       })
       .run();
+  // SimpleFIN was connected on Nov 8, and sends 89 days: transactions reach back to Aug 11.
+  db.insert(sqliteSchema.appSettings)
+    .values({
+      key: "simplefin_investments_first_synced_at",
+      value: "2026-11-08T12:00:00.000Z",
+    })
+    .run();
   return { ctx, perfId };
 }
 
@@ -133,17 +140,24 @@ async function figures(seeded: Awaited<ReturnType<typeof seedDana>>) {
     perfId,
   )!;
   const db = ctx.db as never;
-  const live = (await loadLiveContributions(db, REQUEST, readsOf(db))).find(
-    (c) => c.performanceAccountId === perfId,
-  )!;
+  const { accounts, contributedThrough } = await loadLiveContributions(
+    db,
+    REQUEST,
+    readsOf(db),
+    true,
+  );
+  const live = accounts.find((c) => c.performanceAccountId === perfId)!;
   const savings = await ctx.caller.investments.computeSavingsThisYear();
-  return { then, live, pace: toPaceInput(live), savings };
+  const latestDay = contributedThrough.get(perfId);
+  return { then, live, latestDay, pace: toPaceInput(live), savings };
 }
 
 // The cap is judged with the job held on the posted day (owner N5). Its
 // checks, Mondays from Jan 5 (the start date walked biweekly): 19 paid by
 // Sep 30, one left (Oct 5) before Oct 15, so a year's money with the match
 // has one 26th left (jobChecksLeft, the engine's year-0 share).
+// Nothing is recorded and the feed's first day is Aug 11: the 16 checks before it (Jan 12 to
+// Aug 10) are estimated beside the feed's four deposits, and so is the one after Sep 30.
 describe.each([
   {
     percent: "6",
@@ -151,8 +165,9 @@ describe.each([
     employee: 5400,
     remaining: 311.54,
     perContribution: 311.54,
-    pending: 830.76,
-    yearEnd: 1142.3,
+    seen: 830.76,
+    estimated: { contributions: 3530.77, employerMatch: 1765.38 },
+    saved: 6126.91,
   },
   {
     // 30% of pay: a year of checks is 27,000, but the job ends Oct 15, so this year's checks
@@ -162,8 +177,9 @@ describe.each([
     employee: 27000,
     remaining: 1142.31,
     perContribution: 1142.31,
-    pending: 4153.84,
-    yearEnd: 5296.15,
+    seen: 4153.84,
+    estimated: { contributions: 17653.85, employerMatch: 1765.38 },
+    saved: 23573.07,
   },
 ])("Dana at $percent% of pay", (expected) => {
   let seeded: Awaited<ReturnType<typeof seedDana>>;
@@ -179,30 +195,25 @@ describe.each([
   });
 
   it("judges the months through the last posted day with the job held then", async () => {
-    const { then, live, pace, savings } = await figures(seeded);
+    const { then, live, latestDay, pace, savings } = await figures(seeded);
     // The setup on Sep 30, a year at its rate, capped on this year's checks; the
     // match is 50% of up to 6% of $90,000.
     expect(then.employeePreTax).toBeCloseTo(expected.employee, 2);
     expect(then.employer).toBeCloseTo(2700, 2);
     expect(then.remainingThisYear).toBeCloseTo(expected.remaining, 2);
     expect(then.perContribution).toBeCloseTo(expected.perContribution, 2);
+    const { contributions, employerMatch } = expected.estimated;
+    expect(latestDay).toBe("2026-09-30");
     expect(live).toMatchObject({
-      recorded: { employee: 0, employer: 0 },
-      pending: { employee: expected.pending, employer: 0 },
-      unposted: { employee: expected.remaining, employer: 0 },
-      latestContributionDay: "2026-09-30",
+      recorded: { contributions: expected.seen, employerMatch: 0 },
       plan: { yearly: 0, remaining: 0 },
     });
-    expect(pace).toMatchObject({
-      pending: expected.pending,
-      unposted: expected.remaining,
-    });
-    expect(savings.accounts[0]).toMatchObject({
-      saved: expected.pending,
-      unposted: expected.remaining,
-      yearEnd: expected.yearEnd,
-      status: "no_plan",
-    });
+    expect(live.estimated.contributions).toBeCloseTo(contributions, 1);
+    expect(live.estimated.employerMatch).toBeCloseTo(employerMatch, 1);
+    expect(pace.recorded).toBe(expected.seen);
+    expect(savings.accounts[0]!.status).toBe("no_plan");
+    expect(savings.accounts[0]!.saved).toBeCloseTo(expected.saved, 1);
+    expect(savings.accounts[0]!.yearEnd).toBeCloseTo(expected.saved, 1);
   });
 });
 
@@ -218,7 +229,13 @@ async function liveOnDec31In(
     const request = new Date(2026, 11, 31, hour);
     vi.useFakeTimers({ toFake: ["Date"], now: request });
     const db = seeded.ctx.db as never;
-    const live = (await loadLiveContributions(db, request, readsOf(db))).find(
+    const { accounts } = await loadLiveContributions(
+      db,
+      request,
+      readsOf(db),
+      true,
+    );
+    const live = accounts.find(
       (c) => c.performanceAccountId === seeded.perfId,
     )!;
     const mix = (await loadContributionMix(db, request)).get(seeded.perfId)!;

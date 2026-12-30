@@ -28,9 +28,6 @@ export type ContributionSpec = {
   taxTreatment: "pre_tax" | "tax_free" | "after_tax" | "hsa";
   /** Person who owns this contribution (for per-person salary tracking). */
   personId?: number | null;
-  /** The job whose plan it pays into (absent: no job), and that job's pay as a share of the
-   *  person's pay (absent: not known): the year's 415(c) limit reads both. */
-  employer?: { jobId: number; payShare?: number };
   /** The owner's name: a label (the over-limit warning names its owners). */
   ownerName?: string;
   /** The spec's identity: its contribution account's id. */
@@ -57,13 +54,20 @@ export type ContributionSpec = {
   /** HSA coverage type (sizes the HSA limit); null/absent = none given. */
   hsaCoverageType?: string | null;
   /** Over its IRS limit: `value` and `baseAnnual` as configured (the spec's are capped), capped each
-   *  year, the rest overflowing; with no `partYear`, year 0's late-year rule reads it. */
+   *  year; with no `partYear`, year 0's late-year rule reads it. */
   configured?: { value: number; baseAnnual: number };
-  /** Part years: the checks' `share`, year 0's checks `paid`; in `baseAnnual`'s money, `left` and `over`. */
+  /** Part years: the checks' `share` (the employer's, where it differs: `matchShare`), year 0's
+   *  checks `paid`; in `baseAnnual`'s money, `left`, and `over`, what the limits took off it. */
   partYear?: Partial<
     Record<
       number,
-      { share: number; paid?: number; left?: number; over?: number }
+      {
+        share: number;
+        matchShare?: number;
+        paid?: number;
+        left?: number;
+        over?: number;
+      }
     >
   >;
   /** This row's share of its category's base-year employer money: sizes its match (specMatchOf) and

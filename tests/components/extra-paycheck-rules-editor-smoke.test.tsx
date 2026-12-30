@@ -314,6 +314,37 @@ describe("ExtraPaycheckRulesEditor smoke", () => {
     ]);
   });
 
+  it("an extra paycheck no rule or month covers is listed as not assigned, with its amount", () => {
+    // Paydays from January 9, 2026: May and October 2026, April and October 2027 have three. The
+    // rule ends in May 2026 and April 2027 has its own splits.
+    const routing = {
+      ...priyaRouting,
+      rules: [{ ...priyaRouting.rules[0]!, to: "2026-05" }],
+      overrides: [{ month: "2027-04", splits: [{ goalId: 32, pct: 100 }] }],
+      yearlyGrowth: { "2027": { type: "pct" as const, value: 10 } },
+    };
+    const show = (extraPaycheckRouting: ExtraPaycheckRoutingData) => {
+      setQuery("savings.extraPaycheckRouting.list", [
+        { ...jobs[0]!, extraPaycheckRouting },
+      ]);
+      return renderEditor();
+    };
+    const view = show(routing);
+    expect(text(priya())).toContain(
+      `Oct 2026Not assigned${formatCurrency(3100)}Oct 2027Not assigned${formatCurrency(3410)}`,
+    );
+    expect(screen.getAllByText("Not assigned")).toHaveLength(2);
+    view.unmount();
+
+    const { baseNetPayPerCheck: _base, ...noBase } = routing;
+    const missing = show(noBase);
+    expect(text(priya())).toContain("Oct 2026Not assignedMissing");
+    missing.unmount();
+
+    show({ ...routing, enabled: false });
+    expect(screen.queryByText("Not assigned")).toBeNull();
+  });
+
   it("in budget mode the rules are kept and routing reads as paused", () => {
     setQuery("savings.extraPaycheckRouting.list", [
       {

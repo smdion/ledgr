@@ -1,5 +1,5 @@
 import { z } from "zod/v4";
-import { updateInputOf, zId } from "@/lib/utils/zod-fields";
+import { zId } from "@/lib/utils/zod-fields";
 import { eq, asc } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import {
@@ -8,6 +8,7 @@ import {
   adminProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import type { DbOrTx } from "@/lib/db";
 import { zNonNegativeDecimalFor } from "@/lib/db/column-bounds";
 import {
   irmaaBracketsWriteSchema,
@@ -17,7 +18,7 @@ import {
 import { withContinuityWarning } from "@/lib/pure/tax/withholding-continuity";
 import { reconcileReferenceData } from "@/lib/db/migrate/reference-data";
 import { isTaxLimitKey, taxLimitKey } from "@/lib/config/tax-limit-keys";
-import * as filing from "@/lib/config/filing-status.schema";
+import { rowsToCopy, taxYearRefusal } from "@/lib/pure/tax/whole-tax-year";
 import {
   isUnconfirmedCopy,
   taxDataStatus,
@@ -26,13 +27,10 @@ import {
 import { pendingUpdate } from "./tax-data-sync";
 import { adminTaxTableProcedure } from "./_shared";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
-import { firstRow } from "@/lib/utils/first-row";
 import { writtenRow } from "@/server/data/written-row";
 import { writeStamp } from "@/lib/utils/clock";
 import {
   SHIPPED_KEY,
-  carriedInput,
-  createProvenance,
   editProvenance,
   isShipped,
   keyText,
@@ -40,35 +38,11 @@ import {
   shippedData,
 } from "@/server/services/tax/figure-provenance";
 
-const contributionLimitInput = z.object({
-  taxYear: z.number().int().min(2000).max(2100),
-  limitType: z.string().refine(isTaxLimitKey, "Not a limit Ledgr knows"),
-  value: zNonNegativeDecimalFor(schema.contributionLimits.value),
-  notes: z.string().nullable().optional(),
-});
-
-const taxBracketInput = z.object({
-  taxYear: z.number().int().min(2000).max(2100),
-  filingStatus: filing.w4FilingStatusSchema,
-  w4Checkbox: z.boolean(),
-  brackets: taxBracketsWriteSchema,
-});
-
-const ltcgBracketInput = z.object({
-  taxYear: z.number().int().min(2000).max(2100),
-  filingStatus: filing.taxTableRowSchema,
-  brackets: ltcgBracketsWriteSchema,
-});
-
-const irmaaBracketInput = z.object({
-  taxYear: z.number().int().min(2000).max(2100),
-  filingStatus: filing.taxTableRowSchema,
-  brackets: irmaaBracketsWriteSchema,
-});
+const yearInput = z.object({ year: z.number().int().min(2000).max(2100) });
 
 // --- Procedures ---
 
-/** The four yearly tables, as the status and Add year see them. */
+/** The four yearly tables: a tax year is a row set in each. */
 const YEARLY_TABLES = {
   contribution_limits: schema.contributionLimits,
   tax_brackets: schema.taxBrackets,
@@ -76,6 +50,10 @@ const YEARLY_TABLES = {
   irmaa_brackets: schema.irmaaBrackets,
 } as const;
 type YearlyTable = keyof typeof YEARLY_TABLES;
+const yearlyTables = Object.entries(YEARLY_TABLES) as [
+  YearlyTable,
+  (typeof YEARLY_TABLES)[YearlyTable],
+][];
 const yearlyTableSchema = z.enum(
   Object.keys(YEARLY_TABLES) as [YearlyTable, ...YearlyTable[]],
 );
@@ -88,6 +66,28 @@ function carriedName(table: YearlyTable, row: Record<string, unknown>) {
   if (table === "tax_brackets")
     return `${status} withholding${row.w4Checkbox ? " (W-4 box 2(c))" : ""}`;
   return status;
+}
+
+/** The one check when a tax year is saved: refuses, naming the missing figure, unless `year` is
+ *  whole. Call it last in the save's transaction, which the refusal undoes. */
+async function requireWholeYear(tx: DbOrTx, year: number) {
+  const of = <T extends (typeof YEARLY_TABLES)[YearlyTable]>(table: T) =>
+    eq(table.taxYear, year);
+  const { contributionLimits, taxBrackets, ltcgBrackets, irmaaBrackets } =
+    schema;
+  const message = taxYearRefusal(year, {
+    contribution_limits: await tx
+      .select()
+      .from(contributionLimits)
+      .where(of(contributionLimits)),
+    tax_brackets: await tx.select().from(taxBrackets).where(of(taxBrackets)),
+    ltcg_brackets: await tx.select().from(ltcgBrackets).where(of(ltcgBrackets)),
+    irmaa_brackets: await tx
+      .select()
+      .from(irmaaBrackets)
+      .where(of(irmaaBrackets)),
+  });
+  if (message) throw new TRPCError({ code: "BAD_REQUEST", message });
 }
 
 export const taxLimitsProcedures = {
@@ -107,15 +107,13 @@ export const taxLimitsProcedures = {
         taxYear: number;
         name: string;
       }[] = [];
-      const tables = Object.entries(YEARLY_TABLES) as [
-        YearlyTable,
-        (typeof YEARLY_TABLES)[YearlyTable],
-      ][];
       const [tableRows, pending] = await Promise.all([
-        Promise.all(tables.map(([, table]) => ctx.db.select().from(table))),
+        Promise.all(
+          yearlyTables.map(([, table]) => ctx.db.select().from(table)),
+        ),
         pendingUpdate(ctx),
       ]);
-      for (const [i, [name]] of tables.entries()) {
+      for (const [i, [name]] of yearlyTables.entries()) {
         const rows = tableRows[i] as Record<string, unknown>[];
         yearsByTable[name] = [...new Set(rows.map((r) => Number(r.taxYear)))];
         for (const r of rows.filter(isUnconfirmedCopy)) {
@@ -149,48 +147,52 @@ export const taxLimitsProcedures = {
         carriedRows,
       };
     }),
-    /** Start a year: each table without it copies its newest earlier year,
-     *  carried forward until the real figures ship. */
+    /** Start a year, or complete one: each figure it lacks is copied from the nearest stored
+     *  year (rowsToCopy), carried forward until the real figure ships. */
     addYear: adminTaxTableProcedure
-      .input(z.object({ year: z.number().int().min(2000).max(2100) }))
-      .mutation(async ({ ctx, input }) => {
-        const copied: Partial<Record<YearlyTable, number | null>> = {};
-        for (const [name, table] of Object.entries(YEARLY_TABLES) as [
-          YearlyTable,
-          (typeof YEARLY_TABLES)[YearlyTable],
-        ][]) {
-          const rows = (await ctx.db.select().from(table)) as Record<
-            string,
-            unknown
-          >[];
-          const years = [...new Set(rows.map((r) => Number(r.taxYear)))];
-          if (years.includes(input.year)) continue;
-          const earlier = years.filter((y) => y < input.year);
-          const from = earlier.length
-            ? Math.max(...earlier)
-            : years.length
-              ? Math.min(...years)
-              : null;
-          copied[name] = from;
-          if (from === null) continue;
-          const copies = rows
-            .filter((r) => Number(r.taxYear) === from)
-            .map(
+      .input(yearInput)
+      .mutation(({ ctx, input: { year } }) =>
+        ctx.db.transaction(async (tx) => {
+          for (const [name, table] of yearlyTables) {
+            const rows = (await tx.select().from(table)) as ({
+              taxYear: number;
+            } & Record<string, unknown>)[];
+            const [, ...cols] = SHIPPED_KEY[name].cols;
+            const copies = rowsToCopy(
+              // A limit Ledgr doesn't know is no part of a year.
+              rows.filter(
+                (r) =>
+                  !("limitType" in r) || isTaxLimitKey(String(r.limitType)),
+              ),
+              year,
+              (r) => keyText(cols.map((c) => r[c])),
+            ).map(
               ({
                 id: _id,
                 origin: _o,
                 sourceVersion: _v,
                 confirmedAt: _c,
                 ...r
-              }) => ({
-                ...r,
-                taxYear: input.year,
-                origin: "carried" as const,
-              }),
+              }) => ({ ...r, taxYear: year, origin: "carried" as const }),
             );
-          if (copies.length) await ctx.db.insert(table).values(copies as never);
-        }
-        return { copied };
+            if (copies.length) await tx.insert(table).values(copies as never);
+          }
+          await requireWholeYear(tx, year);
+        }),
+      ),
+    /** Delete a year whole, all four tables; refused for a year Ledgr ships (it would come back). */
+    deleteYear: adminTaxTableProcedure
+      .input(yearInput)
+      .mutation(async ({ ctx, input: { year } }) => {
+        if ((await shippedData(ctx.db)).years.has(year))
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: `The ${year} tax data comes with Ledgr, so it can't be deleted.`,
+          });
+        await ctx.db.transaction(async (tx) => {
+          for (const [, table] of yearlyTables)
+            await tx.delete(table).where(eq(table.taxYear, year));
+        });
       }),
 
     /** The household checked a carried figure: it stays carried (the real
@@ -230,19 +232,15 @@ export const taxLimitsProcedures = {
           shipped.limitCitations.get(keyText([r.taxYear, r.limitType])) ?? [],
       }));
     }),
-    /** A new figure: carried when `carried`, else the household's own, confirmed. */
-    create: adminTaxTableProcedure
-      .input(contributionLimitInput.extend(carriedInput))
-      .mutation(({ ctx, input: { carried, ...input } }) =>
-        ctx.db
-          .insert(schema.contributionLimits)
-          .values({ ...input, ...createProvenance(carried) })
-          .returning()
-          .then(firstRow),
-      ),
     /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
     update: adminTaxTableProcedure
-      .input(updateInputOf(contributionLimitInput))
+      .input(
+        z.object({
+          id: zId,
+          value: zNonNegativeDecimalFor(schema.contributionLimits.value),
+          notes: z.string().nullable().optional(),
+        }),
+      )
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [before] = await ctx.db
           .select()
@@ -262,18 +260,23 @@ export const taxLimitsProcedures = {
           .returning()
           .then(writtenRow("Limit"));
       }),
-    /** Refused for a figure Ledgr ships (Reset to default instead). */
+    /** For a stored limit Ledgr doesn't know: refused for a figure Ledgr ships (Reset to default
+     *  instead), and for one its year needs (requireWholeYear). */
     delete: adminTaxTableProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
+        const byId = eq(schema.contributionLimits.id, input.id);
         const [row] = await ctx.db
           .select()
           .from(schema.contributionLimits)
-          .where(eq(schema.contributionLimits.id, input.id));
+          .where(byId);
+        if (!row) return;
         await refuseShippedDelete(ctx.db, "contribution_limits", row);
-        return ctx.db
-          .delete(schema.contributionLimits)
-          .where(eq(schema.contributionLimits.id, input.id));
+        await ctx.db.transaction(async (tx) => {
+          await tx.delete(schema.contributionLimits).where(byId);
+          if (isTaxLimitKey(row.limitType))
+            await requireWholeYear(tx, row.taxYear);
+        });
       }),
     /** Hand a shipped figure back: the reconcile restores the shipped value now and keeps it current. */
     resetToShipped: adminTaxTableProcedure
@@ -316,20 +319,9 @@ export const taxLimitsProcedures = {
         shipped: isShipped("tax_brackets", r, shipped),
       }));
     }),
-    /** A new figure: carried when `carried`, else the household's own, confirmed. */
-    create: adminTaxTableProcedure
-      .input(taxBracketInput.extend(carriedInput))
-      .mutation(({ ctx, input: { carried, ...input } }) =>
-        ctx.db
-          .insert(schema.taxBrackets)
-          .values({ ...input, ...createProvenance(carried) })
-          .returning()
-          .then(writtenRow("Withholding table"))
-          .then(withContinuityWarning(input)),
-      ),
     /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
     update: adminTaxTableProcedure
-      .input(updateInputOf(taxBracketInput))
+      .input(z.object({ id: zId, brackets: taxBracketsWriteSchema }))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [before] = await ctx.db
           .select()
@@ -344,20 +336,7 @@ export const taxLimitsProcedures = {
           .where(eq(schema.taxBrackets.id, id))
           .returning()
           .then(writtenRow("Withholding table"))
-          .then(withContinuityWarning(data));
-      }),
-    /** Refused for a figure Ledgr ships (Reset to default instead). */
-    delete: adminTaxTableProcedure
-      .input(z.object({ id: zId }))
-      .mutation(async ({ ctx, input }) => {
-        const [row] = await ctx.db
-          .select()
-          .from(schema.taxBrackets)
-          .where(eq(schema.taxBrackets.id, input.id));
-        await refuseShippedDelete(ctx.db, "tax_brackets", row);
-        return ctx.db
-          .delete(schema.taxBrackets)
-          .where(eq(schema.taxBrackets.id, input.id));
+          .then(withContinuityWarning);
       }),
     /** Hand a shipped figure back: the reconcile restores the shipped value now and keeps it current. */
     resetToShipped: adminTaxTableProcedure
@@ -396,19 +375,9 @@ export const taxLimitsProcedures = {
         shipped: isShipped("ltcg_brackets", r, shipped),
       }));
     }),
-    /** A new figure: carried when `carried`, else the household's own, confirmed. */
-    create: adminProcedure
-      .input(ltcgBracketInput.extend(carriedInput))
-      .mutation(({ ctx, input: { carried, ...input } }) =>
-        ctx.db
-          .insert(schema.ltcgBrackets)
-          .values({ ...input, ...createProvenance(carried) })
-          .returning()
-          .then(firstRow),
-      ),
     /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
     update: adminProcedure
-      .input(updateInputOf(ltcgBracketInput))
+      .input(z.object({ id: zId, brackets: ltcgBracketsWriteSchema }))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [before] = await ctx.db
           .select()
@@ -423,19 +392,6 @@ export const taxLimitsProcedures = {
           .where(eq(schema.ltcgBrackets.id, id))
           .returning()
           .then(writtenRow("Capital gains table"));
-      }),
-    /** Refused for a figure Ledgr ships (Reset to default instead). */
-    delete: adminProcedure
-      .input(z.object({ id: zId }))
-      .mutation(async ({ ctx, input }) => {
-        const [row] = await ctx.db
-          .select()
-          .from(schema.ltcgBrackets)
-          .where(eq(schema.ltcgBrackets.id, input.id));
-        await refuseShippedDelete(ctx.db, "ltcg_brackets", row);
-        return ctx.db
-          .delete(schema.ltcgBrackets)
-          .where(eq(schema.ltcgBrackets.id, input.id));
       }),
     /** Hand a shipped figure back: the reconcile restores the shipped value now and keeps it current. */
     resetToShipped: adminProcedure
@@ -474,19 +430,9 @@ export const taxLimitsProcedures = {
         shipped: isShipped("irmaa_brackets", r, shipped),
       }));
     }),
-    /** A new figure: carried when `carried`, else the household's own, confirmed. */
-    create: adminProcedure
-      .input(irmaaBracketInput.extend(carriedInput))
-      .mutation(({ ctx, input: { carried, ...input } }) =>
-        ctx.db
-          .insert(schema.irmaaBrackets)
-          .values({ ...input, ...createProvenance(carried) })
-          .returning()
-          .then(firstRow),
-      ),
     /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
     update: adminProcedure
-      .input(updateInputOf(irmaaBracketInput))
+      .input(z.object({ id: zId, brackets: irmaaBracketsWriteSchema }))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [before] = await ctx.db
           .select()
@@ -505,19 +451,6 @@ export const taxLimitsProcedures = {
           .where(eq(schema.irmaaBrackets.id, id))
           .returning()
           .then(writtenRow("Medicare surcharge table"));
-      }),
-    /** Refused for a figure Ledgr ships (Reset to default instead). */
-    delete: adminProcedure
-      .input(z.object({ id: zId }))
-      .mutation(async ({ ctx, input }) => {
-        const [row] = await ctx.db
-          .select()
-          .from(schema.irmaaBrackets)
-          .where(eq(schema.irmaaBrackets.id, input.id));
-        await refuseShippedDelete(ctx.db, "irmaa_brackets", row);
-        return ctx.db
-          .delete(schema.irmaaBrackets)
-          .where(eq(schema.irmaaBrackets.id, input.id));
       }),
     /** Hand a shipped figure back: the reconcile restores the shipped value now and keeps it current. */
     resetToShipped: adminProcedure

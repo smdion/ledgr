@@ -3,24 +3,20 @@
 import { FormError } from "@/components/ui/form-error";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 
-type BracketSave = {
-  error: { message: string } | null;
-  data?: { warning: string | null } | undefined;
-};
-
-/** What the last withholding-table saves said: a refusal (a row below 0), or
+/** What the last withholding-table save said: a refusal (a row below 0), or
  *  the warning a saved table carries when its rows don't continue. */
-export function BracketSaveNotes({ saves }: { saves: readonly BracketSave[] }) {
-  const errors = saves.flatMap((s) => (s.error ? [s.error.message] : []));
-  const warnings = saves.flatMap((s) =>
-    s.data?.warning ? [s.data.warning] : [],
-  );
+export function BracketSaveNotes({
+  save: { error, data },
+}: {
+  save: {
+    error: { message: string } | null;
+    data?: { warning: string | null } | undefined;
+  };
+}) {
   return (
     <>
-      {errors.map((message) => (
-        <FormError key={message} message={message} className="mb-3" />
-      ))}
-      <StoredDataNotes notes={warnings} />
+      <FormError message={error?.message} className="mb-3" />
+      <StoredDataNotes notes={data?.warning ? [data.warning] : []} />
     </>
   );
 }

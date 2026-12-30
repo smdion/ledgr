@@ -19,7 +19,7 @@ import {
   toContributionPeriod,
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
-import { savedIn, shownPeople } from "@/components/contributions/shown-people";
+import { shownPeople } from "@/components/contributions/shown-people";
 import { JointAccountsCard, PersonAccountsCard } from "./account-cards";
 import { ContributionsQueryBoundary } from "./contributions-query-boundary";
 import { EmployerMatchCard } from "./employer-match-card";
@@ -39,7 +39,10 @@ import type {
   SavingsGroup,
 } from "@/lib/pure/contributions/savings-rate";
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
-import { ROTH_CATCHUP_NOT_COVERED } from "@/lib/config/plan-exclusions";
+import {
+  ROTH_CATCHUP_NOT_COVERED,
+  TOTAL_LIMIT_NOT_COVERED,
+} from "@/lib/config/plan-exclusions";
 
 export function ContributionsContent() {
   const { viewMode } = useScenario();
@@ -111,13 +114,12 @@ export function ContributionsContent() {
   const { people: activePeople, avgPeriodsPerYear } = shownPeople(
     people,
     viewMode,
-    period,
     (p) => !!p.salary,
   );
 
   // Household totals and rates: the savings rate reading's, with and without the match.
   const reading = savings.reading.data;
-  const { withMatch, withoutMatch, perPerson } = savedIn(reading, period);
+  const { withMatch, withoutMatch, perPerson } = reading;
   const noPayYet = reading.verdict.kind === "noPayYet";
   const { excludeMatch, includePortfolio } = reading.switches;
   const side = excludeMatch ? "withoutMatch" : "withMatch";
@@ -137,8 +139,7 @@ export function ContributionsContent() {
   const totalPortfolioWithout = group(savingsWithout, "portfolio").total;
   const totalWith = savingsWith.total;
   const totalWithout = savingsWithout.total;
-  const totalEmployerMatch =
-    reading.withMatch.all.total - reading.withoutMatch.all.total;
+  const totalEmployerMatch = totalWith - totalWithout;
 
   const pl = getPeriodSuffix(period);
 
@@ -154,7 +155,7 @@ export function ContributionsContent() {
   const primary = excludeMatch ? "without" : "with";
 
   // Profile Comparison's rows, once the compared profile has loaded.
-  const profile = profileData ? savedIn(profileData, period)[side].all : null;
+  const profile = profileData ? profileData[side].all : null;
   const own = excludeMatch ? savingsWithout : savingsWith;
   const profileRows =
     profile === null
@@ -323,7 +324,6 @@ export function ContributionsContent() {
       {totalEmployerMatch > 0 && (
         <EmployerMatchCard
           totalEmployerMatch={totalEmployerMatch}
-          matchInPeriod={totalWith - totalWithout}
           people={activePeople}
           jointAccountTypes={jointAccountTypes}
           avgPeriodsPerYear={avgPeriodsPerYear}
@@ -366,7 +366,7 @@ export function ContributionsContent() {
       )}
       {/* Under the tables' limits. */}
       <p className="text-caption text-faint -mt-3 mb-6">
-        {ROTH_CATCHUP_NOT_COVERED}
+        {ROTH_CATCHUP_NOT_COVERED} {TOTAL_LIMIT_NOT_COVERED}
       </p>
 
       {/* Profile comparison */}

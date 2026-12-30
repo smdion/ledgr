@@ -8,7 +8,6 @@ import { HALF_CENT } from "@/lib/constants";
 import { addDays } from "@/lib/utils/date";
 import {
   attributeFeeds,
-  estimateFromPaycheck,
   flowsSinceFill,
   initialBaseline,
   reduceBasis,
@@ -18,6 +17,10 @@ import {
   type FlowRow,
   type SubAccountRef,
 } from "./flow-suggestions";
+import {
+  type AccountMoney,
+  accountTotal,
+} from "../contributions/account-money-shares";
 import { sentTransactions } from "../sync/simplefin-feeds";
 import type { NewMoney } from "../net-worth/snapshot-suggestions";
 
@@ -31,11 +34,10 @@ export type FillRow = FlowRow & {
   recordedMoveFrom: string | null;
 };
 
-/** What the fill ledger kept for one year of one fill (see server/services/sync/fill-ledger.ts). */
+/** What the fill ledger kept for one year of the basis fill (see server/services/sync/fill-ledger.ts). */
 type FillLedger = {
   baselines: Readonly<Record<number, string>>;
   counted: Readonly<Record<string, string>>;
-  estimatedThrough?: Readonly<Record<number, string>>;
 };
 
 /**
@@ -84,9 +86,15 @@ export function rowsPerAccount(
   return n;
 }
 
+/** The day an account's feeds all report a balance for: the earliest of theirs. */
+export const reportedDay = (
+  feeds: readonly { balanceDay: string | null }[],
+  today: string,
+): string => feeds.map((f) => f.balanceDay ?? today).sort()[0] ?? today;
+
 /**
  * Contributions since the snapshot into an account's whole-account feeds, split
- * by the paycheck setup (or estimated from it for balance-only feeds). Null with no
+ * by the paycheck setup (or the plan's since then for balance-only feeds). Null with no
  * setup, no snapshot, or a snapshot too old for this year's setup.
  */
 export function snapshotNewMoney(a: {
@@ -99,6 +107,8 @@ export function snapshotNewMoney(a: {
   sendsTransactions: boolean;
   /** Settled contributions after the snapshot, all feeds. */
   contributions: readonly FillRow[];
+  /** The plan that came due after the snapshot, through a day (plannedSince). */
+  plannedThrough: (day: string) => AccountMoney;
   today: string;
 }): NewMoney | null {
   const m = a.mix;
@@ -107,14 +117,11 @@ export function snapshotNewMoney(a: {
   if (all <= 0) return null;
   const ids = a.feeds.map((f) => f.id);
   // Only money the reported balance already includes.
-  const asOf = a.feeds.map((f) => f.balanceDay ?? a.today).sort()[0] ?? a.today;
+  const asOf = reportedDay(a.feeds, a.today);
   const balanceOnly = !a.sendsTransactions;
   // Deposits on the snapshot day itself are taken to be in the snapshot.
   const total = balanceOnly
-    ? (() => {
-        const e = estimateFromPaycheck(m, a.snapshotDate, asOf);
-        return e.employee + e.employer;
-      })()
+    ? accountTotal(a.plannedThrough(asOf))
     : a.contributions
         .filter((r) => ids.includes(r.simplefinAccountId) && r.posted <= asOf)
         .reduce((t, r) => t + r.amount, 0);
@@ -141,46 +148,74 @@ type StoredPerformanceRow = {
   rollovers: number;
 };
 
-/** One Performance row's suggestion: what's new since its last fill, added onto the stored figures. */
-export function suggestPerformanceRow(
-  r: StoredPerformanceRow,
+/**
+ * What one row's money is known by: its own feeds and their transactions, the day its stored figures
+ * run through (Dec 31 of last year when nothing is recorded), and the day after which the plan
+ * counts: that day, or its feeds' latest transaction when later.
+ */
+export function recordDays(
+  r: Pick<StoredPerformanceRow, "performanceAccountId" | "ownerPersonId"> & {
+    figuresThrough: string | null;
+  },
   c: {
     year: number;
-    /** When Performance was last saved (the household's day), if ever. */
-    stamped: string | null;
     rowsOnAccount: number;
     feeds: readonly FeedAccount[];
     subs: readonly SubAccountRef[];
-    lastTransactionDay: ReadonlyMap<number, string>;
-    accountMix: ContributionMix | null;
-    ledger: FillLedger;
+    /** The year's transactions, all feeds. */
     flows: readonly FillRow[];
-    coverageStart: string | null;
-    today: string;
+    /** The first day each feed's transactions reach, by feed; none before any sync. */
+    coverage: ReadonlyMap<number, string>;
   },
 ) {
-  const empty = [
-    r.totalContributions,
-    r.distributions,
-    r.fees,
-    r.rollovers,
-  ].every((v) => v === 0);
-  const baseline =
-    c.ledger.baselines[r.id] ?? initialBaseline(c.year, c.stamped, empty);
+  const day = r.figuresThrough ?? `${c.year - 1}-12-31`;
   const feed = attributeFeeds(r, c.rowsOnAccount, c.feeds, c.subs);
-  // Days an earlier paycheck estimate covered aren't counted again.
-  const estimatedThrough = c.ledger.estimatedThrough?.[r.id];
-  const countFrom =
-    estimatedThrough && estimatedThrough > baseline
-      ? estimatedThrough
-      : baseline;
-  const mine = c.flows.filter((f) =>
+  const flows = c.flows.filter((f) =>
     feed.feedIds.includes(f.simplefinAccountId),
   );
+  const latest = flows
+    .filter((f) => !f.pending && !f.voided && f.posted > day)
+    .map((f) => f.posted)
+    .sort()
+    .at(-1);
+  const [reaches] = feed.feedIds
+    .flatMap((id) => c.coverage.get(id) ?? [])
+    .sort();
+  const coveredFrom = gapAfter(reaches ?? null, day);
+  return {
+    feed,
+    flows,
+    day,
+    known: latest ?? day,
+    /** First day its transactions reach, when days after `day` come before it. */
+    coveredFrom,
+    /** The last of those days, when its feeds have sent a transaction since. */
+    uncoveredTo:
+      latest !== undefined && coveredFrom !== null
+        ? addDays(coveredFrom, -1)
+        : null,
+  };
+}
+
+/** One Performance row's suggestion: what's new since its day, added onto the stored figures. */
+export function suggestPerformanceRow(
+  r: StoredPerformanceRow,
+  c: Omit<ReturnType<typeof recordDays>, "known" | "uncoveredTo"> & {
+    accountMix: ContributionMix | null;
+    /** The plan since the row's day through `through`; null when no contribution pays into it. */
+    planned: (AccountMoney & { through: string }) | null;
+    /** Transactions earlier fills counted, and how. */
+    counted: Readonly<Record<string, string>>;
+    lastTransactionDay: ReadonlyMap<number, string>;
+    /** The row's year is over. */
+    yearOver: boolean;
+  },
+) {
+  const { feed, flows: mine, day } = c;
   const { totals: t, counted } = flowsSinceFill(
     withoutRecordedMoves(mine),
-    c.ledger.counted,
-    countFrom,
+    c.counted,
+    day,
   );
   const split = splitContributions(t.contributions, c.accountMix, false);
   // Linked, but the institution has never sent a transaction.
@@ -188,54 +223,50 @@ export function suggestPerformanceRow(
     feed.status === "linked" &&
     !sentTransactions(feed.feedIds, c.lastTransactionDay);
   // No feed (or a balance-only one): what the paycheck setup should have sent instead.
-  const yearEnd = `${c.year}-12-31`;
-  const estimateTo = c.today < yearEnd ? c.today : yearEnd;
   const estimate =
-    (feed.status === "none" || balanceOnly) && c.accountMix
+    (feed.status === "none" || balanceOnly) && c.planned
       ? {
-          ...estimateFromPaycheck(c.accountMix, countFrom, estimateTo),
-          through: estimateTo,
+          employee: c.planned.contributions,
+          employer: c.planned.employerMatch,
+          through: c.planned.through,
         }
       : null;
-  if (estimate && estimate.employee + estimate.employer === 0)
-    estimate.through = countFrom;
-  if (estimate) {
-    split.employee += estimate.employee;
-    split.employer += estimate.employer;
-  }
+  // With no estimate, the plan adds nothing.
+  const plan = estimate ?? { employee: 0, employer: 0 };
   const storedEmployee = r.totalContributions - r.employerContributions;
-  // A feed holds only its latest balance, so it can't say how a past year ended.
-  const yearOver = c.today > yearEnd;
+  const seen = {
+    employee: storedEmployee + split.employee,
+    employer: r.employerContributions + split.employer,
+  };
   return {
     accountPerformanceId: r.id,
     performanceAccountId: r.performanceAccountId,
     feed: feed.status,
     /** Linked, but the institution sends only a balance. */
     balanceOnly,
-    baseline,
     /** New money is counted after this day. */
-    since: countFrom,
-    missingBefore: estimate ? null : gapAfter(c.coverageStart, countFrom),
+    since: day,
+    missingBefore: estimate ? null : c.coveredFrom,
     added: { ...t, ...split },
     estimate,
     /** Deposits left out as money already recorded as moved in. */
-    leftOut: recordedMovesSince(mine, countFrom),
+    leftOut: recordedMovesSince(mine, day),
     uncertainCount: mine.filter(
-      (f) => f.uncertain && !f.voided && f.posted > baseline,
+      (f) => f.uncertain && !f.voided && f.posted > day,
     ).length,
     suggested: {
-      employeeContrib: roundToCents(storedEmployee + split.employee),
-      employerContributions: roundToCents(
-        r.employerContributions + split.employer,
-      ),
+      employeeContrib: roundToCents(seen.employee + plan.employee),
+      employerContributions: roundToCents(seen.employer + plan.employer),
       distributions: roundToCents(r.distributions + t.distributions),
       rollovers: roundToCents(r.rollovers + t.rollovers),
       fees: roundToCents(r.fees + t.fees),
-      endingBalance: yearOver ? null : feed.balance,
+      endingBalance: c.yearOver ? null : feed.balance,
     },
     /** The feed has a balance, but it is from after the year. */
-    balanceTooLate: yearOver && feed.balance !== null,
+    balanceTooLate: c.yearOver && feed.balance !== null,
     counted,
+    /** The day these figures run through once saved. */
+    filledThrough: estimate?.through ?? day,
   };
 }
 

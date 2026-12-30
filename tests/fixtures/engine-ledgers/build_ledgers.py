@@ -137,36 +137,31 @@ def run(h):
                 rmd[p] = rnd(Fr(tradbase[p], 100) / fr(ULT[age[p]]))
         box1 = 0; fica = 0; employee_cash = 0
         deferred = {}; portfolio = []
-        # 1. contributions, match, overflow
+        # 1. contributions, match
         if phase == "accumulation":
             assert not any(rmd.values()), "RMD in an accumulation year: UD-05"
             for c in h["contributions"]:
                 p = c["person"]
                 if not working(p, Y): continue
                 amt = rnd(fr(c["value"]) * sal[p] / 100) if c["kind"] == "percent" else c["value"] * 100
-                over = 0
+                # money over the limit stays pay
                 if c.get("group") == "401k":
                     a_ = age[p]
                     cu = LIM["catchup6063"] if 60 <= a_ <= 63 else LIM["catchup"] if a_ >= 50 else 0
                     cap = rnd((LIM["deferral"] + cu) * (1 + lg) ** n)
-                    room = cap - deferred.get(p, 0)
-                    if amt > room:
-                        over = amt - room; amt = room
+                    amt = min(amt, cap - deferred.get(p, 0))
                     deferred[p] = deferred.get(p, 0) + amt
-                    assert over == 0 or c.get("overflowTo"), "over limit with no overflow"
                 if A[c["account"]]["parent"] == "Portfolio":
-                    assert c["payroll"] == "aftertax" and not over and not c.get("match"), "Portfolio row not modelled"
+                    assert c["payroll"] == "aftertax" and not c.get("match"), "Portfolio row not modelled"
                     portfolio.append((c["account"], amt)); continue
                 fl[c["account"]]["contrib"] += amt
-                if over:
-                    t = A[c["overflowTo"]]; fl[t["id"]]["contrib"] += over; t["basis"] += over
                 if A[c["account"]]["tax"] == "brokerage": A[c["account"]]["basis"] += amt
-                employee_cash += amt + over
+                employee_cash += amt
                 if c["payroll"] in ("pretax", "section125"):
                     box1 -= amt
                 m = c.get("match")
                 if m:
-                    mm = rnd(fr(m["rate"]) * min(fr(c["value"]) if c["kind"] == "percent" else Fr(amt + over, sal[p]),
+                    mm = rnd(fr(m["rate"]) * min(fr(c["value"]) if c["kind"] == "percent" else Fr(amt, sal[p]),
                                                  fr(m["capPercent"])) * sal[p] / 100)
                     fl[m["account"]]["match"] += mm
             for L in h["lumpSums"]:

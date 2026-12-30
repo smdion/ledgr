@@ -14,7 +14,7 @@ import {
   phaseOutRange,
   type PhaseOutRange,
 } from "@/lib/pure/contributions/ira-phase-out";
-import { irsLimitOrNull } from "@/lib/pure/contributions/irs-limits";
+import { resolveIrsLimit } from "@/lib/pure/contributions/irs-limits";
 import { ageInYear } from "@/lib/utils/date";
 import { sumBy } from "@/lib/utils/math";
 import { rothIraPhaseoutKeys } from "@/lib/config/tax-params";
@@ -25,7 +25,7 @@ import {
 
 export type RothIraSummary = {
   filingStatus: string;
-  /** null when the tax data lacks the year's phase-out rows. */
+  /** null for a stored filing status Ledgr doesn't know. */
   phaseOut: PhaseOutRange | null;
   /** The two spouses whose pay a spousal IRA joins (returnSpouses); none: []. */
   spouses: readonly number[];
@@ -34,8 +34,7 @@ export type RothIraSummary = {
     name: string;
     /** Taxable compensation (≈ W-2 box 1): salary + bonus − pre-tax payroll money. */
     compensation: number;
-    /** null when the year's IRA limit row is missing. */
-    iraLimit: number | null;
+    iraLimit: number;
     /** Has a workplace plan that could take a pre-tax IRA roll-in. */
     hasEmployerPlan: boolean;
     /** The cap pass's most this person can put into an IRA (null: no IRA
@@ -46,10 +45,8 @@ export type RothIraSummary = {
   }[];
 };
 
-/**
- * The year's Roth IRA inputs from reference data and earnings, read softly (missing keys hide
- * the panel). No filing status (no one with a job) → null.
- */
+/** The year's Roth IRA inputs from reference data and earnings. No filing status (no one with a
+ *  job) → null. */
 export function rothIraSummary(args: {
   filingStatus: string | null;
   /** The year being priced: each person's catch-up age reads it. */
@@ -87,7 +84,7 @@ export function rothIraSummary(args: {
       compensation: p.earnings
         ? Math.max(0, p.earnings.gross - p.earnings.preTaxFederal)
         : 0,
-      iraLimit: irsLimitOrNull(
+      iraLimit: resolveIrsLimit(
         iraCategory,
         ageInYear(p.birthYear, args.pricedYear),
         null,

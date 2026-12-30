@@ -10,7 +10,6 @@ export const PLAN_YEAR_MEANINGS = {
   },
   age: {
     label: "Age that year",
-    means:
-      "This person's age in the plan year its row names. That year's cite writes this age unless the answer cites it before its year or later in the same sentence. In a later sentence, leave it out: the year's cite already wrote it.",
+    means: "This person's age in the plan year its row names.",
   },
 } satisfies Record<string, Meaning>;

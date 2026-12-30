@@ -45,37 +45,17 @@ function limitKeysAtAge(
   return catchup ? [base, catchup] : [base];
 }
 
-/**
- * resolveIrsLimit, or null when the year's tax data lacks a limit row it needs (the base, or the
- * age's catch-up): the absent state every calculation reads, never a $0 limit.
- */
-export function irsLimitOrNull(
-  accountType: string,
-  age: number,
-  hsaCoverageType: string | null,
-  limitsRecord: Record<string, number>,
-): number | null {
-  const keys = limitKeysAtAge(accountType, age, hsaCoverageType);
-  if (keys.length === 0) return null;
-  if (keys.some((key) => limitsRecord[key] === undefined)) return null;
-  return sumBy(keys, (key) => limitsRecord[key]!);
-}
-
-/**
- * The IRS limit for an account type with its coverage variant and the age's catch-up; 0 for a type
- * with no limit. Read only by the Contributions page's and Advice's limit figures, where a missing
- * catch-up still reads as none (FALLBACKS); every calculation reads irsLimitOrNull.
- */
+/** The IRS limit for an account type with its coverage variant and the age's catch-up; 0 for a type
+ *  with no limit. Every stored tax year has every limit (whole-tax-year.ts). */
 export function resolveIrsLimit(
   accountType: string,
   age: number,
   hsaCoverageType: string | null,
-  limitsRecord: Record<string, number>,
+  limitsRecord: Readonly<Record<string, number>>,
 ): number {
-  const [base, catchup] = limitKeysAtAge(accountType, age, hsaCoverageType);
-  if (base === undefined) return 0;
-  const catchupAmount = catchup ? (limitsRecord[catchup] ?? 0) : 0;
-  return requireLimit(limitsRecord, base) + catchupAmount;
+  return sumBy(limitKeysAtAge(accountType, age, hsaCoverageType), (key) =>
+    requireLimit(limitsRecord, key),
+  );
 }
 
 /**
@@ -96,7 +76,7 @@ export function ficaCapContext(
 /**
  * Yearly cap on payroll contributions that aren't FICA wages (`payrollFicaExempt`, e.g. §125
  * HSA): the IRS limit for coverage and age less employer money. `null` = FICA wages;
- * Infinity when coverage or the limit is unknown. Paycheck and annual tax share this rule.
+ * Infinity when coverage or age is unknown. Paycheck and annual tax share this rule.
  */
 export function payrollFicaExemptCap(
   accountType: string,
@@ -111,31 +91,30 @@ export function payrollFicaExemptCap(
   ).irsLimitKeys;
   if (!keys || ageAtYearEnd === null) return Infinity;
   if (keys.coverageVariant && hsaCoverageType === null) return Infinity;
-  const limit = irsLimitOrNull(
+  const limit = resolveIrsLimit(
     accountType,
     ageAtYearEnd,
     hsaCoverageType,
     limitsRecord,
   );
-  return limit === null ? Infinity : Math.max(0, limit - employerAnnual);
+  return Math.max(0, limit - employerAnnual);
 }
 
 /**
  * The prior year's IRS limit for an account type that takes prior-year money, else 0. `age` is
- * this tax year's Dec 31 age (`ageInYearOf`), so last year's is one less. Null when the prior year's
- * tax data lacks a limit row it needs: the room is unknown, never $0.
+ * this tax year's Dec 31 age (`ageInYearOf`), so last year's is one less.
  */
 export function resolvePriorYearLimit(
   accountType: string,
   age: number,
   hsaCoverageType: string | null,
   priorYearLimitsRecord: Record<string, number>,
-): number | null {
+): number {
   if (!categoriesWithIrsLimit().includes(accountType as AccountCategory))
     return 0;
   const cfg = getAccountTypeConfig(accountType as AccountCategory);
   if (!cfg.supportsPriorYearContrib || !cfg.irsLimitKeys) return 0;
-  return irsLimitOrNull(
+  return resolveIrsLimit(
     accountType,
     age - 1,
     hsaCoverageType,

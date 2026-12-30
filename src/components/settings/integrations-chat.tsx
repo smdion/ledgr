@@ -198,7 +198,8 @@ export function ChatCard() {
         <p className="text-muted text-xs">
           Lets everyone signed in ask questions about this household&apos;s
           figures in a panel on every page. Each question is sent, with the
-          names and figures its answer needs, to{" "}
+          names, figures and single transactions (date, payee, category,
+          account, amount) its answer needs, to{" "}
           <a
             href="https://console.anthropic.com/settings/keys"
             target="_blank"
@@ -207,8 +208,9 @@ export function ChatCard() {
           >
             Anthropic
           </a>{" "}
-          with this key. Ledgr saves no conversation: closing the panel clears
-          it. Off on a demo. Help&apos;s{" "}
+          with this key. Nothing double-checks the chat&apos;s figures. Ledgr
+          saves no conversation: closing the panel clears it. Off on a demo.
+          Help&apos;s{" "}
           <Link href="/help" className="hover:text-primary underline">
             Is the chat secure?
           </Link>{" "}

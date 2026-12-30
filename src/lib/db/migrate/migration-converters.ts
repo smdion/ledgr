@@ -87,6 +87,14 @@ import {
   ONE_SOCIAL_SECURITY_AMOUNT_CONVERTER,
   ONE_SOCIAL_SECURITY_AMOUNT_TAG,
 } from "./v0122-one-social-security-amount";
+import {
+  FIGURES_THROUGH_CONVERTER,
+  FIGURES_THROUGH_TAG,
+} from "./v0124-figures-through";
+import {
+  LIMITED_ACCOUNT_SCALING_CONVERTER,
+  LIMITED_ACCOUNT_SCALING_TAG,
+} from "./v0124-limited-account-scaling";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -159,6 +167,8 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
   ...V0114_TAG_CONVERTERS,
   ...INTL_HISTORY_TAG_CONVERTERS,
   [ONE_SOCIAL_SECURITY_AMOUNT_TAG]: ONE_SOCIAL_SECURITY_AMOUNT_CONVERTER,
+  [FIGURES_THROUGH_TAG]: FIGURES_THROUGH_CONVERTER,
+  [LIMITED_ACCOUNT_SCALING_TAG]: LIMITED_ACCOUNT_SCALING_CONVERTER,
 };
 
 type Phase = DataConverter["runs"];

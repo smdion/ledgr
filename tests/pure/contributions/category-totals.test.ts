@@ -6,6 +6,7 @@ import {
   makeJob,
   makeJobSalary,
 } from "../../fixtures/contribution-rows";
+import { shippedLimits } from "../../helpers/tax-data";
 
 // ---------------------------------------------------------------------------
 // aggregateContributionsByCategory
@@ -48,7 +49,7 @@ describe("aggregateContributionsByCategory", () => {
       contribs,
       jobs,
       salaries,
-      {},
+      shippedLimits(),
     );
 
     // Pre-tax: 8% of 120k = 9600, Roth: 4% of 120k = 4800
@@ -72,7 +73,7 @@ describe("aggregateContributionsByCategory", () => {
       contribs,
       jobs,
       salaries,
-      {},
+      shippedLimits(),
     );
 
     // Match: 120000 × min(0.10, 0.06) × 1.0 = 7200
@@ -106,7 +107,7 @@ describe("aggregateContributionsByCategory", () => {
       contribs,
       jobs,
       salaries,
-      {},
+      shippedLimits(),
     );
 
     expect(contribByCategory["401k"].annual).toBe(12000);
@@ -123,7 +124,7 @@ describe("aggregateContributionsByCategory", () => {
       contribs,
       jobs,
       salaries,
-      {},
+      shippedLimits(),
     );
 
     expect(contribByCategory["401k"].annual).toBe(0);
@@ -138,7 +139,7 @@ describe("aggregateContributionsByCategory", () => {
       contribs,
       jobs,
       salaries,
-      {},
+      shippedLimits(),
     );
 
     // 10% of 100000 = 10000
@@ -187,7 +188,7 @@ describe("aggregateContributionsByCategory", () => {
       contribs,
       jobs,
       salaries,
-      {},
+      shippedLimits(),
     );
 
     expect(incompleteAccountIds).toEqual([1]);
@@ -227,7 +228,7 @@ describe("aggregateContributionsByCategory", () => {
       contribs,
       [makeJob()],
       [makeJobSalary()],
-      {},
+      shippedLimits(),
     );
 
     // The percent row has no pay to match a percent of: $0, flagged. Its

@@ -127,6 +127,20 @@ describe("loadContributionMix", () => {
     expect(mix.remainingThisYear).toBeCloseTo(3_000, 0);
   });
 
+  it("spreads a flat yearly employer amount over the year's 27 paydays", async () => {
+    // Paydays Jan 1 to Dec 31, 2026; $288 a check is $7,488 on 26. By Mar 7 five are paid:
+    // 288 x 22 = 6,336 and 950 x 22/27 = 774.07 to come; one check is 288 + 950/27 = 323.19.
+    const mix = await mixFor(
+      false,
+      new Date(2026, 2, 7),
+      { anchorPayDate: "2026-01-01" },
+      { contributionValue: "288", contributionMethod: "fixed_per_period" },
+      { employerMatchType: "fixed_annual", employerMatchValue: "950" },
+    );
+    expect(mix.remainingThisYear).toBeCloseTo(6_336 + 774.07, 2);
+    expect(mix.perContribution).toBeCloseTo(323.19, 2);
+  });
+
   it("a monthly row on a job ending this year stops at the job's last check", async () => {
     // The same job: its 13 of 26 checks are 6 months' worth. $500 a month, 3 months done by
     // Apr 8: 3 months left (1,500), not the year's 9 (4,500).
@@ -203,7 +217,6 @@ describe("a person's own percent-of-pay row (no job of its own)", () => {
     expect(own.employeePreTax).toBeGreaterThan(0);
     expect(own.employeePreTax).toBeCloseTo(jobRow.employeePreTax, 2);
     expect(own.remainingThisYear).toBeCloseTo(jobRow.remainingThisYear, 2);
-    expect(own.jobParts).toEqual(jobRow.jobParts);
   });
 
   it("plans $0 when the person's job has no pay recorded", async () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { EngineWarnings } from "@/components/retirement-projection/engine-warnings";
 import { Card } from "@/components/ui/card";
 import {
   FI_SPENDING_BASIS,
@@ -153,6 +154,11 @@ export function FinancialIndependenceCard({
             </p>
           ))}
         </div>
+        <EngineWarnings
+          warnings={
+            fiSpending.socialSecurityMark ? [fiSpending.socialSecurityMark] : []
+          }
+        />
       </div>
     </Card>
   );

@@ -19,8 +19,9 @@ import {
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
 import { CapNote, ToMaxNote } from "./cap-note";
-import { savedIn, showsMatch, shownPeople } from "./shown-people";
+import { showsMatch, shownPeople } from "./shown-people";
 import { LimitBar } from "./limit-bar";
+import { isNotRecorded, SoFarMoney } from "./so-far-money";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import {
   categoriesWithIrsLimit,
@@ -66,7 +67,6 @@ export function ContributionSnapshot() {
   const { people: activePeople, avgPeriodsPerYear } = shownPeople(
     people,
     viewMode,
-    period,
   );
   if (activePeople.length === 0 && jointAccountTypes.length === 0) return null;
 
@@ -82,7 +82,7 @@ export function ContributionSnapshot() {
   const householdMult = getContributionMultiplier(period, avgPeriodsPerYear);
 
   // Household totals: the savings rate reading's, with and without the match.
-  const { withMatch, withoutMatch, switches } = savedIn(reading.data, period);
+  const { withMatch, withoutMatch, switches } = reading.data;
   const { excludeMatch, includePortfolio } = switches;
   const groupTotal = (sv: HouseholdSavings, g: SavingsGroup) =>
     sv.groups.find((x) => x.group === g)?.total ?? 0;
@@ -247,6 +247,7 @@ export function ContributionSnapshot() {
 
                   const own = at.views[viewMode].employeeContrib;
                   const { preTax, taxFree } = at.taxSides[viewMode];
+                  const hasFigure = !isNotRecorded(at, viewMode);
 
                   return (
                     <div key={p.person.id} className="mb-3 last:mb-0">
@@ -260,7 +261,9 @@ export function ContributionSnapshot() {
                       <div className="flex items-baseline justify-between text-sm">
                         <div>
                           <span className="font-medium">
-                            {formatCurrency(own * mult)}
+                            <SoFarMoney card={at} viewMode={viewMode}>
+                              {formatCurrency(own * mult)}
+                            </SoFarMoney>
                           </span>
                           {at.currentPctOfSalary !== null && (
                             <span className="text-faint ml-1 text-xs">
@@ -277,7 +280,7 @@ export function ContributionSnapshot() {
                             </span>
                           )}
                         </div>
-                        {showsMatch(at, viewMode) && (
+                        {hasFigure && showsMatch(at, viewMode) && (
                           <span className="text-muted text-sm">
                             +
                             {formatCurrency(
@@ -291,7 +294,7 @@ export function ContributionSnapshot() {
                       </div>
 
                       {/* Funding bar -- always shows annual funding % regardless of period toggle */}
-                      {hasLimit && (
+                      {hasLimit && hasFigure && (
                         <div className="mt-1.5">
                           <LimitBar
                             limit={at.limit}
@@ -318,6 +321,12 @@ export function ContributionSnapshot() {
                               className={`mt-0.5 ${at.overBy > 0 ? "text-red-600" : "text-amber-600"}`}
                             />
                           ))}
+                          {/* Over the limit, the message above says it. */}
+                          {at.medicareNote && at.overBy === 0 && (
+                            <p className="text-caption text-faint mt-0.5">
+                              {at.medicareNote}
+                            </p>
+                          )}
                           {/* Employer match IRS context */}
                           {at.employerMatch > 0 && (
                             <p className="text-caption text-faint mt-0.5">
@@ -327,20 +336,19 @@ export function ContributionSnapshot() {
                                 : " does not count toward IRS limit"}
                             </p>
                           )}
-                          {at.limit !== null &&
-                            at.views[viewMode].fundingPct >
-                              OVER_LIMIT_THRESHOLD && (
-                              <p className="text-caption mt-0.5 text-red-600">
-                                Over by{" "}
-                                {formatCurrency(
-                                  (at.views[viewMode].fundingPct - 1) *
-                                    at.limit *
-                                    mult,
-                                )}
-                                {periodSuffix} — reduce to avoid excess
-                                contribution
-                              </p>
-                            )}
+                          {at.views[viewMode].fundingPct >
+                            OVER_LIMIT_THRESHOLD && (
+                            <p className="text-caption mt-0.5 text-red-600">
+                              Over by{" "}
+                              {formatCurrency(
+                                (at.views[viewMode].fundingPct - 1) *
+                                  at.limit *
+                                  mult,
+                              )}
+                              {periodSuffix} — reduce to avoid excess
+                              contribution
+                            </p>
+                          )}
                           <ToMaxNote
                             metrics={at.views[viewMode]}
                             blended={viewMode === "blended"}
@@ -373,7 +381,7 @@ export function ContributionSnapshot() {
                       )}
 
                       {/* Non-limited accounts (ESPP, Brokerage, etc.) */}
-                      {!hasLimit && (
+                      {!hasLimit && hasFigure && (
                         <div className="mt-1.5">
                           {/* Discount bar (ESPP-style) — config-driven via hasDiscountBar */}
                           {hasDiscountBar &&
@@ -491,8 +499,8 @@ export function ContributionSnapshot() {
       {/* Household totals */}
       {viewMode === "blended" && (
         <p className="mb-2 text-xs text-amber-600">
-          Year-end estimate: actual so far this year (from Performance) plus the
-          rest of the year projected
+          Year-end estimate: money in so far this year plus the rest of the year
+          projected
         </p>
       )}
       <div className="grid grid-cols-1 gap-4 rounded-xl border border-indigo-100 bg-gradient-to-r from-indigo-50 to-blue-50 p-5 text-sm md:grid-cols-3">

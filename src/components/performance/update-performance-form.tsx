@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { HelpTip } from "@/components/ui/help-tip";
 import {
+  EMPLOYER_PART_MISSING,
   firstBalanceSays,
   PERF_FIELD_HELP,
   performanceTips,
@@ -62,9 +63,12 @@ export function UpdatePerformanceForm({
   const [rows, setRows] = useState<UpdateFormRow[] | null>(null);
   const [fill, setFill] = useState<{
     year: number;
-    baselines: Record<string, string>;
     counted: Record<string, string>;
-    estimatedThrough: Record<string, string>;
+    /** Row id → what the fill put in, and the day it runs through. */
+    filled: Record<
+      string,
+      { through: string; employee: number; employer: number }
+    >;
   } | null>(null);
   const [fillNotes, setFillNotes] = useState<Map<number, string>>(new Map());
   const didInit = useRef(false);
@@ -191,11 +195,10 @@ export function UpdatePerformanceForm({
       found.accounts.map((a) => [a.accountPerformanceId, a]),
     );
     const notes = new Map<number, string>();
-    const record = {
+    const record: NonNullable<typeof fill> = {
       year: found.year,
-      baselines: {} as Record<string, string>,
-      counted: {} as Record<string, string>,
-      estimatedThrough: {} as Record<string, string>,
+      counted: {},
+      filled: {},
     };
     setRows(
       rows.map((r) => {
@@ -215,10 +218,12 @@ export function UpdatePerformanceForm({
           );
           return { ...r, endingBalance: shownEnding };
         }
-        record.baselines[r.accountPerformanceId] = s.baseline;
+        record.filled[r.accountPerformanceId] = {
+          through: s.filledThrough,
+          employee: s.suggested.employeeContrib,
+          employer: s.suggested.employerContributions,
+        };
         Object.assign(record.counted, s.counted);
-        if (s.estimate)
-          record.estimatedThrough[r.accountPerformanceId] = s.estimate.through;
         const untouched = (field: keyof typeof r.original, value: string) =>
           (parseFloat(value) || 0) === r.original[field];
         const fill = (
@@ -329,13 +334,33 @@ export function UpdatePerformanceForm({
         yearlyGainLoss: gainLoss.toFixed(2),
       };
     });
+    // A row typed over after the fill runs through today, not through the fill's day.
+    const asFilled = rows.flatMap((r) => {
+      const f = fill?.filled[r.accountPerformanceId];
+      return f &&
+        (parseFloat(r.employeeContrib) || 0) === f.employee &&
+        (parseFloat(r.employerContributions) || 0) === f.employer
+        ? [[r.accountPerformanceId, f.through] as const]
+        : [];
+    });
     batchMutation.mutate({
       accounts,
-      simplefinFill: fill ?? undefined,
+      simplefinFill: fill
+        ? {
+            year: fill.year,
+            counted: fill.counted,
+            filled: Object.fromEntries(asFilled),
+          }
+        : undefined,
     });
   };
 
   const currentRows = rows ?? [];
+  const withMatch = new Set(
+    found?.accounts
+      .filter((a) => a.planHasMatch)
+      .map((a) => a.accountPerformanceId),
+  );
 
   const groups = new Map<string, UpdateFormRow[]>();
   for (const row of currentRows) {
@@ -445,6 +470,7 @@ export function UpdatePerformanceForm({
                 computedGainLoss={getComputedGainLoss(row)}
                 effectiveEndingBalance={getEndingBalance(row)}
                 fillNote={fillNotes.get(row.accountPerformanceId) ?? null}
+                planHasMatch={withMatch.has(row.accountPerformanceId)}
                 onFieldChange={updateRow}
               />
             ))}
@@ -526,6 +552,7 @@ function AccountFormRow({
   computedGainLoss,
   effectiveEndingBalance,
   fillNote,
+  planHasMatch,
   onFieldChange,
 }: {
   row: UpdateFormRow;
@@ -534,6 +561,7 @@ function AccountFormRow({
   computedGainLoss: number;
   effectiveEndingBalance: number;
   fillNote: string | null;
+  planHasMatch: boolean;
   onFieldChange: (
     id: number,
     field: keyof UpdateFormRow,
@@ -591,6 +619,11 @@ function AccountFormRow({
           value={row.employerContributions}
           originalValue={row.original.employerContributions}
           onChange={(v) => onFieldChange(id, "employerContributions", v)}
+          note={
+            planHasMatch && !parseFloat(row.employerContributions)
+              ? EMPLOYER_PART_MISSING
+              : null
+          }
         />
         <CompactCurrencyField
           field="distributions"
@@ -840,11 +873,14 @@ function CompactCurrencyField({
   value,
   originalValue,
   onChange,
+  note = null,
 }: {
   field: PerfField;
   value: string;
   originalValue: number;
   onChange: (value: string) => void;
+  /** A line under the field. */
+  note?: string | null;
 }) {
   const numValue = parseFloat(value) || 0;
   const isZero = numValue === 0 && originalValue === 0;
@@ -866,6 +902,7 @@ function CompactCurrencyField({
         <span className="text-muted pl-1.5 text-xs select-none">$</span>
         <input
           id={`${id}-field`}
+          aria-describedby={note ? `${id}-note` : undefined}
           type="number"
           step="0.01"
           value={value}
@@ -877,6 +914,11 @@ function CompactCurrencyField({
         <div className="text-caption text-faint text-right">
           was {formatCurrency(originalValue)}
         </div>
+      )}
+      {note && (
+        <p id={`${id}-note`} className="text-caption text-muted mt-0.5">
+          {note}
+        </p>
       )}
     </div>
   );

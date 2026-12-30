@@ -1,5 +1,6 @@
 /** How a dollar contribution row's yearly amount grows in the projection: its performance
  *  account's `contributionScaling`. A percent-of-pay row always follows its pay. */
+import { categoriesWithIrsLimit } from "./account-types";
 import {
   CONTRIBUTION_SCALING_VALUES,
   type ContributionScaling,
@@ -23,6 +24,26 @@ export const CONTRIBUTION_SCALING_LABELS: Record<ContributionScaling, string> =
     fixed_amount: "Grows with limits",
     fixed_dollars: "Fixed dollars",
   };
+
+/** The scalings an account type can store, in order: one with an IRS limit never follows pay. */
+export function contributionScalingsFor(
+  accountType: string,
+): ContributionScaling[] {
+  const limited = categoriesWithIrsLimit().some((type) => type === accountType);
+  return CONTRIBUTION_SCALING_VALUES.filter(
+    (scaling) => !(limited && scaling === "scales_with_salary"),
+  );
+}
+
+/** What an account stores for the scaling a save sends: its own, or for one its type can't have,
+ *  the first it can. */
+export function contributionScalingFor(
+  accountType: string,
+  sent: string,
+): ContributionScaling {
+  const scalings = contributionScalingsFor(accountType);
+  return scalings.find((scaling) => scaling === sent) ?? scalings[0]!;
+}
 
 /** The growth of a row's stored scaling. Absent, or a value this version doesn't know (a
  *  downgrade), reads as the column's default, `scales_with_salary`. */

@@ -46,7 +46,8 @@ const switchFields = {
   toolCallCap: {
     key: SK_CHAT_TOOL_CALL_CAP,
     shape: z.number().int().min(1).max(50),
-    fallback: 8,
+    // A question that compares years or groups categories takes about ten; this leaves room.
+    fallback: 20,
   },
 } as const;
 

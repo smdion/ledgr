@@ -8,6 +8,7 @@ const job = {
   id: 1,
   personId: 1,
   isSpeculative: false,
+  firstCheckEarlyYear: null,
   payPeriod: "biweekly" as const,
   anchorPayDate: "2026-01-02",
   startDate: "2020-01-01",
@@ -26,7 +27,7 @@ const MAR_1 = payCalendarDayOf("2026-03-01");
 
 describe("payByView", () => {
   it("adds an ended job's pay to Year to date and Year-end, not to Projected", () => {
-    expect(payByView(current, MAR_1, 6000, true)).toEqual({
+    expect(payByView(current, MAR_1, 6000)).toEqual({
       projected: 52000,
       blended: 58000,
       ytd: 16000,
@@ -35,8 +36,8 @@ describe("payByView", () => {
 
   it("with no check paid yet, reads the ended job's pay alone, or with none $0", () => {
     const jan1 = payCalendarDayOf("2026-01-01");
-    expect(payByView(current, jan1, 6000, true).ytd).toBe(6000);
-    expect(payByView(current, jan1, 0, true)).toEqual({
+    expect(payByView(current, jan1, 6000).ytd).toBe(6000);
+    expect(payByView(current, jan1, 0)).toEqual({
       projected: 52000,
       blended: 52000,
       ytd: 0,
@@ -44,15 +45,11 @@ describe("payByView", () => {
   });
 
   it("with no current job, reads only the ended job's pay", () => {
-    expect(payByView(null, MAR_1, 6000, true)).toEqual({
+    expect(payByView(null, MAR_1, 6000)).toEqual({
       projected: 0,
       blended: 6000,
       ytd: 6000,
     });
-  });
-
-  it("where Year to date shows the planned year, reads the Year-end pay", () => {
-    expect(payByView(current, MAR_1, 0, false).ytd).toBe(52000);
   });
 });
 

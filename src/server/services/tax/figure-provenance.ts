@@ -1,4 +1,3 @@
-import { z } from "zod/v4";
 import { eq, max } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
@@ -53,6 +52,7 @@ export const keyText = (vals: unknown[]) =>
 type Citation = { name: string; url: string | null };
 type Shipped = {
   keys: Set<string>;
+  years: Set<number>;
   limitValues: Map<string, number>;
   limitCitations: Map<string, Citation[]>;
   /** By year: each table section's citations (withholding, ltcg, …). */
@@ -84,6 +84,7 @@ export async function shippedData(db: Db): Promise<Shipped> {
       version,
       shipped: {
         keys: new Set(rows.map((r) => `${r.table}|${keyText(r.keyVals)}`)),
+        years: new Set(rows.map((r) => Number(r.keyVals[0]))),
         // Later rows (the community file's) win.
         limitValues: new Map(
           rows
@@ -166,11 +167,3 @@ export async function refuseShippedDelete(
         "This is one of Ledgr's figures — use Reset to default instead of deleting it.",
     });
 }
-
-/** `carried`: a "+Year" copy or empty placeholder held until the real figure ships.
- *  Confirming keeps it carried; only changing its value makes it the household's. */
-export const carriedInput = { carried: z.boolean().optional() };
-export const createProvenance = (carried: boolean | undefined) =>
-  carried
-    ? { origin: "carried" as const }
-    : { origin: "user" as const, confirmedAt: writeStamp() };

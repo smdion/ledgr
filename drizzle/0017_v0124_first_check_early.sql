@@ -1,0 +1,1 @@
+ALTER TABLE "jobs" ADD COLUMN "first_check_early_year" integer;

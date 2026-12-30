@@ -2,6 +2,8 @@ import { calendarYear } from "@/lib/utils/date";
 import { protectedProcedure } from "../../trpc";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { getAllPeople } from "@/server/data/people";
+import { contributionRates } from "@/lib/pure/net-worth/contribution-rate";
+import { loadAccountsSoFar } from "@/server/services/net-worth/accounts-so-far";
 import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
 import { netWorthHistory } from "@/server/services/readings/net-worth";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
@@ -27,13 +29,15 @@ export const historyProcedures = {
         }),
         getAllPeople(ctx.db),
       ]);
+      const soFar = await loadAccountsSoFar(ctx, yearEndHistory);
 
       const primaryPerson = getPrimaryPerson(people);
       const primaryBirthYear = primaryPerson
         ? calendarYear(primaryPerson.dateOfBirth)
         : null;
 
-      // Pass through YearEndRow data — all metrics already computed by buildYearEndHistory
+      // Pass through YearEndRow data, its metrics computed by buildYearEndHistory, with each year's
+      // contribution rates: the year in progress reads this viewer's money in so far.
       const history = yearEndHistory.map((row) => ({
         year: row.year,
         netWorth: row.netWorth,
@@ -58,7 +62,7 @@ export const historyProcedures = {
         performanceByParentCategory: row.performanceByParentCategory,
         portfolioByTaxLocation: row.portfolioByTaxLocation,
         ytdRatio: row.ytdRatio,
-        paySoFar: row.paySoFar,
+        contributionRates: contributionRates(row, soFar),
         // Pre-computed metrics (single computation path)
         wealthScoreMarket: row.wealthScoreMarket,
         wealthScoreCostBasis: row.wealthScoreCostBasis,

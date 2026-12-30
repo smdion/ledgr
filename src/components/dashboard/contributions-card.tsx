@@ -27,13 +27,11 @@ import {
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
 import { JointAccountBar } from "../contributions/joint-account-bar";
+import { isNotRecorded, SoFarMoney } from "../contributions/so-far-money";
 import { ToMaxNote } from "../contributions/cap-note";
+import { showsMatch, shownPeople } from "../contributions/shown-people";
 import {
-  savedIn,
-  showsMatch,
-  shownPeople,
-} from "../contributions/shown-people";
-import {
+  categoriesWithIrsLimit,
   getAllCategories,
   getAccountTypeConfig,
 } from "@/lib/config/account-types";
@@ -47,6 +45,7 @@ import { LimitBar } from "../contributions/limit-bar";
 import { PaceStatusText } from "./pace-status";
 import { CardQueryBoundary, queryPending } from "./utils";
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
+import { ESTIMATED_MARK } from "@/lib/config/display-labels/contributions";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 function ContributionsCardImpl() {
@@ -81,7 +80,6 @@ function ContributionsCardImpl() {
   const { people, avgPeriodsPerYear } = shownPeople(
     data?.people ?? [],
     viewMode,
-    period,
   );
 
   // The joint accounts with the view's money in place of the planned year's.
@@ -90,7 +88,7 @@ function ContributionsCardImpl() {
     ...a.views[viewMode],
   }));
   // Footer totals: the savings rate reading's, with and without the match.
-  const { withMatch, withoutMatch, switches } = savedIn(reading.data, period);
+  const { withMatch, withoutMatch, switches } = reading.data;
   const { excludeMatch, includePortfolio } = switches;
   const groupTotal = (sv: HouseholdSavings, g: SavingsGroup) =>
     sv.groups.find((x) => x.group === g)?.total ?? 0;
@@ -143,8 +141,11 @@ function ContributionsCardImpl() {
               </p>
               <div className="space-y-2.5">
                 {p.accountTypes.map((at) => {
-                  // A missing limit (null) is still one: only 0 has none.
-                  const hasLimit = at.limit !== 0;
+                  // By type, not amount: a missing limit (null) is still one, and so is $0 (Medicare).
+                  const hasLimit = categoriesWithIrsLimit().some(
+                    (type) => type === at.categoryKey,
+                  );
+                  const hasFigure = !isNotRecorded(at, viewMode);
                   const own = at.views[viewMode].employeeContrib;
                   const { preTax, taxFree } = at.taxSides[viewMode];
                   const isKnownCategory = (
@@ -170,7 +171,9 @@ function ContributionsCardImpl() {
                         </span>
                         <div className="text-right">
                           <span className="text-primary font-medium">
-                            {formatCurrency(own * mult)}
+                            <SoFarMoney card={at} viewMode={viewMode}>
+                              {formatCurrency(own * mult)}
+                            </SoFarMoney>
                           </span>
                           {at.currentPctOfSalary !== null && (
                             <span className="text-faint text-caption ml-1">
@@ -181,7 +184,7 @@ function ContributionsCardImpl() {
                         </div>
                       </div>
 
-                      {hasLimit && (
+                      {hasLimit && hasFigure && (
                         <div className="mt-1">
                           <LimitBar
                             limit={at.limit}
@@ -200,6 +203,11 @@ function ContributionsCardImpl() {
                               )
                             }
                           />
+                          {at.medicareNote && (
+                            <p className="text-caption text-faint mt-0.5">
+                              {at.medicareNote}
+                            </p>
+                          )}
                           {/* Employer match IRS context */}
                           {at.employerMatch > 0 && (
                             <p className="text-caption mt-0.5 text-blue-500">
@@ -213,12 +221,11 @@ function ContributionsCardImpl() {
                             metrics={at.views[viewMode]}
                             blended={viewMode === "blended"}
                           />
-                          {viewMode === "ytd" &&
-                            at.views.ytd.fundingPct >= 1 && (
-                              <p className="text-caption mt-0.5 text-green-600">
-                                Maxed out
-                              </p>
-                            )}
+                          {viewMode === "ytd" && at.isMaxedOut && (
+                            <p className="text-caption mt-0.5 text-green-600">
+                              Maxed out
+                            </p>
+                          )}
                           {/* Bonus contrib note */}
                           {at.bonusContrib > 0 && (
                             <p className="text-caption mt-0.5 text-amber-600">
@@ -250,6 +257,7 @@ function ContributionsCardImpl() {
 
                       {/* Discount bar (ESPP-style) — config-driven via hasDiscountBar */}
                       {!hasLimit &&
+                        hasFigure &&
                         at.hasDiscountBar &&
                         at.employerMatch > 0 && (
                           <div className="mt-1">
@@ -299,7 +307,7 @@ function ContributionsCardImpl() {
                         )}
 
                       {/* Non-discount non-limited accounts: solid bar + match info */}
-                      {!hasLimit && !at.hasDiscountBar && (
+                      {!hasLimit && hasFigure && !at.hasDiscountBar && (
                         <div className="mt-1">
                           <div className="bg-surface-strong relative h-2 w-full rounded-full">
                             {at.employerMatch > 0 ? (
@@ -366,16 +374,20 @@ function ContributionsCardImpl() {
                       {paceOf(at.performanceAccountIds)}
                     </span>
                     <span className="text-primary font-medium">
-                      {formatCurrency(at.employeeContrib * householdMult)}
-                      {jointSuffix}
+                      <SoFarMoney card={at} viewMode={viewMode}>
+                        {formatCurrency(at.employeeContrib * householdMult)}
+                        {jointSuffix}
+                      </SoFarMoney>
                     </span>
                   </div>
-                  <JointAccountBar
-                    account={at}
-                    multiplier={householdMult}
-                    suffix={jointSuffix}
-                    valueLabel="Value"
-                  />
+                  {!isNotRecorded(at, viewMode) && (
+                    <JointAccountBar
+                      account={at}
+                      multiplier={householdMult}
+                      suffix={jointSuffix}
+                      valueLabel="Value"
+                    />
+                  )}
                 </div>
               ))}
             </div>
@@ -418,8 +430,8 @@ function ContributionsCardImpl() {
               <span className="text-primary font-medium">
                 {formatCurrency(pace.total.saved)}
               </span>
-              {pace.total.unposted > 0 &&
-                ` (+${formatCurrency(pace.total.unposted)} on its way)`}
+              {pace.total.estimated > 0 &&
+                ` (${formatCurrency(pace.total.estimated)} ${ESTIMATED_MARK})`}
             </span>
             <PaceStatusText status={pace.total.status} />
           </p>

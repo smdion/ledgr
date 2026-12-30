@@ -1,66 +1,47 @@
 "use client";
 
-/** The tax-data editors' empty-year panel (copy a year forward, then add it),
- *  the Tax Data tab's new-year form and the delete-year confirmation bar. */
-import type { ReactNode } from "react";
+/** What the Tax Data tab does to a whole year: add it (the "+ Year" form, and the panel a table
+ *  shows for a year it lacks) and delete it. */
+import { useState, type ReactNode } from "react";
+import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
+import { FormError } from "@/components/ui/form-error";
+import { TextAction } from "@/components/ui/text-action";
 import { FormInput } from "@/components/forms/form-input";
 
-type AddYearPanelProps = {
-  message: ReactNode;
-  admin: boolean;
-  year: number;
-  years: number[];
-  copyFrom: number | null;
-  onCopyFromChange: (year: number | null) => void;
-  /** A first option that copies nothing; without it a year is required. */
-  noneLabel?: string;
-  onAdd: () => void;
-};
+/** Add or complete a year: every figure it lacks is copied forward, in all four tables. */
+export function useAddTaxYear() {
+  const utils = trpc.useUtils();
+  return trpc.settings.taxData.addYear.useMutation({
+    onSuccess: () => utils.settings.invalidate(),
+  });
+}
 
+/** In place of a table, for a year it has no rows for. */
 export function AddYearPanel({
   message,
   admin,
   year,
-  years,
-  copyFrom,
-  onCopyFromChange,
-  noneLabel,
-  onAdd,
-}: AddYearPanelProps) {
+}: {
+  message: ReactNode;
+  admin: boolean;
+  year: number;
+}) {
+  const addYear = useAddTaxYear();
   return (
     <div className="rounded-lg border border-dashed p-4 text-center">
       <p className="text-muted mb-3 text-sm">{message}</p>
+      <FormError error={addYear.error} className="mb-3" />
       {admin && (
-        <div className="flex items-center justify-center gap-3">
-          {years.length > 0 && (
-            <label className="text-secondary text-sm">
-              Copy from:
-              <select
-                value={copyFrom ?? ""}
-                onChange={(e) =>
-                  onCopyFromChange(
-                    e.target.value ? parseInt(e.target.value) : null,
-                  )
-                }
-                className="ml-2 rounded border px-2 py-1 text-sm"
-              >
-                {noneLabel !== undefined && (
-                  <option value="">{noneLabel}</option>
-                )}
-                {years.map((yr) => (
-                  <option key={yr} value={yr}>
-                    {yr}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <Button size="sm" onClick={onAdd} className="!font-normal">
-            Add {year}
-          </Button>
-        </div>
+        <Button
+          size="sm"
+          onClick={() => addYear.mutate({ year })}
+          disabled={addYear.isPending}
+          className="!font-normal"
+        >
+          Add {year}
+        </Button>
       )}
     </div>
   );
@@ -106,30 +87,44 @@ export function NewYearForm({
   );
 }
 
-type DeleteYearConfirmProps = {
-  message: ReactNode;
-  onDelete: () => void;
-  onCancel: () => void;
-};
-
-export function DeleteYearConfirm({
-  message,
-  onDelete,
-  onCancel,
-}: DeleteYearConfirmProps) {
+/** Deletes a year from every table, once confirmed: a year is whole, or it isn't stored. */
+export function DeleteYear({ year }: { year: number }) {
+  const utils = trpc.useUtils();
+  const [confirming, setConfirming] = useState(false);
+  const deleteYear = trpc.settings.taxData.deleteYear.useMutation({
+    onSuccess: () => utils.settings.invalidate(),
+  });
+  if (!confirming)
+    return (
+      <TextAction tone="danger" onClick={() => setConfirming(true)}>
+        Delete {year}
+      </TextAction>
+    );
   return (
-    <Callout tone="error" className="mb-4">
+    <Callout tone="error">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm">{message}</span>
+        <span className="text-sm">
+          Delete all {year} tax data? This cannot be undone.
+        </span>
         <div className="flex gap-2">
-          <Button variant="secondary" size="sm" onClick={onCancel}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setConfirming(false)}
+          >
             Cancel
           </Button>
-          <Button variant="danger" size="sm" onClick={onDelete}>
+          <Button
+            variant="danger"
+            size="sm"
+            onClick={() => deleteYear.mutate({ year })}
+            disabled={deleteYear.isPending}
+          >
             Delete
           </Button>
         </div>
       </div>
+      <FormError error={deleteYear.error} className="mt-2" />
     </Callout>
   );
 }

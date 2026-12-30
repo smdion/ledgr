@@ -43,8 +43,8 @@ function overflowTooltip(yearRow: BrokerageGoalYear): TooltipData {
     }));
   return {
     kind: "money",
-    header: "IRS Limit Overflow",
-    meta: "Excess contributions redirected from retirement accounts",
+    header: "Overflow",
+    meta: "Saving that doesn't fit its own account",
     items: items.length > 0 ? items : undefined,
   };
 }

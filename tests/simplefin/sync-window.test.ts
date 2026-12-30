@@ -27,9 +27,9 @@ afterAll(() => {
 });
 
 import { getAccounts } from "@/lib/simplefin/client";
+import { getWindowLimitDays } from "@/server/services/sync/simplefin/coverage";
 import {
   getInvestmentsSyncedAt,
-  getWindowLimitDays,
   runSimplefinSync,
   saveSimplefinConnection,
 } from "@/server/services/sync/simplefin/sync";

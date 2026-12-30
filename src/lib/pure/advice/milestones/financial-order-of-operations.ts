@@ -1,5 +1,4 @@
 /** The Financial Order of Operations steps, from deductibles to debt-free. */
-import { settingsLocationLabel } from "@/lib/config/settings-sections";
 import { LIMIT_FILLED_TOLERANCE } from "@/lib/config/milestones";
 import type { MilestoneChecklistItem } from "@/lib/config/milestone-checklist";
 import {
@@ -27,8 +26,6 @@ import type {
 } from "@/lib/pure/advice/milestones/milestones.types";
 import { owesMortgage } from "@/lib/pure/advice/milestones/housing";
 
-type KnownLimit = MilestoneLimit & { limit: number };
-
 function limitStep(
   id: "foo5" | "foo6",
   input: MilestoneInput,
@@ -41,17 +38,9 @@ function limitStep(
     });
   // Step 5: the IRA and HSA. Step 6: every Retirement-category limit, employee money
   // only (employer money only where the IRS limit itself counts it, e.g. HSA).
-  const inStep = input.limits.filter((l) =>
+  const rows = input.limits.filter((l) =>
     step === 5 ? l.fooStep5 : l.retirement,
   );
-  const rows = inStep.filter((l): l is KnownLimit => !!l.limit);
-  if (rows.length < inStep.length)
-    return result(id, {
-      status: "unknown",
-      headline: "This year's IRS limits aren't entered",
-      nextStep: `Add them under ${settingsLocationLabel("taxdata", "limits")}`,
-      nextStepFocus: { topic: "settings", tab: "taxdata", section: "limits" },
-    });
   if (rows.length === 0) {
     // Money Guy: skip step 5 without an HSA-eligible plan or a way into a
     // Roth IRA — Ledgr can't see eligibility, so it can't call this behind.
@@ -120,7 +109,7 @@ function limitStep(
 
 /** One IRS-limit gap: through payroll, over the owner's checks left, within a check's room (each
  *  limit judged alone); outside payroll (an IRA, a direct HSA), until the filing deadline. */
-function limitGapStep(r: KnownLimit, year: number): string {
+function limitGapStep(r: MilestoneLimit, year: number): string {
   const gap = r.limit - r.contributed;
   const base = `${r.owner} ${r.label}: ${formatCurrency(gap)} more reaches the ${year} IRS limit`;
   if (r.payroll === false)

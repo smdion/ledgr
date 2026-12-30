@@ -33,7 +33,7 @@ export type RothIraView = {
   filingStatus: string;
   magi: number;
   parts: RothIraMagiParts;
-  /** null when the year's phase-out rows are missing from the tax data. */
+  /** null for a stored filing status Ledgr doesn't know. */
   judgement: RothIraResult | null;
   /** Each Roth IRA contributor's route (their Contribution Profile's); others aren't listed. */
   routes: { personId: number; name: string; route: RothIraRoute }[];
@@ -87,7 +87,7 @@ export function buildRothIraView(args: {
     const raw =
       args.pendingConversionByPerson?.find((p) => p.personId === personId)
         ?.amount ?? 0;
-    if (!backdoorPeople.has(personId) || person?.iraLimit == null) return 0;
+    if (!backdoorPeople.has(personId) || !person) return 0;
     return Math.min(raw, person.iraLimit, rawPreTax.get(personId) ?? 0);
   };
   const preTax = new Map(
@@ -102,12 +102,10 @@ export function buildRothIraView(args: {
       phaseOut: args.rothIra.phaseOut,
       marginOverride: args.marginOverride,
       spouses: args.rothIra.spouses,
-      people: args.rothIra.people.map((p) => {
-        const { amount, roth } = iraMoneyOf(p.personId);
-        return p.iraLimit === null
-          ? { ...p, iraLimit: p.iraLimit, iraContributions: amount + roth }
-          : { ...p, iraLimit: p.iraLimit, otherIraContributions: amount };
-      }),
+      people: args.rothIra.people.map((p) => ({
+        ...p,
+        otherIraContributions: iraMoneyOf(p.personId).amount,
+      })),
     }),
     pendingConversion: args.rothIra.people.flatMap((p) => {
       const amount = pendingOf(p.personId);
@@ -120,9 +118,8 @@ export function buildRothIraView(args: {
     ),
     proRata: args.rothIra.people.flatMap((p) => {
       const amount = preTax.get(p.personId) ?? 0;
-      // Only a balance making a real share of a conversion taxable; unknown limit: no warning.
+      // Only a balance making a real share of a conversion taxable.
       const material =
-        p.iraLimit !== null &&
         amount >= PRO_RATA_MATERIAL_SHARE_OF_IRA_LIMIT * p.iraLimit;
       return material
         ? [
