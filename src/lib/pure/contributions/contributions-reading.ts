@@ -9,7 +9,7 @@ import {
 } from "@/lib/config/account-types";
 import { formatList } from "@/lib/utils/format-list";
 import { safeDivide, sumBy } from "@/lib/utils/math";
-import { cardsIn } from "./ended-job-money";
+import { currentCards } from "./ended-job-money";
 import type { AccountTypeSnapshot } from "./summary.types";
 import type { ViewAwareTotals } from "./view-metrics";
 import type { ViewMode } from "./view-mode";
@@ -165,7 +165,7 @@ export type ContributionsReading = ReturnType<typeof contributionsReadingOf>;
 export function contributionsReadingOf(summary: Summary) {
   return {
     people: summary.people.map((p) => {
-      const accounts = cardsIn(p.accountTypes, "projected").map(accountOf);
+      const accounts = currentCards(p.accountTypes).map(accountOf);
       return {
         personId: p.person.id,
         name: p.person.name,

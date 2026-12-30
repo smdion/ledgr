@@ -31,7 +31,7 @@ import { safeDivide, sumBy } from "@/lib/utils/math";
 import { isLoanOwed } from "@/lib/pure/debts/loan-dates";
 import type { EFundResult } from "@/lib/pure/savings/efund.types";
 import { checkupMonthsOf } from "@/lib/pure/savings/efund";
-import { withCardsIn } from "@/lib/pure/contributions/ended-job-money";
+import { currentCards } from "@/lib/pure/contributions/ended-job-money";
 import {
   countedPeople,
   householdSavings,
@@ -459,8 +459,11 @@ export function buildMilestoneInput(raw: {
   let retirementUnlimited: MilestoneInput["retirementUnlimited"] = null;
   let mega: MilestoneInput["megaBackdoor"] = null;
   const c = raw.contributions;
-  // The match, the limits and the mega backdoor read each person's own cards, Projected's.
-  const all = withCardsIn(c?.people ?? [], "projected");
+  // The match, the limits and the mega backdoor read each person's own cards, the current jobs'.
+  const all = (c?.people ?? []).map((p) => ({
+    ...p,
+    accountTypes: currentCards(p.accountTypes),
+  }));
   const people = all.filter((p) => p.accountTypes.length > 0);
   const savers = countedPeople(all);
   if (c && savers.length > 0) {

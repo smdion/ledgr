@@ -2,7 +2,7 @@ import type { DollarBasis } from "@/lib/config/enum-values";
 import { viewDeflator } from "@/lib/pure/simulation/dollars";
 import { calculateBrokerageGoals } from "@/lib/pure/savings/brokerage-goals";
 import { isPortfolioParent } from "@/lib/config/account-types";
-import { cardsIn } from "@/lib/pure/contributions/ended-job-money";
+import { currentCards } from "@/lib/pure/contributions/ended-job-money";
 import { sumBy } from "@/lib/utils/math";
 import type { RouterOutputs } from "@/lib/trpc";
 
@@ -28,9 +28,7 @@ export function brokerageFigures(
 
   const portfolioAccounts = contributionData
     ? [
-        ...contributionData.people.flatMap((p) =>
-          cardsIn(p.accountTypes, "projected"),
-        ),
+        ...contributionData.people.flatMap((p) => currentCards(p.accountTypes)),
         ...contributionData.jointAccountTypes,
       ].filter((at) => isPortfolioParent(at.parentCategory))
     : [];
