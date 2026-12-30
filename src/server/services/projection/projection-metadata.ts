@@ -161,7 +161,6 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
     decProfile,
     decCol,
     retirementBudget,
-    irsGroupLimits,
     rothConversionPresets,
     baseEngineInput,
   } = payload;
@@ -178,8 +177,6 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
     ),
     planHealth: planHealthOf(data, payload),
     combinedSalary: roundToCents(totalCompensation),
-    /** Each limit group's household limit, shared limits counted once. */
-    irsGroupLimits,
     portfolioByTaxType,
     portfolioByTaxTypeByParentCat,
     portfolioByAccount,

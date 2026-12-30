@@ -1,5 +1,5 @@
 // The savings rate reading's sentence for each verdict: which rate leads and why; and the
-// breakdown's line names, their tips and each view's suffix.
+// breakdown's line names and their tips.
 import { taxTypeLabel } from "./tax-treatments";
 
 /** The pay the savings rate divides by, in a sentence's words. */
@@ -24,13 +24,6 @@ export const SAVINGS_LINE_HELP = {
   hsa: "HSA contributions within this group. Triple tax-advantaged — not Traditional or Roth.",
   match: "Employer contributions on top of your own.",
 };
-
-/** The savings rate's suffix in each view. */
-export const SAVINGS_VIEW_SUFFIX = {
-  projected: "/year",
-  blended: " est. this year",
-  ytd: " so far",
-} as const;
 
 /** In a savings rate's place, Year to date, before the first check of the year. */
 export const NO_PAY_YET = "No pay yet";

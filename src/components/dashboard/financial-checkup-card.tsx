@@ -12,12 +12,10 @@ import { Disclaimer } from "@/components/ui/disclaimer";
 import { formatSavingsRate } from "@/lib/utils/format";
 import { CHECKUP_MILESTONES } from "@/lib/config/milestone-definitions";
 import { type MilestoneResult } from "@/lib/pure/advice/milestones/milestones";
-import { useScenario } from "@/lib/context/scenario-context";
 import { useRecommendations } from "@/lib/hooks/use-recommendations";
 import { CardQueryBoundary, queryPending } from "./utils";
 import { SavingsRateBreakdown } from "./savings-rate-breakdown";
 import { useSavingsRateReading } from "@/lib/hooks/use-savings-rate-reading";
-import { NO_PAY_YET } from "@/lib/config/display-labels/savings-rate-sentences";
 
 type CheckupStep = {
   label: string;
@@ -165,9 +163,9 @@ function checkupStatus(r: MilestoneResult): CheckupStep["status"] {
 }
 
 function FinancialCheckupCardImpl() {
-  const { viewMode } = useScenario();
   const milestones = useRecommendations();
-  const savings = useSavingsRateReading();
+  // Judged against a yearly goal, so on a full year whatever the view buttons say, as Milestones is.
+  const savings = useSavingsRateReading("projected");
 
   const queries = [milestones, savings.reading];
   if (queryPending(queries) || !savings.reading.data)
@@ -209,12 +207,11 @@ function FinancialCheckupCardImpl() {
   const savingsBreakdown =
     savings.reading.data[excludeMatch ? "withoutMatch" : "withMatch"].counted;
   const [greenThreshold, yellowThreshold] = verdict.bars;
-  const noPayYet = verdict.kind === "noPayYet";
 
   steps.push({
     label: "Savings Rate",
-    status: noPayYet ? "gray" : verdict.level,
-    text: noPayYet ? NO_PAY_YET : formatSavingsRate(savingsBreakdown.rate),
+    status: verdict.level,
+    text: formatSavingsRate(savingsBreakdown.rate),
     subText:
       [
         excludeMatch ? null : "incl. match",
@@ -226,8 +223,6 @@ function FinancialCheckupCardImpl() {
     detail: (
       <SavingsRateBreakdown
         savings={savingsBreakdown}
-        noPayYet={noPayYet}
-        viewMode={viewMode}
         excludeMatch={excludeMatch}
         onToggleMatch={savings.toggleMatch}
         includePortfolio={includePortfolio}

@@ -12,7 +12,7 @@ import {
 import type { Db } from "@/lib/db";
 import type { Reads, RequestScope } from "@/server/data/request-scope";
 import { loadCapHousehold } from "@/server/services/contributions/cap-household";
-import { loadKnownYearOn } from "@/server/services/contributions/known-year";
+import { loadKnownYear } from "@/server/services/contributions/known-year";
 import { atYearValue } from "@/lib/pure/contributions/contribution-caps";
 import { capForRequestWithYearMoney } from "@/lib/pure/contributions/cap-request";
 import {
@@ -47,6 +47,7 @@ import {
   withMoneyIn,
 } from "@/lib/pure/contributions/paycheck-accounts";
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
+import { fullYearJobs } from "@/lib/pure/paycheck/full-year-jobs";
 import { yearReadOn } from "@/lib/pure/paycheck/year-read-on";
 import { jobChecksThrough } from "@/lib/pure/paycheck/ended-job-pay";
 import { toNumber } from "@/lib/utils/numbers";
@@ -195,7 +196,9 @@ export async function loadPaycheckData(
   ).entries()) {
     sandboxed.push(buildSandboxContribRow(addition, -(i + 1)));
   }
-  const effectiveJobs = profileResult.jobs;
+  const effectiveJobs = input?.isFullYear
+    ? fullYearJobs(profileResult.jobs, asOfDate)
+    : profileResult.jobs;
   const contributionAccounts = {
     known: allContributions,
     notes: [
@@ -220,7 +223,10 @@ export async function loadPaycheckData(
     effectiveJobs,
     salaryProfileActiveMap,
     effectiveSalaryMap,
-    await loadKnownYearOn(ctx.db, readOn, ctx.scope),
+    // None is in for a year that hasn't begun, and a full year at today's rate counts none.
+    readOn.isAhead || input?.isFullYear
+      ? undefined
+      : await loadKnownYear(ctx.db, asOfDate, ctx.scope),
   );
   return {
     input,

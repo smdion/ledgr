@@ -50,6 +50,9 @@ export async function resolveProfileSelection(
  *  (absent: the active ones) and the tax year (absent: this year). */
 export const summarySelectionFields = {
   taxYearOverride: z.number().int().min(2000).max(2100).optional(),
+  /** A full year at today's rate: the jobs held today, all year (fullYearJobs), and today's
+   *  contributions on all of it, whatever is in so far. */
+  isFullYear: z.boolean().optional(),
   contributionProfileId: zId.optional(),
   salaryProfileId: zId.optional(),
 };

@@ -185,7 +185,6 @@ export function MilestonesContent() {
                   input.savings ? (
                     <SavingsRateBreakdown
                       savings={input.savings.breakdown}
-                      viewMode="projected"
                       excludeMatch={!input.savings.matchCounted}
                       includePortfolio
                       highIncome={input.savings.highIncome}

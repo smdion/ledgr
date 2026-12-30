@@ -53,7 +53,7 @@ import { endedPayByCard, payByView } from "@/lib/pure/contributions/view-pay";
 import { filterActiveJobs, findActiveJob } from "@/lib/pure/household/profiles";
 import { loadCapHousehold } from "@/server/services/contributions/cap-household";
 import {
-  loadKnownYearOn,
+  loadKnownYear,
   moneyByAccount,
 } from "@/server/services/contributions/known-year";
 import { returnSpouses } from "@/lib/config/filing-status";
@@ -71,6 +71,7 @@ import {
   taxSideOf,
 } from "@/lib/pure/contributions/contribution-group";
 import { salaryThisYear } from "@/lib/pure/contributions/this-year-amounts";
+import { fullYearJobs } from "@/lib/pure/paycheck/full-year-jobs";
 import { yearReadOn } from "@/lib/pure/paycheck/year-read-on";
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import { splitYtdActuals } from "@/lib/pure/contributions/ytd-actuals";
@@ -112,6 +113,8 @@ export async function computeContributionSummary(
   const inPriorYearWindow =
     pricedYear === thisYear && isPriorYearContributionWindow(today);
   const priorYear = pricedYear - 1;
+  // None is in for a year that hasn't begun, and a full year at today's rate counts none.
+  const countsMoneyIn = !readOn.isAhead && !input?.isFullYear;
 
   const [
     people,
@@ -130,8 +133,7 @@ export async function computeContributionSummary(
       ? loadYearIrsLimits(ctx.scope, priorYear)
       : Promise.resolve({}),
     listTrackedAccounts(ctx.scope),
-    // None is in for a year that hasn't begun.
-    readOn.isAhead ? null : loadLiveContributions(ctx.db, asOfDate, ctx.scope),
+    countsMoneyIn ? loadLiveContributions(ctx.db, asOfDate, ctx.scope) : null,
   ]);
   const allContributions = contributionAccounts.known;
   // Each tracked account with money in this year.
@@ -177,7 +179,9 @@ export async function computeContributionSummary(
   ).entries()) {
     sandboxed.push(buildSandboxContribRow(addition, -(i + 1)));
   }
-  const effectiveJobs = profileResult.jobs;
+  const effectiveJobs = input?.isFullYear
+    ? fullYearJobs(profileResult.jobs, asOfDate)
+    : profileResult.jobs;
 
   pageNotes.push(
     ...(await incompleteRowNotes(ctx.db, sandboxed, effectiveJobs, asOfDate)),
@@ -197,7 +201,9 @@ export async function computeContributionSummary(
     effectiveJobs,
     salaryProfileActiveMap,
     effectiveSalaryMap,
-    await loadKnownYearOn(ctx.db, readOn, ctx.scope),
+    countsMoneyIn
+      ? await loadKnownYear(ctx.db, asOfDate, ctx.scope)
+      : undefined,
   );
   // This tax year's money and pay, as the cap pass counts them.
   const { rows: effectiveContributions, jobPay } = pass;

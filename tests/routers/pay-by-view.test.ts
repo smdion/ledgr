@@ -6,6 +6,10 @@ import "./setup-mocks";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as s from "@/lib/db/schema-sqlite";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import {
+  householdLimits,
+  limitRoomLeft,
+} from "@/lib/pure/advice/milestones/input";
 import { householdWithheldSoFar } from "@/lib/pure/paycheck/year-schedule";
 import { sumBy } from "@/lib/utils/math";
 import { contributionRouter } from "@/server/routers/contribution";
@@ -85,8 +89,29 @@ async function contributionsOf(t: T, picked?: number) {
   };
 }
 
+/** What the Dashboard's Budget & Spending card reads: a full year at today's rate. */
+async function fullYearOf(t: T) {
+  const input = { isFullYear: true };
+  const pay = await t.caller.paycheck.computeSummary(input);
+  const { people } = await t.caller.contribution.computeSummary(input);
+  return {
+    gross: pay.householdIncome!.gross,
+    net: pay.householdIncome!.netRegular + pay.householdIncome!.netBonus,
+    federalTax: Math.round(pay.householdTax!.federalTax),
+    contributions: Math.round(
+      sumBy(people[0]!.accountTypes, (card) => card.employeeContrib),
+    ),
+  };
+}
+
+/** The Dashboard's Retirement card's room, and what Milestones says is left. */
+const roomOf = async (t: T) =>
+  limitRoomLeft(householdLimits(await t.caller.contribution.computeSummary()));
+
 describe("Cara: $120,000, her 401(k) raised from 5% to 20% on November 1", () => {
-  async function cara(picked?: number) {
+  const cara = async (picked?: number) => summaryOf(await openCara(), picked);
+
+  async function openCara() {
     const t = await openSingle();
     const personId = await seedPerson(t.db, "Cara", "1989-05-05");
     const jobId = seedJob(t.db, personId, {
@@ -125,8 +150,20 @@ describe("Cara: $120,000, her 401(k) raised from 5% to 20% on November 1", () =>
       accountType: "401k",
     });
     activate(t, [[id, "20"]]);
-    return summaryOf(t, picked);
+    return t;
   }
+
+  it("a full year at today's rate is Projected's year; the limit's room counts the money in", async () => {
+    const t = await openCara();
+    expect(await fullYearOf(t)).toEqual({
+      gross: 120_000,
+      net: 74_530.08,
+      federalTax: 12_290,
+      contributions: 24_000,
+    });
+    // $24,500 less the $5,250 in and three checks of $1,000.
+    expect(await roomOf(t)).toBeCloseTo(16_250, 2);
+  });
 
   it("2027 picked: Projected and Year-end are 20% on all 24 checks", async () => {
     const { summary, years } = await cara(2027);
@@ -268,6 +305,21 @@ describe("Sam: an $80,000 job to June 30, a $100,000 one from July 1, 10% into e
     expect(years.ytd).toMatchObject({ gross: 0, net: 0 });
   });
 
+  it("a full year at today's rate: 24 checks of the current job", async () => {
+    // $2,974.17 a check, as in Projected. Taxable $73,900: $1,240 + $4,560 + 22% of $23,500.
+    expect(await fullYearOf(await openSam())).toEqual({
+      gross: 100_000,
+      net: 71_380.08,
+      federalTax: 10_970,
+      contributions: 10_000,
+    });
+  });
+
+  it("the limit's room counts what the first job's 401(k) took", async () => {
+    // $24,500 less 10% of 12 checks of $80,000 a year and of 12 of $100,000.
+    expect(await roomOf(await openSam())).toBeCloseTo(15_500, 0);
+  });
+
   it("2025 picked: the job held then, all 24 of its checks paid", async () => {
     const { summary, years } = await sam(2025);
     expect(summary.people[0]!.job!.employerName).toBe("First Co");
@@ -390,4 +442,7 @@ it("someone between jobs has no Projected tax, and the real year's stays", async
   expect(summary.householdTax!.federalTax).toBeCloseTo(2_620, 0);
   expect(years.projected.net).toBe(0);
   expect(years.blended.gross).toBeCloseTo(40_000, 0);
+  // Nothing to measure a yearly budget against: no job is held today.
+  const fullYear = await t.caller.paycheck.computeSummary({ isFullYear: true });
+  expect(fullYear.householdIncome).toBeNull();
 });

@@ -3,7 +3,8 @@
 /**
  * Whether this year's pay (salary, bonus and cash other pay, everyone) reaches
  * the high-income line, which every match switch reads. Undefined until both
- * are known; `queries` go in the caller's pending gate.
+ * are known; `summary` is the contribution summary it read, and `queries` go in
+ * the caller's pending gate.
  */
 import { trpc } from "@/lib/trpc";
 import { useHighIncomeLine } from "@/lib/hooks/use-high-income-line";
@@ -25,5 +26,5 @@ export function useHighIncomeHousehold() {
           householdTotalCompensation(summary.data.people),
           line.threshold,
         );
-  return { highIncome, queries: [summary, line] };
+  return { highIncome, summary: summary.data, queries: [summary, line] };
 }

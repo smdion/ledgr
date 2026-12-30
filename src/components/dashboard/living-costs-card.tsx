@@ -145,21 +145,19 @@ function LivingCostsCardImpl() {
   // Spent this month in the linked budget app (YNAB/Actual) — the "how am
   // I actually doing" line next to the plan.
   const { data: actualsData } = trpc.budget.listApiActuals.useQuery();
+  // A yearly budget is measured against a full year at today's rate, whatever the view buttons say.
   const lcQueryInput = {
     ...contributionProfileInput,
     ...salaryProfileInput,
+    isFullYear: true,
   };
   const { data: paycheckData, ...paycheckLoad } =
-    trpc.paycheck.computeSummary.useQuery(
-      Object.keys(lcQueryInput).length > 0 ? lcQueryInput : undefined,
-    );
+    trpc.paycheck.computeSummary.useQuery(lcQueryInput);
   // Taxes/Retirement/Portfolio/Savings — the non-budget destinations gross
   // income actually goes to, so the card can show the full picture (budget
   // categories alone never sum anywhere near 100% of gross).
   const { data: contributionData, ...contributionLoad } =
-    trpc.contribution.computeSummary.useQuery(
-      Object.keys(lcQueryInput).length > 0 ? lcQueryInput : undefined,
-    );
+    trpc.contribution.computeSummary.useQuery(lcQueryInput);
   // Savings goal buckets: a destination distinct from contribution accounts and
   // not profile-scoped, so no Salary/Contribution Profile input.
   const { data: savingsData, ...savingsLoad } =
@@ -176,9 +174,6 @@ function LivingCostsCardImpl() {
 
   const budget = budgetData?.result;
 
-  // One income whatever the view buttons say: every figure but income is this year's plan, so a
-  // YTD income base would skew the percentages. It is the real year's salary + resolved bonus,
-  // as on the Taxes page.
   const householdIncome = paycheckData?.householdIncome ?? null;
   const netIncome = householdIncome
     ? householdIncome.netRegular + householdIncome.netBonus
@@ -258,16 +253,8 @@ function LivingCostsCardImpl() {
     (a) => a.nonPayrollContrib,
   );
   const portfolioNonPayroll = sumBy(portfolioTypes, (a) => a.nonPayrollContrib);
-  // The Taxes row counts the money already in, so the contributions beside it do too. Today's rate
-  // all year would take a late raise in saving off Unallocated with no lower tax to match.
-  const retirementTotal = sumBy(
-    retirementTypes,
-    (a) => a.limitMoney.contributions,
-  );
-  const portfolioTotal = sumBy(
-    portfolioTypes,
-    (a) => a.limitMoney.contributions,
-  );
+  const retirementTotal = sumBy(retirementTypes, (a) => a.employeeContrib);
+  const portfolioTotal = sumBy(portfolioTypes, (a) => a.employeeContrib);
   const totalBudgetSpending = sumBy(countedMoney, (m) => m.annual);
   const annualSavings =
     sumBy(savingsData?.savings.goals ?? [], (g) => g.monthlyAllocation) * 12;

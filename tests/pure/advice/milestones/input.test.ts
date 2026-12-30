@@ -3,9 +3,14 @@ import {
   DEFAULT_CHECKPOINT_SOURCE,
   DEFAULT_SAVINGS_TARGET_SOURCE,
 } from "@/lib/config/milestones";
-import { evaluateMilestones } from "@/lib/pure/advice/milestones/milestones";
+import {
+  evaluateMilestones,
+  type MilestoneLimit,
+} from "@/lib/pure/advice/milestones/milestones";
 import {
   buildMilestoneInput,
+  householdLimits,
+  limitRoomLeft,
   milestoneHoldings,
   milestoneLimits,
   retirementUnlimitedContributions,
@@ -321,6 +326,55 @@ describe("input builders", () => {
       { owner: "Pat", contributed: 7_500, limit: 7_500 },
       { owner: "Sam", contributed: 2_000, limit: 7_500 },
     ]);
+  });
+
+  it("an ended job's money fills the limit its person still contributes to", () => {
+    // $4,000 went into the first job's 401(k), and the second's takes $5,000: $24,500 less
+    // $9,000. The first job's HSA has no current contribution, so it makes no row of its own.
+    const acct = (
+      categoryKey: string,
+      limit: number,
+      contributions: number,
+    ) => ({
+      categoryKey,
+      accountType: categoryKey,
+      parentCategory: "Retirement",
+      limit,
+      employeeContrib: contributions,
+      limitMoney: { contributions, employerMatch: 0 },
+      payrollDeductedContrib: 0,
+      nonPayrollContrib: 0,
+      bonusContrib: 0,
+    });
+    const ended = (categoryKey: string, limit: number, money: number) => ({
+      ...acct(categoryKey, limit, money),
+      employeeContrib: 0,
+      endedJob: true as const,
+    });
+    const limits = householdLimits({
+      people: [
+        {
+          person: { id: 1, name: "Sam" },
+          accountTypes: [
+            ended("401k", 24_500, 4_000),
+            ended("hsa", 4_400, 1_000),
+            acct("401k", 24_500, 5_000),
+          ],
+        },
+      ],
+      jointAccountTypes: [],
+      spouses: [],
+    });
+    expect(limits).toMatchObject([
+      { owner: "Sam", label: "401k", contributed: 9_000, limit: 24_500 },
+    ]);
+    expect(limitRoomLeft(limits)).toBe(15_500);
+  });
+
+  it("the room left never counts a limit that is over", () => {
+    const over = { contributed: 25_000, limit: 24_500 };
+    const under = { contributed: 6_000, limit: 7_500 };
+    expect(limitRoomLeft([over, under] as MilestoneLimit[])).toBe(1_500);
   });
 
   it("two self-only HSAs are two limits, not one household limit", () => {

@@ -67,7 +67,6 @@ const engineData = {
     planStart: { year: 2026, yearShareLeft: 1 },
     withdrawalStrategy: "fixed",
   },
-  irsGroupLimits: {},
   realDefaults: { annualByCategory: {}, employerMatchByCategory: {} },
   portfolioByTaxTypeByParentCat: {},
   decumulationExpenses: 40000,
@@ -140,6 +139,8 @@ vi.mock("@/lib/trpc", async () => ({
 
 import { RetirementCard } from "@/components/dashboard/retirement-card";
 
+const noContributions = { people: [], jointAccountTypes: [], spouses: [] };
+
 beforeEach(() => {
   resetTrpcMock();
   milestoneInputsAre(undefined);
@@ -151,7 +152,7 @@ beforeEach(() => {
     engineData as MockOutput<"projection.computeProjection">,
   );
   // The household's pay for the match switch's high-income default.
-  setQuery("contribution.computeSummary", { people: [] });
+  setQuery("contribution.computeSummary", noContributions);
 });
 
 describe("RetirementCard dashboard cache-peek features", () => {
@@ -317,6 +318,36 @@ describe("RetirementCard nest egg: simulated or baseline", () => {
       screen.getByRole("link", { name: "Retirement" }).getAttribute("href"),
     ).toBe("/retirement");
   });
+});
+
+it("the room left counts the money in: $24,500 less $8,250, and none on a full limit", () => {
+  const card = (categoryKey: string, contributions: number, limit: number) => ({
+    categoryKey,
+    accountType: categoryKey,
+    parentCategory: "Retirement",
+    limit,
+    // Today's rate all year.
+    employeeContrib: 24_000,
+    limitMoney: { contributions, employerMatch: 0 },
+    payrollDeductedContrib: 24_000,
+    nonPayrollContrib: 0,
+    bonusContrib: 0,
+  });
+  const show = (accountTypes: ReturnType<typeof card>[]) => {
+    setQuery("contribution.computeSummary", {
+      ...noContributions,
+      people: [
+        { person: { id: 1, name: "Cara" }, salary: 120_000, accountTypes },
+      ],
+    });
+    return renderWithApp(<RetirementCard />, { role: "viewer" });
+  };
+  const roomRow = () => screen.queryByText(/^Tax-advantaged room/);
+  const { unmount } = show([card("401k", 8_250, 24_500)]);
+  expect(roomRow()?.parentElement).toHaveTextContent("$16,250.00");
+  unmount();
+  show([card("401k", 24_500, 24_500)]);
+  expect(roomRow()).toBeNull();
 });
 
 describe("RetirementCard scope", () => {

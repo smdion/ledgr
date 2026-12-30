@@ -1,8 +1,6 @@
 /** The day a tax year is read on: which jobs are held then, and which of its checks are paid. */
 import { type PayCalendarDay, payCalendarDayOf } from "../../utils/date";
 
-export type YearReadOn = ReturnType<typeof yearReadOn>;
-
 /** Today in this year. A later year is read on its first day, before any of its checks, and an
  *  earlier one on its last, with all of them paid. */
 export function yearReadOn(today: PayCalendarDay, year: number) {

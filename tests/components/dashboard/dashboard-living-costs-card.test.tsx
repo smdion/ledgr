@@ -99,24 +99,14 @@ const contribQuery = {
           {
             parentCategory: "Retirement",
             nonPayrollContrib: 2000,
-            limitMoney: { contributions: 2000, employerMatch: 0 },
+            employeeContrib: 2000,
           },
           {
             parentCategory: "Retirement",
             nonPayrollContrib: 0,
-            limitMoney: { contributions: 5000, employerMatch: 0 },
+            employeeContrib: 5000,
           },
         ],
-        // Today's rate all year ($24,000 on the 401k): the tax doesn't count it, so Gross mode
-        // must not either.
-        totals: {
-          views: {
-            projected: {
-              retirementWithoutMatch: 26000,
-              portfolioWithoutMatch: 0,
-            },
-          },
-        },
       },
     ],
     jointAccountTypes: [],
@@ -176,6 +166,24 @@ describe("LivingCostsCard load", () => {
     expect(queryRefetch("budget.computeActiveSummary")).toHaveBeenCalled();
     expect(screen.queryByText(/activate a budget profile/)).toBeNull();
   });
+});
+
+it("asks for a full year at today's rate, for its pay, tax and contributions", () => {
+  const asked: unknown[] = [];
+  const answer =
+    <D,>(data: D) =>
+    (input: unknown) => {
+      asked.push(input);
+      return data;
+    };
+  setQuery(
+    "paycheck.computeSummary",
+    answer(paycheckQuery.data as MockOutput<"paycheck.computeSummary">),
+  );
+  setQuery("contribution.computeSummary", answer(contribQuery.data));
+  render(<LivingCostsCard />);
+  expect(asked).toHaveLength(2);
+  for (const input of asked) expect(input).toMatchObject({ isFullYear: true });
 });
 
 describe("LivingCostsCard math", () => {
@@ -243,8 +251,8 @@ describe("LivingCostsCard math", () => {
     expect(screen.getByText("Other Paycheck Deductions")).toBeInTheDocument();
     expect(screen.getByText("($1,200.00)")).toBeInTheDocument();
 
-    // Retirement (Gross): full $7,000 (IRA + 401k), the year's money the tax
-    // counts, not today's rate all year -> 7000/60000 = 11.67% -> rounds to 12%.
+    // Retirement (Gross): full $7,000 (IRA + 401k)
+    // -> 7000/60000 = 11.67% -> rounds to 12%.
     expect(screen.getByText("12%")).toBeInTheDocument();
     expect(screen.getByText("($7,000.00)")).toBeInTheDocument();
 

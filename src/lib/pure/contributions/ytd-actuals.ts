@@ -48,7 +48,7 @@ export type KnownMoney = {
  * among the contributions that pay into it by each one's expected year to date: its year on its
  * job's pay (`jobPay`, the cap pass's) by the checks paid (rowChecksLeft). The rate as entered, never
  * the capped one: that is for the checks to come, and at the limit it is 0 for every contribution.
- * `known` null: the year hasn't begun, so none is in.
+ * `known` null: none is counted (a year that hasn't begun, or a full year at today's rate).
  */
 export function splitYtdActuals(
   effectiveContributions: readonly Row[],

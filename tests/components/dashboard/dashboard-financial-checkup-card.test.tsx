@@ -273,11 +273,11 @@ describe("FinancialCheckupCard smoke", () => {
     fireEvent.click(screen.getByRole("switch", { name: "Employer match" }));
   });
 
-  it("says there is no pay yet, with no red light, before the year's first check", () => {
+  it("judges the full year's savings rate with Year to date pressed", () => {
     withMilestones(makeInput());
-    const totals = (compensation: number) => ({
-      retirementWithoutMatch: 3000,
-      retirementWithMatch: 3000,
+    const totals = (saved: number, compensation: number) => ({
+      retirementWithoutMatch: saved,
+      retirementWithMatch: saved,
       portfolioWithoutMatch: 0,
       portfolioWithMatch: 0,
       compensation,
@@ -287,14 +287,14 @@ describe("FinancialCheckupCard smoke", () => {
         {
           person: { id: 1, name: "Alex" },
           salary: 60000,
-          totalCompensation: 2307.69,
+          totalCompensation: 60000,
           result: {},
           accountTypes: [],
           totals: {
             views: {
-              projected: totals(2307.69),
-              blended: totals(2307.69),
-              ytd: totals(0),
+              projected: totals(12000, 60000),
+              blended: totals(9000, 60000),
+              ytd: totals(1500, 30000),
             },
           },
         },
@@ -302,14 +302,13 @@ describe("FinancialCheckupCard smoke", () => {
     });
     viewMode = "ytd";
     renderWithApp(<FinancialCheckupCard />, { role: "viewer" });
+    // $12,000 of $60,000, not the 5% in so far.
     const row = screen.getByRole("button", { name: /Savings Rate/ });
-    expect(within(row).getByText("No pay yet")).toBeInTheDocument();
-    expect(row.querySelector(".text-red-500")).toBeNull();
-    // Expanded: the dollars in so far, with no share of pay.
+    expect(within(row).getByText("20%")).toBeInTheDocument();
     fireEvent.click(row);
-    expect(screen.getByText("$3,000.00 so far")).toBeInTheDocument();
-    expect(screen.queryByText("retirement")).toBeNull();
-    expect(screen.queryByText("0%")).toBeNull();
+    expect(
+      screen.getByText("$12,000.00/year of $60,000.00 total comp"),
+    ).toBeInTheDocument();
   });
 
   it("expands the Savings Rate row into what it's made of", () => {

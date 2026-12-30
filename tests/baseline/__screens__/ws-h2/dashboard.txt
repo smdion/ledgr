@@ -43,12 +43,12 @@ Budget & Spending?
 1 of 1 meet Ramsey's range · Household budget · full-year view
 $3,650.00/monthEssential $3,400.00 · Discretionary $250.00
 % of:
-Net ($52,125.60)
+Net ($55,621.92)
 Gross ($72,000.00)
 0%20%40%60%
-Food15% ($7,800.00) / 5%-15%
-Not sorted yet69% ($36,000.00)
-Unallocated16% ($8,325.60)
+Food14% ($7,800.00) / 5%-15%
+Not sorted yet65% ($36,000.00)
+Unallocated21% ($11,821.92)
 Total: 100% of net
 On target Below Above Target?
 Contributions
@@ -75,7 +75,7 @@ Years to retirement27 yrs (2026 → 2053)
 Retirement accounts$85,000.00
 Pre-tax$85,000.00
 Contributions$3,600.00/yr
-Tax-advantaged room$20,900.00/yr
+Tax-advantaged room$16,927.00/yr
 Retirement budget$43,800.00/yr
 First-year withdrawal?$45,792.15/yr(Spending Decline, varies)
 Coast FIRE?Fixed-return plan: 2030 (Taylor 42)(simulated: not run yet)

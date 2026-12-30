@@ -156,24 +156,59 @@ type LimitAccount = {
   bonusContrib: number;
   nonPayrollContrib: number;
   hsaCoverageType?: string | null; // behind the limit; null/absent when not set
+  endedJob?: true; // an ended job's line, or a contribution's that is switched off
 };
 
+type LimitPerson = {
+  accountTypes: readonly LimitAccount[];
+  /** Paychecks left this year, salary and pay periods a year (null: unknown). */
+  checksLeft?: number | null;
+  salary?: number | null;
+  periodsPerYear?: number;
+};
+
+type SummaryContributions = NonNullable<
+  Parameters<typeof buildMilestoneInput>[0]["contributions"]
+>;
+
+/** milestoneLimits of a contribution summary. */
+export function householdLimits(
+  summary: Pick<SummaryContributions, "filingStatus" | "spouses"> & {
+    people: readonly (LimitPerson & { person: { id: number; name: string } })[];
+    jointAccountTypes: readonly LimitAccount[];
+  },
+): MilestoneLimit[] {
+  return milestoneLimits(
+    summary.people.map((p) => ({
+      ...p,
+      name: p.person.name,
+      spouse: summary.spouses.includes(p.person.id),
+    })),
+    summary.jointAccountTypes,
+    summary.filingStatus,
+  );
+}
+
+/** What this year's limits can still take, over what is in and what is planned. */
+export const limitRoomLeft = (limits: readonly MilestoneLimit[]) =>
+  sumBy(limits, (l) => Math.max(0, l.limit - l.contributed));
+
 /** Contributions vs IRS limits per limit group, a person's or the household's (`isHouseholds`). Only
- *  employee money unless `matchCountsTowardLimit`; "retirement" when any is Retirement-parented. */
+ *  employee money unless `matchCountsTowardLimit`; "retirement" when any is Retirement-parented.
+ *  An ended job's money fills the limit its person still contributes to; it makes no row alone. */
 export function milestoneLimits(
-  people: readonly {
+  everyone: readonly (LimitPerson & {
     name: string;
-    accountTypes: readonly LimitAccount[];
-    /** Paychecks left this year, salary and pay periods a year (null: unknown). */
-    checksLeft?: number | null;
-    salary?: number | null;
-    periodsPerYear?: number;
     spouse: boolean; // a joint-return spouse (returnSpouses): only they share a family HSA limit
-  }[],
+  })[],
   joint: readonly LimitAccount[],
   filingStatus = "", // the household's filing status (whether an HSA limit is shared)
 ): MilestoneLimit[] {
   const rows = new Map<string, MilestoneLimit>();
+  const people = everyone.map((p) => ({
+    ...p,
+    accountTypes: currentCards(p.accountTypes),
+  }));
   const pool = people.filter((p) => p.spouse).flatMap((p) => p.accountTypes);
   /** One household limit: a joint account's, with everyone's own money in it, or the spouses'. */
   const isHouseholds = (a: LimitAccount) => {
@@ -194,15 +229,20 @@ export function milestoneLimits(
         ? false
         : null;
   type Checks = Pick<MilestoneLimit, "checksLeft" | "checkRoom">;
+  const rowKey = (who: string, limitGroup: string) => `${who}|${limitGroup}`;
+  const countedMoney = (
+    { limitMoney }: LimitAccount,
+    config: { matchCountsTowardLimit: boolean },
+  ) =>
+    config.matchCountsTowardLimit
+      ? limitMoney.contributions + limitMoney.employerMatch
+      : limitMoney.contributions;
   const add = (owner: string, a: LimitAccount, checks: Checks = {}) => {
     const config = configOf(a.categoryKey);
     if (!config || !config.irsLimitGroup) return;
     const who = isHouseholds(a) ? "Household" : owner;
-    const key = `${who}|${config.irsLimitGroup}`;
-    const { contributions, employerMatch } = a.limitMoney;
-    const contributed = config.matchCountsTowardLimit
-      ? contributions + employerMatch
-      : contributions;
+    const key = rowKey(who, config.irsLimitGroup);
+    const contributed = countedMoney(a, config);
     const retirement = isRetirementMoney(a.parentCategory);
     const limit = a.householdLimit ?? a.limit;
     const existing = rows.get(key);
@@ -238,6 +278,15 @@ export function milestoneLimits(
     for (const a of p.accountTypes) add(p.name, a, { checksLeft, checkRoom });
   }
   for (const a of joint) add("Household", a);
+  for (const { name, accountTypes } of everyone)
+    for (const a of accountTypes.filter((line) => line.endedJob)) {
+      const config = configOf(a.categoryKey);
+      if (!config?.irsLimitGroup) continue;
+      const row =
+        rows.get(rowKey(name, config.irsLimitGroup)) ??
+        rows.get(rowKey("Household", config.irsLimitGroup));
+      if (row) row.contributed += countedMoney(a, config);
+    }
   return [...rows.values()];
 }
 
@@ -461,7 +510,7 @@ export function buildMilestoneInput(raw: {
   let retirementUnlimited: MilestoneInput["retirementUnlimited"] = null;
   let mega: MilestoneInput["megaBackdoor"] = null;
   const c = raw.contributions;
-  // The match, the limits and the mega backdoor read each person's own cards, the current jobs'.
+  // The match and the mega backdoor read each person's own cards, the current jobs'.
   const all = (c?.people ?? []).map((p) => ({
     ...p,
     accountTypes: currentCards(p.accountTypes),
@@ -495,11 +544,7 @@ export function buildMilestoneInput(raw: {
     };
   }
   if (c && people.length > 0) {
-    const named = people.map((p) => ({
-      ...p,
-      name: p.person.name,
-      spouse: c.spouses.includes(p.person.id),
-    }));
+    const named = people.map((p) => ({ ...p, name: p.person.name }));
     const accounts = people
       .flatMap((p) => p.accountTypes)
       .concat(c.jointAccountTypes);
@@ -516,7 +561,7 @@ export function buildMilestoneInput(raw: {
         .filter((plan) => plan.personId === p.person.id)
         .map((plan) => ({ owner: p.name, ...plan })),
     );
-    limits = milestoneLimits(named, c.jointAccountTypes, c.filingStatus);
+    limits = householdLimits(c);
   }
 
   let mortgage: MilestoneInput["mortgage"] = null;

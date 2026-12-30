@@ -90,7 +90,6 @@ function RetirementCardImpl() {
     nestEggDisplay,
     totalWithMatch,
     retirementBudget,
-    taxAdvSpace,
   } = retirementCardFigures(data, nestEgg.data);
 
   return (
@@ -124,7 +123,7 @@ function RetirementCardImpl() {
               text={VIEW_NOTES.fullYearRate}
               className="ml-3 text-right"
             />
-            <TaxRoomRow taxAdvSpace={taxAdvSpace} />
+            <TaxRoomRow summary={household.summary} />
             <div className="border-subtle my-1 border-t" />
             <RetirementBudgetRow retirementBudget={retirementBudget} />
             {!!sustainableWithdrawal &&

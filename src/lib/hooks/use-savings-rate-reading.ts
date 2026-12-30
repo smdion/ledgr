@@ -1,17 +1,20 @@
 "use client";
 
 /**
- * The savings rate reading at this browser's switches and the page's view, for every surface
- * that shows the rate; the toggles flip a switch from what the reading shows.
+ * The savings rate reading at this browser's switches and the page's view (or the caller's
+ * `fixedView`), for every surface that shows the rate; the toggles flip a switch from what the
+ * reading shows.
  */
 import { useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { useScenario } from "@/lib/context/scenario-context";
+import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
 import { useSavingsRateChoices } from "@/lib/hooks/use-savings-rate-options";
 
-export function useSavingsRateReading() {
-  const { viewMode } = useScenario();
+export function useSavingsRateReading(fixedView?: ViewMode) {
+  const { viewMode: pageView } = useScenario();
+  const viewMode = fixedView ?? pageView;
   const choices = useSavingsRateChoices();
   const summaryInput = useContributionSummaryInput();
   const input = {

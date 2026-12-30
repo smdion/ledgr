@@ -1,9 +1,6 @@
-/** The Dashboard's Retirement card: the plan's retirement money, contributions, limit room and
- *  nest egg, Retirement accounts only. */
-import {
-  categoriesWithIrsLimit,
-  type AccountCategory,
-} from "@/lib/config/account-types";
+/** The Dashboard's Retirement card: the plan's retirement money, contributions and nest egg,
+ *  Retirement accounts only. */
+import type { AccountCategory } from "@/lib/config/account-types";
 import { PERF_CATEGORY_RETIREMENT } from "@/lib/config/display-labels";
 import { inMoneyParent } from "@/lib/config/in-money-parent";
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
@@ -23,7 +20,6 @@ type TaxTypeMoney = {
 type CardProjection<Result> = {
   result: Result;
   settings: { retirementAge: number; endAge: number };
-  irsGroupLimits: Record<string, number>;
   portfolioByTaxTypeByParentCat: Record<string, TaxTypeMoney>;
   contributionSpecs: readonly {
     category: AccountCategory;
@@ -64,15 +60,6 @@ export function retirementFigures<
     : 0;
   const annualContributions = sumBy(retirementSpecs, (s) => s.baseAnnual);
   const employerContributions = sumBy(retirementSpecs, (s) => s.matchAnnual);
-  // Room is measured against what goes into limited accounts only.
-  const limitedContributions = sumBy(
-    retirementSpecs.filter((s) =>
-      categoriesWithIrsLimit().includes(s.category),
-    ),
-    (s) => s.baseAnnual,
-  );
-  // The household's limits, each shared limit counted once.
-  const limits = sumBy(Object.values(projected.irsGroupLimits), (v) => v);
   return {
     retirementResult,
     retirementPortfolio,
@@ -92,9 +79,5 @@ export function retirementFigures<
       : { kind: "baseline" as const, baseline: portfolioTotal },
     totalWithMatch: annualContributions + employerContributions,
     retirementBudget: projected.decumulationExpenses,
-    taxAdvSpace:
-      limits > 0 && limitedContributions < limits
-        ? limits - limitedContributions
-        : 0,
   };
 }
