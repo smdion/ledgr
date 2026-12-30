@@ -2128,12 +2128,12 @@
       "count": 6
     },
     "ratchet/no-abbreviation": {
-      "count": 23
+      "count": 17
     }
   },
   "src/lib/config/account-types.types.ts": {
     "ratchet/no-abbreviation": {
-      "count": 4
+      "count": 3
     }
   },
   "src/lib/config/budget-template.ts": {

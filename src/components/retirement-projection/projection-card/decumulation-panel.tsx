@@ -5,10 +5,10 @@ import { PANEL_BOX } from "@/components/ui/panel-box";
 import { SectionHeading } from "@/components/ui/section-heading";
 import {
   DEFAULT_WITHDRAWAL_SPLITS,
+  categoriesWithTaxPreference,
   getAllCategories,
   getDefaultDecumulationOrder,
   getDisplayConfig,
-  tradPreferenceEngineCategories,
   type AccountCategory,
 } from "@/lib/config/account-types";
 import { strategyBudgetUse, taxTypeLabel } from "@/lib/config/display-labels";
@@ -46,7 +46,7 @@ function routingSummary(
       .join(", ");
   }
   // Bracket Filling reads only the Traditional part of the order; it places the rest by cost.
-  const traditional = tradPreferenceEngineCategories();
+  const traditional = categoriesWithTaxPreference();
   return `${orderLine(order.filter((c) => traditional.includes(c)))} → ${taxTypeLabel("taxFree")}/Brokerage/HSA (cost-ranked)`;
 }
 

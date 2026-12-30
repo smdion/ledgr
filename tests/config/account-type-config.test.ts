@@ -3,9 +3,7 @@ import {
   ACCOUNT_TYPE_CONFIG,
   getEmployerMatchSubType,
   getAllCategories,
-  getEngineCategories,
   categoriesWithTaxPreference,
-  tradPreferenceEngineCategories,
   categoriesWithIrsLimit,
   getAccountTypeConfig,
   getRothFraction,
@@ -60,7 +58,7 @@ describe("ACCOUNT_TYPE_CONFIG", () => {
 
   it("only ESPP subtype has discount-kind employer contributions", () => {
     for (const cat of getAllCategories()) {
-      expect(ACCOUNT_TYPE_CONFIG[cat].employerContribKind).toBe("match");
+      expect(getDisplayConfig(cat).employerContribKind).toBe("match");
     }
     expect(getDisplayConfig("brokerage", "ESPP").employerContribKind).toBe(
       "discount",
@@ -105,15 +103,6 @@ describe("getAllCategories", () => {
   });
 });
 
-describe("getEngineCategories", () => {
-  it("returns only categories with participatesInEngine=true", () => {
-    const cats = getEngineCategories();
-    for (const c of cats) {
-      expect(getAccountTypeConfig(c).participatesInEngine).toBe(true);
-    }
-  });
-});
-
 describe("categoriesWithTaxPreference", () => {
   it("returns categories that support Roth split", () => {
     const cats = categoriesWithTaxPreference();
@@ -136,27 +125,6 @@ describe("supportsRothSplit", () => {
       expect(getAccountTypeConfig(c).supportsRothSplit).toBe(
         getAccountTypeConfig(c).balanceStructure === "roth_traditional",
       );
-  });
-});
-
-describe("tradPreferenceEngineCategories", () => {
-  // Asserts the intersection directly, not just "these two arrays happen to be equal
-  // today" — categoriesWithTaxPreference() filters by supportsRothSplit
-  // only, getEngineCategories() filters by participatesInEngine/
-  // engineParent, and they coincide today only because every category
-  // currently has participatesInEngine: true, engineParent: null. If a
-  // future account type breaks that coincidence, this test (not a
-  // downstream engine snapshot) should be what catches it.
-  it("equals the intersection of getEngineCategories() and categoriesWithTaxPreference()", () => {
-    const engineCats = new Set(getEngineCategories());
-    const expected = categoriesWithTaxPreference().filter((c) =>
-      engineCats.has(c),
-    );
-    expect(tradPreferenceEngineCategories()).toEqual(expected);
-  });
-
-  it("matches categoriesWithTaxPreference() today (401k, 403b, ira)", () => {
-    expect(tradPreferenceEngineCategories()).toEqual(["401k", "403b", "ira"]);
   });
 });
 
@@ -334,16 +302,16 @@ describe("parseColumnKey / getColumnLabel", () => {
 // ---------------------------------------------------------------------------
 
 describe("defaults", () => {
-  it("accumulation order contains all engine categories", () => {
+  it("accumulation order contains all categories", () => {
     const order = getDefaultAccumulationOrder();
-    for (const c of getEngineCategories()) {
+    for (const c of getAllCategories()) {
       expect(order).toContain(c);
     }
   });
 
-  it("decumulation order contains all engine categories", () => {
+  it("decumulation order contains all categories", () => {
     const order = getDefaultDecumulationOrder();
-    for (const c of getEngineCategories()) {
+    for (const c of getAllCategories()) {
       expect(order).toContain(c);
     }
   });

@@ -15,7 +15,7 @@ import {
   isRothType,
   isTaxFreeBucket,
   nonMedicalPenaltyRate,
-  tradPreferenceEngineCategories,
+  categoriesWithTaxPreference,
 } from "@/lib/config/account-types";
 import {
   describeEligibility,
@@ -105,7 +105,7 @@ function buildRoutingReasonClause(
     // the Traditional-preference categories Phase 1 consults (as the Withdrawal
     // Routing panel does).
     const tradOrder = yearRow.config.withdrawalOrder.filter((c) =>
-      tradPreferenceEngineCategories().includes(c),
+      categoriesWithTaxPreference().includes(c),
     );
     const orderIndex = tradOrder.indexOf(ia.category);
     const orderClause =

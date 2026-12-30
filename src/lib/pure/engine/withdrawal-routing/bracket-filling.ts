@@ -9,7 +9,6 @@ import {
   getAccountTypeConfig,
   isOverflowTarget,
   categoriesWithTaxPreference,
-  tradPreferenceEngineCategories,
 } from "../../../config/account-types";
 import type { AccountCategory } from "../../../config/account-types";
 import {
@@ -85,9 +84,8 @@ export function routeWithdrawalsBracketFilling(
   const rothTypeCap = config.withdrawalTaxTypeCaps.roth;
 
   // The user's `withdrawalOrder` filtered to Traditional-preference categories,
-  // shared by Phase 1 and `drawRothTierCapped`. `tradPreferenceEngineCategories()`
-  // is the membership test, not `categoriesWithTaxPreference()` (see its docblock).
-  const tradPreferenceCategories = new Set(tradPreferenceEngineCategories());
+  // shared by Phase 1 and `drawRothTierCapped`: the order is the user's, never the config's.
+  const tradPreferenceCategories = new Set(categoriesWithTaxPreference());
   const phase1Order = config.withdrawalOrder.filter((c) =>
     tradPreferenceCategories.has(c),
   );

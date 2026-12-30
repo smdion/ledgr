@@ -126,7 +126,6 @@ export type AccountTypeConfig = {
   // --- Routing ---
   isOverflowTarget: boolean;
   fixedContribScalesWithSalary: boolean;
-  generateOverflowWarnings: boolean;
   defaultWithdrawalSplit: number;
   /** Position in the default withdrawal order (lowest drawn first). */
   decumulationRank: number;
@@ -143,20 +142,11 @@ export type AccountTypeConfig = {
    *  whether the money is for retirement, so creating one asks, with no default. */
   parentCategory: "Retirement" | "Portfolio" | null;
   displayGroup: DisplayGroup;
-  participatesInEngine: boolean;
-  engineParent: string | null; // sub-types roll up (ESPP → brokerage)
 
   // --- UI ---
   colors: ColorSet;
   /** Chart hex (Recharts/SVG): the standard and the lighter Roth shade. */
   chartHex: { standard: string; roth: string };
-  employerMatchLabel: string;
-  hasDiscountBar: boolean;
-  /** employer_contributions as real cash ("match") or a purchase-price discount ("discount",
-   *  e.g. ESPP). Says what a typed percent is worth (computeEmployerMatch) and drives the
-   *  cash-basis (gainLoss + employerContributions) annotations; hasDiscountBar only controls
-   *  progress-bar rendering. */
-  employerContribKind: EmployerMoneyKind;
   subTypeOptions: readonly string[];
   /** The sub-type (one of subTypeOptions) that holds employer match money,
    *  when the plan tracks it as its own part. Used to place estimated new
@@ -174,6 +164,10 @@ export type AccountTypeConfig = {
         description: string;
         hasDiscountBar: boolean;
         employerMatchLabel: string;
+        /** employer_contributions as real cash ("match") or a purchase-price discount ("discount",
+         *  e.g. ESPP). Says what a typed percent is worth (computeEmployerMatch) and drives the
+         *  cash-basis (gainLoss + employerContributions) annotations; hasDiscountBar only
+         *  controls progress-bar rendering. */
         employerContribKind: EmployerMoneyKind;
         colors: ColorSet;
       }

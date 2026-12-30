@@ -2268,13 +2268,11 @@ const BUILT_AT_LOAD = [
 
 const CATEGORY_LIST_CALLS = new Set([
   "getAllCategories",
-  "getEngineCategories",
   "categoriesWithTaxPreference",
   "categoriesWithIrsLimit",
   "getDefaultDecumulationOrder",
   "getDefaultAccumulationOrder",
   "accountCategoryEnum",
-  "tradPreferenceEngineCategories",
 ]);
 
 /** Every top-level `const` under src/ whose value calls a category-list

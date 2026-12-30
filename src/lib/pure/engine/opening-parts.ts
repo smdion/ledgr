@@ -1,6 +1,6 @@
 import {
   getAccountTypeConfig,
-  getEngineCategories,
+  getAllCategories,
   isTaxFreeBucket,
   type AccountCategory,
   type ParentCategory,
@@ -22,7 +22,7 @@ export function syntheticOpeningParts(
   byCategory: AccountBalances,
   parentOf: (category: AccountCategory) => ParentCategory,
 ): IndividualAccountInput[] {
-  return getEngineCategories().flatMap((category) => {
+  return getAllCategories().flatMap((category) => {
     const balance = byCategory[category];
     const { displayLabel, taxBucketKey } = getAccountTypeConfig(category);
     const part = (
