@@ -86,7 +86,7 @@ export async function recordFill(
         )
     : [];
   // Two saves at once (Performance and Basis) must not drop each other's
-  // fills: one read-change-write under the setting's lock.
+  // fills: one read-change-write, in this transaction.
   await mergeSettingAtomically(tx as Db, FILL_LEDGER_KEY, (stored) => {
     const ledger = (
       stored && typeof stored === "object" ? stored : {}

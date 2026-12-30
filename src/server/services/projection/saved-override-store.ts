@@ -4,7 +4,6 @@ import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { firstRow } from "@/lib/utils/first-row";
 import type { Db, DbOrTx } from "@/lib/db";
-import { lockForTransaction } from "@/server/data/lock-row";
 import { personForSave } from "@/server/services/household/person-for-save";
 import { performanceAccountForSave } from "@/server/services/household/performance-account-for-save";
 import { storedRows, withStoredUnknownTypes } from "./saved-override-rows";
@@ -74,8 +73,8 @@ async function refuseUnknownTargets(
 }
 
 /** Stores an editor's set as `user`, with the stored entries for account types
- *  this version doesn't know merged back (`withStoredUnknownTypes`), one kind at
- *  a time: the stored row (none when a clear leaves nothing) and the notes. */
+ *  this version doesn't know merged back (`withStoredUnknownTypes`), in one
+ *  transaction: the stored row (none when a clear leaves nothing) and the notes. */
 export function storeSet(
   db: Db,
   user: string,
@@ -84,8 +83,6 @@ export function storeSet(
   clearing = false,
 ) {
   return db.transaction(async (tx) => {
-    // The row may not exist yet: a named lock, not the row's.
-    await lockForTransaction(tx, `projection-overrides:${kind}`);
     const stored = await storedSet(tx, kind);
     await refuseUnknownTargets(tx, kind, saved, stored);
     const { rows, unknownTypeNotes } = withStoredUnknownTypes(

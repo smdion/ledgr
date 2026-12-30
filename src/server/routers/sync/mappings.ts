@@ -24,7 +24,6 @@ import {
   sortSentAccountMappings,
   type SentAccountMappings,
 } from "@/lib/db/stored-account-mappings";
-import { lockAccountMappings } from "@/server/data/lock-row";
 import { pushSnapshotToBudgetApi } from "@/server/services/sync/budget-api-push";
 import { formatList } from "@/lib/utils/format-list";
 import { savedConnection, serviceEnum } from "./_shared";
@@ -173,7 +172,6 @@ export const syncMappingsRouter = createTRPCRouter({
     )
     .mutation(async ({ ctx, input }) => {
       const { before, sent } = await ctx.db.transaction(async (tx) => {
-        await lockAccountMappings(tx);
         const before = await getApiConnection(tx, input.service);
         const sent = checkedSentMappings(
           input.mappings,
@@ -231,7 +229,6 @@ export const syncMappingsRouter = createTRPCRouter({
         "a tracking account balance",
       );
       await ctx.db.transaction(async (tx) => {
-        await lockAccountMappings(tx);
         // Create or update the asset item
         const insertResult = await tx
           .insert(schema.otherAssetItems)

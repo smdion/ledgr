@@ -19,7 +19,7 @@ import {
   type DemoProfileSlug,
 } from "@/lib/demo";
 import { seedProfile } from "@/server/services/demo/demo-seed";
-import { lockForTransaction } from "@/server/data/lock-row";
+import { lockHousehold } from "@/lib/db/household-lock";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 
 /** DEMO_SCHEMA_STATE_SQL's row. */
@@ -51,11 +51,11 @@ export async function buildDemoSchema(
     const { drizzle } = await import("drizzle-orm/node-postgres");
     // eslint-disable-next-line no-restricted-syntax -- Drizzle ORM type limitation
     const cdb = drizzle(serial.client, { schema }) as unknown as typeof appDb;
-    // One transaction under the schema's lock: a reader sees the old schema
-    // or the whole new one, and two builds of one profile run in turn.
+    // One transaction under the demo household's lock: a reader sees the old
+    // schema or the whole new one, and two builds of one profile run in turn.
     await cdb.transaction(async (tx) => {
       const run = (text: string) => tx.execute(sql.raw(text));
-      await lockForTransaction(tx, `demo-schema-build:${schemaName}`);
+      await lockHousehold(tx, schemaName);
       // The server's visitors share each profile: one complete and seeded
       // today is kept.
       const { rows }: { rows: DemoSchemaState[] } = await serial.client.query(

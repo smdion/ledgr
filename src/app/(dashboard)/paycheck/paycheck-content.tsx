@@ -158,6 +158,7 @@ export function PaycheckContent() {
       utils.salaryProfile.invalidate();
       utils.contribution.invalidate();
       utils.budget.invalidate();
+      utils.savings.invalidate(); // extra paychecks follow the pay
       utils.projection.invalidate();
     },
   });

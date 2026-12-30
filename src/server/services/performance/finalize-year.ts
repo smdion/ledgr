@@ -43,7 +43,7 @@ import {
 } from "@/server/services/performance/performance-rollups";
 import {
   beginNextYear,
-  lockOpenYears,
+  listOpenYears,
   makeYearRecords,
 } from "@/server/services/performance/year-records";
 import { finalizePortfolio } from "@/server/services/performance/finalize-portfolio";
@@ -71,11 +71,8 @@ export async function finalizePerformanceYear(
   const record = await loadYearCloseRecord(ctx, year);
 
   return await ctx.db.transaction(async (tx) => {
-    // Guard: reject if year is already finalized, under both years' locks.
-    const openYears = await lockOpenYears(tx, calendarYear(ctx.scope.today), [
-      year,
-      nextYear,
-    ]);
+    // Guard: reject if year is already finalized.
+    const openYears = await listOpenYears(tx, calendarYear(ctx.scope.today));
     if ((await getAnnualRowsOfYear(tx, year)).some((r) => r.isFinalized)) {
       throw new TRPCError({
         code: "CONFLICT",

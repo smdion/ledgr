@@ -19,7 +19,7 @@ import {
 } from "@/server/services/performance/performance-rollups";
 import {
   beginNextYear,
-  lockOpenYears,
+  listOpenYears,
   makeYearRecords,
 } from "@/server/services/performance/year-records";
 import { pushSnapshotToBudgetApi } from "@/server/services/sync/budget-api-push";
@@ -49,9 +49,7 @@ export async function refreshSnapshotYearDerivatives(
   for (const { performanceAccountId, openedThatYear } of accounts)
     if (performanceAccountId !== null && openedThatYear !== undefined)
       opened.set(performanceAccountId, openedThatYear);
-  const openYears = await lockOpenYears(tx, calendarYear(today), [
-    calendarYear(snapshotDate),
-  ]);
+  const openYears = await listOpenYears(tx, calendarYear(today));
   await makeYearRecords(tx, openYears, {
     year: calendarYear(snapshotDate),
     opened,
@@ -62,7 +60,7 @@ export async function refreshSnapshotYearDerivatives(
 }
 
 /** Re-derive the year's `ending_balance` and `annual_performance` rollups from the snapshot when it
- *  is the year's latest and the year isn't finalized. Under the year's lock. */
+ *  is the year's latest and the year isn't finalized. */
 async function endYearAtSnapshot(
   tx: DbOrTx,
   snapshotDate: string,

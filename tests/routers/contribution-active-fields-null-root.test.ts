@@ -20,10 +20,8 @@ import {
   seedPerson,
 } from "./setup";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
-import {
-  computeJobNetPayPerCheck,
-  requireJobNetPay,
-} from "@/server/services/paycheck/job-net-pay";
+import { requireJobNetPay } from "../helpers/require-job-net-pay";
+import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
 import { assertWithinIrsLimits } from "@/server/services/contributions/caps";
 import { dropContributionActiveFields } from "@/server/data/delete-references";
 
@@ -59,10 +57,10 @@ async function underRoot(root: "null" | "{}") {
     let netPayNotes: string[] = [];
     return {
       netPay: await outcome(async () => {
-        const { unstorableNotes, ...figures } = requireJobNetPay(
+        const { leftOut, ...figures } = requireJobNetPay(
           await computeJobNetPayPerCheck(rawDb, jobId, AS_OF),
         );
-        netPayNotes = unstorableNotes;
+        netPayNotes = leftOut;
         return figures;
       }),
       netPayNotes,

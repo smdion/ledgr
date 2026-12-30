@@ -10,6 +10,7 @@ import { PlannedTxForm, emptyTxForm } from "./types";
 import {
   occurrenceKey,
   type PlannedTransaction,
+  type PlannedTxId,
 } from "@/lib/pure/savings/savings-projection";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -46,7 +47,7 @@ export function FundTransactionList({
   onDeleteTx: (params: { id: number }) => void;
   onDeleteTransfer?: (params: { transferPairId: string }) => void;
   onSettleTx?: (params: {
-    plannedTxId: number;
+    plannedTxId: PlannedTxId;
     occurrenceMonth: string;
   }) => void;
   settledOccurrences?: Set<string>;
@@ -80,12 +81,17 @@ export function FundTransactionList({
     setAddingTx(false);
   };
 
-  const handleDelete = (tx: PlannedTransaction) => {
-    if (tx.transferPairId && onDeleteTransfer) {
-      onDeleteTransfer({ transferPairId: tx.transferPairId });
-    } else {
-      onDeleteTx({ id: tx.id });
-    }
+  // An extra-paycheck deposit is managed by its routing, so its row has neither.
+  const rowEdits = (tx: PlannedTransaction) => {
+    const { id, transferPairId } = tx;
+    if (typeof id !== "number" || tx.source === "rule") return {};
+    return {
+      onDelete: () =>
+        transferPairId && onDeleteTransfer
+          ? onDeleteTransfer({ transferPairId })
+          : onDeleteTx({ id }),
+      onUpdate: onUpdateTx && ((form: PlannedTxForm) => onUpdateTx(id, form)),
+    };
   };
 
   return (
@@ -137,10 +143,7 @@ export function FundTransactionList({
               tx={tx}
               currentGoalId={goalId}
               goalById={goalById}
-              onDelete={() => handleDelete(tx)}
-              onUpdate={
-                onUpdateTx ? (form) => onUpdateTx(tx.id, form) : undefined
-              }
+              {...rowEdits(tx)}
               onSettleTx={onSettleTx}
               settledOccurrences={settledOccurrences}
               canEdit={canEdit}
@@ -163,12 +166,7 @@ export function FundTransactionList({
                       tx={tx}
                       currentGoalId={goalId}
                       goalById={goalById}
-                      onDelete={() => handleDelete(tx)}
-                      onUpdate={
-                        onUpdateTx
-                          ? (form) => onUpdateTx(tx.id, form)
-                          : undefined
-                      }
+                      {...rowEdits(tx)}
                       onSettleTx={onSettleTx}
                       settledOccurrences={settledOccurrences}
                       canEdit={canEdit}
@@ -210,10 +208,10 @@ function TransactionRow({
   tx: PlannedTransaction;
   currentGoalId: number;
   goalById?: Map<number, { name: string }>;
-  onDelete: () => void;
+  onDelete?: () => void;
   onUpdate?: (form: PlannedTxForm) => Promise<void> | void;
   onSettleTx?: (params: {
-    plannedTxId: number;
+    plannedTxId: PlannedTxId;
     occurrenceMonth: string;
   }) => void;
   settledOccurrences?: Set<string>;
@@ -425,7 +423,7 @@ function TransactionRow({
               ✓
             </button>
           ))}
-        {canEdit !== false && (
+        {canEdit !== false && onDelete && (
           <button
             onClick={onDelete}
             className="text-xs text-red-600/50 hover:text-red-600"

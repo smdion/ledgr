@@ -13,7 +13,6 @@ import {
 import * as schema from "@/lib/db/schema";
 import { loadHouseholdTimeZone } from "@/server/data/household-timezone";
 import { createVersion, restoreVersion } from "@/lib/db/backup/version-logic";
-import { renewAfterRestore } from "@/server/services/paycheck/net-pay-renewal";
 import { versionRetention } from "@/lib/db/backup/version-retention";
 import {
   AUTO_VERSION_SCHEDULES,
@@ -146,17 +145,17 @@ export const versionRouter = createTRPCRouter({
   /** Restore from a version. */
   restore: adminProcedure
     .input(z.object({ id: zId }))
-    .mutation(async ({ ctx, input }) => {
+    .mutation(({ ctx, input }) => {
       const user = getSessionUserLabel(ctx.session);
-      const restored = await restoreVersion(ctx.db, input.id, user)
-        .catch((err: unknown) => {
-          if (!(err instanceof BackupRefusal)) throw err;
-          throw new TRPCError({ code: "BAD_REQUEST", message: err.message });
-        })
-        // Failed too: the error can come after the settings are stored.
-        .finally(() => loadHouseholdTimeZone(ctx.db));
-      await renewAfterRestore(ctx);
-      return restored;
+      return (
+        restoreVersion(ctx.db, input.id, user)
+          .catch((err: unknown) => {
+            if (!(err instanceof BackupRefusal)) throw err;
+            throw new TRPCError({ code: "BAD_REQUEST", message: err.message });
+          })
+          // Failed too: the error can come after the settings are stored.
+          .finally(() => loadHouseholdTimeZone(ctx.db))
+      );
     }),
 
   /** Delete a version. */

@@ -2,7 +2,10 @@ import type { Dispatch, SetStateAction } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EditLockToggle } from "@/components/ui/edit-lock-toggle";
-import type { PlannedTransaction } from "@/lib/pure/savings/savings-projection";
+import type {
+  PlannedTransaction,
+  PlannedTxId,
+} from "@/lib/pure/savings/savings-projection";
 
 export function TransactionsToolbar({
   canEdit,
@@ -97,18 +100,21 @@ export function SettlementSuggestions({
   settleTx,
 }: {
   canEdit: boolean | undefined;
-  suggestions: { plannedTxId: number; occurrenceMonth: string }[];
+  suggestions: { plannedTxId: PlannedTxId; occurrenceMonth: string }[];
   settleMany: {
     mutate: (input: {
-      occurrences: { plannedTxId: number; occurrenceMonth: string }[];
+      occurrences: { plannedTxId: PlannedTxId; occurrenceMonth: string }[];
     }) => void;
     isPending: boolean;
   };
   setDismissedSuggestions: Dispatch<SetStateAction<Set<string>>>;
-  plannedTxById: Map<number, PlannedTransaction>;
+  plannedTxById: Map<PlannedTxId, PlannedTransaction>;
   fundNameMap: Map<number, string>;
   settleTx: {
-    mutate: (input: { plannedTxId: number; occurrenceMonth: string }) => void;
+    mutate: (input: {
+      plannedTxId: PlannedTxId;
+      occurrenceMonth: string;
+    }) => void;
     isPending: boolean;
   };
 }) {

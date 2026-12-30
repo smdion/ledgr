@@ -22,7 +22,6 @@ import {
 import { resolveRetirementProfileIdFrom } from "@/lib/pure/household/retirement-profile";
 import type { Db, DbOrTx } from "@/lib/db";
 import { listAppSettings, upsertSetting } from "@/server/data/settings";
-import { lockProfileChoices } from "@/server/data/lock-row";
 import { writtenRow } from "@/server/data/written-row";
 import { writeStamp } from "@/lib/utils/clock";
 import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
@@ -81,7 +80,6 @@ type PlanChange = {
 /** Saves a set of profiles as a Plan; returns its row. */
 export function createPlan(db: Db, plan: PlanChange & { name: string }) {
   return db.transaction(async (tx) => {
-    await lockProfileChoices(tx);
     await assertPlanSave(tx, plan);
     return tx
       .insert(schema.scenarios)
@@ -94,7 +92,6 @@ export function createPlan(db: Db, plan: PlanChange & { name: string }) {
 /** Renames a Plan or changes which profiles it holds; returns its row. */
 export function updatePlan(db: Db, id: number, change: PlanChange) {
   return db.transaction(async (tx) => {
-    await lockProfileChoices(tx);
     await assertPlanSave(tx, change, id);
     return tx
       .update(schema.scenarios)
@@ -164,7 +161,6 @@ export async function applyPlan(db: Db, planId: number): Promise<void> {
   );
 
   await db.transaction(async (tx) => {
-    await lockProfileChoices(tx);
     for (const { kind, id } of targets) {
       const table = PROFILE_TABLE[kind];
       const [exists] = await tx

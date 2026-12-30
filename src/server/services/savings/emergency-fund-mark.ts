@@ -9,14 +9,12 @@ import {
   NOT_EMERGENCY_FUND_REFUSAL,
 } from "@/lib/config/display-labels/emergency-fund-mark";
 import { emergencyFundRefusal } from "@/lib/pure/savings/emergency-fund-mark";
-import { lockSavingsFunds } from "@/server/data/lock-row";
 import { loadSavingsFunds } from "@/server/data/savings-funds";
 
 /** Moves the mark to a fund, which becomes a Fixed Goal, and clears it from every other. A fund
  *  that can't hold it is refused, and the mark stays where it was. */
 export function setEmergencyFund(db: Db, id: number) {
   return db.transaction(async (tx) => {
-    await lockSavingsFunds(tx);
     const funds = await loadSavingsFunds(tx);
     const fund = funds.find((f) => f.id === id);
     if (!fund)
@@ -42,7 +40,6 @@ export function setEmergencyFund(db: Db, id: number) {
  *  Refused when another fund holds the mark, as a page loaded before it moved would ask. */
 export function clearEmergencyFund(db: Db, id: number) {
   return db.transaction(async (tx) => {
-    await lockSavingsFunds(tx);
     const marked = (await loadSavingsFunds(tx)).find((f) => f.isEmergencyFund);
     if (marked?.id !== id)
       throw new TRPCError({
@@ -54,7 +51,7 @@ export function clearEmergencyFund(db: Db, id: number) {
 }
 
 /** Runs a fund's save. One that puts it inside another fund is refused when either is the
- *  emergency fund, checked under the lock that setting the emergency fund takes. */
+ *  emergency fund, checked in the save's transaction. */
 export function savingFund<T>(
   db: Db,
   fund: { id?: number; parentGoalId?: number | null | undefined },
@@ -63,7 +60,6 @@ export function savingFund<T>(
   const { id, parentGoalId } = fund;
   if (parentGoalId == null) return save(db);
   return db.transaction(async (tx) => {
-    await lockSavingsFunds(tx);
     const marked = (await loadSavingsFunds(tx)).find((f) => f.isEmergencyFund);
     if (marked && (marked.id === id || marked.id === parentGoalId))
       throw new TRPCError({

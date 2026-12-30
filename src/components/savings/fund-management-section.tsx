@@ -14,7 +14,10 @@ import type {
   NewFundForm,
   RawGoal,
 } from "./types";
-import type { PlannedTransaction } from "@/lib/pure/savings/savings-projection";
+import type {
+  PlannedTransaction,
+  PlannedTxId,
+} from "@/lib/pure/savings/savings-projection";
 import type { SavingsPool } from "@/lib/pure/savings/savings-capacity";
 import { poolShareText, type GoalUpdateMulti } from "./savings-pool-edit";
 import type { TargetMode } from "@/lib/config/enum-values";
@@ -248,7 +251,7 @@ export function FundManagementSection({
     onSuccess: () => utils.savings.invalidate(),
   });
   const settleTx = useCallback(
-    (params: { plannedTxId: number; occurrenceMonth: string }) =>
+    (params: { plannedTxId: PlannedTxId; occurrenceMonth: string }) =>
       settleTxMut.mutate(params),
     [settleTxMut],
   );

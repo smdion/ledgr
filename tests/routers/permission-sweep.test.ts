@@ -37,7 +37,6 @@ const API_ROUTES: Record<string, RegExp | string> = {
   health: "says the server is up, and nothing about the household",
   "health/detailed": CRON_CHECK,
   "market-closes/refresh": CRON_CHECK,
-  "paycheck/net-pay-renewal": CRON_CHECK,
   "sec/weekly": CRON_CHECK,
   "simplefin/daily": CRON_CHECK,
   "tax-data/weekly": CRON_CHECK,

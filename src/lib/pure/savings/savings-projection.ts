@@ -6,10 +6,14 @@
 import { checksPerMonth } from "@/lib/pure/paycheck/monthly-take-home";
 import { daysInMonth } from "@/lib/utils/date";
 
+/** A planned transaction's row id, or the text id of an extra-paycheck deposit, which has no row
+ *  until it is settled. */
+export type PlannedTxId = number | string;
+
 /** A savings goal's planned-transaction row; recurring rows repeat
  *  every `recurrenceMonths`. */
 export interface PlannedTransaction {
-  id: number;
+  id: PlannedTxId;
   goalId: number;
   transactionDate: string;
   description: string;
@@ -44,7 +48,7 @@ interface MonthEventOut {
    *  old sequential `ev-${n}` id, and usable directly as a React key. */
   id: string;
   /** Row + occurrence identity — settle actions target this pair. */
-  plannedTxId: number;
+  plannedTxId: PlannedTxId;
   occurrenceMonth: string;
   amount: number;
   description: string;
@@ -66,7 +70,7 @@ export function monthKey(d: Date): string {
 
 /** `${plannedTxId}:${occurrenceMonth}` — the key settled occurrences are tracked by. */
 export function occurrenceKey(
-  plannedTxId: number,
+  plannedTxId: PlannedTxId,
   occurrenceMonth: string,
 ): string {
   return `${plannedTxId}:${occurrenceMonth}`;
@@ -101,7 +105,7 @@ function expandPlannedTransactions(
 
   const addEntry = (
     goalId: number,
-    plannedTxId: number,
+    plannedTxId: PlannedTxId,
     mk: string,
     amount: number,
     desc: string,
@@ -264,7 +268,9 @@ export function upcomingOccurrences(
     }
   }
   return out.sort(
-    (a, b) => a.date.getTime() - b.date.getTime() || a.tx.id - b.tx.id,
+    (a, b) =>
+      a.date.getTime() - b.date.getTime() ||
+      String(a.tx.id).localeCompare(String(b.tx.id), "en", { numeric: true }),
   );
 }
 

@@ -139,14 +139,14 @@ export async function incompleteRowNotes(
 }
 
 /** Why a job's net pay per check can't be figured: its deduction for an
- *  account of an unknown type isn't counted, so a stored figure would be
+ *  account of an unknown type isn't counted, so the figure would be
  *  too high. */
 function unknownTypeDeductionNote(name: string, accountType: string): string {
-  return `${name} is saved as account type "${accountType}", which this version doesn't know, so its paycheck deduction can't be counted and the net pay per check isn't saved. Update Ledgr to a version that knows this type.`;
+  return `${name} is saved as account type "${accountType}", which this version doesn't know, so its paycheck deduction can't be counted and the net pay per check isn't shown. Update Ledgr to a version that knows this type.`;
 }
 
 /** A job's and its person's accounts (`job`, `personal`) of a known type,
- *  and why its net pay can't be stored (`notes`, logged) when one isn't. */
+ *  and why its net pay isn't shown (`notes`, logged) when one isn't. */
 export async function jobContributionsByType(
   db: DbOrTx,
   rows: { job: ContributionAccountRow[]; personal: ContributionAccountRow[] },

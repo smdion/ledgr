@@ -14,7 +14,6 @@ import {
   readAdminGroup,
 } from "@/lib/config/roles";
 import { oidcConfigured } from "@/server/auth-mode";
-import { lockForTransaction } from "@/server/data/lock-row";
 import { listAppSettings, upsertSetting } from "@/server/data/settings";
 
 const refused = (message: string) =>
@@ -42,7 +41,6 @@ export function saveAdminGroup(
   name: string,
 ): Promise<void> {
   return db.transaction(async (tx) => {
-    await lockForTransaction(tx, "rbac-groups");
     const group = name || DEFAULT_ADMIN_GROUP;
     if (group !== readAdminGroup(await listAppSettings(tx)))
       requireSaverInGroup(user, group);

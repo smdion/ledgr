@@ -12,6 +12,7 @@ import { auth } from "./auth";
 import { isAdmin, type Role } from "@/lib/config/roles";
 import { STREAM_PING_MS } from "@/lib/http/keep-alive";
 import { db, pool } from "@/lib/db";
+import { withHouseholdLock } from "@/lib/db/household-lock";
 import { serializeQueries } from "@/lib/db/serial-client";
 import { isPostgres } from "@/lib/db/dialect";
 import { rateLimit } from "@/lib/rate-limit";
@@ -197,11 +198,10 @@ const demoSchemaMiddleware = t.middleware(async ({ ctx, next, path }) => {
     }
     await client.query(`SET search_path TO "${demoSchema}", public`);
     const { drizzle: pgDrizzle } = await import("drizzle-orm/node-postgres");
-    const demoDb = pgDrizzle(serial.client, {
-      schema,
-      logger: SQL_COUNTER,
+    const demoDb = withHouseholdLock(
+      pgDrizzle(serial.client, { schema, logger: SQL_COUNTER }),
       // eslint-disable-next-line no-restricted-syntax -- Drizzle ORM type limitation
-    }) as unknown as typeof db;
+    ) as unknown as typeof db;
     return await next({ ctx: { ...ctx, db: demoDb } });
   } finally {
     // Queries still queued (siblings of a rejected Promise.all) run on the

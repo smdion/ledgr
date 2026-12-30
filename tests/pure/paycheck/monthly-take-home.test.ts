@@ -34,7 +34,7 @@ const person = (over: Pay) => ({
   },
 });
 const noJob = { job: null, paycheck: null };
-const toSavings = { rules: [{}], baseNetPayPerCheck: 3000, baseYear: 2026 };
+const toSavings = { rules: [{}] };
 const THREE = "2026-01-01";
 const TWO = "2026-02-01";
 
@@ -89,16 +89,8 @@ describe("takeHomeInMonth", () => {
   });
 
   it("with the routing switched off, counts three checks at today's net pay", () => {
-    const off = { ...toSavings, enabled: false, baseNetPayPerCheck: 2900 };
+    const off = { ...toSavings, enabled: false };
     expect(inMonth({ extraPaycheckRouting: off }, THREE).income).toBe(9000);
-    // The schedule saved with the routing pays three checks in May, not January.
-    const saved = {
-      ...off,
-      payPeriod: "biweekly",
-      anchorPayDate: "2026-05-01",
-    };
-    const pay = { extraPaycheckRouting: saved };
-    expect(inMonth(pay, "2026-05-01").extra).toBe(3000);
   });
 
   it("never counts more than the month's three checks", () => {

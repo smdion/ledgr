@@ -8,6 +8,7 @@ import { formatCurrency, formatDate } from "@/lib/utils/format";
 import {
   occurrenceKey,
   type PlannedTransaction,
+  type PlannedTxId,
 } from "@/lib/pure/savings/savings-projection";
 import type { GoalProjection } from "../types";
 
@@ -27,7 +28,7 @@ export type ActiveCellField =
 export type RowEdit = {
   editable: boolean;
   edit: (field: ActiveCellField) => (() => void) | undefined;
-  isCellActive: (txId: number, field: ActiveCellField) => boolean;
+  isCellActive: (txId: PlannedTxId, field: ActiveCellField) => boolean;
   editForm: EditForm | null;
   setEditForm: Dispatch<SetStateAction<EditForm | null>>;
   handlers: { onBlur: () => void; onKeyDown: (e: KeyboardEvent) => void };
@@ -82,7 +83,10 @@ export function ActionsCell({
   /** Months since the planned date, when that is long enough to ask about. */
   openForMonths: number | null;
   settleTx: {
-    mutate: (input: { plannedTxId: number; occurrenceMonth: string }) => void;
+    mutate: (input: {
+      plannedTxId: PlannedTxId;
+      occurrenceMonth: string;
+    }) => void;
     isPending: boolean;
   };
   tableLocked: boolean;
@@ -94,6 +98,7 @@ export function ActionsCell({
   };
   deleteTx: { mutate: (input: { id: number }) => void; isPending: boolean };
 }) {
+  const { id } = tx;
   return (
     <>
       {/* Actions */}
@@ -135,14 +140,14 @@ export function ActionsCell({
                   </button>
                 </>
               ))}
-            {!tableLocked && !isRuleRow && (
+            {!tableLocked && !isRuleRow && typeof id === "number" && (
               <button
                 onClick={() =>
                   isTransfer && tx.transferPairId
                     ? deleteTransfer.mutate({
                         transferPairId: tx.transferPairId,
                       })
-                    : deleteTx.mutate({ id: tx.id })
+                    : deleteTx.mutate({ id })
                 }
                 disabled={deleteTx.isPending || deleteTransfer.isPending}
                 className="text-faint text-xs transition-colors hover:text-red-600 disabled:opacity-50"

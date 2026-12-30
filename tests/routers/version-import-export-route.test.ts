@@ -43,10 +43,6 @@ vi.mock("@/server/trpc", () => ({
 vi.mock("@/server/data/household-timezone", () => ({
   loadHouseholdTimeZone: vi.fn().mockResolvedValue(undefined),
 }));
-// The import renews the saved extra-paycheck net pay on the real database (net-pay-renewal-rare).
-vi.mock("@/server/services/paycheck/net-pay-renewal", () => ({
-  renewAfterRestore: vi.fn().mockResolvedValue(undefined),
-}));
 
 beforeEach(() => {
   process.env = { ...ORIGINAL_ENV };

@@ -8,7 +8,7 @@
  *   - getDataFreshness
  *   - rbacGroups.get
  *   - the validation schemas zDecimal (lib/utils/zod-fields) and settingValue
- *     (settings/_shared)
+ *     (db/shapes/json-schemas)
  *
  * savingsGoals, performanceAccounts, portfolioSnapshots and
  * relocationScenarios CRUD live in savings/goals.ts, performance/accounts.ts,
@@ -32,7 +32,7 @@ import {
   viewerSession,
 } from "./setup";
 import { zDecimal } from "@/lib/utils/zod-fields";
-import { settingValue } from "@/server/routers/settings/_shared";
+import { settingValueSchema as settingValue } from "@/lib/db/shapes/json-schemas";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { eq } from "drizzle-orm";
 import { settingsRouter } from "@/server/routers/settings";
@@ -1006,7 +1006,7 @@ describe("zDecimal validation", () => {
   });
 });
 
-describe("settings/_shared: settingValue validation", () => {
+describe("settingValueSchema validation", () => {
   it("accepts a string value", () => {
     expect(settingValue.safeParse("hello").success).toBe(true);
   });

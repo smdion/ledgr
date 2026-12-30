@@ -8,11 +8,7 @@ import {
   getPrimaryPerson,
   peopleWithResolvedPrimary,
 } from "@/lib/pure/household/primary-person";
-import {
-  clearOtherPrimaryPeople,
-  getAllPeople,
-  lockPeopleRows,
-} from "@/server/data/people";
+import { clearOtherPrimaryPeople, getAllPeople } from "@/server/data/people";
 import {
   loadReturnSetup,
   storeReturnFiler,
@@ -23,7 +19,6 @@ import {
 } from "@/server/services/household/create-person";
 import { updateInputOf, zId } from "@/lib/utils/zod-fields";
 import { writtenRow } from "@/server/data/written-row";
-import { netPayInputChanged } from "@/server/services/paycheck/net-pay-renewal";
 
 export const peopleProcedures = {
   people: createTRPCRouter({
@@ -47,9 +42,8 @@ export const peopleProcedures = {
     /** Saves a person; marked primary, they replace the primary person. */
     update: adminProcedure
       .input(updateInputOf(personInput))
-      .mutation(async ({ ctx, input: { id, ...data } }) => {
-        const saved = await ctx.db.transaction(async (tx) => {
-          if (data.isPrimaryUser !== undefined) await lockPeopleRows(tx);
+      .mutation(({ ctx, input: { id, ...data } }) =>
+        ctx.db.transaction(async (tx) => {
           const person = await tx
             .update(schema.people)
             .set(data)
@@ -58,11 +52,8 @@ export const peopleProcedures = {
             .then(writtenRow("Person"));
           if (data.isPrimaryUser) await clearOtherPrimaryPeople(tx, person.id);
           return person;
-        });
-        // A birth date sets catch-up limits and a Medicare month an HSA's: both cap a contribution.
-        await netPayInputChanged(ctx);
-        return saved;
-      }),
+        }),
+      ),
     /** This year's return status, the active Retirement Profile's, and who files a one-person
      *  return (null: the primary person). */
     getReturnSetup: protectedProcedure.query(({ ctx }) =>
@@ -138,9 +129,8 @@ export const peopleProcedures = {
             tx,
             speculative.map((j) => j.id),
           );
-          await lockPeopleRows(tx);
           // The household's own retirement settings live on the primary person's rows: someone
-          // else must be primary first. Read under the lock a save that changes the mark takes.
+          // else must be primary first.
           const everyone = await tx.select().from(schema.people);
           if (
             everyone.length > 1 &&

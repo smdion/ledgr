@@ -1,7 +1,6 @@
 /**
  * The extra-paycheck rules editor writes only when someone asks it to, and
- * only for an admin. Opening it never writes, even when the routing has no
- * stored base pay: "Apply growth rates" or a rule's save stores that.
+ * only for an admin. Opening it never writes.
  *
  * Invented household: Alex is paid biweekly and routes the extra paychecks
  * to one savings goal.
@@ -20,8 +19,7 @@ import { ExtraPaycheckRulesEditor } from "@/components/savings/extra-paycheck-ru
 
 const goals = [{ id: 31, name: "Emergency Fund" }];
 
-/** Rules saved with no base pay: what an older Ledgr stored. */
-const noBaseRouting: ExtraPaycheckRoutingData = {
+const routing: ExtraPaycheckRoutingData = {
   rules: [{ from: "2026-01", to: null, splits: [{ goalId: 31, pct: 100 }] }],
 };
 
@@ -39,7 +37,7 @@ beforeEach(() => {
       employerName: "Northwind Clinic",
       payPeriod: "biweekly",
       anchorPayDate: "2026-01-09",
-      extraPaycheckRouting: noBaseRouting,
+      extraPaycheckRouting: routing,
       netPay: { perCheck: 2500, missing: null },
     },
   ]);

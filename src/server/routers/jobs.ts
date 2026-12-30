@@ -3,7 +3,6 @@ import { TRPCError } from "@trpc/server";
 import { eq, asc } from "drizzle-orm";
 import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
-import { renewAndRebuild } from "@/server/services/paycheck/net-pay-renewal";
 import {
   updateInputOf,
   zCalendarDate,
@@ -49,24 +48,18 @@ export const jobsProcedures = {
         .from(schema.jobs)
         .orderBy(asc(schema.jobs.personId), asc(schema.jobs.startDate)),
     ),
-    /**
-     * Add a job, then rewrite the extra-paycheck rows in Savings and the budget; returns the job.
-     */
+    /** Add a job; returns it. */
     create: adminProcedure
       .input(jobCreateInput)
       .mutation(async ({ ctx, input: jobData }) => {
         await personForSave(ctx.db, { sent: jobData.personId }, "this job");
-        const result = await ctx.db
+        return ctx.db
           .insert(schema.jobs)
           .values(jobData)
           .returning()
           .then(firstRow);
-        await renewAndRebuild(ctx);
-        return result;
       }),
-    /**
-     * Save a job, then rewrite the extra-paycheck rows in Savings and the budget; returns the job.
-     */
+    /** Save a job; returns it. */
     update: adminProcedure
       .input(updateInputOf(jobInput))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
@@ -77,14 +70,12 @@ export const jobsProcedures = {
           data.personId,
           "this job",
         );
-        const result = await ctx.db
+        return ctx.db
           .update(schema.jobs)
           .set(data)
           .where(eq(schema.jobs.id, id))
           .returning()
           .then(writtenRow("Job"));
-        await renewAndRebuild(ctx);
-        return result;
       }),
     /**
      * Save the after-tax money put into a job's plan this tax year; null clears it (not entered).
@@ -105,7 +96,7 @@ export const jobsProcedures = {
       ),
     /**
      * Save whether a job's January 1 check of `year` (this year or the next) was paid the December
-     * before, then rewrite the extra-paycheck rows in Savings and the budget; returns the job.
+     * before; returns the job.
      */
     setFirstCheckEarly: adminProcedure
       .input(z.object({ id: zId, year: zYear, early: z.boolean() }))
@@ -116,19 +107,14 @@ export const jobsProcedures = {
             code: "BAD_REQUEST",
             message: `Only ${thisYear}'s or ${thisYear + 1}'s first check can be set.`,
           });
-        const result = await ctx.db
+        return ctx.db
           .update(schema.jobs)
           .set({ firstCheckEarlyYear: early ? year : null })
           .where(eq(schema.jobs.id, id))
           .returning()
           .then(writtenRow("Job"));
-        await renewAndRebuild(ctx);
-        return result;
       }),
-    /**
-     * Refused for the speculative job; deletes it with its Salary Profile entries, then rewrites
-     * the extra-paycheck rows in Savings and the budget.
-     */
+    /** Refused for the speculative job; deletes it with its Salary Profile entries. */
     delete: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
@@ -144,7 +130,6 @@ export const jobsProcedures = {
           });
         }
         await deleteJobsAndEntries(ctx.db, [input.id]);
-        await renewAndRebuild(ctx);
         return { ok: true };
       }),
   }),

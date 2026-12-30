@@ -23,7 +23,7 @@ import {
 } from "@/server/services/profiles/plans";
 import { assertNoYearUses } from "@/server/services/profiles/salary-changes";
 import { upsertSetting } from "@/server/data/settings";
-import { lockPickedProfile, lockProfileChoices } from "@/server/data/lock-row";
+import { lockPickedProfile } from "@/server/data/lock-row";
 import {
   ACTIVE_SETTING_KEY,
   activeProfileIdFrom,
@@ -261,7 +261,6 @@ export function deleteProfile(
   id: number,
 ): Promise<Ack> {
   return db.transaction(async (tx) => {
-    await lockProfileChoices(tx);
     const activeSettingRows = await tx
       .select()
       .from(schema.appSettings)

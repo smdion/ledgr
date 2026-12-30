@@ -11,7 +11,6 @@ import { log } from "@/lib/logger";
 import { dataWrite } from "@/server/data/data-write";
 import { loadHouseholdTimeZone } from "@/server/data/household-timezone";
 import { BackupRefusal } from "@/lib/db/backup/backup-refusal";
-import { renewAfterRestore } from "@/server/services/paycheck/net-pay-renewal";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
 // The multipart wrapping around the file: its boundary lines and headers.
@@ -119,16 +118,14 @@ export async function POST(request: Request) {
 
     const backup = await readBackup(request);
 
-    const importResult = await dataWrite(async () => {
-      const imported = await importBackup(
+    const importResult = await dataWrite(() =>
+      importBackup(
         db as Parameters<typeof importBackup>[0],
         backup,
         caller.session ? getSessionUserLabel(caller.session) : "dev",
         // Failed too: the error can come after the settings are stored.
-      ).finally(() => loadHouseholdTimeZone(db));
-      await renewAfterRestore({ db, scope: { asOf: new Date() } });
-      return imported;
-    });
+      ).finally(() => loadHouseholdTimeZone(db)),
+    );
 
     return NextResponse.json({ ok: true, ...importResult });
   } catch (error) {

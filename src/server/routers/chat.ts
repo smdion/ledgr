@@ -37,7 +37,6 @@ import type { Db } from "@/lib/db";
 import { readStoredCredentials } from "@/lib/db/stored-credentials";
 import { log } from "@/lib/logger";
 import { loadChatSettings } from "@/server/data/chat-settings";
-import { lockForTransaction } from "@/server/data/lock-row";
 import { upsertSetting } from "@/server/data/settings";
 
 /** A demo-only server: the chat is off there. */
@@ -74,7 +73,6 @@ function changeChoice(
   ) => [key: string, value: unknown],
 ): Promise<void> {
   return db.transaction(async (tx) => {
-    await lockForTransaction(tx, "chat-model-choice");
     const [key, value] = change(await loadChatSettings(tx));
     await upsertSetting(tx, key, value);
   });

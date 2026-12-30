@@ -109,8 +109,7 @@ export const accountProcedures = {
             .where(eq(schema.accountPerformance.performanceAccountId, id))
             .orderBy(schema.accountPerformance.year);
           const before = [];
-          // One at a time on the transaction's connection, years ascending
-          // (each capture takes its year's lock).
+          // One at a time on the transaction's connection.
           for (const { year } of affectedYears)
             before.push(await captureYearRollups(tx, year));
 

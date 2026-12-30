@@ -47,10 +47,6 @@ import { firstRow } from "@/lib/utils/first-row";
 import { writtenRow } from "@/server/data/written-row";
 import { definedFields } from "@/lib/utils/defined-fields";
 import { personForSave } from "@/server/services/household/person-for-save";
-import {
-  netPayInputChanged,
-  renewedAfter,
-} from "@/server/services/paycheck/net-pay-renewal";
 
 // No contributionMethod/contributionValue: an account is structural; the amount and
 // method are always a Contribution Profile's active-field entry (contributionProfile.update).
@@ -137,7 +133,7 @@ export const contributionAccountsProcedures = {
           null,
         );
         // One transaction: a failed add leaves nothing for a retry to double.
-        const created = await ctx.db.transaction(async (tx) => {
+        return ctx.db.transaction(async (tx) => {
           const account = await tx
             .insert(schema.contributionAccounts)
             .values({
@@ -191,9 +187,6 @@ export const contributionAccountsProcedures = {
           }
           return account;
         });
-
-        await netPayInputChanged(ctx);
-        return created;
       }),
     /**
      * Refused over an IRS limit or with a prior-year amount its type can't hold. A field left out
@@ -280,7 +273,7 @@ export const contributionAccountsProcedures = {
           },
           ctx.scope.asOf,
         );
-        const saved = await ctx.db.transaction(async (tx) => {
+        return ctx.db.transaction(async (tx) => {
           const updated = await tx
             .update(schema.contributionAccounts)
             .set(resolvedData)
@@ -290,8 +283,6 @@ export const contributionAccountsProcedures = {
           await refreshEntryRates(tx, id, stored, updated);
           return updated;
         });
-        await netPayInputChanged(ctx);
-        return saved;
       }),
     /**
      * Toggle isActive alone, for editors that lack the full account shape. Not
@@ -312,15 +303,12 @@ export const contributionAccountsProcedures = {
             },
             ctx.scope.asOf,
           );
-        return renewedAfter(
-          ctx,
-          ctx.db
-            .update(schema.contributionAccounts)
-            .set({ isActive: input.isActive })
-            .where(eq(schema.contributionAccounts.id, input.id))
-            .returning()
-            .then(writtenRow("Contribution account")),
-        );
+        return ctx.db
+          .update(schema.contributionAccounts)
+          .set({ isActive: input.isActive })
+          .where(eq(schema.contributionAccounts.id, input.id))
+          .returning()
+          .then(writtenRow("Contribution account"));
       }),
     /**
      * Record last year's contribution (stamped last year); refused for a type that can't hold one.
@@ -369,19 +357,16 @@ export const contributionAccountsProcedures = {
     delete: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
-        renewedAfter(
-          ctx,
-          ctx.db.transaction(async (tx) => {
-            await tx
-              .delete(schema.contributionAccounts)
-              .where(eq(schema.contributionAccounts.id, input.id));
-            await dropContributionActiveFields(
-              tx,
-              "contributionAccounts",
-              input.id,
-            );
-          }),
-        ),
+        ctx.db.transaction(async (tx) => {
+          await tx
+            .delete(schema.contributionAccounts)
+            .where(eq(schema.contributionAccounts.id, input.id));
+          await dropContributionActiveFields(
+            tx,
+            "contributionAccounts",
+            input.id,
+          );
+        }),
       ),
   }),
 };

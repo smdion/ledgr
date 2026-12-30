@@ -1,57 +1,47 @@
 /** The jobs the extra-paycheck routing editors and notes list, each with its routing. */
-import { asc, eq } from "drizzle-orm";
-import * as schema from "@/lib/db/schema";
-import type { DbOrTx } from "@/lib/db";
 import { hasJobEnded } from "@/lib/pure/household/profiles";
-import { extraPaycheckSchedule } from "@/lib/pure/paycheck/extra-paycheck-pay";
-import { listPersonNames } from "@/server/data/people";
+import { listJobs, listPersonNames } from "@/server/data/people";
+import type { RequestScope } from "@/server/data/request-scope";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
-import {
-  shownNetPay,
-  type ShownNetPay,
-} from "@/server/services/paycheck/storable-net-pay";
+import { shownNetPay } from "@/server/services/paycheck/job-net-pay";
 
-/** Each job that hasn't ended, the next one included (the jobs loadExtraPaycheckJobs plans for):
- *  its days, routing, schedule and person, and with `withNetPay` its net pay per check (worked
- *  out only then: the Savings panels ask, the other pages don't). */
+/** Each real job that hasn't ended, the next one included (the jobs loadExtraPaycheckJobs plans
+ *  for): its days, person, and routing and schedule from the active Salary Profile (null with no
+ *  entry). `netPay`, its net pay per check today, is worked out for a job with routing rules, and
+ *  with `withNetPay` for every job (the Savings editor asks). */
 export async function listExtraPaycheckJobs(
-  db: DbOrTx,
-  asOfDate: Date,
+  scope: RequestScope,
   withNetPay: boolean,
 ) {
-  const realJobs = await db
-    .select({
-      id: schema.jobs.id,
-      personId: schema.jobs.personId,
-      employerName: schema.jobs.employerName,
-      startDate: schema.jobs.startDate,
-      endDate: schema.jobs.endDate,
-      firstCheckEarlyYear: schema.jobs.firstCheckEarlyYear,
-    })
-    .from(schema.jobs)
-    .where(eq(schema.jobs.isSpeculative, false))
-    .orderBy(asc(schema.jobs.personId), asc(schema.jobs.id));
-  const jobs = realJobs.filter((j) => !hasJobEnded(j, asOfDate));
-  const people = await listPersonNames(db);
-  const personMap = new Map(people.map((p) => [p.id, p.name]));
-  // Prefer the routing snapshot's frozen payPeriod/anchorPayDate so job corrections
-  // don't change saved rules; without one, resolve live from the active Salary
-  // Profile entry. `null` = no snapshot AND no active entry for this job.
-  const salaryProfileActiveMap = await loadEffectiveSalaryProfile(db, null);
-  const netPays = new Map<number, ShownNetPay>();
-  if (withNetPay)
-    for (const { id } of jobs)
-      netPays.set(id, await shownNetPay(db, id, asOfDate));
-  return jobs.map((j) => {
-    const entry = salaryProfileActiveMap.get(j.id);
-    const extraPaycheckRouting = entry?.extraPaycheckRouting ?? null;
-    const netPay = netPays.get(j.id);
-    return {
-      ...j,
-      ...(netPay ? { netPay } : {}),
-      extraPaycheckRouting,
-      ...extraPaycheckSchedule(extraPaycheckRouting, entry),
-      personName: personMap.get(j.personId) ?? "Unknown",
-    };
-  });
+  const [allJobs, people, entries] = await Promise.all([
+    scope.load(listJobs),
+    scope.load(listPersonNames),
+    scope.load(loadEffectiveSalaryProfile),
+  ]);
+  const jobs = allJobs
+    .filter((j) => !j.isSpeculative && !hasJobEnded(j, scope.asOf))
+    .sort((a, b) => a.personId - b.personId || a.id - b.id);
+  return Promise.all(
+    jobs.map(async (j) => {
+      const entry = entries.get(j.id);
+      const extraPaycheckRouting = entry?.extraPaycheckRouting ?? null;
+      const routed =
+        extraPaycheckRouting !== null && extraPaycheckRouting.rules.length > 0;
+      return {
+        id: j.id,
+        personId: j.personId,
+        employerName: j.employerName,
+        startDate: j.startDate,
+        endDate: j.endDate,
+        firstCheckEarlyYear: j.firstCheckEarlyYear,
+        ...(withNetPay || routed
+          ? { netPay: await shownNetPay(scope, j.id) }
+          : {}),
+        extraPaycheckRouting,
+        payPeriod: entry?.payPeriod ?? null,
+        anchorPayDate: entry?.anchorPayDate ?? null,
+        personName: people.find((p) => p.id === j.personId)?.name ?? "Unknown",
+      };
+    }),
+  );
 }

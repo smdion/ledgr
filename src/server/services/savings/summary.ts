@@ -12,6 +12,7 @@ import {
 import { getResolvedGoalAllocations } from "@/server/services/savings/savings-allocation";
 import { loadSavingsGoalLinks } from "@/server/data/category-links";
 import { loadSavingsFunds } from "@/server/data/savings-funds";
+import { loadPlannedTransactions } from "@/server/services/savings/planned-transactions";
 import { listAppSettings } from "@/server/data/settings";
 import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
 import { toNumber } from "@/lib/utils/numbers";
@@ -32,22 +33,17 @@ export async function computeSavingsSummary(
     plannedTransactions,
     allocationOverrides,
     appSettings,
-    settlements,
   ] = await Promise.all([
     loadSavingsFunds(ctx.db),
     ctx.db.select().from(schema.selfLoans),
     getActiveBudgetProfile(ctx.db),
     ctx.db.select().from(schema.budgetItems),
-    ctx.db
-      .select()
-      .from(schema.savingsPlannedTransactions)
-      .orderBy(asc(schema.savingsPlannedTransactions.transactionDate)),
+    loadPlannedTransactions(ctx.scope),
     ctx.db
       .select()
       .from(schema.savingsAllocationOverrides)
       .orderBy(asc(schema.savingsAllocationOverrides.monthDate)),
     ctx.scope.load(listAppSettings),
-    ctx.db.select().from(schema.savingsPlannedTxSettlements),
   ]);
 
   // Get latest balance for each active goal from savings_monthly (single query)
@@ -257,29 +253,6 @@ export async function computeSavingsSummary(
 
   const savingsResult = calculateSavings(savingsInput);
 
-  // Group settlements by plannedTxId → occurrence-month strings ("YYYY-MM"),
-  // normalized from the stored date (always the 1st of the month).
-  const settledByTxId = new Map<number, string[]>();
-  for (const s of settlements) {
-    const list = settledByTxId.get(s.plannedTxId) ?? [];
-    list.push(s.occurrenceMonth.slice(0, 7));
-    settledByTxId.set(s.plannedTxId, list);
-  }
-
-  // Transform planned transactions for the client
-  const plannedTx = plannedTransactions.map((t) => ({
-    id: t.id,
-    goalId: t.goalId,
-    transactionDate: t.transactionDate,
-    amount: toNumber(t.amount),
-    description: t.description,
-    isRecurring: t.isRecurring,
-    recurrenceMonths: t.recurrenceMonths,
-    transferPairId: t.transferPairId,
-    source: t.source,
-    settledOccurrences: settledByTxId.get(t.id) ?? [],
-  }));
-
   // Transform allocation overrides for the client
   const overrides = allocationOverrides.map((o) => ({
     id: o.id,
@@ -321,7 +294,7 @@ export async function computeSavingsSummary(
     goals: goalsForClient,
     budgetTierLabels,
     efundTierIndex,
-    plannedTransactions: plannedTx,
+    plannedTransactions,
     allocationOverrides: overrides,
   };
 }

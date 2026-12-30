@@ -423,11 +423,14 @@ describe("LivingCostsCard math", () => {
             { from: "2024-01", to: null, splits: [{ goalId: 1, pct: 100 }] },
           ],
         },
+        netPay: { perCheck: null, missing: "No tax brackets are stored." },
       },
     ] as MockOutput<"savings.extraPaycheckRouting.list">);
     render(<LivingCostsCard />);
     expect(
-      screen.getByText(/Extra Paycheck leaves out Example Works: no base pay/),
+      screen.getByText(
+        "Extra Paycheck leaves out Example Works: Ledgr can't work out its net pay.",
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText("Extra Paycheck")).not.toBeInTheDocument();
   });

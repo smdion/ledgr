@@ -23,7 +23,6 @@ import {
 import { verifyTaxDataSignature } from "@/lib/tax-data/signature";
 import { checkTaxDataFile } from "@/lib/tax-data/checked-file";
 import { describeTaxDataChanges } from "@/lib/tax-data/describe";
-import { adminTaxTableProcedure } from "./_shared";
 import { getValidCronSecret } from "@/lib/auth/cron";
 import {
   checkForTaxDataUpdate,
@@ -131,7 +130,7 @@ export const taxDataSyncProcedures = {
     }),
 
     /** Apply the reviewed update, exactly as reviewed. */
-    approve: adminTaxTableProcedure
+    approve: adminProcedure
       .input(z.object({ dataVersion: zInt4, diffHash: z.string() }))
       .mutation(async ({ ctx, input }) => {
         const pending = await pendingUpdate(ctx);
