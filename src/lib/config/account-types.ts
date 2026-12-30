@@ -567,6 +567,21 @@ export function getParentCategory(
   return ACCOUNT_TYPE_CONFIG[category].parentCategory;
 }
 
+/** The parent category a row of this account type has, whatever writes or reads it: its type's own,
+ *  which nothing overrides, else the one `given` (chosen, or its tracked account's). So only a type
+ *  that asks, a brokerage, can hold Portfolio money. */
+export function parentCategoryFor<Given extends string | null | undefined>(
+  accountType: string,
+  given: Given,
+): Given | ParentCategory {
+  return CONFIG_BY_TEXT[accountType]?.parentCategory ?? given;
+}
+
+/** The account types whose parent category is chosen (`getParentCategory` null). */
+export function categoriesThatAskParent(): AccountCategory[] {
+  return getAllCategories().filter((c) => getParentCategory(c) === null);
+}
+
 /** Get the display group for paycheck/contribution views. */
 export function getDisplayGroup(category: AccountCategory): DisplayGroup {
   return ACCOUNT_TYPE_CONFIG[category].displayGroup;

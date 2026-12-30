@@ -4,6 +4,8 @@ import type {
   LumpSumEvent,
 } from "@/components/retirement-projection/types";
 import { lumpSumTarget } from "@/components/retirement-projection/lump-sum-target";
+import { parentCategoryFor } from "@/lib/config/account-types";
+import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels/performance";
 import type {
   EngineYearProjection,
   PlannedBrokerageWithdrawal,
@@ -35,8 +37,11 @@ export function plannedEventFlows(events: readonly LumpSumEvent[]) {
       id: ls.id,
       amount,
       targetAccount: ls.targetAccount,
-      // Brokerage-page lump sums are Portfolio savings.
-      targetParentCategory: "Portfolio" as const,
+      // Brokerage-page lump sums are Portfolio savings, in an account that can hold them.
+      targetParentCategory: parentCategoryFor(
+        ls.targetAccount,
+        PERF_CATEGORY_ALL,
+      ),
       ...lumpSumTarget(ls),
       ...label,
     });

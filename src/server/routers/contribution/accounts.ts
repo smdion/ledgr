@@ -18,9 +18,13 @@ import {
   accountCategoryEnum,
   getAccountTypeConfig,
   parentCategoryEnum,
+  parentCategoryFor,
 } from "@/lib/config/account-types";
 import { categoryForNewAccount } from "@/server/services/household/category-for-new-account";
-import type { AccountCategory } from "@/lib/config/account-types";
+import type {
+  AccountCategory,
+  ParentCategory,
+} from "@/lib/config/account-types";
 import {
   TAX_TREATMENT_VALUES,
   MATCH_TAX_TREATMENT_VALUES,
@@ -60,8 +64,8 @@ export const contributionAccountInput = z.object({
   accountType: z.enum(accountCategoryEnum()),
   subType: z.string().nullable().optional(),
   label: z.string().nullable().optional(),
-  /** Omitted: a new account takes its type's (refused when the type has none); an edit keeps
-   *  the stored one. A linked performance account's wins. */
+  /** Read only for a type that asks (parentCategoryFor), and a linked performance account's wins.
+   *  Omitted: a new account is refused; an edit keeps the stored one. */
   parentCategory: z.enum(parentCategoryEnum()).optional(),
   taxTreatment: z.enum(TAX_TREATMENT_VALUES),
   employerMatchType: z.enum(EMPLOYER_MATCH_TYPE_VALUES),
@@ -120,7 +124,7 @@ export const contributionAccountsProcedures = {
       .mutation(async ({ ctx, input }) => {
         assertSavedAccount({ ...input, jobId: input.jobId ?? null });
         await personForSave(ctx.db, { sent: input.personId }, savedAccount);
-        // A linked master account's category wins over the one sent.
+        // Where the type asks, a linked master account's category wins over the one sent.
         const master = await trackedAccount(ctx.db, input.performanceAccountId);
         const resolvedParentCategory = categoryForNewAccount(
           input.accountType,
@@ -252,7 +256,6 @@ export const contributionAccountsProcedures = {
           { ...stored, ...sent },
           master?.subType,
         );
-        // A sent parentCategory, else the row's; a linked master account's wins.
         const resolvedData = {
           ...sent,
           ...accountMatchWrite(
@@ -262,9 +265,13 @@ export const contributionAccountsProcedures = {
             stored,
           ),
         };
-        if (master)
-          resolvedData.parentCategory = master.parentCategory as
-            "Retirement" | "Portfolio";
+        // The type's own, else the linked account's, else the one sent; with none, the row's stays.
+        const parentCategory = parentCategoryFor(
+          data.accountType,
+          (master?.parentCategory as ParentCategory | undefined) ??
+            sent.parentCategory,
+        );
+        if (parentCategory) resolvedData.parentCategory = parentCategory;
 
         // A change to the account itself (type, owner, coverage, job,
         // bonus or payroll election) can push its contribution over the

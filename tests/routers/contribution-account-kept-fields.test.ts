@@ -20,13 +20,12 @@ const createTestCaller = createTestCallerFor({
 });
 
 describe("contribution.accounts.update keeps the fields it isn't sent", () => {
-  it("an inline edit keeps the match tax type, auto-maximize, priority and parent", async () => {
+  it("an inline edit keeps the match tax type, auto-maximize and priority", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "Alex", "1990-01-01");
       const id = seedContributionAccount(db, {
         personId,
         accountType: "401k",
-        parentCategory: "Portfolio",
         taxTreatment: "tax_free",
         employerMatchType: "dollar_match",
         employerMatchValue: "1000",
@@ -45,7 +44,6 @@ describe("contribution.accounts.update keeps the fields it isn't sent", () => {
       });
       expect(updated).toMatchObject({
         label: "Renamed",
-        parentCategory: "Portfolio",
         employerMatchTaxTreatment: "tax_free",
         autoMaximize: true,
         allocationPriority: 3,

@@ -58,7 +58,12 @@ describe("milestones.computeInputs", () => {
     });
     seedSnapshot(db, "2025-01-15", [
       { performanceAccountId: retirement, amount: "100000", taxType: "preTax" },
-      { performanceAccountId: brokerage, amount: "50000", taxType: "afterTax" },
+      {
+        performanceAccountId: brokerage,
+        amount: "50000",
+        taxType: "afterTax",
+        accountType: "brokerage",
+      },
     ]);
     // Two finalized years with a raise between them; this year's row (not
     // finalized, and the current year) never counts.

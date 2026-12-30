@@ -192,7 +192,7 @@ A typed salary crosses many files and changes shape many times before it reaches
 
 There is no table of parts. `snapshotAccountKey` (`src/lib/pure/accounts/portfolio.ts`) builds a part's identity from the tracked account, tax type, kind and owner. One tracked account can hold two people's parts, and each part is handled on its own.
 
-Every account has a **parent category**: Retirement or Portfolio. Retirement money funds retirement. Portfolio money never does: the Projection never spends it on living costs, and no retirement answer counts it. It does pay for savings goals and planned brokerage withdrawals, and a Portfolio Traditional part still takes its required withdrawal. Read the category through `isRetirementMoney` and its sibling predicates in `src/lib/config/account-types.ts`. A new account takes its type's category; a brokerage account has none, so creating one asks, with no default (`categoryForNewAccount`).
+Every account has a **parent category**: Retirement or Portfolio. Retirement money funds retirement. Portfolio money never does: the Projection never spends it on living costs, and no retirement answer counts it. It does pay for savings goals and planned brokerage withdrawals. Read the category through `isRetirementMoney` and its sibling predicates in `src/lib/config/account-types.ts`. Only a brokerage account can be Portfolio money. A 401(k), 403(b), IRA or HSA is always Retirement money, whatever a save sends (`parentCategoryFor`). A brokerage account has no category of its own, so creating one asks, with no default (`categoryForNewAccount`).
 
 **The one calculation.** There is none of its own. `ACCOUNT_TYPE_CONFIG` in the same file declares how each account type behaves: its limit group, tax sides, catch-up ages, labels and colours. Code reads those fields and never compares against a type's name. The engine tracks each part as an `IndividualAccountInput` and credits, grows and draws parts in `engine/individual-accounts/`.
 
@@ -491,7 +491,7 @@ Some rules come from no law. Ledgr chose them. This part states each one as the 
 - `allAccountsBalance` is for net-worth views only: the FI milestones and Money Guy's checkpoints by age. A lint rule holds the list of readers, and `tests/pure/retirement/retirement-scope-invariance.test.ts` proves it.
 - Money never crosses categories. What a saving rate sends past the IRS limits and reinvested required withdrawals go to Retirement brokerage parts. The brokerage ramp and Portfolio lump sums go to Portfolio parts.
 - Brokerage goals and planned withdrawals draw only from Portfolio brokerage accounts.
-- One coupling: a required withdrawal counts its owner's Portfolio-parented Traditional money. It is paid from that owner's Retirement accounts and never spills to a spouse (`enforceOwnerRmds`).
+- One coupling is still in the engine, though no saved account reaches it: a required withdrawal counts its owner's Portfolio-parented Traditional money. It is paid from that owner's Retirement accounts and never spills to a spouse (`enforceOwnerRmds`).
 - A working year's draw covers spending only. Saving paid from the bank (an IRA, a brokerage account) and all Portfolio saving come from the pay left after spending. When that doesn't cover them, each is cut by the same share, and what is skipped gets a warning (`gap-year-saving.ts`). Retirement saving taken from the paycheck goes on.
 - One judge decides whether a plan works: `assessPlan`. Unmet spending under $50, or under 1% of the year's need, counts as met.
 - Social Security is one amount per person, at full retirement age, typed in today's dollars. It is adjusted for the claiming age and feeds the spousal benefit. It grows with inflation and is paid from the claim month (`social-security-income.ts`).
@@ -668,7 +668,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 - A home gets its own record, so a home with no mortgage counts.
 - Ledgr says where it stops, on the page where the number is. That covers state income tax, the Roth-only catch-up for high earners, and the total limit on an after-tax 401(k).
-- Only a brokerage account can be Portfolio money. Every other account type is Retirement money.
 - Paycheck and Contributions say, beside the match, that contributions are spread over the year and a true-up is not checked.
 - Later, and small: a partner's death, as one switch. The survivor files single, keeps the larger benefit, and spends a percentage of the budget or a Budget profile.
 

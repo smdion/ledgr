@@ -1,6 +1,7 @@
 /** Reads a portfolio snapshot with its accounts and total. */
 import { eq, desc, asc } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
+import { parentCategoryFor } from "@/lib/config/account-types";
 import { getLastSnapshotRow } from "@/server/data/snapshot-rows";
 import { toNumber } from "@/lib/utils/numbers";
 import type { Db, DbOrTx } from "@/lib/db";
@@ -64,12 +65,15 @@ export async function getLatestSnapshot(
     // surfaces and doesn't reshuffle after an inline balance edit.
     .orderBy(asc(schema.portfolioAccounts.id));
 
-  // The performance account's parentCategory is authoritative; the snapshot row's
-  // copy is used only when no performance account is linked (an untracked account).
+  // Where the row's type leaves it open, the performance account's parentCategory is
+  // authoritative; the row's copy is used only when none is linked (an untracked account).
   const accounts: TaxBucketSnapshotAccount[] = rawAccounts.map(
     ({ trackedParentCategory, ...a }) => ({
       ...a,
-      parentCategory: trackedParentCategory ?? a.parentCategory,
+      parentCategory: parentCategoryFor(
+        a.accountType,
+        trackedParentCategory ?? a.parentCategory,
+      ),
       amount: toNumber(a.amount),
     }),
   );

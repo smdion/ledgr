@@ -8,6 +8,7 @@ import {
   getAllCategories,
   getParentCategory,
   PARENT_CATEGORY_VALUES,
+  parentCategoryFor,
   type AccountCategory,
   type ParentCategory,
 } from "@/lib/config/account-types";
@@ -49,10 +50,11 @@ export function CreateAccountForm({
   const [ownershipType, setOwnershipType] = useState<"individual" | "joint">(
     "individual",
   );
-  // Category follows the account type until the user sets it. A type with none
-  // of its own (brokerage) starts unpicked and can't be created so.
+  // Asked only where the type leaves it open (brokerage), which starts unpicked
+  // and can't be created so.
   const [chosenCategory, setChosenCategory] = useState<ParentCategory>();
-  const parentCategory = chosenCategory ?? getParentCategory(accountType);
+  const asksCategory = getParentCategory(accountType) === null;
+  const parentCategory = parentCategoryFor(accountType, chosenCategory);
 
   const typeOptions = getAllCategories().map((c) => ({
     value: c,
@@ -140,23 +142,25 @@ export function CreateAccountForm({
             </select>
           </label>
         )}
-        <label className="block">
-          <span className="text-muted text-xs">Category</span>
-          <select
-            value={parentCategory ?? ""}
-            onChange={(e) =>
-              setChosenCategory(e.target.value as ParentCategory)
-            }
-            className="border-strong mt-1 block w-full rounded border px-2 py-1.5 text-sm"
-          >
-            {!parentCategory && <option value="">Select...</option>}
-            {PARENT_CATEGORY_VALUES.map((category) => (
-              <option key={category} value={category}>
-                {category}
-              </option>
-            ))}
-          </select>
-        </label>
+        {asksCategory && (
+          <label className="block">
+            <span className="text-muted text-xs">Category</span>
+            <select
+              value={parentCategory ?? ""}
+              onChange={(e) =>
+                setChosenCategory(e.target.value as ParentCategory)
+              }
+              className="border-strong mt-1 block w-full rounded border px-2 py-1.5 text-sm"
+            >
+              {!parentCategory && <option value="">Select...</option>}
+              {PARENT_CATEGORY_VALUES.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="block">
           <span className="text-muted text-xs">Display Name</span>
           <input
