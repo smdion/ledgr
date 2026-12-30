@@ -70,7 +70,6 @@ export function contributionCard(
     hasDiscountBar: e.hasDiscountBar,
     employerMatchLabel: e.employerMatchLabel,
     targetAnnual: e.targetAnnual,
-    allocationPriority: e.allocationPriority,
     ...(e.endedJob && { endedJob: true }),
   };
 }

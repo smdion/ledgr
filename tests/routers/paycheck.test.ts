@@ -1031,7 +1031,6 @@ describe("contribution.accounts CRUD", () => {
       isActive: true,
       ownership: "individual",
       targetAnnual: "8000",
-      allocationPriority: 2,
       notes: "Full-field creation smoke test",
       isPayrollDeducted: true,
     });
@@ -1044,7 +1043,6 @@ describe("contribution.accounts CRUD", () => {
     expect(acct!.employerMaxMatchPct).toBe("0.05");
     expect(acct!.autoMaximize).toBe(true);
     expect(acct!.targetAnnual).toBe("8000");
-    expect(acct!.allocationPriority).toBe(2);
     expect(acct!.notes).toBe("Full-field creation smoke test");
     expect(acct!.isPayrollDeducted).toBe(true);
 
@@ -1067,7 +1065,6 @@ describe("contribution.accounts CRUD", () => {
       isActive: true,
       ownership: "individual",
       targetAnnual: "8000",
-      allocationPriority: 2,
       notes: "Full-field creation smoke test",
       isPayrollDeducted: true,
     });

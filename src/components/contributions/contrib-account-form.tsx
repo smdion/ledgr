@@ -31,7 +31,6 @@ import {
   MATCH_TAX_LABELS,
   HSA_COVERAGE_LABELS,
 } from "@/lib/config/display-labels";
-import { OVERFLOW_PRIORITY_TIP } from "@/lib/config/display-labels/overflow-tip";
 import { InstitutionPicker } from "./institution-picker";
 import { resolveContributionFieldDisplayState } from "@/lib/pure/household/profiles";
 import {
@@ -71,7 +70,6 @@ export type ContribAccountFormValues = {
   isActive: boolean;
   ownership: "individual" | "joint";
   targetAnnual: string | null;
-  allocationPriority: number;
   notes: string | null;
   isPayrollDeducted: boolean | null;
 };
@@ -98,7 +96,6 @@ function defaultsFor(
     isActive: true,
     ownership: "individual",
     targetAnnual: null,
-    allocationPriority: 0,
     notes: null,
     isPayrollDeducted: null,
     ...overrides,
@@ -194,7 +191,6 @@ export function ContributionAccountForm({
       isActive: true,
       ownership: match.ownership as "individual" | "joint",
       targetAnnual: match.targetAnnual,
-      allocationPriority: match.allocationPriority,
       notes: match.notes,
       isPayrollDeducted: match.isPayrollDeducted,
     }));
@@ -512,18 +508,6 @@ export function ContributionAccountForm({
               value={v.targetAnnual ?? ""}
               onChange={(e) => set("targetAnnual", e.target.value || null)}
               placeholder="No target"
-            />
-          </FormField>
-        )}
-
-        {cfg.isOverflowTarget && (
-          <FormField label="Overflow Priority" tooltip={OVERFLOW_PRIORITY_TIP}>
-            <FormInput
-              type="number"
-              value={v.allocationPriority}
-              onChange={(e) =>
-                set("allocationPriority", parseInt(e.target.value, 10) || 0)
-              }
             />
           </FormField>
         )}

@@ -12,7 +12,6 @@ export type ContributionAccountRow = PaycheckContributionRow &
     isActive: boolean;
     performanceAccountId: number | null;
     targetAnnual: string | null;
-    allocationPriority: number;
     priorYearContribAmount: string;
     priorYearContribYear: number | null;
   };

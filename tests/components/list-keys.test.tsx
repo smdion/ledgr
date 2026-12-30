@@ -9,8 +9,6 @@ vi.mock("@/components/ui/help-tip", () => ({
   HelpTip: () => null,
 }));
 
-import { PlanHealthCard } from "@/components/retirement/plan-health";
-import { planHealthCallouts } from "@/lib/pure/retirement/plan-health-callouts";
 import { AccountDetailRow } from "@/app/(dashboard)/tax-buckets/tax-buckets-account-row";
 import type { AccountAnalysisEntry } from "@/lib/pure/accounts/tax-buckets/tax-bucket-analysis";
 
@@ -27,24 +25,6 @@ afterEach(() => {
 });
 
 describe("list keys", () => {
-  it("gives an HSA flagged twice in the contribution order two keys", () => {
-    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
-    render(
-      <PlanHealthCard
-        projectionInput={{ selection: {} }}
-        callouts={planHealthCallouts({
-          // HSA after a taxable account and after another tax-advantaged one.
-          accumulationOrder: ["401k", "brokerage", "hsa"],
-          currentAge: 40,
-          currentStockAllocationPercent: null,
-          growingPay: [],
-          inflationRate: 0.03,
-        })}
-      />,
-    );
-    expect(duplicateKeyWarnings(spy)).toEqual([]);
-  });
-
   it("gives two Conversion basis slices of one Roth two keys", () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     const entry: AccountAnalysisEntry = {

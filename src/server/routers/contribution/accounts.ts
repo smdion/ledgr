@@ -37,7 +37,6 @@ import {
   zDecimal,
   zFraction,
   zId,
-  zInt4,
 } from "@/lib/utils/zod-fields";
 import { zMatchFigure } from "@/lib/db/shapes/contribution-write";
 import { contributionSubType } from "@/lib/pure/contributions/contribution-sub-type";
@@ -79,7 +78,6 @@ export const contributionAccountInput = z.object({
   ownership: z.enum(ACCOUNT_OWNERSHIP_VALUES).default("individual"),
   performanceAccountId: zId.nullable().optional(),
   targetAnnual: zDecimal.nullable().optional(),
-  allocationPriority: zInt4.default(0),
   notes: z.string().nullable().optional(),
   isPayrollDeducted: z.boolean().nullable().optional(),
   priorYearContribAmount: zDecimal.optional(),

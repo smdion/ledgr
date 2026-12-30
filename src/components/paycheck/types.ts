@@ -52,7 +52,6 @@ export type RawContrib = {
   autoMaximize: boolean;
   isActive: boolean;
   targetAnnual: string | null;
-  allocationPriority: number;
   notes: string | null;
   isPayrollDeducted?: boolean | null;
   /** Also taken from bonus checks (a Contribution Profile election). */

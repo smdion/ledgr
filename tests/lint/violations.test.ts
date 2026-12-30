@@ -119,7 +119,6 @@ import { capSpecs, routeFromSpecs } from "@/lib/pure/engine/spec-routing";
 import { routeWithdrawalsPercentage } from "@/lib/pure/engine/withdrawal-routing/percentage";
 import { computeWithdrawalEligibility } from "@/lib/pure/accounts/eligibility";
 import { computeEarlyWithdrawalPenalty } from "@/lib/pure/accounts/early-withdrawal-penalty";
-import { validateContributionOrder } from "@/lib/pure/contributions/contribution-order";
 import {
   makeAccountBalances,
   makeContributionSpec,
@@ -1969,44 +1968,6 @@ describe("one config entry adds a look-alike account type", () => {
         withdrawnByKey: new Map([["k", 100]]),
       });
       expect(penaltyCost).toBe(20);
-    });
-  });
-
-  it("the contribution order flags a triple tax-advantaged entry by its field, not its name", () => {
-    withSyntheticCategory(() => {
-      Reflect.set(ACCOUNT_TYPE_CONFIG, SYNTHETIC_CATEGORY, {
-        ...ACCOUNT_TYPE_CONFIG.hsa,
-        displayLabel: "Synthetic Plan",
-      });
-      const [warning] = validateContributionOrder(["401k", SYNTHETIC_CATEGORY]);
-      expect(warning).toMatchObject({
-        category: SYNTHETIC_CATEGORY,
-        position: 1,
-      });
-      expect(warning?.message).toContain("Synthetic Plan appears after");
-    });
-  });
-
-  it("two triple tax-advantaged types don't flag each other", () => {
-    withSyntheticCategory(() => {
-      Reflect.set(ACCOUNT_TYPE_CONFIG, SYNTHETIC_CATEGORY, {
-        ...ACCOUNT_TYPE_CONFIG.hsa,
-        displayLabel: "Synthetic Plan",
-      });
-      const infos = (order: string[]) =>
-        validateContributionOrder(order).filter((w) => w.severity === "info");
-      expect(infos([SYNTHETIC_CATEGORY, "hsa"])).toEqual([]);
-      expect(infos(["hsa", SYNTHETIC_CATEGORY])).toEqual([]);
-      // Config order: hsa, then the synthetic entry added at the end.
-      expect(
-        infos(["401k", SYNTHETIC_CATEGORY, "hsa"]).map((w) => [
-          w.category,
-          w.position,
-        ]),
-      ).toEqual([
-        ["hsa", 2],
-        [SYNTHETIC_CATEGORY, 1],
-      ]);
     });
   });
 

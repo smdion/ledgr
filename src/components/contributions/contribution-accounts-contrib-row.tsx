@@ -5,14 +5,12 @@
 import { payrollElection } from "@/lib/pure/contributions/row-pay";
 import { mergedMatchRate } from "@/lib/pure/contributions/employer-match";
 import React, { useId, useState } from "react";
-import { HelpTip } from "@/components/ui/help-tip";
 import {
   TAX_TREATMENT_LABELS as TAX_LABELS,
   EMPLOYER_MATCH_LABELS as MATCH_LABELS,
   MATCH_TAX_LABELS,
   HSA_COVERAGE_LABELS,
 } from "@/lib/config/display-labels";
-import { OVERFLOW_PRIORITY_TIP } from "@/lib/config/display-labels/overflow-tip";
 import {
   ACCOUNT_TYPE_CONFIG,
   getDefaultTaxTreatment,
@@ -415,25 +413,6 @@ export function ContributionRow({
                 onSave={(val) => onUpdate?.({ targetAnnual: val || null })}
                 disabled={!onUpdate}
               />
-            )}
-            {cfg?.isOverflowTarget && (
-              <div>
-                <div className="mb-0.5 flex items-center gap-1">
-                  <span className="text-caption text-muted">
-                    Overflow Priority
-                  </span>
-                  <HelpTip text={OVERFLOW_PRIORITY_TIP} />
-                </div>
-                <InlineText
-                  label=""
-                  value={String(c.allocationPriority)}
-                  placeholder="0"
-                  onSave={(val) =>
-                    onUpdate?.({ allocationPriority: parseInt(val, 10) || 0 })
-                  }
-                  disabled={!onUpdate}
-                />
-              </div>
             )}
             {/* A Roth IRA's route: Paycheck's election, on the active profile. */}
             {activeProfileName && isRothIraContribution(c) && (

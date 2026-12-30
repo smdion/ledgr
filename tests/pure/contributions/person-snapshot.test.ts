@@ -35,7 +35,6 @@ const base: ContributionAccountRow = {
   isActive: true,
   performanceAccountId: null,
   targetAnnual: null,
-  allocationPriority: 0,
   priorYearContribAmount: "0",
   priorYearContribYear: null,
 };

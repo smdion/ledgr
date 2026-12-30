@@ -93,7 +93,6 @@ const contribution = (save: Save, over: Partial<RawContrib> = {}) => {
     autoMaximize: false,
     isActive: true,
     targetAnnual: null,
-    allocationPriority: 0,
     notes: null,
     performanceAccountId: null,
     ...over,

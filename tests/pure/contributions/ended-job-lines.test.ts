@@ -38,7 +38,6 @@ const row = (
   isActive: true,
   performanceAccountId: 10 + id,
   targetAnnual: "9000",
-  allocationPriority: 0,
   priorYearContribAmount: "0",
   priorYearContribYear: null,
   ...extra,

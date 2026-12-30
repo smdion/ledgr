@@ -32,7 +32,6 @@ export const STRESS_SCENARIO_DESCRIPTIONS = {
 
 /** Each Projection Health callout's heading, by its kind, in the card's order. */
 export const PLAN_HEALTH_HEADINGS = {
-  contributionOrder: "Contribution order",
   glidePath: "Glide path",
   assumptions: "Assumptions",
 } as const;

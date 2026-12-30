@@ -188,7 +188,6 @@ export function useContributionAccountsMutations({
       ownership: "individual" | "joint";
       performanceAccountId: number | null;
       targetAnnual: string | null;
-      allocationPriority: number;
       notes: string | null;
       isPayrollDeducted: boolean | null;
       /** A Roth IRA's route — profile-only (no account column); direct is
@@ -272,10 +271,6 @@ export function useContributionAccountsMutations({
         updates.targetAnnual !== undefined
           ? updates.targetAnnual
           : c.targetAnnual,
-      allocationPriority:
-        updates.allocationPriority !== undefined
-          ? updates.allocationPriority
-          : c.allocationPriority,
       notes: updates.notes !== undefined ? updates.notes : c.notes,
       isPayrollDeducted:
         updates.isPayrollDeducted !== undefined

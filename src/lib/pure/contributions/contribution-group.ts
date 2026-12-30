@@ -63,7 +63,6 @@ export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   hasDiscountBar: boolean;
   employerMatchLabel: string;
   targetAnnual: number | null;
-  allocationPriority: number;
   priorYearAmount: number;
   priorYearContributions: { id: number; amount: number }[];
   /** The rows' money so far; one that isn't recorded adds nothing. */
@@ -116,13 +115,10 @@ export function newCategoryMap() {
   return { categoryMap: new Map<string, ContributionGroupEntry>() };
 }
 
-/** A group's entry before its rows' money: its target, priority and labels are its first row's. */
+/** A group's entry before its rows' money: its target and labels are its first row's. */
 export function newGroupEntry(
   group: ContributionGroup,
-  row: Pick<
-    ContributionAccountRow,
-    "accountType" | "subType" | "targetAnnual" | "allocationPriority"
-  >,
+  row: Pick<ContributionAccountRow, "accountType" | "subType" | "targetAnnual">,
   isJoint = false,
 ): ContributionGroupEntry {
   const display = getDisplayConfig(row.accountType, row.subType);
@@ -144,7 +140,6 @@ export function newGroupEntry(
     hasDiscountBar: display.hasDiscountBar,
     employerMatchLabel: display.employerMatchLabel,
     targetAnnual: row.targetAnnual ? Number(row.targetAnnual) : null,
-    allocationPriority: row.allocationPriority,
     priorYearAmount: 0,
     priorYearContributions: [],
     ytd: NOTHING,

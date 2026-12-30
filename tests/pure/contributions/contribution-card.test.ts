@@ -14,7 +14,6 @@ const plan = {
   parentCategory: "Retirement",
   performanceAccountId: null,
   targetAnnual: null,
-  allocationPriority: 0,
 };
 
 describe("contributionCard", () => {

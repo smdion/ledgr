@@ -258,7 +258,6 @@ describe("answer key: this year's pay on the contribution summary", () => {
       isActive: true,
       performanceAccountId: null,
       targetAnnual: null,
-      allocationPriority: 0,
       priorYearContribAmount: "0",
       priorYearContribYear: null,
     };

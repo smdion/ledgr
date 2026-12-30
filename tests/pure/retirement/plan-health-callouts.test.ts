@@ -4,9 +4,8 @@ import {
   type PlanHealthInput,
 } from "@/lib/pure/retirement/plan-health-callouts";
 
-/** A plan that raises nothing: no order and no stock share. */
+/** A plan that raises nothing: no stock share. */
 const quiet: PlanHealthInput = {
-  accumulationOrder: [],
   currentAge: 40,
   currentStockAllocationPercent: null,
   growingPay: [],
@@ -44,12 +43,11 @@ describe("planHealthCallouts", () => {
   it("orders the card's kinds, each key once", () => {
     const callouts = planHealthCallouts({
       ...quiet,
-      accumulationOrder: ["401k", "brokerage", "hsa"],
       currentStockAllocationPercent: 10,
       inflationRate: 0.02,
     });
     const kinds = [...new Set(callouts.map((c) => c.kind))];
-    expect(kinds).toEqual(["contributionOrder", "glidePath", "assumptions"]);
+    expect(kinds).toEqual(["glidePath", "assumptions"]);
     const keys = callouts.map((c) => c.key);
     expect(new Set(keys).size).toBe(keys.length);
   });

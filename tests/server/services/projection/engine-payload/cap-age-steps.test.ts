@@ -44,7 +44,6 @@ const row = (id: number, jobId: number, percent: string) => ({
   employerMaxMatchPct: null,
   isPayrollDeducted: true,
   fromBonus: false,
-  allocationPriority: 0,
   ownership: "individual" as const,
 });
 type Held = { job: ReturnType<typeof job>; salary: number };

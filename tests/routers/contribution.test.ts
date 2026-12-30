@@ -1241,11 +1241,11 @@ describe("contribution router", () => {
     });
   });
 
-  describe("computeSummary — allocation priority and target annual", () => {
+  describe("computeSummary — target annual", () => {
     let personId: number;
 
     beforeAll(async () => {
-      personId = await seedPerson(db, "Priority-Target", "1990-01-01");
+      personId = await seedPerson(db, "Annual-Target", "1990-01-01");
       const jobId = seedJob(db, personId, { annualSalary: "100000" });
       insertContribAccount(db, {
         personId,
@@ -1257,11 +1257,10 @@ describe("contribution router", () => {
         employerMatchType: "none",
         parentCategory: "Retirement",
         targetAnnual: "20000",
-        allocationPriority: 1,
       });
     });
 
-    it("includes targetAnnual and allocationPriority in snapshot", async () => {
+    it("includes targetAnnual in snapshot", async () => {
       const result = await computeSummary();
       const person = result.people.find((p) => p.person.id === personId);
       const acctType = person!.accountTypes.find(
@@ -1269,7 +1268,6 @@ describe("contribution router", () => {
       );
       expect(acctType).toBeDefined();
       expect(acctType!.targetAnnual).toBe(20000);
-      expect(acctType!.allocationPriority).toBe(1);
     });
   });
 });

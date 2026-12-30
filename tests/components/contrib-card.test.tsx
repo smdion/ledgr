@@ -87,7 +87,6 @@ const baseContrib: RawContrib = {
   autoMaximize: false,
   isActive: true,
   targetAnnual: null,
-  allocationPriority: 0,
   notes: null,
   performanceAccountId: null,
   // The cap pass's room: 23% of $100,000 fills the $23,000 limit.

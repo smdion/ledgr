@@ -31,7 +31,6 @@ const contrib: RawContrib = {
   autoMaximize: false,
   isActive: true,
   targetAnnual: null,
-  allocationPriority: 0,
   notes: null,
   performanceAccountId: null,
 };

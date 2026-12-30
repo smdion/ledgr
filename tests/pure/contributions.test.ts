@@ -11,7 +11,6 @@ import {
   payrollFicaExemptCap,
   ficaCapContext,
 } from "@/lib/pure/contributions/irs-limits";
-import { validateContributionOrder } from "@/lib/pure/contributions/contribution-order";
 import { formatEmployerMatch } from "@/lib/pure/contributions/match-display";
 
 // These tests use the real account-type config, so they reflect actual IRS rules.
@@ -253,127 +252,6 @@ describe("computeViewAwareTotals", () => {
     expect(v.ytd.totalWithMatch).toBe(0);
     expect(v.ytd.compensation).toBe(85000);
     expect(v.blended.totalWithMatch).toBe(23500 + 4500);
-  });
-});
-
-describe("validateContributionOrder (M1 — CFP heuristic)", () => {
-  const overflowWarn = (cat: string, label: string, position: number) => ({
-    severity: "warn",
-    category: cat,
-    position,
-    message:
-      `${label} (tax-advantaged) appears after Brokerage in your contribution ` +
-      "order. Filling tax-advantaged accounts before taxable ones usually " +
-      `saves more tax. Move ${label} earlier in the list, or document why ` +
-      "your situation differs.",
-  });
-
-  it("returns every warning in order, the HSA one word for word", () => {
-    expect(validateContributionOrder(["brokerage", "401k", "hsa"])).toEqual([
-      overflowWarn("401k", "401k", 1),
-      overflowWarn("hsa", "HSA", 2),
-      {
-        severity: "info",
-        category: "hsa",
-        position: 2,
-        message:
-          "HSA appears after another tax-advantaged account in your order. " +
-          "HSAs have the best tax treatment of any account type (triple " +
-          "tax-advantaged: pre-tax in, tax-free growth, tax-free out for " +
-          "qualified medical expenses). Consider moving HSA earlier.",
-      },
-    ]);
-  });
-
-  it("without HSA, only the overflow warning", () => {
-    expect(validateContributionOrder(["401k", "brokerage", "ira"])).toEqual([
-      expect.objectContaining({ severity: "warn", category: "ira" }),
-    ]);
-  });
-
-  it("HSA alone or first draws no HSA warning", () => {
-    expect(validateContributionOrder(["hsa"])).toEqual([]);
-    expect(validateContributionOrder(["hsa", "brokerage", "401k"])).toEqual([
-      overflowWarn("401k", "401k", 2),
-    ]);
-  });
-
-  it("an unknown category before HSA is not a tax-advantaged one", () => {
-    expect(validateContributionOrder(["crypto", "hsa"])).toEqual([
-      expect.objectContaining({ severity: "warn", category: "hsa" }),
-    ]);
-  });
-
-  it("a repeated HSA is judged at its first place", () => {
-    expect(validateContributionOrder(["401k", "hsa", "hsa"])).toEqual([
-      expect.objectContaining({
-        severity: "info",
-        category: "hsa",
-        position: 1,
-      }),
-    ]);
-  });
-
-  it("returns no warnings for an empty order", () => {
-    expect(validateContributionOrder([])).toEqual([]);
-  });
-
-  it("returns no warnings for the recommended order (HSA first, brokerage last)", () => {
-    const result = validateContributionOrder([
-      "hsa",
-      "401k",
-      "ira",
-      "brokerage",
-    ]);
-    expect(result).toEqual([]);
-  });
-
-  it("warns when brokerage appears before tax-advantaged accounts", () => {
-    const result = validateContributionOrder(["brokerage", "401k", "hsa"]);
-    expect(result.length).toBeGreaterThanOrEqual(2);
-    // 401k after brokerage → warn
-    const warn401k = result.find((w) => w.category === "401k");
-    expect(warn401k).toBeDefined();
-    expect(warn401k?.severity).toBe("warn");
-    expect(warn401k?.message).toMatch(/tax-advantaged.*after.*brokerage/i);
-    // hsa after brokerage → warn
-    const warnHsa = result.find(
-      (w) => w.category === "hsa" && w.severity === "warn",
-    );
-    expect(warnHsa).toBeDefined();
-  });
-
-  it("infos when HSA is later than another tax-advantaged account", () => {
-    const result = validateContributionOrder(["401k", "hsa", "brokerage"]);
-    const hsaInfo = result.find(
-      (w) => w.category === "hsa" && w.severity === "info",
-    );
-    expect(hsaInfo).toBeDefined();
-    expect(hsaInfo?.message).toMatch(/triple/i);
-  });
-
-  it("does NOT warn when HSA comes first", () => {
-    const result = validateContributionOrder(["hsa", "401k", "ira"]);
-    expect(result.find((w) => w.severity === "info")).toBeUndefined();
-    expect(result).toEqual([]);
-  });
-
-  it("does NOT warn when no overflow / brokerage in order", () => {
-    expect(validateContributionOrder(["hsa", "401k", "ira"])).toEqual([]);
-  });
-
-  it("handles mixed: brokerage between 401k and ira (still warns ira)", () => {
-    const result = validateContributionOrder(["401k", "brokerage", "ira"]);
-    const warnIra = result.find(
-      (w) => w.category === "ira" && w.severity === "warn",
-    );
-    expect(warnIra).toBeDefined();
-  });
-
-  it("warning includes the category position for UI highlighting", () => {
-    const result = validateContributionOrder(["brokerage", "hsa"]);
-    const w = result.find((w) => w.category === "hsa" && w.severity === "warn");
-    expect(w?.position).toBe(1);
   });
 });
 
