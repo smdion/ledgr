@@ -17,9 +17,9 @@ import type { ContributionAccountRow } from "@/lib/pure/contributions/contributi
 import {
   groupViews,
   heldLimit,
+  limitSums,
   othersOnLimit,
-  typeSums,
-  withTypeRoom,
+  withLimitRoom,
   type ContributionGroupEntry as GroupEntry,
 } from "@/lib/pure/contributions/contribution-group";
 import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
@@ -45,7 +45,7 @@ export function accountTypeSnapshots(
       resolveContributionLimit(categoryKey, limitCoverage);
     const limited = categoriesWithIrsLimit().find((c) => c === categoryKey);
     const cfg = limited ? getAccountTypeConfig(limited) : null;
-    const ofType = typeSums(categoryMap, categoryKey);
+    const onLimit = limitSums(categoryMap, categoryKey);
     const matchCounts = cfg?.matchCountsTowardLimit ?? false;
     // Others' money is on an ended job's row too, when the person has no current one of the type.
     const owned = household.rows.filter(
@@ -55,9 +55,9 @@ export function accountTypeSnapshots(
     const soFar = othersSoFar(categoryKey, household) ?? thisYear;
     // An ended job's line has no percent of pay to the limit, and nothing left to fix.
     const pay = data.endedJob ? 0 : salary;
-    const views = withTypeRoom(
+    const views = withLimitRoom(
       groupViews(data, limit, pay, matchCounts),
-      groupViews(ofType, limit, pay, matchCounts, { thisYear, soFar }),
+      groupViews(onLimit, limit, pay, matchCounts, { thisYear, soFar }),
     );
 
     let priorYearSnapshot: AccountTypeSnapshot["priorYear"];
@@ -69,12 +69,12 @@ export function accountTypeSnapshots(
       // A shared family limit also holds the other spouse's prior-year money.
       const othersPrior = othersPriorYear(categoryKey, household);
       if (pyLimit > 0 && othersPrior !== null) {
-        const amount = roundToCents(ofType.priorYearAmount);
+        const amount = roundToCents(onLimit.priorYearAmount);
         priorYearSnapshot = {
           amount,
           limit: pyLimit,
           remaining: Math.max(0, pyLimit - amount - othersPrior),
-          contribs: ofType.priorYearContributions,
+          contribs: onLimit.priorYearContributions,
         };
       }
     }
@@ -85,7 +85,8 @@ export function accountTypeSnapshots(
         limitCoverage,
         views,
         isMaxedOut:
-          views.ytd.fundingPct >= 1 && !ofType.soFarKnown.includes("estimated"),
+          views.ytd.fundingPct >= 1 &&
+          !onLimit.soFarKnown.includes("estimated"),
         priorYear: priorYearSnapshot,
       }),
     );
