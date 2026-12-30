@@ -1,7 +1,7 @@
 /**
  * A Roth conversion's per-account side: each category's share moves from its
  * Retirement-parented Traditional parts to their Roth parts, and its tax comes
- * from the Retirement brokerage's, the converting owners' first.
+ * from the Retirement brokerage's, by balance.
  */
 import type { AccountCategory } from "../../../config/account-types";
 import { isRetirementMoney } from "../../../config/account-types";
@@ -15,7 +15,6 @@ import {
 } from "../brokerage-basis";
 import { ROTH_SPLIT_PARTS } from "../../../config/tax-treatment-buckets";
 import { debitByBalance } from "./debit-by-balance";
-import { debitByOwner, type OwnerWeights } from "./owner-parts";
 import { rmdOwnerOf } from "../rmd-enforcement";
 import {
   addConversionBasis,
@@ -23,19 +22,17 @@ import {
 } from "@/lib/pure/accounts/roth-basis-tracking";
 
 /** The account parts a conversion moves money on, their balances, each brokerage part's basis,
- *  each Roth part's tracked basis, which a conversion adds to, and whose the conversion is, its
- *  tax sale's `payers` (`traditionalByOwner`). */
+ *  and each Roth part's tracked basis, which a conversion adds to. */
 export type ConversionParts = {
   accounts: readonly IndividualAccountInput[];
   balances: Map<string, number>;
   keyOf: IndKeyFn;
   basis: BrokerageBasis;
   rothBasis: Map<string, RothBasisState>;
-  payers: OwnerWeights;
 };
 
 /** The parts a conversion's tax sale is read from. */
-type SaleParts = Omit<ConversionParts, "rothBasis" | "payers">;
+type SaleParts = Omit<ConversionParts, "rothBasis">;
 
 /** A category's Retirement-parented account parts. */
 function retirementParts(
@@ -47,8 +44,7 @@ function retirementParts(
   );
 }
 
-/** Each owner's Retirement-parented Traditional money: a conversion takes each part's share by
- *  balance, so this weighs whose the conversion is. An ownerless part is `rmdOwnerOf`'s. */
+/** Each owner's Retirement-parented Traditional money. An ownerless part is `rmdOwnerOf`'s. */
 export function traditionalByOwner(
   parts: Omit<SaleParts, "basis">,
   primaryPersonId: number | null,
@@ -99,8 +95,8 @@ export function debitConvertedParts(
 }
 
 /** The conversion's tax, from the overflow category's Retirement-parented
- *  accounts, each payer's share from their own parts first (`debitByOwner`),
- *  each part giving up basis at its own ratio (average cost, IRC 1012). */
+ *  accounts by balance, whoever converts: it is the household's money. Each
+ *  part gives up basis at its own ratio (average cost, IRC 1012). */
 export function payConversionTaxFromParts(
   parts: ConversionParts,
   category: AccountCategory,
@@ -108,10 +104,9 @@ export function payConversionTaxFromParts(
 ): void {
   const { accounts, keyOf, balances, basis } = parts;
   followDrawsOnCopies(accounts, keyOf, balances, basis, (b) =>
-    debitByOwner(
+    debitByBalance(
       { balances: b, keyOf },
       retirementParts(parts, category),
-      parts.payers,
       tax,
     ),
   ).land();
@@ -123,7 +118,6 @@ export function payConversionTaxFromParts(
 export function taxSaleGains(
   parts: SaleParts,
   category: AccountCategory,
-  payers: OwnerWeights,
 ): (sold: number) => number {
   const target = retirementParts(parts, category);
   const keys = target.map((ia) => parts.keyOf(ia));
@@ -138,7 +132,7 @@ export function taxSaleGains(
     const drawnBasis = new Map(basis);
     const ledger = { balances: drawn, keyOf: parts.keyOf };
     followDraws(target, parts.keyOf, drawn, drawnBasis, () =>
-      debitByOwner(ledger, target, payers, Math.min(sold, held)),
+      debitByBalance(ledger, target, Math.min(sold, held)),
     );
     const basisOut = basisHeld - sumBy([...drawnBasis.values()], (b) => b);
     return roundToCents(Math.max(0, sold - basisOut));

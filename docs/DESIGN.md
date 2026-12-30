@@ -556,7 +556,7 @@ Two more facts. An account type is stored as text and checked against the config
 - Balances change only through `balance-utils.ts`, `balance-deduction.ts` and `individual-accounts/`.
 - Code outside the engine reaches it only through `engine/index.ts`, and its types through `engine/types/index.ts`. `pnpm check:layers` holds that. Two old exceptions are listed.
 - A spending strategy is one module and one entry in `STRATEGY_DISPATCH`. A strategy that reads a balance reads the retirement balance at the last year-end.
-- A Roth conversion fills the room under a bracket ceiling, and its tax is paid from Retirement brokerage money only. A year whose brokerage can't pay it converts less, and a note on the year says so. It raises the Medicare surcharge once, two years later. Required Withdrawal Smoothing sizes conversions to shrink later required withdrawals (`rmd-smoothing.ts`). **Changes.**
+- A Roth conversion fills the room under a bracket ceiling, and its tax is paid from Retirement brokerage money only, from each part by its balance, whoever converts. A year whose brokerage can't pay it converts less, and a note on the year says so. It raises the Medicare surcharge once, two years later. Required Withdrawal Smoothing sizes conversions to shrink later required withdrawals (`rmd-smoothing.ts`). **Changes.**
 
 ### Small figure rules
 
@@ -662,7 +662,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 **The joins between steps**
 
 - Take-home pay in a year one spouse has retired comes from the year's tax, not from withholding.
-- Household brokerage money is taken from the parts by balance, not owner first.
 - The pay-stub check compares a stub with Ledgr's paycheck and suggests no cause.
 
 **What Ledgr covers**

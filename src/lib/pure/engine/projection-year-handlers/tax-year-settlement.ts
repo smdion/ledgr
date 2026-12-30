@@ -15,7 +15,7 @@ import { irmaaOutsideNeed } from "./irmaa-charge";
 import { laterYearsOf } from "./later-need";
 import { irmaaCapTerms } from "./whole-tax-year";
 import type { ConversionTaxTerms } from "../conversion-tax";
-import type { OwnerWeights } from "../individual-accounts/owner-parts";
+import { traditionalByOwner } from "../individual-accounts/conversion";
 import { refreshViews } from "./settle";
 import { computeNonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import type { yearDrawNeed } from "./expense-need";
@@ -134,7 +134,7 @@ export function yearRothConversion(
   state: ProjectionLoopState,
   thisYear: DecumulationYear,
   flow: Pick<DecumulationFlow, "need" | "route" | "rmd" | "priced" | "parts">,
-  onTop: ConversionTaxTerms & { payers: OwnerWeights },
+  onTop: ConversionTaxTerms,
 ) {
   const { rmdStartAgeByPerson, indAccounts, indKey, input } = ctx;
   const { filingStatus } = input;
@@ -151,7 +151,6 @@ export function yearRothConversion(
     keyOf: indKey,
     basis: brokBasis,
     rothBasis: state.indBasis,
-    payers: onTop.payers,
   };
   const { totalTraditionalWithdrawal } = flow.rmd;
   const { recurring } = flow.need;
@@ -162,13 +161,13 @@ export function yearRothConversion(
   // RMD-aware conversion smoothing (rmd-smoothing.ts): per owner, so tracked accounts only.
   let rmdSmoothing: RmdSmoothingTerms | undefined;
   if (config.rmdSmoothingEnabled && perOwnerRmds(ctx) && share > 0) {
+    const traditional = traditionalByOwner(parts, ctx.primaryPersonId);
     const smoothingPeople = Array.from(rmdStartAgeByPerson.entries()).map(
       ([personId, { startAge, birthYear }]) => ({
         personId,
         currentAge: ageInYear(birthYear, year),
         rmdStartAge: startAge,
-        // The conversion's payers: each owner's Traditional money (`traditionalByOwner`).
-        personTraditionalBalance: onTop.payers.get(personId) ?? 0,
+        personTraditionalBalance: traditional.get(personId) ?? 0,
       }),
     );
     const target = computeRmdSmoothingTargets({
