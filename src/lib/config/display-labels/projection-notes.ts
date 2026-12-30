@@ -106,6 +106,8 @@ function projectionReasonText(reason: ProjectionReason): string {
       return `RMD SHORTFALL: ${reason.person}'s accounts can pay ${plain(reason.met)} of the ${plain(reason.required)} Traditional distribution required this year. ${rmdShortfallRest(reason, `The rest of ${reason.person}'s balance`)}`;
     case "rmd-owner-missing":
       return "A Traditional account has no owner — its RMD is counted with the primary person's. Give it an owner so the RMD falls on the right person.";
+    case "roth-conversion-tax-unpaid":
+      return `Roth conversion: ${wholeDollars(reason.converted)} converted, of the ${wholeDollars(reason.fits)} that fits this year. Its tax is paid only from Retirement brokerage money, and there isn't enough.`;
     case "irmaa-conversion-over-cliff":
       return `IRMAA: the ${reason.magiYear} Roth conversion of ${plain(reason.conversion)} pushed ${reason.magiYear} MAGI over the ${dollars(reason.cliff)} cliff — adding about ${wholeDollars(reason.surcharge)}/yr to each person's surcharge`;
     case "irmaa-part-split-missing":

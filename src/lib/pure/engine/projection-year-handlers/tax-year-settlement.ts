@@ -210,5 +210,11 @@ export function yearRothConversion(
     rmdSmoothing,
     taxTerms: onTop,
   });
+  if (converted.fitsBeforeTax !== undefined)
+    flow.route.routeWarnings.push({
+      kind: "roth-conversion-tax-unpaid",
+      converted: converted.rothConversionAmount,
+      fits: converted.fitsBeforeTax,
+    });
   return { ...converted, saleGainsOf: onTop.saleGainsOf };
 }

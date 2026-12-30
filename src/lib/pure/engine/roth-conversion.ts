@@ -83,6 +83,9 @@ interface RothConversionResult {
   /** True when the IRMAA cap (`irmaa`) reduced this year's conversion; absent
    *  otherwise. Reporting only, no numeric effect. */
   rothConversionIrmaaCapped?: boolean;
+  /** The conversion that fits the year, when Retirement brokerage couldn't pay its whole tax and
+   *  less converted; absent otherwise. For the year's note. */
+  fitsBeforeTax?: number;
 }
 
 /** Perform Roth conversions: move Traditional → Roth to fill remaining bracket
@@ -185,7 +188,9 @@ export function performRothConversion(
     pricing,
     income,
   );
-  if (paid.conversion <= 0) return zero();
+  const taxUnpaid =
+    paid.conversion < conversion ? { fitsBeforeTax: conversion } : {};
+  if (paid.conversion <= 0) return { ...zero(), ...taxUnpaid };
   conversion = paid.conversion;
   const taxCostOfConversion = paid.tax;
 
@@ -209,5 +214,6 @@ export function performRothConversion(
         }
       : {}),
     ...(irmaaCapped ? { rothConversionIrmaaCapped: true } : {}),
+    ...taxUnpaid,
   };
 }

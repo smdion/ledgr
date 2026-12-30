@@ -112,6 +112,8 @@ export type ProjectionReason =
       penalty: number;
     }
   | { kind: "rmd-owner-missing" }
+  /** A Roth conversion below what `fits` the year: Retirement brokerage couldn't pay its tax. */
+  | { kind: "roth-conversion-tax-unpaid"; converted: number; fits: number }
   /** A Roth conversion that moved its year's MAGI over a cliff, and the surcharge it added. */
   | {
       kind: "irmaa-conversion-over-cliff";

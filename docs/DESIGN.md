@@ -535,7 +535,7 @@ Two more facts. An account type is stored as text and checked against the config
 - Balances change only through `balance-utils.ts`, `balance-deduction.ts` and `individual-accounts/`.
 - Code outside the engine reaches it only through `engine/index.ts`, and its types through `engine/types/index.ts`. `pnpm check:layers` holds that. Two old exceptions are listed.
 - A spending strategy is one module and one entry in `STRATEGY_DISPATCH`. A strategy that reads a balance reads the retirement balance at the last year-end.
-- A Roth conversion fills the room under a bracket ceiling, and its tax is paid from Retirement brokerage money only. It raises the Medicare surcharge once, two years later. RMD Smoothing sizes conversions to shrink later required withdrawals (`rmd-smoothing.ts`). **Changes.**
+- A Roth conversion fills the room under a bracket ceiling, and its tax is paid from Retirement brokerage money only. A year whose brokerage can't pay it converts less, and a note on the year says so. It raises the Medicare surcharge once, two years later. RMD Smoothing sizes conversions to shrink later required withdrawals (`rmd-smoothing.ts`). **Changes.**
 
 ### Small figure rules
 
@@ -641,7 +641,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 **The joins between steps**
 
 - Take-home pay in a year one spouse has retired comes from the year's tax, not from withholding.
-- A year notes when conversions cannot run because no brokerage can pay the tax.
 - "Scales with salary" goes as a choice for a 401(k), IRA or HSA amount. It stays for brokerage.
 - The Medicare surcharge starts in the same Medicare month as the HSA limit.
 - Household brokerage money is taken from the parts by balance, not owner first.
