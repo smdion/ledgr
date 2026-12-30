@@ -200,6 +200,8 @@ export function NetWorthContent() {
           displayHomeValue={displayHomeValue}
           cash={cash}
           otherAssets={otherAssets}
+          mortgageBalance={data.mortgageBalance}
+          otherLiabilities={data.otherLiabilities}
           byTaxType={byTaxType}
           useMarketValue={useMarketValue}
           onToggleMarketValue={() => setUseMarketValue(!useMarketValue)}

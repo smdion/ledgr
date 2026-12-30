@@ -142,6 +142,14 @@ function NetWorthCardImpl() {
             <MortgagePayoff />
           </div>
         )}
+        {data.otherLiabilities > 0 && (
+          <div className="flex justify-between">
+            <span className="text-muted">Other debts</span>
+            <span className="text-red-600">
+              -{formatCurrency(data.otherLiabilities)}
+            </span>
+          </div>
+        )}
       </div>
       <WarningBox warnings={data.warnings} className="mt-2" />
       {freshnessParts.length > 0 && (

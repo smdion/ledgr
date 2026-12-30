@@ -33,6 +33,8 @@ export function NetWorthPies({
   houseValue,
   cash,
   otherAssets,
+  mortgageBalance,
+  otherLiabilities,
   byTaxType,
   yearLabel,
   className,
@@ -41,6 +43,8 @@ export function NetWorthPies({
   houseValue: number | null;
   cash: number;
   otherAssets: number;
+  mortgageBalance: number;
+  otherLiabilities: number;
   byTaxType: Map<string, number>;
   yearLabel?: number;
   className: string;
@@ -53,6 +57,8 @@ export function NetWorthPies({
         houseValue={houseValue}
         cash={cash}
         otherAssets={otherAssets}
+        mortgageBalance={mortgageBalance}
+        otherLiabilities={otherLiabilities}
         yearLabel={yearLabel}
       />
       <TaxLocationPie
@@ -109,6 +115,7 @@ export function NetWorthTodayCards({
     otherAssets,
     otherAssetItems,
     otherAssetsSyncSource,
+    otherLiabilities,
     otherLiabilitiesParts,
     hasHouse,
   } = data;
@@ -121,6 +128,8 @@ export function NetWorthTodayCards({
           houseValue={displayHomeValue}
           cash={cash}
           otherAssets={otherAssets}
+          mortgageBalance={mortgageBalance}
+          otherLiabilities={otherLiabilities}
           byTaxType={byTaxType}
           className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-2"
         />

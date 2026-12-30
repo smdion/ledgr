@@ -1,9 +1,10 @@
 "use client";
 
-/** Net Worth Location YTD — percentages of total assets by category. */
+/** Net Worth Location YTD — each year's parts as shares of its net worth; its dollars when net
+ *  worth is zero or less. */
 
-import { useMemo } from "react";
 import { Card } from "@/components/ui/card";
+import { netWorthLocation } from "@/lib/pure/net-worth/net-worth";
 import { formatPercent, formatCurrency } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 import type { DetailedHistoryRow } from "./types";
@@ -14,56 +15,36 @@ type SpreadsheetNetWorthLocationProps = {
   useMarketValue: boolean;
 };
 
-type LocationRow = {
-  label: string;
-  accessor: (row: DetailedHistoryRow) => number;
-  /** How to format this row's value — most rows are a share of gross assets
-   *  (percent); "Other Liabilities" shows the raw dollar figure instead. */
-  format: "percent" | "currency";
-};
+type Location = ReturnType<typeof netWorthLocation>;
 
-function buildLocationRows(useMarketValue: boolean): LocationRow[] {
-  return [
-    {
-      label: "House",
-      accessor: (r) => (useMarketValue ? r.houseValue : r.houseValueCostBasis),
-      format: "percent",
-    },
-    {
-      label: "Investments",
-      accessor: (r) => r.portfolioTotal,
-      format: "percent",
-    },
-    { label: "Cash", accessor: (r) => r.cash, format: "percent" },
-    {
-      label: "Other Assets",
-      accessor: (r) => r.otherAssets,
-      format: "percent",
-    },
-    {
-      label: "Other Liabilities",
-      accessor: (r) => r.otherLiabilities,
-      format: "currency",
-    },
-  ];
-}
+const LOCATION_ROWS: { label: string; key: keyof Location }[] = [
+  { label: "Home equity", key: "homeEquity" },
+  { label: "Investments", key: "investments" },
+  { label: "Cash", key: "cash" },
+  { label: "Other Assets", key: "otherAssets" },
+  { label: "Other debts", key: "otherDebts" },
+];
+
+const shown = (value: number, netWorth: number) => (
+  <span className={value < 0 ? "text-red-600" : undefined}>
+    {netWorth > 0
+      ? formatPercent(safeDivide(value, netWorth, 0))
+      : formatCurrency(value)}
+  </span>
+);
 
 export function SpreadsheetNetWorthLocation({
   yearA,
   yearB,
   useMarketValue,
 }: SpreadsheetNetWorthLocationProps) {
-  const locationRows = useMemo(
-    () => buildLocationRows(useMarketValue),
-    [useMarketValue],
-  );
-
-  const houseA = useMarketValue ? yearA.houseValue : yearA.houseValueCostBasis;
-  const houseB = useMarketValue ? yearB.houseValue : yearB.houseValueCostBasis;
-  const grossAssetsA =
-    yearA.portfolioTotal + houseA + yearA.cash + yearA.otherAssets;
-  const grossAssetsB =
-    yearB.portfolioTotal + houseB + yearB.cash + yearB.otherAssets;
+  const locationOf = (row: DetailedHistoryRow) =>
+    netWorthLocation({
+      ...row,
+      houseValue: useMarketValue ? row.houseValue : row.houseValueCostBasis,
+    });
+  const atA = locationOf(yearA);
+  const atB = locationOf(yearB);
 
   return (
     <Card title="Net Worth Location - YTD" className="mb-4">
@@ -81,13 +62,11 @@ export function SpreadsheetNetWorthLocation({
             </tr>
           </thead>
           <tbody>
-            {locationRows.map((row, index) => {
-              const valA = row.accessor(yearA);
-              const valB = row.accessor(yearB);
+            {LOCATION_ROWS.map((row, index) => {
+              const valA = atA[row.key];
+              const valB = atB[row.key];
               // Skip rows where both years have zero
               if (valA === 0 && valB === 0) return null;
-              const percentA = safeDivide(valA, grossAssetsA, 0);
-              const percentB = safeDivide(valB, grossAssetsB, 0);
 
               return (
                 <tr
@@ -98,14 +77,10 @@ export function SpreadsheetNetWorthLocation({
                     {row.label}
                   </td>
                   <td className="px-2 py-1.5 text-right">
-                    {row.format === "currency"
-                      ? formatCurrency(valA)
-                      : formatPercent(percentA)}
+                    {shown(valA, atA.netWorth)}
                   </td>
                   <td className="py-1.5 pl-2 text-right">
-                    {row.format === "currency"
-                      ? formatCurrency(valB)
-                      : formatPercent(percentB)}
+                    {shown(valB, atB.netWorth)}
                   </td>
                 </tr>
               );

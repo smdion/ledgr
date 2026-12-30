@@ -64,6 +64,7 @@ const mockData = {
   cashEntered: true,
   hasHouse: true,
   mortgageBalance: 250000,
+  otherLiabilities: 0,
   snapshotDate: "2026-04-01",
   cashSource: "manual" as const,
   otherAssetItems: [],
@@ -143,6 +144,24 @@ describe("NetWorthCard smoke", () => {
     });
     renderCard();
     expect(screen.queryByText("Mortgage")).toBeNull();
+  });
+
+  it("takes other debts off, with or without a house", () => {
+    networth({
+      data: { ...mockData, hasHouse: false, otherLiabilities: 8000 },
+      isLoading: false,
+      error: null,
+    });
+    renderCard();
+    expect(screen.getByText("Other debts").nextSibling).toHaveTextContent(
+      "-$8,000.00",
+    );
+  });
+
+  it("has no Other debts row when there are none", () => {
+    networth({ data: mockData, isLoading: false, error: null });
+    renderCard();
+    expect(screen.queryByText("Other debts")).toBeNull();
   });
 
   it("shows a synced-source freshness note when cash comes from a linked budget API", () => {

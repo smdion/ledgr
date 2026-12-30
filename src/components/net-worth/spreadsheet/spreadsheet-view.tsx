@@ -32,6 +32,9 @@ type SpreadsheetViewProps = {
   cash: number;
   /** Current other assets value. */
   otherAssets: number;
+  /** Today's mortgage balance and other debts. */
+  mortgageBalance: number;
+  otherLiabilities: number;
   /** Portfolio broken down by tax type. */
   byTaxType: Map<string, number>;
   /** Market value toggle state. */
@@ -51,6 +54,8 @@ export function SpreadsheetView({
   displayHomeValue,
   cash,
   otherAssets,
+  mortgageBalance,
+  otherLiabilities,
   byTaxType,
   useMarketValue,
   onToggleMarketValue,
@@ -222,6 +227,8 @@ export function SpreadsheetView({
             houseValue={displayHomeValue}
             cash={cash}
             otherAssets={otherAssets}
+            mortgageBalance={mortgageBalance}
+            otherLiabilities={otherLiabilities}
             byTaxType={byTaxType}
             yearLabel={effectiveYearA}
             className="grid grid-cols-1 gap-4"
