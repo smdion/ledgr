@@ -16,6 +16,7 @@ import { roundToCents } from "@/lib/utils/math";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import {
   groupViews,
+  heldLimit,
   othersOnLimit,
   typeSums,
   withTypeRoom,
@@ -39,7 +40,9 @@ export function accountTypeSnapshots(
     const { categoryKey } = data;
     const limitCoverage = personLimitCoverage(categoryKey, household);
     const typeRows = rawContribs.filter((c) => c.accountType === categoryKey);
-    const limit = resolveContributionLimit(categoryKey, limitCoverage);
+    const limit =
+      heldLimit(typeRows) ??
+      resolveContributionLimit(categoryKey, limitCoverage);
     const limited = categoriesWithIrsLimit().find((c) => c === categoryKey);
     const cfg = limited ? getAccountTypeConfig(limited) : null;
     const ofType = typeSums(categoryMap, categoryKey);

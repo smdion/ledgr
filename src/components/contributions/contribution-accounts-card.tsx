@@ -16,8 +16,11 @@ import {
 } from "@/lib/utils/colors";
 import { getAccountTypeConfig } from "@/lib/config/account-types";
 import type { AccountCategory } from "@/lib/config/account-types";
-import { CONTRIBUTION_SCALING_VALUES } from "@/lib/config/enum-values";
-import { CONTRIBUTION_SCALING_LABELS } from "@/lib/config/contribution-scaling";
+import {
+  CONTRIBUTION_SCALING_LABELS,
+  contributionScalingFor,
+  contributionScalingsFor,
+} from "@/lib/config/contribution-scaling";
 import type { ContribRow, PortfolioSub } from "./contribution-accounts-types";
 import { partOwnerIds } from "@/lib/utils/part-owners";
 import { InlineText, InlineSelect } from "./contribution-accounts-inline";
@@ -333,11 +336,16 @@ export function AccountCard({
                     />
                     <InlineSelect
                       label="Contribution scaling"
-                      value={pa.contributionScaling ?? "scales_with_salary"}
-                      options={CONTRIBUTION_SCALING_VALUES.map((value) => ({
-                        value,
-                        label: CONTRIBUTION_SCALING_LABELS[value],
-                      }))}
+                      value={contributionScalingFor(
+                        pa.accountType,
+                        pa.contributionScaling ?? "scales_with_salary",
+                      )}
+                      options={contributionScalingsFor(pa.accountType).map(
+                        (value) => ({
+                          value,
+                          label: CONTRIBUTION_SCALING_LABELS[value],
+                        }),
+                      )}
                       onChange={(val) =>
                         onPerfUpdate({ contributionScaling: val })
                       }

@@ -26,7 +26,6 @@ import { contributionAccountName } from "@/server/services/contributions/account
 import { activeProfileRunNotes } from "@/server/services/profiles/active-profile-notes";
 import { buildIndividualAccounts } from "./individual-accounts";
 import type { RetirementData } from "./load";
-import { calendarYear } from "@/lib/utils/date";
 import type { perPersonSettingsFor } from "./settings-for";
 
 /** Brokerages holding money with no cost basis: the projection taxes every
@@ -174,9 +173,6 @@ export function startingAccounts(
     );
   inputWarnings.push(...activeProfileRunNotes(data));
 
-  const birthYearByPersonId = new Map(
-    people.map((p) => [p.id, calendarYear(p.dateOfBirth)]),
-  );
   // Rule of 55 forecasting override (IndividualAccountInput.
   // ruleOf55ForceIneligible): only ever set true, so a household not using
   // it gets a byte-identical engine input.
@@ -215,7 +211,6 @@ export function startingAccounts(
     accountNoteAt,
     addAccountNotes,
     personNameById,
-    birthYearByPersonId,
     individualAccounts,
   };
 }

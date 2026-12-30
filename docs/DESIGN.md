@@ -113,7 +113,7 @@ The result is cached. `projectionResultFor` (`projection-result.ts`, with the re
 **A working year** is `runAccumulationYear`:
 
 1. `sizeYearContributions` sizes the year's contributions and the employer match, and holds them to the limits (`capSpecs`, the same limit rule the pages call).
-2. Money over a limit goes to a brokerage account of the same parent category, after income tax.
+2. A contribution stops at its IRS limit, and the rest stays pay. Money over the household's own account cap goes to a brokerage account of the same parent category, after income tax.
 3. `runWorkingYearFlows` credits lump sums and contributions to the account parts, then grows every part (`growYear`).
 4. `closeYearAccounts` writes the year's rows.
 
@@ -207,10 +207,15 @@ Every account has a **parent category**: Retirement or Portfolio. Retirement mon
 
 - the limit group: a 401(k) and a 403(b) share one limit;
 - the age at December 31, for catch-ups;
-- the family HSA limit that a couple shares, and the months an HSA covers;
-- the IRA's limit to pay: the person's own, plus the spouse's unused pay on a joint return;
-- the total limit on employee and employer money in one employer's plan;
-- money already in through a job that ended this year.
+- the family HSA limit that a couple shares, and the months an HSA covers, up to the month that person's Medicare starts (blank in Settings → People: the month they turn 65);
+- the IRA's limit to pay: the person's own from every job held in the year, plus the spouse's unused pay on a joint return;
+- the money in so far this year, and what the plan still brings.
+
+**One rule for the room.** Room is the limit, less the money in so far, less the money planned on the paychecks left. Only the money to come gives way. Money in that is over the limit by itself shows as over. Contributions, Paycheck, the save check, Auto Maximize and the Projection's first year all read it.
+
+The money in is the one figure below ("Money in so far this year"). `loadKnownYear` (`src/server/services/contributions/known-year.ts`) reads it, and `yearSoFar` (`year-so-far.ts`) splits it among the contributions. It counts an ended job's money, and the money in an account whose contribution is switched off. It counts the bank feeds for every viewer, so a limit is the same for everyone. Where nothing is recorded, it is the plan on the checks paid. A Projection run from an older snapshot reads the plan too.
+
+It doesn't check the total limit on employee and employer money in one employer's plan (415(c)). Only the after-tax room reads that limit (`after-tax-room.ts`).
 
 `resolveIrsLimit` (`irs-limits.ts`) reads a limit with the age's catch-up. Every stored tax year has every limit, so a missing one is an error, never $0 or no limit.
 
@@ -226,14 +231,13 @@ When a contribution account is created already linked to a tracked account, inac
 - **A contribution linked to no account** has its plan so far, estimated. It reads "Not recorded" when it is a once-a-year amount, or when the household tracks an open account of the same type it may be in: the same person's or a joint one. "Not recorded" adds nothing to a total.
 - **A contribution switched off** keeps a line for the money its account already holds, when nothing else pays into that account.
 
-The amounts on Performance, Net Worth and Historical are the record alone. The Paycheck page's schedule shows the plan by paycheck, and reads no record.
+The amounts on Performance, Net Worth and Historical are the record alone.
+
+**The year's pay reads the same money.** Its take-home, tax and savings rate, and the take-home a year's close records, take each limited contribution's money so far plus what the paychecks left bring, spread evenly over the year's checks. All of a 401(k)'s or 403(b)'s own money came from a paycheck. An HSA or IRA paid through payroll can also hold money from the bank, and the record doesn't say which is which. So Ledgr counts as from pay at most what the plan has for the checks paid, an ended job's too, and the rest as from the bank (`fromBank`). That part never lowers take-home, and the return deducts it by its own rules. When a job's contribution to the same account is now off or at $0, what its checks took isn't known, and all of the money counts as from pay. No earlier amount is stored, so after an amount is lowered during the year, what the checks took above today's amount counts as the bank's.
 
 **Odd today.**
 
-- The save check and the Auto Maximize card price every check of the year, past ones too, at today's rate. They count an ended job's planned money, but not what is recorded as gone in.
-- After a job change, the one yearly 401(k) limit counts the old job's planned contribution, not what is recorded as gone in. An old contribution that is switched off or not entered is not counted.
-
-Both are in [Not true yet](#not-true-yet).
+- When nothing is recorded and no bank feed is linked, the money in so far is an estimate at today's rate. Raising the rate late in the year raises that estimate too.
 
 ## Performance, snapshots and closing a year
 
@@ -322,7 +326,7 @@ The active Salary, Contribution and Retirement profile ids are app settings (`sr
 
 **Changes by year** are settings that change from a year onward and stay until the next change. A lump sum is the exception: it happens once, in its year. The panel (`src/components/retirement-projection/overrides/`) offers six, and a seventh choice, "Back to profile settings", that ends them:
 
-- the retirement contribution rate;
+- the retirement contribution cap: the most of pay that goes to Retirement accounts;
 - a lump sum;
 - a salary change or a switch of Contribution Profile;
 - the Retirement budget;
@@ -546,7 +550,7 @@ Each of these settles one figure that could reasonably have gone another way.
 - Guardrails' capital-preservation cut stops in the Projection's final 15 years. It counts back from the Projection's last year, not from anyone's age (`guyton-klinger.ts`).
 - With pay and no contributions entered, a household saves nothing. The 25% default is used only when there are contributions and no pay is known (`profileSwitchFrom`).
 - When a changed contribution rate has no contribution to follow, its money goes to Retirement accounts of that kind, by balance. With $0 in them, it follows each person's other part of the same account, then goes in equal shares (`partShares`).
-- A contribution that runs into a retirement year and passes its limit is listed as overflow, as in a working year. It is reported and never added to a balance (`decumulation-spec-contributions.ts`).
+- A contribution that runs into a retirement year stops at its limit, as in a working year. It is reported and never added to a balance (`decumulation-spec-contributions.ts`).
 - Spending stability compares what a year delivered with its Retirement budget, never with the balance left (`stability-reading.ts`).
 - A goal's sale is taxed on the year's own return, standard deduction included (`yearGainsTax`).
 
@@ -639,8 +643,7 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 - Take-home pay in a year one spouse has retired comes from the year's tax, not from withholding.
 - A plan that starts retired charges a conversion's Medicare surcharge once. A year notes when conversions cannot run because no brokerage can pay the tax.
-- "Scales with salary" goes as a choice for a 401(k), IRA or HSA amount. It stays for brokerage.
-- The Medicare surcharge reads retired years only. It starts in the same Medicare month as the HSA limit.
+- The Medicare surcharge reads retired years only.
 - Household brokerage money is taken from the parts by balance, not owner first.
 - The Salary Cap is in today's dollars. A lump sum in a retirement year covers that year's need first.
 - The pay-stub check compares a stub with Ledgr's paycheck and suggests no cause.
@@ -649,7 +652,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 - A home gets its own record, so a home with no mortgage counts.
 - Ledgr says where it stops, on the page where the number is. That covers state income tax, the Roth-only catch-up for high earners, and the total limit on an after-tax 401(k).
-- Each person gets one optional Medicare start month. Blank means the month of the 65th birthday.
 - Only a brokerage account can be Portfolio money. Every other account type is Retirement money.
 - Paycheck and Contributions say, beside the match, that contributions are spread over the year and a true-up is not checked.
 - Later, and small: a partner's death, as one switch. The survivor files single, keeps the larger benefit, and spends a percentage of the budget or a Budget profile.
@@ -663,17 +665,12 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 - One check runs when a tax year is saved. The several ways of handling a missing figure go.
 
-**One rule for room in a limited account**
-
-- Room is the limit, less the money in so far, less the money planned on the paychecks left. After a job change, one limit counts what went in at the old job. An IRA's pay limit reads all of a person's pay for the year.
-- Money over a limit stops at the limit. It no longer flows to a brokerage account.
-
 **Levers**
 
 - Removed from the Projection: the Roth Bracket Overlay switch, the Gross-Up switch, the Discretionary Withdrawal Order and the recommended-strategy star.
 - Also removed: the lump sum's second Year box, the working-year routing change, and the Simulation's return limits and inflation spread.
 - Required Withdrawal Smoothing, Roth Conversions and the Medicare surcharge conversion limit become one control.
-- The five "Social Security comes out of this amount" switches become one. The unsaved withdrawal routing folds into the saved one. The contribution-rate setting is worded as a cap.
+- The five "Social Security comes out of this amount" switches become one. The unsaved withdrawal routing folds into the saved one.
 - **One growth choice per profile.** The Fixed-return plan and the Simulation both read it; the Simulation is the plan with swings. A new profile starts on the Balanced mix. The upgrade asks which choice each existing profile gets. A mix keeps its return source: history or Vanguard's forecast.
 - The "Money Guy" choice is one rate for the whole plan, set by the primary person's age today, as Money Guy publishes it. Balanced supplies its swings.
 - The Simulation runs 1,000 trials on one seed per plan, if they fit in the 30-second limit; if not, the largest round count that does. The headline and the strategy comparison share one run.

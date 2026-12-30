@@ -16,7 +16,7 @@ if (SEED_SETTING !== "random")
   fc.configureGlobal({ seed: Number(SEED_SETTING) });
 export const EPSILON = 0.011; // $0.011 rounding tolerance (cent + tiny float)
 
-// $40k to a 401(k) (over the IRS limit → overflow), $5k each to a
+// $40k to a 401(k) (over the household's own $20,000 cap → overflow), $5k each to a
 // Retirement and a Portfolio brokerage, no targets; no growth so the
 // balances are pure contributions.
 const overflowAccounts: IndividualAccountInput[] = [
@@ -107,5 +107,8 @@ export const overflowFixture = (): FixtureInput => ({
     brokerage: 10000,
   } satisfies ProjectionInput["baseYearContributions"],
   individualAccounts: overflowAccounts,
+  accumulationOverrides: [
+    { year: AS_OF.getFullYear(), accountCaps: { "401k": 20000 } },
+  ],
 });
 export const overflowInput = () => engineInput(overflowFixture());

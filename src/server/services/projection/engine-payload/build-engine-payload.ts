@@ -56,7 +56,7 @@ import { budgetSummaries } from "./display";
 import { resolveTaxYear } from "@/lib/pure/tax/resolve-tax-year";
 import { startingAccounts } from "./accounts";
 import { capContributions } from "@/lib/pure/contributions/cap-contributions";
-import { heldInYear } from "@/lib/pure/contributions/cap-request";
+import { heldInYear } from "@/lib/pure/contributions/job-in-year";
 import { isCountedRow } from "@/lib/pure/contributions/row-pay";
 import { lastJobStepYear } from "@/lib/pure/contributions/year-job-shares";
 import { plannedJobs, todaysJobs } from "@/lib/pure/household/profiles";
@@ -66,7 +66,8 @@ import { growthSettings } from "./growth-settings";
 import { simpleModeParts, splitsOf } from "./savings-defaults";
 import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
 import type { Db } from "@/lib/db";
-import type { Reads } from "@/server/data/request-scope";
+import { type Reads, readsOf } from "@/server/data/request-scope";
+import { loadKnownYear } from "@/server/services/contributions/known-year";
 import type { WhatIfPayloadOptions } from "@/lib/pure/retirement/what-if";
 import { readStoredInflation } from "@/lib/db/stored-inflation-rate";
 
@@ -147,6 +148,11 @@ export async function buildEnginePayload(
     ? parseLocalDateOnly(data.snapshotData.snapshot.snapshotDate)
     : opts.asOf;
   const currentYear = asOfDate.getFullYear();
+  // What is known is today's: a plan on a picked, older snapshot reads its own on the checks paid.
+  const known =
+    data.readUnder.snapshotId === undefined
+      ? await loadKnownYear(db, asOfDate, opts.reads ?? readsOf(db))
+      : undefined;
   const {
     resolvedTax,
     latestTaxYear,
@@ -240,7 +246,6 @@ export async function buildEnginePayload(
     accountNoteAt,
     addAccountNotes,
     personNameById,
-    birthYearByPersonId,
     individualAccounts,
   } = startingAccounts(data, {
     settings,
@@ -267,13 +272,13 @@ export async function buildEnginePayload(
   } = capContributions(
     irsLimitYears,
     rises.irsLimitGrowthRate,
-    people.map((p) => ({ id: p.id, isPrimary: p.id === primaryPerson.id })),
-    birthYearByPersonId,
+    people,
     thisYearFiling,
     asOfDate,
     allContribs,
     activeJobs,
     { jobSalaries, endedThisYear },
+    known,
   );
 
   const {
@@ -421,7 +426,11 @@ export async function buildEnginePayload(
       inflationRate: toNumber(settings.annualInflation),
       hasMultiplePeople,
       profileContribCtx,
-      capHousehold: { ...capHousehold, asOf: asOfDate },
+      capHousehold: {
+        ...capHousehold,
+        asOf: asOfDate,
+        ended: { pay: [], rows: [], known },
+      },
     });
   // The active profile on each year's jobs, capped at its ages, until the first switch: step 0 is
   // year 0; a later year that differs (a job's start or end, ages 50, 60–63, 64; a split year's
@@ -448,6 +457,7 @@ export async function buildEnginePayload(
       ended: {
         pay: endedThisYear,
         rows: allContribs.filter((c) => c.jobId && endedJobIds.has(c.jobId)),
+        known,
       },
     },
     payInput,

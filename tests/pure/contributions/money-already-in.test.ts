@@ -105,10 +105,9 @@ type Household = {
   rows: Row[];
 };
 
-/** The Auto Maximize suggestion for `rowId` on the Paycheck card: the cap pass on every row the
- *  household has this year, then the card's view of that row. */
-function suggestion(h: Household, rowId: number) {
-  const capped = capForRequest(
+/** The cap pass on every row the household has this year. */
+const cappedRows = (h: Household) =>
+  capForRequest(
     h.rows,
     {
       people: h.people,
@@ -124,9 +123,23 @@ function suggestion(h: Household, rowId: number) {
     ),
     new Map(),
   );
-  const r = capped.find((c) => c.id === rowId)!;
-  return autoMaxView({ row: r });
-}
+
+/** The Auto Maximize suggestion for `rowId` on the Paycheck card: the card's view of that row. */
+const suggestion = (h: Household, rowId: number) =>
+  autoMaxView({ row: cappedRows(h).find((c) => c.id === rowId)! });
+
+/** Drew, 34: a $60,000 job ended Nov 30, a $36,000 one began Dec 1, and an IRA takes $7,500. */
+const drew: Household = {
+  people: [{ id: 1, birthYear: YEAR - 34 }],
+  filingStatus: "Single",
+  asOf: new Date(YEAR, 11, 5),
+  jobs: [
+    job(1, 1, `${YEAR - 4}-01-01`, `${YEAR}-11-30`),
+    job(2, 1, `${YEAR}-12-01`),
+  ],
+  pay: { 1: 60_000, 2: 36_000 },
+  rows: [row(14, 1, null, "ira", "fixed_monthly", 625)],
+};
 
 /** Jordan, 40: an old job's 401(k) took $4,000 a month January to May ($20,000), and a
  *  $120,000 job from July 1 puts in 5%. Six checks of $10,000 are left to it this year. */
@@ -161,7 +174,7 @@ describe("the Auto Maximize suggestion counts money already in this year", () =>
     expect(suggestion(older, 21).target?.target).toBe(20);
   });
 
-  it("a new job's pay bounds it (415(c)): one $5,000 December check allows 100%, not 290%", () => {
+  it("a percentage takes no more than all of pay: one $5,000 December check allows 100%, not 290%", () => {
     // $10,000 already in by May; the new $60,000 job starts Dec 1 and pays $5,000 this year.
     const late: Household = {
       ...jordan,
@@ -242,6 +255,38 @@ describe("the Auto Maximize suggestion counts money already in this year", () =>
     };
     expect(suggestion(hsa, 24).target?.target).toBeCloseTo(354.16, 2);
   });
+
+  it("a couple whose family HSA jobs both ended Aug 31 share 8/12 of one family limit", () => {
+    // IRC 223(b)(2), (b)(5): eight months of the one $8,750 is $5,833.33, not that much each.
+    const both: Household = {
+      ...couple,
+      asOf: new Date(YEAR, 9, 1),
+      jobs: [
+        job(1, 1, `${YEAR - 4}-01-01`, `${YEAR}-08-31`),
+        job(2, 2, `${YEAR - 3}-01-01`, `${YEAR}-08-31`),
+      ],
+      pay: { 1: 90_000, 2: 60_000 },
+      rows: [
+        row(13, 1, 1, "hsa", "fixed_per_period", 750, "family"),
+        row(23, 2, 2, "hsa", "fixed_per_period", 750, "family"),
+      ],
+    };
+    const caps = cappedRows(both).map((r) => r.cap!);
+    expect(caps[0]!.cappedAnnual + caps[1]!.cappedAnnual).toBeCloseTo(
+      5_833.33,
+      1,
+    );
+    expect(caps[0]!.overBy + caps[1]!.overBy).toBeCloseTo(6_166.67, 1);
+  });
+
+  it("an IRA's pay limit reads both of a job changer's jobs", () => {
+    // IRC 219(b)(1)(B): $55,000 from the job that ended in November and one $3,000 check from the
+    // new one. The new job's pay alone would hold the $7,500 to $3,000.
+    expect(cappedRows(drew).find((r) => r.id === 14)!.cap).toMatchObject({
+      cappedAnnual: 7_500,
+      overBy: 0,
+    });
+  });
 });
 
 /** The projection's first year: capContributions with the plan's jobs and the jobs that ended this
@@ -260,8 +305,12 @@ function firstYear(
   const { activeContribs } = capContributions(
     { limits, limitsYear: YEAR, earlierLimits: [], held: [] },
     0.02,
-    h.people.map((p) => ({ id: p.id })),
-    new Map(h.people.map((p) => [p.id, p.birthYear])),
+    h.people.map((p, i) => ({
+      id: p.id,
+      isPrimaryUser: i === 0,
+      dateOfBirth: `${p.birthYear}-06-15`,
+      medicareStart: null,
+    })),
     { status: h.filingStatus },
     h.asOf,
     h.rows,
@@ -318,6 +367,17 @@ describe("the projection's first year counts money already in through an ended j
     expect(b!.partYear?.[YEAR]?.left).toBeCloseTo(14_000 - paidAtB(), 2);
   });
 
+  it("an IRA's pay limit reads the ended job's pay too", () => {
+    // One monthly amount is left, December's: $625, whole on the year's $58,000 of pay.
+    const [old, now] = drew.jobs as [
+      ReturnType<typeof job>,
+      ReturnType<typeof job>,
+    ];
+    const [ira] = firstYear({ ...drew }, [now], [old]);
+    expect(ira!.cap?.overBy).toBe(0);
+    expect(ira!.partYear?.[YEAR]?.over ?? 0).toBe(0);
+  });
+
   it("a spouse with no job keeps their own IRA's year", () => {
     // Casey has no job and puts $300 a month into an IRA; Sam's ended job changes nothing there.
     const own: Household = {
@@ -335,8 +395,9 @@ describe("the projection's first year counts money already in through an ended j
   it("a family HSA: an ended job's HSA money counts against the couple's limit", () => {
     // Family limit $8,750 for the year (Sam's old job covered January to May, the new one the
     // rest). Old job: $700 a month to May ($3,500, already in). Alex's job asks $3,000 and Sam's
-    // new job $3,500 ($500 a month for seven months): $1,250 over the $5,250 left. The pass cuts
-    // both spouses' rows by one share, 1,250 / 6,500, so Sam's new job keeps $2,826.92.
+    // new job $3,500 ($500 a month for seven months). By June 10 Alex's six checks put in $1,500
+    // and Sam's one $500: $5,500 is in, and $3,250 is left for the $1,500 and $3,000 to come.
+    // One share cuts both: Sam's new job still brings 3,000 × 3,250 / 4,500 = $2,166.67.
     const couple: Household = {
       ...sam,
       people: [
@@ -355,10 +416,8 @@ describe("the projection's first year counts money already in through an ended j
     const jobC = couple.jobs[2]!;
     const out = firstYear(couple, [jobB, jobC], [jobA]);
     const b = out.find((r) => r.id === 21)!;
-    expect(b.partYear?.[YEAR]?.left).toBeCloseTo(
-      3_500 * (1 - 1_250 / 6_500) - paidAtB() / 4,
-      2,
-    );
+    expect(paidAtB() / 4).toBe(500);
+    expect(b.partYear?.[YEAR]?.left).toBeCloseTo((3_000 * 3_250) / 4_500, 2);
     // With no ended job the couple's $6,500 fits: Sam's new job keeps its $3,500.
     const before = firstYear(couple, [jobB, jobC], []).find(
       (r) => r.id === 21,

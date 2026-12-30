@@ -12,7 +12,7 @@ export function YearTableHead() {
         </th>
         <th className="py-2 pr-3 text-right">
           Overflow
-          <HelpTip text="Excess from retirement accounts that exceed IRS limits, redirected to brokerage" />
+          <HelpTip text="Saving that doesn't fit its own account, sent to brokerage" />
         </th>
         <th className="py-2 pr-3 text-right">
           Growth

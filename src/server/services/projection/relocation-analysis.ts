@@ -4,10 +4,8 @@ import type { z } from "zod/v4";
 import { relocationQuerySchema } from "@/lib/db/shapes/relocation-scenario";
 import type { RequestScope } from "@/server/data/request-scope";
 import { householdWithdrawalsStart } from "@/server/services/profiles/retirement-year";
-import {
-  capResolvedProfile,
-  loadCapHousehold,
-} from "@/server/services/contributions/caps";
+import { capResolvedProfile } from "@/server/services/contributions/caps";
+import { loadCapHousehold } from "@/server/services/contributions/cap-household";
 import type { CapPassed } from "@/lib/pure/contributions/contribution-caps";
 import { loadAverageGrowthRate } from "@/server/services/simulation/growth-model";
 import { listPerformanceAccounts } from "@/server/data/account-names";

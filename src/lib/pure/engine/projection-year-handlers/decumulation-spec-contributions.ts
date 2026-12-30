@@ -3,7 +3,6 @@ import { roundToCents, safeDivide } from "../../../utils/math";
 import {
   buildCategoryRecord,
   isRetirementMoney,
-  isRetirementParent,
 } from "../../../config/account-types";
 import {
   asConfigured,
@@ -16,8 +15,6 @@ import { yearCapContext, type YearCapRun } from "../spec-routing";
 import { capAfterHeld } from "../spec-caps";
 import { capAtRoom, maximizedMoney, withStoredAmounts } from "../maximize-rows";
 import type { ContributionSpec } from "../types/contribution-spec";
-import { overflowByParent, overflowTotal } from "../overflow-by-parent";
-import { creditOverflow } from "../individual-accounts/overflow-credits";
 import { specKeyOf } from "../individual-accounts/ledger";
 import { creditSpecParts } from "../individual-accounts/spec-accounts";
 import { carriedPayGrowth } from "./last-paid-year";
@@ -119,9 +116,9 @@ function shareBeforePlan(
   return entry.paid;
 }
 
-/** Each continuing spec's money in the retired months (`held`): its configured money over them, held
- *  to what the year's limits leave after every row's money before them (year 0's before the plan,
- *  then the work part's), and to what is left of its own yearly money; the rest is over (`over`). */
+/** Each continuing spec's money in the retired months: its configured money over them, held to what
+ *  the year's limits leave after every row's money before them (year 0's before the plan, then the
+ *  work part's), and to what is left of its own yearly money. */
 function retiredMoney(
   ctx: ProjectionContext,
   reported: readonly ContributionSpec[],
@@ -155,27 +152,20 @@ function retiredMoney(
     if (i < 0)
       throw new Error(`${year}: ${spec.name} isn't in the year's rows`);
     const own = caps[i]!.annual - heldBefore[i]!;
-    const held = roundToCents(Math.max(0, Math.min(room[i]!, own)));
-    // A maximize row's money is its room, so its cut is never over (capAtRoom).
-    const over = rows.rows[i]!.maximize ? 0 : wanted[i]! - held;
-    return { held, over: Math.max(0, roundToCents(over)) };
+    return roundToCents(Math.max(0, Math.min(room[i]!, own)));
   });
 }
 
 /**
- * The year's retired months, each continuing Portfolio spec's capped money to its parts (`specs`),
- * and its money over the limits to the Portfolio brokerages as a working year's overflow
- * (`overflow`): on scratch balances, never added to balances. `total` is all of it.
+ * The year's retired months: each continuing Portfolio spec's capped money to its parts (`byPart`),
+ * never added to balances, and their `total`.
  */
 export function decumulationSpecContributions(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   { lgf, months }: { lgf: LimitGrowth; months: RetiredMonths },
 ) {
-  const byKind = {
-    specs: new Map<string, number>(),
-    overflow: new Map<string, number>(),
-  };
+  const byPart = new Map<string, number>();
   const specs = (state.contributionSpecs ?? []).filter(
     (s) =>
       !isRetirementMoney(s.parentCategory) &&
@@ -184,30 +174,17 @@ export function decumulationSpecContributions(
       (s.method !== "percent_of_salary" ||
         (s.maximize !== undefined && months.yearIndex > 0)),
   );
-  if (specs.length === 0) return { total: 0, byKind };
+  if (specs.length === 0) return { total: 0, byPart };
   const yearlyMoney = retiredYearMoney(ctx, state, lgf);
   const money = retiredMoney(ctx, specs, months, yearlyMoney);
   let total = 0;
   for (const [i, spec] of specs.entries()) {
-    const amount = money[i]!.held;
+    const amount = money[i]!;
     if (amount <= 0) continue;
     total += amount;
     // The spec's parts, as accumulation pays them.
     const parts = state.specToAccount.get(specKeyOf(spec));
-    if (parts)
-      creditSpecParts({ ...ctx, ...state }, parts, amount, [byKind.specs]);
+    if (parts) creditSpecParts({ ...ctx, ...state }, parts, amount, [byPart]);
   }
-  const overflow = overflowByParent((parent) =>
-    isRetirementParent(parent) ? 0 : money.reduce((sum, m) => sum + m.over, 0),
-  );
-  if (overflowTotal(overflow) <= 0) return { total, byKind };
-  const ledger = {
-    ...ctx,
-    ...state,
-    contributionSpecs: state.contributionSpecs ?? [],
-    overflow,
-    indBalance: new Map(state.indBalance),
-  };
-  creditOverflow(ledger, byKind.overflow, new Map());
-  return { total: total + overflowTotal(overflow), byKind };
+  return { total, byPart };
 }

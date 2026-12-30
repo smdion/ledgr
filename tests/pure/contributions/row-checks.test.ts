@@ -186,6 +186,101 @@ describe("contrib/27-paydays [PAY-22] a year of 27 biweekly paydays (January 1 t
   });
 });
 
+/** On June 30, 2026: 13 of the 27 checks are paid (the 13th on June 18) and 14 are left. */
+describe("contrib/27-paydays-room [LIM-06, PAY-22] a yearly limit is spread evenly over 27 checks, part of it already in", () => {
+  /** One contribution at a $130,000 biweekly job ($5,000 a check), with `moneyIn` recorded. */
+  function onJune30(over: Record<string, unknown>, moneyIn: number) {
+    const job = {
+      id: 1,
+      personId: 1,
+      payPeriod: "biweekly" as const,
+      anchorPayDate: "2026-01-01",
+      startDate: "2020-01-01",
+      endDate: null,
+      isSpeculative: false,
+      bonusMonth: null,
+      bonusDayOfMonth: null,
+    };
+    const row = {
+      id: 1,
+      personId: 1,
+      jobId: 1,
+      performanceAccountId: 10,
+      accountType: "401k",
+      contributionMethod: "percent_of_salary" as const,
+      contributionValue: "30",
+      taxTreatment: "pre_tax",
+      employerMatchType: "none" as const,
+      employerMatchValue: null,
+      employerMaxMatchPct: null,
+      ownership: "individual" as const,
+      ...over,
+    };
+    const pass = capForRequestWithYearMoney(
+      [row],
+      {
+        people: [{ id: 1, birthYear: 1990 }],
+        limits: shippedLimits(2026),
+        filingStatus: "Single",
+        taxYear: 2026,
+        asOf: new Date(2026, 5, 30),
+        earnings: [],
+      },
+      [job],
+      new Map([
+        [1, salaryEntry({ salary: 130_000, anchorPayDate: "2026-01-01" })],
+      ]),
+      new Map(),
+      {
+        accounts: new Map([
+          [
+            10,
+            {
+              money: { contributions: moneyIn, employerMatch: 0 },
+              estimated: { contributions: 0, employerMatch: 0 },
+            },
+          ],
+        ]),
+        unlinked: new Map(),
+        contributedThrough: new Map(),
+        everyRow: [row],
+        leftOut: [],
+      },
+    );
+    return {
+      value: pass.rows[0]!.cappedValue!,
+      year: pass.yearMoney().get(1)!.employee,
+    };
+  }
+
+  it("a 401(k) at 30% of pay: 24,500 ÷ 27 = 907.41 a check, before June 30 and after", () => {
+    // 13 × 907.41 = 11,796.30 is in. (24,500 − 11,796.30) ÷ 14 = 907.41 a check, of 5,000.
+    const { value, year } = onJune30({}, (24_500 / 27) * 13);
+    cents(5_000 * (value / 100), 907.41);
+    cents(year, 24_500);
+  });
+
+  it("a family HSA at $400 a check: 8,750 ÷ 27 = 324.07 a check, before June 30 and after", () => {
+    // 13 × 324.07 = 4,212.96 is in. (8,750 − 4,212.96) ÷ 14 = 324.07.
+    const hsa = {
+      accountType: "hsa",
+      taxTreatment: "hsa",
+      hsaCoverageType: "family",
+      ...perCheck("400"),
+    };
+    const { value, year } = onJune30(hsa, (8_750 / 27) * 13);
+    cents(value, 324.07);
+    cents(year, 8_750);
+  });
+
+  it("less in so far: the 14 checks left share what the limit leaves", () => {
+    // 24,500 − 10,000 = 14,500, ÷ 14 = 1,035.71 a check.
+    const { value, year } = onJune30({}, 10_000);
+    cents(5_000 * (value / 100), 1_035.71);
+    cents(year, 24_500);
+  });
+});
+
 describe("coveredChecks: the checks a row's yearly money covers", () => {
   const basis = { periodsPerYear: 26, salaryDivisor: 26, paydays: 27 };
   it.each([

@@ -5,10 +5,10 @@ import {
   filingRules,
   parseReturnFilingStatus,
 } from "@/lib/config/filing-status";
-import type { loadCapHousehold } from "@/server/services/contributions/caps";
+import type { loadCapHousehold } from "@/server/services/contributions/cap-household";
 import { reachesAgeRule } from "@/lib/pure/household/age";
 import type { PaycheckData } from "@/server/services/paycheck/paycheck-setup";
-import { heldInYear } from "@/lib/pure/contributions/cap-request";
+import { heldInYear } from "@/lib/pure/contributions/job-in-year";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { calendarYear } from "@/lib/utils/date";
@@ -54,15 +54,20 @@ export function iraDeductionRows({
       const { accountType, personId } = c;
       if (!isKnownCategory(accountType)) return [];
       const { employee, match } = yearMoney.get(c.id)!;
+      const { fromBank } = c;
+      const row = {
+        personId,
+        accountType,
+        preTax: isPreTaxTreatment(c.taxTreatment),
+        leftOutOfWages: isPaidThroughPayroll(c),
+        employee,
+        employer: match,
+      };
+      if (!fromBank) return [row];
+      // Wages still hold what came from the bank, so the return may deduct it.
       return [
-        {
-          personId,
-          accountType,
-          preTax: isPreTaxTreatment(c.taxTreatment),
-          leftOutOfWages: isPaidThroughPayroll(c),
-          employee,
-          employer: match,
-        },
+        { ...row, employee: employee - fromBank },
+        { ...row, leftOutOfWages: false, employee: fromBank, employer: 0 },
       ];
     });
 }

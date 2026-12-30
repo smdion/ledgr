@@ -104,7 +104,7 @@
   "Person's total with the match": {"Robin":5500,"Quinn":13600},
   "Person's total without the match": {"Robin":5500,"Quinn":10200},
   "Joint total": 0,
-  "Room for after-tax 401(k) money": {"Employer J1":66500,"Employer J2":58400},
+  "Room for after-tax 401(k) money": {"Employer J1":66500,"Employer J2":58399.99},
   "401(k) limit": 24500,
   "IRA limit": 7500,
   "Savings rate with the match": 0.097949,

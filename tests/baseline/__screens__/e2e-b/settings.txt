@@ -17,18 +17,21 @@ Name
 Date of Birth
 Primary
 Medicare Part D
+Medicare starts
 Actions
 1
 Jordan
 1984-02-20
 Yes
 Yes
+At 65
 Edit
 Delete
 2
 Riley
 1986-09-05
 Yes
+At 65
 Edit
 Delete
 Tax return

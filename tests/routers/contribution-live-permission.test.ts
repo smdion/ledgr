@@ -1,7 +1,7 @@
 /**
  * contribution.computeSummary builds money so far one way for every viewer. What SimpleFIN has
  * seen since the record is in it only for a viewer who holds the portfolio permission (admins
- * hold all), through ctx.scope.can.
+ * hold all), through ctx.scope.can. The IRS limits count it for everyone.
  */
 import "./setup-mocks";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -59,6 +59,10 @@ describe("contribution.computeSummary money so far by permission", () => {
     } finally {
       cleanup();
     }
-    expect(loadLive.mock.calls.map((args) => args[3])).toEqual([seesFeeds]);
+    // The cards' read, then the limits': those count everyone's money whoever looks.
+    expect(loadLive.mock.calls.map((args) => args[3])).toEqual([
+      seesFeeds,
+      true,
+    ]);
   });
 });

@@ -1,5 +1,5 @@
 /**
- * Engine invariants: retirement money stays retirement money through IRS
+ * Engine invariants: retirement money stays retirement money through
  * overflow, lump sums, goals, the contribution-rate ceiling and Simple tax mode.
  */
 import { describe, it, expect } from "vitest";
@@ -28,7 +28,7 @@ function asAccumulation(y: EngineYearProjection): EngineAccumulationYear {
 
 describe("engine invariants", () => {
   describe("retirement money stays retirement money", () => {
-    it("IRS overflow is added once, to Retirement accounts, and per-account balances add up", () => {
+    it("overflow is added once, to Retirement accounts, and per-account balances add up", () => {
       const years = calculateProjection(overflowInput()).projectionByYear.slice(
         0,
         5,
@@ -62,6 +62,7 @@ describe("engine invariants", () => {
         // Portfolio brokerage listed first: the old first-match picked it.
         individualAccounts: [...base.individualAccounts].reverse(),
         accumulationOverrides: [
+          ...base.accumulationOverrides,
           { year, lumpSums: [{ amount: 50000, targetAccount: "brokerage" }] },
         ] satisfies ProjectionInput["accumulationOverrides"],
       };
@@ -198,6 +199,7 @@ describe("engine invariants", () => {
       brokerageAddsUp({
         ...base,
         accumulationOverrides: [
+          ...base.accumulationOverrides,
           { year: base.asOfDate.getFullYear(), contributionRate: 0.15 },
         ],
         contributionSpecs: base.contributionSpecs!.filter(
@@ -312,6 +314,7 @@ describe("engine invariants", () => {
         const input: ProjectionInput = {
           ...base,
           accumulationOverrides: [
+            ...base.accumulationOverrides,
             { year, lumpSums: [{ amount: 50000, targetAccount: "brokerage" }] },
           ] satisfies ProjectionInput["accumulationOverrides"],
         };
@@ -424,6 +427,7 @@ describe("engine invariants", () => {
           ],
           brokerageContributionRamp: 1000,
           accumulationOverrides: [
+            ...base.accumulationOverrides,
             {
               year: y1,
               lumpSums: [

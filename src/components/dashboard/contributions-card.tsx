@@ -31,6 +31,7 @@ import { isNotRecorded, SoFarMoney } from "../contributions/so-far-money";
 import { ToMaxNote } from "../contributions/cap-note";
 import { showsMatch, shownPeople } from "../contributions/shown-people";
 import {
+  categoriesWithIrsLimit,
   getAllCategories,
   getAccountTypeConfig,
 } from "@/lib/config/account-types";
@@ -140,8 +141,10 @@ function ContributionsCardImpl() {
               </p>
               <div className="space-y-2.5">
                 {p.accountTypes.map((at) => {
-                  // A missing limit (null) is still one: only 0 has none.
-                  const hasLimit = at.limit !== 0;
+                  // By type, not amount: a missing limit (null) is still one, and so is $0 (Medicare).
+                  const hasLimit = categoriesWithIrsLimit().some(
+                    (type) => type === at.categoryKey,
+                  );
                   const hasFigure = !isNotRecorded(at, viewMode);
                   const own = at.views[viewMode].employeeContrib;
                   const { preTax, taxFree } = at.taxSides[viewMode];
@@ -200,6 +203,11 @@ function ContributionsCardImpl() {
                               )
                             }
                           />
+                          {at.medicareNote && (
+                            <p className="text-caption text-faint mt-0.5">
+                              {at.medicareNote}
+                            </p>
+                          )}
                           {/* Employer match IRS context */}
                           {at.employerMatch > 0 && (
                             <p className="text-caption mt-0.5 text-blue-500">

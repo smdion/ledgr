@@ -51,8 +51,7 @@ export type ProjectionReason =
       by: "account-cap" | "irs-limit";
       limit: number;
     }
-  /** Contributions `over` an IRS limit, before any income tax on them, by owner (null: a joint
-   *  one); what the tax leaves goes to brokerage. */
+  /** Contributions `over` an IRS limit, by owner (null: a joint one): not saved. */
   | {
       kind: "contributions-over-irs-limit";
       category: AccountCategory;

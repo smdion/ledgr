@@ -189,8 +189,9 @@ export function typeSums(
   };
   for (const d of categoryMap.values()) {
     if (d.categoryKey !== categoryKey) continue;
-    sums.employee += d.employee;
-    sums.match += d.match;
+    // An ended job's line plans $0, and its money so far still fills the year's limit.
+    sums.employee += d.endedJob ? d.blendedEmployee : d.employee;
+    sums.match += d.endedJob ? d.blendedMatch : d.match;
     sums.bonus += d.bonus;
     sums.blendedEmployee += d.blendedEmployee;
     sums.blendedMatch += d.blendedMatch;
@@ -204,12 +205,21 @@ export function typeSums(
 
 /** Others' money on the person's limit (the other spouse's on a shared family HSA), as the cap
  *  pass holds it (`cap.othersShare`), read off their own rows. 0 when none of them is capped. */
-export function othersOnLimit(
-  rows: readonly Pick<ContributionAccountRow, "ownership" | "cap">[],
-): number {
-  const cap = rows.find((r) => r.ownership !== "joint" && r.cap)?.cap;
+export function othersOnLimit(rows: readonly LimitRow[]): number {
+  const cap = ownCap(rows);
   return cap ? cap.othersShare : 0;
 }
+
+/** The limit the cap pass held a person's own rows to: an HSA's for its months, where the type's
+ *  yearly limit counts all twelve. Null when none of them was held to one. */
+export const heldLimit = (rows: readonly LimitRow[]): number | null => {
+  const limit = ownCap(rows)?.limit;
+  return limit == null ? null : roundToCents(limit);
+};
+
+type LimitRow = Pick<ContributionAccountRow, "ownership" | "cap">;
+const ownCap = (rows: readonly LimitRow[]) =>
+  rows.find((r) => r.ownership !== "joint" && r.cap)?.cap;
 
 /** The projected, Year-End and year-to-date views of a group's (or a type's) sums. `others`: money
  *  of others that counts toward the limit, this tax year's and so far; only a type's room reads it. */

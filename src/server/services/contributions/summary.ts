@@ -51,7 +51,11 @@ import { computeViewAwareTotals } from "@/lib/pure/contributions/view-metrics";
 import { afterTaxPlans } from "@/lib/pure/contributions/after-tax-room";
 import { endedPayByCard, payByView } from "@/lib/pure/contributions/view-pay";
 import { filterActiveJobs, findActiveJob } from "@/lib/pure/household/profiles";
-import { loadCapHousehold } from "@/server/services/contributions/caps";
+import { loadCapHousehold } from "@/server/services/contributions/cap-household";
+import {
+  loadKnownYear,
+  moneyByAccount,
+} from "@/server/services/contributions/known-year";
 import { returnSpouses } from "@/lib/config/filing-status";
 import { loadYearIrsLimits } from "@/server/services/contributions/year-irs-limits";
 import {
@@ -71,7 +75,6 @@ import { splitYtdActuals } from "@/lib/pure/contributions/ytd-actuals";
 import { addPastMoneyLines } from "@/lib/pure/contributions/ended-job-lines";
 import { switchedOffRows } from "@/lib/pure/contributions/switched-off-rows";
 import {
-  addMoney,
   hasMoney,
   NOTHING,
 } from "@/lib/pure/contributions/account-money-shares";
@@ -126,17 +129,7 @@ export async function computeContributionSummary(
   ]);
   const allContributions = contributionAccounts.known;
   // Each tracked account with money in this year.
-  const accountMoney = new Map(
-    live.accounts
-      .map(
-        ({ performanceAccountId, recorded, estimated }) =>
-          [
-            performanceAccountId,
-            { money: addMoney(recorded, estimated), estimated },
-          ] as const,
-      )
-      .filter(([, { money }]) => hasMoney(money)),
-  );
+  const accountMoney = moneyByAccount(live);
 
   // Card names: the institution shows only where two names would collide.
   const perfLabelMap = shortAccountLabels(
@@ -195,6 +188,7 @@ export async function computeContributionSummary(
     effectiveJobs,
     salaryProfileActiveMap,
     effectiveSalaryMap,
+    await loadKnownYear(ctx.db, ctx.scope.asOf, ctx.scope),
   );
   // This tax year's money and pay, as the cap pass counts them.
   const { rows: effectiveContributions, jobPay } = pass;
@@ -226,13 +220,15 @@ export async function computeContributionSummary(
     ...yearPlansByAccount(
       effectiveContributions,
       activeJobs,
-      yearMoney,
+      pass.planMoney(),
       asOfDate,
       live.contributedThrough,
     ),
   ].flatMap(([accountId, yearPlans]) => {
     const account = accountMoney.get(accountId);
-    return account ? [{ yearPlans, money: account.money }] : [];
+    return account && hasMoney(account.money)
+      ? [{ yearPlans, money: account.money }]
+      : [];
   });
   const remainingByRow = new Map(
     plans.flatMap((p) => p.yearPlans.map((y) => [y.contribId, y.remaining])),
@@ -298,7 +294,17 @@ export async function computeContributionSummary(
       };
       const { perContribData } = perContributionRows(
         rawContribs,
-        yearAccounts,
+        // A limited row's year is the one its limit counts: the money in, and what is to come.
+        yearAccounts.map((account, i) => {
+          const row = rawContribs[i]!;
+          if (!row.cap) return account;
+          const { employee, match } = yearMoney.get(row.id)!;
+          return {
+            ...account,
+            annualContribution: employee,
+            employerMatch: match,
+          };
+        }),
         resolveContributionLimit,
         inPriorYearWindow,
         priorYear,

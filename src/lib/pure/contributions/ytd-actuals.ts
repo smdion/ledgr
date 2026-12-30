@@ -1,8 +1,8 @@
 /** Each contribution's money so far this year, shared out of what its account holds. */
 import type { ContributionMethod } from "@/lib/config/enum-values";
-import { computeValue } from "@/lib/pure/contributions/contribution-caps";
 import { computeAnnualContribution } from "@/lib/pure/contributions/contribution-amount";
 import type { PayCalendarDay } from "@/lib/utils/date";
+import { toNumber } from "@/lib/utils/numbers";
 import {
   accountMoneyShares,
   type AccountMoney,
@@ -17,8 +17,8 @@ import { rowCard } from "./row-pay";
 import { rowChecksLeft } from "./row-checks";
 
 type Row = Parameters<typeof rowCard>[0] &
-  Parameters<typeof rowChecksLeft>[0] &
-  Parameters<typeof computeValue>[0] & {
+  Parameters<typeof rowChecksLeft>[0] & {
+    contributionValue: string | number | null;
     id: number;
     isActive: boolean;
     performanceAccountId: number | null;
@@ -46,7 +46,8 @@ export type KnownMoney = {
 /**
  * Each active contribution's money so far, and each switched-off one's. An account's money is split
  * among the contributions that pay into it by each one's expected year to date: its year on its
- * job's pay (`jobPay`, the cap pass's) by the checks paid (rowChecksLeft).
+ * job's pay (`jobPay`, the cap pass's) by the checks paid (rowChecksLeft). The rate as entered, never
+ * the capped one: that is for the checks to come, and at the limit it is 0 for every contribution.
  */
 export function splitYtdActuals(
   effectiveContributions: readonly Row[],
@@ -65,7 +66,7 @@ export function splitYtdActuals(
     const { paid, periods } = rowChecksLeft(c, job, job.payPeriod, asOfDate);
     const annual = computeAnnualContribution(
       c.contributionMethod,
-      computeValue(c),
+      toNumber(c.contributionValue),
       salaryByJob.get(job.id)!,
       periods,
     );

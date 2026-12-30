@@ -2,7 +2,7 @@
 import { z } from "zod/v4";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
-import { zCalendarDate } from "@/lib/utils/zod-fields";
+import { zCalendarDate, zMonthKey } from "@/lib/utils/zod-fields";
 import { firstRow } from "@/lib/utils/first-row";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import {
@@ -22,6 +22,9 @@ export const personInput = z.object({
   /** Enrolled in Medicare Part D. Left out: a new person is enrolled, an edit keeps what's
    *  stored. */
   medicarePartD: z.boolean().optional(),
+  /** The first month of their Medicare; null: the month they turn 65. Left out: a new person has
+   *  none entered, an edit keeps what's stored. */
+  medicareStart: zMonthKey.nullable().optional(),
 });
 
 /**

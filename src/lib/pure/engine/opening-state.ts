@@ -206,7 +206,7 @@ function refuseSharedKeys(
 const positive = (v: number | undefined) => v != null && v > 0;
 
 /** Each reason money reaches a Portfolio brokerage: the ramp (`rampBrokerages`); a Portfolio
- *  spec in a category with an IRS limit, whose money over a limit or cap overflows; and a
+ *  spec in a category with an IRS limit, whose money over an account cap overflows; and a
  *  Portfolio Traditional part, whose RMD's net is reinvested there. */
 function portfolioBrokerageReasons(
   flows: OpeningFlows,

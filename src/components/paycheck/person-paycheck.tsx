@@ -153,9 +153,8 @@ export function PersonPaycheck({
   };
   paycheck: PaycheckResult;
   /** The paycheck on the configured contributions — what payroll actually
-   *  deducts, for the pay-stub check — when a contribution is over an IRS
-   *  limit (null/absent = same as `paycheck`). */
-  paystubPaycheck?: PaycheckResult | null;
+   *  deducts, for the pay-stub check. */
+  paystubPaycheck: PaycheckResult;
   /** The nominal formula bonus, ignoring any current-year pin — lets
    *  BonusSection show "target" alongside "actual" when
    *  resolvedBonusTerms.bonusOverride is set. */
@@ -379,7 +378,7 @@ export function PersonPaycheck({
       <div className="border-subtle space-y-4 border-t px-5 pt-4 pb-5">
         {ficaRates && (
           <PaystubCheck
-            paycheck={paystubPaycheck ?? paycheck}
+            paycheck={paystubPaycheck}
             rates={ficaRates}
             payPeriod={job.payPeriod}
             anchor={anchorPayday(job)}

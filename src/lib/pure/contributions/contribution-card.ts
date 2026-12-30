@@ -1,5 +1,6 @@
 /** One group's card, a person's or a joint one: its entry's money, in cents. */
 import { capMessage } from "@/lib/pure/contributions/contribution-caps";
+import { medicareLimitNote } from "@/lib/config/display-labels/irs-limit-notes";
 import { combinedCoverage } from "@/lib/pure/contributions/limit-coverage";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import type { ContributionGroupEntry } from "@/lib/pure/contributions/contribution-group";
@@ -21,6 +22,7 @@ export function contributionCard(
 ): AccountTypeSnapshot {
   // A row the cap pass didn't hold has no overage.
   const caps = limitRows.flatMap((c) => (c.cap ? [c.cap] : []));
+  const medicareStart = caps.find((cap) => cap.medicareStart)?.medicareStart;
   const employerMatch = roundToCents(e.match);
   const bonusContrib = roundToCents(e.bonus);
   const employeeContrib = roundToCents(e.employee) + bonusContrib;
@@ -39,6 +41,7 @@ export function contributionCard(
     capMessages: [...new Set(limitRows.map(capMessage))].filter(
       (m) => m !== null,
     ),
+    ...(medicareStart && { medicareNote: medicareLimitNote(medicareStart) }),
     employeeContrib,
     employerMatch,
     // Never less than what is received.

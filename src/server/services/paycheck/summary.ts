@@ -8,6 +8,7 @@ import {
   getRegularPeriodsPerMonth,
   getBudgetFrequencyNote,
 } from "@/lib/pure/paycheck/budget-periods";
+import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
 import { salaryDivisor } from "@/lib/pure/paycheck/year-paydays";
 import { jointRows } from "@/lib/pure/contributions/row-amounts";
 import { getIncompleteContribAccountIds } from "@/lib/pure/contributions/profile-fields";
@@ -144,6 +145,12 @@ export async function computePaycheckSummary(
           comp,
         );
       const others = otherJobYears(data, person, activeJob.id);
+      // The year's income and withholding read what the year puts in, not today's rate all year.
+      const year = jobPaycheckSetup(data, activeJob, person, {
+        sandbox: true,
+        year: true,
+      })!;
+      const yearPaycheck = calculatePaycheck(year.paycheckInput);
       const {
         blendedAnnual,
         earnings,
@@ -152,10 +159,10 @@ export async function computePaycheckSummary(
         yearPayNote,
       } = yearEarnings(
         activeJob,
-        paycheck,
+        yearPaycheck,
         salaryDivisor(paycheckInput),
         salary,
-        contributionInputs,
+        year.contributionInputs,
         deductions,
         () => others,
         person,
@@ -186,10 +193,11 @@ export async function computePaycheckSummary(
           monthsInBonusYear: bonusTerms.monthsInBonusYear ?? 12,
           bonusOverride: comp.bonusOverride,
         },
-        paycheck,
-        /** The paycheck on the configured contributions, for the
-         *  pay-stub check — null when nothing is capped (same as
-         *  `paycheck`). */
+        /** The next check, with the year's checks (`yearSchedule`) on what the year puts in: what
+         *  every total so far and for the year adds up. */
+        paycheck: { ...paycheck, yearSchedule: yearPaycheck.yearSchedule },
+        /** The paycheck on the configured contributions, its own checks included, for the
+         *  pay-stub check. */
         paystubPaycheck,
         fullFormulaBonusEstimate,
         blendedAnnual,

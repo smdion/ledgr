@@ -654,7 +654,6 @@
     "src/lib/pure/sync/simplefin-window.ts:DEFAULT_MAX_WINDOW_DAYS",
     "src/lib/pure/sync/simplefin-window.ts:outFeeds",
     "src/lib/pure/sync/simplefin-window.ts:transactionWindowStart",
-    "src/lib/pure/sync/simplefin-window.ts:windowGapWarnings",
     "src/lib/pure/tax/data-status.ts:expectedTaxYear",
     "src/lib/pure/tax/data-status.ts:isUnconfirmedCopy",
     "src/lib/pure/tax/data-status.ts:taxDataStatus",

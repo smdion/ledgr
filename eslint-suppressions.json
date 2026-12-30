@@ -2616,7 +2616,7 @@
       "count": 2
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 2
+      "count": 1
     }
   },
   "src/lib/pure/contributions/category-totals.ts": {
@@ -2629,9 +2629,6 @@
       "count": 4
     },
     "ratchet/no-abbreviation": {
-      "count": 1
-    },
-    "ratchet/no-guarded-division": {
       "count": 1
     },
     "ratchet/no-string-closed-set-field": {
@@ -2921,11 +2918,6 @@
   },
   "src/lib/pure/engine/projection-year-handlers/decumulation-row.ts": {
     "ratchet/no-guarded-division": {
-      "count": 1
-    }
-  },
-  "src/lib/pure/engine/projection-year-handlers/decumulation-spec-contributions.ts": {
-    "ratchet/no-abbreviation": {
       "count": 1
     }
   },

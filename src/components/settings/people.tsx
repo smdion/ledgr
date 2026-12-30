@@ -14,6 +14,7 @@ import {
   manyPrimaryPeopleNote,
   unusedPrimaryMarkHint,
 } from "@/lib/config/display-labels";
+import { formatDate } from "@/lib/utils/format";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { DataTable, DataTableFormActions } from "./data-table";
 import { PeopleReturnSetup } from "./people-return";
@@ -63,6 +64,14 @@ export function PeopleSettings() {
             key: "medicarePartD",
             label: "Medicare Part D",
             render: (r) => (r.medicarePartD ? "Yes" : "No"),
+          },
+          {
+            key: "medicareStart",
+            label: "Medicare starts",
+            render: (r) =>
+              r.medicareStart
+                ? formatDate(`${r.medicareStart}-01`, "short")
+                : "At 65",
           },
         ]}
         data={data}
@@ -119,6 +128,7 @@ function PersonForm({
     dateOfBirth: string;
     isPrimaryUser: boolean;
     medicarePartD: boolean;
+    medicareStart: string | null;
   } | null;
   /** Set when `initial` is stored as primary but Ledgr uses this other person: the box starts unchecked. */
   usedPrimaryName: string | null;
@@ -127,6 +137,7 @@ function PersonForm({
     dateOfBirth: string;
     isPrimaryUser: boolean;
     medicarePartD: boolean;
+    medicareStart: string | null;
   }) => void;
   onCancel: () => void;
   isPending: boolean;
@@ -137,6 +148,9 @@ function PersonForm({
     (initial?.isPrimaryUser ?? false) && usedPrimaryName === null,
   );
   const [partD, setPartD] = useState(initial?.medicarePartD ?? true);
+  const [medicareStart, setMedicareStart] = useState(
+    initial?.medicareStart ?? "",
+  );
 
   return (
     <form
@@ -147,6 +161,7 @@ function PersonForm({
           dateOfBirth: dob,
           isPrimaryUser: primary,
           medicarePartD: partD,
+          medicareStart: medicareStart || null,
         });
       }}
       className="flex flex-wrap items-end gap-3"
@@ -184,6 +199,22 @@ function PersonForm({
         label="On Medicare Part D"
         title="From 65, someone not on Part D pays only the Part B part of the Medicare surcharge (IRMAA)"
       />
+      <FormField label="Medicare starts (optional)">
+        <FormInput
+          type="month"
+          placeholder="YYYY-MM"
+          pattern="[0-9]{4}-(0[1-9]|1[0-2])"
+          value={medicareStart}
+          onChange={(e) => setMedicareStart(e.target.value)}
+        />
+      </FormField>
+      <p className="text-caption text-muted basis-full">
+        Leave Medicare starts empty for the month they turn 65. Enter when cover
+        starts, not when they sign up: signing up after 65 starts Part A up to 6
+        months earlier, but not before the month they turned 65. No money can go
+        into an HSA from that month on, and the Medicare surcharge counts from
+        it.
+      </p>
       <DataTableFormActions
         className="flex gap-2"
         editing={initial !== null}

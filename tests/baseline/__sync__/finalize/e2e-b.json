@@ -428,17 +428,17 @@
        "taxes": "federal",
        "taxYear": 2025,
        "gross": 300000,
-       "regular": 193486.48,
+       "regular": 198234,
        "bonus": 21105,
        "people": [
         {
          "person": "Jordan",
-         "regular": 137246.08,
+         "regular": 142477.68,
          "bonus": 21105
         },
         {
          "person": "Riley",
-         "regular": 56240.4,
+         "regular": 55756.32,
          "bonus": 0
         }
        ],

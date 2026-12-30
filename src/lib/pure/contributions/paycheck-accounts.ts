@@ -27,6 +27,31 @@ import { groupableMatchRow } from "@/lib/pure/contributions/groupable-match-row"
 import { annualContributionWithBonus } from "@/lib/pure/contributions/contribution-rows";
 import type { PaycheckContributionRow } from "@/lib/pure/contributions/paycheck-contribution-row";
 
+/** A year's lines, each row's money from the bank (`fromBank`) on a line of its own outside payroll:
+ *  no check takes it, and the return deducts an HSA's. */
+export function withBankLines(
+  lines: readonly ContributionAccountInput[],
+  rows: readonly ({ id: number } & CapPassed)[],
+): ContributionAccountInput[] {
+  const fromBank = new Map(rows.map((r) => [r.id, r.fromBank]));
+  return lines.flatMap((line) => {
+    const amount = line.id === undefined ? undefined : fromBank.get(line.id);
+    if (amount === undefined) return [line];
+    const bankLine: ContributionAccountInput = {
+      ...line,
+      annualContribution: amount,
+      perPeriodContribution: 0,
+      rateOfGross: null,
+      isPayrollDeducted: false,
+      fromBonus: false,
+      employerMatch: 0,
+      employerMatchOnBonus: 0,
+      ficaExemptAnnualCap: null,
+    };
+    return [line, bankLine];
+  });
+}
+
 /** ContributionAccountInput[] from DB rows for a job and person, each match group's match figured
  *  on its rows together (computeGroupedEmployerMatch) within the group's IRS room (matchDeferralRoom). */
 export function buildContribAccounts(

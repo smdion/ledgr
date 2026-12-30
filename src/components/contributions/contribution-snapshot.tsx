@@ -321,6 +321,12 @@ export function ContributionSnapshot() {
                               className={`mt-0.5 ${at.overBy > 0 ? "text-red-600" : "text-amber-600"}`}
                             />
                           ))}
+                          {/* Over the limit, the message above says it. */}
+                          {at.medicareNote && at.overBy === 0 && (
+                            <p className="text-caption text-faint mt-0.5">
+                              {at.medicareNote}
+                            </p>
+                          )}
                           {/* Employer match IRS context */}
                           {at.employerMatch > 0 && (
                             <p className="text-caption text-faint mt-0.5">

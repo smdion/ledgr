@@ -1,24 +1,14 @@
 /** Joint rows of a limited type: by law an account has one owner, so a joint one holds one owner's
  *  limit, whoever has the most room left; all together stay within everyone's room. That bounds
  *  their total, not who owns which: two can pass that no choice of owners fits. */
-import { safeDivide, sumBy } from "@/lib/utils/math";
-import { participantOf } from "./already-in";
+import { sumBy } from "@/lib/utils/math";
+import {
+  type HeldMoney,
+  holdToLimit,
+  type LimitSize,
+  mostFor,
+} from "./already-in";
 import type { CapRow } from "./contribution-caps.types";
-import { largestFit } from "./largest-fit";
-
-/** A person's limit: its base and the catch-up on top. */
-export type LimitSize = { base: number; catchup: number };
-
-/** One person's share of a limit group. `ownRoom`: limit only their rows may fill (a
- *  spouse's catch-up in a shared family group); `employerAt(f)`: their counting employer
- *  money when employee money is `employee × f`. */
-export type Participant = {
-  personId: number;
-  rowIndex: number[];
-  employee: number;
-  employerAt: (factor: number) => number;
-  ownRoom: number;
-};
 
 /** Whose room a row counts against: its person's, or a joint row's account's one unknown owner's
  *  (a row of no known account is an account of its own). */
@@ -31,19 +21,6 @@ export const limitHolder = (row: {
   const account = row.performanceAccountId;
   return account === null ? `row:${row.id}` : `account:${account}`;
 };
-
-/** The most employee money `p` can put in when the shared part has `room`
- *  left for them (others' shares taken off). */
-export function maxEmployeeFor(p: Participant, room: number): number {
-  const fits = (e: number) => {
-    const employer = p.employerAt(safeDivide(e, p.employee));
-    return Math.max(0, e + employer - p.ownRoom) <= room;
-  };
-  if (!fits(0)) return 0;
-  let hi = Math.max(1, room + p.ownRoom);
-  while (fits(hi)) hi *= 2;
-  return largestFit(hi, fits, room + p.ownRoom - p.employerAt(0));
-}
 
 /** The one base the people sharing a limit (`pooled`) have between them; none sharing: 0. */
 const sharedBase = (pooled: readonly LimitSize[]) =>
@@ -91,8 +68,7 @@ function roomLeft(owners: readonly Owner[]) {
 
 /** The pass's running figures by row index, as the joint rows' caps write them. */
 type JointState = {
-  kept: number[];
-  factorOf: number[];
+  kept: HeldMoney;
   limitOf: (number | null)[];
   maxOf: (number | null)[];
   householdLimitOf: { householdLimit?: number }[];
@@ -107,11 +83,11 @@ export function holdJointRows(
   terms: {
     owners: readonly Owner[];
     owned: number;
-    employerOf: (index: readonly number[], factor?: number) => number;
+    employerCounts: boolean;
   },
-  { kept, factorOf, limitOf, maxOf, householdLimitOf }: JointState,
+  { kept, limitOf, maxOf, householdLimitOf }: JointState,
 ): number {
-  const { owners, owned, employerOf } = terms;
+  const { owners, owned, employerCounts } = terms;
   const { limit, room, all } = roomLeft(owners);
   const accounts = new Map<string, number[]>();
   for (const i of joint) {
@@ -120,35 +96,19 @@ export function holdJointRows(
     const key = limitHolder(row);
     accounts.set(key, [...(accounts.get(key) ?? []), i]);
   }
-  /** Employer money at `factor` on the rows as cut so far: an account's rows share one cut. */
-  const employerNow = (index: readonly number[], factor = 1) =>
-    sumBy([...accounts.values()], (account) => {
-      const held = index.filter((i) => account.includes(i));
-      return held.length > 0
-        ? employerOf(held, factor * factorOf[held[0]!]!)
-        : 0;
-    });
-  /** The rows held to `left`, and the most employee money they can put in within it. */
+  /** The rows held to `left`, as one holder's part. */
   const hold = (index: readonly number[], left: number) => {
-    const size = { base: left, catchup: 0 };
-    const part = participantOf(-1, rows, index, kept, employerNow, size, false);
-    const most = maxEmployeeFor(part, left);
-    const factor = part.employee > most ? most / part.employee : 1;
-    for (const i of part.rowIndex) {
-      kept[i] = kept[i]! * factor;
-      factorOf[i] = factorOf[i]! * factor;
-    }
-    return most;
+    const holder = { personId: -1, rows: [...index], ownRoom: 0 };
+    return holdToLimit(rows, [holder], left, employerCounts, kept)[0]!;
   };
   for (const account of accounts.values()) hold(account, room);
-  hold(joint, all);
+  const every = hold(joint, all);
+  const together = every.employee + every.fixed;
   // An account's most: one owner's room, or what the other joint accounts leave of everyone's.
-  const moneyIn = (index: readonly number[]) =>
-    sumBy(index, (i) => kept[i]!) + employerNow(index);
-  const together = moneyIn(joint);
   for (const account of accounts.values()) {
-    const left = all - (together - moneyIn(account));
-    const most = hold(account, Math.max(0, Math.min(room, left)));
+    const part = hold(account, Infinity);
+    const left = all - (together - part.employee - part.fixed);
+    const most = mostFor(part, Math.min(room, left));
     for (const i of account) {
       limitOf[i] = limit;
       maxOf[i] = most;

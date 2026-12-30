@@ -36,7 +36,7 @@ import type {
 } from "@/lib/pure/contributions/person-snapshot.types";
 import type { PerContributionData } from "@/lib/pure/contributions/summary.types";
 import { personLimitCoverage, type CoverageHousehold } from "./limit-coverage";
-import { othersOnLimit } from "./contribution-group";
+import { heldLimit, othersOnLimit } from "./contribution-group";
 import { isOnPersonCards } from "./row-pay";
 
 export function personPay(
@@ -153,7 +153,8 @@ export function perContributionRows(
     const group = getLimitGroup(rc.accountType as AccountCategory);
     // At the coverage the cap sizes the person's limit at (a spouse's Family included).
     const coverage = personLimitCoverage(rc.accountType, household);
-    const limit = resolveContributionLimit(rc.accountType, coverage);
+    const limit =
+      heldLimit([rc]) ?? resolveContributionLimit(rc.accountType, coverage);
     // The person's other group rows (match too when it counts), plus others' money on a shared limit.
     const siblingAnnualTotal = group
       ? computeSiblingTotal(

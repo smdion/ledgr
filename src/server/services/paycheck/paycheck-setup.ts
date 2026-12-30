@@ -11,7 +11,9 @@ import {
 } from "@/lib/pure/household/what-if.schema";
 import type { Db } from "@/lib/db";
 import type { Reads, RequestScope } from "@/server/data/request-scope";
-import { loadCapHousehold } from "@/server/services/contributions/caps";
+import { loadCapHousehold } from "@/server/services/contributions/cap-household";
+import { loadKnownYear } from "@/server/services/contributions/known-year";
+import { atYearValue } from "@/lib/pure/contributions/contribution-caps";
 import { capForRequestWithYearMoney } from "@/lib/pure/contributions/cap-request";
 import {
   incompleteRowNotes,
@@ -39,7 +41,10 @@ import {
   buildPaycheckInputForJob,
   jobCheckBasis,
 } from "@/lib/pure/paycheck/paycheck-input";
-import { buildContribAccounts } from "@/lib/pure/contributions/paycheck-accounts";
+import {
+  buildContribAccounts,
+  withBankLines,
+} from "@/lib/pure/contributions/paycheck-accounts";
 import { toNumber } from "@/lib/utils/numbers";
 import { payCalendarDay } from "@/lib/utils/date";
 import { getPeriodsPerYear } from "@/lib/config/pay-periods";
@@ -199,6 +204,10 @@ export async function loadPaycheckData(
       effectiveJobs,
       salaryProfileActiveMap,
       effectiveSalaryMap,
+      // A picked tax year is a whole one: none of its money is in.
+      pickedYear == null
+        ? await loadKnownYear(ctx.db, ctx.scope.asOf, ctx.scope)
+        : undefined,
     );
   return {
     input,
@@ -235,13 +244,15 @@ export type PaycheckData = Awaited<ReturnType<typeof loadPaycheckData>>;
 /**
  * One job's paycheck inputs (W-4, Salary Profile salary/bonus, deductions, other pay,
  * contributions), held or ended this year. `sandbox`: apply the What-If (the shown job only).
- * `endedOn`: an ended job's last day, which prices it. Null when the Salary Profile entry is incomplete.
+ * `endedOn`: an ended job's last day, which prices it. `year`: contributions at the value that brings
+ * the year's money (atYearValue), as a year's income and tax read them; an ended job's always are.
+ * Null when the Salary Profile entry is incomplete.
  */
 export function jobPaycheckSetup(
   data: PaycheckData,
   job: PaycheckData["effectiveJobs"][number],
   person: PaycheckData["people"][number],
-  opts: { sandbox: boolean; endedOn?: Date },
+  opts: { sandbox: boolean; endedOn?: Date; year?: true },
 ) {
   const { input, allBrackets, salaryProfileActiveMap, limitsMap } = data;
   const { effectiveSalaryMap, limitsRecord, pricedYear, asOfDate } = data;
@@ -304,11 +315,15 @@ export function jobPaycheckSetup(
   // A held job: its active contributions, plus the person's own for the shown job. An ended
   // job: every contribution it carried (it can't tell when one was switched off), never the
   // person's own.
-  const jobContributions = data.effectiveContributions.filter(
+  const isYear = opts.year || opts.endedOn !== undefined;
+  const contributions = isYear
+    ? data.effectiveContributions.map(atYearValue)
+    : data.effectiveContributions;
+  const jobContributions = contributions.filter(
     (c) => c.jobId === job.id && (opts.endedOn ? true : c.isActive),
   );
   const personalContributions = opts.sandbox
-    ? data.effectiveContributions.filter(
+    ? contributions.filter(
         (c) =>
           c.jobId === null &&
           c.personId === person.id &&
@@ -319,7 +334,7 @@ export function jobPaycheckSetup(
   const bonusTerms = opts.sandbox
     ? applyActiveBonusTerms(effectiveSalaryMap.get(person.id), comp.terms)
     : comp.terms;
-  const contributionInputs = buildContribAccounts(
+  const checkLines = buildContribAccounts(
     jobContributions,
     personalContributions,
     salary,
@@ -327,6 +342,9 @@ export function jobPaycheckSetup(
     ficaCapContext(limitsRecord, person.dateOfBirth, pricedYear),
     contributionPay(salary, bonusTerms, comp.bonusOverride).bonusGross,
   );
+  const contributionInputs = isYear
+    ? withBankLines(checkLines, contributions)
+    : checkLines;
   // This year's actual paid-out bonus, if pinned on the Salary
   // Profile entry (SalaryEntry.bonusOverride).
   const paycheckInput = buildPaycheckInputForJob(job, {

@@ -13,6 +13,7 @@ import {
   RETIREMENT_BEHAVIOR_VALUES,
   CONTRIBUTION_SCALING_VALUES,
 } from "@/lib/config/enum-values";
+import { contributionScalingFor } from "@/lib/config/contribution-scaling";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 import { zId, zInt4, zNonNegativeDecimal } from "@/lib/utils/zod-fields";
 import { personForSave } from "@/server/services/household/person-for-save";
@@ -64,6 +65,10 @@ export async function createPerformanceAccount(
     .insert(schema.performanceAccounts)
     .values({
       ...input,
+      contributionScaling: contributionScalingFor(
+        input.accountType,
+        input.contributionScaling,
+      ),
       accountLabel,
       ownerPersonId: input.ownerPersonId ?? null,
       subType: input.subType ?? null,

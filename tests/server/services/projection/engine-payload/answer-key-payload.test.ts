@@ -363,21 +363,11 @@ describe("answer key: the Retirement budget every screen runs on (spending-terms
   });
 });
 
-describe("answer key: over-limit money overflows (verdict E8, decision C4)", () => {
+describe("answer key: money over a limit stops at the limit", () => {
   // Single, born 1979 (47 in 2026, no catch-up), a $130,000 job, a Roth
-  // 401(k) (balance 100,000) set to a fixed 36,000 a year. The 2026
-  // 401(k) employee limit is 24,500 (`401k_employee_limit`, IRS Notice
-  // 2025-67). Decided (C4, DESIGN § Retirement money and Portfolio money:
-  // contribution overflow goes to Retirement brokerages): 24,500 to the 401(k) and
-  // 36,000 − 24,500 = 11,500 to a Retirement brokerage, every year. Until
-  // C4 the server's cap pass sent the spec as 24,500 alone, so 2026
-  // overflow was 0 and the 11,500 was neither saved nor overflowed
-  // (verdict E8; key § Re-run); the spec now carries the configured
-  // 36,000 (`configured`), which the engine caps itself.
-  //
-  // 2027: the year's own limit, 25,500 (Notice 2026-66). A fixed 401(k)
-  // amount follows its own limit's stored path, 24,500 → 25,500, so the
-  // 36,000 is 36,000 × 25,500 ÷ 24,500 = 37,469.39: 11,969.39 overflows.
+  // 401(k) (balance 100,000) set to a fixed 36,000 a year. The 401(k)
+  // employee limit is 24,500 in 2026 (IRS Notice 2025-67) and 25,500 in 2027
+  // (Notice 2026-66). The rest is pay: nothing goes to brokerage.
   async function e8Year(year: number) {
     return withCaller(freshDb, async ({ db, appDb }) => {
       const id = person(db, "Alex", "1979-06-15", true);
@@ -408,20 +398,15 @@ describe("answer key: over-limit money overflows (verdict E8, decision C4)", () 
         (r) => r.year === year,
       )!;
       if (y.phase !== "accumulation") throw new Error(`${year} isn't working`);
-      // The 401(k)'s own slot: the year's employee total counts the overflow too.
-      const the401k = y.slots.find((s) => s.category === "401k");
-      return {
-        toThe401k: the401k?.employeeContrib ?? 0,
-        overflow: y.overflowToBrokerage,
-      };
+      return { saved: y.totalEmployee, overflow: y.overflowToBrokerage };
     });
   }
   describe("engine/E8", () => {
-    it("engine/E8 [ENG-12]: year 0 overflows 36,000 − 24,500 = 11,500", async () => {
-      cents(await e8Year(2026), { toThe401k: 24_500, overflow: 11_500 });
+    it("engine/E8 [ENG-12]: year 0 saves 24,500 in all", async () => {
+      cents(await e8Year(2026), { saved: 24_500, overflow: 0 });
     });
-    it("engine/E8b [ENG-12]: a later year overflows over its own year's limit", async () => {
-      cents(await e8Year(2027), { toThe401k: 25_500, overflow: 11_969.39 });
+    it("engine/E8b [ENG-12]: a later year saves its own year's limit", async () => {
+      cents(await e8Year(2027), { saved: 25_500, overflow: 0 });
     });
   });
 });

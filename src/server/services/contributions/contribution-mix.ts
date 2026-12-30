@@ -2,18 +2,19 @@
  * What the active paycheck setup sends to each tracked account in a year, by payer and tax
  * treatment, to split a feed's single deposit (lib/pure/investments/flow-suggestions.ts).
  */
-import { loadCapHousehold } from "@/server/services/contributions/caps";
-import {
-  capForRequestWithYearMoney,
-  heldInYear,
-  partYearJob,
-} from "@/lib/pure/contributions/cap-request";
+import { loadCapHousehold } from "@/server/services/contributions/cap-household";
+import { capForRequestWithYearMoney } from "@/lib/pure/contributions/cap-request";
+import { heldInYear, partYearJob } from "@/lib/pure/contributions/job-in-year";
 import type { CapJob } from "@/lib/pure/contributions/job-year-pay";
 import { rowCoveredChecks } from "@/lib/pure/contributions/row-checks";
 import { listActiveContributionAccounts } from "@/server/data/contribution-accounts";
 import { getAllPeople, listJobs } from "@/server/data/people";
 import { readsOf, type Reads } from "@/server/data/request-scope";
-import { isPreTaxTreatment, isTaxFree } from "@/lib/config/account-types";
+import {
+  getDisplayConfig,
+  isPreTaxTreatment,
+  isTaxFree,
+} from "@/lib/config/account-types";
 import type {
   AccountContributionMix,
   ContributionMix,
@@ -61,7 +62,7 @@ import { annualContributionWithBonus } from "@/lib/pure/contributions/contributi
 import { rowPaySchedule } from "@/lib/pure/contributions/row-pay";
 import { yearPlansByAccount } from "@/lib/pure/contributions/yearly-amounts-left";
 import { jobBonusPayday } from "@/lib/pure/paycheck/bonus-check";
-import type { Db } from "@/lib/db";
+import type { DbOrTx } from "@/lib/db";
 
 type MixRow = ReturnType<typeof applyContribProfileRow>["contribs"][number];
 
@@ -167,7 +168,7 @@ function yearShares(
 
 /** The active profiles' capped rows on `asOf`, with the jobs, pay and cap context they were worked
  *  out from; null when there are none. */
-async function loadMixRows(db: Db, asOf: PayCalendarDay, reads: Reads) {
+async function loadMixRows(db: DbOrTx, asOf: PayCalendarDay, reads: Reads) {
   const [allJobs, { counting: contribs }] = await Promise.all([
     reads.load(listJobs),
     listActiveContributionAccounts(reads, asOf),
@@ -218,7 +219,7 @@ export async function loadContributionMix(
 }
 
 export async function loadYearPlan(
-  db: Db,
+  db: DbOrTx,
   when: Date,
   /** Tracked account → the day its latest contribution actually arrived (live data). */
   contributedThrough?: ReadonlyMap<number, string>,
@@ -323,12 +324,19 @@ export async function loadYearPlan(
     const person = c.personId ?? job?.personId ?? null;
     const employerMatch = match.get(c.id)?.matchAnnual ?? 0;
     const accountId = c.performanceAccountId;
+    const payer = allJobs.find((j) => j.id === c.jobId);
+    const paidThisYear = !payer || heldInYear(payer, asOf.getFullYear());
     parts.push({
       contribId: c.id,
       performanceAccountId: accountId,
       accountType: c.accountType,
       personId: person,
       onceAYear: c.contributionMethod === "fixed_annual",
+      hasMatch:
+        c.employerMatchType !== "none" &&
+        getDisplayConfig(c.accountType, c.subType).employerContribKind ===
+          "match" &&
+        paidThisYear,
       yearly: { contributions: annual, employerMatch },
       ...r.onJob,
     });
@@ -342,8 +350,7 @@ export async function loadYearPlan(
       paidThisYear: false,
     };
     add(account, r);
-    const payer = allJobs.find((j) => j.id === c.jobId);
-    account.paidThisYear ||= !payer || heldInYear(payer, asOf.getFullYear());
+    account.paidThisYear ||= paidThisYear;
     const withMatch = annual + employerMatch;
     account.remainingThisYear += withMatch * r.remaining;
     // A paycheck's worth is the regular paychecks' part.

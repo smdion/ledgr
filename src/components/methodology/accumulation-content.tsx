@@ -31,9 +31,10 @@ export function AccumulationMethodologyContent() {
             tracked independently for joint households.
           </li>
           <li>
-            <strong>Target contribution</strong> — your contribution rate (e.g.
-            25%) applied to gross salary. In year 0, contributions are pro-rated
-            to the remaining months in the calendar year.
+            <strong>Target contribution</strong> — the contributions entered for
+            the year. With none entered, your contribution rate (e.g. 25%)
+            applied to gross salary. In year 0, contributions are pro-rated to
+            the remaining months in the calendar year.
           </li>
           <li>
             <strong>IRS limit growth</strong> — each account&apos;s IRS
@@ -43,8 +44,8 @@ export function AccumulationMethodologyContent() {
           </li>
           <li>
             <strong>Contribution routing</strong> — money goes to each account
-            as you entered it (see below). What can&apos;t fit in tax-advantaged
-            accounts spills to brokerage.
+            as you entered it (see below), up to its IRS limit. What is over the
+            limit isn&apos;t saved: it stays in pay.
           </li>
           <li>
             <strong>Employer match</strong> — applied per account and grows with
@@ -61,9 +62,9 @@ export function AccumulationMethodologyContent() {
         </h4>
         <p>
           Each account takes the dollar amount or share of salary entered for
-          it, with its own Roth share. What is over a limit goes to brokerage.
-          Only when no contributions are entered does one of these two rules
-          split the target contribution instead.
+          it, with its own Roth share, and stops at its IRS limit. Only when no
+          contributions are entered does one of these two rules split the target
+          contribution instead.
         </p>
         <ul className="list-disc space-y-2 pl-5">
           <li>
@@ -211,7 +212,10 @@ export function AccumulationMethodologyContent() {
                 <td className="text-label py-1.5 pr-3 font-mono">
                   contributionRate
                 </td>
-                <td>New retirement contribution rate from this year onward</td>
+                <td>
+                  Retirement contribution cap from this year onward: the most of
+                  pay that goes to retirement accounts
+                </td>
               </tr>
               <tr>
                 <td className="text-label py-1.5 pr-3 font-mono">
@@ -265,7 +269,7 @@ export function AccumulationMethodologyContent() {
 
         <h4 className="text-secondary mt-4 font-semibold">Example</h4>
         <p className="bg-surface-sunken rounded border p-3 font-mono text-xs leading-relaxed">
-          Year 2028: contributionRate → 0.30 (increase savings to 30%)
+          Year 2028: contributionRate → 0.20 (hold retirement savings to 20%)
           <br />
           Year 2030: taxSplits → {"{"}401k: 0.0{"}"} (switch 401k to 100%
           Traditional)
@@ -273,10 +277,10 @@ export function AccumulationMethodologyContent() {
           Year 2033: reset → true (revert everything to defaults)
         </p>
         <p className="text-faint mt-1 text-xs">
-          In this example, from 2028-2029 you save 30% with original tax splits.
-          From 2030-2032, you still save 30% (sticky) but 401k is 100%
-          Traditional. From 2033 onward, everything reverts to whatever your
-          page-level defaults are.
+          In this example, 2028-2029 save at most 20% of pay for retirement,
+          with the original tax splits. In 2030-2032 the 20% cap still holds
+          (sticky) but 401k is 100% Traditional. From 2033 onward, everything
+          reverts to whatever your page-level defaults are.
         </p>
       </ProseSection>
 
@@ -303,39 +307,41 @@ export function AccumulationMethodologyContent() {
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
-          Contribution ceiling
+          Retirement contribution cap
         </h4>
         <p>
-          The engine derives a retirement contribution rate from your current
-          contributions to retirement accounts divided by total compensation —
-          savings into Portfolio accounts don&apos;t count and are never scaled.
-          For example, a household that contributes $81k to retirement accounts
-          on a $280k salary has a rate of ~29%. This becomes a ceiling: each
-          projected year, retirement contributions cannot exceed{" "}
+          Each projected year saves the contributions entered for it. A
+          retirement contribution cap, set for a year in the Changes by year
+          panel, holds the household&apos;s own contributions to retirement
+          accounts to{" "}
           <code className="text-label bg-surface-elevated rounded px-1">
             salary × contributionRate
-          </code>
-          .
+          </code>{" "}
+          from that year on. The first projection year follows the paychecks,
+          not the cap. Employer money and savings into Portfolio accounts
+          don&apos;t count and are never scaled. For example, a household that
+          contributes $81k to retirement accounts on a $280k salary saves ~29%.
+          A cap of 20% holds it to $56k; a cap of 35% changes nothing.
         </p>
         <p className="mt-1.5">
-          When the sum of all per-account contributions exceeds this ceiling,
-          every account is scaled down proportionally to fit. This prevents the
-          projection from assuming you&apos;ll save more than you currently do.
-          You can change this rate for any future year in the Changes by year
-          panel.
+          When those contributions come to more than the cap, each is scaled
+          down proportionally to fit. Below the cap, saving follows the
+          contributions entered, so a higher cap doesn&apos;t add any. With no
+          contributions entered, the rate is what the plan saves, not a cap.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">Overflow handling</h4>
         <p>
-          When a contribution exceeds an account&apos;s effective limit (the
-          lesser of the IRS limit and any artificial cap), the excess overflows
-          to the next account in waterfall mode, or redistributes proportionally
-          in percentage mode. Brokerage is always the final unlimited overflow
-          target — any contribution that can&apos;t fit elsewhere lands here.
-          Overflow stays in its parent category: Retirement overflow goes to a
-          Retirement brokerage (a projected $0 one if there is none). Portfolio
-          savings — the Brokerage page&apos;s contributions, yearly increase and
-          lump sums — stay in Portfolio accounts.
+          A contribution you entered stops at its IRS limit, and only an
+          artificial cap sends the rest to brokerage. When a target contribution
+          is split instead, what an account can&apos;t take (the lesser of its
+          IRS limit and any artificial cap) goes to the next account in
+          waterfall mode, or is shared in proportion in percentage mode.
+          Brokerage takes what is left. Overflow stays in its parent category:
+          Retirement overflow goes to a Retirement brokerage (a projected $0 one
+          if there is none). Portfolio savings — the Brokerage page&apos;s
+          contributions, yearly increase and lump sums — stay in Portfolio
+          accounts.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">

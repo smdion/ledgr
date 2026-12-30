@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0014_v0124_figures_through`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0016_v0124_limited_account_scaling`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                              | PostgreSQL | SQLite |
 | ---- | --------------------------------- | ---------- | ------ |
@@ -25,6 +25,8 @@
 | 0012 | v0122_one_social_security_amount  | yes        | yes    |
 | 0013 | v0123_social_security_not_entered | yes        | yes    |
 | 0014 | v0124_figures_through             | yes        | yes    |
+| 0015 | v0124_medicare_start              | yes        | yes    |
+| 0016 | v0124_limited_account_scaling     | yes        | yes    |
 
 ## Relations
 
@@ -507,6 +509,7 @@ erDiagram
     boolean is_primary_user
     integer spouse_person_id FK
     boolean medicare_part_d
+    text medicare_start
   }
   performance_accounts {
     serial id PK
@@ -1699,6 +1702,7 @@ erDiagram
 | is_primary_user  | boolean | yes      | `false` |                                     |
 | spouse_person_id | integer |          |         | FK → people.id (on delete set null) |
 | medicare_part_d  | boolean | yes      | `true`  |                                     |
+| medicare_start   | text    |          |         |                                     |
 
 ### performance_accounts
 

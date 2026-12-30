@@ -35,6 +35,11 @@ import {
   SETTINGS as FIGURES_SETTINGS,
   TAG as FIGURES_TAG,
 } from "./figures-through-cases";
+import {
+  ACCOUNTS as SCALING_ACCOUNTS,
+  AFTER as SCALING_AFTER,
+  scalings,
+} from "./limited-account-scaling-cases";
 
 type Row = Record<string, unknown>;
 type Entry = { idx: number; tag: string; when: number };
@@ -344,6 +349,28 @@ export function squashCases(db: SquashDatabase): void {
         expect(await stored()).toEqual(FIGURES_AFTER);
       },
     );
+
+    it("an account with an IRS limit stops following pay, and a second start changes none", async () => {
+      await install(lineHashes);
+      for (const account of SCALING_ACCOUNTS)
+        await db.exec(
+          `INSERT INTO "performance_accounts" (${Object.keys(account)
+            .map((c) => `"${c}"`)
+            .join(", ")}) VALUES (${Object.values(account)
+            .map((v) => (typeof v === "string" ? `'${v}'` : String(v)))
+            .join(", ")})`,
+        );
+      const stored = async () =>
+        scalings(
+          await db.rows(
+            `SELECT "id", "contribution_scaling" FROM "performance_accounts" WHERE "id" > 200`,
+          ),
+        );
+      await db.migrate();
+      expect(await stored()).toEqual(SCALING_AFTER);
+      await db.migrate();
+      expect(await stored()).toEqual(SCALING_AFTER);
+    });
 
     it("a v0.11.3 install moves onto the journal, backed up, every row kept; a second start changes nothing", async () => {
       await install(lineHashes);

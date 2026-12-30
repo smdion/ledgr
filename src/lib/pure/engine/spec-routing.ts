@@ -98,7 +98,7 @@ export function capSpecs(
   },
   year: YearCapInput,
 ): CappedSpecs {
-  // As configured (a maximize row at its room): the limits cut it here, and what they cut overflows.
+  // As configured (a maximize row at its room): the limits cut it here, and the cut stays in the pay.
   return capAtRoom(specs, configuredMoney(specs, amounts), year);
 }
 
@@ -134,43 +134,27 @@ export function slotLimits(
   return out;
 }
 
-/**
- * Each IRS-limited category's money over its limits (`over`, per spec in spec order), its
- * Portfolio-parented part (still Portfolio money) and the note naming its owners, for a
- * dollar or more: what every year's overflow to brokerage starts from.
- */
-export function overLimitSpills(
+/** A note per IRS-limited category whose limits cut a dollar or more off the specs' year (`over`, in
+ *  spec order: partOverLimit), naming their owners. The money cut isn't saved: it stays in the pay. */
+export function overLimitNotes(
   specs: readonly ContributionSpec[],
   over: readonly number[],
-) {
+): ProjectionReason[] {
   const amount = buildCategoryRecord(() => 0);
-  const portfolioPart = buildCategoryRecord(() => 0);
   const owners = buildCategoryRecord(() => new Set<string | null>());
   specs.forEach((spec, i) => {
     if (over[i]! <= 0) return;
     amount[spec.category] += over[i]!;
-    if (!isRetirementMoney(spec.parentCategory))
-      portfolioPart[spec.category] += over[i]!;
     owners[spec.category].add(spec.ownerName ?? null);
   });
   return categoriesWithIrsLimit()
-    .filter((category) => amount[category] > 0)
-    .map((category) => {
-      const over = roundToCents(amount[category]);
-      const warnings: ProjectionReason[] = [];
-      if (over >= OVERFLOW_TOLERANCE)
-        warnings.push({
-          kind: "contributions-over-irs-limit",
-          category,
-          owners: [...owners[category]],
-          over,
-        });
-      return {
-        amount: amount[category],
-        portfolioPart: portfolioPart[category],
-        warnings,
-      };
-    });
+    .map((category) => ({
+      kind: "contributions-over-irs-limit" as const,
+      category,
+      owners: [...owners[category]],
+      over: roundToCents(amount[category]),
+    }))
+    .filter((note) => note.over >= OVERFLOW_TOLERANCE);
 }
 
 /** The share of each category's `money` (per spec in spec order) income tax skips. */
@@ -187,47 +171,10 @@ export function untaxedShares(
   return buildCategoryRecord((c) => safeDivide(untaxed[c], all[c]));
 }
 
-/** The part of the specs' money over their limits (`over`, per spec in spec order) no income tax has
- *  been taken from (`skipsIncomeTax`), by parent. */
-export const untaxedOver = (
-  specs: readonly ContributionSpec[],
-  over: readonly number[],
-) =>
-  overflowByParent((parent) =>
-    specs.reduce((sum, spec, i) => {
-      if (over[i]! <= 0 || !skipsIncomeTax(spec)) return sum;
-      const own =
-        isRetirementMoney(spec.parentCategory) === isRetirementParent(parent);
-      return own ? sum + over[i]! : sum;
-    }, 0),
-  );
-
-/** Year 0 from the paycheck: the specs' money over their limits (`over`, the part's) as the
- *  overflow target's employee money, the overflow by parent, and warnings. */
-export function paycheckYearSpill(
-  specs: readonly ContributionSpec[],
-  over: readonly number[],
-) {
-  const spills = overLimitSpills(specs, over);
-  const total = sumBy(spills, (s) => s.amount);
-  return {
-    employee: (category: AccountCategory) =>
-      isOverflowTarget(category) ? total : 0,
-    overflow: overflowByParent((parent) =>
-      sumBy(spills, (s) =>
-        isRetirementParent(parent)
-          ? s.amount - s.portfolioPart
-          : s.portfolioPart,
-      ),
-    ),
-    warnings: spills.flatMap((s) => s.warnings),
-  };
-}
-
 /**
- * Routes a year's IRS-capped specs (capSpecs); money over the limits (`over`, the part's of
- * `proRate`, as its full-year rate) and the account caps overflows to brokerage, by parent.
- * `capUntaxed` is the account caps' part no income tax has been taken from.
+ * Routes a year's IRS-capped specs (capSpecs). Money over the household's own account caps
+ * overflows to brokerage, by parent; `capUntaxed` is the part of it no income tax has been taken
+ * from.
  */
 export function routeFromSpecs(
   specs: readonly ContributionSpec[],
@@ -235,10 +182,6 @@ export function routeFromSpecs(
   yearLimits: Record<AccountCategory, number>,
   employerMatch: Record<AccountCategory, number>,
   config: ResolvedAccumulationConfig,
-  { over, proRate }: { over: readonly number[]; proRate: number } = {
-    over: capped.capped.map((c) => c.overBy),
-    proRate: 1,
-  },
 ): {
   slots: AccumulationSlot[];
   warnings: ProjectionReason[];
@@ -297,13 +240,6 @@ export function routeFromSpecs(
     portfolioOverflow += portfolioPart;
     return roundToCents(amount);
   };
-  // IRS limits, per person (already capped): every cut cent goes to
-  // brokerage; only a cut of a dollar or more is worth a warning.
-  const fullYear = over.map((amount) => safeDivide(amount, proRate, 0));
-  for (const s of overLimitSpills(specs, fullYear)) {
-    spill(s.amount, s.portfolioPart);
-    warnings.push(...s.warnings);
-  }
   // The household's own account caps.
   for (const cat of categoriesWithIrsLimit()) {
     const accountCap = config.accountCaps[cat];

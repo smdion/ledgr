@@ -40,7 +40,7 @@ import {
   loadFeedContext,
 } from "@/server/data/investments";
 import { loadPlansOn, loadRecordMoney } from "./fill-suggestions";
-import type { Db } from "@/lib/db";
+import type { DbOrTx } from "@/lib/db";
 
 type LiveContribution = {
   performanceAccountId: number;
@@ -64,9 +64,20 @@ type LiveMoney = {
   contributedThrough: ReadonlyMap<number, string>;
 };
 
-/** `seesFeeds`: the viewer holds the portfolio permission (loadRecordMoney). */
-export async function loadLiveContributions(
-  db: Db,
+/** `seesFeeds`: the viewer holds the portfolio permission (loadRecordMoney). Read once a request for
+ *  the page and its limits (loadKnownYear). */
+export const loadLiveContributions = (
+  db: DbOrTx,
+  asOf: Date,
+  reads: Reads,
+  seesFeeds: boolean,
+): Promise<LiveMoney> =>
+  reads.share(`live-contributions:${calendarDateOf(asOf)}:${seesFeeds}`, () =>
+    readLiveContributions(db, asOf, reads, seesFeeds),
+  );
+
+async function readLiveContributions(
+  db: DbOrTx,
   asOf: Date,
   reads: Reads,
   seesFeeds: boolean,

@@ -1,6 +1,6 @@
 /** Contributions switched off, whose account still holds money they put in this year. */
 import type { JobLike } from "@/lib/pure/household/profiles";
-import { heldInYear } from "./cap-request";
+import { heldInYear } from "./job-in-year";
 import { isHouseholdJointRow } from "./row-pay";
 
 /**

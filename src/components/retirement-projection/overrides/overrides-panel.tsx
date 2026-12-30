@@ -153,7 +153,7 @@ export function OverridesPanel({
       case "contribution_rate":
         return (
           <SimpleNumberForm
-            label="New Retirement Contribution Rate (%)"
+            label="Retirement Contribution Cap (% of pay)"
             placeholder="15"
             initialValue={editingOverride?.initialValue}
             onSubmit={(val, notes) => {

@@ -35,6 +35,7 @@ const person = (id: number, name: string, isPrimaryUser: boolean) => ({
   dateOfBirth: "1970-01-01",
   isPrimaryUser,
   medicarePartD: true,
+  medicareStart: null,
   spousePersonId: null,
 });
 /** Stores the list as people.list returns it, with its `alsoMarkedPrimary` marks. */
@@ -87,6 +88,7 @@ describe("PeopleSettings primary note", () => {
         dateOfBirth: "1970-01-01",
         isPrimaryUser: true,
         medicarePartD: true,
+        medicareStart: null,
       },
     ]);
     expect(utilsCalls("invalidate")).toHaveLength(1);
@@ -106,6 +108,7 @@ describe("PeopleSettings primary note", () => {
         dateOfBirth: "1970-01-01",
         isPrimaryUser: false,
         medicarePartD: true,
+        medicareStart: null,
       },
     ]);
   });

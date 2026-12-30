@@ -103,7 +103,7 @@ describe("OverridesPanel", () => {
     render(<OverridesPanel state={s} />);
     expect(screen.getByText("2030")).toBeInTheDocument();
     expect(screen.getByText("Contribution")).toBeInTheDocument();
-    expect(screen.getByText(/Rate: 20.0%/)).toBeInTheDocument();
+    expect(screen.getByText(/Contribution cap: 20.0%/)).toBeInTheDocument();
     expect(screen.getByText(/\(Raise\)/)).toBeInTheDocument();
   });
 
@@ -152,7 +152,7 @@ describe("OverridesPanel", () => {
     render(<OverridesPanel state={baseMockState()} />);
     openWizardToTypeStep(String(RET_YEAR - 5));
     expect(screen.getByText(/pre-retirement/)).toBeInTheDocument();
-    expect(screen.getByText(/Contribution Rate/)).toBeInTheDocument();
+    expect(screen.getByText(/Contribution Cap/)).toBeInTheDocument();
     expect(screen.queryByText(/Withdrawal Rate/)).not.toBeInTheDocument();
   });
 
@@ -161,7 +161,7 @@ describe("OverridesPanel", () => {
     openWizardToTypeStep(String(RET_YEAR + 5));
     expect(screen.getByText(/post-retirement/)).toBeInTheDocument();
     expect(screen.getByText(/Budget Change/)).toBeInTheDocument();
-    expect(screen.queryByText(/Contribution Rate/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Contribution Cap/)).not.toBeInTheDocument();
   });
 
   it("does not offer Withdrawal Rate as a new-override type (R45 Step 3, Finding 2 — inert for every strategy)", () => {
@@ -183,7 +183,7 @@ describe("OverridesPanel", () => {
     const s = baseMockState({ setAccumOverrides });
     render(<OverridesPanel state={s} />);
     openWizardToTypeStep(String(RET_YEAR - 5));
-    fireEvent.click(screen.getByText(/Contribution Rate/));
+    fireEvent.click(screen.getByText(/Contribution Cap/));
 
     const rateInput = screen.getByPlaceholderText("15");
     fireEvent.change(rateInput, { target: { value: "20" } });
@@ -202,7 +202,7 @@ describe("OverridesPanel", () => {
     const setAccumOverrides = vi.fn();
     render(<OverridesPanel state={baseMockState({ setAccumOverrides })} />);
     openWizardToTypeStep(String(RET_YEAR - 5));
-    fireEvent.click(screen.getByText(/Contribution Rate/));
+    fireEvent.click(screen.getByText(/Contribution Cap/));
     fireEvent.change(screen.getByPlaceholderText("15"), {
       target: { value: "1.1" },
     });
@@ -255,7 +255,7 @@ describe("OverridesPanel", () => {
     const s = baseMockState({ setAccumOverrides });
     render(<OverridesPanel state={s} />);
     openWizardToTypeStep(String(RET_YEAR - 5));
-    fireEvent.click(screen.getByText(/Contribution Rate/));
+    fireEvent.click(screen.getByText(/Contribution Cap/));
     fireEvent.click(screen.getByText("Save"));
     expect(setAccumOverrides).not.toHaveBeenCalled();
   });
@@ -477,16 +477,16 @@ describe("OverridesPanel", () => {
   it("supports navigating back from the Fields step to the Type step", () => {
     render(<OverridesPanel state={baseMockState()} />);
     openWizardToTypeStep(String(RET_YEAR - 5));
-    fireEvent.click(screen.getByText(/Contribution Rate/));
-    // Fields step shows "New Retirement Contribution Rate (%)" — confirm we left Type step.
+    fireEvent.click(screen.getByText(/Contribution Cap/));
+    // The Fields step's label: we left the Type step.
     expect(
-      screen.getByText("New Retirement Contribution Rate (%)"),
+      screen.getByText("Retirement Contribution Cap (% of pay)"),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByText("← Back"));
     // Back on the Type step: the option grid is visible again and the Fields
     // step content is gone.
-    expect(screen.getByText(/Contribution Rate/)).toBeInTheDocument();
+    expect(screen.getByText(/Contribution Cap/)).toBeInTheDocument();
     expect(
       screen.queryByText("New Contribution Rate (%)"),
     ).not.toBeInTheDocument();

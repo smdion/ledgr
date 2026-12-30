@@ -5,8 +5,11 @@ import {
   type CapRequestHousehold,
   capEffectiveContribs,
   capPassWithYearMoney,
+  type YearSoFar,
 } from "./cap-pass";
-import type { JobRef } from "./contribution-rows";
+import { dayOf, heldInYear, partYearJob } from "./job-in-year";
+import type { RowSoFar, RowYearMoney } from "./year-money";
+import { type KnownYear, yearSoFar } from "./year-so-far";
 import type { CapPassPerson } from "./this-year-amounts";
 import {
   type CapJob,
@@ -21,21 +24,16 @@ import {
   categoriesWithIrsLimit,
   getAccountTypeConfig,
 } from "@/lib/config/account-types";
-import { calendarDateOf } from "@/lib/utils/calendar-date";
-import { safeDivide } from "@/lib/utils/math";
-import {
-  type JobLike,
-  filterActiveJobs,
-  whatIfForJob,
-} from "@/lib/pure/household/profiles";
+import { roundToCents, safeDivide } from "@/lib/utils/math";
+import { filterActiveJobs, whatIfForJob } from "@/lib/pure/household/profiles";
 import {
   type SalaryProfileActiveMap,
   type SalaryActiveMap,
   NO_YEAR_PAY,
   thisYearJobPay,
 } from "@/lib/pure/household/compensation";
-import { jobCheckShare, rowYearLeft } from "@/lib/pure/paycheck/job-last-check";
-import { isPaidByCheck, rowChecksLeft, rowCoveredChecks } from "./row-checks";
+import { jobCheckShare } from "@/lib/pure/paycheck/job-last-check";
+import { isPaidByCheck, rowChecksLeft } from "./row-checks";
 import { jobEarningLines } from "@/lib/pure/paycheck/paycheck-lines";
 import {
   type PayCalendarDay,
@@ -47,18 +45,6 @@ import { rowPaySchedule } from "./row-pay";
 import { fractionFromPercent } from "./contribution-amount";
 import { toNumber } from "@/lib/utils/numbers";
 import type { SplitYear } from "@/lib/pure/household/work-months";
-
-const dayOf = (date: string | Date) =>
-  typeof date === "string" ? date.slice(0, 10) : calendarDateOf(date);
-
-/** Whether a job is held on any day of `year` (a what-if job never is). */
-export function heldInYear(job: JobLike, year: number): boolean {
-  return (
-    !job.isSpeculative &&
-    dayOf(job.startDate) <= `${year}-12-31` &&
-    (!job.endDate || dayOf(job.endDate) >= `${year}-01-01`)
-  );
-}
 
 /**
  * The months a person's HSA rows cover in the tax year (IRC 223(b)(2)), as a mask: every month
@@ -154,43 +140,26 @@ function requestJobs(
   return { asOf, activeJobs, payOf };
 }
 
-/** Cap a request's effective rows on a year's pay at the jobs held on its date (the rate a year of
- *  checks pays): every job each person holds counts (IRC 219(f)(1)); a What-If salary is the current job's only. */
-export function capAtYearRate<R extends CapPassRow>(
-  rows: readonly R[],
-  household: CapRequest,
-  jobs: readonly CapJob[],
-  salaryProfileActiveMap: SalaryProfileActiveMap,
-  salaryActiveMap: SalaryActiveMap,
-): (R & CappedRowFields)[] {
-  const { activeJobs, payOf } = requestJobs(
-    household,
-    jobs,
-    salaryProfileActiveMap,
-    salaryActiveMap,
-  );
-  return capEffectiveContribs(rows, {
-    ...household,
-    activeJobs,
-    jobSalaries: activeJobs.map(payOf),
-  });
-}
-
 /** Cap a request's effective rows on this tax year's checks at every job held in it (thisYearInput):
- *  what every figure of the request reads. */
+ *  what every figure of the request reads. Every job counts (IRC 219(f)(1)); a What-If salary is
+ *  the current job's only. */
 export function capForRequest<R extends CapPassRow>(
-  ...request: Parameters<typeof capAtYearRate<R>>
+  ...request: Parameters<typeof capForRequestWithYearMoney<R>>
 ): (R & CappedRowFields)[] {
   return capForRequestWithYearMoney(...request).rows;
 }
 
-/** capForRequest, with each row's money this tax year after the cut (rowYearMoney, when asked)
- *  each job's pay on its checks this year (payOnYearChecks), and
- *  the people with the months their HSA covers. */
+/** capForRequest, with each row's money this tax year (and its plan's) after the cut, when asked,
+ *  each job's pay on its checks this year (payOnYearChecks), and the people with the months their
+ *  HSA covers. `known`: the money in so far; none for a year other than this one. */
 export function capForRequestWithYearMoney<R extends CapPassRow>(
-  ...request: Parameters<typeof capAtYearRate<R>>
+  rows: readonly R[],
+  household: CapRequest,
+  jobs: readonly CapJob[],
+  salaryProfiles: SalaryProfileActiveMap,
+  whatIf: SalaryActiveMap,
+  known?: KnownYear,
 ) {
-  const [rows, household, jobs, salaryProfiles, whatIf] = request;
   const { asOf, activeJobs, payOf } = requestJobs(
     household,
     jobs,
@@ -200,57 +169,29 @@ export function capForRequestWithYearMoney<R extends CapPassRow>(
   // This tax year's checks count on the pay calendar's day, as withLeftThisYear's do.
   const day = payCalendarDay(asOf);
   const input = thisYearInput(rows, household, jobs, day, activeJobs, payOf);
-  const pass = capPassWithYearMoney(rows, { ...household, ...input });
+  const held = { jobs: input.activeJobs, jobPay: input.jobSalaries };
+  const pass = capPassWithYearMoney(rows, {
+    ...household,
+    ...input,
+    ...(known && {
+      soFar: (plan: ReadonlyMap<number, RowYearMoney>) =>
+        yearSoFar(rows, jobs, held, day, known, plan),
+    }),
+  });
   return { ...pass, jobPay: input.jobSalaries, people: input.people };
 }
 
-const overOf = (cap: CappedRowFields["cap"]) => (cap ? cap.overBy : 0);
-
-/** The rows for a save check: each as the pass that leaves it further over (a year's pay, or this
- *  tax year's checks), so a save over in either is refused. */
-export function capForSaveCheck<R extends CapPassRow>(
-  ...request: Parameters<typeof capAtYearRate<R>>
-) {
-  const thisYear = capForRequest(...request);
-  // Both passes keep the rows' order, so row k is the same row in each.
-  return capAtYearRate(...request).map((c, k) =>
-    overOf(thisYear[k]!.cap) > overOf(c.cap) ? thisYear[k]! : c,
-  );
-}
-
-/** The job whose checks a row's part year counts (rowPaySchedule's), or none, by months: a row with
- *  no job of its own is a yearly amount once its person's job ends in `year`. */
-export function partYearJob<J extends JobRef & JobLike>(
-  row: Parameters<typeof rowPaySchedule>[0],
-  jobs: readonly J[],
-  year: number,
-): J | undefined {
-  const { job } = rowPaySchedule(row, jobs);
-  const ends = job?.endDate != null && dayOf(job.endDate) <= `${year}-12-31`;
-  return row.jobId === null && ends ? undefined : job;
-}
-
-/** A row's year still to come (rowYearLeft) on the job whose checks it counts (partYearJob). */
-export function yearLeft(
-  row: Parameters<typeof rowPaySchedule>[0],
-  jobs: readonly CapJob[],
-  asOf: PayCalendarDay,
-  periodsPerYear: number,
-) {
-  const job = partYearJob(row, jobs, asOf.getFullYear());
-  const covered = rowCoveredChecks(row, job, asOf);
-  return rowYearLeft(job, asOf, periodsPerYear, covered);
-}
-
-/** The jobs that ended this year before the date, with their pay, and their rows. */
+/** The jobs that ended this year before the date, with their pay, and their rows; and what is known
+ *  of the year's money (absent: none is). */
 type EndedThisYear = {
   pay: readonly (JobYearPay & { job: CapJob })[];
   rows: readonly CapPassRow[];
+  known?: KnownYear | undefined;
 };
 
 /** Engine year 0's `partYear` entry by each row's job's checks (partYearJob): share left and paid,
- *  jobChecksLeft; a limited row's money left after the `ended` jobs' money already in, capped less
- *  configured × checks paid (the late-year rule). No schedule (a joint row): by months. */
+ *  jobChecksLeft; a limited row's money left, held to the room the money in leaves, the `ended`
+ *  jobs' included. No schedule (a joint row): by months. */
 export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
   rows: readonly R[],
   household: CapRequestHousehold,
@@ -280,28 +221,59 @@ export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
     const { total } = jobCheckShare(job, job.payPeriod, asOf);
     rowChecks.set(r.id, heldInYear(job, year) ? total : 0);
   }
-  const context = { ...household, ...input, rowChecks };
+  const checksOf = new Map(
+    rows.flatMap((r) => {
+      const job = partYearJob(r, jobs, year);
+      if (!job?.payPeriod) return [];
+      return [[r.id, rowChecksLeft(r, job, job.payPeriod, asOf)] as const];
+    }),
+  );
+  /** The year so far; for a row it doesn't know, its plan on the checks paid. */
+  const soFar = (plan: ReadonlyMap<number, RowYearMoney>): YearSoFar => {
+    const known =
+      ended.known &&
+      yearSoFar(
+        counted,
+        heldJobs,
+        { jobs: input.activeJobs, jobPay: input.jobSalaries },
+        asOf,
+        ended.known,
+        plan,
+      );
+    const planned = [...checksOf].map(([id, { paid, total }]) => {
+      const part = safeDivide(paid, total, 0);
+      const { employee, match } = plan.get(id)!;
+      return [id, paidPart(part, employee, match)] as const;
+    });
+    return {
+      byRow: new Map([...planned, ...(known?.byRow ?? [])]),
+      switchedOff: known?.switchedOff ?? [],
+    };
+  };
+  const context = { ...household, ...input, rowChecks, soFar };
   const thisYear = capEffectiveContribs(counted, context);
   return rows.map((r, k) => {
-    const job = partYearJob(r, jobs, year);
-    if (!job?.payPeriod) return r;
-    const checks = rowChecksLeft(r, job, job.payPeriod, asOf);
-    const { total, paid, left: share, periods } = checks;
+    const checks = checksOf.get(r.id);
+    if (!checks) return r;
+    const { paid, left: share, periods } = checks;
     const shares = { share, paid: safeDivide(paid, periods, 0) };
-    const cap = thisYear[k]!.cap;
+    const { cap, yearUnit = 0 } = thisYear[k]!; // no unit: no bound, so nothing over
     if (!cap) return { ...r, partYear: { [year]: shares } };
-    const left = Math.max(
-      0,
-      cap.cappedAnnual - cap.annual * safeDivide(paid, total, 0),
-    );
-    // Over its limit: this year's configured money on the checks left, less what they hold.
-    const over = Math.max(
-      0,
-      cap.annual * safeDivide(total - paid, total, 0) - left,
-    );
+    // Its money still to come, and what its limit took off that.
+    const left = roundToCents(cap.cappedAnnual - cap.moneyIn);
+    const toCome = yearUnit * Number(r.contributionValue);
+    const over = roundToCents(Math.min(cap.overBy, toCome));
     return { ...r, partYear: { [year]: { ...shares, left, over } } };
   });
 }
+
+/** A row's year with `part` of its plan paid. */
+const paidPart = (part: number, employee: number, match: number): RowSoFar => ({
+  moneyIn: { contributions: employee * part, employerMatch: match * part },
+  left: { contributions: 1 - part, employerMatch: 1 - part },
+  bonusLeft: 1 - part,
+  onceAYear: false,
+});
 
 /** A row's split-year share: its job's checks to its earner's last day, or to its own end when
  *  earlier (none: 0). Undefined with no job's schedule: it runs on work months. */
@@ -358,7 +330,7 @@ export const partYearFields = (
 };
 
 /** An over-limit row's value and yearly money as configured (the cap pass cut it): the engine
- *  caps the configured money each year and overflows the rest. */
+ *  caps the configured money each year. */
 export function configuredFields(
   row: Pick<CappedRowFields, "cap"> & {
     contributionValue: string | number | null;

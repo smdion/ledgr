@@ -1,6 +1,6 @@
-/** Income tax on payroll money over a limit: pre-tax or HSA money the plan can't take is paid as
- *  wages, so its tax comes off before the rest is invested. Roth, after-tax and IRA money is
- *  already taxed. */
+/** Income tax on payroll money over the household's own account cap: pre-tax or HSA money the
+ *  account doesn't take is paid as wages, so its tax comes off before the rest is invested. Roth,
+ *  after-tax and IRA money is already taxed. */
 import { isOverflowTarget } from "../../../config/account-types";
 import { roundToCents, safeDivide } from "../../../utils/math";
 import { yearTaxRates } from "../bracket-growth";

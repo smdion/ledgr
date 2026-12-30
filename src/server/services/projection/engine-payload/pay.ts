@@ -6,7 +6,7 @@ import { projectedJobPay } from "@/lib/pure/household/projected-pay";
 import { toNumber } from "@/lib/utils/numbers";
 import { sumBy } from "@/lib/utils/math";
 import type { applyProfiles, RetirementData } from "./load";
-import { heldInYear } from "@/lib/pure/contributions/cap-request";
+import { heldInYear } from "@/lib/pure/contributions/job-in-year";
 import { hasJobEnded, type JobLike } from "@/lib/pure/household/profiles";
 
 type PayloadJob = Awaited<

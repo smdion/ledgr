@@ -138,6 +138,7 @@ const defaultProps = {
   job: baseJob,
   salary: 120000,
   paycheck: basePaycheck,
+  paystubPaycheck: basePaycheck,
   resolvedBonusTerms: {
     bonusPercent: 0.1,
     bonusMultiplier: 1,

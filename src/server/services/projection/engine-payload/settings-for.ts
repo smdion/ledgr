@@ -120,6 +120,7 @@ export function perPersonSettingsFor(
     birthYear: calendarYear(p.dateOfBirth),
     birthMonth: calendarMonth(p.dateOfBirth),
     medicarePartD: p.medicarePartD,
+    medicareStart: p.medicareStart,
   }));
   // A per-person row's person is always among the people (it goes with them).
   const householdId = activeProfileRows.household.personId;

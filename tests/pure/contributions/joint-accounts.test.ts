@@ -216,6 +216,7 @@ describe("jointGroupSnapshot: the card's limit is each of its accounts' own", ()
         group: "ira",
         annual: 5_000,
         cappedAnnual: 5_000,
+        moneyIn: 0,
         overBy: 0,
         limit: 7_500,
         householdLimit,

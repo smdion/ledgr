@@ -131,17 +131,10 @@ describe("yearIrsLimit and rowLimitGrowth — a row follows its limit's stored p
 
 describe("capContributions — the pages' year-0 caps are the engine's row 0", () => {
   const capped = (asOf: Date) =>
-    capContributions(
-      caps,
-      0.02,
-      [],
-      new Map(),
-      { status: "Single" },
-      asOf,
-      [],
-      [],
-      { jobSalaries: [], endedThisYear: [] },
-    ).limitsMap["401k_employee_limit"];
+    capContributions(caps, 0.02, [], { status: "Single" }, asOf, [], [], {
+      jobSalaries: [],
+      endedThisYear: [],
+    }).limitsMap["401k_employee_limit"];
   const engineYear0 = (year: number) =>
     yearCapContext(
       {

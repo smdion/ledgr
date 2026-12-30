@@ -58,19 +58,6 @@ export function resolveIrsLimit(
   );
 }
 
-/** The largest catch-up any age gets: what a limit adds for a person whose age isn't known. */
-export function largestCatchup(
-  keys: { catchup?: string | null; superCatchup?: string | null },
-  limits: Readonly<Record<string, number>>,
-): number {
-  return Math.max(
-    0,
-    ...[keys.catchup, keys.superCatchup].flatMap((key) =>
-      key ? [requireLimit(limits, key)] : [],
-    ),
-  );
-}
-
 /**
  * A tax year's limits and the person's age at Dec 31 of `year`, the year being priced (catch-up),
  * for FICA-exempt caps. Age null when unknown: the cap then can't be sized, never guessed at 0.

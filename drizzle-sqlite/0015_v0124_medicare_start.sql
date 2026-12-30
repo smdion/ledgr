@@ -1,0 +1,1 @@
+ALTER TABLE `people` ADD `medicare_start` text;

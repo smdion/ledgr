@@ -221,19 +221,24 @@ describe("AccountCard", () => {
     expect(screen.getByText(/Sub-Accounts/)).toBeInTheDocument();
   });
 
-  it("offers three contribution scalings, a fixed-dollar one included", () => {
+  it.each([
+    ["401k", "Grows with limits|Fixed dollars"],
+    ["brokerage", "Scales with salary|Grows with limits|Fixed dollars"],
+  ])("a %s offers these contribution scalings: %s", (accountType, offered) => {
     render(
       <AccountCard
         {...defaultProps}
-        account={{ ...baseAccount, contributionScaling: "fixed_dollars" }}
+        account={{
+          ...baseAccount,
+          accountType,
+          contributionScaling: "fixed_dollars",
+        }}
         isExpanded={true}
         onPerfUpdate={vi.fn()}
       />,
     );
     const select = screen.getByTestId("select-Contribution scaling");
-    expect(select.dataset.options).toBe(
-      "Scales with salary|Grows with limits|Fixed dollars",
-    );
+    expect(select.dataset.options).toBe(offered);
     expect(select).toHaveTextContent("fixed_dollars");
   });
 

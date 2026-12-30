@@ -34,6 +34,9 @@ export const people = pgTable(
     /** Whether they're enrolled in Medicare Part D, once 65. On for every row saved before
      *  tag 0032. */
     medicarePartD: boolean("medicare_part_d").notNull().default(true),
+    /** The first month Medicare covers them ("YYYY-MM"). Null: the month they turn 65
+     *  (`medicareStartMonth`). */
+    medicareStart: text("medicare_start"),
   },
   (table) => [index("people_spouse_person_id_idx").on(table.spousePersonId)],
 );

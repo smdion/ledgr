@@ -31,8 +31,7 @@ export type YearCapInput = {
    *  `employerShare`, in year 0 by its share of the year: partYearMatchShares). */
   employerMatch: Record<AccountCategory, number>;
   employerWeight?: (spec: ContributionSpec) => number | undefined;
-  /** Each earner's projected pay for the year (bounds an IRA and a job's plan); null when the
-   *  input names no one's. */
+  /** Each earner's projected pay for the year (bounds an IRA); null when the input names no one's. */
   wagesByPerson: ReadonlyMap<number, number> | null;
 };
 
@@ -114,30 +113,13 @@ const capContext = (year: YearCapInput): CapContext => ({
   })),
 });
 
-/** A spec's employer plan with its job's pay in the year: its share of the person's; null (only the
- *  415(c) dollar limit holds) when either isn't known. */
-function planOf(
-  { employer, personId }: ContributionSpec,
-  { wagesByPerson }: YearCapInput,
-): Pick<CapRow, "employer"> {
-  if (!employer) return {};
-  const { jobId, payShare } = employer;
-  const wages = personId == null ? undefined : wagesByPerson?.get(personId);
-  const known = wages !== undefined && payShare !== undefined;
-  return { employer: { key: jobId, pay: known ? wages * payShare : null } };
-}
-
-/** Cap one year's specs at their yearly money as configured (`money`, in spec order), each job's
- *  plan at its annual-additions limit too (415(c)). */
+/** Cap one year's specs at their yearly money as configured (`money`, in spec order). */
 export function capSpecMoney(
   specs: readonly ContributionSpec[],
   money: readonly number[],
   year: YearCapInput,
 ): CappedSpecs {
-  const rows = specs.map((spec, i) => ({
-    ...capRowOf(spec, i, money[i]!, year),
-    ...planOf(spec, year),
-  }));
+  const rows = specs.map((spec, i) => capRowOf(spec, i, money[i]!, year));
   const { byRow, groupLimits } = capContributionsByLimitGroup(
     rows,
     capContext(year),
@@ -148,7 +130,7 @@ export function capSpecMoney(
 /**
  * The part of each spec's `wanted` money (in spec order) the year's IRS limits leave after the
  * money already in (`held`, with the year's employer money): one cap pass. Held money is never cut
- * for the money wanted on top of it. No 415(c) step: `held` has passed one, `wanted` hasn't.
+ * for the money wanted on top of it.
  */
 export function capAfterHeld(
   specs: readonly ContributionSpec[],
@@ -156,18 +138,17 @@ export function capAfterHeld(
   wanted: readonly number[],
   year: YearCapInput,
 ): number[] {
-  const rows = specs.flatMap((spec, i) => {
-    // A spec's two rows are one account, tracked or not (no tracked id is below 0).
-    const account = trackedAccountOf(spec) ?? -1 - i;
-    const row = (id: number, money: number) => ({
-      ...capRowOf(spec, id, money, year),
-      account,
-    });
-    return [
-      { ...row(2 * i, held[i]!), alreadyIn: true as const },
-      { ...row(2 * i + 1, wanted[i]!), employerAnnual: 0 },
-    ];
+  const rows = specs.map((spec, i) => {
+    const row = capRowOf(spec, i, wanted[i]!, year);
+    const moneyIn = {
+      employee: roundToCents(held[i]!),
+      employer: row.employerAnnual,
+    };
+    return { ...row, employerAnnual: 0, moneyIn };
   });
   const { byRow } = capContributionsByLimitGroup(rows, capContext(year));
-  return specs.map((_, i) => byRow.get(2 * i + 1)!.cappedAnnual);
+  return specs.map((_, i) => {
+    const { cappedAnnual, moneyIn } = byRow.get(i)!;
+    return roundToCents(cappedAnnual - moneyIn);
+  });
 }

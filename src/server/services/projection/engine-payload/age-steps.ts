@@ -28,6 +28,12 @@ export const rowPayOf = ({ jobsPay, jobsPayHeld }: YearPay): RowPay => ({
   byPerson: jobsPay.byPerson,
 });
 
+/** The household a profile's yearly steps are capped for. */
+export type ProfileStepsHousehold = Omit<
+  Parameters<typeof capOnYearJobs>[1],
+  "taxYear" | "retirementYear" | "paidByHand"
+>;
+
 /**
  * A profile's rows on each year's jobs, capped at the IRS limits at that year's ages
  * (`capOnYearJobs`), as the engine's switches: the first year of `years`, then each year whose
@@ -39,10 +45,7 @@ export function profileYearSteps<
 >(
   rows: readonly R[],
   on: { jobs: readonly CapJob[]; pays: readonly JobYearPay[] },
-  household: Omit<
-    Parameters<typeof capOnYearJobs<R>>[1],
-    "taxYear" | "retirementYear" | "paidByHand"
-  >,
+  household: ProfileStepsHousehold,
   payInput: PayInput,
   years: { from: number; through: number },
   rowsContext: RowsDataArgs[3],

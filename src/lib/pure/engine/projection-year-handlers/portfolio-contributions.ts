@@ -53,6 +53,6 @@ export function decumulationPortfolioContributions(
   return {
     decumBrokerageContribution,
     decumRampAmount,
-    byKind: { ...reported.byKind, ramp: rampByPart },
+    byKind: { specs: reported.byPart, ramp: rampByPart },
   };
 }

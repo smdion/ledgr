@@ -18,6 +18,7 @@ const person = (id: number, name: string, medicarePartD: boolean) => ({
   dateOfBirth: "1958-01-01",
   isPrimaryUser: id === 1,
   medicarePartD,
+  medicareStart: null,
 });
 
 /** A person's row, by the Name cell. */
@@ -55,6 +56,7 @@ describe("PeopleSettings Medicare Part D", () => {
         dateOfBirth: "1958-01-01",
         isPrimaryUser: false,
         medicarePartD: true,
+        medicareStart: null,
       },
     ]);
   });
