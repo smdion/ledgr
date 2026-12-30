@@ -39,10 +39,11 @@ Debts (list)$14,000.00
 Other debts, not itemized?
 —
 Total Liabilities$14,000.00
-Wealth Metrics ?
-Wealth Score53%
-AAW Score0.3x
-UAW — Under Accumulator
+Wealth Metrics
+Wealth Score ?0.34×
+Below average
+Net worth vs. income earned ?53%
+Over 2 years of income on record
 FI Progress ?
 8%
 Target: $1,095,000.00

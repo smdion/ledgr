@@ -57,7 +57,7 @@ export const DEFAULT_PAY_PERIODS_PER_YEAR = 26;
 export const DEFAULT_ROTH_BRACKET_TARGET = 0.12;
 
 // ---------------------------------------------------------------------------
-// Wealth Score (Millionaire Next Door formula)
+// Wealth Score (Money Guy's accumulator score) and its bands
 // ---------------------------------------------------------------------------
 
 /** Age at which the wealth formula denominator stops decreasing. */
@@ -72,9 +72,14 @@ export const WEALTH_FORMULA_MULTIPLIER = 2;
 /** Wealth score at or above which a household is a Prodigious Accumulator (PAW). */
 export const WEALTH_TIER_PAW_MIN = WEALTH_FORMULA_MULTIPLIER;
 
-/** Wealth score at or below which a household is an Under Accumulator (UAW) —
- *  half the expected amount, per The Millionaire Next Door. */
-export const WEALTH_TIER_UAW_MAX = 0.5;
+/** Money Guy's band just short of Prodigious starts here. */
+export const WEALTH_TIER_CLOSE_MIN = 1.5;
+
+/** Money Guy's Average Accumulator band starts at the expected net worth itself. */
+export const WEALTH_TIER_AVERAGE_MIN = 1;
+
+/** The years of income Money Guy averages for the score. */
+export const WEALTH_FORMULA_INCOME_YEARS = 3;
 
 /** Performance data older than this many days is considered "Outdated". */
 export const PERFORMANCE_STALE_DAYS = 14;

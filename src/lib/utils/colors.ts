@@ -162,7 +162,6 @@ export const CHART_COLORS = {
   // Journey to Abundance
   avgWealth: "#9ca3af", // gray-400
   prodigiousWealth: "#facc15", // yellow-400
-  aawScore: "#059669", // emerald-600
   // Simulation bands: mcGrid/mcAxis are the chart grid/axis defaults, the violets the fan's.
   mcGrid: "#e5e7eb", // gray-200
   mcAxis: "#6b7280", // gray-500

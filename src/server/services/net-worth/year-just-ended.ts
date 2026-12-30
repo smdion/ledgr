@@ -66,7 +66,6 @@ async function loadYearJustEnded(
   // On copies: the shared build's own rows keep their figures.
   yearEndWealthMetrics(
     [...rows.filter((r) => r.year < year).map((r) => ({ ...r })), row],
-    inputs.settings,
     inputs.people,
     inputs.mortgageLoans,
     inputs.fiBasis,

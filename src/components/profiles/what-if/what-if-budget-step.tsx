@@ -143,6 +143,7 @@ export function WhatIfBudgetStep({
                 onConvertToGoal: noop,
                 onReorderItem: noop,
                 onReorderCategory: noop,
+                onSetCountsAs: noop,
                 onAddItem: noop,
                 addItemPending: false,
                 addItemError: null,

@@ -11,6 +11,7 @@ import {
   primaryPersonId,
 } from "../migrate/v0112-retirement-one-source";
 import { asBool, isRow, jsonObject } from "../migrate/converter-rows";
+import { fillCountsAs } from "./restore-counts-as";
 import { restoreLinks } from "./restore-links";
 import { convertRestoredBackup } from "./restore-conversions";
 import { TAGS_SINCE_V09 } from "./schema-tags";
@@ -981,6 +982,7 @@ export function transformBackupToCurrentSchema(
   restoreLinks(cloned, schemaVersion);
   convertRestoredBackup(cloned, madeAt);
   clearZeroSocialSecurity(cloned, schemaVersion);
+  fillCountsAs(cloned, schemaVersion);
 
   log("info", "backup_transform_complete", {
     from: schemaVersion,

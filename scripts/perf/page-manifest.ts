@@ -533,7 +533,7 @@ export const PAGES: ManifestPage[] = [
   {
     route: "/settings",
     file: "settings/page.tsx",
-    calls: [call("budget.computeActiveSummary", none), call("people.list")],
+    calls: [call("people.list")],
     notOnLoad: {
       "people.getReturnSetup":
         "People's Tax return section only, once it is opened",

@@ -12,7 +12,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { jsonb } from "../pg-jsonb";
-import type { ApiSyncDirection } from "@/lib/config/enum-values";
+import type { ApiSyncDirection, CountsAs } from "@/lib/config/enum-values";
 import type { BudgetApiService } from "@/lib/config/budget-apps";
 import { contributionAccounts } from "./contributions";
 import { mortgageLoans } from "./mortgages";
@@ -71,6 +71,8 @@ export const budgetItems = pgTable(
       { onDelete: "set null" },
     ),
     isEssential: boolean("is_essential").notNull().default(true),
+    /** What the line counts as, whatever its names say. Null: nobody has said yet. */
+    countsAs: text("counts_as").$type<CountsAs>(),
     sortOrder: integer("sort_order").notNull().default(0),
   },
   (table) => [

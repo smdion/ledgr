@@ -14,17 +14,24 @@ import {
   shareScaleMax,
   shareScaleTicks,
 } from "@/lib/utils/math";
+import { hasPermission, useUser } from "@/lib/context/user-context";
 import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
 import { bonusSpendingNet } from "@/lib/pure/household/household-income";
 import {
-  RAMSEY_RANGES,
-  DEFAULT_LIVING_COST_MAPPING,
-} from "@/lib/config/living-costs";
+  COUNTS_AS_LABELS,
+  COUNTS_AS_RANGES,
+  NOT_SORTED_ROW_LABEL,
+  RAMSEY_RANGES_HELP,
+  RANGES_NEED_NET,
+} from "@/lib/config/counts-as";
+import { budgetByCountsAs, rangeStanding } from "@/lib/pure/budget/counts-as";
+import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import { RETURN_NOT_COVERED } from "@/lib/config/plan-exclusions";
 import {
   isRetirementMoney,
   isPortfolioParent,
 } from "@/lib/config/account-types";
+import { CountsAsRows, type CountsAsRow } from "./counts-as-rows";
 import { CardQueryBoundary, queryPending } from "./utils";
 import { extraPaycheckSavingsForYear } from "@/lib/pure/paycheck/extra-paycheck-savings";
 import { useEffectiveSalaryProfileId } from "@/lib/hooks/use-effective-salary-profile-id";
@@ -94,8 +101,8 @@ function BudgetSummary({
 function LivingCostsCardImpl() {
   const thisYear = useToday().getFullYear();
   const fullYearNote = useFullYearNote();
+  const canEditBudget = hasPermission(useUser(), "budget");
   const [budgetColumn] = useIntegerSetting(SK_BUDGET_ACTIVE_COLUMN, 0);
-  const { data: appSettings } = trpc.settings.appSettings.list.useQuery();
   const { queryInput: salaryProfileInput } = useEffectiveSalaryProfileId();
   const [storedActiveSalaryProfileId] = useActiveSalaryProfile();
   const {
@@ -188,93 +195,30 @@ function LivingCostsCardImpl() {
     );
   }
 
-  const categoryTotals = new Map<string, number>();
-  if (budgetData.columnMonths) {
-    // Weighted mode: sum each category across all columns weighted by month count
-    const cm = budgetData.columnMonths;
-    for (const cat of budget.categories) {
-      let annual = 0;
-      for (let col = 0; col < cm.length; col++) {
-        const colCat = budgetData.allColumnResults[col]?.categories.find(
-          (c: { name: string }) => c.name === cat.name,
-        );
-        annual += (colCat?.total ?? 0) * (cm[col] ?? 0);
-      }
-      categoryTotals.set(cat.name, annual);
-    }
-  } else {
-    for (const cat of budget.categories) {
-      categoryTotals.set(cat.name, cat.total * 12); // annualize monthly amounts
-    }
-  }
-
-  // A budget item linked to a contribution account takes its amount from that
-  // account, which the Portfolio/Retirement rows already count; net it out of
-  // categoryTotals here so every downstream total sees each dollar once.
-  const linkedItems = budgetData.rawItems.filter(
-    (i) => i.contributionAccountId != null,
+  // A line linked to a contribution account takes its amount from that account, which the
+  // Portfolio/Retirement rows already count, so budgetByCountsAs leaves it out.
+  const countedMoney = budgetByCountsAs(
+    budgetData.rawItems,
+    clampBudgetColumn(budgetData.profile, budgetColumn),
+    budgetData.profile,
   );
-  if (linkedItems.length > 0) {
-    const linkedAnnualByCategory = new Map<string, number>();
-    if (budgetData.columnMonths) {
-      const cm = budgetData.columnMonths;
-      for (const item of linkedItems) {
-        let annual = 0;
-        for (let col = 0; col < cm.length; col++) {
-          annual += (item.contribAmounts?.[col] ?? 0) * (cm[col] ?? 0);
-        }
-        linkedAnnualByCategory.set(
-          item.category,
-          (linkedAnnualByCategory.get(item.category) ?? 0) + annual,
-        );
-      }
-    } else {
-      for (const item of linkedItems) {
-        const annual = (item.contribAmount ?? 0) * 12;
-        linkedAnnualByCategory.set(
-          item.category,
-          (linkedAnnualByCategory.get(item.category) ?? 0) + annual,
-        );
-      }
-    }
-    for (const [category, linkedAnnual] of linkedAnnualByCategory) {
-      categoryTotals.set(
-        category,
-        Math.max((categoryTotals.get(category) ?? 0) - linkedAnnual, 0),
-      );
-    }
-  }
-
-  // Resolve mapping: app_settings override → default fallback
-  const savedMapping = appSettings?.find(
-    (s: { key: string }) => s.key === "living_cost_mapping",
-  );
-  const mapping: Record<string, string[]> = savedMapping?.value
-    ? (savedMapping.value as Record<string, string[]>)
-    : DEFAULT_LIVING_COST_MAPPING;
-
-  const rows = RAMSEY_RANGES.map((range) => {
-    const budgetCategories = mapping[range.name] ?? [];
-    const annual = budgetCategories.reduce(
-      (s, bc) => s + (categoryTotals.get(bc) ?? 0),
-      0,
-    );
-    const pct = safeDivide(annual, incomeBase, 0);
-    const status =
-      pct < range.low ? "below" : pct > range.high ? "above" : "on-target";
-    return {
-      name: range.name,
-      low: range.low,
-      high: range.high,
-      annual,
-      pct,
-      status,
-    };
-  }).filter((r) => r.annual > 0.5);
-
-  const onTarget = rows.filter(
-    (r) => r.status === "on-target" || r.status === "below",
-  ).length;
+  const rows: CountsAsRow[] = countedMoney
+    .filter((m) => m.annual > 0.5)
+    .map(({ countsAs, annual, lines }) => {
+      const share = safeDivide(annual, incomeBase, 0);
+      // The ranges are shares of take-home pay: a share of gross isn't compared with them.
+      const range = useGross || !countsAs ? null : COUNTS_AS_RANGES[countsAs];
+      return {
+        label: countsAs ? COUNTS_AS_LABELS[countsAs] : NOT_SORTED_ROW_LABEL,
+        annual,
+        share,
+        lines,
+        compared: range && { range, standing: rangeStanding(share, range) },
+        canSort: countsAs === null && canEditBudget,
+      };
+    });
+  const comparedRows = rows.flatMap((r) => r.compared ?? []);
+  const metCount = comparedRows.filter((c) => c.standing.isMet).length;
 
   // Taxes, contributions, savings, other spending and unallocated join the category list in
   // both modes. Net mode counts only non-payroll contributions (isPayrollDeducted, not tax
@@ -330,12 +274,7 @@ function LivingCostsCardImpl() {
       contributionPeople,
       (p) => p.totals.views.projected.portfolioWithoutMatch,
     ) + jointPortfolioNoMatch;
-  // Unallocated uses ALL budget categories (not just the range-mapped
-  // ones shown as their own rows above) — a category with no range
-  // mapping still counts as spent, it just doesn't get its own labeled row.
-  const totalBudgetSpending = sumBy(budget.categories, (cat) =>
-    Math.max(categoryTotals.get(cat.name) ?? 0, 0),
-  );
+  const totalBudgetSpending = sumBy(countedMoney, (m) => m.annual);
   const annualSavings =
     sumBy(savingsData?.savings.goals ?? [], (g) => g.monthlyAllocation) * 12;
   // Extra-paycheck money routed to savings isn't in any goal's monthlyAllocation, so add it.
@@ -410,13 +349,14 @@ function LivingCostsCardImpl() {
   // Display check: Unallocated absorbs the rest, so this lands near 100%, except under
   // over-allocation, where Unallocated's $0 floor makes the total undercount on purpose.
   const totalPercent =
-    sumBy(rows, (r) => r.pct) + sumBy(extraGrossRows, (r) => r.pct);
+    sumBy(rows, (r) => r.share) + sumBy(extraGrossRows, (r) => r.pct);
 
   // Every bar shares one scale, sized to the largest share or range top in
   // the card (rounded up to the next 10%) — not 0–100%, where a 13% share
   // hugs the left edge.
   const scaleMax = shareScaleMax([
-    ...rows.flatMap((r) => [r.pct, r.high]),
+    ...rows.map((r) => r.share),
+    ...comparedRows.map((c) => c.range.high),
     ...extraGrossRows.map((r) => r.pct),
   ]);
   const barWidth = (share: number) =>
@@ -428,13 +368,18 @@ function LivingCostsCardImpl() {
         <>
           Budget &amp; Spending
           <HelpTip
-            text={`Always shows the Projected picture, regardless of the header's View (Projected / Year-end estimate / Year to date) — every number here besides income is this year's plan, not a real posted-transaction year-to-date total: budget spending, savings and extra-paycheck routing are yearly rates, and retirement and portfolio are this tax year's contributions (a job that starts or ends this year counts only its checks this year). So scoping just the income side to "so far this year" would push every percentage well past 100%. Budget categories as % of ${incomeLabel} income compared to Ledgr's own guideline ranges, set on net take-home pay (Dave Ramsey's guide gives housing at most 25% and giving 10% of take-home). Retirement/Portfolio/Savings/Extra Paycheck/Bonus/Unallocated below show where the rest of your ${incomeLabel} income goes: Net counts only non-payroll contributions (IRA, manually-funded brokerage/HSA) actually funded from take-home pay — payroll-deducted contributions, Roth included, never touch net pay; Gross counts your full contribution total, payroll and non-payroll combined, plus taxes and any other payroll deduction (health/dental/vision insurance, etc.) — those already come out before net pay is computed too, so Gross names them explicitly instead of leaving them invisibly baked into Net. Extra Paycheck is this year's 3rd-biweekly-paycheck months currently set to route to a savings goal (see the Savings/Budget toggle on Salary Profile or the Paycheck page) — computed from the real pay calendar, not from which months have already been transferred. Bonus is the take-home of any bonus set to \"Extra spending\" on the Paycheck page. Unallocated includes any budget category with no range mapping, plus any genuinely untracked money.`}
+            text={`${RAMSEY_RANGES_HELP} Always shows the Projected picture, regardless of the header's View (Projected / Year-end estimate / Year to date) — every number here besides income is this year's plan, not a real posted-transaction year-to-date total: budget spending, savings and extra-paycheck routing are yearly rates, and retirement and portfolio are this tax year's contributions (a job that starts or ends this year counts only its checks this year). So scoping just the income side to "so far this year" would push every percentage well past 100%. Retirement/Portfolio/Savings/Extra Paycheck/Bonus/Unallocated below show where the rest of your ${incomeLabel} income goes: Net counts only non-payroll contributions (IRA, manually-funded brokerage/HSA) actually funded from take-home pay — payroll-deducted contributions, Roth included, never touch net pay; Gross counts your full contribution total, payroll and non-payroll combined, plus taxes and any other payroll deduction (health/dental/vision insurance, etc.) — those already come out before net pay is computed too, so Gross names them explicitly instead of leaving them invisibly baked into Net. Extra Paycheck is this year's 3rd-biweekly-paycheck months currently set to route to a savings goal (see the Savings/Budget toggle on Salary Profile or the Paycheck page) — computed from the real pay calendar, not from which months have already been transferred. Bonus is the take-home of any bonus set to \"Extra spending\" on the Paycheck page. Unallocated is money no row above names.`}
           />
         </>
       }
-      subtitle={`${onTarget} of ${rows.length} at or under range${
-        activeBudgetProfileName ? ` · ${activeBudgetProfileName}` : ""
-      } · ${fullYearNote ?? "full-year view"}`}
+      subtitle={[
+        comparedRows.length > 0 &&
+          `${metCount} of ${comparedRows.length} meet Ramsey's range`,
+        activeBudgetProfileName,
+        fullYearNote ?? "full-year view",
+      ]
+        .filter(Boolean)
+        .join(" · ")}
       href="/budget"
     >
       <BudgetSummary
@@ -489,50 +434,10 @@ function LivingCostsCardImpl() {
         ))}
       </div>
       <div className="space-y-2">
-        {rows.map((r) => (
-          <div key={r.name} className="text-xs">
-            <div className="mb-0.5 flex items-center justify-between">
-              <span className="text-muted">{r.name}</span>
-              <span className="text-faint">
-                <span
-                  className={`font-medium ${
-                    r.status === "above"
-                      ? "text-red-600"
-                      : r.status === "below"
-                        ? "text-blue-600"
-                        : "text-green-600"
-                  }`}
-                >
-                  {formatPercent(r.pct, 0)}
-                </span>{" "}
-                <span className="text-faint">
-                  / {formatPercent(r.low, 0)}-{formatPercent(r.high, 0)}
-                </span>
-              </span>
-            </div>
-            <div className="bg-surface-elevated relative h-2 overflow-hidden rounded-full">
-              {/* Recommended range bracket (bottom layer) */}
-              <div
-                className="absolute h-full border-r border-l border-green-300 bg-green-100"
-                style={{
-                  left: `${barWidth(r.low)}%`,
-                  width: `${barWidth(r.high) - barWidth(r.low)}%`,
-                }}
-              />
-              {/* Actual spending bar (top layer) */}
-              <div
-                className={`absolute h-full rounded-full ${
-                  r.status === "above"
-                    ? "bg-red-400"
-                    : r.status === "below"
-                      ? "bg-blue-400"
-                      : "bg-green-500"
-                }`}
-                style={{ width: `${barWidth(r.pct)}%` }}
-              />
-            </div>
-          </div>
-        ))}
+        <CountsAsRows rows={rows} barWidth={barWidth} />
+        {useGross && (
+          <p className="text-caption text-faint">{RANGES_NEED_NET}</p>
+        )}
         {extraGrossRows.length > 0 && (
           <div className="border-subtle mt-1 space-y-2 border-t pt-2">
             {extraGrossRows.map((r) => (
@@ -577,19 +482,23 @@ function LivingCostsCardImpl() {
         </p>
       )}
       <div className="text-caption text-faint mt-2 flex gap-3">
-        <span className="flex items-center gap-1">
-          <StatusDot color="green" /> On target
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full bg-blue-400" /> Below
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full bg-red-400" /> Above
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full border border-green-200 bg-green-100" />{" "}
-          Target
-        </span>
+        {comparedRows.length > 0 && (
+          <>
+            <span className="flex items-center gap-1">
+              <StatusDot color="green" /> On target
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-blue-400" /> Below
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-red-400" /> Above
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full border border-green-200 bg-green-100" />{" "}
+              Target
+            </span>
+          </>
+        )}
         {bonusShown > 0.5 && (
           // One home for this choice: the Bonus section on the Paycheck
           // page. (Plain text — the whole card is already a link.)
@@ -598,7 +507,7 @@ function LivingCostsCardImpl() {
         {extraGrossRows.length > 0 && (
           <span className="ml-auto flex items-center gap-1">
             <HelpTip
-              text={`Retirement/Portfolio/Savings/Extra Paycheck/Unallocated${useGross ? "/Taxes/Other Paycheck Deductions" : ""} (below the Target legend) have no recommended range — they're shown so ${incomeLabel} income is fully accounted for, not just range-mapped budget spending. Employer match is excluded since it isn't part of your own income.`}
+              text={`Retirement/Portfolio/Savings/Extra Paycheck/Unallocated${useGross ? "/Taxes/Other Paycheck Deductions" : ""} have no recommended range — they're shown so ${incomeLabel} income is fully accounted for, not just the budget's lines. Employer match is excluded since it isn't part of your own income.`}
             />
           </span>
         )}

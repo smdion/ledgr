@@ -252,3 +252,7 @@ export function formatNumber(value: number, decimals = 0): string {
     maximumFractionDigits: decimals,
   }).format(value);
 }
+
+/** The Wealth Score on screen, to two decimals so 1.96 never reads as 2 and Prodigious. */
+export const formatWealthScore = (score: number) =>
+  `${formatNumber(score, 2)}×`;

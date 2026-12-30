@@ -282,13 +282,14 @@ The history is one reader, `buildYearEndHistory` (`src/server/services/net-worth
 
 - **A home with no mortgage counts as $0**, because the value has no place to live without a loan row.
 - `net_worth_annual` is not the single source for a closed year. The reader prefers the account rows for the investment total, the loan's schedule for the mortgage, and the property-tax table for that figure. Some of its columns have no reader.
-- The Wealth Score divides by lifetime earnings, so it is wrong until every working year is entered. A second score beside it uses a different formula.
 
 ## The budget and the two budget apps
 
 **Data.** A Budget profile is a row of `budget_profiles` with its column labels. A column is one spending level. Each `budget_items` row holds one amount per column, as a JSON array. A column is identified by its position, so removing one renumbers every stored reference (`shiftStoredColumnSettings`). The active Budget profile is a flag on the row. The active column is the app setting `budget_active_column`. Each stored column setting has one use: today's budget, the emergency fund or the Retirement budget. Don't add another.
 
 The Retirement budget is chosen on the Retirement Profile: a Budget profile and column, or a typed yearly amount (`resolveRetirementBudget`, `src/lib/pure/budget/retirement-budget.ts`).
+
+**What a line counts as.** `counts_as` on a budget line is one of the 12 categories of Dave Ramsey's budget forms, "not compared", or empty until somebody sorts it. The Dashboard's Budget & Spending card adds the lines up by it (`budgetByCountsAs`) and compares each share of take-home pay with his range (`src/lib/config/counts-as.ts`). It is set on the Budget page, per line or for a whole category, or in its sorting section, which suggests one from the line's name (`suggestCountsAs`) and saves only what is accepted. The category's name plays no part in the figures, so renaming one, here or in the budget app, changes nothing. A line linked to a contribution isn't counted: the contribution is.
 
 Savings goals are in `savings_goals`, with monthly balances, planned transactions and per-profile funding beside them. The emergency fund is the goal marked as one.
 
@@ -401,7 +402,7 @@ A backup export, import or restore needs the `version` permission or admin. A no
 3. Runs every pending migration in one transaction, and checks the schema before it commits.
 4. Reconciles the shipped tax data ([Tax data by year](#tax-data-by-year)).
 
-A migration that rewrites data runs a **converter**: a function in `src/lib/db/migrate/`, registered by migration tag in `MIGRATION_CONVERTERS`. The one exception is a reset that must happen once, because the same value typed later is meant: it is the tag's SQL, plus a restore step for backups from before the tag (`clearZeroSocialSecurity` in `backup-transforms.ts`, for tag 0013's stored $0 of Social Security).
+A migration that rewrites data runs a **converter**: a function in `src/lib/db/migrate/`, registered by migration tag in `MIGRATION_CONVERTERS`. The one exception is a change that must happen once, because the same value chosen later is meant: it is the tag's SQL, plus a restore step for backups from before the tag. There are two: `clearZeroSocialSecurity` in `backup-transforms.ts`, for tag 0013's stored $0 of Social Security, and `fillCountsAs` in `restore-counts-as.ts`, for tag 0016's "Counts as" on each budget line.
 
 **Backups.** An export is one JSON file: a schema version (the newest migration tag), the source database kind, and most tables (`exportBackup`, `src/lib/db/backup/version-logic.ts`). Caches, the change log, saved versions, the request log and fetched tax-data files are left out (`EXCLUDED_TABLES`). An import runs `transformBackupToCurrentSchema` (`backup-transforms.ts`), which walks an older backup up through every converter. A saved version inside the database (`state_versions`) is restored through the same walk.
 
@@ -604,7 +605,8 @@ These nine choices say how a stock plan's statement becomes Performance figures.
 - Where two published sources differ, a household setting picks one for every surface: the checkpoints by age, and the savings-rate target.
 - The savings-rate milestone counts the employer match below a high-income line and leaves it out above. It is judged to whole percents, so 14.5% meets 15% (`meetsRateTarget`).
 - The savings target uses the household's average age, on the Dashboard and on Milestones.
-- Net Worth shows two scores: the Wealth Score, net worth over lifetime earnings, and the AAW score, Money Guy's formula on the household's average age. Neither shows without income. The Milestones card named "Wealth Score" shows the AAW score. **Changes.**
+- The Wealth Score is Money Guy's accumulator score, on the household's average age and its income averaged over the last three years. Net Worth, the Dashboard and Milestones read one figure. It doesn't show without income.
+- Net Worth shows a second figure, Net worth vs. income earned: net worth as a share of all the income on record. It depends on how many years are entered, so it says how many, and no milestone reads it.
 
 ### Relocation's purchases
 
@@ -677,7 +679,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 - The five "Social Security comes out of this amount" switches become one. The unsaved withdrawal routing folds into the saved one. The contribution-rate setting is worded as a cap.
 - The Simulation runs 1,000 trials on one seed per plan, if they fit in the 30-second limit; if not, the largest round count that does. The headline and the strategy comparison share one run.
 - Changes by year belong to the profile.
-- The Wealth Score goes, and Money Guy's accumulator score (today's AAW score) takes its place.
 - A Milestones card shows Money Guy's five levels of wealth. The tests Money Guy does not publish are named on the card as Ledgr's own.
 - The Projection's notes say what the plan did. Notes about unreadable stored values go at the stop.
 - The tax lines behind a year are shown to everyone, not only in an admin mode.

@@ -5,7 +5,11 @@ import {
   WEALTH_TIER_PAW_MIN,
 } from "@/lib/constants";
 import { wealthScoreTier } from "@/lib/config/display-labels";
-import { formatCurrency, formatNumber } from "@/lib/utils/format";
+import {
+  formatCurrency,
+  formatNumber,
+  formatWealthScore,
+} from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 import {
   firstProjectedYear,
@@ -44,12 +48,16 @@ export function wealthFormula(
   const expectedNetWorth = safeDivide(now.netWorth, score, 0);
   const pawNetWorth = expectedNetWorth * WEALTH_FORMULA_MULTIPLIER;
   return result("wealthFormula", {
-    status: tier.tier === "paw" ? "reached" : score >= 1 ? "onTrack" : "behind",
-    alert: tier.tier === "uaw",
+    status:
+      tier.tier === "paw"
+        ? "reached"
+        : tier.tier === "below"
+          ? "behind"
+          : "onTrack",
     value: { kind: "multiple", amount: score },
     target: { kind: "multiple", amount: WEALTH_TIER_PAW_MIN },
     progress: Math.max(0, Math.min(1, score / WEALTH_TIER_PAW_MIN)),
-    headline: `${multiple(score)} · ${tier.label}`,
+    headline: `${formatWealthScore(score)} · ${tier.label}`,
     short: tier.shortLabel,
     reachedYear,
     note:

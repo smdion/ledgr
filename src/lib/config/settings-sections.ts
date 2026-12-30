@@ -19,7 +19,6 @@ export const GENERAL_SECTIONS = [
   { key: "people", label: "People" },
   { key: "household", label: "Household" },
   { key: "retirement", label: "Retirement" },
-  { key: "livingCosts", label: "Living Costs Mapping" },
   { key: "dataSources", label: "Data Sources" },
 ] as const;
 

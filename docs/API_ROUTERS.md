@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**431 procedures across 32 routers.**
+**432 procedures across 32 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -74,6 +74,7 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `budget.updateItemAmount`                   | mutation | `budgetProcedure`    | `budget/item-amounts.ts` | Update a single amount cell for a budget item.                                                                                                                                                                                                                         |
 | `budget.updateItemAmounts`                  | mutation | `budgetProcedure`    | `budget/item-amounts.ts` | Batch update multiple amount cells. Returns the cells it skipped, each with why.                                                                                                                                                                                       |
 | `budget.updateItemEssential`                | mutation | `budgetProcedure`    | `budget/items.ts`        | Update a budget item's essential flag.                                                                                                                                                                                                                                 |
+| `budget.updateItemsCountsAs`                | mutation | `budgetProcedure`    | `budget/items.ts`        | Set what budget lines count as: one line, a whole category, or several at once. All or none.                                                                                                                                                                           |
 
 ## `chat`
 

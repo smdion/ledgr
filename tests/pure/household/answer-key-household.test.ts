@@ -85,7 +85,6 @@ const nothing: NetWorthInput = {
   otherLiabilities: 0,
   averageAge: 40,
   effectiveIncome: 100_000,
-  lifetimeEarnings: 1_000_000,
   annualExpenses: 80_000,
   fiRate: 0.04,
   asOfDate: AS_OF,
@@ -318,7 +317,7 @@ describe("household: the wealth formula (Money Guy)", () => {
       averageAge: age,
       effectiveIncome: income,
     });
-    return 100_000 / r.aawScoreMarket!;
+    return 100_000 / r.wealthScoreMarket!;
   };
 
   it("household/C105 [HH-25] age 40 on 50,000: 200,000", () => {

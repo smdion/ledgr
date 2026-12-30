@@ -159,10 +159,10 @@
   "Other liabilities": 0,
   "FI target": 1550001,
   "FI progress": 0.548387,
-  "Wealth score": 6.538462,
-  "Wealth score at cost basis": 6.538462,
-  "Accumulator score": 1.391162,
-  "Accumulator score at cost basis": 1.391162,
+  "Wealth score": 1.391162,
+  "Wealth score at cost basis": 1.391162,
+  "Net worth vs. income earned": 6.538462,
+  "Net worth vs. income earned at cost basis": 6.538462,
   "Compared with January 1: then": {"Investment Portfolio":850000},
   "Compared with January 1: now": {"Investment Portfolio":850000,"Home Value":0,"Cash":0,"Other Assets":0,"Mortgage":0,"Other Liabilities":0},
   "Compared with January 1: change": {"Investment Portfolio":0},
@@ -175,7 +175,7 @@
   "Milestones: average age": {"2026":47},
   "Milestones: money you can reach": {"2026":850000},
   "Milestones: retirement money": {"2026":790000},
-  "Milestones: accumulator score": {"2026":1.391162},
+  "Milestones: wealth score": {"2026":1.391162},
   "Milestones: FI progress": {"2026":0.548387},
   "Milestones: FI target": 1550001
  },
@@ -256,7 +256,6 @@
   "Pay by person": {
    "2026": {"Emery":130000}
   },
-  "Lifetime earnings": {"2026":130000},
   "Yearly spending": {"2026":62000.04},
   "Net worth": {"2026":850000},
   "Investment total": {"2026":850000},

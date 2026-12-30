@@ -170,10 +170,10 @@
   "Other liabilities": 0,
   "FI target": 1560000,
   "FI progress": 0.421795,
-  "Wealth score": 2.93868,
-  "Wealth score at cost basis": 2.672013,
-  "Accumulator score": 0.716751,
-  "Accumulator score at cost basis": 0.65171,
+  "Wealth score": 0.716751,
+  "Wealth score at cost basis": 0.65171,
+  "Net worth vs. income earned": 2.93868,
+  "Net worth vs. income earned at cost basis": 2.672013,
   "Compared with January 1: then": {"Investment Portfolio":618000},
   "Compared with January 1: now": {"Investment Portfolio":618000,"Home Value":680000,"Cash":40000,"Other Assets":0,"Mortgage":-456396.14,"Other Liabilities":0},
   "Compared with January 1: change": {"Investment Portfolio":0},
@@ -186,7 +186,7 @@
   "Milestones: average age": {"2026":41},
   "Milestones: money you can reach": {"2026":658000},
   "Milestones: retirement money": {"2026":478000},
-  "Milestones: accumulator score": {"2026":0.716751},
+  "Milestones: wealth score": {"2026":0.716751},
   "Milestones: FI progress": {"2026":0.421795},
   "Milestones: FI target": 1560000
  },
@@ -271,7 +271,6 @@
   "Pay by person": {
    "2026": {"Jordan":230000,"Riley":70000}
   },
-  "Lifetime earnings": {"2026":300000},
   "Yearly spending": {"2026":62400},
   "Net worth": {"2026":881603.86},
   "Investment total": {"2026":618000},

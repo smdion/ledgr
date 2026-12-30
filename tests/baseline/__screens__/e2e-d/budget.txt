@@ -12,91 +12,137 @@ ACTIVE
 duplicate
 $90,000.00/yr1 column
 Standard●
+What does each line count as?
+7 of 32 lines not sorted yet
 Category / Item⋮
+Counts as
 Standard
 Housing
+[Set all…]
 $2,600.00
 Mortgage/Rent+API
+Housing
 —
 Property Taxes+API
+Housing
 —
 HOA+API
+Housing
 —
 Rent+API
+Not sorted
 $2,600.00
 Utilities
+[Set all…]
 $300.00
 Electric+API
+Utilities
 —
 Gas+API
+Utilities
 —
 Water/Sewer+API
+Utilities
 —
 Internet+API
+Utilities
 —
 Cell Phone+API
+Utilities
 —
 Utilities+API
+Not sorted
 $300.00
 Food
+[Set all…]
 $1,100.00
 Groceries+API
+Food
 —
 Restaurants+API
+Food
 —
 Food+API
+Not sorted
 $1,100.00
 Transportation
+[Set all…]
 $500.00
 Fuel+API
+Transportation
 —
 Car Maintenance+API
+Transportation
 —
 Transport+API
+Not sorted
 $500.00
 Insurance
+[Set all…]
 $0.00
 Car Insurance+API
+Insurance
 —
 Homeowners Insurance+API
+Insurance
 —
 Life Insurance+API
+Insurance
 —
 House Upkeep
+[Set all…]
 $0.00
 General Household+API
+Housing
 —
 Home Improvement+API
+Housing
 —
 Lawn/Garden+API
+Housing
 —
 Personal
+[Set all…]
 $0.00
 Clothing+API
+Clothing
 —
 Self Care+API
+Personal
 —
 Fun Money
+[Set all…]
 $0.00
 Subscriptions+API
+Personal
 —
 Entertainment+API
+Recreation
 —
 Gifts+API
+Personal
 —
 Not in Emergency Fund
+[Set all…]
 $0.00
 Giving+API
+Giving
 —
 Investments+API
+Saving
 —
 Health
+[Set all…]
 $1,300.00
 Marketplace premiums+API
+Not sorted
 $1,300.00
 Lifestyle
+[Set all…]
 $1,700.00
 Travel+API
+Not sorted
 $1,200.00
 Misc+API
+Not sorted
 $500.00

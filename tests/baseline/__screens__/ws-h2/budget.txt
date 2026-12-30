@@ -35,85 +35,128 @@ Discretionary?
 −$250.00
 Savings(Household budget)?
 $985.16
+What does each line count as?
+4 of 29 lines not sorted yet
 Category / Item⋮
+Counts as
 Standard
 Housing
+[Set all…]
 $1,700.00
 Mortgage/Rent+API
+Housing
 —
 Property Taxes+API
+Housing
 —
 HOA+API
+Housing
 —
 Rent+API
+Not sorted
 $1,700.00
 Utilities
+[Set all…]
 $0.00
 Electric+API
+Utilities
 —
 Gas+API
+Utilities
 —
 Water/Sewer+API
+Utilities
 —
 Internet+API
+Utilities
 —
 Cell Phone+API
+Utilities
 —
 Food
+[Set all…]
 $650.00
 Groceries+API
+Food
 $650.00
 Restaurants+API
+Food
 —
 Transportation
+[Set all…]
 $600.00
 Fuel+API
+Transportation
 —
 Car Maintenance+API
+Transportation
 —
 Car payment and gas+API
+Not sorted
 $600.00
 Insurance
+[Set all…]
 $0.00
 Car Insurance+API
+Insurance
 —
 Homeowners Insurance+API
+Insurance
 —
 Life Insurance+API
+Insurance
 —
 House Upkeep
+[Set all…]
 $0.00
 General Household+API
+Housing
 —
 Home Improvement+API
+Housing
 —
 Lawn/Garden+API
+Housing
 —
 Personal
+[Set all…]
 $0.00
 Clothing+API
+Clothing
 —
 Self Care+API
+Personal
 —
 Fun Money
+[Set all…]
 $0.00
 Subscriptions+API
+Personal
 —
 Entertainment+API
+Recreation
 —
 Gifts+API
+Personal
 —
 Not in Emergency Fund
+[Set all…]
 $0.00
 Giving+API
+Giving
 —
 Investments+API
+Saving
 —
 Family
+[Set all…]
 $450.00
 After-school care+API
+Not sorted
 $450.00
 Lifestyle
+[Set all…]
 $250.00
 Misc+API
+Not sorted
 $250.00

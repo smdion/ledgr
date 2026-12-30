@@ -2,6 +2,7 @@ import type { PerfCategory } from "@/lib/config/display-labels";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type {
   AccountOwnership,
+  CountsAs,
   EmployerMatchType,
   HsaCoverageType,
   PayPeriod,
@@ -62,6 +63,7 @@ export type DemoProfile = {
     profileName: string;
     category: string;
     subcategory: string;
+    countsAs: CountsAs;
     isEssential: boolean;
     amounts: number[];
   }[];

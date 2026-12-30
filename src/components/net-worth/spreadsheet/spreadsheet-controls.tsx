@@ -13,9 +13,6 @@ type SpreadsheetControlsProps = {
   onYearBChange: (year: number) => void;
   useMarketValue: boolean;
   onToggleMarketValue: () => void;
-  useSalaryAverage: boolean;
-  /** Absent for a viewer who can't save it: the checkbox shows its state, disabled. */
-  onToggleSalaryAverage?: () => void;
   showOutdated: boolean;
   onToggleShowOutdated: () => void;
 };
@@ -28,8 +25,6 @@ export function SpreadsheetControls({
   onYearBChange,
   useMarketValue,
   onToggleMarketValue,
-  useSalaryAverage,
-  onToggleSalaryAverage,
   showOutdated,
   onToggleShowOutdated,
 }: SpreadsheetControlsProps) {
@@ -78,17 +73,6 @@ export function SpreadsheetControls({
           <Checkbox checked={useMarketValue} onChange={onToggleMarketValue} />
           <span className="text-muted whitespace-nowrap">
             Include Home Estimated Growth
-          </span>
-        </label>
-
-        <label className="flex cursor-pointer items-center gap-1.5">
-          <Checkbox
-            checked={useSalaryAverage}
-            onChange={onToggleSalaryAverage}
-            disabled={!onToggleSalaryAverage}
-          />
-          <span className="text-muted whitespace-nowrap">
-            Average Past 3 Years Salary for Stats
           </span>
         </label>
 

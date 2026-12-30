@@ -12,6 +12,7 @@ import { snapshotColumns, UpgradePathError } from "../../db-migrate";
 import type { SquashedLine } from "@/lib/db/migrate/squashed-lines";
 import { sampleJournalPoints } from "../helpers/journal-sample";
 import { CASES, CLASSES, reading } from "./correlation-source-cases";
+import { CASES as COUNTS_AS_CASES, CATEGORIES } from "./counts-as-cases";
 import { addInventedTag, withoutColumn } from "./invented-tag";
 import {
   centsByYear,
@@ -35,6 +36,7 @@ import {
   SETTINGS as FIGURES_SETTINGS,
   TAG as FIGURES_TAG,
 } from "./figures-through-cases";
+import { COUNTS_AS_TAG } from "@/lib/db/backup/restore-counts-as";
 
 type Row = Record<string, unknown>;
 type Entry = { idx: number; tag: string; when: number };
@@ -347,18 +349,21 @@ export function squashCases(db: SquashDatabase): void {
       },
     );
 
-    // From each tag the line released before it too, as above.
-    it.each([
-      ["a v0.11.3 install", () => install(lineHashes)],
-      ...[FIGURES_TAG, GROWTH_TAG].map(
-        (tag) =>
-          [
-            `an install at the tag before ${tag}`,
-            () =>
-              installThrough(shippedEntries.findIndex((e) => e.tag === tag)),
-          ] as const,
-      ),
-    ] as const)(
+    /** A v0.11.3 install, and one at the tag before each of `tags`, as above. */
+    const startsBefore = (tags: readonly string[]) =>
+      [
+        ["a v0.11.3 install", () => install(lineHashes)],
+        ...tags.map(
+          (tag) =>
+            [
+              `an install at the tag before ${tag}`,
+              () =>
+                installThrough(shippedEntries.findIndex((e) => e.tag === tag)),
+            ] as const,
+        ),
+      ] as const;
+
+    it.each(startsBefore([FIGURES_TAG, GROWTH_TAG]))(
       "%s: its profiles have no growth choice yet, whatever their Simulation ran on; an answer stays",
       async (_from, start) => {
         await start();
@@ -386,6 +391,51 @@ export function squashCases(db: SquashDatabase): void {
           ["aggressive", "conservative"],
           [null, "moneyGuy"],
         ]);
+      },
+    );
+
+    /** One budget line per category, and Settings' stored mapping. */
+    async function addBudget(stored: string | null) {
+      await db.exec(
+        `INSERT INTO "budget_profiles" ("id", "name", "column_labels") VALUES (4, 'Example', '["Standard"]')`,
+      );
+      for (const [i, category] of CATEGORIES.entries())
+        await db.exec(
+          `INSERT INTO "budget_items" ("id", "profile_id", "category", "subcategory", "amounts") VALUES (${i + 1}, 4, '${category}', 'Line ${i + 1}', '[100]')`,
+        );
+      if (stored !== null)
+        await db.exec(
+          `INSERT INTO "app_settings" ("key", "value") VALUES ('living_cost_mapping', '${stored}')`,
+        );
+    }
+    const countsAs = async () =>
+      Object.fromEntries(
+        (
+          await db.rows(`SELECT "category", "counts_as" FROM "budget_items"`)
+        ).map((r) => [r["category"], r["counts_as"]]),
+      );
+
+    it.each(
+      startsBefore([FIGURES_TAG, GROWTH_TAG, COUNTS_AS_TAG]).flatMap(
+        ([from, start]) =>
+          COUNTS_AS_CASES.map(
+            ([name, stored, after]) =>
+              [from, name, start, stored, after] as const,
+          ),
+      ),
+    )(
+      "%s: its budget lines say what they count as: %s",
+      async (_from, _name, start, stored, after) => {
+        await start();
+        await addBudget(stored);
+        await db.migrate();
+        expect(await countsAs()).toEqual(after);
+        // A line left unsorted after the upgrade stays unsorted.
+        await db.exec(`UPDATE "budget_items" SET "counts_as" = NULL`);
+        await db.migrate();
+        expect(new Set(Object.values(await countsAs()))).toEqual(
+          new Set([null]),
+        );
       },
     );
 

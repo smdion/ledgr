@@ -1,25 +1,14 @@
 "use client";
 
-/** General settings tab containing the living-cost category mapping editor, which assigns budget categories to Ledgr's guideline spending ranges. */
+/** General settings tab: people, the household, Retirement's auto-run switches and data sources. */
 import { RETIREMENT_AUTO_RUN_LABELS } from "@/lib/config/display-labels/retirement-auto-run";
 import { useSimulationRunSettings } from "@/lib/hooks/use-simulation-run-settings";
 import { DataSourcesSettings } from "./data-sources";
 import { HouseholdSettings } from "./household";
-import { useState, useMemo } from "react";
-import { trpc } from "@/lib/trpc";
-import { isAdmin, useUser } from "@/lib/context/user-context";
-import {
-  RAMSEY_RANGES,
-  DEFAULT_LIVING_COST_MAPPING,
-} from "@/lib/config/living-costs";
-import { formatPercent } from "@/lib/utils/format";
 import { useRetirementAutoRun } from "@/lib/hooks/use-retirement-auto-run";
 import { useViewChoice } from "@/lib/hooks/use-view-choice";
 import { SK_SETTINGS_GENERAL_SECTION } from "@/lib/constants/settings-keys";
-import { Button, IconButton } from "@/components/ui/button";
-import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
-import { TextAction } from "@/components/ui/text-action";
 import { Tabs } from "@/components/ui/tabs";
 import { Toggle } from "@/components/ui/toggle";
 import { PeopleSettings } from "@/components/settings/people";
@@ -33,11 +22,13 @@ import {
 const SECTION_KEYS = GENERAL_SECTIONS.map((s) => s.key);
 
 export function GeneralSettings() {
-  const [section, setSection] = useDeepLinkParam(
+  const [chosen, setSection] = useDeepLinkParam(
     SETTINGS_SECTION_PARAM,
     SECTION_KEYS,
     useViewChoice<GeneralSectionKey>(SK_SETTINGS_GENERAL_SECTION, "people"),
   );
+  // The saved choice can name a section this version doesn't have.
+  const section = SECTION_KEYS.includes(chosen) ? chosen : "people";
 
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-[200px_1fr]">
@@ -51,17 +42,13 @@ export function GeneralSettings() {
       </nav>
 
       <div>
-        {/* Both stay mounted so LivingCostMappingEditor's unsaved category
-         *  assignments survive switching sections; only visibility toggles. */}
+        {/* These two stay mounted, so an unsaved edit survives switching sections. */}
         <div className={section === "people" ? "" : "hidden"}>
           <PeopleSettings />
         </div>
         {section === "household" && <HouseholdSettings />}
         <div className={section === "retirement" ? "" : "hidden"}>
           <RetirementSettings />
-        </div>
-        <div className={section === "livingCosts" ? "" : "hidden"}>
-          <LivingCostMappingEditor />
         </div>
         {section === "dataSources" && <DataSourcesSettings />}
       </div>
@@ -96,231 +83,6 @@ export function RetirementSettings() {
           </div>
         ))}
       </div>
-    </Card>
-  );
-}
-
-function LivingCostMappingEditor() {
-  const utils = trpc.useUtils();
-  const canEdit = isAdmin(useUser()); // the mapping's save is admin-only
-  const { data: appSettings, isLoading: settingsLoading } =
-    trpc.settings.appSettings.list.useQuery();
-  const { data: budgetData, isLoading: budgetLoading } =
-    trpc.budget.computeActiveSummary.useQuery();
-  const upsert = trpc.settings.appSettings.upsert.useMutation({
-    onSuccess: () => utils.settings.appSettings.list.invalidate(),
-  });
-
-  const savedEntry = appSettings?.find(
-    (s: { key: string }) => s.key === "living_cost_mapping",
-  );
-  const savedMapping = savedEntry?.value as
-    Record<string, string[]> | undefined;
-  const baseMapping = savedMapping ?? DEFAULT_LIVING_COST_MAPPING;
-
-  const [draft, setDraft] = useState<Record<string, string[]> | null>(null);
-  const mapping = draft ?? baseMapping;
-
-  const budgetCategories = useMemo(() => {
-    if (!budgetData?.result?.categories) return [];
-    return budgetData.result.categories
-      .map((c: { name: string }) => c.name)
-      .sort();
-  }, [budgetData]);
-
-  const assignedCategories = useMemo(() => {
-    const set = new Set<string>();
-    for (const cats of Object.values(mapping)) {
-      for (const c of cats) set.add(c);
-    }
-    return set;
-  }, [mapping]);
-
-  const unassigned = useMemo(
-    () => budgetCategories.filter((c: string) => !assignedCategories.has(c)),
-    [budgetCategories, assignedCategories],
-  );
-
-  const [addingTo, setAddingTo] = useState<string | null>(null);
-  const [customInput, setCustomInput] = useState("");
-
-  if (settingsLoading || budgetLoading) {
-    return <div className="bg-surface-elevated h-32 animate-pulse rounded" />;
-  }
-
-  const isDirty = draft !== null;
-
-  const addCategory = (ramseyName: string, category: string) => {
-    const next = { ...mapping };
-    next[ramseyName] = [...(next[ramseyName] ?? []), category];
-    setDraft(next);
-    setAddingTo(null);
-    setCustomInput("");
-  };
-
-  const removeCategory = (ramseyName: string, category: string) => {
-    const next = { ...mapping };
-    next[ramseyName] = (next[ramseyName] ?? []).filter((c) => c !== category);
-    setDraft(next);
-  };
-
-  const save = () => {
-    if (!draft) return;
-    upsert.mutate({
-      key: "living_cost_mapping",
-      value: draft as Record<string, unknown>,
-    });
-    setDraft(null);
-  };
-
-  const reset = () => {
-    upsert.mutate({ key: "living_cost_mapping", value: null });
-    setDraft(null);
-  };
-
-  return (
-    <Card
-      title="Living Costs Mapping"
-      titleAs="h2"
-      subtitle="Map your budget categories to Ledgr's guideline spending ranges. The dashboard Living Costs card uses this mapping."
-      headerRight={
-        canEdit && (
-          <div className="flex items-center gap-2">
-            {isDirty && (
-              <Button variant="ghost" size="xs" onClick={() => setDraft(null)}>
-                Discard
-              </Button>
-            )}
-            {savedMapping && (
-              <Button
-                variant="danger-ghost"
-                size="xs"
-                onClick={reset}
-                disabled={upsert.isPending}
-                title="Reset to defaults"
-              >
-                Reset to Defaults
-              </Button>
-            )}
-            <Button
-              variant="primary"
-              size="xs"
-              onClick={save}
-              disabled={!isDirty || upsert.isPending}
-            >
-              {upsert.isPending ? "Saving..." : "Save"}
-            </Button>
-          </div>
-        )
-      }
-    >
-      <div className="space-y-2">
-        {RAMSEY_RANGES.map((range) => {
-          const cats = mapping[range.name] ?? [];
-          return (
-            <div key={range.name} className="rounded-lg border px-3 py-2">
-              <div className="mb-1.5 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="text-primary text-xs font-semibold">
-                    {range.name}
-                  </span>
-                  <span className="text-caption text-faint">
-                    {formatPercent(range.low, 0)}–{formatPercent(range.high, 0)}{" "}
-                    of income
-                  </span>
-                </div>
-                {canEdit && (
-                  <TextAction
-                    tone="link"
-                    onClick={() =>
-                      setAddingTo(addingTo === range.name ? null : range.name)
-                    }
-                  >
-                    + Add
-                  </TextAction>
-                )}
-              </div>
-
-              <div className="flex flex-wrap gap-1.5">
-                {cats.length === 0 && (
-                  <span className="text-caption text-faint italic">
-                    No categories mapped
-                  </span>
-                )}
-                {cats.map((cat) => (
-                  <span
-                    key={cat}
-                    className="text-caption bg-surface-elevated text-secondary inline-flex items-center gap-1 rounded px-1.5 py-0.5"
-                  >
-                    {cat}
-                    {canEdit && (
-                      <IconButton
-                        variant="danger-ghost"
-                        size="xs"
-                        className="-my-1 -mr-1"
-                        onClick={() => removeCategory(range.name, cat)}
-                        aria-label={`Remove ${cat}`}
-                      >
-                        &times;
-                      </IconButton>
-                    )}
-                  </span>
-                ))}
-              </div>
-
-              {addingTo === range.name && (
-                <div className="border-subtle mt-2 flex flex-wrap items-center gap-1.5 border-t pt-2">
-                  {unassigned.map((cat: string) => (
-                    <Button
-                      key={cat}
-                      variant="secondary"
-                      size="xs"
-                      onClick={() => addCategory(range.name, cat)}
-                    >
-                      + {cat}
-                    </Button>
-                  ))}
-                  <span className="inline-flex items-center gap-1">
-                    <input
-                      aria-label={`Custom category for ${range.name}`}
-                      type="text"
-                      value={customInput}
-                      onChange={(e) => setCustomInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && customInput.trim()) {
-                          addCategory(range.name, customInput.trim());
-                        }
-                        if (e.key === "Escape") {
-                          setAddingTo(null);
-                          setCustomInput("");
-                        }
-                      }}
-                      placeholder="Custom..."
-                      className="text-caption border-strong w-24 rounded border px-1.5 py-0.5 focus:ring-1 focus:ring-blue-400 focus:outline-none"
-                    />
-                    {customInput.trim() && (
-                      <TextAction
-                        tone="link"
-                        onClick={() =>
-                          addCategory(range.name, customInput.trim())
-                        }
-                      >
-                        Add
-                      </TextAction>
-                    )}
-                  </span>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {unassigned.length > 0 && (
-        <Callout tone="warn" title="Unmapped categories:" className="mt-3">
-          {unassigned.join(", ")}
-        </Callout>
-      )}
     </Card>
   );
 }

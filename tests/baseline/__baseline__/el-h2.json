@@ -167,10 +167,10 @@
   "Other liabilities": 0,
   "FI target": 2625000,
   "FI progress": 0.727619,
-  "Wealth score": 9.794872,
-  "Wealth score at cost basis": 9.794872,
-  "Accumulator score": 1.632479,
-  "Accumulator score at cost basis": 1.632479,
+  "Wealth score": 1.632479,
+  "Wealth score at cost basis": 1.632479,
+  "Net worth vs. income earned": 9.794872,
+  "Net worth vs. income earned at cost basis": 9.794872,
   "Compared with January 1: then": {"Investment Portfolio":1910000},
   "Compared with January 1: now": {"Investment Portfolio":1910000,"Home Value":0,"Cash":0,"Other Assets":0,"Mortgage":0,"Other Liabilities":0},
   "Compared with January 1: change": {"Investment Portfolio":0},
@@ -183,7 +183,7 @@
   "Milestones: average age": {"2026":60},
   "Milestones: money you can reach": {"2026":1910000},
   "Milestones: retirement money": {"2026":1910000},
-  "Milestones: accumulator score": {"2026":1.632479},
+  "Milestones: wealth score": {"2026":1.632479},
   "Milestones: FI progress": {"2026":0.727619},
   "Milestones: FI target": 2625000
  },
@@ -264,7 +264,6 @@
   "Pay by person": {
    "2026": {"Robin":110000,"Quinn":85000}
   },
-  "Lifetime earnings": {"2026":195000},
   "Yearly spending": {"2026":105000},
   "Net worth": {"2026":1910000},
   "Investment total": {"2026":1910000},

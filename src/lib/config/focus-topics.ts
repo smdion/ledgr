@@ -83,6 +83,8 @@ export type Focus =
   | { topic: "mortgage" }
   /** Brokerage goals and their horizons. */
   | { topic: "brokerageGoals" }
+  /** The budget lines nobody has said what they count as. */
+  | { topic: "unsortedBudgetLines" }
   /** Yearly performance by account. */
   | { topic: "performance" }
   /** Roth contribution and conversion basis. */
@@ -191,6 +193,7 @@ export const FOCUS_HOMES: { [K in FocusKey]: FocusHome<K> } = {
   debts: { route: "/liabilities", target: "section" },
   mortgage: { route: "/liabilities", target: "section" },
   brokerageGoals: { route: "/brokerage", target: "page" },
+  unsortedBudgetLines: { route: "/budget", target: "section" },
   performance: { route: "/performance", target: "page" },
   rothBasis: {
     route: "/tax-buckets",

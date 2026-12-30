@@ -4,9 +4,15 @@
  *  comes from the server: the year-end rows' (buildYearEndHistory) and contributionRates. */
 
 import { Card } from "@/components/ui/card";
-import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import {
+  formatCurrency,
+  formatPercent,
+  formatWealthScore,
+} from "@/lib/utils/format";
 import {
   FI_TARGET_LABELS,
+  VS_INCOME_EARNED_LABEL,
+  WEALTH_SCORE_LABEL,
   FI_TARGET_NOT_RECORDED_LABEL,
 } from "@/lib/config/display-labels";
 import { ESTIMATED_MARK } from "@/lib/config/display-labels/contributions";
@@ -40,16 +46,16 @@ const rateRow = (
 
 const STAT_ROWS: RowDef[] = [
   {
-    label: "Wealth Score",
-    format: (v) => formatPercent(v),
+    label: WEALTH_SCORE_LABEL,
+    format: formatWealthScore,
     accessor: (r, useMarketValue) =>
       useMarketValue ? r.wealthScoreMarket : r.wealthScoreCostBasis,
   },
   {
-    label: "AAW Score",
-    format: (v) => v.toFixed(1),
+    label: VS_INCOME_EARNED_LABEL,
+    format: (v) => formatPercent(v),
     accessor: (r, useMarketValue) =>
-      useMarketValue ? r.aawScoreMarket : r.aawScoreCostBasis,
+      useMarketValue ? r.vsIncomeEarned.market : r.vsIncomeEarned.costBasis,
   },
   rateRow("Brokerage/ESPP Contribution Rate", "brokerage"),
   rateRow("Retirement Contribution Rate", "retirement"),
