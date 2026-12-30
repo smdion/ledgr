@@ -1,7 +1,7 @@
 "use client";
 
 import { trpc } from "@/lib/trpc";
-import { useUser, hasPermission, isAdmin } from "@/lib/context/user-context";
+import { useUser, isAdmin } from "@/lib/context/user-context";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GROWTH_SETTINGS_HREF } from "@/lib/config/growth-links";
@@ -39,8 +39,7 @@ export function ProfileGrowth({
       <ProfileGrowthCard
         model={model}
         settingsHref={GROWTH_SETTINGS_HREF}
-        editable={hasPermission(user, "scenario") && !locked}
-        ratesEditable={isAdmin(user) && !locked}
+        editable={isAdmin(user) && !locked}
         pending={writes.pending}
         onPick={writes.pick}
         onPickReturns={writes.pickReturns}

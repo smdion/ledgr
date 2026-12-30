@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Left-rail budget profile picker; the parent owns the list, mutations and edit permission,
+ * Left-rail budget profile picker; the parent owns the list, mutations and `canEdit`,
  * and each row's yearly total fills in from useBudgetProfileTotals. Rename is click-to-edit.
  */
 
@@ -10,9 +10,8 @@ import {
   budgetApiServiceLabel,
   budgetProfilesMarkedActiveNote,
   staleSyncLinkNote,
-  type CanTake,
 } from "@/lib/config/display-labels";
-import { canTakeStep, useUser } from "@/lib/context/user-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { confirm } from "@/components/ui/confirm-dialog";
 import { usePlanNamesUsing } from "@/lib/hooks/use-plans";
@@ -67,7 +66,7 @@ export function BudgetProfileSidebar({
   onDuplicateProfile,
 }: Props) {
   const planNamesUsing = usePlanNamesUsing();
-  const canTake = canTakeStep(useUser());
+  const canTake = isAdmin(useUser());
   const { data: totals } = useBudgetProfileTotals();
   const annualTotals = new Map(totals?.map((t) => [t.id, t.annualTotal]));
 
@@ -144,7 +143,7 @@ export function BudgetProfileSidebar({
 /** The note naming every profile stored as active, while more than one is. */
 function markedActiveNotes(
   profiles: BudgetProfileListEntry[],
-  canTake: CanTake,
+  canTake: boolean,
 ): string[] {
   const read = profiles.find((p) => p.isActive);
   const others = profiles.filter((p) => p.alsoMarkedActive);
@@ -159,7 +158,7 @@ function renderApiLinkBadge(
   link: NonNullable<Props["apiLink"]>,
   apiService: string,
   p: BudgetProfileListEntry,
-  canTake: CanTake,
+  canTake: boolean,
 ) {
   const column = link.linkedColumnIndex;
   const mode = p.columnLabels[column] ?? `Column ${column}`;

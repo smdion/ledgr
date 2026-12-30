@@ -1,18 +1,14 @@
 /**
  * Who sees which control on Portfolio → Account & Contribution Settings, and
- * who can open Settings → Integrations. Each control shows for the permission
- * its save asks for (accounts: performance; sub-accounts: portfolio). The
- * contribution's own fields and Integrations stay admin-only (RULES
- * § Security 1).
+ * who can open Settings → Integrations: an admin edits, a viewer reads
+ * (RULES § Security 1).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
-import type { Permission } from "@/lib/config/permissions";
 import {
   mutationCalledPaths,
   mutationCalls,
-  queryOptions,
   resetTrpcMock,
   setQuery,
   setQueryState,
@@ -28,10 +24,7 @@ import { ContributionAccountsSettings } from "@/components/contributions/contrib
 import { IntegrationsSettings } from "@/components/settings/integrations";
 
 const ADMIN: AppUser = { role: "admin" };
-const viewer = (...permissions: Permission[]): AppUser => ({
-  role: "viewer",
-  permissions,
-});
+const VIEWER: AppUser = { role: "viewer" };
 
 beforeEach(() => {
   resetTrpcMock();
@@ -121,25 +114,20 @@ function openAccount(user: AppUser) {
 const openSection = (name: RegExp) =>
   fireEvent.click(screen.getByRole("button", { name }));
 
-describe("accounts: Performance access, as the server asks", () => {
-  it.each([
-    ["a viewer", viewer()],
-    ["Portfolio access", viewer("portfolio")],
-    ["Contribution Profile access", viewer("contributionProfile")],
-  ])("%s sees no add, edit, close or delete", (_who, user) => {
-    openAccount(user);
+describe("accounts", () => {
+  it("a viewer sees no add, edit, close or delete", () => {
+    openAccount(VIEWER);
     expect(screen.queryByText("+ Add Account")).toBeNull();
     expect(screen.queryByText("Account Settings")).toBeNull();
     expect(screen.queryByText(/Danger Zone/)).toBeNull();
   });
 
-  it.each([
-    ["Performance access", viewer("performance")],
-    ["an admin", ADMIN],
-  ])("%s adds, edits, closes and deletes", async (_who, user) => {
-    const asked = vi.fn((_question: string) => true);
-    vi.stubGlobal("confirm", asked);
-    openAccount(user);
+  it("an admin adds, edits, closes and deletes", async () => {
+    vi.stubGlobal(
+      "confirm",
+      vi.fn(() => true),
+    );
+    openAccount(ADMIN);
 
     fireEvent.click(screen.getByText("+ Add Account"));
     fireEvent.change(screen.getAllByLabelText("Institution")[0]!, {
@@ -160,10 +148,6 @@ describe("accounts: Performance access, as the server asks", () => {
     openSection(/Danger Zone/);
     expect(screen.getByText("Close Account")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Delete Account"));
-    // Relinking its contributions is an admin's save, so others are told.
-    expect(/Only an admin can link them/.test(asked.mock.calls[0]![0])).toBe(
-      user.role !== "admin",
-    );
     expect(mutationCalls("performance.performanceAccounts.delete")).toEqual([
       { id: 5 },
     ]);
@@ -175,12 +159,9 @@ describe("accounts: Performance access, as the server asks", () => {
   });
 });
 
-describe("sub-accounts: Portfolio access, as the server asks", () => {
-  it.each([
-    ["a viewer", viewer()],
-    ["Performance access", viewer("performance")],
-  ])("%s reads them only", (_who, user) => {
-    openAccount(user);
+describe("sub-accounts", () => {
+  it("a viewer reads them only", () => {
+    openAccount(VIEWER);
     openSection(/Sub-Accounts/);
     expect(screen.getByLabelText(/^Owner of/)).toBeDisabled();
     expect(screen.getByLabelText(/^Tax type of/)).toBeDisabled();
@@ -188,11 +169,8 @@ describe("sub-accounts: Portfolio access, as the server asks", () => {
     expect(screen.queryByText("+ Add Sub-Account")).toBeNull();
   });
 
-  it.each([
-    ["Portfolio access", viewer("portfolio")],
-    ["an admin", ADMIN],
-  ])("%s edits and adds them", (_who, user) => {
-    openAccount(user);
+  it("an admin edits and adds them", () => {
+    openAccount(ADMIN);
     openSection(/Sub-Accounts/);
     fireEvent.click(screen.getByText("Deactivate"));
     fireEvent.click(screen.getByText("+ Add Sub-Account"));
@@ -210,49 +188,23 @@ describe("sub-accounts: Portfolio access, as the server asks", () => {
   });
 });
 
-describe("SimpleFIN detail: asked only with Portfolio access", () => {
-  const paths = [
+it("an account opens to its sections while SimpleFIN's detail loads", () => {
+  for (const path of [
     "investments.computeAccountInsights",
     "investments.getHoldingsOverview",
-  ] as const;
-
-  it.each([
-    ["a viewer", viewer(), false],
-    ["Portfolio access", viewer("portfolio"), true],
-    ["an admin", ADMIN, true],
-  ])("%s", (_who, user, asks) => {
-    // A query that is switched off stays "pending": nothing may wait on it.
-    if (!asks)
-      for (const path of paths) setQueryState(path, { isPending: true });
-    openAccount(user);
-    for (const path of paths) {
-      const sent = queryOptions(path).map(
-        (o) => (o as { enabled?: boolean }).enabled !== false,
-      );
-      expect(sent.length, path).toBeGreaterThan(0);
-      expect(
-        sent.every((s) => s === asks),
-        path,
-      ).toBe(true);
-    }
-    // The account still opens to its sections.
-    expect(
-      screen.getByRole("button", { name: /Sub-Accounts/ }),
-    ).toBeInTheDocument();
-  });
+  ] as const)
+    setQueryState(path, { isPending: true });
+  openAccount(VIEWER);
+  expect(
+    screen.getByRole("button", { name: /Sub-Accounts/ }),
+  ).toBeInTheDocument();
 });
 
-describe("a contribution's match, auto-maximize and Roth IRA route: admin-only here", () => {
+describe("a contribution's match, auto-maximize and Roth IRA route", () => {
   const roth = () => screen.getByText("in Current Jobs").parentElement!;
 
-  it.each([
-    ["a viewer", viewer()],
-    [
-      "every permission this card uses, short of admin",
-      viewer("performance", "portfolio", "contributionProfile"),
-    ],
-  ])("%s gets no form to change them", (_who, user) => {
-    openAccount(user);
+  it("a viewer gets no form to change them", () => {
+    openAccount(VIEWER);
     openSection(/^Contributions/);
     // The row itself still shows, with the route it takes.
     expect(screen.getByText("Direct")).toBeInTheDocument();
@@ -285,11 +237,8 @@ describe("Settings → Integrations: admin-only", () => {
       user,
     );
 
-  it.each([
-    ["a viewer", viewer()],
-    ["Sync access", viewer("sync")],
-  ])("%s can't open it", (_who, user) => {
-    renderPage(user);
+  it("a viewer can't open it", () => {
+    renderPage(VIEWER);
     expect(screen.getByText(refusal)).toBeInTheDocument();
   });
 

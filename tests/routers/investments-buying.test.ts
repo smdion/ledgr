@@ -5,10 +5,7 @@
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import {
-  createTestCallerFor,
-  createViewerSessionWithPermissions,
-} from "./setup";
+import { createTestCallerFor } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { investmentsRouter } from "@/server/routers/investments";
@@ -97,15 +94,5 @@ describe("investments.computeBuyingMonths", () => {
       { month: monthDay(2).slice(0, 7), state: "invested" },
       { month: monthDay(1).slice(0, 7), state: "notInvested" },
     ]);
-  });
-
-  it("needs the portfolio permission", async () => {
-    const viewer = await createTestCaller(
-      createViewerSessionWithPermissions([]),
-    );
-    await expect(
-      viewer.caller.investments.computeBuyingMonths(),
-    ).rejects.toThrow();
-    viewer.cleanup();
   });
 });

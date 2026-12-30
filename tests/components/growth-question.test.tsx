@@ -14,7 +14,6 @@ vi.mock("@/lib/trpc", async () => ({
 const user = vi.hoisted(() => ({ canEdit: true }));
 vi.mock("@/lib/context/user-context", () => ({
   useUser: () => ({}),
-  hasPermission: () => user.canEdit,
   isAdmin: () => user.canEdit,
 }));
 

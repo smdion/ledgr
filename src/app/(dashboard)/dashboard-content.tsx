@@ -13,7 +13,7 @@ import { FinancialCheckupCard } from "@/components/dashboard/financial-checkup-c
 import { LivingCostsCard } from "@/components/dashboard/living-costs-card";
 import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
 import { trpc } from "@/lib/trpc";
-import { canTakeStep, isAdmin, useUser } from "@/lib/context/user-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { Callout } from "@/components/ui/callout";
 import { remedyText } from "@/lib/config/display-labels/remedy";
 import { FINISH_SETUP } from "@/lib/config/display-labels/dashboard";
@@ -22,12 +22,7 @@ import { FINISH_SETUP } from "@/lib/config/display-labels/dashboard";
  * Dashboard client content: onboarding wizard, scenario context and each
  * Card's queries; page.tsx is the server component that prefetches.
  */
-export function DashboardContent({
-  demoAvailable = false,
-}: {
-  /** Whether this server can open the demo, for setup's Welcome step. */
-  demoAvailable?: boolean;
-}) {
+export function DashboardContent() {
   const utils = trpc.useUtils();
   const { data: onboarding } = trpc.settings.getOnboardingStatus.useQuery();
   // Every setup step saves admin-only, so only an admin sees the wizard.
@@ -42,7 +37,6 @@ export function DashboardContent({
       {setupUnfinished &&
         (isAdmin(user) ? (
           <OnboardingWizard
-            demoAvailable={demoAvailable}
             onSaveStart={() => setShowingSetup(true)}
             onComplete={async () => {
               await utils.settings.invalidate();
@@ -51,7 +45,7 @@ export function DashboardContent({
           />
         ) : (
           <Callout tone="info" className="mb-3">
-            {remedyText(FINISH_SETUP, canTakeStep(user))}
+            {remedyText(FINISH_SETUP, false)}
           </Callout>
         ))}
       <PageHeader title="Dashboard" subtitle="Financial overview" />

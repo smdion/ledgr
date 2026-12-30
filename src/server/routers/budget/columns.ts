@@ -3,7 +3,7 @@ import { log } from "@/lib/logger";
 import { z } from "zod/v4";
 import { zId, zInt4 } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
-import { budgetProcedure } from "../../trpc";
+import { adminProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { canRemoveColumn } from "@/lib/pure/household/profiles";
 import { monthWeights, storedAmountList } from "@/lib/pure/budget/item-amount";
@@ -53,7 +53,7 @@ async function rewriteItemAmounts(
 
 export const columnProcedures = {
   /** Add a new column (budget mode) to the target profile (active if not given). */
-  addColumn: budgetProcedure
+  addColumn: adminProcedure
     .input(z.object({ label: z.string().min(1), profileId: zId.optional() }))
     .mutation(({ ctx, input }) =>
       // Atomic: the new column must land on the profile AND on every item's
@@ -88,7 +88,7 @@ export const columnProcedures = {
     ),
 
   /** Remove a column (budget mode) from the target profile (active if not given). */
-  removeColumn: budgetProcedure
+  removeColumn: adminProcedure
     .input(
       z.object({
         colIndex: zInt4.min(0),
@@ -142,7 +142,7 @@ export const columnProcedures = {
     ),
 
   /** Rename a column (budget mode). */
-  renameColumn: budgetProcedure
+  renameColumn: adminProcedure
     .input(
       z.object({
         colIndex: zInt4.min(0),
@@ -167,7 +167,7 @@ export const columnProcedures = {
     ),
 
   /** Save the active column: the active profile's column every page shows today's budget at. */
-  setActiveColumn: budgetProcedure
+  setActiveColumn: adminProcedure
     .input(z.object({ column: zInt4.min(0) }))
     .mutation(({ ctx, input }) =>
       // Under the active profile's lock, so a column removal can't shift it mid-save.
@@ -178,7 +178,7 @@ export const columnProcedures = {
     ),
 
   /** Update column months for weighted budget profiles. */
-  updateColumnMonths: budgetProcedure
+  updateColumnMonths: adminProcedure
     .input(
       z.object({
         columnMonths: columnMonthsSchema,

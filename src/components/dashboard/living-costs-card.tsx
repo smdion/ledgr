@@ -14,7 +14,7 @@ import {
   shareScaleMax,
   shareScaleTicks,
 } from "@/lib/utils/math";
-import { hasPermission, useUser } from "@/lib/context/user-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
 import { bonusSpendingNet } from "@/lib/pure/household/household-income";
 import {
@@ -104,7 +104,7 @@ function BudgetSummary({
 function LivingCostsCardImpl() {
   const thisYear = useToday().getFullYear();
   const fullYearNote = useFullYearNote();
-  const canEditBudget = hasPermission(useUser(), "budget");
+  const canEditBudget = isAdmin(useUser());
   const [budgetColumn] = useIntegerSetting(SK_BUDGET_ACTIVE_COLUMN, 0);
   const { queryInput: salaryProfileInput } = useEffectiveSalaryProfileId();
   const [storedActiveSalaryProfileId] = useActiveSalaryProfile();

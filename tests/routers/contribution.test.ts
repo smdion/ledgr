@@ -1403,7 +1403,6 @@ describe("computeSummary — married, a Self Only spouse whose partner is on Fam
   ])(
     "counts the spouse's $soFar so far in Year to date, not their planned year (born $birth)",
     async ({ birth, soFar, pct, missing }) => {
-      // Without the portfolio permission, money so far is what Performance holds.
       await withCaller(asViewer, async (t) => {
         const plans = { alex: "0", sam: "8750" };
         const { hsaOf } = await marriedHsa(t, birth, plans, soFar);

@@ -4,7 +4,7 @@ import { TRPCError } from "@trpc/server";
 import {
   createTRPCRouter,
   protectedProcedure,
-  savingsProcedure,
+  adminProcedure,
   type Context,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
@@ -85,7 +85,7 @@ export const goalProcedures = {
     }),
 
   /** Convert a budget item into a savings goal, transferring its monthly amount and the API category link. The same line in another Budget Profile goes too, and the goal gets that line's own amount there; a line linked to something the goal can't carry stays, with $0 for the goal. */
-  convertBudgetItemToGoal: savingsProcedure
+  convertBudgetItemToGoal: adminProcedure
     .input(
       z
         .object({
@@ -153,7 +153,7 @@ export const goalProcedures = {
     ),
 
   /** Convert a savings goal into a budget item, transferring the API category link. */
-  convertGoalToBudgetItem: savingsProcedure
+  convertGoalToBudgetItem: adminProcedure
     .input(
       z.object({
         goalId: zId,
@@ -291,7 +291,7 @@ export const goalProcedures = {
      * Add a fund, with a $0 funding row in every Budget profile; returns the fund. A goal
      * inside the emergency fund is refused.
      */
-    create: savingsProcedure
+    create: adminProcedure
       .input(savingsGoalInput.superRefine(goalBounds))
       .mutation(({ ctx, input }) =>
         savingFund(ctx.db, input, async (db) => {
@@ -319,7 +319,7 @@ export const goalProcedures = {
       ),
     /** Save a fund's fields; a field left out keeps its stored value. A fund that doesn't exist
      *  is refused, and so is nesting the emergency fund or a goal inside it. */
-    update: savingsProcedure
+    update: adminProcedure
       .input(updateInputOf(savingsGoalInput).superRefine(goalBounds))
       .mutation(({ ctx, input: { id, ...data } }) =>
         savingFund(ctx.db, { id, ...data }, async (db) => {
@@ -339,16 +339,16 @@ export const goalProcedures = {
       ),
     /** Make a fund the emergency fund, as a Fixed Goal; the fund that was becomes an ordinary
      *  one. Refused for a deactivated fund, one inside another or one that holds goals. */
-    setEmergencyFund: savingsProcedure
+    setEmergencyFund: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) => setEmergencyFund(ctx.db, input.id)),
     /** Make the emergency fund an ordinary fund, leaving none. Refused for a fund that isn't
      *  the emergency fund. */
-    clearEmergencyFund: savingsProcedure
+    clearEmergencyFund: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) => clearEmergencyFund(ctx.db, input.id)),
     /** Delete a fund; its sub-funds become top-level. */
-    delete: savingsProcedure
+    delete: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) => deleteSavingsGoal(ctx.db, input.id)),
   }),

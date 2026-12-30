@@ -5,20 +5,17 @@ import { eq } from "drizzle-orm";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { budgetRouter } from "@/server/routers/budget";
 import {
+  adminSession,
   createTestCallerFor,
-  createViewerSessionWithPermissions,
   seedBudgetItem,
   seedBudgetProfile,
+  viewerSession,
 } from "./setup";
 
 const createTestCaller = createTestCallerFor({ budget: budgetRouter });
 
-async function household(
-  permissions: Parameters<typeof createViewerSessionWithPermissions>[0],
-) {
-  const t = await createTestCaller(
-    createViewerSessionWithPermissions(permissions),
-  );
+async function household(session: typeof adminSession) {
+  const t = await createTestCaller(session);
   const profileId = await seedBudgetProfile(t.db);
   const fuel = seedBudgetItem(t.db, profileId, { subcategory: "Fuel" });
   const rent = seedBudgetItem(t.db, profileId, { subcategory: "Rent" });
@@ -33,7 +30,7 @@ async function household(
 
 describe("budget.updateItemsCountsAs", () => {
   it("saves each line's own choice, and the page reads it back", async () => {
-    const t = await household(["budget"]);
+    const t = await household(adminSession);
     try {
       await t.caller.budget.updateItemsCountsAs({
         items: [
@@ -54,7 +51,7 @@ describe("budget.updateItemsCountsAs", () => {
   });
 
   it("saves nothing when one of the lines is gone", async () => {
-    const t = await household(["budget"]);
+    const t = await household(adminSession);
     try {
       await expect(
         t.caller.budget.updateItemsCountsAs({
@@ -70,8 +67,8 @@ describe("budget.updateItemsCountsAs", () => {
     }
   });
 
-  it("refuses someone without Budget access", async () => {
-    const t = await household(["savings"]);
+  it("refuses a viewer", async () => {
+    const t = await household(viewerSession);
     try {
       await expect(
         t.caller.budget.updateItemsCountsAs({

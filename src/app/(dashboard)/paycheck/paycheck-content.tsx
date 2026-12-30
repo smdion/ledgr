@@ -14,7 +14,7 @@ import { useScenario } from "@/lib/context/scenario-context";
 import { usePaycheckTaxYear } from "@/lib/hooks/use-household-income-summary";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
-import { useUser, hasPermission, isAdmin } from "@/lib/context/user-context";
+import { useUser, isAdmin } from "@/lib/context/user-context";
 import {
   resolvePaycheckEditTarget,
   type PaycheckFieldKind,
@@ -42,8 +42,7 @@ import { TaxYearChips } from "@/components/paycheck/tax-year-chips";
 import { STATE_TAX_NOT_COVERED } from "@/lib/config/plan-exclusions";
 
 export function PaycheckContent() {
-  const user = useUser();
-  const canEditProfiles = hasPermission(user, "contributionProfile");
+  const canEdit = isAdmin(useUser());
   const { viewMode: mode } = useScenario();
   // A link to contribution elections opens the section (focus-topics).
   const [contributionExpanded, setContributionExpanded] = useFocusReveal(
@@ -141,8 +140,7 @@ export function PaycheckContent() {
   // (lib/pure/paycheck/paycheck-edit-target.ts).
   const editContext = {
     locked: profileLocked,
-    canEditProfiles,
-    canEditSetup: isAdmin(user),
+    canEdit,
     salaryProfileName: displayedSalaryProfile?.name ?? null,
     contributionProfileName: activeProfile?.name ?? null,
   };
@@ -277,7 +275,7 @@ export function PaycheckContent() {
         <ProfileLockToggle
           locked={profileLocked}
           onToggle={toggleProfileLock}
-          disabled={!canEditProfiles && !isAdmin(user)}
+          disabled={!canEdit}
         />
       </PageHeader>
 

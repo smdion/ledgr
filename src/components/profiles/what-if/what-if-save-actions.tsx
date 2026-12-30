@@ -8,8 +8,8 @@ import type { Dispatch, SetStateAction } from "react";
 export type WhatIfSaveActionsProps = {
   budgetId: number | null;
   budgetProfileName: string;
-  canCreatePlan: boolean;
-  canDuplicateProfile: boolean;
+  /** An admin; a viewer sees none of this. */
+  canSave: boolean;
   createPlan: ReturnType<typeof trpc.settings.scenarios.create.useMutation>;
   duplicateLabel: string;
   duplicateName: string;
@@ -31,8 +31,7 @@ export type WhatIfSaveActionsProps = {
 export function WhatIfSaveActions({
   budgetId,
   budgetProfileName,
-  canCreatePlan,
-  canDuplicateProfile,
+  canSave,
   createPlan,
   duplicateLabel,
   duplicateName,
@@ -45,96 +44,86 @@ export function WhatIfSaveActions({
   setDuplicateName,
   setPlanName,
 }: WhatIfSaveActionsProps) {
+  if (!canSave) return null;
   return (
-    <>
-      {(canDuplicateProfile || canCreatePlan) && (
-        <section className="border-default bg-surface-sunken/40 space-y-3 rounded-lg border p-4">
-          <h3 className="text-primary text-sm font-semibold">Keep this</h3>
-          {canDuplicateProfile && (
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="text"
-                value={duplicateName}
-                onChange={(e) => setDuplicateName(e.target.value)}
-                placeholder={
-                  budgetProfileName
-                    ? `Copy of ${budgetProfileName}`
-                    : "New profile name"
-                }
-                className="bg-surface-primary w-56 rounded border px-2 py-1 text-xs"
-                aria-label="New budget profile name"
-              />
-              <Button
-                size="xs"
-                disabled={
-                  budgetId == null ||
-                  !duplicateName.trim() ||
-                  duplicateProfile.isPending
-                }
-                onClick={() =>
-                  duplicateProfile.mutate({
-                    sourceProfileId: budgetId!,
-                    name: duplicateName.trim(),
-                    ...(sandbox.itemAmountActiveFields.length > 0
-                      ? {
-                          itemAmountActiveFields:
-                            sandbox.itemAmountActiveFields,
-                        }
-                      : {}),
-                  })
-                }
-              >
-                {duplicateLabel}
-              </Button>
-              <span className="text-caption text-faint">
-                Copies modes, items and savings allocations.
-                <HelpTip text="The copy starts inactive, and API-sync links and contribution-account links are intentionally NOT copied — two profiles pushing to the same external category is a real-money hazard. Re-link them on the copy if you want them." />
-              </span>
-              <FormError error={duplicateProfile.error} prefix="Failed" />
-            </div>
+    <section className="border-default bg-surface-sunken/40 space-y-3 rounded-lg border p-4">
+      <h3 className="text-primary text-sm font-semibold">Keep this</h3>
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="text"
+          value={duplicateName}
+          onChange={(e) => setDuplicateName(e.target.value)}
+          placeholder={
+            budgetProfileName
+              ? `Copy of ${budgetProfileName}`
+              : "New profile name"
+          }
+          className="bg-surface-primary w-56 rounded border px-2 py-1 text-xs"
+          aria-label="New budget profile name"
+        />
+        <Button
+          size="xs"
+          disabled={
+            budgetId == null ||
+            !duplicateName.trim() ||
+            duplicateProfile.isPending
+          }
+          onClick={() =>
+            duplicateProfile.mutate({
+              sourceProfileId: budgetId!,
+              name: duplicateName.trim(),
+              ...(sandbox.itemAmountActiveFields.length > 0
+                ? {
+                    itemAmountActiveFields: sandbox.itemAmountActiveFields,
+                  }
+                : {}),
+            })
+          }
+        >
+          {duplicateLabel}
+        </Button>
+        <span className="text-caption text-faint">
+          Copies modes, items and savings allocations.
+          <HelpTip text="The copy starts inactive, and API-sync links and contribution-account links are intentionally NOT copied — two profiles pushing to the same external category is a real-money hazard. Re-link them on the copy if you want them." />
+        </span>
+        <FormError error={duplicateProfile.error} prefix="Failed" />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="text"
+          value={planName}
+          onChange={(e) => setPlanName(e.target.value)}
+          placeholder="New Plan name"
+          className="bg-surface-primary w-56 rounded border px-2 py-1 text-xs"
+          aria-label="New Plan name"
+        />
+        <Button
+          variant="secondary"
+          size="xs"
+          disabled={!planName.trim() || !planProfiles || createPlan.isPending}
+          onClick={() => {
+            if (planProfiles)
+              createPlan.mutate({
+                name: planName.trim(),
+                ...planProfiles,
+              });
+          }}
+        >
+          {planLabel}
+        </Button>
+        <span className="text-caption text-faint">
+          Saves these profiles, plus your active Retirement profile, as a Plan
+          you can apply from the top bar.
+          {salaryEditCount > 0 && (
+            <>
+              {" "}
+              A Plan holds profiles, not edited amounts — save your salary edits
+              as a Salary Profile first.
+            </>
           )}
-          {canCreatePlan && (
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="text"
-                value={planName}
-                onChange={(e) => setPlanName(e.target.value)}
-                placeholder="New Plan name"
-                className="bg-surface-primary w-56 rounded border px-2 py-1 text-xs"
-                aria-label="New Plan name"
-              />
-              <Button
-                variant="secondary"
-                size="xs"
-                disabled={
-                  !planName.trim() || !planProfiles || createPlan.isPending
-                }
-                onClick={() => {
-                  if (planProfiles)
-                    createPlan.mutate({
-                      name: planName.trim(),
-                      ...planProfiles,
-                    });
-                }}
-              >
-                {planLabel}
-              </Button>
-              <span className="text-caption text-faint">
-                Saves these profiles, plus your active Retirement profile, as a
-                Plan you can apply from the top bar.
-                {salaryEditCount > 0 && (
-                  <>
-                    {" "}
-                    A Plan holds profiles, not edited amounts — save your salary
-                    edits as a Salary Profile first.
-                  </>
-                )}
-              </span>
-              <FormError error={createPlan.error} prefix="Failed" />
-            </div>
-          )}
-        </section>
-      )}
-    </>
+        </span>
+        <FormError error={createPlan.error} prefix="Failed" />
+      </div>
+    </section>
   );
 }

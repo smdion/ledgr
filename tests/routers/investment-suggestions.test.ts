@@ -613,7 +613,6 @@ describe("investment suggestions", () => {
         ctx.rawDb,
         new Date(),
         readsOf(ctx.rawDb),
-        true,
       );
       const live = accounts.find(
         (c) => c.performanceAccountId === row.performanceAccountId,
@@ -630,15 +629,13 @@ describe("investment suggestions", () => {
     }
   });
 
-  it("needs the portfolio permission", async () => {
-    const { createViewerSessionWithPermissions } = await import("./setup");
-    const other = await createTestCaller(
-      createViewerSessionWithPermissions(["performance"]),
-    );
+  it("is for an admin, who closes the year", async () => {
+    const { viewerSession } = await import("./setup");
+    const other = await createTestCaller(viewerSession);
     try {
       await expect(
         other.caller.investments.listPerformanceSuggestions({ year: 2026 }),
-      ).rejects.toThrow();
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
     } finally {
       other.cleanup();
     }

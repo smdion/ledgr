@@ -10,7 +10,7 @@ import {
   type BudgetApiService,
   type GoalShape,
 } from "@/lib/config/budget-apps";
-import { staleSyncLinkNote, type CanTake } from "@/lib/config/display-labels";
+import { staleSyncLinkNote } from "@/lib/config/display-labels";
 
 /** Success-toast wording for a push/pull to an external budget API, shared so
  *  every sync toast reads the same. */
@@ -106,7 +106,7 @@ export function withKeptTargets(
 export function withStaleLink(
   message: string,
   staleLink: boolean,
-  canTake: CanTake,
+  canTake: boolean,
 ): string {
   return staleLink ? `${message} — ${staleSyncLinkNote(canTake)}` : message;
 }

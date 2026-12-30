@@ -379,7 +379,7 @@
   },
   "src/app/demo/page.tsx": {
     "ratchet/no-raw-button": {
-      "count": 2
+      "count": 1
     }
   },
   "src/app/global-error.tsx": {
@@ -3494,7 +3494,7 @@
   },
   "src/server/auth.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 4
+      "count": 3
     },
     "ratchet/no-unregistered-fallback": {
       "count": 1
@@ -4166,7 +4166,7 @@
       "count": 5
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 4
+      "count": 3
     }
   },
   "tests/pure/investments/deposit-check.test.ts": {

@@ -4,11 +4,7 @@
  */
 import { z } from "zod/v4";
 import { zInt4, zYear } from "@/lib/utils/zod-fields";
-import {
-  createTRPCRouter,
-  portfolioProcedure,
-  protectedProcedure,
-} from "../../trpc";
+import { createTRPCRouter, protectedProcedure } from "../../trpc";
 import { assetMixReading } from "@/server/services/readings/asset-mix";
 import { budgetReading } from "@/server/services/readings/budget";
 import { coastFireReading } from "@/server/services/readings/coast-fire";
@@ -132,7 +128,7 @@ export const readingsRouter = createTRPCRouter({
     ),
     /** The asset mix against the target, as Benchmarks shows it, with the rebalance check.
      *  No page reads it: investment saves don't invalidate it. */
-    getAssetMix: portfolioProcedure.query(({ ctx }) =>
+    getAssetMix: protectedProcedure.query(({ ctx }) =>
       assetMixReading(ctx.db, ctx.scope.asOf, ctx.scope),
     ),
     /** The savings rate reading, with and without the employer match. With no input, the

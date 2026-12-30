@@ -6,7 +6,7 @@ import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 
-/** `canEdit`: setRetention's `version` permission; without it the count is shown, not changed. */
+/** `canEdit`: an admin; a viewer sees the count and can't change it. */
 export function RetentionCard({ canEdit }: { canEdit: boolean }) {
   const utils = trpc.useUtils();
   const { data: retentionData } = trpc.version.getRetention.useQuery();

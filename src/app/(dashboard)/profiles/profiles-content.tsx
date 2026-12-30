@@ -12,7 +12,7 @@ import { PROFILE_TABS, type ProfileTabKey } from "@/lib/config/profile-tabs";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
-import { useUser, hasPermission } from "@/lib/context/user-context";
+import { useUser, isAdmin } from "@/lib/context/user-context";
 import { PageHeader } from "@/components/ui/page-header";
 import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
 import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
@@ -35,7 +35,7 @@ import { useViewedBudget } from "../budget/use-viewed-budget";
 import { ProfileTabBar } from "./profile-tab-bar";
 
 export function ProfilesContent() {
-  const user = useUser();
+  const canEdit = isAdmin(useUser());
   const [activeColumn] = useIntegerSetting(SK_BUDGET_ACTIVE_COLUMN, 0);
   const viewed = useViewedBudget(activeColumn);
   const { allProfiles, displayProfileId, setViewingProfileId, summary } =
@@ -98,19 +98,13 @@ export function ProfilesContent() {
 
       {activeTab === "salary" && (
         <CardBoundary title="Salary Profiles">
-          <SalaryProfileManager
-            canEdit={hasPermission(user, "contributionProfile")}
-            locked={locked}
-          />
+          <SalaryProfileManager canEdit={canEdit} locked={locked} />
         </CardBoundary>
       )}
 
       {activeTab === "contributions" && (
         <CardBoundary title="Contribution Profiles">
-          <ContributionProfileManager
-            canEdit={hasPermission(user, "contributionProfile")}
-            locked={locked}
-          />
+          <ContributionProfileManager canEdit={canEdit} locked={locked} />
         </CardBoundary>
       )}
 
@@ -122,22 +116,17 @@ export function ProfilesContent() {
 
       {activeTab === "whatif" && (
         <CardBoundary title="What-If">
-          <WhatIfTab
-            canDuplicateProfile={hasPermission(user, "budget")}
-            // Creating a Plan is settings.scenarios.create — scenarioProcedure,
-            // a different permission from the Budget page's own gate.
-            canCreatePlan={hasPermission(user, "scenario")}
-          />
+          <WhatIfTab />
         </CardBoundary>
       )}
 
-      {activeTab === "savings" && hasPermission(user, "savings") && (
+      {activeTab === "savings" && (
         <CardBoundary title="Savings Profiles">
           {allProfiles?.length === 0 && (
             <BudgetEmptyState onSelectProfile={setViewingProfileId} />
           )}
           <SavingsAllocationPanel
-            canEdit={hasPermission(user, "savings")}
+            canEdit={canEdit}
             locked={locked}
             viewingProfileId={displayProfileId}
             onSelectProfile={setViewingProfileId}

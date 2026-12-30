@@ -9,6 +9,7 @@ import { MAX_JSON_BODY_BYTES, withBodyLimit } from "@/lib/http/body-limit";
 import * as schema from "@/lib/db/schema-sqlite";
 import { createTestCaller } from "../routers/setup-app";
 import { LARGEST_SAVES } from "../fixtures/largest-saves";
+import { setupCodeFromLog } from "../helpers/setup-code";
 
 /** As Next hands a route its request: a Proxy over it. */
 const asNextGivesIt = (request: Request) =>
@@ -22,6 +23,7 @@ const asNextGivesIt = (request: Request) =>
 /** A batched createLocalAdmin call, its JSON padded to over `bytes`, sent with no length. */
 function createAdminCall(bytes: number): Request {
   const admin = {
+    setupCode: setupCodeFromLog(),
     name: "First Admin",
     email: "admin@example.test",
     password: "Size-test-pass-1",

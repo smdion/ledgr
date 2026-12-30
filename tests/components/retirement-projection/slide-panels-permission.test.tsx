@@ -1,7 +1,6 @@
 /**
  * The Simulation Assumptions panel offers its two edits (asset classes and the
- * inflation spread) only to someone whose save the server accepts: each is
- * behind the `scenario` permission.
+ * inflation spread) only to an admin.
  */
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
@@ -103,25 +102,16 @@ function renderPanel(user: AppUser) {
 /** The panel's edit buttons: asset classes ("Edit"), inflation ("edit"). */
 const editButtons = () => screen.queryAllByRole("button", { name: /^edit$/i });
 
-describe("Simulation Assumptions' edits follow the scenario permission", () => {
-  it.each<[string, AppUser]>([
-    ["a viewer", { role: "viewer" }],
-    [
-      "a viewer with other permissions",
-      { role: "viewer", permissions: ["brokerage", "budget"] },
-    ],
-  ])("%s reads the assumptions with no edit control", (_who, user) => {
-    renderPanel(user);
+describe("Simulation Assumptions' edits are an admin's", () => {
+  it("a viewer reads the assumptions with no edit control", () => {
+    renderPanel({ role: "viewer" });
     expect(screen.getByText("Scenario Inputs")).toBeInTheDocument();
     expect(editButtons()).toHaveLength(0);
     expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
   });
 
-  it.each<[string, AppUser]>([
-    ["a Scenario holder", { role: "viewer", permissions: ["scenario"] }],
-    ["an admin", { role: "admin" }],
-  ])("%s edits both, and each saves", (_who, user) => {
-    const saves = renderPanel(user);
+  it("an admin edits both, and each saves", () => {
+    const saves = renderPanel({ role: "admin" });
     expect(editButtons()).toHaveLength(2);
 
     fireEvent.click(screen.getByRole("button", { name: "edit" }));

@@ -76,14 +76,13 @@ function reportImport(result: {
     console.error(
       `  Link cleared (row it points at not in the backup): ${n.table}.${n.column} (${n.rows} rows)`,
     );
+  console.error(
+    "Who can sign in is as it was: a backup holds no local admins, and this server's Admin group is kept.",
+  );
 }
 
-/** The server's operator: the whole backup, as a local admin's, its group names included. */
-const OPERATOR = {
-  asAdmin: true,
-  mayNameAdminGroup: () => true,
-  user: "import-backup script",
-};
+/** Who the change log names. */
+const OPERATOR = "import-backup script";
 
 async function run() {
   loadEnvFile();
@@ -182,7 +181,7 @@ async function run() {
           exportedAt: backup.exportedAt,
           tables: backup.tables, // importBackup handles transformation internally
           sourceDialect: backup.sourceDialect,
-          // A non-admin's export: today's logins and credentials stay.
+          // Exported by a non-admin before v0.12.7: today's credentials stay.
           householdOnly: backup.householdOnly === true ? true : undefined,
         },
         OPERATOR,
@@ -222,7 +221,7 @@ async function run() {
           exportedAt: backup.exportedAt,
           tables: backup.tables,
           sourceDialect: backup.sourceDialect,
-          // A non-admin's export: today's logins and credentials stay.
+          // Exported by a non-admin before v0.12.7: today's credentials stay.
           householdOnly: backup.householdOnly === true ? true : undefined,
         },
         OPERATOR,

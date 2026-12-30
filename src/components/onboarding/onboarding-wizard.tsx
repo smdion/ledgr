@@ -29,8 +29,6 @@ interface OnboardingWizardProps {
   onSaveStart: () => void;
   /** Closes the wizard; settles once it has. */
   onComplete: () => void | Promise<void>;
-  /** Whether this server can open the demo: it needs PostgreSQL. */
-  demoAvailable: boolean;
 }
 
 // --- Main wizard ---
@@ -38,10 +36,10 @@ interface OnboardingWizardProps {
 export function OnboardingWizard({
   onSaveStart,
   onComplete,
-  demoAvailable,
 }: OnboardingWizardProps) {
   const [currentStep, setCurrentStep] = useState<Step>("Welcome");
   const [admin, setAdmin] = useState<AdminDraft>({
+    setupCode: "",
     name: "",
     email: "",
     password: "",
@@ -56,6 +54,7 @@ export function OnboardingWizard({
   const [retirement, setRetirement] = useState<FirstRetirementValues>(
     FIRST_RETIREMENT_VALUES,
   );
+  const [retirementSkipped, setRetirementSkipped] = useState(false);
   const [taxDataSync, setTaxDataSync] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [stepError, setStepError] = useState<string | null>(null);
@@ -82,14 +81,20 @@ export function OnboardingWizard({
     syncAll,
   );
 
-  const steps: readonly Step[] = adminNeeded
-    ? STEPS
-    : STEPS.filter((s) => s !== "Admin");
+  // Kept while it shows, since the admin can exist before the household's save has finished, and
+  // on the answer after it, so the step count doesn't drop on the last screen.
+  const steps: readonly Step[] =
+    adminNeeded ||
+    currentStep === "Admin" ||
+    (currentStep === "Answer" && createLocalAdmin.isSuccess)
+      ? STEPS
+      : STEPS.filter((s) => s !== "Admin");
   const step = Math.max(steps.indexOf(currentStep), 0);
 
   /** Validate whether the current step allows proceeding */
   function isAdminValid(): boolean {
     return (
+      admin.setupCode.trim().length > 0 &&
       admin.name.trim().length > 0 &&
       /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(admin.email) &&
       admin.password.length >= 12 &&
@@ -110,9 +115,11 @@ export function OnboardingWizard({
       savings,
       setSavings,
       retirement,
+      retirementSkipped,
+      setRetirementSkipped,
       saveHousehold: async (answers, onSaved) => {
         // The People step can't be left without one.
-        if (filingStatus === null) return;
+        if (filingStatus === null) return false;
         onSaveStart();
         return save(
           {
@@ -159,8 +166,6 @@ export function OnboardingWizard({
         addAccount={addAccount}
         admin={admin}
         currentStep={currentStep}
-        // Not while /login still offers the first admin: a look round would leave it open longer.
-        demoAvailable={demoAvailable && firstRun.data?.adminNeeded === false}
         error={error}
         filingStatus={filingStatus}
         goNext={goNext}
@@ -184,8 +189,10 @@ export function OnboardingWizard({
       {/* Navigation buttons (Welcome has its own CTA) */}
       <WizardNav
         currentStep={currentStep}
+        steps={steps}
+        retirementSkipped={retirementSkipped}
         goBack={goBack}
-        isSaving={isSaving}
+        isSaving={isSaving || createLocalAdmin.isPending}
         skipIncome={skipIncome}
         skipRetirement={skipRetirement}
         goNext={goNext}

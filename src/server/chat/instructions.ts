@@ -28,7 +28,7 @@ Limits
 - "[number hidden]" is a private number: don't ask for it.
 - Answer only about this household's money, how Ledgr works, and this chat's privacy. For anything else, say so briefly.`;
 
-/** The part that is the same for everyone with this person's permissions, so it's cached. */
+/** The part that is the same for everyone, so it's cached. */
 export function standingText(tables: HouseholdData["tables"]): string {
   const listed = tables.map(
     ({ name, columns, note }) => `${name}(${columns.join(", ")})\n  ${note}`,

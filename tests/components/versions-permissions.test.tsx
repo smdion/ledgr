@@ -1,15 +1,10 @@
 /**
- * The Versions page shows each action only to someone its procedure lets
- * through (RULES § Security 1): create, restore,
- * delete, preview, the backup's download and import, the schedule and
- * retention saves and the banner's dismiss need `version` (versionProcedure
- * and the versions routes' gate); clearing all data needs an admin
- * (adminProcedure). Someone without `version` still sees what they may read.
+ * The Versions page shows its actions only to an admin, the only one their procedures and
+ * routes let through (RULES § Security 1). A viewer still sees what they may read.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithApp } from "../helpers/render-with-app";
-import type { Permission } from "@/lib/config/permissions";
 import { resetTrpcMock, setQuery } from "./trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
@@ -18,21 +13,8 @@ vi.mock("@/lib/trpc", async () => ({
 
 import { VersionsContent } from "@/app/(dashboard)/versions/versions-content";
 
-type Person = {
-  name: string;
-  role: "admin" | "viewer";
-  permissions: Permission[];
-};
-
-const admin: Person = { name: "Alex", role: "admin", permissions: [] };
-const versionHolder: Person = {
-  name: "Sam",
-  role: "viewer",
-  permissions: ["version"],
-};
-const viewer: Person = { name: "Sam", role: "viewer", permissions: ["budget"] };
-// The user a demo-only server signs everyone in as (dashboard layout).
-const demo: Person = { name: "Demo User", role: "viewer", permissions: [] };
+/** Everyone on a demo-only server is a viewer too (dashboard layout). */
+type Role = "admin" | "viewer";
 
 beforeEach(() => {
   resetTrpcMock();
@@ -56,10 +38,10 @@ beforeEach(() => {
   });
 });
 
-const renderAs = (user: Person) => renderWithApp(<VersionsContent />, user);
+const renderAs = (role: Role) => renderWithApp(<VersionsContent />, { role });
 
 const button = (name: string) => screen.queryByRole("button", { name });
-const VERSION_ACTIONS = [
+const ACTIONS = [
   "Create Version",
   "Download Backup",
   "Import Backup",
@@ -68,39 +50,23 @@ const VERSION_ACTIONS = [
   "Delete",
   "Edit",
   "Dismiss",
+  "Reset App — Clear All Data",
 ];
-const ADMIN_ACTION = "Reset App — Clear All Data";
 
-describe("Versions page actions by permission", () => {
+describe("Versions page actions by role", () => {
   it("an admin sees every action", () => {
-    renderAs(admin);
-    for (const name of [...VERSION_ACTIONS, ADMIN_ACTION])
-      expect(button(name), name).not.toBeNull();
+    renderAs("admin");
+    for (const name of ACTIONS) expect(button(name), name).not.toBeNull();
     expect(screen.getByLabelText("Auto Schedule")).toBeEnabled();
   });
 
-  it("a `version` holder sees every action but clearing all data", () => {
-    renderAs(versionHolder);
-    for (const name of VERSION_ACTIONS)
-      expect(button(name), name).not.toBeNull();
-    expect(screen.getByLabelText("Auto Schedule")).toBeEnabled();
-    expect(button(ADMIN_ACTION)).toBeNull();
-  });
-
-  const people = [
-    ["an admin", admin, true],
-    ["a `version` holder", versionHolder, true],
-    ["a viewer without `version`", viewer, false],
-    ["a demo", demo, false],
-  ] as const;
-
-  for (const [who, user, canManage] of people) {
-    it(`${who} reads wording that names only what they have`, () => {
+  for (const role of ["admin", "viewer"] as const) {
+    it(`${role}: the wording names only what they have`, () => {
       setQuery("version.list", []);
-      renderAs(user);
+      renderAs(role);
       const emptyHint = screen.queryByText(/Create a manual version/);
       const bannerHint = screen.queryByText(/use Import Backup above/);
-      if (canManage) {
+      if (role === "admin") {
         expect(emptyHint).not.toBeNull();
         expect(bannerHint).not.toBeNull();
       } else {
@@ -110,27 +76,19 @@ describe("Versions page actions by permission", () => {
           screen.getByText("The next automatic version will appear here."),
         ).toBeInTheDocument();
         expect(
-          screen.getByText(
-            "To go back to it, ask someone who can import backups.",
-          ),
+          screen.getByText("To go back to it, ask an admin to import it."),
         ).toBeInTheDocument();
       }
     });
   }
 
-  for (const [who, user] of [
-    ["a viewer without `version`", viewer],
-    ["a demo", demo],
-  ] as const) {
-    it(`${who} reads the versions, schedule and retention, with no action`, () => {
-      renderAs(user);
-      for (const name of [...VERSION_ACTIONS, ADMIN_ACTION])
-        expect(button(name), name).toBeNull();
-      expect(screen.getByText("Spring")).toBeInTheDocument();
-      expect(screen.getByLabelText("Auto Schedule")).toHaveValue("weekly");
-      expect(screen.getByLabelText("Auto Schedule")).toBeDisabled();
-      expect(screen.getByText("12")).toBeInTheDocument();
-      expect(screen.getByText("Upgrade complete")).toBeInTheDocument();
-    });
-  }
+  it("a viewer reads the versions, schedule and retention, with no action", () => {
+    renderAs("viewer");
+    for (const name of ACTIONS) expect(button(name), name).toBeNull();
+    expect(screen.getByText("Spring")).toBeInTheDocument();
+    expect(screen.getByLabelText("Auto Schedule")).toHaveValue("weekly");
+    expect(screen.getByLabelText("Auto Schedule")).toBeDisabled();
+    expect(screen.getByText("12")).toBeInTheDocument();
+    expect(screen.getByText("Upgrade complete")).toBeInTheDocument();
+  });
 });

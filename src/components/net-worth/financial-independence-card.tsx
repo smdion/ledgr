@@ -9,7 +9,7 @@ import {
   fiSpendingIssueNote,
   fiSpendingNoProjectionNote,
 } from "@/lib/config/display-labels";
-import { canTakeStep, useUser } from "@/lib/context/user-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import type { PlanStart } from "@/lib/pure/household/household-timeline";
 import type { FiSpendingBasis } from "@/lib/pure/net-worth/fi-target";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -48,7 +48,7 @@ export function FinancialIndependenceCard({
 }) {
   const projected = useProjectedFiYear(fiTarget, cash, asOf);
   const reached = fiProgress !== null && fiProgress >= 1;
-  const canTake = canTakeStep(useUser());
+  const canTake = isAdmin(useUser());
   const spendingNotes = [
     ...(fiSpending.noProjection ? [fiSpendingNoProjectionNote(canTake)] : []),
     ...fiSpending.budgetIssues.map((i) => fiSpendingIssueNote(i, canTake)),

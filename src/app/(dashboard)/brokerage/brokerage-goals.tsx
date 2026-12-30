@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useToday } from "@/lib/hooks/use-today";
-import { useUser, hasPermission } from "@/lib/context/user-context";
+import { useUser, isAdmin } from "@/lib/context/user-context";
 import { Card, Metric } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -50,7 +50,7 @@ function GoalsQueryBoundary({ query }: { query: BoundaryQuery }) {
 
 export function BrokerageGoalsSection() {
   const emptyGoalForm = emptyFormFrom(useToday());
-  const canEdit = hasPermission(useUser(), "brokerage");
+  const canEdit = isAdmin(useUser());
   const utils = trpc.useUtils();
   const goalsQuery = trpc.brokerage.listGoals.useQuery();
   const { data: goals } = goalsQuery;

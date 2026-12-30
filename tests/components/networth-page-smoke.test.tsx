@@ -11,18 +11,17 @@ import "../baseline/mocks";
 import { beforeEach, describe, it, expect, vi } from "vitest";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { seededPage } from "../baseline/screen-mount";
-import { mutationCalls, queryOptions } from "./trpc-mock";
-import type { Permission } from "@/lib/config/permissions";
+import { mutationCalls } from "./trpc-mock";
 
 const user = vi.hoisted(() => ({
-  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+  current: { name: "Alex", role: "admin" },
 }));
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
   useUser: () => user.current,
 }));
 beforeEach(() => {
-  user.current = { name: "Alex", role: "admin", permissions: [] };
+  user.current = { name: "Alex", role: "admin" };
 });
 
 vi.mock("@/lib/trpc", async () => ({
@@ -80,25 +79,8 @@ describe("Net worth page", () => {
     ]);
   });
 
-  const liveCases: [Permission[], boolean][] = [
-    [[], false],
-    [["portfolio"], true],
-  ];
-  it.each(liveCases)(
-    "asks for today's estimate only with the Portfolio permission (%j)",
-    async (permissions, asks) => {
-      user.current = { name: "Alex", role: "viewer", permissions };
-      await page.mount();
-      const sent = queryOptions("investments.getLiveSinceSnapshot").map(
-        (o) => (o as { enabled?: boolean }).enabled !== false,
-      );
-      expect(sent.length).toBeGreaterThan(0);
-      expect(sent.every((s) => s === asks)).toBe(true);
-    },
-  );
-
   it("shows a viewer cash as text, with no edit button", async () => {
-    user.current = { name: "Alex", role: "viewer", permissions: [] };
+    user.current = { name: "Alex", role: "viewer" };
     await page.mount();
     expect(screen.getAllByText("$40,000.00").length).toBeGreaterThan(0);
     expect(

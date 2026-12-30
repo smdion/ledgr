@@ -1,5 +1,5 @@
 /**
- * `demo.activateProfile` rebuilds a demo profile's shared schema, so it
+ * `demo.activateProfile` can build a demo profile's shared schema, so it
  * takes the expensive tier: 5 a minute per visitor. Each call is refused for
  * its dialect after the limiter (the dialect is pinned to SQLite, so the
  * router suite's PostgreSQL run doesn't build a schema), which is all this needs.
@@ -23,16 +23,16 @@ function visitor(id = "visitor-1"): Context {
         name: "Visitor",
         email: "v@v.com",
         role: "viewer",
-        permissions: [],
       },
       expires: "2099-12-31T23:59:59.999Z",
     },
-    source: { kind: "household" },
+    source: { kind: "none" },
   };
 }
 
 describe("demo.activateProfile's rate limit", () => {
   beforeEach(() => {
+    vi.stubEnv("DEMO_ONLY", "true");
     vi.mocked(limiter.rateLimit).mockImplementation(actual.rateLimit);
     vi.spyOn(dialect, "isPostgres").mockReturnValue(false);
   });

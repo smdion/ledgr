@@ -9,7 +9,6 @@ import type { BackupData } from "@/lib/db/backup/backup-writer";
 import { withBodyLimit } from "@/lib/http/body-limit";
 import { log } from "@/lib/logger";
 import { dataWrite } from "@/server/data/data-write";
-import { settleFirstRunGate } from "@/server/data/first-run";
 import { loadHouseholdTimeZone } from "@/server/data/household-timezone";
 import { BackupRefusal } from "@/lib/db/backup/backup-refusal";
 import { renewAfterRestore } from "@/server/services/paycheck/net-pay-renewal";
@@ -31,8 +30,8 @@ const backupDataSchema = z.object({
   // Optional (older backups lack it); declared so validation keeps it and
   // importBackupPg can tell PG jsonb strings from SQLite-serialized ones.
   sourceDialect: z.enum(["postgres", "sqlite"]).optional(),
-  // An export by someone who isn't an admin: today's logins, access and chat
-  // settings and credentials stay, whoever imports it (installation-rows.ts).
+  // An older backup, exported by someone who wasn't an admin: it holds no credentials or
+  // chat settings, so today's stay (installation-rows.ts).
   householdOnly: z.literal(true).optional(),
 });
 
@@ -115,24 +114,18 @@ export async function POST(request: Request) {
   }
 
   try {
-    const caller = await versionRouteCaller("import", auth);
+    const caller = await versionRouteCaller(auth);
     if (caller instanceof Response) return caller;
 
     const backup = await readBackup(request);
 
-    // Anyone but an admin leaves logins, access and chat settings and credentials as they are.
     const importResult = await dataWrite(async () => {
       const imported = await importBackup(
         db as Parameters<typeof importBackup>[0],
         backup,
-        {
-          asAdmin: caller.asAdmin,
-          mayNameAdminGroup: caller.mayNameAdminGroup,
-          user: caller.session ? getSessionUserLabel(caller.session) : "dev",
-        },
+        caller.session ? getSessionUserLabel(caller.session) : "dev",
         // Failed too: the error can come after the settings are stored.
       ).finally(() => loadHouseholdTimeZone(db));
-      await settleFirstRunGate(db, "import");
       await renewAfterRestore({ db, scope: { asOf: new Date() } });
       return imported;
     });

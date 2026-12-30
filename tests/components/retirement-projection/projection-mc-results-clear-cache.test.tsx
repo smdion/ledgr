@@ -30,7 +30,7 @@ vi.mock("@/lib/trpc", async () => ({
 }));
 
 const user = vi.hoisted(() => ({
-  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+  current: { name: "Alex", role: "admin" },
 }));
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
@@ -87,12 +87,12 @@ describe("McResultsSection — Clear Cache client-invalidation", () => {
   });
 
   beforeEach(() => {
-    user.current = { name: "Alex", role: "admin", permissions: [] };
+    user.current = { name: "Alex", role: "admin" };
     resetTrpcMock();
   });
 
   it("offers a viewer no Clear Cache button", () => {
-    user.current = { name: "Alex", role: "viewer", permissions: [] };
+    user.current = { name: "Alex", role: "viewer" };
     render(<McResultsSection state={baseState()} />);
     expect(
       screen.getByRole("button", { name: /View Assumptions/ }),

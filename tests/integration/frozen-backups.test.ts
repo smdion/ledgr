@@ -257,7 +257,7 @@ describe("frozen backups from released versions", () => {
         );
         expect(result.restoredRows).toBeGreaterThan(0);
 
-        const { tables } = await exportBackup(rawDb, { asAdmin: true });
+        const { tables } = await exportBackup(rawDb);
         for (const table of HOUSEHOLD_TABLES)
           expect([table, ids(tables[table])]).toEqual([
             table,

@@ -48,9 +48,7 @@ export function backupJsonValueCases(fresh: () => Promise<JsonValuesDb>) {
     try {
       const { exportBackup, importBackup } =
         await import("@/lib/db/backup/version-logic");
-      const backup = await asPostgresMade(
-        await exportBackup(db, { asAdmin: true }),
-      );
+      const backup = await asPostgresMade(await exportBackup(db));
       const settings = (backup.tables["app_settings"] ?? []) as {
         id: number;
         key: string;

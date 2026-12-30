@@ -121,7 +121,7 @@ describe("explain_ledgr", () => {
     );
     expect(text).toContain("Nothing double-checks the chat’s figures");
     expect(text).toContain("error log records");
-    expect(text).toContain("A restore by anyone else keeps today");
+    expect(text).toContain("Only an admin can restore a backup");
   });
 
   it("answers the trust topic with the whole figure checks page", () => {

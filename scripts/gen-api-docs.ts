@@ -359,9 +359,7 @@ export function buildRouterCatalog(
     "Each procedure is listed by its client path (`trpc.<path>`); Source is " +
     "its file under `src/server/routers/`.\n\n";
   md += "Procedure type tags: `protectedProcedure` (any signed-in user), ";
-  md +=
-    "`adminProcedure` (admin role), `<domain>Procedure` (permission-scoped), ";
-  md += "`publicProcedure` (no auth).\n\n";
+  md += "`adminProcedure` (an admin only), `publicProcedure` (no sign-in).\n\n";
 
   const sortedRouters = Array.from(byRouter.keys()).sort();
   for (const router of sortedRouters) {

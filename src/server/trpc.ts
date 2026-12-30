@@ -9,7 +9,7 @@ import { externalFailure, userMessageFor } from "@/lib/budget-api/errors";
 import type { Session } from "next-auth";
 import { headers } from "next/headers";
 import { auth } from "./auth";
-import { type Permission, PERMISSIONS } from "@/lib/config/permissions";
+import { isAdmin, type Role } from "@/lib/config/roles";
 import { STREAM_PING_MS } from "@/lib/http/keep-alive";
 import { db, pool } from "@/lib/db";
 import { serializeQueries } from "@/lib/db/serial-client";
@@ -27,11 +27,10 @@ import { dataWrite } from "./data/data-write";
 import {
   createReadMemo,
   createRequestScope,
-  userHasPermission,
   type ReadMemo,
 } from "./data/request-scope";
 
-type AuthLevel = "public" | "protected" | "admin" | Permission;
+type AuthLevel = "public" | "protected" | "admin";
 
 type ProcedureMeta = { auth: AuthLevel };
 
@@ -51,14 +50,13 @@ export type Context = {
 const isDemoOnly = process.env.DEMO_ONLY === "true";
 
 /** The fixed session `next dev` gives every request (auth-mode.ts). */
-function devSession(role: "admin" | "viewer"): Session {
+function devSession(role: Role): Session {
   return {
     user: {
       id: "1",
       name: role === "admin" ? "Admin" : "Viewer",
       email: "admin@dev.local",
       role,
-      permissions: [],
       signedInBy: "local",
     },
     expires: "2099-12-31T23:59:59.999Z",
@@ -71,7 +69,6 @@ const demoOnlySession: Session = {
     name: "Demo User",
     email: "demo@demo.local",
     role: "viewer",
-    permissions: [...PERMISSIONS],
   },
   expires: "2099-12-31T23:59:59.999Z",
 };
@@ -422,9 +419,8 @@ const baseProcedure = t.procedure
     });
   });
 
-// Shared by every procedure that requires a session (protected, admin and
-// every withPermission() addon below), so the authenticated rate limit and
-// its `internal` bypass apply to all of them alike.
+// Shared by every procedure that requires a session (protected and admin), so the
+// authenticated rate limit and its `internal` bypass apply to both alike.
 const rateLimitedAuthedBase = baseProcedure.use(
   authenticatedRateLimitMiddleware,
 );
@@ -450,12 +446,12 @@ export const protectedProcedure = rateLimitedAuthedBase
     next({ ctx: { ...ctx, session: requireSession(ctx) } }),
   );
 
-// Admin — requires Admin role + logs mutations to change_log
+// Admin — every household write; logs mutations to change_log
 export const adminProcedure = rateLimitedAuthedBase
   .meta({ auth: "admin" })
   .use(async ({ ctx, next, path, type, getRawInput }) => {
     const session = requireSession(ctx);
-    if (session.user.role !== "admin") {
+    if (!isAdmin(session.user)) {
       throw new TRPCError({
         code: "FORBIDDEN",
         message: "Admin access required",
@@ -466,34 +462,3 @@ export const adminProcedure = rateLimitedAuthedBase
       logMutation(ctx, path, await getRawInput().catch(() => undefined));
     return result;
   });
-
-// Permission-gated — requires admin OR specific permission addon + logs mutations
-function withPermission(permission: Permission) {
-  return rateLimitedAuthedBase
-    .meta({ auth: permission })
-    .use(async ({ ctx, next, path, type, getRawInput }) => {
-      const session = requireSession(ctx);
-      if (!userHasPermission(session.user, permission)) {
-        throw new TRPCError({
-          code: "FORBIDDEN",
-          message: `${permission} permission required`,
-        });
-      }
-      const result = await next({ ctx: { ...ctx, session } });
-      if (type === "mutation" && result.ok)
-        logMutation(ctx, path, await getRawInput().catch(() => undefined));
-      return result;
-    });
-}
-
-export const scenarioProcedure = withPermission("scenario");
-export const portfolioProcedure = withPermission("portfolio");
-export const performanceProcedure = withPermission("performance");
-export const budgetProcedure = withPermission("budget");
-export const savingsProcedure = withPermission("savings");
-export const brokerageProcedure = withPermission("brokerage");
-export const versionProcedure = withPermission("version");
-export const contributionProfileProcedure = withPermission(
-  "contributionProfile",
-);
-export const syncProcedure = withPermission("sync");

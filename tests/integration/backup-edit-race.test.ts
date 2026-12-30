@@ -1,12 +1,12 @@
 /**
- * An edit run as a non-admin's restore or import opens its transaction is kept (SQLite).
+ * An Admin group saved as a restore or import opens its transaction is kept (SQLite).
  * The PostgreSQL race, with a concurrent writer, is in tests/routers/row-locks-postgres.test.ts.
  */
 import "../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
 import { eq } from "drizzle-orm";
 import { createTestCaller } from "../routers/setup-app";
-import { notAdmin } from "../fixtures/restore-callers";
+import { admin } from "../fixtures/restore-callers";
 import * as schema from "@/lib/db/schema";
 import {
   createVersion,
@@ -17,7 +17,7 @@ import {
 
 type Db = Awaited<ReturnType<typeof createTestCaller>>["rawDb"];
 
-const serverUrl = (url: string) => ({ serverUrl: url, apiKey: "key" });
+const ADMIN_GROUP = eq(schema.appSettings.key, "rbac_admin_group");
 
 /** `db`, running `edit` once just before its first transaction opens. */
 function editingAtTransaction(db: Db, edit: () => Promise<unknown>): Db {
@@ -38,7 +38,7 @@ function editingAtTransaction(db: Db, edit: () => Promise<unknown>): Db {
   });
 }
 
-describe("an edit made as a non-admin's restore or import begins (SQLite)", () => {
+describe("an Admin group saved as a restore or import begins (SQLite)", () => {
   it.each([
     ["restore", true],
     ["import", false],
@@ -48,24 +48,27 @@ describe("an edit made as a non-admin's restore or import begins (SQLite)", () =
       const { rawDb: db, cleanup } = await createTestCaller();
       try {
         await db
-          .insert(schema.apiConnections)
-          .values({ service: "actual", config: serverUrl("before") });
+          .insert(schema.appSettings)
+          .values({ key: "rbac_admin_group", value: "before" });
         const version = await createVersion(db, {
           name: "before",
           type: "manual",
           createdBy: "test",
         });
-        const backup = await exportBackup(db, { asAdmin: false });
+        const backup = await exportBackup(db);
         const raced = editingAtTransaction(db, () =>
           db
-            .update(schema.apiConnections)
-            .set({ config: serverUrl("edited") })
-            .where(eq(schema.apiConnections.service, "actual")),
+            .update(schema.appSettings)
+            .set({ value: "edited" })
+            .where(ADMIN_GROUP),
         );
-        if (restoring) await restoreVersion(raced, version.id, notAdmin);
-        else await importBackup(raced, backup, notAdmin);
-        const [row] = await db.select().from(schema.apiConnections);
-        expect(row!.config).toEqual(serverUrl("edited"));
+        if (restoring) await restoreVersion(raced, version.id, admin);
+        else await importBackup(raced, backup, admin);
+        const [row] = await db
+          .select()
+          .from(schema.appSettings)
+          .where(ADMIN_GROUP);
+        expect(row!.value).toBe("edited");
       } finally {
         cleanup();
       }

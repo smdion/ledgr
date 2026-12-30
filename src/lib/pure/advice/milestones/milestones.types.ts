@@ -307,8 +307,8 @@ export type MilestoneInput = {
   } | null;
   /** Each judged raise, oldest first; null or absent with no salary or contribution history. */
   raises?: RaiseYear[] | null;
-  /** Always Be Buying: SimpleFIN months (null when not linked or not
-   *  visible to this viewer) and the losing years on record. */
+  /** Always Be Buying: SimpleFIN months (null when not linked) and the
+   *  losing years on record. */
   buying?: { months: BuyingMonth[] | null; downYears: DownYear[] } | null;
   /** The borrowing rules' inputs (lib/pure/debts/debt-rules.ts); absent before they're loaded. */
   borrowing?: {

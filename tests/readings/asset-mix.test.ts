@@ -11,17 +11,13 @@ import { REBALANCE_BANDS } from "@/lib/config/milestones";
 import { chatTools } from "@/server/tools";
 import { readingTool } from "@/server/tools/reading-tools";
 import type { Envelope } from "@/server/readings/envelope";
-import {
-  createViewerSessionWithPermissions,
-  viewerSession,
-} from "../routers/setup";
+import { viewerSession } from "../routers/setup";
 import { createTestCaller } from "../routers/setup-app";
 import { investor } from "../fixtures/reading-households";
 import { unexplainedFigures } from "../server/tools/figure-meanings";
 import { shapedBy } from "./contract";
 
 const assetMix = readingTool("assetMix");
-const session = createViewerSessionWithPermissions(["portfolio"]);
 let cleanups: (() => void)[] = [];
 afterEach(() => {
   for (const c of cleanups) c();
@@ -29,7 +25,7 @@ afterEach(() => {
 });
 
 async function investorPages() {
-  const opened = await createTestCaller(session);
+  const opened = await createTestCaller(viewerSession);
   cleanups.push(opened.cleanup);
   await investor(opened.db);
   return opened;
@@ -173,13 +169,12 @@ describe("asset_mix meets the reading contract", () => {
     ]);
   });
 
-  it("is refused to a viewer who can't see Benchmarks", async () => {
-    const { rawDb, cleanup } = await createTestCaller(viewerSession);
-    cleanups.push(cleanup);
+  it("answers a viewer's chat, as Benchmarks does", async () => {
+    const { rawDb } = await investorPages();
     const [outcome] = await chatTools.run(
       { db: rawDb, session: viewerSession, source: { kind: "household" } },
       [{ name: "page", input: { topic: "asset_mix" } }],
     );
-    expect(outcome).toMatchObject({ ok: false });
+    expect(outcome).toMatchObject({ ok: true });
   });
 });

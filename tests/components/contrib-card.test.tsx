@@ -331,7 +331,7 @@ describe("ContribCard", () => {
       expect(toggle()).toBeNull();
     });
 
-    it("is read-only without permission to edit profiles", () => {
+    it("is read-only for a viewer", () => {
       render(<ContributionCard {...defaultProps} contributionValueReadOnly />);
       expect(toggle()).toBeDisabled();
     });

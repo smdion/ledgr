@@ -22,7 +22,7 @@ import { UpgradeBanner } from "@/components/versions/upgrade-banner";
 import { VersionList } from "@/components/versions/version-list";
 import { VersionPreview } from "@/components/versions/version-preview";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
-import { hasPermission, isAdmin, useUser } from "@/lib/context/user-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 
 /** Downloads the export as a JSON file. */
 async function handleExport() {
@@ -50,9 +50,7 @@ async function handleExport() {
 }
 
 export function VersionsContent() {
-  const user = useUser();
-  // versionProcedure's gate, and the versions routes'; clearing all data is adminProcedure.
-  const canManage = hasPermission(user, "version");
+  const canManage = isAdmin(useUser());
   const utils = trpc.useUtils();
 
   const createMutation = trpc.version.create.useMutation({
@@ -232,7 +230,7 @@ export function VersionsContent() {
             </p>
           </Card>
         )}
-        {isAdmin(user) && <DangerZoneCard />}
+        {canManage && <DangerZoneCard />}
       </div>
 
       <VersionList

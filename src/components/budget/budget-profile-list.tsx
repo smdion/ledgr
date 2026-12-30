@@ -1,8 +1,8 @@
 "use client";
 
-/** The budget profile list wired to its mutations, under the `budget` permission. */
+/** The budget profile list wired to its mutations. */
 
-import { hasPermission, useUser } from "@/lib/context/user-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { BudgetProfileSidebar } from "./budget-profile-sidebar";
 import { useBudgetProfileMutations } from "./use-budget-profile-mutations";
 import { useDuplicateProfile } from "./use-duplicate-profile";
@@ -19,7 +19,7 @@ export function BudgetProfileList(
     | "onSelectProfile"
   >,
 ) {
-  const canEdit = hasPermission(useUser(), "budget");
+  const canEdit = isAdmin(useUser());
   const {
     setActiveProfile,
     createProfile,

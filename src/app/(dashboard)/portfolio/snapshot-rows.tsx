@@ -4,7 +4,6 @@ import { accountDisplayName } from "@/lib/utils/format";
 import { snapshotRowLabel } from "@/lib/pure/accounts/snapshot-row-label";
 import { errorText } from "@/lib/utils/mutation-error";
 import { confirm } from "@/components/ui/confirm-dialog";
-import { useUser, hasPermission } from "@/lib/context/user-context";
 import { snapshotResyncedToast } from "@/lib/config/snapshot-sync-labels";
 import { toast } from "@/lib/hooks/use-toast";
 
@@ -100,11 +99,10 @@ export function SnapshotRowActions({
   resyncPush,
   snap,
 }: SnapshotRowActionsProps) {
-  const canResync = hasPermission(useUser(), "sync") && canEdit;
   return (
     <td className="py-2 pl-4" onClick={(e) => e.stopPropagation()}>
       <div className="flex items-center justify-end gap-3">
-        {canResync && (
+        {canEdit && (
           <button
             disabled={resyncPush.isPending}
             onClick={async () => {

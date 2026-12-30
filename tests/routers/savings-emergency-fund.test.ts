@@ -245,7 +245,7 @@ describe("savings.savingsGoals.clearEmergencyFund", () => {
     }));
 
   it.each(["setEmergencyFund", "clearEmergencyFund"] as const)(
-    "%s needs the Savings permission",
+    "%s needs an admin",
     async (save) => {
       const { db, caller, cleanup } = await createTestCaller(viewerSession);
       try {

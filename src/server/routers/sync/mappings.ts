@@ -4,7 +4,7 @@ import { z } from "zod/v4";
 import { zId, zMoneyNumber } from "@/lib/utils/zod-fields";
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
-import { adminProcedure, createTRPCRouter, syncProcedure } from "../../trpc";
+import { adminProcedure, createTRPCRouter } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { getLatestSnapshotHead } from "@/server/data/snapshots";
 import type { AccountMapping } from "@/lib/db/schema";
@@ -179,7 +179,7 @@ export const syncMappingsRouter = createTRPCRouter({
           input.mappings,
           before?.accountMappings ?? [],
         );
-        savedConnection(before, input.service, ctx.scope.can);
+        savedConnection(before, input.service, ctx.scope.isAdmin);
         await tx
           .update(schema.apiConnections)
           .set({ accountMappings: sent.toSave })
@@ -270,7 +270,7 @@ export const syncMappingsRouter = createTRPCRouter({
           .where(eq(schema.apiConnections.service, input.service))
           .returning({ id: schema.apiConnections.id });
         // No connection row: the asset is rolled back with the mapping.
-        savedConnection(saved[0], input.service, ctx.scope.can);
+        savedConnection(saved[0], input.service, ctx.scope.isAdmin);
       });
 
       return { ok: true };
@@ -281,7 +281,7 @@ export const syncMappingsRouter = createTRPCRouter({
    * tracking accounts, then posts fresh deltas against live balances. A non-latest
    * snapshot requires `confirmNonLatest` after warning the user.
    */
-  resyncPortfolioPush: syncProcedure
+  resyncPortfolioPush: adminProcedure
     .input(
       z.object({
         snapshotId: zId,

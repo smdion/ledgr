@@ -144,7 +144,6 @@ async function figures(seeded: Awaited<ReturnType<typeof seedDana>>) {
     db,
     REQUEST,
     readsOf(db),
-    true,
   );
   const live = accounts.find((c) => c.performanceAccountId === perfId)!;
   const savings = await ctx.caller.investments.computeSavingsThisYear();
@@ -229,12 +228,7 @@ async function liveOnDec31In(
     const request = new Date(2026, 11, 31, hour);
     vi.useFakeTimers({ toFake: ["Date"], now: request });
     const db = seeded.ctx.db as never;
-    const { accounts } = await loadLiveContributions(
-      db,
-      request,
-      readsOf(db),
-      true,
-    );
+    const { accounts } = await loadLiveContributions(db, request, readsOf(db));
     const live = accounts.find(
       (c) => c.performanceAccountId === seeded.perfId,
     )!;

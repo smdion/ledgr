@@ -219,9 +219,7 @@ describe("FinancialIndependenceCard smoke", () => {
     expect(
       screen.getByText(FI_SPENDING_BASIS.retirement_budget),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByText(fiSpendingNoProjectionNote(() => true)),
-    ).toBeNull();
+    expect(screen.queryByText(fiSpendingNoProjectionNote(true))).toBeNull();
   });
 
   it("says when the Retirement budget is chosen but the target covers Today's Budget", () => {
@@ -236,7 +234,7 @@ describe("FinancialIndependenceCard smoke", () => {
       screen.getByText(FI_SPENDING_BASIS.todays_budget),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(fiSpendingNoProjectionNote(() => true)),
+      screen.getByText(fiSpendingNoProjectionNote(true)),
     ).toBeInTheDocument();
   });
 

@@ -56,17 +56,15 @@ export async function buildDemoSchema(
     await cdb.transaction(async (tx) => {
       const run = (text: string) => tx.execute(sql.raw(text));
       await lockForTransaction(tx, `demo-schema-build:${schemaName}`);
-      // A demo-only server's visitors share each profile: one complete and
-      // seeded today is kept. A household install's activate resets it.
-      if (process.env.DEMO_ONLY === "true") {
-        const { rows }: { rows: DemoSchemaState[] } = await serial.client.query(
-          DEMO_SCHEMA_STATE_SQL,
-          demoSchemaStateParams(schemaName),
-        );
-        const [state] = rows;
-        if (state?.complete && state.seeded_on === calendarDateOf(seededOn))
-          return;
-      }
+      // The server's visitors share each profile: one complete and seeded
+      // today is kept.
+      const { rows }: { rows: DemoSchemaState[] } = await serial.client.query(
+        DEMO_SCHEMA_STATE_SQL,
+        demoSchemaStateParams(schemaName),
+      );
+      const [state] = rows;
+      if (state?.complete && state.seeded_on === calendarDateOf(seededOn))
+        return;
       await run(`CREATE SCHEMA IF NOT EXISTS ${quotedSchema}`);
 
       // Copy table structure from public schema into demo schema

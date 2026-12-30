@@ -6,8 +6,6 @@ import {
   createTRPCRouter,
   protectedProcedure,
   adminProcedure,
-  scenarioProcedure,
-  getSessionUserLabel,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import {
@@ -44,10 +42,13 @@ import { applyHouseholdTimeZone } from "@/server/data/household-timezone";
 import { isValidTimeZone } from "@/lib/utils/time-zone";
 import {
   isAccessSettingKey,
-  PERMISSIONS,
-  readGroupMapping,
-} from "@/lib/config/permissions";
-import { saveGroupMapping } from "@/server/services/access/rbac-groups";
+  isAdmin,
+  readAdminGroup,
+} from "@/lib/config/roles";
+import {
+  listPastEditors,
+  saveAdminGroup,
+} from "@/server/services/access/rbac-groups";
 import { renewAndRebuild } from "@/server/services/paycheck/net-pay-renewal";
 import { settingValue, adminSettingProcedure } from "./_shared";
 import {
@@ -93,8 +94,6 @@ const STRUCTURED_SETTINGS: Record<string, z.ZodType> = {
 };
 
 const planName = z.string().trim().min(1).max(100);
-const groupName = z.string().trim().max(200);
-
 /** A Plan holds one profile of every kind. */
 const planProfileIdsInput = z.object({
   salaryProfileId: zId,
@@ -183,10 +182,10 @@ export const adminProcedures = {
         .select()
         .from(schema.appSettings)
         .orderBy(asc(schema.appSettings.key));
-      const isAdmin = ctx.session.user.role === "admin";
+      const seesAccess = isAdmin(ctx.session.user);
       return readableSettingRows(stored).filter(
         (r) =>
-          r.key !== SK_CHAT_USAGE && (isAdmin || !isAccessSettingKey(r.key)),
+          r.key !== SK_CHAT_USAGE && (seesAccess || !isAccessSettingKey(r.key)),
       );
     }),
     /** Save one setting (time zone, structured shape and glide-path asset classes checked); null deletes it for the default. */
@@ -209,9 +208,8 @@ export const adminProcedures = {
             });
         }
         const result = await writeAppSetting(ctx.db, input.key, input.value);
-        // Server date math moves to the new zone right away. A demo's zone is never the server's.
-        if (isTimeZone && ctx.source.kind === "household")
-          applyHouseholdTimeZone(input.value);
+        // Server date math moves to the new zone right away.
+        if (isTimeZone) applyHouseholdTimeZone(input.value);
         return result;
       }),
     /** Dismiss, snooze or restore one recommendation (merged here, so two admins' changes both stick). */
@@ -229,22 +227,18 @@ export const adminProcedures = {
       .mutation(({ ctx, input }) => writeAppSetting(ctx.db, input.key, null)),
   }),
 
-  // ══ RBAC GROUP MAPPING ══
+  // ══ ROLES ══
   rbacGroups: createTRPCRouter({
-    /** Get current RBAC group mapping (DB overrides merged with defaults). */
-    get: adminProcedure.query(async ({ ctx }) =>
-      readGroupMapping(await listAppSettings(ctx.db)),
-    ),
-    /** Save the group names; a blank one is the default. Refuses an admin group an Authentik admin isn't in. */
+    /** The Authentik group whose members are admins, and who else has saved changes, by name. */
+    get: adminProcedure.query(async ({ ctx }) => ({
+      adminGroup: readAdminGroup(await listAppSettings(ctx.db)),
+      pastEditors: await listPastEditors(ctx.db, ctx.session.user),
+    })),
+    /** Save the Admin group; a blank one is the default. Refuses one an Authentik admin isn't in. */
     save: adminProcedure
-      .input(
-        z.object({
-          adminGroup: groupName,
-          groups: z.partialRecord(z.enum(PERMISSIONS), groupName),
-        }),
-      )
+      .input(z.object({ adminGroup: z.string().trim().max(200) }))
       .mutation(async ({ ctx, input }) => {
-        await saveGroupMapping(ctx.db, ctx.session.user, input);
+        await saveAdminGroup(ctx.db, ctx.session.user, input.adminGroup);
         return { ok: true };
       }),
   }),
@@ -256,7 +250,7 @@ export const adminProcedures = {
       ctx.db.select().from(schema.scenarios).orderBy(asc(schema.scenarios.id)),
     ),
     /** Save a set of profiles as a Plan — all four kinds, by name. */
-    create: scenarioProcedure
+    create: adminProcedure
       .input(
         z.object({
           name: planName,
@@ -266,7 +260,7 @@ export const adminProcedures = {
       )
       .mutation(({ ctx, input }) => createPlan(ctx.db, input)),
     /** Rename a Plan or change which profiles it holds. */
-    update: scenarioProcedure
+    update: adminProcedure
       .input(
         z.object({
           id: zId,
@@ -279,15 +273,14 @@ export const adminProcedures = {
         updatePlan(ctx.db, id, data),
       ),
     /** Make this Plan's profiles the active ones, household-wide (applyPlan). */
-    activate: protectedProcedure
+    activate: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
-        const changedBy = getSessionUserLabel(ctx.session);
-        await applyPlan(ctx.db, ctx.session.user, input.id, changedBy);
+        await applyPlan(ctx.db, input.id);
         await renewAndRebuild(ctx);
         return { ok: true };
       }),
-    delete: scenarioProcedure
+    delete: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
         ctx.db

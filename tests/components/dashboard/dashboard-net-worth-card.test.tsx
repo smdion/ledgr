@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, fireEvent } from "@testing-library/react";
 import { renderWithApp } from "../../helpers/render-with-app";
-import type { Permission } from "@/lib/config/permissions";
 
 // Direct smoke test for src/components/dashboard/net-worth-card.tsx.
 // tests/components/dashboard/dashboard.test.tsx mocks out all dashboard cards at the
@@ -24,7 +23,6 @@ vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../trpc-mock")).trpc,
 }));
 import {
-  queryOptions,
   resetTrpcMock,
   setQuery,
   setQueryState,
@@ -177,21 +175,4 @@ describe("NetWorthCard smoke", () => {
     renderCard();
     expect(screen.getByText(/YNAB synced/)).toBeInTheDocument();
   });
-
-  const liveCases: [Permission[], boolean][] = [
-    [[], false],
-    [["portfolio"], true],
-  ];
-  it.each(liveCases)(
-    "asks for current balances only with the Portfolio permission (%j)",
-    (permissions, asks) => {
-      networth({ data: mockData, isLoading: false, error: null });
-      renderWithApp(<NetWorthCard />, { role: "viewer", permissions });
-      const sent = queryOptions("investments.getLiveSinceSnapshot").map(
-        (o) => (o as { enabled?: boolean }).enabled !== false,
-      );
-      expect(sent.length).toBeGreaterThan(0);
-      expect(sent.every((s) => s === asks)).toBe(true);
-    },
-  );
 });

@@ -4,7 +4,7 @@ import { eq, sql } from "drizzle-orm";
 import {
   createTRPCRouter,
   protectedProcedure,
-  performanceProcedure,
+  adminProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { countRows } from "@/lib/db/compat";
@@ -43,7 +43,7 @@ import { personForUpdate } from "@/server/services/household/person-for-update";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 export const accountProcedures = {
-  updateCostBasis: performanceProcedure
+  updateCostBasis: adminProcedure
     .input(
       z
         .object({
@@ -63,7 +63,7 @@ export const accountProcedures = {
     }),
 
   // ---------------------------------------------------------------------------
-  // Performance account CRUD — mutations are performanceProcedure
+  // Performance account CRUD
   // ---------------------------------------------------------------------------
 
   performanceAccounts: createTRPCRouter({
@@ -72,14 +72,14 @@ export const accountProcedures = {
     /**
      * Add a performance account, its label built from owner, type and institution; returns it.
      */
-    create: performanceProcedure
+    create: adminProcedure
       .input(performanceAccountInput.superRefine(accountBounds))
       .mutation(({ ctx, input }) => createPerformanceAccount(ctx.db, input)),
     /**
      * Save an account; its label, owner and category carry to its year rows and linked accounts,
      * year totals follow, and an ineligible one is cleared as the unspent-RMD account.
      */
-    update: performanceProcedure
+    update: adminProcedure
       .input(updateInputOf(performanceAccountInput).superRefine(accountBounds))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const owner = await personForUpdate(
@@ -202,7 +202,7 @@ export const accountProcedures = {
      * Refused while it has holding periods or a year record that is closed or typed into; its other
      * records go with it. Linked contribution and snapshot accounts are unlinked, and its budget-API mappings dropped.
      */
-    delete: performanceProcedure
+    delete: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         await ctx.db.transaction(async (tx) => {

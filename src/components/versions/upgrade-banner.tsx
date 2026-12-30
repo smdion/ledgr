@@ -3,11 +3,10 @@
 /** After an upgrade: where the backup taken before it was saved, until dismissed. */
 
 import { trpc } from "@/lib/trpc";
-import { hasPermission, useUser } from "@/lib/context/user-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 
 export function UpgradeBanner() {
-  // dismissUpgradeBanner is a versionProcedure.
-  const canDismiss = hasPermission(useUser(), "version");
+  const canDismiss = isAdmin(useUser());
   const utils = trpc.useUtils();
   const { data: upgradeBanner } = trpc.version.getUpgradeBanner.useQuery();
   const dismissBannerMutation = trpc.version.dismissUpgradeBanner.useMutation({
@@ -34,7 +33,7 @@ export function UpgradeBanner() {
               ? "To go back, stop Ledgr, put this file in place of your database file, and start the previous version."
               : canDismiss
                 ? "To go back to it, use Import Backup above. Older backups can still be imported — they're converted to the current version automatically."
-                : "To go back to it, ask someone who can import backups."}
+                : "To go back to it, ask an admin to import it."}
           </p>
           {upgradeBanner.backupPath.startsWith("/tmp/") && (
             <p className="mt-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">

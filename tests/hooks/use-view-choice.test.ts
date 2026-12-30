@@ -33,7 +33,6 @@ const user = vi.hoisted(() => ({
   current: {
     name: "Sam",
     role: "admin" as "admin" | "viewer",
-    permissions: [] as string[],
   },
 }));
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
@@ -53,7 +52,7 @@ beforeEach(() => {
 
 describe("useViewChoice", () => {
   it("saves an admin's choice for the household", () => {
-    user.current = { name: "Sam", role: "admin", permissions: [] };
+    user.current = { name: "Sam", role: "admin" };
     const { result } = renderHook(() => useViewChoice<string>("view_key", ""));
 
     act(() => {
@@ -66,7 +65,7 @@ describe("useViewChoice", () => {
   });
 
   it("keeps a viewer's choice in their browser, with no save and no toast", () => {
-    user.current = { name: "Sam", role: "viewer", permissions: ["budget"] };
+    user.current = { name: "Sam", role: "viewer" };
     const { result } = renderHook(() => useViewChoice<string>("view_key", ""));
     expect(result.current[0]).toBe("a");
 
@@ -82,7 +81,7 @@ describe("useViewChoice", () => {
   });
 
   it("keeps a viewer's integer choice in their browser, read as an integer", () => {
-    user.current = { name: "Sam", role: "viewer", permissions: [] };
+    user.current = { name: "Sam", role: "viewer" };
     localStorage.setItem("view:width_key", JSON.stringify("240"));
     const { result } = renderHook(() => useIntegerViewChoice("width_key", 192));
     expect(result.current[0]).toBe(240);
@@ -96,7 +95,7 @@ describe("useViewChoice", () => {
   });
 
   it("keeps a viewer's projection years and tax year in their browser", () => {
-    user.current = { name: "Sam", role: "viewer", permissions: [] };
+    user.current = { name: "Sam", role: "viewer" };
     const years = renderHook(() => useSavingsProjectionYears());
     const taxYear = renderHook(() => usePaycheckTaxYear());
 
@@ -116,7 +115,7 @@ describe("useViewChoice", () => {
   });
 
   it("saves an admin's projection years for the household", () => {
-    user.current = { name: "Sam", role: "admin", permissions: [] };
+    user.current = { name: "Sam", role: "admin" };
     const { result } = renderHook(() => useSavingsProjectionYears());
 
     act(() => {

@@ -112,7 +112,7 @@ describe("a saved access URL Ledgr can't read", () => {
       .update(sqliteSchema.apiConnections)
       .set({ config: config as never })
       .where(eq(sqliteSchema.apiConnections.service, "simplefin"));
-    const note = unreadableCredentialsNote("simplefin", () => true);
+    const note = unreadableCredentialsNote("simplefin", true);
     expect(note).toContain("saved SimpleFIN access URL:");
 
     expect(await t.caller.simplefin.testConnection()).toEqual({

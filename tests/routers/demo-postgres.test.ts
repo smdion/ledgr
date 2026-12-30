@@ -6,9 +6,8 @@
  *
  * Runs only when TEST_DATABASE_URL names a throwaway database (its name
  * must end in `_test`): the test drops and rebuilds its public schema. CI
- * runs it against a PostgreSQL service with DEMO_ONLY on, as the public
- * demo runs, and its "with a demo active" case again with DEMO_ONLY off,
- * as a household install runs a demo.
+ * runs it against a PostgreSQL service. It turns DEMO_ONLY on itself: a demo
+ * runs only as its own server.
  */
 // First: its mocks must be in place before any app module loads.
 import {
@@ -38,7 +37,6 @@ const adminSession: Session = {
     name: "Test Admin",
     email: "admin@test.local",
     role: "admin",
-    permissions: [],
   },
   expires: "2099-12-31T23:59:59.999Z",
 };
@@ -69,13 +67,14 @@ describe.skipIf(skipWithoutPostgres)("demo profiles on PostgreSQL", () => {
       session: adminSession,
       source:
         demoSchema === null
-          ? { kind: process.env.DEMO_ONLY === "true" ? "none" : "household" }
+          ? { kind: "none" }
           : { kind: "demo", profile: profileOf(demoSchema) },
       reads,
     });
   }
 
   beforeAll(async () => {
+    vi.stubEnv("DEMO_ONLY", "true");
     const testDatabase = pointAtTestDatabase("demo-pg");
     restoreEnv = testDatabase.restore;
     admin = new pg.Client({ connectionString: testDatabase.url });
@@ -102,6 +101,7 @@ describe.skipIf(skipWithoutPostgres)("demo profiles on PostgreSQL", () => {
     await admin?.end();
     await closeAppPool();
     restoreEnv();
+    vi.unstubAllEnvs();
   });
 
   it("serves data calls with a demo profile active", async () => {
@@ -136,34 +136,6 @@ describe.skipIf(skipWithoutPostgres)("demo profiles on PostgreSQL", () => {
       if (restoreCookies) vi.mocked(cookies).mockImplementation(restoreCookies);
     }
   });
-
-  // DEMO_ONLY refuses every write.
-  it.skipIf(process.env.DEMO_ONLY === "true")(
-    "with a demo active, saving its time zone leaves the server's alone",
-    async () => {
-      const before = process.env.TZ;
-      const key = "household_timezone";
-      const value = "Pacific/Auckland";
-      const zonesIn = async (schema: string) =>
-        (
-          await admin.query<{ value: unknown }>(
-            `SELECT value FROM "${schema}".app_settings WHERE key = $1`,
-            [key],
-          )
-        ).rows;
-      const { settings } = await callerFor(schemaName);
-      try {
-        await settings.appSettings.upsert({ key, value });
-        expect(await zonesIn(schemaName)).toEqual([{ value }]);
-        expect(await zonesIn("public")).toEqual([]);
-        expect(process.env.TZ).toBe(before);
-      } finally {
-        if (before === undefined) delete process.env.TZ;
-        else process.env.TZ = before;
-        await settings.appSettings.upsert({ key, value: null });
-      }
-    },
-  );
 
   it("reads the demo household, not the install's", async () => {
     const { rows } = await admin.query<{ n: number }>(
@@ -253,150 +225,11 @@ describe.skipIf(skipWithoutPostgres)("demo profiles on PostgreSQL", () => {
     }
   }, 300_000);
 
-  // A household install with a demo active (DEMO_ONLY off): the live pool's
-  // reads and the write go to the demo schema. The public schema has no
-  // budget profile or pay, so a public read would fail the call.
-  it.skipIf(process.env.DEMO_ONLY === "true")(
-    "savings.recalculateAllocation with a demo active reads and writes the demo schema",
-    async () => {
-      // A profile with pay, so its live pool is positive.
-      const { schemaName: demo } = await (
-        await callerFor(null)
-      ).demo.activateProfile({ slug: "single-income" });
-      const { rows: target } = await admin.query<{
-        goal: number;
-        profile: number;
-      }>(
-        `SELECT (SELECT min(id) FROM "${demo}".savings_goals WHERE is_active) AS goal,
-                (SELECT min(id) FROM "${demo}".budget_profiles WHERE is_active) AS profile`,
-      );
-      const { goal, profile } = target[0]!;
-      expect(goal).not.toBeNull();
-      expect(profile).not.toBeNull();
-      await admin.query(
-        `DELETE FROM "${demo}".savings_goal_profile_allocations WHERE goal_id = $1 AND budget_profile_id = $2`,
-        [goal, profile],
-      );
-      await admin.query(
-        `INSERT INTO "${demo}".savings_goal_profile_allocations (goal_id, budget_profile_id, allocation_percent, monthly_contribution) VALUES ($1, $2, '10.000', '0.00')`,
-        [goal, profile],
-      );
-
-      const result = await (
-        await callerFor(demo)
-      ).savings.recalculateAllocation({ goalId: goal });
-
-      expect(result).toEqual({ updated: 1 });
-      const { rows: written } = await admin.query<{ amount: string }>(
-        `SELECT monthly_contribution AS amount FROM "${demo}".savings_goal_profile_allocations WHERE goal_id = $1 AND budget_profile_id = $2`,
-        [goal, profile],
-      );
-      expect(Number(written[0]!.amount)).toBeGreaterThan(0);
-      const { rows: publicRows } = await admin.query<{ n: number }>(
-        "SELECT count(*)::int AS n FROM public.savings_goal_profile_allocations",
-      );
-      expect(publicRows[0]!.n).toBe(0);
-    },
-  );
-
-  it.skipIf(process.env.DEMO_ONLY === "true")(
-    "an edit with a demo active is logged in the demo, not in the household's change log",
-    async () => {
-      const logged = async (schema: string) => {
-        const { rows } = await admin.query<{ n: number }>(
-          `SELECT count(*)::int AS n FROM "${schema}".change_log WHERE table_name = 'settings.appSettings.upsert'`,
-        );
-        return rows[0]!.n;
-      };
-      const before = {
-        demo: await logged(schemaName),
-        household: await logged("public"),
-      };
-      await (
-        await callerFor(schemaName)
-      ).settings.appSettings.upsert({ key: "chat_enabled", value: true });
-      expect(await logged(schemaName)).toBe(before.demo + 1);
-      expect(await logged("public")).toBe(before.household);
-    },
-  );
-
-  it.skipIf(process.env.DEMO_ONLY === "true")(
-    "a waiting tax data update is neither shown nor decided with a demo active",
-    async () => {
-      const version = 2_000_000_000;
-      await admin.query(
-        "INSERT INTO public.tax_data_updates (data_version, file_text, signature, status) VALUES ($1, '{}', '[]', 'pending')",
-        [version],
-      );
-      try {
-        const { taxDataSync } = (await callerFor(schemaName)).settings;
-        const refused = {
-          code: "BAD_REQUEST",
-          message: expect.stringMatching(/Leave the demo/),
-        };
-        await expect(
-          taxDataSync.dismiss({ dataVersion: version }),
-        ).rejects.toMatchObject(refused);
-        await expect(
-          taxDataSync.approve({ dataVersion: version, diffHash: "" }),
-        ).rejects.toMatchObject(refused);
-        await expect(taxDataSync.checkNow()).rejects.toMatchObject(refused);
-        expect(await taxDataSync.getStatus()).toMatchObject({
-          offReason: "demo",
-          pending: null,
-        });
-        expect(await taxDataSync.computePreview()).toBeNull();
-        const household = (await callerFor(null)).settings.taxDataSync;
-        expect((await household.getStatus()).pending).toMatchObject({
-          dataVersion: version,
-        });
-      } finally {
-        await admin.query(
-          "DELETE FROM public.tax_data_updates WHERE data_version = $1",
-          [version],
-        );
-      }
-    },
-  );
-
-  it.skipIf(process.env.DEMO_ONLY === "true")(
-    "Reset all data with a demo active empties the demo, not the tables it shares",
-    async () => {
-      const { schemaName: demo } = await (
-        await callerFor(null)
-      ).demo.activateProfile({ slug: "debt-payoff" });
-      const version = 2_000_000_001;
-      await admin.query(
-        "INSERT INTO public.tax_data_updates (data_version, file_text, signature, status) VALUES ($1, '{}', '[]', 'dismissed')",
-        [version],
-      );
-      try {
-        await (
-          await callerFor(demo)
-        ).version.resetAllData({ confirmation: "delete" });
-        const { rows } = await admin.query<{ people: number; kept: number }>(
-          `SELECT (SELECT count(*)::int FROM "${demo}".people) AS people,
-                  (SELECT count(*)::int FROM public.tax_data_updates WHERE data_version = $1) AS kept`,
-          [version],
-        );
-        expect(rows[0]).toEqual({ people: 0, kept: 1 });
-      } finally {
-        await admin.query(
-          "DELETE FROM public.tax_data_updates WHERE data_version = $1",
-          [version],
-        );
-      }
-    },
-  );
-
-  it.runIf(process.env.DEMO_ONLY === "true")(
-    "savings.recalculateAllocation is refused on the public demo",
-    async () => {
-      await expect(
-        (await callerFor(schemaName)).savings.recalculateAllocation(),
-      ).rejects.toMatchObject({ code: "FORBIDDEN" });
-    },
-  );
+  it("savings.recalculateAllocation is refused on the public demo", async () => {
+    await expect(
+      (await callerFor(schemaName)).savings.recalculateAllocation(),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
 
   it("never serves a demo call a public read, or the reverse, under one memo", async () => {
     const { createReadMemo } = await import("@/server/data/request-scope");
@@ -406,12 +239,8 @@ describe.skipIf(skipWithoutPostgres)("demo profiles on PostgreSQL", () => {
     const names = (s: { people: { person: { name: string } }[] }) =>
       s.people.map((p) => p.person.name);
     // A demo-only server refuses a request with no demo profile chosen.
-    const demoOnly = process.env.DEMO_ONLY === "true";
     const publicNames = () =>
-      install.paycheck.computeSummary().then(names, (e: unknown) => {
-        if (demoOnly) return "refused";
-        throw e;
-      });
+      install.paycheck.computeSummary().then(names, () => "refused");
     const [publicFirst, demoSummary, contribution, publicAfter] =
       await Promise.all([
         publicNames(),
@@ -419,8 +248,8 @@ describe.skipIf(skipWithoutPostgres)("demo profiles on PostgreSQL", () => {
         demo.contribution.computeSummary(),
         publicNames(),
       ]);
-    expect(publicFirst).toEqual(demoOnly ? "refused" : []);
-    expect(publicAfter).toEqual(demoOnly ? "refused" : []);
+    expect(publicFirst).toBe("refused");
+    expect(publicAfter).toBe("refused");
     const { rows } = await admin.query<{ name: string }>(
       `SELECT name FROM "${schemaName}".people ORDER BY id`,
     );
@@ -449,19 +278,14 @@ describe.skipIf(skipWithoutPostgres)("demo profiles on PostgreSQL", () => {
     expect(people).toHaveLength(rows[0]!.n);
   });
 
-  it("a demo-only server keeps a profile built today; another day, older migrations or a household install rebuild it", async () => {
+  it("keeps a profile built today; another day or older migrations rebuild it", async () => {
     const { buildDemoSchema } =
       await import("@/server/services/demo/demo-schema");
     const { isDemoProfileSlug } = await import("@/lib/demo/slugs");
     const { profiles } = await (await callerFor(null)).demo.listProfiles();
     const slug = profiles[0]!.slug;
     if (!isDemoProfileSlug(slug)) throw new Error(`Not a profile: ${slug}`);
-    const demoOnly = process.env.DEMO_ONLY;
-    const build = (iso: string, server: "demo-only" | "household") => {
-      if (server === "demo-only") process.env.DEMO_ONLY = "true";
-      else delete process.env.DEMO_ONLY;
-      return buildDemoSchema(slug, new Date(iso));
-    };
+    const build = (iso: string) => buildDemoSchema(slug, new Date(iso));
     const edit = () =>
       admin.query(
         `UPDATE "${schemaName}".people SET name = 'A visitor edit' WHERE id = (SELECT min(id) FROM "${schemaName}".people)`,
@@ -472,37 +296,28 @@ describe.skipIf(skipWithoutPostgres)("demo profiles on PostgreSQL", () => {
       );
       return rows[0]!.n === 1;
     };
-    try {
-      await build("2026-06-02T12:00:00Z", "household");
-      await edit();
-      await build("2026-06-02T15:00:00Z", "demo-only");
-      expect(await kept()).toBe(true);
+    await build("2026-06-02T12:00:00Z");
+    await edit();
+    await build("2026-06-02T15:00:00Z");
+    expect(await kept()).toBe(true);
 
-      await build("2026-06-03T12:00:00Z", "demo-only");
-      expect(await kept()).toBe(false);
+    await build("2026-06-03T12:00:00Z");
+    expect(await kept()).toBe(false);
 
-      await edit();
-      await admin.query(
-        `COMMENT ON SCHEMA "${schemaName}" IS 'ledgr-migrations:0: seeded:2026-06-03'`,
-      );
-      await build("2026-06-03T12:00:00Z", "demo-only");
-      expect(await kept()).toBe(false);
+    await edit();
+    await admin.query(
+      `COMMENT ON SCHEMA "${schemaName}" IS 'ledgr-migrations:0: seeded:2026-06-03'`,
+    );
+    await build("2026-06-03T12:00:00Z");
+    expect(await kept()).toBe(false);
 
-      await edit();
-      await build("2026-06-03T12:00:00Z", "household");
-      expect(await kept()).toBe(false);
-
-      // A restart's stale-schema drop leaves one built for today's migrations.
-      runMigrator();
-      const { rows } = await admin.query<{ n: number }>(
-        "SELECT count(*)::int AS n FROM pg_namespace WHERE nspname = $1",
-        [schemaName],
-      );
-      expect(rows[0]!.n).toBe(1);
-    } finally {
-      if (demoOnly === undefined) delete process.env.DEMO_ONLY;
-      else process.env.DEMO_ONLY = demoOnly;
-    }
+    // A restart's stale-schema drop leaves one built for today's migrations.
+    runMigrator();
+    const { rows } = await admin.query<{ n: number }>(
+      "SELECT count(*)::int AS n FROM pg_namespace WHERE nspname = $1",
+      [schemaName],
+    );
+    expect(rows[0]!.n).toBe(1);
   }, 120_000);
 
   it("refuses a demo schema missing one of its own tables", async () => {

@@ -223,7 +223,7 @@ export function WhatIfDeductionsEditor({
     patch: Partial<Omit<DeductionAddition, "localId" | "personId">>,
   ) => void;
   onRemoveAddition: (localId: number) => void;
-  /** Absent without the permission `paycheck.deductions.create` asks for. */
+  /** Absent for a viewer. */
   onMakeReal?: (addition: DeductionAddition, jobId: number) => void;
   makeRealPendingId: number | null;
 }) {

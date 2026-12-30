@@ -117,7 +117,6 @@ import {
   RETURN_FILING_STATUS_VALUES,
   W4_FILING_STATUS_VALUES,
 } from "@/lib/config/filing-status";
-import { PERMISSIONS } from "@/lib/config/permissions";
 import { routePercentage } from "@/lib/pure/engine/contribution-routing";
 import { resolveAccumulationConfig } from "@/lib/pure/engine/override-resolution";
 import { routeWithdrawalsPercentage } from "@/lib/pure/engine/withdrawal-routing/percentage";
@@ -384,12 +383,6 @@ const CLOSED_SETS: ClosedSet[] = [
     members: () => PAY_PERIOD_VALUES,
     definedIn: "src/lib/config/enum-values.ts",
     use: "PAY_PERIOD_VALUES (enum-values.ts) / PAY_PERIOD_CONFIG",
-  },
-  {
-    name: "permission",
-    members: () => PERMISSIONS,
-    definedIn: "src/lib/config/permissions.ts",
-    use: "PERMISSIONS (permissions.ts)",
   },
 ];
 

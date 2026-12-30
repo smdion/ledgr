@@ -10,6 +10,7 @@ import { TickerLink } from "./ticker-link";
 import { adviseStandIn } from "@/lib/pure/advice/standin-advice";
 import { useState } from "react";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import {
@@ -240,10 +241,11 @@ export function HoldingRow({
   editable,
 }: {
   h: Holding;
-  /** Show the household's controls (Portfolio); read-only elsewhere. */
+  /** Show an admin's controls (Portfolio); read-only elsewhere. */
   editable: boolean;
 }) {
   const utils = trpc.useUtils();
+  const canAnswer = isAdmin(useUser());
   const [editing, setEditing] = useState(false);
   const [replacingStandIn, setReplacingStandIn] = useState(false);
   const refresh = () => utils.investments.invalidate();
@@ -323,7 +325,7 @@ export function HoldingRow({
           instead.
         </p>
       )}
-      {!editable && h.standInPending && (
+      {!editable && canAnswer && h.standInPending && (
         <p className="text-caption mt-0.5 text-amber-700 dark:text-amber-400">
           A possible stand-in fund needs your OK —{" "}
           <PortfolioAccountsLink className="underline" />, this account.

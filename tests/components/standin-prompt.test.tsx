@@ -1,6 +1,7 @@
 /** A suggested stand-in fund: preview and recommendation. Invented data only. */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 import type { Holding } from "@/components/investments/fund-holding-row";
 
 vi.mock("@/lib/trpc", async () => ({
@@ -29,6 +30,7 @@ beforeEach(() => {
 });
 vi.mock("@/components/ui/tooltip", () => ({
   Tooltip: ({ children }: { children: React.ReactNode }) => children,
+  TooltipProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 
 const { HoldingRow } =
@@ -71,7 +73,9 @@ const preview = (coverage: number | null) => ({
 
 describe("stand-in prompt", () => {
   it("recommends using a stand-in whose filings explain most of the fund", () => {
-    render(<HoldingRow h={holding(preview(0.98))} editable />);
+    renderWithApp(<HoldingRow h={holding(preview(0.98))} editable />, {
+      role: "admin",
+    });
     expect(
       screen.getByText(/Recommended: use it for the mix/),
     ).toBeInTheDocument();
@@ -82,7 +86,9 @@ describe("stand-in prompt", () => {
   });
 
   it("recommends the plan's own documents when the filings explain little", () => {
-    render(<HoldingRow h={holding(preview(0.4))} editable />);
+    renderWithApp(<HoldingRow h={holding(preview(0.4))} editable />, {
+      role: "admin",
+    });
     expect(screen.getByText(/only explain 40% of it/)).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /Enter from my plan/ }),
@@ -92,7 +98,9 @@ describe("stand-in prompt", () => {
 
   it("keeps the suggestion until the household's own figures are saved", () => {
     calls.length = 0;
-    render(<HoldingRow h={holding(preview(0.4))} editable />);
+    renderWithApp(<HoldingRow h={holding(preview(0.4))} editable />, {
+      role: "admin",
+    });
     fireEvent.click(screen.getByRole("button", { name: /Enter from my plan/ }));
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(calls).toEqual([]);
@@ -103,7 +111,7 @@ describe("stand-in prompt", () => {
   });
 
   it("offers to check the stand-in's filings when they haven't been", () => {
-    render(<HoldingRow h={holding(null)} editable />);
+    renderWithApp(<HoldingRow h={holding(null)} editable />, { role: "admin" });
     expect(
       screen.getByRole("button", { name: "Check now" }),
     ).toBeInTheDocument();

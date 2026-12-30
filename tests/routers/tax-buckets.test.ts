@@ -463,7 +463,7 @@ describe("taxBuckets router", () => {
     }
   });
 
-  it("rejects updateRothBasis, batchUpdateRothBasis, and updateSeparationDate for a viewer without the performance permission", async () => {
+  it("rejects updateRothBasis, batchUpdateRothBasis, and updateSeparationDate for a viewer", async () => {
     await expect(
       viewerCaller.taxBuckets.updateRothBasis({
         performanceAccountId: 1,
@@ -471,7 +471,7 @@ describe("taxBuckets router", () => {
         contributionBasis: "1",
         conversionBasis: "0",
       }),
-    ).rejects.toThrow(/permission/i);
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
 
     await expect(
       viewerCaller.taxBuckets.batchUpdateRothBasis({
@@ -485,13 +485,13 @@ describe("taxBuckets router", () => {
           },
         ],
       }),
-    ).rejects.toThrow(/permission/i);
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
 
     await expect(
       viewerCaller.taxBuckets.updateSeparationDate({
         performanceAccountId: 1,
         separationDate: "2030-01-01",
       }),
-    ).rejects.toThrow(/permission/i);
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 });

@@ -18,7 +18,6 @@ import { afterAll, vi } from "vitest";
 import type { Session } from "next-auth";
 import type { CreateRouterOptions } from "@trpc/server/unstable-core-do-not-import";
 import { createTestDb } from "../helpers/db-harness";
-import type { Permission } from "@/lib/config/permissions";
 import { releaseTopLevelTestDb, setTopLevelTestDb } from "./setup-mocks";
 import {
   closePostgresTestDatabases,
@@ -60,7 +59,6 @@ export const adminSession: Session = {
     name: "Test Admin",
     email: "admin@test.local",
     role: "admin",
-    permissions: [],
     signedInBy: "local",
   },
   expires: "2099-12-31T23:59:59.999Z",
@@ -72,25 +70,9 @@ export const viewerSession: Session = {
     name: "Test Viewer",
     email: "viewer@test.local",
     role: "viewer",
-    permissions: [],
   },
   expires: "2099-12-31T23:59:59.999Z",
 };
-
-export function createViewerSessionWithPermissions(
-  permissions: Permission[],
-): Session {
-  return {
-    user: {
-      id: "test-viewer",
-      name: "Test Viewer",
-      email: "viewer@test.local",
-      role: "viewer",
-      permissions,
-    },
-    expires: "2099-12-31T23:59:59.999Z",
-  };
-}
 
 /** A router's caller factory, as `createCallerFactory(router)` returns it. */
 type CallerFactory<TCaller> = (ctx: Context) => TCaller;

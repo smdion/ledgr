@@ -27,14 +27,14 @@ import { writeStamp } from "@/lib/utils/clock";
 import { noClientRefusal } from "@/server/services/budget/budget-client";
 
 export async function syncAll(
-  ctx: { db: Db; scope: Pick<RequestScope, "asOf" | "can"> },
+  ctx: { db: Db; scope: Pick<RequestScope, "asOf" | "isAdmin"> },
   input: { service: BudgetApiService },
 ) {
   const client = await getClientForService(ctx.db, input.service);
   if (!client) {
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
-      message: await noClientRefusal(ctx.db, input.service, ctx.scope.can),
+      message: await noClientRefusal(ctx.db, input.service, ctx.scope.isAdmin),
     });
   }
 

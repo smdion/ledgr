@@ -39,8 +39,6 @@ export const balancesIntro = (date: string, over: boolean) =>
 export const BALANCES_NOTES = {
   closedAccount: (year: number, over: boolean) =>
     `An account marked closed counts as $0. If it ${over ? "held money on December 31" : "still holds money"}, reopen it, close ${year}, then mark it closed again.`,
-  noPermission:
-    "You don't have permission to save balances. Someone who does can save them on the Portfolio page. Or continue and type the ending balances in the next step.",
   noSnapshot:
     "There is no earlier snapshot to start from. Continue and type the ending balances in the next step.",
   saved: (date: string, total: number) =>

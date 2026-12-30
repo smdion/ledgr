@@ -26,7 +26,7 @@ vi.mock("@/lib/context/scenario-context", () => ({
   useScenario: () => ({ activeScenario: null }),
 }));
 const user = vi.hoisted(() => ({
-  current: { name: "Alex", role: "viewer", permissions: [] as string[] },
+  current: { name: "Alex", role: "viewer" },
 }));
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
@@ -323,12 +323,12 @@ describe("LivingCostsCard math", () => {
     });
 
     it.each([
-      [["budget"], true],
-      [["savings"], false],
+      ["admin", true],
+      ["viewer", false],
     ])(
-      "links the unsorted lines to the Budget page's sorting for %j: %s",
-      (permissions, shown) => {
-        user.current = { name: "Sam", role: "viewer", permissions };
+      "links the unsorted lines to the Budget page's sorting for the role %s: %s",
+      (role, shown) => {
+        user.current = { name: "Sam", role };
         show(null, "personal");
         fireEvent.click(
           screen.getByRole("button", { name: /^Not sorted yet / }),

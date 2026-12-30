@@ -22,14 +22,14 @@ vi.mock("@/lib/trpc", async () => ({
 }));
 
 const user = vi.hoisted(() => ({
-  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+  current: { name: "Alex", role: "admin" },
 }));
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
   useUser: () => user.current,
 }));
 beforeEach(() => {
-  user.current = { name: "Alex", role: "admin", permissions: [] };
+  user.current = { name: "Alex", role: "admin" };
 });
 
 const page = seededPage(
@@ -122,7 +122,7 @@ describe("Historical page", () => {
   });
 
   it("offers a viewer no edit on a past year's cell", async () => {
-    user.current = { name: "Alex", role: "viewer", permissions: [] };
+    user.current = { name: "Alex", role: "viewer" };
     finalize2025();
     await page.mount();
     const row = within(screen.getByText("2025").closest("tr")!);

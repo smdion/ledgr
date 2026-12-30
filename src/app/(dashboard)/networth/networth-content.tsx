@@ -6,7 +6,7 @@ import { useState, useMemo, useCallback } from "react";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
-import { hasPermission, isAdmin, useUser } from "@/lib/context/user-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { WarningBox } from "@/components/ui/warning-lines";
 import { formatDate } from "@/lib/utils/format";
 import { PageHeader } from "@/components/ui/page-header";
@@ -49,13 +49,9 @@ export function NetWorthContent() {
   const summary = trpc.netWorth.computeSummary.useQuery(targeting);
   const { data } = summary;
   const { data: historyData } = trpc.netWorth.listHistory.useQuery(targeting);
-  // Today's estimate. Asked only with the portfolio permission its procedure
-  // checks.
+  // Today's estimate.
   const { data: liveSinceSnapshot } =
-    trpc.investments.getLiveSinceSnapshot.useQuery(undefined, {
-      enabled: hasPermission(user, "portfolio"),
-      retry: false,
-    });
+    trpc.investments.getLiveSinceSnapshot.useQuery(undefined, { retry: false });
   const primaryBirthYear = historyData?.primaryBirthYear;
   const [useMarketValue, setUseMarketValue] = useState(true);
   const [viewMode, setViewMode] = useViewChoice<"cards" | "spreadsheet">(

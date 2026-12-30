@@ -381,7 +381,7 @@ describe("a Versions restore or import", () => {
     withCtx(async (ctx) => {
       const { jobIds } = await household(ctx);
       makeStale(ctx);
-      const backup = await exportBackup(ctx.rawDb, { asAdmin: true });
+      const backup = await exportBackup(ctx.rawDb);
       vi.stubEnv("NODE_ENV", "development");
       vi.stubEnv("ALLOW_DEV_MODE", "true");
       vi.mocked(cookies).mockResolvedValueOnce({

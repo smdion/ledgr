@@ -1,7 +1,7 @@
 import type { DollarBasis } from "@/lib/config/enum-values";
 import React, { useState } from "react";
 import { trpc } from "@/lib/trpc";
-import { useUser, hasPermission } from "@/lib/context/user-context";
+import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import type { AccumOverride } from "@/components/retirement-projection/types";
 import { isPortfolioParent, tracksCostBasis } from "@/lib/config/account-types";
@@ -13,11 +13,7 @@ import { plannedEventFlows } from "./planned-event-flows";
 /** The Brokerage page's queries, mutations and local state, in the order it calls them. */
 export function useBrokeragePage() {
   const user = useUser();
-  const canEdit = hasPermission(user, "brokerage");
-  // updateCostBasis is gated on "performance" server-side (same gate as the
-  // Performance page's own cost-basis editor) — distinct from this page's
-  // "brokerage" permission, so check it separately for the Cost Basis card.
-  const canEditCostBasis = hasPermission(user, "performance");
+  const canEdit = isAdmin(user);
   const utils = trpc.useUtils();
   // Portfolio-category brokerage accounts only — Retirement-category ones
   // (e.g. an ESPP or a "Retirement Brokerage") are Tax Buckets' scope, this
@@ -97,7 +93,6 @@ export function useBrokeragePage() {
 
   return {
     canEdit,
-    canEditCostBasis,
     portfolioBrokerageAccounts,
     updateCostBasis,
     activeProfileId,

@@ -1,5 +1,5 @@
 import { z } from "zod/v4";
-import { budgetProcedure, protectedProcedure } from "../../trpc";
+import { adminProcedure, protectedProcedure } from "../../trpc";
 import {
   syncBudgetFromApi,
   syncBudgetToApi,
@@ -26,12 +26,12 @@ export const apiSyncProcedures = {
     ),
 
   /** Pull budgeted amounts from API for all linked items (API -> Ledgr). */
-  syncBudgetFromApi: budgetProcedure
+  syncBudgetFromApi: adminProcedure
     .input(z.object({}).optional())
     .mutation(({ ctx }) => syncBudgetFromApi(ctx)),
 
   /** Push budget amounts to API for all linked items (Ledgr -> API). */
-  syncBudgetToApi: budgetProcedure
+  syncBudgetToApi: adminProcedure
     .input(z.object({}).optional())
     .mutation(({ ctx }) => syncBudgetToApi(ctx)),
 };

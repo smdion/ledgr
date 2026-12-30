@@ -5,7 +5,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { loadHouseholdTimeZone, log, renew } = vi.hoisted(() => ({
+const { firstRunState, loadHouseholdTimeZone, log, renew } = vi.hoisted(() => ({
+  firstRunState: vi.fn<(db: unknown) => Promise<void>>(),
   loadHouseholdTimeZone: vi.fn<(db: unknown) => Promise<void>>(),
   log: vi.fn(),
   renew:
@@ -17,6 +18,7 @@ vi.mock("@/server/services/paycheck/net-pay-renewal", () => ({
 }));
 vi.mock("@/lib/logger", () => ({ log }));
 vi.mock("@/server/data/household-timezone", () => ({ loadHouseholdTimeZone }));
+vi.mock("@/server/data/first-run", () => ({ firstRunState }));
 vi.mock("@/lib/perf/event-loop-lag", () => ({ startEventLoopLagLog: vi.fn() }));
 
 import { registerNodeHandlers } from "@/instrumentation.node";
@@ -100,6 +102,15 @@ describe("server start and the household's time zone", () => {
     await registerNodeHandlers();
     vi.unstubAllEnvs();
     expect(renew).not.toHaveBeenCalled();
+  });
+
+  it("asks whether an admin is needed, which logs the setup code, and starts when that read fails", async () => {
+    firstRunState.mockReset().mockRejectedValue(new Error("no database"));
+    await expect(registerNodeHandlers()).resolves.toBeUndefined();
+    expect(firstRunState).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledWith("warn", "setup_code_check_failed", {
+      error: "Error: no database",
+    });
   });
 
   it("still starts when the zone can't be loaded, and logs it", async () => {

@@ -4,7 +4,7 @@ import { resolveRetirementProfileIdFrom } from "@/lib/pure/household/retirement-
 import { eq, asc, inArray, and } from "drizzle-orm";
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
-import { protectedProcedure, budgetProcedure } from "../../trpc";
+import { protectedProcedure, adminProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
 import { listBudgetProfiles } from "@/server/data/budget-rows";
@@ -71,7 +71,7 @@ export const itemLinkProcedures = {
   /** Mark which line of a budget pays a loan (null clears it). A line pays
    *  one loan and a loan has one line per profile: the projection drops it
    *  after payoff. */
-  setMortgageItem: budgetProcedure
+  setMortgageItem: adminProcedure
     .input(
       z.object({
         budgetProfileId: zId,
@@ -112,7 +112,7 @@ export const itemLinkProcedures = {
     }),
 
   /** Link a budget item to a specific contribution account. */
-  linkContributionAccount: budgetProcedure
+  linkContributionAccount: adminProcedure
     .input(
       z.object({
         budgetItemId: zId,
@@ -130,7 +130,7 @@ export const itemLinkProcedures = {
     }),
 
   /** Remove contribution account link from a budget item. */
-  unlinkContributionAccount: budgetProcedure
+  unlinkContributionAccount: adminProcedure
     .input(z.object({ budgetItemId: zId }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db

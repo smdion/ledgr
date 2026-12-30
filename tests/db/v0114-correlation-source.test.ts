@@ -131,7 +131,7 @@ describe("the correlation source tag", () => {
         .run();
       const saved = rows();
       const file = JSON.parse(
-        JSON.stringify(await exportBackup(rawDb, { asAdmin: true })),
+        JSON.stringify(await exportBackup(rawDb)),
       ) as Awaited<ReturnType<typeof exportBackup>>;
       await importBackup(rawDb, file, admin);
       expect(rows()).toEqual(saved);

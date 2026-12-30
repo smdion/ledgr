@@ -15,7 +15,7 @@ import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
 import { createTRPCRouter } from "../trpc";
 import { taxTreatmentToShortLabel } from "@/lib/config/display-labels";
-import { protectedProcedure, contributionProfileProcedure } from "../trpc";
+import { protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { readContributionActiveFields } from "@/lib/db/stored-active-fields";
 import { readStoredMatchType } from "@/lib/db/stored-match-type";
@@ -202,7 +202,7 @@ export const contributionProfileRouter = createTRPCRouter({
     .query(({ ctx, input }) => loadContributionProfileDetailNoted(ctx, input)),
 
   /** Create a new contribution profile. */
-  create: contributionProfileProcedure
+  create: adminProcedure
     .input(
       z.object({
         name: z.string().min(1).max(100),
@@ -227,7 +227,7 @@ export const contributionProfileRouter = createTRPCRouter({
 
   /** Copy a profile's contributionActiveFields into a new profile, verbatim: a value map
    *  keyed by account id, no owned rows. Refused when its saved root can't be read. */
-  duplicate: contributionProfileProcedure
+  duplicate: adminProcedure
     .input(
       z.object({
         sourceProfileId: zId,
@@ -241,7 +241,7 @@ export const contributionProfileRouter = createTRPCRouter({
     ),
 
   /** Update an existing contribution profile. */
-  update: contributionProfileProcedure
+  update: adminProcedure
     .input(
       z.object({
         id: zId,
@@ -289,7 +289,7 @@ export const contributionProfileRouter = createTRPCRouter({
   /** Patch one account's active fields in a profile, in one transaction:
    *  `fields` sets keys, `unset` removes them; the merged entry is validated
    *  (contributionValue and contributionMethod together, or neither). */
-  setAccountActiveFields: contributionProfileProcedure
+  setAccountActiveFields: adminProcedure
     .input(
       z.object({
         profileId: zId,
@@ -340,7 +340,7 @@ export const contributionProfileRouter = createTRPCRouter({
    * Patch one deduction's active amount within a profile (same pattern as
    * setAccountActiveFields): the only way a deduction gets a resolvable value.
    */
-  setDeductionActiveFields: contributionProfileProcedure
+  setDeductionActiveFields: adminProcedure
     .input(
       z.object({
         profileId: zId,
@@ -368,15 +368,14 @@ export const contributionProfileRouter = createTRPCRouter({
    * Delete a contribution profile. Blocked for the last one, the globally-active one, and
    * one any Plan uses (the scenarios FK is `set null`, so deleting would unset those Plans).
    */
-  delete: contributionProfileProcedure
+  delete: adminProcedure
     .input(z.object({ id: zId }))
     .mutation(({ ctx, input }) =>
       deleteProfile(ctx.db, "contribution", input.id),
     ),
 
-  /** Make a profile the globally-active one, or clear the setting (null),
-   *  under the contributionProfile permission, not admin. */
-  setActive: contributionProfileProcedure
+  /** Make a profile the globally-active one, or clear the setting (null). */
+  setActive: adminProcedure
     .input(z.object({ id: zId.nullable() }))
     .mutation(({ ctx, input }) =>
       renewedAfter(ctx, setActiveProfile(ctx.db, "contribution", input.id)),

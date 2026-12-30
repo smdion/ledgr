@@ -1,6 +1,7 @@
 /** Compare Plans — one column per picked Plan, figured with its profiles. */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 
 vi.mock("@/components/ui/help-tip", () => ({
   HelpTip: ({ text }: { text: string }) => <span data-tip={text} />,
@@ -83,7 +84,7 @@ describe("ComparePlans", () => {
       planInUse: null,
       apply,
     });
-    render(<ComparePlans />);
+    renderWithApp(<ComparePlans />, { role: "admin" });
     expect(screen.getByText(/No Plans yet/)).toBeInTheDocument();
   });
 
@@ -96,7 +97,7 @@ describe("ComparePlans", () => {
       apply,
     });
     figures();
-    render(<ComparePlans />);
+    renderWithApp(<ComparePlans />, { role: "admin" });
     expect(queryCalls(BUDGET)).toContainEqual(
       expect.objectContaining({
         profileId: 3,
@@ -134,7 +135,7 @@ describe("ComparePlans", () => {
       netMonthlyIncome: 5000,
       weightedAnnualTotal: [48000, 54000][input.selectedColumn],
     }));
-    render(<ComparePlans />);
+    renderWithApp(<ComparePlans />, { role: "admin" });
     expect(screen.getByText("$54,000")).toBeInTheDocument(); // spending
     expect(screen.getByText("$6,000")).toBeInTheDocument(); // left over
   });
@@ -154,7 +155,7 @@ describe("ComparePlans", () => {
         ],
       },
     });
-    render(<ComparePlans />);
+    renderWithApp(<ComparePlans />, { role: "admin" });
     expect(screen.getByText("$64,000")).toBeInTheDocument();
     expect(screen.queryByText("$80,000")).not.toBeInTheDocument();
   });
@@ -166,7 +167,7 @@ describe("ComparePlans", () => {
       apply,
     });
     figures();
-    const { container } = render(<ComparePlans />);
+    const { container } = renderWithApp(<ComparePlans />, { role: "admin" });
     expect(screen.getByText(FIRST_YEAR_WITHDRAWAL_LABEL)).toBeInTheDocument();
     expect(
       container.querySelector(`[data-tip="${FIRST_YEAR_WITHDRAWAL_TIP}"]`),
@@ -198,7 +199,7 @@ describe("ComparePlans", () => {
         { name: "Sam", birthYear: 1984, socialSecurityPia: "2000" },
       ],
     });
-    render(<ComparePlans />);
+    renderWithApp(<ComparePlans />, { role: "admin" });
     expect(screen.getByText("falls short in 2050")).toHaveAttribute(
       "title",
       "2050 (Alex 70, Sam 66)",
@@ -219,7 +220,7 @@ describe("ComparePlans", () => {
         { name: "Sam", socialSecurityPia: null },
       ],
     });
-    render(<ComparePlans />);
+    renderWithApp(<ComparePlans />, { role: "admin" });
     expect(
       screen.getByText(/^Social Security not entered for Sam,/),
     ).toBeInTheDocument();
@@ -233,7 +234,7 @@ describe("ComparePlans", () => {
       planInUse: { id: 9 },
       apply,
     });
-    render(<ComparePlans />);
+    renderWithApp(<ComparePlans />, { role: "admin" });
     expect(queryCalls(PROJECTION)).toContainEqual({
       selection: { contribution: 20, salary: 10 },
       decumulationDefaults: {},

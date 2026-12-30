@@ -2,7 +2,7 @@
 
 /**
  * Taxes page: Roth IRA MAGI and the direct-vs-backdoor verdict from buildRothIraView (via
- * useRothIra); this only renders. Without the portfolio permission it shows the wage AGI.
+ * useRothIra); this only renders. Until the view is ready it shows the wage AGI.
  */
 import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -31,12 +31,11 @@ const notCounted = () =>
  *  the wage AGI its household tax, and a second current job its people. */
 export function RothIraSection({ summary }: { summary: PaycheckSummaryQuery }) {
   const user = useUser();
-  const { available, view, inputs, marginSetting, setMarginSetting } =
-    useRothIra(summary);
+  const { view, inputs, marginSetting, setMarginSetting } = useRothIra(summary);
   const household = summary.data;
   if (!household?.householdTax) return null;
 
-  if (!available || !view) {
+  if (!view) {
     return (
       <Card title="Roth IRA">
         <div className="flex justify-between text-sm">
@@ -48,13 +47,6 @@ export function RothIraSection({ summary }: { summary: PaycheckSummaryQuery }) {
             {formatCurrency(household.householdTax.agiBeforeIraDeduction)}
           </span>
         </div>
-        {!available && (
-          <p className="text-faint mt-2 text-xs">
-            The Roth IRA check needs investment income and IRA balances. Your
-            sign-in can&apos;t read them. An admin can give you Portfolio
-            access.
-          </p>
-        )}
       </Card>
     );
   }

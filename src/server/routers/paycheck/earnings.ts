@@ -5,7 +5,6 @@ import {
   createTRPCRouter,
   protectedProcedure,
   adminProcedure,
-  contributionProfileProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { firstRow } from "@/lib/utils/first-row";
@@ -42,9 +41,8 @@ export const earningsProcedures = {
         .from(schema.paycheckEarnings)
         .orderBy(asc(schema.paycheckEarnings.jobId)),
     ),
-    // Same permission level as deductions: structure only, the amount is
-    // the Salary Profile's.
-    create: contributionProfileProcedure
+    // Structure only, as a deduction's: the amount is the Salary Profile's.
+    create: adminProcedure
       .input(earningInput)
       .mutation(({ ctx, input }) =>
         renewedAfter(
@@ -57,10 +55,9 @@ export const earningsProcedures = {
         ),
       ),
     /**
-     * Edit an other-pay line's structure (its amount is the Salary Profile's), at the
-     * contributionProfile permission, like create.
+     * Edit an other-pay line's structure (its amount is the Salary Profile's).
      */
-    update: contributionProfileProcedure
+    update: adminProcedure
       .input(z.object({ id: zId }).and(earningInput))
       .mutation(({ ctx, input: { id, ...data } }) =>
         renewedAfter(

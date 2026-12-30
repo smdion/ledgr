@@ -4,9 +4,8 @@
  * PostgreSQL): each case runs on a fresh migrated database.
  */
 import "../routers/setup-mocks";
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
 import { createTestCaller } from "../routers/setup-app";
-import { notAdmin } from "../fixtures/restore-callers";
 import { backupFenceCases } from "./backup-fence-cases";
 import { versionRestoreSettingsCases } from "./version-restore-settings-cases";
 import { versionRestoreConverterCases } from "./version-restore-converter-cases";
@@ -20,16 +19,11 @@ import {
 } from "./closed-set-import-cases";
 
 async function fresh() {
-  const { rawDb, sqlite, cleanup } = await createTestCaller();
-  const columns = async (table: string) =>
-    sqlite
-      .prepare(`PRAGMA table_info("${table}")`)
-      .all()
-      .map((c) => (c as { name: string }).name);
-  return { db: rawDb, columns, done: cleanup };
+  const { rawDb, cleanup } = await createTestCaller();
+  return { db: rawDb, done: cleanup };
 }
 
-describe("backup connections fence (SQLite)", () => {
+describe("what a backup keeps from today (SQLite)", () => {
   backupFenceCases(fresh);
 });
 
@@ -57,26 +51,4 @@ describe("closed-set values on import and restore (SQLite)", () => {
   closedSetImportCases(fresh);
   unknownAccountTypeCases(fresh);
   danglingReferenceCases(fresh);
-});
-
-describe("an installation table with no column lists", () => {
-  it("stops a non-admin's import rather than keeping it whole", async () => {
-    const { withInstallationRows } =
-      await import("@/lib/db/backup/installation-rows");
-    const { exportBackup } = await import("@/lib/db/backup/version-logic");
-    const { rawDb, cleanup } = await createTestCaller();
-    try {
-      const backup = await exportBackup(rawDb, { asAdmin: true });
-      await expect(
-        withInstallationRows(
-          rawDb,
-          backup.tables,
-          { ...notAdmin, sourceDialect: backup.sourceDialect! },
-          {},
-        ),
-      ).rejects.toThrow("api_connections: no installation columns listed");
-    } finally {
-      cleanup();
-    }
-  });
 });

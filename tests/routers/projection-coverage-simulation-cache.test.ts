@@ -10,7 +10,7 @@ import {
   cannedSimulation,
 } from "./projection-coverage-mocks";
 import { describe, it, expect } from "vitest";
-import { createViewerSessionWithPermissions } from "./setup";
+import { viewerSession } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
@@ -304,19 +304,15 @@ describe("projection router — the saved Trials and Tax Mode feed every Simulat
     },
   );
 
-  it("only someone with the scenario permission saves them, as the Simulation's other settings", async () => {
-    const viewer = await createTestCaller(
-      createViewerSessionWithPermissions([]),
-    );
-    const editor = await createTestCaller(
-      createViewerSessionWithPermissions(["scenario"]),
-    );
+  it("only an admin saves them, as the Simulation's other settings", async () => {
+    const viewer = await createTestCaller(viewerSession);
+    const editor = await createTestCaller();
     try {
       await expect(
         viewer.caller.projection.updateSimulationRunSettings({
           numTrials: 1000,
         }),
-      ).rejects.toThrow(/permission/i);
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
       await expect(
         editor.caller.projection.updateSimulationRunSettings({
           numTrials: 1000,

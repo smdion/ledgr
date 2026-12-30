@@ -45,7 +45,7 @@ export const sortedRows = (tables: Tables) =>
 /** The install's own backup, as a file carries it. */
 export async function exported(db: FenceDb["db"]) {
   const { exportBackup } = await app();
-  const backup = await exportBackup(db, { asAdmin: true });
+  const backup = await exportBackup(db);
   return JSON.parse(JSON.stringify(backup)) as typeof backup;
 }
 

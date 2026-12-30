@@ -23,6 +23,7 @@ import {
   FIRST_YEAR_WITHDRAWAL_TIP,
 } from "@/lib/config/display-labels/withdrawal";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { useConfirmApplyPlan, usePlans } from "@/lib/hooks/use-plans";
 import {
   PLAN_PROFILE_KINDS,
@@ -194,6 +195,7 @@ function PlanColumn({
 export function ComparePlans() {
   const { plans, activeIds, planInUse, apply } = usePlans();
   const confirmApplyPlan = useConfirmApplyPlan();
+  const canApply = isAdmin(useUser());
   const { data: budgetProfiles } = useBudgetProfilesList();
   const { data: contributionProfiles } =
     trpc.contributionProfile.list.useQuery();
@@ -263,9 +265,14 @@ export function ComparePlans() {
                 activeIds={activeIds}
                 inUse={p.id === planInUse?.id}
                 profileName={profileName}
-                onApply={async () => {
-                  if (await confirmApplyPlan(p)) apply.mutate({ id: p.id });
-                }}
+                onApply={
+                  canApply
+                    ? async () => {
+                        if (await confirmApplyPlan(p))
+                          apply.mutate({ id: p.id });
+                      }
+                    : undefined
+                }
                 applying={apply.isPending}
               />
             );

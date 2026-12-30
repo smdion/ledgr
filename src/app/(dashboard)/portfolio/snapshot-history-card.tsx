@@ -41,7 +41,7 @@ export type PortfolioSnapshotHistoryProps = {
     col: "date" | "total" | "accounts" | "change" | "changePct",
   ) => "none" | "ascending" | "descending";
   syncPending: ReturnType<typeof useSnapshotSyncPending>["pending"];
-  syncPendingSnapshot?: (snapshotId: number) => Promise<void>;
+  syncPendingSnapshot: (snapshotId: number) => Promise<void>;
   syncServiceLabel: string;
   toggleSnapshotEditLock: () => void;
   toggleSort: (

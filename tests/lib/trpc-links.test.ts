@@ -30,7 +30,7 @@ describe("trpcLinks", () => {
       client.projection.computeProjection.query({}),
       client.people.list.query(),
       client.settings.appSettings.list.query(),
-      client.demo.deactivateDemo.mutate(),
+      client.milestones.recordReached.mutate(),
     ]);
 
     const batchOf = (path: string) =>
@@ -44,6 +44,8 @@ describe("trpcLinks", () => {
     );
     expect(batchOf("people.list")).toMatchObject({ streams: true });
     expect(batchOf("people.list")?.url).toContain("settings.appSettings.list");
-    expect(batchOf("demo.deactivateDemo")).toMatchObject({ streams: false });
+    expect(batchOf("milestones.recordReached")).toMatchObject({
+      streams: false,
+    });
   });
 });

@@ -3,17 +3,14 @@ import { z } from "zod/v4";
 import { zId, zInt4 } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { and, eq, sql, desc, inArray } from "drizzle-orm";
-import { adminGroupRisk } from "@/lib/config/permissions";
 import { DATA_SETTING_KEYS } from "@/lib/constants/settings-keys";
 import {
   createTRPCRouter,
   adminProcedure,
   protectedProcedure,
-  versionProcedure,
   getSessionUserLabel,
 } from "../trpc";
 import * as schema from "@/lib/db/schema";
-import { settleFirstRunGate } from "@/server/data/first-run";
 import { loadHouseholdTimeZone } from "@/server/data/household-timezone";
 import { createVersion, restoreVersion } from "@/lib/db/backup/version-logic";
 import { renewAfterRestore } from "@/server/services/paycheck/net-pay-renewal";
@@ -25,9 +22,7 @@ import {
 } from "@/lib/db/backup/auto-version-schedule";
 import { getValidCronSecret } from "@/lib/auth/cron";
 import { tablesLostOnRestore } from "@/lib/db/backup/restore-data-loss";
-import { previewedRows } from "@/lib/db/backup/installation-rows";
 import { BackupRefusal } from "@/lib/db/backup/backup-refusal";
-import { DEMO_SHARED_TABLES } from "@/lib/db/migrate/demo-schema-marker";
 import {
   VERSION_PREVIEW_WITHHELD_TABLES,
   VERSION_TABLE_NAMES,
@@ -55,9 +50,8 @@ export const versionRouter = createTRPCRouter({
   }),
 
   /** Get a single version with per-table row counts (no JSONB data), for
-   *  the preview: only tables a version holds today (VERSION_TABLE_NAMES).
-   *  Version permission: a backup's contents are every table's data. */
-  getById: versionProcedure
+   *  the preview: only tables a version holds today (VERSION_TABLE_NAMES). */
+  getById: adminProcedure
     .input(z.object({ id: zId }))
     .query(async ({ ctx, input }) => {
       const [version] = await ctx.db
@@ -83,10 +77,9 @@ export const versionRouter = createTRPCRouter({
       return { ...version, tables };
     }),
 
-  /** Preview first 50 rows of a specific table from a version. Version
-   *  permission — the rows are any table's data, which elsewhere needs its
-   *  own permission — and never a credential table (withheld, count only). */
-  getPreview: versionProcedure
+  /** Preview first 50 rows of a specific table from a version. An admin's: the rows are any
+   *  table's data as stored. Never the credentials table's (withheld, count only). */
+  getPreview: adminProcedure
     .input(
       z.object({
         versionId: zId,
@@ -107,14 +100,15 @@ export const versionRouter = createTRPCRouter({
       if (VERSION_PREVIEW_WITHHELD_TABLES.includes(input.tableName))
         return { rows: [], rowCount: tableData.rowCount, withheld: true };
 
-      const shown = previewedRows(input.tableName, tableData.data, {
-        asAdmin: ctx.session.user.role === "admin",
-      });
-      return { rows: shown.slice(0, 50), rowCount: shown.length };
+      const { data } = tableData;
+      return {
+        rows: Array.isArray(data) ? data.slice(0, 50) : [],
+        rowCount: tableData.rowCount,
+      };
     }),
 
   /** Create a new manual version. */
-  create: versionProcedure
+  create: adminProcedure
     .input(
       z.object({
         name: z.string().min(1).max(200),
@@ -131,7 +125,7 @@ export const versionRouter = createTRPCRouter({
     }),
 
   /** Tables a restore of this version would empty (it predates them), for the pre-restore warning. */
-  listRestoreDataLoss: versionProcedure
+  listRestoreDataLoss: adminProcedure
     .input(z.object({ id: zId }))
     .query(async ({ ctx, input }) => {
       const tables = await ctx.db
@@ -141,45 +135,32 @@ export const versionRouter = createTRPCRouter({
       return tablesLostOnRestore(
         ctx.db,
         tables.map((t) => t.tableName),
-        { asAdmin: ctx.session.user.role === "admin" },
       );
     }),
 
   /** Same check for an uploaded backup file, given only its table names. */
-  listImportDataLoss: versionProcedure
+  listImportDataLoss: adminProcedure
     .input(z.object({ tableNames: z.array(z.string().max(100)).max(500) }))
-    .query(async ({ ctx, input }) => {
-      return tablesLostOnRestore(ctx.db, input.tableNames, {
-        asAdmin: ctx.session.user.role === "admin",
-      });
-    }),
+    .query(({ ctx, input }) => tablesLostOnRestore(ctx.db, input.tableNames)),
 
   /** Restore from a version. */
-  restore: versionProcedure
+  restore: adminProcedure
     .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
-      const restored = await restoreVersion(ctx.db, input.id, {
-        asAdmin: ctx.session.user.role === "admin",
-        mayNameAdminGroup: (group) =>
-          adminGroupRisk(ctx.session.user.signedInBy, group) === null,
-        user: getSessionUserLabel(ctx.session),
-      })
+      const user = getSessionUserLabel(ctx.session);
+      const restored = await restoreVersion(ctx.db, input.id, user)
         .catch((err: unknown) => {
           if (!(err instanceof BackupRefusal)) throw err;
           throw new TRPCError({ code: "BAD_REQUEST", message: err.message });
         })
-        // Failed too: the error can come after the settings are stored. A demo's zone is never the server's.
-        .finally(async () => {
-          if (ctx.source.kind === "household")
-            await loadHouseholdTimeZone(ctx.db);
-        });
-      await settleFirstRunGate(ctx.db, "restore");
+        // Failed too: the error can come after the settings are stored.
+        .finally(() => loadHouseholdTimeZone(ctx.db));
       await renewAfterRestore(ctx);
       return restored;
     }),
 
   /** Delete a version. */
-  delete: versionProcedure
+  delete: adminProcedure
     .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db
@@ -198,7 +179,7 @@ export const versionRouter = createTRPCRouter({
   }),
 
   /** Update retention setting and trigger cleanup. */
-  setRetention: versionProcedure
+  setRetention: adminProcedure
     .input(z.object({ count: zInt4.min(1).max(365) }))
     .mutation(async ({ ctx, input }) => {
       // Upsert the setting
@@ -237,7 +218,7 @@ export const versionRouter = createTRPCRouter({
   }),
 
   /** Update auto-version schedule. */
-  setSchedule: versionProcedure
+  setSchedule: adminProcedure
     .input(
       z.object({
         schedule: z.enum(AUTO_VERSION_SCHEDULES),
@@ -267,15 +248,12 @@ export const versionRouter = createTRPCRouter({
         listTablesSQL(),
       );
 
-      // Preserve versioning + app config, and local_admins: wiping app auth while
-      // onboarding_completed survives would reopen createLocalAdmin to anyone.
+      // Preserve versioning, app config and who can sign in.
       const preserve = new Set([
         "state_versions",
         "state_version_tables",
         "app_settings",
         "local_admins",
-        // A demo's reset would empty the household's own copy of these.
-        ...(ctx.source.kind === "household" ? [] : DEMO_SHARED_TABLES),
       ]);
 
       // Truncate all user data tables
@@ -297,7 +275,6 @@ export const versionRouter = createTRPCRouter({
       const { reconcileReferenceData } =
         await import("@/lib/db/migrate/reference-data");
       await reconcileReferenceData(ctx.db);
-      await settleFirstRunGate(ctx.db, "reset");
 
       return { ok: true, tablesCleared: toTruncate.length };
     }),
@@ -326,7 +303,7 @@ export const versionRouter = createTRPCRouter({
   }),
 
   /** Dismiss the upgrade banner by removing the app_settings flag. */
-  dismissUpgradeBanner: versionProcedure.mutation(async ({ ctx }) => {
+  dismissUpgradeBanner: adminProcedure.mutation(async ({ ctx }) => {
     await ctx.db
       .delete(schema.appSettings)
       .where(eq(schema.appSettings.key, "pre_upgrade_backup"));

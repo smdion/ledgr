@@ -13,7 +13,6 @@ import {
 import { PgTable } from "drizzle-orm/pg-core";
 import * as schema from "@/lib/db/schema";
 import * as pgSchema from "@/lib/db/schema-pg";
-import type { Permission } from "@/lib/config/permissions";
 import type { Db } from "@/lib/db";
 import type { ReadMemo, RequestScope } from "@/server/data/request-scope";
 import { maskNumbers } from "@/lib/utils/mask-numbers";
@@ -27,8 +26,6 @@ export type HouseholdTable = {
   /** Column names, "?" after one that can be missing (NULL). */
   columns: string[];
   note: string;
-  /** The permission the page showing these rows asks for; absent: any signed-in person. */
-  needs?: Permission;
   /** `older` is the older transactions fetched for this query. */
   load: (ctx: QueryCtx, older: OlderYears) => Promise<Cell[][]>;
 };
@@ -79,7 +76,6 @@ function stored(
   note: string,
   options: {
     keep?: readonly string[];
-    needs?: Permission;
     /** The rows that count, where some don't. */
     where?: SQL;
   } = {},
@@ -94,7 +90,6 @@ function stored(
     name,
     columns: kept.map(([, c]) => (c.notNull ? c.name : `${c.name}?`)),
     note,
-    ...(options.needs && { needs: options.needs }),
     load: async (ctx) => {
       const rows = await ctx.db
         .select(Object.fromEntries(kept))
@@ -255,27 +250,22 @@ export const STORED_TABLES: readonly HouseholdTable[] = [
     "The household's own growth rates by the primary person's age. A plan uses them only where its growth_choice is typedRates.",
   ),
   stored(schema.scenarios, "scenarios", "Saved sets of profiles."),
-  stored(schema.securities, "securities", "The funds and stocks held.", {
-    needs: "portfolio",
-  }),
+  stored(schema.securities, "securities", "The funds and stocks held."),
   stored(
     schema.simplefinAccounts,
     "simplefin_accounts",
     "Bank-linked accounts and their last balance.",
-    { needs: "portfolio" },
   ),
   stored(
     schema.holdingObservations,
     "holding_observations",
     "Shares and value of each holding on each day seen: use one balance_date per account, never a sum over days.",
-    { needs: "portfolio" },
   ),
   stored(
     schema.investmentTransactions,
     "investment_transactions",
     "Buys, sells, dividends and transfers in the linked investment accounts.",
     {
-      needs: "portfolio",
       keep: ["description"],
       // One the bank took back counts nowhere in Ledgr.
       where: isNull(schema.investmentTransactions.voidedAt),

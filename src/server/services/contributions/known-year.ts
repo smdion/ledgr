@@ -22,8 +22,7 @@ export const moneyByAccount = ({ accounts }: Pick<LiveMoney, "accounts">) =>
     ),
   );
 
-/** The year's money through `asOf`, feeds included: a limit is the same for a viewer who can't see
- *  the feeds. */
+/** The year's money through `asOf`, feeds included. */
 export function loadKnownYear(
   db: DbOrTx,
   asOf: Date,
@@ -31,7 +30,7 @@ export function loadKnownYear(
 ): Promise<KnownYear> {
   return reads.share(`known-year:${calendarDateOf(asOf)}`, async () => {
     const [live, { everyRow, closed, unknown }] = await Promise.all([
-      loadLiveContributions(db, asOf, reads, true),
+      loadLiveContributions(db, asOf, reads),
       getActiveContributionAccountsByType(reads, asOf),
     ]);
     return {

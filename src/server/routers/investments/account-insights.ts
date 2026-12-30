@@ -1,9 +1,9 @@
 /**
- * What SimpleFIN knows about each tracked account for the Portfolio cards (portfolioProcedure:
- * transaction-level detail): live balance, link status, holdings, deposits vs paycheck setup.
+ * What SimpleFIN knows about each tracked account for the Portfolio cards: live balance,
+ * link status, holdings, deposits vs paycheck setup.
  */
 import { loadCurrentBalances } from "@/server/services/investments/current-balances";
-import { createTRPCRouter, portfolioProcedure } from "../../trpc";
+import { createTRPCRouter, protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { addDays } from "@/lib/utils/date";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
@@ -32,7 +32,7 @@ export const investmentAccountInsightsRouter = createTRPCRouter({
    * What SimpleFIN knows about each tracked account for the Portfolio cards: live balance,
    * link status, holdings, and deposits against the paycheck setup.
    */
-  computeAccountInsights: portfolioProcedure.query(async ({ ctx }) => {
+  computeAccountInsights: protectedProcedure.query(async ({ ctx }) => {
     const today = ctx.scope.today;
     const since = addDays(today, -RECENT_ACTIVITY_DAYS);
     const [context, accounts, mix, holdings, coverage, perfRows] =
@@ -124,7 +124,7 @@ export const investmentAccountInsightsRouter = createTRPCRouter({
    * live balance covers the whole account), added to the snapshot total by the Portfolio
    * chart's live line and Net Worth's "today" estimate.
    */
-  getLiveSinceSnapshot: portfolioProcedure.query(async ({ ctx }) => {
+  getLiveSinceSnapshot: protectedProcedure.query(async ({ ctx }) => {
     const { feeds, subs, snapshotDate, unplaced } = await loadFeedContext(
       ctx.db,
     );

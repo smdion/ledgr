@@ -28,7 +28,6 @@ const user = vi.hoisted(() => ({
   current: {
     name: "Sam",
     role: "viewer" as "admin" | "viewer",
-    permissions: [] as string[],
   },
 }));
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
@@ -51,7 +50,7 @@ beforeEach(() => {
 // The store lives as long as the module, so the read case runs first.
 describe("the savings rate switches", () => {
   it("read a viewer's switches from the browser key they were saved under", () => {
-    user.current = { name: "Sam", role: "viewer", permissions: [] };
+    user.current = { name: "Sam", role: "viewer" };
     localStorage.setItem(
       BROWSER_KEY,
       JSON.stringify({ match: "include", portfolio: false }),
@@ -63,7 +62,7 @@ describe("the savings rate switches", () => {
   });
 
   it("keep a viewer's toggle in their browser and show it in every hook", () => {
-    user.current = { name: "Sam", role: "viewer", permissions: [] };
+    user.current = { name: "Sam", role: "viewer" };
     const choices = renderHook(() => useSavingsRateChoices());
     const options = renderHook(() => useSavingsRateOptions(false));
 
@@ -80,7 +79,7 @@ describe("the savings rate switches", () => {
   });
 
   it("keep both of two toggles made before a re-render", () => {
-    user.current = { name: "Sam", role: "viewer", permissions: [] };
+    user.current = { name: "Sam", role: "viewer" };
     const { result } = renderHook(() => useSavingsRateChoices());
     const { toggleMatch, togglePortfolio } = result.current;
 
@@ -94,7 +93,7 @@ describe("the savings rate switches", () => {
   });
 
   it("save an admin's toggle for the household, not in the browser", () => {
-    user.current = { name: "Sam", role: "admin", permissions: [] };
+    user.current = { name: "Sam", role: "admin" };
     const { result } = renderHook(() => useSavingsRateChoices());
 
     act(() => {

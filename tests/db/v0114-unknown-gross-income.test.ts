@@ -130,7 +130,7 @@ describe("the unknown gross income tag in a restore", () => {
       const saved = incomes();
       expect(saved.map((r) => r.income)).toEqual([expect.any(String), null]);
       const backup = JSON.parse(
-        JSON.stringify(await exportBackup(rawDb, { asAdmin: true })),
+        JSON.stringify(await exportBackup(rawDb)),
       ) as Awaited<ReturnType<typeof exportBackup>>;
       db.delete(schema.netWorthAnnual).run();
       await importBackup(rawDb, backup, admin);

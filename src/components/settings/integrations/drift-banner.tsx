@@ -7,7 +7,7 @@
  */
 import { useId } from "react";
 import { staleSyncLinkNote } from "@/lib/config/display-labels";
-import { canTakeStep, useUser } from "@/lib/context/user-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import type { PreviewData, Service } from "../integrations-types";
@@ -26,7 +26,7 @@ export function DriftBanner({ service, profile, totalDrifted }: Props) {
     setLinkedColumn: setLinkedColumnMut,
   } = useIntegrationDriftMutations();
   const id = useId();
-  const canTake = canTakeStep(useUser());
+  const canTake = isAdmin(useUser());
 
   return (
     <>

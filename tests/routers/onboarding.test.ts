@@ -5,14 +5,9 @@
  */
 import "./setup-mocks";
 import { vi, describe, it, expect, afterEach } from "vitest";
-import {
-  createTestCallerFor,
-  createViewerSessionWithPermissions,
-  seedPerson,
-  seedAppSetting,
-} from "./setup";
-import { PERMISSIONS } from "@/lib/config/permissions";
+import { createTestCallerFor, seedPerson, viewerSession } from "./setup";
 import { settingsRouter } from "@/server/routers/settings";
+import { setupCodeFromLog } from "../helpers/setup-code";
 import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
@@ -40,14 +35,6 @@ describe("settings.getOnboardingStatus", () => {
   it("returns { complete: true } when people exist", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       await seedPerson(db, "Test User", "1990-01-01");
-      const result = await caller.settings.getOnboardingStatus();
-      expect(result).toEqual({ complete: true });
-    });
-  });
-
-  it("returns { complete: true } when onboarding_completed setting exists", async () => {
-    await withCaller(createTestCaller, async ({ caller, db }) => {
-      seedAppSetting(db, "onboarding_completed", true);
       const result = await caller.settings.getOnboardingStatus();
       expect(result).toEqual({ complete: true });
     });
@@ -88,10 +75,7 @@ describe("settings.saveSetup", () => {
 
   it.each([
     ["signed out", null],
-    [
-      "from a viewer who holds every permission",
-      createViewerSessionWithPermissions([...PERMISSIONS]),
-    ],
+    ["from a viewer", viewerSession],
   ])("is refused %s, and stores nothing", async (_who, session) => {
     const { caller, db, cleanup } = await createTestCaller(session);
     try {
@@ -128,18 +112,17 @@ describe("settings.saveSetup", () => {
   });
 
   it("is refused once setup is complete", async () => {
-    await withCaller(createTestCaller, async ({ caller, db }) => {
-      seedAppSetting(db, "onboarding_completed", true);
+    await withCaller(createTestCaller, async ({ caller }) => {
+      await caller.settings.saveSetup(oneSaver);
       await expect(caller.settings.saveSetup(oneSaver)).rejects.toThrow(
         /already saved/,
       );
     });
   });
 
-  it("leaves the first-admin gate open while nobody could sign in", async () => {
+  it("leaves the first admin offered while nobody could sign in", async () => {
     vi.stubEnv("AUTH_AUTHENTIK_ISSUER", "");
-    await withCaller(createTestCaller, async ({ caller, db }) => {
-      seedAppSetting(db, "onboarding_completed", false);
+    await withCaller(createTestCaller, async ({ caller }) => {
       await caller.settings.saveSetup(oneSaver);
       expect(await caller.settings.getFirstRunState()).toEqual({
         adminNeeded: true,
@@ -168,10 +151,19 @@ describe("settings.getOidcStatus", () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 const firstAdmin = {
+  get setupCode() {
+    return setupCodeFromLog();
+  },
   name: "First Admin",
   email: "first@example.com",
   password: "SecurePass123!",
 };
+
+const ISSUER = "https://auth.example.test/o/ledgr/";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe("settings.getFirstRunState", () => {
   it("says an admin is needed on a fresh database, signed out", async () => {
@@ -198,6 +190,7 @@ describe("settings.getFirstRunState", () => {
   });
 
   it("says no once onboarding is complete under OIDC, with no local admin", async () => {
+    vi.stubEnv("AUTH_AUTHENTIK_ISSUER", ISSUER);
     await withCaller(createTestCaller, async ({ caller }) => {
       await caller.settings.saveSetup(oneSaver);
       expect(await caller.settings.getFirstRunState()).toEqual({
@@ -221,18 +214,6 @@ describe("settings.getFirstRunState", () => {
       cleanup();
     }
   });
-
-  it("says no once a person exists", async () => {
-    const { caller, db, cleanup } = await createTestCaller(null);
-    try {
-      await seedPerson(db, "Test User", "1990-01-01");
-      expect(await caller.settings.getFirstRunState()).toEqual({
-        adminNeeded: false,
-      });
-    } finally {
-      cleanup();
-    }
-  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -243,6 +224,7 @@ describe("settings.createLocalAdmin", () => {
   it("creates a local admin on a fresh database", async () => {
     await withCaller(createTestCaller, async ({ caller }) => {
       const result = await caller.settings.createLocalAdmin({
+        setupCode: setupCodeFromLog(),
         name: "Admin User",
         email: "admin@example.com",
         password: "SecurePass123!",
@@ -257,6 +239,7 @@ describe("settings.createLocalAdmin", () => {
     await withCaller(createTestCaller, async ({ caller }) => {
       // Create the first admin
       await caller.settings.createLocalAdmin({
+        setupCode: setupCodeFromLog(),
         name: "First Admin",
         email: "first@example.com",
         password: "SecurePass123!",
@@ -265,6 +248,7 @@ describe("settings.createLocalAdmin", () => {
       // Attempting to create a second should throw
       await expect(
         caller.settings.createLocalAdmin({
+          setupCode: setupCodeFromLog(),
           name: "Second Admin",
           email: "second@example.com",
           password: "AnotherPass456!",
@@ -274,9 +258,10 @@ describe("settings.createLocalAdmin", () => {
   });
 
   it("is refused signed out once onboarding is complete under OIDC", async () => {
+    vi.stubEnv("AUTH_AUTHENTIK_ISSUER", ISSUER);
     const { caller, db, cleanup } = await createTestCaller(null);
     try {
-      seedAppSetting(db, "onboarding_completed", true);
+      await seedPerson(db, "Test User", "1990-01-01");
       await expect(
         caller.settings.createLocalAdmin(firstAdmin),
       ).rejects.toThrow(/onboarding is complete/i);
@@ -306,6 +291,7 @@ describe("settings.createLocalAdmin", () => {
   it("normalizes email to lowercase and trims name", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       const result = await caller.settings.createLocalAdmin({
+        setupCode: setupCodeFromLog(),
         name: "  Padded Name  ",
         email: "UPPER@Example.COM",
         password: "SecurePass123!",
@@ -325,6 +311,7 @@ describe("settings.createLocalAdmin", () => {
   it("stores the hashed password (not the plaintext)", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       const result = await caller.settings.createLocalAdmin({
+        setupCode: setupCodeFromLog(),
         name: "Hash Test",
         email: "hash@example.com",
         password: "SecurePass123!",
@@ -343,6 +330,7 @@ describe("settings.createLocalAdmin", () => {
     await withCaller(createTestCaller, async ({ caller }) => {
       await expect(
         caller.settings.createLocalAdmin({
+          setupCode: setupCodeFromLog(),
           name: "Short Pass",
           email: "short@example.com",
           password: "Short1A",
@@ -355,6 +343,7 @@ describe("settings.createLocalAdmin", () => {
     await withCaller(createTestCaller, async ({ caller }) => {
       await expect(
         caller.settings.createLocalAdmin({
+          setupCode: setupCodeFromLog(),
           name: "No Upper",
           email: "noupper@example.com",
           password: "alllowercase!",
@@ -367,6 +356,7 @@ describe("settings.createLocalAdmin", () => {
     await withCaller(createTestCaller, async ({ caller }) => {
       await expect(
         caller.settings.createLocalAdmin({
+          setupCode: setupCodeFromLog(),
           name: "",
           email: "valid@example.com",
           password: "SecurePass123!",
@@ -379,6 +369,7 @@ describe("settings.createLocalAdmin", () => {
     await withCaller(createTestCaller, async ({ caller }) => {
       await expect(
         caller.settings.createLocalAdmin({
+          setupCode: setupCodeFromLog(),
           name: "Valid Name",
           email: "not-an-email",
           password: "SecurePass123!",

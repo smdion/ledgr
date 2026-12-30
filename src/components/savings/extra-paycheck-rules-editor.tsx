@@ -5,7 +5,7 @@
 
 import React, { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
-import { hasPermission, useUser } from "@/lib/context/user-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { useToday } from "@/lib/hooks/use-today";
 import { sumBy } from "@/lib/utils/math";
 import Link from "next/link";
@@ -88,7 +88,7 @@ function ExtraPaycheckJobPanel({
   onSaved,
   canEdit,
 }: {
-  /** `savings`, every routing write's permission; without it the panel is shown, not changed. */
+  /** An admin; a viewer sees the panel and can't change it. */
   canEdit: boolean;
   job: JobEntry;
   goals: Goal[];
@@ -475,7 +475,7 @@ export function ExtraPaycheckRulesEditor({
   monthDates: Date[];
   layout?: "stacked" | "columns";
 }) {
-  const canEdit = hasPermission(useUser(), "savings");
+  const canEdit = isAdmin(useUser());
   // Fresh on each mount: a pay edit on another page refreshes paycheck.* only.
   const query = trpc.savings.extraPaycheckRouting.list.useQuery(
     { withNetPay: true },
@@ -571,7 +571,7 @@ export function ExtraPaycheckDestinationToggle({
   /** The page is locked: the choice is shown, not changed. */
   disabled?: boolean;
 }) {
-  const canEdit = hasPermission(useUser(), "savings");
+  const canEdit = isAdmin(useUser());
   const utils = trpc.useUtils();
   const setEnabledMutation =
     trpc.savings.extraPaycheckRouting.setEnabled.useMutation({

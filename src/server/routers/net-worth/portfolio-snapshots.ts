@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod/v4";
 import { zCalendarDate, zId } from "@/lib/utils/zod-fields";
-import { protectedProcedure, portfolioProcedure } from "../../trpc";
+import { protectedProcedure, adminProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { portfolioSnapshotInput } from "./portfolio-snapshot-input";
 import { createCheckedPortfolioSnapshot } from "./snapshot-tax-types";
@@ -34,12 +34,12 @@ export const portfolioSnapshotProcedures = {
     ),
 
   /** Create a new snapshot with all its accounts in a single call. */
-  create: portfolioProcedure
+  create: adminProcedure
     .input(portfolioSnapshotInput)
     .mutation(({ ctx, input }) => createCheckedPortfolioSnapshot(ctx, input)),
 
   /** Delete a snapshot (cascades to its accounts); before any year is closed, year records nobody typed into go with the year's last one. */
-  delete: portfolioProcedure
+  delete: adminProcedure
     .input(z.object({ id: zId }))
     .mutation(({ ctx, input }) =>
       ctx.db.transaction(async (tx) => {

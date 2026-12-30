@@ -7,7 +7,7 @@ import { zId } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { renewAndRebuild } from "@/server/services/paycheck/net-pay-renewal";
 import { createTRPCRouter } from "../trpc";
-import { protectedProcedure, contributionProfileProcedure } from "../trpc";
+import { protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { salaryEntrySchema } from "@/lib/db/shapes/json-schemas";
 import { salaryEntryWriteSchema } from "@/lib/db/shapes/salary-entry-write";
@@ -93,7 +93,7 @@ export const salaryProfileRouter = createTRPCRouter({
   /**
    * Create a profile with EMPTY `salaries`: a new profile never inherits another's entries.
    */
-  create: contributionProfileProcedure
+  create: adminProcedure
     .input(
       z.object({
         name: z.string().min(1).max(100),
@@ -111,7 +111,7 @@ export const salaryProfileRouter = createTRPCRouter({
    * `extraPaycheckRouting` is reset to `null`: it is a snapshot of the source's net pay,
    * and activating the duplicate would materialize transactions off it.
    */
-  duplicate: contributionProfileProcedure
+  duplicate: adminProcedure
     .input(
       z.object({
         sourceProfileId: zId,
@@ -121,7 +121,7 @@ export const salaryProfileRouter = createTRPCRouter({
     .mutation(({ ctx, input }) => duplicateProfile(ctx.db, "salary", input)),
 
   /** Rename a Salary profile or replace its entries (W-4 brackets checked); the active profile's extra-paycheck routing refreshes. */
-  update: contributionProfileProcedure
+  update: adminProcedure
     .input(
       z.object({
         id: zId,
@@ -154,7 +154,7 @@ export const salaryProfileRouter = createTRPCRouter({
    * must still be a complete entry. Read-merge-write runs in a transaction holding the
    * profile's row lock, so overlapping patches can't clobber each other. Also creates a new entry.
    */
-  patchEntry: contributionProfileProcedure
+  patchEntry: adminProcedure
     .input(
       z.object({
         id: zId,
@@ -198,7 +198,7 @@ export const salaryProfileRouter = createTRPCRouter({
    * Remove one job's entry from a profile: the job then contributes $0, like a job never
    * added. Same transactional read-merge-write pattern as patchEntry.
    */
-  removeEntry: contributionProfileProcedure
+  removeEntry: adminProcedure
     .input(z.object({ id: zId, jobId: zId }))
     .mutation(async ({ ctx, input }) => {
       const updated = await mergeSalaryEntries(
@@ -214,7 +214,7 @@ export const salaryProfileRouter = createTRPCRouter({
    * Delete a profile. Blocked when it's the last one, the globally-active one, or any
    * Plan still uses it (the scenarios FK is `set null`).
    */
-  delete: contributionProfileProcedure
+  delete: adminProcedure
     .input(z.object({ id: zId }))
     .mutation(({ ctx, input }) => deleteProfile(ctx.db, "salary", input.id)),
 
@@ -222,7 +222,7 @@ export const salaryProfileRouter = createTRPCRouter({
    * Mark a profile as the globally-active one, or clear the setting with `id: null`;
    * see contributionProfile.setActive for why it isn't settings.appSettings.upsert.
    */
-  setActive: contributionProfileProcedure
+  setActive: adminProcedure
     .input(z.object({ id: zId.nullable() }))
     .mutation(async ({ ctx, input }) => {
       const ack = await setActiveProfile(ctx.db, "salary", input.id);

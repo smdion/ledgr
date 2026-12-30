@@ -3,7 +3,7 @@ import { eq, inArray } from "drizzle-orm";
 import { z } from "zod/v4";
 import { zId, zInt4, zMoneyNumber } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
-import { budgetProcedure } from "../../trpc";
+import { adminProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import type { SkippedAmountReason } from "@/lib/config/display-labels/budget-saves";
 import {
@@ -78,7 +78,7 @@ type SkippedCell = {
 
 export const itemAmountProcedures = {
   /** Update a single amount cell for a budget item. */
-  updateItemAmount: budgetProcedure
+  updateItemAmount: adminProcedure
     .input(
       z.object({
         id: zId,
@@ -157,7 +157,7 @@ export const itemAmountProcedures = {
     }),
 
   /** Batch update multiple amount cells. Returns the cells it skipped, each with why. */
-  updateItemAmounts: budgetProcedure
+  updateItemAmounts: adminProcedure
     .input(
       z.object({
         updates: z.array(

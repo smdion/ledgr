@@ -24,7 +24,6 @@ import {
   VERSION_TABLES,
   VERSION_TABLE_NAMES,
   EXCLUDED_TABLES,
-  ADMIN_ONLY_RESTORE_TABLES,
   VERSION_PREVIEW_WITHHELD_TABLES,
 } from "@/lib/db/backup/version-tables";
 
@@ -91,15 +90,16 @@ describe("state-version table registry coverage", () => {
   });
 });
 
-// A non-admin's restore or import leaves the installation's tables to their
-// own handling; it truncates every other table with CASCADE on PostgreSQL.
-describe("tables a non-admin's restore keeps", () => {
-  it("are versioned and never previewed", () => {
-    expect(ADMIN_ONLY_RESTORE_TABLES.length).toBeGreaterThan(0);
-    for (const t of ADMIN_ONLY_RESTORE_TABLES) {
-      expect(VERSION_TABLE_NAMES, t).toContain(t);
-      expect(VERSION_PREVIEW_WITHHELD_TABLES, t).toContain(t);
-    }
+it("the credentials table is versioned and never previewed", () => {
+  expect(VERSION_PREVIEW_WITHHELD_TABLES).toEqual(["api_connections"]);
+  expect(VERSION_TABLE_NAMES).toContain("api_connections");
+});
+
+// A restore never changes who can sign in, and truncates every versioned table with CASCADE on
+// PostgreSQL: a foreign key would take the sign-ins with it.
+describe("the sign-in table", () => {
+  it("is in no version", () => {
+    expect(VERSION_TABLE_NAMES).not.toContain("local_admins");
   });
 
   /** Each foreign key in a dialect's schema, as "from -> to". */
@@ -122,12 +122,12 @@ describe("tables a non-admin's restore keeps", () => {
   }
 
   it.each(["pg", "sqlite"] as const)(
-    "have no foreign key into or out of them (%s schema)",
+    "has no foreign key into or out of it (%s schema)",
     (dialect) => {
       const edges = foreignKeys(dialect);
       expect(edges.length).toBeGreaterThan(0);
       const touching = edges.filter((e) =>
-        e.split(" -> ").some((t) => ADMIN_ONLY_RESTORE_TABLES.includes(t)),
+        e.split(" -> ").includes("local_admins"),
       );
       expect(touching).toEqual([]);
     },

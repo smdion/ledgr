@@ -6,6 +6,7 @@ import {
   CHAT_STREAM_TYPE,
   type ChatStreamEvent,
 } from "@/lib/config/chat-stream";
+import { isAdmin } from "@/lib/config/roles";
 import { MAX_JSON_BODY_BYTES, withBodyLimit } from "@/lib/http/body-limit";
 import { STREAM_PING_MS, UNBUFFERED_HEADERS } from "@/lib/http/keep-alive";
 import { log } from "@/lib/logger";
@@ -101,8 +102,6 @@ export function createChatRoute<Block extends ReplyBlock>(
     const ctx = await deps.context();
     const userId = ctx.session?.user.id;
     if (!userId) return refuse(401, "Sign in to use the chat.");
-    if (ctx.source.kind !== "household")
-      return refuse(409, "The chat is off while a demo profile is active.");
     const tooLarge = new RangeError("The request is too large");
     const [body] = await Promise.allSettled([
       withBodyLimit(request, MAX_JSON_BODY_BYTES, tooLarge).json(),
@@ -135,10 +134,10 @@ export function createChatRoute<Block extends ReplyBlock>(
         // Stopped because the person left: nothing failed.
         if (signal.aborted) return;
         log("warn", "chat_model_failed", failureForLog(settled.reason));
-        const isAdmin = ctx.session?.user.role === "admin";
+        const forAdmin = ctx.session !== null && isAdmin(ctx.session.user);
         send({
           type: "error",
-          error: failureMessage(settled.reason, isAdmin),
+          error: failureMessage(settled.reason, forAdmin),
         });
       } else if ("answer" in settled.value)
         send({ type: "answer", ...settled.value });
