@@ -10,6 +10,9 @@ import { renderWithApp } from "../helpers/render-with-app";
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
+vi.mock("@/lib/context/scenario-context", () => ({
+  useScenario: () => ({ viewMode: "projected" }),
+}));
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 
 import { NetWorthCompare } from "@/components/net-worth/net-worth-compare";

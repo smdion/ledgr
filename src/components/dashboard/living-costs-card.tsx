@@ -3,7 +3,8 @@
 import React, { useState, memo } from "react";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { useToday } from "@/lib/hooks/use-today";
-import { useFullYearNote } from "@/lib/hooks/use-full-year-note";
+import { useViewNote } from "@/components/ui/view-note";
+import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 import { Card, ProgressBar } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
 import { StatusDot } from "@/components/ui/badge";
@@ -103,7 +104,7 @@ function BudgetSummary({
 
 function LivingCostsCardImpl() {
   const thisYear = useToday().getFullYear();
-  const fullYearNote = useFullYearNote();
+  const fullYearNote = useViewNote(VIEW_NOTES.fullYear);
   const canEditBudget = isAdmin(useUser());
   const [budgetColumn] = useIntegerSetting(SK_BUDGET_ACTIVE_COLUMN, 0);
   const { queryInput: salaryProfileInput } = useEffectiveSalaryProfileId();

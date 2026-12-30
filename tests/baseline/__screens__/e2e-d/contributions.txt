@@ -25,7 +25,7 @@ $0.00/yr
 Portfolio
 0%
 $0.00/yr
-From 2026, high earners' 401(k) and 403(b) catch-up must go in as Roth. Ledgr keeps it in the account type you chose, so split the row yourself. Ledgr doesn't check the IRS limit on your money and your employer's together in one 401(k) or 403(b). Only a very large employer contribution reaches it.
+Room under a yearly limit counts the money already in. From 2026, high earners' 401(k) and 403(b) catch-up must go in as Roth. Ledgr keeps it in the account type you chose, so split the row yourself. Ledgr doesn't check the IRS limit on your money and your employer's together in one 401(k) or 403(b). Only a very large employer contribution reaches it.
 Profile Comparison
 Metric
 Current

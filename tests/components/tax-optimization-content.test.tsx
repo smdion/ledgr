@@ -8,6 +8,9 @@ import { resetTrpcMock, setQuery } from "./trpc-mock";
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
+vi.mock("@/lib/context/scenario-context", () => ({
+  useScenario: () => ({ viewMode: "projected" }),
+}));
 vi.mock("@/lib/hooks/use-active-retirement-profile", () => ({
   useActiveRetirementProfile: () => [null, vi.fn()],
 }));

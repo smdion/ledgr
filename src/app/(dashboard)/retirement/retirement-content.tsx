@@ -17,6 +17,8 @@ import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { formatCurrency } from "@/lib/utils/format";
 import { PageHeader } from "@/components/ui/page-header";
+import { ViewNote } from "@/components/ui/view-note";
+import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 import { NoRetirementData } from "@/components/retirement/no-retirement-data";
 import { Disclaimer } from "@/components/ui/disclaimer";
 import { Callout } from "@/components/ui/callout";
@@ -229,6 +231,7 @@ export function RetirementContent() {
             accColumnLabel ? `Budget scenario: ${accColumnLabel}` : undefined
           }
         />
+        <ViewNote text={VIEW_NOTES.plan} />
       </div>
 
       <RetirementPageTabs

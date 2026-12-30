@@ -32,25 +32,25 @@ const VIEW_MODES = [
     mode: "projected",
     label: "Projected",
     title:
-      "Projected — your current rate all year. The room left under a yearly limit still counts the money already in",
+      "Projected — your current job at today's rate, on all of its paychecks this year. The room left under a yearly limit still counts the money already in",
   },
   {
     mode: "blended",
     label: "Year-end",
     title:
-      "Year-end estimate — using actual salary changes throughout the year",
+      "Year-end estimate — the money in so far, plus the plan for the paychecks left",
   },
   {
     mode: "ytd",
     label: "YTD",
-    title: "Year to date — amounts earned so far, by elapsed pay periods",
+    title: "Year to date — only the money in so far",
   },
 ] as const;
 
 /**
  * The header: a "Profiles" button (plus the matching Plan, if any) opening a panel that changes
  * the household's active profiles (a Plan changes all four), plus the view mode, which changes
- * every page's numbers and so stays one click away.
+ * this year's figures on many pages and so stays one click away.
  */
 export function ScenarioBar() {
   const { viewMode, setViewMode } = useScenario();
@@ -454,7 +454,7 @@ export function ScenarioBar() {
           )}
         </div>
       </div>
-      {/* View mode — changes every page's numbers, so it stays one click away */}
+      {/* View mode: this year's figures on many pages, so it stays one click away */}
       <div className="flex shrink-0 items-center gap-2 max-sm:order-last max-sm:w-full max-sm:px-2 max-sm:pb-1.5">
         <span className="text-faint hidden sm:inline" id="view-mode-label">
           View

@@ -9,6 +9,8 @@ import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
 import { useMemo, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { PageHeader } from "@/components/ui/page-header";
+import { ViewNote } from "@/components/ui/view-note";
+import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
@@ -125,6 +127,7 @@ export function TaxOptimizationContent() {
           </span>
         )}
       </PageHeader>
+      <ViewNote text={VIEW_NOTES.plan} className="" />
 
       <ProfileSettingsBand
         settings={meta.settings}

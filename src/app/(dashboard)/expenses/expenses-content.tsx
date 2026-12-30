@@ -9,6 +9,8 @@ import { useToday } from "@/lib/hooks/use-today";
 import { trpc } from "@/lib/trpc";
 import { PageHeader } from "@/components/ui/page-header";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
+import { ViewNote } from "@/components/ui/view-note";
+import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 import { Card, ProgressBar } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
@@ -294,6 +296,7 @@ export function ExpensesContent() {
     <div>
       <PageHeader title="Expenses" />
 
+      <ViewNote text={VIEW_NOTES.monthly} />
       <StoredDataNotes notes={paycheckData?.unknownTypeNotes ?? []} />
       <CardBoundary title="Expense Summary">
         <ExpenseSummaryTiles

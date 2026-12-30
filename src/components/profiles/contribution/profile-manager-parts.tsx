@@ -13,6 +13,8 @@ import {
 } from "@/components/profiles/profile-sidebar";
 import { confirm } from "@/components/ui/confirm-dialog";
 import { TextAction } from "@/components/ui/text-action";
+import { ViewNote } from "@/components/ui/view-note";
+import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 import type { useDuplicateProfile } from "@/components/budget/use-duplicate-profile";
 import { SlidePanel } from "@/components/ui/slide-panel";
 import { Tabs } from "@/components/ui/tabs";
@@ -114,6 +116,7 @@ export function ProfileBarFigures({
         label="Employer Match"
         amount={summary.annualEmployerMatch}
       />
+      <ViewNote text={VIEW_NOTES.fullYearRate} className="" />
       {/* A profile used as a switch is capped at each year's ages in the projection (its save warning names them). */}
       {isViewingNonActive && (
         <span className="text-faint">at {year}&apos;s IRS limits and ages</span>

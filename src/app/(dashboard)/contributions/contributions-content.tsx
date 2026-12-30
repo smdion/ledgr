@@ -39,6 +39,7 @@ import type {
   SavingsGroup,
 } from "@/lib/pure/contributions/savings-rate";
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
+import { ROOM_COUNTS_MONEY_IN } from "@/lib/config/display-labels/view-notes";
 import {
   ROTH_CATCHUP_NOT_COVERED,
   TOTAL_LIMIT_NOT_COVERED,
@@ -366,7 +367,8 @@ export function ContributionsContent() {
       )}
       {/* Under the tables' limits. */}
       <p className="text-caption text-faint -mt-3 mb-6">
-        {ROTH_CATCHUP_NOT_COVERED} {TOTAL_LIMIT_NOT_COVERED}
+        {ROOM_COUNTS_MONEY_IN} {ROTH_CATCHUP_NOT_COVERED}{" "}
+        {TOTAL_LIMIT_NOT_COVERED}
       </p>
 
       {/* Profile comparison */}

@@ -14,6 +14,8 @@ import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { PageHeader } from "@/components/ui/page-header";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
+import { ViewNote } from "@/components/ui/view-note";
+import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Tabs, tabPanelProps } from "@/components/ui/tabs";
 import { useSavingsProjectionYears } from "@/lib/hooks/use-savings-projection-years";
@@ -277,6 +279,7 @@ export function SavingsContent() {
     <div className="space-y-6">
       <PageHeader title="Savings" subtitle={pageSubtitle}></PageHeader>
 
+      <ViewNote text={VIEW_NOTES.monthly} />
       <StoredDataNotes notes={paycheckData?.unknownTypeNotes ?? []} />
       <WarningBox warnings={savings.warnings} />
 

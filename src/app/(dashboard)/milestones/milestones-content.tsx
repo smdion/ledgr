@@ -8,6 +8,8 @@ import { AlwaysBuyingDetail } from "@/components/milestones/always-buying-detail
 import { useState } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/ui/page-header";
+import { ViewNote } from "@/components/ui/view-note";
+import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
@@ -108,6 +110,7 @@ export function MilestonesContent() {
   return (
     <div className="space-y-3">
       {header}
+      <ViewNote text={VIEW_NOTES.milestones} className="" />
       {projectionLoading && (
         <p className="text-muted text-xs">Working out expected dates…</p>
       )}

@@ -27,6 +27,9 @@ vi.mock("@/lib/hooks/use-milestones", () => ({
 vi.mock("@/app/(dashboard)/milestones/use-first-reached", () => ({
   useFirstReached: () => () => null,
 }));
+vi.mock("@/lib/context/scenario-context", () => ({
+  useScenario: () => ({ viewMode: "projected" }),
+}));
 vi.mock("@/components/milestones/milestone-settings", () => ({
   AddCustomGoal: () => null,
   CheckpointSourcePicker: () => null,

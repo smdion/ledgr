@@ -27,6 +27,9 @@ import {
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
+vi.mock("@/lib/context/scenario-context", () => ({
+  useScenario: () => ({ viewMode: "projected" }),
+}));
 vi.mock("@/components/ui/confirm-dialog", () => ({
   confirm: vi.fn(async () => true),
   confirmWithDiff: vi.fn(async () => true),

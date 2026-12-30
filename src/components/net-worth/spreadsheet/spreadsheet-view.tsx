@@ -7,6 +7,8 @@
 import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import { SpreadsheetControls } from "./spreadsheet-controls";
+import { ViewNote } from "@/components/ui/view-note";
+import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 import { useScenario } from "@/lib/context/scenario-context";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
 import { SpreadsheetYearOverYearTable } from "./spreadsheet-year-over-year-table";
@@ -126,6 +128,7 @@ export function SpreadsheetView({
         showOutdated={showOutdated}
         onToggleShowOutdated={() => setShowOutdated((v) => !v)}
       />
+      <ViewNote text={VIEW_NOTES.recordedYear} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Left column: tables */}

@@ -53,8 +53,8 @@ export function EmployerMatchCard({
           </span>
         </div>
         <span className="text-muted text-sm">
-          {formatCurrency(totalEmployerMatch)} annual employer match across all
-          accounts
+          {formatCurrency(totalEmployerMatch)} employer match this year across
+          all accounts
         </span>
       </div>
       <table className="mt-2 w-full text-sm">

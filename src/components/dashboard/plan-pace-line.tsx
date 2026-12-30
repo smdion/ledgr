@@ -5,6 +5,8 @@
  * only while the plan's first year follows that year and someone still works in it.
  */
 import { HelpTip } from "@/components/ui/help-tip";
+import { ViewNote } from "@/components/ui/view-note";
+import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
 import { planExpectedNow, yearFraction } from "@/lib/pure/retirement/plan-pace";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
@@ -40,7 +42,7 @@ export function PlanPaceLine({
   });
   const gap = actual - expected;
   return (
-    <div className="text-caption text-muted flex justify-between gap-2">
+    <div className="text-caption text-muted flex flex-wrap justify-between gap-x-2">
       <span>
         Projected by now
         <HelpTip
@@ -53,6 +55,7 @@ export function PlanPaceLine({
           {formatCurrency(Math.abs(gap), 0)} {gap >= 0 ? "ahead" : "behind"}
         </span>
       </span>
+      <ViewNote text={VIEW_NOTES.plan} className="w-full" />
     </div>
   );
 }

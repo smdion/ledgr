@@ -23,6 +23,8 @@ import {
   SimulatedSuccessRow,
   TaxRoomRow,
 } from "./retirement-card-stats";
+import { ViewNote } from "@/components/ui/view-note";
+import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 import { PlanTimeRows, RetirementBudgetRow } from "./retirement-card-plan-rows";
 import { retirementCardFigures } from "./retirement-card-figures";
 import { useSavingsRateOptions } from "@/lib/hooks/use-savings-rate-options";
@@ -117,6 +119,10 @@ function RetirementCardImpl() {
               annualContributions={annualContributions}
               totalWithMatch={totalWithMatch}
               employerContributions={employerContributions}
+            />
+            <ViewNote
+              text={VIEW_NOTES.fullYearRate}
+              className="ml-3 text-right"
             />
             <TaxRoomRow taxAdvSpace={taxAdvSpace} />
             <div className="border-subtle my-1 border-t" />

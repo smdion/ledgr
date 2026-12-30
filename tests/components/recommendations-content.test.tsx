@@ -35,6 +35,9 @@ vi.mock("@/lib/hooks/use-recommendations", () => ({
   }),
 }));
 let planYears: unknown[] | undefined;
+vi.mock("@/lib/context/scenario-context", () => ({
+  useScenario: () => ({ viewMode: "projected" }),
+}));
 vi.mock("@/lib/hooks/use-dashboard-projection", () => ({
   useDashboardProjection: () => ({
     data: planYears && { result: { projectionByYear: planYears } },

@@ -14,6 +14,7 @@ import {
   ROTH_CATCHUP_NOT_COVERED,
   TOTAL_LIMIT_NOT_COVERED,
 } from "@/lib/config/plan-exclusions";
+import { ROOM_COUNTS_MONEY_IN } from "@/lib/config/display-labels/view-notes";
 import { seededPage } from "../baseline/screen-mount";
 import { mutationCalls } from "./trpc-mock";
 
@@ -54,7 +55,7 @@ describe("Contributions page", () => {
     expect(card("Employer Match")).toContain(MATCH_TRUE_UP_NOT_COVERED);
     expect(
       screen.getByText(
-        `${ROTH_CATCHUP_NOT_COVERED} ${TOTAL_LIMIT_NOT_COVERED}`,
+        `${ROOM_COUNTS_MONEY_IN} ${ROTH_CATCHUP_NOT_COVERED} ${TOTAL_LIMIT_NOT_COVERED}`,
       ),
     ).toBeTruthy();
     expect(card(/^Joint/)).toContain("Joint Brokerage");

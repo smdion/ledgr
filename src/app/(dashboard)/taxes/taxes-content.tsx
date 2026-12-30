@@ -13,7 +13,8 @@ import { FilingStatusConfirm } from "@/components/taxes/filing-status-confirm";
 import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
 import { RETURN_NOT_COVERED } from "@/lib/config/plan-exclusions";
-import { useFullYearNote } from "@/lib/hooks/use-full-year-note";
+import { ViewNote } from "@/components/ui/view-note";
+import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 import Link from "next/link";
 import { LINK_CLASS } from "@/components/ui/settings-link";
 import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
@@ -21,7 +22,6 @@ import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
 export function TaxesContent() {
   const summary = useTaxesPageSummary();
   const { data } = summary;
-  const fullYearNote = useFullYearNote();
   return (
     <div className="space-y-4">
       <PageHeader
@@ -30,9 +30,7 @@ export function TaxesContent() {
       />
       <StoredDataNotes notes={data?.unknownTypeNotes ?? []} />
       <FilingStatusConfirm />
-      {fullYearNote && (
-        <p className="text-caption text-faint -mt-2">{fullYearNote}.</p>
-      )}
+      <ViewNote text={VIEW_NOTES.yearTax} className="-mt-2" />
       {data && data.taxYear !== data.defaultTaxYear && (
         <p className="text-xs font-medium text-amber-600">
           Showing {data.taxYear}&apos;s tables, the tax year picked on the
