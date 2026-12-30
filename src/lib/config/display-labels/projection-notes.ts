@@ -107,7 +107,7 @@ function projectionReasonText(reason: ProjectionReason): string {
     case "rmd-owner-missing":
       return "A Traditional account has no owner — its RMD is counted with the primary person's. Give it an owner so the RMD falls on the right person.";
     case "irmaa-conversion-over-cliff":
-      return `IRMAA: the ${reason.magiYear} Roth conversion of ${plain(reason.conversion)} pushed ${reason.magiYear} MAGI over the ${dollars(reason.cliff)} cliff — adding ${dollars(reason.surcharge)}/yr to each person's surcharge`;
+      return `IRMAA: the ${reason.magiYear} Roth conversion of ${plain(reason.conversion)} pushed ${reason.magiYear} MAGI over the ${dollars(reason.cliff)} cliff — adding about ${wholeDollars(reason.surcharge)}/yr to each person's surcharge`;
     case "irmaa-part-split-missing":
       return `IRMAA: the ${reason.magiYear} MAGI's tier has no Part B/Part D split, so the full surcharge is charged for ${reason.people === 1 ? "the person" : `the ${reason.people} people`} not on Part D`;
     case "irmaa-from-working-year":
