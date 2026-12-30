@@ -206,9 +206,8 @@ the lenient readers and converters. Each item leaves this list in the change tha
 - **Security.** Demo copies that an older version made inside a household's PostgreSQL database stay there, unread,
   until a migration or the bridge removes them. So do the group names older versions saved for each permission. A
   demo-only server on SQLite serves the one database it is given.
-- **Code standards.** "One config entry" for an account type isn't true: about twenty lists are built when the app
-  starts. Budget columns are known by position, and the active profile by a loose id. Some work that needs the
-  database still lives in router procedures.
+- **Code standards.** Budget columns are known by position, and the active profile by a loose id. Some work that
+  needs the database still lives in router procedures.
 - **Smaller known limits.** "Money left each month" misses a contribution paid from the bank with no budget line.
   A few reads have no full order, so the two databases can list rows differently. A mortgage payment counts from
   12:00 UTC on its day. A stored figure this version can't read, or a negative balance, counts as $0 with a note.

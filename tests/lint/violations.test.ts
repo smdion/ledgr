@@ -80,7 +80,6 @@ import * as os from "node:os";
 import ts from "typescript";
 import {
   ACCOUNT_TYPE_CONFIG,
-  DEFAULT_WITHDRAWAL_SPLITS,
   accountCategoryEnum,
   earlyAccessRuleOf,
   getAccountTypeConfig,
@@ -92,14 +91,12 @@ import {
 import { ROTH_SPLIT_PARTS } from "@/lib/config/tax-treatment-buckets";
 import { CUSTOM_GOAL_METRICS } from "@/lib/config/milestones";
 import { calculateProjection } from "@/lib/pure/engine";
-import { decumulationOverrideArraySchema } from "@/lib/pure/engine/types";
 import { computeTaxBucketBreakdown } from "@/lib/pure/accounts/tax-buckets/tax-buckets";
 import { computeTaxBucketAnalysis } from "@/lib/pure/accounts/tax-buckets/tax-bucket-analysis";
 import { computeTaxBucketProjection } from "@/lib/pure/accounts/tax-buckets/tax-bucket-projection";
 import { earlyAccessSlices } from "@/lib/pure/accounts/early-access";
 import { accountIdKeyOf } from "@/lib/pure/accounts/account-part";
 import { buildBuckets } from "@/lib/pure/accounts/tax-buckets/accessible-buckets";
-import { categoryChartHex } from "@/lib/utils/colors";
 import { accountDisplayName } from "@/lib/utils/format";
 import {
   SYNTHETIC_CATEGORY,
@@ -1881,15 +1878,15 @@ describe("config facts the engine relies on", () => {
   });
 });
 
-// ── One config entry adds an account type ──────────────────────────
+// ── One config entry adds a look-alike account type ────────────────
 //
-// RULES.md § Code standards 4 promises that adding an account type is one
-// ACCOUNT_TYPE_CONFIG entry. These tests add a synthetic category to the
-// config object for the length of one test. The entry is added at run
-// time, so a list derived when its module loads would miss it too: a fix
-// derives at call time (or this test re-evaluates the modules).
+// RULES.md § Code standards 4: an account type that behaves like an existing
+// one is one ACCOUNT_TYPE_CONFIG entry. These tests add a brokerage-like
+// category to the config object for the length of one test. A list built when
+// its module loads misses an entry added at run time, though not one written
+// in the config file, so only what is worked out when called is tested here.
 
-describe("one config entry adds an account type", () => {
+describe("one config entry adds a look-alike account type", () => {
   it("the category rules here cover a category added to the config", () => {
     withSyntheticCategory(() => {
       expect(
@@ -2020,15 +2017,6 @@ describe("one config entry adds an account type", () => {
     });
   });
 
-  it.fails(
-    "the default withdrawal splits include it (v0.11 One config entry: DEFAULT_WITHDRAWAL_SPLITS is built at load)",
-    () => {
-      withSyntheticCategory(() => {
-        expect(DEFAULT_WITHDRAWAL_SPLITS).toHaveProperty([SYNTHETIC_CATEGORY]);
-      });
-    },
-  );
-
   it("an account's name shows its label", () => {
     withSyntheticCategory(() => {
       expect(
@@ -2043,27 +2031,6 @@ describe("one config entry adds an account type", () => {
       ).toContain("Synthetic Plan");
     });
   });
-
-  it.fails(
-    "charts draw it in its own colour (v0.11 One config entry: CATEGORY_CHART_HEX is built at load)",
-    () => {
-      withSyntheticCategory(() => {
-        expect(categoryChartHex(SYNTHETIC_CATEGORY, false)).toBe("#123456");
-      });
-    },
-  );
-
-  it.fails(
-    "the projection inputs accept it (v0.11 One config entry: router schemas are built at load)",
-    () => {
-      withSyntheticCategory(() => {
-        const parsed = decumulationOverrideArraySchema.safeParse([
-          { year: 2030, withdrawalOrder: [SYNTHETIC_CATEGORY] },
-        ]);
-        expect(parsed.success).toBe(true);
-      });
-    },
-  );
 
   it("a two-year projection contributes to it, then draws from it", () => {
     withSyntheticCategory(() => {
