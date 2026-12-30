@@ -16,7 +16,7 @@ import {
   type BuiltInMilestoneId,
 } from "@/lib/config/milestone-definitions";
 import { SAVINGS_RATE_DECIMALS } from "@/lib/constants";
-import { pricesAt } from "@/lib/pure/simulation/dollars";
+import { pricesAt, type PlanPrices } from "@/lib/pure/simulation/dollars";
 import { formatCurrency } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 import { roundedPercentPoints } from "@/lib/utils/percent";
@@ -133,9 +133,9 @@ export function inflateTarget(
 
 /** First projected year whose December 31 balance is at least a target. One in today's dollars is
  *  put in that day's prices first, so both sides have the same. */
-export function projectedYearAtTarget(
-  { years, prices }: MilestoneProjection,
-  balance: (y: MilestoneProjectionYear) => number,
+export function projectedYearAtTarget<Y extends { year: number; age: number }>(
+  { years, prices }: { years: readonly Y[]; prices: PlanPrices },
+  balance: (y: Y) => number,
   target: number,
   inTodaysDollars: boolean,
 ): { year: number; age: number } | null {
