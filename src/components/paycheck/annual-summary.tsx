@@ -5,18 +5,8 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { PAYCHECK_TIPS } from "@/lib/config/display-labels/pay-help";
 import { FieldRow } from "@/components/ui/field-row";
 import { SectionHeader } from "./section-header";
-import type { PaycheckResult, ViewMode } from "./types";
-import type { BlendedAnnualTotals } from "@/lib/pure/paycheck/paycheck.types";
-import { yearTotals } from "@/lib/pure/paycheck/year-totals";
-
-type Totals = {
-  gross: number;
-  preTax: number;
-  federal: number;
-  fica: number;
-  postTax: number;
-  net: number;
-};
+import type { PaidChecks } from "@/lib/pure/household/income-by-view";
+import type { ViewMode } from "./types";
 
 /** The year's totals in the same row order as the pay stub. */
 function TotalsPanel({
@@ -25,7 +15,7 @@ function TotalsPanel({
   footnote,
 }: {
   title: string;
-  totals: Totals;
+  totals: PaidChecks;
   footnote: string;
 }) {
   return (
@@ -74,50 +64,30 @@ function TotalsPanel({
   );
 }
 
-export function AnnualSummary({
-  paycheck,
-  mode,
-  blendedAnnual,
-}: {
-  paycheck: PaycheckResult;
-  mode: ViewMode;
-  blendedAnnual?: BlendedAnnualTotals;
-}) {
-  if (mode === "blended" && blendedAnnual) {
-    return (
-      <TotalsPanel
-        title="Year-end estimate"
-        totals={{
-          gross: blendedAnnual.gross,
-          preTax: blendedAnnual.preTaxDeductions,
-          federal: blendedAnnual.federalWithholding,
-          fica: blendedAnnual.ficaSS + blendedAnnual.ficaMedicare,
-          postTax: blendedAnnual.postTaxDeductions,
-          net: blendedAnnual.netPay,
-        }}
-        footnote={blendedAnnual.segments
-          .map(
-            (seg) => `${seg.periods} checks at ${formatCurrency(seg.salary)}`,
-          )
-          .join(" + ")}
-      />
-    );
-  }
+const TITLES: Record<ViewMode, string> = {
+  projected: "Projected year",
+  blended: "Year-end estimate",
+  ytd: "Year to date",
+};
 
-  // Year-end estimate without salary-change data falls back to projected.
-  const ytd = mode === "ytd";
-  // The year schedule's checks (Social Security at the full rate until the
-  // wage base): to today, or the whole year. Rows before the job started or
-  // after it ends are empty, so a part-year job counts only its own checks.
-  const last = ytd ? paycheck.periodsElapsedYtd : paycheck.periodsPerYear;
-  const checks = paycheck.yearSchedule
-    .slice(0, last)
-    .filter((p) => !p.beforeStart && !p.afterEnd).length;
+/** The view's year over the person's jobs it counts, and the checks behind it. The bonus is on its
+ *  own panel. */
+export function AnnualSummary({
+  years,
+  mode,
+}: {
+  years: Record<ViewMode, PaidChecks>;
+  mode: ViewMode;
+}) {
+  const checks = years[mode].checks.map(
+    ({ salary, count }) =>
+      `${count} ${count === 1 ? "check" : "checks"} at ${formatCurrency(salary)}`,
+  );
   return (
     <TotalsPanel
-      title={ytd ? "Year to date" : "Projected year"}
-      totals={yearTotals(paycheck.yearSchedule, 1, last)}
-      footnote={`${checks} of ${paycheck.periodsPerYear} checks`}
+      title={TITLES[mode]}
+      totals={years[mode]}
+      footnote={checks.join(" + ") || "0 checks"}
     />
   );
 }

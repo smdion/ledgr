@@ -15,6 +15,7 @@ import {
   seedPerson,
   seedSnapshot,
 } from "./setup";
+import { householdWithheldSoFar } from "@/lib/pure/paycheck/year-schedule";
 import { historicalRouter } from "@/server/routers/historical";
 import { paycheckRouter } from "@/server/routers/paycheck";
 
@@ -70,13 +71,9 @@ async function endedJobYearIn(tz: string) {
     const paycheck = await ctx.caller.paycheck.computeSummary({
       taxYearOverride: 2025,
     });
-    const [person] = paycheck.people;
     return {
       income: paycheck.householdIncome,
-      withheld:
-        person && "otherJobsWithheld" in person
-          ? person.otherJobsWithheld
-          : null,
+      withheld: householdWithheldSoFar(paycheck.people),
     };
   } finally {
     ctx.cleanup();

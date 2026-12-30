@@ -351,7 +351,7 @@ describe("Projected after a job change: the old job's money takes room under the
         leftOut: [],
       },
     );
-    cents(pass.projectedMoney().get(2)!.employee, 12_500);
+    cents(pass.projected().yearMoney().get(2)!.employee, 12_500);
   });
 });
 

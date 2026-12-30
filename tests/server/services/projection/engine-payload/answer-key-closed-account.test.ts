@@ -37,6 +37,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import type { Db } from "@/lib/db";
+import { householdWithheldSoFar } from "@/lib/pure/paycheck/year-schedule";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { calculateProjection } from "@/lib/pure/engine";
@@ -433,14 +434,14 @@ describe("answer key: a closed account part way through a year (ENG-34, Q-CLOSED
     });
     const of = (id: number) => summary.people.find((p) => p.person.id === id)!;
     const [drew, evan] = [of(who.drew), of(who.evan)];
+    const withheld = (p: typeof drew) => householdWithheldSoFar([p]);
     cents(
       {
         salary: drew.earnings!.salary,
         preTax: drew.earnings!.preTaxFederal,
         federalWages: drew.earnings!.federalWages,
-        federalWithheldVsOpen:
-          drew.otherJobsWithheld.federal - evan.otherJobsWithheld.federal,
-        ficaWithheld: drew.otherJobsWithheld.fica,
+        federalWithheldVsOpen: withheld(drew).federal - withheld(evan).federal,
+        ficaWithheld: withheld(drew).fica,
       },
       {
         salary: 12_000,

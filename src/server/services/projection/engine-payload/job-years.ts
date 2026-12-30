@@ -10,7 +10,7 @@ import { salaryUnreadable } from "@/lib/db/stored-salary-entries";
 import { endedJobPay } from "@/lib/pure/paycheck/ended-job-pay";
 import type { PaycheckData } from "@/server/services/paycheck/paycheck-setup";
 import {
-  endedJobYear,
+  jobPayYear,
   unpricedJobNote,
   type EndedJobUnpriced,
 } from "@/server/services/paycheck/ended-job-year";
@@ -44,8 +44,8 @@ export function payloadJobYears<
     const earnings = jobEarningLines(data.allEarnings, id, entry);
     return { salary, bonusGross, earnings, calendar: entry };
   };
-  // An ended job's year-0 wages: Paycheck's federal wages for it (`endedJobYear`, its pre-tax
-  // money taken off). One Paycheck can't price counts its pay before pre-tax money
+  // An ended job's year-0 wages: Paycheck's federal wages for its real year (`jobPayYear`, its
+  // pre-tax money taken off). One Paycheck can't price counts its pay before pre-tax money
   // (`endedJobPay`), named in a note with the reason (`unpricedWhy`).
   const { paycheckData } = data;
   const unpricedWhy = new Map<number, EndedJobUnpriced>();
@@ -58,11 +58,15 @@ export function payloadJobYears<
     );
     const priced =
       paycheckJob && person
-        ? endedJobYear(paycheckData, paycheckJob, person)
+        ? jobPayYear(paycheckData, paycheckJob, person, {
+            sandbox: false,
+            ended: true,
+          })
         : { unpriced: "no-job" as const };
     if (priced.unpriced === null) {
-      const { year, bonusUndated } = priced;
-      return { wages: year.federalWages, bonusUndated, grossOnly: false };
+      const { pay, bonusUndated } = priced;
+      const wages = pay.yearEnd.earnings.federalWages;
+      return { wages, bonusUndated, grossOnly: false };
     }
     unpricedWhy.set(job.id, priced.unpriced);
     const { startDate, endDate, firstCheckEarlyYear } = job;

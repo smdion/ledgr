@@ -99,7 +99,12 @@ export function WhatIfTab() {
 
   // ── Paycheck panel ──
   const { viewMode } = useScenario();
-  const { views, contributions, isLoading, rawData } = usePaycheckPersonViews({
+  // Year to date is what was really paid: the active profiles, with no edits.
+  const real = usePaycheckPersonViews({
+    contributionProfileId: defaultContributionId,
+    salaryProfileId: defaultSalaryId,
+  });
+  const whatIf = usePaycheckPersonViews({
     contributionProfileId: contribId,
     salaryProfileId: salaryId,
     taxYearOverride: taxYear,
@@ -109,6 +114,9 @@ export function WhatIfTab() {
     sandboxContribActiveFields: sandbox.sandboxContribActiveFields,
     sandboxContribAdditions: sandbox.sandboxContribAdditions,
   });
+  const { views, isLoading, rawData } = whatIf;
+  const shown = viewMode === "ytd" ? real : whatIf;
+  const { contributions } = shown;
 
   // ── Budget panel ──
   // The tab's picks, else the active ids (null while loading = none).
@@ -351,6 +359,8 @@ export function WhatIfTab() {
         salaryProfileName={salaryProfileName}
         sandbox={sandbox}
         views={views}
+        shownPay={shown.views}
+        viewMode={viewMode}
       />
 
       {/* ── Step 2: Contribution accounts + deductions — both resolve via

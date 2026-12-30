@@ -8,7 +8,7 @@
  *
  * Seam: `usePaycheckPersonViews` (a whole paycheck.computeSummary and
  * contribution.computeSummary per person) is stood in by two invented
- * people's views, and the paycheck summary table (own file) is a stub.
+ * people's views.
  * budget.computeActiveSummary answers with one column, and the budget table
  * (own file) is a stub that reads and writes one item's draft through the
  * row handlers. The tab's pickers, sandbox state, reset and save actions run
@@ -43,18 +43,45 @@ vi.mock("@/lib/context/scenario-context", () => ({
   useScenario: () => ({ viewMode }),
 }));
 
-const view = (id: number, name: string, salary: number) =>
+const view = (
+  id: number,
+  name: string,
+  salary: number,
+  [projected, blended, ytd]: [number, number, number],
+) =>
   ({
     person: { id, name },
     job: { id: id * 10 },
     salary,
+    years: {
+      projected: { net: projected, checks: [{ salary, count: 24 }] },
+      blended: {
+        net: blended,
+        checks: [
+          { salary, count: 12 },
+          { salary, count: 11 },
+        ],
+      },
+      ytd: { net: ytd, checks: [{ salary, count: 1 }] },
+    },
     resolvedBonusTerms: { bonusPercent: 0.05, bonusMultiplier: 1 },
     perContribData: [],
     rawDeductions: [],
     rawContribs: [],
   }) as unknown as PaycheckPersonView;
 
-const views = [view(1, "Priya", 118000), view(2, "Tomas", 76000)];
+/** Take-home in each view: the What-If's, and the real pay with no edits. */
+const views = [
+  view(1, "Priya", 118000, [80_000, 84_000, 1]),
+  view(2, "Tomas", 76000, [55_000, 55_000, 1]),
+];
+const realViews = [
+  view(1, "Priya", 118000, [2, 2, 70_000]),
+  view(2, "Tomas", 76000, [2, 2, 46_000]),
+];
+/** The What-If asks with its edits, even when there are none; the real pay without the field. */
+const isWhatIf = (opts: unknown) =>
+  "sandboxSalaryEntries" in (opts as Record<string, unknown>);
 
 /** A person's own money and match in each view, all of it Retirement. */
 const savedBy = (byView: Record<ViewMode, { own: number; match: number }>) => ({
@@ -99,8 +126,8 @@ const contributions = {
     },
   ],
 };
-const paycheckViews = vi.fn((_opts: unknown) => ({
-  views,
+const paycheckViews = vi.fn((opts: unknown) => ({
+  views: isWhatIf(opts) ? views : realViews,
   isLoading: false,
 }));
 /** The paycheck inputs of renders React committed (a render it threw away,
@@ -117,9 +144,6 @@ vi.mock("@/lib/hooks/use-paycheck-person-views", async () => {
     },
   };
 });
-vi.mock("@/components/profiles/what-if/what-if-paycheck-summary", () => ({
-  WhatIfPaycheckSummary: () => <div data-testid="paycheck-summary" />,
-}));
 type StubRowHandlers = {
   getDraft: (id: number, colIndex: number, original: number) => number;
   setDraft: (id: number, colIndex: number, amount: number) => void;
@@ -197,10 +221,31 @@ describe("WhatIfTab smoke", () => {
     // Step 1: each person's live salary.
     expect(salaryInput("Priya")).toHaveValue(118000);
     expect(salaryInput("Tomas")).toHaveValue(76000);
-    expect(screen.getByTestId("paycheck-summary")).toBeInTheDocument();
     // Nothing edited yet: no reset offered.
     expect(screen.queryByRole("button", { name: /reset sandbox/i })).toBeNull();
   });
+
+  it.each([
+    [
+      "projected",
+      "Priya net: $80,000.00/yrTomas net: $55,000.00/yrHousehold net: $135,000.00/yr",
+    ],
+    [
+      "blended",
+      "Priya net: $84,000.00/yrTomas net: $55,000.00/yrHousehold net: $139,000.00/yr",
+    ],
+    [
+      "ytd",
+      "Priya net: $70,000.00Tomas net: $46,000.00Household net: $116,000.00",
+    ],
+  ] as const)(
+    "step 1's take-home follows the %s view, and year to date is the real pay",
+    (mode, line) => {
+      viewMode = mode;
+      renderTab();
+      expect(document.body).toHaveTextContent(line);
+    },
+  );
 
   // Own: 14,160 + 4,560 + 1,200 joint; 8,000 + 4,560 + 1,200; 6,000 + 3,800 + 1,000.
   // Match: 3,540 + 2,280; 3,000 + 2,280; 2,500 + 1,900.
@@ -598,7 +643,7 @@ describe("WhatIfTab smoke", () => {
     committedPaycheckInputs.length = 0;
     pick("Salary", 8);
 
-    const calls = committedPaycheckInputs as {
+    const calls = committedPaycheckInputs.filter(isWhatIf) as {
       salaryProfileId: number;
       sandboxSalaryEntries: unknown;
     }[];

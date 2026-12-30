@@ -1,4 +1,5 @@
 import type { useSandboxState } from "./use-what-if-sandbox";
+import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import { formatCurrency } from "@/lib/utils/format";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WhatIfPaycheckSummary } from "./what-if-paycheck-summary";
@@ -12,6 +13,9 @@ export type WhatIfSalaryStepProps = {
   salaryProfileName: string | null;
   sandbox: ReturnType<typeof useSandboxState>;
   views: PaycheckPersonView[];
+  /** The pay the take-home line shows: `views`, or the real pay for Year to date. */
+  shownPay: PaycheckPersonView[];
+  viewMode: ViewMode;
 };
 
 export function WhatIfSalaryStep({
@@ -20,6 +24,8 @@ export function WhatIfSalaryStep({
   salaryProfileName,
   sandbox,
   views,
+  shownPay,
+  viewMode,
 }: WhatIfSalaryStepProps) {
   return (
     <WhatIfStep
@@ -47,7 +53,7 @@ export function WhatIfSalaryStep({
             entries={sandbox.salaryEntries}
             onChange={sandbox.setSalaryField}
           />
-          <WhatIfPaycheckSummary views={views} />
+          <WhatIfPaycheckSummary views={shownPay} viewMode={viewMode} />
         </div>
       )}
     </WhatIfStep>

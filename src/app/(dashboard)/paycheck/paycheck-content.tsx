@@ -308,7 +308,7 @@ export function PaycheckContent() {
               paystubPaycheck={d.paystubPaycheck}
               fullFormulaBonusEstimate={d.fullFormulaBonusEstimate}
               mode={mode}
-              blendedAnnual={d.blendedAnnual}
+              years={d.years}
               // A job has no salary of its own — every edit lands in the
               // active Salary Profile (see editTarget).
               salaryReadOnly={!salaryEditsProfile}

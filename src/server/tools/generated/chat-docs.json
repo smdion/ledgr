@@ -478,11 +478,11 @@
       {
         "id": "PAY-20",
         "section": "Paycheck",
-        "computes": "Withheld so far this year, per job and household",
-        "authority": "Arithmetic on PAY-19, each check taking its share of the year's contributions",
+        "computes": "Withheld so far this year, every job's",
+        "authority": "Arithmetic on PAY-19, each paid check taking its share of the money in",
         "status": "Arithmetic",
         "tests": "1 test case worked out by hand passes.",
-        "gaps": "After a rate change during the year, the checks paid count at the year's average contribution, not each at its own rate"
+        "gaps": "The checks paid count at their average contribution, not each at its own rate. A deduction with no yearly limit counts at today's amount"
       },
       {
         "id": "PAY-21",
@@ -595,7 +595,7 @@
       {
         "id": "PAY-33",
         "section": "Paycheck",
-        "computes": "Pay and take-home in each view: Projected, the jobs held today; Year-end, every job's year; Year to date, what they have all paid (Dashboard). The Paycheck page's panels: the shown job's take-home, FICA and withheld",
+        "computes": "Pay, take-home, tax and withholding in each view, on its own contributions: Projected, the jobs held today; Year-end, every job's year; Year to date, what they have all paid (Dashboard, the Paycheck page's year panel, What-If's take-home)",
         "authority": "Ledgr's own rule; Arithmetic on PAY-19 and PAY-25",
         "status": "Ledgr's own rule",
         "tests": "2 test cases worked out by hand pass.",

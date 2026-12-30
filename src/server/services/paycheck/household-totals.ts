@@ -19,6 +19,8 @@ import type { ContribRowWithActiveFields } from "@/server/services/contributions
 import { householdReturnTax } from "@/server/services/paycheck/household-return";
 import type { PaycheckData } from "@/server/services/paycheck/paycheck-setup";
 
+type Earnings = ReturnType<typeof computeAnnualEarnings>;
+
 /** The most a person's rows of one limit can put in over the year: the money in, and the most still
  *  to come; null with no bound. */
 function yearRoomOf(rows: readonly CapPassed[]): number | null {
@@ -30,11 +32,13 @@ function yearRoomOf(rows: readonly CapPassed[]): number | null {
 export function householdTotals(
   results: {
     person: typeof schema.people.$inferSelect;
-    earnings: ReturnType<typeof computeAnnualEarnings> | null;
+    earnings: Earnings | null;
+    projectedEarnings: Earnings | null;
     rawContribs: (ContribRowWithActiveFields & CapPassed)[];
   }[],
   capHousehold: Awaited<ReturnType<typeof loadCapHousehold>>,
-  contributions: readonly IraDeductionRow[],
+  /** Each account's money for the IRA deduction: the real year's and the Projected view's. */
+  contributions: Record<"year" | "projected", readonly IraDeductionRow[]>,
   rateTableOf: PaycheckData["rateTableOf"],
   limitsRecord: Record<string, number>,
   years: { pricedYear: number; asOfYear: number },
@@ -61,17 +65,25 @@ export function householdTotals(
     })),
     years.pricedYear,
   );
-  const householdTax =
-    earners.length > 0 && householdFilingStatus && !coverage.notCovered
+  const taxOn = (
+    earningsOf: (r: (typeof results)[number]) => Earnings | null,
+    rows: readonly IraDeductionRow[],
+  ) =>
+    results.some(earningsOf) && householdFilingStatus && !coverage.notCovered
       ? householdReturnTax(
-          results,
+          results.map((r) => ({ person: r.person, earnings: earningsOf(r) })),
           capHousehold,
-          contributions,
+          rows,
           rateTableOf,
           limitsRecord,
           years,
         )
       : null;
+  const householdTax = taxOn((r) => r.earnings, contributions.year);
+  const projectedTax = taxOn(
+    (r) => r.projectedEarnings,
+    contributions.projected,
+  );
 
   const rothIra = rothIraSummary({
     // No one with a job → no Roth IRA view, as before.
@@ -111,6 +123,7 @@ export function householdTotals(
     householdIncome,
     householdFilingStatus,
     householdTax,
+    projectedTax,
     returnNotCovered: coverage.notCovered,
     thirdAdultLeftOut: coverage.thirdAdultLeftOut,
     rothIra,

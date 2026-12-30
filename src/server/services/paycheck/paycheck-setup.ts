@@ -44,9 +44,12 @@ import {
 import {
   buildContribAccounts,
   withBankLines,
+  withMoneyIn,
 } from "@/lib/pure/contributions/paycheck-accounts";
+import type { ViewMode } from "@/lib/pure/contributions/view-mode";
+import { jobChecksThrough } from "@/lib/pure/paycheck/ended-job-pay";
 import { toNumber } from "@/lib/utils/numbers";
-import { payCalendarDay } from "@/lib/utils/date";
+import { type PayCalendarDay, payCalendarDay } from "@/lib/utils/date";
 import { getPeriodsPerYear } from "@/lib/config/pay-periods";
 import type { DeductionLine } from "@/lib/pure/paycheck/paycheck.types";
 import {
@@ -208,18 +211,17 @@ export async function loadPaycheckData(
     pricedYear,
     ctx.scope,
   );
-  const { rows: effectiveContributions, yearMoney: contributionYearMoney } =
-    capForRequestWithYearMoney(
-      sandboxed,
-      capHousehold,
-      effectiveJobs,
-      salaryProfileActiveMap,
-      effectiveSalaryMap,
-      // A picked tax year is a whole one: none of its money is in.
-      pickedYear == null
-        ? await loadKnownYear(ctx.db, ctx.scope.asOf, ctx.scope)
-        : undefined,
-    );
+  const contributionsThisYear = capForRequestWithYearMoney(
+    sandboxed,
+    capHousehold,
+    effectiveJobs,
+    salaryProfileActiveMap,
+    effectiveSalaryMap,
+    // A picked tax year is a whole one: none of its money is in.
+    pickedYear == null
+      ? await loadKnownYear(ctx.db, ctx.scope.asOf, ctx.scope)
+      : undefined,
+  );
   return {
     input,
     deductionEditMap,
@@ -245,9 +247,11 @@ export async function loadPaycheckData(
     effectiveJobs,
     asOfDate,
     capHousehold,
-    effectiveContributions,
+    effectiveContributions: contributionsThisYear.rows,
     /** Each row's money this tax year, by row id, when asked (rowYearMoney). */
-    contributionYearMoney,
+    contributionYearMoney: contributionsThisYear.yearMoney,
+    /** The Projected view's rows and their year's money. */
+    projectedContributions: contributionsThisYear.projected(),
   };
 }
 
@@ -256,15 +260,15 @@ export type PaycheckData = Awaited<ReturnType<typeof loadPaycheckData>>;
 /**
  * One job's paycheck inputs (W-4, Salary Profile salary/bonus, deductions, other pay,
  * contributions), held or ended this year. `sandbox`: apply the What-If (the shown job only).
- * `endedOn`: an ended job's last day, which prices it. `year`: contributions at the value that brings
- * the year's money (atYearValue), as a year's income and tax read them; an ended job's always are.
- * Null when the Salary Profile entry is incomplete.
+ * `endedOn`: an ended job's last day, which prices it. `view`: the contributions a view's year reads,
+ * today's plan (Projected), what the year puts in (Year-end) or what the paid checks have (Year to
+ * date); without one, the next check's. Null when the Salary Profile entry is incomplete.
  */
 export function jobPaycheckSetup(
   data: PaycheckData,
   job: PaycheckData["effectiveJobs"][number],
   person: PaycheckData["people"][number],
-  opts: { sandbox: boolean; endedOn?: Date; year?: true },
+  opts: { sandbox: boolean; endedOn?: PayCalendarDay; view?: ViewMode },
 ) {
   const { input, allBrackets, salaryProfileActiveMap, limitsMap } = data;
   const { effectiveSalaryMap, limitsRecord, pricedYear, asOfDate } = data;
@@ -327,10 +331,12 @@ export function jobPaycheckSetup(
   // A held job: its active contributions, plus the person's own for the shown job. An ended
   // job: every contribution it carried (it can't tell when one was switched off), never the
   // person's own.
-  const isYear = opts.year || opts.endedOn !== undefined;
-  const contributions = isYear
-    ? data.effectiveContributions.map(atYearValue)
-    : data.effectiveContributions;
+  const contributionsOf = (view: ViewMode | undefined) => {
+    if (view === undefined) return data.effectiveContributions;
+    if (view === "projected") return data.projectedContributions.rows;
+    return data.effectiveContributions.map(atYearValue);
+  };
+  const contributions = contributionsOf(opts.view);
   const jobContributions = contributions.filter(
     (c) => c.jobId === job.id && (opts.endedOn ? true : c.isActive),
   );
@@ -346,17 +352,35 @@ export function jobPaycheckSetup(
   const bonusTerms = opts.sandbox
     ? applyActiveBonusTerms(effectiveSalaryMap.get(person.id), comp.terms)
     : comp.terms;
+  const { bonusGross } = contributionPay(
+    salary,
+    bonusTerms,
+    comp.bonusOverride,
+  );
   const checkLines = buildContribAccounts(
     jobContributions,
     personalContributions,
     salary,
     jobCheckBasis(job, pricedOn),
     ficaCapContext(limitsRecord, person.dateOfBirth, pricedYear),
-    contributionPay(salary, bonusTerms, comp.bonusOverride).bonusGross,
+    bonusGross,
   );
-  const contributionInputs = isYear
-    ? withBankLines(checkLines, contributions)
-    : checkLines;
+  // The checks paid by today, or by an ended job's last day when that is earlier.
+  const paidLines = () => {
+    const through = pricedOn < asOfDate ? pricedOn : asOfDate;
+    const { checks, bonusPaid } = jobChecksThrough(
+      { ...job, payPeriod: job.payPeriod! },
+      bonusGross,
+      through,
+    );
+    const paid = { checks, bonusGross: bonusPaid ? bonusGross : 0 };
+    return withMoneyIn(checkLines, contributions, paid);
+  };
+  // The Projected plan puts no money in from the bank: it leaves out what is in so far.
+  const contributionInputs = withBankLines(
+    opts.view === "ytd" ? paidLines() : checkLines,
+    opts.view === undefined ? [] : contributions,
+  );
   // This year's actual paid-out bonus, if pinned on the Salary
   // Profile entry (SalaryEntry.bonusOverride).
   const paycheckInput = buildPaycheckInputForJob(job, {

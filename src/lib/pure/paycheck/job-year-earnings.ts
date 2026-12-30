@@ -1,5 +1,7 @@
-/** One job's year as its paycheck pays it: what the shown job and every job held beside it read. */
+/** One job's year as its paycheck pays it: what the shown job, one held beside it and one that ended
+ *  this year all read. */
 import { computeAnnualEarnings } from "@/lib/pure/household/household-income";
+import { type JobYear, paidThrough } from "@/lib/pure/household/income-by-view";
 import type { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
 import type {
   ContributionAccountInput,
@@ -14,7 +16,7 @@ export function jobYearEarnings(job: {
   paycheck: ReturnType<typeof calculatePaycheck>;
   contributionAccounts: ContributionAccountInput[];
   deductions: DeductionLine[];
-}) {
+}): JobYear {
   const { paycheck } = job;
   const jobChecks = paycheck.yearSchedule.filter(
     (p) => !p.beforeStart && !p.afterEnd,
@@ -28,5 +30,6 @@ export function jobYearEarnings(job: {
     checks: jobChecks.length,
     bonusPaid: jobChecks.some((p) => p.bonusGross !== 0),
   });
-  return { checks: jobChecks.length, earnings };
+  const paid = paidThrough(paycheck, job.salary, paycheck.periodsPerYear);
+  return { earnings, paid };
 }

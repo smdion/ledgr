@@ -23,7 +23,7 @@ describe("jobYearEarnings", () => {
     const y = yearOf(
       calculatePaycheck(job({ salary: 104_000, period: "biweekly" })),
     );
-    expect(y.checks).toBe(26);
+    expect(y.paid.checks).toEqual([{ salary: 104_000, count: 26 }]);
     cents(y.earnings.salary, 104_000);
   });
 
@@ -39,7 +39,9 @@ describe("jobYearEarnings", () => {
     const y = yearOf(
       calculatePaycheck({ ...input, endDate: payCalendarDayOf("2026-06-05") }),
     );
-    expect(y.checks).toBe(12);
+    expect(y.paid.checks).toEqual([{ salary: 104_000, count: 12 }]);
+    cents(y.paid.gross, 48_000);
+    cents(y.paid.bonusGross, 10_000);
     cents(y.earnings.salary, 48_000);
     cents(y.earnings.gross, 58_000);
   });

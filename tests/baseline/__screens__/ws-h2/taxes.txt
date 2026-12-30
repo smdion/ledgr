@@ -17,7 +17,7 @@ Social Security$4,285.44
 Medicare$1,002.24
 Total$9,421.32
 Effective · marginal?6.7% · 12.0%
-Withheld so far (federal + FICA)$1,962.80
+Withheld so far (federal + FICA)$1,585.35
 State and local income tax is left out: every tax figure is federal.
 Roth IRA
 Income for this limit (MAGI, est.)?$61,547.00

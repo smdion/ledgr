@@ -1,6 +1,6 @@
 /** The paycheck calculator's input and result: pay periods, deductions,
  *  earnings, the withholding tables, the contribution accounts a check
- *  pays into, and the per-check, bonus and blended-year results. */
+ *  pays into, and the per-check and bonus results. */
 
 import type { SalaryDivisor, TaxTreatment } from "@/lib/config/enum-values";
 import type { FilingStatusKey } from "@/lib/config/filing-status";
@@ -191,25 +191,6 @@ export type PaycheckResult = {
   nextPayDate: string; // ISO date string of next upcoming payday
   payFrequencyLabel: string; // human-readable label like "Biweekly (Even Weeks)"
   warnings: string[];
-};
-
-/** The Year-end estimate: the job's checks this year, summed from the year schedule. */
-export type BlendedAnnualTotals = {
-  gross: number;
-  federalWithholding: number;
-  ficaSS: number;
-  ficaMedicare: number;
-  preTaxDeductions: number;
-  postTaxDeductions: number;
-  netPay: number;
-  /** The job's salary (one salary a year). */
-  blendedSalary: number;
-  /** The checks at that salary, for the panel's footnote. */
-  segments: {
-    salary: number;
-    periods: number;
-    effectiveDate: string | null;
-  }[];
 };
 
 /** The bonus terms computeBonusGross takes, in its own argument types. */

@@ -65,24 +65,15 @@ const summary = {
         federalWithholding: 600,
         ficaSS: 310,
         ficaMedicare: 72.5,
-        // Withholding so far comes from the year schedule (the undated
-        // bonus is on the last check).
-        yearSchedule: Array.from({ length: 12 }, (_, i) => ({
-          gross: 5000,
-          netPay: i < 4 ? 3900 : 3750,
-          federalWithholding: 600,
-          ficaSS: 310,
-          ficaMedicare: 72.5,
-          bonusGross: i === 11 ? 6000 : 0,
-          bonusWithholding: i === 11 ? 1320 : 0,
-          bonusFica: i === 11 ? 380 : 0,
-        })),
+      },
+      // Three checks paid; the undated bonus is on the last one.
+      years: {
+        ytd: { federal: 1800, bonusFederal: 0, fica: 1147.5, bonusFica: 0 },
       },
       // The year's figures; the bonus's net is its schedule row's.
       earnings: { bonus: 6000, netRegular: 45600, netBonus: 4300 },
       fullFormulaBonusEstimate: bonusEstimate(9000, 6450),
       resolvedBonusTerms: { bonusOverride: 6000 },
-      blendedAnnual: { gross: 60000, netPay: 45600 },
       unpricedNotes: [],
     },
   ],
@@ -110,6 +101,15 @@ const summary = {
     effectiveRate: 4000 / 63000,
     marginalRate: 0.12,
     totalTax: 9049,
+    warnings: ["Additional Medicare Tax: example note"],
+  },
+  // More saved before tax at today's rate all year, so less tax.
+  projectedTax: {
+    federalTax: 3000,
+    ficaSS: 4092,
+    ficaMedicare: 957,
+    effectiveRate: 3000 / 63000,
+    marginalRate: 0.1,
     warnings: ["Additional Medicare Tax: example note"],
   },
   taxYear: 2026,
@@ -195,6 +195,7 @@ describe("HouseholdIncomeCard", () => {
       householdIncome: null,
       householdIncomeViews: null,
       householdTax: null,
+      projectedTax: null,
       rothIra: null,
     });
     for (const mode of ["projected", "ytd", "blended"]) {
@@ -205,11 +206,15 @@ describe("HouseholdIncomeCard", () => {
     }
   });
 
-  it("projected and year-end taxes are the household tax; notes stay on the Taxes page", () => {
-    for (const mode of ["projected", "blended"]) {
+  it("Projected shows its own tax, Year-end the year's; notes stay on the Taxes page", () => {
+    for (const [mode, total, marginal] of [
+      ["projected", "$8,049.00", "10.0% marginal"],
+      ["blended", "$9,049.00", "12.0% marginal"],
+    ] as const) {
       viewMode = mode;
       const { unmount } = renderWithApp(<HouseholdIncomeCard />, user);
-      expect(screen.getByText("$9,049.00")).toBeInTheDocument();
+      expect(screen.getByText(total)).toBeInTheDocument();
+      expect(document.body).toHaveTextContent(marginal);
       expect(
         screen.queryByText("Additional Medicare Tax: example note"),
       ).not.toBeInTheDocument();
@@ -223,6 +228,7 @@ describe("HouseholdIncomeCard", () => {
       setQuery("paycheck.computeSummary", {
         ...summary,
         householdTax: null,
+        projectedTax: null,
         rothIra: null,
         returnNotCovered: reason,
       });
@@ -251,7 +257,7 @@ describe("HouseholdIncomeCard", () => {
       thirdAdultLeftOut: true,
     });
     const { unmount } = renderWithApp(<HouseholdIncomeCard />, user);
-    expect(screen.getByText("$9,049.00")).toBeInTheDocument();
+    expect(screen.getByText("$8,049.00")).toBeInTheDocument();
     expect(screen.getByText(THIRD_ADULT_LEFT_OUT)).toBeInTheDocument();
     unmount();
     renderWithApp(<TaxesContent />, user);
@@ -319,7 +325,9 @@ describe("HouseholdIncomeCard", () => {
           paycheck: null,
           income: between,
           rawContribs: [],
-          otherJobsWithheld: { federal: 0, fica: 0 },
+          years: {
+            ytd: { federal: 0, bonusFederal: 0, fica: 0, bonusFica: 0 },
+          },
           unpricedNotes: [],
         },
       ],

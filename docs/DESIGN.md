@@ -236,21 +236,23 @@ The amounts on Performance, Net Worth and Historical are the record alone.
 
 **The three views** (`view-mode.ts`, the header's buttons) each answer one question, with the same meaning for every account:
 
-- **Projected:** what am I set up to save? Today's rates and pay on all of the year's checks, held to the yearly limits, whatever is in so far (`projectedMoney` in `cap-request.ts`). An ended job's plan takes room under the new job's limit. The savings rate is that money over that pay.
+- **Projected:** what am I set up to save? Today's rates and pay on all of the year's checks, held to the yearly limits, whatever is in so far (`projected` in `cap-request.ts`). An ended job's plan takes room under the new job's limit. The savings rate is that money over that pay.
 - **Year-end:** where will I land? The money in, and the plan after today.
 - **Year to date:** where am I now? The money in.
 
-Pay follows the same three questions (`incomeByView`, `household/income-by-view.ts`), on the Dashboard's Household Income card:
+Pay follows the same three questions (`household/income-by-view.ts`), on the Dashboard's Household Income card, Paycheck's year panel and What-If's take-home:
 
 - **Projected** counts the jobs held today, each from its start to its last day or December 31.
 - **Year-end** counts every job of the year, one that ended or starts later included.
 - **Year to date** counts the paychecks all of them have paid.
 
-So with an $80,000 job left on June 30 and a $100,000 job from July 1, Projected reads $50,000 and Year-end $90,000. The year's tax is on every job's pay, whatever the view.
+So with an $80,000 job left on June 30 and a $100,000 job from July 1, Projected reads $50,000 and Year-end $90,000.
+
+Take-home and tax read the view's own contributions. Each job's checks are priced once per view (`jobPayYear`): on today's plan, on what the year puts in, and on what the paid checks took. Projected's income tax (`projectedTax`) is the same return, on the jobs held today and their plan. Year-end's (`householdTax`) is the tax really owed. Year to date shows what was withheld. The Taxes page, a year's close, the Roth IRA lines and the Projection's first year always read the real year. A What-If can't change what is already paid, so its Year to date is the real pay and contributions.
 
 The room under a yearly limit counts the money in, in every view (`limitMoney`). So a card can show $24,000 a year at today's rate beside a bar that has counted $8,250. What-If's yearly contributions are Contributions' own total in the view, Portfolio money always counted, and a Paycheck row's employer match follows the view. Paycheck's "used" and Auto Maximize lines are about the room, so they don't. Living Costs' Gross view uses the same money, because the tax beside it does.
 
-**The year's pay reads the money in.** Its take-home and tax, and the take-home a year's close records, take each limited contribution's money so far plus what the paychecks left bring, spread evenly over the year's checks. All of a 401(k)'s or 403(b)'s own money came from a paycheck. An HSA or IRA paid through payroll can also hold money from the bank, and the record doesn't say which is which. So Ledgr counts as from pay at most what the plan has for the checks paid, an ended job's too, and the rest as from the bank (`fromBank`). That part never lowers take-home, and the return deducts it by its own rules. When a job's contribution to the same account is now off or at $0, what its checks took isn't known, and all of the money counts as from pay. No earlier amount is stored, so after an amount is lowered during the year, what the checks took above today's amount counts as the bank's.
+**The year's pay reads the money in.** Year-end's take-home and tax, and the take-home a year's close records, take each limited contribution's money so far plus what the paychecks left bring, spread evenly over the year's checks. All of a 401(k)'s or 403(b)'s own money came from a paycheck. An HSA or IRA paid through payroll can also hold money from the bank, and the record doesn't say which is which. So Ledgr counts as from pay at most what the plan has for the checks paid, an ended job's too, and the rest as from the bank (`fromBank`). That part never lowers take-home, and the return deducts it by its own rules. When a job's contribution to the same account is now off or at $0, what its checks took isn't known, and all of the money counts as from pay. No earlier amount is stored, so after an amount is lowered during the year, what the checks took above today's amount counts as the bank's.
 
 **Odd today.**
 

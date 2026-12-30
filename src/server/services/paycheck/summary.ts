@@ -8,30 +8,31 @@ import {
   getRegularPeriodsPerMonth,
   getBudgetFrequencyNote,
 } from "@/lib/pure/paycheck/budget-periods";
-import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
-import { salaryDivisor } from "@/lib/pure/paycheck/year-paydays";
 import { jointRows } from "@/lib/pure/contributions/row-amounts";
 import { getIncompleteContribAccountIds } from "@/lib/pure/contributions/profile-fields";
 import { toNumber } from "@/lib/utils/numbers";
-import { sumHouseholdIncome } from "@/lib/pure/household/household-income";
-import {
-  householdIncomeByView,
-  incomeByView,
-} from "@/lib/pure/household/income-by-view";
+import { householdIncomeByView } from "@/lib/pure/household/income-by-view";
 import {
   findActiveJob,
   nextJob,
   otherCurrentJobs,
 } from "@/lib/pure/household/profiles";
-import { iraDeductionRows } from "@/server/services/paycheck/household-return";
+import {
+  iraDeductionRows,
+  projectedDeductionRows,
+} from "@/server/services/paycheck/household-return";
 import { householdTotals } from "@/server/services/paycheck/household-totals";
 import {
   jobPaycheckSetup,
   loadPaycheckData,
 } from "@/server/services/paycheck/paycheck-setup";
-import { otherJobYears } from "@/server/services/paycheck/ended-job-year";
+import {
+  jobPayYear,
+  otherJobYears,
+} from "@/server/services/paycheck/ended-job-year";
 import {
   checkPaychecks,
+  personYear,
   yearEarnings,
 } from "@/lib/pure/paycheck/person-paycheck";
 import type { zPaycheckSummaryInput } from "@/server/services/paycheck/paycheck-setup";
@@ -75,16 +76,10 @@ export async function computePaycheckSummary(
       // No current job (or an incomplete one): the year's pay is its other jobs' (null: none).
       const othersOnly = (shownJobId?: number) => {
         const others = otherJobYears(data, person, shownJobId);
-        const { jobs, unpricedNotes } = others;
         return {
-          earnings:
-            jobs.length > 0
-              ? sumHouseholdIncome(jobs.map((j) => j.earnings))
-              : null,
-          income: jobs.length > 0 ? incomeByView(jobs) : null,
-          otherJobsWithheld: others.withheld,
+          ...personYear(others.jobs),
           bonusNotCounted: others.undatedBonusEmployers,
-          unpricedNotes,
+          unpricedNotes: others.unpricedNotes,
         };
       };
       const activeJob = findActiveJob(effectiveJobs, person.id, asOfDate);
@@ -113,7 +108,11 @@ export async function computePaycheckSummary(
       const setup = jobPaycheckSetup(data, activeJob, person, {
         sandbox: true,
       });
-      if (!setup) {
+      const shown = jobPayYear(data, activeJob, person, {
+        sandbox: true,
+        ended: false,
+      });
+      if (!setup || shown.unpriced !== null) {
         return {
           person,
           job: jobForClient,
@@ -131,7 +130,6 @@ export async function computePaycheckSummary(
         periodsPerYear,
         taxBracketInput,
         jobDeductions,
-        deductions,
         jobContributions,
         personalContributions,
         bonusTerms,
@@ -151,28 +149,11 @@ export async function computePaycheckSummary(
           comp,
         );
       const others = otherJobYears(data, person, activeJob.id);
-      // The year's income and withholding read what the year puts in, not today's rate all year.
-      const year = jobPaycheckSetup(data, activeJob, person, {
-        sandbox: true,
-        year: true,
-      })!;
-      const yearPaycheck = calculatePaycheck(year.paycheckInput);
-      const {
-        blendedAnnual,
-        earnings,
-        income,
-        otherJobsWithheld,
-        bonusNotCounted,
-        yearPayNote,
-      } = yearEarnings(
+      const { periodsBeforeStart } = paycheck;
+      const year = yearEarnings(
         activeJob,
-        yearPaycheck,
-        salaryDivisor(paycheckInput),
-        salary,
-        year.contributionInputs,
-        deductions,
-        () => others,
-        person,
+        { ...shown, periodsBeforeStart },
+        others,
       );
 
       const rawContribs = [...jobContributions, ...personalContributions];
@@ -182,12 +163,13 @@ export async function computePaycheckSummary(
         person,
         job: jobForClient,
         salary,
-        /** Set when this person's year starts with the current job: pay before
-         *  `startDate` isn't counted (no job ended this year). */
-        yearPayNote,
-        /** Employers of jobs ending this tax year whose bonus has no date: left out of this
-         *  year's income (it may be paid after the last day). */
-        bonusNotCounted,
+        // Named one by one: spread, they'd hide these fields from the people's shared type.
+        earnings: year.earnings,
+        projectedEarnings: year.projectedEarnings,
+        income: year.income,
+        years: year.years,
+        bonusNotCounted: year.bonusNotCounted,
+        yearPayNote: year.yearPayNote,
         /** Bonus terms in effect (the active Salary Profile's, with the What-If's
          *  edits on top), as numbers, for clients that pre-fill from the resolved
          *  value rather than `job`'s profile-unaware fields. */
@@ -200,20 +182,12 @@ export async function computePaycheckSummary(
           monthsInBonusYear: bonusTerms.monthsInBonusYear ?? 12,
           bonusOverride: comp.bonusOverride,
         },
-        /** The next check, with the year's checks (`yearSchedule`) on what the year puts in: what
-         *  every total so far and for the year adds up. */
-        paycheck: { ...paycheck, yearSchedule: yearPaycheck.yearSchedule },
+        /** The next check, with the year's checks (`yearSchedule`) on what the year puts in. */
+        paycheck: { ...paycheck, yearSchedule: shown.yearSchedule },
         /** The paycheck on the configured contributions, its own checks included, for the
          *  pay-stub check. */
         paystubPaycheck,
         fullFormulaBonusEstimate,
-        blendedAnnual,
-        earnings,
-        /** The person's pay and take-home in each of the header's views. */
-        income,
-        /** What the person's other jobs this year withheld so far (federal + FICA) —
-         *  added to the shown job's withholding so far. */
-        otherJobsWithheld,
         unpricedNotes: others.unpricedNotes,
         rawDeductions: jobDeductions,
         /** This job's other-pay lines with their per-check amount from
@@ -276,6 +250,7 @@ export async function computePaycheckSummary(
     householdIncome,
     householdFilingStatus,
     householdTax,
+    projectedTax,
     returnNotCovered,
     thirdAdultLeftOut,
     rothIra,
@@ -283,7 +258,7 @@ export async function computePaycheckSummary(
   } = householdTotals(
     results,
     capHousehold,
-    iraDeductionRows(data),
+    { year: iraDeductionRows(data), projected: projectedDeductionRows(data) },
     data.rateTableOf,
     limitsRecord,
     { pricedYear: data.pricedYear, asOfYear: asOfDate.getFullYear() },
@@ -298,7 +273,11 @@ export async function computePaycheckSummary(
     /** Pay and take-home in each of the header's views (null: no pay this year). */
     householdIncomeViews:
       incomes.length > 0 ? householdIncomeByView(incomes) : null,
+    /** The tax really owed this year: on every job's pay and the money the year puts in. */
     householdTax,
+    /** The Projected view's: the same tax on its pay and contributions. Null when no one has a
+     *  job today. */
+    projectedTax,
     /** Why there is no household tax when the household doesn't fit on one return; null: it does. */
     returnNotCovered,
     /** A third adult without pay is listed: the household tax leaves out their own return. */

@@ -7,19 +7,13 @@ import {
 import { sumHouseholdIncome } from "@/lib/pure/household/household-income";
 import {
   incomeByView,
-  incomeThrough,
   type JobPayYear,
+  paidByView,
+  projectedEarnings,
 } from "@/lib/pure/household/income-by-view";
-import { jobYearEarnings } from "@/lib/pure/paycheck/job-year-earnings";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
-import { yearTotals } from "@/lib/pure/paycheck/year-totals";
 import { checkBasis } from "@/lib/pure/paycheck/year-paydays";
 import type { buildPaycheckInputForJob } from "@/lib/pure/paycheck/paycheck-input";
-import type {
-  BlendedAnnualTotals,
-  ContributionAccountInput,
-  DeductionLine,
-} from "@/lib/pure/paycheck/paycheck.types";
 import { buildContribAccounts } from "@/lib/pure/contributions/paycheck-accounts";
 import type { PaycheckContributionRow } from "@/lib/pure/contributions/paycheck-contribution-row";
 import type { PaycheckYearJob } from "@/lib/pure/paycheck/person-paycheck.types";
@@ -68,87 +62,52 @@ export function checkPaychecks(
   return { paycheck, paystubPaycheck, fullFormulaBonusEstimate };
 }
 
-export function yearEarnings<P>(
+/** A person's year over their jobs; null figures for one with no job in it. */
+export function personYear(jobs: readonly JobPayYear[]) {
+  const any = jobs.length > 0;
+  return {
+    /** Every job's real year: what the return and the Taxes page read. */
+    earnings: any
+      ? sumHouseholdIncome(jobs.map((j) => j.yearEnd.earnings))
+      : null,
+    /** The Projected year of the jobs held today: what its income tax reads. */
+    projectedEarnings: projectedEarnings(jobs),
+    /** Pay and take-home in each view, bonus included. */
+    income: any ? incomeByView(jobs) : null,
+    /** The checks each view counts, line by line. */
+    years: any ? paidByView(jobs) : null,
+  };
+}
+
+/** The year of a person with a paycheck: the job shown (`shown`) and their others in the year. */
+export function yearEarnings(
   activeJob: PaycheckYearJob,
-  paycheck: ReturnType<typeof calculatePaycheck>,
-  divisor: number,
-  salary: number,
-  contributionAccounts: ContributionAccountInput[],
-  deductions: DeductionLine[],
-  otherJobYears: (
-    person: P,
-    shownJobId?: number,
-  ) => {
+  shown: { pay: JobPayYear; bonusUndated: boolean; periodsBeforeStart: number },
+  others: {
     endedJobs: unknown[];
     jobs: JobPayYear[];
     undatedBonusEmployers: string[];
-    withheld: { federal: number; fica: number };
   },
-  person: P,
 ) {
-  const year = yearTotals(paycheck.yearSchedule, 1, paycheck.periodsPerYear);
-  // This person's year: every job they had in it, each for its checks inside the year (salary,
-  // resolved bonus, pre-tax money, FICA wages) — what household tax and income figures read.
-  const shown = jobYearEarnings({
-    salary,
-    divisor,
-    paycheck,
-    contributionAccounts,
-    deductions,
-  });
-  const blendedAnnual: BlendedAnnualTotals = {
-    gross: year.gross,
-    federalWithholding: year.federal,
-    ficaSS: year.ficaSS,
-    ficaMedicare: year.ficaMedicare,
-    preTaxDeductions: year.preTax,
-    postTaxDeductions: year.postTax,
-    netPay: year.net,
-    blendedSalary: salary,
-    segments: [
-      {
-        salary,
-        periods: shown.checks,
-        effectiveDate: null,
-      },
-    ],
-  };
-
-  const others = otherJobYears(person, activeJob.id);
-  const { endedJobs, undatedBonusEmployers } = others;
-  const jobs: JobPayYear[] = [
-    {
-      earnings: shown.earnings,
-      soFar: incomeThrough(paycheck, paycheck.periodsElapsedYtd),
-      isCurrent: true,
-    },
-    ...others.jobs,
-  ];
   // A job leaving this year whose bonus has no date: whether it's
   // paid before the last day isn't known, so it isn't counted.
   const bonusNotCounted = [
-    ...(paycheck.bonusUndated && paycheck.bonusAfterEnd
-      ? [activeJob.employerName]
-      : []),
-    ...undatedBonusEmployers,
+    ...(shown.bonusUndated ? [activeJob.employerName] : []),
+    ...others.undatedBonusEmployers,
   ];
-  const earnings =
-    jobs.length > 1
-      ? sumHouseholdIncome(jobs.map((j) => j.earnings))
-      : shown.earnings;
   // A job started this year with no job ended this year: its pay before the start isn't in
   // Ledgr. An ended job Paycheck can't price has its own note (`unpricedNotes`).
   const yearPayNote =
-    paycheck.periodsBeforeStart > 0 && endedJobs.length === 0
+    shown.periodsBeforeStart > 0 && others.endedJobs.length === 0
       ? { startDate: String(activeJob.startDate).slice(0, 10) }
       : null;
-
   return {
-    blendedAnnual,
-    earnings,
-    income: incomeByView(jobs),
-    otherJobsWithheld: others.withheld,
+    ...personYear([shown.pay, ...others.jobs]),
+    /** Employers of jobs ending this tax year whose bonus has no date: left out of this
+     *  year's income (it may be paid after the last day). */
     bonusNotCounted,
+    /** Set when this person's year starts with the current job: pay before
+     *  `startDate` isn't counted (no job ended this year). */
     yearPayNote,
   };
 }

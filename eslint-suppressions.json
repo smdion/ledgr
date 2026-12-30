@@ -2264,7 +2264,7 @@
   },
   "src/lib/hooks/use-paycheck-person-views.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 17
+      "count": 16
     },
     "ratchet/no-abbreviation": {
       "count": 7

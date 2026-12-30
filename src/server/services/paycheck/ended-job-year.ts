@@ -1,21 +1,24 @@
-/** A person's other jobs in the year Paycheck prices (ended in it, or held beside the shown job),
- *  each as Paycheck prices it. */
-import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
-import { jobYearEarnings } from "@/lib/pure/paycheck/job-year-earnings";
-import { salaryDivisor } from "@/lib/pure/paycheck/year-paydays";
-import { countPeriodsElapsed } from "@/lib/pure/paycheck/pay-periods-in-year";
-import { endedJobChecks } from "@/lib/pure/paycheck/ended-job-pay";
-import { withheldThroughPeriod } from "@/lib/pure/paycheck/year-schedule";
-import { jobScheduleDates } from "@/lib/pure/paycheck/paycheck-input";
-import { computeAnnualEarnings } from "@/lib/pure/household/household-income";
-import { incomeThrough } from "@/lib/pure/household/income-by-view";
+/** A person's jobs in the year Paycheck prices, each job's year in the header's views: the one it
+ *  shows, one that ended in the year and one held beside the shown job. */
+import {
+  type JobPayYear,
+  paidThrough,
+} from "@/lib/pure/household/income-by-view";
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
-import { roundToCents, sumBy } from "@/lib/utils/math";
+import type { ViewMode } from "@/lib/pure/contributions/view-mode";
+import { jobYearEarnings } from "@/lib/pure/paycheck/job-year-earnings";
+import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
+import { countPeriodsElapsed } from "@/lib/pure/paycheck/pay-periods-in-year";
+import { jobScheduleDates } from "@/lib/pure/paycheck/paycheck-input";
+import { salaryDivisor } from "@/lib/pure/paycheck/year-paydays";
 import { calendarYear } from "@/lib/utils/date";
 import {
   jobPaycheckSetup,
   type PaycheckData,
 } from "@/server/services/paycheck/paycheck-setup";
+
+type Job = PaycheckData["effectiveJobs"][number];
+type Person = PaycheckData["people"][number];
 
 /** Why Paycheck can't price an ended job: no withholding table for its W-4 status and step 2(c)
  *  box, no tax data for the year picked, no Salary Profile entry, or no Paycheck job or person. */
@@ -53,86 +56,66 @@ export function unpricedJobNote(
   return `The job at ${job.employerName}${ended} ${reason}, so ${counted}. ${fix}`;
 }
 
-/** An ended job paid to its end from its own Salary Profile entry, no What-If: its year's
- *  earnings (`computeAnnualEarnings`) and federal + FICA withheld, or why it can't be priced. */
-export function endedJobYear(
+/** A job's year in each view, its checks priced on that view's contributions, or why it can't be
+ *  priced. `sandbox`: with the What-If (the shown job only). `ended`: it ended in the year, so its
+ *  last day prices it. */
+export function jobPayYear(
   data: PaycheckData,
-  job: PaycheckData["effectiveJobs"][number],
-  person: PaycheckData["people"][number],
+  job: Job,
+  person: Person,
+  { sandbox, ended }: { sandbox: boolean; ended: boolean },
 ) {
   // No W-4 status: the job has no entry in the active Salary Profile (an entry is complete).
   if (job.w4FilingStatus == null) return { unpriced: "no-salary" as const };
   if (!data.resolvedTax) return { unpriced: "no-tax-year" as const };
-  const dates = jobScheduleDates(job);
-  const end = dates.endDate!;
-  const ended = jobPaycheckSetup(data, job, person, {
-    sandbox: false,
-    endedOn: end,
-  });
-  if (!ended) return { unpriced: "no-table" as const };
-  const endedPaycheck = calculatePaycheck(ended.paycheckInput);
-  const pay = endedJobChecks(
-    { ...job, payPeriod: job.payPeriod!, endDate: String(job.endDate) },
-    endedPaycheck.bonusEstimate.bonusGross,
-  );
-  // Paid so far: its checks to today, or to its end when that's passed (the earnings count to the
-  // end either way).
-  const paid = Math.min(
-    countPeriodsElapsed(
-      end < data.asOfDate ? end : data.asOfDate,
-      job.payPeriod!,
-      dates.payCalendar,
-    ),
-    endedPaycheck.periodsPerYear,
-  );
-  return {
-    unpriced: null,
-    bonusUndated: endedPaycheck.bonusUndated,
-    withheld: withheldThroughPeriod(endedPaycheck.yearSchedule, paid),
-    soFar: incomeThrough(endedPaycheck, paid),
-    year: computeAnnualEarnings({
-      salary: ended.salary,
-      salaryDivisor: pay.salaryDivisor,
-      paycheck: endedPaycheck,
-      contributionAccounts: ended.contributionInputs,
-      deductions: ended.deductions,
-      checks: pay.checks,
-      bonusPaid: pay.bonusPaid,
-    }),
+  const { endDate, payCalendar } = jobScheduleDates(job);
+  const endedOn = ended && endDate ? { endedOn: endDate } : {};
+  const priced = (view: ViewMode) => {
+    const setup = jobPaycheckSetup(data, job, person, {
+      sandbox,
+      ...endedOn,
+      view,
+    });
+    return setup && { setup, paycheck: calculatePaycheck(setup.paycheckInput) };
   };
-}
+  const yearOf = ({
+    setup,
+    paycheck,
+  }: NonNullable<ReturnType<typeof priced>>) =>
+    jobYearEarnings({
+      salary: setup.salary,
+      divisor: salaryDivisor(setup.paycheckInput),
+      paycheck,
+      contributionAccounts: setup.contributionInputs,
+      deductions: setup.deductions,
+    });
 
-/** A job held in the as-of year and not ended in it (beside the shown job, or starting later),
- *  priced as the shown job is, with no What-If: its checks in the year, its earnings and its
- *  federal + FICA withheld so far; or why it can't be priced. */
-function heldJobYear(
-  data: PaycheckData,
-  job: PaycheckData["effectiveJobs"][number],
-  person: PaycheckData["people"][number],
-) {
-  if (job.w4FilingStatus == null) return { unpriced: "no-salary" as const };
-  if (!data.resolvedTax) return { unpriced: "no-tax-year" as const };
-  const held = jobPaycheckSetup(data, job, person, {
-    sandbox: false,
-    year: true,
-  });
-  if (!held) return { unpriced: "no-table" as const };
-  const paycheck = calculatePaycheck(held.paycheckInput);
+  const yearEnd = priced("blended");
+  const soFar = priced("ytd");
+  const projected = filterActiveJobs([job], data.asOfDate).length
+    ? priced("projected")
+    : null;
+  if (!yearEnd || !soFar) return { unpriced: "no-table" as const };
+  // Paid so far: its checks to today, or to its last day when that has passed.
+  const through =
+    ended && endDate && endDate < data.asOfDate ? endDate : data.asOfDate;
+  const paidChecks = Math.min(
+    countPeriodsElapsed(through, job.payPeriod!, payCalendar),
+    soFar.paycheck.periodsPerYear,
+  );
+  const pay: JobPayYear = {
+    projected: projected && yearOf(projected),
+    yearEnd: yearOf(yearEnd),
+    soFar: paidThrough(soFar.paycheck, soFar.setup.salary, paidChecks),
+  };
   return {
     unpriced: null,
-    bonusUndated: paycheck.bonusUndated && paycheck.bonusAfterEnd,
-    withheld: withheldThroughPeriod(
-      paycheck.yearSchedule,
-      paycheck.periodsElapsedYtd,
-    ),
-    soFar: incomeThrough(paycheck, paycheck.periodsElapsedYtd),
-    year: jobYearEarnings({
-      salary: held.salary,
-      divisor: salaryDivisor(held.paycheckInput),
-      paycheck,
-      contributionAccounts: held.contributionInputs,
-      deductions: held.deductions,
-    }).earnings,
+    pay,
+    /** The year's checks one by one, on what the year puts in. */
+    yearSchedule: yearEnd.paycheck.yearSchedule,
+    /** Its bonus has no date and it ends this year: not counted. */
+    bonusUndated:
+      yearEnd.paycheck.bonusUndated && yearEnd.paycheck.bonusAfterEnd,
   };
 }
 
@@ -143,19 +126,19 @@ const otherJobsYear = (data: PaycheckData, shownJobId?: number) =>
   (shownJobId === undefined ? data.input?.taxYearOverride : undefined) ??
   data.asOfDate.getFullYear();
 
-/** A person's jobs in `otherJobsYear` but the shown one, each priced once: ended in that year
- *  (`endedJobYear`), else held in the as-of year (`heldJobYear`). `withheld`: their federal +
- *  FICA withheld so far; `unpricedNotes`: one per job Paycheck can't price, its pay not counted. */
+/** A person's jobs in `otherJobsYear` but the shown one, each priced once (`jobPayYear`): ended in
+ *  that year, or held in the as-of year. `unpricedNotes`: one per job Paycheck can't price, its
+ *  pay not counted. */
 export function otherJobYears(
   data: PaycheckData,
-  person: PaycheckData["people"][number],
+  person: Person,
   shownJobId?: number,
 ) {
   const year = otherJobsYear(data, shownJobId);
   const theirs = data.effectiveJobs.filter(
     (j) => j.personId === person.id && j.id !== shownJobId && !j.isSpeculative,
   );
-  const endsIn = (j: (typeof theirs)[number]) =>
+  const endsIn = (j: Job) =>
     j.endDate == null ? null : calendarYear(String(j.endDate));
   const endedJobs = theirs.filter((j) => endsIn(j) === year);
   const heldJobs =
@@ -166,27 +149,20 @@ export function otherJobYears(
             (endsIn(j) ?? Infinity) > year,
         )
       : [];
-  const priced = [
-    ...endedJobs.map((job) => ({ job, ...endedJobYear(data, job, person) })),
-    ...heldJobs.map((job) => ({ job, ...heldJobYear(data, job, person) })),
-  ];
-  const counted = priced.flatMap((e) => (e.unpriced === null ? [e] : []));
-  const heldToday = filterActiveJobs(theirs, data.asOfDate);
+  const priced = [...endedJobs, ...heldJobs].map((job) => ({
+    job,
+    year: jobPayYear(data, job, person, {
+      sandbox: false,
+      ended: endedJobs.includes(job),
+    }),
+  }));
   return {
     endedJobs,
-    jobs: counted.map((e) => ({
-      earnings: e.year,
-      soFar: e.soFar,
-      isCurrent: heldToday.includes(e.job),
-    })),
-    undatedBonusEmployers: counted
-      .filter((e) => e.bonusUndated)
-      .map((e) => e.job.employerName),
-    withheld: {
-      federal: roundToCents(sumBy(counted, (e) => e.withheld.federal)),
-      fica: roundToCents(sumBy(counted, (e) => e.withheld.fica)),
-    },
-    unpricedNotes: priced.flatMap(({ job, unpriced }) =>
+    jobs: priced.flatMap((p) => (p.year.unpriced === null ? p.year.pay : [])),
+    undatedBonusEmployers: priced
+      .filter((p) => p.year.unpriced === null && p.year.bonusUndated)
+      .map((p) => p.job.employerName),
+    unpricedNotes: priced.flatMap(({ job, year: { unpriced } }) =>
       unpriced === null
         ? []
         : [

@@ -191,7 +191,7 @@ export async function computeContributionSummary(
   // This tax year's money and pay, as the cap pass counts them.
   const { rows: effectiveContributions, jobPay } = pass;
   const yearMoney = pass.yearMoney();
-  const projectedMoney = pass.projectedMoney();
+  const projectedMoney = pass.projected().yearMoney();
 
   const switchedOff = switchedOffRows(
     contributionAccounts.everyRow,

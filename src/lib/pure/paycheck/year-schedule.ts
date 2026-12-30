@@ -1,13 +1,12 @@
 /** The year's checks one by one, and withheld so far. */
 import type {
   PaycheckInput,
-  PaycheckResult,
   PeriodBreakdown,
   BonusEstimate,
 } from "./paycheck.types";
 import { roundToCents, sumBy } from "../../utils/math";
 import { bonusCheckNumber } from "./bonus-check";
-import { checkNet, yearTotals } from "./year-totals";
+import { checkNet, type YearTotals } from "./year-totals";
 import { additionalMedicareWithheld } from "./additional-medicare";
 import type { JobChecks } from "./job-last-check";
 import { yearPaydays } from "./year-paydays";
@@ -41,42 +40,22 @@ function computeSSWithholding(
   return remainingBase * ssRate;
 }
 
-/** Federal and FICA withheld on the schedule's first `periods` checks (full SS until the wage
- *  base, unlike the per-check average), a bonus paid on one of them included. */
-export function withheldThroughPeriod(
-  schedule: readonly PeriodBreakdown[],
-  periods: number,
-): { federal: number; fica: number } {
-  const t = yearTotals(schedule, 1, periods);
-  const federal = roundToCents(t.federal + t.bonusFederal);
-  return { federal, fica: roundToCents(t.fica + t.bonusFica) };
-}
-
 /**
- * The household's withholding so far this year: each shown job's
- * checks to date (withheldThroughPeriod) plus what each person's other
- * jobs this year withheld — someone with no job now still had tax withheld.
+ * The household's withholding so far this year: everyone's checks paid in every job this year
+ * (paidByView), a bonus paid on one of them included. Someone with no job now still had tax
+ * withheld.
  */
 export function householdWithheldSoFar(
   people: readonly {
-    paycheck: Pick<PaycheckResult, "yearSchedule" | "periodsElapsedYtd"> | null;
-    otherJobsWithheld?: { federal: number; fica: number } | null;
+    years: {
+      ytd: Pick<YearTotals, "federal" | "bonusFederal" | "fica" | "bonusFica">;
+    } | null;
   }[],
 ): { federal: number; fica: number } {
-  const parts = people.flatMap((d) => [
-    ...(d.paycheck
-      ? [
-          withheldThroughPeriod(
-            d.paycheck.yearSchedule,
-            d.paycheck.periodsElapsedYtd,
-          ),
-        ]
-      : []),
-    ...(d.otherJobsWithheld ? [d.otherJobsWithheld] : []),
-  ]);
+  const paid = people.flatMap((p) => p.years?.ytd ?? []);
   return {
-    federal: roundToCents(sumBy(parts, (w) => w.federal)),
-    fica: roundToCents(sumBy(parts, (w) => w.fica)),
+    federal: roundToCents(sumBy(paid, (p) => p.federal + p.bonusFederal)),
+    fica: roundToCents(sumBy(paid, (p) => p.fica + p.bonusFica)),
   };
 }
 

@@ -16,7 +16,7 @@ import { payCalendarDayOf } from "@/lib/utils/date";
 import { cents } from "../../fixtures/answer-key";
 import { account, deduction, job } from "../fixtures/paycheck-answer-key";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
-import { yearEarnings } from "@/lib/pure/paycheck/person-paycheck";
+import { jobYearEarnings } from "@/lib/pure/paycheck/job-year-earnings";
 import { yearTotals } from "@/lib/pure/paycheck/year-totals";
 import { calendarFrom } from "../../helpers/pay-calendar";
 
@@ -199,21 +199,13 @@ describe("answer key: a job's last check", () => {
       ...input,
       endDate: payCalendarDayOf("2026-06-05"),
     });
-    const { earnings } = yearEarnings(
-      { id: 1, employerName: "Acme", startDate: "2026-01-02" },
+    const { earnings } = jobYearEarnings({
+      salary: 104_000,
+      divisor: 26,
       paycheck,
-      26,
-      104_000,
-      [],
-      [],
-      () => ({
-        endedJobs: [],
-        jobs: [],
-        undatedBonusEmployers: [],
-        withheld: { federal: 0, fica: 0 },
-      }),
-      {},
-    );
+      contributionAccounts: [],
+      deductions: [],
+    });
     cents(
       { salary: earnings.salary, bonus: earnings.bonus, gross: earnings.gross },
       { salary: 48_000, bonus: 10_000, gross: 58_000 },

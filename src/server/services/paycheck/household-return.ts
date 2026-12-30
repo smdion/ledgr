@@ -8,6 +8,7 @@ import {
 import type { loadCapHousehold } from "@/server/services/contributions/cap-household";
 import { reachesAgeRule } from "@/lib/pure/household/age";
 import type { PaycheckData } from "@/server/services/paycheck/paycheck-setup";
+import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import { heldInYear } from "@/lib/pure/contributions/job-in-year";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
@@ -32,23 +33,41 @@ type Earnings = Parameters<
 
 /** The year's money per contribution account, as the IRA deduction reads it: everyone's own
  *  accounts and those of each job held in the year, ended ones too. */
-export function iraDeductionRows({
-  effectiveContributions,
-  contributionYearMoney,
-  effectiveJobs,
-  pricedYear,
-}: Pick<
-  PaycheckData,
-  | "effectiveContributions"
-  | "contributionYearMoney"
-  | "effectiveJobs"
-  | "pricedYear"
->): IraDeductionRow[] {
-  const held = new Set(
-    effectiveJobs.filter((j) => heldInYear(j, pricedYear)).map((j) => j.id),
+export const iraDeductionRows = (
+  data: Pick<
+    PaycheckData,
+    | "effectiveContributions"
+    | "contributionYearMoney"
+    | "effectiveJobs"
+    | "pricedYear"
+  >,
+) =>
+  deductionRows(
+    data.effectiveContributions,
+    data.contributionYearMoney(),
+    data.effectiveJobs.filter((j) => heldInYear(j, data.pricedYear)),
   );
-  const yearMoney = contributionYearMoney();
-  return effectiveContributions
+
+/** The same for the Projected view: its plan's money, in the jobs held today. */
+export const projectedDeductionRows = (
+  data: Pick<
+    PaycheckData,
+    "projectedContributions" | "effectiveJobs" | "asOfDate"
+  >,
+) =>
+  deductionRows(
+    data.projectedContributions.rows,
+    data.projectedContributions.yearMoney(),
+    filterActiveJobs(data.effectiveJobs, data.asOfDate),
+  );
+
+function deductionRows(
+  contributions: PaycheckData["effectiveContributions"],
+  yearMoney: ReturnType<PaycheckData["contributionYearMoney"]>,
+  jobs: readonly { id: number }[],
+): IraDeductionRow[] {
+  const held = new Set(jobs.map((j) => j.id));
+  return contributions
     .filter((c) => c.jobId === null || held.has(c.jobId))
     .flatMap((c) => {
       const { accountType, personId } = c;

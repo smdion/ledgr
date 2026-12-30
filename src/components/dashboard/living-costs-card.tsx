@@ -176,9 +176,9 @@ function LivingCostsCardImpl() {
 
   const budget = budgetData?.result;
 
-  // Always Projected, whatever the Paycheck toggle: every figure but income is this year's
-  // plan, so a YTD income base would skew the percentages. Household income = salary +
-  // resolved bonus, as on the Income card and in the taxes.
+  // One income whatever the view buttons say: every figure but income is this year's plan, so a
+  // YTD income base would skew the percentages. It is the real year's salary + resolved bonus,
+  // as on the Taxes page.
   const householdIncome = paycheckData?.householdIncome ?? null;
   const netIncome = householdIncome
     ? householdIncome.netRegular + householdIncome.netBonus
