@@ -127,7 +127,7 @@ export function OverridesPanel({
     return items.sort((a, b) => a.year - b.year);
   }, [state, canEdit]);
 
-  const totalCount = allOverrides.length;
+  const activeCount = allOverrides.filter((item) => !item.doesNothing).length;
 
   const resetWizard = () => {
     setShowWizard(false);
@@ -307,7 +307,7 @@ export function OverridesPanel({
       <OverridesHeader
         onToggle={canEdit ? toggleWizard : undefined}
         showWizard={showWizard}
-        totalCount={totalCount}
+        activeCount={activeCount}
       />
 
       {showWizard && (
@@ -351,7 +351,7 @@ export function OverridesPanel({
 
       <OverrideList allOverrides={allOverrides} />
 
-      {totalCount === 0 && !showWizard && (
+      {allOverrides.length === 0 && !showWizard && (
         <p className="text-faint py-2 text-center text-xs">
           No changes — every year uses the page settings
         </p>

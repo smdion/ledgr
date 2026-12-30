@@ -5,21 +5,21 @@ export type OverridesHeaderProps = {
   /** Opens or closes the wizard; absent where this viewer can add no change. */
   onToggle?: () => void;
   showWizard: boolean;
-  totalCount: number;
+  activeCount: number;
 };
 
 export function OverridesHeader({
   onToggle,
   showWizard,
-  totalCount,
+  activeCount,
 }: OverridesHeaderProps) {
   return (
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-2">
         <SectionHeading>Changes by year</SectionHeading>
         <HelpTip text="Change contributions, withdrawals, salary, budget, or add lump sums at specific future years. A lump sum happens once, in its year. In retirement, one for a Retirement brokerage pays that year's spending first, and the rest goes into the account. Every other change carries forward until the next change." />
-        {totalCount > 0 && (
-          <span className="text-caption text-faint">{totalCount} active</span>
+        {activeCount > 0 && (
+          <span className="text-caption text-faint">{activeCount} active</span>
         )}
       </div>
       {onToggle && (
@@ -47,6 +47,8 @@ export type OverrideListProps = {
     type: string;
     summary: string;
     color: string;
+    /** A row an older version saved that no figure reads: listed, not counted as active. */
+    doesNothing?: true;
     /** Absent where this viewer can't delete it. */
     onDelete?: () => void;
     onEdit?: () => void;

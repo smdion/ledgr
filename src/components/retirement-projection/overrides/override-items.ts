@@ -14,6 +14,7 @@ export function pushAccumOverrideItems(
     type: string;
     summary: string;
     color: string;
+    doesNothing?: true;
     onDelete?: () => void;
     onEdit?: () => void;
   }[],
@@ -33,9 +34,25 @@ export function pushAccumOverrideItems(
   for (let i = 0; i < state.accumOverrides.length; i++) {
     const o = state.accumOverrides[i]!;
     const parts: string[] = [];
+    // The form that edits the row; none for a setting no form has.
+    const editType: OverrideType | undefined = o.reset
+      ? "reset"
+      : o.lumpSums?.length
+        ? "lump_sum"
+        : o.contributionRate != null
+          ? "contribution_rate"
+          : undefined;
+    // A saved working-year routing that nothing reads, until the bridge release drops it. The
+    // Roth shares some old rows also hold still count for this year's paycheck.
+    const doesNothing =
+      !editType &&
+      !o.taxSplits &&
+      Boolean(
+        o.routingMode ?? o.accountOrder ?? o.accountSplits ?? o.taxTypeCaps,
+      );
+    if (doesNothing) parts.push("No longer does anything. It can be deleted.");
     if (o.contributionRate != null)
       parts.push(`Contribution cap: ${formatPercent(o.contributionRate, 1)}`);
-    if (o.routingMode) parts.push(`Mode: ${o.routingMode}`);
     if (o.lumpSums?.length)
       parts.push(
         o.lumpSums
@@ -58,35 +75,34 @@ export function pushAccumOverrideItems(
           ? "Lump Sum"
           : o.contributionRate != null
             ? "Contribution"
-            : "Change",
+            : doesNothing
+              ? "Account Routing"
+              : "Change",
       summary: parts.join(" · ") || "Change",
       color: "emerald",
+      ...(doesNothing ? { doesNothing } : {}),
       onDelete: () =>
         state.setAccumOverrides((prev) => prev.filter((_, j) => j !== index)),
-      onEdit: () => {
-        setSelectedYear(String(o.year));
-        setSelectedType(
-          o.reset
-            ? "reset"
-            : o.lumpSums?.length
-              ? "lump_sum"
-              : "contribution_rate",
-        );
-        setEditingOverride({
-          phase: "pre",
-          index: index,
-          deleteFirst: () =>
-            state.setAccumOverrides((prev) =>
-              prev.filter((_, j) => j !== index),
-            ),
-          initialValue:
-            o.contributionRate != null
-              ? percentForForm(o.contributionRate)
-              : undefined,
-        });
-        setWizardStep("fields");
-        setShowWizard(true);
-      },
+      onEdit: editType
+        ? () => {
+            setSelectedYear(String(o.year));
+            setSelectedType(editType);
+            setEditingOverride({
+              phase: "pre",
+              index: index,
+              deleteFirst: () =>
+                state.setAccumOverrides((prev) =>
+                  prev.filter((_, j) => j !== index),
+                ),
+              initialValue:
+                o.contributionRate != null
+                  ? percentForForm(o.contributionRate)
+                  : undefined,
+            });
+            setWizardStep("fields");
+            setShowWizard(true);
+          }
+        : undefined,
     });
   }
 }
