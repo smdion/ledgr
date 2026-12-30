@@ -268,5 +268,25 @@
     "performance.computeSummary": "d6dafa9ec27556d2",
     "mortgage.computeActiveSummary": "9c2327e826e5c79c",
     "projection.computeProjection": "59ea1abf08a9b46f"
+  },
+  "v0.12.5": {
+    "paycheck.computeSummary": "57304116ac1cd75e",
+    "contribution.computeSummary": "856b87d19986e0ee",
+    "budget.computeActiveSummary": "6b3b4f32d0153583",
+    "savings.computeSummary": "47694ab1daa72543",
+    "netWorth.computeSummary": "bec4b417e1052d4b",
+    "performance.computeSummary": "d6dafa9ec27556d2",
+    "mortgage.computeActiveSummary": "9c2327e826e5c79c",
+    "projection.computeProjection": "59ea1abf08a9b46f"
+  },
+  "v0.12.6": {
+    "paycheck.computeSummary": "57304116ac1cd75e",
+    "contribution.computeSummary": "856b87d19986e0ee",
+    "budget.computeActiveSummary": "6b3b4f32d0153583",
+    "savings.computeSummary": "47694ab1daa72543",
+    "netWorth.computeSummary": "bec4b417e1052d4b",
+    "performance.computeSummary": "d6dafa9ec27556d2",
+    "mortgage.computeActiveSummary": "9c2327e826e5c79c",
+    "projection.computeProjection": "59ea1abf08a9b46f"
   }
 }

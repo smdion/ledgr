@@ -1,4 +1,4 @@
-/** The rate the Money Guy pick grows at, as its screen says it: the published rule, its source, the plan's rate, and what its mix alone would grow at. */
+/** The rates the Money Guy pick grows at, as its screen says them: the published rule, its source, the plan's rate today, and what its mix alone would grow at. */
 import { ownRatesSource } from "@/lib/config/display-labels/growth";
 import type { PickOwnRates } from "@/lib/config/growth-model.schema";
 import { planWithdrawalsStartAge } from "@/lib/pure/household/household-timeline";

@@ -174,7 +174,7 @@ All 12-27 unless dated.
 **Money Guy**
 
 - Where Ledgr mirrors Money Guy, it matches what they publish.
-- Growth follows Know Your Number: one rate, set by the primary person's age today. Balanced supplies the swings.
+- Growth follows Know Your Number: the primary person's age today sets the rate, until the year they turn 65. From then on it is 5.5%, whenever the plan retires. Money Guy publishes no rate for each year past 65, so that change is Ledgr's own step, and the page says so. Balanced supplies the swings.
 - The savings target and a couple's accumulator score use the household's average age.
 - A card shows Money Guy's five levels of wealth above the Order of Operations. Money Guy's names are credited. The tests Money Guy doesn't publish are stated on the card as Ledgr's own.
 

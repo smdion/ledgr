@@ -8,6 +8,229 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 # v0.12
 
+## [0.12.6] - 2026-12-30
+
+v0.12.6 removes four retirement settings that repeated others or hid a cost, and corrects several figures. **If you never changed those settings, most plans don't move.** Only a brokerage account can now be Portfolio money, so a 401(k) or IRA marked that way counts toward retirement. It upgrades from v0.12.5, v0.12.4, v0.12.3, v0.12.2, v0.12.1, v0.12.0, v0.11.4 or v0.11.3.
+
+### Upgrading
+
+**Before you upgrade:**
+
+1. **Back up the database itself.** The database step below can't be undone in place, so this backup is the only way back. On PostgreSQL, make a `pg_dump -Fc` dump. On SQLite, stop Ledgr and copy the database file, with any `-wal` or `-shm` file beside it.
+2. **Write down the figures you want to compare,** such as your retirement balance and success rate. If you use any setting named under "Removed", note it too. It is no longer shown after the upgrade.
+3. **Coming from an older version?** Read the Upgrading notes of each version in between too. If you run something older than v0.11.3, start v0.11.3 once first.
+
+**After you upgrade:**
+
+1. **Reload every open Ledgr tab.** A Retirement page left open from before shows errors until you do.
+2. **If your Withdrawal Routing is Waterfall, look at your plan.** The Roth Bracket Overlay switch is gone, and your plan now follows your Withdrawal Order. To go back to drawing up to a tax bracket first, choose Bracket Filling in Profiles → Retirement. It is the closest match. Some plans get their old figures back, and some don't.
+3. **If you marked a 401(k), 403(b), IRA or HSA as Portfolio, check it.** It is now Retirement money, on every page and in past years. Brokerage accounts keep the category you gave them.
+
+**What the database step does.** Coming from v0.12.5, Ledgr runs one step on start, by itself. If it fails, nothing is changed and Ledgr doesn't start. The container log says why. Restoring an older backup does the same.
+
+- **Tag 0020: turns retirement accounts marked Portfolio into Retirement money,** with their contributions, their past balances and their Performance history. A closed year's total doesn't change, only how it splits between the two.
+- **It can ask you to fix one thing first.** It stops if one job has two active accounts of the same type, one marked Retirement and one Portfolio, and both have an employer match. The log says so, but gives row numbers, not names. Start your old version again and open Portfolio → Account & Contribution Settings. Set Match Type to none on all but one of them, then upgrade again.
+
+**To go back:** stop Ledgr, restore the dump or copy you made, then start your old version. On SQLite, first remove any `-wal` or `-shm` file the upgraded database left.
+
+### Changed figures
+
+In each entry the new figure is the right one. All the households are made up.
+
+**The retirement plan**
+
+- **A plan always pays its own tax.** With the old Gross-Up switch off, tax came out of what you live on. Now the plan withdraws enough to cover it.
+  - Take a single person of 45 on $120,000, with the switch off. Their spending in the first retired year was $83,166. It is now $90,755, their full budget.
+  - A plan with the switch on doesn't move.
+- **On Waterfall, your plan now follows your Withdrawal Order.** With the Roth Bracket Overlay on, Ledgr used its own order and ignored yours.
+  - This moves your plan if you chose Waterfall and the overlay was on. An upgrade turned it on for everyone who had saved retirement settings before v0.11.1. Bracket Filling, the default, doesn't move.
+  - Take a single person who retires at 48 on a $1,000,000 brokerage account and $600,000 in IRAs, and draws the brokerage first. Their 2038 withdrawal was $93,675. It is now $85,546.
+  - Tax on their withdrawals over the whole plan was $108,041. It is now $88,245. They end with $1,445,967, up from $1,366,851.
+  - To draw up to a tax bracket first again, choose Bracket Filling. It may not bring back every figure.
+- **Ledgr no longer converts to Roth unless Roth Conversions is on.** Required Withdrawal Smoothing could convert with it off.
+  - Take a retired couple of 67 and 65 with only Smoothing on. They stop converting $63,452 in 2026. They end with $1,655,370 in today's dollars, up from $1,568,892.
+  - With both on, conversions now stop at the rate you chose.
+- **When Roth and brokerage withdrawals are both free of tax, Roth now goes first.** This moves only a plan that was set to use brokerage first.
+  - Take a retired couple who spend 1.5 times their budget. Their success rate goes from 13.1% to 12.9%.
+- **A lump sum in a retired year pays that year's spending first.** It applies to cash put into a Retirement brokerage. A household that needs $40,000 and gets $30,000 now withdraws $10,000, not $40,000.
+  - A strategy that sets the withdrawal from your balance still puts it all in the account, unless "Social Security comes out of this amount" is on.
+- **Salary Cap is in today's dollars,** so it rises with inflation. A $105,000 cap is $114,736 three years from now at 3%.
+- **A Roth conversion's tax comes from all of a couple's Retirement brokerage accounts, by balance.** It used to come from the converting person's account first.
+
+**Medicare surcharge**
+
+- **A plan that starts retired charges a conversion's surcharge once.** It was charged again in the first two years. Take a retired couple of 67 and 65 who convert up to the 24% bracket with no surcharge limit. Their surcharges were $53,429 over the plan. They are now $27,545.
+- **The surcharge reads retired years only.** Medicare looks at income from two years before, which was often your pay. When you retire, Medicare lets you ask it to use your lower income, on Form SSA-44. Ledgr now assumes you do.
+  - Take a single person of 64 on $220,000 who retires at 67. Their surcharges go from $13,772 to $0.
+
+**Portfolio and retirement money**
+
+- **A 401(k), 403(b), IRA or HSA is always Retirement money.** With $400,000 in a 401(k) and $100,000 in an IRA marked Portfolio, your retirement money read $400,000. It now reads $500,000.
+  - If an account you had marked Portfolio shares a job with another account of the same type, the two now share the employer match.
+
+**This year and past years**
+
+- **On December 31, a yearly amount counts what you recorded, not what you planned.** Take a single person on $120,000 who planned $6,000 for a 401(k) and recorded $5,000. Contributions' Year-end read $6,000. It now reads $5,000.
+  - The year's taxable pay follows, and so does the take-home saved when you close a year.
+  - If you recorded nothing, the plan still shows.
+
+**Strategy Comparison**
+
+- **Every strategy follows your one Social Security choice.** Before, the others ran with it off. Take a retired couple on Constant Percentage with the choice on. Endowment's first-year spending read $107,557, and now reads $62,500. Your own plan doesn't move.
+
+### Added
+
+- **The tax behind each retired year,** for everyone. Point at a year's tax on Retirement to see taxable Social Security, the capital gains rate, the Roth conversion and its tax, and the Medicare surcharge.
+- **A note on a year when your brokerage can't pay a Roth conversion's tax.** It says how much was converted, and how much would have fit.
+- **Changes by year can switch a person to a Salary Profile again.** Choose "From salary profile".
+- **"Same as Bracket Ceiling"** as a Roth conversion rate, at any time.
+
+### Changed
+
+- **Withdrawal Routing on the Retirement page is now a summary of what you saved.** Change it in Profiles → Retirement. Before, a change made there lasted for that visit only, so pages could disagree.
+- **Your Social Security choice stays when you change spending strategy.**
+- **The Medicare surcharge limit on conversions moved** from Healthcare to Roth Conversions. It shows while conversions are on.
+- **Category is asked only for a brokerage account.**
+
+### Improved
+
+- **The Bracket Ceiling list shows your own bracket tops.** It showed a couple's to everyone. The 12% bracket now ends at about $133,000 for a couple and $67,000 for a single person in 2026.
+- **Bracket Ceiling's recommendation names the years that keep their own conversion rate.**
+
+### Removed
+
+- **Four retirement settings:** Gross-Up, Roth Bracket Overlay, Required Withdrawal Smoothing and Discretionary Withdrawal Order.
+- **Tax Preference per Account,** on the Retirement page. It was never saved.
+- **The "Recommended" star on a spending strategy,** and the "A common starting point" note. They came from a rule of thumb with no source.
+
+### Fixed
+
+- **Contributions, in Projected, lists a job that ended or a contribution you switched off.** The money was in the limit bar but not in the list. Totals don't change.
+- **"How contributions & distributions are projected" names your saved Withdrawal Routing.** It could say Bracket Filling whatever you had saved.
+- **A lump sum in Changes by year asks for its year once.** The second answer was ignored.
+
+### If you run your own scripts
+
+This is only for scripts that call `/api/trpc`. `docs/API_ROUTERS.md` lists today's procedures.
+
+- `retirementSettings.upsert` no longer takes `grossUpForTaxes`, `rothBracketOverlay`, `discretionaryWithdrawalOrder`, `rmdSmoothingEnabled` or `rmdSmoothingMaxBracketTarget`. It ignores them if sent. `rothBracketTarget` can't be null.
+- The projection procedures no longer take `decumulationDefaults`, and refuse a request that sends it. They use the saved settings.
+- A projection's answer no longer has those settings, or `effectiveLimit`, `cappedByAccount` and `portfolioRothContribution` on a year's accounts. `accountCaps` is accepted and ignored.
+- An account save ignores `parentCategory` for a 401(k), 403(b), IRA or HSA, and saves Retirement.
+
+---
+
+## [0.12.5] - 2026-12-30
+
+v0.12.5 gives each Retirement profile one growth choice, and both the plan and the Simulation grow at it. **After the upgrade a profile shows no plan until you make that choice.** Most retirement figures will change. The same plan now always gives the same success rate. The Wealth Score is Money Guy's own. It upgrades from v0.12.4, v0.12.3, v0.12.2, v0.12.1, v0.12.0, v0.11.4 or v0.11.3.
+
+### Upgrading
+
+**Before you upgrade:**
+
+1. **Back up the database itself.** On PostgreSQL, make a `pg_dump -Fc` dump. On SQLite, stop Ledgr and copy the database file, with any `-wal` or `-shm` file beside it.
+2. **Write down the figures you want to compare,** such as your retirement balance and success rate. The old plan can't be shown again after the upgrade.
+3. **Coming from an older version?** Read the Upgrading notes of each version in between too. If you run something older than v0.11.3, start v0.11.3 once first.
+
+**After you upgrade:**
+
+1. **Choose what each Retirement profile grows at.** Go to Profiles → Retirement and answer "What should each Retirement profile grow at?" Until you do, that profile has no plan and no Simulation, and other pages show a dash for its figures. You can change the choice later. Ledgr doesn't pick for you:
+   - **Balanced, More stocks or Fewer stocks** grow at what that mix of investments typically earns. The question names the mix your Simulation ran on until now. Choose the same one to keep your Simulation close to where it was.
+   - **Money Guy** grows at the yearly rate Money Guy publishes for the primary person's age today, and at 5.5% from the year they turn 65.
+   - **Your rates by age** grows at rates you type. If you typed growth rates in Settings before, they are kept, and this is the choice that goes on using them.
+   - **Custom** grows at a mix you type yourself.
+2. **If you typed limits on a year's return, they no longer apply.** They were "Return Clamp Bounds", in the Simulation's assumptions. Your success rate can move if your limits were tight.
+3. **Sort the budget lines Ledgr couldn't sort.** The Budget page asks "What does each line count as?" and suggests an answer from each line's name. Until then, the Dashboard's Budget & Spending card shows them as "Not sorted yet".
+4. **The first projection and Simulation take longer,** because Ledgr calculates them again. On one CPU, the first strategy comparison can take a few minutes.
+
+**What the database steps do.** Coming from v0.12.4, Ledgr runs two steps on start, by itself. They run together: if one fails, nothing is changed and Ledgr doesn't start. The container log says why. Restoring an older backup does the same, and asks the same question about growth.
+
+- **Tag 0018: adds an empty growth choice** to each Retirement profile.
+- **Tag 0019: adds "Counts as" to each budget line,** and fills it in once from your Living Costs Mapping. If you never saved one, it uses the default list. No amount changes.
+
+**To go back:** stop Ledgr, restore the dump or copy you made, then start your old version. On SQLite, first remove any `-wal` or `-shm` file the upgraded database left.
+
+### Changed figures
+
+In each entry the new figure is the right one. All the households are made up.
+
+**The retirement plan and the Simulation**
+
+- **Both now grow at the profile's one growth choice.** Before, the plan grew at one set of rates and the Simulation at another, so one page could give two answers.
+  - Take a single retiree of 70 who spends $42,000 a year. The plan said the money runs out in 2050, while 68% of Simulation runs lasted. On Balanced the plan now lasts through 2050, with $72,281 left. The success rate stays at 68%.
+  - On Money Guy the plan still runs out in 2050, and the success rate falls to 45%, so the two agree.
+  - Take a single person of 45 on $120,000. Their retirement balance was $1,208,455. It is $1,481,864 on Balanced and $1,433,145 on Money Guy.
+- **Money Guy's rate is the one Money Guy publishes.** The primary person's age today sets it: 10% at 20 or younger, 0.1 points lower for each year of age, and 5.5% at 65 or older. It holds until the year they turn 65. It used to fall every year of the plan.
+  - A dollar invested at 30 was worth $11.76 at 65. It is now worth $23.06, as in Money Guy's own table.
+  - From the year they turn 65, the plan grows at 5.5%. This change at 65 is Ledgr's own step: Money Guy publishes one rate by the age you start, not a rate for each later year.
+  - Each January the starting rate drops a little, until age 65. So the same plan reads a little lower each year.
+- **On Your rates by age, the plan doesn't move and the Simulation comes to it.** Take the retiree above, with 7% typed until 65 and 5% after. Their success rate was 68%, and is now 33%.
+- **The inflation and asset class returns you type now move the plan too.** On a mix, they moved only the Simulation before.
+- **The same plan always gives the same success rate.** It could move by about 2.6 points for no reason. Each Simulation now runs 1,000 trials, up from 500, on the same made-up markets every time. A Trials number you saved stays.
+- **Coast FIRE's Simulation follows the same rules,** so its age can move. A single person of 28 on $65,000 read 45. They now read 44 on Balanced and 40 on Money Guy.
+
+**Net worth**
+
+- **The Wealth Score is Money Guy's.** It is your net worth ÷ (your age × your income ÷ (10 + years until 40)). Income is averaged over the last three years. 1× is average and 2× is prodigious.
+  - Take a single person of 46 on $120,000 with $510,000 and one year on record. Their Wealth Score read 425%. It now reads 0.92×, "Below average".
+  - The old percentage is still there and hasn't changed. It is now called "Net worth vs. income earned".
+  - A year with no income has no score.
+- **Children, and a parent without pay, no longer count in a household's average age.** Take a couple of 39 and 37 with two small children, $150,000 of income and $500,000. Money Guy's score read 4.33×. It now reads 1.05×.
+  - The age a joint debt is judged at follows the same rule. So does the high-income line Ledgr suggests before you set a filing status.
+
+**Spending**
+
+- **The Dashboard's Budget & Spending card uses Dave Ramsey's published ranges,** and adds up each budget line by what it counts as. Before, it matched category names, and a category you renamed dropped off the card.
+  - Take a couple with $6,000 of take-home a month, a $2,100 mortgage and $150 of house upkeep. Housing read 35%, on target. It now reads 38%, above the range, because repairs count as housing.
+  - Giving and Saving are goals now. They are met when they reach the range, not when they stay under it.
+  - Water now counts as Utilities and education as Personal, unless you saved a mapping of your own.
+  - The ranges are shares of take-home pay, so the Gross view no longer shows them.
+
+### Added
+
+- **"Counts as" on each budget line,** on the Budget page. Set one line, or a whole category with "Set all…".
+- **"Your rates by age"** as a growth choice, with its table on the profile. An admin edits it. There is one set of rates for the household.
+- **Your Retirement budget** in the Simulation's assumptions and in the printed report.
+- **The growth choice and its rate** in the printed report.
+- **Ledgr's own result beside each benchmark,** under "Full validation evidence" on the Retirement page.
+
+### Changed
+
+- **A row on the Budget & Spending card opens** to show the budget lines behind it.
+- **"2,500" and "5,000" trials say they take a few minutes.**
+- **The strategy comparison runs every strategy at your saved Trials,** up from 200. Your own strategy shows the same rate as the page.
+- **A failed Simulation, strategy comparison or Coast FIRE run says so** and offers Retry.
+
+### Improved
+
+- **The Dashboard loads faster with bank feeds linked.** With ten feeds and a long history, the first load went from 2.7 seconds to 0.6 in our test.
+- **A long Simulation is no longer cut off behind NGINX.** NGINX closes a quiet connection after 60 seconds, so Ledgr now sends a signal while it works.
+
+### Removed
+
+- **The growth rate table in Settings,** and the switch that centred the Simulation on it. The table is now on the profile.
+- **The limits on a year's return** ("Return Clamp Bounds").
+- **Living Costs Mapping in Settings.** "Counts as" on each budget line replaces it.
+- **The separate AAW Score,** and the checkbox that averaged salary over three years.
+- **The warning that typed growth rates look high,** and the line on why the plan and the Simulation differ.
+
+### Fixed
+
+- **On PostgreSQL, the budget lines in the Sync preview keep the order you entered them in.**
+
+### If you run your own scripts
+
+This is only for scripts that call `/api/trpc`. `docs/API_ROUTERS.md` lists today's procedures.
+
+- `growthRates` is gone. `growthModel.setGrowthChoice` replaces `growthModel.setGlidePath`. `growthModel.saveTypedRates` and `growthModel.listUnanswered` are new.
+- A projection for a profile with no growth choice answers `notConfigured` with `no_growth_choice`. One with no typed rate for today's age answers `no_typed_rates`.
+- `projection.updateClampBounds` is gone, and a Simulation's `simulationInputs` no longer has `returnClampMin` and `returnClampMax`.
+- `projection.computeSimulation` and `projection.computeStrategyComparison` no longer take `forceRefresh`.
+- `netWorth.computeSummary`, `listHistory` and `computeDetailedHistory`: `wealthScore*` is now the multiple, `vsIncomeEarned` holds the old percentage, `scoreIncomeNeeded` is a list of years, and `aawScore*` and `lifetimeEarnings` are gone.
+- `budget.updateItemsCountsAs` is new, and a budget line has `countsAs`.
+
+---
+
 ## [0.12.4] - 2026-12-30
 
 v0.12.4 gives you one figure for money in so far this year, and one rule for the room left under each IRS limit. A new chat replaces the old one and answers many more questions. Net Worth Location now takes off what you owe. **Some figures will change,** above all the room on Contributions after a raise in saving or a job change. It upgrades from v0.12.3, v0.12.2, v0.12.1, v0.12.0, v0.11.4 or v0.11.3.
