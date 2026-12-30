@@ -24,7 +24,8 @@ describe("yearlyAmountsLeft", () => {
     day: string,
     plans: YearPlan[],
     soFar: ReturnType<typeof money>,
-  ) => [...yearlyAmountsLeft(plans, soFar, day)];
+    isRecorded = true,
+  ) => [...yearlyAmountsLeft(plans, soFar, { day, isRecorded })];
   const DAY = "2026-03-20";
 
   it("is what isn't in yet, never below $0", () => {
@@ -38,7 +39,9 @@ describe("yearlyAmountsLeft", () => {
 
   it("is nothing on the year's last day, unless no money is recorded", () => {
     const ira = [once(1, 6_000)];
-    expect(leftOn("2026-12-31", ira, money(0))).toEqual([[1, money(6_000)]]);
+    expect(leftOn("2026-12-31", ira, money(0), false)).toEqual([
+      [1, money(6_000)],
+    ]);
     expect(leftOn("2026-12-30", ira, money(5_000))).toEqual([
       [1, money(1_000)],
     ]);

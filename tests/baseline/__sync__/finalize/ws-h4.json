@@ -246,12 +246,12 @@
        "taxes": "federal",
        "taxYear": 2025,
        "gross": 210000,
-       "regular": 136369.18,
+       "regular": 148430.38,
        "bonus": 0,
        "people": [
         {
          "person": "Kai",
-         "regular": 136369.18,
+         "regular": 148430.38,
          "bonus": 0
         }
        ],

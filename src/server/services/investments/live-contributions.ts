@@ -19,6 +19,7 @@ import {
   type AccountMoney,
   accountTotal,
   addMoney,
+  hasMoney,
   NOTHING,
 } from "@/lib/pure/contributions/account-money-shares";
 import {
@@ -150,11 +151,10 @@ async function readLiveContributions(
     const m = plan.accounts.get(id);
     const left = m
       ? [
-          ...yearlyAmountsLeft(
-            m.yearPlans,
-            addMoney(recorded, estimated),
-            today,
-          ).values(),
+          ...yearlyAmountsLeft(m.yearPlans, addMoney(recorded, estimated), {
+            day: today,
+            isRecorded: hasMoney(recorded),
+          }).values(),
         ]
       : [];
     return {

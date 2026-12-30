@@ -229,7 +229,7 @@ When a contribution account is created already linked to a tracked account, inac
 
 - **What is recorded.** The year record's figures, and the deposits its bank feed sent after the record's day. `account_performance.figures_through` holds that day, one per record. Typing contributions sets it to today, and a fill to the day the fill runs through. Changing only a withdrawal, a transfer or a fee leaves it. Closing the year sets December 31. Blank means nothing is recorded.
 - **Then the plan.** The planned contributions on the paychecks and months after that day, or after the feed's latest transaction when that is later, through today (`plannedSince`). This part is marked "estimated".
-- **The year-end** is the money so far and the plan after today. A once-a-year amount still brings what isn't in yet, until December 31. From then on the year is the money so far, or the plan when there is none.
+- **The year-end** is the money so far and the plan after today. A once-a-year amount still brings what isn't in yet, until December 31. From then on the year is the money so far, or the plan when none of it is recorded.
 - **A contribution linked to no account** has its plan so far, estimated. It reads "Not recorded" when it is a once-a-year amount, or when the household tracks an open account of the same type it may be in: the same person's or a joint one. "Not recorded" adds nothing to a total.
 - **A contribution switched off, or an ended job's,** keeps a line for the money its account already holds, when nothing else pays into that account. The line shows in every view. Projected's totals and savings rate count the current jobs only, so they leave it out.
 

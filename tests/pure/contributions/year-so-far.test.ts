@@ -90,6 +90,7 @@ function soFarOn(
     new Map([
       [1, plan(10_400, 4_160)],
       [2, plan(6_000)],
+      [4, plan(3_000, 1_200)],
     ]),
   );
 }
@@ -139,6 +140,37 @@ describe("yearSoFar", () => {
     });
     expect(byRow.get(2)).toMatchObject({
       moneyIn: { contributions: 5_000 },
+      left: { contributions: 0 },
+    });
+  });
+
+  it("a once-a-year HSA keeps its amount after the year when only the employer's estimate is in", () => {
+    // The employer's $1,200 a year is estimated from the checks. Nobody recorded the person's $3,000.
+    const hsa = row(4, "hsa", 1, 40, {
+      contributionMethod: "fixed_annual",
+      contributionValue: 3_000,
+    });
+    const employer = { contributions: 0, employerMatch: 1_200 };
+    const onlyEstimated = new Map([
+      [40, { money: employer, estimated: employer }],
+    ]);
+    const yearEnd = { day: "2026-12-31" };
+    expect(soFarOn([hsa], onlyEstimated, yearEnd).byRow.get(4)).toMatchObject({
+      moneyIn: { contributions: 0 },
+      left: { contributions: 1 },
+    });
+    // With $2,000 of theirs recorded, the year is $2,000.
+    const typed = new Map([
+      [
+        40,
+        {
+          money: { contributions: 2_000, employerMatch: 1_200 },
+          estimated: { contributions: 0, employerMatch: 1_200 },
+        },
+      ],
+    ]);
+    expect(soFarOn([hsa], typed, yearEnd).byRow.get(4)).toMatchObject({
+      moneyIn: { contributions: 2_000 },
       left: { contributions: 0 },
     });
   });
