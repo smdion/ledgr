@@ -473,10 +473,7 @@ describe("saved settings naming an account type this version doesn't know", () =
     ctx.db
       .update(schema.retirementSettings)
       .set({
-        // Waterfall in the household's own order (the overlay would draw
-        // in the default order).
         withdrawalRoutingMode: "waterfall",
-        rothBracketOverlay: false,
         withdrawalOrder: ["future_type", "401k", "brokerage"],
         withdrawalSplits: { future_type: 0.3, "401k": 0.7 },
       })
@@ -525,9 +522,7 @@ describe("saved settings naming an account type this version doesn't know", () =
     const payload = await buildEnginePayload(ctx.rawDb, data, {
       asOf: new Date(),
     });
-    const input = await prepareEngineInput(requestCtx(ctx.rawDb), payload!, {
-      decumulationDefaults: { withdrawalTaxPreference: {} },
-    });
+    const input = await prepareEngineInput(requestCtx(ctx.rawDb), payload!, {});
     expect(input.decumulationDefaults.withdrawalOrder).toEqual([
       "401k",
       "brokerage",
@@ -616,12 +611,11 @@ describe("saved settings naming an account type this version doesn't know", () =
   });
 
   it("percentage routing draws the year's need from the splits left", async () => {
-    const response = await ctx.caller.projection.computeProjection({
-      decumulationDefaults: {
-        withdrawalRoutingMode: "percentage",
-        withdrawalTaxPreference: {},
-      },
-    });
+    ctx.db
+      .update(schema.retirementSettings)
+      .set({ withdrawalRoutingMode: "percentage" })
+      .run();
+    const response = await ctx.caller.projection.computeProjection({});
     expect(response.result!.warnings).toContain(
       left("the saved withdrawal splits"),
     );
@@ -634,21 +628,6 @@ describe("saved settings naming an account type this version doesn't know", () =
       expect(y.warnings).toContainEqual(
         expect.stringContaining("Withdrawal splits sum to 70%, not 100%"),
       );
-  });
-
-  it("a withdrawal order the page sends wins, so the saved one goes unnamed", async () => {
-    const response = await ctx.caller.projection.computeProjection({
-      decumulationDefaults: {
-        withdrawalOrder: ["401k", "brokerage"],
-        withdrawalTaxPreference: {},
-      },
-    });
-    expect(response.result!.warnings).not.toContain(
-      left("the saved withdrawal order"),
-    );
-    expect(response.result!.warnings).toContain(
-      left("the saved withdrawal splits"),
-    );
   });
 });
 
@@ -687,9 +666,7 @@ describe("a saved lump sum to a parent category this version doesn't know", () =
     const payload = await buildEnginePayload(ctx.rawDb, data, {
       asOf: new Date(),
     });
-    const input = await prepareEngineInput(requestCtx(ctx.rawDb), payload!, {
-      decumulationDefaults: { withdrawalTaxPreference: {} },
-    });
+    const input = await prepareEngineInput(requestCtx(ctx.rawDb), payload!, {});
     expect(input.accumulationOverrides).toEqual([
       {
         year: 2040,

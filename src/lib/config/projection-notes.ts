@@ -9,8 +9,6 @@ export type ProjectionReason =
   | { kind: "owner-unknown"; account: string }
   /** Percentage withdrawals chosen with no splits saved. */
   | { kind: "withdrawal-splits-missing" }
-  /** Saved settings from before the Roth bracket overlay had a switch. */
-  | { kind: "bracket-overlay-unset" }
   | { kind: "retired-from-the-start"; retirementYear: number }
   | {
       kind: "retirement-past-the-end";

@@ -24,9 +24,10 @@ export { retirementSpendingGrowth } from "./inflation-path";
 
 export {
   estimateEffectiveTaxRate,
-  /** @public */ incomeCapForMarginalRate,
+  incomeCapForMarginalRate,
   /** @public */ computeTaxableSS,
 } from "./tax-estimation";
+export { taxTableYears, yearTaxRates } from "./bracket-growth";
 
 export type { /** @public */ WithholdingBracket } from "./tax-estimation";
 

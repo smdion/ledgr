@@ -49,8 +49,6 @@ export interface DrawState {
   /** Gross benefits and the provisional income so far (IRS Pub 915), with a
    *  filing status: income drawn also makes benefits taxable. Omitted ⇒ none. */
   socialSecurity?: { gross: number; provisionalIncome: number };
-  /** Which free source goes first (0% gains still count toward MAGI). */
-  discretionaryWithdrawalOrder?: "roth_first" | "brokerage_first";
   /** The tax multiplier: scales ordinary and gains tax, not the NIIT, as
    *  computeTaxFromSlots does. Omitted ⇒ 1. */
   taxMultiplier?: number;

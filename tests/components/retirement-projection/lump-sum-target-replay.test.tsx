@@ -82,7 +82,6 @@ describe("a re-saved lump sum set, then the lump-sum-targets tag replayed", () =
       <LumpSumFields
         isPostRetirement={false}
         resetWizard={vi.fn()}
-        selectedYear="2040"
         state={state as never}
         year={2040}
       />,

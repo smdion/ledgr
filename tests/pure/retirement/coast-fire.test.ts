@@ -63,7 +63,6 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -562,7 +561,6 @@ describe("findCoastFireAge — open money that runs out before 59½", () => {
           },
           distributionTaxRates: {
             ...shippedTaxTables(),
-            rothBracketOverlay: true,
             traditionalFallbackRate: 0.22,
             roth: 0,
             brokerage: 0.15,
@@ -794,7 +792,6 @@ describe("findCoastFireAge — non-retirement exclusion baseline honesty", () =>
           },
           distributionTaxRates: {
             ...shippedTaxTables(),
-            rothBracketOverlay: true,
             traditionalFallbackRate: 0.22,
             roth: 0,
             brokerage: 0.15,

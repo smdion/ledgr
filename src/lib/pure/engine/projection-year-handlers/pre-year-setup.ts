@@ -67,7 +67,7 @@ export function runPreYearSetup(
   const paid = isAccumulation || shares.workShare > 0;
 
   // Get return rate for this age (fall back to closest configured age at or below it, floored
-  // at MIN_RETURN_RATE), shared with the RMD-smoothing forward projection.
+  // at MIN_RETURN_RATE).
   const returnRate = resolveReturnRateForAge(returnRateMap, age);
 
   // Contribution profile switches (sticky-forward; last wins within a year). A year-0 switch

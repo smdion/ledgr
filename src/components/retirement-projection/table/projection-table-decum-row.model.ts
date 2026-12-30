@@ -5,6 +5,7 @@ import {
   ACCOUNT_TYPE_CONFIG,
   getAccountTypeConfig,
   getAllCategories,
+  isOverflowTarget,
   isTaxFreeBucket,
   overflowTargetCategory,
 } from "@/lib/config/account-types";
@@ -29,7 +30,8 @@ import {
   lumpSumsForCategory,
 } from "./lump-sums";
 import { itemTaxType } from "./projection-columns";
-import { formatCurrency } from "@/lib/utils/format";
+import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { MEDICARE_SURCHARGE } from "@/lib/config/display-labels/plain-names";
 import { drawnAccountLabel, ownerAccountLabel } from "./account-notes";
 
 type AccountBalances = EngineDecumulationYear["individualAccountBalances"];
@@ -106,6 +108,38 @@ export function categoryWithdrawalItems(
     }
   }
   return items;
+}
+
+/** What is behind the year's tax, one line per fact it has: taxable Social Security, the rate on
+ *  brokerage gains when brokerage was drawn, the Roth conversion and the Medicare surcharge. */
+export function yearTaxLines(
+  yearRow: EngineDecumulationYear,
+  deflate: ProjectionState["deflate"],
+): string[] {
+  const money = (v: number) => formatCurrency(deflate(v, yearRow.year));
+  const drewBrokerage = yearRow.slots.some(
+    (s) => isOverflowTarget(s.category) && s.withdrawal > 0,
+  );
+  return [
+    ...(yearRow.taxableSS > 0
+      ? [
+          `Taxable Social Security: ${money(yearRow.taxableSS)} of ${money(yearRow.ssIncome)}`,
+        ]
+      : []),
+    ...(drewBrokerage
+      ? [`Capital-gains rate: ${formatPercent(yearRow.ltcgRate, 0)}`]
+      : []),
+    ...(yearRow.rothConversionAmount > 0
+      ? [
+          `Roth conversion: ${money(yearRow.rothConversionAmount)} (tax: ${money(yearRow.rothConversionTaxCost)})`,
+        ]
+      : []),
+    ...(yearRow.irmaaCost > 0
+      ? [
+          `${MEDICARE_SURCHARGE}: ${money(yearRow.irmaaCost)} (${yearRow.irmaaPaid ? "on top of your budget" : "in your budget"})`,
+        ]
+      : []),
+  ];
 }
 
 /** A slot's line in the row's debug view: its draw, split into Traditional

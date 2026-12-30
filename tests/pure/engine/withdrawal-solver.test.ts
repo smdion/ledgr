@@ -406,17 +406,12 @@ describe("estimateWithdrawalTaxCost matches real routing (regression for Batch 2
     );
   });
 
-  it("waterfall + rothBracketTarget: estimate reflects the real overlay's forced-traditional preference", () => {
-    // ira has no explicit tax preference (null) in the base fixture, so the
-    // Roth-bracket overlay should force it to traditional when a
-    // rothBracketTarget is configured. Compare against the SAME setup with
-    // no rothBracketTarget -- the overlay must actually change the result.
+  it("bracket_filling + rothBracketTarget: the estimate caps Traditional at the target", () => {
     const config = makeDecumulationConfig({
-      withdrawalRoutingMode: "waterfall",
-      withdrawalOrder: ["ira", "401k", "403b", "brokerage", "hsa"],
+      withdrawalRoutingMode: "bracket_filling",
     });
 
-    const withOverlay = estimate({
+    const withTarget = estimate({
       ssSurplus: 0,
       afterTaxNeed: 40000,
       ssIncome: 0,
@@ -428,7 +423,7 @@ describe("estimateWithdrawalTaxCost matches real routing (regression for Batch 2
       totalBalance: 1050000,
     });
 
-    const withoutOverlay = estimate({
+    const withoutTarget = estimate({
       ssSurplus: 0,
       afterTaxNeed: 40000,
       ssIncome: 0,
@@ -440,10 +435,9 @@ describe("estimateWithdrawalTaxCost matches real routing (regression for Batch 2
       totalBalance: 1050000,
     });
 
-    // The overlay caps traditional withdrawals at a low bracket target,
-    // which must change the estimated tax relative to no cap at all.
-    expect(withOverlay.estimatedTax).not.toBeCloseTo(
-      withoutOverlay.estimatedTax,
+    // A low target must change the estimated tax against no cap at all.
+    expect(withTarget.estimatedTax).not.toBeCloseTo(
+      withoutTarget.estimatedTax,
       0,
     );
   });

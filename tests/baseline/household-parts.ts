@@ -39,8 +39,8 @@ export function budgetLines(
   }));
 }
 
-/** The ledgers' settings: Fixed, waterfall in the given order, no Roth
- *  bracket target, no conversions. */
+/** The ledgers' settings: Fixed, Bracket Filling to the 12% bracket, no
+ *  conversions. */
 export function ledgerSettings(
   filingStatus: "Single" | "MFJ",
   returnAfterRetirement: string,
@@ -54,9 +54,8 @@ export function ledgerSettings(
     salaryAnnualIncrease,
     filingStatus,
     withdrawalStrategy: "fixed",
-    withdrawalRoutingMode: "waterfall",
+    withdrawalRoutingMode: "bracket_filling",
     withdrawalOrder,
-    // As tag 0022 left a row saved before it: an empty target reads 12%.
     rothBracketTarget: "0.12",
     enableRothConversions: false,
   };

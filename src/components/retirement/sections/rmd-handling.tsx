@@ -1,7 +1,5 @@
 /**
- * Required Withdrawals panel: excess RMD reinvested (into a Retirement brokerage) or spent, and RMD
- * smoothing (pre-RMD-age Roth conversions). With no ceiling of its own saved, smoothing follows
- * the Bracket Ceiling.
+ * Required Withdrawals panel: excess RMD reinvested (into a Retirement brokerage) or spent.
  */
 "use client";
 
@@ -17,8 +15,6 @@ import { PROJECTED_RETIREMENT_BROKERAGE_LABEL } from "@/lib/config/display-label
 import { RunBadge } from "../run-badge";
 import type { Settings, UpsertSettingsMutation, IsEditable } from "./types";
 import { buildSettingsPatch } from "./settings-patch";
-import { rothTargetOf } from "./helpers";
-import { SmoothingCeilingOptions, savedRateValue } from "./rate-options";
 
 type Props = {
   settings: Settings;
@@ -44,7 +40,6 @@ export function RmdHandlingSection({
       tracksCostBasis(p.accountType) &&
       isRetirementParent(p.parentCategory),
   );
-  const rmdSmoothingEnabled = settings.rmdSmoothingEnabled;
   return (
     <div className="bg-surface-sunken rounded-lg p-3">
       <div className="mb-2 flex items-center gap-2">
@@ -129,61 +124,6 @@ export function RmdHandlingSection({
                     {accountDisplayName(p)}
                   </option>
                 ))}
-              </select>
-            )}
-          </div>
-        </div>
-        <div>
-          <span className="text-muted">
-            Required Withdrawal Smoothing
-            <HelpTip
-              text={
-                "Convert Traditional to Roth in the years before required withdrawals begin, so " +
-                "later ones are nearer what you need. It converts up to the limit you pick " +
-                "here. With Roth Conversions on, it never lowers what they convert. " +
-                "“Same as Bracket Ceiling” follows that setting. If Roth " +
-                "Conversions already fills that bracket, smoothing " +
-                "adds nothing until you pick a higher limit. A saved conversion rate " +
-                "of 0 stops smoothing. Requires individual account tracking."
-              }
-            />
-          </span>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => {
-                upsertSettings.mutate(
-                  buildSettingsPatch(settings, {
-                    rmdSmoothingEnabled: !rmdSmoothingEnabled,
-                  }),
-                );
-              }}
-              disabled={!isEditable}
-              className={`rounded px-2 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50 ${
-                rmdSmoothingEnabled
-                  ? "bg-green-100 text-green-700"
-                  : "bg-surface-elevated text-muted"
-              }`}
-            >
-              {rmdSmoothingEnabled ? "On" : "Off"}
-            </button>
-            {rmdSmoothingEnabled && (
-              <select
-                aria-label="Required withdrawal smoothing bracket ceiling"
-                value={savedRateValue(settings.rmdSmoothingMaxBracketTarget)}
-                onChange={(e) => {
-                  upsertSettings.mutate(
-                    buildSettingsPatch(settings, {
-                      rmdSmoothingMaxBracketTarget: e.target.value || null,
-                    }),
-                  );
-                }}
-                disabled={!isEditable}
-                className="min-w-0 rounded border px-1.5 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <SmoothingCeilingOptions
-                  saved={settings.rmdSmoothingMaxBracketTarget}
-                  ceiling={rothTargetOf(settings.rothBracketTarget)}
-                />
               </select>
             )}
           </div>

@@ -116,7 +116,6 @@ export function prepareSolverYear(input: TaxEstimationInput): SolverYear {
       year: input.year,
     }),
     standardDeduction: taxRates.standardDeduction,
-    discretionaryWithdrawalOrder: config.discretionaryWithdrawalOrder,
     taxMultiplier: taxRates.taxMultiplier,
   };
   const rothOwners = rothOwnersOf(indAccounts, indKey);

@@ -131,8 +131,7 @@ export function DecumulationMethodologyContent() {
             <strong>Waterfall</strong> — drains accounts in a fixed priority
             order (e.g. brokerage first, then 401k, then IRA, then HSA last).
             Each account is fully drawn down before moving to the next. Within
-            each account, you can set a tax preference for whether to draw
-            Traditional or Roth first.
+            each account, Traditional money is drawn before Roth.
           </li>
           <li>
             <strong>Percentage</strong> — splits withdrawals by fixed
@@ -314,10 +313,9 @@ export function DecumulationMethodologyContent() {
           out of this amount,&rdquo; for treating the amount as your spending
           instead — Social Security then pays part of it and less leaves your
           investments once it starts (how Ledgr ran them before v0.9.5, and what
-          profiles from before keep). With the switch off, the &ldquo;gross up
-          for taxes&rdquo; setting has no effect: nothing is grossed up. Roth
-          conversion tax is paid from brokerage either way, outside the
-          withdrawal.
+          profiles from before keep). With the switch off, nothing is grossed up
+          for tax. Roth conversion tax is paid from brokerage either way,
+          outside the withdrawal.
         </p>
       </ProseSection>
 
@@ -376,15 +374,6 @@ export function DecumulationMethodologyContent() {
               </tr>
               <tr>
                 <td className="text-label py-1.5 pr-3 font-mono">
-                  withdrawalTaxPreference
-                </td>
-                <td className="pr-3">Record</td>
-                <td>
-                  Per-account preference for drawing Traditional or Roth first
-                </td>
-              </tr>
-              <tr>
-                <td className="text-label py-1.5 pr-3 font-mono">
                   withdrawalStrategy
                 </td>
                 <td className="pr-3">Enum</td>
@@ -431,21 +420,9 @@ export function DecumulationMethodologyContent() {
               </tr>
               <tr>
                 <td className="text-label py-1.5 pr-3 font-mono">
-                  grossUpForTaxes
-                </td>
-                <td>
-                  When true (default), withdrawals are increased so after-tax
-                  proceeds meet your expense need
-                </td>
-              </tr>
-              <tr>
-                <td className="text-label py-1.5 pr-3 font-mono">
                   rothBracketTarget
                 </td>
-                <td>
-                  Target marginal rate (e.g. 0.12 = the 12% bracket); Waterfall
-                  caps Traditional at it only with rothBracketOverlay on
-                </td>
+                <td>Target marginal rate (e.g. 0.12 = the 12% bracket)</td>
               </tr>
               <tr>
                 <td className="text-label py-1.5 pr-3 font-mono">
@@ -709,22 +686,18 @@ export function DecumulationMethodologyContent() {
       <ProseSection title="Technical Details">
         <h4 className="text-secondary font-semibold">Tax gross-up</h4>
         <p>
-          When{" "}
-          <code className="text-label bg-surface-elevated rounded px-1">
-            grossUpForTaxes
-          </code>{" "}
-          is enabled (default), the engine increases withdrawal amounts so that
-          after-tax proceeds equal your expense need. For Traditional
-          withdrawals, it applies your effective income tax rate (from the
-          withholding tables or the fallback flat rate). For brokerage
-          withdrawals, only gains are taxed, at the real progressive LTCG
-          bracket rate (0%/15%/20%, stacked on top of other ordinary income —
-          not a flat rate) plus the 3.8% NIIT surtax once the income for this
-          limit (MAGI) is above its threshold. Roth withdrawals are tax-free
-          only up to the tracked contribution/conversion basis; a non-qualified
-          withdrawal of growth beyond that basis is taxed as ordinary income
-          (and may carry the 10% early-withdrawal penalty pre-59½ — see the
-          Withdrawal Ordering methodology page). {HSA_DRAW_TREATMENT}
+          The engine increases withdrawal amounts so that after-tax proceeds
+          equal your expense need. For Traditional withdrawals, it applies your
+          effective income tax rate (from the withholding tables or the fallback
+          flat rate). For brokerage withdrawals, only gains are taxed, at the
+          real progressive LTCG bracket rate (0%/15%/20%, stacked on top of
+          other ordinary income — not a flat rate) plus the 3.8% NIIT surtax
+          once the income for this limit (MAGI) is above its threshold. Roth
+          withdrawals are tax-free only up to the tracked
+          contribution/conversion basis; a non-qualified withdrawal of growth
+          beyond that basis is taxed as ordinary income (and may carry the 10%
+          early-withdrawal penalty pre-59½ — see the Withdrawal Ordering
+          methodology page). {HSA_DRAW_TREATMENT}
         </p>
         <p>
           Example: you need $40,000 after tax. At a 22% effective rate, the

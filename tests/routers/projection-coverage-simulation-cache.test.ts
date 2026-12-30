@@ -17,7 +17,6 @@ import * as schema from "@/lib/db/schema-sqlite";
 import { seedFullProjectionData } from "../helpers/projection-seed";
 import { withCaller } from "../helpers/with-caller";
 import { DEFAULT_SIMULATION } from "@/lib/constants";
-import { defaultDecumulationConfig } from "@/lib/config/account-types";
 import {
   createTestCaller,
   setRetirementBudget,
@@ -141,22 +140,12 @@ describe("projection router — computeSimulation cache", () => {
       seedGlidePath(db);
       // Both build from usePlanEngineInput; the page adds the default
       // simulation's settings, the dashboard sends none of them.
-      const plan = {
-        decumulationDefaults: {
-          withdrawalTaxPreference:
-            defaultDecumulationConfig().withdrawalTaxPreference,
-        },
-      };
       const page = {
-        ...plan,
         numTrials: DEFAULT_SIMULATION.numTrials,
         taxMode: DEFAULT_SIMULATION.taxMode,
       };
       const dashboardPeek = () =>
-        caller.projection.computeSimulation({
-          ...plan,
-          peekOnly: true,
-        });
+        caller.projection.computeSimulation({ peekOnly: true });
 
       const run = await caller.projection.computeSimulation(page);
       expect((await dashboardPeek()).result).toEqual(run.result);

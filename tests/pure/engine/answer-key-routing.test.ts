@@ -123,8 +123,7 @@ const bracketInfo = (
 ) => ({
   taxBrackets: MFJ_2026,
   ...(o.target != null ? { rothBracketTarget: o.target } : {}),
-  // Other ordinary income reaches routing through `taxableSS` (the
-  // field `computeBracketTraditionalCap` subtracts).
+  // Other ordinary income reaches routing through `taxableSS`.
   taxableSS: o.otherIncome ?? 0,
   filingStatus: "MFJ" as const,
   ltcgBrackets: LTCG_2026,
@@ -246,17 +245,16 @@ describe("answer key: Waterfall and Percentage routing", () => {
     );
   });
 
-  // The Roth bracket overlay (J9 (a)): on, Waterfall draws Traditional
-  // first up to the target's ceiling (12%: 100,800 + 32,200 = 133,000 of
-  // gross income, MFJ 2026); off, the household's own order holds.
-  const overlay = (on: boolean) => {
+  // Bracket Filling draws Traditional first, up to the target's ceiling
+  // (12%: 100,800 + 32,200 = 133,000 of gross income, MFJ 2026). Waterfall
+  // reads no target: the household's own order holds.
+  const inMode = (mode: "waterfall" | "bracket_filling") => {
     const b = abc({ brokerage: 500_000, hsa: 0, k401: 500_000 });
     return routeForMode(
       100_000,
       makeDecumulationConfig({
-        withdrawalRoutingMode: "waterfall",
+        withdrawalRoutingMode: mode,
         withdrawalOrder: ORDER,
-        rothBracketOverlay: on,
       }),
       b,
       {
@@ -271,13 +269,13 @@ describe("answer key: Waterfall and Percentage routing", () => {
     );
   };
 
-  it("strategies/OVL-OFF [WDR-02] the overlay off: 100,000 from the brokerage, first in the order", () => {
-    const d = drawn(overlay(false).slots);
+  it("strategies/OVL-OFF [WDR-02] Waterfall with a target set: 100,000 from the brokerage, first in the order", () => {
+    const d = drawn(inMode("waterfall").slots);
     cents({ A: d.brokerage, C: d["401k"] }, { A: 100_000, C: 0 });
   });
 
-  it("strategies/OVL-ON [WDR-01] the overlay on: 100,000 of Traditional, under the 133,000 ceiling", () => {
-    const d = drawn(overlay(true).slots);
+  it("strategies/OVL-ON [WDR-04] Bracket Filling: 100,000 of Traditional, under the 133,000 ceiling", () => {
+    const d = drawn(inMode("bracket_filling").slots);
     cents({ A: d.brokerage, C: d["401k"] }, { A: 0, C: 100_000 });
   });
 
@@ -1284,7 +1282,6 @@ describe("answer key: RMD dollars and the year's need", () => {
             ira: "traditional",
           },
           distributionTaxRates: {
-            rothBracketOverlay: true,
             ...shippedTaxTables(2026),
             traditionalFallbackRate: 0.22,
             roth: 0,

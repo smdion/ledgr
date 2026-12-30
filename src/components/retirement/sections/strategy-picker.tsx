@@ -14,7 +14,6 @@ import { STRATEGY_LASTING_NOTE } from "@/lib/config/display-labels";
 import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { runningStrategyName } from "@/lib/config/withdrawal-strategy-names";
 import { PROFILE_PANEL_LABELS } from "@/lib/config/display-labels/retirement-projection";
-import { recommendWithdrawalStrategy } from "@/lib/pure/retirement/withdrawal-strategy-recommendation";
 import type { Settings, UpsertSettingsMutation, IsEditable } from "./types";
 import { buildSettingsPatch } from "./settings-patch";
 import { SettingChip, chipSelectCls } from "@/components/ui/setting-chip";
@@ -57,24 +56,15 @@ function saveStrategy(
 type Props = {
   settings: Settings;
   upsertSettings: UpsertSettingsMutation;
-  /** The accumulation phase reads a budget profile. */
-  hasBudgetLink: boolean;
   isEditable: IsEditable;
 };
 
 export function StrategyPickerSection({
   settings,
   upsertSettings,
-  hasBudgetLink,
   isEditable,
 }: Props) {
   const strategyMeta = storedStrategyConfig(settings.withdrawalStrategy);
-  const rec = recommendWithdrawalStrategy({
-    retirementHorizonYears: settings.endAge - settings.retirementAge,
-    hasBudgetLink,
-    hasSocialSecurity: Number(settings.socialSecurityPia) > 0,
-    mostlyTaxAdvantaged: false,
-  });
   return (
     <div className="grid grid-cols-1 gap-y-1 text-sm">
       <div>
@@ -95,16 +85,11 @@ export function StrategyPickerSection({
             className="w-full rounded border px-1.5 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
           >
             <UnknownStrategyOption stored={settings.withdrawalStrategy} />
-            {getAllStrategyKeys().map((key) => {
-              const isRecommended = key === rec.strategy;
-              return (
-                <option key={key} value={key}>
-                  {isRecommended ? "★ " : ""}
-                  {getStrategyMeta(key).label}
-                  {isRecommended ? " — Recommended" : ""}
-                </option>
-              );
-            })}
+            {getAllStrategyKeys().map((key) => (
+              <option key={key} value={key}>
+                {getStrategyMeta(key).label}
+              </option>
+            ))}
           </select>
         </div>
       </div>

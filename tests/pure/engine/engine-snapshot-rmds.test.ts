@@ -1,7 +1,7 @@
 /**
  * Engine regression pins for required minimum distributions: the start
- * age by birth year, an RMD above the routing's choice, RMDs with Roth
- * conversions, and RMD smoothing.
+ * age by birth year, an RMD above the routing's choice, and RMDs with Roth
+ * conversions.
  *
  * Each case records what the code produced when it was written (its `toBe`
  * figures and a metrics snapshot). These are regression pins, not reviewed
@@ -133,7 +133,6 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -281,7 +280,6 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -362,7 +360,7 @@ describe("engine snapshot parity", () => {
       },
       decumulationDefaults: {
         withdrawalRate: 0.04,
-        withdrawalRoutingMode: "waterfall",
+        withdrawalRoutingMode: "bracket_filling",
         withdrawalOrder: ["brokerage", "401k", "ira", "hsa"],
         withdrawalSplits: {
           "401k": 0.35,
@@ -373,7 +371,6 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.24,
           roth: 0,
@@ -403,14 +400,10 @@ describe("engine snapshot parity", () => {
     expect(metrics).toMatchSnapshot();
   });
 
-  // RMD smoothing fixtures. Both share one household shape (a single
-  // large pre-tax balance, well past the point where the projected future
-  // RMD would exceed spending need — same scale as rmd-smoothing.test.ts's
-  // "produces a positive target" case) so the only variable is
-  // rmdSmoothingEnabled itself. Neither sets enableRothConversions,
-  // proving smoothing is a fully self-contained activation path (see
-  // rmd-handling.tsx's docblock).
-  const r47HouseholdInput = (rmdSmoothingEnabled: boolean) =>
+  // Conversions before the RMD age. Both fixtures share one household (a
+  // large pre-tax balance, whose RMDs would exceed the spending need), so
+  // the only variable is enableRothConversions.
+  const largePreTaxInput = (enableRothConversions: boolean) =>
     makeInput({
       currentAge: 65,
       retirementYear: AS_OF.getFullYear() + 0,
@@ -485,9 +478,7 @@ describe("engine snapshot parity", () => {
       decumulationDefaults: {
         withdrawalRate: 0.04,
         withdrawalRoutingMode: "waterfall",
-        // Traditional first, so this household draws Traditional down
-        // before RMDs, as smoothing expects, and brokerage is left to pay
-        // the conversions' tax.
+        // Traditional first, so brokerage is left to pay the conversions' tax.
         withdrawalOrder: ["401k", "ira", "brokerage", "hsa"],
         withdrawalSplits: {
           "401k": 0.35,
@@ -508,7 +499,6 @@ describe("engine snapshot parity", () => {
           },
         },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.24,
           roth: 0,
@@ -521,62 +511,54 @@ describe("engine snapshot parity", () => {
             { threshold: 383900, baseWithholding: 78221, rate: 0.32 },
             { threshold: 693750, baseWithholding: 175136, rate: 0.37 },
           ],
+          enableRothConversions,
+          rothBracketTarget: 0.24,
         },
-        rmdSmoothingEnabled,
-        rmdSmoothingMaxBracketTarget: 0.32,
       },
     });
 
-  it("fixture 68: rmdSmoothingEnabled converts pre-RMD without enableRothConversions set (self-contained toggle)", () => {
-    const result = calculateProjection(r47HouseholdInput(true));
+  it("fixture 68: conversions run in the years before RMDs", () => {
+    const result = calculateProjection(largePreTaxInput(true));
     const decYears = result.projectionByYear.filter(
       (y): y is Extract<typeof y, { phase: "decumulation" }> =>
         y.phase === "decumulation",
     );
-    // Pre-RMD years (birthYear 1960 -> RMD starts at 75, SECURE 2.0) should
-    // show real conversions even though
-    // enableRothConversions was never set -- rmdSmoothingEnabled alone is
-    // sufficient.
+    // Birth year 1960: RMDs start at 75 (SECURE 2.0).
     const preRmdYears = decYears.filter((y) => y.age < 75);
     expect(preRmdYears.length).toBeGreaterThan(0);
     expect(preRmdYears.some((y) => (y.rothConversionAmount ?? 0) > 0)).toBe(
       true,
     );
     const metrics = extractMetrics(result);
-    expectFirstRmdAndClaimYears(result, r47HouseholdInput(true)); // pins current behavior
+    expectFirstRmdAndClaimYears(result, largePreTaxInput(true)); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
 
-  it("fixture 69: same household with rmdSmoothingEnabled=false — no pre-RMD conversions, and a measurably LARGER RMD at age 75 than fixture 68", () => {
-    const smoothedResult = calculateProjection(r47HouseholdInput(true));
-    const unsmoothedResult = calculateProjection(r47HouseholdInput(false));
-    const smoothedDecYears = smoothedResult.projectionByYear.filter(
+  it("fixture 69: the same household with conversions off converts nothing, and its RMD at 75 is larger", () => {
+    const convertedResult = calculateProjection(largePreTaxInput(true));
+    const unconvertedResult = calculateProjection(largePreTaxInput(false));
+    const convertedDecYears = convertedResult.projectionByYear.filter(
       (y): y is Extract<typeof y, { phase: "decumulation" }> =>
         y.phase === "decumulation",
     );
-    const unsmoothedDecYears = unsmoothedResult.projectionByYear.filter(
+    const unconvertedDecYears = unconvertedResult.projectionByYear.filter(
       (y): y is Extract<typeof y, { phase: "decumulation" }> =>
         y.phase === "decumulation",
     );
-    // Control: no conversions at all pre-RMD without the toggle.
-    const unsmoothedPreRmdYears = unsmoothedDecYears.filter((y) => y.age < 75);
     expect(
-      unsmoothedPreRmdYears.every((y) => (y.rothConversionAmount ?? 0) === 0),
+      unconvertedDecYears.every((y) => (y.rothConversionAmount ?? 0) === 0),
     ).toBe(true);
-    // The claim this test proves: shrinking the pre-RMD Traditional
-    // balance via smoothing produces a measurably SMALLER forced RMD at
-    // age 75 than the same household that never smoothed.
-    const smoothedRmdAt75 = smoothedDecYears.find(
+    const convertedRmdAt75 = convertedDecYears.find(
       (y) => y.age === 75,
     )?.rmdAmount;
-    const unsmoothedRmdAt75 = unsmoothedDecYears.find(
+    const unconvertedRmdAt75 = unconvertedDecYears.find(
       (y) => y.age === 75,
     )?.rmdAmount;
-    expect(smoothedRmdAt75).toBeGreaterThan(0);
-    expect(unsmoothedRmdAt75).toBeGreaterThan(0);
-    expect(smoothedRmdAt75!).toBeLessThan(unsmoothedRmdAt75!);
-    const metrics = extractMetrics(unsmoothedResult);
-    expectFirstRmdAndClaimYears(unsmoothedResult, r47HouseholdInput(false)); // pins current behavior
+    expect(convertedRmdAt75).toBeGreaterThan(0);
+    expect(unconvertedRmdAt75).toBeGreaterThan(0);
+    expect(convertedRmdAt75!).toBeLessThan(unconvertedRmdAt75!);
+    const metrics = extractMetrics(unconvertedResult);
+    expectFirstRmdAndClaimYears(unconvertedResult, largePreTaxInput(false)); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
 });

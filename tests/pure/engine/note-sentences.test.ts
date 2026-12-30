@@ -75,7 +75,6 @@ describe("a run's notes", () => {
       },
       { withdrawalRoutingMode: "percentage", withdrawalSplits: undefined },
     );
-    input.decumulationDefaults.distributionTaxRates.rothBracketOverlay = null;
     expect(runNotes(input)).toEqual([
       "A note the server wrote.",
       "Account \"Old 401k\" names an owner who isn't among the household's people. No person's age rules apply to it: early-withdrawal age and required withdrawals (RMD). Its money still counts in the household's figures. Set its owner so its age rules apply.",
@@ -84,7 +83,6 @@ describe("a run's notes", () => {
       "Spending raise clamped to 20%",
       "Ann Margin is saved below $0, and the other accounts of its type in the same Retirement or Portfolio group can't cover $2000.50 of it, so the projection counts that $2000.50 as $0.",
       "Percentage withdrawal mode selected but no withdrawal splits configured — each year is drawn from every account in proportion to what each can give. An admin can set the splits on Profiles → Retirement, under Taxes in Retirement.",
-      "Your saved retirement settings have no Roth bracket overlay setting, so it was read as on, as earlier versions ran it.",
       "Retirement year (2013) is this year or earlier — entire projection will be in decumulation.",
     ]);
   });

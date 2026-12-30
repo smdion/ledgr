@@ -7,7 +7,7 @@
 import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
 import { useFocusedState } from "@/lib/hooks/use-focus";
 import type { FocusStateValue } from "@/lib/config/focus-topics";
-import { useState, useMemo, type ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 import { skipToken } from "@tanstack/react-query";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import dynamic from "next/dynamic";
@@ -153,11 +153,7 @@ export function RetirementContent() {
   );
   const snapshotTotalsQuery = trpc.netWorth.listSnapshotTotals.useQuery();
   const snapshotOptions = snapshotTotalsQuery.data ?? [];
-  // The plan input minus the withdrawal-editor defaults these queries skip.
-  const baseInput = useMemo(() => {
-    const { decumulationDefaults: _decumulationDefaults, ...rest } = plan.input;
-    return rest;
-  }, [plan.input]);
+  const baseInput = plan.input;
   const debouncedEngineInput = useDebouncedValue(baseInput, 600);
   const queryEnabled = plan.ready && debouncedEngineInput === baseInput;
   const projectionQuery = trpc.projection.getProjectionMetadata.useQuery(

@@ -10,13 +10,12 @@
  * itself, so no tRPC mocking is needed here.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent } from "@testing-library/react";
 import { TaxesSection } from "@/components/retirement/sections/taxes";
 import type { BracketOptimizerResult } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
 import type { Settings } from "@/components/retirement/sections/types";
 import { makeSettings } from "./fixtures/retirement-settings";
 import { expectLabelReachesControl } from "./label-click";
-import { BROKERAGE_FIRST_MAGI_NOTE } from "@/lib/config/withdrawal-order-labels";
 
 vi.mock("@/components/ui/help-tip", () => ({
   HelpTip: ({ text }: { text?: string }) => (
@@ -39,6 +38,7 @@ function renderTaxesSection(
   bracketOptimizerResult?: BracketOptimizerResult,
   mutate = vi.fn(),
   notes: string[] = [],
+  ownRateYears: { from: number; to: number }[] = [],
 ) {
   const settings = baseSettings(settingsOverrides);
   render(
@@ -47,7 +47,12 @@ function renderTaxesSection(
       upsertSettings={{ mutate }}
       isEditable={true}
       optimizer={
-        bracketOptimizerResult && { result: bracketOptimizerResult, notes }
+        bracketOptimizerResult && {
+          result: bracketOptimizerResult,
+          ownRateYears,
+          incomeTops: { year: 2026, tops: [{ rate: 0.12, income: 133000 }] },
+          notes,
+        }
       }
     />,
   );
@@ -88,7 +93,7 @@ describe("TaxesSection — withdrawal bracket optimizer recommendation", () => {
       { recommendedTarget: 0.22, currentTarget: 0.12, candidates: [] },
     );
     expect(screen.getByText(/Currently recommended/)).toBeInTheDocument();
-    expect(screen.getByText("22%")).toBeInTheDocument();
+    expect(screen.getByText("22%", { selector: "span" })).toBeInTheDocument();
     expect(screen.getByText("Apply")).toBeInTheDocument();
   });
 
@@ -105,12 +110,32 @@ describe("TaxesSection — withdrawal bracket optimizer recommendation", () => {
             currentTarget: 0.12,
             candidates: [],
           },
+          ownRateYears: [],
+          incomeTops: null,
           notes: [],
         }}
       />,
     );
     expect(screen.getByText(/Currently recommended/)).toBeInTheDocument();
     expect(screen.queryByText("Apply")).not.toBeInTheDocument();
+  });
+
+  it("says beside Apply which years keep the rate set in Changes by year", () => {
+    renderTaxesSection(
+      { enableRothConversions: true },
+      { recommendedTarget: 0.22, currentTarget: 0.12, candidates: [] },
+      vi.fn(),
+      [],
+      [
+        { from: 2040, to: 2044 },
+        { from: 2050, to: 2050 },
+      ],
+    );
+    expect(
+      screen.getByText(
+        "Changes by year keeps its own conversion rate in 2040–2044, 2050, so your plan can differ from the one this was worked out on.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("shows what the optimizer's projection left out", () => {
@@ -123,26 +148,21 @@ describe("TaxesSection — withdrawal bracket optimizer recommendation", () => {
     expect(screen.getByText("An optimizer note")).toBeInTheDocument();
   });
 
-  it("Apply sets only rothBracketTarget when conversions and smoothing are both off", () => {
+  it("Apply sets only rothBracketTarget when conversions are off", () => {
     const { mutate } = renderTaxesSection(
-      { enableRothConversions: false, rmdSmoothingEnabled: false },
+      { enableRothConversions: false },
       { recommendedTarget: 0.22, currentTarget: 0.12, candidates: [] },
     );
     screen.getByText("Apply").click();
     const patch = mutate.mock.calls[0]![0];
     expect(patch.rothBracketTarget).toBe("0.22");
     expect(patch.rothConversionTarget).toBeUndefined();
-    expect(patch.rmdSmoothingMaxBracketTarget).toBeUndefined();
-    expect(
-      screen.queryByText(/Required Withdrawal Smoothing ceiling/),
-    ).not.toBeInTheDocument();
   });
 
   it("Apply also sets rothConversionTarget when enableRothConversions is on and a rate is saved", () => {
     const { mutate } = renderTaxesSection(
       {
         enableRothConversions: true,
-        rmdSmoothingEnabled: false,
         rothConversionTarget: "0.12",
       },
       { recommendedTarget: 0.22, currentTarget: 0.12, candidates: [] },
@@ -151,43 +171,6 @@ describe("TaxesSection — withdrawal bracket optimizer recommendation", () => {
     const patch = mutate.mock.calls[0]![0];
     expect(patch.rothBracketTarget).toBe("0.22");
     expect(patch.rothConversionTarget).toBe("0.22");
-    expect(patch.rmdSmoothingMaxBracketTarget).toBeUndefined();
-  });
-
-  it("Apply also sets rmdSmoothingMaxBracketTarget when rmdSmoothingEnabled is on, discloses it, and does NOT gate this on enableRothConversions", () => {
-    // enableRothConversions is OFF here -- if the ceiling update were
-    // (wrongly) gated on that toggle instead of rmdSmoothingEnabled, this
-    // would fail to update it.
-    const { mutate } = renderTaxesSection(
-      {
-        enableRothConversions: false,
-        rmdSmoothingEnabled: true,
-        rmdSmoothingMaxBracketTarget: "0.12",
-      },
-      { recommendedTarget: 0.22, currentTarget: 0.12, candidates: [] },
-    );
-    expect(
-      screen.getByText(/Required Withdrawal Smoothing ceiling/),
-    ).toBeInTheDocument();
-    screen.getByText("Apply").click();
-    const patch = mutate.mock.calls[0]![0];
-    expect(patch.rothBracketTarget).toBe("0.22");
-    expect(patch.rothConversionTarget).toBeUndefined();
-    expect(patch.rmdSmoothingMaxBracketTarget).toBe("0.22");
-  });
-
-  it("Apply leaves an unset smoothing ceiling unset: it follows the ceiling it sets", () => {
-    const { mutate } = renderTaxesSection(
-      { rmdSmoothingEnabled: true, rmdSmoothingMaxBracketTarget: null },
-      { recommendedTarget: 0.22, currentTarget: 0.12, candidates: [] },
-    );
-    expect(
-      screen.queryByText(/Required Withdrawal Smoothing ceiling/),
-    ).toBeNull();
-    screen.getByText("Apply").click();
-    const patch = mutate.mock.calls[0]![0];
-    expect(patch.rothBracketTarget).toBe("0.22");
-    expect(patch).not.toHaveProperty("rmdSmoothingMaxBracketTarget");
   });
 
   it("Apply leaves an unset conversion rate unset: the conversion follows the ceiling it sets", () => {
@@ -222,23 +205,6 @@ describe("TaxesSection — withdrawal bracket optimizer recommendation", () => {
     expect(patch.rothBracketTarget).toBe("0.22");
     expect(patch).not.toHaveProperty("rothConversionTarget");
   });
-
-  it("Apply sets all three fields when both conversions and smoothing are on", () => {
-    const { mutate } = renderTaxesSection(
-      {
-        enableRothConversions: true,
-        rmdSmoothingEnabled: true,
-        rmdSmoothingMaxBracketTarget: "0.24",
-        rothConversionTarget: "0.12",
-      },
-      { recommendedTarget: 0.22, currentTarget: 0.12, candidates: [] },
-    );
-    screen.getByText("Apply").click();
-    const patch = mutate.mock.calls[0]![0];
-    expect(patch.rothBracketTarget).toBe("0.22");
-    expect(patch.rothConversionTarget).toBe("0.22");
-    expect(patch.rmdSmoothingMaxBracketTarget).toBe("0.22");
-  });
 });
 
 describe("TaxesSection — Roth conversion rate picker", () => {
@@ -249,7 +215,7 @@ describe("TaxesSection — Roth conversion rate picker", () => {
   const shown = (select: HTMLSelectElement) =>
     select.options[select.selectedIndex]!.textContent;
 
-  it("with no rate saved, shows the ceiling it follows, as an entry that can't be picked", () => {
+  it("with no rate saved, shows the ceiling it follows", () => {
     renderTaxesSection({
       enableRothConversions: true,
       rothBracketTarget: "0.22",
@@ -257,7 +223,30 @@ describe("TaxesSection — Roth conversion rate picker", () => {
     });
     expect(picker().value).toBe("");
     expect(shown(picker())).toBe("Same as Bracket Ceiling (22%)");
-    expect(picker().options[picker().selectedIndex]!.disabled).toBe(true);
+  });
+
+  it("a saved rate goes back to the Bracket Ceiling: picking it saves no rate", () => {
+    const { mutate } = renderTaxesSection({
+      enableRothConversions: true,
+      rothBracketTarget: "0.22",
+      rothConversionTarget: "0.12",
+    });
+    fireEvent.change(picker(), { target: { value: "" } });
+    expect(mutate.mock.calls[0]![0].rothConversionTarget).toBeNull();
+    fireEvent.change(picker(), { target: { value: "0.24" } });
+    expect(mutate.mock.calls[1]![0].rothConversionTarget).toBe("0.24");
+  });
+
+  it("the Medicare surcharge conversion limit is part of the control, while conversions are on", () => {
+    const { mutate } = renderTaxesSection({
+      enableRothConversions: true,
+      enableIrmaaAwareness: false,
+    });
+    fireEvent.click(screen.getByLabelText(/conversion limit, 65\+/));
+    expect(mutate.mock.calls[0]![0].enableIrmaaAwareness).toBe(true);
+    cleanup();
+    renderTaxesSection({ enableRothConversions: false });
+    expect(screen.queryByLabelText(/conversion limit, 65\+/)).toBeNull();
   });
 
   it.each([
@@ -272,19 +261,20 @@ describe("TaxesSection — Roth conversion rate picker", () => {
     });
     expect(picker().value).toBe(String(Number(saved)));
     expect(shown(picker())).toBe(label);
-    expect(picker().options[picker().selectedIndex]!.disabled).toBe(false);
-    expect(screen.queryByText(/Same as Bracket Ceiling/)).toBeNull();
   });
 });
 
 describe("TaxesSection — Bracket Ceiling picker", () => {
   it.each([
-    ["0.12", "12% (~$116k MFJ)"],
+    ["0.12", "12% (~$133k in 2026)"],
     ["0", "0%"],
     ["0.35", "35%"],
     ["0.37", "37%"],
   ])("a saved ceiling of %s shows as itself (%s), selected", (saved, label) => {
-    renderTaxesSection({ rothBracketTarget: saved });
+    renderTaxesSection(
+      { rothBracketTarget: saved },
+      { recommendedTarget: null, currentTarget: 0.12, candidates: [] },
+    );
     const select = screen.getByLabelText(/Bracket Ceiling/, {
       selector: "select",
     }) as HTMLSelectElement;
@@ -405,26 +395,6 @@ describe("TaxesSection — labels", () => {
     renderTaxesSection();
     expectLabelReachesControl("Bracket Ceiling");
     expectLabelReachesControl("Withdrawal Routing");
-  });
-});
-
-describe("TaxesSection — brokerage-first note", () => {
-  it("shows the MAGI note for brokerage-first with IRMAA awareness off", () => {
-    renderTaxesSection({
-      discretionaryWithdrawalOrder: "brokerage_first",
-      enableIrmaaAwareness: false,
-    });
-    expect(screen.getByText(BROKERAGE_FIRST_MAGI_NOTE)).toBeInTheDocument();
-  });
-
-  it("shows no note for Roth-first", () => {
-    renderTaxesSection({
-      discretionaryWithdrawalOrder: "roth_first",
-      enableIrmaaAwareness: true,
-    });
-    expect(
-      screen.queryByText(BROKERAGE_FIRST_MAGI_NOTE),
-    ).not.toBeInTheDocument();
   });
 });
 

@@ -1,23 +1,17 @@
 /**
  * `buildDecumulationDefaults` — the single resolver every projection-router
- * consumer goes through to turn a `retirement_settings` row + optional
- * client override into the engine's `decumulationDefaults`.
- *
- * These cover the three-tier precedence for the structured fields that
- * became persisted profile defaults after `withdrawalRoutingMode`:
- * `withdrawalOrder` and `withdrawalSplits`. Precedence is
- *   client (touched session) > settings (persisted) > config default.
+ * consumer goes through to turn a `retirement_settings` row into the
+ * engine's `decumulationDefaults`: the saved `withdrawalOrder` and
+ * `withdrawalSplits`, else the config default.
  */
 import "./setup-mocks";
 import { describe, it, expect } from "vitest";
 import { shippedTaxTables } from "../helpers/tax-data";
 import { buildDecumulationDefaults } from "@/server/services/projection/projection-run";
 import {
-  decumulationDefaultsInputSchema,
   decumulationOverrideArraySchema,
   storedWithdrawalSplitsSchema,
 } from "@/lib/pure/engine/types";
-import type { AccountCategory } from "@/lib/config/account-types";
 import {
   getDefaultDecumulationOrder,
   DEFAULT_WITHDRAWAL_SPLITS,
@@ -51,9 +45,7 @@ function makeSettings(overrides: Record<string, unknown> = {}) {
   } as Parameters<typeof buildDecumulationDefaults>[0];
 }
 
-const NO_CLIENT = { withdrawalTaxPreference: {} };
-const RATES: Parameters<typeof buildDecumulationDefaults>[2] = {
-  rothBracketOverlay: true,
+const RATES: Parameters<typeof buildDecumulationDefaults>[1] = {
   traditionalFallbackRate: 0.22,
   roth: 0,
   brokerage: 0.15,
@@ -62,13 +54,13 @@ const RATES: Parameters<typeof buildDecumulationDefaults>[2] = {
 };
 
 describe("buildDecumulationDefaults — withdrawalOrder / withdrawalSplits resolution", () => {
-  it("falls back to the config default when neither client nor settings supply one", () => {
-    const out = buildDecumulationDefaults(makeSettings(), NO_CLIENT, RATES);
+  it("falls back to the config default when the settings hold none", () => {
+    const out = buildDecumulationDefaults(makeSettings(), RATES);
     expect(out.withdrawalOrder).toEqual(getDefaultDecumulationOrder());
     expect(out.withdrawalSplits).toEqual(DEFAULT_WITHDRAWAL_SPLITS);
   });
 
-  it("uses the persisted settings value when the client omits it", () => {
+  it("uses the persisted settings value", () => {
     const persistedOrder = ["brokerage", "401k", "403b", "ira", "hsa"];
     const persistedSplits = {
       "401k": 0.5,
@@ -82,34 +74,15 @@ describe("buildDecumulationDefaults — withdrawalOrder / withdrawalSplits resol
         withdrawalOrder: persistedOrder,
         withdrawalSplits: persistedSplits,
       }),
-      NO_CLIENT,
       RATES,
     );
     expect(out.withdrawalOrder).toEqual(persistedOrder);
     expect(out.withdrawalSplits).toEqual(persistedSplits);
   });
 
-  it("lets a client override (touched session) win over the persisted value", () => {
-    const persistedOrder = ["brokerage", "401k", "403b", "ira", "hsa"];
-    const clientOrder: AccountCategory[] = [
-      "hsa",
-      "ira",
-      "403b",
-      "401k",
-      "brokerage",
-    ];
-    const out = buildDecumulationDefaults(
-      makeSettings({ withdrawalOrder: persistedOrder }),
-      { ...NO_CLIENT, withdrawalOrder: clientOrder },
-      RATES,
-    );
-    expect(out.withdrawalOrder).toEqual(clientOrder);
-  });
-
   it("treats a NULL settings column as absent (config default, not a crash)", () => {
     const out = buildDecumulationDefaults(
       makeSettings({ withdrawalOrder: null, withdrawalSplits: null }),
-      NO_CLIENT,
       RATES,
     );
     expect(out.withdrawalOrder).toEqual(getDefaultDecumulationOrder());
@@ -118,11 +91,7 @@ describe("buildDecumulationDefaults — withdrawalOrder / withdrawalSplits resol
 });
 
 describe("the withdrawal settings' one schema", () => {
-  it("drops a tax-preference key that names no account category, in both inputs, never refusing it", () => {
-    const client = decumulationDefaultsInputSchema.parse({
-      withdrawalTaxPreference: { "401k": "roth", "401(k)": "traditional" },
-    });
-    expect(client.withdrawalTaxPreference).toEqual({ "401k": "roth" });
+  it("drops a tax-preference key that names no account category, never refusing it", () => {
     const [override] = decumulationOverrideArraySchema.parse([
       {
         year: 2040,
@@ -132,17 +101,7 @@ describe("the withdrawal settings' one schema", () => {
     expect(override!.withdrawalTaxPreference).toEqual({ ira: "traditional" });
   });
 
-  it("takes partial splits, a category left out at 0%, sent or saved", () => {
-    const client = decumulationDefaultsInputSchema.parse({
-      withdrawalSplits: { "401k": 0.6, brokerage: 0.4 },
-    });
-    expect(client.withdrawalSplits).toEqual({
-      "401k": 0.6,
-      "403b": 0,
-      ira: 0,
-      hsa: 0,
-      brokerage: 0.4,
-    });
+  it("takes partial saved splits, a category left out at 0%", () => {
     expect(
       storedWithdrawalSplitsSchema.parse({ ira: 0.5, brokerage: 0.5 }),
     ).toEqual({ "401k": 0, "403b": 0, ira: 0.5, hsa: 0, brokerage: 0.5 });

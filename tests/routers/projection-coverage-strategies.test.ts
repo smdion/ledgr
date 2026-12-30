@@ -105,6 +105,39 @@ describe("projection router — computeStrategyComparison", () => {
     });
   });
 
+  it("a strategy's row is what changing to it gives, the Social Security choice carried along", async () => {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
+      const { personId } = seedFullProjectionData(db);
+      const profileId = db.select().from(schema.retirementProfiles).get()!.id;
+      const change = (
+        edit: Partial<
+          Parameters<typeof caller.retirement.retirementSettings.upsert>[0]
+        >,
+      ) =>
+        caller.retirement.retirementSettings.upsert({
+          personId,
+          profileId,
+          ...edit,
+        });
+      const endowment = async () => {
+        const { strategies } =
+          await caller.projection.computeStrategyComparison();
+        const row = strategies.find((s) => s.strategy === "endowment")!;
+        return row.yearByYear.map((y) => y.withdrawal);
+      };
+      await change({
+        withdrawalStrategy: "constant_percentage",
+        cpSsInAmount: false,
+      });
+      const onTop = await endowment();
+      await change({ cpSsInAmount: true });
+      const compared = await endowment();
+      await change({ withdrawalStrategy: "endowment" });
+      expect(await endowment()).toEqual(compared);
+      expect(compared).not.toEqual(onTop);
+    });
+  });
+
   it("strategy comparison with expense overrides", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
@@ -272,9 +305,9 @@ describe("projection router — computeStrategyComparison cache", () => {
     });
   });
 
-  // buildDecumulationDefaults reads the saved RMD and discretionary
-  // order settings, and the key hashes them.
-  it("changing discretionaryWithdrawalOrder invalidates the cache", async () => {
+  // buildDecumulationDefaults reads the saved RMD settings, and the key
+  // hashes them.
+  it("changing rmdExcessHandling invalidates the cache", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
@@ -283,7 +316,7 @@ describe("projection router — computeStrategyComparison cache", () => {
 
       await caller.projection.computeStrategyComparison();
       db.update(schema.retirementSettings)
-        .set({ discretionaryWithdrawalOrder: "brokerage_first" })
+        .set({ rmdExcessHandling: "spend" })
         .run();
       await caller.projection.computeStrategyComparison();
 
@@ -292,9 +325,8 @@ describe("projection router — computeStrategyComparison cache", () => {
     });
   });
 
-  // Persisted `withdrawal_order` — now read via buildDecumulationDefaults
-  // (no client override sent by this procedure) and folded into the hashed
-  // `decumulationDefaults`, so a change to the household's saved order must
+  // Persisted `withdrawal_order` is read via buildDecumulationDefaults and
+  // folded into the hashed `decumulationDefaults`, so a change to the household's saved order must
   // invalidate the comparison cache the same way.
   it("changing the persisted withdrawalOrder invalidates the cache", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {

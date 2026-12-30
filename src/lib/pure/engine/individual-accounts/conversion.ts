@@ -15,7 +15,6 @@ import {
 } from "../brokerage-basis";
 import { ROTH_SPLIT_PARTS } from "../../../config/tax-treatment-buckets";
 import { debitByBalance } from "./debit-by-balance";
-import { rmdOwnerOf } from "../rmd-enforcement";
 import {
   addConversionBasis,
   type RothBasisState,
@@ -42,23 +41,6 @@ function retirementParts(
   return parts.accounts.filter(
     (ia) => ia.category === category && isRetirementMoney(ia.parentCategory),
   );
-}
-
-/** Each owner's Retirement-parented Traditional money. An ownerless part is `rmdOwnerOf`'s. */
-export function traditionalByOwner(
-  parts: Omit<SaleParts, "basis">,
-  primaryPersonId: number | null,
-): Map<number, number> {
-  const byOwner = new Map<number, number>();
-  for (const ia of parts.accounts) {
-    const personId = rmdOwnerOf(ia, primaryPersonId);
-    if (personId == null || ia.taxType !== ROTH_SPLIT_PARTS.traditional)
-      continue;
-    if (!isRetirementMoney(ia.parentCategory)) continue;
-    const balance = Math.max(0, parts.balances.get(parts.keyOf(ia)) ?? 0);
-    byOwner.set(personId, (byOwner.get(personId) ?? 0) + balance);
-  }
-  return byOwner;
 }
 
 /** Each `categoryShare` comes from its Retirement-parented Traditional parts

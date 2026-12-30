@@ -4,7 +4,6 @@
  */
 "use client";
 
-import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import {
   parseReturnFilingStatus,
   PROJECTION_FILING_STATUSES,
@@ -14,10 +13,6 @@ import {
   BROKERAGE_GAINS_RATE_TIP,
   filingStatusLabel,
 } from "@/lib/config/display-labels";
-import {
-  BROKERAGE_FIRST_INCOME,
-  BROKERAGE_FIRST_MAGI_NOTE,
-} from "@/lib/config/withdrawal-order-labels";
 import { useId } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { MAX_TAX_MULTIPLIER } from "@/lib/constants";
@@ -40,7 +35,7 @@ import { RoutingModeOptions } from "./routing-mode-options";
 import { WithdrawalSplitsEditor } from "./withdrawal-splits";
 import { CeilingOptions } from "./rate-options";
 import { ceilingEffectTip } from "@/lib/config/display-labels/bracket-ceiling";
-import { RothControls } from "./roth-controls";
+import { RothConversionsControl } from "./roth-conversions-control";
 
 type Props = {
   settings: Settings;
@@ -71,12 +66,11 @@ export function TaxesSection({
   const ceiling = rothTargetOf(settings.rothBracketTarget);
 
   // Shown beside the Bracket Ceiling whatever the toggles: it also sets routing
-  // under bracket filling. An unset smoothing ceiling follows it, so none is saved.
+  // under bracket filling.
   const recommendedTarget = optimizer?.result?.recommendedTarget ?? null;
-  const willChangeSmoothingCeiling =
-    recommendedTarget != null &&
-    settings.rmdSmoothingEnabled &&
-    settings.rmdSmoothingMaxBracketTarget != null;
+  const ownRateYears = (optimizer?.ownRateYears ?? [])
+    .map(({ from, to }) => (from === to ? `${from}` : `${from}–${to}`))
+    .join(", ");
 
   const applyRecommendedTarget = () => {
     if (recommendedTarget == null) return;
@@ -84,15 +78,12 @@ export function TaxesSection({
     upsertSettings.mutate(
       buildSettingsPatch(settings, {
         rothBracketTarget: target,
-        // Moved together as buildCandidateInput scores them, each on its own toggle. Only a saved
+        // Moved together as buildCandidateInput scores them, while conversions are on. Only a saved
         // rate above 0 moves: unset stays unset, 0 stays off, and a 0% target leaves the rate.
         ...(settings.enableRothConversions &&
         Number(settings.rothConversionTarget) > 0 &&
         recommendedTarget > 0
           ? { rothConversionTarget: target }
-          : {}),
-        ...(willChangeSmoothingCeiling
-          ? { rmdSmoothingMaxBracketTarget: target }
           : {}),
       }),
     );
@@ -199,44 +190,9 @@ export function TaxesSection({
           </div>
         </div>
         <div>
-          <span className="text-muted">
-            Gross-Up
-            <HelpTip text="ON: withdraw extra so after-tax covers expenses. OFF: taxes reduce spendable income." />
-          </span>
-          <div className="font-medium">
-            <button
-              onClick={() => {
-                upsertSettings.mutate(
-                  buildSettingsPatch(settings, {
-                    grossUpForTaxes: !settings.grossUpForTaxes,
-                  }),
-                );
-              }}
-              disabled={!isEditable}
-              className={`rounded px-2 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50 ${
-                settings.grossUpForTaxes
-                  ? "bg-green-100 text-green-700"
-                  : "bg-surface-elevated text-muted"
-              }`}
-            >
-              {settings.grossUpForTaxes ? "On" : "Off"}
-            </button>
-          </div>
-          {withdrawalSized(settings) && (
-            <span className="text-caption text-faint">
-              {runningStrategyConfig(settings.withdrawalStrategy).spendingRule
-                .budgetUntil
-                ? "From the required withdrawal age, no effect: "
-                : "No effect with this strategy: "}
-              it sets the withdrawal itself, tax comes out of it, and Social
-              Security comes on top.
-            </span>
-          )}
-        </div>
-        <div>
           <label htmlFor={`${id}-ceiling`} className="text-muted">
             Bracket Ceiling
-            <HelpTip text={ceilingEffectTip(settings, ceiling)} />
+            <HelpTip text={ceilingEffectTip(settings)} />
           </label>
           <div className="font-medium">
             <select
@@ -252,7 +208,10 @@ export function TaxesSection({
               disabled={!isEditable}
               className="rounded border px-1.5 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <CeilingOptions saved={ceiling} withIncome />
+              <CeilingOptions
+                saved={ceiling}
+                incomeTops={optimizer?.incomeTops}
+              />
             </select>
             <EngineWarnings warnings={optimizer?.notes ?? []} />
             {recommendedTarget != null && (
@@ -272,52 +231,22 @@ export function TaxesSection({
                     Apply
                   </button>
                 )}
-                {willChangeSmoothingCeiling && (
+                {ownRateYears !== "" && (
                   <span className="text-micro text-faint w-full">
-                    Will also update your Required Withdrawal Smoothing ceiling
-                    (below) to {formatPercent(recommendedTarget)}.
+                    Changes by year keeps its own conversion rate in{" "}
+                    {ownRateYears}, so your plan can differ from the one this
+                    was worked out on.
                   </span>
                 )}
               </div>
             )}
           </div>
         </div>
-        <RothControls
+        <RothConversionsControl
           settings={settings}
           upsertSettings={upsertSettings}
           isEditable={isEditable}
         />
-        <div>
-          <label htmlFor={`${id}-order`} className="text-muted">
-            Discretionary Withdrawal Order
-            <HelpTip
-              text={`Beyond your Traditional bracket target, which free source drains first: Roth basis (default) or brokerage's 0%-capital-gains room. ${BROKERAGE_FIRST_INCOME} So brokerage-first can raise the Medicare surcharge the projection charges from 65, whether the surcharge's conversion limit is on or off. With the limit on, it leaves less room for Roth conversions below the next cliff. Before 65 it can cost you an ACA subsidy, which Ledgr doesn't price.`}
-            />
-          </label>
-          <div className="font-medium">
-            <select
-              id={`${id}-order`}
-              value={settings.discretionaryWithdrawalOrder}
-              onChange={(e) => {
-                upsertSettings.mutate(
-                  buildSettingsPatch(settings, {
-                    discretionaryWithdrawalOrder: e.target.value,
-                  }),
-                );
-              }}
-              disabled={!isEditable}
-              className="rounded border px-1.5 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <option value="roth_first">Roth basis first (default)</option>
-              <option value="brokerage_first">Brokerage 0% room first</option>
-            </select>
-            {settings.discretionaryWithdrawalOrder === "brokerage_first" && (
-              <div className="text-caption mt-1.5 text-amber-800">
-                {BROKERAGE_FIRST_MAGI_NOTE}
-              </div>
-            )}
-          </div>
-        </div>
         <div>
           <label htmlFor={`${id}-routing`} className="text-muted">
             Withdrawal Routing
@@ -343,13 +272,12 @@ export function TaxesSection({
         </div>
       </div>
 
-      {/* Saved withdrawal order / splits: the household default the Retirement page's Configure overrides per session. */}
       <div className="mt-3 border-t pt-3">
         <div className="mb-2 flex items-center gap-2">
           <span className="text-muted text-xs font-medium tracking-wide uppercase">
             Withdrawal Order
           </span>
-          <HelpTip text="Your saved default account draw order. Waterfall mode drains accounts in exactly this sequence while the Roth Bracket Overlay is off; Bracket Filling uses the 401k/403b/IRA part of it to decide which Traditional account fills the bracket first. Required withdrawals are enforced regardless of order. The Retirement page's Configure toggle can change this for one session without changing what's saved here." />
+          <HelpTip text="The order your accounts are drawn in. Waterfall mode drains accounts in exactly this sequence; Bracket Filling uses the 401k/403b/IRA part of it to decide which Traditional account fills the bracket first. Required withdrawals are enforced regardless of order." />
         </div>
         <WithdrawalOrderEditor
           order={persistedOrder}
@@ -384,15 +312,4 @@ export function TaxesSection({
       </div>
     </div>
   );
-}
-
-/** The active strategy sizes the portfolio withdrawal with Social Security
- *  on top (its "comes out of this amount" switch off) — nothing is grossed
- *  up then. */
-function withdrawalSized(settings: Settings): boolean {
-  const meta = runningStrategyConfig(settings.withdrawalStrategy);
-  const field = meta.paramFields.find((f) => f.key === "ssInAmount");
-  if (!field) return false;
-  const stored = (settings as Record<string, unknown>)[field.column];
-  return stored == null ? field.default !== true : stored !== true;
 }

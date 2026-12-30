@@ -4,7 +4,6 @@ import { calendarYear } from "@/lib/utils/date";
 import { planYearSaving } from "@/lib/pure/engine";
 import { planStartOf } from "@/lib/pure/household/household-timeline";
 import { jobYearsNote } from "@/lib/pure/household/profiles";
-import { storedRothOverlay } from "@/lib/config/roth-bracket-overlay";
 import {
   accumulationAverageRate,
   returnRateAtAge,
@@ -82,13 +81,10 @@ export function projectionSettings(payload: Payload) {
     // The viewed profile's FI rate (the FI target's), as a number.
     fiRate: payload.fiRate,
     taxMultiplier: settings.taxMultiplier,
-    grossUpForTaxes: settings.grossUpForTaxes,
     rothBracketTarget: settings.rothBracketTarget,
-    rothBracketOverlay: storedRothOverlay(settings.rothBracketOverlay),
     enableRothConversions: settings.enableRothConversions,
     rothConversionTarget: settings.rothConversionTarget,
     withdrawalStrategy: settings.withdrawalStrategy,
-    discretionaryWithdrawalOrder: settings.discretionaryWithdrawalOrder,
     withdrawalRoutingMode: settings.withdrawalRoutingMode,
     // As the projection reads them: an account type this version doesn't
     // know left out (the page labels each category it shows).
@@ -98,8 +94,6 @@ export function projectionSettings(payload: Payload) {
     rmdExcessHandling: settings.rmdExcessHandling,
     rmdExcessTargetPerformanceAccountId:
       settings.rmdExcessTargetPerformanceAccountId,
-    rmdSmoothingEnabled: settings.rmdSmoothingEnabled,
-    rmdSmoothingMaxBracketTarget: settings.rmdSmoothingMaxBracketTarget,
     socialSecurityPia: householdPerson.socialSecurityPia,
     ssStartAge: householdPerson.ssStartAge,
     enableIrmaaAwareness: settings.enableIrmaaAwareness,

@@ -202,12 +202,10 @@ function taxRates(
   if (!bracketData) throw new Error(`no ${YEAR} ${h.filingStatus} table`);
   const rates = buildDistributionTaxRates({
     settings: {
-      rothBracketOverlay: true,
       distributionTaxRateTraditional: "0",
       distributionTaxRateBrokerage: "0.15",
       distributionTaxRateRoth: "0",
       taxMultiplier: String(h.taxMultiplier),
-      grossUpForTaxes: true,
       rothBracketTarget: "0.12",
       enableRothConversions: false,
       rothConversionTarget: null,
@@ -452,8 +450,6 @@ export function ledgerInput(
       withdrawalStrategy:
         h.spendingStrategy as ProjectionInput["decumulationDefaults"]["withdrawalStrategy"],
       rmdExcessHandling: "reinvest",
-      rmdSmoothingEnabled: false,
-      discretionaryWithdrawalOrder: "roth_first",
     },
     accumulationOverrides: h.lumpSums.map((l) => {
       const a = account(l.account);

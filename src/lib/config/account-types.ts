@@ -87,8 +87,6 @@ export const ACCOUNT_TYPE_CONFIG = {
     employerMatchLabel: "match",
     hasDiscountBar: false,
     employerContribKind: "match",
-    taxPreferenceNote:
-      "Can be split between Traditional (pre-tax) and Roth (after-tax)",
     subTypeOptions: ["Rollover", "Employer Match", "Profit Sharing"],
     employerMatchSubType: "Employer Match",
     subTypeDisplay: {},
@@ -117,8 +115,6 @@ export const ACCOUNT_TYPE_CONFIG = {
     employerMatchLabel: "match",
     hasDiscountBar: false,
     employerContribKind: "match",
-    taxPreferenceNote:
-      "Can be split between Traditional (pre-tax) and Roth (after-tax)",
     subTypeOptions: ["Rollover", "Employer Match"],
     employerMatchSubType: "Employer Match",
     subTypeDisplay: {},
@@ -174,8 +170,6 @@ export const ACCOUNT_TYPE_CONFIG = {
     employerMatchLabel: "match",
     hasDiscountBar: false,
     employerContribKind: "match",
-    taxPreferenceNote:
-      "Can be split between Traditional (pre-tax) and Roth (after-tax)",
     subTypeOptions: ["Rollover"],
     subTypeDisplay: {},
   },
@@ -231,7 +225,6 @@ export const ACCOUNT_TYPE_CONFIG = {
     employerMatchLabel: "match",
     hasDiscountBar: false,
     employerContribKind: "match",
-    taxPreferenceNote: "Always pre-tax — no Roth/Traditional split",
     subTypeOptions: [],
     subTypeDisplay: {},
   },
@@ -291,7 +284,6 @@ export const ACCOUNT_TYPE_CONFIG = {
     employerMatchLabel: "match",
     hasDiscountBar: false,
     employerContribKind: "match",
-    taxPreferenceNote: "Always after-tax — no Roth/Traditional split",
     subTypeOptions: ["ESPP"],
     subTypeDisplay: {
       espp: {
@@ -438,17 +430,10 @@ export function categoriesWithTaxPreference(): AccountCategory[] {
 
 /** The Traditional-preference categories that take part in engine routing
  *  (`getEngineCategories() ∩ categoriesWithTaxPreference()`), for
- *  bracket_filling's Phase 1 and the Traditional order editor. */
+ *  bracket_filling's Phase 1 and the Withdrawal Routing summary. */
 export function tradPreferenceEngineCategories(): AccountCategory[] {
   const engineCats = new Set(getEngineCategories());
   return categoriesWithTaxPreference().filter((c) => engineCats.has(c));
-}
-
-/** Categories that do NOT support Traditional/Roth split. */
-export function categoriesWithoutTaxPreference(): AccountCategory[] {
-  return getAllCategories().filter(
-    (c) => !ACCOUNT_TYPE_CONFIG[c].supportsRothSplit,
-  );
 }
 
 /** Categories that have IRS contribution limits. */
@@ -775,21 +760,6 @@ export function getDefaultDecumulationOrder(): AccountCategory[] {
       ACCOUNT_TYPE_CONFIG[a].decumulationRank -
       ACCOUNT_TYPE_CONFIG[b].decumulationRank,
   );
-}
-
-/** The Retirement page's default decumulation input, shared with the
- *  dashboard tile's peek queries so both hash to one cache key. No routing
- *  mode, order or splits: omitted, they come from retirement_settings. */
-export function defaultDecumulationConfig(): {
-  withdrawalTaxPreference: Partial<
-    Record<AccountCategory, "traditional" | "roth">
-  >;
-} {
-  return {
-    withdrawalTaxPreference: Object.fromEntries(
-      categoriesWithTaxPreference().map((cat) => [cat, "traditional" as const]),
-    ),
-  };
 }
 
 /** Build an empty record keyed by all engine categories with a factory. */

@@ -30,10 +30,10 @@ describe("PlanHealthCard's callouts", () => {
             message: "A glide path note.",
           },
           {
-            key: "startingPoint",
-            kind: "startingPoint",
-            severity: "info",
-            message: "A strategy. Its reason.",
+            key: "assumptions-inflation",
+            kind: "assumptions",
+            severity: "warn",
+            message: "An assumption note.",
           },
         ]}
       />,
@@ -41,7 +41,7 @@ describe("PlanHealthCard's callouts", () => {
     const notes = screen.getAllByRole("note");
     expect(notes.map((n) => n.textContent)).toEqual([
       "Glide path: A glide path note.",
-      "A common starting point: A strategy. Its reason.",
+      "Assumptions: An assumption note.",
     ]);
   });
 });

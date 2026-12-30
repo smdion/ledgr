@@ -221,7 +221,6 @@ async function project() {
     ...payload.baseEngineInput,
     decumulationDefaults: buildDecumulationDefaults(
       { ...payload.settings, fiRate: payload.fiRate },
-      { withdrawalTaxPreference: {} },
       payload.distributionTaxRates,
     ),
     accumulationOverrides: [],

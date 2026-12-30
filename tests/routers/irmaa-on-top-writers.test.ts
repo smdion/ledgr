@@ -73,7 +73,7 @@ describe("IRMAA on top of the budget on every insert path", () => {
     }
   });
 
-  // Empties the tables the SQLite way, as roth-overlay-writers.test.ts does.
+  // Empties the tables the SQLite way.
   it.skipIf(ROUTERS_ON_POSTGRES)(
     "the demo seed starts every row on top",
     async () => {

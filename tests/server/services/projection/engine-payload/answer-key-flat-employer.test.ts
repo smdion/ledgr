@@ -218,7 +218,6 @@ async function household({
     ...payload.baseEngineInput,
     decumulationDefaults: buildDecumulationDefaults(
       { ...payload.settings, fiRate: payload.fiRate },
-      { withdrawalTaxPreference: {} },
       payload.distributionTaxRates,
     ),
     accumulationOverrides: changes,

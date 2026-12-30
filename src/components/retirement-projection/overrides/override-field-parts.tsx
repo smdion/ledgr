@@ -7,7 +7,6 @@ import { investedAtStartOf } from "@/lib/pure/advice/goldilocks";
 export type LumpSumFieldsProps = {
   isPostRetirement: boolean;
   resetWizard: () => void;
-  selectedYear: string;
   state: ProjectionState;
   year: number;
 };
@@ -15,7 +14,6 @@ export type LumpSumFieldsProps = {
 export function LumpSumFields({
   isPostRetirement,
   resetWizard,
-  selectedYear,
   state,
   year,
 }: LumpSumFieldsProps) {
@@ -55,7 +53,7 @@ export function LumpSumFields({
         }
         resetWizard();
       }}
-      defaultYear={selectedYear}
+      year={year}
     />
   );
 }

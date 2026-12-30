@@ -97,7 +97,6 @@ export function buildHousehold(r: Shape): ProjectionInput {
       },
       withdrawalStrategy: "fixed",
       distributionTaxRates: {
-        rothBracketOverlay: true,
         ...shippedTaxTables(),
         traditionalFallbackRate: 0.2,
         roth: 0,

@@ -82,7 +82,7 @@ describe("LumpSumForm", () => {
     expect(screen.getByText("Add")).toBeInTheDocument();
   });
 
-  it("defaults the year field to next year when no defaultYear given", () => {
+  it("starts its Year box on next year", () => {
     render(<LumpSumForm accounts={accounts} onAdd={vi.fn()} />);
     const yearInput = screen.getByDisplayValue(
       String(new Date().getFullYear() + 1),
@@ -90,11 +90,26 @@ describe("LumpSumForm", () => {
     expect(yearInput).toBeInTheDocument();
   });
 
-  it("uses defaultYear prop when provided", () => {
+  it("with the year already chosen, asks for none, and saves and sizes the tip by it", () => {
+    const onAdd = vi.fn();
+    const investedAtStartOf = vi.fn(() => 400_000);
     render(
-      <LumpSumForm accounts={accounts} onAdd={vi.fn()} defaultYear="2040" />,
+      <LumpSumForm
+        accounts={accounts}
+        onAdd={onAdd}
+        year={2040}
+        investedAtStartOf={investedAtStartOf}
+      />,
     );
-    expect(screen.getByDisplayValue("2040")).toBeInTheDocument();
+    expect(screen.queryByText("Year")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText("$50,000"), {
+      target: { value: "20000" },
+    });
+    expect(investedAtStartOf).toHaveBeenLastCalledWith(2040);
+    fireEvent.click(screen.getByText("Add"));
+    expect(onAdd).toHaveBeenCalledWith(
+      expect.objectContaining({ year: "2040", amount: "20000" }),
+    );
   });
 
   it("does not render a Type selector when allowWithdrawals is false", () => {

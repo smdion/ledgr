@@ -5,7 +5,6 @@ import { asc, eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
 import type { Db, DbOrTx } from "@/lib/db";
-import { copiedSettingsRow } from "@/server/services/profiles/retirement-settings-row";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { getAllPeople } from "@/server/data/people";
 import { loadProfilePeople } from "@/server/data/retirement-settings";
@@ -42,7 +41,7 @@ export async function addPersonToRetirementProfile(
     } = sourceSettings;
     await tx
       .insert(schema.retirementSettings)
-      .values(copiedSettingsRow({ ...householdFields, personId, profileId }));
+      .values({ ...householdFields, personId, profileId });
   }
 
   const sourcePersonRow = pick(

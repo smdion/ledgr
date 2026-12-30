@@ -1,21 +1,15 @@
 /** The decumulation year's tax, priced from its draws (`priceYearTax`), then settled. */
 import { roundToCents } from "../../../utils/math";
-import { ageInYear } from "../../../utils/date";
-import { soleBeneficiarySpouseAges } from "../../../config/rmd-tables";
 import { followInflows } from "../brokerage-basis";
 import { reinvestRmdExcess, trackDepletions } from "../balance-deduction";
 import { floorParts } from "../category-slices";
 import { performRothConversion } from "../roth-conversion";
-import { conversionRate, type RmdSmoothingTerms } from "../conversion-room";
-import { computeRmdSmoothingTargets } from "../rmd-smoothing";
+import { conversionRate } from "../conversion-room";
 import { surplusCreditFor } from "../draw-cost";
 import { applyLumpSums } from "./lump-sum";
-import { perOwnerRmds } from "./helpers";
 import { irmaaOutsideNeed } from "./irmaa-charge";
-import { laterYearsOf } from "./later-need";
 import { irmaaCapTerms } from "./whole-tax-year";
 import type { ConversionTaxTerms } from "../conversion-tax";
-import { traditionalByOwner } from "../individual-accounts/conversion";
 import { refreshViews } from "./settle";
 import { computeNonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import type { yearDrawNeed } from "./expense-need";
@@ -127,8 +121,8 @@ export function settleYearDraws(
   return excess;
 }
 
-/** RMD smoothing's target, then the Roth conversion of Retirement money as it
- *  stands after the year's lump sums, its tax paid from Retirement brokerage. */
+/** The Roth conversion of Retirement money as it stands after the year's lump
+ *  sums, its tax paid from Retirement brokerage. */
 export function yearRothConversion(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
@@ -136,10 +130,10 @@ export function yearRothConversion(
   flow: Pick<DecumulationFlow, "need" | "route" | "rmd" | "priced" | "parts">,
   onTop: ConversionTaxTerms,
 ) {
-  const { rmdStartAgeByPerson, indAccounts, indKey, input } = ctx;
+  const { indAccounts, indKey, input } = ctx;
   const { filingStatus } = input;
   const { indBalance, balances, brokBasis, accountBalance } = state;
-  const { config, year, taxRates } = thisYear;
+  const { config, taxRates } = thisYear;
   const nonRetirement = computeNonRetirementExclusion(
     indAccounts,
     indBalance,
@@ -153,39 +147,9 @@ export function yearRothConversion(
     rothBasis: state.indBasis,
   };
   const { totalTraditionalWithdrawal } = flow.rmd;
-  const { recurring } = flow.need;
-  const { pay } = recurring;
+  const { pay } = flow.need.recurring;
   const { resolvedConversionTarget } = flow.route;
   const { taxableSS, taxFromSlots, standardDeduction } = flow.priced;
-  const share = thisYear.setup.spendingShare; // none past mid-December in year 0
-  // RMD-aware conversion smoothing (rmd-smoothing.ts): per owner, so tracked accounts only.
-  let rmdSmoothing: RmdSmoothingTerms | undefined;
-  if (config.rmdSmoothingEnabled && perOwnerRmds(ctx) && share > 0) {
-    const traditional = traditionalByOwner(parts, ctx.primaryPersonId);
-    const smoothingPeople = Array.from(rmdStartAgeByPerson.entries()).map(
-      ([personId, { startAge, birthYear }]) => ({
-        personId,
-        currentAge: ageInYear(birthYear, year),
-        rmdStartAge: startAge,
-        personTraditionalBalance: traditional.get(personId) ?? 0,
-      }),
-    );
-    const target = computeRmdSmoothingTargets({
-      enabled: true,
-      people: smoothingPeople,
-      spouses: soleBeneficiarySpouseAges(
-        filingStatus,
-        rmdStartAgeByPerson,
-        ctx.primaryPersonId,
-        year,
-      ),
-      householdTraditionalBalance: balances.preTax,
-      traditionalShare: thisYear.estTraditionalPortion,
-      laterYears: laterYearsOf(ctx, state, thisYear, recurring, nonRetirement),
-    }).householdSmoothingTarget;
-    rmdSmoothing = { target, ceiling: config.rmdSmoothingMaxBracketTarget };
-  }
-
   const converted = performRothConversion({
     enableRothConversions: taxRates.enableRothConversions,
     taxBrackets: thisYear.tables.grownTaxBrackets,
@@ -207,7 +171,6 @@ export function yearRothConversion(
     // Portfolio-parented money stays out of the conversion and its tax.
     nonRetirement,
     parts,
-    rmdSmoothing,
     taxTerms: onTop,
   });
   if (converted.fitsBeforeTax !== undefined)

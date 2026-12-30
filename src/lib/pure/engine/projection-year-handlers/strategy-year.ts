@@ -1,4 +1,4 @@
-/** What a spending strategy reads of a retirement year, for the year itself and for a year ahead. */
+/** What a spending strategy reads of a retirement year. */
 import { ageInYear } from "../../../utils/date";
 import { socialSecurityForYear } from "../social-security-income";
 import { applySpendingStrategy } from "../spending-strategy";
@@ -25,8 +25,7 @@ type OwnFields = Pick<
 type YearAt = { year: number; balance: number; prices: number };
 
 /** A strategy's input for a year, the balance split by what each part holds in `state`. Its RMD
- *  owners and Social Security are worked out when a strategy reads them: most don't, and RMD
- *  smoothing asks for many years ahead. */
+ *  owners and Social Security are worked out when a strategy reads them: most don't. */
 export function strategyYearOf(
   ctx: ProjectionContext,
   state: Pick<ProjectionLoopState, "indBalance">,

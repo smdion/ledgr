@@ -82,7 +82,6 @@ function stateFor(
     balanceView: "taxType",
     contributionView: "account",
     diagMode: false,
-    withdrawalRoutingMode: "waterfall",
     bracketOptimizerResult: null,
   } as unknown as ProjectionState;
 }
@@ -308,6 +307,14 @@ describe("DecumulationRow smoke", () => {
     expect(cells[2]).toHaveTextContent("---");
     expect(row).toHaveTextContent(`-${formatCurrency(yr.totalWithdrawal)}`);
     expect(yr.totalWithdrawal).toBeGreaterThan(0);
+  });
+
+  it("a year paid from brokerage at the 0% gains rate shows its tax lines, Diagnostics off", () => {
+    const { yr, row } = renderDecum(2033);
+    expect(state.diagMode).toBe(false);
+    expect(yr.taxCost).toBe(0);
+    const tip = tooltipOf(within(row).getByText(/tax \(0\.0% eff\.\)/));
+    expect(tip).toContain("Capital-gains rate: 0%");
   });
 
   it.each(["taxType", "account"] as const)(

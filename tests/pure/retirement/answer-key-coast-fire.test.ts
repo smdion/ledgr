@@ -73,7 +73,6 @@ function household(): ProjectionInput {
         },
         withdrawalTaxPreference: { "401k": "roth", ira: "roth" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0,
           roth: 0,

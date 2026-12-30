@@ -256,17 +256,11 @@ describe("walkDiscretionaryDraw: each dollar from the source whose next dollar c
   });
 
   describe("ties", () => {
-    it("free sources go by discretionaryWithdrawalOrder", () => {
+    it("free sources go Roth basis, then brokerage", () => {
       const both = sources({ rothBasis: 5000, brokerage: 5000 });
-      const parts = (order?: "roth_first" | "brokerage_first") =>
-        walkDiscretionaryDraw(
-          state({ discretionaryWithdrawalOrder: order }),
-          both,
-          10000,
-        ).map((s) => s.part);
-      expect(parts()).toEqual(["rothBasis", "brokerage"]);
-      expect(parts("roth_first")).toEqual(["rothBasis", "brokerage"]);
-      expect(parts("brokerage_first")).toEqual(["brokerage", "rothBasis"]);
+      expect(
+        walkDiscretionaryDraw(state(), both, 10000).map((s) => s.part),
+      ).toEqual(["rothBasis", "brokerage"]);
     });
 
     it("priced sources at one cost go Roth growth, brokerage, then HSA", () => {

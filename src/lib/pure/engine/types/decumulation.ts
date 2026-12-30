@@ -58,16 +58,13 @@ export type DecumulationDefaults = {
     /** Multiplier on computed tax (1.0 = current law, 0.8 = 20% lower). Default 1.0. */
     taxMultiplier?: number;
     /**
-     * When true (default), the engine increases withdrawals to cover taxes so
-     * after-tax proceeds meet expenses. When false, withdrawals equal the raw
-     * expense need — tax cost is still calculated and reported but not grossed up.
+     * Unless false, the engine increases withdrawals to cover taxes so after-tax
+     * proceeds meet expenses. Only Simple tax mode sets false (simple-tax-mode.ts):
+     * its withdrawals equal the raw expense need.
      */
     grossUpForTaxes?: boolean;
-    /** Target marginal rate for Roth optimization (bracket filling, conversions, RMD smoothing). */
+    /** Target marginal rate for Roth optimization (bracket filling, conversions). */
     rothBracketTarget?: number;
-    /** The Roth bracket overlay: waterfall caps Traditional draws at `rothBracketTarget`'s bracket
-     *  and Roth fills the rest. null: a stored row without its switch, read as on and warned. */
-    rothBracketOverlay: boolean | null;
     /** Enable automatic Roth conversions (Traditional → Roth) to fill target bracket. */
     enableRothConversions?: boolean;
     /** Target marginal rate for Roth conversions (null/undefined = use rothBracketTarget). */
@@ -120,11 +117,6 @@ export type DecumulationDefaults = {
   /** Withdrawal/spending strategy. Defaults to 'fixed'. */
   withdrawalStrategy?: WithdrawalStrategyType;
 
-  /** In `bracket_filling`'s cost-ranked tier, whether Roth basis or brokerage 0%-LTCG room drains
-   *  first (withdrawal-cost-ranking.ts). Default `"roth_first"`; brokerage gains still count toward
-   *  MAGI for IRMAA. */
-  discretionaryWithdrawalOrder?: "roth_first" | "brokerage_first";
-
   /**
    * Per-strategy params (name → number | boolean, per the registry's `paramFields`); only the
    * active strategy's are read.
@@ -138,18 +130,6 @@ export type DecumulationDefaults = {
    * "spend" (consumed, so net worth ends lower).
    */
   rmdExcessHandling?: "reinvest" | "spend";
-
-  /**
-   * Size Roth conversions to shrink a future RMD toward projected spending need
-   * (`rmd-smoothing.ts`). Needs individual accounts. Default `false`.
-   */
-  rmdSmoothingEnabled?: boolean;
-
-  /**
-   * The rate RMD smoothing converts up to (`rmdSmoothingCeiling`); with conversions on, their own
-   * room stays the floor. Unset follows the year's `rothBracketTarget`.
-   */
-  rmdSmoothingMaxBracketTarget?: number;
 };
 
 /** One year's decumulation override, sticky-forward like
@@ -177,18 +157,7 @@ export type ResolvedDecumulationConfig = {
   /** Resolved bracket_filling target marginal rate (sticky-forward from overrides). undefined =
    *  use `decumulationDefaults.distributionTaxRates.rothBracketTarget` (see DecumulationOverride). */
   rothBracketTarget?: number;
-  /** The Roth bracket overlay, resolved: only `applyRothBracketOverlay` reads it. */
-  rothBracketOverlay: boolean;
   /** See DecumulationDefaults.rmdExcessHandling. Always resolved (never
    *  undefined) — defaults to `"reinvest"`. */
   rmdExcessHandling: "reinvest" | "spend";
-  /** See DecumulationDefaults.rmdSmoothingEnabled. Always resolved (never
-   *  undefined) — defaults to `false`. */
-  rmdSmoothingEnabled: boolean;
-  /** See DecumulationDefaults.rmdSmoothingMaxBracketTarget. Always resolved
-   *  (never undefined) — defaults to the year's `rothBracketTarget`. */
-  rmdSmoothingMaxBracketTarget: number;
-  /** See DecumulationDefaults.discretionaryWithdrawalOrder. Always
-   *  resolved (never undefined) — defaults to `"roth_first"`. */
-  discretionaryWithdrawalOrder: "roth_first" | "brokerage_first";
 };

@@ -106,13 +106,8 @@ export function makeDecumulationConfig(
     } as Record<AccountCategory, "traditional" | "roth" | null>,
     withdrawalAccountCaps: buildCategoryRecord(() => null),
     withdrawalTaxTypeCaps: { traditional: null, roth: null },
-    // Resolved defaults (resolveDecumulationConfig): the overlay on, as on
-    // every install saved before its switch existed.
-    rothBracketOverlay: true,
+    // Resolved defaults (resolveDecumulationConfig).
     rmdExcessHandling: "reinvest",
-    rmdSmoothingEnabled: false,
-    rmdSmoothingMaxBracketTarget: 0.24,
-    discretionaryWithdrawalOrder: "roth_first",
     ...overrides,
   };
 }
@@ -261,8 +256,7 @@ export function makeDecumulationDefaults(
       hsa: null,
       brokerage: null,
     } as Record<AccountCategory, "traditional" | "roth" | null>,
-    // Only the switch: what config resolution reads from the rates.
-    distributionTaxRates: { rothBracketOverlay: true },
+    distributionTaxRates: {},
     ...overrides,
   } as DecumulationDefaults;
 }

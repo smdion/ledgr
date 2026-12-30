@@ -2072,7 +2072,7 @@ describe("one config entry adds an account type", () => {
     });
   });
 
-  it("the default withdrawal order and the Retirement page's order editor include it", () => {
+  it("the default withdrawal order and its editor include it", () => {
     withSyntheticCategory(() => {
       expect(getDefaultDecumulationOrder()).toContain(SYNTHETIC_CATEGORY);
       expect(getAllCategories()).toContain(SYNTHETIC_CATEGORY);
@@ -2314,7 +2314,6 @@ const BUILT_AT_LOAD = [
   "src/components/retirement-projection/table/bucket-slots.ts _singleBucketCategories",
   "src/lib/config/account-types.ts DEFAULT_WITHDRAWAL_SPLITS",
   "src/lib/pure/engine/types/overrides.schema.ts lumpSumSchema",
-  "src/lib/pure/engine/types/overrides.schema.ts decumulationDefaultsInputSchema",
   "src/lib/pure/engine/types/overrides.schema.ts decumulationOverrideArraySchema",
   "src/lib/pure/engine/types/overrides.schema.ts storedWithdrawalOrderSchema",
   "src/lib/pure/engine/types/overrides.schema.ts storedWithdrawalSplitsSchema",
@@ -2333,7 +2332,6 @@ const CATEGORY_LIST_CALLS = new Set([
   "getAllCategories",
   "getEngineCategories",
   "categoriesWithTaxPreference",
-  "categoriesWithoutTaxPreference",
   "categoriesWithIrsLimit",
   "getDefaultDecumulationOrder",
   "getDefaultAccumulationOrder",

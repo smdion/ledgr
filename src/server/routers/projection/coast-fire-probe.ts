@@ -14,7 +14,6 @@ import {
   accumulationOverrideSchema,
   decumulationOverrideSchema,
 } from "./_shared";
-import { decumulationDefaultsInputSchema } from "@/lib/pure/engine/types";
 import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.schema";
 import { computeCoastFireProbe } from "@/server/services/projection/coast-fire-probe";
 
@@ -28,7 +27,6 @@ export const coastFireProbeRouter = createTRPCRouter({
     .use(expensiveRateLimitMiddleware)
     .input(
       z.strictObject({
-        decumulationDefaults: decumulationDefaultsInputSchema,
         accumulationOverrides: accumulationOverrideSchema,
         decumulationOverrides: decumulationOverrideSchema,
         selection: profileSelectionSchema.optional(),

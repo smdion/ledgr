@@ -53,7 +53,7 @@ export function decumulationYearRow(
   const { penaltyCost, ssTaxCost, grossUpFactor } = flow.parts;
   const { rothConversionAmount, rothConversionTaxCost } = flow.conversion;
   const { taxableSSWithConversion } = flow.conversion;
-  const { rmdSmoothingShortfall, rothConversionIrmaaCapped } = flow.conversion;
+  const { rothConversionIrmaaCapped } = flow.conversion;
   const { taxCost, postConversionLtcgRate, niitAmount } = flow.repriced;
   const { reinvested } = parts.settle;
   const { deliveredAfterTax, shortfallMaterialityFloor } = parts.shortfall;
@@ -129,7 +129,6 @@ export function decumulationYearRow(
       ? { rmdReassignedAmount: ownerRmd.rmdReassignedAmount }
       : {}),
     ...parts.settle,
-    rmdSmoothingShortfall,
     taxableSS: taxableSSWithConversion,
     ltcgRate: postConversionLtcgRate,
     rothConversionAmount,

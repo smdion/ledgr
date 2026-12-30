@@ -190,8 +190,6 @@ export type ProjectionInput = {
   postRetirementRaise?: number;
   /** A Simulation trial's yearly inflation shocks (inflation-path.ts); absent = the plan's rates. */
   inflationShocks?: readonly number[];
-  /** The returns a trial expects, by age (forecast-returns.ts); absent = `returnRates`. */
-  forecastReturns?: ReadonlyMap<number, number>;
   /** The profile's growth choice as yearly rates by age, inflation included. */
   returnRates: { label: string; rate: number }[];
   /** Social Security annual income from ssStartAge; ignored with socialSecurityEntries. */
@@ -455,9 +453,6 @@ export type EngineDecumulationYear = YearRowBase & {
   rmdExcessAmount: number;
   /** What the year reinvested in Retirement brokerages: the RMD's excess (0 on "spend") and Social Security past need + tax. */
   reinvested: { rmd: number; socialSecurity: number };
-  /** Part of the household RMD-smoothing target not converted (`rmd-smoothing.ts`); undefined
-   *  when smoothing is off or had nothing to convert. */
-  rmdSmoothingShortfall?: number;
   // --- SS Tax fields ---
   /** Taxable Social Security (IRS provisional income formula), the year's conversion counted. */
   taxableSS: number;

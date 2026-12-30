@@ -944,22 +944,13 @@
         "gaps": "Warning only; the 10% corrected-shortfall rate isn't shown"
       },
       {
-        "id": "RET-08",
-        "section": "Retirement rules",
-        "computes": "Conversion targets that smooth future RMDs",
-        "authority": "Ledgr's own rule (planning heuristic)",
-        "status": "Ledgr's own rule",
-        "tests": "10 test cases worked out by hand pass.",
-        "gaps": "The target is the draw the plan expects in each owner's first RMD year. A strategy on the Spending raise grows this year's spending by the raise, its guardrails aside. Any other is stepped forward by its own rule, on the retirement money left after this year. Each year's Social Security pays its part first, unless the strategy sizes the withdrawal itself. The tax in this year's draw grows with spending: it isn't priced again when Social Security replaces a draw. The money grows at the plan's returns. A Simulation trial expects the return a typical trial compounds at each year, this year's included, and the plan's inflation: it doesn't know its own yet. Later one-time expenses, typed budgets and ending loans aren't counted. Neither is one spouse's RMD that covers the other's part of a draw. The excess is split evenly over the years left, with no allowance for what a conversion would have earned by then, so early years ask for more than an even plan needs. Sized on each owner's Retirement-parented Traditional money only: a Portfolio-parented part pays its own RMD share."
-      },
-      {
         "id": "RET-10",
         "section": "Retirement rules",
         "computes": "Roth conversion amount",
         "authority": "Ledgr's own rule for the size (the conversion and the benefits it and its tax sale's gains make taxable fill the target band); IRC § 408A(d)(3) for the tax; IRC § 86 and Pub 915 (2025) Worksheet 1 line 3 for the benefits a conversion makes taxable",
         "status": "Ledgr's own rule",
-        "tests": "44 test cases worked out by hand pass.",
-        "gaps": "The IRMAA cap counts the gains the conversion's tax sale realizes, and the benefits they make taxable, in the conversion's modified adjusted gross income. The band fill and RMD smoothing fit the conversion and the benefits it and the sale's gains make taxable under the band's top; the gains are taxed as gains, above the band. In a part year 0 the IRMAA cap reads the whole tax year, the year IRMAA two years on reads; the conversion's size, room and tax read the months left. RMD smoothing converts its target up to its own saved ceiling, else up to the year's Bracket Ceiling. A saved conversion rate never lifts it, except that a rate of 0 stops it. With conversions on, the household's own conversion is the floor under it"
+        "tests": "20 test cases worked out by hand pass.",
+        "gaps": "The IRMAA cap counts the gains the conversion's tax sale realizes, and the benefits they make taxable, in the conversion's modified adjusted gross income. The band fill fits the conversion and the benefits it and the sale's gains make taxable under the band's top; the gains are taxed as gains, above the band. In a part year 0 the IRMAA cap reads the whole tax year, the year IRMAA two years on reads; the conversion's size, room and tax read the months left."
       },
       {
         "id": "RET-11",
@@ -1319,7 +1310,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "18 test cases worked out by hand pass. 1 more is known to fail today.",
-        "gaps": "Every working year is tested, whoever is at work. A year whose pay covers it draws nothing, and what's left isn't invested. With no budget there is no spending to fall short of. The year the last person stops work is a retirement year: its work months count pay as enough (ENG-05). The pay brings home each earner's paycheck net: the Paycheck page's own input (formula bonus) run through the paycheck calculation at the year's pay, a whole year of checks (salary ÷ its divisor), times the plan's share of the year. Its federal withholding, Social Security, Medicare and Additional Medicare are what the paycheck withholds, not what the return owes, and nothing trues them up: one earner over $200,000 over-withholds Additional Medicare, two under it each can under-withhold. A later year's withholding table grows from its own year, and its limits from theirs by the plan's inflation, even where a later year has its own stored tables: a gap row in the next year reads this year's paycheck grown one year, not that year's stored withholding (an approximation until a paycheck is built per stored year), as each return table grows from its own. All its dollar amounts grow by that one factor: brackets, line 1g adjustment, standard deduction and the Social Security wage base. The law indexes the wage base to average wages, not prices, so that one is an approximation. Additional Medicare's threshold, set in law, stays. Like the return tables, it grows unrounded, so the IRS's rounding of these figures isn't applied yet. Withholding knows nothing of the return's 65+ additions or senior deduction, so a gap year with someone 65+ withholds more than the return owes, with no true-up. A W-4's Step 3 counts by the share of today's children under 17 who still are in the year (TAX-34), and not at all until the children are entered; it isn't grown. The tax multiplier doesn't scale withholding. The paycheck's other pay grows with its pay (× the year's pay over today's); its deductions keep today's dollars. A Salary Profile switch changes neither. Its contribution rows give way to the engine's own pre-tax and HSA money for the year, so withholding reads what is saved. That money comes from the regular checks only, never a bonus check, and two earners share it by their parts of the pay. An earner with no paycheck input (no withholding table for its W-4 status) brings home $0, with a warning. The year takes a retired year's tax tables, 65+ deductions included (TAX-21); its senior deduction phases out on the year before's recorded modified adjusted gross income, or as the plan's first tax year on its own (TAX-22). When pay is short, saving paid from the bank and all Portfolio saving are cut first, each row by the same share; retirement saving taken from the paycheck, a workplace plan's always, goes on. A skipped part takes the same share of its match (a stock plan's discount), so where a match stops at a percent of pay, or the row is over its IRS limit, the match kept can read low. A gap year 0 applies the whole year's deduction and brackets to its part-year income, as a retired year 0 does (ENG-05), so its tax is understated. The tax that the wages and the Social Security they make taxable owe is priced as a retirement year's work months are, in cents. The Social Security beside the pay owes its own tax, stacked on the wages: that tax less the tax on the wages alone. The draw is a retirement year's draw, its tax stacked on the wages and the benefit: the solver sizes it (WDR-06), then it is routed and taken from each account. It never converts, and it always pays its own tax, whatever the gross-up setting. Every working year's draw stacks on the wages its record writes: a whole year's pay less a whole year's pre-tax and HSA payroll money only, and in a year 0 the plan joins partway through, the whole tax year's (ENG-05), less the Traditional IRA deduction (TAX-33); Section 125 premiums aren't subtracted"
+        "gaps": "Every working year is tested, whoever is at work. A year whose pay covers it draws nothing, and what's left isn't invested. With no budget there is no spending to fall short of. The year the last person stops work is a retirement year: its work months count pay as enough (ENG-05). The pay brings home each earner's paycheck net: the Paycheck page's own input (formula bonus) run through the paycheck calculation at the year's pay, a whole year of checks (salary ÷ its divisor), times the plan's share of the year. Its federal withholding, Social Security, Medicare and Additional Medicare are what the paycheck withholds, not what the return owes, and nothing trues them up: one earner over $200,000 over-withholds Additional Medicare, two under it each can under-withhold. A later year's withholding table grows from its own year, and its limits from theirs by the plan's inflation, even where a later year has its own stored tables: a gap row in the next year reads this year's paycheck grown one year, not that year's stored withholding (an approximation until a paycheck is built per stored year), as each return table grows from its own. All its dollar amounts grow by that one factor: brackets, line 1g adjustment, standard deduction and the Social Security wage base. The law indexes the wage base to average wages, not prices, so that one is an approximation. Additional Medicare's threshold, set in law, stays. Like the return tables, it grows unrounded, so the IRS's rounding of these figures isn't applied yet. Withholding knows nothing of the return's 65+ additions or senior deduction, so a gap year with someone 65+ withholds more than the return owes, with no true-up. A W-4's Step 3 counts by the share of today's children under 17 who still are in the year (TAX-34), and not at all until the children are entered; it isn't grown. The tax multiplier doesn't scale withholding. The paycheck's other pay grows with its pay (× the year's pay over today's); its deductions keep today's dollars. A Salary Profile switch changes neither. Its contribution rows give way to the engine's own pre-tax and HSA money for the year, so withholding reads what is saved. That money comes from the regular checks only, never a bonus check, and two earners share it by their parts of the pay. An earner with no paycheck input (no withholding table for its W-4 status) brings home $0, with a warning. The year takes a retired year's tax tables, 65+ deductions included (TAX-21); its senior deduction phases out on the year before's recorded modified adjusted gross income, or as the plan's first tax year on its own (TAX-22). When pay is short, saving paid from the bank and all Portfolio saving are cut first, each row by the same share; retirement saving taken from the paycheck, a workplace plan's always, goes on. A skipped part takes the same share of its match (a stock plan's discount), so where a match stops at a percent of pay, or the row is over its IRS limit, the match kept can read low. A gap year 0 applies the whole year's deduction and brackets to its part-year income, as a retired year 0 does (ENG-05), so its tax is understated. The tax that the wages and the Social Security they make taxable owe is priced as a retirement year's work months are, in cents. The Social Security beside the pay owes its own tax, stacked on the wages: that tax less the tax on the wages alone. The draw is a retirement year's draw, its tax stacked on the wages and the benefit: the solver sizes it (WDR-06), then it is routed and taken from each account. It never converts, and it always pays its own tax, in Simple tax mode too. Every working year's draw stacks on the wages its record writes: a whole year's pay less a whole year's pre-tax and HSA payroll money only, and in a year 0 the plan joins partway through, the whole tax year's (ENG-05), less the Traditional IRA deduction (TAX-33); Section 125 premiums aren't subtracted"
       },
       {
         "id": "ENG-16",
@@ -1535,7 +1526,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "12 test cases worked out by hand pass.",
-        "gaps": "A working year draws it beside its gap-year spending need and its RMDs, in one draw that the solver sizes, routes and taxes (ENG-15). It is never part of the gap year's spending need, so the gap year's Portfolio saving never gives way to it. What the draw delivers after tax pays the year's spending first, then the expense; unmet expense money fails the plan, as an unmet gap-year need does. The row's expense part is what it adds: the withdrawal beyond the one the spending asks for alone (a second sizing), less what it was paid, is its cost, so its tax is the tax at the margin. An RMD's forced excess and its tax stay the year's. In a part year the income it adds stays whole in the tax year IRMAA reads, because it happens once. The expense makes that tax year read high in one case: an RMD larger than the spending's draw, beside an expense partly paid from other accounts. A retirement year sizes its recurring draw first, then one for that need and the expense. Social Security past spending pays its own tax, then the expense; the draw pays the rest, grossed up for its own tax even where spending isn't. Every expense dated to the year is charged as sent, never scaled to a part year. The row's target, need and spending, the first-year withdrawal, the stability reading and RMD smoothing leave it out. Unmet expense money fails the year, judged on the recurring need's floor. The run lists an expense dated outside the projection"
+        "gaps": "A working year draws it beside its gap-year spending need and its RMDs, in one draw that the solver sizes, routes and taxes (ENG-15). It is never part of the gap year's spending need, so the gap year's Portfolio saving never gives way to it. What the draw delivers after tax pays the year's spending first, then the expense; unmet expense money fails the plan, as an unmet gap-year need does. The row's expense part is what it adds: the withdrawal beyond the one the spending asks for alone (a second sizing), less what it was paid, is its cost, so its tax is the tax at the margin. An RMD's forced excess and its tax stay the year's. In a part year the income it adds stays whole in the tax year IRMAA reads, because it happens once. The expense makes that tax year read high in one case: an RMD larger than the spending's draw, beside an expense partly paid from other accounts. A retirement year sizes its recurring draw first, then one for that need and the expense. Social Security past spending pays its own tax, then the expense; the draw pays the rest, grossed up for its own tax even where spending isn't. Every expense dated to the year is charged as sent, never scaled to a part year. The row's target, need and spending, the first-year withdrawal and the stability reading leave it out. Unmet expense money fails the year, judged on the recurring need's floor. The run lists an expense dated outside the projection"
       },
       {
         "id": "ENG-45",
@@ -1552,7 +1543,7 @@
         "computes": "The draw order: open money first by the household's own order, then money locked at 10%, then an HSA's at 20%; and what each balance and cap holds after a pass",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "4 test cases worked out by hand pass.",
+        "tests": "3 test cases worked out by hand pass.",
         "gaps": "none known"
       },
       {
@@ -1562,7 +1553,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "3 test cases worked out by hand pass.",
-        "gaps": "A switch can cap Traditional draws at the target bracket. It starts off for a new household. While it is on, Ledgr's default order replaces the household's. Only a need the target leaves unmet is then drawn in the household's own order. An account type left out of a saved order is drawn after the ones listed"
+        "gaps": "An account type left out of a saved order is drawn after the ones listed"
       },
       {
         "id": "WDR-03",
@@ -1579,7 +1570,7 @@
         "computes": "Bracket filling: Traditional to a target bracket, then the rest by cost",
         "authority": "Horan, JFP Nov 2006 (fill the bracket, then Roth); IRC § 1 for the bounds",
         "status": "Verified",
-        "tests": "9 test cases worked out by hand pass.",
+        "tests": "10 test cases worked out by hand pass.",
         "gaps": "—"
       },
       {
@@ -1716,15 +1707,6 @@
         "status": "Ledgr's own rule",
         "tests": "5 test cases worked out by hand pass.",
         "gaps": "Strategies compared on unequal terms"
-      },
-      {
-        "id": "WDR-20",
-        "section": "Strategies",
-        "computes": "Strategy recommendation",
-        "authority": "Ledgr's own rule (rules of thumb)",
-        "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
       },
       {
         "id": "WDR-21",
@@ -2683,11 +2665,11 @@
       {
         "id": "HH-78",
         "section": "Household math",
-        "computes": "Projection Health's callouts: the contribution order, glide path, assumption flags and a common starting point, in the card's order",
-        "authority": "Ledgr's own rule: LIM-23, HH-44, SIM-20 and WDR-20, each as its row states",
+        "computes": "Projection Health's callouts: the contribution order, glide path and assumption flags, in the card's order",
+        "authority": "Ledgr's own rule: LIM-23, HH-44 and SIM-20, each as its row states",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "The starting point is left out when the profile already runs that strategy. The glide path needs today's stock share, and the contribution order needs an order"
+        "gaps": "The glide path needs today's stock share, and the contribution order needs an order"
       },
       {
         "id": "HH-79",
@@ -2999,7 +2981,7 @@
       "heading": "Withdrawal routing modes",
       "text": [
         "- Bracket filling (default) — the tax-optimal approach. Draws from Traditional accounts up to a target tax bracket threshold (your “Bracket Ceiling” setting), then covers any remaining need from whichever of Roth or your brokerage account is actually cheaper this year, instead of a fixed order. Roth isn't automatically free once its original contributions are drawn down — the growth portion is taxed as ordinary income, so in a year the brokerage account happens to sit in the 0% long-term capital gains zone, the engine draws from brokerage first and leaves the Roth balance compounding tax-free for longer. In a year brokerage gains would cost more than Roth growth, it flips back. This is a single-year decision, not a lifetime plan — it doesn't look ahead to how today's choice affects a future required withdrawal. Requires tax brackets to be configured; falls back to waterfall if not available.",
-        "- Waterfall — drains accounts in a fixed priority order (e.g. brokerage first, then 401k, then IRA, then HSA last). Each account is fully drawn down before moving to the next. Within each account, you can set a tax preference for whether to draw Traditional or Roth first.",
+        "- Waterfall — drains accounts in a fixed priority order (e.g. brokerage first, then 401k, then IRA, then HSA last). Each account is fully drawn down before moving to the next. Within each account, Traditional money is drawn before Roth.",
         "- Percentage — splits withdrawals by fixed percentages across account types (e.g. 50% from brokerage, 30% from 401k, 20% from IRA). If an account has insufficient balance, the shortfall redistributes proportionally to the others."
       ]
     },
@@ -3028,7 +3010,7 @@
         "Best for: retirees who want market-responsive spending with bounded swings. You get some upside when markets are good, but your worst-case annual cut is limited. A good middle ground between Fixed and Constant Percentage.",
         "- Variable Percentage Withdrawal (VPW) — the Bogleheads method: each year withdraw a percentage of the balance set by the age (the younger spouse's, for a couple) and the stock share — the payment that would spend it all by age 100 at 5% real for stocks and 1.9% for bonds. With the defaults it matches the published VPW table to the tenth of a percent, and the percentage stops growing at 10%. The stock share each year comes from the allocation glide path (60% when there are no asset classes).",
         "Best for: retirees who want to spend their savings down on purpose, with Social Security or a pension as the floor. Bogleheads suggests an annuity around 80 for living past 100, which Ledgr doesn't model.",
-        "Social Security and the balance-based strategies. Constant Percentage, Endowment, Vanguard Dynamic, Required Withdrawal (once those begin) and VPW size what leaves your investments. As published, that amount is the withdrawal: tax comes out of it and Social Security comes on top, so you spend the withdrawal after tax plus Social Security. Each has a switch, “Social Security comes out of this amount,” for treating the amount as your spending instead — Social Security then pays part of it and less leaves your investments once it starts. With the switch off, the “gross up for taxes” setting has no effect: nothing is grossed up. Roth conversion tax is paid from brokerage either way, outside the withdrawal."
+        "Social Security and the balance-based strategies. Constant Percentage, Endowment, Vanguard Dynamic, Required Withdrawal (once those begin) and VPW size what leaves your investments. As published, that amount is the withdrawal: tax comes out of it and Social Security comes on top, so you spend the withdrawal after tax plus Social Security. Each has a switch, “Social Security comes out of this amount,” for treating the amount as your spending instead — Social Security then pays part of it and less leaves your investments once it starts. With the switch off, nothing is grossed up for tax. Roth conversion tax is paid from brokerage either way, outside the withdrawal."
       ]
     },
     {
@@ -3060,7 +3042,7 @@
       "section": "Technical Details",
       "heading": "Tax gross-up",
       "text": [
-        "When gross up for taxes is enabled (default), the engine increases withdrawal amounts so that after-tax proceeds equal your expense need. For Traditional withdrawals, it applies your effective income tax rate (from the withholding tables or the fallback flat rate). For brokerage withdrawals, only gains are taxed, at the real progressive LTCG bracket rate (0%/15%/20%, stacked on top of other ordinary income — not a flat rate) plus the 3.8% NIIT surtax once the income for this limit (MAGI) is above its threshold. Roth withdrawals are tax-free only up to the tracked contribution/conversion basis; a non-qualified withdrawal of growth beyond that basis is taxed as ordinary income (and may carry the 10% early-withdrawal penalty pre-59½ — see the Withdrawal Ordering methodology page). HSA withdrawals after the year the owner turns 65 are assumed to pay medical costs, so they aren't taxed. Before that, an HSA is drawn last, and taxed as income plus a 20% penalty."
+        "The engine increases withdrawal amounts so that after-tax proceeds equal your expense need. For Traditional withdrawals, it applies your effective income tax rate (from the withholding tables or the fallback flat rate). For brokerage withdrawals, only gains are taxed, at the real progressive LTCG bracket rate (0%/15%/20%, stacked on top of other ordinary income — not a flat rate) plus the 3.8% NIIT surtax once the income for this limit (MAGI) is above its threshold. Roth withdrawals are tax-free only up to the tracked contribution/conversion basis; a non-qualified withdrawal of growth beyond that basis is taxed as ordinary income (and may carry the 10% early-withdrawal penalty pre-59½ — see the Withdrawal Ordering methodology page). HSA withdrawals after the year the owner turns 65 are assumed to pay medical costs, so they aren't taxed. Before that, an HSA is drawn last, and taxed as income plus a 20% penalty."
       ]
     },
     {
@@ -3346,7 +3328,7 @@
         "- Tax buckets now: the latest snapshot's total, accessible and locked Retirement money, for the household and for each tax bucket, with any part no single person owns. Also the Tax Buckets page's notes, which can name an account.",
         "- Tax buckets at retirement: the retirement transition year with each person's name and age in it, and the total, accessible and locked amounts there, for the household and for each tax bucket, with any part no single person owns. Each is in today's dollars, and also in that year's own when that year is a later one. Also the Tax Buckets page's notes, which can name an account.",
         "- Stress test: for the plan as it runs and for its Weak markets and Strong markets rows: each row's lowest and highest growth rate, its first-year rate, and its nest egg at retirement in today's dollars. Also the notes on the plan's setup, which can name an account type.",
-        "- Projection Health notes: each note the Projection Health card shows, under its heading: the contribution order, the glide path, the growth, inflation and salary growth assumptions, and a common starting point for the withdrawal strategy. A salary growth note names its person.",
+        "- Projection Health notes: each note the Projection Health card shows, under its heading: the contribution order, the glide path, and the growth, inflation and salary growth assumptions. A salary growth note names its person.",
         "- Strategy comparison: each withdrawal strategy's row of the comparison the Retirement page last ran: whether and when it falls short, its Success and Stability, its spending, withdrawals and legacy in today's dollars, and the table's setup notes. It never runs the comparison.",
         "- How Ledgr works: Ledgr's own documentation only.",
         "- The retirement lookups also send each person’s name and age in the years they name, and can say when the Simulation last ran.",
@@ -3408,29 +3390,29 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 300 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 298 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
       "heading": "Tested against outside sources",
       "text": [
         "- 100 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 91 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 690 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
+        "- 91 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 691 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },
     {
       "heading": "Ledgr’s own rules",
       "text": [
-        "- 148 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
+        "- 146 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 44 more are plain arithmetic on the other figures, such as a total.",
-        "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 622 pass and 1 are known to fail today."
+        "- 107 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 587 pass and 1 are known to fail today."
       ]
     },
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 85 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 84 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },

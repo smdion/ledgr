@@ -40,8 +40,6 @@ function projectionReasonText(reason: ProjectionReason): string {
       return `Account "${reason.account}" names an owner who isn't among the household's people. No person's age rules apply to it: early-withdrawal age and required withdrawals (RMD). Its money still counts in the household's figures. Set its owner so its age rules apply.`;
     case "withdrawal-splits-missing":
       return `Percentage withdrawal mode selected but no withdrawal splits configured — each year is drawn from every account in proportion to what each can give. An admin can set the splits on ${RETIREMENT_PROFILE_PLACE}, under Taxes in Retirement.`;
-    case "bracket-overlay-unset":
-      return "Your saved retirement settings have no Roth bracket overlay setting, so it was read as on, as earlier versions ran it.";
     case "retired-from-the-start":
       return `Retirement year (${reason.retirementYear}) is this year or earlier — entire projection will be in decumulation.`;
     case "retirement-past-the-end":

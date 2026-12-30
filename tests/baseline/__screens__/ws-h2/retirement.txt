@@ -276,7 +276,7 @@ Calibrated against the Trinity Study, cFIREsim backtesting, the IRS's published 
 Full validation evidence →
 Withdrawal Routing
 ?Bracket Filling · 401k → 403b → IRA → Roth/Brokerage/HSA (cost-ranked)
-Configure
+Change in Profiles → Retirement
 Spending Decline spends your Retirement budget in year 1, then grows it with inflation less its decline rate. This section picks the accounts that pay.
 Changes by year
 ?

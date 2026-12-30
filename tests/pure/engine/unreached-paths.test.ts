@@ -588,8 +588,8 @@ describe("an RMD paid whole from Portfolio money adds nothing to the draw (RX1)"
 });
 
 describe("a run whose parts are all synthetic takes the household path", () => {
-  // Unreached until such a run keeps its own ledger: per-owner RMDs,
-  // penalty eligibility and RMD smoothing, and a synthetic part's hidden row.
+  // Unreached until such a run keeps its own ledger: per-owner RMDs and
+  // penalty eligibility, and a synthetic part's hidden row.
   const parts = (owned: boolean) =>
     [
       acct("Ann IRA", "ira", 500000, owned ? 1 : undefined),
@@ -608,14 +608,10 @@ describe("a run whose parts are all synthetic takes the household path", () => {
     ),
   });
   const retired = (owned: boolean) =>
-    household(
-      parts(owned),
-      {
-        socialSecurityEntries: [ss(1, 1948), ss(2, 1950)],
-        perPersonBirthYears: [1948, 1950],
-      },
-      { rmdSmoothingEnabled: true },
-    );
+    household(parts(owned), {
+      socialSecurityEntries: [ss(1, 1948), ss(2, 1950)],
+      perPersonBirthYears: [1948, 1950],
+    });
   const working = (owned: boolean) =>
     household(parts(owned), {
       currentAge: 50,
@@ -639,7 +635,7 @@ describe("a run whose parts are all synthetic takes the household path", () => {
     });
 
   it.each([
-    ["retired, RMDs and smoothing on", retired],
+    ["retired, with RMDs", retired],
     ["working, saving with no specs", working],
   ])("%s: owners change nothing and no per-account row shows", (_, make) => {
     const years = run(synthetic(make(true)));

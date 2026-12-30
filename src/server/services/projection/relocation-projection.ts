@@ -104,20 +104,13 @@ export async function computeRelocationFiProjection(
   const currentAnnualExpenses = currentPayload.accumulationExpenses;
   const relocationAnnualExpenses = relocPayload.accumulationExpenses;
 
-  // No routing, order or splits keys: each scenario reads the stored `retirement_settings`.
-  const clientDecumulationDefaults = {
-    withdrawalTaxPreference: {},
-  };
-
   const currentDecumulationDefaults = buildDecumulationDefaults(
     { ...currentPayload.settings, fiRate: currentPayload.fiRate },
-    clientDecumulationDefaults,
     currentPayload.distributionTaxRates,
     settingNotes,
   );
   const relocDecumulationDefaults = buildDecumulationDefaults(
     { ...relocPayload.settings, fiRate: relocPayload.fiRate },
-    clientDecumulationDefaults,
     relocPayload.distributionTaxRates,
     settingNotes,
   );

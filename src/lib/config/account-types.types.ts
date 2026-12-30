@@ -152,7 +152,6 @@ export type AccountTypeConfig = {
    *  cash-basis (gainLoss + employerContributions) annotations; hasDiscountBar only controls
    *  progress-bar rendering. */
   employerContribKind: EmployerMoneyKind;
-  taxPreferenceNote: string;
   subTypeOptions: readonly string[];
   /** The sub-type (one of subTypeOptions) that holds employer match money,
    *  when the plan tracks it as its own part. Used to place estimated new

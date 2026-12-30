@@ -582,25 +582,6 @@ describe("projection router — MC edge cases", () => {
     });
   });
 
-  it("MC with custom decumulation defaults", async () => {
-    await withCaller(createTestCaller, async ({ caller, db }) => {
-      seedFullProjectionData(db);
-      seedAssetClasses(db);
-      seedCorrelations(db);
-      seedGlidePath(db);
-
-      const response = await caller.projection.computeSimulation({
-        numTrials: 100,
-        seed: 42,
-        decumulationDefaults: {
-          withdrawalRoutingMode: "waterfall",
-        },
-      });
-
-      expect(response.result).not.toBeNull();
-    });
-  });
-
   it("MC with snapshotId", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       const { perfAcctId, snapId } = seedFullProjectionData(db);

@@ -60,12 +60,6 @@ export function calculateProjection(
     warnings.push({ kind: "withdrawal-splits-missing" });
   }
 
-  // A stored row without the overlay switch (no converter reached it) reads as on.
-  if (
-    input.decumulationDefaults.distributionTaxRates.rothBracketOverlay === null
-  )
-    warnings.push({ kind: "bracket-overlay-unset" });
-
   // Build immutable context (with each lump sum's target) and mutable state
   const lumpSums = resolveLumpSums(input);
   const ctx = {

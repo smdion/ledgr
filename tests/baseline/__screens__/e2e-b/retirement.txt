@@ -298,6 +298,7 @@ $0.00
 $501,008.38
 $501,008.38
 $1,187,431.84
+~$0.00 tax (0.0% eff.)
 2081
 DRAW
 ---
@@ -311,6 +312,7 @@ $0.00
 $468,418.52
 $468,418.52
 $1,012,043.24
+~$0.00 tax (0.0% eff.)
 Lifetime Tax Paid (Retirement)$348,204.61(10.5% effective)
 How contributions & distributions are projected
 How Contributions Are Projected?
@@ -350,7 +352,7 @@ Full validation evidence →
 Riley IRA (Vanguard) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.
 Withdrawal Routing
 ?Bracket Filling · 401k → 403b → IRA → Roth/Brokerage/HSA (cost-ranked)
-Configure
+Change in Profiles → Retirement
 Variable Percentage (VPW) sizes spending from your balance; your Retirement budget is what "vs budget" and Coast FIRE measure against. This section picks the accounts that pay.
 Changes by year
 ?

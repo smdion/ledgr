@@ -53,7 +53,6 @@ export async function strategyComparisonPlan(
   // RMD/routing/order/splits settings apply to all of them.
   const baseDecumulationDefaults = buildDecumulationDefaults(
     { ...settings, fiRate: payload.fiRate },
-    { withdrawalTaxPreference: {} },
     distributionTaxRates,
     settingNotes,
   );

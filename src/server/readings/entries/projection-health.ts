@@ -34,7 +34,7 @@ export const projectionHealth = defineReading({
   tool: {
     name: "projection_health",
     answers:
-      "Call this for Projection Health's notes on the plan: its contribution order, its glide path, its growth, inflation and salary growth assumptions, and a common starting point for the withdrawal strategy. Each note is sent as the card shows it, under its heading.",
+      "Call this for Projection Health's notes on the plan: its contribution order, its glide path, and its growth, inflation and salary growth assumptions. Each note is sent as the card shows it, under its heading.",
     notFor:
       "It doesn't run the plan or judge it: retirement_verdict does. The stress test rows are stress_test's.",
     input: z.strictObject({}),

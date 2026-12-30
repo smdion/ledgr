@@ -72,16 +72,16 @@ function firstDecumulationYear(input: ProjectionInput): number {
 }
 
 /**
- * One candidate's input: a sticky `decumulationOverrides` entry from the first decumulation year,
- * moving `rothConversionTarget` and `rmdSmoothingMaxBracketTarget` with the bracket target when
- * those features are on, so each candidate is one the household could really adopt.
+ * One candidate: a sticky `decumulationOverrides` entry from the first decumulation year, moving
+ * `rothConversionTarget` with the bracket target when conversions are on, so each candidate is
+ * one the household could really adopt.
  */
-function buildCandidateInput(
+function candidateOverride(
   input: ProjectionInput,
   target: number,
-): ProjectionInput {
+): DecumulationOverride {
   const { distributionTaxRates } = input.decumulationDefaults;
-  const override: DecumulationOverride = {
+  return {
     year: firstDecumulationYear(input),
     rothBracketTarget: target,
     // A 0% target leaves the conversion rate unset: a rate of 0 is off, a 0% bracket converts.
@@ -91,10 +91,15 @@ function buildCandidateInput(
     !conversionOff(distributionTaxRates.rothConversionTarget)
       ? { rothConversionTarget: target }
       : {}),
-    ...(input.decumulationDefaults.rmdSmoothingEnabled
-      ? { rmdSmoothingMaxBracketTarget: target }
-      : {}),
   };
+}
+
+/** The plan as a candidate scores it. */
+function buildCandidateInput(
+  input: ProjectionInput,
+  target: number,
+): ProjectionInput {
+  const override = candidateOverride(input, target);
   return {
     ...input,
     // The candidate's fields win over the saved rows' — a saved later-year
@@ -134,6 +139,36 @@ function savedRateRows(
     year: l.year,
     rothConversionTarget: l.off ? 0 : rate,
   }));
+}
+
+/** The retirement years a saved row's conversion rate still sets once `target` is applied to the
+ *  settings, as runs of years: `target` was scored without it. A saved 0 was scored as off. */
+export function ownRateYears(
+  input: ProjectionInput,
+  target: number,
+): { from: number; to: number }[] {
+  if (candidateOverride(input, target).rothConversionTarget === undefined)
+    return [];
+  const saved = [...input.decumulationOverrides].sort(
+    (a, b) => a.year - b.year,
+  );
+  const runs: { from: number; to: number }[] = [];
+  for (
+    let year = firstDecumulationYear(input);
+    year <= input.projectionEndYear;
+    year++
+  ) {
+    const rate = resolveDecumulationConfig(
+      year,
+      input.decumulationDefaults,
+      saved,
+    ).rothConversionTarget;
+    if (rate === undefined || conversionOff(rate) || rate === target) continue;
+    const last = runs.at(-1);
+    if (last?.to === year - 1) last.to = year;
+    else runs.push({ from: year, to: year });
+  }
+  return runs;
 }
 
 function decumulationYears(

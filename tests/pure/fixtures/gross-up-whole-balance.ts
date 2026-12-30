@@ -242,7 +242,6 @@ const CAPTURED: Omit<FixtureInput, "asOfDate"> = {
       ira: "roth",
     },
     distributionTaxRates: {
-      rothBracketOverlay: true,
       traditionalFallbackRate: 0.06263157894736843,
       roth: 0,
       brokerage: 0,
@@ -459,8 +458,6 @@ const CAPTURED: Omit<FixtureInput, "asOfDate"> = {
       },
     },
     rmdExcessHandling: "reinvest",
-    rmdSmoothingEnabled: false,
-    discretionaryWithdrawalOrder: "roth_first",
   },
   accumulationOverrides: [],
   decumulationOverrides: [],

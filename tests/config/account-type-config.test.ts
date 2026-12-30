@@ -19,7 +19,6 @@ import {
   getColumnLabel,
   getDefaultAccumulationOrder,
   getDefaultDecumulationOrder,
-  defaultDecumulationConfig,
   buildCategoryRecord,
   accountCategoryEnum,
   DEFAULT_WITHDRAWAL_SPLITS,
@@ -386,35 +385,6 @@ describe("defaults", () => {
       0,
     );
     expect(total).toBeCloseTo(1.0, 2);
-  });
-
-  /**
-   * Regression test for a real risk: the Retirement page's own default
-   * decumulation form state (use-projection-form-state.ts) and the
-   * dashboard Retirement tile's cache-key-matching "peek" queries
-   * (retirement-card.tsx) used to hand-build this same shape independently
-   * — the projection cache hashes the full engine input, so any drift
-   * between the two would silently turn into a permanent cache miss for
-   * one of them. Both now call this one function; pin its exact shape so a
-   * future edit to one field can't accidentally change what the OTHER
-   * call site quietly assumes it still produces.
-   */
-  it("defaultDecumulationConfig matches the documented default shape", () => {
-    const config = defaultDecumulationConfig();
-    // No `withdrawalRoutingMode` / `withdrawalOrder` / `withdrawalSplits`
-    // key — none of those are request-level defaults; a caller must OMIT
-    // each to reach the household's persisted `retirement_settings`
-    // columns (buildDecumulationDefaults). This function returning them
-    // hardcoded here was the bug: the dashboard tile's peek query spreads
-    // this object unconditionally, so it would silently keep sending the
-    // config default and overrule a household's real
-    // waterfall/percentage/custom-order choice.
-    expect(config).not.toHaveProperty("withdrawalRoutingMode");
-    expect(config).not.toHaveProperty("withdrawalOrder");
-    expect(config).not.toHaveProperty("withdrawalSplits");
-    for (const cat of categoriesWithTaxPreference()) {
-      expect(config.withdrawalTaxPreference[cat]).toBe("traditional");
-    }
   });
 });
 

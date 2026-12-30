@@ -93,12 +93,10 @@ function taxRates(h: KeyHousehold, limits: Record<string, number>) {
   if (!bracketData) throw new Error(`no ${YEAR} ${h.status} table`);
   const rates = buildDistributionTaxRates({
     settings: {
-      rothBracketOverlay: true,
       distributionTaxRateTraditional: "0",
       distributionTaxRateBrokerage: "0.15",
       distributionTaxRateRoth: "0",
       taxMultiplier: "1",
-      grossUpForTaxes: true,
       rothBracketTarget: "0.12",
       enableRothConversions: false,
       rothConversionTarget: null,
@@ -302,8 +300,6 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
       distributionTaxRates: taxRates(h, limits),
       withdrawalStrategy: "fixed",
       rmdExcessHandling: "reinvest",
-      rmdSmoothingEnabled: false,
-      discretionaryWithdrawalOrder: "roth_first",
     },
     accumulationOverrides: [],
     decumulationOverrides: [],
