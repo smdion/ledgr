@@ -450,7 +450,6 @@ export function ledgerInput(
       withdrawalStrategy:
         h.spendingStrategy as ProjectionInput["decumulationDefaults"]["withdrawalStrategy"],
       rmdExcessHandling: "reinvest",
-      rmdSmoothingEnabled: false,
     },
     accumulationOverrides: h.lumpSums.map((l) => {
       const a = account(l.account);

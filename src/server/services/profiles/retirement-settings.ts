@@ -106,8 +106,6 @@ export const retirementSettingsInput = z.object({
   /** Where reinvested RMD money goes — a Retirement brokerage's performance
    *  account; null = spread across the Retirement brokerages. */
   rmdExcessTargetPerformanceAccountId: zId.nullable().optional(),
-  rmdSmoothingEnabled: z.boolean().optional(),
-  rmdSmoothingMaxBracketTarget: zDecimal.nullable().optional(),
   enableIrmaaAwareness: z.boolean().optional(),
   /** IRMAA surcharges on top of the budget rather than inside it. */
   irmaaOnTopOfBudget: z.boolean().optional(),

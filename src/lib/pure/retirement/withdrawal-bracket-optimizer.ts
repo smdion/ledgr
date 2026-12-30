@@ -73,8 +73,8 @@ function firstDecumulationYear(input: ProjectionInput): number {
 
 /**
  * One candidate's input: a sticky `decumulationOverrides` entry from the first decumulation year,
- * moving `rothConversionTarget` and `rmdSmoothingMaxBracketTarget` with the bracket target when
- * those features are on, so each candidate is one the household could really adopt.
+ * moving `rothConversionTarget` with the bracket target when conversions are on, so each
+ * candidate is one the household could really adopt.
  */
 function buildCandidateInput(
   input: ProjectionInput,
@@ -90,9 +90,6 @@ function buildCandidateInput(
     target > 0 &&
     !conversionOff(distributionTaxRates.rothConversionTarget)
       ? { rothConversionTarget: target }
-      : {}),
-    ...(input.decumulationDefaults.rmdSmoothingEnabled
-      ? { rmdSmoothingMaxBracketTarget: target }
       : {}),
   };
   return {

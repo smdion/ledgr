@@ -105,7 +105,6 @@ export function buildProjectionContext(
   return {
     input,
     salaryGrowthRate: validated.salaryGrowthRate,
-    planInflationRate: validated.inflationRate,
     validatedPostRetirementRaise: validated.postRetirementRaise,
     inflation,
     ...payRulesOf(input),

@@ -186,13 +186,11 @@ export const retirementSettings = pgTable(
     ).references(() => performanceAccounts.id, { onDelete: "set null" }),
     /** The removed "Maximize QCD" switch: nothing reads it, and the bridge release drops it. */
     qcdMaximize: boolean("qcd_maximize").notNull().default(false),
-    /** Size Roth conversions to shrink a future RMD toward spending need, not just fill this
-     *  year's bracket (pay tax sooner). Default false; per person, needs individual accounts. */
+    /** Read by nothing; the bridge drops it. */
     rmdSmoothingEnabled: boolean("rmd_smoothing_enabled")
       .notNull()
       .default(false),
-    /** The rate RMD smoothing converts up to; with conversions on, their own room stays the floor.
-     *  Null = follows the year's `rothBracketTarget`. */
+    /** Read by nothing; the bridge drops it. */
     rmdSmoothingMaxBracketTarget: decimal("rmd_smoothing_max_bracket_target", {
       precision: 8,
       scale: 6,

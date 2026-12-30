@@ -82,7 +82,7 @@ function CeilingChip({
 }) {
   const ceiling = rothTargetOf(settings.rothBracketTarget);
   return (
-    <SettingChip label="Bracket Ceiling" tip={ceilingTip(settings, ceiling)}>
+    <SettingChip label="Bracket Ceiling" tip={ceilingTip(settings)}>
       {editable ? (
         <select
           aria-label="Bracket ceiling"

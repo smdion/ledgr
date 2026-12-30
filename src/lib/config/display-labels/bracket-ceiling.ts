@@ -5,7 +5,6 @@ import {
   runningRoutingMode,
   type WithdrawalRoutingMode,
 } from "@/lib/config/withdrawal-routing";
-import { rmdSmoothingCeiling } from "@/lib/config/rmd-smoothing-ceiling";
 
 /** The saved settings the tip reads. */
 type CeilingTipSettings = {
@@ -13,8 +12,6 @@ type CeilingTipSettings = {
   withdrawalRoutingMode: string;
   enableRothConversions: boolean;
   rothConversionTarget?: string | null;
-  rmdSmoothingEnabled: boolean;
-  rmdSmoothingMaxBracketTarget?: string | null;
 };
 
 /** What the ceiling does to a year's draws in each routing mode (`withdrawal-routing/index.ts`). */
@@ -25,44 +22,25 @@ function drawsSentence(mode: WithdrawalRoutingMode): string {
 }
 
 /** What the ceiling does to Roth conversions, or null when it does nothing to them. A saved rate of
- *  0 stops every conversion (`conversionOff`); with no rate, they fill to the ceiling. Smoothing
- *  converts up to its own ceiling (`rmdSmoothingCeiling`), the switch off too. */
-function conversionsSentence(
-  saved: CeilingTipSettings,
-  ceiling: number,
-): string | null {
+ *  0 stops every conversion (`conversionOff`); with no rate, they fill to the ceiling. */
+function conversionsSentence(saved: CeilingTipSettings): string | null {
   const stored = saved.rothConversionTarget;
-  const rate = stored == null ? null : Number(stored);
-  if (rate === 0) return null;
-  const smoothingCeiling = saved.rmdSmoothingMaxBracketTarget;
-  const smoothingReaches =
-    saved.rmdSmoothingEnabled &&
-    rmdSmoothingCeiling(
-      smoothingCeiling == null ? null : Number(smoothingCeiling),
-      ceiling,
-    ) === ceiling;
-  if (!saved.enableRothConversions)
-    return smoothingReaches
-      ? "Required Withdrawal Smoothing can convert up to this bracket."
-      : null;
-  if (rate == null) return "Roth conversions also fill up to this bracket.";
-  return smoothingReaches && rate < ceiling
-    ? "Roth conversions have their own bracket. Required Withdrawal Smoothing can raise them to this one."
+  if (!saved.enableRothConversions || (stored != null && Number(stored) === 0))
+    return null;
+  return stored == null
+    ? "Roth conversions also fill up to this bracket."
     : "Roth conversions have their own bracket.";
 }
 
-/** What the Bracket Ceiling (`ceiling`, its rate as read: `rothTargetOf`) does under the saved
- *  routing and conversions: the Taxes in Retirement section's tip, beside the setting itself. */
-export function ceilingEffectTip(
-  saved: CeilingTipSettings,
-  ceiling: number,
-): string {
+/** What the Bracket Ceiling does under the saved routing and conversions: the Taxes in
+ *  Retirement section's tip, beside the setting itself. */
+export function ceilingEffectTip(saved: CeilingTipSettings): string {
   const mode = runningRoutingMode(saved.withdrawalRoutingMode);
-  return [drawsSentence(mode), conversionsSentence(saved, ceiling)]
+  return [drawsSentence(mode), conversionsSentence(saved)]
     .filter((s) => s != null)
     .join(" ");
 }
 
 /** The Profile panel's Bracket Ceiling tip: what it does, and where it is set. */
-export const ceilingTip = (saved: CeilingTipSettings, ceiling: number) =>
-  `${ceilingEffectTip(saved, ceiling)} Set on Profiles → Retirement, under Taxes in Retirement.`;
+export const ceilingTip = (saved: CeilingTipSettings) =>
+  `${ceilingEffectTip(saved)} Set on Profiles → Retirement, under Taxes in Retirement.`;

@@ -226,19 +226,25 @@ exports[`engine snapshot parity > fixture 43: high income, RMDs and IRMAA-capped
 }
 `;
 
-exports[`engine snapshot parity > fixture 68: rmdSmoothingEnabled converts pre-RMD without enableRothConversions set (self-contained toggle) 1`] = `
+exports[`engine snapshot parity > fixture 68: conversions run in the years before RMDs 1`] = `
 {
   "accountDepletions": [
     {
       "category": "brokerage",
-      "depletionAge": 75,
-      "depletionYear": 2035,
+      "depletionAge": 70,
+      "depletionYear": 2030,
       "subType": undefined,
+    },
+    {
+      "category": "401k",
+      "depletionAge": 79,
+      "depletionYear": 2039,
+      "subType": "traditional",
     },
   ],
   "finalYear": {
     "age": 80,
-    "allAccountsBalance": 4433839.68,
+    "allAccountsBalance": 4457184.33,
   },
   "firstOverflowAge": null,
   "firstOverflowAmount": null,
@@ -247,7 +253,7 @@ exports[`engine snapshot parity > fixture 68: rmdSmoothingEnabled converts pre-R
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 2836934.54,
+    "allAccountsBalance": 2796481.87,
     "projectedExpenses": 75000,
     "totalWithdrawal": 84700,
   },
@@ -255,7 +261,7 @@ exports[`engine snapshot parity > fixture 68: rmdSmoothingEnabled converts pre-R
   "totalYears": 16,
   "warningCount": 1,
   "year0": {
-    "allAccountsBalance": 2836934.54,
+    "allAccountsBalance": 2796481.87,
     "phase": "decumulation",
     "projectedExpenses": 75000,
     "totalWithdrawal": 84700,
@@ -263,7 +269,7 @@ exports[`engine snapshot parity > fixture 68: rmdSmoothingEnabled converts pre-R
 }
 `;
 
-exports[`engine snapshot parity > fixture 69: same household with rmdSmoothingEnabled=false — no pre-RMD conversions, and a measurably LARGER RMD at age 75 than fixture 68 1`] = `
+exports[`engine snapshot parity > fixture 69: the same household with conversions off converts nothing, and its RMD at 75 is larger 1`] = `
 {
   "accountDepletions": [],
   "finalYear": {

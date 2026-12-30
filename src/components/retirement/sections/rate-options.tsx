@@ -1,4 +1,4 @@
-/** The rate selects' entries (Roth conversion rate, Bracket Ceiling, RMD smoothing's ceiling). A saved
+/** The rate selects' entries (Roth conversion rate, Bracket Ceiling). A saved
  *  rate always shows as itself: one outside the list gets its own entry. */
 import { formatPercent } from "@/lib/utils/format";
 
@@ -7,9 +7,6 @@ export const savedRateValue = (saved: string | null | undefined) =>
   saved == null ? "" : String(Number(saved));
 
 const CEILING_RATES = [0.1, 0.12, 0.22, 0.24, 0.32];
-
-const sameAsCeiling = (ceiling: number) =>
-  `Same as Bracket Ceiling (${formatPercent(ceiling, 0)})`;
 
 function SavedRateOptions({
   saved,
@@ -34,8 +31,8 @@ function SavedRateOptions({
   );
 }
 
-/** The conversion rate's entries: "Off (rate 0)" for a saved 0; with none saved, a placeholder
- *  names the ceiling the conversion falls back to. */
+/** The conversion rate's entries: the first saves no rate, so conversions follow the Bracket
+ *  Ceiling; "Off (rate 0)" shows for a saved 0. */
 export function ConversionRateOptions({
   saved,
   ceiling,
@@ -43,39 +40,15 @@ export function ConversionRateOptions({
   saved: string | null | undefined;
   ceiling: number;
 }) {
-  const rate = saved == null ? null : Number(saved);
   return (
     <>
-      {rate === null && (
-        <option value="" disabled>
-          {sameAsCeiling(ceiling)}
-        </option>
-      )}
-      <SavedRateOptions
-        saved={rate}
-        rates={[0.1, 0.12, 0.22, 0.24]}
-        label={(r) => (r === 0 ? "Off (rate 0)" : formatPercent(r, 0))}
-      />
-    </>
-  );
-}
-
-/** RMD smoothing's ceiling entries: the first saves no rate, so smoothing follows the Bracket
- *  Ceiling. */
-export function SmoothingCeilingOptions({
-  saved,
-  ceiling,
-}: {
-  saved: string | null | undefined;
-  ceiling: number;
-}) {
-  return (
-    <>
-      <option value="">{sameAsCeiling(ceiling)}</option>
+      <option value="">
+        Same as Bracket Ceiling ({formatPercent(ceiling, 0)})
+      </option>
       <SavedRateOptions
         saved={saved == null ? null : Number(saved)}
-        rates={CEILING_RATES}
-        label={(r) => `Up to ${formatPercent(r, 0)}`}
+        rates={[0.1, 0.12, 0.22, 0.24]}
+        label={(r) => (r === 0 ? "Off (rate 0)" : formatPercent(r, 0))}
       />
     </>
   );

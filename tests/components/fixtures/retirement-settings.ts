@@ -59,8 +59,6 @@ export function makeSettings(overrides: Partial<Settings> = {}): Settings {
     vpwSsInAmount: null,
     rmdExcessHandling: "reinvest",
     rmdExcessTargetPerformanceAccountId: null,
-    rmdSmoothingEnabled: false,
-    rmdSmoothingMaxBracketTarget: null,
     socialSecurityPia: "2000",
     ssStartAge: 67,
     enableIrmaaAwareness: false,

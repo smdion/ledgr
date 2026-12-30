@@ -138,7 +138,7 @@ export function useProjectionQueries(
 
   // Multi-year bracket-target optimizer (same query as Taxes in Retirement's
   // panel), feeding the tooltips and advisor report. Baseline input, and not
-  // gated on routing mode: the target also drives conversions and RMD smoothing.
+  // gated on routing mode: the target also drives conversions.
   const bracketOptimizerQuery =
     trpc.projection.computeWithdrawalBracketOptimizer.useQuery(
       debouncedBaseInput,

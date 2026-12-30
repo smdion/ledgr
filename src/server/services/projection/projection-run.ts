@@ -2,7 +2,6 @@
  *  input built from them ("Changes by year" and decumulation defaults). */
 
 import { z } from "zod/v4";
-import { toNumber } from "@/lib/utils/numbers";
 import {
   readStoredStrategy,
   unknownStrategyNotes,
@@ -252,8 +251,6 @@ type DecumulationSettings = Parameters<typeof buildStrategyParams>[0] & {
   withdrawalOrder?: string[] | null;
   withdrawalSplits?: Record<string, number> | null;
   rmdExcessHandling?: string | null;
-  rmdSmoothingEnabled?: boolean | null;
-  rmdSmoothingMaxBracketTarget?: string | null;
 };
 /**
  * Decumulation defaults from DB settings + client routing overrides, for every run.
@@ -310,10 +307,6 @@ export function buildDecumulationDefaults(
     strategyParams: buildStrategyParams(settings),
     rmdExcessHandling:
       settings.rmdExcessHandling === "spend" ? "spend" : "reinvest",
-    rmdSmoothingEnabled: settings.rmdSmoothingEnabled ?? false,
-    rmdSmoothingMaxBracketTarget: settings.rmdSmoothingMaxBracketTarget
-      ? toNumber(settings.rmdSmoothingMaxBracketTarget)
-      : undefined,
   };
 }
 

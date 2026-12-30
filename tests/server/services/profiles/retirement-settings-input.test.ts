@@ -24,6 +24,8 @@ const NOT_UPSERTED = [
   "rothBracketOverlay",
   "grossUpForTaxes",
   "discretionaryWithdrawalOrder",
+  "rmdSmoothingEnabled",
+  "rmdSmoothingMaxBracketTarget",
   "gapYearDraws",
   "enableAcaAwareness",
   "householdSize",

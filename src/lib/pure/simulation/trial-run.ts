@@ -6,7 +6,6 @@ import { calculateProjection } from "../engine";
 import { runPhases, stabilityReading, yearRatio } from "./stability-reading";
 import { runInflationPath } from "../engine/inflation-path";
 import { createPRNG, sampleNormalMeanStd } from "./random";
-import { forecastReturnsOf } from "./forecast-returns";
 import { trialYearDraws, trialYearReturns } from "./return-centre";
 import { deepestCut } from "./spending-cuts";
 import type { TrialRange, TrialSetup } from "./monte-carlo.types";
@@ -67,7 +66,6 @@ export function runTrials(
 
   // The household's own rates — each trial's inflation varies around them.
   const baseInflation = engineInput.inflationRate;
-  const forecastReturns = forecastReturnsOf(setup);
   // Progress every ~2% of the range's trials: a caller can show "N/total" at little cost.
   const progressInterval = Math.max(1, Math.floor((to - from) / 50));
 
@@ -117,7 +115,6 @@ export function runTrials(
     const trialInput: ProjectionInput = {
       ...engineInput,
       returnRates: trialReturnRates,
-      forecastReturns,
       inflationShocks,
     };
 

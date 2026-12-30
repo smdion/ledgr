@@ -135,13 +135,11 @@ export const retirementSettings = sqliteTable(
     qcdMaximize: integer("qcd_maximize", { mode: "boolean" })
       .notNull()
       .default(false),
-    /** Size Roth conversions to shrink a future RMD toward spending need, not just fill this
-     *  year's bracket (pay tax sooner). Default false; per person, needs individual accounts. */
+    /** Read by nothing; the bridge drops it. */
     rmdSmoothingEnabled: integer("rmd_smoothing_enabled", { mode: "boolean" })
       .notNull()
       .default(false),
-    /** The rate RMD smoothing converts up to; with conversions on, their own room stays the floor.
-     *  Null = follows the year's `rothBracketTarget`. */
+    /** Read by nothing; the bridge drops it. */
     rmdSmoothingMaxBracketTarget: decimalText(
       "rmd_smoothing_max_bracket_target",
     ),

@@ -2,10 +2,9 @@
  * The conversion variant: screens-e2e D with Roth conversions on, so a
  * converting household reaches the engine through the server path. It
  * converts while its Retirement brokerage can pay the conversion's tax,
- * holds its IRA in parts per owner, and has RMD smoothing on, so the
- * conversion's per-account side, the conversion's basis, each owner's Roth
- * parts and RMD-aware smoothing all run on a seeded household, not only on
- * engine fixtures.
+ * and holds its IRA in parts per owner, so the conversion's per-account
+ * side, the conversion's basis and each owner's Roth parts all run on a
+ * seeded household, not only on engine fixtures.
  *
  * Its Retirement figures are saved in `__sync__/conversion/e2e-dc.json`
  * (the baseline rule in router-baseline.test.ts governs it;
@@ -39,7 +38,6 @@ type YearRow = {
   phase: string;
   rothConversionAmount?: number;
   rothConversionTaxCost?: number;
-  rmdSmoothingShortfall?: number;
   rmdAmount?: number;
   individualAccountBalances: {
     category: string;
@@ -120,10 +118,7 @@ describe(`conversion variant: ${KEY}`, () => {
     ]);
   });
 
-  it("runs RMD smoothing, then RMDs", () => {
-    expect(years().some((y) => y.rmdSmoothingShortfall !== undefined)).toBe(
-      true,
-    );
+  it("takes RMDs in its later years", () => {
     expect(years().some((y) => (y.rmdAmount ?? 0) > 0)).toBe(true);
   });
 });

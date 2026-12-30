@@ -63,7 +63,7 @@ export type DecumulationDefaults = {
      * its withdrawals equal the raw expense need.
      */
     grossUpForTaxes?: boolean;
-    /** Target marginal rate for Roth optimization (bracket filling, conversions, RMD smoothing). */
+    /** Target marginal rate for Roth optimization (bracket filling, conversions). */
     rothBracketTarget?: number;
     /** Enable automatic Roth conversions (Traditional → Roth) to fill target bracket. */
     enableRothConversions?: boolean;
@@ -130,18 +130,6 @@ export type DecumulationDefaults = {
    * "spend" (consumed, so net worth ends lower).
    */
   rmdExcessHandling?: "reinvest" | "spend";
-
-  /**
-   * Size Roth conversions to shrink a future RMD toward projected spending need
-   * (`rmd-smoothing.ts`). Needs individual accounts. Default `false`.
-   */
-  rmdSmoothingEnabled?: boolean;
-
-  /**
-   * The rate RMD smoothing converts up to (`rmdSmoothingCeiling`); with conversions on, their own
-   * room stays the floor. Unset follows the year's `rothBracketTarget`.
-   */
-  rmdSmoothingMaxBracketTarget?: number;
 };
 
 /** One year's decumulation override, sticky-forward like
@@ -172,10 +160,4 @@ export type ResolvedDecumulationConfig = {
   /** See DecumulationDefaults.rmdExcessHandling. Always resolved (never
    *  undefined) — defaults to `"reinvest"`. */
   rmdExcessHandling: "reinvest" | "spend";
-  /** See DecumulationDefaults.rmdSmoothingEnabled. Always resolved (never
-   *  undefined) — defaults to `false`. */
-  rmdSmoothingEnabled: boolean;
-  /** See DecumulationDefaults.rmdSmoothingMaxBracketTarget. Always resolved
-   *  (never undefined) — defaults to the year's `rothBracketTarget`. */
-  rmdSmoothingMaxBracketTarget: number;
 };

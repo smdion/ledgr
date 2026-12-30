@@ -944,22 +944,13 @@
         "gaps": "Warning only; the 10% corrected-shortfall rate isn't shown"
       },
       {
-        "id": "RET-08",
-        "section": "Retirement rules",
-        "computes": "Conversion targets that smooth future RMDs",
-        "authority": "Ledgr's own rule (planning heuristic)",
-        "status": "Ledgr's own rule",
-        "tests": "10 test cases worked out by hand pass.",
-        "gaps": "The target is the draw the plan expects in each owner's first RMD year. A strategy on the Spending raise grows this year's spending by the raise, its guardrails aside. Any other is stepped forward by its own rule, on the retirement money left after this year. Each year's Social Security pays its part first, unless the strategy sizes the withdrawal itself. The tax in this year's draw grows with spending: it isn't priced again when Social Security replaces a draw. The money grows at the plan's returns. A Simulation trial expects the return a typical trial compounds at each year, this year's included, and the plan's inflation: it doesn't know its own yet. Later one-time expenses, typed budgets and ending loans aren't counted. Neither is one spouse's RMD that covers the other's part of a draw. The excess is split evenly over the years left, with no allowance for what a conversion would have earned by then, so early years ask for more than an even plan needs. Sized on each owner's Retirement-parented Traditional money only: a Portfolio-parented part pays its own RMD share."
-      },
-      {
         "id": "RET-10",
         "section": "Retirement rules",
         "computes": "Roth conversion amount",
         "authority": "Ledgr's own rule for the size (the conversion and the benefits it and its tax sale's gains make taxable fill the target band); IRC § 408A(d)(3) for the tax; IRC § 86 and Pub 915 (2025) Worksheet 1 line 3 for the benefits a conversion makes taxable",
         "status": "Ledgr's own rule",
-        "tests": "44 test cases worked out by hand pass.",
-        "gaps": "The IRMAA cap counts the gains the conversion's tax sale realizes, and the benefits they make taxable, in the conversion's modified adjusted gross income. The band fill and RMD smoothing fit the conversion and the benefits it and the sale's gains make taxable under the band's top; the gains are taxed as gains, above the band. In a part year 0 the IRMAA cap reads the whole tax year, the year IRMAA two years on reads; the conversion's size, room and tax read the months left. RMD smoothing converts its target up to its own saved ceiling, else up to the year's Bracket Ceiling. A saved conversion rate never lifts it, except that a rate of 0 stops it. With conversions on, the household's own conversion is the floor under it"
+        "tests": "20 test cases worked out by hand pass.",
+        "gaps": "The IRMAA cap counts the gains the conversion's tax sale realizes, and the benefits they make taxable, in the conversion's modified adjusted gross income. The band fill fits the conversion and the benefits it and the sale's gains make taxable under the band's top; the gains are taxed as gains, above the band. In a part year 0 the IRMAA cap reads the whole tax year, the year IRMAA two years on reads; the conversion's size, room and tax read the months left."
       },
       {
         "id": "RET-11",
@@ -1535,7 +1526,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "12 test cases worked out by hand pass.",
-        "gaps": "A working year draws it beside its gap-year spending need and its RMDs, in one draw that the solver sizes, routes and taxes (ENG-15). It is never part of the gap year's spending need, so the gap year's Portfolio saving never gives way to it. What the draw delivers after tax pays the year's spending first, then the expense; unmet expense money fails the plan, as an unmet gap-year need does. The row's expense part is what it adds: the withdrawal beyond the one the spending asks for alone (a second sizing), less what it was paid, is its cost, so its tax is the tax at the margin. An RMD's forced excess and its tax stay the year's. In a part year the income it adds stays whole in the tax year IRMAA reads, because it happens once. The expense makes that tax year read high in one case: an RMD larger than the spending's draw, beside an expense partly paid from other accounts. A retirement year sizes its recurring draw first, then one for that need and the expense. Social Security past spending pays its own tax, then the expense; the draw pays the rest, grossed up for its own tax even where spending isn't. Every expense dated to the year is charged as sent, never scaled to a part year. The row's target, need and spending, the first-year withdrawal, the stability reading and RMD smoothing leave it out. Unmet expense money fails the year, judged on the recurring need's floor. The run lists an expense dated outside the projection"
+        "gaps": "A working year draws it beside its gap-year spending need and its RMDs, in one draw that the solver sizes, routes and taxes (ENG-15). It is never part of the gap year's spending need, so the gap year's Portfolio saving never gives way to it. What the draw delivers after tax pays the year's spending first, then the expense; unmet expense money fails the plan, as an unmet gap-year need does. The row's expense part is what it adds: the withdrawal beyond the one the spending asks for alone (a second sizing), less what it was paid, is its cost, so its tax is the tax at the margin. An RMD's forced excess and its tax stay the year's. In a part year the income it adds stays whole in the tax year IRMAA reads, because it happens once. The expense makes that tax year read high in one case: an RMD larger than the spending's draw, beside an expense partly paid from other accounts. A retirement year sizes its recurring draw first, then one for that need and the expense. Social Security past spending pays its own tax, then the expense; the draw pays the rest, grossed up for its own tax even where spending isn't. Every expense dated to the year is charged as sent, never scaled to a part year. The row's target, need and spending, the first-year withdrawal and the stability reading leave it out. Unmet expense money fails the year, judged on the recurring need's floor. The run lists an expense dated outside the projection"
       },
       {
         "id": "ENG-45",
@@ -3399,7 +3390,7 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 299 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 298 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
@@ -3413,9 +3404,9 @@
     {
       "heading": "Ledgr’s own rules",
       "text": [
-        "- 147 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
+        "- 146 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 44 more are plain arithmetic on the other figures, such as a total.",
-        "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 635 pass and 6 are known to fail today."
+        "- 107 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 601 pass and 6 are known to fail today."
       ]
     },
     {

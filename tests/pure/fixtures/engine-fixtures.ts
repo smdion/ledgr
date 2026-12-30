@@ -110,8 +110,6 @@ export function makeDecumulationConfig(
     withdrawalTaxTypeCaps: { traditional: null, roth: null },
     // Resolved defaults (resolveDecumulationConfig).
     rmdExcessHandling: "reinvest",
-    rmdSmoothingEnabled: false,
-    rmdSmoothingMaxBracketTarget: 0.24,
     ...overrides,
   };
 }

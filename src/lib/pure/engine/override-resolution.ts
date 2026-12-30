@@ -19,8 +19,6 @@ import {
   buildCategoryRecord,
   getDefaultDecumulationOrder,
 } from "../../config/account-types";
-import { DEFAULT_ROTH_BRACKET_TARGET } from "../../constants";
-import { rmdSmoothingCeiling } from "../../config/rmd-smoothing-ceiling";
 
 /**
  * Appends any engine category missing from `withdrawalOrder` (the schema allows partial arrays,
@@ -112,18 +110,11 @@ export function resolveAccumulationConfig(
   return config;
 }
 
-/** The config while a year's overrides are applied: a smoothing ceiling still unset is the
- *  year's Bracket Ceiling, so it is filled in last. */
-type PendingDecumulationConfig = Omit<
-  ResolvedDecumulationConfig,
-  "rmdSmoothingMaxBracketTarget"
-> & { rmdSmoothingMaxBracketTarget: number | undefined };
-
 /** A fresh decumulation config holding only the plan defaults: the first
  *  year starts from it and a `reset: true` override reverts to it. */
 function decumulationDefaultsFor(
   defaults: DecumulationDefaults,
-): PendingDecumulationConfig {
+): ResolvedDecumulationConfig {
   return {
     withdrawalRate: defaults.withdrawalRate,
     withdrawalRoutingMode: defaults.withdrawalRoutingMode ?? "bracket_filling",
@@ -142,8 +133,6 @@ function decumulationDefaultsFor(
     withdrawalAccountCaps: buildCategoryRecord(() => null),
     withdrawalTaxTypeCaps: { traditional: null, roth: null },
     rmdExcessHandling: defaults.rmdExcessHandling ?? "reinvest",
-    rmdSmoothingEnabled: defaults.rmdSmoothingEnabled ?? false,
-    rmdSmoothingMaxBracketTarget: defaults.rmdSmoothingMaxBracketTarget,
   };
 }
 
@@ -210,18 +199,10 @@ export function resolveDecumulationConfig(
     // undefined means the plan default.
     if (o.rothBracketTarget !== undefined)
       config.rothBracketTarget = o.rothBracketTarget;
-    if (o.rmdSmoothingMaxBracketTarget !== undefined)
-      config.rmdSmoothingMaxBracketTarget = o.rmdSmoothingMaxBracketTarget;
   }
 
   return {
     ...config,
     withdrawalOrder: ensureCompleteWithdrawalOrder(config.withdrawalOrder),
-    rmdSmoothingMaxBracketTarget: rmdSmoothingCeiling(
-      config.rmdSmoothingMaxBracketTarget,
-      config.rothBracketTarget ??
-        defaults.distributionTaxRates.rothBracketTarget ??
-        DEFAULT_ROTH_BRACKET_TARGET,
-    ),
   };
 }

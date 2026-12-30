@@ -59,8 +59,6 @@ export function conversionRoutingInputs(
 }
 
 interface ConversionRoomInput {
-  /** Conversions on: the household's own target's room is the floor under smoothing's. */
-  enableRothConversions: boolean | undefined;
   /** The conversion rate (`conversionRate`; never 0 here: 0 opts out before). */
   configTarget: number | undefined;
   rothBracketTarget: number | undefined;
@@ -72,21 +70,9 @@ interface ConversionRoomInput {
   saleGainsAt: ((conversion: number) => number) | undefined;
   taxBrackets: WithholdingBracket[];
   standardDeduction?: number;
-  /** RMD smoothing, when its target is positive this year. */
-  rmdSmoothing: RmdSmoothingTerms | undefined;
 }
 
-/** A year's RMD smoothing: what it converts and the rate it converts up to. */
-export interface RmdSmoothingTerms {
-  /** This year's household minimum (`computeRmdSmoothingTargets`). */
-  target: number;
-  /** Smoothing's ceiling (`rmdSmoothingCeiling`). */
-  ceiling: number;
-}
-
-/** The conversion that fills the target's room, in cents (≥ 0); with smoothing, the smoothing
- *  target within its own ceiling's room, or the household's own room when larger. Null when
- *  there is no target at all. */
+/** The conversion that fills the target's room, in cents (≥ 0). Null when there is no target. */
 export function conversionRoomFor(input: ConversionRoomInput): number | null {
   const {
     yearTaxableIncome,
@@ -94,54 +80,22 @@ export function conversionRoomFor(input: ConversionRoomInput): number | null {
     saleGainsAt,
     taxBrackets,
     standardDeduction,
-    rmdSmoothing,
   } = input;
-  const ordinaryAdded = (c: number) =>
-    income.ordinary(c, saleGainsAt ? saleGainsAt(c) : 0);
-  const ownTarget = input.configTarget ?? input.rothBracketTarget;
-  let conversionTarget = ownTarget;
-  if (rmdSmoothing) {
-    // The lowest marginal rate whose cap fits this year's income plus the
-    // smoothing target (incomeCapForMarginalRate over each bracket, in
-    // order). The top bracket's cap is Infinity, so some rate always fits.
-    const neededIncome = yearTaxableIncome + ordinaryAdded(rmdSmoothing.target);
-    let minimumRateNeeded: number | undefined;
-    for (const b of taxBrackets) {
-      if (
-        incomeCapForMarginalRate(b.rate, taxBrackets, standardDeduction) >=
-        neededIncome
-      ) {
-        minimumRateNeeded = b.rate;
-        break;
-      }
-    }
-    // Smoothing's own target stops at its own ceiling; the household's own conversion is the
-    // floor under it (`ownRoom`), never a higher ceiling for it.
-    if (minimumRateNeeded != null)
-      conversionTarget = Math.min(minimumRateNeeded, rmdSmoothing.ceiling);
-  }
+  const conversionTarget = input.configTarget ?? input.rothBracketTarget;
   if (conversionTarget == null) return null;
-
-  const roomUnder = (target: number) => {
-    const limit = roundToCents(
-      Math.max(
-        0,
-        incomeCapForMarginalRate(target, taxBrackets, standardDeduction) -
-          yearTaxableIncome,
-      ),
-    );
-    // The sale's benefits only add income, so the room is at most the conversion's alone; the top
-    // bracket's room has no top to search below.
-    const alone = income.within(limit);
-    if (!saleGainsAt || !Number.isFinite(alone)) return alone;
-    return largestUnder(alone, ordinaryAdded, limit);
-  };
-  const room = roomUnder(conversionTarget);
-  if (!rmdSmoothing) return room;
-  // Smoothing converts its own target, up to income + target in a raised
-  // bracket (never that bracket's top); a household converting on its own
-  // keeps its own room as the floor.
-  const ownRoom =
-    input.enableRothConversions && ownTarget != null ? roomUnder(ownTarget) : 0;
-  return Math.max(ownRoom, Math.min(rmdSmoothing.target, room));
+  const limit = roundToCents(
+    Math.max(
+      0,
+      incomeCapForMarginalRate(
+        conversionTarget,
+        taxBrackets,
+        standardDeduction,
+      ) - yearTaxableIncome,
+    ),
+  );
+  // The sale's benefits only add income, so the room is at most the conversion's alone; the top
+  // bracket's room has no top to search below.
+  const alone = income.within(limit);
+  if (!saleGainsAt || !Number.isFinite(alone)) return alone;
+  return largestUnder(alone, (c) => income.ordinary(c, saleGainsAt(c)), limit);
 }

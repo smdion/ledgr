@@ -12,7 +12,6 @@ import type {
   AccumulationOverride,
   DecumulationOverride,
 } from "@/lib/pure/engine/types";
-import { DEFAULT_ROTH_BRACKET_TARGET } from "@/lib/constants";
 
 describe("resolveAccumulationConfig", () => {
   const defaults = makeAccumulationDefaults();
@@ -238,7 +237,6 @@ describe("resolveDecumulationConfig", () => {
         withdrawalSplits: { "401k": 0.9 },
         withdrawalAccountCaps: { ira: 20000 },
         rothConversionTarget: 0.22,
-        rmdSmoothingMaxBracketTarget: 0.32,
       },
       { year: 2055, reset: true },
     ];
@@ -298,8 +296,8 @@ describe("resolveDecumulationConfig", () => {
   });
 
   // ---------------------------------------------------------------------
-  // rothBracketTarget / rmdSmoothingMaxBracketTarget as real per-year
-  // overrides (for the multi-year withdrawal-policy optimizer)
+  // rothBracketTarget as a real per-year override (for the multi-year
+  // withdrawal-policy optimizer)
   // ---------------------------------------------------------------------
 
   it("rothBracketTarget is undefined with no override (falls through to the plan default at the read site, not resolved here)", () => {
@@ -336,88 +334,5 @@ describe("resolveDecumulationConfig", () => {
     ];
     const config2056 = resolveDecumulationConfig(2056, defaults, overrides);
     expect(config2056.rothBracketTarget).toBeUndefined();
-  });
-
-  describe("an unset smoothing ceiling is the year's Bracket Ceiling", () => {
-    const withMain = (
-      rothBracketTarget: number | undefined,
-      rmdSmoothingMaxBracketTarget?: number,
-    ) =>
-      makeDecumulationDefaults({
-        distributionTaxRates: {
-          ...defaults.distributionTaxRates,
-          rothBracketTarget,
-        },
-        rmdSmoothingMaxBracketTarget,
-      });
-    const ceilingIn = (
-      year: number,
-      plan: ReturnType<typeof withMain>,
-      overrides: DecumulationOverride[] = [],
-    ) =>
-      resolveDecumulationConfig(year, plan, overrides)
-        .rmdSmoothingMaxBracketTarget;
-
-    it.each([0, 0.12, 0.32])("the plan's %s", (main) => {
-      expect(ceilingIn(2050, withMain(main))).toBe(main);
-    });
-
-    it("a saved ceiling of its own wins, 0 included", () => {
-      expect(ceilingIn(2050, withMain(0.12, 0.32))).toBe(0.32);
-      expect(ceilingIn(2050, withMain(0.12, 0))).toBe(0);
-    });
-
-    it("follows a year's changed Bracket Ceiling, then the plan's after a reset", () => {
-      const overrides: DecumulationOverride[] = [
-        { year: 2050, rothBracketTarget: 0.22 },
-        { year: 2055, reset: true },
-      ];
-      const plan = withMain(0.12);
-      expect(ceilingIn(2049, plan, overrides)).toBe(0.12);
-      expect(ceilingIn(2052, plan, overrides)).toBe(0.22);
-      expect(ceilingIn(2056, plan, overrides)).toBe(0.12);
-    });
-
-    it("with no Bracket Ceiling either, the default one", () => {
-      expect(ceilingIn(2050, withMain(undefined))).toBe(
-        DEFAULT_ROTH_BRACKET_TARGET,
-      );
-    });
-  });
-
-  it("applies sticky-forward rmdSmoothingMaxBracketTarget", () => {
-    const overrides: DecumulationOverride[] = [
-      { year: 2050, rmdSmoothingMaxBracketTarget: 0.24 },
-    ];
-    const config = resolveDecumulationConfig(2055, defaults, overrides);
-    expect(config.rmdSmoothingMaxBracketTarget).toBe(0.24);
-  });
-
-  it("reset reverts rmdSmoothingMaxBracketTarget to the plan default (already covered by the pre-existing reset branch, verified still true with the new override path added)", () => {
-    const overrides: DecumulationOverride[] = [
-      { year: 2050, rmdSmoothingMaxBracketTarget: 0.32 },
-      { year: 2055, reset: true },
-    ];
-    const beforeReset = resolveDecumulationConfig(2050, defaults, overrides);
-    const afterReset = resolveDecumulationConfig(2056, defaults, overrides);
-    expect(beforeReset.rmdSmoothingMaxBracketTarget).toBe(0.32);
-    expect(afterReset.rmdSmoothingMaxBracketTarget).not.toBe(0.32);
-    expect(afterReset.rmdSmoothingMaxBracketTarget).toBe(
-      resolveDecumulationConfig(2050, defaults, [])
-        .rmdSmoothingMaxBracketTarget,
-    );
-  });
-
-  it("a year's Bracket Ceiling leaves a saved smoothing ceiling as it is", () => {
-    const overrides: DecumulationOverride[] = [
-      { year: 2050, rothBracketTarget: 0.12 },
-    ];
-    const config = resolveDecumulationConfig(
-      2050,
-      { ...defaults, rmdSmoothingMaxBracketTarget: 0.24 },
-      overrides,
-    );
-    expect(config.rothBracketTarget).toBe(0.12);
-    expect(config.rmdSmoothingMaxBracketTarget).toBe(0.24);
   });
 });

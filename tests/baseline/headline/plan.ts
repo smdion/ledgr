@@ -109,7 +109,6 @@ export function projectionFigures(result: Projection | null | undefined) {
         retired(y)?.reinvested.socialSecurity,
       "Converted to Roth": (y) => retired(y)?.rothConversionAmount,
       "Tax on the conversion": (y) => retired(y)?.rothConversionTaxCost,
-      "Conversion target not reached": (y) => retired(y)?.rmdSmoothingShortfall,
       "Spending strategy's step": (y) => retired(y)?.strategyAction,
       "Retirement balance": (y) => y.retirementBalance,
       "All accounts": (y) => y.allAccountsBalance,

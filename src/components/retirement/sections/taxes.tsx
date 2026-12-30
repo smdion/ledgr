@@ -66,12 +66,8 @@ export function TaxesSection({
   const ceiling = rothTargetOf(settings.rothBracketTarget);
 
   // Shown beside the Bracket Ceiling whatever the toggles: it also sets routing
-  // under bracket filling. An unset smoothing ceiling follows it, so none is saved.
+  // under bracket filling.
   const recommendedTarget = optimizer?.result?.recommendedTarget ?? null;
-  const willChangeSmoothingCeiling =
-    recommendedTarget != null &&
-    settings.rmdSmoothingEnabled &&
-    settings.rmdSmoothingMaxBracketTarget != null;
 
   const applyRecommendedTarget = () => {
     if (recommendedTarget == null) return;
@@ -79,15 +75,12 @@ export function TaxesSection({
     upsertSettings.mutate(
       buildSettingsPatch(settings, {
         rothBracketTarget: target,
-        // Moved together as buildCandidateInput scores them, each on its own toggle. Only a saved
+        // Moved together as buildCandidateInput scores them, while conversions are on. Only a saved
         // rate above 0 moves: unset stays unset, 0 stays off, and a 0% target leaves the rate.
         ...(settings.enableRothConversions &&
         Number(settings.rothConversionTarget) > 0 &&
         recommendedTarget > 0
           ? { rothConversionTarget: target }
-          : {}),
-        ...(willChangeSmoothingCeiling
-          ? { rmdSmoothingMaxBracketTarget: target }
           : {}),
       }),
     );
@@ -196,7 +189,7 @@ export function TaxesSection({
         <div>
           <label htmlFor={`${id}-ceiling`} className="text-muted">
             Bracket Ceiling
-            <HelpTip text={ceilingEffectTip(settings, ceiling)} />
+            <HelpTip text={ceilingEffectTip(settings)} />
           </label>
           <div className="font-medium">
             <select
@@ -231,12 +224,6 @@ export function TaxesSection({
                   >
                     Apply
                   </button>
-                )}
-                {willChangeSmoothingCeiling && (
-                  <span className="text-micro text-faint w-full">
-                    Will also update your Required Withdrawal Smoothing ceiling
-                    (below) to {formatPercent(recommendedTarget)}.
-                  </span>
                 )}
               </div>
             )}

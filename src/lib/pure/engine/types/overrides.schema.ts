@@ -108,10 +108,8 @@ export const decumulationOverrideArraySchema = z.array(
       .optional(),
     // Roth conversion target from this year on; 0 turns conversions off.
     rothConversionTarget: z.number().min(0).max(1).optional(),
-    // bracket_filling's target rate and the RMD-smoothing ceiling from this
-    // year on, so a bracket-target search keeps the two consistent.
+    // bracket_filling's target rate from this year on.
     rothBracketTarget: z.number().min(0).max(1).optional(),
-    rmdSmoothingMaxBracketTarget: z.number().min(0).max(1).optional(),
     // One-time withdrawals for this year only (not sticky-forward).
     lumpSums: lumpSumSchema,
     // Every decumulation field reverts to DecumulationDefaults.
