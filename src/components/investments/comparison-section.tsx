@@ -20,6 +20,7 @@ import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { useYearReturnRanges } from "./use-year-return-ranges";
 import { glidePathMixName } from "@/lib/config/display-labels/glide-path-names";
 import { Card } from "@/components/ui/card";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   axisProps,
   chartMargin,
@@ -190,20 +191,13 @@ export function ComparisonSection() {
 
   return (
     <Card title="How You Did vs the Market">
-      <div className="mb-3 flex flex-wrap gap-1">
-        {starts.map((s) => (
-          <button
-            key={s.year}
-            onClick={() => setFromYear(s.year)}
-            className={`rounded-full px-2.5 py-0.5 text-xs ${
-              activeFrom === s.year
-                ? "bg-blue-600 text-white"
-                : "bg-surface-elevated text-muted hover:bg-surface-strong"
-            }`}
-          >
-            {s.label}
-          </button>
-        ))}
+      <div className="mb-3">
+        <SegmentedControl
+          ariaLabel="Period"
+          value={activeFrom}
+          onChange={setFromYear}
+          options={starts.map((s) => ({ value: s.year, label: s.label }))}
+        />
       </div>
 
       {available.length > 0 && (

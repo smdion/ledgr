@@ -98,7 +98,7 @@ describe.each(CASES)("$name", ({ instant, browser, household, today }) => {
   it("Net Worth's year-to-date comparison starts on the household's Jan 1", () => {
     open(<NetWorthCompare availableYears={[2024, 2025]} />);
     fireEvent.click(screen.getByText(/Net Worth Comparison/));
-    fireEvent.click(screen.getByRole("button", { name: "YTD" }));
+    fireEvent.click(screen.getByRole("radio", { name: "YTD" }));
     expect(queryCalls("netWorth.computeComparison").at(-1)).toMatchObject({
       dateFrom: `${year}-01-01`,
     });

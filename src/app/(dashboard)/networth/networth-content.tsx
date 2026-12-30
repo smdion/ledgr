@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import dynamic from "next/dynamic";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useViewChoice } from "@/lib/hooks/use-view-choice";
+import { ChartXAxisChoice } from "@/components/net-worth/chart-x-axis-choice";
 import { NetWorthCompare } from "@/components/net-worth/net-worth-compare";
 import { NetWorthTodayCards } from "@/components/net-worth/net-worth-today-cards";
 import { todayFigures } from "@/components/net-worth/today-figures";
@@ -208,22 +209,8 @@ export function NetWorthContent() {
         <>
           <CardBoundary title="Net Worth Charts">
             {/* Chart X-axis toggle */}
-            <div className="mb-2 flex justify-end">
-              <div className="flex items-center gap-1 text-xs">
-                <span className="text-muted">X-Axis:</span>
-                <button
-                  onClick={() => setChartXAxis("year")}
-                  className={`rounded-full px-2 py-0.5 transition-colors ${chartXAxis === "year" ? "bg-blue-600 text-white" : "bg-surface-elevated text-muted hover:bg-surface-strong"}`}
-                >
-                  Year
-                </button>
-                <button
-                  onClick={() => setChartXAxis("age")}
-                  className={`rounded-full px-2 py-0.5 transition-colors ${chartXAxis === "age" ? "bg-blue-600 text-white" : "bg-surface-elevated text-muted hover:bg-surface-strong"}`}
-                >
-                  Age
-                </button>
-              </div>
+            <div className="mb-2">
+              <ChartXAxisChoice value={chartXAxis} onChange={setChartXAxis} />
             </div>
             {displayHistory && displayHistory.length > 1 && (
               <NetWorthLineChart

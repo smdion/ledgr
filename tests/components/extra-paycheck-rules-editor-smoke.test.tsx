@@ -235,8 +235,8 @@ describe("ExtraPaycheckRulesEditor smoke", () => {
 
   it("the destination toggle, Apply growth rates and a rule's delete each send their write", () => {
     renderEditor();
-    fireEvent.click(within(priya()).getByRole("button", { name: "Budget" }));
-    fireEvent.click(within(priya()).getByRole("button", { name: "Savings" }));
+    fireEvent.click(within(priya()).getByRole("radio", { name: "Budget" }));
+    fireEvent.click(within(priya()).getByRole("radio", { name: "Savings" }));
     fireEvent.click(
       within(priya()).getByRole("button", { name: "Apply growth rates" }),
     );

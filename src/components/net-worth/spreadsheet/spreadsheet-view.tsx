@@ -15,6 +15,7 @@ import { SpreadsheetYearOverYearTable } from "./spreadsheet-year-over-year-table
 import { SpreadsheetHealthStats } from "./spreadsheet-health-stats";
 import { SpreadsheetTaxLocation } from "./spreadsheet-tax-location";
 import { SpreadsheetNetWorthLocation } from "./spreadsheet-net-worth-location";
+import { ChartXAxisChoice } from "@/components/net-worth/chart-x-axis-choice";
 import { NetWorthLineChart } from "@/components/net-worth/net-worth-line-chart";
 import { JourneyToAbundanceChart } from "@/components/net-worth/journey-to-abundance-chart";
 import { NetWorthPies } from "@/components/net-worth/net-worth-today-cards";
@@ -163,24 +164,7 @@ export function SpreadsheetView({
 
         {/* Right column: charts (reusing existing components) */}
         <div className="space-y-4">
-          {/* Chart X-axis toggle */}
-          <div className="flex justify-end">
-            <div className="flex items-center gap-1 text-xs">
-              <span className="text-muted">X-Axis:</span>
-              <button
-                onClick={() => onChartXAxisChange("year")}
-                className={`rounded-full px-2 py-0.5 transition-colors ${chartXAxis === "year" ? "bg-blue-600 text-white" : "bg-surface-elevated text-muted hover:bg-surface-strong"}`}
-              >
-                Year
-              </button>
-              <button
-                onClick={() => onChartXAxisChange("age")}
-                className={`rounded-full px-2 py-0.5 transition-colors ${chartXAxis === "age" ? "bg-blue-600 text-white" : "bg-surface-elevated text-muted hover:bg-surface-strong"}`}
-              >
-                Age
-              </button>
-            </div>
-          </div>
+          <ChartXAxisChoice value={chartXAxis} onChange={onChartXAxisChange} />
 
           {displayHistory && displayHistory.length > 1 && (
             <NetWorthLineChart

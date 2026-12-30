@@ -26,7 +26,7 @@ export function ProfileTabBar({
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 border-b">
       <Tabs
-        look="underline-xs"
+        look="underline"
         value={activeTab}
         onChange={(tab) => router.replace(profilesHref(tab), { scroll: false })}
         tabs={PROFILE_TABS.map((t) => ({ value: t.key, label: t.label }))}

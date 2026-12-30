@@ -53,7 +53,12 @@ const renderAs = (user: AppUser) =>
     user,
   );
 
-const ACTIONS = ["+ Add rule", "Apply growth rates", "Savings", "Budget"];
+const ACTIONS = [
+  ["button", "+ Add rule"],
+  ["button", "Apply growth rates"],
+  ["radio", "Savings"],
+  ["radio", "Budget"],
+] as const;
 const ROUTING_WRITES = [
   "savings.extraPaycheckRouting.save",
   "savings.extraPaycheckRouting.saveGrowth",
@@ -77,8 +82,8 @@ describe("extra-paycheck rules editor by role", () => {
     it(`${who} ${canEdit ? "can" : "cannot"} use its actions`, () => {
       renderAs(user);
       expect(screen.getByText("Emergency Fund")).toBeInTheDocument();
-      for (const name of ACTIONS) {
-        const control = screen.getByRole("button", { name });
+      for (const [role, name] of ACTIONS) {
+        const control = screen.getByRole(role, { name });
         if (canEdit) expect(control, name).toBeEnabled();
         else expect(control, name).toBeDisabled();
       }

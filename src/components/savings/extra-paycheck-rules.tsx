@@ -1,8 +1,15 @@
 import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { formatCurrency } from "@/lib/utils/format";
 import type { ExtraPaycheckRule } from "@/lib/db/schema-pg";
 import { extraPaycheckIn } from "@/lib/pure/paycheck/extra-paycheck-pay";
 import { fmt, type YearlyGrowth } from "./extra-paycheck-growth";
+
+/** Where an extra paycheck can go. */
+export const EXTRA_PAYCHECK_OPTIONS = [
+  { value: "savings", label: "Savings" },
+  { value: "budget", label: "Budget" },
+] as const;
 
 export function RuleFormActions({
   saveForm,
@@ -276,35 +283,21 @@ export function RoutingDestination({
   return (
     <>
       <span className="text-caption text-muted">Extra paycheck goes to:</span>
-      <div className="border-default text-caption inline-flex overflow-hidden rounded border">
-        <button
-          onClick={() =>
-            rules.length > 0
-              ? setEnabledMutation.mutate({ jobId: job.id, enabled: true })
-              : openAdd()
-          }
-          className={`px-2 py-1 ${
-            !budgetMode
-              ? "bg-blue-600 text-white"
-              : "bg-surface-primary text-muted hover:text-primary"
-          }`}
-        >
-          Savings
-        </button>
-        <button
-          onClick={() =>
-            rules.length > 0 &&
-            setEnabledMutation.mutate({ jobId: job.id, enabled: false })
-          }
-          className={`px-2 py-1 ${
-            budgetMode
-              ? "bg-blue-600 text-white"
-              : "bg-surface-primary text-muted hover:text-primary"
-          }`}
-        >
-          Budget
-        </button>
-      </div>
+      <SegmentedControl
+        ariaLabel="Extra paycheck goes to"
+        value={budgetMode ? "budget" : "savings"}
+        options={EXTRA_PAYCHECK_OPTIONS}
+        // With no rules yet, Savings is chosen and a click on it opens the first one.
+        reselect
+        onChange={(goesTo) => {
+          if (rules.length > 0)
+            setEnabledMutation.mutate({
+              jobId: job.id,
+              enabled: goesTo === "savings",
+            });
+          else if (goesTo === "savings") openAdd();
+        }}
+      />
       {setEnabledMutation.isPending && (
         <span className="text-caption text-faint">Saving…</span>
       )}

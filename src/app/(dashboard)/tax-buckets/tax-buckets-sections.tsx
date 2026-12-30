@@ -157,9 +157,9 @@ export function TaxBucketsHeader({
       {/* "Now" / "At Retirement" toggle — two clearly-labeled tabs, never a
           silent switch. Default "now"; "at retirement" only fetches the
           (heavier, cache-backed) projection once selected. */}
-      <div className="border-subtle flex items-center justify-between border-b">
+      <div className="flex flex-wrap items-center justify-between border-b">
         <Tabs
-          look="underline-neutral"
+          look="underline"
           value={view}
           onChange={setView}
           tabs={[

@@ -5,20 +5,8 @@ import { moveChoice, rovingTabIndex } from "./arrow-keys";
 const TRAY_ON = "bg-surface-primary text-primary font-medium shadow-sm";
 const TRAY_OFF = "text-muted hover:text-secondary";
 
-/**
- * Three looks: `bordered`, a box with the chosen option filled, and the
- * tray, a sunk strip with the chosen option raised, in two sizes.
- */
+/** One look, a sunk strip with the chosen option raised, in two sizes. */
 const LOOKS = {
-  /** The Dashboard's contribution period; bonus and extra-paycheck destinations. */
-  bordered: {
-    group:
-      "border-default text-caption inline-flex shrink-0 overflow-hidden rounded-md border",
-    option:
-      "px-2.5 py-1 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
-    on: "bg-solid-accent text-on-solid",
-    off: "bg-surface-primary text-muted hover:text-primary",
-  },
   /** A dense row or card (the Dashboard's emergency-fund budget column). */
   "tray-sm": {
     group: "bg-surface-elevated flex rounded p-0.5",
@@ -27,10 +15,12 @@ const LOOKS = {
     on: TRAY_ON,
     off: TRAY_OFF,
   },
-  /** A page's or a panel's own choice. */
+  /** Everywhere else. Many or long options wrap. */
   "tray-md": {
-    group: "bg-surface-elevated inline-flex gap-0.5 rounded p-0.5",
-    option: "rounded px-2.5 py-1 text-xs transition-colors",
+    group:
+      "bg-surface-elevated inline-flex max-w-full flex-wrap gap-0.5 rounded p-0.5",
+    option:
+      "rounded px-2.5 py-1 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-60",
     on: TRAY_ON,
     off: TRAY_OFF,
   },
@@ -66,7 +56,7 @@ export function SegmentedControl<T extends string | number>({
   onChange,
   disabled,
   ariaLabel,
-  look = "bordered",
+  look = "tray-md",
   fill = false,
   reselect = false,
 }: {

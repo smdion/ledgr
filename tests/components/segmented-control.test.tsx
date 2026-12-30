@@ -1,7 +1,6 @@
 /**
- * Tests for SegmentedControl: each look renders its class set (`bordered`
- * and `tray-sm` keep the Dashboard's pixels), and the group works from the
- * keyboard.
+ * Tests for SegmentedControl: each size renders its class set, and the group
+ * works from the keyboard.
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
@@ -15,13 +14,7 @@ import {
 const STANDARD_ON = "bg-surface-primary text-primary font-medium shadow-sm";
 
 // Each look's strings (group, option base, chosen, other).
-const BEFORE: Record<SegmentedLook, [string, string, string, string]> = {
-  bordered: [
-    "border-default text-caption inline-flex shrink-0 overflow-hidden rounded-md border",
-    "px-2.5 py-1 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
-    "bg-solid-accent text-on-solid",
-    "bg-surface-primary text-muted hover:text-primary",
-  ],
+const EXPECTED: Record<SegmentedLook, [string, string, string, string]> = {
   "tray-sm": [
     "bg-surface-elevated flex rounded p-0.5",
     "text-caption rounded px-2 py-0.5 transition-colors disabled:cursor-not-allowed disabled:opacity-60",
@@ -29,8 +22,8 @@ const BEFORE: Record<SegmentedLook, [string, string, string, string]> = {
     "text-muted hover:text-secondary",
   ],
   "tray-md": [
-    "bg-surface-elevated inline-flex gap-0.5 rounded p-0.5",
-    "rounded px-2.5 py-1 text-xs transition-colors",
+    "bg-surface-elevated inline-flex max-w-full flex-wrap gap-0.5 rounded p-0.5",
+    "rounded px-2.5 py-1 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-60",
     STANDARD_ON,
     "text-muted hover:text-secondary",
   ],
@@ -56,7 +49,7 @@ function Group({ look }: { look?: SegmentedLook }) {
 }
 
 describe("SegmentedControl", () => {
-  it.each(Object.entries(BEFORE))(
+  it.each(Object.entries(EXPECTED))(
     "look %s renders its classes",
     (look, [group, option, on, off]) => {
       render(<Group look={look as SegmentedLook} />);
@@ -83,10 +76,10 @@ describe("SegmentedControl", () => {
       expect(radio).toHaveClass("flex-1");
   });
 
-  it("is bordered when no look is given", () => {
+  it("is the larger tray when no look is given", () => {
     render(<Group />);
     expect(screen.getByRole("radiogroup").className).toBe(
-      segmentedClasses("bordered", false).group,
+      segmentedClasses("tray-md", false).group,
     );
   });
 

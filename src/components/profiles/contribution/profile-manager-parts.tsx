@@ -38,7 +38,7 @@ export function ProfileManagerTabs({
   return (
     <div className="mb-4 flex items-center justify-between border-b">
       <Tabs
-        look="underline-compact"
+        look="underline"
         value={viewMode}
         onChange={setViewMode}
         tabs={[

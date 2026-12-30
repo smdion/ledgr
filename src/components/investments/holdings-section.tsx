@@ -47,6 +47,7 @@ import {
   isStockBucket,
   type CompositionBucket,
 } from "@/lib/config/enum-values";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SettingsLink } from "@/components/ui/settings-link";
 import { PortfolioAccountsLink } from "@/components/portfolio/portfolio-accounts-link";
 
@@ -523,18 +524,15 @@ export function HoldingsSection() {
         <Card
           title="What You Hold Now"
           headerRight={
-            <div className="flex rounded border text-xs" role="group">
-              {(["account", "fund"] as const).map((v) => (
-                <button
-                  key={v}
-                  aria-pressed={view === v}
-                  className={`px-2 py-0.5 ${view === v ? "bg-surface-strong text-primary" : "text-muted"}`}
-                  onClick={() => chooseView(v)}
-                >
-                  {v === "account" ? "By account" : "By fund"}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              ariaLabel="List holdings"
+              value={view}
+              onChange={chooseView}
+              options={[
+                { value: "account", label: "By account" },
+                { value: "fund", label: "By fund" },
+              ]}
+            />
           }
         >
           <p className="text-caption text-faint mb-2">

@@ -2,7 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import { moveChoice, rovingTabIndex } from "./arrow-keys";
-import { EdgeFades, useScrollEdges } from "./scroll-edges";
+import { EdgeFades, useScrollEdges, type EdgeSurface } from "./scroll-edges";
 
 /**
  * One tab strip's classes: `list` for the strip, `tab` plus `on` or `off` for
@@ -10,16 +10,8 @@ import { EdgeFades, useScrollEdges } from "./scroll-edges";
  * `vertical`: the strip is a column, so Up and Down move too.
  */
 const LOOKS = {
-  /** Profiles page: Budget, Salary, Contributions, … */
-  "underline-xs": {
-    list: "flex gap-1 overflow-x-auto",
-    tab: "border-b-2 px-4 py-2 text-xs font-medium whitespace-nowrap transition-colors",
-    on: "border-blue-600 text-blue-600",
-    off: "text-muted hover:text-secondary border-transparent",
-    scrolls: true,
-  },
-  /** Settings page sections. */
-  "underline-nav": {
+  /** The tabs of a page or a card. The caller draws the rule under the row. */
+  underline: {
     list: "flex gap-1 overflow-x-auto",
     tab: "border-b-2 px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors",
     on: "border-blue-600 text-blue-600",
@@ -35,54 +27,12 @@ const LOOKS = {
     vertical: true,
     scrolls: true,
   },
-  /** Savings: Plan / Manage. */
-  "underline-lg": {
-    list: "border-subtle flex border-b",
-    tab: "-mb-px border-b-2 px-5 py-2.5 text-sm font-medium transition-colors",
-    on: "border-blue-600 text-blue-600",
-    off: "text-muted hover:text-primary border-transparent",
-  },
-  /** Savings plan: Allocations, Transactions, Paychecks & Growth. */
-  "underline-sm": {
-    list: "flex",
-    tab: "border-b-2 px-4 py-2 text-sm font-medium transition-colors",
-    on: "border-blue-600 text-blue-600",
-    off: "text-muted hover:text-primary border-transparent",
-  },
-  /** Contribution profiles: Profiles / Compare. */
-  "underline-compact": {
-    list: "flex gap-1",
-    tab: "border-b-2 px-3 py-1.5 text-xs font-medium transition-colors",
-    on: "border-blue-600 text-blue-600",
-    off: "text-muted hover:text-secondary border-transparent",
-  },
-  /** Tax buckets: Now / At Retirement. */
-  "underline-neutral": {
-    list: "flex gap-1",
-    tab: "-mb-px border-b-2 px-3 py-2 text-sm font-medium",
-    on: "border-primary text-primary",
-    off: "text-muted hover:text-primary border-transparent",
-  },
-  /** Tax optimization: the explorer and the comparison. */
-  folder: {
-    list: "flex gap-1 border-b px-3 pt-2",
-    tab: "rounded-t-md px-3 py-1.5 text-xs font-medium transition-colors",
-    on: "bg-surface-primary text-primary border border-b-0",
-    off: "text-muted hover:text-secondary",
-  },
-  /** The scenario bar's view mode. */
+  /** A choice of view: the scenario bar's view mode, the tax-data editors' years. */
   tray: {
     list: "bg-surface-elevated flex rounded-md p-0.5",
     tab: "text-label rounded px-2.5 py-1.5 transition-colors",
     on: "bg-surface-primary text-primary shadow-sm",
     off: "text-muted hover:text-secondary",
-  },
-  /** The tax-data editors' years. */
-  chip: {
-    list: "flex gap-1",
-    tab: "rounded-full px-3 py-1 text-sm transition-colors",
-    on: "bg-solid-accent text-on-solid",
-    off: "bg-surface-elevated text-muted hover:bg-surface-strong",
   },
 } as const;
 
@@ -123,6 +73,7 @@ export function Tabs<T extends string | number>({
   ariaLabelledBy,
   id,
   fullWidthBelowSm = false,
+  surface = "page",
 }: {
   look: TabsLook;
   value: T;
@@ -139,6 +90,8 @@ export function Tabs<T extends string | number>({
   id?: string;
   /** Below `sm` the strip fills its row and the tabs share it equally. */
   fullWidthBelowSm?: boolean;
+  /** What a scrolling strip sits on, which its fades melt into. */
+  surface?: EdgeSurface;
 }) {
   const fill = fullWidthBelowSm
     ? { list: " max-sm:w-full", tab: " max-sm:flex-1" }
@@ -189,7 +142,7 @@ export function Tabs<T extends string | number>({
   return (
     <div className="relative max-w-full min-w-0">
       {strip}
-      <EdgeFades start={start} end={end} surface="page" width="w-8" />
+      <EdgeFades start={start} end={end} surface={surface} width="w-8" />
     </div>
   );
 }

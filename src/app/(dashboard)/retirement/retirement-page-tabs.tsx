@@ -39,9 +39,9 @@ export function RetirementPageTabs({
   setComparisonExpanded,
 }: RetirementPageTabsProps) {
   return (
-    <div className="mb-4 w-fit max-w-full print:hidden">
+    <div className="mb-4 border-b print:hidden">
       <Tabs
-        look="tray"
+        look="underline"
         value={pageTab}
         tabs={TABS}
         onChange={(tab) => {

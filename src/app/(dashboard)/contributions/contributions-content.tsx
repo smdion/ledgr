@@ -215,7 +215,6 @@ export function ContributionsContent() {
             value={period}
             onChange={setPeriod}
             order="annualFirst"
-            look="tray-md"
           />
         </div>
       </PageHeader>

@@ -307,16 +307,18 @@ export function SavingsContent() {
       </CardBoundary>
 
       {/* ── Master tabs ── */}
-      <Tabs
-        look="underline-lg"
-        id="savings-master"
-        value={masterTab}
-        onChange={setMasterTab}
-        tabs={[
-          { value: "plan", label: "Goals" },
-          { value: "manage", label: "Manage" },
-        ]}
-      />
+      <div className="border-b">
+        <Tabs
+          look="underline"
+          id="savings-master"
+          value={masterTab}
+          onChange={setMasterTab}
+          tabs={[
+            { value: "plan", label: "Goals" },
+            { value: "manage", label: "Manage" },
+          ]}
+        />
+      </div>
 
       {/* ── Plan tab ── */}
       {masterTab === "plan" && (
@@ -375,7 +377,8 @@ export function SavingsContent() {
               <div className="border-subtle/60 space-y-4 border-t pt-4">
                 <div className="flex flex-wrap items-center border-b">
                   <Tabs
-                    look="underline-sm"
+                    look="underline"
+                    surface="card"
                     value={editTab}
                     onChange={setEditTab}
                     tabs={[

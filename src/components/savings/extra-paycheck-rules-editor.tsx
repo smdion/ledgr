@@ -16,6 +16,7 @@ import { focusHref } from "@/lib/config/focus-topics";
 import type { YearlyGrowth } from "./extra-paycheck-growth";
 import { GrowthSettings } from "./extra-paycheck-growth-settings";
 import {
+  EXTRA_PAYCHECK_OPTIONS,
   RoutingDestination,
   RuleFormActions,
   RuleFormFields,
@@ -559,11 +560,6 @@ export function ExtraPaycheckRulesEditor({
 
 /** Salary Profile Manager's Savings-vs-Budget toggle: whether a job's extra paycheck is diverted
  *  at all. It reads the caller's `routing` rather than querying again. */
-const EXTRA_PAYCHECK_OPTIONS = [
-  { value: "savings", label: "Savings" },
-  { value: "budget", label: "Budget" },
-] as const;
-
 export function ExtraPaycheckDestinationToggle({
   jobId,
   routing,

@@ -189,9 +189,11 @@ describe("WithdrawalComparisonCard", () => {
 
   it("toggles the chart metric between Investment Balance and Annual Withdrawal", () => {
     render(<WithdrawalComparisonCard {...baseProps()} />);
-    const withdrawalBtn = screen.getByText("Annual Withdrawal");
-    fireEvent.click(withdrawalBtn);
-    expect(withdrawalBtn.className).toContain("bg-blue-600");
+    const metric = (name: string) => screen.getByRole("radio", { name });
+    expect(metric("Investment Balance")).toBeChecked();
+    fireEvent.click(metric("Annual Withdrawal"));
+    expect(metric("Annual Withdrawal")).toBeChecked();
+    expect(metric("Investment Balance")).not.toBeChecked();
   });
 
   it("deflates Today's $ from the comparison's as-of year, not the clock's", () => {

@@ -45,10 +45,11 @@ describe("Savings page", () => {
 
   it("switches the Goals tab between its table and chart, and between its edit tabs", async () => {
     await page.mount();
-    const view = (name: string) => screen.getByRole("button", { name });
-    expect(view("Table").className).toContain("bg-surface-elevated");
+    const view = (name: string) => screen.getByRole("radio", { name });
+    expect(view("Table")).toBeChecked();
     fireEvent.click(view("Chart"));
-    expect(view("Chart").className).toContain("bg-surface-elevated");
+    expect(view("Chart")).toBeChecked();
+    expect(view("Table")).not.toBeChecked();
 
     fireEvent.click(screen.getByRole("tab", { name: "Paychecks & Growth" }));
     expect(screen.getByRole("heading", { name: "Pool Growth" })).toBeTruthy();
@@ -58,7 +59,7 @@ describe("Savings page", () => {
     expect(screen.queryByRole("heading", { name: "Pool Growth" })).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Goals" }));
     expect(screen.getByRole("heading", { name: "Pool Growth" })).toBeTruthy();
-    expect(view("Chart").className).toContain("bg-surface-elevated");
+    expect(view("Chart")).toBeChecked();
   });
 
   it("pulls in new pay for the percentage-based funds", async () => {

@@ -3,6 +3,7 @@
 import React from "react";
 import { formatCurrency } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { savingsPoolNotes } from "@/lib/config/display-labels/savings";
 import type { SavingsPool } from "@/lib/pure/savings/savings-capacity";
 
@@ -14,21 +15,13 @@ function YearRangeSelector({
   setProjectionYears: (y: number) => void;
 }) {
   return (
-    <div className="flex items-center gap-1">
-      {[2, 3, 5, 10].map((y) => (
-        <button
-          key={y}
-          onClick={() => setProjectionYears(y)}
-          className={`rounded px-2 py-0.5 text-xs ${
-            projectionYears === y
-              ? "bg-blue-600 text-white"
-              : "bg-surface-elevated text-faint hover:bg-surface-strong"
-          }`}
-        >
-          {y}yr
-        </button>
-      ))}
-    </div>
+    <SegmentedControl
+      look="tray-md"
+      ariaLabel="Projection"
+      value={projectionYears}
+      onChange={setProjectionYears}
+      options={[2, 3, 5, 10].map((y) => ({ value: y, label: `${y}yr` }))}
+    />
   );
 }
 

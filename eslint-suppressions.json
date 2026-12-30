@@ -157,12 +157,12 @@
   },
   "src/app/(dashboard)/milestones/milestones-content.tsx": {
     "ratchet/no-raw-button": {
-      "count": 2
+      "count": 1
     }
   },
   "src/app/(dashboard)/networth/networth-content.tsx": {
     "ratchet/no-raw-button": {
-      "count": 4
+      "count": 2
     }
   },
   "src/app/(dashboard)/page.tsx": {
@@ -241,11 +241,6 @@
   "src/app/(dashboard)/savings/pool-growth-line.tsx": {
     "ratchet/no-guarded-division": {
       "count": 1
-    }
-  },
-  "src/app/(dashboard)/savings/projection-view-toggle.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 2
     }
   },
   "src/app/(dashboard)/savings/savings-content.tsx": {
@@ -768,11 +763,6 @@
       "count": 4
     }
   },
-  "src/components/investments/comparison-section.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
   "src/components/investments/fund-holding-row.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
@@ -799,7 +789,7 @@
   },
   "src/components/investments/holdings-section.tsx": {
     "ratchet/no-raw-button": {
-      "count": 4
+      "count": 3
     },
     "ratchet/no-unregistered-fallback": {
       "count": 1
@@ -878,15 +868,7 @@
     "ratchet/no-abbreviation": {
       "count": 1
     },
-    "ratchet/no-raw-button": {
-      "count": 1
-    },
     "ratchet/no-raw-input": {
-      "count": 2
-    }
-  },
-  "src/components/net-worth/spreadsheet/spreadsheet-view.tsx": {
-    "ratchet/no-raw-button": {
       "count": 2
     }
   },
@@ -1563,11 +1545,6 @@
       "count": 3
     }
   },
-  "src/components/retirement-projection/withdrawal-comparison-chart.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 2
-    }
-  },
   "src/components/retirement/profile-settings-band.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
@@ -1668,11 +1645,6 @@
       "count": 1
     }
   },
-  "src/components/savings/budget-capacity-bar.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
   "src/components/savings/contribution-grid.tsx": {
     "ratchet/no-raw-button": {
       "count": 9
@@ -1721,7 +1693,7 @@
   },
   "src/components/savings/extra-paycheck-rules.tsx": {
     "ratchet/no-raw-button": {
-      "count": 6
+      "count": 4
     },
     "ratchet/no-raw-input": {
       "count": 3

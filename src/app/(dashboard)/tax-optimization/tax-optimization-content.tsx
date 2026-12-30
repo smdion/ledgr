@@ -145,16 +145,18 @@ export function TaxOptimizationContent() {
       <IrmaaCliffAlert rows={rows} />
 
       <div className="rounded-lg border">
-        <Tabs
-          look="folder"
-          id="tax-optimization"
-          value={tab}
-          onChange={setTab}
-          tabs={[
-            { value: "conversions", label: "Roth conversion explorer" },
-            { value: "strategies", label: "Withdrawal-strategy comparison" },
-          ]}
-        />
+        <div className="border-b px-3">
+          <Tabs
+            look="underline"
+            id="tax-optimization"
+            value={tab}
+            onChange={setTab}
+            tabs={[
+              { value: "conversions", label: "Roth conversion explorer" },
+              { value: "strategies", label: "Withdrawal-strategy comparison" },
+            ]}
+          />
+        </div>
         <div className="p-3" {...tabPanelProps("tax-optimization", tab)}>
           {tab === "conversions" ? (
             <RothExplorer

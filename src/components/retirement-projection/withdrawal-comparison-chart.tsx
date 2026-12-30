@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import { CHART_FONT } from "@/components/charts/chart-defaults";
 import { ChartFrame } from "@/components/charts/chart-frame";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { strategyLinesSummary } from "./withdrawal-comparison.summary";
 import { STRATEGY_COMPARISON_COLORS, CHART_COLORS } from "@/lib/utils/colors";
 import type { ChartMetric } from "./withdrawal-comparison.model";
@@ -31,19 +32,16 @@ export function StrategyComparisonChart({
 }: StrategyComparisonChartProps) {
   return (
     <div className="mt-6 border-t pt-4">
-      <div className="mb-3 flex justify-end gap-1">
-        <button
-          onClick={() => setChartMetric("retirementBalance")}
-          className={`text-caption rounded px-2 py-0.5 ${chartMetric === "retirementBalance" ? "bg-blue-600 text-white" : "bg-surface-elevated text-faint"}`}
-        >
-          Investment Balance
-        </button>
-        <button
-          onClick={() => setChartMetric("withdrawal")}
-          className={`text-caption rounded px-2 py-0.5 ${chartMetric === "withdrawal" ? "bg-blue-600 text-white" : "bg-surface-elevated text-faint"}`}
-        >
-          Annual Withdrawal
-        </button>
+      <div className="mb-3 flex justify-end">
+        <SegmentedControl
+          ariaLabel="Chart shows"
+          value={chartMetric}
+          onChange={setChartMetric}
+          options={[
+            { value: "retirementBalance", label: "Investment Balance" },
+            { value: "withdrawal", label: "Annual Withdrawal" },
+          ]}
+        />
       </div>
       <ChartFrame
         summary={strategyLinesSummary(chartData, strategies, chartMetric)}

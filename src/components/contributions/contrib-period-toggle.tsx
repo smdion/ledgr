@@ -2,7 +2,7 @@
 
 import { safeDivide } from "@/lib/utils/math";
 import { CONTRIBUTION_PERIOD_TEXT } from "@/lib/config/display-labels";
-import { SegmentedControl, type SegmentedLook } from "../ui/segmented-control";
+import { SegmentedControl } from "../ui/segmented-control";
 
 export type ContributionPeriod = keyof typeof CONTRIBUTION_PERIOD_TEXT;
 
@@ -61,13 +61,11 @@ export function ContributionPeriodToggle({
   onChange,
   className,
   order = "paycheckFirst",
-  look,
 }: {
   value: ContributionPeriod;
   onChange: (period: ContributionPeriod) => void;
   className?: string;
   order?: keyof typeof ORDERS;
-  look?: SegmentedLook;
 }) {
   return (
     <div className={className}>
@@ -79,7 +77,6 @@ export function ContributionPeriodToggle({
           label: CONTRIBUTION_PERIOD_TEXT[v].label,
         }))}
         onChange={onChange}
-        look={look}
       />
     </div>
   );

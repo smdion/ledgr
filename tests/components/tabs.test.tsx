@@ -1,6 +1,6 @@
 /**
- * Tests for the Tabs primitive: each look reproduces the hand-built strip it
- * replaced class for class, and the strip works from the keyboard.
+ * Tests for the Tabs primitive: each look renders its class set, and the
+ * strip works from the keyboard.
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
@@ -12,15 +12,9 @@ import {
   type TabsLook,
 } from "@/components/ui/tabs";
 
-// The strings the hand-built strips rendered (list, tab base, chosen, other).
-const BEFORE: Record<TabsLook, [string, string, string, string]> = {
-  "underline-xs": [
-    "flex gap-1 overflow-x-auto",
-    "border-b-2 px-4 py-2 text-xs font-medium whitespace-nowrap transition-colors",
-    "border-blue-600 text-blue-600",
-    "text-muted hover:text-secondary border-transparent",
-  ],
-  "underline-nav": [
+// Each look's strings (list, tab base, chosen, other).
+const EXPECTED: Record<TabsLook, [string, string, string, string]> = {
+  underline: [
     "flex gap-1 overflow-x-auto",
     "border-b-2 px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors",
     "border-blue-600 text-blue-600",
@@ -32,47 +26,11 @@ const BEFORE: Record<TabsLook, [string, string, string, string]> = {
     "bg-solid-accent text-on-solid",
     "text-secondary hover:bg-surface-elevated",
   ],
-  "underline-lg": [
-    "border-subtle flex border-b",
-    "-mb-px border-b-2 px-5 py-2.5 text-sm font-medium transition-colors",
-    "border-blue-600 text-blue-600",
-    "text-muted hover:text-primary border-transparent",
-  ],
-  "underline-sm": [
-    "flex",
-    "border-b-2 px-4 py-2 text-sm font-medium transition-colors",
-    "border-blue-600 text-blue-600",
-    "text-muted hover:text-primary border-transparent",
-  ],
-  "underline-compact": [
-    "flex gap-1",
-    "border-b-2 px-3 py-1.5 text-xs font-medium transition-colors",
-    "border-blue-600 text-blue-600",
-    "text-muted hover:text-secondary border-transparent",
-  ],
-  "underline-neutral": [
-    "flex gap-1",
-    "-mb-px border-b-2 px-3 py-2 text-sm font-medium",
-    "border-primary text-primary",
-    "text-muted hover:text-primary border-transparent",
-  ],
-  folder: [
-    "flex gap-1 border-b px-3 pt-2",
-    "rounded-t-md px-3 py-1.5 text-xs font-medium transition-colors",
-    "bg-surface-primary text-primary border border-b-0",
-    "text-muted hover:text-secondary",
-  ],
   tray: [
     "bg-surface-elevated flex rounded-md p-0.5",
     "text-label rounded px-2.5 py-1.5 transition-colors",
     "bg-surface-primary text-primary shadow-sm",
     "text-muted hover:text-secondary",
-  ],
-  chip: [
-    "flex gap-1",
-    "rounded-full px-3 py-1 text-sm transition-colors",
-    "bg-solid-accent text-on-solid",
-    "bg-surface-elevated text-muted hover:bg-surface-strong",
   ],
 };
 
@@ -100,8 +58,8 @@ function Strip({ look = "tray" }: { look?: TabsLook }) {
 }
 
 describe("Tabs", () => {
-  it.each(Object.entries(BEFORE))(
-    "look %s renders the hand-built strip's classes",
+  it.each(Object.entries(EXPECTED))(
+    "look %s renders its classes",
     (look, [list, tab, on, off]) => {
       render(<Strip look={look as TabsLook} />);
       expect(screen.getByRole("tablist").className).toBe(list);
@@ -112,7 +70,7 @@ describe("Tabs", () => {
   );
 
   it("names every look once, with nothing extra", () => {
-    for (const [look, [list, tab, , off]] of Object.entries(BEFORE)) {
+    for (const [look, [list, tab, , off]] of Object.entries(EXPECTED)) {
       expect(tabsClasses(look as TabsLook, false)).toEqual({
         list,
         tab: `${tab} ${off}`,
@@ -163,7 +121,7 @@ describe("Tabs", () => {
     const onChange = vi.fn();
     render(
       <Tabs
-        look="chip"
+        look="tray"
         value={1}
         onChange={onChange}
         tabs={[
@@ -197,8 +155,8 @@ describe("Tabs", () => {
   it("gives the scrolling strips, the side column's phone row too, the scroll-edge frame", () => {
     for (const [look, framed] of [
       ["side", true],
-      ["underline-nav", true],
-      ["chip", false],
+      ["underline", true],
+      ["tray", false],
     ] as const) {
       const { unmount } = render(<Strip look={look} />);
       expect(
@@ -217,7 +175,7 @@ describe("Tabs", () => {
     ).toEqual(["0", "-1", "-1"]);
     rerender(
       <Tabs
-        look="chip"
+        look="tray"
         value={9}
         onChange={vi.fn()}
         tabs={[
