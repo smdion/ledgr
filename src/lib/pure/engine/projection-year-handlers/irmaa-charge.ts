@@ -12,7 +12,7 @@ import type {
 
 /** A year's surcharge for each person's retired months on Medicare (Part B's only, off Part D), the
  *  on-top part, and the tax year it read (known at the year's start if earlier); `warnings` names
- *  a conversion there that crossed a tier and, for a worked year, SSA-44. */
+ *  a conversion there that crossed a tier and, for an earlier year with work in it, SSA-44. */
 export type IrmaaCharge = {
   cost: number;
   onTop: number;
@@ -42,8 +42,8 @@ export function settleIrmaaCharge(
   const onTop = input.irmaaOnTopOfBudget === true ? cost : 0;
   const atYearStart = taxYear.year < thisYear.year;
   // Stopping work is a life-changing event, so Form SSA-44 asks SSA to read
-  // a later year than the worked one (20 CFR 418.1205).
-  if (taxYear.worked && cost > 0)
+  // a later year than the one retired partway through (20 CFR 418.1205).
+  if (atYearStart && taxYear.worked && cost > 0)
     warnings.push({
       kind: "irmaa-from-working-year",
       year: thisYear.year,
@@ -64,7 +64,7 @@ export function yearStartIrmaaCharge(
   const taxYear = irmaaLookbackYear(
     state.taxYears,
     thisYear.year,
-    ctx.input.asOfDate.getFullYear(),
+    state.retirementSpendingSeedYear,
   );
   return taxYear && settleIrmaaCharge(ctx, thisYear, taxYear);
 }

@@ -148,28 +148,28 @@ describe("fullYearWages", () => {
 });
 
 describe("irmaaLookbackYear", () => {
-  const worked = (pay: number) => workingYearIncome(pay);
-
-  it("reads the tax year two before the premium year", () => {
+  it("reads the tax year two before the premium year, from the retirement year on", () => {
+    // Works in 2026 and 2027, retired from 2028.
     const state = noYears();
-    recordTaxYear(state, 2026, worked(300_000));
-    recordTaxYear(state, 2027, worked(310_000));
-    expect(irmaaLookbackYear(state.taxYears, 2028, 2026)?.magi).toBe(300_000);
-    expect(irmaaLookbackYear(state.taxYears, 2029, 2026)?.magi).toBe(310_000);
+    recordTaxYear(state, 2026, workingYearIncome(300_000));
+    recordTaxYear(state, 2027, workingYearIncome(310_000));
+    recordTaxYear(state, 2028, retiredIncome(150_000));
+    const read = (year: number) =>
+      irmaaLookbackYear(state.taxYears, year, 2028);
+    expect(read(2028)).toBeUndefined();
+    expect(read(2029)).toBeUndefined();
+    expect(read(2030)?.magi).toBe(150_000);
   });
 
-  it("a year before a working plan's first reads that first year", () => {
+  it("a retirement year left partway through counts, its wages too", () => {
     const state = noYears();
-    recordTaxYear(state, 2026, worked(300_000));
-    expect(irmaaLookbackYear(state.taxYears, 2027, 2026)?.year).toBe(2026);
-    expect(irmaaLookbackYear(state.taxYears, 2026, 2026)?.year).toBe(2026);
-  });
-
-  it("reads the plan's start year as given, not the first year recorded", () => {
-    const state = noYears();
-    recordTaxYear(state, 2027, worked(310_000));
-    recordTaxYear(state, 2026, worked(300_000));
-    expect(irmaaLookbackYear(state.taxYears, 2027, 2026)?.magi).toBe(300_000);
+    recordTaxYear(state, 2028, workingYearIncome(125_000));
+    expect(irmaaLookbackYear(state.taxYears, 2030, 2028)).toEqual({
+      year: 2028,
+      magi: 125_000,
+      rothConversion: 0,
+      worked: true,
+    });
   });
 
   it("a plan that starts retired knows no earlier year", () => {

@@ -122,7 +122,7 @@ export type ProjectionReason =
     }
   /** A surcharge tier with no Part B part, so `people` off Part D are charged all of it. */
   | { kind: "irmaa-part-split-missing"; magiYear: number; people: number }
-  /** A surcharge read from a working year's wages. */
+  /** A surcharge read two years on from a retirement year with work in it. */
   | {
       kind: "irmaa-from-working-year";
       year: number;
