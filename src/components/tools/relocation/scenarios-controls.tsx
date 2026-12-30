@@ -8,6 +8,7 @@
 import { useId } from "react";
 import type { RelocationScenarioParams } from "@/lib/db/schema";
 import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
 
 type ScenarioListItem = {
   id: number;
@@ -125,15 +126,11 @@ export function RelocationScenariosControls({
       {scenarios
         .filter((s) => s.params === null)
         .map((s) => (
-          <p
-            key={s.id}
-            role="note"
-            className="mb-2 rounded bg-amber-50 px-2 py-1.5 text-xs text-amber-600"
-          >
+          <Callout key={s.id} tone="warn" role="note" className="mb-2">
             The saved scenario &quot;{s.name}&quot; can&apos;t be read by this
             version of Ledgr, so it can&apos;t be loaded. Update Ledgr, or
             delete it.
-          </p>
+          </Callout>
         ))}
       {/* Save dialog */}
       {showSaveDialog && (

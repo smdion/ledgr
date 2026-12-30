@@ -452,10 +452,11 @@ describe("RetirementProfileTab smoke", () => {
     for (const radio of radios()) expect(radio).toBeDisabled();
     expect(card().queryByRole("button", { name: /^Edit / })).toBeNull();
     // The note on a stored choice Ledgr can't read stays while locked.
-    expect(screen.getByText("A stored pick was unreadable.")).toHaveAttribute(
-      "role",
-      "note",
-    );
+    expect(
+      screen
+        .getAllByRole("note")
+        .filter((n) => n.textContent === "A stored pick was unreadable."),
+    ).toHaveLength(1);
 
     view.rerender(<RetirementProfileTab locked={false} />);
     for (const radio of radios()) expect(radio).toBeEnabled();

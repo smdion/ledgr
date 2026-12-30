@@ -80,7 +80,7 @@ export function EmergencyFundDetail({
           <p className="text-primary text-lg font-semibold">
             {efund.monthsCovered !== null
               ? formatNumber(efund.monthsCovered, 1)
-              : "N/A"}
+              : "—"}
           </p>
         </div>
         <div>

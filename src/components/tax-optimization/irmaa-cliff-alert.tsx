@@ -4,6 +4,7 @@
  * IRMAA-cliff callout from existing row fields: years with an IRMAA surcharge, or where a Roth
  * conversion is capped to stay under a threshold.
  */
+import { Callout } from "@/components/ui/callout";
 import type { RouterOutputs } from "@/lib/trpc";
 import { formatCurrency } from "@/lib/utils/format";
 
@@ -22,8 +23,7 @@ export function IrmaaCliffAlert({ rows }: { rows: TaxYearRow[] }) {
   );
 
   return (
-    <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-      <p className="font-semibold">Medicare surcharge (IRMAA) exposure</p>
+    <Callout tone="warn" title="Medicare surcharge (IRMAA) exposure">
       <ul className="mt-1 list-disc space-y-0.5 pl-4">
         {surchargeYears.length > 0 && (
           <li>
@@ -42,6 +42,6 @@ export function IrmaaCliffAlert({ rows }: { rows: TaxYearRow[] }) {
           </li>
         )}
       </ul>
-    </div>
+    </Callout>
   );
 }

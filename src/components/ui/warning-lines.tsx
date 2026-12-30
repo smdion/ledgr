@@ -25,9 +25,7 @@ export function WarningBox({
   return (
     <Callout tone="warn" className={className}>
       {keyedLines(warnings).map(({ key, text }) => (
-        <p key={key} className="text-sm">
-          {maskAmountsInText(text)}
-        </p>
+        <p key={key}>{maskAmountsInText(text)}</p>
       ))}
     </Callout>
   );

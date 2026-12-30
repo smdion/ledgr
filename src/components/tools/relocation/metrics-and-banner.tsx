@@ -4,13 +4,11 @@
  *  lasts (the banner), with the notes under them. Stateless: it words the projection's answer.
  */
 
+import { Callout } from "@/components/ui/callout";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  currencyOrDash,
-  formatCurrency,
-  maskAmountsInText,
-} from "@/lib/utils/format";
+import { WarningBox } from "@/components/ui/warning-lines";
+import { currencyOrDash, formatCurrency } from "@/lib/utils/format";
 import type { RelocationNote } from "@/lib/config/relocation-reasons";
 import {
   MOVE_PROBLEM_TEXT,
@@ -95,18 +93,7 @@ export function RelocationMetricsAndBanner({
         <EarliestViableHint engineResult={engineResult} />
       )}
 
-      {warnings.length > 0 && (
-        <div className="space-y-1">
-          {warnings.map((text) => (
-            <div
-              key={text}
-              className="rounded bg-amber-50 p-2 text-xs text-amber-600"
-            >
-              {maskAmountsInText(text)}
-            </div>
-          ))}
-        </div>
-      )}
+      <WarningBox warnings={warnings} />
     </>
   );
 }
@@ -213,42 +200,32 @@ function BlendedBanner({
 
   if (blended.problem === null) {
     return (
-      <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm">
-        <span className="font-semibold text-green-800">
-          Move in {moveYear} works:
-        </span>{" "}
-        <span className="text-green-700">
-          {blended.rows.length > 0 ? (
-            <>
-              Switching to the relocation budget in {moveYear} leaves you with{" "}
-              <strong>{formatCurrency(blendedBalance)}</strong> at the start of{" "}
-              {engineResult.retirementYear} — your money lasts through
-              retirement on the relocation budget.
-            </>
-          ) : (
-            // No working years: already retired, so no balance at retirement, and the plan spends
-            // the Retirement budget before and after the move.
-            "your money lasts through retirement on your Retirement budget."
-          )}
-        </span>
-      </div>
+      <Callout tone="success" title={`Move in ${moveYear} works:`}>
+        {blended.rows.length > 0 ? (
+          <>
+            Switching to the relocation budget in {moveYear} leaves you with{" "}
+            <strong>{formatCurrency(blendedBalance)}</strong> at the start of{" "}
+            {engineResult.retirementYear} — your money lasts through retirement
+            on the relocation budget.
+          </>
+        ) : (
+          // No working years: already retired, so no balance at retirement, and the plan spends
+          // the Retirement budget before and after the move.
+          "your money lasts through retirement on your Retirement budget."
+        )}
+      </Callout>
     );
   }
 
   const { what, help } = MOVE_PROBLEM_TEXT[blended.problem];
   return (
-    <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
-      <span className="font-semibold text-amber-800">
-        Move in {moveYear} falls short:
-      </span>{" "}
-      <span className="text-amber-700">
-        After a move in {moveYear}, {what}
-        {engineResult.earliestRelocateYear != null &&
-        engineResult.earliestRelocateYear > moveYear
-          ? ` The earliest viable move year is ${engineResult.earliestRelocateYear}.`
-          : ` ${help(alreadyRetired(engineResult))}`}
-      </span>
-    </div>
+    <Callout tone="warn" title={`Move in ${moveYear} falls short:`}>
+      After a move in {moveYear}, {what}
+      {engineResult.earliestRelocateYear != null &&
+      engineResult.earliestRelocateYear > moveYear
+        ? ` The earliest viable move year is ${engineResult.earliestRelocateYear}.`
+        : ` ${help(alreadyRetired(engineResult))}`}
+    </Callout>
   );
 }
 
@@ -264,58 +241,44 @@ function RecommendationBanner({ engineResult }: Pick<Props, "engineResult">) {
   }
   if (engineResult === null) {
     return (
-      <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
-        <span className="font-semibold text-amber-800">Note:</span>{" "}
-        <span className="text-amber-700">
-          Retirement settings are required to project your investments.
-          Configure your retirement age and settings to see the full analysis.
-        </span>
-      </div>
+      <Callout tone="warn" title="Note:">
+        Retirement settings are required to project your investments. Configure
+        your retirement age and settings to see the full analysis.
+      </Callout>
     );
   }
   if (engineResult.isViableNow) {
     return (
-      <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm">
-        <span className="font-semibold text-green-800">Ready to relocate:</span>{" "}
-        <span className="text-green-700">
-          With your current investments of{" "}
-          <strong>
-            {currencyOrDash(engineResult.recommendedPortfolioToRelocate)}
-          </strong>
-          {alreadyRetired(engineResult) ? "" : " and the relocation budget"},
-          your money lasts through retirement, from{" "}
-          {engineResult.retirementYear}.
-        </span>
-      </div>
+      <Callout tone="success" title="Ready to relocate:">
+        With your current investments of{" "}
+        <strong>
+          {currencyOrDash(engineResult.recommendedPortfolioToRelocate)}
+        </strong>
+        {alreadyRetired(engineResult) ? "" : " and the relocation budget"}, your
+        money lasts through retirement, from {engineResult.retirementYear}.
+      </Callout>
     );
   }
   if (engineResult.earliestRelocateAge !== null) {
     return (
-      <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm">
-        <span className="font-semibold text-blue-800">Recommendation:</span>{" "}
-        <span className="text-blue-700">
-          Save until <strong>{engineResult.earliestRelocateYear}</strong> — at
-          that point your investments of{" "}
-          <strong>
-            {currencyOrDash(engineResult.recommendedPortfolioToRelocate)}
-          </strong>{" "}
-          last through retirement, from {engineResult.retirementYear}, on the
-          relocation budget.
-        </span>
-      </div>
+      <Callout tone="info" title="Recommendation:">
+        Save until <strong>{engineResult.earliestRelocateYear}</strong> — at
+        that point your investments of{" "}
+        <strong>
+          {currencyOrDash(engineResult.recommendedPortfolioToRelocate)}
+        </strong>{" "}
+        last through retirement, from {engineResult.retirementYear}, on the
+        relocation budget.
+      </Callout>
     );
   }
   const retired = alreadyRetired(engineResult);
   return (
-    <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
-      <span className="font-semibold text-amber-800">Warning:</span>{" "}
-      <span className="text-amber-700">
-        No move year works.{" "}
-        {retired ? "Your" : "On the relocation budget, your"} money runs out, a
-        year&apos;s spending goes unmet, or a large purchase or your living
-        costs take locked retirement money. {moneyLastsHelp(retired)}
-      </span>
-    </div>
+    <Callout tone="warn" title="Warning:">
+      No move year works. {retired ? "Your" : "On the relocation budget, your"}{" "}
+      money runs out, a year&apos;s spending goes unmet, or a large purchase or
+      your living costs take locked retirement money. {moneyLastsHelp(retired)}
+    </Callout>
   );
 }
 

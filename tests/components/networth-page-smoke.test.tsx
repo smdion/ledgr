@@ -50,7 +50,19 @@ describe("Net worth page with no portfolio snapshot", () => {
     expect(screen.getByRole("heading", { name: "Trends" })).toBeTruthy();
     // The hero, the four cards of today's figures, and FI's two snapshot rows.
     expect(screen.getAllByText("No portfolio snapshot yet.")).toHaveLength(7);
-    expect(screen.queryByText("Net Worth Composition")).toBeNull();
+    // Each of today's four cards keeps its title and holds only the note.
+    for (const title of [
+      "Net Worth Allocation",
+      "Net Worth Composition",
+      "Assets & Liabilities",
+      "Key Metrics",
+    ]) {
+      const heading = screen.getByRole("heading", { name: title });
+      const note = screen
+        .getAllByText("No portfolio snapshot yet.")
+        .find((n) => n.closest("[class*=rounded]")?.contains(heading));
+      expect(note, title).toBeTruthy();
+    }
     expect(screen.getByText("Financial Independence")).toBeTruthy();
     expect(screen.getAllByText("$2,250,000.00").length).toBeGreaterThan(0);
   });

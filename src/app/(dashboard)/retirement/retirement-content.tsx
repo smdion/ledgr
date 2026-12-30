@@ -216,7 +216,12 @@ export function RetirementContent() {
   }
 
   if (!data || !("settings" in data)) {
-    return <NoRetirementData />;
+    return (
+      <div>
+        <PageHeader title="Retirement Projection" />
+        <NoRetirementData />
+      </div>
+    );
   }
 
   const { settings, people: peopleLookup, perPersonSettings } = data;

@@ -40,6 +40,7 @@ import {
   withMatchClear,
 } from "@/lib/pure/contributions/match-display";
 import { capForForm, capToStore } from "@/lib/utils/match-rate";
+import { Callout } from "@/components/ui/callout";
 import { LabelOptions } from "@/components/ui/label-options";
 import { renderProfilesNote } from "./contrib-account-profiles-note";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
@@ -555,20 +556,24 @@ export function ContributionAccountForm({
       </div>
 
       {matchingExisting.length > 0 && (
-        <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
-          <p className="font-medium text-amber-800">
-            {matchingExisting.length} existing {cfg.displayLabel} account
-            {matchingExisting.length > 1 ? "s" : ""} already{" "}
-            {matchingExisting.length > 1 ? "exist" : "exists"} at this
-            institution
-          </p>
-          <div className="space-y-1.5">
+        <Callout
+          tone="warn"
+          title={
+            <>
+              {matchingExisting.length} existing {cfg.displayLabel} account
+              {matchingExisting.length > 1 ? "s" : ""} already{" "}
+              {matchingExisting.length > 1 ? "exist" : "exists"} at this
+              institution
+            </>
+          }
+        >
+          <div className="mt-2 space-y-1.5">
             {matchingExisting.map((m) => {
               const profileNames = profileNamesFor(m.id);
               return (
                 <div
                   key={m.id}
-                  className="flex items-center justify-between gap-2 text-xs text-amber-800"
+                  className="flex items-center justify-between gap-2"
                 >
                   <span>
                     {TAX_LABELS[m.taxTreatment] ?? m.taxTreatment}
@@ -594,7 +599,7 @@ export function ContributionAccountForm({
               );
             })}
           </div>
-        </div>
+        </Callout>
       )}
 
       <div className="flex gap-2 pt-1">

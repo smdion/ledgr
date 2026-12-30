@@ -19,6 +19,7 @@ import {
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { useYearReturnRanges } from "./use-year-return-ranges";
 import { glidePathMixName } from "@/lib/config/display-labels/glide-path-names";
+import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
@@ -247,7 +248,7 @@ export function ComparisonSection() {
       </div>
 
       {!data.pricesConnected && (
-        <div className="my-3 rounded border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+        <Callout tone="warn" className="my-3">
           Connect Tiingo in{" "}
           <SettingsLink
             tab="integrations"
@@ -256,7 +257,7 @@ export function ComparisonSection() {
           />{" "}
           to compare with market indexes. It&apos;s free and supplies the index
           prices.
-        </div>
+        </Callout>
       )}
 
       <div className="h-72">

@@ -8,6 +8,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { RouterOutputs } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
 
 /** Warns that a restore would empty tables the backup predates. */
 export function DataLossWarning({
@@ -17,11 +18,12 @@ export function DataLossWarning({
 }) {
   if (!tables || tables.length === 0) return null;
   return (
-    <div className="mb-3 rounded border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
-      <p className="mb-1 font-medium">
-        This backup is older than some of your data.
-      </p>
-      <p className="mb-1">
+    <Callout
+      tone="warn"
+      title="This backup is older than some of your data."
+      className="mb-3"
+    >
+      <p className="my-1">
         These tables will be emptied, and synced history can&rsquo;t be fetched
         again:
       </p>
@@ -33,7 +35,7 @@ export function DataLossWarning({
           </li>
         ))}
       </ul>
-    </div>
+    </Callout>
   );
 }
 
@@ -73,7 +75,7 @@ export function ValueNotes({
 }) {
   if (valueNotes.length + linkNotes.length === 0) return null;
   return (
-    <div className="mb-4 rounded border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+    <Callout tone="warn" className="mb-4">
       <div className="flex justify-end">
         <Button variant="ghost" size="xs" onClick={onDismiss}>
           Dismiss
@@ -112,6 +114,6 @@ export function ValueNotes({
           </ul>
         </>
       )}
-    </div>
+    </Callout>
   );
 }

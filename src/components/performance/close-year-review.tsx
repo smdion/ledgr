@@ -16,6 +16,7 @@ import { openChecks } from "@/lib/pure/investments/performance-checks";
 import { netWorthOf } from "@/lib/pure/net-worth/net-worth";
 import { sumBy } from "@/lib/utils/math";
 import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
 import { LINK_CLASS } from "@/components/ui/settings-link";
 import { WarningBox } from "@/components/ui/warning-lines";
 import type { AccountRow, AnnualRow, CategoryAnnualRow } from "./types";
@@ -78,10 +79,7 @@ function FiguresToLookAt({
   const toLookAt = figuresToLookAt(accounts);
   if (toLookAt.length === 0) return null;
   return (
-    <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-      <p className="font-semibold">
-        Before you close {year}: figures to look at
-      </p>
+    <Callout tone="warn" title={`Before you close ${year}: figures to look at`}>
       <ul className="mt-1 list-disc pl-5">
         {toLookAt.map(({ a, open, estimated }) => (
           <li key={a.id}>
@@ -107,7 +105,7 @@ function FiguresToLookAt({
       <p className="mt-1">
         Go back to step 2 to fix them. Or close {year} as it is.
       </p>
-    </div>
+    </Callout>
   );
 }
 

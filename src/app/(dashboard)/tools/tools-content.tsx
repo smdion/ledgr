@@ -10,6 +10,7 @@ import { useToday } from "@/lib/hooks/use-today";
 import { calendarYear } from "@/lib/utils/date";
 import { planYear } from "@/lib/utils/plan-year";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
+import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -437,12 +438,9 @@ export function ToolsContent() {
             </div>
 
             {relocRefused ? (
-              <p
-                role="note"
-                className="rounded bg-amber-50 px-3 py-2 text-sm text-amber-600"
-              >
+              <Callout tone="warn" role="note">
                 {relocationRefusalText(relocRefused)}
-              </p>
+              </Callout>
             ) : (
               <RelocationMetricsAndBanner
                 payNotes={relocQuery.data.notes}

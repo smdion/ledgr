@@ -35,13 +35,13 @@ export type GlidePathMixEditorProps = {
   pending: boolean;
 };
 
-/** A stored share as whole-percent text, "–" when the row has none for the class. */
+/** A stored share as whole-percent text, "—" when the row has none for the class. */
 function shareText(
   row: ProfileGrowthModel["rows"][number] | undefined,
   assetClassId: number,
 ): string {
   const share = row?.allocations.find((a) => a.assetClassId === assetClassId);
-  return share ? formatPercent(share.share, 0) : "–";
+  return share ? formatPercent(share.share, 0) : "—";
 }
 
 /** One glide path's mix by age: a read-only table, or an editor whose Save sends every row

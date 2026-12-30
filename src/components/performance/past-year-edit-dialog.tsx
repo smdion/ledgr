@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { Callout } from "@/components/ui/callout";
 import { Modal } from "@/components/ui/modal";
 import {
   accountDisplayName,
@@ -134,12 +135,12 @@ export function PastYearEditDialog({
           )}
           <RowDifference checks={after} />
           {openChecks(after).length > 0 && (
-            <div className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <Callout tone="warn">
               After this change:{" "}
               {openChecks(after)
                 .map((c) => describeCheck(c).title)
                 .join("; ")}
-            </div>
+            </Callout>
           )}
         </div>
       )}

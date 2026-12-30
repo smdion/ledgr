@@ -27,6 +27,7 @@ import { WhatItCostsCard } from "./what-it-costs-card";
 import { NotCountedHoldings } from "./not-counted-holdings";
 import { trpc } from "@/lib/trpc";
 import { isAdmin, useUser } from "@/lib/context/user-context";
+import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
 import {
   formatCurrency,
@@ -540,7 +541,7 @@ export function HoldingsSection() {
             open the account in <PortfolioAccountsLink />.
           </p>
           {!data.secConnected && (
-            <p className="mb-3 rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800">
+            <Callout tone="warn" className="mb-3">
               Set up SEC fund facts in{" "}
               <SettingsLink
                 tab="integrations"
@@ -548,7 +549,7 @@ export function HoldingsSection() {
                 className="underline"
               />{" "}
               to see each fund&apos;s mix and expense ratio.
-            </p>
+            </Callout>
           )}
           {view === "fund" ? (
             <div>

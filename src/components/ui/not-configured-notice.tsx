@@ -8,6 +8,7 @@ import {
   TYPE_RATES,
 } from "@/lib/config/display-labels/growth-choice";
 import { profilesHref } from "@/lib/config/profile-tabs";
+import { Callout } from "./callout";
 
 const PROFILE = profilesHref("retirement");
 
@@ -30,7 +31,7 @@ export function NotConfiguredNotice({
 }) {
   const link = FIXED_ON[reason];
   return (
-    <div className="rounded bg-amber-50 px-3 py-2 text-sm text-amber-600">
+    <Callout tone="warn">
       {PROJECTION_NOT_CONFIGURED_MESSAGE[reason]}
       {link && (
         <>
@@ -40,6 +41,6 @@ export function NotConfiguredNotice({
           </Link>
         </>
       )}
-    </div>
+    </Callout>
   );
 }

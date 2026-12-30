@@ -5,17 +5,14 @@ import {
 } from "@/lib/pure/retirement/plan-outcome";
 import React from "react";
 import { HelpTip } from "@/components/ui/help-tip";
+import { WarningBox } from "@/components/ui/warning-lines";
 import { METHODOLOGY_TIPS } from "@/lib/config/display-labels/projection-table-help";
 import {
   STATUS_COLORS,
   accountColor,
   taxTypeTextColor,
 } from "@/lib/utils/colors";
-import {
-  formatCurrency,
-  formatPercent,
-  maskAmountsInText,
-} from "@/lib/utils/format";
+import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import {
   type AccountCategory,
   getAccountTypeConfig,
@@ -151,19 +148,7 @@ export function ContributionMethodologySection({
         )}
       </div>
 
-      {/* Warnings */}
-      {result.warnings.length > 0 && (
-        <div className="space-y-1">
-          {result.warnings.map((w) => (
-            <div
-              key={w}
-              className={`rounded bg-amber-50 px-3 py-1.5 text-xs ${STATUS_COLORS.amber.text}`}
-            >
-              {maskAmountsInText(w)}
-            </div>
-          ))}
-        </div>
-      )}
+      <WarningBox warnings={result.warnings} className="mt-3" />
     </>
   );
 }

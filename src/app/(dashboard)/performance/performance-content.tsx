@@ -180,10 +180,13 @@ export function PerformanceContent() {
     (data.accountRows.length === 0 && data.annualRows.length === 0)
   ) {
     return (
-      <EmptyState
-        message="No performance data yet."
-        link={EMPTY_PAGE_LINKS.snapshot}
-      />
+      <div>
+        <PageHeader title="Annual Performance" />
+        <EmptyState
+          message="No performance data yet."
+          link={EMPTY_PAGE_LINKS.snapshot}
+        />
+      </div>
     );
   }
 

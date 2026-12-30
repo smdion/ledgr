@@ -3,7 +3,7 @@ import React from "react";
 import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
 import { DollarsPills } from "@/components/retirement-projection/projection-card/dollars-pills";
-import { maskAmountsInText } from "@/lib/utils/format";
+import { WarningBox } from "@/components/ui/warning-lines";
 import { YearByYearTable } from "./brokerage-year-table";
 import { BrokerageGoalsSection } from "@/app/(dashboard)/brokerage/brokerage-goals";
 import { GoalStatusTable } from "./brokerage-goal-status";
@@ -46,15 +46,7 @@ export function BrokerageYearSection({
       </Card>
 
       {/* Warnings */}
-      {brokerageResult.warnings.length > 0 && (
-        <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
-          {brokerageResult.warnings.map((w) => (
-            <p key={w} className="text-xs text-amber-700">
-              {maskAmountsInText(w)}
-            </p>
-          ))}
-        </div>
-      )}
+      <WarningBox warnings={brokerageResult.warnings} className="mt-4" />
     </>
   );
 }

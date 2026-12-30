@@ -293,7 +293,10 @@ export function RelocationBudgetSelectors({
                   Incomplete
                 </span>
               )}
-              <StoredDataNotes notes={current.contributions.notes} />
+              <StoredDataNotes
+                notes={current.contributions.notes}
+                className="mt-1 basis-full"
+              />
             </div>
           </div>
           <div className={PAIR_ARROW}>→</div>
@@ -341,7 +344,10 @@ export function RelocationBudgetSelectors({
                   Incomplete
                 </span>
               )}
-              <StoredDataNotes notes={relocation.contributions.notes} />
+              <StoredDataNotes
+                notes={relocation.contributions.notes}
+                className="mt-1 basis-full"
+              />
             </div>
           </div>
         </div>

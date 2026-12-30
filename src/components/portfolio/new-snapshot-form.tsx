@@ -18,6 +18,7 @@ import { snapshotAccountKey } from "@/lib/pure/accounts/portfolio";
 import { snapshotRowLabel } from "@/lib/pure/accounts/snapshot-row-label";
 import { TrendingUp, TrendingDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
 import { SettingsLink } from "@/components/ui/settings-link";
 import { PortfolioAccountsLink } from "@/components/portfolio/portfolio-accounts-link";
 import {
@@ -345,10 +346,10 @@ export function NewSnapshotForm({
         </div>
       )}
       {form.takesLinked && suggestions && suggestions.unplaced.length > 0 && (
-        <div className="rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
-          <p className="font-medium">
-            SimpleFIN shows money no part of this snapshot holds:
-          </p>
+        <Callout
+          tone="warn"
+          title="SimpleFIN shows money no part of this snapshot holds:"
+        >
           <ul className="mt-0.5 list-disc pl-4">
             {suggestions.unplaced.map((u) => {
               const pa = (perfAccounts ?? []).find(
@@ -376,7 +377,7 @@ export function NewSnapshotForm({
             />
             .
           </p>
-        </div>
+        </Callout>
       )}
 
       {!closing && (
