@@ -95,6 +95,10 @@ import {
   LIMITED_ACCOUNT_SCALING_CONVERTER,
   LIMITED_ACCOUNT_SCALING_TAG,
 } from "./v0124-limited-account-scaling";
+import {
+  PORTFOLIO_BROKERAGE_ONLY_CONVERTER,
+  PORTFOLIO_BROKERAGE_ONLY_TAG,
+} from "./v0126-portfolio-brokerage-only";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -169,6 +173,7 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
   [ONE_SOCIAL_SECURITY_AMOUNT_TAG]: ONE_SOCIAL_SECURITY_AMOUNT_CONVERTER,
   [FIGURES_THROUGH_TAG]: FIGURES_THROUGH_CONVERTER,
   [LIMITED_ACCOUNT_SCALING_TAG]: LIMITED_ACCOUNT_SCALING_CONVERTER,
+  [PORTFOLIO_BROKERAGE_ONLY_TAG]: PORTFOLIO_BROKERAGE_ONLY_CONVERTER,
 };
 
 type Phase = DataConverter["runs"];

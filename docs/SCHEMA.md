@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0019_v0125_budget_line_counts_as`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0020_v0126_portfolio_brokerage_only`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                              | PostgreSQL | SQLite |
 | ---- | --------------------------------- | ---------- | ------ |
@@ -30,6 +30,7 @@
 | 0017 | v0124_first_check_early           | yes        | yes    |
 | 0018 | v0125_growth_choice               | yes        | yes    |
 | 0019 | v0125_budget_line_counts_as       | yes        | yes    |
+| 0020 | v0126_portfolio_brokerage_only    | yes        | yes    |
 
 ## Relations
 

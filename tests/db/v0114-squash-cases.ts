@@ -41,6 +41,14 @@ import {
   AFTER as SCALING_AFTER,
   scalings,
 } from "./limited-account-scaling-cases";
+import {
+  AFTER as PORTFOLIO_AFTER,
+  BEFORE as PORTFOLIO_BEFORE,
+  CONVERTED as PORTFOLIO_TABLES,
+  shown as portfolioShown,
+  TAG as PORTFOLIO_TAG,
+  TWO_MATCHES,
+} from "./portfolio-brokerage-only-cases";
 import { COUNTS_AS_TAG } from "@/lib/db/backup/restore-counts-as";
 
 type Row = Record<string, unknown>;
@@ -423,6 +431,46 @@ export function squashCases(db: SquashDatabase): void {
         ]);
       },
     );
+
+    async function addRows(tables: Record<string, Row[]>) {
+      for (const [table, rows] of Object.entries(tables))
+        for (const row of rows)
+          await db.exec(
+            `INSERT INTO "${table}" (${Object.keys(row)
+              .map((c) => `"${c}"`)
+              .join(", ")}) VALUES (${Object.values(row)
+              .map((v) => (typeof v === "string" ? `'${v}'` : String(v)))
+              .join(", ")})`,
+          );
+    }
+
+    it.each(startsBefore(PORTFOLIO_TAG))(
+      "%s: a retirement account marked Portfolio becomes Retirement money, and a second start changes none",
+      async (_from, start) => {
+        await start();
+        await addRows(PORTFOLIO_BEFORE);
+        await db.migrate();
+        const after = await dump();
+        expect(portfolioShown(after.tables)).toEqual(PORTFOLIO_AFTER);
+        await db.migrate();
+        expect(await dump()).toEqual(after);
+      },
+    );
+
+    it("two matches on one job that would become one stop the upgrade, and nothing changes", async () => {
+      await installThrough(placeOf(PORTFOLIO_TAG));
+      await addRows(TWO_MATCHES);
+      const before = await dump();
+      await expect(db.migrate()).rejects.toThrow(
+        /\(rows: contribution_accounts 301, 304\)\. Nothing was changed\./,
+      );
+      const after = await dump();
+      for (const table of PORTFOLIO_TABLES)
+        expect(after.tables[table]).toEqual(before.tables[table]);
+      expect(after.tables[db.migrationsTable]).toEqual(
+        before.tables[db.migrationsTable],
+      );
+    });
 
     /** One budget line per category, and Settings' stored mapping. */
     async function addBudget(stored: string | null) {
