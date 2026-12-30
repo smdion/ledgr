@@ -2152,7 +2152,7 @@ describe("budget router", () => {
 // =========================================================================
 
 describe("budget router — auth", () => {
-  it("viewer without budget permission cannot call createProfile", async () => {
+  it("a viewer cannot call createProfile", async () => {
     const { caller, cleanup } = await createTestCaller(viewerSession);
     try {
       await expect(
@@ -2163,7 +2163,7 @@ describe("budget router — auth", () => {
     }
   });
 
-  it("viewer without budget permission cannot call addColumn", async () => {
+  it("a viewer cannot call addColumn", async () => {
     const { caller, cleanup } = await createTestCaller(viewerSession);
     try {
       await expect(

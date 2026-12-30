@@ -62,7 +62,10 @@ test.describe("First run on an empty install", () => {
     await page.getByLabel("Password", { exact: true }).fill(ADMIN.password);
     await page.getByLabel("Confirm password").fill(ADMIN.password);
     await create.click();
-    await expect(page.getByText(/That isn't the setup code/)).toBeVisible();
+    // Said on the form and, as every failed save is, in a notification.
+    await expect(
+      page.getByText(/That isn't the setup code/).first(),
+    ).toBeVisible();
 
     await setupCode.fill(process.env.E2E_SETUP_CODE ?? "");
     await create.click();

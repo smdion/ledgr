@@ -267,7 +267,7 @@ Around them sit stored totals. `annual_performance` holds a row per category and
 
 **Odd today.**
 
-- One typed ending balance is stored in many places, and "is this year closed" in several. An edit to a closed year is carried into every later year's lifetime totals under locks.
+- One typed ending balance is stored in many places, and "is this year closed" in several. An edit to a closed year is carried into every later year's lifetime totals in the same transaction.
 - The Performance page already rebuilds an open year's category rows from the account rows on every read. A closed year's category row is trusted as stored and can differ from its accounts.
 - A closed year keeps the split by tax type that was recorded at its close.
 
