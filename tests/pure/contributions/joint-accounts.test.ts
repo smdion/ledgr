@@ -187,13 +187,11 @@ function snapshots(
     // Six months of a monthly amount are to come on Jun 15. No schedule brings a once-a-year one,
     // and only an account with money in has a share still to come.
     new Map(
-      (actual ? paying : []).map(({ contribId }) => [
-        contribId,
-        rows.find((r) => r.id === contribId)!.contributionMethod ===
-        "fixed_monthly"
-          ? 1 / 2
-          : 0,
-      ]),
+      (actual ? paying : []).map(({ contribId }) => {
+        const { contributionMethod } = rows.find((r) => r.id === contribId)!;
+        const share = contributionMethod === "fixed_monthly" ? 1 / 2 : 0;
+        return [contribId, { contributions: share, employerMatch: share }];
+      }),
     ),
     limits,
     out,

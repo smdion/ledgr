@@ -193,16 +193,18 @@ type MatchSpec = Pick<
   "category" | "employerShare" | "partYear"
 >;
 
-/** A year's employer match. A spec's share: in a part year its checks (as its contribution's),
- *  else the months'. A category's factor: its months' share less each spec's employer share ×
+/** A year's employer match. A spec's share: in a part year its checks (as its contribution's, but
+ *  for a `matchShare`), else the months'. A category's factor: its months' share less each spec's employer share ×
  *  (months' share − its share). A spec's weight in it: employer share × share ÷ factor. */
 export function partYearMatchShares(
   specs: readonly MatchSpec[],
   proRate: number,
   year: number,
 ) {
-  const share = (spec: Pick<ContributionSpec, "partYear">) =>
-    partYearOf(spec, year)?.share ?? proRate;
+  const share = (spec: Pick<ContributionSpec, "partYear">) => {
+    const part = partYearOf(spec, year);
+    return part?.matchShare ?? part?.share ?? proRate;
+  };
   const factors = new Map<AccountCategory, number>();
   const factor = (category: AccountCategory) =>
     factors.get(category) ?? proRate;

@@ -6,7 +6,12 @@ import { loadCapHousehold } from "@/server/services/contributions/cap-household"
 import { capForRequestWithYearMoney } from "@/lib/pure/contributions/cap-request";
 import { heldInYear, partYearJob } from "@/lib/pure/contributions/job-in-year";
 import type { CapJob } from "@/lib/pure/contributions/job-year-pay";
-import { rowCoveredChecks } from "@/lib/pure/contributions/row-checks";
+import {
+  employerSpread,
+  rowCoveredChecks,
+  sharesBySide,
+} from "@/lib/pure/contributions/row-checks";
+import type { AccountMoney } from "@/lib/pure/contributions/account-money-shares";
 import { listActiveContributionAccounts } from "@/server/data/contribution-accounts";
 import { getAllPeople, listJobs } from "@/server/data/people";
 import { readsOf, type Reads } from "@/server/data/request-scope";
@@ -107,9 +112,9 @@ function paysFrom(
   return [job.startDate, ...handovers].sort().at(-1)!;
 }
 
-/** Of a row's yearly amount, the share to come after `asOf`, as Contributions' Year-end estimate has
- *  it (partYearJob, rowCoveredChecks), and one paycheck's (`step`). `onJob`: that share, and all of it from
- *  the job's first day (`planned`), on the checks of the job that pays it. */
+/** Of a row's yearly amounts, the shares to come after `asOf`, as Contributions' Year-end estimate has
+ *  them (partYearJob, rowCoveredChecks), and one paycheck's (`step`). `onJob`: those shares, and all of
+ *  it from the job's first day (`planned`), on the checks of the job that pays it. */
 function yearShares(
   c: MixRow,
   jobs: readonly CapJob[],
@@ -118,8 +123,8 @@ function yearShares(
   row: { payPeriods: number; regularShare: number },
   latestContributionDay: string | undefined,
 ): {
-  remaining: number;
-  step: number;
+  remaining: AccountMoney;
+  step: AccountMoney;
   onJob: Pick<YearPart, "startsOn" | "remaining" | "planned">;
 } {
   const { payPeriods, regularShare } = row;
@@ -146,22 +151,32 @@ function yearShares(
   );
   // The bonus check's part is still to come until its payday (unknown date: like the paychecks).
   const bonusDate = job ? jobBonusPayday(job, asOf) : null;
-  const share = (
+  const shares = (
+    schedule: typeof engineJob,
     year: ReturnType<typeof left>,
     after: PayCalendarDay | null,
-  ) => {
+  ): AccountMoney => {
     const regular = contribRemainingFraction(c.contributionMethod, year);
     const bonusToCome = after === null || (bonusDate && bonusDate > after);
     const bonus = bonusDate === null ? regular : bonusToCome ? 1 : 0;
-    return regularShare * regular + (1 - regularShare) * bonus;
+    const onChecks = sharesBySide(regular, employerSpread(c, schedule, asOf));
+    const withBonus = (share: number) =>
+      regularShare * share + (1 - regularShare) * bonus;
+    return {
+      contributions: withBonus(onChecks.contributions),
+      employerMatch: withBonus(onChecks.employerMatch),
+    };
   };
   return {
-    remaining: share(engineLeft, asOf),
-    step: contribStepFraction(c.contributionMethod, engineLeft.periods),
+    remaining: shares(engineJob, engineLeft, asOf),
+    step: sharesBySide(
+      contribStepFraction(c.contributionMethod, engineLeft.periods),
+      employerSpread(c, engineJob, asOf),
+    ),
     onJob: {
       startsOn,
-      remaining: share(left(payingJob), asOf),
-      planned: share(whole, whole.eve),
+      remaining: shares(payingJob, left(payingJob), asOf),
+      planned: shares(payingJob, whole, whole.eve),
     },
   };
 }
@@ -356,10 +371,11 @@ export async function loadYearPlan(
     };
     add(account, r);
     account.paidThisYear ||= paidThisYear;
-    const withMatch = annual + employerMatch;
-    account.remainingThisYear += withMatch * r.remaining;
+    const withMatch = (share: AccountMoney) =>
+      annual * share.contributions + employerMatch * share.employerMatch;
+    account.remainingThisYear += withMatch(r.remaining);
     // A paycheck's worth is the regular paychecks' part.
-    account.perContribution += withMatch * regularShare * step;
+    account.perContribution += withMatch(step) * regularShare;
     if (person !== null) {
       const own = account.byPerson.get(person) ?? empty();
       add(own, r);

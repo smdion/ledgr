@@ -331,6 +331,38 @@ describe("answer key: LM3Y, year 0 by each job's checks left", () => {
     );
   });
 
+  it("limits/LM3Y-extra-payday-flat-match [PAY-22] 27 paydays: a flat yearly employer amount is spread over the 27, whatever the row's own checks", () => {
+    // 22 of 27 left on Mar 1. A percent row's own money keeps 22/26; the flat amount 22/27.
+    const matchShare = (employerMatchType: string, anchor: string) => {
+      const [row] = yearZeroOf(jobOf("biweekly", anchor), [
+        rowOf({
+          accountType: "brokerage",
+          taxTreatment: "after_tax",
+          contributionMethod: "percent_of_salary",
+          contributionValue: "5",
+          employerMatchType,
+          employerMatchValue: "950",
+          employerMaxMatchPct: "1",
+        }),
+      ]);
+      const spec = {
+        category: "brokerage" as const,
+        employerShare: 1,
+        partYear: row!.partYear,
+      };
+      return partYearMatchShares([spec], MONTHS, 2026).share(spec);
+    };
+    cents(
+      {
+        flat: 950 * matchShare("fixed_annual", "2026-01-01"),
+        percent: 950 * matchShare("percent_of_contribution", "2026-01-01"),
+        flatOn26: 950 * matchShare("fixed_annual", "2026-01-02"),
+      },
+      // 950 x 22/27, x 22/26 and x 21/26.
+      { flat: 774.07, percent: 803.85, flatOn26: 767.31 },
+    );
+  });
+
   it("limits/LM3Y-joint-row [ENG-05] a household joint row has no job's schedule: it stays by months", () => {
     const [row] = yearZeroOf(jobOf("biweekly", "2026-01-02"), [
       rowOf({ jobId: null, personId: null, ownership: "joint" }),
