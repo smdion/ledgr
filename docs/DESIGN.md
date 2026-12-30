@@ -689,7 +689,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 - Changes by year belong to the profile.
 - A Milestones card shows Money Guy's five levels of wealth. The tests Money Guy does not publish are named on the card as Ledgr's own.
 - The Projection's notes say what the plan did. Notes about unreadable stored values go at the stop.
-- The tax lines behind a year are shown to everyone, not only in an admin mode.
 
 **The engine's shape**
 
