@@ -37,7 +37,7 @@ import {
   coupleWithRecords,
   LAST_YEAR,
   UNRECORDED_YEAR,
-} from "../server/tools/chat-eval/households";
+} from "../fixtures/reading-households";
 import { shapedBy } from "./contract";
 
 const compare = readingTool("yearCompare");

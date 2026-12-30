@@ -18,6 +18,11 @@ import {
   removeAnthropicConnection,
 } from "@/lib/anthropic/connection";
 import { listAnthropicModels } from "@/lib/anthropic/models";
+import { zYear } from "@/lib/utils/zod-fields";
+import {
+  describeHouseholdTables,
+  queryHousehold,
+} from "@/server/services/household-query";
 import type { ChatModelOption } from "@/lib/config/chat-models";
 import {
   chatEffortSchema,
@@ -75,7 +80,42 @@ function changeChoice(
   });
 }
 
+/** The saved key's status, and whether the chat can be used here: a readable key, chat on, no
+ *  demo profile or demo server. */
+async function chatStatus(ctx: Pick<Context, "db" | "source">) {
+  const saved = await readStoredCredentials(ctx.db, "anthropic");
+  const { enabled } = await loadChatSettings(ctx.db);
+  const available = saved.status === "ok" && enabled && !isDemo(ctx);
+  return { credentials: saved.status, available };
+}
+
+/** The chat's own reads of the household's data: any signed-in person's, where the chat can be
+ *  used. Off means off, for a request made without the chat too. */
+const chatDataProcedure = protectedProcedure.use(async ({ ctx, next }) => {
+  if (!(await chatStatus(ctx)).available)
+    throw new TRPCError({
+      code: "NOT_FOUND",
+      message: "The chat isn't available on this server.",
+    });
+  return next();
+});
+
 export const chatRouter = createTRPCRouter({
+  /** The tables this person may query through the chat, and what the transactions cover. */
+  listDataTables: chatDataProcedure.query(({ ctx }) =>
+    describeHouseholdTables(ctx),
+  ),
+
+  /** One SELECT over throwaway copies of the household's tables. */
+  getDataRows: chatDataProcedure
+    .input(
+      z.object({
+        sql: z.string().trim().min(1).max(8000),
+        olderFromYear: zYear.optional(),
+      }),
+    )
+    .query(({ ctx, input }) => queryHousehold(ctx, input)),
+
   /** The live model list, or null when it can't be fetched. */
   listModels: adminProcedure.query(async ({ ctx }) => ({
     models: await liveModels(ctx),
@@ -148,11 +188,6 @@ export const chatRouter = createTRPCRouter({
   /** The settings as they apply (stored, else the default), for the settings card. */
   getSettings: adminProcedure.query(({ ctx }) => loadChatSettings(ctx.db)),
 
-  /** The saved key's status (none, unreadable or ok), and whether the chat panel shows: a readable key, chat on, no demo profile or demo server. */
-  getStatus: protectedProcedure.query(async ({ ctx }) => {
-    const saved = await readStoredCredentials(ctx.db, "anthropic");
-    const { enabled } = await loadChatSettings(ctx.db);
-    const available = saved.status === "ok" && enabled && !isDemo(ctx);
-    return { credentials: saved.status, available };
-  }),
+  /** The saved key's status (none, unreadable or ok), and whether the chat panel shows. */
+  getStatus: protectedProcedure.query(({ ctx }) => chatStatus(ctx)),
 });

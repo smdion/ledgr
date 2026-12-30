@@ -1,7 +1,7 @@
 /**
- * Spending at one merchant per calendar year, as one reading; the Expenses page's search and
- * the chat's spending tool read it. A transaction's lines count as the Expenses comparison
- * counts them (spendingPlace), so transfers and income stay out and refunds net.
+ * Spending at one merchant per calendar year, as one reading: the Expenses page's search. A
+ * transaction's lines count as the Expenses comparison counts them (spendingPlace), so
+ * transfers and income stay out and refunds net.
  */
 import {
   MERCHANT_SPENDING_SENTENCES as SAYS,
@@ -149,6 +149,23 @@ const absent = (
   years: [],
 });
 
+/** The transactions a request reads: the synced ones through the sync day, and the fetched ones
+ *  from before the synced years, so none counts twice. */
+export function transactionsRead<T extends PayeeTransaction>(
+  cached: {
+    transactions: readonly T[];
+    from: CalendarDate;
+    through: CalendarDate;
+  },
+  older: { transactions: readonly T[] } | { failed: OlderFailure } | null,
+): T[] {
+  const fetched = older && "transactions" in older ? older.transactions : [];
+  return [
+    ...cached.transactions.filter((t) => t.date <= cached.through),
+    ...fetched.filter((t) => t.date < cached.from),
+  ];
+}
+
 /** The reading: no budget app, an app not synced yet, or the search over the cached years and
  *  any older years fetched for it. Only days from `from` through the sync day are read. */
 export function merchantSpendingReadingOf(
@@ -163,10 +180,7 @@ export function merchantSpendingReadingOf(
   const fetched = older && "from" in older ? older : null;
   const from = fetched?.from ?? cached.from;
   const olderFailed = older && "failed" in older ? older.failed : null;
-  const read = [
-    ...cached.transactions.filter((t) => t.date <= cached.through),
-    ...(fetched?.transactions.filter((t) => t.date < cached.from) ?? []),
-  ];
+  const read = transactionsRead(cached, older);
   const historyFrom =
     read
       .filter((t) => !t.deleted)

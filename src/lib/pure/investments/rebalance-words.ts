@@ -1,5 +1,5 @@
 /** The Milestones rebalance headline in words. Each number and class goes through `say`, so the
- *  page writes them as text and the chat cites them as figures. */
+ *  page writes them as text and the reading keeps each one as a figure. */
 import { REBALANCE_BANDS } from "@/lib/config/milestones";
 import { formatNumber } from "@/lib/utils/format";
 import { formatPoints } from "@/lib/utils/percent";

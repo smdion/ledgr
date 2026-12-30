@@ -1171,11 +1171,20 @@
       {
         "id": "RET-35",
         "section": "Retirement rules",
-        "computes": "A plan what-if: one lever moved on the saved plan, at fixed returns, beside the saved plan",
+        "computes": "A plan change the chat tries: one or more changes to the saved plan, at fixed returns, beside the saved plan",
         "authority": "Ledgr's own rule. A retire-age move shifts every person's retirement age before the timeline, as the strategy analysis does; only earners are checked, since only they set the withdrawal start. A spending change is added to the Retirement budget before the expense endings read it",
         "status": "Ledgr's own rule",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",
-        "gaps": "Saving more, a return or inflation change and a one-time purchase aren't levers yet. Changes by year stay on their calendar years. A spending change misses years with typed spending and balance-sized years; the answer says so"
+        "gaps": "A return or inflation change and a one-time purchase aren't levers yet. Changes by year stay on their calendar years. A spending change misses years with typed spending and balance-sized years; the answer says so"
+      },
+      {
+        "id": "RET-36",
+        "section": "Retirement rules",
+        "computes": "More saved each month until retirement, for a plan change (RET-35): one deposit a year, in today's dollars, from next month through the year before retirement",
+        "authority": "Arithmetic",
+        "status": "Arithmetic",
+        "tests": "A test compares it with an expected value worked out apart from Ledgr.",
+        "gaps": "It goes to the taxable account of Retirement money, never to a 401(k) or IRA with room"
       },
       {
         "id": "ENG-01",
@@ -3397,7 +3406,7 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 300 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 301 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
@@ -3412,7 +3421,7 @@
       "heading": "Ledgr’s own rules",
       "text": [
         "- 152 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
-        "- 43 more are plain arithmetic on the other figures, such as a total.",
+        "- 44 more are plain arithmetic on the other figures, such as a total.",
         "- 109 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 637 pass and 6 are known to fail today."
       ]
     },

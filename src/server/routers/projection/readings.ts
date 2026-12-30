@@ -42,8 +42,8 @@ import { withdrawalReading } from "@/server/services/readings/withdrawal";
 import { yearReading } from "@/server/services/readings/year";
 import { yearCompareReading } from "@/server/services/readings/year-compare";
 import { yearCompareSpendingReading } from "@/server/services/readings/year-compare/spending";
-import { whatIfReading } from "@/server/services/readings/what-if";
-import { zWhatIf } from "@/lib/pure/retirement/what-if.schema";
+import { planChangeReading } from "@/server/services/readings/plan-change";
+import { WHAT_IF_LEVERS } from "@/lib/config/what-if-levers";
 import { coastFireInputSchema } from "./coast-fire";
 import { simulationInputSchema } from "./monte-carlo";
 
@@ -61,7 +61,23 @@ const zTwoYears = z
     message: "Pick two different years.",
   });
 
+const { retireYears, retirementSpending, extraSaving } = WHAT_IF_LEVERS;
+
 export const readingsRouter = createTRPCRouter({
+  /** The saved plan beside it with one or more changes, both at fixed returns; saves nothing and
+   *  starts no Simulation. */
+  computePlanChange: protectedProcedure
+    .input(
+      z.strictObject({
+        retireYears: z.int().min(retireYears.min).max(retireYears.max),
+        retirementSpending: z
+          .number()
+          .min(retirementSpending.min)
+          .max(retirementSpending.max),
+        extraSaving: z.number().min(extraSaving.min).max(extraSaving.max),
+      }),
+    )
+    .query(({ ctx, input }) => planChangeReading(ctx, input)),
   readings: createTRPCRouter({
     /** The Coast FIRE reading; reads a cached Simulation run, never starts one. With no input,
      *  the server builds the saved plan's. */
@@ -150,11 +166,6 @@ export const readingsRouter = createTRPCRouter({
       .query(({ ctx, input }) => yearCompareSpendingReading(ctx, input)),
     /** Today's budget: the active Budget profile at the Budget page's saved column. */
     getBudget: protectedProcedure.query(({ ctx }) => budgetReading(ctx)),
-    /** The saved plan beside a what-if of one lever, both at fixed returns; saves nothing and
-     *  starts no Simulation. */
-    getPlanWhatIf: protectedProcedure
-      .input(zWhatIf)
-      .query(({ ctx, input }) => whatIfReading(ctx, input)),
     /** Each year's return and flows for one Performance category (default: all accounts), and
      *  the lifetime totals, from the Performance page's own summary. */
     getPerformance: protectedProcedure

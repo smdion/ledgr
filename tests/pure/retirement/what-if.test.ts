@@ -1,17 +1,17 @@
 /* eslint-disable no-restricted-syntax -- as unknown as builds a nest egg reading with only the points the what-if reads */
 import { describe, it, expect } from "vitest";
-import { WHAT_IF_LEVERS } from "@/lib/config/what-if-levers";
 import type { NestEggReading } from "@/lib/pure/retirement/nest-egg-reading";
 import {
+  fixedSide,
   payloadOptionsOf,
   spendingLeverReach,
   whatIfPlanOf,
   withExpenseDelta,
-  whatIfReadingOf,
+  withExtraSaving,
   whatIfRefusal,
+  type PlanChange,
   type WhatIfPlan,
 } from "@/lib/pure/retirement/what-if";
-import { zWhatIf } from "@/lib/pure/retirement/what-if.schema";
 import { planVerdictReadingFor } from "../../fixtures/plan-verdict-reading";
 
 /** Two earners retiring in 2040 and 2043, plans ending 2070 and 2072, a $60,000 budget. */
@@ -24,45 +24,56 @@ const PLAN: WhatIfPlan = {
   retirementBudget: 60_000,
 };
 
-describe("zWhatIf", () => {
-  it("takes one lever within its bounds", () => {
-    expect(zWhatIf.parse({ lever: "retireYears", years: -2 })).toEqual({
-      lever: "retireYears",
-      years: -2,
-    });
-    expect(
-      zWhatIf.parse({ lever: "retirementSpending", monthly: 1000 }),
-    ).toEqual({ lever: "retirementSpending", monthly: 1000 });
-  });
-
-  it.each([
-    { lever: "retireYears", years: 0 },
-    { lever: "retireYears", years: 1.5 },
-    { lever: "retireYears", years: WHAT_IF_LEVERS.retireYears.max + 1 },
-    { lever: "retirementSpending", monthly: 0 },
-    {
-      lever: "retirementSpending",
-      monthly: WHAT_IF_LEVERS.retirementSpending.min - 1,
-    },
-    { lever: "retireYears", years: 2, monthly: 100 },
-    { lever: "returnRate", rate: 0.05 },
-  ])("refuses %o", (input) => {
-    expect(zWhatIf.safeParse(input).success).toBe(false);
-  });
+/** A change to the plan: 0 for whatever isn't asked for. */
+const change = (asked: Partial<PlanChange>): PlanChange => ({
+  retireYears: 0,
+  retirementSpending: 0,
+  extraSaving: 0,
+  ...asked,
 });
 
 describe("payloadOptionsOf", () => {
-  it("sets no option without a what-if", () => {
+  it("sets no option without a what-if, or for a change of 0", () => {
     expect(payloadOptionsOf(undefined)).toEqual({});
+    expect(payloadOptionsOf(change({ extraSaving: 500 }))).toEqual({});
   });
 
   it("moves retirement by the years, and the Retirement budget by a year of the monthly change", () => {
-    expect(payloadOptionsOf({ lever: "retireYears", years: 3 })).toEqual({
+    expect(payloadOptionsOf(change({ retireYears: 3 }))).toEqual({
       retirementAgeDelta: 3,
     });
+    expect(payloadOptionsOf(change({ retirementSpending: -500 }))).toEqual({
+      retirementExpenseDelta: -6000,
+    });
     expect(
-      payloadOptionsOf({ lever: "retirementSpending", monthly: -500 }),
-    ).toEqual({ retirementExpenseDelta: -6000 });
+      payloadOptionsOf(change({ retireYears: 2, retirementSpending: 100 })),
+    ).toEqual({ retirementAgeDelta: 2, retirementExpenseDelta: 1200 });
+  });
+});
+
+describe("withExtraSaving", () => {
+  const plan = { today: "2026-10-15", retirementYear: 2029, inflation: 0.1 };
+
+  it("saves the months left this year, then whole years until retirement, in today's dollars", () => {
+    // November and December; then 12 months grown by one and two years of 10% prices.
+    const amounts = withExtraSaving([], 100, plan).map((o) => [
+      o.year,
+      o.lumpSums?.map((l) => l.amount),
+    ]);
+    expect(amounts).toEqual([
+      [2026, [200]],
+      [2027, [1320]],
+      [2028, [1452]],
+    ]);
+  });
+
+  it("keeps the plan's own changes, and adds none for $0 or once retired", () => {
+    const own = [{ year: 2027 }];
+    expect(withExtraSaving(own, 0, plan)).toEqual(own);
+    expect(
+      withExtraSaving(own, 100, { ...plan, retirementYear: 2026 }),
+    ).toEqual(own);
+    expect(withExtraSaving(own, 100, plan)).toHaveLength(4);
   });
 });
 
@@ -117,17 +128,18 @@ describe("whatIfPlanOf", () => {
 
 describe("whatIfRefusal", () => {
   it("runs a move every earner can make", () => {
-    expect(whatIfRefusal({ lever: "retireYears", years: -2 }, PLAN)).toBeNull();
-    expect(whatIfRefusal({ lever: "retireYears", years: 10 }, PLAN)).toBeNull();
+    expect(whatIfRefusal(change({ retireYears: -2 }), PLAN)).toBeNull();
+    expect(whatIfRefusal(change({ retireYears: 10 }), PLAN)).toBeNull();
   });
 
-  it("refuses a plan with no earner: no retirement to move", () => {
+  it("refuses a plan with no earner: no retirement to move, though its spending can", () => {
+    const noEarner = { ...PLAN, earners: [] };
+    expect(whatIfRefusal(change({ retireYears: 1 }), noEarner)).toBe(
+      "noEarner",
+    );
     expect(
-      whatIfRefusal(
-        { lever: "retireYears", years: 1 },
-        { ...PLAN, earners: [] },
-      ),
-    ).toBe("noEarner");
+      whatIfRefusal(change({ retirementSpending: 100 }), noEarner),
+    ).toBeNull();
   });
 
   it("refuses an earner already retired, a move into the past, and one at the plan's end", () => {
@@ -135,31 +147,31 @@ describe("whatIfRefusal", () => {
       ...PLAN,
       earners: [{ retirementYear: 2025, endYear: 2070 }],
     };
-    expect(whatIfRefusal({ lever: "retireYears", years: 2 }, retired)).toBe(
+    expect(whatIfRefusal(change({ retireYears: 2 }), retired)).toBe(
       "alreadyRetired",
     );
     const soon = {
       ...PLAN,
       earners: [{ retirementYear: 2027, endYear: 2070 }],
     };
-    expect(whatIfRefusal({ lever: "retireYears", years: -2 }, soon)).toBe(
+    expect(whatIfRefusal(change({ retireYears: -2 }), soon)).toBe(
       "retiresInThePast",
     );
     const late = {
       ...PLAN,
       earners: [{ retirementYear: 2065, endYear: 2070 }],
     };
-    expect(whatIfRefusal({ lever: "retireYears", years: 5 }, late)).toBe(
+    expect(whatIfRefusal(change({ retireYears: 5 }), late)).toBe(
       "retiresAtPlanEnd",
     );
   });
 
   it("refuses a spending cut below $0, and runs one to exactly $0", () => {
+    expect(whatIfRefusal(change({ retirementSpending: -5001 }), PLAN)).toBe(
+      "spendingBelowZero",
+    );
     expect(
-      whatIfRefusal({ lever: "retirementSpending", monthly: -5001 }, PLAN),
-    ).toBe("spendingBelowZero");
-    expect(
-      whatIfRefusal({ lever: "retirementSpending", monthly: -5000 }, PLAN),
+      whatIfRefusal(change({ retirementSpending: -5000 }), PLAN),
     ).toBeNull();
   });
 });
@@ -184,49 +196,30 @@ const nestEgg = (atRetirement: number, atEnd: number) =>
     notes: ["what-if note"],
   }) as unknown as NestEggReading;
 
-describe("whatIfReadingOf", () => {
-  it("sets both sides at fixed returns, with only the saved plan's Simulation", () => {
-    const reading = whatIfReadingOf({
-      whatIf: { lever: "retireYears", years: -2 },
-      saved: {
-        verdict: planVerdictReadingFor(undefined, 0.93),
-        nestEgg: nestEgg(900_000, 400_000),
-      },
-      scenario: {
-        verdict: planVerdictReadingFor(80, undefined),
-        nestEgg: nestEgg(750_000, 0),
-      },
-      spendingReach: { sizedFromBalance: false, typedSpending: false },
-    });
-    expect(reading.saved).toMatchObject({
+describe("fixedSide", () => {
+  it("reads a side at fixed returns: whether it holds, when it fails, and both balances", () => {
+    expect(
+      fixedSide(
+        planVerdictReadingFor(undefined, 0.93),
+        nestEgg(900_000, 400_000),
+      ),
+    ).toMatchObject({
       holds: true,
       failure: null,
       atRetirement: { year: 2031, fixed: { today: 900_000 } },
     });
-    expect(reading.scenario).toMatchObject({
+    expect(
+      fixedSide(planVerdictReadingFor(80, undefined), nestEgg(750_000, 0)),
+    ).toMatchObject({
       holds: false,
       failure: { year: 2046, reason: "depleted" },
       atEnd: { fixed: { today: 0 } },
     });
-    expect(reading.savedSimulation).toMatchObject({ successRate: 0.93 });
-    expect(reading.notes).toEqual(["what-if note"]);
   });
 
-  it("reads a side as not set up when its Fixed-return plan isn't", () => {
+  it("is null when the Fixed-return plan isn't set up", () => {
     const unset = planVerdictReadingFor(undefined, undefined);
-    const reading = whatIfReadingOf({
-      whatIf: { lever: "retirementSpending", monthly: 100 },
-      saved: { verdict: unset, nestEgg: nestEgg(1, 1) },
-      scenario: {
-        verdict: {
-          ...unset,
-          baseline: { absent: "notConfigured", why: null },
-        },
-        nestEgg: nestEgg(1, 1),
-      },
-      spendingReach: { sizedFromBalance: true, typedSpending: false },
-    });
-    expect(reading.scenario).toBeNull();
-    expect(reading.spendingReach.sizedFromBalance).toBe(true);
+    const baseline = { absent: "notConfigured" as const, why: null };
+    expect(fixedSide({ ...unset, baseline }, nestEgg(1, 1))).toBeNull();
   });
 });

@@ -13,7 +13,10 @@ import {
 import { projectionResultFor } from "@/server/services/projection/projection-result";
 import { projectionWarnings } from "@/server/services/projection/compute-projection";
 import { snapshotPickRunNotes } from "@/server/services/profiles/active-profile-notes";
-import type { WhatIf } from "@/lib/pure/retirement/what-if.schema";
+import {
+  withExtraSaving,
+  type PlanChange,
+} from "@/lib/pure/retirement/what-if";
 import { savedPlanInput } from "./saved-plan-input";
 import {
   peekPortfolioRun,
@@ -28,7 +31,7 @@ type Ctx = Parameters<typeof peekPortfolioRun>[0];
 async function runBaseline(
   ctx: Ctx,
   input: PortfolioRunInput,
-  whatIf?: WhatIf,
+  whatIf?: PlanChange,
 ) {
   const { data, payload } = await prepareProjectionRun(ctx, {
     selection: input.selection,
@@ -39,7 +42,21 @@ async function runBaseline(
   if (!payload) return { result: null, notes };
   if (payload.notConfigured)
     return { result: null, notes, notConfigured: payload.notConfigured };
-  const engineInput = await prepareEngineInput(ctx, payload, input);
+  const saved = await prepareEngineInput(ctx, payload, input);
+  const engineInput = whatIf?.extraSaving
+    ? {
+        ...saved,
+        accumulationOverrides: withExtraSaving(
+          saved.accumulationOverrides,
+          whatIf.extraSaving,
+          {
+            today: ctx.scope.today,
+            retirementYear: saved.retirementYear,
+            inflation: saved.inflationRate,
+          },
+        ),
+      }
+    : saved;
   const result = await projectionResultFor(ctx, engineInput);
   const mark = socialSecurityMark(payload.perPersonSettings);
   return {
@@ -85,7 +102,7 @@ const NO_WHAT_IF_RUN: Awaited<ReturnType<typeof peekRun>> = {
 export async function planRuns(
   ctx: Ctx,
   sent?: PortfolioRunInput,
-  whatIf?: WhatIf,
+  whatIf?: PlanChange,
 ) {
   const input = sent ?? (await savedPlanInput(ctx.db));
   const build = async () => {

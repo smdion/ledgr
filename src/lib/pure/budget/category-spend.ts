@@ -51,6 +51,20 @@ export function spendingPlace(
   };
 }
 
+/** The day of the first spending in `transactions`: spending before it is not known, never $0.
+ *  Only spending dates it, because a tracking account's entries can be years older. */
+export function firstSpendingDay(
+  transactions: readonly SyncedTransaction[],
+  placeOf: ReturnType<typeof spendingPlace>,
+): string | null {
+  return (
+    transactionLines(transactions)
+      .filter(placeOf)
+      .map((line) => line.date)
+      .sort()[0] ?? null
+  );
+}
+
 /** The categories, each one's group added to a name that two of them share. */
 export function nameApart<T extends { name: string; group?: string }>(
   categories: readonly T[],

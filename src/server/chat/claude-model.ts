@@ -1,11 +1,11 @@
-/** The chat's model on the Anthropic API: chat.ts's ChatModel over
+/** The chat's model on the Anthropic API: model.ts's ChatModel over
  *  `client.beta.messages`, streamed. */
 import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod/v4";
 import { anthropicClient } from "@/lib/anthropic/client";
-import type { ChatModel } from "./chat";
-import type { ToolDefinition } from "./registry";
+import type { ToolDefinition } from "@/server/tools/registry";
+import type { ChatModel } from "./model";
 
 type Block = Anthropic.Beta.BetaContentBlock;
 

@@ -111,6 +111,28 @@ describe("ChatButton", () => {
     });
   });
 
+  it("folds what an answer came from under it, the query as it ran", async () => {
+    await open();
+    const stream = streamed();
+    stream.send({
+      type: "answer",
+      answer: "Groceries came to $190.",
+      lookedAt: [
+        { said: "Groceries this year", detail: "select sum(spent) from t" },
+        { said: "Read the Expenses page's card" },
+      ],
+    });
+    stream.end();
+    fetchMock.mockResolvedValueOnce(stream.response);
+    await ask("How much on groceries?");
+    expect(await screen.findByText("Groceries came to $190.")).toBeVisible();
+    const query = screen.getByText("select sum(spent) from t");
+    expect(query).not.toBeVisible();
+    fireEvent.click(screen.getByText("What I looked at"));
+    expect(screen.getByText("Groceries this year")).toBeVisible();
+    expect(screen.getByText("Read the Expenses page's card")).toBeVisible();
+  });
+
   it("opens on an intro that says what the chat can do and that it is in beta, gone once a question is asked", async () => {
     trpcMock.setQuery("chat.getStatus", { credentials: "ok", available: true });
     await renderButton();

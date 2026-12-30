@@ -1,8 +1,8 @@
 // The chat panel's own text: its title and the intro it shows before the first question.
 import { formatList } from "@/lib/utils/format-list";
 
-/** What the chat answers, each topic with the chat tools that answer it. A test holds this list
- *  to the chat's tool registry both ways, so the intro names every tool's topic and no other. */
+/** What the chat answers, each topic with the lookups that answer it: a topic of the `page` tool,
+ *  or another tool. A test holds this list to both, so the intro names every one and no other. */
 export const CHAT_TOPICS = [
   {
     words: "retirement",
@@ -20,13 +20,13 @@ export const CHAT_TOPICS = [
       "strategy_comparison",
     ],
   },
-  { words: "what-ifs of your plan", tools: ["what_if"] },
+  { words: "what-ifs of your plan", tools: ["try_plan"] },
   { words: "pay and savings", tools: ["paycheck", "savings_rate"] },
   {
     words: "budget and spending",
     tools: [
       "budget",
-      "merchant_spending",
+      "query",
       "spending_by_category",
       "compare_spending_years",
       "emergency_fund",
@@ -49,5 +49,7 @@ export const CHAT_PANEL = {
     "It can be wrong, so check a figure on its page.",
     "Chat is in beta: it doesn't cover every page yet.",
   ],
+  /** The fold under an answer, over the queries and pages it came from. */
+  lookedAt: "What I looked at",
   clears: "The conversation clears when you close this panel.",
 } as const;

@@ -10,8 +10,7 @@ const MAX_ROWS = 3;
 const MAX_EXCERPTS = 2;
 const MAX_EXCERPT_CHARS = 1500;
 const MAX_NOT_MODELLED = 5;
-/** explain_ledgr calls one question can make, outside the tool-call limit. */
-const EXPLAIN_CALLS_PER_QUESTION = 2;
+const MAX_TERMS = 3;
 
 type Row = (typeof docs.calculations.rows)[number];
 type Excerpt = (typeof docs.methodology)[number];
@@ -100,6 +99,14 @@ function excerptsFor(words: readonly string[]) {
   }));
 }
 
+/** The glossary's lines ("- Term: meaning") whose term holds a word of `words`. */
+const termsFor = (words: readonly string[]) =>
+  best(
+    docs.glossary.split("\n").filter((line) => line.startsWith("- ")),
+    (line) => score(words, line.split(": ")[0] ?? ""),
+    MAX_TERMS,
+  ).map((line) => line.slice(2));
+
 /** A row as the model is sent it, with its section's note. */
 function shown(row: Row) {
   const note = notes[row.section];
@@ -186,7 +193,13 @@ function calculationAnswer(query: string | undefined) {
         MAX_NOT_MODELLED,
       );
   const methodology = excerptsFor(words);
-  if (!rows.length && !notModelled.length && !methodology.length)
+  const terms = byCalculationId ? [] : termsFor(words);
+  if (
+    !rows.length &&
+    !notModelled.length &&
+    !methodology.length &&
+    !terms.length
+  )
     return {
       found: false as const,
       topic: "calculation" as const,
@@ -200,6 +213,7 @@ function calculationAnswer(query: string | undefined) {
     ...GENERAL,
     about:
       "How Ledgr computes this in general. The household's own figures come from the other tools; none are here. A row's status rates its source: Verified means the rule was checked against that source, not that Ledgr's code is right. Its tests say how the code is tested.",
+    ...(terms.length > 0 && { terms }),
     rows: rows.map(shown),
     methodology,
     ...(notModelled.length > 0
@@ -224,9 +238,8 @@ export function explainLedgr(given: z.output<typeof input>) {
 export const explainLedgrTool: ChatTool = {
   name: "explain_ledgr",
   description:
-    "Call this to say how Ledgr works, never for the household's own amounts. Everything it returns is general, marked basis general. Topic calculation: how a figure is worked out, what a Ledgr term means beyond the glossary, what rule or law governs it, or whether Ledgr includes a rule; give a query, the figure's label, a term or a calculation id. It returns up to three of the calculations Ledgr lists (what each computes, its authority, its status, how it is tested and its known gaps), Methodology page text and the rules Ledgr doesn't model. Topic privacy: whether the chat is private or secure, or what is sent, stored or logged; it returns Ledgr's whole page on that. Answer from the parts the question asks about, in a few points, and name the Help page for the rest. Topic trust: why to trust Ledgr's figures or math, or how they are tested; it returns Ledgr's page on how it checks them.",
+    "Call this to say how Ledgr works, never for the household's own amounts. Everything it returns is general, marked basis general. Topic calculation: how a figure is worked out, what a Ledgr term means, what rule or law governs it, or whether Ledgr includes a rule; give a query, the figure's label, a term or a calculation id. It returns up to three of Ledgr's terms and three of the calculations Ledgr lists (what each computes, its authority, its status, how it is tested and its known gaps), Methodology page text and the rules Ledgr doesn't model. Topic privacy: whether the chat is private or secure, or what is sent, stored or logged; it returns Ledgr's whole page on that. Answer from the parts the question asks about, in a few points, and name the Help page for the rest. Topic trust: why to trust Ledgr's figures or math, or how they are tested; it returns Ledgr's page on how it checks them.",
   input,
   procedure: null,
-  perQuestionCap: EXPLAIN_CALLS_PER_QUESTION,
   run: (_caller, raw) => Promise.resolve(explainLedgr(input.parse(raw))),
 };
