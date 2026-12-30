@@ -201,8 +201,12 @@ async function recordedMovesIn(db: DbOrTx, reads: Reads) {
   return out;
 }
 
-/** SimpleFIN accounts with stored investment data, by id. */
-export async function loadAccounts(db: DbOrTx, reads: Reads) {
+/** SimpleFIN accounts with stored investment data, by id. Read once a request: each reading of the
+ *  transactions starts from them. */
+export const loadAccounts = (db: DbOrTx, reads: Reads) =>
+  reads.share("investment-accounts", () => readAccounts(db, reads));
+
+async function readAccounts(db: DbOrTx, reads: Reads) {
   const rows = await db
     .select({
       id: schema.simplefinAccounts.id,
@@ -323,7 +327,7 @@ export async function loadClassifiedTransactions(
 ): Promise<ClassifiedTransactionRow[]> {
   const [accounts, balances] = await Promise.all([
     loadAccounts(db, reads),
-    loadBalanceHistory(db),
+    reads.load(loadBalanceHistory),
   ]);
   const t = schema.investmentTransactions;
   // Transfers pair rows across accounts and a few days, so read every
@@ -405,7 +409,9 @@ export async function loadClassifiedTransactions(
   }
 
   // Deposits that are probably money already recorded as moved in.
-  const recorded = await recordedMovesIn(db, reads);
+  const recorded = await reads.share("recorded-moves-in", () =>
+    recordedMovesIn(db, reads),
+  );
   const likely = recordedMoveDeposits(
     classified
       .filter((r) => !r.pending && !r.voided)

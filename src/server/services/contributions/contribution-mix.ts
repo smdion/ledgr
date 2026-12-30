@@ -55,8 +55,8 @@ import {
 } from "@/lib/pure/contributions/employer-match";
 import { groupableMatchRow } from "@/lib/pure/contributions/groupable-match-row";
 import {
-  loadAndApplyContribProfile,
-  type applyContribProfileRow,
+  applyContribProfileRow,
+  fetchContributionProfile,
 } from "@/server/services/contributions/profile";
 import { annualContributionWithBonus } from "@/lib/pure/contributions/contribution-rows";
 import { rowPaySchedule } from "@/lib/pure/contributions/row-pay";
@@ -166,6 +166,12 @@ function yearShares(
   };
 }
 
+// The active profiles are the same whatever the day, so a request that asks for several days' plans
+// (loadPlansOn) reads them once.
+const activeSalaries = (db: DbOrTx) => loadEffectiveSalaryProfile(db, null);
+const activeContributionProfile = (db: DbOrTx) =>
+  fetchContributionProfile(db, null);
+
 /** The active profiles' capped rows on `asOf`, with the jobs, pay and cap context they were worked
  *  out from; null when there are none. */
 async function loadMixRows(db: DbOrTx, asOf: PayCalendarDay, reads: Reads) {
@@ -175,10 +181,9 @@ async function loadMixRows(db: DbOrTx, asOf: PayCalendarDay, reads: Reads) {
   ]);
   if (contribs.length === 0) return null;
 
-  const active = await loadEffectiveSalaryProfile(db, null);
-  const { contribs: effective, jobs } = await loadAndApplyContribProfile(
-    db,
-    null,
+  const active = await reads.load(activeSalaries);
+  const { contribs: effective, jobs } = applyContribProfileRow(
+    await reads.load(activeContributionProfile),
     contribs,
     filterActiveJobs(allJobs, asOf),
     active,
