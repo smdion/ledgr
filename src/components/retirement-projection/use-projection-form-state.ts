@@ -119,28 +119,6 @@ export function useProjectionFormState() {
     content: React.ReactNode;
   } | null>(null);
 
-  // --- Contribution/Budget override form state ---
-  const [showSalaryForm, setShowSalaryForm] = useState(false);
-  const [salaryForm, setSalaryForm] = useState({
-    year: "",
-    // "profile" = switch Contribution Profile; "salaryProfile" = switch
-    // Salary Profile. Independent axes, so the form picks one source per row.
-    source: "salaryProfile" as "custom" | "profile" | "salaryProfile",
-    profileId: "",
-    salaryProfileId: "",
-    value: "",
-    notes: "",
-  });
-  const [showBudgetForm, setShowBudgetForm] = useState(false);
-  const [budgetForm, setBudgetForm] = useState({
-    year: "",
-    source: "custom" as "custom" | "profile",
-    profileId: "",
-    profileColumn: "0",
-    value: "",
-    notes: "",
-  });
-
   return {
     accumOverrides,
     accumOverridesTouched: accumTouched,
@@ -194,14 +172,6 @@ export function useProjectionFormState() {
     isPersonFiltered,
     _graphTooltip,
     _setGraphTooltip,
-    showSalaryForm,
-    setShowSalaryForm,
-    salaryForm,
-    setSalaryForm,
-    showBudgetForm,
-    setShowBudgetForm,
-    budgetForm,
-    setBudgetForm,
   };
 }
 

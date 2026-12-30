@@ -1,5 +1,8 @@
 import { useState } from "react";
 import { formatCurrency, currencyOrDash } from "@/lib/utils/format";
+import { trpc } from "@/lib/trpc";
+import type { SalaryEntryMap } from "@/lib/pure/household/compensation";
+import { personSalaryInYear } from "@/lib/pure/household/salary-in-year";
 
 /** Simple single-value form used by most override types. */
 export function SimpleNumberForm({
@@ -111,53 +114,105 @@ export function RoutingForm({
   );
 }
 
-/** Salary override form — "From contribution profile" or custom salary amount. */
+/** Salary override form — "From contribution profile", "From salary profile" or custom salary amount. */
 export function SalaryOverrideForm({
+  year,
+  personId,
   contributionProfiles,
+  salaryProfiles,
   initialValue,
   onSubmit,
 }: {
   year: number;
+  /** Whose pay changes. */
+  personId: number | undefined;
   contributionProfiles: {
     id: number;
     name: string;
     summary?: { combinedSalary: number | null };
   }[];
+  salaryProfiles: { id: number; name: string; salaries: SalaryEntryMap }[];
   initialValue?: string;
-  onSubmit: (salary: number, profileId: number | null, notes: string) => void;
+  onSubmit: (change: {
+    salary: number;
+    contributionProfileId: number | null;
+    salaryProfileId: number | null;
+    notes: string;
+  }) => void;
 }) {
-  const [source, setSource] = useState<"custom" | "profile">(
+  const [source, setSource] = useState<"custom" | "profile" | "salaryProfile">(
     contributionProfiles.length > 0 ? "profile" : "custom",
   );
   const [profileId, setProfileId] = useState(contributionProfiles[0]?.id ?? 0);
+  const [salaryProfileId, setSalaryProfileId] = useState<number | null>(null);
   const [customValue, setCustomValue] = useState(initialValue ?? "");
   const [notes, setNotes] = useState("");
+  const { data: jobs = [] } = trpc.jobs.list.useQuery();
 
-  const selectedProfile = contributionProfiles.find((p) => p.id === profileId);
+  // Only the Salary Profiles with pay for this person that year: a switch to another changes nothing.
+  const payingProfiles =
+    personId === undefined
+      ? []
+      : salaryProfiles
+          .map(({ id, name, salaries }) => ({
+            id,
+            name,
+            salary: personSalaryInYear(salaries, jobs, personId, year),
+          }))
+          .filter((p) => p.salary > 0);
+
+  const contributionProfile =
+    source === "profile"
+      ? contributionProfiles.find((p) => p.id === profileId)
+      : undefined;
+  const salaryProfile =
+    source === "salaryProfile"
+      ? (payingProfiles.find((p) => p.id === salaryProfileId) ??
+        payingProfiles[0])
+      : undefined;
   const resolvedSalary =
-    source === "profile" && selectedProfile?.summary
-      ? selectedProfile.summary.combinedSalary
-      : parseFloat(customValue) || null;
+    salaryProfile?.salary ??
+    (contributionProfile?.summary
+      ? contributionProfile.summary.combinedSalary
+      : parseFloat(customValue) || null);
 
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-end gap-3">
-        {contributionProfiles.length > 0 && (
+        {(contributionProfiles.length > 0 || payingProfiles.length > 0) && (
           <label className="block">
             <span className="text-muted text-xs">Source</span>
             <select
               value={source}
-              onChange={(e) =>
-                setSource(e.target.value as "custom" | "profile")
-              }
+              onChange={(e) => setSource(e.target.value as typeof source)}
               className="border-strong mt-0.5 block w-48 rounded border px-2 py-1.5 text-sm"
             >
-              <option value="profile">From contribution profile</option>
+              {contributionProfiles.length > 0 && (
+                <option value="profile">From contribution profile</option>
+              )}
+              {payingProfiles.length > 0 && (
+                <option value="salaryProfile">From salary profile</option>
+              )}
               <option value="custom">Custom salary amount</option>
             </select>
           </label>
         )}
-        {source === "profile" ? (
+        {salaryProfile ? (
+          <label className="block min-w-[200px] flex-1">
+            <span className="text-muted text-xs">Salary Profile</span>
+            <select
+              value={String(salaryProfile.id)}
+              onChange={(e) => setSalaryProfileId(Number(e.target.value))}
+              className="border-strong mt-0.5 block w-full rounded border px-2 py-1.5 text-sm"
+            >
+              {payingProfiles.map((p) => (
+                <option key={p.id} value={String(p.id)}>
+                  {`${p.name} (${formatCurrency(p.salary)}/yr)`}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : source === "profile" ? (
           <label className="block min-w-[200px] flex-1">
             <span className="text-muted text-xs">Contribution Profile</span>
             <select
@@ -202,27 +257,27 @@ export function SalaryOverrideForm({
           type="button"
           onClick={() => {
             if (resolvedSalary === null || resolvedSalary <= 0) return;
-            const profileNote =
-              source === "profile" && selectedProfile
-                ? `Profile: ${selectedProfile.name}${notes ? ` — ${notes}` : ""}`
-                : notes;
-            onSubmit(
-              resolvedSalary,
-              source === "profile" ? profileId : null,
-              profileNote,
-            );
+            const picked = salaryProfile ?? contributionProfile;
+            onSubmit({
+              salary: resolvedSalary,
+              contributionProfileId: source === "profile" ? profileId : null,
+              salaryProfileId: salaryProfile ? salaryProfile.id : null,
+              notes: picked
+                ? `Profile: ${picked.name}${notes ? ` — ${notes}` : ""}`
+                : notes,
+            });
           }}
           className="rounded bg-indigo-600 px-4 py-1.5 text-xs text-white hover:bg-indigo-700"
         >
           Save
         </button>
       </div>
-      {source === "profile" && selectedProfile?.summary && (
+      {contributionProfile?.summary && (
         <p className="text-caption text-faint">
-          Switches to {selectedProfile.name} contribution structure with{" "}
-          {currencyOrDash(selectedProfile.summary.combinedSalary)}/yr salary. To
-          edit salary independently, use &quot;Custom salary amount&quot;
-          instead.
+          Switches to {contributionProfile.name} contribution structure with{" "}
+          {currencyOrDash(contributionProfile.summary.combinedSalary)}/yr
+          salary. To edit salary independently, use &quot;Custom salary
+          amount&quot; instead.
         </p>
       )}
     </div>

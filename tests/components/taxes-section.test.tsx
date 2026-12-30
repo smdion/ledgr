@@ -38,6 +38,7 @@ function renderTaxesSection(
   bracketOptimizerResult?: BracketOptimizerResult,
   mutate = vi.fn(),
   notes: string[] = [],
+  ownRateYears: { from: number; to: number }[] = [],
 ) {
   const settings = baseSettings(settingsOverrides);
   render(
@@ -46,7 +47,12 @@ function renderTaxesSection(
       upsertSettings={{ mutate }}
       isEditable={true}
       optimizer={
-        bracketOptimizerResult && { result: bracketOptimizerResult, notes }
+        bracketOptimizerResult && {
+          result: bracketOptimizerResult,
+          ownRateYears,
+          incomeTops: { year: 2026, tops: [{ rate: 0.12, income: 133000 }] },
+          notes,
+        }
       }
     />,
   );
@@ -87,7 +93,7 @@ describe("TaxesSection — withdrawal bracket optimizer recommendation", () => {
       { recommendedTarget: 0.22, currentTarget: 0.12, candidates: [] },
     );
     expect(screen.getByText(/Currently recommended/)).toBeInTheDocument();
-    expect(screen.getByText("22%")).toBeInTheDocument();
+    expect(screen.getByText("22%", { selector: "span" })).toBeInTheDocument();
     expect(screen.getByText("Apply")).toBeInTheDocument();
   });
 
@@ -104,12 +110,32 @@ describe("TaxesSection — withdrawal bracket optimizer recommendation", () => {
             currentTarget: 0.12,
             candidates: [],
           },
+          ownRateYears: [],
+          incomeTops: null,
           notes: [],
         }}
       />,
     );
     expect(screen.getByText(/Currently recommended/)).toBeInTheDocument();
     expect(screen.queryByText("Apply")).not.toBeInTheDocument();
+  });
+
+  it("says beside Apply which years keep the rate set in Changes by year", () => {
+    renderTaxesSection(
+      { enableRothConversions: true },
+      { recommendedTarget: 0.22, currentTarget: 0.12, candidates: [] },
+      vi.fn(),
+      [],
+      [
+        { from: 2040, to: 2044 },
+        { from: 2050, to: 2050 },
+      ],
+    );
+    expect(
+      screen.getByText(
+        "Changes by year keeps its own conversion rate in 2040–2044, 2050, so your plan can differ from the one this was worked out on.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("shows what the optimizer's projection left out", () => {
@@ -240,12 +266,15 @@ describe("TaxesSection — Roth conversion rate picker", () => {
 
 describe("TaxesSection — Bracket Ceiling picker", () => {
   it.each([
-    ["0.12", "12% (~$116k MFJ)"],
+    ["0.12", "12% (~$133k in 2026)"],
     ["0", "0%"],
     ["0.35", "35%"],
     ["0.37", "37%"],
   ])("a saved ceiling of %s shows as itself (%s), selected", (saved, label) => {
-    renderTaxesSection({ rothBracketTarget: saved });
+    renderTaxesSection(
+      { rothBracketTarget: saved },
+      { recommendedTarget: null, currentTarget: 0.12, candidates: [] },
+    );
     const select = screen.getByLabelText(/Bracket Ceiling/, {
       selector: "select",
     }) as HTMLSelectElement;

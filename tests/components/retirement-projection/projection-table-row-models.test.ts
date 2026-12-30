@@ -56,6 +56,7 @@ import {
   slotDebugLine,
   taxTypeCellText,
   totalWithdrawalItems,
+  yearTaxLines,
 } from "@/components/retirement-projection/table/projection-table-decum-row.model";
 import {
   lumpSumsShown,
@@ -710,6 +711,58 @@ describe("the withdrawal total a retirement year shows", () => {
       [taxTypeLabel("taxFree"), 250],
       [getAccountTypeConfig("hsa").displayLabel, 150],
     ]);
+  });
+});
+
+describe("yearTaxLines", () => {
+  const year = (facts: Partial<EngineDecumulationYear>) =>
+    ({
+      ...decum(2036),
+      slots: [],
+      ssIncome: 0,
+      taxableSS: 0,
+      ltcgRate: 0.15,
+      rothConversionAmount: 0,
+      rothConversionTaxCost: 0,
+      irmaaCost: 0,
+      irmaaPaid: undefined,
+      ...facts,
+    }) as EngineDecumulationYear;
+  const drew = (category: string, withdrawal: number) =>
+    [{ category, withdrawal }] as unknown as EngineDecumulationYear["slots"];
+
+  it("lists taxable Social Security, the gains rate, the conversion and the surcharge", () => {
+    expect(
+      yearTaxLines(
+        year({
+          slots: drew("brokerage", 9000),
+          ssIncome: 40000,
+          taxableSS: 34000,
+          rothConversionAmount: 20000,
+          rothConversionTaxCost: 2400,
+          irmaaCost: 1200,
+          irmaaPaid: 1200,
+        }),
+        deflate,
+      ),
+    ).toEqual([
+      `Taxable Social Security: ${formatCurrency(17000)} of ${formatCurrency(20000)}`,
+      "Capital-gains rate: 15%",
+      `Roth conversion: ${formatCurrency(10000)} (tax: ${formatCurrency(1200)})`,
+      `Medicare surcharge (IRMAA): ${formatCurrency(600)} (on top of your budget)`,
+    ]);
+  });
+
+  it("says when the budget already holds the surcharge", () => {
+    expect(yearTaxLines(year({ irmaaCost: 1200 }), deflate)).toEqual([
+      `Medicare surcharge (IRMAA): ${formatCurrency(600)} (in your budget)`,
+    ]);
+  });
+
+  it("leaves out what the year doesn't have: no gains rate with no brokerage drawn", () => {
+    expect(yearTaxLines(year({ slots: drew("401k", 9000) }), deflate)).toEqual(
+      [],
+    );
   });
 });
 

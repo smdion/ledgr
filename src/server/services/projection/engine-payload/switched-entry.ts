@@ -28,6 +28,8 @@ export function switchedEntry(
     // Never carry a current-year pin into projection/contribution
     // math — see SalaryEntry.bonusOverride's docblock.
     bonusOverride: null,
+    // Absent is an answer (`DEFAULT_SALARY_DIVISOR`), not a blank to fill from the live entry.
+    salaryDivisor: own.salaryDivisor,
     payPeriod: nonComp("payPeriod"),
     payWeek: nonComp("payWeek"),
     anchorPayDate: nonComp("anchorPayDate"),

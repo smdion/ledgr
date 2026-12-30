@@ -68,6 +68,9 @@ export function TaxesSection({
   // Shown beside the Bracket Ceiling whatever the toggles: it also sets routing
   // under bracket filling.
   const recommendedTarget = optimizer?.result?.recommendedTarget ?? null;
+  const ownRateYears = (optimizer?.ownRateYears ?? [])
+    .map(({ from, to }) => (from === to ? `${from}` : `${from}–${to}`))
+    .join(", ");
 
   const applyRecommendedTarget = () => {
     if (recommendedTarget == null) return;
@@ -205,7 +208,10 @@ export function TaxesSection({
               disabled={!isEditable}
               className="rounded border px-1.5 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <CeilingOptions saved={ceiling} withIncome />
+              <CeilingOptions
+                saved={ceiling}
+                incomeTops={optimizer?.incomeTops}
+              />
             </select>
             <EngineWarnings warnings={optimizer?.notes ?? []} />
             {recommendedTarget != null && (
@@ -224,6 +230,13 @@ export function TaxesSection({
                   >
                     Apply
                   </button>
+                )}
+                {ownRateYears !== "" && (
+                  <span className="text-micro text-faint w-full">
+                    Changes by year keeps its own conversion rate in{" "}
+                    {ownRateYears}, so your plan can differ from the one this
+                    was worked out on.
+                  </span>
                 )}
               </div>
             )}
