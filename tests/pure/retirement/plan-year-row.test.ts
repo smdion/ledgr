@@ -46,7 +46,27 @@ describe("planYearRow", () => {
     });
   });
 
-  it("spends what the strategy sets: the budget, or the withdrawal it sizes", () => {
+  it("spends what the plan could pay when money runs short", () => {
+    const year = yearsOf("fixed").at(-1);
+    if (year?.phase !== "decumulation") throw new Error("the plan retires");
+    const same = (value: number) => value;
+    const planned = {
+      ...year,
+      withdrawalSized: false,
+      projectedExpenses: 72_000,
+      unmetNeedMaterial: true,
+    };
+    // 72,000 planned, 9,000 of it not covered after tax: 72,000 − 9,000 = 63,000.
+    expect(
+      planYearRow({ ...planned, netUnmetNeed: 9_000 }, same, same).spending,
+    ).toBe(63_000);
+    // Nothing covered: 72,000 − 72,000 = 0.
+    expect(
+      planYearRow({ ...planned, netUnmetNeed: 72_000 }, same, same).spending,
+    ).toBe(0);
+  });
+
+  it("spends what the strategy sets when funded: the budget, or the withdrawal it sizes", () => {
     const retired = (strategy: typeof base.withdrawalStrategy) =>
       yearsOf(strategy).flatMap((y) => (y.phase === "decumulation" ? [y] : []));
     const fixed = retired("fixed");

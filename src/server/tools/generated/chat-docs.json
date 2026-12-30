@@ -1630,7 +1630,7 @@
       {
         "id": "WDR-24",
         "section": "Strategies",
-        "computes": "A retirement year's spending beside its Retirement budget: the year table's Spending and Gap columns, and the first retirement year's pair (the Simulation bar's First-year spending and the line above the table)",
+        "computes": "A retirement year's spending beside its Retirement budget: the year table's Spending and Gap columns, the chat's yearly spending, and the first retirement year's pair (the Simulation bar's First-year spending and the line above the table)",
         "authority": "Ledgr's own rule (GLOSSARY: Retirement budget)",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",

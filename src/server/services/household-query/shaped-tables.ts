@@ -226,7 +226,7 @@ const planYears = shaped({
       PLAN_COLUMNS.indexOf("balance_end"),
     ),
   ],
-  note: "The saved retirement plan at fixed returns, one row a year, all in today's dollars, Retirement money only (as the Retirement page counts). It's a forecast. In the first year, contributions are what is left to save this year; pay and spending are a whole year's. pay is NULL in a retired year with no work. Retired-only columns are NULL in working years: a working year's tax isn't in the plan, so use the paycheck page. shortfall is spending the money couldn't cover. No rows: the plan isn't set up, or its growth choice isn't picked yet. The Simulation's odds are in the retirement_verdict page.",
+  note: "The saved retirement plan at fixed returns, one row a year, all in today's dollars, Retirement money only (as the Retirement page counts). It's a forecast. In the first year, contributions are what is left to save this year; pay and spending are a whole year's. pay is NULL in a retired year with no work. Retired-only columns are NULL in working years: a working year's tax isn't in the plan, so use the paycheck page. shortfall is spending the money couldn't cover, already left out of spending. No rows: the plan isn't set up, or its growth choice isn't picked yet. The Simulation's odds are in the retirement_verdict page.",
   rows: async (ctx) => {
     const { baseline } = await planRuns(ctx);
     if (!baseline.result) return [];
