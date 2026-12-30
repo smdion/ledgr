@@ -77,10 +77,22 @@ export const CHAT_LOOKUPS_SEND = [
       "the Budget profile's name, every column's name, total and months of the year, the year's total and monthly take-home pay. For the active column, every category and item by name, with its amount and whether it is essential.",
   },
   {
-    lookup: "Spending at a merchant",
+    lookup: "Transactions",
     tools: ["query"],
     sends:
-      "for each calendar year searched, the total spent there and the number of transactions. If a year has a single transaction, the total is that transaction's amount. Also the budget app's name, the days searched and, when a year has no data, the day the app's history starts.",
+      "totals, or single transactions, up to 200 rows a search. A transaction's row can hold its date, payee, category, account and amount.",
+  },
+  {
+    lookup: "Anything else Ledgr stores about your money",
+    tools: ["query"],
+    sends:
+      "up to 200 rows a search of the budget, savings funds, brokerage goals, contributions, debts, mortgage, property tax, utilities, work on the home, other assets, year-end figures, Performance, account balances and the plan's settings and years. Also people's names and birth years, jobs, employers, past pay and profile names.",
+  },
+  {
+    lookup: "Holdings and linked investment accounts",
+    tools: ["query"],
+    sends:
+      "for a person with the Portfolio permission only: the funds and stocks held, their shares and values, the buys, sells and dividends as the bank describes them, and bank-linked accounts with their balances.",
   },
   {
     lookup: "Spending by category",
@@ -98,7 +110,7 @@ export const CHAT_LOOKUPS_SEND = [
     lookup: "Plan what-ifs",
     tools: ["try_plan"],
     sends:
-      "for the saved plan and the what-if, whether the plan holds, the year it fails, the retirement year, the nest egg and the end balance. Also the change asked about and the saved plan's success rate.",
+      "for the saved plan and the changed one, whether the plan holds, the year it fails, the retirement year, the nest egg, the last year and the end balance. Also the saved plan's success rate and what the what-if assumes.",
   },
   {
     lookup: "Investment returns",

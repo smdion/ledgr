@@ -141,8 +141,8 @@ describe("ChatButton", () => {
     const lines = screen.getAllByRole("listitem").map((li) => li.textContent);
     expect(lines).toEqual([
       "Ask about your own figures: retirement, what-ifs of your plan, pay and savings, budget and spending, net worth, investments and how Ledgr works.",
-      "It can't change your settings or data, and it explains rather than advises.",
-      "It can be wrong, so check a figure on its page.",
+      "It can't change your settings or data.",
+      "Nothing double-checks its figures, and it can be wrong. Check a figure that matters on its page.",
       "Chat is in beta: it doesn't cover every page yet.",
     ]);
     expect(

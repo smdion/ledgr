@@ -45,8 +45,8 @@ export const CHAT_PANEL = {
   /** The intro's lines: what the chat can do, what it can't, and that it is in beta. */
   intro: [
     `Ask about your own figures: ${formatList(CHAT_TOPICS.map((topic) => topic.words))}.`,
-    "It can't change your settings or data, and it explains rather than advises.",
-    "It can be wrong, so check a figure on its page.",
+    "It can't change your settings or data.",
+    "Nothing double-checks its figures, and it can be wrong. Check a figure that matters on its page.",
     "Chat is in beta: it doesn't cover every page yet.",
   ],
   /** The fold under an answer, over the queries and pages it came from. */

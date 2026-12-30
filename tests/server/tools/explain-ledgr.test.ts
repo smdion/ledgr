@@ -116,6 +116,10 @@ describe("explain_ledgr", () => {
     }
     const text = JSON.stringify(docs.security);
     expect(text).toContain("does not anonymize");
+    expect(text).toContain(
+      "Single transactions can be sent: the date, payee, category, account and amount",
+    );
+    expect(text).toContain("Nothing double-checks the chat’s figures");
     expect(text).toContain("error log records");
     expect(text).toContain("A restore by anyone else keeps today");
   });

@@ -3317,9 +3317,10 @@
       "heading": "What is sent",
       "text": [
         "- Your question and the earlier messages of the open conversation. Nothing you type is hidden or changed, apart from spaces at either end.",
-        "- Ledgr’s glossary, page list and instructions, today’s date and the names of the active profiles.",
+        "- Ledgr’s instructions, its lists of pages and of the data it can search, today’s date, and the days your spending is known for.",
+        "- Single transactions can be sent: the date, payee, category, account and amount of each one an answer needs.",
         "- The results of the lookups Claude asks for, listed below. Names and amounts are real. Ledgr does not anonymize them.",
-        "- Within one question, Claude’s own words so far, and Ledgr’s note if a draft fails its check. If a lookup fails, an error code or a short error message."
+        "- Within one question, Claude’s own words so far. If a lookup fails, an error code or a short error message."
       ]
     },
     {
@@ -3337,10 +3338,12 @@
         "- Savings rate: the household's gross pay, the amount saved and the rate, with and without the employer match, and the shares going to Retirement and Portfolio accounts. Also the savings rate settings and the Financial Checkup's light.",
         "- Emergency fund: the fund's balance, money lent from it, months covered, its target and essential spending. Every savings goal's name, balance, target and monthly amount. Cash, the budget app it comes from, and Retirement and Portfolio money by tax type, with how much is locked and the days these were read.",
         "- Budget: the Budget profile's name, every column's name, total and months of the year, the year's total and monthly take-home pay. For the active column, every category and item by name, with its amount and whether it is essential.",
-        "- Spending at a merchant: for each calendar year searched, the total spent there and the number of transactions. If a year has a single transaction, the total is that transaction's amount. Also the budget app's name, the days searched and, when a year has no data, the day the app's history starts.",
+        "- Transactions: totals, or single transactions, up to 200 rows a search. A transaction's row can hold its date, payee, category, account and amount.",
+        "- Anything else Ledgr stores about your money: up to 200 rows a search of the budget, savings funds, brokerage goals, contributions, debts, mortgage, property tax, utilities, work on the home, other assets, year-end figures, Performance, account balances and the plan's settings and years. Also people's names and birth years, jobs, employers, past pay and profile names.",
+        "- Holdings and linked investment accounts: for a person with the Portfolio permission only: the funds and stocks held, their shares and values, the buys, sells and dividends as the bank describes them, and bank-linked accounts with their balances.",
         "- Spending by category: each budget category's name and what it spent this month, quarter or year to date and in the same months a year before, with the change, and the totals. Also the budget app's name and the days compared.",
         "- Asset mix: the dollars and share in each fund category and asset class, its target and gap, and what to sell and buy, with how much of it is in tax-advantaged accounts. Also the names of the asset classes, glide path and Retirement Profile, and the days the holdings were valued. It names no fund or account.",
-        "- Plan what-ifs: for the saved plan and the what-if, whether the plan holds, the year it fails, the retirement year, the nest egg and the end balance. Also the change asked about and the saved plan's success rate.",
+        "- Plan what-ifs: for the saved plan and the changed one, whether the plan holds, the year it fails, the retirement year, the nest egg, the last year and the end balance. Also the saved plan's success rate and what the what-if assumes.",
         "- Investment returns: each recorded year's return, gain or loss, contributions, employer match, distributions, rollovers, fees and start and end balance, for all accounts or one category. Also the lifetime gains, contributions, match and fees, the investments' value and the day of the latest snapshot. When the Performance account totals and the snapshot's differ, both totals. A note the page shows about a record it can't read can name its account.",
         "- Account balances: the latest portfolio snapshot's day and total, and its balances by account type, institution, person, person and tax type, and tax bucket. Also each active account's balance by its name, and a note the page shows about an owner no longer in People.",
         "- Tax buckets now: the latest snapshot's total, accessible and locked Retirement money, for the household and for each tax bucket, with any part no single person owns. Also the Tax Buckets page's notes, which can name an account.",
@@ -3356,21 +3359,23 @@
     {
       "heading": "What is held back",
       "text": [
-        "- In the names, labels and notes a lookup sends, and in answers, a run of five or more digits, such as an account number, becomes “[number hidden]”.",
+        "- In the payees, names, labels and notes a lookup sends, a run of five or more digits, such as an account number, becomes “[number hidden]”.",
         "- Amounts, dates and digits right after a dollar sign stay. So does a shorter number, such as the last four digits of an account.",
         "- Digits split by dots, slashes or letters also get through.",
-        "- Ledgr searches bank transactions on your server. No lookup sends a list of them, or a transaction’s payee, memo or account.",
-        "- No lookup sends a birth date, but a person’s age in a given year shows their birth year.",
+        "- No search can read a transaction’s memo or the notes you typed.",
+        "- No lookup sends a full birth date, but it can send a birth year or an age.",
         "- No lookup sends a saved password, token or key.",
-        "- Names and labels are marked as typed text and cut short, so Claude reads them as data. This is a precaution, not a guarantee."
+        "- Payees, names and labels are cut short, and Claude is told to read them as data, never as instructions. This is a precaution, not a guarantee."
       ]
     },
     {
       "heading": "Who can see and change what",
       "text": [
         "- Anyone signed in can use the chat while it is on. Each lookup runs as that person, with their permissions.",
+        "- So anyone signed in can see single transactions through the chat, even though no page lists them.",
         "- No lookup changes your household’s data. Ledgr can cache a result it works out.",
-        "- To search earlier years at a merchant, Ledgr reads them from your budget app for that question and does not store them.",
+        "- A search runs on copies, in a separate process that can’t reach your database, your files or the network.",
+        "- To search earlier years of transactions, Ledgr reads them from your budget app for that question and does not store them.",
         "- In Settings, only an admin can save or remove the key, turn the chat on or off, choose the model and effort, or set the limits. A restore by anyone else keeps today’s chat settings. An admin’s restore brings back the saved ones."
       ]
     },
@@ -3389,13 +3394,13 @@
         "- Ledgr does not save conversations. Closing the panel or reloading the page clears it.",
         "- It keeps each person’s count of questions for the day, for the daily limit.",
         "- The chat logs token counts and error codes, not your question, the answer or lookup results.",
-        "- It also logs whether each answer passed Ledgr’s check of its figures. For a failure, it logs the rule, the kind of number and the figure’s name, never its value.",
         "- If a lookup fails unexpectedly, Ledgr’s error log records the error message, which can include stored data."
       ]
     },
     {
       "heading": "What is not protected",
       "text": [
+        "- Nothing double-checks the chat’s figures. Claude chooses what to look up and does some of the arithmetic, and it can be wrong. “What I looked at” under an answer shows where it came from. Check a figure that matters on its page.",
         "- Ledgr can’t control what Anthropic does with what it receives. Your account’s terms with Anthropic set that. Read Anthropic on API data retention and its commercial terms.",
         "- Hide amounts masks dollar amounts on your screen, the chat’s included. The chat still sends the real amounts to Anthropic.",
         "- HTTPS between your browser and Ledgr depends on how your server is set up."

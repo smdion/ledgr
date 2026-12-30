@@ -71,7 +71,8 @@ Settled product and architecture choices. A changed decision replaces its entry;
 ## The chat
 
 - **It is read-only, runs as the signed-in person, and stores no conversation.** It is off in the demo. (12-06, 12-24)
-- **Every number comes from Ledgr.** (12-13)
+- **It looks things up freely.** For what Ledgr works out, it uses the pages' own answers. For the rest, it queries copies of the household's data and does its own arithmetic. Nothing double-checks its figures. It replaces the checked lookups, which left most plain questions unanswered. (12-29)
+- **Single transactions can go to Anthropic,** store names included. Memos and typed notes never do. (12-29)
 - **An admin sets the daily cap and allowed models.** A declined question never goes to another model. The service address is fixed. (12-10, 12-12)
 
 ## Money Guy
@@ -164,7 +165,6 @@ All 12-27 unless dated.
 
 **The chat**
 
-- One general lookup replaces older ones, in the same release. Store names are sent only when an admin switches them on. No word-list checker.
 - "What if I save more?" puts the money in the account named, or in brokerage.
 
 **Money Guy**

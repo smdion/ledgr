@@ -56,17 +56,20 @@ const WHERE_AND_WHAT = (
         you type is hidden or changed, apart from spaces at either end.
       </li>
       <li>
-        Ledgr&rsquo;s glossary, page list and instructions, today&rsquo;s date
-        and the names of the active profiles.
+        Ledgr&rsquo;s instructions, its lists of pages and of the data it can
+        search, today&rsquo;s date, and the days your spending is known for.
+      </li>
+      <li>
+        Single transactions can be sent: the date, payee, category, account and
+        amount of each one an answer needs.
       </li>
       <li>
         The results of the lookups Claude asks for, listed below. Names and
         amounts are real. Ledgr does not anonymize them.
       </li>
       <li>
-        Within one question, Claude&rsquo;s own words so far, and Ledgr&rsquo;s
-        note if a draft fails its check. If a lookup fails, an error code or a
-        short error message.
+        Within one question, Claude&rsquo;s own words so far. If a lookup fails,
+        an error code or a short error message.
       </li>
     </List>
 
@@ -95,8 +98,8 @@ const HELD_BACK_AND_ACCESS = (
     <h4 className={HEADING}>What is held back</h4>
     <List>
       <li>
-        In the names, labels and notes a lookup sends, and in answers, a run of
-        five or more digits, such as an account number, becomes &ldquo;[number
+        In the payees, names, labels and notes a lookup sends, a run of five or
+        more digits, such as an account number, becomes &ldquo;[number
         hidden]&rdquo;.
       </li>
       <li>
@@ -105,17 +108,16 @@ const HELD_BACK_AND_ACCESS = (
       </li>
       <li>Digits split by dots, slashes or letters also get through.</li>
       <li>
-        Ledgr searches bank transactions on your server. No lookup sends a list
-        of them, or a transaction&rsquo;s payee, memo or account.
+        No search can read a transaction&rsquo;s memo or the notes you typed.
       </li>
       <li>
-        No lookup sends a birth date, but a person&rsquo;s age in a given year
-        shows their birth year.
+        No lookup sends a full birth date, but it can send a birth year or an
+        age.
       </li>
       <li>No lookup sends a saved password, token or key.</li>
       <li>
-        Names and labels are marked as typed text and cut short, so Claude reads
-        them as data. This is a precaution, not a guarantee.
+        Payees, names and labels are cut short, and Claude is told to read them
+        as data, never as instructions. This is a precaution, not a guarantee.
       </li>
     </List>
 
@@ -126,12 +128,20 @@ const HELD_BACK_AND_ACCESS = (
         that person, with their permissions.
       </li>
       <li>
+        So anyone signed in can see single transactions through the chat, even
+        though no page lists them.
+      </li>
+      <li>
         No lookup changes your household&rsquo;s data. Ledgr can cache a result
         it works out.
       </li>
       <li>
-        To search earlier years at a merchant, Ledgr reads them from your budget
-        app for that question and does not store them.
+        A search runs on copies, in a separate process that can&rsquo;t reach
+        your database, your files or the network.
+      </li>
+      <li>
+        To search earlier years of transactions, Ledgr reads them from your
+        budget app for that question and does not store them.
       </li>
       <li>
         In Settings, only an admin can save or remove the key, turn the chat on
@@ -180,11 +190,6 @@ const KEY_AND_LOGS = (
         answer or lookup results.
       </li>
       <li>
-        It also logs whether each answer passed Ledgr&rsquo;s check of its
-        figures. For a failure, it logs the rule, the kind of number and the
-        figure&rsquo;s name, never its value.
-      </li>
-      <li>
         If a lookup fails unexpectedly, Ledgr&rsquo;s error log records the
         error message, which can include stored data.
       </li>
@@ -196,6 +201,12 @@ const NOT_PROTECTED = (
   <>
     <h4 className={HEADING}>What is not protected</h4>
     <List>
+      <li>
+        Nothing double-checks the chat&rsquo;s figures. Claude chooses what to
+        look up and does some of the arithmetic, and it can be wrong.
+        &ldquo;What I looked at&rdquo; under an answer shows where it came from.
+        Check a figure that matters on its page.
+      </li>
       <li>
         Ledgr can&rsquo;t control what Anthropic does with what it receives.
         Your account&rsquo;s terms with Anthropic set that. Read Anthropic on{" "}

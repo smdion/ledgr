@@ -31,7 +31,7 @@ A self-hosted personal finance dashboard for tracking income, budgets, investmen
 - **Taxes** — This year's household tax, Roth IRA eligibility (MAGI), and a tax-optimization view of retirement withdrawals.
 - **Tools** — Relocation analysis: compare projected cost of living and net outcome across locations.
 - **Upkeep** — Track utility services and meter readings over time.
-- **Chat** (optional) — Ask questions about your own figures. It is off until an admin saves an Anthropic API key.
+- **Chat** (optional) — Ask questions about your own figures and transactions, answered by Claude. It is off until an admin saves an Anthropic API key.
 
 ### Platform
 
