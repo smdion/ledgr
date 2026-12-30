@@ -625,7 +625,7 @@ These nine choices say how a stock plan's statement becomes Performance figures.
 - FI milestones count every account plus cash, Portfolio money included.
 - Where two published sources differ, a household setting picks one for every surface: the checkpoints by age, and the savings-rate target.
 - The savings-rate milestone counts the employer match below a high-income line and leaves it out above. It is judged to whole percents, so 14.5% meets 15% (`meetsRateTarget`).
-- The savings target uses the household's average age, on the Dashboard and on Milestones.
+- The savings target uses the household's average age, on the Dashboard and on Milestones. That average is over the people the plan is for (`planPeople`), so a listed child, or a parent with no job, isn't in it. Every year on record averages the same people. With no filing status, the high-income line counts the same people.
 - The Wealth Score is Money Guy's accumulator score, on the household's average age and its income averaged over the last three years. Net Worth, the Dashboard and Milestones read one figure. It doesn't show without income.
 - Net Worth shows a second figure, Net worth vs. income earned: net worth as a share of all the income on record. It depends on how many years are entered, so it says how many, and no milestone reads it.
 

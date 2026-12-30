@@ -59,15 +59,17 @@ export function netWorthVsIncomeEarned(
   };
 }
 
+/** `planPeople`: who the plan is for today (`planPeople`). Every year reads the same people, so a
+ *  past year's score doesn't depend on who was listed or grown up then. */
 export function yearEndWealthMetrics(
   history: YearEndRow[],
-  people: { dateOfBirth: string }[],
+  planPeople: { dateOfBirth: string }[],
   mortgageLoans: { isActive: boolean; propertyValuePurchase: string | null }[],
   basis: FiBasis,
 ) {
   history.sort((a, b) => a.year - b.year);
   for (const row of history) {
-    const averageAge = householdAverageAge(people, row.year);
+    const averageAge = householdAverageAge(planPeople, row.year);
     const { income: effectiveIncome, needed } = wealthScoreIncome(row, history);
     if (needed.length > 0) row.scoreIncomeNeeded = needed;
 
