@@ -120,9 +120,6 @@ export const accumulationOverrideArraySchema = z.array(
     taxSplits: z
       .partialRecord(z.enum(accountCategoryEnum()), z.number().min(0).max(1))
       .optional(),
-    accountCaps: z
-      .partialRecord(z.enum(accountCategoryEnum()), z.number())
-      .optional(),
     taxTypeCaps: z
       .object({
         traditional: z.number().optional(),

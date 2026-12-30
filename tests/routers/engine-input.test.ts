@@ -168,9 +168,7 @@ describe('the saved "Changes by year" with per-category fields', () => {
   it("applies a saved set that sets only some categories (a tax split, a withdrawal tax preference)", async () => {
     const ctx = await createTestCaller();
     try {
-      const accumulation = [
-        { year: 2031, taxSplits: { "401k": 0.5 }, accountCaps: { ira: 3000 } },
-      ];
+      const accumulation = [{ year: 2031, taxSplits: { "401k": 0.5 } }];
       const decumulation = [
         {
           year: 2045,

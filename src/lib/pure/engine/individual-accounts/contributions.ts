@@ -26,9 +26,7 @@ import {
   unclaimedSlot,
 } from "./own-part-credits";
 import { creditOverflow } from "./overflow-credits";
-import { overflowTotal, trimOverflow } from "../overflow-by-parent";
 import { heldThisPart, setsItsDollars } from "../contribution-projection";
-import type { OverflowByParent } from "../overflow-by-parent";
 
 interface DistributeContributionsInput {
   slots: AccumulationSlot[];
@@ -47,7 +45,8 @@ interface DistributeContributionsInput {
   specCuts: readonly number[];
   proRate: number;
   useRealContributions: boolean;
-  overflow: OverflowByParent;
+  /** What a rate sent to brokerage past the IRS limits: part of the overflow target's slot. */
+  overflow: number;
   rampAmount: number;
 }
 
@@ -84,13 +83,6 @@ export function distributeContributions(
     throw new Error(
       "cappedAmounts, matchBySpec and specCuts must be one per spec",
     );
-  // The year's overflow rides in its slot: the parts take no more than it holds.
-  const overflow = trimOverflow(
-    input.overflow,
-    sumBy(slots, (s) => (isOverflowTarget(s.category) ? s.employeeContrib : 0)),
-  );
-  const overflowToBrokerage = overflowTotal(overflow);
-  const ledger = { ...input, overflow, overflowToBrokerage };
 
   const indContributions = new Map<string, number>();
   const indMatch = new Map<string, number>();
@@ -160,7 +152,7 @@ export function distributeContributions(
       }
 
       if (scalingSpecs.length === 0)
-        unclaimedRest(ledger, slot, allSpecs, remaining, indContributions);
+        unclaimedRest(input, slot, allSpecs, remaining, indContributions);
       else if (remaining > 0) {
         // Each holds money above $0 (catSpecs), so it has an account and the total isn't 0.
         const paid = scalingSpecs.map(specKeyOf);
@@ -176,7 +168,7 @@ export function distributeContributions(
       }
     };
 
-    if (catSpecs.length === 0) unclaimedSlot(ledger, slot, indContributions);
+    if (catSpecs.length === 0) unclaimedSlot(input, slot, indContributions);
     else if (bs === "roth_traditional") {
       for (const [taxTreatment, slotAmount] of [
         ["pre_tax", slot.traditionalContrib],
@@ -202,7 +194,7 @@ export function distributeContributions(
       distributeSpecs(
         catSpecs,
         isOverflowTarget(slot.category)
-          ? roundToCents(slot.employeeContrib - overflowToBrokerage)
+          ? roundToCents(slot.employeeContrib - input.overflow)
           : slot.employeeContrib,
       );
     }
@@ -230,11 +222,11 @@ export function distributeContributions(
       roundToCents(slot.employerMatch - unclaimed),
       indMatch,
     );
-    unclaimedMoney(ledger, slot.category, taxType, unclaimed, indMatch);
+    unclaimedMoney(input, slot.category, taxType, unclaimed, indMatch);
   }
 
   // --- Step 4: Distribute overflow to brokerage accounts by allocationPriority ---
-  creditOverflow(ledger, indContributions, indOverflow);
+  creditOverflow(input, indContributions, indOverflow);
 
   // --- Step 5: Track intentional contributions for source breakdown ---
   for (const spec of contributionSpecs) {

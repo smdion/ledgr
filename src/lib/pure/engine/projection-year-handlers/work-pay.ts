@@ -62,7 +62,7 @@ function creditedTotals(
 /** A retirement year's work months (UD-02) are paid each earner's share of their salary; wages are
  *  that pay and its other pay (`otherWagesOn`) less the pre-tax and HSA payroll money they save
  *  (W-2), plus year 0's `wagesBeforePlan`, less the year's IRA deduction. */
-export function workMonthsWages(
+function workMonthsWages(
   ctx: ProjectionContext,
   setup: PreYearSetup,
   { slots, iraDeductionOn }: Pick<WorkMonthsSaving, "slots" | "iraDeductionOn">,

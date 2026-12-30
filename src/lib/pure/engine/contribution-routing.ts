@@ -11,7 +11,6 @@ import {
   getRothFraction as configGetRothFraction,
   getAllCategories,
   getAccountTypeConfig,
-  getEffectiveLimit as configGetEffectiveLimit,
   isOverflowTarget,
 } from "../../config/account-types";
 import { OVERFLOW_TOLERANCE } from "../../constants";
@@ -24,37 +23,30 @@ function getRothFraction(
   return configGetRothFraction(category, taxSplits);
 }
 
-/**
- * The employee money that fits under a category's effective limit: employer
- * money that counts toward the IRS limit (HSA) comes off the IRS limit
- * first; an account cap bounds employee money only.
- */
+/** The employee money that fits under a category's IRS limit: employer money
+ *  that counts toward it (HSA) comes off first. */
 function employeeRoom(
   category: AccountCategory,
   irsLimit: number,
-  effectiveLimit: number,
   employerMatch: Record<AccountCategory, number>,
 ): number {
   const counted = getAccountTypeConfig(category).matchCountsTowardLimit
     ? (employerMatch[category] ?? 0)
     : 0;
-  return Math.max(0, Math.min(effectiveLimit, irsLimit - counted));
+  return Math.max(0, irsLimit - counted);
 }
 
 /** A slot's room left for employee money (employer money that counts
  *  already taken off); 0 for the overflow target. */
 export function remainingRoom(
-  slot: Pick<
-    AccumulationSlot,
-    "category" | "irsLimit" | "effectiveLimit" | "employerMatch"
-  >,
+  slot: Pick<AccumulationSlot, "category" | "irsLimit" | "employerMatch">,
   employee: number,
 ): number {
   if (isOverflowTarget(slot.category)) return 0;
   return roundToCents(
     Math.max(
       0,
-      employeeRoom(slot.category, slot.irsLimit, slot.effectiveLimit, {
+      employeeRoom(slot.category, slot.irsLimit, {
         [slot.category]: slot.employerMatch,
       } as Record<AccountCategory, number>) - employee,
     ),
@@ -63,7 +55,7 @@ export function remainingRoom(
 
 /**
  * Route contributions through accounts for one year using waterfall mode.
- * Fills accounts in priority order up to effective limits.
+ * Fills accounts in priority order up to their IRS limits.
  */
 export function routeWaterfall(
   targetContribution: number,
@@ -87,19 +79,7 @@ export function routeWaterfall(
 
   for (const category of config.accountOrder) {
     const irsLimit = yearLimits[category];
-    const accountCap = config.accountCaps[category];
-    const effectiveLimit = configGetEffectiveLimit(
-      category,
-      irsLimit,
-      accountCap,
-    );
-
-    const room = employeeRoom(
-      category,
-      irsLimit,
-      effectiveLimit,
-      employerMatch,
-    );
+    const room = employeeRoom(category, irsLimit, employerMatch);
 
     let employeeContrib: number;
     if (isOverflowTarget(category)) {
@@ -156,12 +136,9 @@ export function routeWaterfall(
     totalRothUsed += rothContrib;
     totalTradUsed += traditionalAmount;
 
-    const cappedByAccount = accountCap !== null && accountCap < irsLimit;
-
     slots.push({
       category,
       irsLimit,
-      effectiveLimit: isOverflowTarget(category) ? 0 : effectiveLimit,
       employerMatch: employerMatch[category],
       employeeContrib,
       rothContrib,
@@ -169,14 +146,8 @@ export function routeWaterfall(
       remainingSpace: isOverflowTarget(category)
         ? 0
         : roundToCents(room - employeeContrib),
-      cappedByAccount,
       cappedByTaxType,
     });
-
-    if (cappedByAccount) {
-      const cap = accountCap!;
-      warnings.push({ kind: "contribution-capped", category, cap, irsLimit });
-    }
   }
 
   // Ensure brokerage catches remaining if not in order
@@ -185,13 +156,11 @@ export function routeWaterfall(
     slots.push({
       category: "brokerage",
       irsLimit: 0,
-      effectiveLimit: 0,
       employerMatch: employerMatch.brokerage,
       employeeContrib: roundToCents(remaining),
       rothContrib: 0,
       traditionalContrib: 0,
       remainingSpace: 0,
-      cappedByAccount: false,
       cappedByTaxType: false,
     });
     remaining = 0;
@@ -216,7 +185,7 @@ export function routePercentage(
   let totalRothUsed = 0;
   let totalTradUsed = 0;
 
-  // First pass: allocate by percentage, clamped to effective limits
+  // First pass: allocate by percentage, clamped to the IRS limits
   const allocations: {
     category: AccountCategory;
     requested: number;
@@ -229,19 +198,10 @@ export function routePercentage(
     const percent = config.accountSplits[category] ?? 0;
     const requested = roundToCents(targetContribution * percent);
     const irsLimit = yearLimits[category];
-    const accountCap = config.accountCaps[category];
-    const effectiveLimit = configGetEffectiveLimit(
-      category,
-      irsLimit,
-      accountCap,
-    );
 
     const allocated = isOverflowTarget(category)
       ? requested
-      : Math.min(
-          requested,
-          employeeRoom(category, irsLimit, effectiveLimit, employerMatch),
-        );
+      : Math.min(requested, employeeRoom(category, irsLimit, employerMatch));
     const overflow = roundToCents(requested - allocated);
     totalOverflow += overflow;
 
@@ -257,8 +217,7 @@ export function routePercentage(
         kind: "contribution-split-over",
         category,
         over: overflow,
-        by: effectiveLimit < irsLimit ? "account-cap" : "irs-limit",
-        limit: effectiveLimit,
+        limit: irsLimit,
       });
     }
   }
@@ -269,16 +228,7 @@ export function routePercentage(
     const uncapped = allocations.filter((a) => {
       if (isOverflowTarget(a.category)) return true;
       const irsLimit = yearLimits[a.category];
-      const accountCap = config.accountCaps[a.category];
-      const effectiveLimit = configGetEffectiveLimit(
-        a.category,
-        irsLimit,
-        accountCap,
-      );
-      return (
-        a.allocated <
-        employeeRoom(a.category, irsLimit, effectiveLimit, employerMatch)
-      );
+      return a.allocated < employeeRoom(a.category, irsLimit, employerMatch);
     });
 
     const uncappedTotalPercent = uncapped.reduce((s, a) => s + a.percent, 0);
@@ -294,15 +244,8 @@ export function routePercentage(
         redistributed += share;
       } else {
         const irsLimit = yearLimits[a.category];
-        const accountCap = config.accountCaps[a.category];
-        const effectiveLimit = configGetEffectiveLimit(
-          a.category,
-          irsLimit,
-          accountCap,
-        );
         const canAbsorb = roundToCents(
-          employeeRoom(a.category, irsLimit, effectiveLimit, employerMatch) -
-            a.allocated,
+          employeeRoom(a.category, irsLimit, employerMatch) - a.allocated,
         );
         const absorbed = Math.min(share, canAbsorb);
         a.allocated = roundToCents(a.allocated + absorbed);
@@ -334,11 +277,6 @@ export function routePercentage(
   // Build slots with tax split
   const slots: AccumulationSlot[] = allocations.map((a) => {
     const irsLimit = yearLimits[a.category];
-    const accountCap = config.accountCaps[a.category];
-    const effectiveLimit = isOverflowTarget(a.category)
-      ? 0
-      : configGetEffectiveLimit(a.category, irsLimit, accountCap);
-
     const rothFrac = getRothFraction(a.category, config.taxSplits);
     let rothContrib = roundToCents(a.allocated * rothFrac);
     let traditionalAmount = roundToCents(a.allocated - rothContrib);
@@ -368,7 +306,6 @@ export function routePercentage(
     return {
       category: a.category,
       irsLimit,
-      effectiveLimit,
       employerMatch: employerMatch[a.category],
       employeeContrib: roundToCents(rothContrib + traditionalAmount),
       rothContrib,
@@ -377,12 +314,10 @@ export function routePercentage(
         {
           category: a.category,
           irsLimit,
-          effectiveLimit,
           employerMatch: employerMatch[a.category],
         },
         a.allocated,
       ),
-      cappedByAccount: accountCap !== null && accountCap < irsLimit,
       cappedByTaxType,
     };
   });

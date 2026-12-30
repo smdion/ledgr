@@ -482,7 +482,7 @@ describe("engine invariants", () => {
               expect(slot, `${y.year}: an HSA slot`).toBeDefined();
               return {
                 total: slot!.employeeContrib + slot!.employerMatch,
-                limit: slot!.effectiveLimit,
+                limit: slot!.irsLimit,
               };
             };
             expect(years.length).toBeGreaterThan(0);

@@ -17,7 +17,11 @@ import type {
 } from "@/lib/pure/engine/types";
 import { engineInput } from "../fixtures/engine-input";
 import { openingTotals } from "@/lib/pure/accounts/opening-totals";
-import { overflowFixture, overflowInput } from "./engine-invariants-helpers";
+import {
+  rateSized,
+  savingFixture,
+  savingInput,
+} from "./engine-invariants-helpers";
 
 /** A working year (throws if the projection put it in retirement). */
 function asAccumulation(y: EngineYearProjection): EngineAccumulationYear {
@@ -29,11 +33,9 @@ function asAccumulation(y: EngineYearProjection): EngineAccumulationYear {
 describe("engine invariants", () => {
   describe("retirement money stays retirement money", () => {
     it("overflow is added once, to Retirement accounts, and per-account balances add up", () => {
-      const years = calculateProjection(overflowInput()).projectionByYear.slice(
-        0,
-        5,
-      );
-      let portfolioPrev = 10000;
+      const years = calculateProjection(
+        rateSized(savingInput()),
+      ).projectionByYear.slice(0, 5);
       for (const y of years) {
         const accts = y.individualAccountBalances ?? [];
         const brokerage = accts.filter((a) => a.category === "brokerage");
@@ -45,17 +47,16 @@ describe("engine invariants", () => {
           brokerage.reduce((s, a) => s + a.balance, 0),
           `${y.year} brokerage accounts = brokerage total`,
         ).toBeCloseTo(y.balanceByTaxType.afterTax, 0);
-        // The Portfolio brokerage grows only by its own contribution.
+        // The Portfolio brokerage gets none of it.
         const portfolio = brokerage.find(
           (a) => a.parentCategory === "Portfolio",
         )!;
-        expect(portfolio.balance - portfolioPrev).toBeLessThanOrEqual(5000.01);
-        portfolioPrev = portfolio.balance;
+        expect(portfolio.balance).toBe(10000);
       }
     });
 
     it("a lump sum with no named account goes to a Retirement account", () => {
-      const base = overflowInput();
+      const base = savingInput();
       const year = base.asOfDate.getFullYear() + 1;
       const input: ProjectionInput = {
         ...base,
@@ -88,7 +89,7 @@ describe("engine invariants", () => {
     });
 
     it("a brokerage goal draws only Portfolio money, capped at what it holds", () => {
-      const base = overflowInput();
+      const base = savingInput();
       const year = base.asOfDate.getFullYear() + 2;
       const withGoal = (targetAmount: number): ProjectionInput => ({
         ...base,
@@ -125,7 +126,7 @@ describe("engine invariants", () => {
     });
 
     it("the contribution-rate ceiling caps retirement contributions only", () => {
-      const base = overflowInput();
+      const base = savingInput();
       // An override's 10% retirement rate on $200k = $20k a year; the 401(k) spec wants
       // $40k and the Retirement brokerage $5k, the Portfolio brokerage $5k.
       const capped = (portfolioSpec: number): ProjectionInput => ({
@@ -174,7 +175,7 @@ describe("engine invariants", () => {
     };
 
     it("the first (pro-rated) year: the ceiling keeps the Portfolio part and adds nothing", () => {
-      const base = overflowInput();
+      const base = savingInput();
       const input: ProjectionInput = {
         ...base,
         accumulationOverrides: [
@@ -194,42 +195,6 @@ describe("engine invariants", () => {
       brokerageAddsUp(input);
     });
 
-    it("overflow under a binding ceiling with only a Portfolio brokerage spec is still routed", () => {
-      const base = overflowInput();
-      brokerageAddsUp({
-        ...base,
-        accumulationOverrides: [
-          ...base.accumulationOverrides,
-          { year: base.asOfDate.getFullYear(), contributionRate: 0.15 },
-        ],
-        contributionSpecs: base.contributionSpecs!.filter(
-          (sp) => sp.name !== "Retirement brokerage",
-        ),
-      });
-    });
-
-    it("a Retirement brokerage with no spec of its own takes the overflow, not a Portfolio spec", () => {
-      const base = overflowInput();
-      const input: ProjectionInput = {
-        ...base,
-        contributionSpecs: base.contributionSpecs!.filter(
-          (sp) => sp.name !== "Retirement brokerage",
-        ),
-      };
-      let portfolioPrev = 10000;
-      for (const y of calculateProjection(input).projectionByYear.slice(0, 4)) {
-        const portfolio = (y.individualAccountBalances ?? []).find(
-          (a) => a.parentCategory === "Portfolio",
-        )!;
-        expect(
-          portfolio.balance - portfolioPrev,
-          `${y.year}`,
-        ).toBeLessThanOrEqual(5000.01);
-        portfolioPrev = portfolio.balance;
-      }
-      brokerageAddsUp(input);
-    });
-
     describe("no Retirement brokerage: overflow lands in the projection-only one", () => {
       const projected: IndividualAccountInput = {
         name: "Retirement brokerage (projected)",
@@ -243,7 +208,7 @@ describe("engine invariants", () => {
       const withoutRetirementBrokerage = (
         keepPortfolio: boolean,
       ): ProjectionInput => {
-        const base = overflowFixture();
+        const base = rateSized(savingFixture());
         const afterTax = keepPortfolio ? 10000 : 0;
         return engineInput({
           ...base,
@@ -260,15 +225,6 @@ describe("engine invariants", () => {
               basis: afterTax,
             },
           },
-          contributionSpecs: base.contributionSpecs!.filter(
-            (sp) =>
-              sp.name === "401k" ||
-              (keepPortfolio && sp.name === "Long-term brokerage"),
-          ),
-          baseYearContributions: {
-            ...base.baseYearContributions!,
-            brokerage: keepPortfolio ? 5000 : 0,
-          },
           individualAccounts: [
             ...base.individualAccounts!.filter(
               (ia) =>
@@ -282,18 +238,13 @@ describe("engine invariants", () => {
 
       it("only a Portfolio brokerage: the Portfolio one gets none of it", () => {
         const input = withoutRetirementBrokerage(true);
-        let portfolioPrev = 10000;
         const years = calculateProjection(input).projectionByYear.slice(0, 4);
         for (const y of years) {
           const accts = y.individualAccountBalances ?? [];
           const portfolio = accts.find(
             (a) => a.parentCategory === "Portfolio",
           )!;
-          expect(
-            portfolio.balance - portfolioPrev,
-            `${y.year}`,
-          ).toBeLessThanOrEqual(5000.01);
-          portfolioPrev = portfolio.balance;
+          expect(portfolio.balance, `${y.year}`).toBe(10000);
         }
         expect(
           years[3]!.individualAccountBalances!.find((a) => a.projectedOnly)
@@ -329,7 +280,7 @@ describe("engine invariants", () => {
     });
 
     it("the ramp stays Portfolio money when only a Retirement brokerage has a spec", () => {
-      const base = overflowInput();
+      const base = savingInput();
       const input = {
         ...base,
         contributionSpecs: base.contributionSpecs!.filter(
@@ -352,7 +303,7 @@ describe("engine invariants", () => {
 
     describe("Simple tax mode: the retirement side, collapsed", () => {
       const zero = { "401k": 0, "403b": 0, hsa: 0, ira: 0, brokerage: 0 };
-      // What the payload derives for overflowInput's retirement money.
+      // What the payload derives for savingInput's retirement money.
       const parts: SimpleTaxModeParts = {
         retirementBuckets: {
           preTax: 100000,
@@ -377,12 +328,12 @@ describe("engine invariants", () => {
         calculateProjection(toSimpleTaxMode(input, parts)).projectionByYear.map(
           (y) => Math.round(y.allAccountsBalance),
         );
-      const portfolioSpec = overflowInput().contributionSpecs!.find(
+      const portfolioSpec = savingInput().contributionSpecs!.find(
         (sp) => sp.parentCategory === "Portfolio",
       )!;
 
       it("Portfolio balances, savings, goals, lump sums, ramp and switches change nothing", () => {
-        const base = overflowInput();
+        const base = savingInput();
         const y1 = base.asOfDate.getFullYear() + 1;
         const y30 = base.asOfDate.getFullYear() + 30;
         const switchSpecs = base.contributionSpecs!.filter(
@@ -463,7 +414,7 @@ describe("engine invariants", () => {
       });
 
       it("keeps what is retirement money (retirement lump sums) and leaves out the ramp, which is Portfolio saving", () => {
-        const base = overflowInput();
+        const base = savingInput();
         const y1 = base.asOfDate.getFullYear() + 1;
         const noPortfolio: ProjectionInput = {
           ...base,
@@ -493,7 +444,7 @@ describe("engine invariants", () => {
       });
 
       it("only Portfolio savings: Simple adds no retirement contributions", () => {
-        const base = overflowInput();
+        const base = savingInput();
         const onlyPortfolio: ProjectionInput = {
           ...base,
           // What the payload sets for such a household (no retirement
@@ -512,7 +463,7 @@ describe("engine invariants", () => {
       });
 
       it("a profile switch without its retirement-only amounts fails loudly", () => {
-        const base = overflowInput();
+        const base = savingInput();
         expect(() =>
           toSimpleTaxMode(
             {
@@ -534,7 +485,7 @@ describe("engine invariants", () => {
       });
 
       it("the pot is tax-free: no capital-gains tax, NIIT or IRMAA, whatever the filing status", () => {
-        const base = overflowInput();
+        const base = savingInput();
         const simple = toSimpleTaxMode(
           {
             ...base,
@@ -559,7 +510,7 @@ describe("engine invariants", () => {
       });
 
       it("collapses only retirement money into one tax-free pot", () => {
-        const simple = toSimpleTaxMode(overflowInput(), parts);
+        const simple = toSimpleTaxMode(savingInput(), parts);
         // The pot, and every other part at $0, all synthetic (no real
         // account behind them, so no per-account rows).
         expect(openingTotals(simple.individualAccounts).balances).toEqual({
@@ -581,7 +532,7 @@ describe("engine invariants", () => {
       });
 
       it("states every spec's account as the synthetic pot, in the defaults and every switch", () => {
-        const base = overflowInput();
+        const base = savingInput();
         const retirementSpecs = base.contributionSpecs!.filter(
           (sp) => sp.parentCategory !== "Portfolio",
         );
@@ -618,7 +569,7 @@ describe("engine invariants", () => {
     });
 
     it("Portfolio money stays Portfolio: the ramp and a Brokerage-page lump sum", () => {
-      const base = overflowInput();
+      const base = savingInput();
       const year = base.asOfDate.getFullYear() + 1;
       const portfolioBal = (input: ProjectionInput) =>
         (

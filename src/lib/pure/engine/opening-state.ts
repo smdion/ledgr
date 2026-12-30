@@ -4,7 +4,6 @@
  * land on. A run with no real account starts from its synthetic parts.
  */
 import {
-  categoriesWithIrsLimit,
   getAccountTypeConfig,
   getDisplayConfig,
   getAllCategories,
@@ -71,8 +70,8 @@ export function declareOpeningParts(
 }
 
 /** The parts, projected parts for a missing Retirement brokerage, a missing
- *  Portfolio brokerage (for the ramp, Portfolio overflow or a Portfolio
- *  Traditional part's RMD) and each untaken slice, then $0 sibling tax parts. */
+ *  Portfolio brokerage (for the ramp or a Portfolio Traditional part's RMD)
+ *  and each untaken slice, then $0 sibling tax parts. */
 function withProjectedParts(
   parts: IndividualAccountInput[],
   flows: OpeningFlows,
@@ -92,7 +91,7 @@ function withProjectedParts(
     if (!parts.some((ia) => takesSlice(ia, slice)))
       parts.push(projectedPart(slice));
   if (
-    portfolioBrokerageReasons(flows, parts).some(Boolean) &&
+    reachesPortfolioBrokerage(flows, parts) &&
     !parts.some((ia) => isPortfolioBrokerage(ia.category, ia.parentCategory))
   )
     parts.push(
@@ -205,24 +204,22 @@ function refuseSharedKeys(
 /** A stated amount above $0 (an absent one is none). */
 const positive = (v: number | undefined) => v != null && v > 0;
 
-/** Each reason money reaches a Portfolio brokerage: the ramp (`rampBrokerages`); a Portfolio
- *  spec in a category with an IRS limit, whose money over an account cap overflows; and a
- *  Portfolio Traditional part, whose RMD's net is reinvested there. */
-function portfolioBrokerageReasons(
+/** Money can reach a Portfolio brokerage: the ramp's (`rampBrokerages`), or the net of a
+ *  Portfolio Traditional part's RMD, reinvested there. A Portfolio contribution can make that
+ *  part: a Roth 401(k)'s match is Traditional money. */
+const reachesPortfolioBrokerage = (
   flows: OpeningFlows,
   parts: readonly IndividualAccountInput[],
-): boolean[] {
-  const limited = new Set(categoriesWithIrsLimit());
-  return [
-    positive(flows.brokerageContributionRamp),
-    stretchSpecs(flows).some(
-      (s) => limited.has(s.category) && !isRetirementMoney(s.parentCategory),
-    ),
-    parts.some(
-      (ia) => isPreTaxType(ia.taxType) && !isRetirementMoney(ia.parentCategory),
-    ),
-  ];
-}
+): boolean =>
+  positive(flows.brokerageContributionRamp) ||
+  stretchSpecs(flows).some(
+    (s) =>
+      getAccountTypeConfig(s.category).supportsRothSplit &&
+      !isRetirementMoney(s.parentCategory),
+  ) ||
+  parts.some(
+    (ia) => isPreTaxType(ia.taxType) && !isRetirementMoney(ia.parentCategory),
+  );
 
 /**
  * Where money no spec claims can land, as Retirement money: each category a

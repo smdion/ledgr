@@ -107,13 +107,12 @@ function workMonthsContributions(
   const specs = setup.yearSpecs ?? state.contributionSpecs;
   const terms = { yearIndex, config, lgf, specs };
   const sized = routeYearContributions(ctx, state, setup, terms);
-  const { slots, specOverflow, cappedAmounts, specCuts, proRate } = sized;
+  const { slots, cappedAmounts, specCuts, proRate } = sized;
   const { held, capRun } = sized.capsHeld;
   const workPart = { specs: specs ?? [], held, capRun };
   const totals = yearContributionTotals(
     slots,
     false,
-    specOverflow,
     state,
     setup.effectiveSalary,
     setup.jobsPay.total,

@@ -18,7 +18,7 @@ import {
   enforceOwnerRmds,
   enforceRmd,
 } from "@/lib/pure/engine/rmd-enforcement";
-import { overLimitNotes, routeFromSpecs } from "@/lib/pure/engine/spec-routing";
+import { overLimitNotes } from "@/lib/pure/engine/spec-routing";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { pastTargetWarning } from "@/lib/pure/engine/withdrawal-routing/caps";
 import { routeWithdrawalsPercentage } from "@/lib/pure/engine/withdrawal-routing/percentage";
@@ -161,13 +161,7 @@ describe("a working year's notes", () => {
     ]);
   });
 
-  it("an account's own cap under its IRS limit", () => {
-    expect(waterfall({ accountCaps: caps({ "401k": 5_000 }) })).toEqual([
-      "401k capped at $5,000 (IRS limit: $23,500)",
-    ]);
-  });
-
-  it("a split over its IRS limit, and one over its own cap", () => {
+  it("a split over its IRS limit", () => {
     const { warnings } = routePercentage(
       100_000,
       makeAccumulationConfig({
@@ -178,14 +172,13 @@ describe("a working year's notes", () => {
           ira: 0.15,
           brokerage: 0.45,
         },
-        accountCaps: caps({ ira: 5_000 }),
       }),
       makeYearLimits(),
       noMatch,
     );
     expect(noteTexts(warnings)).toEqual([
       "401k: $16,500 overflow (IRS limit $23,500 exceeded)",
-      "ira: $10,000 overflow (account cap $5,000 exceeded)",
+      "ira: $8,000 overflow (IRS limit $7,000 exceeded)",
     ]);
   });
 
@@ -201,23 +194,6 @@ describe("a working year's notes", () => {
       noteTexts(overLimitNotes([hsa(1, "Ann"), hsa(2)], [300.25, 200])),
     ).toEqual([
       "HSA contributions over the IRS limit (Ann, joint) — they stop at the limit, so $500.25 isn't saved",
-    ]);
-  });
-
-  it("contributions over the household's own account cap", () => {
-    const spec = makeContributionSpec({
-      contributionAccountId: 1,
-      account: ON_THE_POT,
-    });
-    const { warnings } = routeFromSpecs(
-      [spec],
-      { capped: [{ cappedAnnual: 20_000, overBy: 0 }] } as never,
-      makeYearLimits(),
-      noMatch,
-      makeAccumulationConfig({ accountCaps: caps({ "401k": 15_000 }) }),
-    );
-    expect(noteTexts(warnings)).toEqual([
-      "401K contributions exceed account limit $15,000 — $5,000 overflow → brokerage, less any income tax on pre-tax pay in it",
     ]);
   });
 

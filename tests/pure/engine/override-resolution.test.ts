@@ -67,34 +67,6 @@ describe("resolveAccumulationConfig", () => {
     expect(config.accountSplits.hsa).toBe(0.15);
   });
 
-  it("leaves every account the set doesn't cap uncapped", () => {
-    const overrides: AccumulationOverride[] = [
-      { year: 2025, accountCaps: { ira: 3000 } },
-    ];
-    const config = resolveAccumulationConfig(2025, defaults, overrides);
-    expect(config.accountCaps).toEqual({
-      "401k": null,
-      "403b": null,
-      hsa: null,
-      ira: 3000,
-      brokerage: null,
-    });
-  });
-
-  it("merges accountCaps — a cap holds until a reset", () => {
-    // The app writes caps as numbers only (the router's schema); a reset is
-    // how a cap is removed.
-    const overrides: AccumulationOverride[] = [
-      { year: 2025, accountCaps: { "401k": 15000 } },
-      { year: 2027, reset: true },
-    ];
-    const config2026 = resolveAccumulationConfig(2026, defaults, overrides);
-    expect(config2026.accountCaps["401k"]).toBe(15000);
-
-    const config2028 = resolveAccumulationConfig(2028, defaults, overrides);
-    expect(config2028.accountCaps["401k"]).toBeNull();
-  });
-
   it("reset reverts all fields to defaults", () => {
     const overrides: AccumulationOverride[] = [
       { year: 2025, contributionRate: 0.5, routingMode: "percentage" },
@@ -114,7 +86,6 @@ describe("resolveAccumulationConfig", () => {
       {
         year: 2025,
         contributionRate: 0.5,
-        accountCaps: { "401k": 15000 },
         taxTypeCaps: { roth: 7000 },
       },
       { year: 2028, reset: true },

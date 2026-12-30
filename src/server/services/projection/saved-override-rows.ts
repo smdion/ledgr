@@ -21,7 +21,7 @@ import { isRecord } from "@/lib/utils/is-record";
 
 /** Each kind's per-category fields: lists and records of account categories. */
 export const CATEGORY_FIELDS = {
-  accumulation: ["accountOrder", "accountSplits", "taxSplits", "accountCaps"],
+  accumulation: ["accountOrder", "accountSplits", "taxSplits"],
   decumulation: [
     "withdrawalOrder",
     "withdrawalSplits",

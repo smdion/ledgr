@@ -15,7 +15,6 @@ import type {
 import {
   getAccountSegments,
   getAllCategories,
-  getAccountTypeConfig,
   isOverflowTarget,
 } from "@/lib/config/account-types";
 import type { TooltipLineItem } from "../types";
@@ -288,12 +287,6 @@ export function AccumulationRow({
                         +m
                       </span>
                     )}
-                    {getAccountTypeConfig(cat).hasIrsLimit &&
-                      slot?.cappedByAccount && (
-                        <Tooltip content="Account cap hit" side="top">
-                          <span className="ml-0.5 text-amber-800">^</span>
-                        </Tooltip>
-                      )}
                   </td>
                 </Tooltip>
               );
@@ -550,7 +543,7 @@ export function AccumulationRow({
         )}
         {yr.overflowToBrokerage > 0 && (
           <Tooltip
-            content={`Saving didn't fit its own account — ${formatCurrency(deflate(yr.overflowToBrokerage, yr.year))} routed to brokerage, after income tax on any pre-tax pay in it`}
+            content={`Saving didn't fit its own account — ${formatCurrency(deflate(yr.overflowToBrokerage, yr.year))} routed to brokerage`}
             side="left"
             maxWidth={240}
           >

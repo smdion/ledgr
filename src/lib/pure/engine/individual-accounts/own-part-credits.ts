@@ -19,10 +19,10 @@ type Ledger = Record<"indAccounts", readonly IndividualAccountInput[]> &
   Record<"indKey", IndKeyFn> &
   Record<"indBalance", Map<string, number>> &
   Record<"indParentCat", Map<string, string>> &
-  Record<"overflowToBrokerage", number>;
+  Record<"overflow", number>;
 
 /** A slot's employee money by tax part; the overflow target's net of the
- *  year's IRS overflow, which the overflow step routes. */
+ *  year's overflow, which the overflow step routes. */
 function slotTaxParts(
   slot: AccumulationSlot,
   overflow: number,
@@ -46,10 +46,7 @@ export function unclaimedSlot(
   slot: AccumulationSlot,
   contributions: Map<string, number>,
 ): void {
-  for (const [taxType, amount] of slotTaxParts(
-    slot,
-    ledger.overflowToBrokerage,
-  ))
+  for (const [taxType, amount] of slotTaxParts(slot, ledger.overflow))
     unclaimedMoney(ledger, slot.category, taxType, amount, contributions);
 }
 

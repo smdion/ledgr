@@ -1273,8 +1273,8 @@
         "computes": "Contribution routing: waterfall, percentage, specs",
         "authority": "Ledgr's own rule; limits from LIM rows",
         "status": "Ledgr's own rule",
-        "tests": "8 test cases worked out by hand pass.",
-        "gaps": "Each row is capped as configured at the year's limits and ages, and stops there: money over an IRS limit stays pay. Money over the household's own account cap overflows (ENG-12)"
+        "tests": "3 test cases worked out by hand pass.",
+        "gaps": "Each row is capped as configured at the year's limits and ages, and stops there: money over an IRS limit stays pay"
       },
       {
         "id": "ENG-11",
@@ -1291,8 +1291,8 @@
         "computes": "Overflow to brokerage, and the brokerage ramp",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "20 test cases worked out by hand pass.",
-        "gaps": "What overflows is money over the household's own account cap, and money a target contribution can't place. Money over an IRS limit doesn't: a contribution stops there and the rest stays pay. Pre-tax and HSA payroll money sent to brokerage is wages (IRC § 402(g)(1), § 106(d)), so its income tax comes off first, at the year's own brackets. Only federal income tax is taken, and on the year's wages alone: an RMD or Social Security in the same year can put the money in a higher bracket. An HSA overflow's Social Security and Medicare tax and any state tax are not, so what is invested reads a little high. For a retirement in year 0, those wages still count pre-tax money put in before the plan starts, so the tax can read high. In a gap year the paycheck's withholding is figured apart, from its own tables. A Portfolio contribution reported after retirement stops at its limit too. Its money is what the year's limits, at its ages, leave after every row's money earlier in the calendar year (ENG-05). An IRA also takes at most the pay the year had (LIM-11), so with no pay it takes nothing. That includes a year 0 retired all year whose pay is left out (ENG-05). A joint IRA row names no person, so no pay holds it. No pay holds a continuing 401(k) row in its retired months either. That row's pre-tax money still lowers the pay an IRA reads, so the IRA can read low. Year 0's pay from an ended job is already net of pre-tax money, and a continuing pre-tax row's money before the plan lowers it again. In a split year, a person already retired has no pay, so their Auto Maximize 401(k) can report $0 that year. The first year with overflow above $0 is the plan's first overflow year, with its age and amount"
+        "tests": "5 test cases worked out by hand pass.",
+        "gaps": "What overflows is what a plan's saving rate can't place under the IRS limits. A contribution stops at its limit and the rest stays pay. A Portfolio contribution reported after retirement stops at its limit too. Its money is what the year's limits, at its ages, leave after every row's money earlier in the calendar year (ENG-05). An IRA also takes at most the pay the year had (LIM-11), so with no pay it takes nothing. That includes a year 0 retired all year whose pay is left out (ENG-05). A joint IRA row names no person, so no pay holds it. No pay holds a continuing 401(k) row in its retired months either. That row's pre-tax money still lowers the pay an IRA reads, so the IRA can read low. Year 0's pay from an ended job is already net of pre-tax money, and a continuing pre-tax row's money before the plan lowers it again. In a split year, a person already retired has no pay, so their Auto Maximize 401(k) can report $0 that year. The first year with overflow above $0 is the plan's first overflow year, with its age and amount"
       },
       {
         "id": "ENG-13",
@@ -2872,7 +2872,7 @@
       "heading": "Contribution routing",
       "text": [
         "Each account takes the dollar amount or share of salary entered for it, with its own Roth share, and stops at its IRS limit. Only when no contributions are entered does one of these two rules split the target contribution instead.",
-        "- Waterfall — fills accounts in a configured priority order (e.g. 401k → HSA → IRA → brokerage). Each account fills to its IRS or artificial cap before overflow moves to the next. Brokerage is always the unlimited catch-all at the end.",
+        "- Waterfall — fills accounts in a configured priority order (e.g. 401k → HSA → IRA → brokerage). Each account fills to its IRS limit before overflow moves to the next. Brokerage is always the unlimited catch-all at the end.",
         "- Percentage — splits contributions by fixed percentages across accounts (e.g. 60% to 401k, 20% to IRA, 20% to brokerage). If a percentage requests more than the IRS limit allows, the excess redistributes proportionally to the remaining accounts."
       ]
     },
@@ -2942,7 +2942,7 @@
       "section": "Technical Details",
       "heading": "Overflow handling",
       "text": [
-        "A contribution you entered stops at its IRS limit, and only an artificial cap sends the rest to brokerage. When a target contribution is split instead, what an account can't take (the lesser of its IRS limit and any artificial cap) goes to the next account in waterfall mode, or is shared in proportion in percentage mode. Brokerage takes what is left. Overflow stays in its parent category: Retirement overflow goes to a Retirement brokerage (a projected $0 one if there is none). Portfolio savings — the Brokerage page's contributions, yearly increase and lump sums — stay in Portfolio accounts."
+        "A contribution you entered stops at its IRS limit, and the rest stays pay. When a target contribution is split instead, what an account can't take under its IRS limit goes to the next account in waterfall mode, or is shared in proportion in percentage mode. Brokerage takes what is left: a Retirement brokerage (a projected $0 one if there is none). Portfolio savings — the Brokerage page's contributions, yearly increase and lump sums — stay in Portfolio accounts."
       ]
     },
     {
@@ -3424,7 +3424,7 @@
       "text": [
         "- 148 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 44 more are plain arithmetic on the other figures, such as a total.",
-        "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 642 pass and 1 are known to fail today."
+        "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 622 pass and 1 are known to fail today."
       ]
     },
     {

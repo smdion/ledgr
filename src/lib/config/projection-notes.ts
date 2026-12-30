@@ -36,19 +36,11 @@ export type ProjectionReason =
       shifted: number;
       category: AccountCategory;
     }
-  /** An account's own cap, under its IRS limit. */
-  | {
-      kind: "contribution-capped";
-      category: AccountCategory;
-      cap: number;
-      irsLimit: number;
-    }
-  /** A percentage split over the account's limit, whichever binds. */
+  /** A percentage split over the account's IRS limit. */
   | {
       kind: "contribution-split-over";
       category: AccountCategory;
       over: number;
-      by: "account-cap" | "irs-limit";
       limit: number;
     }
   /** Contributions `over` an IRS limit, by owner (null: a joint one): not saved. */
@@ -56,14 +48,6 @@ export type ProjectionReason =
       kind: "contributions-over-irs-limit";
       category: AccountCategory;
       owners: (string | null)[];
-      over: number;
-    }
-  /** Contributions `over` the household's own cap on the account, before any income tax on them;
-   *  what the tax leaves goes to brokerage. */
-  | {
-      kind: "contributions-over-account-cap";
-      category: AccountCategory;
-      cap: number;
       over: number;
     }
   /** Pay in a working year with no paycheck to figure its take-home from (no name: the household's). */

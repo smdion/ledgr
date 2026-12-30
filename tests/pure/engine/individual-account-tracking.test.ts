@@ -21,7 +21,6 @@ import {
   makeAccumulationSlot,
   makeContributionSpec,
   paysInto,
-  retirementOverflow,
   uncappedAmounts,
 } from "../fixtures/engine-fixtures";
 
@@ -207,7 +206,7 @@ describe("distributeContributions", () => {
       specCuts: partYearCuts(specs, 1, { year: 2026, before: 0 }),
       proRate: 1,
       useRealContributions: false,
-      overflow: retirementOverflow(0),
+      overflow: 0,
       rampAmount: 0,
       ...overrides,
     };
@@ -305,7 +304,6 @@ describe("distributeContributions", () => {
       makeAccumulationSlot("brokerage", {
         employeeContrib: 18000,
         irsLimit: Infinity,
-        effectiveLimit: Infinity,
       }),
     ];
 
@@ -323,7 +321,7 @@ describe("distributeContributions", () => {
       specCuts: partYearCuts(specs, 1, { year: 2026, before: 0 }),
       proRate: 1,
       useRealContributions: false,
-      overflow: retirementOverflow(0),
+      overflow: 0,
       rampAmount: 0,
     });
 
@@ -377,7 +375,7 @@ describe("distributeContributions", () => {
       specCuts: partYearCuts(specs, 1, { year: 2026, before: 0 }),
       proRate: 1,
       useRealContributions: false,
-      overflow: retirementOverflow(5000),
+      overflow: 5000,
       rampAmount: 0,
     });
 
@@ -425,7 +423,7 @@ describe("distributeContributions", () => {
       specCuts: partYearCuts(specs, 1, null),
       proRate: 1,
       useRealContributions: false,
-      overflow: retirementOverflow(0),
+      overflow: 0,
       rampAmount: 3000,
     });
 
@@ -461,7 +459,7 @@ describe("distributeContributions", () => {
       specCuts: [],
       proRate: 1,
       useRealContributions: false,
-      overflow: retirementOverflow(0),
+      overflow: 0,
       rampAmount: 3000,
     });
 
@@ -510,7 +508,7 @@ describe("distributeContributions", () => {
       specCuts: partYearCuts(specs, 1, { year: 2026, before: 0 }),
       proRate: 1,
       useRealContributions: false,
-      overflow: retirementOverflow(0),
+      overflow: 0,
       rampAmount: 0,
     });
 
@@ -566,7 +564,7 @@ describe("distributeContributions", () => {
       specCuts: partYearCuts(specs, 0.5, { year: 2026, before: 0.5 }),
       proRate: 0.5,
       useRealContributions: false,
-      overflow: retirementOverflow(0),
+      overflow: 0,
       rampAmount: 0,
     });
 
@@ -622,7 +620,7 @@ describe("distributeContributions", () => {
       specCuts: partYearCuts(specs, 0.5, null),
       proRate: 0.5,
       useRealContributions: false,
-      overflow: retirementOverflow(0),
+      overflow: 0,
       rampAmount: 0,
     });
 
@@ -672,7 +670,7 @@ describe("distributeContributions", () => {
       specCuts: partYearCuts(specs, 0.5, { year: 2026, before: 0.5 }),
       proRate: 0.5,
       useRealContributions: false,
-      overflow: retirementOverflow(0),
+      overflow: 0,
       rampAmount: 0,
     });
 
@@ -724,7 +722,7 @@ describe("distributeContributions", () => {
       specCuts: partYearCuts(specs, 1, { year: 2026, before: 0 }),
       proRate: 1,
       useRealContributions: false,
-      overflow: retirementOverflow(0),
+      overflow: 0,
       rampAmount: 0,
     });
 
@@ -747,7 +745,7 @@ describe("distributeContributions", () => {
       specCuts: [],
       proRate: 1,
       useRealContributions: false,
-      overflow: retirementOverflow(0),
+      overflow: 0,
       rampAmount: 0,
     });
 

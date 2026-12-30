@@ -9,10 +9,8 @@ import {
   partOverLimit,
   specsSizeSaving,
 } from "../contribution-projection";
-import { scaleRetirementPart } from "../overflow-by-parent";
 import { yearIraDeduction } from "../spec-caps";
 import { untaxedShares } from "../spec-routing";
-import { overflowAfterTax } from "./over-limit-tax";
 import { yearContributionTotals } from "./contribution-credits";
 import { roundToCents, sumBy } from "../../../utils/math";
 import { fundGapYearSaving } from "./gap-year-saving";
@@ -120,7 +118,6 @@ export function sizeYearContributions(
     contribution,
     slots,
     routeWarnings,
-    specOverflow,
     rateCeilingScale,
     cappedAmounts,
     specCuts,
@@ -142,7 +139,6 @@ export function sizeYearContributions(
   } = yearContributionTotals(
     slots,
     useRealContributions,
-    specOverflow,
     state,
     projectedSalary,
     currentSalary,
@@ -267,7 +263,7 @@ export function routeYearContributions(
     ),
     held,
   );
-  const { slots, routeWarnings, rateCeilingScale, ...routed } = routeYearSlots(
+  const { slots, routeWarnings, rateCeilingScale } = routeYearSlots(
     useRealContributions,
     activeBaseYearContributions,
     yearEmployerMatch,
@@ -295,16 +291,6 @@ export function routeYearContributions(
     fullYear.map((money) => money * paidShare * (rateCeilingScale ?? 1)),
     capRun.year,
   );
-  // The rate ceiling scaled Retirement's overflow, so its untaxed part too.
-  const untaxed = scaleRetirementPart(routed.capUntaxed, rateCeilingScale ?? 1);
-  const specOverflow = overflowAfterTax(
-    ctx,
-    state,
-    setup,
-    { slots, proRate, lateYearCut, skippedShare, iraDeductionOn },
-    routed.specOverflow,
-    untaxed,
-  );
 
   return {
     useRealContributions,
@@ -316,7 +302,6 @@ export function routeYearContributions(
     contribution,
     slots,
     routeWarnings,
-    specOverflow,
     rateCeilingScale,
     /** Each spec's full-year money as its IRS caps keep it, in spec order. */
     cappedAmounts,

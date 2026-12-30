@@ -8,7 +8,6 @@ import {
   makeContributionSpec,
   ON_THE_POT,
   paysInto,
-  retirementOverflow,
 } from "../fixtures/engine-fixtures";
 import { distributeContributions } from "@/lib/pure/engine/individual-accounts/contributions";
 import { withAccountId } from "../fixtures/engine-input";
@@ -528,6 +527,26 @@ describe("declareOpeningParts", () => {
     );
   });
 
+  it("a contribution to a Portfolio Roth 401(k) declares the projected Portfolio brokerage: its match is Traditional, and owes an RMD", () => {
+    const portfolio401k = { ...roth401k, parentCategory: "Portfolio" };
+    const spec = makeContributionSpec({
+      category: "401k",
+      taxTreatment: "tax_free",
+      contributionAccountId: 1,
+      account: paysInto(portfolio401k),
+      parentCategory: "Portfolio",
+    });
+    const parts = declareOpeningParts(
+      [retirementBrokerage, portfolio401k],
+      saving({ contributionSpecs: [spec] }),
+    );
+    expect(projected(parts)).toContainEqual([
+      "brokerage",
+      "afterTax",
+      "Portfolio",
+    ]);
+  });
+
   it("a match no spec claims is Retirement money: beside a Portfolio-only 401(k) it declares the projected Retirement 401(k)", () => {
     const portfolio401k = { ...roth401k, parentCategory: "Portfolio" };
     const held = [ira, retirementBrokerage, portfolio401k];
@@ -611,7 +630,7 @@ describe("declareOpeningParts", () => {
       specCuts: [],
       proRate: 1,
       useRealContributions: false,
-      overflow: retirementOverflow(0),
+      overflow: 0,
       rampAmount: 0,
     });
     expect(indMatch.get(accountIdKeyOf(portfolio401k))).toBeUndefined();

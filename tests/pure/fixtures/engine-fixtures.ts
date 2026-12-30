@@ -20,7 +20,6 @@ import type {
 import type { AccountCategory } from "@/lib/config/account-types";
 import { accountBalancesFromTaxBuckets } from "./tax-bucket-split";
 import { buildCategoryRecord } from "@/lib/config/account-types";
-export { retirementOverflow } from "@/lib/pure/engine/overflow-by-parent";
 import { roundToCents } from "@/lib/utils/math";
 import { projectSpecAmount } from "@/lib/pure/engine/contribution-projection";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
@@ -75,7 +74,6 @@ export function makeAccumulationConfig(
       brokerage: 0.3,
     },
     taxSplits: { "401k": 0.5, ira: 1.0 },
-    accountCaps: buildCategoryRecord(() => null),
     taxTypeCaps: { traditional: null, roth: null },
     ...overrides,
   };
@@ -130,13 +128,11 @@ export function makeAccumulationSlot(
   return {
     category,
     irsLimit: 23500,
-    effectiveLimit: 23500,
     employerMatch: 0,
     employeeContrib: 0,
     rothContrib: 0,
     traditionalContrib: 0,
     remainingSpace: 23500,
-    cappedByAccount: false,
     cappedByTaxType: false,
     ...overrides,
   };

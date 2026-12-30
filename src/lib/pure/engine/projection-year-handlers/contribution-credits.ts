@@ -2,13 +2,8 @@ import { followInflows } from "../brokerage-basis";
 import type { AccumulationSlot } from "../types/routing";
 import { roundToCents, sumBy, safeDivide } from "../../../utils/math";
 import { isOverflowTarget } from "../../../config/account-types";
+import { OVERFLOW_TOLERANCE } from "../../../constants";
 import type { EngineAccumulationYear } from "../types/projection-result";
-import {
-  countedOverflow,
-  overflowTotal,
-  retirementOverflow,
-} from "../overflow-by-parent";
-import type { OverflowByParent } from "../overflow-by-parent";
 import { specsSizeSaving } from "../contribution-projection";
 import { distributeContributions } from "../individual-accounts/contributions";
 import { accrueIndividualBasis } from "../individual-accounts/ledger";
@@ -22,7 +17,6 @@ export function yearContributionTotals(
   useRealContributions: ReturnType<
     typeof partYearBasis
   >["useRealContributions"],
-  specOverflow: OverflowByParent,
   state: ProjectionLoopState,
   projectedSalary: number,
   currentSalary: number,
@@ -36,13 +30,11 @@ export function yearContributionTotals(
   const totalTraditional = roundToCents(
     sumBy(slots, (s) => s.traditionalContrib),
   );
-  // Overflow is only what spilled past the caps to brokerage: the specs'
-  // (year 0's from the paycheck too, whose own brokerage is intentional),
-  // or the blended rate's brokerage less the base year's intentional amount.
-  let overflow = retirementOverflow(0);
-  if (useRealContributions || specsSizeSaving(state.contributionSpecs)) {
-    overflow = countedOverflow(specOverflow);
-  } else {
+  // Overflow is what a rate sends to brokerage past the IRS limits, from a dollar, less the base
+  // year's own brokerage. It is Retirement money. A contribution stops at its limit, so the specs
+  // and the paycheck's year 0 have none.
+  let overflow = 0;
+  if (!useRealContributions && !specsSizeSaving(state.contributionSpecs)) {
     const brokerageContribution =
       slots.find((s) => isOverflowTarget(s.category))?.employeeContrib ?? 0;
     // Base year brokerage is intentional; scale proportionally with salary
@@ -51,7 +43,7 @@ export function yearContributionTotals(
     const salaryScale = safeDivide(projectedSalary, currentSalary, 1);
     const intentional = roundToCents(baseIntentional * salaryScale);
     const raw = Math.max(0, roundToCents(brokerageContribution - intentional));
-    overflow = countedOverflow(retirementOverflow(raw));
+    overflow = raw < OVERFLOW_TOLERANCE ? 0 : raw;
   }
   const totalTaxAdvSpace = roundToCents(
     slots
@@ -60,10 +52,10 @@ export function yearContributionTotals(
   );
 
   // Track first overflow
-  if (overflowTotal(overflow) > 0 && state.firstOverflowYear === null) {
+  if (overflow > 0 && state.firstOverflowYear === null) {
     state.firstOverflowYear = year;
     state.firstOverflowAge = age;
-    state.firstOverflowAmount = overflowTotal(overflow);
+    state.firstOverflowAmount = overflow;
   }
 
   return {
@@ -105,7 +97,7 @@ export function distributeYearContributions(
   specCuts: readonly number[],
   proRate: number,
   useRealContributions: boolean,
-  overflow: OverflowByParent,
+  overflow: number,
   rampAmount: number,
   matchBySpec: readonly number[],
   indBasis: ProjectionLoopState["indBasis"],

@@ -113,7 +113,7 @@ The result is cached. `projectionResultFor` (`projection-result.ts`, with the re
 **A working year** is `runAccumulationYear`:
 
 1. `sizeYearContributions` sizes the year's contributions and the employer match, and holds them to the limits (`capSpecs`, the same limit rule the pages call).
-2. A contribution stops at its IRS limit, and the rest stays pay. Money over the household's own account cap goes to a brokerage account of the same parent category, after income tax.
+2. A contribution stops at its IRS limit, and the rest stays pay.
 3. `runWorkingYearFlows` credits lump sums and contributions to the account parts, then grows every part (`growYear`).
 4. `closeYearAccounts` writes the year's rows.
 
@@ -489,7 +489,7 @@ Some rules come from no law. Ledgr chose them. This part states each one as the 
 - Every account is Retirement money or Portfolio money. A row with no parent category counts as Retirement money (`isRetirementMoney`).
 - Retirement answers read `retirementBalance` only (`scopedBalances`, `engine/balance-utils.ts`). That covers the spending strategies, depletion, the verdict, the Simulation, Coast FIRE and the nest egg.
 - `allAccountsBalance` is for net-worth views only: the FI milestones and Money Guy's checkpoints by age. A lint rule holds the list of readers, and `tests/pure/retirement/retirement-scope-invariance.test.ts` proves it.
-- Money never crosses categories. A Retirement contribution's overflow and reinvested required withdrawals go to Retirement brokerage parts. Portfolio overflow, the brokerage ramp and Portfolio lump sums go to Portfolio parts.
+- Money never crosses categories. What a saving rate sends past the IRS limits and reinvested required withdrawals go to Retirement brokerage parts. The brokerage ramp and Portfolio lump sums go to Portfolio parts.
 - Brokerage goals and planned withdrawals draw only from Portfolio brokerage accounts.
 - One coupling: a required withdrawal counts its owner's Portfolio-parented Traditional money. It is paid from that owner's Retirement accounts and never spills to a spouse (`enforceOwnerRmds`).
 - A working year's draw covers spending only. Saving paid from the bank (an IRA, a brokerage account) and all Portfolio saving come from the pay left after spending. When that doesn't cover them, each is cut by the same share, and what is skipped gets a warning (`gap-year-saving.ts`). Retirement saving taken from the paycheck goes on.

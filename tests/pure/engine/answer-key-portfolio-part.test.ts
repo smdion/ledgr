@@ -2,9 +2,9 @@
  * Answer key, a contribution slot's Portfolio part, per tax part (ENG-10):
  * a slot with Roth and Traditional parts fills each part on its own, the
  * Portfolio-parented specs first within it (`distributeContributions`). So
- * what an account cap cuts, and what the contribution-rate ceiling scales
- * (retirement contributions only, docs/DESIGN.md § Retirement money and Portfolio money), is
- * counted per tax part. Invented households only.
+ * what the contribution-rate ceiling scales (retirement contributions only,
+ * docs/DESIGN.md § Retirement money and Portfolio money) is counted per tax
+ * part. Invented households only.
  */
 import { describe, it } from "vitest";
 import { cents } from "../../fixtures/answer-key";
@@ -14,7 +14,6 @@ import {
   slotLimits,
 } from "@/lib/pure/engine/spec-routing";
 import { applyRateCeiling } from "@/lib/pure/engine/projection-year-handlers/rate-ceiling";
-import { noOverflow } from "@/lib/pure/engine/overflow-by-parent";
 import { distributeContributions } from "@/lib/pure/engine/individual-accounts/contributions";
 import { specKeyOf } from "@/lib/pure/engine/individual-accounts/ledger";
 import { accountIdKeyOf } from "@/lib/pure/accounts/account-part";
@@ -28,7 +27,7 @@ import {
   paysInto,
 } from "../fixtures/engine-fixtures";
 
-/** Limits far above any amount here: only the household's own cap binds. */
+/** Limits far above any amount here. */
 const ROOMY_LIMITS = {
   "401k_employee_limit": 1e6,
   "401k_catchup_limit": 0,
@@ -66,7 +65,6 @@ const MIXED = [
 
 function route(
   specs: ContributionSpec[],
-  config: ReturnType<typeof makeAccumulationConfig>,
   limits: typeof ROOMY_LIMITS = ROOMY_LIMITS,
 ) {
   const employerMatch = makeEmployerMatch();
@@ -94,43 +92,24 @@ function route(
     ),
   );
   return {
-    ...routeFromSpecs(specs, capped, yearLimits, employerMatch, config),
+    slots: routeFromSpecs(specs, capped, yearLimits, employerMatch),
     capped: capped.capped,
   };
 }
 
 describe("answer key: a slot's Portfolio part, per tax part", () => {
-  it("eng/PT-1 [ENG-10] an account cap of 10,000 on Portfolio Roth 10,000 and Retirement Traditional 10,000: each parent overflows 5,000", () => {
-    // The cap keeps the slot's Roth share (half): Roth 5,000, Traditional
-    // 5,000. Portfolio's spec fills the Roth part and keeps 5,000 of its
-    // 10,000; Retirement's fills the Traditional part and keeps 5,000.
-    const config = makeAccumulationConfig();
-    config.accountCaps["401k"] = 10_000;
-    const { overflow, slots } = route(MIXED, config);
-    cents(overflow, { Retirement: 5_000, Portfolio: 5_000 });
-    const slot = slots.find((s) => s.category === "401k")!;
-    cents(
-      {
-        portfolio: slot.portfolioContrib!,
-        portfolioRoth: slot.portfolioRothContribution!,
-      },
-      { portfolio: 5_000, portfolioRoth: 5_000 },
-    );
-  });
-
   it("eng/PT-2 [ENG-10] a 5,000 rate ceiling on Portfolio Roth 10,000 and Retirement Traditional 10,000: Roth 10,000 kept, Traditional 5,000", () => {
     // The ceiling (5% of 100,000 pay) scales retirement money only: the
     // Traditional 10,000 is Retirement's, cut to 5,000; Portfolio's Roth
     // 10,000 stays whole. The slot holds 15,000.
     const config = makeAccumulationConfig({ contributionRate: 0.05 });
-    const { slots } = route(MIXED, config);
+    const { slots } = route(MIXED);
     applyRateCeiling(
       slots,
       { kind: "contributing", rate: 0.05 },
       100_000,
       config,
       1,
-      noOverflow(),
     );
     const slot = slots.find((s) => s.category === "401k")!;
     cents(
@@ -176,7 +155,7 @@ describe("answer key: a slot's Portfolio part, per tax part", () => {
       ownedBy(1, 20_000, "Portfolio", portfolioPart),
       ownedBy(2, 10_000, "Retirement", retirementPart),
     ];
-    const { slots, capped } = route(specs, makeAccumulationConfig(), {
+    const { slots, capped } = route(specs, {
       ...ROOMY_LIMITS,
       "401k_employee_limit": 23_500,
     });
@@ -202,7 +181,7 @@ describe("answer key: a slot's Portfolio part, per tax part", () => {
       specCuts: specs.map(() => 0),
       proRate: 1,
       useRealContributions: false,
-      overflow: noOverflow(),
+      overflow: 0,
       rampAmount: 0,
     });
     cents(

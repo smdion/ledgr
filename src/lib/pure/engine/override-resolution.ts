@@ -48,7 +48,6 @@ function accumulationDefaultsFor(
     accountOrder: [...defaults.accountOrder],
     accountSplits: { ...defaults.accountSplits },
     taxSplits: { ...defaults.taxSplits },
-    accountCaps: buildCategoryRecord(() => null),
     taxTypeCaps: { traditional: null, roth: null },
   };
 }
@@ -91,14 +90,6 @@ export function resolveAccumulationConfig(
         ...config.taxSplits,
         ...o.taxSplits,
       };
-    }
-    if (o.accountCaps !== undefined) {
-      // Merge partial caps — explicitly set null to remove a cap
-      for (const cat of getAllCategories()) {
-        if (cat in o.accountCaps) {
-          config.accountCaps[cat] = o.accountCaps[cat] ?? null;
-        }
-      }
     }
     if (o.taxTypeCaps !== undefined) {
       if ("traditional" in o.taxTypeCaps) {

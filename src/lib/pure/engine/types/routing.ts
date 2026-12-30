@@ -1,6 +1,6 @@
 // How the engine routes money across accounts: modes, tax splits, slots.
-// Categories are 401k, HSA, IRA and brokerage (the uncapped catch-all); caps
-// are IRS limits plus tighter user caps, and the more restrictive one wins.
+// Brokerage is the catch-all with no limit. A contribution stops at the IRS limit;
+// a withdrawal can stop at the household's own cap.
 
 import type { AccountCategory } from "@/lib/config/account-types";
 import type { WithdrawalRoutingMode } from "@/lib/config/withdrawal-routing";
@@ -29,12 +29,6 @@ export type AccumulationSlot = {
   category: AccountCategory;
   /** IRS limit for this account this year (0 for brokerage). */
   irsLimit: number;
-  /**
-   * The actual limit used after applying artificial caps.
-   * effectiveLimit = min(irsLimit, accountCap ?? Infinity).
-   * For brokerage: always Infinity (no limit).
-   */
-  effectiveLimit: number;
   /** Employer match flowing into this account (doesn't count toward limits). */
   employerMatch: number;
   /** Total employee contribution routed to this account. */
@@ -43,10 +37,8 @@ export type AccumulationSlot = {
   rothContrib: number;
   /** Traditional portion of employee contribution (only for 401k/IRA). */
   traditionalContrib: number;
-  /** How much effective limit space remains after employee contribution. */
+  /** The room left under the IRS limit after the employee contribution. */
   remainingSpace: number;
-  /** True if the artificial account cap was the binding constraint (not IRS limit). */
-  cappedByAccount: boolean;
   /** True if a cross-account tax-type cap reduced contributions to this account. */
   cappedByTaxType: boolean;
   /** Part of `employeeContrib` from Portfolio-parented specs — savings

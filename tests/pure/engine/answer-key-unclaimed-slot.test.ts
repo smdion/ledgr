@@ -34,13 +34,11 @@ const slot = (
 ): AccumulationSlot => ({
   category,
   irsLimit: 0,
-  effectiveLimit: 0,
   employerMatch: 0,
   employeeContrib: 0,
   rothContrib: 0,
   traditionalContrib: 0,
   remainingSpace: 0,
-  cappedByAccount: false,
   cappedByTaxType: false,
   ...money,
 });
@@ -49,7 +47,7 @@ const slot = (
 function land(
   parts: IndividualAccountInput[],
   slots: AccumulationSlot[],
-  overflowToBrokerage = 0,
+  overflow = 0,
 ): Record<string, number> {
   const indKey = makeIndKey();
   const indBalance = new Map(parts.map((p) => [indKey(p), p.startingBalance]));
@@ -62,7 +60,7 @@ function land(
     indKey,
     indBalance,
     indParentCat,
-    overflowToBrokerage,
+    overflow,
   };
   for (const s of slots) unclaimedSlot(ledger, s, contributions);
   return Object.fromEntries(

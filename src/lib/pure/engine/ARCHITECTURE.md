@@ -27,7 +27,6 @@ projection-year-handlers/    one year of work
   spec-match.ts              each spec's match when pay is per person, and whether a pause stops it
   contribution-slots.ts      the IRS limits per slot, then the slots routed
   rate-ceiling.ts            the retirement-rate ceiling on the spec slots
-  over-limit-tax.ts          the income tax on pre-tax pay over a limit, taken before the rest is invested
   contribution-credits.ts    the totals and overflow, the credits to the balances, the per-account spread
   goal-draws.ts              the year's planned brokerage withdrawals, then its brokerage goal draws
   retired-goal-draws.ts      a retirement year's planned withdrawals and goal draws, priced on its whole tax year
@@ -94,25 +93,24 @@ spending-strategies/         the eight spending strategies, each (params, input)
 
 **Configuration and contributions**
 
-| Module                                    | Role                                                                                                                                                                        |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `override-resolution.ts`                  | Resolves "Changes by year" (sticky-forward) into the year's `ResolvedAccumulationConfig` / `ResolvedDecumulationConfig`. Downstream code only sees resolved config.         |
-| `contribution-routing.ts`                 | Accumulation allocation by waterfall or percentage (the spec path is `spec-routing.ts`). IRS limits, caps, tax splits, overflow to a Retirement brokerage.                  |
-| `spec-routing.ts`                         | The production path: each year's specs capped per person (`capSpecs`), the slot limits (`slotLimits`) and the slots routed from them (`routeFromSpecs`), with the overflow. |
-| `spec-caps.ts`                            | One year's IRS-limit cap passes on the specs: their configured money (`capSpecMoney`) and the room left after money already in (`capAfterHeld`).                            |
-| `maximize-rows.ts`                        | Auto Maximize rows: after year 0 such a row's money is the room its person's limit group leaves (`maximizedMoney`); year 0 keeps the stored amount (`withStoredAmounts`).   |
-| `plan-year-saving.ts`                     | What the plan's first year saves over its whole year, for a reader beside the run (`planYearSaving`); the year loop never reads it.                                         |
-| `overflow-by-parent.ts`                   | A working year's overflow to brokerage by whose money it is: built, scaled (year 0's share, the rate ceiling) and totalled, each parent's part to the cent.                 |
-| `slot-portfolio-part.ts`                  | A slot's Portfolio money per tax part (Roth stored, Traditional the rest), and year 0's share of it, each part held within its tax part.                                    |
-| `contribution-projection.ts`              | The one per-spec formula for a year's contribution amount, shared by routing and per-account tracking.                                                                      |
-| `individual-accounts/ledger.ts`           | The per-account ledger: account keys, `credit`, a year's growth and tracked Roth basis.                                                                                     |
-| `individual-accounts/spec-accounts.ts`    | Which individual account each contribution spec pays into.                                                                                                                  |
-| `individual-accounts/contributions.ts`    | Contributions, match, overflow and ramp spread to each account.                                                                                                             |
-| `individual-accounts/overflow-credits.ts` | The year's overflow onto the overflow target's accounts: by spec priority, then the joint ones.                                                                             |
-| `individual-accounts/other-tax-part.ts`   | Employer match, and slot money of a tax type no spec in its category carries, onto the spec account's part of that tax type.                                                |
-| `individual-accounts/withdrawals.ts`      | Withdrawals and brokerage goal draws spread to each account.                                                                                                                |
-| `individual-accounts/reconcile.ts`        | Year end per account: each account's record and the clamps.                                                                                                                 |
-| `individual-accounts/year-view.ts`        | The year's account view from those records: the rows a page lists, and the money by slice (parent, account type, tax type) for every run.                                   |
+| Module                                    | Role                                                                                                                                                                      |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `override-resolution.ts`                  | Resolves "Changes by year" (sticky-forward) into the year's `ResolvedAccumulationConfig` / `ResolvedDecumulationConfig`. Downstream code only sees resolved config.       |
+| `contribution-routing.ts`                 | Accumulation allocation by waterfall or percentage (the spec path is `spec-routing.ts`). IRS limits, caps, tax splits, overflow to a Retirement brokerage.                |
+| `spec-routing.ts`                         | The production path: each year's specs capped per person (`capSpecs`), the slot limits (`slotLimits`) and the slots routed from them (`routeFromSpecs`).                  |
+| `spec-caps.ts`                            | One year's IRS-limit cap passes on the specs: their configured money (`capSpecMoney`) and the room left after money already in (`capAfterHeld`).                          |
+| `maximize-rows.ts`                        | Auto Maximize rows: after year 0 such a row's money is the room its person's limit group leaves (`maximizedMoney`); year 0 keeps the stored amount (`withStoredAmounts`). |
+| `plan-year-saving.ts`                     | What the plan's first year saves over its whole year, for a reader beside the run (`planYearSaving`); the year loop never reads it.                                       |
+| `slot-portfolio-part.ts`                  | A slot's Portfolio money per tax part (Roth stored, Traditional the rest), and year 0's share of it, each part held within its tax part.                                  |
+| `contribution-projection.ts`              | The one per-spec formula for a year's contribution amount, shared by routing and per-account tracking.                                                                    |
+| `individual-accounts/ledger.ts`           | The per-account ledger: account keys, `credit`, a year's growth and tracked Roth basis.                                                                                   |
+| `individual-accounts/spec-accounts.ts`    | Which individual account each contribution spec pays into.                                                                                                                |
+| `individual-accounts/contributions.ts`    | Contributions, match, overflow and ramp spread to each account.                                                                                                           |
+| `individual-accounts/overflow-credits.ts` | The year's overflow onto the overflow target's accounts: by spec priority, then the joint ones.                                                                           |
+| `individual-accounts/other-tax-part.ts`   | Employer match, and slot money of a tax type no spec in its category carries, onto the spec account's part of that tax type.                                              |
+| `individual-accounts/withdrawals.ts`      | Withdrawals and brokerage goal draws spread to each account.                                                                                                              |
+| `individual-accounts/reconcile.ts`        | Year end per account: each account's record and the clamps.                                                                                                               |
+| `individual-accounts/year-view.ts`        | The year's account view from those records: the rows a page lists, and the money by slice (parent, account type, tax type) for every run.                                 |
 
 **Withdrawals and tax**
 

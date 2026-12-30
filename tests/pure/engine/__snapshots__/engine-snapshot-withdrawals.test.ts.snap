@@ -287,12 +287,12 @@ exports[`engine snapshot parity > fixture 47: Waterfall withdrawal with rothBrac
 }
 `;
 
-exports[`engine snapshot parity > fixture 48: Override: accountCaps + taxTypeCaps active simultaneously 1`] = `
+exports[`engine snapshot parity > fixture 48: Override: taxTypeCaps 1`] = `
 {
   "accountDepletions": [],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 41623754.38,
+    "allAccountsBalance": 41623755.11,
   },
   "firstOverflowAge": 35,
   "firstOverflowAmount": 6866.67,
@@ -301,7 +301,7 @@ exports[`engine snapshot parity > fixture 48: Override: accountCaps + taxTypeCap
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 9593845.97,
+    "allAccountsBalance": 9593846.1,
     "projectedExpenses": 151024.87,
     "totalWithdrawal": 193621.62,
   },

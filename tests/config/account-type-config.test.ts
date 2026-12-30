@@ -9,7 +9,6 @@ import {
   categoriesWithIrsLimit,
   getAccountTypeConfig,
   getRothFraction,
-  getEffectiveLimit,
   isOverflowTarget,
   overflowTargetCategory,
   getLimitGroup,
@@ -204,17 +203,6 @@ describe("getRothFraction", () => {
 
   it("returns 0 for missing split key", () => {
     expect(getRothFraction("401k", {})).toBe(0);
-  });
-});
-
-describe("getEffectiveLimit", () => {
-  it("returns min of IRS limit and account cap for 401k", () => {
-    expect(getEffectiveLimit("401k", 23000, 10000)).toBe(10000);
-    expect(getEffectiveLimit("401k", 23000, null)).toBe(23000);
-  });
-
-  it("returns Infinity for brokerage (no IRS limit)", () => {
-    expect(getEffectiveLimit("brokerage", 0, null)).toBe(Infinity);
   });
 });
 

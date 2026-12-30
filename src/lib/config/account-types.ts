@@ -477,16 +477,6 @@ export function getRothFraction(
   return taxSplits[category] ?? 0;
 }
 
-/** The effective contribution limit for a category. */
-export function getEffectiveLimit(
-  category: AccountCategory,
-  irsLimit: number,
-  accountCap: number | null,
-): number {
-  if (!ACCOUNT_TYPE_CONFIG[category].hasIrsLimit) return Infinity;
-  return Math.min(irsLimit, accountCap ?? Infinity);
-}
-
 /** Whether this category absorbs overflow from other accounts. */
 export function isOverflowTarget(category: AccountCategory): boolean {
   return ACCOUNT_TYPE_CONFIG[category].isOverflowTarget;

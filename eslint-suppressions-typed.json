@@ -159,11 +159,6 @@
       "count": 1
     }
   },
-  "src/lib/pure/engine/spec-routing.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "src/lib/pure/engine/spending-strategies/constant-percentage.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2

@@ -120,7 +120,6 @@ import {
 } from "@/lib/config/filing-status";
 import { PERMISSIONS } from "@/lib/config/permissions";
 import { routePercentage } from "@/lib/pure/engine/contribution-routing";
-import { resolveAccumulationConfig } from "@/lib/pure/engine/override-resolution";
 import { routeWithdrawalsPercentage } from "@/lib/pure/engine/withdrawal-routing/percentage";
 import { computeWithdrawalEligibility } from "@/lib/pure/accounts/eligibility";
 import { computeEarlyWithdrawalPenalty } from "@/lib/pure/accounts/early-withdrawal-penalty";
@@ -128,7 +127,6 @@ import { validateContributionOrder } from "@/lib/pure/contributions/contribution
 import {
   makeAccountBalances,
   makeAccumulationConfig,
-  makeAccumulationDefaults,
   makeDecumulationConfig,
   makeEmployerMatch,
   makeYearLimits,
@@ -1986,19 +1984,6 @@ describe("one config entry adds an account type", () => {
       Reflect.set(match, SYNTHETIC_CATEGORY, 0);
       const { slots } = routePercentage(1000, config, limits, match);
       expect(slots.map((s) => s.category)).toContain(SYNTHETIC_CATEGORY);
-    });
-  });
-
-  it("an override's account caps reach it", () => {
-    withSyntheticCategory(() => {
-      const accountCaps = {};
-      Reflect.set(accountCaps, SYNTHETIC_CATEGORY, 500);
-      const config = resolveAccumulationConfig(
-        2030,
-        makeAccumulationDefaults(),
-        [{ year: 2030, accountCaps }],
-      );
-      expect(Reflect.get(config.accountCaps, SYNTHETIC_CATEGORY)).toBe(500);
     });
   });
 

@@ -113,7 +113,6 @@ describe("answer key: a slot's room for employee money", () => {
         {
           category: "401k",
           irsLimit: 24_500,
-          effectiveLimit: 24_500,
           employerMatch: 5_000,
         },
         10_000,
@@ -130,7 +129,6 @@ describe("answer key: a slot's room for employee money", () => {
         {
           category: "hsa",
           irsLimit: 8_750,
-          effectiveLimit: 8_750,
           employerMatch: 1_000,
         },
         3_000,
@@ -148,7 +146,6 @@ describe("answer key: a slot's room for employee money", () => {
           {
             category: "hsa",
             irsLimit: 8_750,
-            effectiveLimit: 8_750,
             employerMatch: 8_000,
           },
           1_000,
@@ -157,7 +154,6 @@ describe("answer key: a slot's room for employee money", () => {
           {
             category: "brokerage",
             irsLimit: Infinity,
-            effectiveLimit: Infinity,
             employerMatch: 0,
           },
           0,
