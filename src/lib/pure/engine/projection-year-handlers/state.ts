@@ -119,7 +119,6 @@ export function buildProjectionState(
     retirementSpendingSeedYear: null,
     firstDecumulationYearStatedNeed: null,
     firstOverflowYear: null,
-    firstOverflowAge: null,
     firstOverflowAmount: null,
     retirementDepletionYear: null,
     retirementDepletionAge: null,

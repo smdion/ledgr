@@ -76,7 +76,6 @@ export function projectionSettings(payload: Payload) {
     // Client writes scope back to the profile these values came from, not the
     // globally-active one (see retirementSettings.upsert).
     profileId: settings.profileId,
-    returnAfterRetirement: settings.returnAfterRetirement,
     salaryCap: settings.salaryCap,
     // The viewed profile's FI rate (the FI target's), as a number.
     fiRate: payload.fiRate,

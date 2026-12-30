@@ -3,10 +3,6 @@
  * floored at floorPercent of the initial withdrawal. SWR 5.7% (40/60, 90% success, 30 years).
  */
 import { roundToCents } from "../../../utils/math";
-import {
-  DEFAULT_STRATEGY_WITHDRAWAL_PERCENT,
-  DEFAULT_STRATEGY_FLOOR_PERCENT,
-} from "../../../constants";
 import type {
   SpendingStrategyInput,
   SpendingStrategyResult,
@@ -18,10 +14,8 @@ export function applyConstantPercentage(
   input: SpendingStrategyInput,
 ): SpendingStrategyResult {
   const { portfolioBalance, crossYearState } = input;
-  const p = params as ConstantPercentageParams;
-  const withdrawalPercent =
-    p.withdrawalPercent ?? DEFAULT_STRATEGY_WITHDRAWAL_PERCENT;
-  const floorPercent = p.floorPercent ?? DEFAULT_STRATEGY_FLOOR_PERCENT;
+  const { withdrawalPercent, floorPercent } =
+    params as ConstantPercentageParams;
 
   // First decumulation year: capture initial amount
   if (crossYearState.initialWithdrawalAmount === null) {

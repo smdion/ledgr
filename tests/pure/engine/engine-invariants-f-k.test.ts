@@ -630,12 +630,10 @@ describe("engine invariants", () => {
           for (const year of result.projectionByYear) {
             if (year.phase !== "decumulation") continue;
             const decYr = year as EngineDecumulationYear;
-            // brokerageContribution reports Portfolio-category post-retirement
-            // contributions for the brokerage page.  It must NOT be applied to
-            // retirement balances.  Verify it's non-negative (valid report
-            // value) and that allAccountsBalance = sum of tax buckets (no hidden
-            // contribution injection).
-            expect(decYr.brokerageContribution).toBeGreaterThanOrEqual(0);
+            // The parts report Portfolio-category post-retirement contributions
+            // for the brokerage page. They must NOT be applied to balances:
+            // allAccountsBalance = sum of tax buckets (no hidden contribution
+            // injection).
             const bucketSum =
               decYr.balanceByTaxType.preTax +
               decYr.balanceByTaxType.taxFree +

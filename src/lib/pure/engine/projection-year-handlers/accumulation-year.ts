@@ -53,7 +53,6 @@ export function runAccumulationYear(
   });
   const { targetContribution, slots, routeWarnings, rateCeilingScale } = sized;
   const { totalEmployee, totalEmployer, totalRoth, totalTraditional } = sized;
-  const { overflow, totalTaxAdvSpace, rampAmount } = sized;
   const flows = runWorkingYearFlows(ctx, state, setup, {
     yearIndex,
     config,
@@ -105,9 +104,7 @@ export function runAccumulationYear(
     totalRoth,
     totalTraditional,
     rateCeilingScale,
-    overflowToBrokerage: overflow,
-    brokerageRampContribution: rampAmount,
-    totalTaxAdvSpace,
+    overflowToBrokerage: sized.overflow,
     brokerageGoalWithdrawals: goalWithdrawals,
     ...(brokerageWithdrawals.length > 0 ? { brokerageWithdrawals } : {}),
     ...(gapDraw ? { gapDraw } : {}),

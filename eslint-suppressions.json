@@ -2748,7 +2748,7 @@
   },
   "src/lib/pure/debts/mortgage.ts": {
     "ratchet/no-unregistered-fallback": {
-      "count": 2
+      "count": 1
     }
   },
   "src/lib/pure/engine/balance-deduction.ts": {
@@ -2892,9 +2892,6 @@
     }
   },
   "src/lib/pure/engine/projection-year-handlers/portfolio-contributions.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 2
-    },
     "ratchet/no-unregistered-fallback": {
       "count": 1
     }
@@ -3710,7 +3707,7 @@
   },
   "src/server/services/budget/account-balances.ts": {
     "ratchet/no-clock-read": {
-      "count": 2
+      "count": 1
     }
   },
   "src/server/services/budget/active-summary.ts": {

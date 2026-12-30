@@ -439,23 +439,20 @@ describe("answer key: the early-withdrawal penalty is paid before RMD money is r
       const out: Record<string, number> = {};
       for (const mode of ["waterfall", "bracket_filling"] as const) {
         const r = penaltyYear(mode, { category: "401k", tax: "traditional" });
-        // The path: a penalized draw beside the RMD, nothing moved.
+        // The path: a penalized draw beside the RMD.
         if (!((r.penaltyCost ?? 0) > 0 && r.rmdAmount > 0))
           throw new Error(`${mode}: not a penalty year with an RMD`);
         cents(r.rmdAmount, 1_120.45);
         out[`${mode}.spending`] = r.spending;
         out[`${mode}.unmet`] = r.unmetNeed ?? 0;
-        out[`${mode}.moved`] = r.rmdReassignedAmount ?? 0;
       }
       cents(
         out,
         {
           "waterfall.spending": 60_000,
           "waterfall.unmet": 0,
-          "waterfall.moved": 0,
           "bracket_filling.spending": 60_000,
           "bracket_filling.unmet": 0,
-          "bracket_filling.moved": 0,
         },
         GROSS_UP,
       );

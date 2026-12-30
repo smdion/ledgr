@@ -269,7 +269,7 @@ describe("applyGuytonKlingerStrategy (wrapper)", () => {
     expect(result.updatedState.capturedAnchorRate).toBe(0.06);
   });
 
-  it("uses default params when not provided", () => {
+  it("raises spending when the rate falls past the upper guardrail", () => {
     const input = {
       projectedExpenses: 50000,
       portfolioBalance: 2000000,
@@ -288,8 +288,8 @@ describe("applyGuytonKlingerStrategy (wrapper)", () => {
         priorYearReturn: 0.1,
       },
     };
-    const result = applyGuytonKlingerStrategy({}, input);
-    // Default params: upperGuardrail=0.8, so currentRate 0.025 < 0.05*0.8=0.04 → increase
+    const result = applyGuytonKlingerStrategy(DEFAULT_PARAMS, input);
+    // upperGuardrail=0.8, so currentRate 0.025 < 0.05*0.8=0.04 → increase
     expect(result.action).toBe("increase");
   });
 });

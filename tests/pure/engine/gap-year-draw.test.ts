@@ -35,6 +35,8 @@ const year = (i: ProjectionInput, y: number) => {
   assert(row.phase === "accumulation");
   return row;
 };
+const rampOf = (row: ReturnType<typeof year>) =>
+  row.sliceTotals.reduce((sum, s) => sum + (s.rampContribution ?? 0), 0);
 
 describe("a gap year's material unmet need", () => {
   // SHORTFALL_MATERIALITY: $50, or 1% of the need when that is more.
@@ -845,7 +847,7 @@ describe("a gap year's brokerage ramp", () => {
   it("with no Portfolio brokerage it is Portfolio saving too: skipped and warned", () => {
     // $100,000 − ($60,000 − $16,590) = $56,590.
     const row = year(couple(ramp), 2031);
-    expect(row.brokerageRampContribution).toBe(0);
+    expect(rampOf(row)).toBe(0);
     expect(row.gapDraw?.need).toBe(56590);
     expect(noteTexts(row.warnings)).toContain(skipped);
   });
@@ -869,7 +871,7 @@ describe("a gap year's brokerage ramp", () => {
       },
     };
     const row = year(toSimpleTaxMode(couple(ramp), parts), 2031);
-    expect(row.brokerageRampContribution).toBe(0);
+    expect(rampOf(row)).toBe(0);
     expect(
       noteTexts(row.warnings).some((w) => w.includes("saving skipped")),
     ).toBe(false);
@@ -887,7 +889,7 @@ describe("a gap year's brokerage ramp", () => {
       ]),
       2031,
     );
-    expect(row.brokerageRampContribution).toBe(0);
+    expect(rampOf(row)).toBe(0);
     expect(row.gapDraw?.need).toBe(56590);
     expect(noteTexts(row.warnings)).toContain(skipped);
   });

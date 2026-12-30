@@ -1,7 +1,7 @@
 /** The relocation move the page shows: the year its move path switches (the planned move year, else
  *  the earliest safe move), and the figures read from the runs its table's columns show. */
 import type { RelocationReason } from "@/lib/config/relocation-reasons";
-import { firstProjectedYear } from "@/lib/pure/advice/milestones/milestones.shared";
+import { projectedYearAtTarget } from "@/lib/pure/advice/milestones/milestones.shared";
 import type {
   EngineAccumulationYear,
   ProjectionInput,
@@ -19,7 +19,6 @@ import { purchasesOfMove } from "@/lib/pure/retirement/relocation-move-purchases
 import { moveProblem } from "@/lib/pure/retirement/relocation-move-verdict";
 import { purchaseImpactByYear } from "@/lib/pure/retirement/relocation-purchase-cash";
 import {
-  pricesAt,
   runDeflator,
   type Deflate,
   type PlanPrices,
@@ -100,23 +99,6 @@ export function blendedPath(
 
 type Year = { year: number; age: number };
 
-/** The first working year whose closing balance meets a target in today's dollars, at that
- *  December's prices; year 0 counts. */
-function yearAtTarget(
-  years: readonly (Year & { balance: number })[],
-  target: number | null,
-  prices: PlanPrices,
-): number | null {
-  const need = fiTargetNeed(target);
-  return (
-    firstProjectedYear(
-      years,
-      prices.planStart.year,
-      (y) => y.balance >= need * pricesAt(prices, y.year, "end"),
-    )?.year ?? null
-  );
-}
-
 /** The move the page shows: the planned year, else the earliest safe move; null when none works. */
 export function shownMove(
   plannedYear: number | null,
@@ -145,7 +127,18 @@ export function relocationMoveFigures(input: {
     input.blendedRows ??
     rows.map((r) => ({ ...r, balance: r.relocationBalance }));
   const currentPath = rows.map((r) => ({ ...r, balance: r.currentBalance }));
-  const relocationFiYear = yearAtTarget(movePath, fiTargets.relocation, prices);
+  // The first working year whose closing balance meets the target; year 0 counts.
+  const fiYear = (
+    years: readonly (Year & { balance: number })[],
+    target: number | null,
+  ) =>
+    projectedYearAtTarget(
+      { years, prices },
+      (y) => y.balance,
+      fiTargetNeed(target),
+      true,
+    )?.year ?? null;
+  const relocationFiYear = fiYear(movePath, fiTargets.relocation);
   const reasons: RelocationReason[] = [];
   if (movePath.length > 0 && relocationFiYear === null)
     reasons.push({
@@ -153,7 +146,7 @@ export function relocationMoveFigures(input: {
       moveYear: move?.year ?? null,
     });
   return {
-    currentFiYear: yearAtTarget(currentPath, fiTargets.current, prices),
+    currentFiYear: fiYear(currentPath, fiTargets.current),
     relocationFiYear,
     reasons,
   };

@@ -20,9 +20,7 @@ export function yearContributionTotals(
   state: ProjectionLoopState,
   projectedSalary: number,
   currentSalary: number,
-  TAX_ADVANTAGED: ProjectionContext["TAX_ADVANTAGED"],
   year: number,
-  age: number,
 ) {
   const totalEmployee = roundToCents(sumBy(slots, (s) => s.employeeContrib));
   const totalEmployer = roundToCents(sumBy(slots, (s) => s.employerMatch));
@@ -45,16 +43,10 @@ export function yearContributionTotals(
     const raw = Math.max(0, roundToCents(brokerageContribution - intentional));
     overflow = raw < OVERFLOW_TOLERANCE ? 0 : raw;
   }
-  const totalTaxAdvSpace = roundToCents(
-    slots
-      .filter((s) => TAX_ADVANTAGED.has(s.category))
-      .reduce((s, sl) => s + sl.irsLimit, 0),
-  );
 
   // Track first overflow
   if (overflow > 0 && state.firstOverflowYear === null) {
     state.firstOverflowYear = year;
-    state.firstOverflowAge = age;
     state.firstOverflowAmount = overflow;
   }
 
@@ -64,7 +56,6 @@ export function yearContributionTotals(
     totalRoth,
     totalTraditional,
     overflow,
-    totalTaxAdvSpace,
   };
 }
 

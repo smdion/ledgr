@@ -54,6 +54,13 @@ export function retiredRow(ys: EngineYearProjection[], year: number) {
   return y;
 }
 
+/** What a split year with no continuing Portfolio row put in: its parts' contributions and match. */
+export function putIn(y: EngineYearProjection) {
+  const total = (key: "contribution" | "employerMatch") =>
+    y.individualAccountBalances.reduce((sum, part) => sum + part[key], 0);
+  return { employee: total("contribution"), employer: total("employerMatch") };
+}
+
 /** Year `year`'s row, which must be a working year. */
 export function workingRow(ys: EngineYearProjection[], year: number) {
   const y = ys.find((r) => r.year === year);

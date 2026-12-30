@@ -260,9 +260,6 @@ interface OwnerRmdResult extends Omit<RmdEnforcementResult, "rmdAmount"> {
   pins: Map<string, number>;
   /** Each owner's part of the RMD their accounts couldn't pay. */
   shortfallByPerson: Map<number, number>;
-  /** Traditional dollars moved between categories to fall on the right
-   *  owner's accounts — no change in income. */
-  rmdReassignedAmount: number;
 }
 
 /**
@@ -383,13 +380,10 @@ export function enforceOwnerRmds(input: OwnerRmdInput): OwnerRmdResult {
       roundToCents((nextTrad.get(last.cat) ?? 0) + (rest - placed)),
     );
   }
-  let rmdReassignedAmount = 0;
   for (const { cat, slotTrad } of above) {
     const next = nextTrad.get(cat) ?? 0;
     const delta = roundToCents(next - slotTrad);
     if (delta === 0) continue;
-    if (delta > 0)
-      rmdReassignedAmount = roundToCents(rmdReassignedAmount + delta);
     const slot = slots.find((s) => s.category === cat);
     if (slot) {
       slot.traditionalWithdrawal = next;
@@ -416,9 +410,5 @@ export function enforceOwnerRmds(input: OwnerRmdInput): OwnerRmdResult {
     warnings,
     rmdShortfallAmount: roundToCents(shortfalls.reduce((a, b) => a + b, 0)),
     shortfallByPerson,
-    rmdReassignedAmount: Math.max(
-      0,
-      roundToCents(rmdReassignedAmount - deficit),
-    ),
   };
 }

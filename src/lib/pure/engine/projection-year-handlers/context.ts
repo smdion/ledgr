@@ -6,7 +6,6 @@ import type { ProjectionInput } from "../types/projection-result";
 import type { AccountCategory } from "../../../config/account-types";
 import {
   getAllCategories,
-  categoriesWithIrsLimit,
   overflowTargetCategory,
 } from "../../../config/account-types";
 import { MONTHS_PER_YEAR } from "../../../constants";
@@ -39,7 +38,6 @@ export function buildProjectionContext(
 ): Omit<ProjectionContext, "lumpSumTargets" | "lumpSumsByYear"> {
   const ACCOUNT_CATEGORIES: AccountCategory[] = getAllCategories();
   const OVERFLOW_CATEGORY = overflowTargetCategory();
-  const TAX_ADVANTAGED = new Set<AccountCategory>(categoriesWithIrsLimit());
 
   // Pre-sort profile switches
   const sortedProfileSwitches = [...(input.profileSwitches ?? [])].sort(
@@ -128,7 +126,6 @@ export function buildProjectionContext(
     yearsToProject,
     ACCOUNT_CATEGORIES,
     OVERFLOW_CATEGORY,
-    TAX_ADVANTAGED,
   };
 }
 

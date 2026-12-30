@@ -14,7 +14,6 @@ function projectionResult(
   return {
     projectionByYear: [],
     firstOverflowYear: null,
-    firstOverflowAge: null,
     firstOverflowAmount: null,
     retirementDepletionYear: null,
     retirementDepletionAge: null,

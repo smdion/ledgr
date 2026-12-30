@@ -212,7 +212,6 @@ describe("ProjectionHeroKpis", () => {
     retirementDepletionAge: null,
     retirementDepletionYear: null,
     sustainableWithdrawal: 80000,
-    firstOverflowAge: null,
   };
 
   /** The nest egg reading the main view words: $1,000,000 at 65 at fixed returns, and once a run

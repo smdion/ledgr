@@ -4,7 +4,6 @@ import type {
   SavingsInput,
   SavingsGoalInput,
 } from "@/lib/pure/savings/savings.types";
-import { AS_OF_DATE } from "../fixtures";
 
 function makeGoal(overrides: Partial<SavingsGoalInput> = {}): SavingsGoalInput {
   return {
@@ -13,7 +12,6 @@ function makeGoal(overrides: Partial<SavingsGoalInput> = {}): SavingsGoalInput {
     currentBalance: 5000,
     targetBalance: 10000,
     allocationPercent: 1.0, // 100%
-    isEmergencyFund: false,
     isActive: true,
     ...overrides,
   };
@@ -28,7 +26,6 @@ describe("calculateSavings", () => {
         currentBalance: 15000,
         targetBalance: 25000,
         allocationPercent: 0.5,
-        isEmergencyFund: true,
         isActive: true,
       },
       {
@@ -37,7 +34,6 @@ describe("calculateSavings", () => {
         currentBalance: 2000,
         targetBalance: 5000,
         allocationPercent: 0.3,
-        isEmergencyFund: false,
         isActive: true,
       },
       {
@@ -46,25 +42,16 @@ describe("calculateSavings", () => {
         currentBalance: 8000,
         targetBalance: 30000,
         allocationPercent: 0.2,
-        isEmergencyFund: false,
         isActive: true,
       },
     ],
     monthlySavingsPool: 1500,
-    essentialMonthlyExpenses: 5500,
-    asOfDate: AS_OF_DATE,
   };
 
   it("computes overall progress", () => {
     const result = calculateSavings(input);
     // Total saved: 15000 + 2000 + 8000 = 25000
     expect(result.totalSaved).toBe(25000);
-  });
-
-  it("computes emergency fund months covered", () => {
-    const result = calculateSavings(input);
-    // $15,000 / $5,500 = 2.73 months
-    expect(result.efundMonthsCovered).toBeCloseTo(2.73, 1);
   });
 
   it("computes monthly allocation per goal", () => {
@@ -89,15 +76,6 @@ describe("calculateSavings", () => {
     expect(result.warnings).toHaveLength(0);
   });
 
-  it("returns null efund months when no emergency fund goal exists", () => {
-    const noEfund: SavingsInput = {
-      ...input,
-      goals: input.goals.map((g) => ({ ...g, isEmergencyFund: false })),
-    };
-    const result = calculateSavings(noEfund);
-    expect(result.efundMonthsCovered).toBeNull();
-  });
-
   it("excludes inactive goals", () => {
     const withInactive: SavingsInput = {
       ...input,
@@ -109,7 +87,6 @@ describe("calculateSavings", () => {
           currentBalance: 1000,
           targetBalance: 10000,
           allocationPercent: 0,
-          isEmergencyFund: false,
           isActive: false,
         },
       ],
@@ -125,14 +102,11 @@ describe("calculateSavings — branch coverage", () => {
     const input: SavingsInput = {
       goals: [makeGoal({ isActive: false })],
       monthlySavingsPool: 1000,
-      essentialMonthlyExpenses: 3000,
-      asOfDate: AS_OF_DATE,
     };
 
     const result = calculateSavings(input);
     expect(result.goals).toHaveLength(0);
     expect(result.totalSaved).toBe(0);
-    expect(result.efundMonthsCovered).toBeNull();
     expect(result.warnings).toHaveLength(0);
   });
 
@@ -140,14 +114,11 @@ describe("calculateSavings — branch coverage", () => {
     const input: SavingsInput = {
       goals: [],
       monthlySavingsPool: 1000,
-      essentialMonthlyExpenses: 3000,
-      asOfDate: AS_OF_DATE,
     };
 
     const result = calculateSavings(input);
     expect(result.goals).toHaveLength(0);
     expect(result.totalSaved).toBe(0);
-    expect(result.efundMonthsCovered).toBeNull();
     expect(result.warnings).toHaveLength(0);
   });
 
@@ -158,8 +129,6 @@ describe("calculateSavings — branch coverage", () => {
         makeGoal({ id: 2, allocationPercent: 0.3 }),
       ],
       monthlySavingsPool: 1000,
-      essentialMonthlyExpenses: 3000,
-      asOfDate: AS_OF_DATE,
     };
 
     const result = calculateSavings(input);
@@ -173,8 +142,6 @@ describe("calculateSavings — branch coverage", () => {
         makeGoal({ id: 2, allocationPercent: 0.4 }),
       ],
       monthlySavingsPool: 1000,
-      essentialMonthlyExpenses: 3000,
-      asOfDate: AS_OF_DATE,
     };
 
     const result = calculateSavings(input);
@@ -185,58 +152,16 @@ describe("calculateSavings — branch coverage", () => {
     const input: SavingsInput = {
       goals: [makeGoal({ allocationPercent: 0.995 })],
       monthlySavingsPool: 1000,
-      essentialMonthlyExpenses: 3000,
-      asOfDate: AS_OF_DATE,
     };
 
     const result = calculateSavings(input);
     expect(result.warnings).toHaveLength(0);
   });
 
-  it("computes efundMonthsCovered for emergency fund goal", () => {
-    const input: SavingsInput = {
-      goals: [makeGoal({ isEmergencyFund: true, currentBalance: 12000 })],
-      monthlySavingsPool: 500,
-      essentialMonthlyExpenses: 4000,
-      asOfDate: AS_OF_DATE,
-    };
-
-    const result = calculateSavings(input);
-    // 12000 / 4000 = 3.0
-    expect(result.efundMonthsCovered).toBe(3);
-  });
-
-  it("returns efundMonthsCovered = 0 when essential expenses are 0", () => {
-    const input: SavingsInput = {
-      goals: [makeGoal({ isEmergencyFund: true, currentBalance: 10000 })],
-      monthlySavingsPool: 500,
-      essentialMonthlyExpenses: 0,
-      asOfDate: AS_OF_DATE,
-    };
-
-    const result = calculateSavings(input);
-    // safeDivide(10000, 0) returns null → Number(null ?? 0) = 0
-    expect(result.efundMonthsCovered).toBe(0);
-  });
-
-  it("returns null efundMonthsCovered when no goal is flagged as emergency fund", () => {
-    const input: SavingsInput = {
-      goals: [makeGoal({ isEmergencyFund: false })],
-      monthlySavingsPool: 500,
-      essentialMonthlyExpenses: 4000,
-      asOfDate: AS_OF_DATE,
-    };
-
-    const result = calculateSavings(input);
-    expect(result.efundMonthsCovered).toBeNull();
-  });
-
   it("computes progress as currentBalance / targetBalance", () => {
     const input: SavingsInput = {
       goals: [makeGoal({ currentBalance: 3000, targetBalance: 10000 })],
       monthlySavingsPool: 500,
-      essentialMonthlyExpenses: 3000,
-      asOfDate: AS_OF_DATE,
     };
 
     const result = calculateSavings(input);
@@ -253,7 +178,6 @@ describe("calculateSavings — branch coverage", () => {
           currentBalance: 6000,
           targetBalance: 12000,
           allocationPercent: 0.5,
-          isEmergencyFund: true,
         }),
         makeGoal({
           id: 2,
@@ -271,8 +195,6 @@ describe("calculateSavings — branch coverage", () => {
         }),
       ],
       monthlySavingsPool: 2000,
-      essentialMonthlyExpenses: 4000,
-      asOfDate: AS_OF_DATE,
     };
 
     const result = calculateSavings(input);
@@ -290,9 +212,6 @@ describe("calculateSavings — branch coverage", () => {
     // Car: 2000 * 0.2 = $400/mo
     const car = result.goals.find((g) => g.name === "Car")!;
     expect(car.monthlyAllocation).toBe(400);
-
-    // efundMonthsCovered = 6000 / 4000 = 1.5
-    expect(result.efundMonthsCovered).toBe(1.5);
   });
 
   it("excludes inactive goals from calculations", () => {
@@ -314,8 +233,6 @@ describe("calculateSavings — branch coverage", () => {
         }),
       ],
       monthlySavingsPool: 1000,
-      essentialMonthlyExpenses: 3000,
-      asOfDate: AS_OF_DATE,
     };
 
     const result = calculateSavings(input);
@@ -329,8 +246,6 @@ describe("calculateSavings — branch coverage", () => {
     const input: SavingsInput = {
       goals: [makeGoal({ allocationPercent: 0.333 })],
       monthlySavingsPool: 3000,
-      essentialMonthlyExpenses: 2000,
-      asOfDate: AS_OF_DATE,
     };
 
     const result = calculateSavings(input);
@@ -342,12 +257,10 @@ describe("calculateSavings — branch coverage", () => {
     const input: SavingsInput = {
       goals: [makeGoal({ currentBalance: 5000, targetBalance: 0 })],
       monthlySavingsPool: 1000,
-      essentialMonthlyExpenses: 3000,
-      asOfDate: AS_OF_DATE,
     };
 
     const result = calculateSavings(input);
-    // safeDivide(5000, 0) returns null → Number(null ?? 0) = 0
+    // safeDivide(5000, 0) is 0
     expect(result.goals[0]!.progress).toBe(0);
   });
 });

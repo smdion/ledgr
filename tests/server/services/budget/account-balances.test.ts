@@ -56,7 +56,7 @@ describe("getEffectiveCash — active budget API", () => {
         { onBudget: true, closed: true, type: "checking", balance: 3000 },
         // Off-budget should be excluded
         { onBudget: false, closed: false, type: "checking", balance: 8000 },
-      ],
+      ].map((a, i) => ({ id: `acct-${i}`, ...a })),
       fetchedAt: new Date(),
     });
 
@@ -72,7 +72,13 @@ describe("getEffectiveCash — active budget API", () => {
     mockGetActiveBudgetApi.mockResolvedValue("actual");
     mockCacheGet.mockResolvedValue({
       data: [
-        { onBudget: true, closed: false, type: "checking", balance: 3000 },
+        {
+          id: "chk",
+          onBudget: true,
+          closed: false,
+          type: "checking",
+          balance: 3000,
+        },
       ],
       fetchedAt: new Date(Date.now() - 2 * 86_400_000), // 2 days old
     });
@@ -378,7 +384,15 @@ describe("getEffectiveCash / getEffectiveCreditCardDebt — manual account mappi
   it("falls back to type-based auto-detection when no 'cash' mapping exists", async () => {
     mockGetActiveBudgetApi.mockResolvedValue("ynab");
     mockCacheGet.mockResolvedValue({
-      data: [{ onBudget: true, closed: false, type: "checking", balance: 500 }],
+      data: [
+        {
+          id: "chk",
+          onBudget: true,
+          closed: false,
+          type: "checking",
+          balance: 500,
+        },
+      ],
       fetchedAt: new Date(),
     });
     seedActualConnection([]); // no mappings at all

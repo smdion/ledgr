@@ -177,7 +177,6 @@ it("a retirement year charges a one-time expense, and only that year's recurring
   expect(row.afterTaxNeed).toBe(without.afterTaxNeed);
   expect(row.spending).toBeCloseTo(without.spending, 1);
   expect(row.retirementBalance).toBeLessThan(without.retirementBalance - 15000);
-  expect(calculateProjection(input).unchargedOneTimeExpenses).toBeUndefined();
 });
 
 describe("the expense's part of a year's draw", () => {
@@ -259,17 +258,9 @@ describe("the expense's part of a year's draw", () => {
   });
 });
 
-it("a one-time expense dated outside the projection isn't charged, and the run names it", () => {
+it("a one-time expense dated outside the projection isn't charged", () => {
   const result = calculateProjection(
     couple({ oneTimeExpenses: [{ year: 2099, amount: 5000 }] }),
   );
   expect(result.projectionByYear.some((r) => r.oneTimeExpense)).toBe(false);
-  expect(result.unchargedOneTimeExpenses).toEqual([
-    { year: 2099, amount: 5000, reason: "outsideProjection" },
-  ]);
-});
-
-it("a run with every one-time expense charged lists none uncharged", () => {
-  const result = calculateProjection(couple({ oneTimeExpenses: house(2029) }));
-  expect(result.unchargedOneTimeExpenses).toBeUndefined();
 });

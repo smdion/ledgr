@@ -166,7 +166,7 @@ export async function editAccountRow(
     .where(eq(schema.accountPerformance.id, row.id));
 
   // Next year begins where this one now ends.
-  if (chain && next) {
+  if (chain) {
     const nextUpdates = beginningMovedTo(next, toNumber(edit.endingBalance));
     await tx
       .update(schema.accountPerformance)
@@ -178,7 +178,7 @@ export async function editAccountRow(
   if (beforeNext) await syncYearRollups(tx, beforeNext);
 
   // What moved.
-  const changedIds = chain && next ? [row.id, next.id] : [row.id];
+  const changedIds = chain ? [row.id, next.id] : [row.id];
   const accountsAfter = await tx
     .select()
     .from(schema.accountPerformance)

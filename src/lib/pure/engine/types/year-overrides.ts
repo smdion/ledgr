@@ -71,11 +71,6 @@ export type OneTimeExpenseDraw = {
   aloneUnmet?: true;
 };
 
-/** A one-time expense the run doesn't charge: its year is outside the projection. */
-export type UnchargedOneTimeExpense = OneTimeExpense & {
-  reason: "outsideProjection";
-};
-
 /** One draw from the Portfolio brokerages: the amount drawn (at most what
  *  they hold), the basis and gain it sold, and the gain's tax. */
 export type BrokerageDraw = {

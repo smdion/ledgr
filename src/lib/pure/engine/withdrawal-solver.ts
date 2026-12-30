@@ -53,7 +53,6 @@ function fixedWithdrawalEstimate(
     effectiveTaxRate,
     // Nothing is grossed up: the withdrawal is the amount.
     grossUpFactor: 1,
-    grossedUpNeed: shortfall > RESIDUAL_TOLERANCE ? roundToCents(amount) : W,
     targetWithdrawal: W,
     derivedAfterTaxNeed,
   };
@@ -97,11 +96,6 @@ export function estimateWithdrawalTaxCost(
   const shortfall = shouldGrossUp
     ? residualOf(trial)
     : roundToCents(afterTaxNeed - deliveredOf(trial));
-  // Short, the target is what the balance allowed; the need is priced at the accepted rate.
-  const grossedUpNeed =
-    shortfall > RESIDUAL_TOLERANCE
-      ? Math.max(targetWithdrawal, roundToCents(afterTaxNeed * grossUpFactor))
-      : targetWithdrawal;
 
   const figures = {
     priced: trial.e.priced,
@@ -110,7 +104,6 @@ export function estimateWithdrawalTaxCost(
     estimatedPenalty: trial.e.penaltyCost,
     effectiveTaxRate,
     grossUpFactor,
-    grossedUpNeed,
     targetWithdrawal,
   };
   return withStatus(figures, shortfall);

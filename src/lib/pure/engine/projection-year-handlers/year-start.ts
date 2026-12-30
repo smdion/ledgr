@@ -95,7 +95,7 @@ function workMonthsContributions(
   state: ProjectionLoopState,
   setup: DecumulationSetup,
 ): { saving: WorkMonthsSaving; workPart: WorkPartCaps } {
-  const { year, age } = setup;
+  const { year } = setup;
   const { input } = ctx;
   const yearIndex = year - input.asOfDate.getFullYear();
   const config = resolveAccumulationConfig(
@@ -116,9 +116,7 @@ function workMonthsContributions(
     state,
     setup.effectiveSalary,
     setup.jobsPay.total,
-    ctx.TAX_ADVANTAGED,
     year,
-    age,
   );
   // The brokerage ramp is 0: a retirement year's ramp is reported, never credited.
   const credits = distributeYearContributions(

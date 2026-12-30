@@ -16,7 +16,6 @@ import { coverNegativeParts } from "./opening-cover";
 import { resolveDecumulationConfig } from "./override-resolution";
 import { buildProjectionContext } from "./projection-year-handlers/context";
 import { resolveLumpSums } from "./lump-sum-targets";
-import { unchargedOneTimeExpenses } from "./one-time-expenses";
 import { runOpeningYears } from "./projection-year-handlers/opening-years";
 import type { ProjectionLoopState } from "./projection-year-handlers/types";
 import { runPreYearSetup } from "./projection-year-handlers/pre-year-setup";
@@ -103,7 +102,6 @@ export function calculateProjection(
     input.brokerageWithdrawals,
     state.projectionByYear,
   );
-  const uncharged = unchargedOneTimeExpenses(input, state.projectionByYear);
 
   // Sustainable withdrawal at retirement, a rate a year: the first year that spends, its
   // `targetWithdrawal` (tax-grossed need before RMDs force more) over its share of the year.
@@ -126,7 +124,6 @@ export function calculateProjection(
     projectionByYear: state.projectionByYear,
     openingRetirementBalance: state.openingRetirementBalance,
     firstOverflowYear: state.firstOverflowYear,
-    firstOverflowAge: state.firstOverflowAge,
     firstOverflowAmount: state.firstOverflowAmount,
     retirementDepletionYear: state.retirementDepletionYear,
     retirementDepletionAge: state.retirementDepletionAge,
@@ -135,7 +132,6 @@ export function calculateProjection(
     strategyAnchorRate: state.spendingState.capturedAnchorRate,
     accountDepletions: state.accountDepletions,
     ...(undrawn.length > 0 ? { undrawnBrokerageWithdrawals: undrawn } : {}),
-    ...(uncharged.length > 0 ? { unchargedOneTimeExpenses: uncharged } : {}),
     warnings,
     holdsRealAccount: ctx.holdsRealAccount,
     unresolvedLumpSums: lumpSums.unresolved,

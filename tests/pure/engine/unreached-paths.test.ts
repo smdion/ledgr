@@ -59,7 +59,6 @@ const DECUM_FIELDS = [
   "rmdOverrodeRouting",
   "rmdShortfallAmount",
   "rmdExcessAmount",
-  "rmdReassignedAmount",
   "rothConversionAmount",
   "rothConversionTaxCost",
   "niitAmount",
@@ -203,7 +202,7 @@ describe("two owners' RMDs, one paid from Portfolio money (A2 L3.2)", () => {
 });
 
 // The order puts the wrong owner first. The RMD is routed first from its
-// owner's IRA (decision D1), so `rmdReassignedAmount` has nothing to move.
+// owner's IRA (decision D1), so enforcement has nothing to move.
 describe("the order names the other owner first: the RMD is drawn from its owner first (A2 L3)", () => {
   const y = decum(
     household([
@@ -212,9 +211,8 @@ describe("the order names the other owner first: the RMD is drawn from its owner
     ]),
   )[0]!;
 
-  it("takes the path: the RMD drawn first, nothing moved between owners, none added", () => {
+  it("takes the path: the RMD drawn first, none added", () => {
     expect(y.rmdAmount).toBeGreaterThan(0);
-    expect(y.rmdReassignedAmount ?? 0).toBe(0);
     expect(y.rmdOverrodeRouting).toBe(false);
   });
 

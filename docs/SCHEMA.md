@@ -1115,9 +1115,9 @@ erDiagram
 | server_knowledge     | integer                  |          |         |             |
 | last_synced_at       | timestamp with time zone |          |         |             |
 
-- `config`: type `ApiConfig`; shape `apiConfigSchema` (lib/db/shapes/json-schemas.ts), parsed nowhere; read through `readStoredCredentials` (lib/db/stored-credentials.ts); an encrypted envelope, since the credentials migration
-- `account_mappings`: type `AccountMapping[]`; shape `accountMappingsSchema` (lib/db/shapes/json-schemas.ts), parsed nowhere; typed ids, since the credentials migration; a mapping without one is skipped with a warning
-- `skipped_category_ids`: type `string[]`; shape `skippedCategoryIdsSchema` (lib/db/shapes/json-schemas.ts), parsed nowhere
+- `config`: type `ApiConfig`; read through `readStoredCredentials` (lib/db/stored-credentials.ts); an encrypted envelope, since the credentials migration
+- `account_mappings`: type `AccountMapping[]`; unchecked; typed ids, since the credentials migration; a mapping without one is skipped with a warning
+- `skipped_category_ids`: type `string[]`; unchecked
 
 ### app_settings
 
@@ -1200,7 +1200,7 @@ erDiagram
 | fetched_at       | timestamp with time zone | yes      | `now()` |             |
 
 - Unique: (service, cache_key)
-- `data`: type `unknown`; shape `budgetApiCacheDataSchema` (lib/db/shapes/json-schemas.ts), parsed nowhere; read through `readCachedMonthBalances` (lib/budget-api/cached-month.ts); cache, loose by design
+- `data`: type `unknown`; read through `readCachedMonthBalances` (lib/budget-api/cached-month.ts); cache, loose by design
 
 ### budget_income_adjustments
 
@@ -1279,8 +1279,8 @@ erDiagram
 | changed_by | text                     | yes      |         |             |
 | changed_at | timestamp with time zone | yes      | `now()` |             |
 
-- `old_value`: shape `changeLogValueSchema` (lib/db/shapes/json-schemas.ts), parsed nowhere; audit, loose by design
-- `new_value`: shape `changeLogValueSchema` (lib/db/shapes/json-schemas.ts), parsed nowhere; audit, loose by design
+- `old_value`: unchecked; audit, loose by design
+- `new_value`: unchecked; audit, loose by design
 
 ### contribution_accounts
 
@@ -2212,7 +2212,7 @@ erDiagram
 | data       | jsonb   | yes      |         | shape below                                |
 
 - Unique: (version_id, table_name)
-- `data`: type `unknown[]`; shape `stateVersionDataSchema` (lib/db/shapes/json-schemas.ts), parsed nowhere; backup blob, loose by design
+- `data`: type `unknown[]`; unchecked; backup blob, loose by design
 
 ### state_versions
 

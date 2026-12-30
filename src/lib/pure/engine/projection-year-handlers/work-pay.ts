@@ -41,23 +41,8 @@ export type WorkMonthsSaving = {
  *  months. */
 export type WorkPay = IncomeBeside & {
   gross: number;
-  onRow: Pick<
-    EngineDecumulationYear,
-    "workShare" | "workPay" | "workContributions" | "payLeftOut"
-  >;
+  onRow: Pick<EngineDecumulationYear, "workShare" | "workPay" | "payLeftOut">;
 };
-
-/** The employee's and employer's totals of what the parts were credited. */
-function creditedTotals(
-  credits: NonNullable<WorkMonthsSaving["credits"]>,
-): NonNullable<EngineDecumulationYear["workContributions"]> {
-  const total = (map: Map<string, number>) =>
-    roundToCents(sumBy([...map.values()], (amount) => amount));
-  return {
-    employee: total(credits.indContributions),
-    employer: total(credits.indMatch),
-  };
-}
 
 /** A retirement year's work months (UD-02) are paid each earner's share of their salary; wages are
  *  that pay and its other pay (`otherWagesOn`) less the pre-tax and HSA payroll money they save
@@ -106,13 +91,9 @@ export function yearWorkPay(
     return { gross: 0, wages, portfolioRmd: 0, taxAlone, onRow };
   }
   const taxAlone = taxAloneOn(ctx, state.balances, thisYear, wages);
-  const saved = saving.credits && creditedTotals(saving.credits);
   const onRow = {
     ...share,
     workPay: { total: gross, ...(pay.byPerson && { byPerson: pay.byPerson }) },
-    ...(saved && saved.employee + saved.employer > 0
-      ? { workContributions: saved }
-      : {}),
   };
   return { gross, wages, portfolioRmd: 0, taxAlone, onRow };
 }

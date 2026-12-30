@@ -1,6 +1,6 @@
 /**
- * Zod schemas for every JSONB column, parsed before each write; most mirror the column's type in
- * schema.ts; app settings, the audit log, backups and the API cache are loose by design.
+ * Zod schemas for the JSONB columns that are checked on a write or a read; most mirror the column's
+ * type in schema.ts, and app settings are loose by design.
  */
 
 import { z } from "zod/v4";
@@ -133,9 +133,6 @@ export const fplByHouseholdAmountsSchema = z.object({
 
 // ── api_connections ─────────────────────────────────────────────
 
-/** api_connections.config */
-export const apiConfigSchema = z.record(z.string(), z.string().optional());
-
 /** One api_connections.account_mappings entry; loose: a newer version's key stays. */
 export const accountMappingSchema = z.looseObject({
   localId: z.string().optional(),
@@ -149,12 +146,6 @@ export const accountMappingSchema = z.looseObject({
   performanceAccountId: z.number().int().optional(),
   ownerPersonId: z.number().int().nullish(),
 });
-
-/** api_connections.account_mappings (nullable) */
-export const accountMappingsSchema = z.array(accountMappingSchema).nullable();
-
-/** api_connections.skipped_category_ids (nullable) */
-export const skippedCategoryIdsSchema = z.array(z.string()).nullable();
 
 // relocation_scenarios.params: lib/db/shapes/relocation-scenario.ts.
 
@@ -323,23 +314,3 @@ export const contributionActiveFieldsSchema = z
   })
   .strict()
   .default({ contributionAccounts: {}, deductions: {} });
-
-// ── app_settings ────────────────────────────────────────────────
-
-/** app_settings.value — same as settingValueSchema */
-export const appSettingValueSchema = settingValueSchema;
-
-// ── change_log (audit — loose by design) ────────────────────────
-
-/** change_log.old_value / new_value — any JSON-serializable value */
-export const changeLogValueSchema = z.unknown();
-
-// ── state_version_tables (backup blob — loose by design) ────────
-
-/** state_version_tables.data — array of serialized row objects */
-export const stateVersionDataSchema = z.array(z.unknown());
-
-// ── budget_api_cache (cache — loose by design) ──────────────────
-
-/** budget_api_cache.data — opaque API response cache */
-export const budgetApiCacheDataSchema = z.unknown();

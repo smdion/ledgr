@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  cashAccountIds,
   isCashOrDebtLocalId,
   linkDirection,
   localTargetsPulledTwice,
@@ -265,5 +266,22 @@ describe("debt mappings", () => {
     expect(
       localTargetsPulledTwice([m("asset:4", "r11"), m("asset:4", "r11")]),
     ).toEqual([]);
+  });
+});
+
+describe("cashAccountIds", () => {
+  const account = (id: string, closed: boolean) => ({
+    id,
+    type: "checking",
+    onBudget: true,
+    closed,
+  });
+
+  it("with closed ones, keeps them only while one is open today", () => {
+    const [open, closed] = [account("open", false), account("old", true)];
+    const past = { withClosed: true };
+    expect(cashAccountIds([], [open, closed])).toEqual(["open"]);
+    expect(cashAccountIds([], [open, closed], past)).toEqual(["open", "old"]);
+    expect(cashAccountIds([], [closed], past)).toEqual([]);
   });
 });

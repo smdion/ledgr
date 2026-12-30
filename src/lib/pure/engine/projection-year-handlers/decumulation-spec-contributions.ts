@@ -156,10 +156,8 @@ function retiredMoney(
   });
 }
 
-/**
- * The year's retired months: each continuing Portfolio spec's capped money to its parts (`byPart`),
- * never added to balances, and their `total`.
- */
+/** The year's retired months: each continuing Portfolio spec's capped money, by the part it goes
+ *  to, never added to balances. */
 export function decumulationSpecContributions(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
@@ -174,17 +172,15 @@ export function decumulationSpecContributions(
       (s.method !== "percent_of_salary" ||
         (s.maximize !== undefined && months.yearIndex > 0)),
   );
-  if (specs.length === 0) return { total: 0, byPart };
+  if (specs.length === 0) return byPart;
   const yearlyMoney = retiredYearMoney(ctx, state, lgf);
   const money = retiredMoney(ctx, specs, months, yearlyMoney);
-  let total = 0;
   for (const [i, spec] of specs.entries()) {
     const amount = money[i]!;
     if (amount <= 0) continue;
-    total += amount;
     // The spec's parts, as accumulation pays them.
     const parts = state.specToAccount.get(specKeyOf(spec));
     if (parts) creditSpecParts({ ...ctx, ...state }, parts, amount, [byPart]);
   }
-  return { total, byPart };
+  return byPart;
 }

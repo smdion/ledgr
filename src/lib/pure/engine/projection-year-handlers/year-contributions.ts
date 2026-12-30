@@ -54,7 +54,7 @@ export function sizeYearContributions(
     effectiveSalary: projectedSalary,
     effectiveSalaryByPerson: projectedSalaryByPerson,
   } = setup;
-  const { input, hasPerPersonSalary, TAX_ADVANTAGED } = ctx;
+  const { input, hasPerPersonSalary } = ctx;
   const currentSalary = setup.jobsPay.total;
   // This year's specs: someone not at work this year has theirs zeroed.
   const specs = setup.yearSpecs ?? state.contributionSpecs;
@@ -135,16 +135,13 @@ export function sizeYearContributions(
     totalRoth,
     totalTraditional,
     overflow,
-    totalTaxAdvSpace,
   } = yearContributionTotals(
     slots,
     useRealContributions,
     state,
     projectedSalary,
     currentSalary,
-    TAX_ADVANTAGED,
     year,
-    age,
   );
 
   const gapNeed = needOf(funded.sized, rampAmount);
@@ -166,7 +163,6 @@ export function sizeYearContributions(
     totalRoth,
     totalTraditional,
     overflow,
-    totalTaxAdvSpace,
     rampAmount,
     gapNeed,
     contributionSpecs,
