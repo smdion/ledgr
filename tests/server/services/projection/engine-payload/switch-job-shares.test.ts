@@ -31,6 +31,7 @@ type Job = {
   annualSalary?: string;
   payPeriod?: "monthly" | "biweekly";
   anchorPayDate?: string;
+  salaryDivisor?: "paydays";
 };
 type Account = {
   /** Index in the household's jobs; null: tied to no job. */
@@ -143,10 +144,19 @@ describe("a Contribution Profile switch counts each job's part of the year", () 
           ? seedSalaryProfile(db, {
               name: "Raise",
               salaries: Object.fromEntries(
-                switchedPay.map((salary, i) => [
-                  String(jobIds[i]!),
-                  salaryEntry({ salary, payPeriod: "monthly" }),
-                ]),
+                switchedPay.map((salary, i) => {
+                  // The job's own pay schedule: a switch changes its pay.
+                  const { payPeriod, anchorPayDate, salaryDivisor } = jobs[i]!;
+                  return [
+                    String(jobIds[i]!),
+                    salaryEntry({
+                      salary,
+                      payPeriod: payPeriod ?? "monthly",
+                      anchorPayDate: anchorPayDate ?? null,
+                      ...(salaryDivisor && { salaryDivisor }),
+                    }),
+                  ];
+                }),
               ),
             })
           : null,
@@ -515,6 +525,28 @@ describe("a Contribution Profile switch counts each job's part of the year", () 
       [90000, 40000],
     );
     expect(yearly(plan, 2030)).toBe(7200 + 2000);
+  });
+
+  it("a switched Salary Profile keeps its own Salary ÷ choice", async () => {
+    // Paid every two weeks from January 1, 2026: 27 paydays that year, 10 of them after August 14.
+    // 10% of $90,000 on "Year's paydays" is $333.33 a check, so $3,333.33 is still to go in.
+    const job: Job = {
+      ...CURRENT,
+      payPeriod: "biweekly",
+      anchorPayDate: "2026-01-01",
+      salaryDivisor: "paydays",
+    };
+    const accounts: Account[] = [
+      { job: 0, value: "10", method: "percent_of_salary" },
+    ];
+    const left = async (switchedPay?: number[]) => {
+      const plan = await planOf([job], accounts, 2026, switchedPay);
+      const [row] = inForce(plan, 2026).contributionSpecs;
+      return row!.baseAnnual * row!.partYear![2026]!.share;
+    };
+    expect(await left()).toBeCloseTo(3333.33, 2);
+    // The same pay from a Salary Profile that divides it the same way.
+    expect(await left([90000])).toBeCloseTo(3333.33, 2);
   });
 
   it("a next job's contributions go in from its start", async () => {
