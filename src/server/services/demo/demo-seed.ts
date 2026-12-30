@@ -3,7 +3,6 @@ import type { DemoProfile } from "@/lib/demo";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import { categoryForNewAccount } from "@/server/services/household/category-for-new-account";
-import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { toNumber } from "@/lib/utils/numbers";
 import { contributionScalingFor } from "@/lib/config/contribution-scaling";
 import { accountMatchColumns } from "@/lib/pure/contributions/match-writes";
@@ -16,6 +15,10 @@ import { speculativeJobValues } from "@/server/data/jobs";
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
 import { SETTLED_MARKER } from "@/lib/db/migrate/v0113-filing-status";
 import { seedRetirementSettings } from "./demo-retirement-settings";
+
+/** The day the profiles' Performance rows run through: a 2026 row holds the money put in by the end
+ *  of March, and Ledgr adds what the plan has paid since. An earlier year's runs through its end. */
+const RECORDED_THROUGH = "2026-03-31";
 
 /** Seed a demo profile into the given database connection (already on the demo schema). */
 export async function seedProfile(
@@ -349,15 +352,14 @@ export async function seedProfile(
         `demo profile: performance_account id=${perfId} not found`,
       );
     }
-    // A past year's money runs through its end; the open year's through the day it is seeded.
     const recordsMoney = [
       ap.totalContributions,
       ap.employerContributions,
       ap.fees,
     ].some((v) => toNumber(v) !== 0);
-    const seededDay = calendarDateOf(seededOn);
     const yearEnd = `${ap.year}-12-31`;
-    const figuresThrough = yearEnd < seededDay ? yearEnd : seededDay;
+    const figuresThrough =
+      yearEnd < RECORDED_THROUGH ? yearEnd : RECORDED_THROUGH;
     await db.insert(schema.accountPerformance).values({
       year: ap.year,
       institution: ap.institution,
