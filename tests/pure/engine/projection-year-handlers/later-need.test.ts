@@ -117,7 +117,6 @@ describe("what RMD smoothing expects later years to draw", () => {
       {
         withdrawalStrategy: "rmd_spending",
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0,
           roth: 0,

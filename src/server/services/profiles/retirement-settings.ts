@@ -44,7 +44,7 @@ import { isRecord } from "@/lib/utils/is-record";
 import { withStoredUnknownEntries } from "@/server/services/projection/saved-override-rows";
 import {
   DEFAULT_IRMAA_ON_TOP_OF_BUDGET,
-  DEFAULT_ROTH_BRACKET_OVERLAY,
+  REMOVED_SETTINGS,
   type RetirementSettingsInsert,
 } from "@/server/services/profiles/retirement-settings-row";
 
@@ -91,12 +91,7 @@ export const retirementSettingsInput = z.object({
     })
     .optional(),
   grossUpForTaxes: z.boolean().optional(),
-  /** `null` turns the Roth bracket overlay off and keeps the stored target
-   *  (the column's old "Null = disabled"); omit the key to leave it. */
-  rothBracketTarget: zDecimal.nullable().optional(),
-  /** Whether waterfall routing caps Traditional draws at the target's
-   *  bracket. Omit the key to leave it; a new row starts off. */
-  rothBracketOverlay: z.boolean().optional(),
+  rothBracketTarget: zDecimal.optional(),
   enableRothConversions: z.boolean().optional(),
   rothConversionTarget: zDecimal.nullable().optional(),
   withdrawalStrategy: z.enum(WITHDRAWAL_STRATEGY_VALUES).optional(),
@@ -271,7 +266,6 @@ export async function upsertRetirementSettings(
     // what's stored. Never defaulted here.
     const {
       profileId: _profileIdKey,
-      rothBracketTarget,
       retirementAge,
       endAge,
       socialSecurityPia,
@@ -280,9 +274,6 @@ export async function upsertRetirementSettings(
     const resolvedInput = {
       ...inputFields,
       ...(await withStoredRouting(tx, inputFields, existing[0])),
-      ...(rothBracketTarget === null
-        ? { rothBracketOverlay: false }
-        : { rothBracketTarget }),
       profileId: resolvedProfileId,
       filingStatus:
         input.filingStatus === undefined
@@ -307,9 +298,7 @@ export async function upsertRetirementSettings(
             .values({
               ...resolvedInput,
               ...newRowFields(input),
-              rothBracketOverlay:
-                resolvedInput.rothBracketOverlay ??
-                DEFAULT_ROTH_BRACKET_OVERLAY,
+              ...REMOVED_SETTINGS,
               irmaaOnTopOfBudget:
                 resolvedInput.irmaaOnTopOfBudget ??
                 DEFAULT_IRMAA_ON_TOP_OF_BUDGET,

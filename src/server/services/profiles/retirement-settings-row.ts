@@ -1,37 +1,26 @@
-/** A retirement settings row as a writer inserts it: the Roth bracket overlay
- *  switch stated, never left empty (tag 0022's converter turns an empty one
- *  on, so a replay would undo a saved "off"), and where IRMAA is paid. */
+/** A retirement settings row as a writer inserts it: where IRMAA is paid is
+ *  stated, never left to the column's default. */
 import type * as schema from "@/lib/db/schema";
-import { storedRothOverlay } from "@/lib/config/roth-bracket-overlay";
 
-/** The insert type with the switch and the IRMAA choice required. */
+/** What a new row holds in the columns of removed settings, which nothing reads
+ *  and the bridge drops. Tag 0022's converter fills an empty overlay, so a row
+ *  left empty wouldn't come back from a backup as it was. */
+export const REMOVED_SETTINGS = { rothBracketOverlay: false } as const;
+
+/** The insert type with the IRMAA choice and the removed settings required. */
 export type RetirementSettingsInsert =
   typeof schema.retirementSettings.$inferInsert & {
-    rothBracketOverlay: boolean;
     irmaaOnTopOfBudget: boolean;
-  };
-
-/** A new household's Roth bracket overlay: off, so its order is its own until it turns it on. */
-export const DEFAULT_ROTH_BRACKET_OVERLAY = false;
-
-type WithoutSwitch = Omit<RetirementSettingsInsert, "rothBracketOverlay">;
+  } & typeof REMOVED_SETTINGS;
 
 /** A new household pays IRMAA on top of its Retirement budget; a stored row
  *  keeps its own choice (the column's default is the older "inside"). */
 export const DEFAULT_IRMAA_ON_TOP_OF_BUDGET = true;
 
 /** The demo's new household row: filing status "Auto" (null, this year's
- *  status), and the overlay and the IRMAA choice a new household starts with. */
+ *  status), and the IRMAA choice a new household starts with. */
 export const NEW_HOUSEHOLD_ROW = {
+  ...REMOVED_SETTINGS,
   filingStatus: null,
-  rothBracketOverlay: DEFAULT_ROTH_BRACKET_OVERLAY,
   irmaaOnTopOfBudget: DEFAULT_IRMAA_ON_TOP_OF_BUDGET,
 } as const;
-
-/** A copy of a stored row, switch included, read as `storedRothOverlay` reads it. */
-export const copiedSettingsRow = (
-  row: WithoutSwitch & { rothBracketOverlay: boolean | null },
-): RetirementSettingsInsert => ({
-  ...row,
-  rothBracketOverlay: storedRothOverlay(row.rothBracketOverlay),
-});

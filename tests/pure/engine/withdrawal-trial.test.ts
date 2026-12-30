@@ -110,8 +110,8 @@ const ROUTINGS: [string, Partial<ResolvedDecumulationConfig>, boolean][] = [
   ["percentage", { withdrawalRoutingMode: "percentage" }, false],
   ["waterfall with no RMD", { withdrawalRoutingMode: "waterfall" }, false],
   [
-    "waterfall with the Roth bracket overlay",
-    { withdrawalRoutingMode: "waterfall", rothBracketTarget: 0.12 },
+    "bracket filling to a target",
+    { withdrawalRoutingMode: "bracket_filling", rothBracketTarget: 0.12 },
     false,
   ],
   ["the locked-money pass", { withdrawalRoutingMode: "waterfall" }, true],

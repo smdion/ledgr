@@ -1,9 +1,7 @@
-/** Routing's caps: the bracket cap, caps left after a pass, past-target. */
+/** Routing's caps: caps left after a pass, past-target. */
 import type { DecumulationSlot } from "../types/routing";
 import type { ResolvedDecumulationConfig } from "../types/decumulation";
 import { roundToCents } from "../../../utils/math";
-import type { RouteBracketInfo } from "./types";
-import { bracketRoomFor } from "./bracket-room";
 
 /** The year went past the bracket target: the target is a preference, so
  *  spending was funded, and this says what it cost the plan. */
@@ -37,12 +35,4 @@ export function capsLeftAfter(
       roth: left(config.withdrawalTaxTypeCaps.roth, drawn("rothWithdrawal")),
     },
   };
-}
-
-/** Dollar cap on Traditional draws that keeps ordinary income in the `rothBracketTarget`
- *  bracket: `bracketRoomFor`'s cap. Infinity with no bracket data or target. */
-export function computeBracketTraditionalCap(
-  bracketInfo: RouteBracketInfo,
-): number {
-  return bracketRoomFor(bracketInfo).traditionalCap;
 }

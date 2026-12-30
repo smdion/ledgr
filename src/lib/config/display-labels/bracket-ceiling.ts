@@ -11,8 +11,6 @@ import { rmdSmoothingCeiling } from "@/lib/config/rmd-smoothing-ceiling";
 type CeilingTipSettings = {
   /** As stored: a mode this version doesn't know runs as the default (`readStoredRoutingMode`). */
   withdrawalRoutingMode: string;
-  /** Waterfall's switch, as read (`storedRothOverlay`). */
-  rothBracketOverlay: boolean;
   enableRothConversions: boolean;
   rothConversionTarget?: string | null;
   rmdSmoothingEnabled: boolean;
@@ -20,15 +18,9 @@ type CeilingTipSettings = {
 };
 
 /** What the ceiling does to a year's draws in each routing mode (`withdrawal-routing/index.ts`). */
-function drawsSentence(
-  mode: WithdrawalRoutingMode,
-  rothBracketOverlay: boolean,
-): string {
+function drawsSentence(mode: WithdrawalRoutingMode): string {
   if (mode === "bracket_filling")
     return "Pre-tax (Traditional) draws fill your taxable income up to the top of this bracket first. The rest comes from Roth, HSA or brokerage, whichever costs less tax. More pre-tax is drawn only when nothing else is left.";
-  // The overlay also replaces the household's order with the default one (roth-bracket-overlay.ts).
-  if (mode === "waterfall" && rothBracketOverlay)
-    return "Waterfall stops pre-tax (Traditional) draws at the top of this bracket, and draws accounts in the default order, not your Withdrawal Order. More pre-tax is drawn only when nothing else is left.";
   return `Your withdrawal routing (${WITHDRAWAL_ROUTING_MODE_LABELS[mode]}) doesn't use this for draws.`;
 }
 
@@ -66,10 +58,7 @@ export function ceilingEffectTip(
   ceiling: number,
 ): string {
   const mode = runningRoutingMode(saved.withdrawalRoutingMode);
-  return [
-    drawsSentence(mode, saved.rothBracketOverlay),
-    conversionsSentence(saved, ceiling),
-  ]
+  return [drawsSentence(mode), conversionsSentence(saved, ceiling)]
     .filter((s) => s != null)
     .join(" ");
 }

@@ -53,7 +53,7 @@ export const retirementSettings = pgTable(
       precision: 8,
       scale: 6,
     }).default("0.12"),
-    /** Waterfall's Roth bracket overlay on/off. No DB default: null only before tag 0022 sets it. */
+    /** Read by nothing (`REMOVED_SETTINGS`); the bridge drops it. */
     rothBracketOverlay: boolean("roth_bracket_overlay"),
     /** Enable automatic Roth conversions during decumulation (fills target bracket). */
     enableRothConversions: boolean("enable_roth_conversions")

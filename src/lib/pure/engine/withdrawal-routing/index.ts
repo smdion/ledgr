@@ -18,13 +18,11 @@ import type {
 } from "@/lib/pure/accounts/eligibility";
 import { routeWithdrawalsWaterfall } from "./waterfall";
 import { routeWithdrawalsPercentage } from "./percentage";
-import { capsLeftAfter, pastTargetWarning } from "./caps";
-import { bracketRoomFor } from "./bracket-room";
+import { capsLeftAfter } from "./caps";
 import { bracketInfoAfter } from "./bracket-info-after";
 import { routeWithdrawalsBracketFilling } from "./bracket-filling";
 import type { RouteBracketInfo, RouteResult } from "./types";
-import { applyRothBracketOverlay } from "./roth-bracket-overlay";
-import { warningsAcrossPasses, withoutUnmetWarning } from "./pass-warnings";
+import { warningsAcrossPasses } from "./pass-warnings";
 
 /**
  * One dispatch to the mode config.withdrawalRoutingMode selects. Mode functions
@@ -52,41 +50,12 @@ function dispatchOnce(
       bracketInfo.hsaTaxed,
     );
   }
-  // Waterfall mode — apply Roth bracket optimization overlay if configured.
-  const routeConfig = applyRothBracketOverlay(config, bracketInfo);
-  let result = routeWithdrawalsWaterfall(
+  return routeWithdrawalsWaterfall(
     targetWithdrawal,
-    routeConfig,
+    config,
     balances,
     bracketInfo.hsaTaxed,
   );
-  // The target is a preference, not a limit: with every other account done,
-  // what the target held back pays the rest, in the household's order and caps.
-  if (routeConfig !== config && (result.unmetNeed ?? 0) > 0) {
-    const beyond = routeWithdrawalsWaterfall(
-      result.unmetNeed!,
-      capsLeftAfter(config, result.slots),
-      applySlotsToBalances(balances, result.slots),
-      bracketInfo.hsaTaxed,
-    );
-    const funded = roundToCents(result.unmetNeed! - (beyond.unmetNeed ?? 0));
-    result = {
-      slots: mergeDecumulationSlots(result.slots, beyond.slots),
-      warnings: [
-        ...withoutUnmetWarning(result.warnings),
-        ...beyond.warnings,
-        ...(funded > 0 ? [pastTargetWarning(funded)] : []),
-      ],
-      unmetNeed: beyond.unmetNeed,
-    };
-  }
-  // The overlay caps waterfall withdrawals at the same bracket ceiling, so report
-  // it as `bracketRoom` too. `routeConfig !== config` iff the overlay applied,
-  // which happens only when this figure is finite.
-  if (routeConfig !== config) {
-    result.bracketRoom = bracketRoomFor(bracketInfo);
-  }
-  return result;
 }
 
 /**

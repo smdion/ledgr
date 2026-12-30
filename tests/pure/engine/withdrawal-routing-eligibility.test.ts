@@ -1,11 +1,10 @@
 /**
  * routeForMode's dispatch around what a year may draw: open money first, then
  * locked money by its penalty rate; the Portfolio-parented exclusion; and the
- * bracket room the Roth-bracket overlay surfaces in waterfall mode.
+ * bracket target Waterfall leaves unread.
  */
 import { describe, it, expect, expectTypeOf } from "vitest";
 import { routeForMode } from "@/lib/pure/engine/withdrawal-routing";
-import { computeBracketTraditionalCap } from "@/lib/pure/engine/withdrawal-routing/caps";
 import {
   makeDecumulationConfig,
   makeAccountBalances,
@@ -18,7 +17,6 @@ import type {
   EligibilityRecord,
   NonRetirementExclusion,
 } from "@/lib/pure/accounts/eligibility";
-import { shippedTaxTables } from "../../helpers/tax-data";
 import { noHeldRanking, noPortfolioMoney } from "../fixtures/no-held-ledger";
 import { LTCG, lockedBalances, slotFor } from "./withdrawal-routing-helpers";
 
@@ -311,100 +309,35 @@ describe("routeForMode (nonRetirement exclusion)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Waterfall + Roth-bracket-overlay: bracketRoom.traditionalCap surfaced
-// (deliberately NOT mode-gated).
+// Waterfall reads no bracket target: the household's order is its own.
 // ---------------------------------------------------------------------------
 
-describe("routeForMode (waterfall + Roth-bracket-overlay surfaces bracketRoom.traditionalCap)", () => {
-  const SD = 30000;
-  const bracketInfo = {
-    taxBrackets: TEST_BRACKETS,
-    ltcgBrackets: shippedTaxTables().ltcgBrackets,
-    rothBracketTarget: 0.22,
-    taxableSS: 0,
-    standardDeduction: SD,
-  };
-
-  it("populates bracketRoom for waterfall once the overlay applies, matching computeBracketTraditionalCap directly", () => {
-    const config = makeDecumulationConfig({
+it("routeForMode: Waterfall with a bracket target set draws in the household's order, with no bracket room", () => {
+  const balances = makeAccountBalances({
+    preTax: 300000,
+    afterTax: 100000,
+    afterTaxBasis: 100000,
+  });
+  const result = routeForMode(
+    80000,
+    makeDecumulationConfig({
       withdrawalRoutingMode: "waterfall",
-      withdrawalOrder: ["brokerage", "401k", "ira", "403b", "hsa"], // deliberately NOT trad-first
-    });
-    const balances = makeAccountBalances({
-      preTax: 300000,
-      afterTax: 100000,
-      afterTaxBasis: 100000,
-    });
-    const info = { ...bracketInfo, ranking: noHeldRanking(balances, 2030) };
-    const result = routeForMode(
-      80000,
-      config,
-      balances,
-      info,
-      undefined,
-      noPortfolioMoney(),
-    );
-    expect(result.bracketRoom?.traditionalCap).toBe(
-      computeBracketTraditionalCap(info),
-    );
-    expect(result.bracketRoom?.traditionalCap).toBeGreaterThan(0);
-  });
-
-  it("stays undefined when no rothBracketTarget is set (overlay never applies)", () => {
-    const { result } = draw(
-      80000,
-      makeDecumulationConfig({ withdrawalRoutingMode: "waterfall" }),
-      makeAccountBalances({ preTax: 300000 }),
-      undefined,
-    );
-    expect(result.bracketRoom).toBeUndefined();
-  });
-
-  it("stays undefined when there's no tax bracket data (overlay never applies)", () => {
-    const config = makeDecumulationConfig({
-      withdrawalRoutingMode: "waterfall",
-    });
-    const balances = makeAccountBalances({ preTax: 300000 });
-    const result = routeForMode(
-      80000,
-      config,
-      balances,
-      {
-        ltcgBrackets: LTCG,
-        rothBracketTarget: 0.22,
-        taxableSS: 0,
-        ranking: noHeldRanking(balances, 2030),
-      },
-      undefined,
-      noPortfolioMoney(),
-    );
-    expect(result.bracketRoom).toBeUndefined();
-  });
-
-  it("reports the SAME cap value as bracket_filling mode for identical bracket inputs (same underlying computeBracketTraditionalCap call)", () => {
-    const balances = makeAccountBalances({
-      preTax: 300000,
-      afterTax: 100000,
-      afterTaxBasis: 100000,
-    });
-    const waterfallResult = routeForMode(
-      80000,
-      makeDecumulationConfig({ withdrawalRoutingMode: "waterfall" }),
-      balances,
-      { ...bracketInfo, ranking: noHeldRanking(balances, 2030) },
-      undefined,
-      noPortfolioMoney(),
-    );
-    const bracketFillingResult = routeForMode(
-      80000,
-      makeDecumulationConfig({ withdrawalRoutingMode: "bracket_filling" }),
-      balances,
-      { ...bracketInfo, ranking: noHeldRanking(balances, 2030) },
-      undefined,
-      noPortfolioMoney(),
-    );
-    expect(waterfallResult.bracketRoom).toEqual(
-      bracketFillingResult.bracketRoom,
-    );
-  });
+      withdrawalOrder: ["brokerage", "401k", "ira", "403b", "hsa"],
+    }),
+    balances,
+    {
+      taxBrackets: TEST_BRACKETS,
+      ltcgBrackets: LTCG,
+      rothBracketTarget: 0.22,
+      taxableSS: 0,
+      standardDeduction: 30000,
+      ranking: noHeldRanking(balances, 2030),
+    },
+    undefined,
+    noPortfolioMoney(),
+  );
+  expect(result.slots.find((s) => s.category === "brokerage")?.withdrawal).toBe(
+    80000,
+  );
+  expect(result.bracketRoom).toBeUndefined();
 });

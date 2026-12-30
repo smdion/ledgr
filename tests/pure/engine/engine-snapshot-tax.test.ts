@@ -175,7 +175,6 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.12,
           roth: 0,
@@ -240,7 +239,6 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.24,
           roth: 0,
@@ -494,7 +492,6 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -579,7 +576,6 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -664,7 +660,6 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,

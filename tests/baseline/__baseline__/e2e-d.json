@@ -640,8 +640,8 @@
   "Withdrawal bracket suggested": null,
   "Withdrawal bracket: lifetime tax": {"0.1":40672.83,"0.12":50256,"0.22":50256,"0.24":50256,"0.32":50256,"0.35":50256,"0.37":50256},
   "Withdrawal bracket: value after tax": {"0.1":3889027.17,"0.12":3879444,"0.22":3879444,"0.24":3879444,"0.32":3879444,"0.35":3879444,"0.37":3879444},
-  "Withdrawal order: lifetime tax": {"Your current settings":50256,"Traditional first":50256,"Brokerage first":50256,"Bracket filling":50256},
-  "Withdrawal order: value after tax": {"Your current settings":3879444,"Traditional first":3879444,"Brokerage first":3879444,"Bracket filling":3879444},
+  "Withdrawal order: lifetime tax": {"Your current settings":50256,"Traditional first":50256,"Brokerage first":56816.49,"Bracket filling":50256},
+  "Withdrawal order: value after tax": {"Your current settings":3879444,"Traditional first":3879444,"Brokerage first":3872883.51,"Bracket filling":3879444},
   "Withdrawal order: left at the end": {
    "Your current settings": {"preTax":0,"taxFree":0,"hsa":0,"afterTax":0,"afterTaxBasis":0},
    "Traditional first": {"preTax":0,"taxFree":0,"hsa":0,"afterTax":0,"afterTaxBasis":0},

@@ -65,9 +65,6 @@ export type DecumulationDefaults = {
     grossUpForTaxes?: boolean;
     /** Target marginal rate for Roth optimization (bracket filling, conversions, RMD smoothing). */
     rothBracketTarget?: number;
-    /** The Roth bracket overlay: waterfall caps Traditional draws at `rothBracketTarget`'s bracket
-     *  and Roth fills the rest. null: a stored row without its switch, read as on and warned. */
-    rothBracketOverlay: boolean | null;
     /** Enable automatic Roth conversions (Traditional → Roth) to fill target bracket. */
     enableRothConversions?: boolean;
     /** Target marginal rate for Roth conversions (null/undefined = use rothBracketTarget). */
@@ -177,8 +174,6 @@ export type ResolvedDecumulationConfig = {
   /** Resolved bracket_filling target marginal rate (sticky-forward from overrides). undefined =
    *  use `decumulationDefaults.distributionTaxRates.rothBracketTarget` (see DecumulationOverride). */
   rothBracketTarget?: number;
-  /** The Roth bracket overlay, resolved: only `applyRothBracketOverlay` reads it. */
-  rothBracketOverlay: boolean;
   /** See DecumulationDefaults.rmdExcessHandling. Always resolved (never
    *  undefined) — defaults to `"reinvest"`. */
   rmdExcessHandling: "reinvest" | "spend";

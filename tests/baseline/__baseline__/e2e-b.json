@@ -677,12 +677,12 @@
   "Withdrawal bracket suggested": 0.22,
   "Withdrawal bracket: lifetime tax": {"0.22":914400.82,"0.24":914400.82,"0.32":914400.82,"0.35":914400.82,"0.37":914400.82,"0.12":1027674.98,"0.1":1300562.76},
   "Withdrawal bracket: value after tax": {"0.22":5394416.990418,"0.24":5394416.990418,"0.32":5394416.990418,"0.35":5394416.990418,"0.37":5394416.990418,"0.12":5387401.003203,"0.1":5236170.590717},
-  "Withdrawal order: lifetime tax": {"Your current settings":1027674.98,"Traditional first":1027674.98,"Brokerage first":1027674.98,"Bracket filling":1027674.98},
-  "Withdrawal order: value after tax": {"Your current settings":5387401.003203,"Traditional first":5387401.003203,"Brokerage first":5387401.003203,"Bracket filling":5387401.003203},
+  "Withdrawal order: lifetime tax": {"Your current settings":1027674.98,"Traditional first":914400.82,"Brokerage first":914400.82,"Bracket filling":1027674.98},
+  "Withdrawal order: value after tax": {"Your current settings":5387401.003203,"Traditional first":5394416.990418,"Brokerage first":5394416.990418,"Bracket filling":5387401.003203},
   "Withdrawal order: left at the end": {
    "Your current settings": {"preTax":0,"taxFree":0,"hsa":2439939.75,"afterTax":13069109.06,"afterTaxBasis":378973.24},
-   "Traditional first": {"preTax":0,"taxFree":0,"hsa":2439939.75,"afterTax":13069109.06,"afterTaxBasis":378973.24},
-   "Brokerage first": {"preTax":0,"taxFree":0,"hsa":2439939.75,"afterTax":13069109.06,"afterTaxBasis":378973.24},
+   "Traditional first": {"preTax":0,"taxFree":0,"hsa":2439939.73,"afterTax":13069109.06,"afterTaxBasis":378973.24},
+   "Brokerage first": {"preTax":0,"taxFree":0,"hsa":2439939.73,"afterTax":13069109.06,"afterTaxBasis":378973.24},
    "Bracket filling": {"preTax":0,"taxFree":0,"hsa":2439939.75,"afterTax":13069109.06,"afterTaxBasis":378973.24}
   },
   "Withdrawal order: runs out": null,

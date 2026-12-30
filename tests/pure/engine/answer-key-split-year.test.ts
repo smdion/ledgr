@@ -160,7 +160,10 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
           acct("Bo IRA", "ira", 1_000_000, 2),
           acct("Bo Roth IRA", "ira", 1_000_000, 2, "taxFree"),
         ],
-        bands(60_000, { rothBracketTarget: 0.1 }),
+        {
+          ...bands(60_000, { rothBracketTarget: 0.1 }),
+          withdrawalRoutingMode: "bracket_filling",
+        },
       ),
       2027,
     );

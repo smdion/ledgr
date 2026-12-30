@@ -8,9 +8,9 @@
  * retirement settings' raise), balances (a Traditional and a Roth part of
  * one plan are one account in two parts), payroll contributions and
  * matches, Social Security, spending (one monthly budget line), return
- * rates, inflation, Fixed strategy, waterfall routing in the ledger's
- * order, no Roth bracket target and no conversions. A job's last year is
- * the retirement age (the year after it ends).
+ * rates, inflation, Fixed strategy, Bracket Filling to the 12% bracket
+ * and no conversions. A job's last year is the retirement age (the year
+ * after it ends).
  *
  * Not enterable, so not converted: H5's 2031 lump sum and its 401(k)
  * overflow to brokerage (the app refuses a contribution over the limit, so

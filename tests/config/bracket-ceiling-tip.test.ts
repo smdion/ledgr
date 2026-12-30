@@ -7,8 +7,6 @@ import {
 
 const FILLING =
   "Pre-tax (Traditional) draws fill your taxable income up to the top of this bracket first. The rest comes from Roth, HSA or brokerage, whichever costs less tax. More pre-tax is drawn only when nothing else is left.";
-const OVERLAY =
-  "Waterfall stops pre-tax (Traditional) draws at the top of this bracket, and draws accounts in the default order, not your Withdrawal Order. More pre-tax is drawn only when nothing else is left.";
 const WHERE = "Set on Profiles → Retirement, under Taxes in Retirement.";
 /** The Bracket Ceiling's rate, as `rothTargetOf` reads it. */
 const CEILING = 0.22;
@@ -17,7 +15,6 @@ const saved = (
   over: Partial<Parameters<typeof ceilingTip>[0]> = {},
 ): Parameters<typeof ceilingTip>[0] => ({
   withdrawalRoutingMode: "bracket_filling",
-  rothBracketOverlay: false,
   enableRothConversions: false,
   rothConversionTarget: null,
   rmdSmoothingEnabled: false,
@@ -29,23 +26,13 @@ describe("the Bracket Ceiling tip's draws, by routing mode", () => {
   it.each([
     ["Bracket Filling", saved(), FILLING],
     [
-      "Bracket Filling ignores the overlay",
-      saved({ rothBracketOverlay: true }),
-      FILLING,
-    ],
-    [
-      "Waterfall, overlay on",
-      saved({ withdrawalRoutingMode: "waterfall", rothBracketOverlay: true }),
-      OVERLAY,
-    ],
-    [
-      "Waterfall, overlay off",
+      "Waterfall",
       saved({ withdrawalRoutingMode: "waterfall" }),
       "Your withdrawal routing (Waterfall) doesn't use this for draws.",
     ],
     [
-      "Percentage, overlay on",
-      saved({ withdrawalRoutingMode: "percentage", rothBracketOverlay: true }),
+      "Percentage",
+      saved({ withdrawalRoutingMode: "percentage" }),
       "Your withdrawal routing (Percentage) doesn't use this for draws.",
     ],
     [

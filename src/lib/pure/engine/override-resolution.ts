@@ -20,7 +20,6 @@ import {
   getDefaultDecumulationOrder,
 } from "../../config/account-types";
 import { DEFAULT_ROTH_BRACKET_TARGET } from "../../constants";
-import { storedRothOverlay } from "../../config/roth-bracket-overlay";
 import { rmdSmoothingCeiling } from "../../config/rmd-smoothing-ceiling";
 
 /**
@@ -142,10 +141,6 @@ function decumulationDefaultsFor(
     ) as Record<AccountCategory, "traditional" | "roth" | null>,
     withdrawalAccountCaps: buildCategoryRecord(() => null),
     withdrawalTaxTypeCaps: { traditional: null, roth: null },
-    // calculateProjection warns when the switch is empty.
-    rothBracketOverlay: storedRothOverlay(
-      defaults.distributionTaxRates.rothBracketOverlay,
-    ),
     rmdExcessHandling: defaults.rmdExcessHandling ?? "reinvest",
     rmdSmoothingEnabled: defaults.rmdSmoothingEnabled ?? false,
     rmdSmoothingMaxBracketTarget: defaults.rmdSmoothingMaxBracketTarget,

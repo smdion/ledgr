@@ -39,7 +39,7 @@ export const retirementSettings = sqliteTable(
       .default(true),
     /** Target marginal rate for Roth optimization (e.g. 0.12 = stay in 12% bracket); writers keep it set. */
     rothBracketTarget: decimalText("roth_bracket_target").default("0.12"),
-    /** Waterfall's Roth bracket overlay on/off. No DB default: null only before tag 0022 sets it. */
+    /** Read by nothing (`REMOVED_SETTINGS`); the bridge drops it. */
     rothBracketOverlay: integer("roth_bracket_overlay", { mode: "boolean" }),
     /** Enable automatic Roth conversions during decumulation (fills target bracket). */
     enableRothConversions: integer("enable_roth_conversions", {

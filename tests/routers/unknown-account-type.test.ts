@@ -473,10 +473,7 @@ describe("saved settings naming an account type this version doesn't know", () =
     ctx.db
       .update(schema.retirementSettings)
       .set({
-        // Waterfall in the household's own order (the overlay would draw
-        // in the default order).
         withdrawalRoutingMode: "waterfall",
-        rothBracketOverlay: false,
         withdrawalOrder: ["future_type", "401k", "brokerage"],
         withdrawalSplits: { future_type: 0.3, "401k": 0.7 },
       })

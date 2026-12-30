@@ -442,10 +442,7 @@ export function DecumulationMethodologyContent() {
                 <td className="text-label py-1.5 pr-3 font-mono">
                   rothBracketTarget
                 </td>
-                <td>
-                  Target marginal rate (e.g. 0.12 = the 12% bracket); Waterfall
-                  caps Traditional at it only with rothBracketOverlay on
-                </td>
+                <td>Target marginal rate (e.g. 0.12 = the 12% bracket)</td>
               </tr>
               <tr>
                 <td className="text-label py-1.5 pr-3 font-mono">

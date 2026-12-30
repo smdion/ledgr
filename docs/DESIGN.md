@@ -685,7 +685,7 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 **Levers**
 
-- Removed from the Projection: the Roth Bracket Overlay switch, the Gross-Up switch, the Discretionary Withdrawal Order and the recommended-strategy star.
+- Removed from the Projection: the Gross-Up switch, the Discretionary Withdrawal Order and the recommended-strategy star.
 - Also removed: the lump sum's second Year box and the working-year routing change.
 - Required Withdrawal Smoothing, Roth Conversions and the Medicare surcharge conversion limit become one control.
 - The five "Social Security comes out of this amount" switches become one. The unsaved withdrawal routing folds into the saved one.

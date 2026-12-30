@@ -87,7 +87,6 @@ function makeMainHousehold(
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -284,7 +283,6 @@ function makeDepletionHousehold(
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -715,7 +713,6 @@ describe("optimizeRothBracketTarget", () => {
     const input: ProjectionInput = makeMainHousehold(0, true);
     const { decumulationDefaults: d } = input;
     d.distributionTaxRates.rothConversionTarget = undefined;
-    d.distributionTaxRates.rothBracketOverlay = false;
     d.withdrawalRoutingMode = "waterfall";
     d.withdrawalOrder = ["brokerage", "401k", "403b", "ira", "hsa"];
     const result = optimizeRothBracketTarget(input);

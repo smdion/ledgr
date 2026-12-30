@@ -67,7 +67,6 @@ function yearOf(
 ) {
   const plan = makeDecumulationDefaults({
     distributionTaxRates: {
-      rothBracketOverlay: true,
       enableRothConversions: saved.conversions,
       rothConversionTarget: saved.rate,
       rothBracketTarget: saved.ceiling,

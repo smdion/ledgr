@@ -133,7 +133,6 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -281,7 +280,6 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -362,7 +360,7 @@ describe("engine snapshot parity", () => {
       },
       decumulationDefaults: {
         withdrawalRate: 0.04,
-        withdrawalRoutingMode: "waterfall",
+        withdrawalRoutingMode: "bracket_filling",
         withdrawalOrder: ["brokerage", "401k", "ira", "hsa"],
         withdrawalSplits: {
           "401k": 0.35,
@@ -373,7 +371,6 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.24,
           roth: 0,
@@ -508,7 +505,6 @@ describe("engine snapshot parity", () => {
           },
         },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.24,
           roth: 0,

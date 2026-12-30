@@ -19,7 +19,6 @@ import { shippedTaxTables } from "../../helpers/tax-data";
 import { acct, household } from "../fixtures/two-person-household";
 
 const NO_TAX_IN_DRAW = {
-  rothBracketOverlay: true,
   ...shippedTaxTables(),
   traditionalFallbackRate: 0,
   roth: 0,

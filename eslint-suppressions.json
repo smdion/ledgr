@@ -3089,20 +3089,10 @@
       "count": 1
     }
   },
-  "src/lib/pure/engine/withdrawal-routing/index.ts": {
-    "ratchet/no-unregistered-fallback": {
-      "count": 2
-    }
-  },
   "src/lib/pure/engine/withdrawal-routing/percentage.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
     },
-    "ratchet/no-abbreviation": {
-      "count": 2
-    }
-  },
-  "src/lib/pure/engine/withdrawal-routing/roth-bracket-overlay.ts": {
     "ratchet/no-abbreviation": {
       "count": 2
     }

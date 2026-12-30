@@ -44,7 +44,6 @@ function locked(traditional: number, hsa: number): EligibilityRecord {
 
 const routing = fc.record({
   mode: fc.constantFrom("waterfall", "percentage", "bracket_filling"),
-  overlay: fc.boolean(),
   splits: fc.array(fc.integer({ min: 0, max: 5 }), {
     minLength: 5,
     maxLength: 5,
@@ -71,7 +70,6 @@ describe("routing places the whole target", () => {
         });
         const config = makeDecumulationConfig({
           withdrawalRoutingMode: r.mode,
-          rothBracketOverlay: r.overlay,
           withdrawalSplits: Object.fromEntries(
             getAllCategories().map((c, i) => [c, r.splits[i]! / 10]),
           ) as Record<AccountCategory, number>,

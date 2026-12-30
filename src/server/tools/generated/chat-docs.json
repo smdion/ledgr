@@ -1552,7 +1552,7 @@
         "computes": "The draw order: open money first by the household's own order, then money locked at 10%, then an HSA's at 20%; and what each balance and cap holds after a pass",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "4 test cases worked out by hand pass.",
+        "tests": "3 test cases worked out by hand pass.",
         "gaps": "none known"
       },
       {
@@ -1562,7 +1562,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "3 test cases worked out by hand pass.",
-        "gaps": "A switch can cap Traditional draws at the target bracket. It starts off for a new household. While it is on, Ledgr's default order replaces the household's. Only a need the target leaves unmet is then drawn in the household's own order. An account type left out of a saved order is drawn after the ones listed"
+        "gaps": "An account type left out of a saved order is drawn after the ones listed"
       },
       {
         "id": "WDR-03",
@@ -1579,7 +1579,7 @@
         "computes": "Bracket filling: Traditional to a target bracket, then the rest by cost",
         "authority": "Horan, JFP Nov 2006 (fill the bracket, then Roth); IRC § 1 for the bounds",
         "status": "Verified",
-        "tests": "9 test cases worked out by hand pass.",
+        "tests": "10 test cases worked out by hand pass.",
         "gaps": "—"
       },
       {
@@ -3415,7 +3415,7 @@
       "heading": "Tested against outside sources",
       "text": [
         "- 100 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 91 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 693 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
+        "- 91 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 694 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },
@@ -3424,7 +3424,7 @@
       "text": [
         "- 148 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 44 more are plain arithmetic on the other figures, such as a total.",
-        "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 636 pass and 6 are known to fail today."
+        "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 635 pass and 6 are known to fail today."
       ]
     },
     {

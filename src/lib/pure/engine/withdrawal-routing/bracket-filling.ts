@@ -70,7 +70,7 @@ export function routeWithdrawalsBracketFilling(
     );
   }
 
-  // The target bracket's Traditional cap (as applyRothBracketOverlay's), with its ceiling.
+  // The target bracket's Traditional cap, with its ceiling.
   const bracketRoom = bracketRoomFor(bracketInfo);
   const { traditionalCap } = bracketRoom;
 

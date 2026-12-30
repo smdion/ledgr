@@ -40,7 +40,7 @@ import { RoutingModeOptions } from "./routing-mode-options";
 import { WithdrawalSplitsEditor } from "./withdrawal-splits";
 import { CeilingOptions } from "./rate-options";
 import { ceilingEffectTip } from "@/lib/config/display-labels/bracket-ceiling";
-import { RothControls } from "./roth-controls";
+import { RothConversionsControl } from "./roth-conversions-control";
 
 type Props = {
   settings: Settings;
@@ -282,7 +282,7 @@ export function TaxesSection({
             )}
           </div>
         </div>
-        <RothControls
+        <RothConversionsControl
           settings={settings}
           upsertSettings={upsertSettings}
           isEditable={isEditable}
@@ -349,7 +349,7 @@ export function TaxesSection({
           <span className="text-muted text-xs font-medium tracking-wide uppercase">
             Withdrawal Order
           </span>
-          <HelpTip text="Your saved default account draw order. Waterfall mode drains accounts in exactly this sequence while the Roth Bracket Overlay is off; Bracket Filling uses the 401k/403b/IRA part of it to decide which Traditional account fills the bracket first. Required withdrawals are enforced regardless of order. The Retirement page's Configure toggle can change this for one session without changing what's saved here." />
+          <HelpTip text="Your saved default account draw order. Waterfall mode drains accounts in exactly this sequence; Bracket Filling uses the 401k/403b/IRA part of it to decide which Traditional account fills the bracket first. Required withdrawals are enforced regardless of order. The Retirement page's Configure toggle can change this for one session without changing what's saved here." />
         </div>
         <WithdrawalOrderEditor
           order={persistedOrder}
