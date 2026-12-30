@@ -7,19 +7,15 @@ export type SavingsGoalInput = {
   currentBalance: number;
   targetBalance: number;
   allocationPercent: number; // share of the monthly savings pool
-  isEmergencyFund: boolean;
   isActive: boolean;
 };
 
 export type SavingsInput = {
   goals: SavingsGoalInput[];
   monthlySavingsPool: number; // from budget — total available for savings
-  essentialMonthlyExpenses: number;
-  asOfDate: Date;
 };
 
 export type SavingsResult = {
-  efundMonthsCovered: number | null;
   totalSaved: number;
   goals: {
     goalId: number;

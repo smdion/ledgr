@@ -545,11 +545,8 @@ describe("savings edge cases", () => {
     const result = calculateSavings({
       goals: [],
       monthlySavingsPool: 1000,
-      essentialMonthlyExpenses: 5000,
-      asOfDate: JAN_1,
     });
     expect(result.totalSaved).toBe(0);
-    expect(result.efundMonthsCovered).toBeNull();
     expect(result.goals).toHaveLength(0);
   });
 
@@ -562,36 +559,12 @@ describe("savings edge cases", () => {
           currentBalance: 1000,
           targetBalance: 5000,
           allocationPercent: 1.0,
-          isEmergencyFund: false,
           isActive: true,
         },
       ],
       monthlySavingsPool: 0,
-      essentialMonthlyExpenses: 5000,
-      asOfDate: JAN_1,
     });
     expect(result.goals[0]!.monthlyAllocation).toBe(0);
-  });
-
-  it("handles zero essential expenses (efund coverage)", () => {
-    const result = calculateSavings({
-      goals: [
-        {
-          id: 1,
-          name: "E-Fund",
-          currentBalance: 10000,
-          targetBalance: 20000,
-          allocationPercent: 1.0,
-          isEmergencyFund: true,
-          isActive: true,
-        },
-      ],
-      monthlySavingsPool: 500,
-      essentialMonthlyExpenses: 0,
-      asOfDate: JAN_1,
-    });
-    // safeDivide(10000, 0) = 0
-    expect(result.efundMonthsCovered).toBe(0);
   });
 
   it("handles goal already exceeded target", () => {
@@ -603,13 +576,10 @@ describe("savings edge cases", () => {
           currentBalance: 30000,
           targetBalance: 25000,
           allocationPercent: 1.0,
-          isEmergencyFund: false,
           isActive: true,
         },
       ],
       monthlySavingsPool: 500,
-      essentialMonthlyExpenses: 5000,
-      asOfDate: JAN_1,
     });
     expect(result.goals[0]!.progress).toBeGreaterThan(1.0);
   });
@@ -623,13 +593,10 @@ describe("savings edge cases", () => {
           currentBalance: 5000,
           targetBalance: 10000,
           allocationPercent: 1.0,
-          isEmergencyFund: false,
           isActive: false,
         },
       ],
       monthlySavingsPool: 500,
-      essentialMonthlyExpenses: 5000,
-      asOfDate: JAN_1,
     });
     expect(result.goals).toHaveLength(0);
     expect(result.totalSaved).toBe(0);

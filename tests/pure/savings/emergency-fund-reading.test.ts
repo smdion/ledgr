@@ -17,7 +17,7 @@ const buckets = (preTax: number, afterTax: number) => ({
 const base: EmergencyFundReadingInput = {
   efund: null,
   efundColumn: null,
-  savings: { efundMonthsCovered: null, totalSaved: 0, goals: [], warnings: [] },
+  savings: { totalSaved: 0, goals: [], warnings: [] },
   goalStandings: [],
   emergencyGoalId: null,
   cash: { amount: 5000, source: "manual", cacheAgeDays: null },

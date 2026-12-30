@@ -246,13 +246,10 @@ export async function computeSavingsSummary(
         currentBalance,
         targetBalance,
         allocationPercent: safeDivide(monthlyContribution, totalMonthlyPool, 0),
-        isEmergencyFund: g.isEmergencyFund,
         isActive: g.isActive,
       };
     }),
     monthlySavingsPool: totalMonthlyPool,
-    essentialMonthlyExpenses,
-    asOfDate: ctx.scope.asOf,
   };
 
   const savingsResult = calculateSavings(savingsInput);
