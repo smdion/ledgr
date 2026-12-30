@@ -8,11 +8,7 @@ import {
   getPrimaryPerson,
   peopleWithResolvedPrimary,
 } from "@/lib/pure/household/primary-person";
-import {
-  clearOtherPrimaryPeople,
-  getAllPeople,
-  lockPeopleRows,
-} from "@/server/data/people";
+import { clearOtherPrimaryPeople, getAllPeople } from "@/server/data/people";
 import {
   loadReturnSetup,
   storeReturnFiler,
@@ -49,7 +45,6 @@ export const peopleProcedures = {
       .input(updateInputOf(personInput))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const saved = await ctx.db.transaction(async (tx) => {
-          if (data.isPrimaryUser !== undefined) await lockPeopleRows(tx);
           const person = await tx
             .update(schema.people)
             .set(data)
@@ -138,9 +133,8 @@ export const peopleProcedures = {
             tx,
             speculative.map((j) => j.id),
           );
-          await lockPeopleRows(tx);
           // The household's own retirement settings live on the primary person's rows: someone
-          // else must be primary first. Read under the lock a save that changes the mark takes.
+          // else must be primary first.
           const everyone = await tx.select().from(schema.people);
           if (
             everyone.length > 1 &&

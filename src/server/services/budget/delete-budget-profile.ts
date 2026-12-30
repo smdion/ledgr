@@ -5,7 +5,7 @@ import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import { canDeleteBudgetProfile } from "@/lib/pure/household/profiles";
 import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
-import { lockedRow, lockProfileChoices } from "@/server/data/lock-row";
+import { lockedRow } from "@/server/data/lock-row";
 import { assertNoPlanUses } from "@/server/services/profiles/plans";
 
 /** Refuses a missing, active or Plan-used profile, in the delete's transaction.
@@ -13,7 +13,6 @@ import { assertNoPlanUses } from "@/server/services/profiles/plans";
  *  Retirement budget reads today's Budget, and a budget-app link none chosen. */
 export async function deleteBudgetProfile(db: Db, id: number) {
   await db.transaction(async (tx) => {
-    await lockProfileChoices(tx);
     const profile = await lockedRow(tx, schema.budgetProfiles, id);
     if (!profile)
       throw new TRPCError({ code: "NOT_FOUND", message: "Profile not found" });

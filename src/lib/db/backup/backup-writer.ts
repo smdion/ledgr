@@ -18,6 +18,7 @@ import {
   validateColumns,
   execRaw,
 } from "../compat";
+import { lockHousehold } from "../household-lock";
 import { VERSION_TABLE_NAMES, VERSION_TABLES } from "./version-tables";
 import type { withInstallationRows } from "./installation-rows";
 
@@ -89,6 +90,8 @@ export async function importBackupPg<N>(
     await client.query("SET session_replication_role = 'replica'");
 
     const tx = drizzle(client, { schema });
+    // Before the tables' locks, as every write transaction takes it first.
+    await lockHousehold(tx);
     await lockTablesForTruncate(tx, VERSION_TABLE_NAMES);
     const { backup, notes } = await prepare(tx);
     await truncateTables(tx, VERSION_TABLE_NAMES);

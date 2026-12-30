@@ -251,8 +251,7 @@ export const itemAmountProcedures = {
           });
           if (valid.length > 0) toApply.push({ id, amounts, changes: valid });
         }
-        // Deterministic lock-acquisition order (by id) so two concurrent
-        // pastes touching an overlapping set of items can't deadlock.
+        // By id, so the result doesn't depend on the order the edits were sent in.
         toApply.sort((a, b) => a.id - b.id);
 
         // Linked items are collected so applyContributionAccountEditsBatch folds

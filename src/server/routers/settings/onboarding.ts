@@ -8,7 +8,6 @@ import {
 import * as schema from "@/lib/db/schema";
 import { hashPassword } from "@/lib/auth/password";
 import { onboardingWizardDone, firstRunState } from "@/server/data/first-run";
-import { lockForTransaction } from "@/server/data/lock-row";
 import {
   firstHouseholdInput,
   saveFirstHousehold,
@@ -48,7 +47,7 @@ export const onboardingProcedures = {
 
   /**
    * Create the first local admin. Public (no session yet); allowed only while
-   * `firstRunState` says one is needed, rechecked under a transaction lock.
+   * `firstRunState` says one is needed, rechecked in the save's transaction.
    */
   createLocalAdmin: publicProcedure
     .input(
@@ -69,7 +68,7 @@ export const onboardingProcedures = {
       await requireAdminNeeded(ctx.db);
       const passwordHash = await hashPassword(input.password);
       const admin = await ctx.db.transaction(async (tx) => {
-        await lockForTransaction(tx, "first-local-admin");
+        // Two first admins at once: the second waits for the first, then is refused here.
         await requireAdminNeeded(tx);
         const [created] = await tx
           .insert(schema.localAdmins)

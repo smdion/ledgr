@@ -1,7 +1,8 @@
 /**
- * Read-merge-writes hold their row's lock on PostgreSQL: overlapping saves
- * to one Salary Profile or one budget profile each land, none lost, a
- * transaction waiting on a held row lock reads the holder's committed write,
+ * Write transactions run one at a time on PostgreSQL, under the household's
+ * one lock, and read-merge-writes hold their row's lock too: overlapping
+ * saves to one Salary Profile or one budget profile each land, none lost, a
+ * single-statement save waits on a held row lock and isn't lost,
  * a job delete racing a Salary Profile write leaves no entry for it, mapping
  * adds and mapped-asset deletes on one service each land, a non-admin's
  * restore or import keeps a connection edit it waited on, and a finalized
@@ -22,9 +23,10 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import pg from "pg";
 import type { Session } from "next-auth";
 import { eq } from "drizzle-orm";
+import type { DbOrTx } from "@/lib/db";
 import type { AppRouter } from "@/server/routers";
 import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
-import { notAdmin } from "../fixtures/restore-callers";
+import { admin as adminCaller, notAdmin } from "../fixtures/restore-callers";
 import { runMigrator } from "./fresh-install-cases";
 
 const adminSession: Session = {
@@ -75,7 +77,7 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
         source: { kind: "household" },
       }),
     };
-  });
+  }, 300_000);
   afterAll(async () => {
     await closeAppPool();
     if (admin) {
@@ -85,32 +87,160 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
     restoreEnv();
   });
 
-  it("a transaction waiting on a held row lock reads the holder's committed write", async () => {
+  /** A write transaction held open: `inside` runs in it, then it waits for `release`. */
+  async function heldWrite(inside: (tx: DbOrTx) => Promise<unknown>) {
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    let entered!: () => void;
+    const holding = new Promise<void>((r) => (entered = r));
+    const done = app.db.transaction(async (tx) => {
+      await inside(tx);
+      entered();
+      await held;
+    });
+    done.catch(() => {}); // awaited by the test; a failed wait mustn't leave it unhandled
+    await Promise.race([holding, done]);
+    return { release, done };
+  }
+
+  /** Resolves once another session waits on a lock (of `event`, when given). */
+  async function someoneWaits(event = "%") {
+    const deadline = Date.now() + 10_000;
+    for (;;) {
+      const waiting = await admin.query(
+        "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND wait_event LIKE $1",
+        [event],
+      );
+      if (waiting.rowCount) return;
+      if (Date.now() > deadline) throw new Error("nobody waited on the lock");
+      await new Promise((r) => setTimeout(r, 20));
+    }
+  }
+
+  it("a second write transaction waits for the first, whatever each writes, then reads what it committed", async () => {
+    const { db, schema } = app;
+    const { upsertSetting } = await import("@/server/data/settings");
+    const first = await heldWrite((tx) =>
+      upsertSetting(tx, "invented_turn", "first"),
+    );
+    const second = db.transaction(async (tx) => {
+      await tx.insert(schema.budgetProfiles).values({
+        name: "Invented second",
+        columnLabels: ["Standard"],
+      });
+      const [row] = await tx
+        .select({ value: schema.appSettings.value })
+        .from(schema.appSettings)
+        .where(eq(schema.appSettings.key, "invented_turn"));
+      return row?.value;
+    });
+    try {
+      await someoneWaits("advisory");
+    } finally {
+      first.release();
+    }
+    await first.done;
+    expect(await second).toBe("first");
+  });
+
+  it("a transaction takes the lock again in a nested save without waiting for itself", async () => {
+    const { mergeSettingAtomically } = await import("@/server/data/settings");
+    await app.db.transaction(async (tx) => {
+      await mergeSettingAtomically(
+        tx as typeof app.db,
+        "invented_nest",
+        () => 1,
+      );
+      const { lockHousehold } = await import("@/lib/db/household-lock");
+      await lockHousehold(tx);
+    });
+    const saved = await one(
+      "SELECT value FROM app_settings WHERE key = 'invented_nest'",
+    );
+    expect(saved["value"]).toBe(1);
+  });
+
+  it("a page read, a saved version, a backup and another household's write don't wait for a write", async () => {
+    const { db, schema } = app;
+    const { createVersion, exportBackup } =
+      await import("@/lib/db/backup/version-logic");
+    const { lockHousehold } = await import("@/lib/db/household-lock");
+    const { upsertSetting } = await import("@/server/data/settings");
+    const write = await heldWrite((tx) =>
+      upsertSetting(tx, "invented_open_write", 1),
+    );
+    try {
+      await db.select().from(schema.appSettings);
+      await createVersion(db, {
+        name: "during a write",
+        type: "manual",
+        createdBy: "test",
+      });
+      await exportBackup(db, { asAdmin: true });
+      // A demo profile's schema: locked by name, as its build does, on a
+      // snapshot transaction so only that lock is taken.
+      await db.transaction((tx) => lockHousehold(tx, "demo_invented"), {
+        isolationLevel: "repeatable read",
+      });
+    } finally {
+      write.release();
+    }
+    await write.done;
+  });
+
+  it("an import waits for a write, and keeps nothing half-written", async () => {
+    const { exportBackup, importBackup } =
+      await import("@/lib/db/backup/version-logic");
+    const { upsertSetting } = await import("@/server/data/settings");
+    const backup = await exportBackup(app.db, { asAdmin: true });
+    const write = await heldWrite((tx) =>
+      upsertSetting(tx, "invented_before_import", 1),
+    );
+    const importing = importBackup(app.db, backup, adminCaller);
+    importing.catch(() => {}); // awaited below
+    try {
+      await someoneWaits("advisory");
+    } finally {
+      write.release();
+    }
+    await write.done;
+    await importing;
+    const left = await admin.query(
+      "SELECT 1 FROM app_settings WHERE key = 'invented_before_import'",
+    );
+    expect(left.rowCount).toBe(0);
+  });
+
+  it("a single-statement save waits for a transaction merging into its row, and isn't lost", async () => {
     const { db, schema, lockedRow } = app;
     const { id } = await one(
       "INSERT INTO salary_profiles (name, salaries) VALUES ('Invented locks', '{}'::jsonb) RETURNING id",
     );
-    let release!: () => void;
-    const held = new Promise<void>((r) => (release = r));
-    let locked!: () => void;
-    const holding = new Promise<void>((r) => (locked = r));
-    const first = db.transaction(async (tx) => {
+    const mine = eq(schema.salaryProfiles.id, Number(id));
+    const merge = await heldWrite(async (tx) => {
       await lockedRow(tx, schema.salaryProfiles, Number(id));
-      locked();
-      await held;
       await tx
         .update(schema.salaryProfiles)
-        .set({ salaries: { held: true } as never })
-        .where(eq(schema.salaryProfiles.id, Number(id)));
+        .set({ salaries: { merged: true } as never })
+        .where(mine);
     });
-    await holding;
-    const second = db.transaction(
-      async (tx) =>
-        (await lockedRow(tx, schema.salaryProfiles, Number(id)))?.salaries,
+    // Awaited below: a drizzle query runs once it is awaited or chained.
+    const single = db
+      .update(schema.salaryProfiles)
+      .set({ salaries: { single: true } as never })
+      .where(mine)
+      .then(() => undefined);
+    try {
+      await someoneWaits();
+    } finally {
+      merge.release();
+    }
+    await Promise.all([merge.done, single]);
+    const after = await one(
+      "SELECT salaries FROM salary_profiles WHERE id = $1",
+      [id],
     );
-    setTimeout(release, 50);
-    await first;
-    expect(await second).toEqual({ held: true });
+    expect(after["salaries"]).toEqual({ single: true });
   });
 
   it("a contribution's delete waiting on a save of its Contribution Profile keeps that save", async () => {
@@ -179,7 +309,7 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
       const held = new Promise<void>((r) => (release = r));
       let locked!: () => void;
       const locking = new Promise<void>((r) => (locked = r));
-      // The writers' order: the job's key-share lock, then the profile's lock.
+      // As a writer does: the job is checked, then the profile's row is locked.
       const writer = db.transaction(async (tx) => {
         await refuseEntriesWithoutJobs(tx, [key]);
         if (existing)
@@ -395,7 +525,6 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
 
   it("a profile's delete waits on a save making it active, then refuses", async () => {
     const { db, schema } = app;
-    const { lockProfileChoices } = await import("@/server/data/lock-row");
     const { upsertSetting } = await import("@/server/data/settings");
     const { SK_ACTIVE_SALARY_PROFILE_ID } =
       await import("@/lib/constants/settings-keys");
@@ -411,7 +540,6 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
     let chosen!: () => void;
     const choosing = new Promise<void>((r) => (chosen = r));
     const activating = db.transaction(async (tx) => {
-      await lockProfileChoices(tx);
       await upsertSetting(tx, SK_ACTIVE_SALARY_PROFILE_ID, picked!.id);
       chosen();
       await held;
@@ -525,7 +653,7 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
     rebuilding.catch(() => {}); // awaited below
     await reading;
     // An edit to finalized 2030's Brokerage row (+30 gain), carried into
-    // 2031's lifetimes; it holds only 2030's lock until it carries.
+    // 2031's lifetimes.
     const { id: finalizedRow } = await one(
       "SELECT id FROM annual_performance WHERE year = 2030 AND category = 'Brokerage'",
     );
@@ -539,7 +667,7 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
       .finally(() => (ended = true));
     editing.catch(() => {}); // awaited below
     try {
-      // The rebuild goes on once the edit has ended or waits on a year lock.
+      // The rebuild goes on once the edit has ended or waits on the household's lock.
       const deadline = Date.now() + 10_000;
       for (;;) {
         const waiting = await admin.query(
@@ -547,7 +675,7 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
         );
         if (ended || waiting.rowCount) break;
         if (Date.now() > deadline)
-          throw new Error("the edit neither ended nor waited on a year lock");
+          throw new Error("the edit neither ended nor waited on the lock");
         await new Promise((r) => setTimeout(r, 20));
       }
     } finally {

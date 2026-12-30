@@ -5,14 +5,9 @@ import type { DbOrTx } from "@/lib/db";
 import { zCalendarDate, zMonthKey } from "@/lib/utils/zod-fields";
 import { firstRow } from "@/lib/utils/first-row";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
-import {
-  clearOtherPrimaryPeople,
-  getAllPeople,
-  lockPeopleRows,
-} from "@/server/data/people";
+import { clearOtherPrimaryPeople, getAllPeople } from "@/server/data/people";
 import { speculativeJobValues } from "@/server/data/jobs";
 import { latchOnboardingFlag } from "@/server/data/first-run";
-import { lockFirstRetirementProfile } from "@/server/services/profiles/first-retirement-profile";
 import { addPersonToRetirementProfile } from "@/server/services/profiles/duplicate-retirement-profile";
 
 export const personInput = z.object({
@@ -36,7 +31,6 @@ export async function createPerson(
   { db: tx, scope }: { db: DbOrTx; scope: { asOf: Date } },
   input: z.output<typeof personInput>,
 ): Promise<typeof schema.people.$inferSelect> {
-  await lockPeopleRows(tx);
   // Resolved BEFORE inserting the new person: existing retirement_profile
   // rows are cloned from these people, never from the new one.
   const existingPeople = await getAllPeople(tx);
@@ -55,9 +49,7 @@ export async function createPerson(
     .insert(schema.jobs)
     .values(speculativeJobValues(person.id, scope.asOf));
 
-  // Completeness invariant: every profile holds rows for every person. Under the
-  // first-profile lock, so a concurrent first profile includes this person or is seen.
-  await lockFirstRetirementProfile(tx);
+  // Completeness invariant: every profile holds rows for every person.
   const existingProfiles = await tx
     .select({ id: schema.retirementProfiles.id })
     .from(schema.retirementProfiles);

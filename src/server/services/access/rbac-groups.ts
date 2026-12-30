@@ -16,7 +16,6 @@ import {
   readGroupMapping,
   type Permission,
 } from "@/lib/config/permissions";
-import { lockForTransaction } from "@/server/data/lock-row";
 import { listAppSettings, upsertSetting } from "@/server/data/settings";
 
 const refused = (message: string) =>
@@ -44,7 +43,6 @@ export function saveGroupMapping(
   input: { adminGroup: string; groups: Partial<Record<Permission, string>> },
 ): Promise<void> {
   return db.transaction(async (tx) => {
-    await lockForTransaction(tx, "rbac-groups");
     const current = readGroupMapping(await listAppSettings(tx));
     const adminGroup = input.adminGroup || DEFAULT_ADMIN_GROUP;
     if (adminGroup !== current.adminGroup)

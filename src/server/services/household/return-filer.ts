@@ -5,7 +5,7 @@ import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import { parseReturnFilingStatus } from "@/lib/config/filing-status";
 import { SK_TAX_RETURN_FILER } from "@/lib/constants/settings-keys";
-import { getAllPeople, lockPeopleRows } from "@/server/data/people";
+import { getAllPeople } from "@/server/data/people";
 import { upsertSetting } from "@/server/data/settings";
 import { loadCapHousehold } from "@/server/services/contributions/cap-household";
 
@@ -28,7 +28,6 @@ export async function loadReturnSetup(db: Db, asOf: Date) {
 /** Stores (or with null clears) the filer, after refusing a person who isn't in the household. */
 export function storeReturnFiler(db: Db, personId: number | null) {
   return db.transaction(async (tx) => {
-    await lockPeopleRows(tx);
     const people = await getAllPeople(tx);
     if (personId !== null && !people.some((p) => p.id === personId))
       throw new TRPCError({

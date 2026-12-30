@@ -1,7 +1,7 @@
 /**
  * The household-wide parts of the growth model as Settings reads and edits them: the three system
  * glide paths and the fixed-rate table, each with a way back to the published one. Each write
- * checks the read's revision under a row lock and replaces the rows whole.
+ * checks the read's revision and replaces the rows whole, in one transaction.
  */
 import { asc, eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
@@ -36,7 +36,7 @@ import {
   type PlanYears,
 } from "@/lib/pure/household/household-timeline";
 import { ruleLine } from "@/lib/pure/simulation/growth-rule";
-import { lockedRow, lockReturnRates } from "@/server/data/lock-row";
+import { lockedRow } from "@/server/data/lock-row";
 import type { RequestScope } from "@/server/data/request-scope";
 import { loadActiveRetirementProfile } from "@/server/data/active-retirement-profile";
 import { profilePlanAges } from "@/server/services/profiles/plan-ages";
@@ -262,8 +262,8 @@ export async function setSimulationCentre(
   return getGrowthRates(db, scope);
 }
 
-/** Replaces the whole table under the return rates' lock; a row that repeats the rate before
- *  it goes. No rows: back to the shipped rule. */
+/** Checks the revision and replaces the whole table in one transaction; a row that repeats the
+ *  rate before it goes. No rows: back to the shipped rule. */
 async function writeRates(
   db: Db,
   scope: RequestScope,
@@ -272,7 +272,6 @@ async function writeRates(
 ) {
   await db.transaction(async (tx) => {
     const t = schema.returnRateTable;
-    await lockReturnRates(tx);
     checkRevision(expectedRevision, revisionOf(await storedRates(tx)));
     await tx.delete(t);
     if (rows.length > 0)

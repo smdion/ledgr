@@ -25,21 +25,6 @@ const createTestCaller = createTestCallerFor({
   performance: performanceRouter,
 });
 
-/** Every transaction lock taken: its name and the connection it was taken on. */
-const locks = vi.hoisted(() => [] as { name: string; tx: unknown }[]);
-vi.mock("@/server/data/lock-row", async (orig) => {
-  const real = await orig<typeof import("@/server/data/lock-row")>();
-  return {
-    ...real,
-    lockForTransaction: (
-      ...args: Parameters<typeof real.lockForTransaction>
-    ) => {
-      locks.push({ tx: args[0], name: args[1] });
-      return real.lockForTransaction(...args);
-    },
-  };
-});
-
 vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
 
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
@@ -282,48 +267,6 @@ describe("a finalized year takes only the edit's change", () => {
     expect(row(2031, "Portfolio")!.lifetimeGains).toBe("9520");
     expect(row(2031, "Portfolio")!.lifetimeContributions).toBe("40350");
     expect(row(2030, "Brokerage")!.lifetimeGains).toBe("200");
-  });
-
-  /** Each year lock's first take, in order. */
-  const yearLocks = () => [...new Set(locks.map((l) => l.name))];
-
-  it("an account edit takes every later year's lock, ascending, through one past the last", async () => {
-    locks.length = 0;
-    await t.caller.performance.updateAccount({
-      id: brokerageRow,
-      endingBalance: "925",
-      yearlyGainLoss: "125",
-    });
-    expect(yearLocks()).toEqual([
-      "performance-year:2030",
-      "performance-year:2031",
-      "performance-year:2032",
-    ]);
-  });
-
-  it("edits to two finalized years take the years between in order", async () => {
-    const laterRow = acctRow(2032, brokerage, {
-      beginningBalance: "1000",
-      yearlyGainLoss: "100",
-      endingBalance: "1100",
-    });
-    annual(2032, "Brokerage", {
-      ...locked,
-      beginningBalance: "1000",
-      yearlyGainLoss: "100",
-      endingBalance: "1100",
-    });
-    const sent = { ...flows, endingBalance: "1050", yearlyGainLoss: "50" };
-    locks.length = 0;
-    await t.caller.performance.batchUpdateAccounts({
-      accounts: [
-        { id: brokerageRow, ...sent },
-        { id: laterRow, ...sent },
-      ],
-    });
-    expect(yearLocks()).toEqual(
-      [2030, 2031, 2032, 2033].map((y) => `performance-year:${y}`),
-    );
   });
 
   it("an edit that changes nothing changes no rollup", async () => {
@@ -766,18 +709,14 @@ describe("an open category's first row keeps what it carried in", () => {
     }
   });
 
-  it("an edit to its flows moves the lifetime in one transaction, under the year's lock", async () => {
+  it("an edit to its flows moves the lifetime by the edit's change", async () => {
     annual(2024, "HSA", { ...open2024, lifetimeGains: "250" });
-    locks.length = 0;
     await t.caller.performance.updateAnnual({
       id: row(2024, "HSA")!.id,
       yearlyGainLoss: "70",
     });
     // 250 + (70 − 100).
     expect(gains("HSA")).toBe(220);
-    expect(locks.map((l) => l.name)).toEqual(["performance-year:2024"]);
-    // Taken on the transaction's connection, not the procedure's db.
-    expect(locks[0]!.tx).not.toBe(t.rawDb);
   });
 });
 

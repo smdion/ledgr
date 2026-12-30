@@ -429,12 +429,11 @@ A migration that rewrites data runs a **converter**: a function in `src/lib/db/m
 - **What a converter can decide by.** A converter runs again on every restore, so it must write nothing when run on its own output (`tests/db/converter-replay.ts`). It decides by structure, such as a missing column, key or row, or by a value from a fixed list. It never infers a unit, or "already converted", from the size of a number. It reads only its own tables and its own constants (Social Security's shares by claiming age are law, so the v0.12.2 converter reads the engine's in `lib/config/social-security.ts`), and deletes by an explicit list. Rows it cannot convert make it refuse (`converter-refusal.ts`): the upgrade changes nothing and names the rows.
 - **A backup's closed-set values.** A restore or import checks every text column that holds a value from a fixed set, before it writes anything (`src/lib/db/backup/closed-set-columns.ts`). A value outside its set takes the column's default where one is named, with a note. In any other column it refuses the whole restore, and today's data stays. A link whose parent row the backup lacks is cleared where a delete would have cleared it (`restore-dangling-links.ts`).
 
-**Locks.** A read-merge-write of stored JSON happens in one transaction, under a row lock or a named lock (`src/server/data/lock-row.ts`). PostgreSQL uses advisory locks. SQLite runs one transaction at a time.
+**Locks.** Write transactions run one at a time, on both databases. On PostgreSQL each takes the household's one lock as its first statement (`src/lib/db/household-lock.ts`); SQLite queues them (`sqlite-transactions.ts`). So two people saving at the same moment wait for each other for a few milliseconds, and for the length of a restore or an import, which first waits for a running backup to end. A page view never waits for the lock. A backup or a saved version reads one snapshot and doesn't take it. A read-merge-write of stored JSON happens in one transaction and reads its row under the row's own lock (`src/server/data/lock-row.ts`), so a single-statement save of that row waits too. Nothing fetches inside a transaction.
 
 **Odd today.**
 
 - Most converters can no longer run on a live upgrade. They exist to restore old backups.
-- There are about a dozen named locks, each with its own place in a lock order.
 - A few tables and columns have no reader or writer.
 
 ## Tax data by year
@@ -716,7 +715,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 - Two roles, admin and viewer, replace the permissions. Only an admin exports or restores, and a restore never changes who can sign in. A viewer's visit still records a milestone reached. Only an admin applies a Plan.
 - A one-time setup code replaces the first-admin gate.
-- One household write lock replaces the named locks.
 - Budget columns and the active profile get real ids. Budget-app links that never sent anything are removed. The bridge asks once about investment links that pull.
 - A pull gives each owner's part of an account its own linked balance.
 - Turning a budget item into a savings goal keeps its amount: each Budget profile's goal gets that profile's own amount.

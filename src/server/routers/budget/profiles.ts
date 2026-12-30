@@ -9,7 +9,6 @@ import { itemAmountOverlay } from "@/server/services/budget/what-if-amounts";
 import * as schema from "@/lib/db/schema";
 import { columnLabelsSchema } from "@/lib/db/shapes/json-schemas";
 import { firstRow } from "@/lib/utils/first-row";
-import { lockForTransaction, lockProfileChoices } from "@/server/data/lock-row";
 import { listActiveFundIds } from "@/server/data/savings-funds";
 import { writtenRow } from "@/server/data/written-row";
 
@@ -29,7 +28,6 @@ export const profileProcedures = {
       // leave an empty profile behind.
       return ctx.db.transaction(async (tx) => {
         // Two first creates at once: the second waits, then sees the first.
-        await lockForTransaction(tx, "first-budget-profile");
         const existing = await tx
           .select({ id: schema.budgetProfiles.id })
           .from(schema.budgetProfiles)
@@ -197,7 +195,6 @@ export const profileProcedures = {
     .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db.transaction(async (tx) => {
-        await lockProfileChoices(tx);
         await tx.update(schema.budgetProfiles).set({ isActive: false });
         const activated = await tx
           .update(schema.budgetProfiles)

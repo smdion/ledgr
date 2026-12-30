@@ -29,29 +29,20 @@ import {
 } from "@/server/services/net-worth/year-end-snapshots";
 import {
   captureYearRollups,
-  lockPerformanceYear,
   syncYearRollups,
 } from "@/server/services/performance/performance-rollups";
 import type { DbOrTx } from "@/lib/db";
 
 type YearRecord = typeof schema.accountPerformance.$inferSelect;
 
-/** Locks the open years up to `thisYear` and `alsoYears`, ascending, and returns the open ones. */
-export async function lockOpenYears(
+/** The open years up to `thisYear`, ascending. */
+export async function listOpenYears(
   tx: DbOrTx,
   thisYear: number,
-  alsoYears: readonly number[],
 ): Promise<number[]> {
-  const openYears = async () => {
-    const first = firstOpenYear(await getAnnualPerformance(tx), thisYear);
-    const count = Math.max(0, thisYear - first + 1);
-    return Array.from({ length: count }, (_, i) => first + i);
-  };
-  const years = new Set([...(await openYears()), ...alsoYears]);
-  for (const year of [...years].sort((a, b) => a - b))
-    await lockPerformanceYear(tx, year);
-  // A close can have finished while this waited: read again under the locks.
-  return openYears();
+  const first = firstOpenYear(await getAnnualPerformance(tx), thisYear);
+  const count = Math.max(0, thisYear - first + 1);
+  return Array.from({ length: count }, (_, i) => first + i);
 }
 
 /** An account's records in a year; one held in parts can have one per person. */
@@ -89,7 +80,7 @@ async function beginAt(
 }
 
 /** Gives each open account listed in a year's last snapshot its record, in each of `years` (open,
- *  ascending, locked) that lacks it. A record that began at a snapshot follows the snapshots until
+ *  ascending) that lacks it. A record that began at a snapshot follows the snapshots until
  *  someone types into it. `added` holds a snapshot's answers: whether an account it adds was opened
  *  in its year. */
 export async function makeYearRecords(
@@ -181,7 +172,7 @@ export async function yearStartQuestion(
   return { year, settled: [...settled] };
 }
 
-/** Next year's records begin where `year`'s end. Under both years' locks. */
+/** Next year's records begin where `year`'s end. */
 export async function beginNextYear(tx: DbOrTx, year: number): Promise<void> {
   const next = await getAccountRowsOfYear(tx, year + 1);
   if (next.length === 0) return;
@@ -222,14 +213,10 @@ export async function removeUntypedRecordsOf(
   performanceAccountId: number,
 ): Promise<number> {
   const table = schema.accountPerformance;
-  const load = () =>
-    tx
-      .select()
-      .from(table)
-      .where(eq(table.performanceAccountId, performanceAccountId))
-      .orderBy(table.year);
-  for (const { year } of await load()) await lockPerformanceYear(tx, year);
-  const records = await load();
+  const records = await tx
+    .select()
+    .from(table)
+    .where(eq(table.performanceAccountId, performanceAccountId));
   if (records.some((r) => r.isFinalized || isTypedInto(r)))
     return records.length;
   await removeYearRecords(tx, records);
@@ -242,7 +229,6 @@ export async function removeYearWithoutSnapshot(
   tx: DbOrTx,
   year: number,
 ): Promise<void> {
-  await lockPerformanceYear(tx, year);
   const annual = await getAnnualPerformance(tx);
   if (annual.some((r) => r.isFinalized)) return;
   if ((await lastSnapshotPerYear(tx)).has(year)) return;
