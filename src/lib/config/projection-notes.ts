@@ -111,6 +111,8 @@ export type ProjectionReason =
       penalty: number;
     }
   | { kind: "rmd-owner-missing" }
+  /** A Roth conversion below what `fits` the year: Retirement brokerage couldn't pay its tax. */
+  | { kind: "roth-conversion-tax-unpaid"; converted: number; fits: number }
   /** A Roth conversion that moved its year's MAGI over a cliff, and the surcharge it added. */
   | {
       kind: "irmaa-conversion-over-cliff";
@@ -121,7 +123,7 @@ export type ProjectionReason =
     }
   /** A surcharge tier with no Part B part, so `people` off Part D are charged all of it. */
   | { kind: "irmaa-part-split-missing"; magiYear: number; people: number }
-  /** A surcharge read from a working year's wages. */
+  /** A surcharge read two years on from a retirement year with work in it. */
   | {
       kind: "irmaa-from-working-year";
       year: number;

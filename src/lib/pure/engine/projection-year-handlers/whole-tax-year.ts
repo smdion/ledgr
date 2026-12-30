@@ -5,6 +5,7 @@ import { yearlyDraw, yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import type { ConversionYear } from "../conversion-income";
 import type { DrawIncome } from "../types/withdrawal-solver";
 import { premiumYearHasEnrollee } from "../conversion-irmaa-cap";
+import { withSaleGains } from "../year-gains-tax";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import type { YearIncome } from "@/lib/pure/tax/year-income";
 import { irmaaTaxYear, type IrmaaTaxYear } from "./irmaa-lookback";
@@ -101,40 +102,45 @@ export function retiredWholeYear(
   return whole ? { income: whole, whole: true } : { income, whole: false };
 }
 
-/** A retirement year's IRMAA tax year; a whole year is recorded for later years, and a year with no
- *  whole year records none. */
-export function recordRetiredTaxYear(
-  state: Pick<ProjectionLoopState, "taxYears">,
-  year: number,
-  { income, whole }: ReturnType<typeof retiredWholeYear>,
-) {
-  return whole
-    ? recordTaxYear(state, year, income)
-    : irmaaTaxYear(year, income);
-}
-
 /** Records any year's whole tax year for later years (the next year's senior
- *  deduction, IRMAA two years on); returns it as the tax year IRMAA reads. */
+ *  deduction, IRMAA two years on). */
 export function recordTaxYear(
   state: Pick<ProjectionLoopState, "taxYears">,
   year: number,
   wholeYear: YearIncome,
-): IrmaaTaxYear {
+): void {
   state.taxYears.set(year, wholeYear);
-  return irmaaTaxYear(year, wholeYear);
 }
 
-/** A retirement year's priced income with `conversion` as a whole tax year;
- *  with none, its months left. */
-function retiredTaxYear(
+/** A retirement year's income before its conversion (that conversion's tax sale and the benefits it
+ *  makes taxable left out too), as a whole tax year; a year with no whole year, its months left. */
+function yearBeforeConversion(
   { input }: Pick<ProjectionContext, "input">,
   thisYear: Pick<DecumulationYear, "setup" | "ssIncome">,
   flow: PricedFlow,
-  conversion: Converted,
 ): YearIncome {
-  const priced = pricedYearIncome(thisYear, flow, conversion);
+  const priced = pricedYearIncome(thisYear, flow, {
+    rothConversionAmount: 0,
+    taxableSSWithConversion: flow.priced.taxableSS,
+  });
   const part = retiredPart(thisYear, flow, 0);
   return wholeTaxYear(priced, part, input.filingStatus) ?? priced;
+}
+
+/** The year's own income as IRMAA reads it when the plan has no year two back: the year before its
+ *  conversion, whose premium is two years on, with the `gains` of its planned sales. */
+export function ownIrmaaTaxYear(
+  ctx: Pick<ProjectionContext, "input">,
+  thisYear: Pick<DecumulationYear, "setup" | "ssIncome" | "year">,
+  flow: PricedFlow,
+  gains: number,
+): IrmaaTaxYear {
+  const { filingStatus } = ctx.input;
+  const income = yearBeforeConversion(ctx, thisYear, flow);
+  return irmaaTaxYear(
+    thisYear.year,
+    gains > 0 ? withSaleGains({ income, filingStatus }, gains) : income,
+  );
 }
 
 /** The conversion's IRMAA cap terms, when on and someone is on Medicare in the premium year two
@@ -161,11 +167,7 @@ function irmaaCapYear(
   thisYear: Pick<DecumulationYear, "setup" | "ssIncome">,
   flow: PricedFlow,
 ): ConversionYear {
-  const none = {
-    rothConversionAmount: 0,
-    taxableSSWithConversion: flow.priced.taxableSS,
-  };
-  const whole = retiredTaxYear(ctx, thisYear, flow, none);
+  const whole = yearBeforeConversion(ctx, thisYear, flow);
   return {
     wages: whole.wages,
     totalTraditionalWithdrawal: whole.traditionalDraws,

@@ -26,6 +26,7 @@ import {
   type KeyHousehold,
 } from "../../fixtures/answer-key-household";
 import { runOneYear } from "../../fixtures/answer-key";
+import { noteTexts } from "../../helpers/note-texts";
 import { calculateProjection } from "@/lib/pure/engine";
 import { readTaxData } from "../../helpers/tax-data";
 import { performRothConversion } from "@/lib/pure/engine/roth-conversion";
@@ -876,7 +877,7 @@ describe("answer key through the engine: the IRMAA cap and Medicare two years on
 // 2029: 673,000 / 22.0 = 30,590.91, converts 78,409.09, ends 564,000;
 // 2030: 564,000 / 21.1 = 26,729.86, converts 82,270.14.
 
-function cappedRun() {
+function cappedRun(inflationRate = 0) {
   const base = engineHousehold({
     status: "Single",
     people: [{ birthYear: 1951 }],
@@ -888,6 +889,7 @@ function cappedRun() {
   const d = base.decumulationDefaults;
   const years = calculateProjection({
     ...base,
+    inflationRate,
     irmaaAwareRothConversions: true,
     decumulationDefaults: {
       ...d,
@@ -898,22 +900,21 @@ function cappedRun() {
       },
     },
   }).projectionByYear;
-  return Object.fromEntries(
-    years.flatMap((r) => {
-      if (r.phase !== "decumulation")
-        throw new Error(`${r.year} isn't retired`);
-      return [
-        [`rmd${r.year}`, r.rmdAmount],
-        [`converted${r.year}`, r.rothConversionAmount],
-      ];
-    }),
-  );
+  return years.map((r) => {
+    if (r.phase !== "decumulation") throw new Error(`${r.year} isn't retired`);
+    return r;
+  });
 }
 
 describe("answer key through the engine: five years of RMDs and capped conversions", () => {
   it("ret/RET10-12 [RET-10] each year converts the first tier's 109,000 less that year's RMD", () => {
     cents(
-      cappedRun(),
+      Object.fromEntries(
+        cappedRun().flatMap((r) => [
+          [`rmd${r.year}`, r.rmdAmount],
+          [`converted${r.year}`, r.rothConversionAmount],
+        ]),
+      ),
       {
         rmd2026: 40_650.41,
         converted2026: 68_349.59,
@@ -928,6 +929,72 @@ describe("answer key through the engine: five years of RMDs and capped conversio
       },
       1,
     );
+  });
+
+  it("ret/RET10-13 [RET-16] at 3% inflation the cap holds: 2026 converts to 2028's line, and no year pays a surcharge", () => {
+    // 2028's premium reads 2026 (42 USC 1395r(i)(4)(B)(i)), and its first
+    // tier starts above 109,000 × 1.03² = 115,638.10: 2026 converts that
+    // less the RMD, 40,650.41, so 74,987.69. That income is over 2026's own
+    // 109,000, but it doesn't set 2026's premium. Every later premium reads
+    // a year capped at its line.
+    const rows = cappedRun(0.03);
+    cents(rows[0]!.rothConversionAmount, 74_987.69, 1);
+    expect(rows.map((r) => r.irmaaCost)).toEqual([0, 0, 0, 0, 0]);
+  });
+});
+
+// ── A conversion its tax can't be paid for ──────────────────────────────
+// Single 2026, born 1963 (63: no 65+ amounts), no spending, no Social
+// Security, a 1,000,000 Traditional IRA, conversions on at 12%. The 12%
+// band ends at taxable income of 50,400 (RP25 § 4.01), so 50,400 + 16,100 =
+// 66,500 fits. Only Retirement brokerage pays the tax (decision 25).
+
+describe("answer key through the engine: a year with no brokerage to pay a conversion's tax", () => {
+  const year = (brokerage: number) => {
+    const base = engineHousehold({
+      status: "Single",
+      people: [{ birthYear: 1963 }],
+      traditionalIra: 1_000_000,
+      ...(brokerage > 0 && {
+        brokerage: { balance: brokerage, basis: brokerage },
+      }),
+      spending: 0,
+      endYear: 2026,
+    });
+    const d = base.decumulationDefaults;
+    const row = runOneYear(
+      {
+        ...base,
+        decumulationDefaults: {
+          ...d,
+          distributionTaxRates: {
+            ...d.distributionTaxRates,
+            enableRothConversions: true,
+            rothConversionTarget: 0.12,
+          },
+        },
+      },
+      2026,
+    );
+    if (row.phase !== "decumulation") throw new Error("2026 isn't retired");
+    return {
+      converted: row.rothConversionAmount,
+      notes: noteTexts(row.warnings),
+    };
+  };
+
+  it("ret/RET10-14 [RET-10] with none, only what the deduction covers converts, 16,100 of 66,500, and the year says why", () => {
+    const { converted, notes } = year(0);
+    cents(converted, 16_100);
+    expect(notes).toEqual([
+      "Roth conversion: $16,100 converted, of the $66,500 that fits this year. Its tax is paid only from Retirement brokerage money, and there isn't enough.",
+    ]);
+  });
+
+  it("ret/RET10-15 [RET-10] with enough, all 66,500 converts and the year says nothing", () => {
+    const { converted, notes } = year(500_000);
+    cents(converted, 66_500);
+    expect(notes).toEqual([]);
   });
 });
 

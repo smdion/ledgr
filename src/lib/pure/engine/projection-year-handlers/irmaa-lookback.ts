@@ -3,7 +3,7 @@
 import { yearMagi, type YearIncome } from "@/lib/pure/tax/year-income";
 
 /** One tax year as IRMAA reads it: its MAGI, the Roth conversion in it, and
- *  whether it was worked (it had wages). */
+ *  whether it was worked (it had wages: a retirement year left partway through). */
 export type IrmaaTaxYear = {
   year: number;
   magi: number;
@@ -14,19 +14,20 @@ export type IrmaaTaxYear = {
 /** The projection's recorded tax years so far: each one's whole income, by year. */
 export type TaxYears = ReadonlyMap<number, YearIncome>;
 
-/** The tax year premium year `year` reads: year − 2 once recorded. A year
- *  before the plan's first reads that first year when it was worked: the
- *  nearest return Ledgr has (the law reads three years back, 418.1135(b)). */
+/** The tax year premium year `year` reads: year − 2, when that is a retirement
+ *  year. Stopping work is a life-changing event (418.1205(d)), for which SSA
+ *  reads the retired year's own income, so a year still worked is never read.
+ *  `firstRetirementYear` is null while the plan works. */
 export function irmaaLookbackYear(
   taxYears: TaxYears,
   year: number,
-  planStartYear: number,
+  firstRetirementYear: number | null,
 ): IrmaaTaxYear | undefined {
-  const lookback = year - 2 >= planStartYear;
-  const read = lookback ? year - 2 : planStartYear;
+  const read = year - 2;
+  if (firstRetirementYear === null || read < firstRetirementYear)
+    return undefined;
   const income = taxYears.get(read);
-  const own = income && irmaaTaxYear(read, income);
-  return lookback || own?.worked ? own : undefined;
+  return income && irmaaTaxYear(read, income);
 }
 
 /** A year's income as the tax year IRMAA reads. */

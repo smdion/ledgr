@@ -96,7 +96,8 @@ export function DecumulationMethodologyContent() {
           </li>
           <li>
             <strong>Medicare surcharge</strong> — warns only when a Roth
-            conversion crossed a tier (SSA-44 noted for a working year).
+            conversion crossed a tier (SSA-44 noted for a year retired partway
+            through).
           </li>
           <li>
             <strong>Balance deduction</strong> — withdrawals are subtracted from
@@ -814,9 +815,9 @@ export function DecumulationMethodologyContent() {
           conversion under the next tier. In Healthcare you choose whether the
           surcharge is in your budget (nothing more is withdrawn) or on top of
           it (it&apos;s added to what the year needs). The first two retirement
-          years read the last working years&apos; wages, as Social Security does
-          until a Form SSA-44 is filed. Standard Part B and D premiums
-          aren&apos;t modeled: put them in your budget.
+          years read their own income, not the last working years&apos;: Ledgr
+          assumes Form SSA-44 is filed when work stops. Standard Part B and D
+          premiums aren&apos;t modeled: put them in your budget.
         </p>
         <p>
           <strong>Health insurance before 65</strong> isn&apos;t priced, and

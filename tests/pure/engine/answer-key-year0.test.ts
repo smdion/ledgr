@@ -305,90 +305,6 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
     cents({ y2: retiredRow(ys, 2028).irmaaCost }, { y2: 2_296.8 });
   });
 
-  // A gap year 0 as of December 20 has no months left either: it records
-  // no tax year, so 2028 (both jobs ended in 2025, retired from 2028) reads
-  // its own 240,000: 2,296.80 (a record of the empty year 0 would read 0).
-  it("engine/D2-gap-december-no-record [RET-16] a gap year 0 with no months left records no tax year: 2028 reads its own 240,000, 2,296.80", () => {
-    const ys = years(
-      {
-        ...WORKING,
-        retirementYear: 2028,
-        decumulationAnnualExpenses: 240_000,
-        annualExpenses: 240_000,
-        asOfDate: new Date(2026, 11, 20),
-        ...BOTH_ENDED,
-      },
-      BO_IRA(),
-      noTax,
-    );
-    cents({ y2028: retiredRow(ys, 2028).irmaaCost }, { y2028: 2_296.8 });
-  });
-
-  // A working year 0 as of December 20 has no months left, but its wages
-  // are a whole year's already: 300,000, recorded as they are. 2028, the
-  // first retired year, reads that worked 2026: over 274,000, the second
-  // MFJ tier, 2,884.80 a person (CMS26), 5,769.60 for both.
-  it("engine/D2-working-december-record [RET-16] a working year 0 with no months left records its wages: 2028 reads 300,000, 5,769.60", () => {
-    const ys = years(
-      {
-        ...WORKING,
-        currentSalary: 300_000,
-        retirementYear: 2028,
-        decumulationAnnualExpenses: 40_000,
-        asOfDate: new Date(2026, 11, 20),
-      },
-      BO_IRA(),
-      noTax,
-    );
-    cents({ y2028: retiredRow(ys, 2028).irmaaCost }, { y2028: 5_769.6 });
-  });
-
-  // A working year 0 records only the months each earner worked. As of
-  // April 1 (January–March before the plan), Ann's job at 300,000 a year
-  // started March 1, 2 months in, and she works on to 2028: 2026 is
-  // March–December, 300,000 × 10/12 = 250,000. 2028 reads it: over 218,000,
-  // the first MFJ tier, 2,296.80 (a whole year's 300,000 would be the
-  // second, 5,769.60).
-  it("engine/Y0-working-record-job-start [RET-16] a working year 0's record counts from a job started in it: 250,000, 2,296.80", () => {
-    const ys = years(
-      {
-        ...WORKING,
-        currentSalary: 300_000,
-        salaryPersonId: 1,
-        retirementYear: 2028,
-        decumulationAnnualExpenses: 0,
-        asOfDate: new Date(2026, 3, 1),
-        jobs: planJobs({ 1: { pay: 300_000, start: "2026-03-01" } }),
-      },
-      BO_IRA(),
-      noTax,
-    );
-    cents({ y2028: retiredRow(ys, 2028).irmaaCost }, { y2028: 2_296.8 });
-  });
-
-  // Each earner's months run at their own pay. As of July 1 (January–June
-  // before the plan), Ann earns 200,000 all year, and Bo's job at 100,000
-  // started June 1, 5 months in: June–December, 100,000 × 7/12 =
-  // 58,333.33. 2026 is 258,333.33: the first MFJ tier, 2,296.80 (a whole
-  // year's 300,000 is the second, 5,769.60; the household's 300,000 × 7/12
-  // = 175,000 is under every tier).
-  it("engine/Y0-working-record-two-earners [RET-16] a working year 0's record runs each earner's own months: 258,333.33, 2,296.80", () => {
-    const ys = years(
-      {
-        ...WORKING,
-        currentSalary: 300_000,
-        salaryByPerson: { 1: 200_000, 2: 100_000 },
-        retirementYear: 2028,
-        decumulationAnnualExpenses: 0,
-        asOfDate: new Date(2026, 6, 1),
-        jobs: planJobs({ 2: { pay: 100_000, start: "2026-06-01" } }),
-      },
-      BO_IRA(),
-      noTax,
-    );
-    cents({ y2028: retiredRow(ys, 2028).irmaaCost }, { y2028: 2_296.8 });
-  });
-
   // The first retirement year after a working year: Ann works through 2026
   // at 170,000 with no saving, so 2026 records 170,000 of W-2 wages, a
   // whole year's (`fullYearWages`). 2027, the first retired year (Ann 79,
@@ -397,13 +313,13 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
   // draw D pays 10% × (D − 9,600) and leaves 40,000: D = (40,000 − 960) ÷
   // 0.9 = 43,377.78, its tax 3,377.78 (with no MAGI known there is no
   // deduction: 44,444.44 and 4,444.44).
-  it("engine/D2-first-retired-senior [TAX-22] 2027 reads 2026's 170,000 of wages: a 9,600 senior deduction, tax 3,377.78", () => {
+  const readsWagesOf170k = (work: Parameters<typeof years>[0]) => {
     const ys = years(
       {
         ...WORKING,
-        currentSalary: 170_000,
         retirementYear: 2027,
         decumulationAnnualExpenses: 40_000,
+        ...work,
       },
       BO_IRA(),
       tenPercent(),
@@ -416,32 +332,80 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
       { draw: 43_377.78, tax: 3_377.78 },
       0.02,
     );
+  };
+  it("engine/D2-first-retired-senior [TAX-22] 2027 reads 2026's 170,000 of wages: a 9,600 senior deduction, tax 3,377.78", () => {
+    readsWagesOf170k({ currentSalary: 170_000 });
   });
 
-  // A gap year 0: both jobs ended in 2025, the plan retires in 2028. No pay
-  // and no tax: 2026's gap draw is 240,000 × 3/12 = 60,000, a rate of
-  // 240,000 a year; 2027's is 240,000. 2028, the first retired year, reads
-  // 2026 as a whole year: 2,296.80 (as 2029 reads 2027).
-  it("engine/D2-gap-irmaa-lookback [RET-16] 2028 reads a gap year 0's 60,000 draw as 240,000 a year: 2,296.80", () => {
+  // A working year 0 as of December 20 has no months left, but its wages
+  // are a whole year's already: 170,000, recorded as they are (with no
+  // record 2027 reads its own MAGI, under 150,000: 43,111.11, tax 3,111.11).
+  it("engine/D2-working-december-record [TAX-22] a working year 0 with no months left records its wages: 2027 reads 170,000, tax 3,377.78", () => {
+    readsWagesOf170k({
+      currentSalary: 170_000,
+      asOfDate: new Date(2026, 11, 20),
+    });
+  });
+
+  // A working year 0 records only the months each earner worked. As of
+  // April 1 (January–March before the plan), Ann's job at 204,000 a year
+  // started March 1, 2 months in: 2026 is March–December, 204,000 × 10/12 =
+  // 170,000 (a whole year's 204,000 would leave 2 × 2,760 = 5,520).
+  it("engine/Y0-working-record-job-start [TAX-22] a working year 0's record counts from a job started in it: 170,000, tax 3,377.78", () => {
+    readsWagesOf170k({
+      currentSalary: 204_000,
+      salaryPersonId: 1,
+      asOfDate: new Date(2026, 3, 1),
+      jobs: planJobs({ 1: { pay: 204_000, start: "2026-03-01" } }),
+    });
+  });
+
+  // Each earner's months run at their own pay. As of July 1 (January–June
+  // before the plan), Ann earns 100,000 all year, and Bo's job at 120,000
+  // started June 1, 5 months in: June–December, 120,000 × 7/12 = 70,000.
+  // 2026 is 170,000 (a whole year's 220,000 would leave 3,600; the
+  // household's 220,000 × 7/12 = 128,333.33 the whole 12,000).
+  it("engine/Y0-working-record-two-earners [TAX-22] a working year 0's record runs each earner's own months: 170,000, tax 3,377.78", () => {
+    readsWagesOf170k({
+      currentSalary: 220_000,
+      salaryByPerson: { 1: 100_000, 2: 120_000 },
+      asOfDate: new Date(2026, 6, 1),
+      jobs: planJobs({ 2: { pay: 120_000, start: "2026-06-01" } }),
+    });
+  });
+
+  // A gap year 0: both jobs ended in 2025, the plan retires in 2027. As of
+  // October 1 its draw is engine/SR-gap-first's 49,295.77, a rate of
+  // 197,183.10 a year. 2027 reads that whole year, as after a retired year 0
+  // (engine/D2-retired-senior-phaseout): a 6,338.03 deduction, a 199,295.77
+  // draw. As of December 20 the gap year has no months left and records no
+  // tax year, so 2027 reads its own MAGI (engine/SR-no-months): 199,324.32.
+  const taxAfterGapYear = (asOfDate: Date, tax: number) => {
     const ys = years(
       {
         ...WORKING,
-        retirementYear: 2028,
-        decumulationAnnualExpenses: 240_000,
-        annualExpenses: 240_000,
-        asOfDate: OCTOBER,
+        retirementYear: 2027,
+        decumulationAnnualExpenses: 180_000,
+        annualExpenses: 180_000,
+        asOfDate,
         ...BOTH_ENDED,
       },
       BO_IRA(),
-      noTax,
+      tenPercent(),
     );
     cents(
       {
-        gap0: workingRow(ys, 2026).gapDraw?.withdrawal ?? Number.NaN,
-        y2028: retiredRow(ys, 2028).irmaaCost,
-        y2029: retiredRow(ys, 2029).irmaaCost,
+        draw: retiredRow(ys, 2027).totalWithdrawal,
+        tax: retiredRow(ys, 2027).taxCost,
       },
-      { gap0: 60_000, y2028: 2_296.8, y2029: 2_296.8 },
+      { draw: 180_000 + tax, tax },
+      0.02,
     );
+  };
+  it("engine/D2-gap-record [TAX-22] 2027 reads a gap year 0 as a whole year: tax 19,295.77", () => {
+    taxAfterGapYear(OCTOBER, 19_295.77);
+  });
+  it("engine/D2-gap-december-no-record [TAX-22] a gap year 0 with no months left records no tax year: 2027 reads its own, tax 19,324.32", () => {
+    taxAfterGapYear(new Date(2026, 11, 20), 19_324.32);
   });
 });

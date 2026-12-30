@@ -49,8 +49,8 @@ export function checkIrmaa(input: IrmaaInput): IrmaaResult {
 
   const irmaaCost = getIrmaaCost(projectedMagi, filingStatus, irmaaBrackets);
 
-  // What the conversion added, when it pushed MAGI over a cliff. It's the one in the year the
-  // MAGI was read from: two years back, or this year's when the MAGI is this year's.
+  // What the conversion added, when it pushed MAGI over a cliff. It's the one in the earlier year
+  // the MAGI was read from: a MAGI read from this year's own income holds no conversion.
   if (rothConversionAmount > 0 && irmaaCost > 0) {
     const magiWithoutConversion = projectedMagi - rothConversionAmount;
     const irmaaCostWithout = getIrmaaCost(

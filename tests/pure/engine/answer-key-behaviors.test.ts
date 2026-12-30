@@ -328,7 +328,9 @@ describe("answer key: a brokerage too small for the conversion's tax (decision D
   // The same, with 50,000 already in the brokerage and IRMAA on top of the
   // budget. The conversion's tax passes the year's 27,344.40 of RMD money,
   // so none of that credit is left: the charge read from year 0's own MAGI
-  // is never taken from the older money, and comes out of spending.
+  // is never taken from the older money, and comes out of spending. That
+  // MAGI is before the conversion: the RMD and a planned withdrawal's
+  // 200,000 of gain from Portfolio money, 241,493.78, over 218,000.
   it("engine/D4-RMD-irmaa [RET-06] a conversion's tax that used up the RMD credit leaves the own-year charge to spending", () => {
     const y0 = retiredRow(
       years(
@@ -336,11 +338,17 @@ describe("answer key: a brokerage too small for the conversion's tax (decision D
           annualExpenses: 12_000,
           decumulationAnnualExpenses: 12_000,
           irmaaOnTopOfBudget: true,
+          brokerageWithdrawals: [{ id: "w", year: 2026, amount: 200_000 }],
         },
         [
           acct("Ann IRA", "ira", 1_000_000, 1),
           acct("Ann Roth IRA", "ira", 100_000, 1, "taxFree"),
           acct("Ann brokerage", "brokerage", 50_000, 1, "afterTax"),
+          {
+            ...acct("Ann Portfolio", "brokerage", 200_000, 1, "afterTax"),
+            startingBasis: 0,
+            parentCategory: "Portfolio",
+          },
         ],
         bands(500_000, {
           enableRothConversions: true,

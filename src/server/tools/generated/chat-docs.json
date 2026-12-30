@@ -202,7 +202,7 @@
         "computes": "Senior deduction, 2025-2028",
         "authority": "P.L. 119-21 § 70103; IRC § 151(d)(5)(C); Schedule 1-A (2025)",
         "status": "Verified",
-        "tests": "30 test cases worked out by hand pass. 2 more are known to fail today.",
+        "tests": "35 test cases worked out by hand pass. 2 more are known to fail today.",
         "gaps": "The plan's first tax year reads its own modified adjusted gross income. Each later year reads the year before's, so those through 2028 lag one year. The deduction sunsets after 2028"
       },
       {
@@ -958,7 +958,7 @@
         "computes": "Roth conversion amount",
         "authority": "Ledgr's own rule for the size (the conversion and the benefits it and its tax sale's gains make taxable fill the target band); IRC § 408A(d)(3) for the tax; IRC § 86 and Pub 915 (2025) Worksheet 1 line 3 for the benefits a conversion makes taxable",
         "status": "Ledgr's own rule",
-        "tests": "42 test cases worked out by hand pass.",
+        "tests": "44 test cases worked out by hand pass.",
         "gaps": "The IRMAA cap counts the gains the conversion's tax sale realizes, and the benefits they make taxable, in the conversion's modified adjusted gross income. The band fill and RMD smoothing fit the conversion and the benefits it and the sale's gains make taxable under the band's top; the gains are taxed as gains, above the band. In a part year 0 the IRMAA cap reads the whole tax year, the year IRMAA two years on reads; the conversion's size, room and tax read the months left. RMD smoothing converts its target up to its own saved ceiling, else up to the year's Bracket Ceiling. A saved conversion rate never lifts it, except that a rate of 0 stops it. With conversions on, the household's own conversion is the floor under it"
       },
       {
@@ -1012,8 +1012,8 @@
         "computes": "Two-year modified adjusted gross income lookback for IRMAA, per person 65+",
         "authority": "20 CFR § 418.1135; 42 USC § 1395r(i)(4); the months charged: 42 USC §§ 426(a), 1395q(a), 1395r(i)(1)",
         "status": "Verified",
-        "tests": "40 test cases worked out by hand pass.",
-        "gaps": "Medicare is taken to start in the month entered in Settings → People, or, with none, the month someone turns 65, enrolled on time. A birthday on the 1st starts it a month sooner (Medicare.gov); no birth day is read, so that year's charge is a month short. Someone who enrolls later and enters no month is charged too early. Each person pays for their retired months on Medicare: the smaller of the year's retired share and their Medicare share. A premium year before the plan's first reads that first year when it was worked: the nearest return Ledgr has (the law reads three years back, 20 CFR § 418.1135(b)). A working year's modified adjusted gross income is its full-year wages less pre-tax and HSA payroll money, plus a gap year's draw and Social Security; pre-tax deductions such as health premiums aren't subtracted (a slightly higher modified adjusted gross income). No SSA-44 is assumed filed: a year whose surcharge reads a worked year warns that Form SSA-44 can replace it (20 CFR § 418.1205). The Traditional IRA deduction is subtracted (TAX-33). Year 0, retired or a gap year, is recorded as a whole tax year: the months before the plan are taken to run at its months' rate. Its draws, gains, non-qualified Roth growth and Social Security are ÷ its share, its RMD and any conversion count as they are, and its wages are the calendar year's, each job's for the months it is held in it, with the wages before the plan no pay in it carries. So a retired year 0 records the pay of a job that ended before today, and the next year's senior deduction and IRMAA two years on read it. The RMD money a whole year keeps is the RMD's top-up past the routed draw and the Portfolio parts' RMD beside the draw, in a working year too. Taxable Social Security is re-derived on that year's income. Later years read that record, and so do year 0's own IRMAA charge (for each person's retired months on Medicare) and its conversion's IRMAA cap. The cap counts the benefits the conversion makes taxable on that whole year too, once. A year 0 with no months left (as of December 16 on) has no rate to read. A working one records its wages, a whole year's already. A retired or gap year 0 has no whole tax year and records only its wages before the plan. A working year 0 that pays a one-time expense records its income as it is (ENG-44). With none it records nothing, so year 1's senior deduction and year 2's IRMAA each read that year's own modified adjusted gross income (TAX-22). Its own IRMAA charge and its conversion's cap read its months left. A plan that starts retired: its first two years' surcharge lowers spending, unless money past the need (RMD money reinvested, or Social Security) pays it"
+        "tests": "37 test cases worked out by hand pass.",
+        "gaps": "Medicare is taken to start in the month entered in Settings → People, or, with none, the month someone turns 65, enrolled on time. A birthday on the 1st starts it a month sooner (Medicare.gov); no birth day is read, so that year's charge is a month short. Someone who enrolls later and enters no month is charged too early. Each person pays for their retired months on Medicare: the smaller of the year's retired share and their Medicare share. Only retirement years are read. Stopping work is a life-changing event (20 CFR § 418.1205(d)): on Form SSA-44, Social Security reads the retired year's own income in place of the year two back, and Ledgr takes the form as filed. A working year's modified adjusted gross income, which the next year's senior deduction reads, is its full-year wages less pre-tax and HSA payroll money, plus a gap year's draw and Social Security; pre-tax deductions such as health premiums aren't subtracted (a slightly higher modified adjusted gross income). A retirement year left partway through is a retirement year: the premium two years on reads its wages too, and that year warns that Form SSA-44 can replace it. The Traditional IRA deduction is subtracted (TAX-33). Year 0, retired or a gap year, is recorded as a whole tax year: the months before the plan are taken to run at its months' rate. Its draws, gains, non-qualified Roth growth and Social Security are ÷ its share, its RMD and any conversion count as they are, and its wages are the calendar year's, each job's for the months it is held in it, with the wages before the plan no pay in it carries. So a retired year 0 records the pay of a job that ended before today, and the next year's senior deduction and IRMAA two years on read it. The RMD money a whole year keeps is the RMD's top-up past the routed draw and the Portfolio parts' RMD beside the draw, in a working year too. Taxable Social Security is re-derived on that year's income. Later years read that record, and so do year 0's own IRMAA charge (for each person's retired months on Medicare) and its conversion's IRMAA cap. The cap counts the benefits the conversion makes taxable on that whole year too, once. A year 0 with no months left (as of December 16 on) has no rate to read. A working one records its wages, a whole year's already. A retired or gap year 0 has no whole tax year and records only its wages before the plan. A working year 0 that pays a one-time expense records its income as it is (ENG-44). With none it records nothing, so year 1's senior deduction and year 2's IRMAA each read that year's own modified adjusted gross income (TAX-22). Its own IRMAA charge and its conversion's cap read its months left. The first two retirement years have no retirement year two back, so each reads its own income, before the year's Roth conversion: without that conversion, the gains of its tax sale and the benefits it makes taxable. The conversion is charged once, two years on. Someone under the first line in their last working years and over it once retired is charged up to two years sooner than the law does. Those two years' surcharge lowers spending, unless money past the need (RMD money reinvested, or Social Security) pays it"
       },
       {
         "id": "RET-18",
@@ -2989,7 +2989,7 @@
         "- Tax estimation — the engine estimates the tax on withdrawals from the federal withholding tables for your filing status, or a flat fallback rate. It then grosses up the withdrawal so you net your full need after taxes.",
         "- Withdrawal routing — what the required withdrawal leaves of your expense need (grossed up for taxes) is distributed across accounts using one of three routing modes (see below).",
         "- Roth conversions — if enabled, the engine converts Traditional balances to Roth to fill remaining room in the target tax bracket, paying the tax from brokerage.",
-        "- Medicare surcharge — warns only when a Roth conversion crossed a tier (SSA-44 noted for a working year).",
+        "- Medicare surcharge — warns only when a Roth conversion crossed a tier (SSA-44 noted for a year retired partway through).",
         "- Balance deduction — withdrawals are subtracted from account balances. If any account depletes, it's recorded and remaining need shifts to other accounts."
       ]
     },
@@ -3100,7 +3100,7 @@
       "section": "Technical Details",
       "heading": "Medicare surcharge (IRMAA) and health insurance before 65",
       "text": [
-        "The Medicare surcharge (Income-Related Monthly Adjustment Amount) is added to Part B and D premiums, set by your income for this limit (MAGI) two years prior. The engine charges it for retired months from the month Medicare starts (65, unless another is set in Settings), with its conversion limit on or off (not in Simple tax mode: no filing status). On, the limit also caps a Roth conversion under the next tier. In Healthcare you choose whether the surcharge is in your budget (nothing more is withdrawn) or on top of it (it's added to what the year needs). The first two retirement years read the last working years' wages, as Social Security does until a Form SSA-44 is filed. Standard Part B and D premiums aren't modeled: put them in your budget.",
+        "The Medicare surcharge (Income-Related Monthly Adjustment Amount) is added to Part B and D premiums, set by your income for this limit (MAGI) two years prior. The engine charges it for retired months from the month Medicare starts (65, unless another is set in Settings), with its conversion limit on or off (not in Simple tax mode: no filing status). On, the limit also caps a Roth conversion under the next tier. In Healthcare you choose whether the surcharge is in your budget (nothing more is withdrawn) or on top of it (it's added to what the year needs). The first two retirement years read their own income, not the last working years': Ledgr assumes Form SSA-44 is filed when work stops. Standard Part B and D premiums aren't modeled: put them in your budget.",
         "Health insurance before 65 isn't priced, and neither is a marketplace (ACA) subsidy. Put the premium you expect to pay in your Retirement budget.",
         "The surcharge's cliff is looked up two years ahead of the income that triggers it (its real 2-year lookback), so the conversion cap compares this year's income against the threshold that will apply two years from now, not this year's."
       ]
@@ -3415,7 +3415,7 @@
       "heading": "Tested against outside sources",
       "text": [
         "- 100 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 91 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 691 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
+        "- 91 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 693 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },
@@ -3424,7 +3424,7 @@
       "text": [
         "- 148 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 44 more are plain arithmetic on the other figures, such as a total.",
-        "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 634 pass and 6 are known to fail today."
+        "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 636 pass and 6 are known to fail today."
       ]
     },
     {

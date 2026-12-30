@@ -107,8 +107,10 @@ function projectionReasonText(reason: ProjectionReason): string {
       return `${REQUIRED_WITHDRAWAL} shortfall: ${reason.person}'s accounts can pay ${plain(reason.met)} of the ${plain(reason.required)} Traditional distribution required this year. ${rmdShortfallRest(reason, `The rest of ${reason.person}'s balance`)}`;
     case "rmd-owner-missing":
       return "A Traditional account has no owner — its required withdrawal (RMD) is counted with the primary person's. Give it an owner so the required withdrawal falls on the right person.";
+    case "roth-conversion-tax-unpaid":
+      return `Roth conversion: ${wholeDollars(reason.converted)} converted, of the ${wholeDollars(reason.fits)} that fits this year. Its tax is paid only from Retirement brokerage money, and there isn't enough.`;
     case "irmaa-conversion-over-cliff":
-      return `${MEDICARE_SURCHARGE}: the ${reason.magiYear} Roth conversion of ${plain(reason.conversion)} pushed ${reason.magiYear} income for this limit (MAGI) over the ${dollars(reason.cliff)} cliff — adding ${dollars(reason.surcharge)}/yr to each person's surcharge`;
+      return `${MEDICARE_SURCHARGE}: the ${reason.magiYear} Roth conversion of ${wholeDollars(reason.conversion)} pushed ${reason.magiYear} income for this limit (MAGI) over the ${dollars(reason.cliff)} cliff — adding about ${wholeDollars(reason.surcharge)}/yr to each person's surcharge`;
     case "irmaa-part-split-missing":
       return `${MEDICARE_SURCHARGE}: the tier for ${reason.magiYear} income has no Part B/Part D split, so the full surcharge is charged for ${reason.people === 1 ? "the person" : `the ${reason.people} people`} not on Part D`;
     case "irmaa-from-working-year":

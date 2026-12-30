@@ -21,6 +21,7 @@ import { decumulationPortfolioContributions } from "./portfolio-contributions";
 import { retiredGoalDraws } from "./retired-goal-draws";
 import { settleIrmaaCharge, yearStartIrmaaCharge } from "./irmaa-charge";
 import { creditWorkMonths, yearIncomeBesideDraw } from "./year-start";
+import { ownIrmaaTaxYear } from "./whole-tax-year";
 import { closeDecumulationYear } from "./year-end";
 import { decumulationYearRow } from "./decumulation-row";
 
@@ -114,7 +115,8 @@ export function runDecumulationYear(
   const taxed = settleYearTax(ctx, state, thisYear, drawnFlow);
   const flow = { ...drawnFlow, ...taxed };
   const goals = retiredGoalDraws(ctx, state, thisYear, flow);
-  const irmaa = startIrmaa ?? settleIrmaaCharge(ctx, thisYear, goals.taxYear);
+  const ownYear = () => ownIrmaaTaxYear(ctx, thisYear, flow, goals.gains);
+  const irmaa = startIrmaa ?? settleIrmaaCharge(ctx, thisYear, ownYear());
   flow.route.routeWarnings.push(...irmaa.warnings);
   const shortfall = fundingShortfallForYear(state, thisYear, flow, { irmaa });
   const settle = reinvestYearSurplus(ctx, state, thisYear, flow, shortfall);
