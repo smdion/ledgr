@@ -89,6 +89,26 @@ describe("paycheck: a person who changed jobs this year", () => {
     expect(s.people[0]!).toMatchObject({ yearPayNote: null });
   });
 
+  // Old Co: 78,000 ÷ 26 = 3,000 a check, 10 checks to May 22 (Jan 9 … May 15) = 30,000.
+  // New Co: 104,000 ÷ 26 = 4,000 a check, 15 checks from June 5 to Dec 18 = 60,000; six by
+  // August 14 (June 5, 19, July 3, 17, 31, Aug 14) = 24,000.
+  it("Projected is the current job's pay, Year-end both jobs', year to date what both have paid", async () => {
+    const s = await ctx.caller.paycheck.computeSummary();
+    const views = s.householdIncomeViews!;
+    expect(views.projected.gross).toBeCloseTo(60_000, 2);
+    expect(views.blended.gross).toBeCloseTo(90_000, 2);
+    expect(views.ytd.gross).toBeCloseTo(54_000, 2);
+    expect(s.people[0]!.income).toEqual(views);
+    // No bonus and no deductions: take-home so far is the pay less what was withheld.
+    const withheld = householdWithheldSoFar(s.people);
+    expect(views.ytd.net).toBeCloseTo(
+      54_000 - withheld.federal - withheld.fica,
+      2,
+    );
+    // The tax is on the whole year, every job's.
+    expect(s.householdIncome!.gross).toBeCloseTo(90_000, 2);
+  });
+
   it("withheld so far adds what the old job withheld to the new job's checks", async () => {
     const s = await ctx.caller.paycheck.computeSummary();
     const p = s.people[0]!;
@@ -191,6 +211,15 @@ describe("paycheck: no job now, one that ended this year", () => {
     const withheld = householdWithheldSoFar(s.people);
     expect(withheld.fica).toBeCloseTo(((90_000 * checks) / 26) * 0.0765, 0);
     expect(withheld.federal).toBeGreaterThan(0);
+  });
+
+  // 90,000 ÷ 26 × 10 checks = 34,615.38, all paid.
+  it("Projected counts no pay (no job now); Year-end and year to date count the ended job's", async () => {
+    const s = await ctx.caller.paycheck.computeSummary();
+    const { projected, blended, ytd } = s.householdIncomeViews!;
+    expect(projected.gross).toBe(0);
+    expect(blended.gross).toBeCloseTo(34_615.38, 1);
+    expect(ytd.gross).toBeCloseTo(34_615.38, 1);
   });
 });
 

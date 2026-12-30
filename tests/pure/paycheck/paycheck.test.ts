@@ -888,7 +888,7 @@ describe("a job ending this year", () => {
         [],
         () => ({
           endedJobs: [],
-          years: [],
+          jobs: [],
           undatedBonusEmployers: [],
           withheld: { federal: 0, fica: 0 },
         }),

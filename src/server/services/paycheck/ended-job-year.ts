@@ -8,6 +8,8 @@ import { endedJobChecks } from "@/lib/pure/paycheck/ended-job-pay";
 import { withheldThroughPeriod } from "@/lib/pure/paycheck/year-schedule";
 import { jobScheduleDates } from "@/lib/pure/paycheck/paycheck-input";
 import { computeAnnualEarnings } from "@/lib/pure/household/household-income";
+import { incomeThrough } from "@/lib/pure/household/income-by-view";
+import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { calendarYear } from "@/lib/utils/date";
 import {
@@ -73,22 +75,21 @@ export function endedJobYear(
     { ...job, payPeriod: job.payPeriod!, endDate: String(job.endDate) },
     endedPaycheck.bonusEstimate.bonusGross,
   );
+  // Paid so far: its checks to today, or to its end when that's passed (the earnings count to the
+  // end either way).
+  const paid = Math.min(
+    countPeriodsElapsed(
+      end < data.asOfDate ? end : data.asOfDate,
+      job.payPeriod!,
+      dates.payCalendar,
+    ),
+    endedPaycheck.periodsPerYear,
+  );
   return {
     unpriced: null,
     bonusUndated: endedPaycheck.bonusUndated,
-    // Withheld so far: its checks to today, or to its end when
-    // that's passed (the earnings count to the end either way).
-    withheld: withheldThroughPeriod(
-      endedPaycheck.yearSchedule,
-      Math.min(
-        countPeriodsElapsed(
-          end < data.asOfDate ? end : data.asOfDate,
-          job.payPeriod!,
-          dates.payCalendar,
-        ),
-        endedPaycheck.periodsPerYear,
-      ),
-    ),
+    withheld: withheldThroughPeriod(endedPaycheck.yearSchedule, paid),
+    soFar: incomeThrough(endedPaycheck, paid),
     year: computeAnnualEarnings({
       salary: ended.salary,
       salaryDivisor: pay.salaryDivisor,
@@ -124,6 +125,7 @@ function heldJobYear(
       paycheck.yearSchedule,
       paycheck.periodsElapsedYtd,
     ),
+    soFar: incomeThrough(paycheck, paycheck.periodsElapsedYtd),
     year: jobYearEarnings({
       salary: held.salary,
       divisor: salaryDivisor(held.paycheckInput),
@@ -169,9 +171,14 @@ export function otherJobYears(
     ...heldJobs.map((job) => ({ job, ...heldJobYear(data, job, person) })),
   ];
   const counted = priced.flatMap((e) => (e.unpriced === null ? [e] : []));
+  const heldToday = filterActiveJobs(theirs, data.asOfDate);
   return {
     endedJobs,
-    years: counted.map((e) => e.year),
+    jobs: counted.map((e) => ({
+      earnings: e.year,
+      soFar: e.soFar,
+      isCurrent: heldToday.includes(e.job),
+    })),
     undatedBonusEmployers: counted
       .filter((e) => e.bonusUndated)
       .map((e) => e.job.employerName),

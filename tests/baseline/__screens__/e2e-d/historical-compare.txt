@@ -167,7 +167,7 @@ Not recorded
 —
 —
 Take-home pay is Ledgr's estimate for the whole year, after federal taxes and paycheck deductions. State and local income taxes aren't taken out. Closing a year keeps that day's estimate. Gross income is under Taxes.
-2026's take-home pay is on the Dashboard's Household Income card, in the Projected view. Open the Dashboard
+2026's take-home pay is on the Dashboard's Household Income card, in the Year-end view. Open the Dashboard
 Taxes
 Figure
 2025 (no record)

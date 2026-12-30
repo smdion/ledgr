@@ -15,6 +15,10 @@ import { getIncompleteContribAccountIds } from "@/lib/pure/contributions/profile
 import { toNumber } from "@/lib/utils/numbers";
 import { sumHouseholdIncome } from "@/lib/pure/household/household-income";
 import {
+  householdIncomeByView,
+  incomeByView,
+} from "@/lib/pure/household/income-by-view";
+import {
   findActiveJob,
   nextJob,
   otherCurrentJobs,
@@ -71,9 +75,13 @@ export async function computePaycheckSummary(
       // No current job (or an incomplete one): the year's pay is its other jobs' (null: none).
       const othersOnly = (shownJobId?: number) => {
         const others = otherJobYears(data, person, shownJobId);
-        const { years, unpricedNotes } = others;
+        const { jobs, unpricedNotes } = others;
         return {
-          earnings: years.length > 0 ? sumHouseholdIncome(years) : null,
+          earnings:
+            jobs.length > 0
+              ? sumHouseholdIncome(jobs.map((j) => j.earnings))
+              : null,
+          income: jobs.length > 0 ? incomeByView(jobs) : null,
           otherJobsWithheld: others.withheld,
           bonusNotCounted: others.undatedBonusEmployers,
           unpricedNotes,
@@ -152,6 +160,7 @@ export async function computePaycheckSummary(
       const {
         blendedAnnual,
         earnings,
+        income,
         otherJobsWithheld,
         bonusNotCounted,
         yearPayNote,
@@ -200,6 +209,8 @@ export async function computePaycheckSummary(
         fullFormulaBonusEstimate,
         blendedAnnual,
         earnings,
+        /** The person's pay and take-home in each of the header's views. */
+        income,
         /** What the person's other jobs this year withheld so far (federal + FICA) —
          *  added to the shown job's withholding so far. */
         otherJobsWithheld,
@@ -278,10 +289,15 @@ export async function computePaycheckSummary(
     { pricedYear: data.pricedYear, asOfYear: asOfDate.getFullYear() },
   );
 
+  const incomes = results.flatMap((r) => r.income ?? []);
   return {
     people: results,
     jointContribs,
+    /** The whole year's, every job's: what the tax is on. */
     householdIncome,
+    /** Pay and take-home in each of the header's views (null: no pay this year). */
+    householdIncomeViews:
+      incomes.length > 0 ? householdIncomeByView(incomes) : null,
     householdTax,
     /** Why there is no household tax when the household doesn't fit on one return; null: it does. */
     returnNotCovered,

@@ -230,7 +230,7 @@ When a contribution account is created already linked to a tracked account, inac
 - **Then the plan.** The planned contributions on the paychecks and months after that day, or after the feed's latest transaction when that is later, through today (`plannedSince`). This part is marked "estimated".
 - **The year-end** is the money so far and the plan after today. A once-a-year amount still brings what isn't in yet, until December 31. From then on the year is the money so far, or the plan when none of it is recorded.
 - **A contribution linked to no account** has its plan so far, estimated. It reads "Not recorded" when it is a once-a-year amount, or when the household tracks an open account of the same type it may be in: the same person's or a joint one. "Not recorded" adds nothing to a total.
-- **A contribution switched off, or an ended job's,** keeps a line for the money its account already holds, when nothing else pays into that account. The line shows in every view. Projected's totals and savings rate count the current jobs only, so they leave it out.
+- **A contribution switched off, or an ended job's,** keeps a line for the money its account already holds, when nothing else pays into that account. The line shows in Year-end and Year to date. Projected is the current jobs' year, so it has no such line (`cardsIn`).
 
 The amounts on Performance, Net Worth and Historical are the record alone.
 
@@ -239,6 +239,14 @@ The amounts on Performance, Net Worth and Historical are the record alone.
 - **Projected:** what am I set up to save? Today's rates and pay on all of the year's checks, held to the yearly limits, whatever is in so far (`projectedMoney` in `cap-request.ts`). An ended job's plan takes room under the new job's limit. The savings rate is that money over that pay.
 - **Year-end:** where will I land? The money in, and the plan after today.
 - **Year to date:** where am I now? The money in.
+
+Pay follows the same three questions (`incomeByView`, `household/income-by-view.ts`), on the Dashboard's Household Income card:
+
+- **Projected** counts the jobs held today, each from its start to its last day or December 31.
+- **Year-end** counts every job of the year, one that ended or starts later included.
+- **Year to date** counts the paychecks all of them have paid.
+
+So with an $80,000 job left on June 30 and a $100,000 job from July 1, Projected reads $50,000 and Year-end $90,000. The year's tax is on every job's pay, whatever the view.
 
 The room under a yearly limit counts the money in, in every view (`limitMoney`). So a card can show $24,000 a year at today's rate beside a bar that has counted $8,250. Living Costs' Gross view uses the same money, because the tax beside it does.
 

@@ -33,10 +33,25 @@ const bonusEstimate = (gross: number, net: number) => ({
   bonusContributions: 0,
   bonusFicaWages: gross,
 });
+/** Cash pay and take-home, the bonus in both. */
+const income = (
+  gross: number,
+  net: number,
+  bonusGross: number,
+  bonusNet: number,
+) => ({ gross, net, bonusGross, bonusNet });
+// 60,000 + the 6,000 bonus; three checks of 5,000 gross and 3,900 net so far, no bonus yet.
+const patIncome = {
+  projected: income(66_000, 49_900, 6000, 4300),
+  blended: income(66_000, 49_900, 6000, 4300),
+  ytd: income(15_000, 11_700, 0, 0),
+};
 const summary = {
+  householdIncomeViews: patIncome as typeof patIncome | null,
   people: [
     {
       person: { id: 1, name: "Pat" },
+      income: patIncome,
       job: { bonusMonth: null, bonusDayOfMonth: null },
       salary: 60000,
       // No IRA rows: no traditional IRA money for the Roth room.
@@ -178,6 +193,7 @@ describe("HouseholdIncomeCard", () => {
       ...summary,
       people: [],
       householdIncome: null,
+      householdIncomeViews: null,
       householdTax: null,
       rothIra: null,
     });
@@ -257,76 +273,70 @@ describe("HouseholdIncomeCard", () => {
     expect(screen.queryByText(/range width/)).not.toBeInTheDocument();
   });
 
-  it("year-end: a bonus after the job's last day isn't in the total", () => {
+  it("no bonus in the view's pay: no bonus row, and the total is the salary", () => {
     viewMode = "blended";
-    const person = summary.people[0]!;
+    // The bonus falls after the job's last day, so no view pays it.
+    const salaryOnly = {
+      projected: income(60_000, 45_600, 0, 0),
+      blended: income(60_000, 45_600, 0, 0),
+      ytd: income(15_000, 11_700, 0, 0),
+    };
     setQuery("paycheck.computeSummary", {
       ...summary,
-      people: [
-        {
-          ...person,
-          // The year's bonus isn't paid (its schedule row is empty).
-          paycheck: {
-            ...person.paycheck,
-            bonusAfterEnd: true,
-            yearSchedule: person.paycheck.yearSchedule.map((r) => ({
-              ...r,
-              bonusGross: 0,
-              bonusWithholding: 0,
-              bonusFica: 0,
-            })),
-          },
-          earnings: { ...person.earnings, bonus: 0, netBonus: 0 },
-        },
-      ],
+      householdIncomeViews: salaryOnly,
+      people: [{ ...summary.people[0]!, income: salaryOnly }],
     });
     renderWithApp(<HouseholdIncomeCard />, user);
-    // 60,000 salary, not 66,000 with the bonus; no bonus row.
-    expect(screen.getAllByText("$60,000.00").length).toBeGreaterThan(0);
-    expect(screen.queryByText("$66,000.00")).not.toBeInTheDocument();
-    expect(screen.queryByText(/\$6,000\.00 gross/)).not.toBeInTheDocument();
+    expect(screen.getAllByText("$60,000.00").length).toBe(2);
+    expect(screen.queryByText(/\d gross \//)).not.toBeInTheDocument();
   });
 
-  it("a job changed this year: the bonus beside this job's pay is this job's, not the year's", () => {
-    const person = summary.people[0]!;
-    // The year's earnings pool the old job's $3,000 bonus (paid, net $2,100)
-    // with this job's $6,000; the schedule row is this job's alone.
-    const changed = {
-      ...person,
-      // This job's bonus is paid on check 2.
-      paycheck: {
-        ...person.paycheck,
-        bonusPeriod: 2,
-        yearSchedule: person.paycheck.yearSchedule.map((r, i) => ({
-          ...r,
-          bonusGross: i === 1 ? 6000 : 0,
-          bonusWithholding: i === 1 ? 1320 : 0,
-          bonusFica: i === 1 ? 380 : 0,
-        })),
-      },
-      earnings: { ...person.earnings, bonus: 9000, netBonus: 6400 },
-    };
-    setQuery("paycheck.computeSummary", { ...summary, people: [changed] });
-    viewMode = "blended";
-    const blended = renderWithApp(<HouseholdIncomeCard />, user);
-    // 60,000 this job's year + its 6,000 bonus, not + 9,000.
-    expect(screen.getByText("$66,000.00")).toBeInTheDocument();
-    expect(screen.queryByText("$69,000.00")).not.toBeInTheDocument();
+  it("year to date names a bonus still to come as pending, and leaves it out of the total", () => {
+    viewMode = "ytd";
+    renderWithApp(<HouseholdIncomeCard />, user);
+    expect(screen.getAllByText("$15,000.00").length).toBe(2);
+    expect(screen.getByText("(pending)")).toBeInTheDocument();
     expect(
       screen.getByText(/\$6,000\.00 gross \/ \$4,300\.00 net/),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/\$9,000\.00 gross/)).not.toBeInTheDocument();
-    // Net: 45,600 + 4,300.
-    expect(screen.getByText("$49,900.00")).toBeInTheDocument();
-    blended.unmount();
+  });
 
-    viewMode = "ytd";
-    renderWithApp(<HouseholdIncomeCard />, user);
-    // Three checks (15,000) + this job's bonus, paid on check 2.
-    expect(screen.getByText("$21,000.00")).toBeInTheDocument();
-    expect(screen.getByText("(paid)")).toBeInTheDocument();
-    // Net so far: 3 × 3,900 + 4,300.
-    expect(screen.getByText("$16,000.00")).toBeInTheDocument();
+  it("someone between jobs shows in the views that count their ended job, not in Projected", () => {
+    const none = income(0, 0, 0, 0);
+    const ended = income(30_000, 22_000, 0, 0);
+    const between = { projected: none, blended: ended, ytd: ended };
+    setQuery("paycheck.computeSummary", {
+      ...summary,
+      householdIncomeViews: {
+        projected: patIncome.projected,
+        blended: income(96_000, 71_900, 6000, 4300),
+        ytd: income(45_000, 33_700, 0, 0),
+      },
+      people: [
+        summary.people[0]!,
+        {
+          person: { id: 2, name: "Sam" },
+          paycheck: null,
+          income: between,
+          rawContribs: [],
+          otherJobsWithheld: { federal: 0, fica: 0 },
+          unpricedNotes: [],
+        },
+      ],
+    });
+    for (const [mode, total] of [
+      ["projected", "$66,000.00"],
+      ["blended", "$96,000.00"],
+      ["ytd", "$45,000.00"],
+    ] as const) {
+      viewMode = mode;
+      const { unmount } = renderWithApp(<HouseholdIncomeCard />, user);
+      expect(screen.getByText(total)).toBeInTheDocument();
+      expect(screen.queryAllByText("Sam").length).toBe(
+        mode === "projected" ? 0 : 1,
+      );
+      unmount();
+    }
   });
 
   it("YTD taxes are withholding so far, without the annual notes", () => {

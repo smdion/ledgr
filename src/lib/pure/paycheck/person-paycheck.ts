@@ -4,10 +4,12 @@ import {
   contributionPay,
   type Compensation,
 } from "@/lib/pure/household/compensation";
+import { sumHouseholdIncome } from "@/lib/pure/household/household-income";
 import {
-  type computeAnnualEarnings,
-  sumHouseholdIncome,
-} from "@/lib/pure/household/household-income";
+  incomeByView,
+  incomeThrough,
+  type JobPayYear,
+} from "@/lib/pure/household/income-by-view";
 import { jobYearEarnings } from "@/lib/pure/paycheck/job-year-earnings";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
 import { yearTotals } from "@/lib/pure/paycheck/year-totals";
@@ -78,7 +80,7 @@ export function yearEarnings<P>(
     shownJobId?: number,
   ) => {
     endedJobs: unknown[];
-    years: ReturnType<typeof computeAnnualEarnings>[];
+    jobs: JobPayYear[];
     undatedBonusEmployers: string[];
     withheld: { federal: number; fica: number };
   },
@@ -113,7 +115,15 @@ export function yearEarnings<P>(
   };
 
   const others = otherJobYears(person, activeJob.id);
-  const { endedJobs, years, undatedBonusEmployers } = others;
+  const { endedJobs, undatedBonusEmployers } = others;
+  const jobs: JobPayYear[] = [
+    {
+      earnings: shown.earnings,
+      soFar: incomeThrough(paycheck, paycheck.periodsElapsedYtd),
+      isCurrent: true,
+    },
+    ...others.jobs,
+  ];
   // A job leaving this year whose bonus has no date: whether it's
   // paid before the last day isn't known, so it isn't counted.
   const bonusNotCounted = [
@@ -123,8 +133,8 @@ export function yearEarnings<P>(
     ...undatedBonusEmployers,
   ];
   const earnings =
-    years.length > 0
-      ? sumHouseholdIncome([shown.earnings, ...years])
+    jobs.length > 1
+      ? sumHouseholdIncome(jobs.map((j) => j.earnings))
       : shown.earnings;
   // A job started this year with no job ended this year: its pay before the start isn't in
   // Ledgr. An ended job Paycheck can't price has its own note (`unpricedNotes`).
@@ -136,6 +146,7 @@ export function yearEarnings<P>(
   return {
     blendedAnnual,
     earnings,
+    income: incomeByView(jobs),
     otherJobsWithheld: others.withheld,
     bonusNotCounted,
     yearPayNote,

@@ -1,39 +1,55 @@
 "use client";
 
 import React, { memo } from "react";
-import { trpc } from "@/lib/trpc";
+import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { Card, Metric } from "@/components/ui/card";
 import { currencyOrDash, formatCurrency } from "@/lib/utils/format";
 import { useScenario } from "@/lib/context/scenario-context";
-import { sumBy } from "@/lib/utils/math";
-import { paidBonus, yearTotals } from "@/lib/pure/paycheck/year-totals";
-import type { PaycheckResult } from "@/lib/pure/paycheck/paycheck.types";
+import type { ViewMode } from "@/lib/pure/contributions/view-mode";
+import type { Income } from "@/lib/pure/household/income-by-view";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { CardQueryBoundary, queryPending } from "./utils";
 import { TaxesSummary } from "./taxes-summary";
 import { useHouseholdIncomeSummary } from "@/lib/hooks/use-household-income-summary";
 import { RothIraLine } from "@/components/taxes/roth-ira-line";
 
-/** A person's regular checks from the year schedule (Social Security at the full rate until
- *  the wage base): year to date, or the whole year. */
-function regularPay(
-  pc: Pick<
-    PaycheckResult,
-    "yearSchedule" | "periodsElapsedYtd" | "periodsPerYear"
-  >,
-  ytd: boolean,
-): { gross: number; net: number } {
-  return yearTotals(
-    pc.yearSchedule,
-    1,
-    ytd ? pc.periodsElapsedYtd : pc.periodsPerYear,
-  );
+type PersonPay = RouterOutputs["paycheck"]["computeSummary"]["people"][number];
+
+/** The formula bonus, when a set bonus is in use and differs from it. */
+function formulaBonusIfDifferent(d: PersonPay): number | null {
+  if (!d.paycheck || !("fullFormulaBonusEstimate" in d)) return null;
+  if (d.resolvedBonusTerms.bonusOverride === null) return null;
+  const formula = d.fullFormulaBonusEstimate.bonusGross;
+  return Math.abs(formula - d.paycheck.bonusEstimate.bonusGross) >= 1
+    ? formula
+    : null;
 }
+
+/** The bonus line of a person's pay in a view. Year to date also names one still to come, which
+ *  its total leaves out. */
+function shownBonus(
+  income: Record<ViewMode, Income>,
+  viewMode: ViewMode,
+): { gross: number; net: number; status?: "paid" | "pending" } | null {
+  const inView = income[viewMode];
+  const isPending = viewMode === "ytd" && inView.bonusGross === 0;
+  const { bonusGross, bonusNet } = isPending ? income.projected : inView;
+  if (bonusGross === 0) return null;
+  const amounts = { gross: bonusGross, net: bonusNet };
+  return viewMode === "ytd"
+    ? { ...amounts, status: isPending ? "pending" : "paid" }
+    : amounts;
+}
+
+// Same words as the header's View buttons.
+const VIEW_WORDS: Record<ViewMode, { pay: string; net: string }> = {
+  projected: { pay: "Projected", net: "annual" },
+  blended: { pay: "Year-end estimate", net: "year-end est." },
+  ytd: { pay: "Year to date", net: "YTD" },
+};
 
 function HouseholdIncomeCardImpl() {
   const { viewMode } = useScenario();
-  const isYtd = viewMode === "ytd";
-  const isBlended = viewMode === "blended";
   const { data: contributionProfiles } =
     trpc.contributionProfile.list.useQuery();
   const summary = useHouseholdIncomeSummary();
@@ -47,64 +63,15 @@ function HouseholdIncomeCardImpl() {
           ?.name ?? null)
       : null;
 
-  const people = data?.people.filter((d) => d.paycheck) ?? [];
-  const regular = (d: (typeof people)[0]) => regularPay(d.paycheck!, isYtd);
-  const blendedOf = (d: (typeof people)[0]) =>
-    (d as Record<string, unknown>).blendedAnnual as
-      | import("@/lib/pure/paycheck/paycheck.types").BlendedAnnualTotals
-      | undefined;
-  // Every view uses the current job's bonus check, like its regular pay beside it (none
-  // outside start…last day). YTD counts only bonuses already paid.
-  const bonusGrossFor = (d: (typeof people)[0]) =>
-    paidBonus(d.paycheck!)?.gross ?? 0;
-  const bonusNetFor = (d: (typeof people)[0]) =>
-    paidBonus(d.paycheck!)?.net ?? 0;
-  /** The formula bonus, when a set bonus is in use and differs from it. */
-  const formulaBonusIfDifferent = (d: (typeof people)[0]) => {
-    if (!("fullFormulaBonusEstimate" in d)) return null;
-    if (d.resolvedBonusTerms.bonusOverride === null) return null;
-    const formula = d.fullFormulaBonusEstimate.bonusGross;
-    return Math.abs(formula - d.paycheck!.bonusEstimate.bonusGross) >= 1
-      ? formula
-      : null;
-  };
-  // The bonus period (null when no check of the year pays it) against the paydays so far.
-  const isBonusPaidYtd = (d: (typeof people)[0]) => {
-    const p = d.paycheck!.bonusPeriod;
-    return p !== null && p <= d.paycheck!.periodsElapsedYtd;
-  };
-  const totalBonusGross = isYtd
-    ? sumBy(people, (d) => (isBonusPaidYtd(d) ? bonusGrossFor(d) : 0))
-    : sumBy(people, bonusGrossFor);
-  const totalBonusNet = isYtd
-    ? sumBy(people, (d) => (isBonusPaidYtd(d) ? bonusNetFor(d) : 0))
-    : sumBy(people, (d) => bonusNetFor(d));
-  // Projected: household annual income — the figure the taxes are on.
-  const income = data?.householdIncome ?? null;
-  const totalGrossAnnual = isBlended
-    ? sumBy(people, (d) => {
-        const ba = blendedOf(d);
-        return ba ? ba.gross : d.paycheck!.gross * d.paycheck!.periodsPerYear;
-      }) + totalBonusGross
-    : !isYtd && income
-      ? income.gross
-      : sumBy(people, (d) => regular(d).gross) + totalBonusGross;
-  const totalNetAnnual = isBlended
-    ? sumBy(people, (d) => {
-        const ba = blendedOf(d);
-        return ba ? ba.netPay : d.paycheck!.netPay * d.paycheck!.periodsPerYear;
-      }) + totalBonusNet
-    : !isYtd && income
-      ? income.netRegular + income.netBonus
-      : sumBy(people, (d) => regular(d).net) + totalBonusNet;
+  // Everyone paid in the view: someone between jobs has only their ended job's pay.
+  const people = (data?.people ?? []).flatMap((d) =>
+    d.income && (d.paycheck || d.income[viewMode].gross > 0)
+      ? [{ d, income: d.income }]
+      : [],
+  );
   // With nobody's pay entered both totals are missing, not $0.
-  const hasPay = people.length > 0 || income !== null;
-  // Same words as the header's View toggle.
-  const modeLabel = isYtd
-    ? "Year to date"
-    : isBlended
-      ? "Year-end estimate"
-      : "Projected";
+  const total = data?.householdIncomeViews?.[viewMode] ?? null;
+  const words = VIEW_WORDS[viewMode];
 
   return (
     <Card
@@ -113,51 +80,46 @@ function HouseholdIncomeCardImpl() {
       href="/paycheck"
     >
       <Metric
-        value={currencyOrDash(hasPay ? totalGrossAnnual : null)}
-        label={`${modeLabel} (salary + bonus${(income?.otherCashPay ?? 0) > 0 ? " + other pay" : ""})`}
+        value={currencyOrDash(total && total.gross)}
+        label={`${words.pay} (salary + bonus${(data?.householdIncome?.otherCashPay ?? 0) > 0 ? " + other pay" : ""})`}
       />
       <StoredDataNotes notes={data?.unknownTypeNotes ?? []} />
       <div className="mt-3">
         <table className="w-full text-sm">
           <tbody>
-            {people.map((d) => {
-              const ba = blendedOf(d);
+            {people.map(({ d, income }) => {
+              const bonus = shownBonus(income, viewMode);
+              const formulaBonus = formulaBonusIfDifferent(d);
+              const { gross, bonusGross } = income[viewMode];
               return (
                 <React.Fragment key={d.person.id}>
                   <tr>
                     <td className="text-muted w-24 py-0.5">{d.person.name}</td>
                     <td className="text-primary py-0.5 text-right font-medium tabular-nums">
-                      {isYtd
-                        ? formatCurrency(regular(d).gross)
-                        : isBlended && ba
-                          ? formatCurrency(ba.gross)
-                          : currencyOrDash(d.salary)}
+                      {formatCurrency(gross - bonusGross)}
                     </td>
                   </tr>
-                  {bonusGrossFor(d) > 0 && (
+                  {bonus && (
                     <tr>
                       <td className="text-faint pb-1 pl-2 text-xs">
                         Bonus
-                        {isYtd && (
-                          <span className="ml-1">
-                            ({isBonusPaidYtd(d) ? "paid" : "pending"})
-                          </span>
+                        {bonus.status && (
+                          <span className="ml-1">({bonus.status})</span>
                         )}
                       </td>
                       <td className="text-faint pb-1 text-right text-xs tabular-nums">
-                        {formatCurrency(bonusGrossFor(d))} gross /{" "}
-                        {formatCurrency(bonusNetFor(d))} net
+                        {formatCurrency(bonus.gross)} gross /{" "}
+                        {formatCurrency(bonus.net)} net
                       </td>
                     </tr>
                   )}
-                  {formulaBonusIfDifferent(d) !== null && (
+                  {formulaBonus !== null && (
                     <tr>
                       <td
                         colSpan={2}
                         className="text-faint pb-1 pl-2 text-right text-xs"
                       >
-                        Formula target{" "}
-                        {formatCurrency(formulaBonusIfDifferent(d)!)}; using
+                        Formula target {formatCurrency(formulaBonus)}; using
                         your set bonus
                       </td>
                     </tr>
@@ -170,16 +132,16 @@ function HouseholdIncomeCardImpl() {
       </div>
       <div className="border-subtle text-faint mt-2 space-y-0.5 border-t pt-2 text-xs">
         <div className="flex justify-between">
-          <span>
-            Net {isYtd ? "YTD" : isBlended ? "year-end est." : "annual"} (after
-            tax + deductions)
-          </span>
-          <span>{currencyOrDash(hasPay ? totalNetAnnual : null)}</span>
+          <span>Net {words.net} (after tax + deductions)</span>
+          <span>{currencyOrDash(total && total.net)}</span>
         </div>
         <div className="flex justify-between">
           <span>Per-period take-home</span>
           <span>
-            {people.map((d) => formatCurrency(d.paycheck!.netPay)).join(" /")}
+            {people
+              .flatMap(({ d }) => d.paycheck ?? [])
+              .map((p) => formatCurrency(p.netPay))
+              .join(" /")}
           </span>
         </div>
         {data?.householdTax && (

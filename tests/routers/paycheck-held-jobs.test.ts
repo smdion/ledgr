@@ -143,6 +143,11 @@ describe("paycheck: a job held beside the one shown", () => {
     // Five checks by 2026-03-10: Social Security alone is 5 × 40,000 ÷ 26 × 6.2%.
     expect(withheld.fica).toBeGreaterThan((5 * 40_000 * 0.062) / 26);
     expect(withheld.federal).toBeGreaterThan(0);
+    // Both are current jobs: every view counts both. Five of 26 checks so far.
+    const views = s.householdIncomeViews!;
+    expect(views.projected.gross).toBeCloseTo(160_000, 2);
+    expect(views.blended.gross).toBeCloseTo(160_000, 2);
+    expect(views.ytd.gross).toBeCloseTo((160_000 * 5) / 26, 1);
   });
 
   it("MFJ, two earners, one with a side job: MAGI $260,000 is past $252,000, so $0 each (was $230,000, $7,500 each)", async () => {
@@ -251,6 +256,11 @@ describe("paycheck: a job starting later in the year", () => {
     // 7,500 − 7,500 × 10,000 ÷ 15,000 = 2,500.
     expect(maxDirect(s)).toEqual([2_500]);
     expect(s.people[0]!.otherJobsWithheld).toEqual({ federal: 0, fica: 0 });
+    // Not a job held today: Year-end counts it, Projected doesn't, and nothing is paid yet.
+    const views = s.householdIncomeViews!;
+    expect(views.projected.gross).toBeCloseTo(150_000, 2);
+    expect(views.blended.gross).toBeCloseTo(163_000, 2);
+    expect(views.ytd.gross).toBeCloseTo((150_000 * 5) / 26, 1);
   });
 });
 
