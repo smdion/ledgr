@@ -27,7 +27,6 @@ const BLOCKS = new Set(["p", "li", "div", "h4", "ol", "ul", "br"]);
  *  stay in the extract. gen-chat-docs.test.ts fails a name missing here. */
 const CODE_WORDS: Readonly<Record<string, string>> = {
   brokerageRamp: "brokerage ramp",
-  catchupAge: "catch-up age",
   contributionRate: "contribution rate",
   limitGrowthRate: "limit growth rate",
   salaryCap: "salary cap",

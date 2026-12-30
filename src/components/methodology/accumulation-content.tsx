@@ -176,7 +176,7 @@ export function AccumulationMethodologyContent() {
             (used to project future 401k/IRA/HSA limits)
           </li>
           <li>
-            <strong>catchupAge</strong> — age at which catch-up contributions
+            <strong>catch-up age</strong> — age at which catch-up contributions
             begin (50 for most accounts)
           </li>
           <li>
