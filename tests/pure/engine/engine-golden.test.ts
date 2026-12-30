@@ -33,6 +33,7 @@ import {
   engineHousehold,
   type KeyHousehold,
 } from "../../fixtures/answer-key-household";
+import { savingToBrokerage } from "../fixtures/saving-specs";
 import { calculateProjection } from "@/lib/pure/engine";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 
@@ -59,25 +60,6 @@ function at(h: KeyHousehold, rate: number, inflation = 0): ProjectionInput {
     ...engineHousehold(h),
     returnRates: [{ label: "Age 0", rate }],
     inflationRate: inflation,
-  };
-}
-
-/** The household saving `rate` of pay, all of it to the brokerage. */
-function saving(input: ProjectionInput, rate: number): ProjectionInput {
-  const splits = Object.fromEntries(
-    Object.keys(input.accumulationDefaults.accountSplits).map((c) => [
-      c,
-      c === "brokerage" ? 1 : 0,
-    ]),
-  ) as ProjectionInput["accumulationDefaults"]["accountSplits"];
-  return {
-    ...input,
-    accumulationDefaults: {
-      ...input.accumulationDefaults,
-      contributionRate: rate,
-      accountOrder: ["brokerage"],
-      accountSplits: splits,
-    },
   };
 }
 
@@ -156,7 +138,7 @@ const GOLDEN: Golden[] = [
     // The gain sold in 2028 is 60,000 × 6,650 / 76,650 = 5,205.48, under
     // the standard deduction alone: no tax.
     id: "engine/GOLD-3",
-    input: saving(
+    input: savingToBrokerage(
       at(
         {
           status: "Single",

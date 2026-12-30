@@ -27,13 +27,14 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
   return engineInput(
     withCapsAge({
       budgetContributionLines: 0,
+      // Nothing is saved to the brokerage: the goals draw what it opened with, and the ramp.
       accumulationDefaults: makeAccumulationDefaults({
         accountSplits: {
-          "401k": 0.4,
+          "401k": 0.75,
           "403b": 0,
           hsa: 0.1,
           ira: 0.15,
-          brokerage: 0.35,
+          brokerage: 0,
         },
       }),
       decumulationDefaults: {
@@ -325,6 +326,7 @@ describe("brokerage goals integration", () => {
     ];
 
     const input = makeInput({
+      contributionSpecs: [], // only a rate's saving overflows
       accumulationDefaults: makeAccumulationDefaults({
         contributionRate: 0.5,
         accountSplits: {

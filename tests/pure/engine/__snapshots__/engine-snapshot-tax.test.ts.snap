@@ -108,18 +108,25 @@ exports[`engine snapshot parity > fixture 22: SS torpedo — Single filing statu
 
 exports[`engine snapshot parity > fixture 23: SS income = 0 (no Social Security) 1`] = `
 {
-  "accountDepletions": [],
+  "accountDepletions": [
+    {
+      "category": "401k",
+      "depletionAge": 83,
+      "depletionYear": 2073,
+      "subType": "traditional",
+    },
+  ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 25787834.75,
+    "allAccountsBalance": 26471238.59,
   },
-  "firstOverflowAmount": 3129,
-  "firstOverflowYear": 2026,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 7556354.6,
+    "allAccountsBalance": 7553788.54,
     "projectedExpenses": 136341.89,
     "totalWithdrawal": 174797.29,
   },
@@ -130,7 +137,7 @@ exports[`engine snapshot parity > fixture 23: SS income = 0 (no Social Security)
     "allAccountsBalance": 243340.46,
     "phase": "accumulation",
     "projectedSalary": 150000,
-    "slotCount": 5,
+    "slotCount": 4,
     "totalEmployee": 31250,
     "totalEmployer": 3750,
   },
@@ -142,15 +149,15 @@ exports[`engine snapshot parity > fixture 24: no filing status — taxable Socia
   "accountDepletions": [],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 33454034.69,
+    "allAccountsBalance": 33440107.52,
   },
-  "firstOverflowAmount": 3129,
-  "firstOverflowYear": 2026,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 7570741.76,
+    "allAccountsBalance": 7568175.69,
     "projectedExpenses": 125854.05,
     "totalWithdrawal": 161351.35,
   },
@@ -161,7 +168,7 @@ exports[`engine snapshot parity > fixture 24: no filing status — taxable Socia
     "allAccountsBalance": 243340.46,
     "phase": "accumulation",
     "projectedSalary": 150000,
-    "slotCount": 5,
+    "slotCount": 4,
     "totalEmployee": 31250,
     "totalEmployer": 3750,
   },
@@ -253,10 +260,17 @@ exports[`engine snapshot parity > fixture 26: LTCG 15%/20% zone — higher incom
 
 exports[`engine snapshot parity > fixture 27: Roth conversion enabled via filingStatus — converts from brokerage proceeds 1`] = `
 {
-  "accountDepletions": [],
+  "accountDepletions": [
+    {
+      "category": "401k",
+      "depletionAge": 85,
+      "depletionYear": 2055,
+      "subType": "traditional",
+    },
+  ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 4053910.41,
+    "allAccountsBalance": 4309303.72,
   },
   "firstOverflowAmount": null,
   "firstOverflowYear": null,
@@ -264,7 +278,7 @@ exports[`engine snapshot parity > fixture 27: Roth conversion enabled via filing
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 1868849.83,
+    "allAccountsBalance": 1868849.89,
     "projectedExpenses": 89605.92,
     "totalWithdrawal": 114879.39,
   },
@@ -272,10 +286,10 @@ exports[`engine snapshot parity > fixture 27: Roth conversion enabled via filing
   "totalYears": 36,
   "warningCount": 0,
   "year0": {
-    "allAccountsBalance": 743775.39,
+    "allAccountsBalance": 743775.4,
     "phase": "accumulation",
     "projectedSalary": 120000,
-    "slotCount": 5,
+    "slotCount": 4,
     "totalEmployee": 25000,
     "totalEmployer": 3000,
   },
@@ -287,14 +301,14 @@ exports[`engine snapshot parity > fixture 28: MFJ at 63, a 22% Roth conversion t
   "accountDepletions": [
     {
       "category": "401k",
-      "depletionAge": 85,
-      "depletionYear": 2047,
+      "depletionAge": 84,
+      "depletionYear": 2046,
       "subType": "traditional",
     },
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 1398597.36,
+    "allAccountsBalance": 1430363.54,
   },
   "firstOverflowAmount": null,
   "firstOverflowYear": null,
@@ -302,7 +316,7 @@ exports[`engine snapshot parity > fixture 28: MFJ at 63, a 22% Roth conversion t
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 1021438.62,
+    "allAccountsBalance": 1021438.64,
     "projectedExpenses": 68290.63,
     "totalWithdrawal": 87552.1,
   },
@@ -310,10 +324,10 @@ exports[`engine snapshot parity > fixture 28: MFJ at 63, a 22% Roth conversion t
   "totalYears": 28,
   "warningCount": 0,
   "year0": {
-    "allAccountsBalance": 945148.44,
+    "allAccountsBalance": 945148.45,
     "phase": "accumulation",
     "projectedSalary": 100000,
-    "slotCount": 5,
+    "slotCount": 4,
     "totalEmployee": 20833.33,
     "totalEmployer": 2500,
   },
@@ -325,26 +339,26 @@ exports[`engine snapshot parity > fixture 29: Roth conversion + ACA subsidy wind
   "accountDepletions": [
     {
       "category": "401k",
-      "depletionAge": 62,
-      "depletionYear": 2037,
+      "depletionAge": 61,
+      "depletionYear": 2036,
       "subType": "traditional",
     },
     {
       "category": "401k",
-      "depletionAge": 65,
-      "depletionYear": 2040,
+      "depletionAge": 63,
+      "depletionYear": 2038,
       "subType": "roth",
     },
     {
       "category": "ira",
-      "depletionAge": 66,
-      "depletionYear": 2041,
+      "depletionAge": 64,
+      "depletionYear": 2039,
       "subType": "traditional",
     },
     {
       "category": "ira",
-      "depletionAge": 67,
-      "depletionYear": 2042,
+      "depletionAge": 65,
+      "depletionYear": 2040,
       "subType": "roth",
     },
     {
@@ -370,7 +384,7 @@ exports[`engine snapshot parity > fixture 29: Roth conversion + ACA subsidy wind
   "retirementDepletionYear": 2053,
   "retirementYear": {
     "age": 55,
-    "allAccountsBalance": 1074319.68,
+    "allAccountsBalance": 1074319.69,
     "projectedExpenses": 73541.53,
     "totalWithdrawal": 94284.02,
   },
@@ -378,10 +392,10 @@ exports[`engine snapshot parity > fixture 29: Roth conversion + ACA subsidy wind
   "totalYears": 41,
   "warningCount": 0,
   "year0": {
-    "allAccountsBalance": 685232.62,
+    "allAccountsBalance": 685232.61,
     "phase": "accumulation",
     "projectedSalary": 140000,
-    "slotCount": 5,
+    "slotCount": 4,
     "totalEmployee": 29166.67,
     "totalEmployer": 3500,
   },
@@ -393,21 +407,33 @@ exports[`engine snapshot parity > fixture 30: Roth conversion skipped — zero b
   "accountDepletions": [
     {
       "category": "401k",
-      "depletionAge": 77,
-      "depletionYear": 2042,
+      "depletionAge": 75,
+      "depletionYear": 2040,
       "subType": "traditional",
     },
     {
       "category": "401k",
-      "depletionAge": 82,
-      "depletionYear": 2047,
+      "depletionAge": 79,
+      "depletionYear": 2044,
       "subType": "roth",
     },
     {
       "category": "ira",
+      "depletionAge": 80,
+      "depletionYear": 2045,
+      "subType": "traditional",
+    },
+    {
+      "category": "ira",
+      "depletionAge": 81,
+      "depletionYear": 2046,
+      "subType": "roth",
+    },
+    {
+      "category": "brokerage",
       "depletionAge": 84,
       "depletionYear": 2049,
-      "subType": "traditional",
+      "subType": undefined,
     },
     {
       "category": "hsa",
@@ -426,7 +452,7 @@ exports[`engine snapshot parity > fixture 30: Roth conversion skipped — zero b
   "retirementDepletionYear": 2051,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 658597.64,
+    "allAccountsBalance": 658597.65,
     "projectedExpenses": 56570.41,
     "totalWithdrawal": 72526.17,
   },
@@ -434,10 +460,10 @@ exports[`engine snapshot parity > fixture 30: Roth conversion skipped — zero b
   "totalYears": 31,
   "warningCount": 0,
   "year0": {
-    "allAccountsBalance": 437660.16,
+    "allAccountsBalance": 437660.14,
     "phase": "accumulation",
     "projectedSalary": 80000,
-    "slotCount": 5,
+    "slotCount": 4,
     "totalEmployee": 16666.67,
     "totalEmployer": 2000,
   },

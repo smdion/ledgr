@@ -519,6 +519,7 @@ describe("a run whose parts are all synthetic takes the household path", () => {
         origin: "synthetic" as const,
       }),
     ),
+    contributionSpecs: [], // the household's name real accounts
   });
   const retired = (owned: boolean) =>
     household(parts(owned), {
@@ -549,7 +550,7 @@ describe("a run whose parts are all synthetic takes the household path", () => {
 
   it.each([
     ["retired, with RMDs", retired],
-    ["working, saving with no specs", working],
+    ["working, with no contributions", working],
   ])("%s: owners change nothing and no per-account row shows", (_, make) => {
     const years = run(synthetic(make(true)));
     expect(years).toEqual(run(synthetic(make(false))));

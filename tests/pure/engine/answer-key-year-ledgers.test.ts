@@ -21,30 +21,15 @@ import {
   engineHousehold,
   type KeyHousehold,
 } from "../../fixtures/answer-key-household";
+import { savingToBrokerage } from "../fixtures/saving-specs";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
-import type { AccountCategory } from "@/lib/config/account-types";
 
 const FIVE_PERCENT = [{ label: "Age 0", rate: 0.05 }];
 
 /** The household at 5%, saving `rate` of pay, all of it to the brokerage. */
 function at5(h: KeyHousehold, rate = 0): ProjectionInput {
-  const base = engineHousehold(h);
-  const splits = Object.fromEntries(
-    Object.keys(base.accumulationDefaults.accountSplits).map((c) => [
-      c,
-      c === "brokerage" ? 1 : 0,
-    ]),
-  ) as Record<AccountCategory, number>;
-  return {
-    ...base,
-    returnRates: FIVE_PERCENT,
-    accumulationDefaults: {
-      ...base.accumulationDefaults,
-      contributionRate: rate,
-      accountOrder: ["brokerage"],
-      accountSplits: splits,
-    },
-  };
+  const base = { ...engineHousehold(h), returnRates: FIVE_PERCENT };
+  return rate > 0 ? savingToBrokerage(base, rate) : base;
 }
 
 function balances(input: ProjectionInput) {

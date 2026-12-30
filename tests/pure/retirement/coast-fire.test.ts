@@ -537,11 +537,11 @@ describe("findCoastFireAge — open money that runs out before 59½", () => {
         accumulationDefaults: makeAccumulationDefaults({
           contributionRate: 0.29,
           accountSplits: {
-            "401k": 0.5,
+            "401k": 0.3,
             "403b": 0,
             hsa: 0.05,
             ira: 0.15,
-            brokerage: 0.3,
+            brokerage: 0.5,
           },
         }),
         decumulationDefaults: {
@@ -701,7 +701,7 @@ describe("findCoastFireAge — open money that runs out before 59½", () => {
         (y): y is EngineDecumulationYear =>
           y.phase === "decumulation" && y.age === age,
       )!;
-    // By hand, at 58: the brokerage's last $170,460.84 is the open money, and
+    // By hand, at 58: the brokerage's last $86,691.53 is the open money, and
     // it can't deliver the $174,867.69 need after tax. The rest comes from
     // locked money (the 401(k) and Roth growth; no Rule of 55, Roth basis
     // spent), so the need is met and the penalty is 10% of what was drawn
@@ -725,8 +725,8 @@ describe("findCoastFireAge — open money that runs out before 59½", () => {
       },
       {
         need58: 174867.69,
-        open58: 170460.84,
-        penalty58: 0.1 * (at58.totalWithdrawal - 170460.84),
+        open58: 86691.53,
+        penalty58: 0.1 * (at58.totalWithdrawal - 86691.53),
         unmet58: 0,
         need59: 180113.72,
         unmet59: 0,

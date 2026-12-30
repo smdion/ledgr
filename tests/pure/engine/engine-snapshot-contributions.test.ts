@@ -36,7 +36,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(30499798.59);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(31413316.58);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -234,7 +234,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(30046955.72);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(30432065.89);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -252,7 +252,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(114088.87);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(9373838.05);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(9373839.95);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -268,7 +268,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(45257427.2);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(46290417.42);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -288,7 +288,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(171133.3);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(27958626.5);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(27843017.94);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -302,7 +302,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(68418.46);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(633914.65);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(626864.41);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -321,7 +321,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(24712715.31);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(24599447.49);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -405,7 +405,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(33261237.6);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(33714315.32);
     expect(metrics).toMatchSnapshot();
   });
 });

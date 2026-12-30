@@ -317,6 +317,7 @@ describe("engine invariants", () => {
       const base = makeInput({
         currentAge: 55,
         retirementYear: AS_OF.getFullYear(),
+        contributionSpecs: [],
       });
       const k401 = {
         name: "401k",

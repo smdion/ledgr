@@ -16,6 +16,7 @@ import {
 } from "@/lib/config/account-types";
 import { PERF_CATEGORY_RETIREMENT } from "@/lib/config/display-labels";
 import { fixturePaychecks } from "./fixture-paychecks";
+import { savingSpecs } from "./saving-specs";
 
 /** Starting money as fixtures write it: the tax buckets and the
  *  per-category balances, with accounts optional. */
@@ -95,6 +96,37 @@ function withPaychecks<T extends object>(given: T): T {
   };
 }
 
+/** A paid fixture's contributions: its own, else the ones its saving rate stands for, since a plan
+ *  saves only what is entered. One that means to save nothing says `contributionSpecs: []`. */
+function withSavingSpecs<T extends object>(
+  given: T,
+  held: readonly IndividualAccountInput[] | null,
+  syntheticParents: StartingMoney["syntheticParents"],
+): T {
+  const input: Partial<ProjectionInput> = given;
+  const { accumulationDefaults, employerMatchRateByCategory } = input;
+  if (input.contributionSpecs || !accumulationDefaults?.contributionRate)
+    return given;
+  if (!input.currentSalary || !employerMatchRateByCategory) return given;
+  return {
+    ...given,
+    contributionSpecs: savingSpecs(
+      {
+        accumulationDefaults,
+        splits: accumulationDefaults.accountSplits,
+        employerMatchRateByCategory,
+        currentSalary: input.currentSalary,
+        salaryByPerson: input.salaryByPerson,
+        salaryPersonId: input.salaryPersonId,
+        baseYearContributions: input.baseYearContributions,
+        baseYearEmployerMatch: input.baseYearEmployerMatch,
+      },
+      held,
+      held ? undefined : syntheticParents,
+    ),
+  };
+}
+
 /**
  * The engine input for a fixture. With a held account, the accounts are the
  * starting money, and a brokerage part with no basis of its own takes its
@@ -115,7 +147,11 @@ export function engineInput(fixture: StartingMoney) {
     syntheticParents,
     ...given
   } = fixture;
-  const rest = withPaychecks(given);
+  const parts = withAccountIds(individualAccounts ?? []);
+  const holds = parts.some(isHeldPart);
+  const rest = withPaychecks(
+    withSavingSpecs(given, holds ? parts : null, syntheticParents),
+  );
   // Parts that are all synthetic are already the starting money (an engine
   // input passed back through a fixture builder): kept as given.
   if (
@@ -123,7 +159,7 @@ export function engineInput(fixture: StartingMoney) {
     individualAccounts.every((ia) => ia.origin === "synthetic")
   )
     return { ...rest, individualAccounts };
-  if (!individualAccounts?.some(isHeldPart))
+  if (!holds)
     return {
       ...rest,
       individualAccounts: syntheticOpeningParts(
@@ -131,7 +167,6 @@ export function engineInput(fixture: StartingMoney) {
         (category) => syntheticParents?.[category] ?? PERF_CATEGORY_RETIREMENT,
       ),
     };
-  const parts = withAccountIds(individualAccounts);
   const basis = seedBrokerageBasis(
     parts,
     accountIdKeyOf,

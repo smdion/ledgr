@@ -134,6 +134,7 @@ describe("the brokerage ramp lands in Portfolio money", () => {
     const input = couple(
       {
         ...RAMP,
+        contributionSpecs: [], // only a rate's saving overflows
         annualExpenses: 0, // the pay is all for saving: the ramp isn't cut
         accumulationDefaults: makeAccumulationDefaults({
           contributionRate: 0.5,

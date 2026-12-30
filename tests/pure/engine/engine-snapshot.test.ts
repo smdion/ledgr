@@ -50,7 +50,7 @@ describe("engine snapshot parity", () => {
     // (see the file header).
     expect(result.sustainableWithdrawal).toBe(193621.62);
     expect(result.retirementDepletionYear).toBeNull();
-    expect(metrics.finalYear?.allAccountsBalance).toBe(30456087.82);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(30442160.6);
 
     // Snapshot the key metrics
     expect(metrics).toMatchSnapshot();
@@ -91,12 +91,13 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
 
     expect(result.sustainableWithdrawal).toBe(129081.08);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(13561756.54);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(13801943.88);
     expect(metrics).toMatchSnapshot();
   });
 
   it("fixture 3: all accounts maxed, overflow to brokerage", () => {
     const input = makeInput({
+      contributionSpecs: [], // only a rate's saving overflows
       accumulationDefaults: makeAccumulationDefaults({
         contributionRate: 0.5,
         accountSplits: {
@@ -342,7 +343,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(148543.4);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(11507329.88);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(11263271.17);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -431,7 +432,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(213916.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(36443554.32);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(36690300.78);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -448,7 +449,7 @@ describe("engine snapshot parity", () => {
 
     expect(result.sustainableWithdrawal).toBe(137031.28);
     expect(result.retirementDepletionYear).toBeNull();
-    expect(metrics.finalYear?.allAccountsBalance).toBe(4974360.04);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(5169631.39);
 
     expect(metrics).toMatchSnapshot();
   });
@@ -501,8 +502,8 @@ describe("engine snapshot parity", () => {
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
-    expect(result.sustainableWithdrawal).toBe(71769.68);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(3331791.51);
+    expect(result.sustainableWithdrawal).toBe(67862.51);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(3463684.57);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -578,7 +579,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(75645);
     // v0.11.1 CV1, as fixture 31.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(4087386.98);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(4113115.02);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -598,7 +599,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(133689.06);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(6005999.06);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(6073447.14);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -643,7 +644,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(285222.17);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(30918130.87);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(27912180);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -702,7 +703,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(116041.87);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(4690970.47);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(4745138.45);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
