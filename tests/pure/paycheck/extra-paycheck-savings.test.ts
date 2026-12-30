@@ -13,6 +13,7 @@ const routed = (baseNetPayPerCheck?: number) => ({
   endDate: null as string | null,
   payPeriod: "biweekly",
   anchorPayDate: "2027-01-01",
+  firstCheckEarlyYear: null,
   extraPaycheckRouting: {
     rules: [{ from: "2027-01", to: null as string | null, splits: toFund(1) }],
     ...(baseNetPayPerCheck === undefined ? {} : { baseNetPayPerCheck }),

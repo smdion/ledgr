@@ -4,6 +4,7 @@
 
 import type { SalaryDivisor, TaxTreatment } from "@/lib/config/enum-values";
 import type { FilingStatusKey } from "@/lib/config/filing-status";
+import type { PayCalendar } from "@/lib/pure/paycheck/pay-periods-in-year";
 import type { PayCalendarDay } from "@/lib/utils/date";
 
 export type PayPeriodType = "weekly" | "biweekly" | "semimonthly" | "monthly";
@@ -120,7 +121,7 @@ export type PaycheckInput = {
    *  pay schedule's usual periods (DEFAULT_SALARY_DIVISOR). */
   salaryDivisor?: SalaryDivisor;
   payWeek: "even" | "odd" | "na";
-  anchorPayDate: Date; // a known payday for this job, used to derive extra paycheck months
+  payCalendar: PayCalendar; // what the job's paydays are counted from
   supplementalTaxRate: number; // IRS supplemental withholding rate (e.g. 0.22)
   /** The mandatory rate on a year's supplemental pay over its threshold (Treas. Reg.
    *  31.3402(g)-1(a)(2)). */

@@ -39,6 +39,7 @@ const yearIncome = (job: Job) => ({
       job: {
         payPeriod: job.payPeriod ?? "monthly",
         anchorPayDate: job.anchorPayDate ?? "2026-01-01",
+        firstCheckEarlyYear: null,
         startDate: job.startDate,
         endDate: null,
         bonusMonth: job.bonusMonth ?? null,
@@ -148,6 +149,7 @@ describe("answer key: contribution rate", () => {
       startDate: "2020-01-01",
       endDate: null,
       isSpeculative: false,
+      firstCheckEarlyYear: null,
     };
     const entry = salaryEntry({
       salary: 78_000,
@@ -186,6 +188,7 @@ describe("answer key: contribution rate", () => {
       startDate: "2020-01-01",
       endDate: null,
       isSpeculative: false,
+      firstCheckEarlyYear: null,
     };
     const rows = [
       {

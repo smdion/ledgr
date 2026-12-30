@@ -29,6 +29,7 @@ const JOB_1 = {
   startDate: "2020-01-01",
   endDate: null,
   isSpeculative: false,
+  firstCheckEarlyYear: null,
 };
 
 const salaryProfile: SalaryProfileActiveMap = new Map([
@@ -174,6 +175,7 @@ describe("splitYtdActuals", () => {
       startDate: "2020-01-01",
       endDate: null,
       isSpeculative: false,
+      firstCheckEarlyYear: null,
     };
     const { soFar } = splitOnPay(
       [
@@ -203,6 +205,7 @@ describe("splitYtdActuals", () => {
       startDate: "2025-09-05",
       endDate: null,
       isSpeculative: false,
+      firstCheckEarlyYear: null,
     };
     const { soFar } = splitOnPay(
       [

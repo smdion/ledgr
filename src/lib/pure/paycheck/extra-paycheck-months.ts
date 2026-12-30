@@ -1,7 +1,7 @@
-/** Months with 3 biweekly paydays instead of 2, walked from `anchorPayDate`
- *  (a known real payday), and whether that extra check stays budget income. */
+/** Months with 3 biweekly paydays instead of 2, on the job's pay calendar, and whether that extra
+ *  check stays budget income. */
 import { utcDayOf } from "../../utils/date";
-import { paydaysInYear } from "./pay-periods-in-year";
+import { type PayCalendar, paydaysInYear } from "./pay-periods-in-year";
 import type { PaycheckInput } from "./paycheck.types";
 
 /** A job's own days, `YYYY-MM-DD`: its start through its last day entered (null: no bound).
@@ -27,32 +27,26 @@ const monthNames = [
 export function findExtraPaycheckMonths(
   input: Pick<
     PaycheckInput,
-    "asOfDate" | "payPeriod" | "anchorPayDate" | "startDate" | "endDate"
+    "asOfDate" | "payPeriod" | "payCalendar" | "startDate" | "endDate"
   >,
 ): string[] {
-  const { asOfDate, payPeriod, anchorPayDate, startDate, endDate } = input;
+  const { asOfDate, payPeriod, payCalendar, startDate, endDate } = input;
   const from = `${asOfDate.getFullYear()}-01-01`;
   const job = {
     startDate: startDate ? utcDayOf(startDate) : null,
     endDate: endDate ? utcDayOf(endDate) : null,
   };
-  const keys = getExtraPaycheckMonthKeys(
-    anchorPayDate,
-    payPeriod,
-    from,
-    12,
-    job,
-  );
+  const keys = getExtraPaycheckMonthKeys(payCalendar, payPeriod, from, 12, job);
   return keys.map((key) => monthNames[Number(key.slice(5, 7)) - 1]!);
 }
 
 /**
  * `YYYY-MM-01` keys of the months in [fromMonth, fromMonth + horizonMonths) where `job` is
- * paid 3 times (biweekly only), its paydays walked 14 days apart from `anchorPayDate`.
+ * paid 3 times (biweekly only) on `calendar`.
  * `fromMonth` is a household month key (`monthKey`).
  */
 export function getExtraPaycheckMonthKeys(
-  anchorPayDate: Date,
+  calendar: PayCalendar,
   payPeriod: string,
   fromMonth: string,
   horizonMonths: number,
@@ -79,7 +73,7 @@ export function getExtraPaycheckMonthKeys(
 
   for (let year = startYear; year <= endYear; year++) {
     const counts = new Array(12).fill(0) as number[];
-    for (const payday of paydaysInYear(payPeriod, anchorPayDate, year)) {
+    for (const payday of paydaysInYear(payPeriod, calendar, year)) {
       if (paid(payday)) counts[payday.getUTCMonth()]!++;
     }
     for (let m = 0; m < 12; m++) {

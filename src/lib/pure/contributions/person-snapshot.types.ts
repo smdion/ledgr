@@ -29,6 +29,7 @@ export type PersonContributionAccountsInput<R extends ContributionAccountRow> =
           JobForPaycheckInput,
           | "payPeriod"
           | "anchorPayDate"
+          | "firstCheckEarlyYear"
           | "startDate"
           | "endDate"
           | "salaryDivisor"

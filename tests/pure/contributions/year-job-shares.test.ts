@@ -19,6 +19,7 @@ const job = (
   startDate,
   endDate,
   isSpeculative: false,
+  firstCheckEarlyYear: null,
   payPeriod: "monthly",
   anchorPayDate: null,
   bonusMonth: null,

@@ -4,7 +4,11 @@
 import type { PayCalendarDay } from "../../utils/date";
 import { bonusCheckNumber, bonusOnSchedule } from "./bonus-check";
 import { checksPaidYtd, countPeriodsElapsed } from "./pay-periods-in-year";
-import { type JobForPaycheckInput, jobScheduleDates } from "./paycheck-input";
+import {
+  type JobForPaycheckInput,
+  type JobSchedule,
+  jobScheduleDates,
+} from "./paycheck-input";
 import { checkShare, salaryDivisor } from "./year-paydays";
 import { yearOtherPay } from "./paycheck-lines";
 import type { EarningLine } from "./paycheck.types";
@@ -15,9 +19,9 @@ export type EndedJobCalendar = Pick<
   "salaryDivisor" | "anchorPayDate" | "bonusMonth" | "bonusDayOfMonth"
 > & { payPeriod: NonNullable<JobForPaycheckInput["payPeriod"]> };
 
-/** Its calendar, its start and its last day (date-only, YYYY-MM-DD, as stored; none: running). */
-export type PayJob = EndedJobCalendar &
-  Pick<JobForPaycheckInput, "startDate" | "endDate">;
+/** Its calendar, a January check paid early, its start and its last day (date-only, YYYY-MM-DD, as
+ *  stored; none: running). */
+export type PayJob = EndedJobCalendar & JobSchedule;
 type EndedJob = PayJob & { endDate: string };
 
 /** A job's Salary Profile pay: base salary, this year's bonus and its other pay per check. */
@@ -41,12 +45,12 @@ export function jobChecksThrough(
   const calendar = {
     asOfDate: day,
     payPeriod: job.payPeriod,
-    anchorPayDate: dates.anchorPayDate,
+    payCalendar: dates.payCalendar,
   };
   const checks = checksPaidYtd(
     day,
     job.payPeriod,
-    dates.anchorPayDate,
+    dates.payCalendar,
     job.startDate,
   );
   const divisor = salaryDivisor({
@@ -63,7 +67,7 @@ export function jobChecksThrough(
   const bonusOn = bonusCheckNumber(bonusCalendar, bonusGross);
   const bonusPaid =
     bonusOn !== null &&
-    bonusOn <= countPeriodsElapsed(day, job.payPeriod, dates.anchorPayDate);
+    bonusOn <= countPeriodsElapsed(day, job.payPeriod, dates.payCalendar);
   const { bonusUndated } = bonusOnSchedule(bonusCalendar, bonusGross);
   return { checks, salaryDivisor: divisor, bonusPaid, bonusUndated };
 }

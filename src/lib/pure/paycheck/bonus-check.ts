@@ -3,7 +3,7 @@ import type { PaycheckInput } from "./paycheck.types";
 import { daysInMonth, parseLocalDateOnly, utcDayOf } from "../../utils/date";
 import type { JobForPaycheckInput } from "./paycheck-input";
 import {
-  anchorPayday,
+  payCalendarOf,
   paydaysInYear,
   periodsBeforeStart,
 } from "./pay-periods-in-year";
@@ -12,7 +12,7 @@ import { lastCheckThisYear, lastDayThisYear } from "./job-last-check";
 /** No pay schedule (`payPeriod` null): the bonus is paid on its date. */
 type BonusCalendar = Pick<
   PaycheckInput,
-  "asOfDate" | "anchorPayDate" | "bonusMonth" | "bonusDayOfMonth"
+  "asOfDate" | "payCalendar" | "bonusMonth" | "bonusDayOfMonth"
 > & { payPeriod: PaycheckInput["payPeriod"] | null };
 
 /** The bonus's date in `asOfDate`'s year (no day set: the 1st); null with no month. */
@@ -34,10 +34,10 @@ export function bonusPayday(
 ): { check: number; payday: Date; date: Date } | null {
   const date = bonusDate(input);
   if (!date) return null;
-  const { asOfDate, payPeriod, anchorPayDate } = input;
+  const { asOfDate, payPeriod, payCalendar } = input;
   if (!payPeriod) return { check: 1, payday: date, date };
   const year = asOfDate.getFullYear();
-  const paydays = paydaysInYear(payPeriod, anchorPayDate, year);
+  const paydays = paydaysInYear(payPeriod, payCalendar, year);
   const k = paydays.findIndex((p) => utcDayOf(p) >= utcDayOf(date));
   const check = k === -1 ? paydays.length : k + 1;
   return { check, payday: paydays[check - 1]!, date };
@@ -70,7 +70,7 @@ export function bonusCheck(input: BonusJob, bonusGross: number) {
   const before = periodsBeforeStart(
     input.asOfDate,
     input.payPeriod,
-    input.anchorPayDate,
+    input.payCalendar,
     input.startDate,
   );
   return { ...none, check: check > before ? check : null };
@@ -102,7 +102,7 @@ export function bonusOnSchedule(input: BonusJob, bonusGross: number) {
 export function jobBonusPayday(
   job: Pick<
     JobForPaycheckInput,
-    "payPeriod" | "anchorPayDate" | "startDate"
+    "payPeriod" | "anchorPayDate" | "firstCheckEarlyYear" | "startDate"
   > & {
     bonusMonth?: number | null;
     bonusDayOfMonth?: number | null;
@@ -112,7 +112,7 @@ export function jobBonusPayday(
   const paid = bonusPayday({
     asOfDate,
     payPeriod: job.payPeriod ?? null,
-    anchorPayDate: anchorPayday(job),
+    payCalendar: payCalendarOf(job),
     bonusMonth: job.bonusMonth ?? null,
     bonusDayOfMonth: job.bonusDayOfMonth ?? null,
   });

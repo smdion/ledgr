@@ -80,6 +80,7 @@ async function seedFullHousehold(db: FenceDb["db"]) {
     .set({
       afterTaxContributionAmount: "1234.50",
       afterTaxContributionYear: 2026,
+      firstCheckEarlyYear: 2026,
     })
     .where(eq(s.jobs.id, jobId));
   await db
@@ -400,6 +401,24 @@ export function fullHouseholdRestoreCases(fresh: () => Promise<FenceDb>) {
       const people = await db.select().from(schema.people);
       expect(people.length).toBeGreaterThan(0);
       for (const person of people) expect(person.medicareStart).toBeNull();
+    } finally {
+      await done();
+    }
+  }, 60_000);
+
+  it("a backup from before a year's paychecks could be picked restores with nothing picked", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { importBackup, schema } = await app();
+      await seedFullHousehold(db);
+      const backup = structuredClone(await exported(db));
+      backup.schemaVersion = "0016_v0124_limited_account_scaling";
+      const jobRows = backup.tables.jobs as Record<string, unknown>[];
+      for (const job of jobRows) delete job.first_check_early_year;
+      await importBackup(db, backup, admin);
+      const jobs = await db.select().from(schema.jobs);
+      expect(jobs.length).toBeGreaterThan(0);
+      for (const job of jobs) expect(job.firstCheckEarlyYear).toBeNull();
     } finally {
       await done();
     }

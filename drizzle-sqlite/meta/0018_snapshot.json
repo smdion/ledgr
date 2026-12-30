@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "1ef4746e-caba-4edf-bd20-5d2481e8dbaa",
-  "prevId": "22d54bd4-4d3a-4e7e-a3ce-5a4e5249ae7f",
+  "id": "62ce19a5-c815-458e-b2c0-bfa28bef5f10",
+  "prevId": "c74960ca-3f38-4521-95ec-8805632b5c19",
   "tables": {
     "jobs": {
       "name": "jobs",
@@ -66,6 +66,13 @@
         },
         "after_tax_contribution_year": {
           "name": "after_tax_contribution_year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "first_check_early_year": {
+          "name": "first_check_early_year",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
@@ -812,13 +819,6 @@
           "notNull": true,
           "autoincrement": false,
           "default": true
-        },
-        "counts_as": {
-          "name": "counts_as",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         },
         "sort_order": {
           "name": "sort_order",

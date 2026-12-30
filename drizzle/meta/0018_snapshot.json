@@ -1,6 +1,6 @@
 {
-  "id": "d09bdff8-670a-47d1-8b10-39856031a0c5",
-  "prevId": "86b09e1a-5602-4737-88a0-d558a23c83b9",
+  "id": "5041770c-de40-4697-9c55-1cddf4c7f87e",
+  "prevId": "4f835d86-304e-4c7a-afcb-d45414b917c3",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -59,6 +59,12 @@
         },
         "after_tax_contribution_year": {
           "name": "after_tax_contribution_year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "first_check_early_year": {
+          "name": "first_check_early_year",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -967,12 +973,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": true
-        },
-        "counts_as": {
-          "name": "counts_as",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "sort_order": {
           "name": "sort_order",

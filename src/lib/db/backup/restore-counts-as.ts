@@ -1,5 +1,5 @@
 /**
- * Tag 0018's SQL, for a backup from before it: each budget line's "Counts as", once, from the
+ * Tag 0019's SQL, for a backup from before it: each budget line's "Counts as", once, from the
  * mapping by category name that Settings used to keep, or from its default list when none was
  * saved. A category no mapping names stays unsorted.
  */
@@ -7,7 +7,7 @@ import type { CountsAs } from "@/lib/config/enum-values";
 import { isRow, jsonArray, jsonObject } from "../migrate/converter-rows";
 import { TAGS_SINCE_V09 } from "./schema-tags";
 
-export const COUNTS_AS_TAG = "0018_v0125_budget_line_counts_as";
+export const COUNTS_AS_TAG = "0019_v0125_budget_line_counts_as";
 
 /** The tags from that one on: a line with nothing in a backup at one was left unsorted. */
 const SINCE_COUNTS_AS = new Set(

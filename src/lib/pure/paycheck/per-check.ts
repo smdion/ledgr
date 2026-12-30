@@ -204,19 +204,19 @@ export function calculatePaycheck(input: PaycheckInput): PaycheckResult {
   const periodsElapsedYtd = countPeriodsElapsed(
     input.asOfDate,
     input.payPeriod,
-    input.anchorPayDate,
+    input.payCalendar,
   );
 
   // ── Step 8: Next pay date and frequency label ──
   const nextPayDate = findNextPayDate(
     input.asOfDate,
     input.payPeriod,
-    input.anchorPayDate,
+    input.payCalendar,
   );
   const payFrequencyLabel = buildPayFrequencyLabel(
     input.payPeriod,
     input.payWeek,
-    input.anchorPayDate,
+    input.payCalendar,
   );
 
   return {

@@ -70,6 +70,7 @@ function jobOption(
     employerName,
     startDate: "2021-04-05",
     endDate: null,
+    firstCheckEarlyYear: null,
     hasEntry: salary !== null,
     ...BLANK_SALARY_ENTRY,
     salary: salary ?? 0,
@@ -227,6 +228,31 @@ describe("SalaryProfileManager smoke", () => {
     fireEvent.submit(name.closest("form")!);
     expect(mutationCalls("salaryProfile.create")).toEqual([
       { name: "Promotion", description: undefined },
+    ]);
+  });
+
+  // Every two weeks from Thursday January 1, 2026: 27 checks to December 31.
+  it("Pay schedule notes a year of 27 paychecks in every profile, and picking 26 saves to the job", () => {
+    setQuery("salaryProfile.getById", (input) => {
+      const view = detail((input as { id: number }).id);
+      const salaryDetails = view.salaryDetails.map((row) => ({
+        ...row,
+        jobOptions: row.jobOptions.map((job) => ({
+          ...job,
+          payPeriod: "biweekly" as const,
+          anchorPayDate: job.id === 10 ? "2026-01-01" : "2026-01-08",
+        })),
+      }));
+      return { ...view, salaryDetails };
+    });
+    const note = "27 paychecks in 2026, not the usual 26";
+    renderManager();
+    expect(screen.getByText(note)).toBeInTheDocument();
+    selectRow("Both Working");
+    expect(screen.getByText(note)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "26" }));
+    expect(mutationCalls("jobs.setFirstCheckEarly")).toEqual([
+      { id: 10, year: 2026, early: true },
     ]);
   });
 

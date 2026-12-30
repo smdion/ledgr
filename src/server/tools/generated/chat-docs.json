@@ -488,7 +488,7 @@
         "id": "PAY-21",
         "section": "Paycheck",
         "computes": "Paydays elapsed, checks paid, months elapsed, contribution step",
-        "authority": "Arithmetic (calendar)",
+        "authority": "Arithmetic (calendar). A January 1 check marked as paid the December before counts on December 31: one check fewer that year, one more the year before (owner, 2026-12-29)",
         "status": "Arithmetic",
         "tests": "1 test case worked out by hand passes.",
         "gaps": "Depends on the server's time zone"

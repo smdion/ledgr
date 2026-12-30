@@ -257,6 +257,7 @@ describe("paycheck-input.ts — PG string mode", () => {
       payPeriod: "biweekly",
       payWeek: "even",
       anchorPayDate: "2026-01-02",
+      firstCheckEarlyYear: null,
       startDate: "2020-01-01",
       endDate: null,
       bonusMonth: 3,

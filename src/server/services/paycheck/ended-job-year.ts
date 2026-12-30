@@ -84,7 +84,7 @@ export function endedJobYear(
         countPeriodsElapsed(
           end < data.asOfDate ? end : data.asOfDate,
           job.payPeriod!,
-          dates.anchorPayDate,
+          dates.payCalendar,
         ),
         endedPaycheck.periodsPerYear,
       ),

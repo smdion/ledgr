@@ -75,7 +75,7 @@ The year's tax return is a second calculation on the same income. `computeAnnual
 
 Federal tax only: no state tax is in either figure. The child tax credit comes off the return once the children's birth years are typed on Taxes (`src/lib/pure/tax/child-tax-credit.ts`), and off each check when the job's W-4 claims it in Step 3. The Projection's working years count that Step 3 only for the children still under 17 in the year. Retired years count no credit. The return takes off a Traditional IRA contribution, less as income rises for someone who has a plan at work, or whose spouse has one (`src/lib/pure/tax/ira-deduction.ts`). Withholding never reads it.
 
-"A known payday" sets the days a job pays on (`pay-periods-in-year.ts`): the 15th and the last day when it is a month's last day. With none, weekly and biweekly pay counts from the start date, twice-a-month pay is on the 1st and the 15th, and monthly pay is on the 1st.
+"A known payday" sets the days a job pays on (`pay-periods-in-year.ts`): the 15th and the last day when it is a month's last day. With none, weekly and biweekly pay counts from the start date, twice-a-month pay is on the 1st and the 15th, and monthly pay is on the 1st. An employer may pay a January 1 check the December before. The job stores the one year whose first check was paid early (`first_check_early_year`): that year has one check fewer and the year before one more. Everything that counts paydays reads it through `PayCalendar`. Nothing stored means the calendar.
 
 ### 3. How a job and its contributions become the Projection's input
 
@@ -423,7 +423,7 @@ A backup export, import or restore needs the `version` permission or admin. A no
 3. Runs every pending migration in one transaction, and checks the schema before it commits.
 4. Reconciles the shipped tax data ([Tax data by year](#tax-data-by-year)).
 
-A migration that rewrites data runs a **converter**: a function in `src/lib/db/migrate/`, registered by migration tag in `MIGRATION_CONVERTERS`. The one exception is a change that must happen once, because the same value chosen later is meant: it is the tag's SQL, plus a restore step for backups from before the tag. There are two: `clearZeroSocialSecurity` in `backup-transforms.ts`, for tag 0013's stored $0 of Social Security, and `fillCountsAs` in `restore-counts-as.ts`, for tag 0018's "Counts as" on each budget line.
+A migration that rewrites data runs a **converter**: a function in `src/lib/db/migrate/`, registered by migration tag in `MIGRATION_CONVERTERS`. The one exception is a change that must happen once, because the same value chosen later is meant: it is the tag's SQL, plus a restore step for backups from before the tag. There are two: `clearZeroSocialSecurity` in `backup-transforms.ts`, for tag 0013's stored $0 of Social Security, and `fillCountsAs` in `restore-counts-as.ts`, for tag 0019's "Counts as" on each budget line.
 
 **Backups.** An export is one JSON file: a schema version (the newest migration tag), the source database kind, and most tables (`exportBackup`, `src/lib/db/backup/version-logic.ts`). Caches, the change log, saved versions, the request log and fetched tax-data files are left out (`EXCLUDED_TABLES`). An import runs `transformBackupToCurrentSchema` (`backup-transforms.ts`), which walks an older backup up through every converter. A saved version inside the database (`state_versions`) is restored through the same walk.
 
