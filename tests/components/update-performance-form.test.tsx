@@ -426,7 +426,7 @@ describe("UpdatePerformanceForm", () => {
       />,
     );
     const line =
-      "Your plan has a match for this account. If part of the total came from your employer, type it here.";
+      "Your plan has a match for this account. If part of the total came from your employer, type it here and take it off You added.";
     // Fidelity's plan has one; Vanguard's has none.
     expect(screen.getAllByText(line)).toHaveLength(1);
     // Each account's fields: Beginning, You added, Employer added.
