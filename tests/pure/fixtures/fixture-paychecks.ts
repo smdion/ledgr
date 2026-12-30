@@ -7,6 +7,7 @@ import type {
 import { deductionResidual } from "@/lib/pure/engine/deduction-residual";
 import { taxTableYears } from "@/lib/pure/engine/bracket-growth";
 import { utcPayCalendarDay } from "@/lib/utils/date";
+import { calendarFrom } from "../../helpers/pay-calendar";
 
 type PaycheckSource = Pick<
   ProjectionInput,
@@ -62,7 +63,7 @@ export function fixturePaychecks(
     annualSalary: salary,
     payPeriod: "monthly",
     payWeek: "na",
-    anchorPayDate: input.asOfDate,
+    payCalendar: calendarFrom(input.asOfDate),
     supplementalTaxRate: 0.22,
     supplementalMandatory: { rate: 0.37, threshold: 1_000_000 },
     w4CreditsPerYear: 0,

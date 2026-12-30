@@ -24,6 +24,7 @@ import { account, job } from "../fixtures/paycheck-answer-key";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
 import { bonusSpendingNet } from "@/lib/pure/household/household-income";
 import { paidBonus } from "@/lib/pure/paycheck/year-totals";
+import { calendarFrom } from "../../helpers/pay-calendar";
 
 describe("answer key: the bonus check's FICA", () => {
   it("paycheck/PAY16-1 [PAY-16] Social Security only on the room regular pay leaves", () => {
@@ -169,7 +170,7 @@ describe("answer key: the bonus's take-home", () => {
         bonusMonth: 9,
         bonusDay: 20,
       }),
-      anchorPayDate: new Date("2026-07-31"),
+      payCalendar: calendarFrom("2026-07-31"),
       startDate: new Date("2026-07-01"),
     });
     expect(paycheck.bonusPeriod).toBe(18);

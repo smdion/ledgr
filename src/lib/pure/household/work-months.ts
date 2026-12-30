@@ -17,7 +17,10 @@ import { lastJobBefore, planMonths, workEnds } from "./job-pay";
 /** A job whose checks a split year counts: its pay calendar and dates. */
 type ScheduledJob = JobRef &
   JobLike &
-  Pick<JobForPaycheckInput, "anchorPayDate" | "payPeriod">;
+  Pick<
+    JobForPaycheckInput,
+    "anchorPayDate" | "firstCheckEarlyYear" | "payPeriod"
+  >;
 
 /** A retirement year after the as-of year that earners leave partway through: its calendar year,
  *  each one's last day at work in it (YYYY-MM-DD) and the jobs whose checks their rows count, each

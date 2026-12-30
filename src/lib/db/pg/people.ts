@@ -63,6 +63,9 @@ export const jobs = pgTable(
       scale: 2,
     }),
     afterTaxContributionYear: integer("after_tax_contribution_year"),
+    /** The year whose January 1 check was paid the December before, set by the person. Null: every
+     *  check is paid on its calendar day (PayCalendar in lib/pure/paycheck/pay-periods-in-year.ts). */
+    firstCheckEarlyYear: integer("first_check_early_year"),
   },
   (table) => [
     index("jobs_person_id_idx").on(table.personId),

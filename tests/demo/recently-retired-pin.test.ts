@@ -59,7 +59,7 @@ const PINNED_DAY = new Date("2026-11-05T12:00:00Z");
 
 /** sha256 of today's rows (JSON, tables and columns by name, rows in insert order). */
 const DIGEST =
-  "fb81db026be93544d04a93a946afe56313ccd501e9ca1e392a373fbdcb115d65";
+  "17bf7c19d7d1b5a9f20fda0713f213cbb881078a6743d663fe4ddf5a27268837";
 
 type Seeded = Awaited<ReturnType<typeof createTestCaller>>;
 

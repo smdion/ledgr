@@ -120,6 +120,13 @@
       "when": 1798588132406,
       "tag": "0016_v0124_limited_account_scaling",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798602928193,
+      "tag": "0017_v0124_first_check_early",
+      "breakpoints": true
     }
   ]
 }
