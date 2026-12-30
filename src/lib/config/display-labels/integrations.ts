@@ -48,11 +48,9 @@ export const readdedNotice = (count: number) =>
     ? "A new account from SimpleFIN may be one Ledgr already has. Until an admin merges them, it may be counted twice."
     : `${count} new accounts from SimpleFIN may be ones Ledgr already has. Until an admin merges them, they may be counted twice.`;
 
-/** What to do about it, by where the notice shows. */
-export const READDED_NOTICE_NEXT = {
-  settings: "Merge below, or uncheck the old account if it is closed.",
-  dashboard: "See Settings → Integrations.",
-} as const;
+/** What to do about it, on Settings, where the accounts are listed. */
+export const READDED_NOTICE_SETTINGS_NEXT =
+  "Merge below, or uncheck the old account if it is closed.";
 
 /** The tax-data update check's last result in words. */
 export const TAX_DATA_SYNC_RESULTS: Record<string, string> = {

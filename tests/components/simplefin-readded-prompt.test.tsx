@@ -47,12 +47,19 @@ describe("ReaddedMergePrompt", () => {
 
   it("tells anyone the account may be counted twice, and where to go", () => {
     user = { role: "viewer" };
-    renderWithApp(<ReaddedAccountsNotice where="dashboard" />, user);
+    const { container } = renderWithApp(
+      <ReaddedAccountsNotice where="dashboard" />,
+      user,
+    );
+    expect(container.textContent).toMatch(
+      /may be one Ledgr already has\. .*counted twice\. See Settings → Integrations\.$/,
+    );
+    // The words name Integrations; the link opens its SimpleFIN section.
     expect(
-      screen.getByText(
-        /may be one Ledgr already has\. .*counted twice\. See Settings/,
-      ),
-    ).toBeTruthy();
+      screen
+        .getByRole("link", { name: "Settings → Integrations" })
+        .getAttribute("href"),
+    ).toBe("/settings?tab=integrations&section=simplefin");
   });
 
   it("shows no notice when nothing is offered", () => {

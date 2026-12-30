@@ -6,10 +6,12 @@
 import { trpc } from "@/lib/trpc";
 import { mayCountTwice } from "@/lib/pure/sync/simplefin-reidentify";
 import {
-  READDED_NOTICE_NEXT,
+  READDED_NOTICE_SETTINGS_NEXT,
   readdedNotice,
 } from "@/lib/config/display-labels/integrations";
+import { settingsLocationLabel } from "@/lib/config/settings-sections";
 import { Callout } from "@/components/ui/callout";
+import { SettingsLink } from "@/components/ui/settings-link";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 import { confirmWithDiff } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
@@ -19,14 +21,30 @@ import { TextAction } from "@/components/ui/text-action";
 export function ReaddedAccountsNotice({
   where,
 }: {
-  where: keyof typeof READDED_NOTICE_NEXT;
+  where: "settings" | "dashboard";
 }) {
   const { data } = trpc.simplefin.listReaddedAccounts.useQuery();
   const count = mayCountTwice(data ?? []);
   if (count === 0) return null;
   return (
-    <Callout tone="warn">
-      {readdedNotice(count)} {READDED_NOTICE_NEXT[where]}
+    // On the card the box sits between plain lines; Settings spaces its own.
+    <Callout tone="warn" className={where === "dashboard" ? "my-2" : ""}>
+      {readdedNotice(count)}{" "}
+      {where === "settings" ? (
+        READDED_NOTICE_SETTINGS_NEXT
+      ) : (
+        <>
+          See{" "}
+          <SettingsLink
+            tab="integrations"
+            section="simplefin"
+            className="underline"
+          >
+            {settingsLocationLabel("integrations")}
+          </SettingsLink>
+          .
+        </>
+      )}
     </Callout>
   );
 }
