@@ -80,7 +80,7 @@ export function DecumulationMethodologyContent() {
           </li>
           <li>
             <strong>Tax estimation</strong> — the engine estimates the tax on
-            withdrawals from the federal withholding tables for your filing
+            withdrawals from the federal income tax rates for your filing
             status, or a flat fallback rate. It then grosses up the withdrawal
             so you net your full need after taxes.
           </li>
@@ -396,7 +396,7 @@ export function DecumulationMethodologyContent() {
                   traditionalFallbackRate
                 </td>
                 <td>
-                  Flat tax rate used when no withholding tables are available
+                  Flat tax rate used when no income tax rates are available
                   (e.g. 0.22 = 22%)
                 </td>
               </tr>
@@ -405,8 +405,8 @@ export function DecumulationMethodologyContent() {
                   taxBrackets
                 </td>
                 <td>
-                  Federal withholding tables for your filing status (threshold,
-                  base withholding, marginal rate)
+                  Federal income tax rates for your filing status (threshold,
+                  base tax, marginal rate)
                 </td>
               </tr>
               <tr>
@@ -688,7 +688,7 @@ export function DecumulationMethodologyContent() {
         <p>
           The engine increases withdrawal amounts so that after-tax proceeds
           equal your expense need. For Traditional withdrawals, it applies your
-          effective income tax rate (from the withholding tables or the fallback
+          effective income tax rate (from the income tax rates or the fallback
           flat rate). For brokerage withdrawals, only gains are taxed, at the
           real progressive LTCG bracket rate (0%/15%/20%, stacked on top of
           other ordinary income — not a flat rate) plus the 3.8% NIIT surtax
