@@ -5,7 +5,7 @@ import type {
 
 /** What each pick runs on. `mixFrom`: whose rows give its mix, a built-in's or the profile's own.
  *  `growsAt`: what the plan and a typical Simulation run grow at, the mix's own returns, the Money
- *  Guy rule's one rate, or the rates the household typed by age. */
+ *  Guy rule's rates, or the rates the household typed by age. */
 export const GLIDE_PATH_PICKS = {
   aggressive: { mixFrom: "aggressive", growsAt: "mix" },
   default: { mixFrom: "default", growsAt: "mix" },

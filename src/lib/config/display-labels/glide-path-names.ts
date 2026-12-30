@@ -5,6 +5,8 @@ import {
   type OwnRatePick,
 } from "@/lib/config/glide-path-picks";
 import type { SimulationPresetKey } from "@/lib/constants";
+import { formatPercent } from "@/lib/utils/percent";
+import GROWTH_RULE from "../../../../reference-data/return-rates.json";
 
 /** Each glide path's name, by its stored key: the three built-in ones say what they hold.
  *  Every surface reads these, never the name a preset's row stores. */
@@ -17,9 +19,18 @@ export const SIMULATION_PRESET_LABELS = {
   typedRates: "Your rates by age",
 } as const satisfies Record<SimulationPresetKey, string>;
 
+/** The age Money Guy's published rates stop falling at, and the rate the plan grows at from it. */
+export const MONEY_GUY_LAST_RATE = {
+  age: GROWTH_RULE.endAge,
+  rate: formatPercent(GROWTH_RULE.endRate, 1),
+} as const;
+
+/** Whose the change at that age is, wherever a text states it. */
+export const MONEY_GUY_CHANGE_IS_LEDGRS = `The change at ${MONEY_GUY_LAST_RATE.age} is Ledgr's own step: Money Guy publishes one rate by the age you start, not a rate for each later year.`;
+
 /** What each pick with rates of its own grows at, and whose swings it has. */
 export const OWN_RATE_PICK_SENTENCES = {
-  moneyGuy: `${SIMULATION_PRESET_LABELS.moneyGuy} grows at one rate for the whole plan, set by the primary person's age today, with ${SIMULATION_PRESET_LABELS[GLIDE_PATH_PICKS.moneyGuy.mixFrom]}'s swings.`,
+  moneyGuy: `On ${SIMULATION_PRESET_LABELS.moneyGuy}, the plan grows at the rate Money Guy publishes for the primary person's age today, and at ${MONEY_GUY_LAST_RATE.rate} from the year they turn ${MONEY_GUY_LAST_RATE.age}, with ${SIMULATION_PRESET_LABELS[GLIDE_PATH_PICKS.moneyGuy.mixFrom]}'s swings. ${MONEY_GUY_CHANGE_IS_LEDGRS}`,
   typedRates: `On ${SIMULATION_PRESET_LABELS.typedRates}, the plan grows each year at the rate you typed for the primary person's age that year, with ${SIMULATION_PRESET_LABELS[GLIDE_PATH_PICKS.typedRates.mixFrom]}'s swings.`,
 } as const satisfies Record<OwnRatePick, string>;
 

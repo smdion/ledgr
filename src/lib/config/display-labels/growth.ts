@@ -1,7 +1,19 @@
+import type { PickOwnRates } from "@/lib/config/growth-model.schema";
 import type { MixSource } from "@/lib/config/published-mix";
 import { formatPercent, formatPoints } from "@/lib/utils/percent";
+import { MONEY_GUY_CHANGE_IS_LEDGRS } from "./glide-path-names";
 
 const percent = (rate: number) => formatPercent(rate, 1);
+
+/** The published rule as the profile's screen gets it. */
+type GrowthRule = Pick<
+  PickOwnRates,
+  "startAge" | "startRate" | "endAge" | "endRate"
+>;
+
+/** How much lower the published rate is for each year of age. */
+const yearlyStep = (rule: GrowthRule) =>
+  formatPoints((rule.startRate - rule.endRate) / (rule.endAge - rule.startAge));
 
 /** Where the Money Guy rate comes from. Its page shows no date, so the line says when it was
  *  read. */
@@ -21,24 +33,19 @@ export const ownRatesSource = (file: {
 /** The Money Guy pick's own lines (rates are fractions). `compared`: what its mix alone would grow
  *  at, today and when the plan retires. */
 export const OWN_RATES_TEXT = {
-  rule: (rule: {
-    startAge: number;
-    startRate: number;
-    endAge: number;
-    endRate: number;
-  }) =>
-    `The plan grows at one rate every year, before and after retirement, and the Simulation's returns swing around it. The primary person's age today sets it: ${percent(rule.startRate)} at ${rule.startAge} or younger, ${formatPoints((rule.startRate - rule.endRate) / (rule.endAge - rule.startAge))} lower for each year of age, ${percent(rule.endRate)} at ${rule.endAge} or older. It includes inflation.`,
+  rule: (rule: GrowthRule) =>
+    `The primary person's age today sets the plan's rate: ${percent(rule.startRate)} at ${rule.startAge} or younger, ${yearlyStep(rule)} lower for each year of age, ${percent(rule.endRate)} at ${rule.endAge} or older. The plan grows at that rate until the year they turn ${rule.endAge}, and at ${percent(rule.endRate)} from then on, whenever it retires. ${MONEY_GUY_CHANGE_IS_LEDGRS} The Simulation's returns swing around the same rates. They include inflation.`,
   today: (
     today: { age: number; rate: number; growsInAYear: number },
-    rule: { startAge: number; endAge: number },
+    rule: GrowthRule,
   ) =>
-    `At age ${today.age} that is ${percent(today.rate)}, compounded monthly, which grows ${percent(today.growsInAYear)} in a year.${today.age >= rule.startAge && today.age < rule.endAge ? ` Each January the rate for the whole plan drops, until age ${rule.endAge}.` : ""}`,
+    `At age ${today.age} today's rate is ${percent(today.rate)}, compounded monthly, which grows ${percent(today.growsInAYear)} in a year.${today.age >= rule.startAge && today.age < rule.endAge ? ` Each January the primary person's age goes up, so today's rate drops by ${yearlyStep(rule)}, until age ${rule.endAge}.` : ""}`,
   compared: (
     plan: { age: number; retirementAge: number },
     mixRates: { now: number; atRetirement: number },
     onForecasts: boolean,
   ) =>
-    `This is Money Guy's published rate, not a forecast. ${onForecasts ? "On market history" : "On your asset class figures"}, the Balanced mix would grow at about ${percent(mixRates.now)} a year now${plan.age < plan.retirementAge ? ` and ${percent(mixRates.atRetirement)} at age ${plan.retirementAge}` : ""}, including your plan's inflation.`,
+    `These are Money Guy's published rates, not a forecast. ${onForecasts ? "On market history" : "On your asset class figures"}, the Balanced mix would grow at about ${percent(mixRates.now)} a year now${plan.age < plan.retirementAge ? ` and ${percent(mixRates.atRetirement)} at age ${plan.retirementAge}` : ""}, including your plan's inflation.`,
   swings: "The swings from year to year come from the Balanced mix below.",
 } as const;
 

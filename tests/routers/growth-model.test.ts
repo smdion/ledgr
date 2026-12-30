@@ -273,12 +273,13 @@ describe("growth model", () => {
     expect(grown.rates.length).toBeGreaterThan(0);
   });
 
-  it("Money Guy is one rate for the whole plan, whatever inflation or the retirement age is", async () => {
+  it("Money Guy is today's rate until 65 and 5.5% after, whatever inflation or the retirement age is", async () => {
     const m = await modelOf(profile("GM Money Guy rates", "moneyGuy"));
     const { rates } = planGrowth(m, plan, INFLATION);
-    // At 40, 8% compounded monthly: (1 + .08 ÷ 12)^12 − 1.
+    // Compounded monthly: (1 + .08 ÷ 12)^12 − 1 at 40, and (1 + .055 ÷ 12)^12 − 1 from 65.
     expect(rates).toEqual([
       { label: "Age 0", rate: expect.closeTo(0.0829995, 6) },
+      { label: "Age 65", rate: expect.closeTo(0.0564079, 6) },
     ]);
     expect(planGrowth(m, plan, 0.05).rates).toEqual(rates);
     for (const retirementYear of [2020, 2051])

@@ -275,10 +275,15 @@ describe("a profile's glide path reaches the readers of its mix", () => {
       const inputs = (await simulate(moderateProfile)).simulationInputs!;
       const rate = moneyGuyRate(inputs.currentAge);
       expect(inputs.blendedMedianRate).toBeCloseTo(rate, 5);
-      const { returnRates } = (await payloadOf(moderateProfile))
-        .baseEngineInput;
-      expect(returnRates).toHaveLength(1);
-      expect(returnRates[0]!.rate).toBeCloseTo(rate, 9);
+      // Each of the plan's years: the rate at today's age, and 5.5% from the year of 65.
+      const { currentAge } = inputs;
+      const years = (await project(moderateProfile)).result!.projectionByYear;
+      expect(years.at(-1)!.age).toBeGreaterThan(65);
+      for (const y of years)
+        expect(y.returnRate, `at ${y.age}`).toBeCloseTo(
+          y.age < 65 ? moneyGuyRate(currentAge) : moneyGuyRate(65),
+          6,
+        );
       expect(inputs.glidePath).toEqual(balanced.simulationInputs!.glidePath);
     });
 
@@ -329,8 +334,10 @@ describe("a profile's glide path reaches the readers of its mix", () => {
         );
       };
       expect(await ratesOn("default")).toBeUndefined();
+      // A past year is before today, so before 65 it takes the first rate.
       expect(await ratesOn("moneyGuy")).toEqual([
         { label: "Age 0", rate: expect.closeTo(moneyGuyRate(40), 9) },
+        { label: "Age 65", rate: expect.closeTo(moneyGuyRate(65), 9) },
       ]);
     });
   });

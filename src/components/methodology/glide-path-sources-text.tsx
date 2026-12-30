@@ -1,5 +1,5 @@
 import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels/simulation-method-figures";
-const { presets } = SIMULATION_METHOD_FIGURES;
+const { presets, moneyGuyLast, moneyGuyChange } = SIMULATION_METHOD_FIGURES;
 
 /** What each mix a profile can pick is based on. */
 export function GlidePathSourcesText() {
@@ -28,8 +28,10 @@ export function GlidePathSourcesText() {
       <p>
         <strong>{presets.moneyGuy}</strong> is not a mix of its own. Money Guy
         publishes a growth rate by age, not shares of stocks and bonds. The plan
-        and a typical run grow at that rate, and the swings come from{" "}
-        {presets.default}. The rate is not Vanguard&apos;s forecast.
+        and a typical run grow at its rate for the primary person&apos;s age
+        today. From the year they turn {moneyGuyLast.age}, they grow at{" "}
+        {moneyGuyLast.rate}. {moneyGuyChange} The swings come from{" "}
+        {presets.default}. The rates are not Vanguard&apos;s forecast.
       </p>
       <p>
         <strong>{presets.typedRates}</strong> is not a mix either. The household

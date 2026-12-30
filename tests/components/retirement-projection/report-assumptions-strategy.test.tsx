@@ -36,11 +36,18 @@ describe("ReportAssumptionsSummary — growth", () => {
     );
   });
 
-  it("Money Guy: its one rate", () => {
-    const row = listed("moneyGuy", 0.083, 0.083);
+  it("Money Guy: the rate it starts and ends at", () => {
+    const row = listed("moneyGuy", 0.083, 0.083, 0.056);
     expect(row("Growth choice")).toHaveTextContent("Money Guy");
     expect(row("Growth rate")).toHaveTextContent(
-      "8.3% every year, inflation included",
+      "8.3% in 2026, 5.6% by 2071, inflation included",
+    );
+  });
+
+  it("Money Guy from 65: one rate", () => {
+    const row = listed("moneyGuy", 0.056, 0.056);
+    expect(row("Growth rate")).toHaveTextContent(
+      "5.6% every year, inflation included",
     );
   });
 

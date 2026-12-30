@@ -8,6 +8,117 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 # v0.12
 
+## [0.12.5] - 2026-12-30
+
+v0.12.5 gives each Retirement profile one growth choice, and both the plan and the Simulation grow at it. **After the upgrade a profile shows no plan until you make that choice.** Most retirement figures will change. The same plan now always gives the same success rate. The Wealth Score is Money Guy's own. It upgrades from v0.12.4, v0.12.3, v0.12.2, v0.12.1, v0.12.0, v0.11.4 or v0.11.3.
+
+### Upgrading
+
+**Before you upgrade:**
+
+1. **Back up the database itself.** On PostgreSQL, make a `pg_dump -Fc` dump. On SQLite, stop Ledgr and copy the database file, with any `-wal` or `-shm` file beside it.
+2. **Write down the figures you want to compare,** such as your retirement balance and success rate. The old plan can't be shown again after the upgrade.
+3. **Coming from an older version?** Read the Upgrading notes of each version in between too. If you run something older than v0.11.3, start v0.11.3 once first.
+
+**After you upgrade:**
+
+1. **Choose what each Retirement profile grows at.** Go to Profiles → Retirement and answer "What should each Retirement profile grow at?" Until you do, that profile has no plan and no Simulation, and other pages show a dash for its figures. You can change the choice later. Ledgr doesn't pick for you:
+   - **Balanced, More stocks or Fewer stocks** grow at what that mix of investments typically earns. The question names the mix your Simulation ran on until now. Choose the same one to keep your Simulation close to where it was.
+   - **Money Guy** grows at the yearly rate Money Guy publishes for the primary person's age today, and at 5.5% from the year they turn 65.
+   - **Your rates by age** grows at rates you type. If you typed growth rates in Settings before, they are kept, and this is the choice that goes on using them.
+   - **Custom** grows at a mix you type yourself.
+2. **If you typed limits on a year's return, they no longer apply.** They were "Return Clamp Bounds", in the Simulation's assumptions. Your success rate can move if your limits were tight.
+3. **Sort the budget lines Ledgr couldn't sort.** The Budget page asks "What does each line count as?" and suggests an answer from each line's name. Until then, the Dashboard's Budget & Spending card shows them as "Not sorted yet".
+4. **The first projection and Simulation take longer,** because Ledgr calculates them again. On one CPU, the first strategy comparison can take a few minutes.
+
+**What the database steps do.** Coming from v0.12.4, Ledgr runs two steps on start, by itself. They run together: if one fails, nothing is changed and Ledgr doesn't start. The container log says why. Restoring an older backup does the same, and asks the same question about growth.
+
+- **Tag 0018: adds an empty growth choice** to each Retirement profile.
+- **Tag 0019: adds "Counts as" to each budget line,** and fills it in once from your Living Costs Mapping. If you never saved one, it uses the default list. No amount changes.
+
+**To go back:** stop Ledgr, restore the dump or copy you made, then start your old version. On SQLite, first remove any `-wal` or `-shm` file the upgraded database left.
+
+### Changed figures
+
+In each entry the new figure is the right one. All the households are made up.
+
+**The retirement plan and the Simulation**
+
+- **Both now grow at the profile's one growth choice.** Before, the plan grew at one set of rates and the Simulation at another, so one page could give two answers.
+  - Take a single retiree of 70 who spends $42,000 a year. The plan said the money runs out in 2050, while 68% of Simulation runs lasted. On Balanced the plan now lasts through 2050, with $72,281 left. The success rate stays at 68%.
+  - On Money Guy the plan still runs out in 2050, and the success rate falls to 45%, so the two agree.
+  - Take a single person of 45 on $120,000. Their retirement balance was $1,208,455. It is $1,481,864 on Balanced and $1,433,145 on Money Guy.
+- **Money Guy's rate is the one Money Guy publishes.** The primary person's age today sets it: 10% at 20 or younger, 0.1 points lower for each year of age, and 5.5% at 65 or older. It holds until the year they turn 65. It used to fall every year of the plan.
+  - A dollar invested at 30 was worth $11.76 at 65. It is now worth $23.06, as in Money Guy's own table.
+  - From the year they turn 65, the plan grows at 5.5%. This change at 65 is Ledgr's own step: Money Guy publishes one rate by the age you start, not a rate for each later year.
+  - Each January the starting rate drops a little, until age 65. So the same plan reads a little lower each year.
+- **On Your rates by age, the plan doesn't move and the Simulation comes to it.** Take the retiree above, with 7% typed until 65 and 5% after. Their success rate was 68%, and is now 33%.
+- **The inflation and asset class returns you type now move the plan too.** On a mix, they moved only the Simulation before.
+- **The same plan always gives the same success rate.** It could move by about 2.6 points for no reason. Each Simulation now runs 1,000 trials, up from 500, on the same made-up markets every time. A Trials number you saved stays.
+- **Coast FIRE's Simulation follows the same rules,** so its age can move. A single person of 28 on $65,000 read 45. They now read 44 on Balanced and 40 on Money Guy.
+
+**Net worth**
+
+- **The Wealth Score is Money Guy's.** It is your net worth ÷ (your age × your income ÷ (10 + years until 40)). Income is averaged over the last three years. 1× is average and 2× is prodigious.
+  - Take a single person of 46 on $120,000 with $510,000 and one year on record. Their Wealth Score read 425%. It now reads 0.92×, "Below average".
+  - The old percentage is still there and hasn't changed. It is now called "Net worth vs. income earned".
+  - A year with no income has no score.
+- **Children, and a parent without pay, no longer count in a household's average age.** Take a couple of 39 and 37 with two small children, $150,000 of income and $500,000. Money Guy's score read 4.33×. It now reads 1.05×.
+  - The age a joint debt is judged at follows the same rule. So does the high-income line Ledgr suggests before you set a filing status.
+
+**Spending**
+
+- **The Dashboard's Budget & Spending card uses Dave Ramsey's published ranges,** and adds up each budget line by what it counts as. Before, it matched category names, and a category you renamed dropped off the card.
+  - Take a couple with $6,000 of take-home a month, a $2,100 mortgage and $150 of house upkeep. Housing read 35%, on target. It now reads 38%, above the range, because repairs count as housing.
+  - Giving and Saving are goals now. They are met when they reach the range, not when they stay under it.
+  - Water now counts as Utilities and education as Personal, unless you saved a mapping of your own.
+  - The ranges are shares of take-home pay, so the Gross view no longer shows them.
+
+### Added
+
+- **"Counts as" on each budget line,** on the Budget page. Set one line, or a whole category with "Set all…".
+- **"Your rates by age"** as a growth choice, with its table on the profile. An admin edits it. There is one set of rates for the household.
+- **Your Retirement budget** in the Simulation's assumptions and in the printed report.
+- **The growth choice and its rate** in the printed report.
+- **Ledgr's own result beside each benchmark,** under "Full validation evidence" on the Retirement page.
+
+### Changed
+
+- **A row on the Budget & Spending card opens** to show the budget lines behind it.
+- **"2,500" and "5,000" trials say they take a few minutes.**
+- **The strategy comparison runs every strategy at your saved Trials,** up from 200. Your own strategy shows the same rate as the page.
+- **A failed Simulation, strategy comparison or Coast FIRE run says so** and offers Retry.
+
+### Improved
+
+- **The Dashboard loads faster with bank feeds linked.** With ten feeds and a long history, the first load went from 2.7 seconds to 0.6 in our test.
+- **A long Simulation is no longer cut off behind NGINX.** NGINX closes a quiet connection after 60 seconds, so Ledgr now sends a signal while it works.
+
+### Removed
+
+- **The growth rate table in Settings,** and the switch that centred the Simulation on it. The table is now on the profile.
+- **The limits on a year's return** ("Return Clamp Bounds").
+- **Living Costs Mapping in Settings.** "Counts as" on each budget line replaces it.
+- **The separate AAW Score,** and the checkbox that averaged salary over three years.
+- **The warning that typed growth rates look high,** and the line on why the plan and the Simulation differ.
+
+### Fixed
+
+- **On PostgreSQL, the budget lines in the Sync preview keep the order you entered them in.**
+
+### If you run your own scripts
+
+This is only for scripts that call `/api/trpc`. `docs/API_ROUTERS.md` lists today's procedures.
+
+- `growthRates` is gone. `growthModel.setGrowthChoice` replaces `growthModel.setGlidePath`. `growthModel.saveTypedRates` and `growthModel.listUnanswered` are new.
+- A projection for a profile with no growth choice answers `notConfigured` with `no_growth_choice`. One with no typed rate for today's age answers `no_typed_rates`.
+- `projection.updateClampBounds` is gone, and a Simulation's `simulationInputs` no longer has `returnClampMin` and `returnClampMax`.
+- `projection.computeSimulation` and `projection.computeStrategyComparison` no longer take `forceRefresh`.
+- `netWorth.computeSummary`, `listHistory` and `computeDetailedHistory`: `wealthScore*` is now the multiple, `vsIncomeEarned` holds the old percentage, `scoreIncomeNeeded` is a list of years, and `aawScore*` and `lifetimeEarnings` are gone.
+- `budget.updateItemsCountsAs` is new, and a budget line has `countsAs`.
+
+---
+
 ## [0.12.4] - 2026-12-30
 
 v0.12.4 gives you one figure for money in so far this year, and one rule for the room left under each IRS limit. A new chat replaces the old one and answers many more questions. Net Worth Location now takes off what you owe. **Some figures will change,** above all the room on Contributions after a raise in saving or a job change. It upgrades from v0.12.3, v0.12.2, v0.12.1, v0.12.0, v0.11.4 or v0.11.3.
