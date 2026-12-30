@@ -65,15 +65,12 @@ Monthly
 Annual
 Account types:401k — employer-sponsored retirementIRA — individual retirementHSA — health savings (tax-free)Brokerage — taxable investmentESPP — employee stock purchase
 401k
-$7,573.00(5% of pay)
-+$944.00match
+$3,600.00(5% of pay)
 31% of $24,500.00-$16,927.00
-Match does not count toward IRS limit
 Need +23% to max
-If you reach the 401(k) limit before December and your employer doesn't true up, you can lose match. Ledgr spreads contributions over every paycheck, so it doesn't show this.
 Retirement?
-$8,517.00$7,573.00 w/o match
+$3,600.00
 Brokerage?
 $0.00
 Total Investments?
-$8,517.00$7,573.00 w/o match
+$3,600.00

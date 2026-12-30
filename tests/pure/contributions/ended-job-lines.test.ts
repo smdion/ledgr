@@ -68,6 +68,7 @@ function cards(
   categoryMap.set(group.groupKey, {
     ...newGroupEntry(group, current),
     employee: year,
+    limitMoney: money(year, 0),
     ytd: money(inSoFar, 0),
     blendedEmployee: year,
   });

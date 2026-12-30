@@ -25,11 +25,11 @@ Financial Checkup?
 Emergency Fund?
 Set up an emergency fund goal
 Employer Match?
-$944.00/yr captured
+No employer match offered
 High-Interest Debt?
 No high-interest debt
 Savings Rate
-12%
+5%
 incl. match
 Wealth Score?
 UAW — Under
@@ -58,16 +58,15 @@ Monthly
 Annual
 Taylor
 401kTarget met
-$7,573.00(5% of pay)
+$3,600.00(5% of pay)
 31% of $24,500.00-$16,927.00
-Match does not count toward IRS limit
 Need +23% to max
 Retirement
-$8,517.00$7,573.00 w/o match
+$3,600.00
 Brokerage
 $0.00
 Total
-$8,517.00$7,573.00 w/o match
+$3,600.00
 Saved so far this year $5,667.00Target met
 Retirement
 $376,062.93

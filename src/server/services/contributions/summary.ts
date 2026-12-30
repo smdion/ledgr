@@ -75,6 +75,7 @@ import { splitYtdActuals } from "@/lib/pure/contributions/ytd-actuals";
 import { addPastMoneyLines } from "@/lib/pure/contributions/ended-job-lines";
 import { switchedOffRows } from "@/lib/pure/contributions/switched-off-rows";
 import {
+  addMoney,
   hasMoney,
   NOTHING,
 } from "@/lib/pure/contributions/account-money-shares";
@@ -193,6 +194,7 @@ export async function computeContributionSummary(
   // This tax year's money and pay, as the cap pass counts them.
   const { rows: effectiveContributions, jobPay } = pass;
   const yearMoney = pass.yearMoney();
+  const projectedMoney = pass.projectedMoney();
 
   const switchedOff = switchedOffRows(
     contributionAccounts.everyRow,
@@ -330,7 +332,14 @@ export async function computeContributionSummary(
         const bonusMatch = roundToCents(money.matchOnBonus);
         const yearEmp = roundToCents(money.employee - money.bonus);
         const yearMatch = roundToCents(money.match);
-        entry.bonus += bonusEmp;
+        // Projected: today's plan all year. The limit counts the money in instead (limitMoney).
+        const projected = projectedMoney.get(rawContribution.id)!;
+        const projectedBonus = roundToCents(projected.bonus);
+        const projectedRegular = roundToCents(
+          projected.employee - projected.bonus,
+        );
+        const projectedOwn = projectedRegular + projectedBonus;
+        entry.bonus += projectedBonus;
         entry.fullMatchShareOfPay =
           account.fullMatchShareOfPay ?? entry.fullMatchShareOfPay;
         entry.electedPercent =
@@ -375,17 +384,21 @@ export async function computeContributionSummary(
           id: rawContribution.id,
           amount: pyAmount,
         });
-        entry.employee += yearEmp;
-        entry.match += yearMatch;
-        entry.matchAvailable += roundToCents(money.matchAvailable);
+        entry.limitMoney = addMoney(entry.limitMoney, {
+          contributions: withBonus,
+          employerMatch: yearMatch,
+        });
+        entry.employee += projectedRegular;
+        entry.match += roundToCents(projected.match);
+        entry.matchAvailable += roundToCents(projected.matchAvailable);
         // Bonus-check money lands on the same tax side as the account's.
-        entry[taxSideOf(rawContribution.taxTreatment)] += withBonus;
+        entry[taxSideOf(rawContribution.taxTreatment)] += projectedOwn;
         // The paycheck input's isPayrollDeducted resolution (buildContribAccounts),
         // independent of the tax treatment split above.
         if (isPaidThroughPayroll(rawContribution)) {
-          entry.payrollDeducted += withBonus;
+          entry.payrollDeducted += projectedOwn;
         } else {
-          entry.nonPayroll += yearEmp;
+          entry.nonPayroll += projectedRegular;
         }
         if (rawContribution.ownership === "joint") entry.isJoint = true;
         categoryMap.set(group.groupKey, entry);

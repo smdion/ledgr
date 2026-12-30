@@ -313,26 +313,16 @@ function LivingCostsCardImpl() {
     (a) => a.nonPayrollContrib,
   );
   const portfolioNonPayroll = sumBy(portfolioTypes, (a) => a.nonPayrollContrib);
-  const jointRetirementNoMatch = sumBy(
-    contributionJoint.filter((a) => isRetirementMoney(a.parentCategory)),
-    (a) => a.employeeContrib,
+  // The Taxes row counts the money already in, so the contributions beside it do too. Today's rate
+  // all year would take a late raise in saving off Unallocated with no lower tax to match.
+  const retirementTotal = sumBy(
+    retirementTypes,
+    (a) => a.limitMoney.contributions,
   );
-  const jointPortfolioNoMatch = sumBy(
-    contributionJoint.filter((a) => isPortfolioParent(a.parentCategory)),
-    (a) => a.employeeContrib,
+  const portfolioTotal = sumBy(
+    portfolioTypes,
+    (a) => a.limitMoney.contributions,
   );
-  // "projected" (not viewMode): this tax year's contributions, the same
-  // always-Projected rule as netIncome/grossIncome above.
-  const retirementTotal =
-    sumBy(
-      contributionPeople,
-      (p) => p.totals.views.projected.retirementWithoutMatch,
-    ) + jointRetirementNoMatch;
-  const portfolioTotal =
-    sumBy(
-      contributionPeople,
-      (p) => p.totals.views.projected.portfolioWithoutMatch,
-    ) + jointPortfolioNoMatch;
   // Unallocated uses ALL budget categories (not just the range-mapped
   // ones shown as their own rows above) — a category with no range
   // mapping still counts as spent, it just doesn't get its own labeled row.

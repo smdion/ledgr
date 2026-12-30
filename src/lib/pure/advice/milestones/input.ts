@@ -149,7 +149,8 @@ type LimitAccount = {
   limit: number;
   householdLimit?: number; // a joint account's: its limit group's household limit
   employeeContrib: number;
-  totalContrib: number;
+  /** What the year's limit counts: money in, and the plan on the checks left. */
+  limitMoney: { contributions: number; employerMatch: number };
   /** A year's contributions through payroll (`bonusContrib` of it from bonus checks only), and outside it. */
   payrollDeductedContrib: number;
   bonusContrib: number;
@@ -198,9 +199,10 @@ export function milestoneLimits(
     if (!config || !config.irsLimitGroup) return;
     const who = isHouseholds(a) ? "Household" : owner;
     const key = `${who}|${config.irsLimitGroup}`;
+    const { contributions, employerMatch } = a.limitMoney;
     const contributed = config.matchCountsTowardLimit
-      ? a.totalContrib
-      : a.employeeContrib;
+      ? contributions + employerMatch
+      : contributions;
     const retirement = isRetirementMoney(a.parentCategory);
     const limit = a.householdLimit ?? a.limit;
     const existing = rows.get(key);
