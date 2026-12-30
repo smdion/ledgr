@@ -339,7 +339,7 @@
    "rothConversionAmount": 495000,
    "rothConversionTaxCost": 163533.97,
    "niitAmount": 9012.86,
-   "irmaaCost": 11560,
+   "irmaaCost": 0,
    "accounts": [
     {
      "name": "Ann 401k",

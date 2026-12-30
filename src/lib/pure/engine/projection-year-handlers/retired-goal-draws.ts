@@ -6,12 +6,14 @@ import type {
   ProjectionContext,
   ProjectionLoopState,
 } from "./types";
-import { recordRetiredTaxYear, retiredWholeYear } from "./whole-tax-year";
+import { recordTaxYear, retiredWholeYear } from "./whole-tax-year";
 import { gainsYearOf } from "./work-pay";
+import { roundToCents } from "../../../utils/math";
 
 /** The year's planned withdrawals, then its goals, drawn from the Portfolio brokerages after the
  *  year's own draw and tax. Each sale's gain is stacked on the year's whole tax year, recorded then
- *  with the gains. Retirement money never pays one or its tax: what they can't cover is drawn short. */
+ *  with the `gains` (a year with no whole year records none). Retirement money never pays one or its
+ *  tax: what they can't cover is drawn short. */
 export function retiredGoalDraws(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
@@ -25,8 +27,9 @@ export function retiredGoalDraws(
   const sold = brokerageGoalDraws(ctx, state, terms, flow.route.routeWarnings);
   const income = sold.income ?? before.income;
   const { goalWithdrawals, brokerageWithdrawals } = sold;
+  if (before.whole) recordTaxYear(state, year, income);
   return {
-    taxYear: recordRetiredTaxYear(state, year, { ...before, income }),
+    gains: roundToCents(income.realizedGains - before.income.realizedGains),
     onRow: {
       ...(goalWithdrawals.length > 0
         ? { brokerageGoalWithdrawals: goalWithdrawals }

@@ -40,18 +40,12 @@ describe("retiredGoalDraws: a year with no goal", () => {
     const { drawn, taxYears } = run(1);
     expect(drawn.onRow).toEqual({});
     expect(taxYears.get(2027)).toEqual(income);
-    expect(drawn.taxYear).toEqual({
-      year: 2027,
-      magi: 60_000,
-      rothConversion: 0,
-      worked: false,
-    });
+    expect(drawn.gains).toBe(0);
   });
 
   it("a year 0 with no months left records no whole tax year", () => {
     const { drawn, taxYears } = run(0);
     expect(drawn.onRow).toEqual({});
     expect(taxYears.size).toBe(0);
-    expect(drawn.taxYear.magi).toBe(60_000);
   });
 });

@@ -5,7 +5,10 @@
  * `tests/config/answer-key-irmaa.test.ts` (ret/I30:engine).
  */
 import { describe, expect, it } from "vitest";
-import { irmaaLookbackYear } from "@/lib/pure/engine/projection-year-handlers/irmaa-lookback";
+import {
+  irmaaLookbackYear,
+  irmaaTaxYear,
+} from "@/lib/pure/engine/projection-year-handlers/irmaa-lookback";
 import { recordTaxYear } from "@/lib/pure/engine/projection-year-handlers/whole-tax-year";
 import {
   fullYearWages as fullYearWagesOf,
@@ -123,13 +126,14 @@ describe("fullYearWages", () => {
     const state = noYears();
     const wages = fullYearWages(100_000, slots, 1, noCut);
     const income = workingYearIncome(wages);
-    expect(recordTaxYear(state, 2026, income)).toEqual({
+    recordTaxYear(state, 2026, income);
+    expect(state.taxYears.get(2026)).toBe(income);
+    expect(irmaaTaxYear(2026, income)).toEqual({
       year: 2026,
       magi: 86_000,
       rothConversion: 0,
       worked: true,
     });
-    expect(state.taxYears.get(2026)).toBe(income);
   });
 
   it("a gap year's record adds the draw and the year's taxable Social Security", () => {
@@ -139,7 +143,7 @@ describe("fullYearWages", () => {
       realizedGains: 1_000,
       socialSecurity: { gross: 40_000, taxable: 34_000 },
     });
-    expect(recordTaxYear(noYears(), 2026, income).magi).toBe(245_000);
+    expect(irmaaTaxYear(2026, income).magi).toBe(245_000);
   });
 });
 
@@ -170,9 +174,7 @@ describe("irmaaLookbackYear", () => {
 
   it("a plan that starts retired knows no earlier year", () => {
     const state = noYears();
-    expect(recordTaxYear(state, 2026, retiredIncome(150_000)).worked).toBe(
-      false,
-    );
+    recordTaxYear(state, 2026, retiredIncome(150_000));
     expect(irmaaLookbackYear(state.taxYears, 2027, 2026)).toBeUndefined();
     expect(irmaaLookbackYear(state.taxYears, 2028, 2026)?.magi).toBe(150_000);
   });
