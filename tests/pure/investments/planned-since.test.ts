@@ -7,6 +7,10 @@ import {
 
 const TODAY = "2026-12-04";
 const SEP_30 = "2026-09-30";
+const bothSides = (share: number) => ({
+  contributions: share,
+  employerMatch: share,
+});
 /** A part whose year is $12,000, with `remaining` and `planned` of it in dollars. */
 const part = (
   startsOn: string | null,
@@ -21,8 +25,8 @@ const part = (
   hasMatch: true,
   startsOn,
   yearly: { contributions: 12_000, employerMatch: 2_400 },
-  remaining: remaining / 12_000,
-  planned: planned / 12_000,
+  remaining: bothSides(remaining / 12_000),
+  planned: bothSides(planned / 12_000),
 });
 const money = (then: YearPart[], now: YearPart[], day = SEP_30) =>
   plannedSince(then, now, day, TODAY);
@@ -35,6 +39,21 @@ describe("plannedSince", () => {
     expect(money(then, [part("2020-01-01", 300, 4_000)])).toEqual({
       contributions: 700,
       employerMatch: 140,
+    });
+  });
+
+  it("takes the employer's money on its own share", () => {
+    // $288 from each of 27 checks, kept as $7,488 on 26, and a flat $950 over the 27. Five are
+    // paid since Jan 1: 5 x 288 = 1,440.00, and 950 x 5/27 = 175.93.
+    const flat = (left: number): YearPart => ({
+      ...part("2020-01-01", 0, 0),
+      yearly: { contributions: 7_488, employerMatch: 950 },
+      remaining: { contributions: left / 26, employerMatch: left / 27 },
+      planned: { contributions: 27 / 26, employerMatch: 1 },
+    });
+    expect(money([flat(27)], [flat(22)], "2025-12-31")).toEqual({
+      contributions: 1_440,
+      employerMatch: 175.93,
     });
   });
 

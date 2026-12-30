@@ -31,7 +31,8 @@ const VIEW_MODES = [
   {
     mode: "projected",
     label: "Projected",
-    title: "Projected — current rate applied to all pay periods",
+    title:
+      "Projected — your current rate all year. Where there's a yearly limit: money in so far, plus that rate on the paychecks left",
   },
   {
     mode: "blended",

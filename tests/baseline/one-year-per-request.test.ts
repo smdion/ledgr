@@ -224,10 +224,9 @@ describe(`one year per write: ${KEY}`, () => {
     );
     expect(saved).not.toMatch(/^threw/);
     // 2026's family HSA limit is $8,750. By Dec 31 all 27 checks are paid, so the $950 a year from
-    // the employer is in, estimated at 1/26 of it a check: $986.54, $36.54 high. $9,000 is
-    // $1,236.54 over the $7,763.46 left, and the $288 × 27 = $7,776 that is in can't come out.
+    // the employer is in. $9,000 is $1,200 over the $7,800 left.
     expect(refused).toBe(
-      "threw: Cameron HSA: $1,237 over the IRS limit — set it to at most $7,776.00 a year.",
+      "threw: Cameron HSA: $1,200 over the IRS limit — set it to at most $7,800.00 a year.",
     );
   });
 });

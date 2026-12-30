@@ -27,9 +27,9 @@ export function jointAccountRows(
   moneySoFar: ReadonlyMap<number, MoneySoFar>,
   /** What each once-a-year amount still brings (yearlyAmountsLeft). */
   yearlyLeft: ReadonlyMap<number, AccountMoney>,
-  /** The share of a year's amount each row's schedule still brings (YearPlan's `remaining`): only
+  /** The shares of a year's amounts each row's schedule still brings (YearPlan's `remaining`): only
    *  for a row whose tracked account has money in. */
-  remainingByRow: ReadonlyMap<number, number>,
+  remainingByRow: ReadonlyMap<number, AccountMoney>,
   limitsRecord: Record<string, number>,
   jointAccountTypes: AccountTypeSnapshot[],
   cap: Omit<Parameters<typeof personLimitCoverage>[1], "rows" | "personId">,
@@ -76,10 +76,12 @@ export function jointAccountRows(
         ? { contributions: annual, employerMatch: matchAnnual }
         : {
             contributions:
-              soFar.contributions + annual * remaining + left.contributions,
+              soFar.contributions +
+              annual * remaining.contributions +
+              left.contributions,
             employerMatch:
               soFar.employerMatch +
-              matchAnnual * remaining +
+              matchAnnual * remaining.employerMatch +
               left.employerMatch,
           };
     addRowMoney(e, c, soFar, yearEnd);

@@ -19,10 +19,10 @@ export type YearPart = {
   startsOn: string | null;
   /** The year's plan, employer match apart. */
   yearly: AccountMoney;
-  /** The share of `yearly` still to come after the day it was read, on that job's checks. */
-  remaining: number;
-  /** The share its job pays from its first day (no job: the whole year). */
-  planned: number;
+  /** The shares of `yearly` still to come after the day it was read, on that job's checks. */
+  remaining: AccountMoney;
+  /** The shares its job pays from its first day (no job: the whole year). */
+  planned: AccountMoney;
 };
 
 /** The day whose setup says what was still to come: `day`, or Jan 1 when `day` is an earlier year's. */
@@ -46,16 +46,18 @@ export function plannedSince(
   const started = (p: YearPart, by: string) =>
     p.startsOn === null || p.startsOn <= by;
   const due = { contributions: 0, employerMatch: 0 };
-  const add = (p: YearPart, share: number) => {
-    due.contributions += p.yearly.contributions * share;
-    due.employerMatch += p.yearly.employerMatch * share;
+  const add = (p: YearPart, share: AccountMoney, sign = 1) => {
+    due.contributions += sign * p.yearly.contributions * share.contributions;
+    due.employerMatch += sign * p.yearly.employerMatch * share.employerMatch;
   };
   if (day < today) {
     for (const p of then)
       if (started(p, from)) add(p, day < from ? p.planned : p.remaining);
-    for (const p of now)
-      if (started(p, today))
-        add(p, (started(p, from) ? 0 : p.planned) - p.remaining);
+    for (const p of now) {
+      if (!started(p, today)) continue;
+      if (!started(p, from)) add(p, p.planned);
+      add(p, p.remaining, -1);
+    }
   }
   return {
     contributions: roundToCents(Math.max(0, due.contributions)),

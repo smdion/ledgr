@@ -497,10 +497,10 @@
         "id": "PAY-22",
         "section": "Paycheck",
         "computes": "Months with a third paycheck",
-        "authority": "Arithmetic (calendar). A month's paydays count only inside the job's own days, its start through its last day entered, as the year schedule counts them. A 27 or 53 payday year shows every real check (owner, 2026-11-01); each check is salary ÷ the pay schedule's periods unless the Salary Profile entry says the year's paydays; a 27th or 53rd check is an ordinary one: it takes every contribution's usual amount, inside the year's limit (owner, decision 22, 2026-12-27). An amount typed for the month or the year is spread over the year's paydays",
+        "authority": "Arithmetic (calendar). A month's paydays count only inside the job's own days, its start through its last day entered, as the year schedule counts them. A 27 or 53 payday year shows every real check (owner, 2026-11-01); each check is salary ÷ the pay schedule's periods unless the Salary Profile entry says the year's paydays; a 27th or 53rd check is an ordinary one: it takes every contribution's usual amount, inside the year's limit (owner, decision 22, 2026-12-27). An amount typed for the month or the year is spread over the year's paydays, a flat yearly employer amount too",
         "status": "Arithmetic",
-        "tests": "5 test cases worked out by hand pass.",
-        "gaps": "When 27 checks would pass the year's limit, every check takes the limit ÷ 27: the last one isn't smaller, as payroll's would be. A contribution linked to a budget line counts 26 checks a year, as the budget's income does. A flat yearly employer amount on a percent row reads up to 1/26 high in the money still to come early in such a year. A later projected year is a year at the yearly rate, whatever its paydays"
+        "tests": "6 test cases worked out by hand pass.",
+        "gaps": "When 27 checks would pass the year's limit, every check takes the limit ÷ 27: the last one isn't smaller, as payroll's would be. A contribution linked to a budget line counts 26 checks a year, as the budget's income does. A later projected year is a year at the yearly rate, whatever its paydays"
       },
       {
         "id": "PAY-23",
@@ -3432,7 +3432,7 @@
       "text": [
         "- 152 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 44 more are plain arithmetic on the other figures, such as a total.",
-        "- 109 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 634 pass and 6 are known to fail today."
+        "- 109 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 635 pass and 6 are known to fail today."
       ]
     },
     {

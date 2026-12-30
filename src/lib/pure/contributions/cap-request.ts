@@ -33,7 +33,7 @@ import {
   thisYearJobPay,
 } from "@/lib/pure/household/compensation";
 import { jobCheckShare } from "@/lib/pure/paycheck/job-last-check";
-import { isPaidByCheck, rowChecksLeft } from "./row-checks";
+import { employerSpread, isPaidByCheck, rowChecksLeft } from "./row-checks";
 import { jobEarningLines } from "@/lib/pure/paycheck/paycheck-lines";
 import {
   type PayCalendarDay,
@@ -256,7 +256,12 @@ export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
     const checks = checksOf.get(r.id);
     if (!checks) return r;
     const { paid, left: share, periods } = checks;
-    const shares = { share, paid: safeDivide(paid, periods, 0) };
+    const spread = employerSpread(r, partYearJob(r, jobs, year), asOf);
+    const shares = {
+      share,
+      ...(spread !== 1 && { matchShare: share * spread }),
+      paid: safeDivide(paid, periods, 0),
+    };
     const { cap, yearUnit = 0 } = thisYear[k]!; // no unit: no bound, so nothing over
     if (!cap) return { ...r, partYear: { [year]: shares } };
     // Its money still to come, and what its limit took off that.

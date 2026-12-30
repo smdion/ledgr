@@ -355,12 +355,12 @@ export async function computeContributionSummary(
           yearEnd = {
             contributions:
               rowSoFar.contributions +
-              account.annualContribution * toCome +
+              account.annualContribution * toCome.contributions +
               stillYearly.contributions +
               (isBonusIn ? 0 : bonusEmp),
             employerMatch:
               rowSoFar.employerMatch +
-              regularMatch * toCome +
+              regularMatch * toCome.employerMatch +
               stillYearly.employerMatch +
               (isBonusIn ? 0 : bonusMatch),
           };

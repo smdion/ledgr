@@ -48,8 +48,8 @@ const part = (contribId: number, personId: number | null): YearPart => ({
   hasMatch: false,
   startsOn: null,
   yearly: money(3600),
-  remaining: 0.5,
-  planned: 1,
+  remaining: money(0.5),
+  planned: money(1),
 });
 
 describe("partsOfRow", () => {

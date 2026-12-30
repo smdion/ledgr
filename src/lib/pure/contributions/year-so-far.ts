@@ -154,7 +154,7 @@ export function yearSoFar(
     return {
       contribId: row.id,
       onceAYear: isYearly(row),
-      remaining: 0,
+      remaining: NOTHING,
       planned,
       scheduled: {
         contributions: employee * regular,
