@@ -23,6 +23,7 @@ import { cents } from "../../fixtures/answer-key";
 import {
   getAccountTypeConfig,
   getLimitGroup,
+  type AccountCategory,
 } from "@/lib/config/account-types";
 import { remainingRoom } from "@/lib/pure/engine/contribution-routing";
 
@@ -68,22 +69,24 @@ describe("answer key: account-type rules from the statute", () => {
   it("limits/LIM28-4 [LIM-28] catch-up ages: 50 for plans and IRAs, 55 for an HSA, 60-63 the larger one", () => {
     // 414(v)(5), 219(b)(5)(B): 50. 223(b)(3): 55. 414(v)(2)(E): 60 to 63
     // for plans; IRAs and HSAs have no larger tier.
+    const ages = (type: AccountCategory) =>
+      cfg(type).irsLimitKeys?.catchUps.map((c) => [c.fromAge, c.toAge]);
     expect({
-      k401: cfg("401k").catchupAge,
-      b403: cfg("403b").catchupAge,
-      ira: cfg("ira").catchupAge,
-      hsa: cfg("hsa").catchupAge,
-      k401Super: cfg("401k").superCatchupAgeRange,
-      iraSuper: cfg("ira").superCatchupAgeRange,
-      hsaSuper: cfg("hsa").superCatchupAgeRange,
+      k401: ages("401k"),
+      b403: ages("403b"),
+      ira: ages("ira"),
+      hsa: ages("hsa"),
     }).toEqual({
-      k401: 50,
-      b403: 50,
-      ira: 50,
-      hsa: 55,
-      k401Super: [60, 63],
-      iraSuper: null,
-      hsaSuper: null,
+      k401: [
+        [50, null],
+        [60, 63],
+      ],
+      b403: [
+        [50, null],
+        [60, 63],
+      ],
+      ira: [[50, null]],
+      hsa: [[55, null]],
     });
   });
 

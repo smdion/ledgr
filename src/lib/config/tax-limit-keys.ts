@@ -2,6 +2,7 @@
  *  display and allowed yearly move. Account-type limits come from ACCOUNT_TYPE_CONFIG's
  *  `irsLimitKeys`; a household key not listed shows as not used by Ledgr. */
 import { ACCOUNT_TYPE_CONFIG } from "./account-types";
+import type { IrsLimitKeys } from "./account-types.types";
 
 /** How a figure may change year to year (CI bounds): `indexed` inflation-adjusted dollars
  *  (−2%…+15%); `rate` / `statutory` a rate or fixed amount/year set by law, unchanged unless
@@ -19,59 +20,48 @@ type TaxLimitKey = {
   format: TaxLimitFormat;
 };
 
-/** Account-type limit roles: label and kind. */
-const ACCOUNT_ROLES: Record<
-  "base" | "catchup" | "superCatchup" | "totalAdditions" | "coverageVariant",
-  { label: string; kind: TaxLimitKind }
-> = {
-  base: { label: "Annual limit", kind: "indexed" },
-  catchup: { label: "Catch-up", kind: "indexed" },
-  superCatchup: { label: "Super catch-up", kind: "indexed" },
-  totalAdditions: {
-    label: "Total additions (employee + employer)",
-    kind: "indexed",
-  },
-  coverageVariant: { label: "Family", kind: "indexed" },
-};
-
-/** Account-type keys whose kind differs from their role's. */
+/** Account-type keys that aren't indexed, as the rest are. */
 const ACCOUNT_KIND_OVERRIDES: Record<string, TaxLimitKind> = {
   // HSA catch-up is a flat $1,000 in law (IRC 223(b)(3)(B)), not indexed.
   hsa_catchup_limit: "statutory",
 };
 
-/** Roles in the order Settings lists them. */
-const ROLE_ORDER = [
-  "base",
-  "coverageVariant",
-  "catchup",
-  "superCatchup",
-  "totalAdditions",
-] as const;
+/** An account type's limits and their labels, in the order Settings lists them. */
+function accountLimits(keys: IrsLimitKeys): { key: string; label: string }[] {
+  const { base, coverageVariant, catchUps, totalAdditions } = keys;
+  return [
+    // HSA: the base limit is self-only, family its variant.
+    { key: base, label: coverageVariant ? "Self-only" : "Annual limit" },
+    ...(coverageVariant ? [{ key: coverageVariant, label: "Family" }] : []),
+    ...catchUps.map(({ key, fromAge, toAge }) => ({
+      key,
+      label:
+        toAge === null
+          ? `Catch-up (${fromAge}+)`
+          : `Super catch-up (${fromAge}–${toAge})`,
+    })),
+    ...(totalAdditions
+      ? [
+          {
+            key: totalAdditions,
+            label: "Total additions (employee + employer)",
+          },
+        ]
+      : []),
+  ];
+}
 
 function accountKeys(): TaxLimitKey[] {
   const out = new Map<string, TaxLimitKey>();
   for (const cfg of Object.values(ACCOUNT_TYPE_CONFIG)) {
-    const keys: Partial<Record<keyof typeof ACCOUNT_ROLES, string>> | null =
-      cfg.irsLimitKeys;
-    if (!keys) continue;
-    for (const role of ROLE_ORDER) {
-      const key = keys[role];
-      if (!key || out.has(key)) continue;
-      const r = ACCOUNT_ROLES[role];
-      const label =
-        role === "base" && keys.coverageVariant
-          ? "Self-only" // HSA: the base limit is self-only, family its variant
-          : role === "catchup" && cfg.catchupAge
-            ? `Catch-up (${cfg.catchupAge}+)`
-            : role === "superCatchup" && cfg.superCatchupAgeRange
-              ? `Super catch-up (${cfg.superCatchupAgeRange[0]}–${cfg.superCatchupAgeRange[1]})`
-              : r.label;
+    if (!cfg.irsLimitKeys) continue;
+    for (const { key, label } of accountLimits(cfg.irsLimitKeys)) {
+      if (out.has(key)) continue;
       out.set(key, {
         key,
         label,
         group: cfg.displayLabel,
-        kind: ACCOUNT_KIND_OVERRIDES[key] ?? r.kind,
+        kind: ACCOUNT_KIND_OVERRIDES[key] ?? "indexed",
         format: "currency",
       });
     }

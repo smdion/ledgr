@@ -21,10 +21,19 @@ export type EmployerMoneyKind = "match" | "discount";
 // IRS limit key mapping
 // ---------------------------------------------------------------------------
 
-type IrsLimitKeys = {
+/** Extra money allowed on top of the base limit at these ages (reached by Dec 31). */
+export type CatchUp = {
+  fromAge: number;
+  /** The last age it applies at; null when it has no end. */
+  toAge: number | null;
+  key: string;
+};
+
+export type IrsLimitKeys = {
   base: string;
-  catchup: string;
-  superCatchup?: string;
+  /** Narrower ages after wider ones: the last entry an age fits is the one it gets, so the larger
+   *  catch-up at 60 to 63 (SECURE 2.0) replaces the one from 50. */
+  catchUps: readonly CatchUp[];
   coverageVariant?: string; // e.g. HSA family vs individual
   /** IRC 415(c) total-additions limit (employee + employer + after-tax) for
    *  employer plans — what's left is after-tax ("mega backdoor") room. */
@@ -109,10 +118,6 @@ export type AccountTypeConfig = {
    *  & HSA), else null. Step 6 (max out retirement) isn't a type property:
    *  it covers every account in the Retirement parent category. */
   fooStep: 5 | null;
-  /** Age at which catchup contributions begin (null = no catchup). */
-  catchupAge: number | null;
-  /** Age range for super-catchup (SECURE 2.0), e.g. [60, 63]. null = no super-catchup. */
-  superCatchupAgeRange: readonly [number, number] | null;
 
   // --- Prior-year contributions ---
   /** Whether contributions can be designated for the prior tax year (IRS window: Jan 1 – ~Apr 15). */

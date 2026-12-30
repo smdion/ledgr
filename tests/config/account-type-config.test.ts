@@ -499,8 +499,6 @@ describe("limit groups", () => {
       "matchCountsTowardLimit",
       "limitBoundedByCompensation",
       "isHouseholdLimit",
-      "catchupAge",
-      "superCatchupAgeRange",
     ] as const;
     const byGroup = new Map<string, string[]>();
     for (const cat of categoriesWithIrsLimit()) {
