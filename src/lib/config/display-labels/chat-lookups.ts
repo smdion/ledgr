@@ -56,7 +56,7 @@ export const CHAT_LOOKUPS_SEND = [
     lookup: "Contributions",
     tools: ["paycheck"],
     sends:
-      "for each person and the joint accounts, each account's name and the money going in: through payroll, outside it, from a bonus and from the employer.",
+      "for each person and the joint accounts, each account's name and the money going in: through payroll, outside it, from a bonus and from the employer. Also the money in so far this year, each yearly IRS limit and the room left under it.",
   },
   {
     lookup: "Savings rate",

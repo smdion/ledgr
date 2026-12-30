@@ -38,6 +38,42 @@ export const CONTRIBUTION_MEANINGS = {
     means: `The employer's money into this account for ${PLANNED}.`,
     calculation: "LIM-18",
   },
+  soFarEmployee: {
+    label: "Money in so far this year",
+    means:
+      "The person's own money that has gone into this account this year: what Performance has recorded and the bank feed has seen since, then what the plan puts in after the last known day through today. The employer's money isn't in it.",
+    calculation: "HH-18",
+  },
+  soFarEmployer: {
+    label: "Employer money in so far this year",
+    means:
+      "The employer's money that has gone into this account this year, counted the same way.",
+    calculation: "HH-18",
+  },
+  soFarKnown: {
+    label: "What is known of the money in so far",
+    means:
+      '"Not recorded": nothing says how much has gone in, so it is not known, and not $0. "estimated": part of the amount is the plan since the last recorded day. "part not recorded": a contribution with no record is left out of the amount.',
+    calculation: "HH-18",
+  },
+  yearLimit: {
+    label: "IRS limit this year",
+    means:
+      "The most this person can put into all their accounts of the named type or types together this tax year, any catch-up for their age included. A 401(k) and a 403(b) share one limit; with money in both, no room is sent: say Ledgr doesn't show it.",
+    calculation: "LIM-01",
+  },
+  roomLeft: {
+    label: "Room left after what is planned",
+    means:
+      "What the person could still add this year on top of their plan: the IRS limit, less the money in so far, less the money planned for the rest of the year. Money from a job that ended this year counts. $0 with contributions still planned means the plan fills the limit. Two spouses under one family HSA limit share one room: never add theirs together.",
+    calculation: "LIM-06",
+  },
+  overLimitBy: {
+    label: "Set over the IRS limit by",
+    means:
+      "How much more the contributions are set to put in this year than the IRS limit allows. The planned amounts are held to the limit.",
+    calculation: "LIM-06",
+  },
   totalWithoutMatch: {
     label: "All contributions",
     means: `Every account's contributions together for ${PLANNED}, without the employer match.`,

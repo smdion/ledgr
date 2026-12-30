@@ -147,12 +147,12 @@ export const STORED_TABLES: readonly HouseholdTable[] = [
   stored(
     schema.contributionAccounts,
     "contribution_accounts",
-    "The accounts money goes into, and their match rules (percents of pay are 0.04 = 4%). The amounts are in the paycheck and savings_rate pages.",
+    "The accounts money goes into, and their match rules (percents of pay are 0.04 = 4%). The amounts are in the paycheck and savings_rate pages, and so are the money in so far this year and the room left under a limit (paycheck).",
   ),
   stored(
     schema.contributionLimits,
     "contribution_limits",
-    "The law's limits by tax year.",
+    "The law's limits by tax year. A person's own limit and the room left under it are in the paycheck page: never subtract contributions from these.",
   ),
   stored(
     schema.debts,
@@ -197,17 +197,17 @@ export const STORED_TABLES: readonly HouseholdTable[] = [
   stored(
     schema.performanceAccounts,
     "performance_accounts",
-    "The investment accounts. parent_category says whether an account is Retirement money or other Portfolio money.",
+    "The investment accounts. parent_category says whether an account is Retirement money or other Portfolio money. contribution_scaling is how a yearly dollar amount paid in grows in the plan: scales_with_salary with pay (never a 401(k), 403(b), IRA or HSA), fixed_amount with the IRS limits, fixed_dollars not at all.",
   ),
   stored(
     schema.accountPerformance,
     "account_performance",
-    "One row per account and year. total_contributions is the household's own money; the employer's is employer_contributions.",
+    "One row per account and year. total_contributions is all the money paid in, employer_contributions the employer's part of it: the household's own is the first less the second. figures_through matters in the present year's row only: the day it is recorded through. Later money isn't in the row, and NULL there means nothing is recorded yet, not $0. So never answer how much has gone in this year from these rows: the paycheck page has it.",
   ),
   stored(
     schema.annualPerformance,
     "annual_performance",
-    "One row per year and category, some overlapping (one category can be the whole): never sum categories. Rows with is_finalized = 0 can be out of date: use the investment_performance page.",
+    "One row per year and category, some overlapping (one category can be the whole): never sum categories. total_contributions includes employer_contributions. Rows with is_finalized = 0 can be out of date: use the investment_performance page.",
   ),
   stored(
     schema.accountBasis,

@@ -291,6 +291,19 @@ describe("what a query can read", () => {
     }
   }, 60_000);
 
+  it("the day a year's money is recorded through is read, and no Medicare month is", async () => {
+    const { tables } = await (await open()).chat.listDataTables();
+    const columnsOf = (name: string) =>
+      tables.find((t) => t.name === name)?.columns;
+    expect(columnsOf("account_performance")).toContain("figures_through?");
+    expect(columnsOf("people")).toEqual([
+      "id",
+      "name",
+      "birth_year",
+      "is_primary",
+    ]);
+  });
+
   it("holdings only with the Portfolio permission", async () => {
     const caller = await open();
     const { tables } = await caller.chat.listDataTables();

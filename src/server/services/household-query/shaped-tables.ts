@@ -50,7 +50,7 @@ function shaped<K extends string>(spec: {
 const people = shaped({
   name: "people",
   columns: ["id", "name", "birth_year", "is_primary"],
-  note: "The household.",
+  note: "The household. A month Medicare started, typed on Settings, isn't here.",
   rows: async ({ db }) =>
     (await db.select().from(schema.people)).map((p) => ({
       id: p.id,

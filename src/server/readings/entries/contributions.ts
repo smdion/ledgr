@@ -1,5 +1,11 @@
 /** The contributions reading's figures, as the paycheck entry sends them: each person's
- *  contributions per account, paid through payroll and outside it, and the joint accounts'. */
+ *  contributions per account, paid through payroll and outside it, their money in so far and the
+ *  room under each IRS limit, and the joint accounts'. */
+import {
+  ESTIMATED_MARK,
+  PART_NOT_RECORDED_MARK,
+} from "@/lib/config/display-labels/contributions";
+import { NOT_RECORDED_LABEL } from "@/lib/config/display-labels/wealth";
 import type { ContributionsReading } from "@/lib/pure/contributions/contributions-reading";
 import type {
   FigureBuilder,
@@ -17,6 +23,10 @@ const money = (meaning: FigureSpec["meaning"]): FigureSpec => ({
   dollars: { today: true },
   shownOn,
 });
+const soFar = (meaning: FigureSpec["meaning"]): FigureSpec => ({
+  ...money(meaning),
+  period: "this year, through today",
+});
 
 export const CONTRIBUTION_SPECS = {
   contributionsCounted: {
@@ -29,6 +39,12 @@ export const CONTRIBUTION_SPECS = {
   outsidePayroll: money(M.outsidePayroll),
   fromBonus: money(M.fromBonus),
   employerMatch: money(M.employerMatch),
+  soFarEmployee: soFar(M.soFarEmployee),
+  soFarEmployer: soFar(M.soFarEmployer),
+  soFarKnown: { meaning: M.soFarKnown, basis: "setting", shownOn },
+  yearLimit: money(M.yearLimit),
+  roomLeft: money(M.roomLeft),
+  overLimitBy: money(M.overLimitBy),
   totalWithoutMatch: money(M.totalWithoutMatch),
   totalWithMatch: money(M.totalWithMatch),
 } satisfies Record<string, FigureSpec>;
@@ -38,6 +54,26 @@ type Group = Pick<
   ContributionsReading["joint"],
   "accounts" | "totalWithoutMatch" | "totalWithMatch"
 >;
+type Account = Group["accounts"][number];
+
+/** An account's money in so far, and in the page's words what of it isn't recorded. */
+function soFarFigures(
+  f: F,
+  { money, isEstimated, notRecorded }: Account["soFar"],
+): FigureId[] {
+  if (money === null) return [f.text("soFarKnown", ledgr(NOT_RECORDED_LABEL))];
+  const marks = [
+    ...(isEstimated ? [ESTIMATED_MARK] : []),
+    ...(notRecorded === "part" ? [PART_NOT_RECORDED_MARK] : []),
+  ];
+  return [
+    f.money("soFarEmployee", money.employee),
+    f.money("soFarEmployer", money.employerMatch),
+    ...(marks.length > 0
+      ? [f.text("soFarKnown", ledgr(marks.join(", ")))]
+      : []),
+  ];
+}
 
 /** Each account's figures under its label, then the totals. */
 function groupFigures(f: F, group: Group): FigureId[] {
@@ -48,6 +84,7 @@ function groupFigures(f: F, group: Group): FigureId[] {
       f.money("outsidePayroll", a.outsidePayroll),
       f.money("fromBonus", a.fromBonus),
       f.money("employerMatch", a.employerMatch),
+      ...soFarFigures(f, a.soFar),
     ]),
   );
   return [
@@ -57,14 +94,28 @@ function groupFigures(f: F, group: Group): FigureId[] {
   ];
 }
 
-/** The figures of one person, inside their name; `noActiveJob`: none of theirs counts. */
+/** The figures of one person, inside their name; `noActiveJob`: nothing of theirs is planned, though
+ *  a job that ended this year may have put money in. */
 export const personContributions = (
   f: F,
   person: ContributionsReading["people"][number],
-): FigureId[] =>
-  person.status === "noActiveJob"
+): FigureId[] => [
+  ...(person.status === "noActiveJob"
     ? [f.yesNo("contributionsCounted", false)]
-    : groupFigures(f, person);
+    : groupFigures(f, person)),
+  ...person.pastAccounts.flatMap((a) =>
+    f.within("account", untrusted(a.label, LABEL_LIMIT), () =>
+      soFarFigures(f, a.soFar),
+    ),
+  ),
+  ...person.limits.flatMap((l) =>
+    f.within("account", ledgr(l.label), () => [
+      f.money("yearLimit", l.limit),
+      ...(l.room === null ? [] : [f.money("roomLeft", l.room)]),
+      ...(l.overBy > 0 ? [f.money("overLimitBy", l.overBy)] : []),
+    ]),
+  ),
+];
 
 /** The joint accounts' figures, under "Joint accounts". */
 export const jointContributions = (

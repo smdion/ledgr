@@ -215,6 +215,9 @@ function paycheckParts(r: Reading, f: F): EnvelopeParts {
         ...(r.householdTax?.warnings ?? []),
         ...r.unknownTypeNotes,
         ...contributions.notes,
+        ...contributions.people.flatMap((p) =>
+          p.limits.flatMap((l) => l.medicareNote ?? []),
+        ),
       ]),
     ],
     leavesOut: [ledgr(STATE_TAX_LEFT_OUT), ledgr(PAYCHECK_LEFT_OUT)],
@@ -229,7 +232,7 @@ export const paycheck = defineReading({
   tool: {
     name: "paycheck",
     answers:
-      "Call this for pay, contributions and this year's tax: each person's regular paycheck under the active Salary and Contribution profiles (gross, withholding, each deduction, take-home), their pay for the whole tax year, each person's contributions per account (paid through payroll and outside it, employer match) as the Contributions page shows them, and the household's federal income tax, Social Security and Medicare tax. Federal only: state and local income tax are not modelled. A figure's `of` lists what it belongs to, outermost first, each with its kind: a person or the joint accounts, then an account, a deduction or an employer.",
+      "Call this for pay, contributions and this year's tax: each person's regular paycheck under the active Salary and Contribution profiles (gross, withholding, each deduction, take-home), their pay for the whole tax year, each person's contributions per account (paid through payroll and outside it, employer match) as the Contributions page shows them, the money that has gone into each so far this year, each IRS limit and the room left under it, and the household's federal income tax, Social Security and Medicare tax. Federal only: state and local income tax are not modelled. A figure's `of` lists what it belongs to, outermost first, each with its kind: a person or the joint accounts, then an account, a deduction or an employer.",
     notFor:
       "It doesn't give the savings rate (savings_rate does), a past paycheck, or what-if pay.",
     input: z.strictObject({}),
