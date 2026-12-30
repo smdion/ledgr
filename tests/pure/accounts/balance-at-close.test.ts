@@ -11,40 +11,45 @@ import {
 } from "@/lib/pure/accounts/balance-at-close";
 
 /** Feed 1 last changed on Oct 28; feed 2 changed into Oct 30. */
-const REPORTS: Record<number, { day: string; balance: number }[]> = {
-  1: [
-    { day: "2026-10-27", balance: 480 },
-    { day: "2026-10-28", balance: 500 },
+const REPORTS = new Map([
+  [
+    1,
+    [
+      { day: "2026-10-27", balance: 480 },
+      { day: "2026-10-28", balance: 500 },
+    ],
   ],
-  2: [
-    { day: "2026-10-28", balance: 100 },
-    { day: "2026-10-30", balance: 112.5 },
+  [
+    2,
+    [
+      { day: "2026-10-28", balance: 100 },
+      { day: "2026-10-30", balance: 112.5 },
+    ],
   ],
-};
-const reportsOf = (id: number) => REPORTS[id] ?? [];
+]);
 
 describe("balanceAtFrom", () => {
   it("a close's balance is the latest report on or before it", () => {
-    const at = balanceAtFrom(reportsOf, new Map([[1, "2026-10-30"]]));
+    const at = balanceAtFrom(REPORTS, new Map([[1, "2026-10-30"]]));
     expect(at(1, "2026-10-30", true)).toBe(500);
     expect(at(1, "2026-10-29", false)).toBe(500);
     expect(at(1, "2026-10-27", true)).toBe(480);
   });
 
   it("into a close the feed wasn't seen since: not told yet", () => {
-    const at = balanceAtFrom(reportsOf, new Map([[1, "2026-10-29"]]));
+    const at = balanceAtFrom(REPORTS, new Map([[1, "2026-10-29"]]));
     expect(at(1, "2026-10-30", true)).toBeNull();
     expect(at(1, "2026-10-30", false)).toBe(500);
     expect(at(1, "2026-10-29", true)).toBe(500);
   });
 
   it("a report dated on the close tells it, whatever the sighting shows", () => {
-    const at = balanceAtFrom(reportsOf, new Map([[2, "2026-10-29"]]));
+    const at = balanceAtFrom(REPORTS, new Map([[2, "2026-10-29"]]));
     expect(at(2, "2026-10-30", true)).toBe(112.5);
   });
 
   it("a feed never seen, or with no report by then, can't be told", () => {
-    const at = balanceAtFrom(reportsOf, new Map([[1, "2026-10-30"]]));
+    const at = balanceAtFrom(REPORTS, new Map([[1, "2026-10-30"]]));
     expect(at(2, "2026-10-31", true)).toBeNull();
     expect(at(1, "2026-10-26", false)).toBeNull();
   });
@@ -55,7 +60,7 @@ describe("balanceChangeInto", () => {
     [1, "2026-10-30"],
     [2, "2026-10-30"],
   ]);
-  const at = balanceAtFrom(reportsOf, seen);
+  const at = balanceAtFrom(REPORTS, seen);
 
   it("a quiet balance seen since the close changed by zero", () => {
     expect(balanceChangeInto([1], "2026-10-30", at)).toBe(0);
@@ -67,7 +72,7 @@ describe("balanceChangeInto", () => {
 
   it("null while any feed's change isn't told", () => {
     const late = balanceAtFrom(
-      reportsOf,
+      REPORTS,
       new Map([
         [1, "2026-10-29"],
         [2, "2026-10-30"],
@@ -78,10 +83,15 @@ describe("balanceChangeInto", () => {
 
   it("a report dated after the close tells it, wherever it sorts", () => {
     const proven = balanceAtFrom(
-      () => [
-        { day: "2026-10-31", balance: 120 },
-        { day: "2026-10-28", balance: 100 },
-      ],
+      new Map([
+        [
+          1,
+          [
+            { day: "2026-10-31", balance: 120 },
+            { day: "2026-10-28", balance: 100 },
+          ],
+        ],
+      ]),
       new Map(),
     );
     expect(proven(1, "2026-10-30", true)).toBe(100);

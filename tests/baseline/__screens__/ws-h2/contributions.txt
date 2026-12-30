@@ -7,7 +7,7 @@ Monthly
 Per paycheck
 Fixed-return plan: contributions could stop in 2030 (Taylor 42) and retirement would still work, on average returns (the Simulation can be stricter) — see Coast FIRE on Retirement.
 Prior-year contributions: You can designate IRA and HSA contributions for tax year 2025 until April 15, 2026. Set prior-year amounts on individual accounts in the Portfolio settings.
-You're saving 12% of your pay — $8,517.00 a year (employer match included). Next: Taylor 401k: $16,927.00 more reaches the 2026 IRS limit — about $890.89 more a paycheck for the 19 left this year.
+You're saving 5% of your pay — $3,600.00 a year (employer match included). Next: Taylor 401k: $16,927.00 more reaches the 2026 IRS limit — about $890.89 more a paycheck for the 19 left this year.
 Counts
 Employer match
 Portfolio
@@ -15,26 +15,14 @@ High-income line
 $100,000 (Head of household)
 ?
 Total Savings
-12%
-$8,517.00/yr(11% w/o match)
+5%
+$3,600.00/yr
 Retirement
-12%
-$8,517.00/yr(11% w/o match)
+5%
+$3,600.00/yr
 Portfolio
 0%
 $0.00/yr
-Employer Match
-$944.00/yr
-$944.00 annual employer match across all accounts
-Account
-Employee
-Match
-Total
-401k
-$7,573.00
-$944.00
-$8,517.00
-If you reach the 401(k) limit before December and your employer doesn't true up, you can lose match. Ledgr spreads contributions over every paycheck, so it doesn't show this.
 Breakdown — $72,000.00/yr
 Account
 Employee
@@ -42,8 +30,8 @@ Match
 Limit
 Utilization
 401k
-$7,573.00
-$944.00
+$3,600.00
+—
 $24,500.00
 31%
 After-tax money in at Lakeside Clinic?
@@ -51,9 +39,9 @@ After-tax money in at Lakeside Clinic?
 Up to $63,483.00 left
 $72,000.00
 Total
-$7,573.00
-$944.00
-Savings rate: 12% (w/ match)
+$3,600.00
+$0.00
+Savings rate: 5% (w/ match)
 From 2026, high earners' 401(k) and 403(b) catch-up must go in as Roth. Ledgr keeps it in the account type you chose, so split the row yourself. Ledgr doesn't check the IRS limit on your money and your employer's together in one 401(k) or 403(b). Only a very large employer contribution reaches it.
 Profile Comparison
 Metric
@@ -61,12 +49,12 @@ Current
 Profile
 Delta
 Total (w/ match)
-$8,517.00
-$8,517.00
+$3,600.00
+$3,600.00
 $0.00
 Retirement
-$8,517.00
-$8,517.00
+$3,600.00
+$3,600.00
 $0.00
 Portfolio
 $0.00

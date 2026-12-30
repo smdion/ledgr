@@ -32,9 +32,12 @@ export type DataDateBasis = "proven" | "learned" | "assumed";
  * Thursday-night report shows Wednesday's; a Saturday-night one, Friday's).
  */
 export function laggedSession(reportedAt: Date, k: number): string {
-  const day = reportCalendarDay(reportedAt);
-  return tradingDayOnOrBefore(k > 0 ? addDays(day, -1) : day);
+  return sessionAtLag(reportCalendarDay(reportedAt), k);
 }
+
+/** The session a report covering through `day` shows at a lag of `k`. */
+const sessionAtLag = (day: string, k: number) =>
+  tradingDayOnOrBefore(k > 0 ? addDays(day, -1) : day);
 
 /**
  * The report lag (0 or 1) fitting one institution's market feeds (reports ascending): a balance
@@ -48,14 +51,15 @@ export function learnReportLag(
   const counts = [0, 0];
   let changes = 0;
   for (const reports of feeds) {
+    const days = reports.map((r) => reportCalendarDay(r.reportedAt));
     for (let i = 1; i < reports.length; i++) {
       const before = reports[i - 1]!;
       const after = reports[i]!;
       if (after.balance === before.balance) continue;
       changes++;
       for (let k = 0; k <= MAX_LAG; k++) {
-        const session = laggedSession(after.reportedAt, k);
-        if (session !== laggedSession(before.reportedAt, k)) continue;
+        const session = sessionAtLag(days[i]!, k);
+        if (session !== sessionAtLag(days[i - 1]!, k)) continue;
         conflicts[k]!.add(session);
         counts[k]!++;
       }
@@ -115,12 +119,11 @@ export function feedDataDay(args: {
   proven: string | null;
   learned: { lag: number; confident: boolean } | null;
 }): { day: string; basis: DataDateBasis } {
-  const assumed = valuationDateFor(args.reportedAt);
   if (args.proven) return { day: args.proven, basis: "proven" };
   if (args.learned?.confident)
     return {
       day: laggedSession(args.reportedAt, args.learned.lag),
       basis: "learned",
     };
-  return { day: assumed, basis: "assumed" };
+  return { day: valuationDateFor(args.reportedAt), basis: "assumed" };
 }

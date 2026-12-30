@@ -50,6 +50,9 @@ export type ContributionGroup = {
 export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   employee: number;
   match: number;
+  /** What the year's limit counts of the rows' money: money in, and the plan on the checks left.
+   *  `employee` and `match` are the plan all year. */
+  limitMoney: AccountMoney;
   matchAvailable: number;
   preTax: number;
   taxFree: number;
@@ -130,6 +133,7 @@ export function newGroupEntry(
     categoryKey: group.categoryKey,
     employee: 0,
     match: 0,
+    limitMoney: NOTHING,
     matchAvailable: 0,
     preTax: 0,
     taxFree: 0,
@@ -192,9 +196,10 @@ export function limitSums(
   for (const d of categoryMap.values()) {
     if (limitOf(d.categoryKey) !== limitOf(categoryKey)) continue;
     // An ended job's line plans $0, and its money so far still fills the year's limit.
-    sums.employee += d.endedJob ? d.blendedEmployee : d.employee;
-    sums.match += d.endedJob ? d.blendedMatch : d.match;
-    sums.bonus += d.bonus;
+    sums.employee += d.endedJob
+      ? d.blendedEmployee
+      : d.limitMoney.contributions;
+    sums.match += d.endedJob ? d.blendedMatch : d.limitMoney.employerMatch;
     sums.blendedEmployee += d.blendedEmployee;
     sums.blendedMatch += d.blendedMatch;
     sums.ytd = addMoney(sums.ytd, d.ytd);
