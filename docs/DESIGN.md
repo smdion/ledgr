@@ -302,7 +302,7 @@ Savings goals are in `savings_goals`, with monthly balances, planned transaction
 
 - A budget line to a category (`budget_item_category_links`), each with a direction.
 - A savings goal to a category (`savings_goal_category_links`).
-- Cash, assets, debts, the mortgage and investment accounts to budget-app accounts, as JSON on `api_connections`.
+- Cash, assets, debts, the mortgage and investment accounts to budget-app accounts, as JSON on `api_connections`. An investment account sends its balance; everything else reads the budget app's (`linkDirection`). A link to one owner's part of a shared account holds that owner's id.
 
 `syncAll` (`src/server/services/sync/sync-all.ts`) pulls. Pushes send budget amounts (`budget-amounts-sync.ts`), savings targets (`savings-goal-push.ts`) and investment balances (`budget-api-push.ts`). A sync runs from a button, or from the browser when the cache is stale. One conformance test runs every client method against both apps.
 
@@ -312,7 +312,7 @@ SimpleFIN, the bank feed, is separate (`src/server/services/sync/simplefin/`). I
 
 - Columns and the synced profile are stored as positions and loose ids.
 - Extra-paycheck take-home is saved and then rebuilt into rows for months ahead. A second place works the same figure out live.
-- Some link directions exist that never sent anything.
+- A link saved by an older version can hold another direction: "push" on an asset or a home, which never sent anything, or "both". It stays until the bridge release or a click in Settings.
 
 ## Profiles and Plans
 

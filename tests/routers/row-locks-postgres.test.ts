@@ -316,7 +316,6 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
           assetName,
           balance: 100,
           remoteAccountId: `remote-added-${i}`,
-          syncDirection: "pull",
         }),
       ),
       ...doomed.map((id) => app.caller.assets.deleteOtherAsset({ id })),

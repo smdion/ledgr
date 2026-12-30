@@ -11,11 +11,12 @@ import type { AccountMapping } from "@/lib/db/schema";
 import { getApiConnection } from "@/lib/budget-api";
 import { requireBudgetClient } from "@/server/services/budget/budget-client";
 import {
-  allowedDirectionsForMapping,
   isPullMapping,
+  linkDirection,
   localTargetsPulledTwice,
   mappingsWithTypedIds,
   remotesPulledTwice,
+  takesDirection,
 } from "@/lib/pure/sync/account-mapping";
 import { clearUnmappedPulledBalances } from "@/server/services/sync/apply-pull-mapping";
 import {
@@ -42,9 +43,8 @@ const namesTarget = (m: AccountMapping) =>
 /** Why a mapping's direction isn't allowed for its target, or null when it
  *  is. Names the account by its localName, never a raw id. */
 function disallowedDirectionMessage(m: AccountMapping): string | null {
-  const allowed = allowedDirectionsForMapping(m);
-  if (allowed.includes(m.syncDirection)) return null;
-  return `${m.localName} can only be synced ${allowed.join(" or ")}, not ${m.syncDirection}`;
+  if (takesDirection(m)) return null;
+  return `${m.localName} can only be synced ${linkDirection(m)}, not ${m.syncDirection}`;
 }
 
 /** The indexes of the mappings a save-check issue is about, in its params. */
@@ -56,8 +56,6 @@ const readableMappingsSchema = z
   .superRefine((mappings, c) => {
     const issue = (message: string, entries: number[]) =>
       c.addIssue({ code: "custom", message, params: { entries } });
-    // Each target takes only some directions (a portfolio account is
-    // push only, Cash/Credit Card/debts pull only).
     mappings.forEach((m, index) => {
       const message = disallowedDirectionMessage(m);
       if (message) issue(message, [index]);
@@ -222,7 +220,6 @@ export const syncMappingsRouter = createTRPCRouter({
         assetName: z.string().min(1),
         balance: zMoneyNumber,
         remoteAccountId: z.string().min(1),
-        syncDirection: z.enum(["pull", "push", "both"]),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -262,7 +259,7 @@ export const syncMappingsRouter = createTRPCRouter({
             localId: `asset:${assetId}`,
             localName: input.assetName,
             remoteAccountId: input.remoteAccountId,
-            syncDirection: input.syncDirection,
+            syncDirection: "pull",
             assetId,
           },
         ];

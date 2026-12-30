@@ -480,7 +480,6 @@ describe("sync mappings — createAssetAndMap", () => {
       assetName: "New Vehicle",
       balance: 25000,
       remoteAccountId: "ynab-track-1",
-      syncDirection: "pull",
     });
     expect(result).toEqual({ ok: true });
 
@@ -533,7 +532,6 @@ describe("sync mappings — createAssetAndMap", () => {
       assetName: "Unmapped Shed",
       balance: 23000, // Updated balance
       remoteAccountId: "ynab-track-shed",
-      syncDirection: "pull",
     });
     expect(result).toEqual({ ok: true });
 
@@ -550,7 +548,6 @@ describe("sync mappings — createAssetAndMap", () => {
         assetName: "New Vehicle",
         balance: 23000,
         remoteAccountId: "ynab-track-2",
-        syncDirection: "both",
       }),
     ).rejects.toMatchObject({
       code: "BAD_REQUEST",
@@ -568,7 +565,6 @@ describe("sync mappings — createAssetAndMap", () => {
         assetName: "Clicked Twice",
         balance,
         remoteAccountId: "ynab-track-twice",
-        syncDirection: "pull",
       });
     await click(5000);
     await expect(click(5100)).rejects.toMatchObject({
@@ -592,7 +588,6 @@ describe("sync mappings — createAssetAndMap", () => {
         assetName,
         balance: 700,
         remoteAccountId: "ynab-track-two-places",
-        syncDirection: "pull",
       });
     await create("First Trailer");
     await expect(create("Second Trailer")).rejects.toMatchObject({
@@ -616,7 +611,6 @@ describe("sync mappings — createAssetAndMap", () => {
         assetName: "Unmapped Boat",
         balance: 1000,
         remoteAccountId: "actual-track-1",
-        syncDirection: "pull",
       }),
     ).rejects.toMatchObject({
       code: "PRECONDITION_FAILED",
@@ -663,7 +657,6 @@ describe("sync mappings — createAssetAndMap", () => {
         assetName: "Fresh Kayak",
         balance: 300,
         remoteAccountId: "actual-kayak",
-        syncDirection: "pull",
       }),
     ).rejects.toMatchObject({
       code: "BAD_REQUEST",
@@ -677,7 +670,6 @@ describe("sync mappings — createAssetAndMap", () => {
         assetName: "Fresh Canoe",
         balance: 400,
         remoteAccountId: "actual-boat",
-        syncDirection: "pull",
       }),
     ).rejects.toMatchObject({
       code: "BAD_REQUEST",
@@ -692,7 +684,6 @@ describe("sync mappings — createAssetAndMap", () => {
         assetName: "Fresh Raft",
         balance: 500,
         remoteAccountId: "actual-shared",
-        syncDirection: "pull",
       }),
     ).rejects.toMatchObject({
       code: "BAD_REQUEST",
