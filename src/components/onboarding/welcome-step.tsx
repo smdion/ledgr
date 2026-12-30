@@ -1,16 +1,12 @@
 "use client";
 
-/** The wizard's first step: start setting up, restore a backup, or look at the demo first. */
-import { ButtonLink } from "@/components/ui/button-link";
-
+/** The wizard's first step: start setting up, or restore a backup. */
 export function WelcomeStep({
   onNext,
   onRestore,
-  demoAvailable,
 }: {
   onNext: () => void;
   onRestore: () => void;
-  demoAvailable: boolean;
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-6 py-8 text-center">
@@ -36,11 +32,6 @@ export function WelcomeStep({
       >
         Restore from Backup
       </button>
-      {demoAvailable && (
-        <ButtonLink href="/demo" variant="ghost">
-          Try the demo first, with a sample household
-        </ButtonLink>
-      )}
     </div>
   );
 }

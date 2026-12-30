@@ -212,8 +212,8 @@ export function HelpContent() {
 
       <ProseSection title="Demo Mode">
         <p>
-          Demo mode lets you explore Ledgr with sample data without needing to
-          set up your own financial information.
+          The demo runs on its own server, never inside your own Ledgr. It lets
+          you explore Ledgr with sample data, without entering yours.
         </p>
         <ul className="ml-2 list-inside list-disc space-y-1">
           <li>

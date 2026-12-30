@@ -46,7 +46,7 @@ const WHERE_AND_WHAT = (
         Every call carries the saved key and your server&rsquo;s system type and
         software versions.
       </li>
-      <li>On a demo server, or with a demo profile open, the chat is off.</li>
+      <li>On a demo server, the chat is off.</li>
     </List>
 
     <h4 className={HEADING}>What is sent</h4>

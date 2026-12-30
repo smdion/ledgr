@@ -11,7 +11,6 @@ export default function DemoPage() {
   const utils = trpc.useUtils();
   const { data } = trpc.demo.listProfiles.useQuery();
   const profiles = data?.profiles;
-  const isDemoOnly = data?.isDemoOnly ?? false;
   const activateMut = trpc.demo.activateProfile.useMutation({
     onSuccess: async () => {
       // Cookie is set server-side (HttpOnly) by the mutation — just invalidate and redirect
@@ -19,19 +18,15 @@ export default function DemoPage() {
       router.push("/");
     },
   });
-  const deactivateMut = trpc.demo.deactivateDemo.useMutation();
   const [activating, setActivating] = useState<string | null>(null);
 
   return (
     <div className="bg-surface-primary text-primary min-h-screen p-8">
       <div className="mx-auto max-w-4xl">
-        <h1 className="mb-2 text-2xl font-bold">
-          {isDemoOnly ? "Welcome to Ledgr" : "Demo Mode"}
-        </h1>
+        <h1 className="mb-2 text-2xl font-bold">Welcome to Ledgr</h1>
         <p className="text-faint mb-8">
-          {isDemoOnly
-            ? "Choose a financial profile to explore the dashboard. Each profile showcases different financial scenarios."
-            : "Explore the app with preset financial profiles. Your real data is never touched — each profile runs in an isolated environment."}
+          Choose a financial profile to explore the dashboard. Each profile
+          showcases different financial scenarios.
         </p>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -73,22 +68,6 @@ export default function DemoPage() {
             </div>
           ))}
         </div>
-
-        {/* Exit demo link — hidden in demo-only mode */}
-        {!isDemoOnly && (
-          <div className="mt-8 text-center">
-            <button
-              onClick={async () => {
-                await deactivateMut.mutateAsync();
-                await utils.invalidate();
-                router.push("/");
-              }}
-              className="text-muted hover:text-faint text-sm"
-            >
-              Exit demo mode and return to real data
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );

@@ -1,9 +1,9 @@
 /**
- * Which data a request reads, at every entry point that decides by it: a
+ * Which data a request reads, at every entry point a demo could reach: a
  * tRPC call, recording milestones, the chat's status and route, the backup
  * export and the dashboard layout. Each case is a server (household install
- * or DEMO_ONLY, SQLite or PostgreSQL), a demo cookie and a session, and the
- * entry points must agree (RULES § Security 3).
+ * or DEMO_ONLY, SQLite or PostgreSQL), a demo cookie and a session: a
+ * household install never opens a demo (RULES § Security 3).
  * tests/routers/demo-postgres.test.ts runs the switch on a real PostgreSQL.
  */
 import {
@@ -237,38 +237,18 @@ describe.each([
     expect(await entryPoints()).toEqual({ ...HOUSEHOLD, backup: 403 });
   });
 
-  it("serves nothing without a session, a demo profile active or not", async () => {
+  it("serves nothing without a session, with a demo cookie or not", async () => {
     expect(await entryPoints()).toEqual(SIGNED_OUT);
     state.cookie = COOKIE;
     expect(await entryPoints()).toEqual(SIGNED_OUT);
   });
-});
 
-describe("a household install with a demo profile active", () => {
-  const IN_DEMO = {
-    data: SCHEMA,
-    milestones: null,
-    chatShown: false,
-    chat: 409,
-    backup: 409,
-    layout: BANNER,
-  };
-
-  it("serves only the demo profile on PostgreSQL", async () => {
-    state.postgres = true;
-    state.cookie = COOKIE;
-    state.session = person("admin");
-    expect(await entryPoints()).toEqual(IN_DEMO);
-    state.session = person("viewer");
-    expect(await entryPoints()).toEqual({ ...IN_DEMO, backup: 403 });
-  });
-
-  // SQLite has no demo schemas, so no demo can be active: the cookie is left
-  // over from another install at the same address.
-  it("serves the household on SQLite, whatever the cookie says", async () => {
+  // Left over from an older version, or from a demo server at the same address.
+  it("serves the household when the cookie names a demo profile", async () => {
     state.cookie = COOKIE;
     state.session = person("admin");
     expect(await entryPoints()).toEqual(HOUSEHOLD);
+    expect(state.searchPath).toBe("");
   });
 });
 

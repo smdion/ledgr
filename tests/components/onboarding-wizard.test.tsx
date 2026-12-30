@@ -33,13 +33,7 @@ const adminHeading = () =>
 const peopleHeading = () =>
   screen.queryByRole("heading", { name: "Household Members" });
 const renderWizard = () =>
-  render(
-    <OnboardingWizard
-      onSaveStart={() => {}}
-      onComplete={() => {}}
-      demoAvailable={false}
-    />,
-  );
+  render(<OnboardingWizard onSaveStart={() => {}} onComplete={() => {}} />);
 
 function fillAdmin(container: HTMLElement) {
   const [name, email, password, confirm] = Array.from(

@@ -115,7 +115,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const caller = await versionRouteCaller("import", auth);
+    const caller = await versionRouteCaller(auth);
     if (caller instanceof Response) return caller;
 
     const backup = await readBackup(request);

@@ -445,17 +445,13 @@ An install can also fetch a signed tax-data file between releases (`src/server/s
 
 **Data.** Five made-up households in `src/lib/demo/profiles/`.
 
-**How it works.** `requestDataSource` (`src/server/data-source.ts`) decides, per request, whose data is read: the household's, a demo profile's or none. There are two ways in:
+**How it works.** `requestDataSource` (`src/server/data-source.ts`) decides, per request, whose data is read: the household's, a demo profile's or none. The demo runs only as its own server: `DEMO_ONLY=true` makes the whole server a demo, with no sign-in. A household install never opens one: `/demo` answers 404, the demo's procedures refuse, and a leftover demo cookie is ignored.
 
-- `DEMO_ONLY=true` makes the whole server a demo, with no sign-in. `demoOnlyGuard` in `src/server/trpc.ts` refuses every mutation except the demo's own. API routes outside tRPC check the variable themselves.
-- Inside a household install, choosing a demo profile sets a cookie for a day.
+On the demo server, choosing a profile sets a cookie for a day. `demoOnlyGuard` in `src/server/trpc.ts` refuses every mutation except the demo's own. API routes outside tRPC check the variable themselves.
 
 On PostgreSQL each demo profile gets its own schema, built from the seed (`src/server/services/demo/demo-schema.ts`). A middleware points the request at it. Everyone viewing a profile shares that schema.
 
-**Odd today.**
-
-- Inside a household install, a demo is not read-only. Edits go to the demo schema.
-- Choosing a profile needs PostgreSQL.
+**Odd today.** Choosing a profile needs PostgreSQL.
 
 ## Ledgr's own rules, by area
 
@@ -714,7 +710,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 - Turning a budget item into a savings goal keeps its amount: each Budget profile's goal gets that profile's own amount.
 - A bank account that returns to the feed is never paired without asking.
 - Extra-paycheck take-home is worked out when read.
-- Demo runs only as its own server.
 - The chat gets one general lookup that replaces several, and loses its word-list checks.
 
 **Old data: one bridge, one stop**

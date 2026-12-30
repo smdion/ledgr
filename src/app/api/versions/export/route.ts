@@ -12,7 +12,7 @@ export async function GET() {
   }
 
   try {
-    const caller = await versionRouteCaller("export", auth);
+    const caller = await versionRouteCaller(auth);
     if (caller instanceof Response) return caller;
 
     // Anyone but an admin gets the household's data only (no logins,

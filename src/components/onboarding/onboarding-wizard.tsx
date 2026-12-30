@@ -29,8 +29,6 @@ interface OnboardingWizardProps {
   onSaveStart: () => void;
   /** Closes the wizard; settles once it has. */
   onComplete: () => void | Promise<void>;
-  /** Whether this server can open the demo: it needs PostgreSQL. */
-  demoAvailable: boolean;
 }
 
 // --- Main wizard ---
@@ -38,7 +36,6 @@ interface OnboardingWizardProps {
 export function OnboardingWizard({
   onSaveStart,
   onComplete,
-  demoAvailable,
 }: OnboardingWizardProps) {
   const [currentStep, setCurrentStep] = useState<Step>("Welcome");
   const [admin, setAdmin] = useState<AdminDraft>({
@@ -159,8 +156,6 @@ export function OnboardingWizard({
         addAccount={addAccount}
         admin={admin}
         currentStep={currentStep}
-        // Not while /login still offers the first admin: a look round would leave it open longer.
-        demoAvailable={demoAvailable && firstRun.data?.adminNeeded === false}
         error={error}
         filingStatus={filingStatus}
         goNext={goNext}

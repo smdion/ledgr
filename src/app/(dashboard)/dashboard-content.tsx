@@ -22,12 +22,7 @@ import { FINISH_SETUP } from "@/lib/config/display-labels/dashboard";
  * Dashboard client content: onboarding wizard, scenario context and each
  * Card's queries; page.tsx is the server component that prefetches.
  */
-export function DashboardContent({
-  demoAvailable = false,
-}: {
-  /** Whether this server can open the demo, for setup's Welcome step. */
-  demoAvailable?: boolean;
-}) {
+export function DashboardContent() {
   const utils = trpc.useUtils();
   const { data: onboarding } = trpc.settings.getOnboardingStatus.useQuery();
   // Every setup step saves admin-only, so only an admin sees the wizard.
@@ -42,7 +37,6 @@ export function DashboardContent({
       {setupUnfinished &&
         (isAdmin(user) ? (
           <OnboardingWizard
-            demoAvailable={demoAvailable}
             onSaveStart={() => setShowingSetup(true)}
             onComplete={async () => {
               await utils.settings.invalidate();

@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**441 procedures across 33 routers.**
+**440 procedures across 33 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -77,16 +77,16 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 
 ## `chat`
 
-| Procedure               | Kind     | Auth                 | Source    | Description                                                                                                                                 |
-| ----------------------- | -------- | -------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `chat.getSettings`      | query    | `adminProcedure`     | `chat.ts` | The settings as they apply (stored, else the default), for the settings card.                                                               |
-| `chat.getStatus`        | query    | `protectedProcedure` | `chat.ts` | The saved key's status (none, unreadable or ok), and whether the chat panel shows: a readable key, chat on, no demo profile or demo server. |
-| `chat.listModels`       | query    | `adminProcedure`     | `chat.ts` | The live model list, or null when it can't be fetched.                                                                                      |
-| `chat.removeKey`        | mutation | `adminProcedure`     | `chat.ts` | Remove the stored key: chat is then unavailable.                                                                                            |
-| `chat.saveKey`          | mutation | `adminProcedure`     | `chat.ts` | Store the key encrypted (no call to Anthropic: the first question tests it).                                                                |
-| `chat.setAllowedModels` | mutation | `adminProcedure`     | `chat.ts` | Save the allowed models. A model added needs the live list, which also brings the kept ones up to date; without it they stay as stored.     |
-| `chat.setEffort`        | mutation | `adminProcedure`     | `chat.ts` | Choose the effort, from those the model in use takes.                                                                                       |
-| `chat.setModel`         | mutation | `adminProcedure`     | `chat.ts` | Choose the model in use, from the allowed ones.                                                                                             |
+| Procedure               | Kind     | Auth                 | Source    | Description                                                                                                                             |
+| ----------------------- | -------- | -------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `chat.getSettings`      | query    | `adminProcedure`     | `chat.ts` | The settings as they apply (stored, else the default), for the settings card.                                                           |
+| `chat.getStatus`        | query    | `protectedProcedure` | `chat.ts` | The saved key's status (none, unreadable or ok), and whether the chat panel shows: a readable key, chat on, not a demo server.          |
+| `chat.listModels`       | query    | `adminProcedure`     | `chat.ts` | The live model list, or null when it can't be fetched.                                                                                  |
+| `chat.removeKey`        | mutation | `adminProcedure`     | `chat.ts` | Remove the stored key: chat is then unavailable.                                                                                        |
+| `chat.saveKey`          | mutation | `adminProcedure`     | `chat.ts` | Store the key encrypted (no call to Anthropic: the first question tests it).                                                            |
+| `chat.setAllowedModels` | mutation | `adminProcedure`     | `chat.ts` | Save the allowed models. A model added needs the live list, which also brings the kept ones up to date; without it they stay as stored. |
+| `chat.setEffort`        | mutation | `adminProcedure`     | `chat.ts` | Choose the effort, from those the model in use takes.                                                                                   |
+| `chat.setModel`         | mutation | `adminProcedure`     | `chat.ts` | Choose the model in use, from the allowed ones.                                                                                         |
 
 ## `contribution`
 
@@ -137,11 +137,10 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 
 ## `demo`
 
-| Procedure              | Kind     | Auth                 | Source    | Description                                                                                                                                                                                    |
-| ---------------------- | -------- | -------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `demo.activateProfile` | mutation | `protectedProcedure` | `demo.ts` | Activate a demo profile: rebuild its shared schema and seed it, at most 5 a minute per visitor. protectedProcedure on purpose: must work in DEMO_ONLY mode (RULES.md § Security 1 exception).  |
-| `demo.deactivateDemo`  | mutation | `protectedProcedure` | `demo.ts` | Deactivate demo mode by clearing the HttpOnly cookie. protectedProcedure on purpose: it changes cookie state, not app data, and must work in DEMO_ONLY mode (RULES.md § Security 1 exception). |
-| `demo.listProfiles`    | query    | `protectedProcedure` | `demo.ts` | List available demo profiles.                                                                                                                                                                  |
+| Procedure              | Kind     | Auth                 | Source    | Description                                                                                                                  |
+| ---------------------- | -------- | -------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `demo.activateProfile` | mutation | `protectedProcedure` | `demo.ts` | Activate a demo profile: build its shared schema unless today's is there, at most 5 a minute per visitor. Demo-only servers. |
+| `demo.listProfiles`    | query    | `protectedProcedure` | `demo.ts` | List available demo profiles. Demo-only servers.                                                                             |
 
 ## `growthModel`
 
@@ -213,11 +212,11 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 
 ## `milestones`
 
-| Procedure                    | Kind     | Auth                 | Source          | Description                                                                                                                                                                      |
-| ---------------------------- | -------- | -------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `milestones.computeInputs`   | query    | `protectedProcedure` | `milestones.ts` | Year-end history mapped for the Milestones engine, plus the household's own goals and checklist.                                                                                 |
-| `milestones.getFirstReached` | query    | `protectedProcedure` | `milestones.ts` | When each milestone was first reached (null before any recording).                                                                                                               |
-| `milestones.recordReached`   | mutation | `protectedProcedure` | `milestones.ts` | Record newly reached milestones, judged on the active profiles (never a page's What-If or browser-sent ids). Any signed-in visit can record; not change-logged; never in a demo. |
+| Procedure                    | Kind     | Auth                 | Source          | Description                                                                                                                                                     |
+| ---------------------------- | -------- | -------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `milestones.computeInputs`   | query    | `protectedProcedure` | `milestones.ts` | Year-end history mapped for the Milestones engine, plus the household's own goals and checklist.                                                                |
+| `milestones.getFirstReached` | query    | `protectedProcedure` | `milestones.ts` | When each milestone was first reached (null before any recording).                                                                                              |
+| `milestones.recordReached`   | mutation | `protectedProcedure` | `milestones.ts` | Record newly reached milestones, judged on the active profiles (never a page's What-If or browser-sent ids). Any signed-in visit can record; not change-logged. |
 
 ## `mortgage`
 

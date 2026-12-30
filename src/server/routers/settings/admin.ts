@@ -209,9 +209,8 @@ export const adminProcedures = {
             });
         }
         const result = await writeAppSetting(ctx.db, input.key, input.value);
-        // Server date math moves to the new zone right away. A demo's zone is never the server's.
-        if (isTimeZone && ctx.source.kind === "household")
-          applyHouseholdTimeZone(input.value);
+        // Server date math moves to the new zone right away.
+        if (isTimeZone) applyHouseholdTimeZone(input.value);
         return result;
       }),
     /** Dismiss, snooze or restore one recommendation (merged here, so two admins' changes both stick). */

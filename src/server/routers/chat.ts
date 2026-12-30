@@ -35,7 +35,7 @@ import { loadChatSettings } from "@/server/data/chat-settings";
 import { lockForTransaction } from "@/server/data/lock-row";
 import { upsertSetting } from "@/server/data/settings";
 
-/** A demo profile or a demo server: the chat is off there. */
+/** A demo-only server: the chat is off there. */
 const isDemo = (ctx: Pick<Context, "source">) =>
   ctx.source.kind !== "household";
 
@@ -148,7 +148,7 @@ export const chatRouter = createTRPCRouter({
   /** The settings as they apply (stored, else the default), for the settings card. */
   getSettings: adminProcedure.query(({ ctx }) => loadChatSettings(ctx.db)),
 
-  /** The saved key's status (none, unreadable or ok), and whether the chat panel shows: a readable key, chat on, no demo profile or demo server. */
+  /** The saved key's status (none, unreadable or ok), and whether the chat panel shows: a readable key, chat on, not a demo server. */
   getStatus: protectedProcedure.query(async ({ ctx }) => {
     const saved = await readStoredCredentials(ctx.db, "anthropic");
     const { enabled } = await loadChatSettings(ctx.db);

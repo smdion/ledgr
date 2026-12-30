@@ -651,17 +651,10 @@ jobs:
         if: env.RUN == 'true' && (matrix.part == 'install')
         run: pnpm check:constraints
 
+      # The file turns DEMO_ONLY on itself.
       - name: Demo profiles on PostgreSQL (DEMO_ONLY)
         if: env.RUN == 'true' && (matrix.part == 'install')
         run: pnpm test tests/routers/demo-postgres.test.ts
-        env:
-          DEMO_ONLY: "true"
-
-      # The same file with DEMO_ONLY off: a household install with a demo
-      # active, through the writes DEMO_ONLY refuses.
-      - name: Demo profile on a household install, PostgreSQL
-        if: env.RUN == 'true' && (matrix.part == 'install')
-        run: pnpm test tests/routers/demo-postgres.test.ts -t "with a demo active"
 
       - name: Fresh install on PostgreSQL
         if: env.RUN == 'true' && (matrix.part == 'install')

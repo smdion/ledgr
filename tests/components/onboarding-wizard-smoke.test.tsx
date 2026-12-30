@@ -27,13 +27,9 @@ const onSaveStart = vi.fn();
 const VERDICT = "projection.readings.getPlanVerdict";
 const MARK = "Social Security not entered for Robin and Sasha";
 
-const renderWizard = (demoAvailable = false) =>
+const renderWizard = () =>
   render(
-    <OnboardingWizard
-      onSaveStart={onSaveStart}
-      onComplete={onComplete}
-      demoAvailable={demoAvailable}
-    />,
+    <OnboardingWizard onSaveStart={onSaveStart} onComplete={onComplete} />,
   );
 
 beforeEach(() => {
@@ -125,22 +121,6 @@ describe("first-run setup", () => {
     fireEvent.click(screen.getByRole("presentation"));
     expect(screen.getByRole("dialog", { name: "Set up Ledgr" })).toBeTruthy();
     expect(screen.getByText("Step 1 of 6")).toBeInTheDocument();
-  });
-
-  it("offers the demo only where it can run, once an admin exists", () => {
-    const { unmount } = renderWizard();
-    expect(screen.queryByRole("link", { name: /demo/ })).toBeNull();
-    unmount();
-    setQuery("settings.getFirstRunState", { adminNeeded: true });
-    const needed = renderWizard(true);
-    expect(screen.queryByRole("link", { name: /demo/ })).toBeNull();
-    needed.unmount();
-    setQuery("settings.getFirstRunState", { adminNeeded: false });
-    renderWizard(true);
-    expect(screen.getByRole("link", { name: /demo/ })).toHaveAttribute(
-      "href",
-      "/demo",
-    );
   });
 
   it("asks the household, pay and retirement, saves once, and ends on the first answer", async () => {
