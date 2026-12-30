@@ -6,6 +6,7 @@
  * benchmarks, milestones, recommendations, profiles and data-browser.
  */
 import type { ComponentType } from "react";
+import { SK_RETIREMENT_ADJUST_OPEN } from "@/lib/constants/settings-keys";
 
 export interface ScreenRoute {
   /** The URL path. */
@@ -13,6 +14,8 @@ export interface ScreenRoute {
   /** The pin's file name under `__screens__/<household>/`. */
   file: string;
   load: () => Promise<ComponentType>;
+  /** The setting of a closed panel, saved open first, so what it holds is read too. */
+  opens?: string;
 }
 
 export const SCREEN_ROUTES: ScreenRoute[] = [
@@ -116,6 +119,7 @@ export const SCREEN_ROUTES: ScreenRoute[] = [
     load: async () =>
       (await import("@/app/(dashboard)/retirement/retirement-content"))
         .RetirementContent,
+    opens: SK_RETIREMENT_ADJUST_OPEN,
   },
   {
     route: "/savings",

@@ -229,7 +229,7 @@ export function ProjectionTable({
                     Notes
                   </th>
                 </tr>
-                <tr className="border-b">
+                <tr className="border-b whitespace-nowrap">
                   <th className="text-muted py-1.5 pr-2 text-left font-medium">
                     Year
                     <HelpTip text="Calendar year of the projection. Hover a year to see each person's age." />

@@ -16,7 +16,8 @@
  * `aria-hidden` left out, whitespace collapsed, a control's shown value in
  * brackets. Charts render at zero size in happy-dom, so a chart's own
  * labels aren't pinned; its card's are. No tab is opened and no row
- * expanded: each page as it first shows.
+ * expanded: each page as it first shows, but Retirement with its Adjust
+ * panel open (a route's `opens`), so every control on it stays pinned.
  *
  * The households (screen-routes.tsx), between them reaching every page's
  * populated state that any baseline household reaches:
@@ -97,7 +98,7 @@ describe.each(SCREEN_HOUSEHOLDS.map((key) => [key] as const))("%s", (key) => {
       for (const key of h.answers.keys())
         if (key.startsWith("projection.readings.")) h.answers.delete(key);
       const Page = await r.load();
-      const container = await mountPage(h, Page, Providers);
+      const container = await mountPage(h, Page, Providers, r.opens);
       const text = screenText(container);
       cleanup();
       if (SHOW_GAPS)

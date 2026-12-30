@@ -1,3 +1,10 @@
+/** The shown profile's name, in the Profile panel and the Retirement page's showing line. */
+export const shownProfileName = (
+  profiles: readonly { id: number; name: string }[],
+  profileId: number | null,
+): string =>
+  profiles.find((p) => p.id === profileId)?.name ?? "Current Retirement";
+
 /** The Profile panel's name: a picker of the Retirement Profiles for an admin with two or
  *  more, else the shown profile's name. */
 export function ProfilePicker({
@@ -33,7 +40,7 @@ export function ProfilePicker({
   }
   return (
     <span className="text-xs font-medium">
-      {profiles.find((p) => p.id === profileId)?.name ?? "Current Retirement"}
+      {shownProfileName(profiles, profileId)}
     </span>
   );
 }

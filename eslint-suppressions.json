@@ -233,11 +233,6 @@
       "count": 1
     }
   },
-  "src/app/(dashboard)/retirement/retirement-content.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
   "src/app/(dashboard)/savings/allocation-actions.tsx": {
     "ratchet/no-raw-button": {
       "count": 3

@@ -113,6 +113,7 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
     simulationLoading: false,
     simulationBandsByYear: null,
     mcChartPending: false,
+    coastFireQuery: { data: undefined },
     coastFireSimulationQuery: {
       data: null,
       isLoading: false,
@@ -816,7 +817,25 @@ describe("PrintLinks", () => {
 
 describe("ProjectionResults", () => {
   const report = { reportMode: "basic", handlePrint: vi.fn() };
-  async function renderResults(state: ReturnType<typeof baseMockState>) {
+  const couple = [
+    { id: 1, name: "Maya" },
+    { id: 2, name: "Jonah" },
+  ];
+  const picks = {
+    profile: "Baseline",
+    retire: "Maya 62, Jonah 60",
+    snapshot: null as string | null,
+  };
+  const onToggleAdjust = vi.fn();
+  async function renderResults(
+    state: ReturnType<typeof baseMockState>,
+    given: {
+      open?: boolean;
+      snapshot?: string;
+      dollarMode?: "real" | "nominal";
+      people?: typeof couple;
+    } = {},
+  ) {
     const { ProjectionResults } =
       await import("@/components/retirement-projection/projection-card/projection-results");
     return render(
@@ -824,27 +843,99 @@ describe("ProjectionResults", () => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         report={report as any}
         state={state}
-        people={[]}
-        dollarMode="real"
+        people={given.people ?? couple}
+        dollarMode={given.dollarMode ?? "real"}
         setDollarMode={vi.fn()}
-        profile={<div data-testid="profile-panel" />}
+        savedSettings={<div data-testid="saved-settings" />}
+        savedPicks={{ ...picks, snapshot: given.snapshot ?? null }}
+        adjustOpen={given.open ?? false}
+        onToggleAdjust={onToggleAdjust}
       />,
     );
   }
+  /** The showing line's facts, as read out. */
+  const facts = () =>
+    screen.getAllByRole("definition").map((dd) => ({
+      fact: dd.parentElement!.textContent,
+      marked: dd.className.includes("bg-amber-100"),
+    }));
+  const loading = { engineQuery: { isLoading: true, error: null } };
 
-  it("puts the headline cards first, then the Profile panel, then the print links", async () => {
-    const { container } = await renderResults(
-      baseMockState({ engineQuery: { isLoading: true, error: null } }),
-    );
+  it("puts the headline cards first, then what is showing, then the chart; the settings wait behind Adjust", async () => {
+    const { container } = await renderResults(baseMockState(loading));
     const parts = [...container.firstElementChild!.children];
     expect(parts[0]?.textContent).not.toContain("Print");
-    expect(parts[1]).toBe(screen.getByTestId("profile-panel"));
-    expect(parts[2]?.textContent).toContain("Print Chart & Table");
+    const adjust = screen.getByRole("button", { name: "Adjust" });
+    expect(parts[1]).toContainElement(adjust);
+    expect(adjust).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByTestId("saved-settings")).not.toBeInTheDocument();
+    expect(parts.at(-1)?.textContent).toContain("Print Chart & Table");
+    fireEvent.click(adjust);
+    expect(onToggleAdjust).toHaveBeenCalledOnce();
   });
 
-  it("keeps the Profile panel when the engine has no result to show", async () => {
-    await renderResults(baseMockState());
-    expect(screen.getByTestId("profile-panel")).toBeInTheDocument();
+  it("open, Adjust shows the settings right after its button", async () => {
+    const { container } = await renderResults(baseMockState(loading), {
+      open: true,
+    });
+    const parts = [...container.firstElementChild!.children];
+    expect(screen.getByRole("button", { name: "Adjust" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(parts[2]).toBe(screen.getByTestId("saved-settings"));
+  });
+
+  it("keeps the line and the settings when the engine has no result to show", async () => {
+    await renderResults(baseMockState(), { open: true });
+    expect(screen.getByTestId("saved-settings")).toBeInTheDocument();
+    expect(facts().length).toBeGreaterThan(0);
     expect(screen.queryByText("Print Full Report")).not.toBeInTheDocument();
+  });
+
+  it("says what the page shows, with nothing marked at the usual choices", async () => {
+    await renderResults(baseMockState());
+    expect(facts()).toEqual([
+      { fact: "Profile Baseline", marked: false },
+      { fact: "Retire Maya 62, Jonah 60", marked: false },
+      { fact: "Stop saving At retirement", marked: false },
+      { fact: "View Joint", marked: false },
+      { fact: "Dollars Today's $", marked: false },
+    ]);
+  });
+
+  it("marks each choice that isn't the usual one", async () => {
+    await renderResults(
+      baseMockState({
+        projectionView: "coastFireToday",
+        isPersonFiltered: true,
+        personFilterName: "Maya",
+      }),
+      { snapshot: "2026-09-30", dollarMode: "nominal" },
+    );
+    expect(facts().filter((f) => f.marked)).toEqual([
+      { fact: "Stop saving Today", marked: true },
+      { fact: "View Maya", marked: true },
+      { fact: "Dollars Future $", marked: true },
+      { fact: "Portfolio Snapshot 2026-09-30", marked: true },
+    ]);
+  });
+
+  it("names no View for one person", async () => {
+    await renderResults(baseMockState(), { people: [couple[0]!] });
+    expect(facts().map((f) => f.fact)).not.toContain("View Joint");
+  });
+
+  it("shows the unreadable Trials note with Adjust closed", async () => {
+    await renderResults(
+      baseMockState({
+        runSettings: {
+          numTrials: 1000,
+          taxMode: "simple",
+          unreadable: ["numTrials"],
+        },
+      }),
+    );
+    expect(screen.getByText(/can't read the saved Trials/)).toBeInTheDocument();
   });
 });

@@ -3,6 +3,13 @@ import { HelpTip } from "@/components/ui/help-tip";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import { PillBtn, LabeledPillGroup } from "@/components/ui/pill-btn";
 
+/** The toggle's name and choices, which the Retirement page's showing line reads too. */
+export const DOLLARS_GROUP = "Dollars";
+export const DOLLARS_LABELS: Record<DollarBasis, string> = {
+  real: "Today's $",
+  nominal: "Future $",
+};
+
 export function DollarsPills({
   dollarMode,
   setDollarMode,
@@ -12,7 +19,7 @@ export function DollarsPills({
 }) {
   return (
     <LabeledPillGroup
-      label="Dollars"
+      label={DOLLARS_GROUP}
       helpTip={
         <HelpTip
           lines={[
@@ -26,12 +33,12 @@ export function DollarsPills({
       <PillBtn
         active={dollarMode === "real"}
         onClick={() => setDollarMode("real")}
-        label="Today's $"
+        label={DOLLARS_LABELS.real}
       />
       <PillBtn
         active={dollarMode === "nominal"}
         onClick={() => setDollarMode("nominal")}
-        label="Future $"
+        label={DOLLARS_LABELS.nominal}
       />
     </LabeledPillGroup>
   );

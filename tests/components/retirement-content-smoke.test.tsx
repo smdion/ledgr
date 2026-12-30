@@ -16,9 +16,20 @@ import {
 
 const projection = vi.hoisted(() => ({ throws: false }));
 vi.mock("@/components/retirement-projection", () => ({
-  ProjectionCard: ({ profile }: { profile?: ReactNode }) => {
+  ProjectionCard: ({
+    savedSettings,
+    savedPicks,
+  }: {
+    savedSettings?: ReactNode;
+    savedPicks?: object;
+  }) => {
     if (projection.throws) throw new Error("projection render");
-    return <div data-testid="projection-card">{profile}</div>;
+    return (
+      <div data-testid="projection-card">
+        {savedSettings}
+        <output>{JSON.stringify(savedPicks)}</output>
+      </div>
+    );
   },
 }));
 
@@ -247,12 +258,32 @@ describe("RetirementContent smoke", () => {
     setQueryState("growthModel.get", { isError: true, error: new Error("x") });
     renderWithApp(<RetirementContent />, { role: "admin" });
     expect(screen.getByTestId("projection-card")).toBeInTheDocument();
-    // The Profile panel sits inside the projection, under its headline cards.
+    // The Profile panel goes to the projection, which holds it in Adjust.
     expect(
       within(screen.getByTestId("projection-card")).getByTestId(
         "profile-settings-band",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("gives the projection the snapshot picker and what is picked; the other tabs keep the picker", async () => {
+    setQuery("netWorth.listSnapshotTotals", [
+      { id: 1, date: "2026-06-30", total: 400_000 },
+      { id: 2, date: "2026-09-30", total: 420_000 },
+    ] as MockOutput<"netWorth.listSnapshotTotals">);
+    const { RetirementContent } =
+      await import("@/app/(dashboard)/retirement/retirement-content");
+    renderWithApp(<RetirementContent />, { role: "admin" });
+    const card = screen.getByTestId("projection-card");
+    expect(within(card).getByLabelText("Portfolio Snapshot")).toHaveValue("");
+    expect(within(card).getByRole("status")).toHaveTextContent(
+      '{"profile":"Current Retirement","retire":"65","snapshot":null}',
+    );
+    expect(screen.getAllByLabelText("Portfolio Snapshot")).toHaveLength(1);
+    for (const tab of ["Strategy Comparison", "Projection Health"]) {
+      fireEvent.click(screen.getByRole("tab", { name: tab }));
+      expect(screen.getAllByLabelText("Portfolio Snapshot")).toHaveLength(1);
+    }
   });
 
   it("keeps the Profile panel when the projection fails to render", async () => {

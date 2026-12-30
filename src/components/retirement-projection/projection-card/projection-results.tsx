@@ -9,28 +9,36 @@ import { ComputeControls } from "./compute-controls";
 import { DisplayControls } from "./display-controls";
 import { ChartArea } from "./chart-area";
 import { PrintLinks } from "./print-links";
+import { ShowingLine, type SavedPicks } from "./showing-line";
+import { UnreadableRunSettingsNote } from "./trials-select";
 import type { useProjectionReport } from "./use-projection-report";
 
-/** The headline cards, the Profile panel and the print links, then the Simulation bar, the
- *  Compute and Display zones and the chart. */
-export function ProjectionResults({
-  report,
-  state,
-  people,
-  dollarMode,
-  setDollarMode,
-  profile,
-}: {
+type ProjectionResultsProps = {
   report: ReturnType<typeof useProjectionReport>;
   state: ProjectionState;
   people: { id: number; name: string }[] | undefined;
   dollarMode: DollarBasis;
   setDollarMode: (mode: DollarBasis) => void;
-  /** The Profile panel, shown under the headline cards whatever the engine's state. */
-  profile?: ReactNode;
-}) {
-  const { engineQuery, result, engineSettings, chartView, setChartView } =
-    state;
+  /** The Portfolio Snapshot picker and the Profile panel, first in Adjust. */
+  savedSettings?: ReactNode;
+  /** What those are set to, for the showing line. */
+  savedPicks?: SavedPicks;
+  adjustOpen: boolean;
+  onToggleAdjust: () => void;
+};
+
+/** The headline cards and the chart, with every setting behind Adjust between them; then the
+ *  Simulation bar and the print links. Notes, warnings and errors never sit behind Adjust. */
+export function ProjectionResults({
+  report,
+  adjustOpen,
+  onToggleAdjust,
+  savedSettings,
+  savedPicks,
+  ...settings
+}: ProjectionResultsProps) {
+  const { state, people, dollarMode } = settings;
+  const { engineQuery, result, chartView } = state;
   const shown = engineQuery.isLoading || !!result;
   return (
     <div className="space-y-4">
@@ -42,8 +50,22 @@ export function ProjectionResults({
           state={state}
         />
       )}
-      {profile}
-      <PrintLinks state={state} report={report} />
+      {/* Whatever the engine's state: a setting may be what it is missing. */}
+      <ShowingLine
+        state={state}
+        people={people}
+        dollarMode={dollarMode}
+        picks={savedPicks}
+        open={adjustOpen}
+        onToggle={onToggleAdjust}
+      />
+      <UnreadableRunSettingsNote runSettings={state.runSettings} />
+      {adjustOpen && (
+        <>
+          {savedSettings}
+          <RunSettings {...settings} />
+        </>
+      )}
       {shown && (
         <>
           <SimulationOffNotice
@@ -53,41 +75,6 @@ export function ProjectionResults({
             runMonteCarlo={state.runMonteCarlo}
           />
 
-          {/* The Simulation bar; it holds its place while the engine loads */}
-          <div className="print:hidden">
-            <McResultsSection state={state} />
-          </div>
-
-          {/* Compute (what to run) and Display (how to show it); a skeleton at their
-              loaded height while the engine loads. */}
-          {engineQuery.isLoading ? (
-            <div
-              className="bg-surface-sunken animate-pulse rounded-lg [animation-duration:1.8s]"
-              style={{ height: HELD_HEIGHT_PX.retirementToolbar }}
-            />
-          ) : null}
-
-          {result && (
-            <div
-              className="space-y-2 print:hidden"
-              {...heldMarker("retirementToolbar")}
-            >
-              <ComputeControls
-                state={state}
-                result={result}
-                engineSettings={engineSettings}
-                people={people}
-              />
-              <DisplayControls
-                chartView={chartView}
-                setChartView={setChartView}
-                dollarMode={dollarMode}
-                setDollarMode={setDollarMode}
-                state={state}
-              />
-            </div>
-          )}
-
           {/* The chart; hidden in print in the advisor tier, which prints its own document. */}
           <ChartArea
             reportMode={report.reportMode}
@@ -96,8 +83,56 @@ export function ProjectionResults({
             state={state}
             mcChartPending={state.mcChartPending}
           />
+
+          {/* The Simulation bar; it holds its place while the engine loads */}
+          <div className="print:hidden">
+            <McResultsSection state={state} />
+          </div>
         </>
       )}
+      <PrintLinks state={state} report={report} />
+    </div>
+  );
+}
+
+/** Compute (what to run) and Display (how to show it); a skeleton at their loaded height while
+ *  the engine loads, and nothing when it gave no result. */
+function RunSettings({
+  state,
+  people,
+  dollarMode,
+  setDollarMode,
+}: Pick<
+  ProjectionResultsProps,
+  "state" | "people" | "dollarMode" | "setDollarMode"
+>) {
+  const { engineQuery, result, engineSettings } = state;
+  if (engineQuery.isLoading)
+    return (
+      <div
+        className="bg-surface-sunken animate-pulse rounded-lg [animation-duration:1.8s]"
+        style={{ height: HELD_HEIGHT_PX.retirementToolbar }}
+      />
+    );
+  if (!result) return null;
+  return (
+    <div
+      className="space-y-2 print:hidden"
+      {...heldMarker("retirementToolbar")}
+    >
+      <ComputeControls
+        state={state}
+        result={result}
+        engineSettings={engineSettings}
+        people={people}
+      />
+      <DisplayControls
+        chartView={state.chartView}
+        setChartView={state.setChartView}
+        dollarMode={dollarMode}
+        setDollarMode={setDollarMode}
+        state={state}
+      />
     </div>
   );
 }

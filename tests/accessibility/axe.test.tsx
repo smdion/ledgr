@@ -293,7 +293,12 @@ describe("axe per page", () => {
     it.each(SWEPT_ROUTES.map((r) => [r.route, r] as const))(
       "%s",
       async (_route, r) => {
-        const container = await mountPage(h, await r.load(), Providers);
+        const container = await mountPage(
+          h,
+          await r.load(),
+          Providers,
+          r.opens,
+        );
         const violations = await getViolations(container);
         cleanup();
         const page = `${key}/${r.file}`;

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { SimulationSettings } from "@/components/retirement-projection/projection-card/simulation-settings";
+import { UnreadableRunSettingsNote } from "@/components/retirement-projection/projection-card/trials-select";
 import type { ProjectionState } from "@/components/retirement-projection/projection-table-types";
 import { renderWithApp, type AppUser } from "../../helpers/render-with-app";
 
@@ -67,7 +68,16 @@ describe("SimulationSettings: Trials and Tax Mode, saved for the household", () 
   });
 
   it("names a saved value this version can't read", () => {
-    renderWith({ unreadable: ["numTrials"] });
+    // Its own note, apart from the box, so it shows with Adjust closed.
+    render(
+      <UnreadableRunSettingsNote
+        runSettings={{
+          numTrials: 1000,
+          taxMode: "simple",
+          unreadable: ["numTrials"],
+        }}
+      />,
+    );
     expect(
       screen.getByText(
         "This version can't read the saved Trials, so every Simulation uses the default until you pick one.",

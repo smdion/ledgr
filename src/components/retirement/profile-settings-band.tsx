@@ -17,6 +17,7 @@ import { buildSettingsPatch } from "@/components/retirement/sections/settings-pa
 import { CeilingOptions } from "@/components/retirement/sections/rate-options";
 import { ceilingTip } from "@/lib/config/display-labels/bracket-ceiling";
 import {
+  bandPeople,
   monthlyBenefitLabel,
   monthlyBenefitPatch,
   rothTargetOf,
@@ -54,21 +55,6 @@ type Props = {
   /** More chips in the Growth row after Inflation, given the band's editable state and profile. */
   children?: (editable: boolean, profileId: number) => ReactNode;
 };
-
-/** Each person's values; the household's own when there is no per-person list. */
-const bandPeople = (settings: Settings, perPerson: PerPersonSettings) =>
-  perPerson?.length
-    ? perPerson
-    : [
-        {
-          personId: settings.personId,
-          name: "",
-          retirementAge: settings.ownRetirementAge,
-          endAge: settings.ownEndAge,
-          ssStartAge: settings.ssStartAge,
-          socialSecurityPia: settings.socialSecurityPia,
-        },
-      ];
 
 /** The Bracket Ceiling: a select while editable, else the rate. */
 function CeilingChip({

@@ -6,7 +6,30 @@ import {
 } from "@/lib/config/display-labels/retirement-projection";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { buildSettingsPatch } from "./settings-patch";
-import type { Settings, UpsertSettingsInput } from "./types";
+import type { PerPersonSettings, Settings, UpsertSettingsInput } from "./types";
+
+/** Each person's values; the household's own when there is no per-person list. */
+export const bandPeople = (settings: Settings, perPerson: PerPersonSettings) =>
+  perPerson?.length
+    ? perPerson
+    : [
+        {
+          personId: settings.personId,
+          name: "",
+          retirementAge: settings.ownRetirementAge,
+          endAge: settings.ownEndAge,
+          ssStartAge: settings.ssStartAge,
+          socialSecurityPia: settings.socialSecurityPia,
+        },
+      ];
+
+/** Each person's retirement age, "Ann 62, Bo 60"; one person's is the age alone. */
+export const retirementAgesText = (
+  people: readonly { name: string; retirementAge: number }[],
+): string =>
+  people.length === 1
+    ? String(people[0]?.retirementAge)
+    : people.map((p) => `${p.name} ${p.retirementAge}`).join(", ");
 
 /** Convert a decimal string (e.g. '0.04') to a whole-number string for display ('4'). */
 export function decimalToWhole(v: string): string {

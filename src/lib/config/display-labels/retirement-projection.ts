@@ -225,6 +225,14 @@ export const PROFILE_PANEL_LABELS = {
   },
 } as const;
 
+/** The line under the headline cards that says what the page shows, and its button. `snapshot`
+ *  names the page's Portfolio Snapshot picker too. */
+export const SHOWING_LINE_LABELS = {
+  name: "What the page is showing",
+  snapshot: "Portfolio Snapshot",
+  adjust: "Adjust",
+} as const;
+
 /** The fixed-return Projection's name, beside the Simulation's: every screen, note and chat
  *  meaning names it with these. Inside a sentence it is `THE_FIXED_RETURN_PLAN`. */
 export const FIXED_RETURN_PLAN = "Fixed-return plan";

@@ -264,13 +264,20 @@ export async function screenProviders(): Promise<
  * Mount the page inside `Providers` until it asks for nothing new: each
  * query it sends (path and input) is called on the seeded household's
  * router and the page is mounted again with the answers, as a page opened
- * with a warm cache. Returns the last mount's container.
+ * with a warm cache. `opens` is a closed panel's setting, saved open first as
+ * an admin's press saves it. Returns the last mount's container.
  */
 export async function mountPage(
   h: ScreenHousehold,
   Page: ComponentType,
   Providers: ComponentType<{ children: ReactNode }>,
+  opens?: string,
 ): Promise<HTMLElement> {
+  if (opens !== undefined) {
+    await h.caller.settings.appSettings.upsert({ key: opens, value: true });
+    for (const key of h.answers.keys())
+      if (key.startsWith("settings.appSettings.list|")) h.answers.delete(key);
+  }
   for (let round = 0; ; round++) {
     const pending = new Map<string, unknown>();
     answerFrom(h, pending);

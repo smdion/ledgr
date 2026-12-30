@@ -22,6 +22,17 @@ $68,243.51 first-year withdrawal
 vs $64,419.34 spending
 Simulated: not run yet
 Run
+Profile
+Current Retirement
+Retire
+Jordan 60, Riley 60
+Stop saving
+At retirement
+View
+Joint
+Dollars
+Today's $
+Adjust
 Profile— your saved settings·Current Retirement
 View only — unlock to edit
 When
@@ -30,30 +41,6 @@ Spending
 Strategy?Variable Percentage (VPW)Spending raise?Follow inflationBracket Ceiling?12%
 Growth
 Inflation?3.00%
-Print Chart & Table
-Print Full Report
-Simulation— what was run
-Custom mix?Returns: Market history (1961–2026)Tax-aware?Your figures?10 trials?last run just now
-Clear Cache
-View Assumptions →
-Growth today?
-7.00%
-inflation included
-Growth to 2081?
-7.00%
-inflation included
-Swings?
-17.20%
-typical 8–19%
-Inflation?
-3.00%
-typical 2–3%
-First-year spending?
-$106,039
-today's $
-First-year rate?
-5.55%
-of your balance
 Compute— what gets run
 Stop saving?
 At retirement
@@ -93,6 +80,30 @@ On
 Off
 $Balance Projection
 Traditional Roth HSA Sim. median Middle 50% of runsSS StartRequired withdrawals (RMD) start
+Simulation— what was run
+Custom mix?Returns: Market history (1961–2026)Tax-aware?Your figures?10 trials?last run just now
+Clear Cache
+View Assumptions →
+Growth today?
+7.00%
+inflation included
+Growth to 2081?
+7.00%
+inflation included
+Swings?
+17.20%
+typical 8–19%
+Inflation?
+3.00%
+typical 2–3%
+First-year spending?
+$106,039
+today's $
+First-year rate?
+5.55%
+of your balance
+Print Chart & Table
+Print Full Report
 Retirement budget in 2046: $62,400 a year. At this balance, the strategy would spend $106,039.?
 Contributions
 Account

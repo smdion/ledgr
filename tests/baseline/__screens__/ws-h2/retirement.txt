@@ -2,8 +2,6 @@ Retirement Projection
 Budget scenario: Standard
 Projection
 Projection Health
-Portfolio Snapshot:
-[Latest]
 Investment Survival?
 70%
 runs out ~2056
@@ -24,6 +22,17 @@ $45,792.15 first-year withdrawal
 vs $43,800.00 spending
 Simulated: not run yet
 Run
+Profile
+Current Retirement
+Retire
+65
+Stop saving
+At retirement
+Dollars
+Today's $
+Adjust
+Portfolio Snapshot:
+[Latest]
 Profile— your saved settings·Current Retirement
 View only — unlock to edit
 When
@@ -32,30 +41,6 @@ Spending
 Strategy?Spending DeclineSpending raise?Follow inflationBracket Ceiling?12%
 Growth
 Inflation?3.00%
-Print Chart & Table
-Print Full Report
-Simulation— what was run
-Custom mix?Returns: Market history (1961–2026)Tax-aware?Your figures?10 trials?last run just now
-Clear Cache
-View Assumptions →
-Growth today?
-7.00%
-inflation included
-Growth to 2080?
-7.00%
-inflation included
-Swings?
-17.20%
-typical 8–19%
-Inflation?
-3.00%
-typical 2–3%
-First-year spending?
-$43,800
-today's $
-First-year rate?
-10.79%
-of your balance
 Compute— what gets run
 Stop saving?
 At retirement
@@ -91,6 +76,30 @@ On
 Off
 $Balance Projection
 Traditional After-tax Sim. median Middle 50% of runsSS StartRequired withdrawals (RMD) start
+Simulation— what was run
+Custom mix?Returns: Market history (1961–2026)Tax-aware?Your figures?10 trials?last run just now
+Clear Cache
+View Assumptions →
+Growth today?
+7.00%
+inflation included
+Growth to 2080?
+7.00%
+inflation included
+Swings?
+17.20%
+typical 8–19%
+Inflation?
+3.00%
+typical 2–3%
+First-year spending?
+$43,800
+today's $
+First-year rate?
+10.79%
+of your balance
+Print Chart & Table
+Print Full Report
 Retirement budget in 2053: $43,800 a year.
 Contributions
 Account
