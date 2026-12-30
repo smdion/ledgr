@@ -125,29 +125,12 @@ describe("first-run setup", () => {
 
   it("asks the household, pay and retirement, saves once, and ends on the first answer", async () => {
     setQuery("settings.getFirstRunState", { adminNeeded: true });
-    const { container } = renderWizard();
+    renderWizard();
     expect(screen.getByText("Step 1 of 7")).toBeInTheDocument();
     click("Get Started");
 
-    // Admin: created before anything about the household is asked or saved.
-    expect(screen.getByText("Step 2 of 7")).toBeInTheDocument();
-    const [setupCode, name, email, password, confirm] = Array.from(
-      container.querySelectorAll("input:not([type=file])"),
-    );
-    fireEvent.change(setupCode!, { target: { value: "ABCD-2345-EFGH-6789" } });
-    fireEvent.change(name!, { target: { value: "Robin" } });
-    fireEvent.change(email!, { target: { value: "robin@example.com" } });
-    fireEvent.change(password!, { target: { value: "Smoke-admin-pass-1" } });
-    fireEvent.change(confirm!, { target: { value: "Smoke-admin-pass-1" } });
-    next();
-
     // People: can't continue empty, nor without a filing status.
-    await waitFor(() =>
-      expect(
-        screen.getByRole("heading", { name: "Household Members" }),
-      ).toBeInTheDocument(),
-    );
-    expect(mutationCalls("settings.createLocalAdmin")).toHaveLength(1);
+    expect(screen.getByText("Step 2 of 7")).toBeInTheDocument();
     next();
     expect(screen.getByRole("alert")).toBeInTheDocument();
     addPerson("Robin", "1984");
@@ -176,6 +159,16 @@ describe("first-run setup", () => {
     fill(/Retirement age/, "65");
     fill(/Projection through age/, "93");
     fill(/Retirement budget/, "60000");
+    next();
+
+    // Admin: the last step, created just before the household is saved.
+    expect(screen.getByText("Step 6 of 7")).toBeInTheDocument();
+    fill(/^Setup code$/, "ABCD-2345-EFGH-6789");
+    fill(/^Display Name$/, "Robin");
+    fill(/^Email$/, "robin@example.com");
+    fill(/^Password$/, "Smoke-admin-pass-1");
+    fill(/^Confirm Password$/, "Smoke-admin-pass-1");
+    expect(mutationCalls("settings.createLocalAdmin")).toEqual([]);
     expect(onSaveStart).not.toHaveBeenCalled();
     expect(saves()).toEqual([]);
     click("See your first answer");

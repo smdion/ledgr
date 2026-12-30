@@ -1,4 +1,4 @@
-/** The first-run wizard's Retirement step, its last question: Next saves the household. */
+/** The first-run wizard's Retirement step, its last question about the household. */
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   FirstRetirementFields,

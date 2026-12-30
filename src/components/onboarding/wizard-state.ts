@@ -130,16 +130,16 @@ export interface AdminDraft {
   confirmPassword: string;
 }
 
-/** What the first answer needs, then the answer. Admin comes before the household and only while
- *  the server says one is needed (signed in through Authentik, no local admin): once a person
- *  exists the server refuses the step. */
+/** What the first answer needs, then the answer. Admin is there only while the server
+ *  says one is needed (signed in through Authentik, no local admin). It is the last step before
+ *  the save: once a person is saved the server refuses it. */
 export const STEPS = [
   "Welcome",
-  "Admin",
   "People",
   "Income",
   "Savings",
   "Retiring",
+  "Admin",
   "Answer",
 ] as const;
 

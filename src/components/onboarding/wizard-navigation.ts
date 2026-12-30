@@ -31,11 +31,14 @@ type WizardNavigationParts = {
   savings: SavingsDraft;
   setSavings: Dispatch<SetStateAction<SavingsDraft>>;
   retirement: FirstRetirementValues;
-  /** Saves everything entered, with or without the retirement answers, then calls `onSaved`. */
+  retirementSkipped: boolean;
+  setRetirementSkipped: Dispatch<SetStateAction<boolean>>;
+  /** Saves everything entered, with or without the retirement answers, then calls `onSaved`.
+   *  False: nothing was stored, and the wizard says why. */
   saveHousehold: (
     retirement: FirstRetirementValues | null,
     onSaved: () => void | Promise<void>,
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   onComplete: () => void | Promise<void>;
   currentStep: Step;
   steps: readonly Step[];
@@ -45,8 +48,9 @@ type WizardNavigationParts = {
   setStepError: Dispatch<SetStateAction<string | null>>;
 };
 
-/** The wizard's Next, Back and skip actions. Next on Admin creates the admin before any
- *  household data is saved; Next on Retiring, the last question, saves the household. */
+/** The wizard's Next, Back and skip actions. Leaving Retiring, the last question, saves the
+ *  household. While an admin is needed the Admin step comes in between: its Next creates the
+ *  admin, then saves. */
 export function wizardNavigation({
   adminNeeded,
   admin,
@@ -59,6 +63,8 @@ export function wizardNavigation({
   savings,
   setSavings,
   retirement,
+  retirementSkipped,
+  setRetirementSkipped,
   saveHousehold,
   onComplete,
   currentStep,
@@ -68,8 +74,8 @@ export function wizardNavigation({
   setError,
   setStepError,
 }: WizardNavigationParts) {
-  const handleAdminCreate = async () => {
-    if (!adminNeeded) return true;
+  /** True once the install has its admin; false, and says why, when it was refused. */
+  const createAdmin = async (): Promise<boolean> => {
     setError(null);
     try {
       await createLocalAdmin.mutateAsync({
@@ -78,20 +84,37 @@ export function wizardNavigation({
         email: admin.email.trim(),
         password: admin.password,
       });
-      await utils.settings.getFirstRunState.invalidate();
       return true;
     } catch (e) {
       setError(
         e instanceof Error ? e.message : "Failed to create admin account.",
       );
-      // Refused because an admin exists already: move past the step.
+      // An admin exists already: made in another tab, or made here and its answer lost.
       const { data } = await firstRun.refetch();
-      if (data?.adminNeeded === false) {
-        setError(null);
-        setCurrentStep("People");
-      }
-      return false;
+      return data?.adminNeeded === false;
     }
+  };
+
+  /** Setup's one save. It ends on the first answer; with the retirement questions skipped there
+   *  is none to show, so it ends on the Dashboard. */
+  const saveAll = (skipped: boolean): Promise<boolean> =>
+    skipped
+      ? saveHousehold(null, onComplete)
+      : saveHousehold(retirement, () => setCurrentStep("Answer"));
+
+  /** Leaves the last question: to the Admin step while an admin is needed, else to the save. */
+  const leaveRetirement = async (skipped: boolean) => {
+    setRetirementSkipped(skipped);
+    if (adminNeeded) setCurrentStep("Admin");
+    else await saveAll(skipped);
+  };
+
+  /** The admin, then the save. When the save fails, the admin stays and the wizard goes back to
+   *  the last question with the reason: sending it again saves the household alone. */
+  const leaveAdmin = async () => {
+    if (!(await createAdmin()) || (await saveAll(retirementSkipped))) return;
+    setCurrentStep("Retiring");
+    await utils.settings.getFirstRunState.invalidate();
   };
 
   /** What keeps the current step from being left, in words. */
@@ -117,7 +140,7 @@ export function wizardNavigation({
 
   const goNext = async () => {
     // Whether there is an Admin step isn't known until the server answers. Going on without
-    // the answer would skip it and leave creating the first admin open for longer.
+    // the answer would skip it, and once the household is saved it can't be asked again.
     if (firstRun.isPending) return;
     if (!firstRun.data) {
       setStepError("Couldn't check your sign-in setup. Try again.");
@@ -135,14 +158,12 @@ export function wizardNavigation({
       await onComplete();
       return;
     }
-    if (currentStep === "Admin" && !(await handleAdminCreate())) return;
     if (currentStep === "Admin") {
-      // Named, not steps[step + 1]: the Admin step is gone from the list by now.
-      setCurrentStep("People");
+      await leaveAdmin();
       return;
     }
     if (currentStep === "Retiring") {
-      await saveHousehold(retirement, () => setCurrentStep("Answer"));
+      await leaveRetirement(false);
       return;
     }
     setCurrentStep(steps[step + 1] ?? "Answer");
@@ -154,10 +175,9 @@ export function wizardNavigation({
   };
 
   const skipIncome = () => setCurrentStep("Savings");
-  /** Without these there is no answer to show: save the rest and go to the Dashboard. */
   const skipRetirement = async () => {
     setStepError(null);
-    await saveHousehold(null, onComplete);
+    await leaveRetirement(true);
   };
 
   return { addAccount, goNext, goBack, skipIncome, skipRetirement };
