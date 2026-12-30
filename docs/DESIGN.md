@@ -235,7 +235,15 @@ When a contribution account is created already linked to a tracked account, inac
 
 The amounts on Performance, Net Worth and Historical are the record alone.
 
-**The year's pay reads the same money.** Its take-home, tax and savings rate, and the take-home a year's close records, take each limited contribution's money so far plus what the paychecks left bring, spread evenly over the year's checks. All of a 401(k)'s or 403(b)'s own money came from a paycheck. An HSA or IRA paid through payroll can also hold money from the bank, and the record doesn't say which is which. So Ledgr counts as from pay at most what the plan has for the checks paid, an ended job's too, and the rest as from the bank (`fromBank`). That part never lowers take-home, and the return deducts it by its own rules. When a job's contribution to the same account is now off or at $0, what its checks took isn't known, and all of the money counts as from pay. No earlier amount is stored, so after an amount is lowered during the year, what the checks took above today's amount counts as the bank's.
+**The three views** (`view-mode.ts`, the header's buttons) each answer one question, with the same meaning for every account:
+
+- **Projected:** what am I set up to save? Today's rates and pay on all of the year's checks, held to the yearly limits, whatever is in so far (`projectedMoney` in `cap-request.ts`). An ended job's plan takes room under the new job's limit. The savings rate is that money over that pay.
+- **Year-end:** where will I land? The money in, and the plan after today.
+- **Year to date:** where am I now? The money in.
+
+The room under a yearly limit counts the money in, in every view (`limitMoney`). So a card can show $24,000 a year at today's rate beside a bar that has counted $8,250. Living Costs' Gross view uses the same money, because the tax beside it does.
+
+**The year's pay reads the money in.** Its take-home and tax, and the take-home a year's close records, take each limited contribution's money so far plus what the paychecks left bring, spread evenly over the year's checks. All of a 401(k)'s or 403(b)'s own money came from a paycheck. An HSA or IRA paid through payroll can also hold money from the bank, and the record doesn't say which is which. So Ledgr counts as from pay at most what the plan has for the checks paid, an ended job's too, and the rest as from the bank (`fromBank`). That part never lowers take-home, and the return deducts it by its own rules. When a job's contribution to the same account is now off or at $0, what its checks took isn't known, and all of the money counts as from pay. No earlier amount is stored, so after an amount is lowered during the year, what the checks took above today's amount counts as the bank's.
 
 **Odd today.**
 

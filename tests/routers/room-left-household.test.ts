@@ -139,6 +139,8 @@ async function cara(
       return {
         checksLeft: person.checksLeft,
         card: person.perContribData[0]!,
+        views: person.accountTypes[0]!.views,
+        totals: person.totals.views,
         autoMax: autoMaxView({
           row: { ...row, accountType: "401k" },
         }),
@@ -262,6 +264,26 @@ describe("the room left after a rate change on November 1", () => {
       employerMatchAnnual: 6_150,
     });
     expect(now.perCheck).toBe(1_000);
+  });
+
+  it("20% from November 1 is 20% of pay in Projected, and its room counts the money in", async () => {
+    const { save, shown } = await cara(SINCE_JANUARY);
+    await save("20");
+    const { views, totals } = await shown();
+    // Projected: 24 × 1,000, matched on 6% of 120,000. Year-end: the money in and three checks.
+    expect(views).toMatchObject({
+      projected: { employeeContrib: 24_000, employerMatch: 7_200 },
+      blended: { employeeContrib: 8_250, employerMatch: 6_150 },
+      ytd: { employeeContrib: 5_250, employerMatch: 5_250 },
+    });
+    expect(totals.projected).toMatchObject({
+      totalWithoutMatch: 24_000,
+      compensation: 120_000,
+    });
+    // 24,500 − 8,250, as at Year-end; so far, 24,500 − 5,250.
+    expect(views.projected.fundingMissing).toBe(16_250);
+    expect(views.blended.fundingMissing).toBe(16_250);
+    expect(views.ytd.fundingMissing).toBe(19_250);
   });
 
   it("50% from November 1, $12,750 this year, saves", async () => {

@@ -54,9 +54,9 @@ In each entry the new figure is the right one. All the households are made up.
 **Room under an IRS limit**
 
 - **Room is the limit, less the money in so far, less what your plan adds on the paychecks left.** Ledgr used to read today's rate as if you had it all year.
-  - Take someone on $120,000 who saved 5% since January and goes to 20% on November 1. Their 401(k) read $24,000 for the year, and now reads $8,250.
+  - Take someone on $120,000 who saved 5% since January and goes to 20% on November 1. Their 401(k) counted $24,000 toward the limit, and now counts $8,250. The Projected view still shows $24,000, because it is today's rate all year.
   - Going to 50% was refused as $35,500 over the limit. It now saves, because the year comes to $12,750.
-  - The year's tax, take-home and savings rate follow the same money.
+  - The year's tax and take-home follow the same money.
   - If Performance has nothing recorded, a raise in saving still reads as paid all year.
 - **Room counts the job you left this year.** With $6,000 in at the old job and $7,200 planned at the new one, room read $17,300. It now reads $11,300.
 - **A 401(k) and a 403(b) share one limit.** Take someone with $6,000 for the year in a 401(k) and $3,000 in an earlier job's 403(b). The two cards read $18,500 and $21,500 of room. Both now read $15,500.
@@ -116,7 +116,6 @@ In each entry the new figure is the right one. All the households are made up.
 - **A tax year is saved whole.** In Settings → Reference Data → Tax Data, "+ Year" copies every figure, and you edit each in place. A save that would leave one out is refused and names it.
   - If a year you added by hand lacks a limit, Ledgr fills it from the nearest year it ships when it starts.
 - **The chat may look up to 20 things for one question,** up from 8. A number you saved stays.
-- **Two demo households show a slightly different savings rate:** 22% where one read 21%, and 50% where one read 51%.
 
 ### Removed
 

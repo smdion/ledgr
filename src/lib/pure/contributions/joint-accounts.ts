@@ -13,7 +13,7 @@ import type { PayCalendarDay } from "@/lib/utils/date";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
 import { jointRowAmounts } from "@/lib/pure/contributions/row-amounts";
-import { NOTHING, type AccountMoney } from "./account-money-shares";
+import { addMoney, NOTHING, type AccountMoney } from "./account-money-shares";
 import type { MoneySoFar } from "./money-so-far";
 
 /** The household's joint rows, one card per group (contributionGroup's
@@ -58,6 +58,10 @@ export function jointAccountRows(
     const e = g.entry;
     e.employee += annual;
     e.match += matchAnnual;
+    e.limitMoney = addMoney(e.limitMoney, {
+      contributions: annual,
+      employerMatch: matchAnnual,
+    });
     e.matchAvailable += matchAvailableAnnual;
     e[taxSideOf(c.taxTreatment)] += annual;
     // Same isPayrollDeducted resolution as the per-person rows.

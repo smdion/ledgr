@@ -283,6 +283,78 @@ describe("contrib/27-paydays-room [LIM-06, PAY-22] a yearly limit is spread even
   });
 });
 
+describe("Projected after a job change: the old job's money takes room under the new job's limit", () => {
+  it.each([
+    ["its own account", 20],
+    ["the old job's account", 10],
+  ])("the new job pays into %s: 12,500", (_, newAccount) => {
+    // $10,000 twice a month is $240,000 a year. The old job's 12 checks to June 30 put in 10% of
+    // 120,000 = 12,000. The new job's 12 checks from July 1 plan 20% of 120,000 = 24,000, held to
+    // 24,500 − 12,000 = 12,500.
+    const job = (id: number, startDate: string, endDate: string | null) => ({
+      id,
+      personId: 1,
+      payPeriod: "semimonthly" as const,
+      anchorPayDate: null,
+      startDate,
+      endDate,
+      isSpeculative: false,
+      firstCheckEarlyYear: null,
+      bonusMonth: null,
+      bonusDayOfMonth: null,
+    });
+    const row = (id: number, account: number, contributionValue: string) => ({
+      id,
+      personId: 1,
+      jobId: id,
+      performanceAccountId: account,
+      accountType: "401k",
+      contributionMethod: "percent_of_salary" as const,
+      contributionValue,
+      taxTreatment: "pre_tax",
+      employerMatchType: "none" as const,
+      employerMatchValue: null,
+      employerMaxMatchPct: null,
+      ownership: "individual" as const,
+    });
+    const rows = [row(1, 10, "10"), row(2, newAccount, "20")];
+    const pay = salaryEntry({ salary: 240_000, payPeriod: "semimonthly" });
+    const pass = capForRequestWithYearMoney(
+      rows,
+      {
+        people: [{ id: 1, birthYear: 1990 }],
+        limits: shippedLimits(2026),
+        filingStatus: "Single",
+        taxYear: 2026,
+        asOf: new Date(2026, 9, 10),
+        earnings: [],
+      },
+      [job(1, "2020-01-01", "2026-06-30"), job(2, "2026-07-01", null)],
+      new Map([
+        [1, pay],
+        [2, pay],
+      ]),
+      new Map(),
+      {
+        accounts: new Map([
+          [
+            10,
+            {
+              money: { contributions: 12_000, employerMatch: 0 },
+              estimated: { contributions: 0, employerMatch: 0 },
+            },
+          ],
+        ]),
+        unlinked: new Map(),
+        contributedThrough: new Map(),
+        everyRow: rows,
+        leftOut: [],
+      },
+    );
+    cents(pass.projectedMoney().get(2)!.employee, 12_500);
+  });
+});
+
 describe("coveredChecks: the checks a row's yearly money covers", () => {
   const basis = { periodsPerYear: 26, salaryDivisor: 26, paydays: 27 };
   it.each([

@@ -178,7 +178,15 @@ export function capForRequestWithYearMoney<R extends CapPassRow>(
         yearSoFar(rows, jobs, held, day, known, plan),
     }),
   });
-  return { ...pass, jobPay: input.jobSalaries, people: input.people };
+  return {
+    ...pass,
+    /** The Projected view: today's plan on all of the year's checks, whatever is in so far. An ended
+     *  job's plan counts too: it takes room under the new job's limit. */
+    projectedMoney: () =>
+      capPassWithYearMoney(rows, { ...household, ...input }).yearMoney(),
+    jobPay: input.jobSalaries,
+    people: input.people,
+  };
 }
 
 /** The jobs that ended this year before the date, with their pay, and their rows; and what is known
