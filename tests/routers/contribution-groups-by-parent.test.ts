@@ -1,7 +1,7 @@
 /**
- * A contribution group holds one parent category's money: rows that share a
- * label under Retirement and Portfolio are two groups, each totalled under its
- * own parent. A type's IRS limit and its room stay the person's, once.
+ * A contribution group holds one parent category's money: brokerage rows that
+ * share a label under Retirement and Portfolio are two groups, each totalled
+ * under its own parent.
  */
 import "./setup-mocks";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -13,7 +13,6 @@ import {
   seedPerformanceAccount,
   seedPerson,
 } from "./setup";
-import { recommendationsFromCaps } from "@/lib/pure/advice/recommendations-caps";
 import { contributionRouter } from "@/server/routers/contribution";
 
 const createTestCaller = createTestCallerFor({
@@ -63,59 +62,6 @@ describe("contribution groups by parent category", () => {
     t = await createTestCaller();
   });
   afterAll(() => t.cleanup());
-
-  it("one type under both parents is two groups, sharing the type's limit and room", async () => {
-    const { person, group } = await household(t, [
-      { accountType: "401k", parentCategory: "Retirement", percent: 10 },
-      { accountType: "401k", parentCategory: "Portfolio", percent: 5 },
-    ]);
-    const retirement = group("401k", "Retirement")!;
-    const portfolio = group("401k", "Portfolio")!;
-    expect(retirement.employeeContrib).toBe(12000);
-    expect(portfolio.employeeContrib).toBe(6000);
-    expect(retirement.groupKey).not.toBe(portfolio.groupKey);
-    // The limit and its room are the person's 401k's: $24,500 less $18,000.
-    for (const g of [retirement, portfolio]) {
-      expect(g.limit).toBe(24500);
-      expect(g.views.projected.fundingMissing).toBe(6500);
-      expect(g.views.projected.fundingPct).toBeCloseTo(18000 / 24500, 6);
-      expect(g.views.projected.pctOfSalaryToMax).toBeCloseTo(
-        (6500 / 120000) * 100,
-        2,
-      );
-    }
-    const totals = person.totals.views.projected;
-    expect(totals.retirementWithoutMatch).toBe(12000);
-    expect(totals.portfolioWithoutMatch).toBe(6000);
-  });
-
-  it("a capped type under both parents names its cap once in the recommendations", async () => {
-    const { person, group } = await household(t, [
-      { accountType: "401k", parentCategory: "Retirement", percent: 15 },
-      { accountType: "401k", parentCategory: "Portfolio", percent: 10 },
-    ]);
-    const retirement = group("401k", "Retirement")!;
-    const portfolio = group("401k", "Portfolio")!;
-    // $30,000 configured against the $24,500 limit: the type's cap facts, on each card.
-    expect(retirement.overBy).toBeGreaterThan(0);
-    expect(portfolio.overBy).toBe(retirement.overBy);
-    expect(portfolio.capMessages).toEqual(retirement.capMessages);
-    const recs = recommendationsFromCaps(
-      [
-        {
-          personId: person.person.id,
-          personName: person.person.name,
-          accountTypes: person.accountTypes,
-        },
-      ],
-      2026,
-    );
-    expect(recs).toHaveLength(1);
-    expect(recs[0]!.title).toBe(
-      `${person.person.name}: 401k contributions over the IRS limit`,
-    );
-    expect(recs[0]!.action.split(retirement.capMessages[0]!)).toHaveLength(2);
-  });
 
   it("a brokerage label under both parents is two groups, each under its own parent", async () => {
     const { person, group } = await household(t, [

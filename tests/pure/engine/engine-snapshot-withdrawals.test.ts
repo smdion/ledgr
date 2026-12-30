@@ -34,7 +34,6 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -131,7 +130,6 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -191,7 +189,6 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -243,7 +240,6 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -308,77 +304,7 @@ describe("engine snapshot parity", () => {
     expect(metrics).toMatchSnapshot();
   });
 
-  it("fixture 47: Waterfall withdrawal with rothBracketTarget overlay", () => {
-    const input = makeInput({
-      currentAge: 66,
-      retirementYear: AS_OF.getFullYear() - 1,
-      projectionEndYear: AS_OF.getFullYear() + 24,
-      currentSalary: 0,
-      filingStatus: "MFJ",
-      annualExpenses: 70000,
-      decumulationAnnualExpenses: 70000,
-      startingBalances: {
-        preTax: 550000,
-        taxFree: 150000,
-        afterTax: 150000,
-        afterTaxBasis: 80000,
-        hsa: 30000,
-      },
-      startingAccountBalances: {
-        "401k": {
-          structure: "roth_traditional",
-          traditional: 450000,
-          roth: 50000,
-        },
-        "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-        hsa: { structure: "single_bucket", balance: 30000 },
-        ira: {
-          structure: "roth_traditional",
-          traditional: 100000,
-          roth: 100000,
-        },
-        brokerage: {
-          structure: "basis_tracking",
-          balance: 150000,
-          basis: 80000,
-        },
-      },
-      decumulationDefaults: {
-        withdrawalRate: 0.04,
-        withdrawalRoutingMode: "waterfall",
-        withdrawalOrder: ["brokerage", "401k", "ira", "hsa"],
-        withdrawalSplits: {
-          "401k": 0.35,
-          "403b": 0,
-          ira: 0.25,
-          brokerage: 0.3,
-          hsa: 0.1,
-        },
-        withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
-        distributionTaxRates: {
-          rothBracketOverlay: true,
-          ...shippedTaxTables(),
-          traditionalFallbackRate: 0.22,
-          roth: 0,
-          brokerage: 0.15,
-          rothBracketTarget: 0.12,
-          taxBrackets: [
-            { threshold: 0, baseWithholding: 0, rate: 0.1 },
-            { threshold: 23200, baseWithholding: 2320, rate: 0.12 },
-            { threshold: 94300, baseWithholding: 10852, rate: 0.22 },
-            { threshold: 201050, baseWithholding: 34337, rate: 0.24 },
-          ],
-        },
-      },
-    });
-    const result = calculateProjection(input);
-    const metrics = extractMetrics(result);
-    expect(result.sustainableWithdrawal).toBe(78912.72);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(1195306.79);
-    expect(metrics).toMatchSnapshot();
-  });
-
-  it("fixture 48: Override: accountCaps + taxTypeCaps active simultaneously", () => {
+  it("fixture 48: Override: taxTypeCaps", () => {
     const input = makeInput({
       currentAge: 35,
       retirementYear: AS_OF.getFullYear() + 30,
@@ -387,16 +313,15 @@ describe("engine snapshot parity", () => {
       accumulationOverrides: [
         {
           year: 2028,
-          accountCaps: { "401k": 15000, ira: 5000 },
           taxTypeCaps: { roth: 20000 },
-          notes: "Cap both per-account and cross-account Roth",
+          notes: "Cap Roth across accounts",
         },
       ],
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(41623754.38);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(41623755.11);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -459,7 +384,6 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -471,71 +395,6 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(26579.48);
     expect(metrics.finalYear?.allAccountsBalance).toBe(108763.61);
-    expect(metrics).toMatchSnapshot();
-  });
-
-  it("fixture 53: Waterfall withdrawal with explicit Roth preference + rothBracketTarget", () => {
-    const input = makeInput({
-      currentAge: 66,
-      retirementYear: AS_OF.getFullYear() - 1,
-      projectionEndYear: AS_OF.getFullYear() + 24,
-      currentSalary: 0,
-      filingStatus: "MFJ",
-      annualExpenses: 65000,
-      decumulationAnnualExpenses: 65000,
-      startingBalances: {
-        preTax: 200000,
-        taxFree: 300000,
-        afterTax: 100000,
-        afterTaxBasis: 60000,
-        hsa: 25000,
-      },
-      startingAccountBalances: {
-        "401k": {
-          structure: "roth_traditional",
-          traditional: 200000,
-          roth: 200000,
-        },
-        "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-        hsa: { structure: "single_bucket", balance: 25000 },
-        ira: { structure: "roth_traditional", traditional: 0, roth: 100000 },
-        brokerage: {
-          structure: "basis_tracking",
-          balance: 100000,
-          basis: 60000,
-        },
-      },
-      decumulationDefaults: {
-        withdrawalRate: 0.04,
-        withdrawalRoutingMode: "waterfall",
-        withdrawalOrder: ["brokerage", "401k", "ira", "hsa"],
-        withdrawalSplits: {
-          "401k": 0.35,
-          "403b": 0,
-          ira: 0.25,
-          brokerage: 0.3,
-          hsa: 0.1,
-        },
-        withdrawalTaxPreference: { "401k": "roth", ira: "roth" },
-        distributionTaxRates: {
-          rothBracketOverlay: true,
-          ...shippedTaxTables(),
-          traditionalFallbackRate: 0.22,
-          roth: 0,
-          brokerage: 0.15,
-          rothBracketTarget: 0.12,
-          taxBrackets: [
-            { threshold: 0, baseWithholding: 0, rate: 0.1 },
-            { threshold: 23200, baseWithholding: 2320, rate: 0.12 },
-            { threshold: 94300, baseWithholding: 10852, rate: 0.22 },
-          ],
-        },
-      },
-    });
-    const result = calculateProjection(input);
-    const metrics = extractMetrics(result);
-    expect(result.sustainableWithdrawal).toBe(65000);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(558286.04);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -586,7 +445,6 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,

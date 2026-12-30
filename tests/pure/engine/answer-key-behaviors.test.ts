@@ -1,9 +1,8 @@
 /**
  * Answer key, the decided engine behaviors (DECISIONS § November review
  * decisions, D1–D12; the pending-decisions table's D2, D6 and the EN3
- * todo item), written before their fixes as expected failures naming the
- * release and item (`v0.11.1 <ITEM>`). Each figure is worked by hand
- * beside it from the decision's text and the invented household.
+ * todo item). Each figure is worked by hand beside it from the
+ * decision's text and the invented household.
  *
  * Household (`tests/pure/fixtures/two-person-household.ts`): Ann 78 (born
  * 1948), Bo 65 (born 1961), MFJ; as of 2026-03-07; flat 0% returns and no
@@ -33,9 +32,9 @@
  * `answer-key-behaviors-helpers.ts`.
  */
 import { describe, expect, it } from "vitest";
-import { cents, xfail } from "../../fixtures/answer-key";
-import { calculateProjection } from "@/lib/pure/engine";
-import { acct, household } from "../fixtures/two-person-household";
+import { cents } from "../../fixtures/answer-key";
+import type { LumpSum } from "@/lib/pure/engine/types";
+import { acct } from "../fixtures/two-person-household";
 import { paysInto } from "../fixtures/engine-fixtures";
 import { withAccountId } from "../fixtures/engine-input";
 import {
@@ -47,12 +46,6 @@ import {
   workingRow,
   years,
 } from "./answer-key-behaviors-helpers";
-
-const D12_2 = `v0.11.1 EN2 D12.2 "Contribution limits grow by IRS indexing, rounded down by each limit's rule" (decision D12.2, UD-12)`;
-const D12_9 = `v0.11.1 EN2 D12.9 "Indexed tax figures grow year by year with IRS rounding" (decision D12.9, UD-22)`;
-const D12_10 = `v0.11.1 EN2 D12.10 "The salary cap is a ceiling in today's dollars" (decision D12.10, UD-23)`;
-const D12_16 = `v0.11.1 EN2 D12.16 "The tax multiplier scales income tax, above 1 too" (decision D12.16, UD-29)`;
-const D12_18 = `v0.11.1 EN2 D12.18 "A lump sum in retirement covers the year's need first" (decision D12.18, UD-31)`;
 
 describe("answer key: a retirement year with no work months reports its ramp apart", () => {
   // Retired from 2026 with no work months. Bo's Portfolio brokerage row of
@@ -328,7 +321,9 @@ describe("answer key: a brokerage too small for the conversion's tax (decision D
   // The same, with 50,000 already in the brokerage and IRMAA on top of the
   // budget. The conversion's tax passes the year's 27,344.40 of RMD money,
   // so none of that credit is left: the charge read from year 0's own MAGI
-  // is never taken from the older money, and comes out of spending.
+  // is never taken from the older money, and comes out of spending. That
+  // MAGI is before the conversion: the RMD and a planned withdrawal's
+  // 200,000 of gain from Portfolio money, 241,493.78, over 218,000.
   it("engine/D4-RMD-irmaa [RET-06] a conversion's tax that used up the RMD credit leaves the own-year charge to spending", () => {
     const y0 = retiredRow(
       years(
@@ -336,11 +331,17 @@ describe("answer key: a brokerage too small for the conversion's tax (decision D
           annualExpenses: 12_000,
           decumulationAnnualExpenses: 12_000,
           irmaaOnTopOfBudget: true,
+          brokerageWithdrawals: [{ id: "w", year: 2026, amount: 200_000 }],
         },
         [
           acct("Ann IRA", "ira", 1_000_000, 1),
           acct("Ann Roth IRA", "ira", 100_000, 1, "taxFree"),
           acct("Ann brokerage", "brokerage", 50_000, 1, "afterTax"),
+          {
+            ...acct("Ann Portfolio", "brokerage", 200_000, 1, "afterTax"),
+            startingBasis: 0,
+            parentCategory: "Portfolio",
+          },
         ],
         bands(500_000, {
           enableRothConversions: true,
@@ -353,44 +354,6 @@ describe("answer key: a brokerage too small for the conversion's tax (decision D
     expect(y0.rothConversionTaxCost).toBeGreaterThan(27_344.4);
     cents(y0.reinvested.rmd, 27_344.4);
     cents(y0.spending, 10_000 - y0.irmaaPaid!);
-  });
-});
-
-describe("answer key: limits grown into 2027 (decision D12.2)", () => {
-  // Ann (78, catch-up eligible) works until 2035 on 200,000 and saves all
-  // of it, so each limit binds. The fixture's limits: 401(k) 23,500 plus
-  // the 7,500 catch-up; IRA 7,000 plus 1,000; grown 3% a year. D12.2:
-  // grow with the plan's rate, then round down as each limit's rule says:
-  // 401(k) 23,500 × 1.03 = 24,205 → 24,000 (IRC § 402(g)(4), $500
-  // multiples), catch-up 7,500 × 1.03 = 7,725 → 7,500 (§ 414(v)(2)(C),
-  // $500): 31,500. IRA 7,000 × 1.03 = 7,210 → 7,000 (§ 219(b)(5)(C)(i),
-  // $500), catch-up 1,000 × 1.03 = 1,030 → 1,000 (§ 219(b)(5)(C)(iii),
-  // $100): 8,000. Today each grows unrounded: 31,930 and 8,240. (The
-  // HSA is left out: its 1,000 catch-up is fixed by § 223(b)(3)(B), and
-  // D12.2's "grow the catch-ups" doesn't say whether that one grows.)
-  xfail({
-    id: "engine/D12.2 [LIM-27]",
-    todo: D12_2,
-    run: () => {
-      const h = household([acct("Ann 401k", "401k", 100_000, 1)], {
-        ...WORKING,
-        currentSalary: 200_000,
-        limitGrowthRate: 0.03,
-      });
-      const ys = calculateProjection({
-        ...h,
-        accumulationDefaults: {
-          ...h.accumulationDefaults,
-          contributionRate: 1,
-        },
-      }).projectionByYear;
-      const limit = (category: string) =>
-        workingRow(ys, 2027).slots.find((s) => s.category === category)!
-          .irsLimit;
-      return { k401: limit("401k"), ira: limit("ira") };
-    },
-    expected: { k401: 31_500, ira: 8_000 },
-    today: { k401: 31_930, ira: 8_240 },
   });
 });
 
@@ -432,123 +395,112 @@ describe("answer key: Social Security's first year (decision D12.3)", () => {
   });
 });
 
-describe("answer key: the standard deduction grown into 2027 (decision D12.9)", () => {
-  // A 2026 standard deduction of 32,200 (MFJ, the 2026 tax data), grown
-  // at 3% inflation (no 65+ add-on in this fixture). D12.9: grow year by
-  // year from the latest published year with the figure's IRS rounding:
-  // 32,200 × 1.03 = 33,166, an increase of 966 rounded down to a multiple
-  // of $50 (IRC § 63(c)(4)): 33,150. Today it grows unrounded, 33,166.
-  xfail({
-    id: "engine/D12.9 [TAX-23]",
-    todo: D12_9,
-    run: () =>
-      retiredRow(
-        years(
-          { inflationRate: 0.03 },
-          [acct("Roth IRA", "ira", 1_000_000, 1, "taxFree")],
-          taxRates({ standardDeduction: 32_200, taxDataYear: 2026 }),
-        ),
-        2027,
-      ).standardDeduction ?? NaN,
-    expected: 33_150,
-    today: 33_166,
-  });
-});
-
 describe("answer key: the salary cap in today's dollars (decision D12.10)", () => {
   // Ann earns 100,000, raised 5% a year (none in year 0, which D12.10
-  // also decides and today already does), capped at 105,000 in today's
+  // also decides), capped at 105,000 in today's
   // dollars; inflation 3%. D12.10: the cap is a ceiling in today's
   // dollars, so it grows one year of inflation a year from year 0
   // (D12.11's index). 2028: 100,000 × 1.05² = 110,250 under the cap's
   // 105,000 × 1.03² = 111,394.50; 2029: 115,762.50 over the cap's
-  // 105,000 × 1.03³ = 114,736.34. Today the cap is nominal: 105,000 from
-  // 2027 on.
-  xfail({
-    id: "engine/D12.10 [ENG-08]",
-    todo: D12_10,
-    tolerance: 0.01,
-    run: () => {
-      const ys = years(
-        {
-          ...WORKING,
-          salaryGrowthRate: 0.05,
-          salaryCap: 105_000,
-          inflationRate: 0.03,
-        },
-        [acct("Roth IRA", "ira", 1_000_000, 1, "taxFree")],
-      );
-      return {
+  // 105,000 × 1.03³ = 114,736.34.
+  it("engine/D12.10 [ENG-08] a 105,000 cap is 114,736.34 in 2029", () => {
+    const ys = years(
+      {
+        ...WORKING,
+        salaryGrowthRate: 0.05,
+        salaryCap: 105_000,
+        inflationRate: 0.03,
+      },
+      [acct("Roth IRA", "ira", 1_000_000, 1, "taxFree")],
+    );
+    cents(
+      {
         s2028: workingRow(ys, 2028).projectedSalary,
         s2029: workingRow(ys, 2029).projectedSalary,
-      };
-    },
-    expected: { s2028: 110_250, s2029: 114_736.34 },
-    today: { s2028: 105_000, s2029: 105_000 },
-  });
-});
-
-describe("answer key: a tax multiplier above 1 (decision D12.16)", () => {
-  // Bo's Traditional IRA (65, no RMD) funds a 40,000 need; invented
-  // brackets, one 37% rate on every dollar; tax multiplier 1.4 (a stand-in
-  // for state tax). D12.16: the multiplier scales income tax, 37% × 1.4 =
-  // 51.8%, and the gross-up handles it: 40,000 ÷ (1 − 0.518) = 82,987.55
-  // drawn, 42,987.55 of tax. Today the effective rate is capped at 50%
-  // (`MAX_EFFECTIVE_TAX_RATE`): 80,000 drawn, 40,000 of tax.
-  xfail({
-    id: "engine/D12.16 [TAX-13]",
-    todo: D12_16,
-    run: () => {
-      const y1 = retiredRow(
-        years(
-          {},
-          [acct("Bo IRA", "ira", 1_000_000, 2)],
-          taxRates({
-            taxBrackets: [{ threshold: 0, baseWithholding: 0, rate: 0.37 }],
-            taxMultiplier: 1.4,
-          }),
-        ),
-        2027,
-      );
-      return { draw: y1.totalWithdrawal, tax: y1.taxCost };
-    },
-    expected: { draw: 82_987.55, tax: 42_987.55 },
-    today: { draw: 80_000, tax: 40_000 },
+      },
+      { s2028: 110_250, s2029: 114_736.34 },
+      0.01,
+    );
   });
 });
 
 describe("answer key: a lump sum in a retirement year (decision D12.18)", () => {
-  // Roth IRA 1,000,000 only (no RMD, no tax), need 40,000; a 30,000 lump
-  // sum (no tax type: not taxable, D12.18's default) arrives in 2027 for
-  // the brokerage. D12.18: an inflow covers the year's need first, so the
-  // Roth draws only 40,000 − 30,000 = 10,000, and nothing is left to
-  // reinvest. Today the lump sum is deposited (the brokerage ends 2027 at
-  // 30,000) and the Roth still draws the whole 40,000. (D12.18's outflow
-  // half has no input yet: a lump sum's amount is positive.)
-  xfail({
-    id: "engine/D12.18 [ENG-13]",
-    todo: D12_18,
-    run: () => {
-      const y1 = retiredRow(
-        years(
-          {
-            decumulationOverrides: [
-              {
-                year: 2027,
-                lumpSums: [{ amount: 30_000, targetAccount: "brokerage" }],
-              },
-            ],
-          },
-          [acct("Roth IRA", "ira", 1_000_000, 1, "taxFree")],
-        ),
-        2027,
-      );
-      return {
-        draw: y1.totalWithdrawal,
-        brokerage: y1.balanceByTaxType.afterTax,
-      };
-    },
-    expected: { draw: 10_000, brokerage: 0 },
-    today: { draw: 40_000, brokerage: 30_000 },
+  // Roth IRA 1,000,000 only (no RMD, no tax), need 40,000; a lump sum (no
+  // tax type: not taxable, D12.18's default) arrives in 2027. D12.18: an
+  // inflow covers the year's need first. (Its outflow half has no input: a
+  // lump sum's amount is positive.) Spending is 40,000 in every case.
+  const lumpSumYear = (
+    lumpSum: LumpSum,
+    strategy: Parameters<typeof years>[2] = {},
+  ) => {
+    const y1 = retiredRow(
+      years(
+        { decumulationOverrides: [{ year: 2027, lumpSums: [lumpSum] }] },
+        [acct("Roth IRA", "ira", 1_000_000, 1, "taxFree")],
+        strategy,
+      ),
+      2027,
+    );
+    return {
+      draw: y1.totalWithdrawal,
+      brokerage: y1.balanceByTaxType.afterTax,
+      basis: y1.balanceByTaxType.afterTaxBasis,
+      toSpending: y1.lumpSumToSpending ?? 0,
+      spending: y1.spending,
+    };
+  };
+
+  // 30,000 for the brokerage: the Roth draws only 40,000 − 30,000 = 10,000,
+  // and nothing is left to land.
+  it("engine/D12.18 [ENG-13] 30,000 pays the need first, and the Roth draws 10,000", () => {
+    cents(lumpSumYear({ amount: 30_000, targetAccount: "brokerage" }), {
+      draw: 10_000,
+      brokerage: 0,
+      toSpending: 30_000,
+      spending: 40_000,
+    });
+  });
+
+  // 100,000: the need's 40,000 is paid and 60,000 lands as new basis.
+  it("engine/D12.18-past [ENG-13] past the need, the rest lands in the account", () => {
+    cents(lumpSumYear({ amount: 100_000, targetAccount: "brokerage" }), {
+      draw: 0,
+      brokerage: 60_000,
+      basis: 60_000,
+      toSpending: 40_000,
+      spending: 40_000,
+    });
+  });
+
+  // Constant Percentage draws its share of the balance whatever arrives, so
+  // there is no need to pay: the lump sum lands whole.
+  it("engine/D12.18-sized [ENG-13] a year the strategy sizes keeps its draw, and it lands whole", () => {
+    const year = lumpSumYear(
+      { amount: 30_000, targetAccount: "brokerage" },
+      { withdrawalStrategy: "constant_percentage" },
+    );
+    cents(year, { brokerage: 30_000, toSpending: 0, spending: year.draw });
+  });
+
+  // Portfolio money is never retirement's to spend.
+  it("engine/D12.18-portfolio [ENG-13] a Portfolio lump sum lands whole", () => {
+    cents(
+      lumpSumYear({
+        amount: 30_000,
+        targetAccount: "brokerage",
+        targetParentCategory: "Portfolio",
+      }),
+      { draw: 40_000, brokerage: 30_000, toSpending: 0, spending: 40_000 },
+    );
+  });
+
+  // Money for an IRA is that account's: paying spending with it would skip a
+  // Traditional one's tax. The Roth draws 40,000.
+  it("engine/D12.18-ira [ENG-13] a lump sum for an IRA lands whole", () => {
+    cents(lumpSumYear({ amount: 30_000, targetAccount: "ira" }), {
+      draw: 40_000,
+      toSpending: 0,
+      spending: 40_000,
+    });
   });
 });

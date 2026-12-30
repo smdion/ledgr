@@ -234,16 +234,16 @@ describe("projection router — computeProjection edge cases (continued)", () =>
     });
   });
 
-  it("client decumulation defaults set the routing mode, not the rate", async () => {
+  it("runs the saved routing mode, at the profile's FI rate", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
+      db.update(schema.retirementSettings)
+        .set({ withdrawalRoutingMode: "waterfall" })
+        .run();
 
-      const rows = await projectionRows(caller, {
-        decumulationDefaults: { withdrawalRoutingMode: "waterfall" },
-      });
+      const rows = await projectionRows(caller, {});
 
-      // The client's routing mode wins over the household setting; the
-      // withdrawal rate is always the profile's FI rate (the default 4%).
+      // The withdrawal rate is always the profile's FI rate (the default 4%).
       const retired = rows.filter((r) => r.phase === "decumulation");
       expect(retired.length).toBeGreaterThan(0);
       for (const r of retired) {

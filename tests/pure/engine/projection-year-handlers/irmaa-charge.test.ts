@@ -172,7 +172,12 @@ describe("fundingShortfallForYear: a withdrawal-sized year that runs out", () =>
   });
 });
 
-const settle = (worked: boolean, magi: number, spendingShare = 1) =>
+const settle = (
+  worked: boolean,
+  magi: number,
+  spendingShare = 1,
+  magiYear = 2026,
+) =>
   settleIrmaaCharge(
     {
       input: {
@@ -188,7 +193,7 @@ const settle = (worked: boolean, magi: number, spendingShare = 1) =>
         grownIrmaaBracketsForCheck: shippedTaxTables(2026).irmaaBrackets,
       },
     } as never,
-    { year: 2026, magi, rothConversion: 0, worked },
+    { year: magiYear, magi, rothConversion: 0, worked },
   );
 
 describe("settleIrmaaCharge: a retired year 0 pays its share (UD-01)", () => {
@@ -224,5 +229,11 @@ describe("settleIrmaaCharge: a surcharge read from a working year", () => {
   it("says nothing for a retired year, or with no surcharge", () => {
     expect(settle(false, 300_000).warnings).toEqual([]);
     expect(settle(true, 100_000).warnings).toEqual([]);
+  });
+
+  it("says nothing when the year reads its own income: the form asks for that year already", () => {
+    const own = settle(true, 300_000, 1, 2028);
+    expect(own.cost).toBeCloseTo(6355.2, 2);
+    expect(own.warnings).toEqual([]);
   });
 });

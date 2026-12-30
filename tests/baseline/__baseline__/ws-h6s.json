@@ -337,7 +337,6 @@
   "Reinvested from Social Security": {"2026":0,"2027":0,"2028":0,"2029":0,"2030":0,"2031":0,"2032":0,"2033":0,"2034":0,"2035":0,"2036":0,"2037":0,"2038":0,"2039":0,"2040":0,"2041":0,"2042":0,"2043":0,"2044":0,"2045":0,"2046":0},
   "Converted to Roth": {"2026":0,"2027":0,"2028":0,"2029":0,"2030":0,"2031":0,"2032":0,"2033":0,"2034":0,"2035":0,"2036":0,"2037":0,"2038":0,"2039":0,"2040":0,"2041":0,"2042":0,"2043":0,"2044":0,"2045":0,"2046":0},
   "Tax on the conversion": {"2026":0,"2027":0,"2028":0,"2029":0,"2030":0,"2031":0,"2032":0,"2033":0,"2034":0,"2035":0,"2036":0,"2037":0,"2038":0,"2039":0,"2040":0,"2041":0,"2042":0,"2043":0,"2044":0,"2045":0,"2046":0},
-  "Conversion target not reached": null,
   "Spending strategy's step": {"2026":"rmd_based","2027":"rmd_based","2028":"rmd_based","2029":"rmd_based","2030":"rmd_based","2031":"rmd_based","2032":"rmd_based","2033":"rmd_based","2034":"rmd_based","2035":"rmd_based","2036":"rmd_based","2037":"rmd_based","2038":"rmd_based","2039":"rmd_based","2040":"rmd_based","2041":"rmd_based","2042":"rmd_based","2043":"rmd_based","2044":"rmd_based","2045":"rmd_based","2046":"rmd_based"},
   "Retirement balance": {"2026":483053.55,"2027":462671.54,"2028":442467.54,"2029":422355.38,"2030":402338.54,"2031":382420.79,"2032":362708.38,"2033":343102.52,"2034":323718.2,"2035":304449.26,"2036":285421.18,"2037":266643.47,"2038":248126.56,"2039":230015.13,"2040":212184.5,"2041":194792.33,"2042":177853.87,"2043":161385.92,"2044":145407.12,"2045":130101.11,"2046":115483.01},
   "All accounts": {"2026":483053.55,"2027":462671.54,"2028":442467.54,"2029":422355.38,"2030":402338.54,"2031":382420.79,"2032":362708.38,"2033":343102.52,"2034":323718.2,"2035":304449.26,"2036":285421.18,"2037":266643.47,"2038":248126.56,"2039":230015.13,"2040":212184.5,"2041":194792.33,"2042":177853.87,"2043":161385.92,"2044":145407.12,"2045":130101.11,"2046":115483.01},
@@ -586,12 +585,12 @@
   "Withdrawal bracket suggested": null,
   "Withdrawal bracket: lifetime tax": {"0.12":7062.83,"0.1":7062.83,"0.22":7062.83,"0.24":7062.83,"0.32":7062.83,"0.35":7062.83,"0.37":7062.83},
   "Withdrawal bracket: value after tax": {"0.12":1093272.9828,"0.1":1093272.9828,"0.22":1093272.9828,"0.24":1093272.9828,"0.32":1093272.9828,"0.35":1093272.9828,"0.37":1093272.9828},
-  "Withdrawal order: lifetime tax": {"Your current settings":7062.83,"Traditional first":7062.83,"Brokerage first":7062.83,"Bracket filling":7062.83},
-  "Withdrawal order: value after tax": {"Your current settings":1093272.9828,"Traditional first":1093272.9828,"Brokerage first":1093272.9828,"Bracket filling":1093272.9828},
+  "Withdrawal order: lifetime tax": {"Your current settings":7062.83,"Traditional first":7062.83,"Brokerage first":6663.88,"Bracket filling":7062.83},
+  "Withdrawal order: value after tax": {"Your current settings":1093272.9828,"Traditional first":1093272.9828,"Brokerage first":1093106.315,"Bracket filling":1093272.9828},
   "Withdrawal order: left at the end": {
    "Your current settings": {"preTax":112104.26,"taxFree":0,"hsa":0,"afterTax":3378.75,"afterTaxBasis":3378.75},
    "Traditional first": {"preTax":112104.26,"taxFree":0,"hsa":0,"afterTax":3378.75,"afterTaxBasis":3378.75},
-   "Brokerage first": {"preTax":112104.26,"taxFree":0,"hsa":0,"afterTax":3378.75,"afterTaxBasis":3378.75},
+   "Brokerage first": {"preTax":114675.25,"taxFree":0,"hsa":0,"afterTax":807.76,"afterTaxBasis":807.76},
    "Bracket filling": {"preTax":112104.26,"taxFree":0,"hsa":0,"afterTax":3378.75,"afterTaxBasis":3378.75}
   },
   "Withdrawal order: runs out": null,

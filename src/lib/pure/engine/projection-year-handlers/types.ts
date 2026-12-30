@@ -160,9 +160,6 @@ export type ProjectionContext = {
   // Validated rates
   /** Null: pay follows `inflation`. */
   salaryGrowthRate: number | null;
-  /** The plan's rate, for what must not follow a trial's realized path:
-   *  forecasts. Everything else reads `inflation`. */
-  planInflationRate: number;
   validatedPostRetirementRaise: number | undefined;
   inflation: InflationPath;
 

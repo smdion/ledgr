@@ -130,6 +130,7 @@ describe("portfolioSnapshots.createAccount", () => {
   it("a linked row takes the master's category and Performance follows", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       const perfId = seedPerformanceAccount(db, {
+        accountType: "brokerage",
         parentCategory: "Portfolio",
       });
       db.insert(schema.accountPerformance)
@@ -152,6 +153,8 @@ describe("portfolioSnapshots.createAccount", () => {
       const snap = seedSnapshot(db, "2025-06-01", []);
       const created = await caller.netWorth.portfolioSnapshots.createAccount({
         ...row,
+        accountType: "brokerage",
+        taxType: "afterTax",
         snapshotId: snap,
         parentCategory: "Retirement",
         performanceAccountId: perfId,

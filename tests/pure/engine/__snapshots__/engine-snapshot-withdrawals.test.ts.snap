@@ -238,61 +238,12 @@ exports[`engine snapshot parity > fixture 42: Multiple saving + withdrawal + lif
 }
 `;
 
-exports[`engine snapshot parity > fixture 47: Waterfall withdrawal with rothBracketTarget overlay 1`] = `
-{
-  "accountDepletions": [
-    {
-      "category": "401k",
-      "depletionAge": 79,
-      "depletionYear": 2038,
-      "subType": "traditional",
-    },
-    {
-      "category": "401k",
-      "depletionAge": 81,
-      "depletionYear": 2040,
-      "subType": "roth",
-    },
-    {
-      "category": "ira",
-      "depletionAge": 87,
-      "depletionYear": 2046,
-      "subType": "traditional",
-    },
-  ],
-  "finalYear": {
-    "age": 90,
-    "allAccountsBalance": 1195306.79,
-  },
-  "firstOverflowAge": null,
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
-  "retirementDepletionAge": null,
-  "retirementDepletionYear": null,
-  "retirementYear": {
-    "age": 66,
-    "allAccountsBalance": 861466.91,
-    "projectedExpenses": 58333.33,
-    "totalWithdrawal": 65760.6,
-  },
-  "sustainableWithdrawal": 78912.72,
-  "totalYears": 25,
-  "warningCount": 1,
-  "year0": {
-    "allAccountsBalance": 861466.91,
-    "phase": "decumulation",
-    "projectedExpenses": 58333.33,
-    "totalWithdrawal": 65760.6,
-  },
-}
-`;
-
-exports[`engine snapshot parity > fixture 48: Override: accountCaps + taxTypeCaps active simultaneously 1`] = `
+exports[`engine snapshot parity > fixture 48: Override: taxTypeCaps 1`] = `
 {
   "accountDepletions": [],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 41623754.38,
+    "allAccountsBalance": 41623755.11,
   },
   "firstOverflowAge": 35,
   "firstOverflowAmount": 6866.67,
@@ -301,7 +252,7 @@ exports[`engine snapshot parity > fixture 48: Override: accountCaps + taxTypeCap
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 9593845.97,
+    "allAccountsBalance": 9593846.1,
     "projectedExpenses": 151024.87,
     "totalWithdrawal": 193621.62,
   },
@@ -390,55 +341,6 @@ exports[`engine snapshot parity > fixture 51: Zero-balance account category with
     "phase": "decumulation",
     "projectedExpenses": 41666.67,
     "totalWithdrawal": 22149.57,
-  },
-}
-`;
-
-exports[`engine snapshot parity > fixture 53: Waterfall withdrawal with explicit Roth preference + rothBracketTarget 1`] = `
-{
-  "accountDepletions": [
-    {
-      "category": "401k",
-      "depletionAge": 72,
-      "depletionYear": 2031,
-      "subType": "roth",
-    },
-    {
-      "category": "401k",
-      "depletionAge": 81,
-      "depletionYear": 2040,
-      "subType": "traditional",
-    },
-    {
-      "category": "ira",
-      "depletionAge": 89,
-      "depletionYear": 2048,
-      "subType": "roth",
-    },
-  ],
-  "finalYear": {
-    "age": 90,
-    "allAccountsBalance": 558286.04,
-  },
-  "firstOverflowAge": null,
-  "firstOverflowAmount": null,
-  "firstOverflowYear": null,
-  "retirementDepletionAge": null,
-  "retirementDepletionYear": null,
-  "retirementYear": {
-    "age": 66,
-    "allAccountsBalance": 603942.8,
-    "projectedExpenses": 54166.67,
-    "totalWithdrawal": 54166.67,
-  },
-  "sustainableWithdrawal": 65000,
-  "totalYears": 25,
-  "warningCount": 1,
-  "year0": {
-    "allAccountsBalance": 603942.8,
-    "phase": "decumulation",
-    "projectedExpenses": 54166.67,
-    "totalWithdrawal": 54166.67,
   },
 }
 `;

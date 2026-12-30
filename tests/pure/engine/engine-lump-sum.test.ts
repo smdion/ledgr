@@ -7,7 +7,10 @@
  * and ProjectionLoopState, so minimal stubs are sufficient.
  */
 import { describe, it, expect } from "vitest";
-import { applyLumpSums } from "@/lib/pure/engine/projection-year-handlers/lump-sum";
+import {
+  applyLumpSums,
+  lumpSumsPastNeed,
+} from "@/lib/pure/engine/projection-year-handlers/lump-sum";
 import { updatePerPersonTradBalance } from "@/lib/pure/engine/projection-year-handlers/helpers";
 import type {
   ProjectionContext,
@@ -106,7 +109,7 @@ function apply(
     indKey,
     lumpSumTargets: targetsOf(ls, indAccounts),
   });
-  applyLumpSums(ls, ctx, state);
+  applyLumpSums(lumpSumsPastNeed(ls, 0).landing, ctx, state);
 }
 
 // ---------------------------------------------------------------------------
@@ -218,7 +221,7 @@ describe("applyLumpSums", () => {
   it("a lump sum that reached it unresolved throws", () => {
     expect(() =>
       applyLumpSums(
-        [{ amount: 10000, targetAccount: "401k" }],
+        lumpSumsPastNeed([{ amount: 10000, targetAccount: "401k" }], 0).landing,
         makeCtx(),
         makeState(),
       ),

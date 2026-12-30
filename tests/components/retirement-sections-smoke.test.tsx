@@ -97,10 +97,8 @@ describe("TaxesSection smoke", () => {
     );
     expect(screen.getByText("Taxes in Retirement")).toBeInTheDocument();
     expect(screen.getByText("Roth Conversions")).toBeInTheDocument();
-    // Two toggle buttons exist (Gross-Up, Roth Conversions) both default "On"/"Off";
-    // Roth Conversions defaults to Off per component logic.
-    const offButtons = screen.getAllByRole("button", { name: "Off" });
-    expect(offButtons.length).toBeGreaterThan(0);
+    // Roth Conversions is the panel's one switch.
+    expect(screen.getByRole("button", { name: "Off" })).toBeInTheDocument();
   });
 
   it("shows the Roth conversion target select once conversions are enabled", () => {

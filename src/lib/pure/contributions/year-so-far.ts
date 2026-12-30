@@ -9,7 +9,12 @@ import { hasJobEnded } from "@/lib/pure/household/profiles";
 import type { PayCalendarDay } from "@/lib/utils/date";
 import { safeDivide } from "@/lib/utils/math";
 import { toNumber } from "@/lib/utils/numbers";
-import { type AccountMoney, addMoney, NOTHING } from "./account-money-shares";
+import {
+  type AccountMoney,
+  addMoney,
+  hasRecordedMoney,
+  NOTHING,
+} from "./account-money-shares";
 import { enteredFor, type JobAfterTax } from "./after-tax-room";
 import { additionsKeys } from "./annual-additions";
 import type { AccountOnLimit, CapPassRow, YearSoFar } from "./cap-pass";
@@ -99,13 +104,12 @@ export function yearSoFar(
     isActive: true,
   }));
   const { soFar } = splitYtdActuals(splitRows, off, jobs, jobPay, day, known);
+  const accountOf = ({ performanceAccountId: id }: AccountOnLimit) =>
+    id === null ? undefined : accounts.get(id);
   /** The part of a row's money that is recorded, not estimated: an estimate holds the plan's alone. */
   const recordedIn = (row: AccountOnLimit) => {
     const money = (soFar.get(row.id) ?? NOTHING).contributions;
-    const account =
-      row.performanceAccountId === null
-        ? undefined
-        : accounts.get(row.performanceAccountId);
+    const account = accountOf(row);
     if (!account) return 0;
     const all = account.money.contributions;
     const share = safeDivide(all - account.estimated.contributions, all, 0);
@@ -178,9 +182,11 @@ export function yearSoFar(
             r.performanceAccountId === row.performanceAccountId),
       );
       const { planned } = planOf(row);
+      const account = accountOf(row);
       const missing = yearlyAmountsLeft(
         together.map(planOf),
         together.map(moneyIn).reduce(addMoney, NOTHING),
+        { day, isRecorded: account !== undefined && hasRecordedMoney(account) },
       ).get(row.id)!;
       const share = (side: keyof AccountMoney) =>
         safeDivide(missing[side], planned[side], 1);

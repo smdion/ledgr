@@ -1,6 +1,6 @@
 /** What each view and the savings rate read of an ended job's line. Invented figures only. */
 import { describe, expect, it } from "vitest";
-import { cardsIn, withCardsIn } from "@/lib/pure/contributions/ended-job-money";
+import { currentCards } from "@/lib/pure/contributions/ended-job-money";
 import {
   countedPeople,
   householdSavings,
@@ -29,13 +29,9 @@ const line = {
   endedJob: true as const,
 };
 
-describe("cardsIn", () => {
-  it("leaves an ended job's line out of Projected only", () => {
-    expect(cardsIn([card, line], "projected")).toEqual([card]);
-    expect(cardsIn([card, line], "ytd")).toEqual([card, line]);
-    expect(withCardsIn([{ accountTypes: [line] }], "projected")).toEqual([
-      { accountTypes: [] },
-    ]);
+describe("currentCards", () => {
+  it("leaves an ended job's line out of the plan's year", () => {
+    expect(currentCards([card, line])).toEqual([card]);
   });
 });
 

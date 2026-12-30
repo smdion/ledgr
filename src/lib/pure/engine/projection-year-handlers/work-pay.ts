@@ -62,7 +62,7 @@ function creditedTotals(
 /** A retirement year's work months (UD-02) are paid each earner's share of their salary; wages are
  *  that pay and its other pay (`otherWagesOn`) less the pre-tax and HSA payroll money they save
  *  (W-2), plus year 0's `wagesBeforePlan`, less the year's IRA deduction. */
-export function workMonthsWages(
+function workMonthsWages(
   ctx: ProjectionContext,
   setup: PreYearSetup,
   { slots, iraDeductionOn }: Pick<WorkMonthsSaving, "slots" | "iraDeductionOn">,
@@ -103,7 +103,7 @@ export function yearWorkPay(
       : share;
     if (wages <= 0) return { ...NO_INCOME_BESIDE, gross: 0, onRow };
     const taxAlone = taxAloneOn(ctx, state.balances, thisYear, wages);
-    return { gross: 0, wages, portfolioRmd: 0, taxAlone, onRow };
+    return { gross: 0, wages, taxAlone, onRow };
   }
   const taxAlone = taxAloneOn(ctx, state.balances, thisYear, wages);
   const saved = saving.credits && creditedTotals(saving.credits);
@@ -114,7 +114,7 @@ export function yearWorkPay(
       ? { workContributions: saved }
       : {}),
   };
-  return { gross, wages, portfolioRmd: 0, taxAlone, onRow };
+  return { gross, wages, taxAlone, onRow };
 }
 
 /** The work months' pay by person: each earner's own, else the household's as `salaryPersonId`'s

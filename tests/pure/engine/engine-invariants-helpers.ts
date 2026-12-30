@@ -1,6 +1,6 @@
 /**
  * Shared setup for the engine invariant tests: the fast-check run count, seed
- * and tolerance, and the overflow household of the retirement-money cases.
+ * and tolerance, and the saving household of the retirement-money cases.
  */
 import { paysInto } from "../fixtures/engine-fixtures";
 import fc from "fast-check";
@@ -16,10 +16,10 @@ if (SEED_SETTING !== "random")
   fc.configureGlobal({ seed: Number(SEED_SETTING) });
 export const EPSILON = 0.011; // $0.011 rounding tolerance (cent + tiny float)
 
-// $40k to a 401(k) (over the household's own $20,000 cap → overflow), $5k each to a
-// Retirement and a Portfolio brokerage, no targets; no growth so the
-// balances are pure contributions.
-const overflowAccounts: IndividualAccountInput[] = [
+// $40k to a 401(k) (it stops at the IRS limit), $5k each to a Retirement and
+// a Portfolio brokerage, no targets; no growth so the balances are pure
+// contributions.
+const savingAccounts: IndividualAccountInput[] = [
   {
     name: "401k",
     category: "401k",
@@ -43,9 +43,9 @@ const overflowAccounts: IndividualAccountInput[] = [
   },
 ];
 // Each spec pays the account of its name.
-const overflowAccountNamed = (name: string) =>
-  paysInto(withAccountId(overflowAccounts.find((a) => a.name === name)!));
-export const overflowFixture = (): FixtureInput => ({
+const savingAccountNamed = (name: string) =>
+  paysInto(withAccountId(savingAccounts.find((a) => a.name === name)!));
+export const savingFixture = (): FixtureInput => ({
   ...makeFixture({
     currentAge: 40,
     retirementYear: AS_OF.getFullYear() + 25,
@@ -97,7 +97,7 @@ export const overflowFixture = (): FixtureInput => ({
     allocationPriority: 0,
     parentCategory,
     contributionAccountId: i + 1,
-    account: overflowAccountNamed(name),
+    account: savingAccountNamed(name),
   })),
   baseYearContributions: {
     "401k": 40000,
@@ -106,9 +106,12 @@ export const overflowFixture = (): FixtureInput => ({
     ira: 0,
     brokerage: 10000,
   } satisfies ProjectionInput["baseYearContributions"],
-  individualAccounts: overflowAccounts,
-  accumulationOverrides: [
-    { year: AS_OF.getFullYear(), accountCaps: { "401k": 20000 } },
-  ],
+  individualAccounts: savingAccounts,
 });
-export const overflowInput = () => engineInput(overflowFixture());
+export const savingInput = () => engineInput(savingFixture());
+
+/** The same household with no contribution entered: it saves its 50% rate, $100,000 a year,
+ *  and what the IRS limits don't hold overflows. */
+export const rateSized = <T extends FixtureInput | ProjectionInput>(
+  base: T,
+): T => ({ ...base, contributionSpecs: [], baseYearContributions: undefined });

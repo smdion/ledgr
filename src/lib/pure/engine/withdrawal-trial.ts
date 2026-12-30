@@ -5,7 +5,7 @@ import type {
   TaxBuckets,
   EnginePart,
 } from "../accounts/account-balances.types";
-import { ordinaryOf, stackedDrawCost, type IncomeBeside } from "./draw-cost";
+import { stackedDrawCost, type IncomeBeside } from "./draw-cost";
 import { roundToCents } from "../../utils/math";
 import { computeTaxFromSlots, type WithholdingBracket } from "./tax-estimation";
 import { rmdFirstStart, routeFromStart } from "./withdrawal-routing/rmd-first";
@@ -93,7 +93,7 @@ export type SolverYear = {
 /** The year's routing inputs as the real router reads them (no magiBeforeThisDraw: its default). */
 export function prepareSolverYear(input: TaxEstimationInput): SolverYear {
   const { config, taxRates, indAccounts, indKey } = input;
-  const beside = ordinaryOf(input.pay);
+  const beside = input.pay.wages;
   const bracket = {
     taxBrackets: taxRates.taxBrackets,
     // The year's resolved (possibly per-year) value, as the real router reads it.
@@ -116,7 +116,6 @@ export function prepareSolverYear(input: TaxEstimationInput): SolverYear {
       year: input.year,
     }),
     standardDeduction: taxRates.standardDeduction,
-    discretionaryWithdrawalOrder: config.discretionaryWithdrawalOrder,
     taxMultiplier: taxRates.taxMultiplier,
   };
   const rothOwners = rothOwnersOf(indAccounts, indKey);

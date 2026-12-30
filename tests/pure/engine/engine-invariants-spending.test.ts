@@ -295,51 +295,17 @@ describe("engine invariants", () => {
       }
     });
 
-    it("Portfolio Traditional money isn't part of the Traditional share or the year-1 withdrawal", () => {
-      // +$1M Traditional IRA tagged Portfolio (before RMD age, so RMDs —
-      // which do count it — don't enter the first years).
-      const withPortfolioIra = (): ProjectionInput => {
-        const input = retiredFixture(0);
-        return engineInput({
-          ...input,
-          individualAccounts: [
-            ...input.individualAccounts!,
-            {
-              name: "Portfolio IRA",
-              category: "ira",
-              taxType: "preTax",
-              startingBalance: 1_000_000,
-              parentCategory: "Portfolio",
-            },
-          ],
-          startingBalances: {
-            ...input.startingBalances,
-            preTax: input.startingBalances.preTax + 1_000_000,
-          },
-          startingAccountBalances: {
-            ...input.startingAccountBalances!,
-            ira: {
-              structure: "roth_traditional",
-              traditional: 1_030_000,
-              roth: 20000,
-            },
-          },
-        });
-      };
+    it("Portfolio money isn't part of the Traditional share", () => {
       const firstYear = (input: ProjectionInput) =>
         calculateProjection(input).projectionByYear.find(
           (y): y is EngineDecumulationYear => y.phase === "decumulation",
         )!;
       const without = firstYear(retired(0));
-      const withIra = firstYear(withPortfolioIra());
-      expect(withIra.estTraditionalPortion).toBeGreaterThan(0);
-      expect(withIra.estTraditionalPortion).toBeCloseTo(
+      const withPortfolio = firstYear(retired(1_000_000));
+      expect(withPortfolio.estTraditionalPortion).toBeGreaterThan(0);
+      expect(withPortfolio.estTraditionalPortion).toBeCloseTo(
         without.estTraditionalPortion!,
         6,
-      );
-      expect(withIra.targetWithdrawal).toBeCloseTo(
-        without.targetWithdrawal!,
-        0,
       );
     });
   });

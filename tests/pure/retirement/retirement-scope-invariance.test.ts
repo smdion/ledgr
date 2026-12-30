@@ -7,9 +7,8 @@
  * simulation success / bands / failure ages, Coast FIRE, the Social
  * Security claiming pick and the bracket-target pick.
  *
- * Portfolio Traditional money is left out on purpose: its RMDs are real
- * (the IRS doesn't care how accounts are categorized) — the one documented
- * coupling.
+ * There is no Portfolio Traditional money: only a brokerage account can be
+ * Portfolio money.
  */
 import { describe, it, expect } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";

@@ -51,11 +51,10 @@ const noCaps = {
   brokerage: null,
 };
 
-describe("waterfall with a bracket target", () => {
-  const waterfall = (over = {}) =>
+describe("bracket filling to a target", () => {
+  const filling = (over = {}) =>
     makeDecumulationConfig({
-      withdrawalRoutingMode: "waterfall",
-      withdrawalOrder: ["401k", "ira", "brokerage", "hsa"],
+      withdrawalRoutingMode: "bracket_filling",
       ...over,
     });
 
@@ -63,7 +62,7 @@ describe("waterfall with a bracket target", () => {
     const b = only({ preTax: 500000 });
     const r = routeForMode(
       200000,
-      waterfall(),
+      filling(),
       b,
       infoFor(b),
       undefined,
@@ -85,7 +84,7 @@ describe("waterfall with a bracket target", () => {
     });
     const r = routeForMode(
       120000,
-      waterfall(),
+      filling(),
       b,
       infoFor(b),
       undefined,
@@ -102,7 +101,7 @@ describe("waterfall with a bracket target", () => {
     const b = only({ preTax: 500000 });
     const r = routeForMode(
       200000,
-      waterfall({
+      filling({
         withdrawalTaxTypeCaps: { traditional: 150000, roth: null },
       }),
       b,
@@ -112,24 +111,6 @@ describe("waterfall with a bracket target", () => {
     );
     expect(drawn(r)).toBeCloseTo(150000, 0);
     expect(r.unmetNeed).toBeCloseTo(50000, 0);
-  });
-});
-
-describe("bracket filling past the target", () => {
-  it("funds the need and warns", () => {
-    const b = only({ preTax: 500000 });
-    const r = routeForMode(
-      200000,
-      makeDecumulationConfig({ withdrawalRoutingMode: "bracket_filling" }),
-      b,
-      infoFor(b),
-      undefined,
-      noPortfolioMoney(),
-    );
-    expect(drawn(r)).toBeCloseTo(200000, 0);
-    expect(noteTexts(r.warnings).join()).toMatch(
-      /went past your bracket target/,
-    );
   });
 });
 

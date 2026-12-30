@@ -29,8 +29,10 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
   // 6/12 = 6,000 (a working month's claimed benefit isn't counted, as no
   // working year counts it). IRMAA is charged for the retired share, as a
   // retired year 0's is (D2): the same tier, half the whole year's charge.
-  // A 10,000,000 IRA and 1,000,000 of pay put MAGI in a surcharge tier.
-  const BIG_IRA = () => [acct("Traditional IRA", "ira", 10_000_000, 1)];
+  // 2027 reads its own income (no retirement year is two back): a
+  // 20,000,000 IRA's RMD, 862,068.97, is past 750,000, the top MFJ tier,
+  // with the work months' pay or without it.
+  const BIG_IRA = () => [acct("Traditional IRA", "ira", 20_000_000, 1)];
   const ssAnn = (annualAmount: number) => [
     {
       personId: 1,
@@ -158,7 +160,10 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
           acct("Bo IRA", "ira", 1_000_000, 2),
           acct("Bo Roth IRA", "ira", 1_000_000, 2, "taxFree"),
         ],
-        bands(60_000, { rothBracketTarget: 0.1 }),
+        {
+          ...bands(60_000, { rothBracketTarget: 0.1 }),
+          withdrawalRoutingMode: "bracket_filling",
+        },
       ),
       2027,
     );
@@ -210,7 +215,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
 
   // The split year is a tax year with wages: the premium two years on
   // (2029, both on Medicare) reads its MAGI with them (42 USC 1395r(i)).
-  // D3-retired-share's household: 2027's RMD alone is 10,000,000 ÷ 23.2 =
+  // The same household with 10,000,000: 2027's RMD alone is that ÷ 23.2 =
   // 431,034.48, in the 410,000–750,000 band (MFJ); with six months of
   // 1,000,000 of pay, 500,000 more, it is past 750,000, the top tier. So
   // 2029's charge is the top tier's, above the charge with no work months.

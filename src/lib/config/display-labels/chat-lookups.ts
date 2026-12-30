@@ -146,7 +146,7 @@ export const CHAT_LOOKUPS_SEND = [
     lookup: "Projection Health notes",
     tools: ["projection_health"],
     sends:
-      "each note the Projection Health card shows, under its heading: the contribution order, the glide path, the growth, inflation and salary growth assumptions, and a common starting point for the withdrawal strategy. A salary growth note names its person.",
+      "each note the Projection Health card shows, under its heading: the contribution order, the glide path, and the growth, inflation and salary growth assumptions. A salary growth note names its person.",
   },
   {
     lookup: "Strategy comparison",

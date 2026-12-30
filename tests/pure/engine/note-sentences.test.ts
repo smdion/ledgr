@@ -18,7 +18,7 @@ import {
   enforceOwnerRmds,
   enforceRmd,
 } from "@/lib/pure/engine/rmd-enforcement";
-import { overLimitNotes, routeFromSpecs } from "@/lib/pure/engine/spec-routing";
+import { overLimitNotes } from "@/lib/pure/engine/spec-routing";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { pastTargetWarning } from "@/lib/pure/engine/withdrawal-routing/caps";
 import { routeWithdrawalsPercentage } from "@/lib/pure/engine/withdrawal-routing/percentage";
@@ -75,7 +75,6 @@ describe("a run's notes", () => {
       },
       { withdrawalRoutingMode: "percentage", withdrawalSplits: undefined },
     );
-    input.decumulationDefaults.distributionTaxRates.rothBracketOverlay = null;
     expect(runNotes(input)).toEqual([
       "A note the server wrote.",
       "Account \"Old 401k\" names an owner who isn't among the household's people. No person's age rules apply to it: early-withdrawal age and required withdrawals (RMD). Its money still counts in the household's figures. Set its owner so its age rules apply.",
@@ -84,7 +83,6 @@ describe("a run's notes", () => {
       "Spending raise clamped to 20%",
       "Ann Margin is saved below $0, and the other accounts of its type in the same Retirement or Portfolio group can't cover $2000.50 of it, so the projection counts that $2000.50 as $0.",
       "Percentage withdrawal mode selected but no withdrawal splits configured — each year is drawn from every account in proportion to what each can give. An admin can set the splits on Profiles → Retirement, under Taxes in Retirement.",
-      "Your saved retirement settings have no Roth bracket overlay setting, so it was read as on, as earlier versions ran it.",
       "Retirement year (2013) is this year or earlier — entire projection will be in decumulation.",
     ]);
   });
@@ -161,13 +159,7 @@ describe("a working year's notes", () => {
     ]);
   });
 
-  it("an account's own cap under its IRS limit", () => {
-    expect(waterfall({ accountCaps: caps({ "401k": 5_000 }) })).toEqual([
-      "401k capped at $5,000 (IRS limit: $23,500)",
-    ]);
-  });
-
-  it("a split over its IRS limit, and one over its own cap", () => {
+  it("a split over its IRS limit", () => {
     const { warnings } = routePercentage(
       100_000,
       makeAccumulationConfig({
@@ -178,14 +170,13 @@ describe("a working year's notes", () => {
           ira: 0.15,
           brokerage: 0.45,
         },
-        accountCaps: caps({ ira: 5_000 }),
       }),
       makeYearLimits(),
       noMatch,
     );
     expect(noteTexts(warnings)).toEqual([
       "401k: $16,500 overflow (IRS limit $23,500 exceeded)",
-      "ira: $10,000 overflow (account cap $5,000 exceeded)",
+      "ira: $8,000 overflow (IRS limit $7,000 exceeded)",
     ]);
   });
 
@@ -201,23 +192,6 @@ describe("a working year's notes", () => {
       noteTexts(overLimitNotes([hsa(1, "Ann"), hsa(2)], [300.25, 200])),
     ).toEqual([
       "HSA contributions over the IRS limit (Ann, joint) — they stop at the limit, so $500.25 isn't saved",
-    ]);
-  });
-
-  it("contributions over the household's own account cap", () => {
-    const spec = makeContributionSpec({
-      contributionAccountId: 1,
-      account: ON_THE_POT,
-    });
-    const { warnings } = routeFromSpecs(
-      [spec],
-      { capped: [{ cappedAnnual: 20_000, overBy: 0 }] } as never,
-      makeYearLimits(),
-      noMatch,
-      makeAccumulationConfig({ accountCaps: caps({ "401k": 15_000 }) }),
-    );
-    expect(noteTexts(warnings)).toEqual([
-      "401K contributions exceed account limit $15,000 — $5,000 overflow → brokerage, less any income tax on pre-tax pay in it",
     ]);
   });
 
@@ -432,7 +406,7 @@ describe("a retired year's Medicare notes", () => {
     rothConversionAmount: 20_000,
   } as const;
   const conversion =
-    "Medicare surcharge (IRMAA): the 2026 Roth conversion of $20000 pushed 2026 income for this limit (MAGI) over the $218,000 cliff — adding $1,148.4/yr to each person's surcharge";
+    "Medicare surcharge (IRMAA): the 2026 Roth conversion of $20,000 pushed 2026 income for this limit (MAGI) over the $218,000 cliff — adding about $1,148/yr to each person's surcharge";
 
   it("a conversion over a Medicare cliff", () => {
     expect(

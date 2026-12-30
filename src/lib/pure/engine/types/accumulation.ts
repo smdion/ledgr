@@ -73,16 +73,7 @@ export type AccumulationOverride = {
    */
   taxSplits?: Partial<TaxSplitConfig>;
 
-  /**
-   * Dollar cap per account type below the IRS limit (the stricter wins); omitted accounts are
-   * uncapped.
-   */
-  accountCaps?: Partial<Record<AccountCategory, number>>;
-
-  /**
-   * Cap on total Roth or Traditional contributions across all accounts; the stricter of account
-   * and tax-type cap wins.
-   */
+  /** Cap on total Roth or Traditional contributions across all accounts. */
   taxTypeCaps?: Partial<Record<RoutingTaxType, number>>;
 
   /**
@@ -110,8 +101,6 @@ export type ResolvedAccumulationConfig = {
   accountOrder: AccountCategory[];
   accountSplits: Record<AccountCategory, number>;
   taxSplits: TaxSplitConfig;
-  /** null = no artificial cap (IRS limit only). */
-  accountCaps: Record<AccountCategory, number | null>;
   /** null = no cross-account tax-type cap. */
   taxTypeCaps: Record<RoutingTaxType, number | null>;
 };

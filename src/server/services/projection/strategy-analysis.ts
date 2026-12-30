@@ -29,8 +29,8 @@ import type { WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies"
 import {
   getAllStrategyKeys,
   getStrategyMeta,
-  getStrategyDefaults,
 } from "@/lib/config/withdrawal-strategies";
+import { comparedStrategyParams } from "@/lib/pure/retirement/social-security-in-amount";
 import {
   buildStrategyParams,
   resolveSsStartAgeBaseline,
@@ -94,11 +94,16 @@ export async function computeStrategyComparison(
     return Promise.all(
       getAllStrategyKeys().map(async (strategyKey) => {
         const meta = getStrategyMeta(strategyKey);
-        // Use user-configured params for the active strategy, defaults for others
         const params =
           strategyKey === activeStrategy
             ? userStrategyParams
-            : { [strategyKey]: getStrategyDefaults(strategyKey) };
+            : {
+                [strategyKey]: comparedStrategyParams(
+                  strategyKey,
+                  activeStrategy,
+                  userStrategyParams,
+                ),
+              };
 
         const decumulationDefaults = {
           ...baseDecumulationDefaults,
@@ -246,7 +251,6 @@ export async function analyzeStrategy(
     // params, so no override is needed (unlike computeStrategyComparison).
     decumulationDefaults: buildDecumulationDefaults(
       { ...settings, fiRate: payload.fiRate },
-      { withdrawalTaxPreference: {} },
       distributionTaxRates,
     ),
   };

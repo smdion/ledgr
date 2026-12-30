@@ -82,7 +82,6 @@ async function plan(jobs: Job[], snapshot = "2026-01-01") {
       ...payload.baseEngineInput,
       decumulationDefaults: buildDecumulationDefaults(
         { ...settings, fiRate },
-        { withdrawalTaxPreference: {} },
         distributionTaxRates,
       ),
       accumulationOverrides: [],

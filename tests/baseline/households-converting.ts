@@ -6,7 +6,7 @@ import type { Household } from "./seed";
 
 /** e2e-d with a larger IRA: Sam holds Traditional and Roth parts, Alex a
  *  Traditional part only (Alex's Roth part is declared at $0). It converts
- *  to the 12% bracket, and RMD smoothing may raise that to 24%. */
+ *  to the 12% bracket. */
 export function conversionVariant(base: Household): Household {
   return {
     ...base,
@@ -29,8 +29,6 @@ export function conversionVariant(base: Household): Household {
       ...base.settings,
       returnAfterRetirement: "0.05",
       enableRothConversions: true,
-      rmdSmoothingEnabled: true,
-      rmdSmoothingMaxBracketTarget: "0.24",
     },
   };
 }

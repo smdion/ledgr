@@ -1,26 +1,16 @@
 /** The spec-based routing path: a year's specs capped per person (`capSpecs`),
  *  the slot limits and the slots routed from them (`routeFromSpecs`). */
 import type { ContributionSpec } from "./types/contribution-spec";
-import type { ResolvedAccumulationConfig } from "./types/accumulation";
 import type { ProjectionInput } from "./types/projection-result";
 import type { AccumulationSlot } from "./types/routing";
 import type { AccountCategory } from "../../config/account-types";
 import type { ProjectionReason } from "../../config/projection-notes";
-import {
-  noOverflow,
-  overflowByParent,
-  type OverflowByParent,
-} from "./overflow-by-parent";
 import { roundToCents, safeDivide, sumBy } from "../../utils/math";
 import {
-  getRothFraction,
   getAllCategories,
-  getEffectiveLimit as configGetEffectiveLimit,
-  isOverflowTarget,
   categoriesWithIrsLimit,
   buildCategoryRecord,
   isRetirementMoney,
-  isRetirementParent,
   isTaxFree,
   getLimitGroup,
 } from "../../config/account-types";
@@ -171,105 +161,24 @@ export function untaxedShares(
   return buildCategoryRecord((c) => safeDivide(untaxed[c], all[c]));
 }
 
-/**
- * Routes a year's IRS-capped specs (capSpecs). Money over the household's own account caps
- * overflows to brokerage, by parent; `capUntaxed` is the part of it no income tax has been taken
- * from.
- */
+/** The slots of a year's IRS-capped specs (capSpecs), one per category with money. */
 export function routeFromSpecs(
   specs: readonly ContributionSpec[],
   capped: CappedSpecs,
   yearLimits: Record<AccountCategory, number>,
   employerMatch: Record<AccountCategory, number>,
-  config: ResolvedAccumulationConfig,
-): {
-  slots: AccumulationSlot[];
-  warnings: ProjectionReason[];
-  overflow: OverflowByParent;
-  capUntaxed: OverflowByParent;
-} {
-  const warnings: ProjectionReason[] = [];
+): AccumulationSlot[] {
   const employee = buildCategoryRecord(() => 0);
   const roth = buildCategoryRecord(() => 0);
-  const untaxed = buildCategoryRecord(() => 0);
   const portfolio = buildCategoryRecord(() => 0);
-  const portfolioRoth = buildCategoryRecord(() => 0);
 
   specs.forEach((spec, i) => {
     const c = capped.capped[i]!;
     employee[spec.category] += c.cappedAnnual;
     if (isTaxFree(spec.taxTreatment)) roth[spec.category] += c.cappedAnnual;
-    if (skipsIncomeTax(spec)) untaxed[spec.category] += c.cappedAnnual;
-    if (!isRetirementMoney(spec.parentCategory)) {
+    if (!isRetirementMoney(spec.parentCategory))
       portfolio[spec.category] += c.cappedAnnual;
-      if (isTaxFree(spec.taxTreatment))
-        portfolioRoth[spec.category] += c.cappedAnnual;
-    }
   });
-  // A category's Roth share is fixed before any cut below.
-  const rothFrac = Object.fromEntries(
-    getAllCategories().map((cat) => [
-      cat,
-      employee[cat] > 0
-        ? roth[cat] / employee[cat]
-        : getRothFraction(cat, config.taxSplits),
-    ]),
-  ) as Record<AccountCategory, number>;
-  // Each tax part takes its share of the category's money and fills its
-  // Portfolio specs first: what Portfolio keeps in each part.
-  const portfolioKept = (category: AccountCategory) => {
-    const rothPart = roundToCents(employee[category] * rothFrac[category]);
-    const roth = roundToCents(Math.min(portfolioRoth[category], rothPart));
-    const traditional = roundToCents(
-      Math.min(
-        portfolio[category] - portfolioRoth[category],
-        roundToCents(employee[category]) - rothPart,
-      ),
-    );
-    return { roth, traditional };
-  };
-
-  let retirementOverflow = 0;
-  let portfolioOverflow = 0;
-  const capUntaxed = noOverflow();
-  // Portfolio's spill stays Portfolio money in the brokerage slot too.
-  const spill = (amount: number, portfolioPart: number) => {
-    employee.brokerage += amount;
-    portfolio.brokerage += portfolioPart;
-    retirementOverflow += amount - portfolioPart;
-    portfolioOverflow += portfolioPart;
-    return roundToCents(amount);
-  };
-  // The household's own account caps.
-  for (const cat of categoriesWithIrsLimit()) {
-    const accountCap = config.accountCaps[cat];
-    if (accountCap === null || accountCap === undefined) continue;
-    const excess = roundToCents(employee[cat] - accountCap);
-    if (excess < OVERFLOW_TOLERANCE) continue;
-    // Of the Traditional part, what income tax skips (an after-tax row's is taxed already).
-    const untaxedShare = safeDivide(untaxed[cat], employee[cat] - roth[cat]);
-    employee[cat] = accountCap;
-    // Portfolio's excess is its money its tax parts don't keep under the cap.
-    const kept = portfolioKept(cat);
-    const portfolioPart = Math.min(
-      excess,
-      roundToCents(Math.max(0, portfolio[cat] - kept.roth - kept.traditional)),
-    );
-    const traditional = excess * (1 - rothFrac[cat]);
-    const portfolioTraditional = Math.min(
-      traditional,
-      Math.max(0, portfolio[cat] - portfolioRoth[cat] - kept.traditional),
-    );
-    capUntaxed.Portfolio += portfolioTraditional * untaxedShare;
-    capUntaxed.Retirement +=
-      (traditional - portfolioTraditional) * untaxedShare;
-    warnings.push({
-      kind: "contributions-over-account-cap",
-      category: cat,
-      cap: accountCap,
-      over: spill(excess, portfolioPart),
-    });
-  }
 
   const slots: AccumulationSlot[] = [];
   for (const cat of getAllCategories()) {
@@ -277,37 +186,21 @@ export function routeFromSpecs(
     const match = employerMatch[cat];
     if (emp <= 0 && match <= 0) continue;
     const irsLimit = yearLimits[cat];
-    const accountCap = config.accountCaps[cat];
-    const effectiveLimit = isOverflowTarget(cat)
-      ? 0
-      : configGetEffectiveLimit(cat, irsLimit, accountCap);
-    const rothContrib = roundToCents(emp * rothFrac[cat]);
-    const kept = portfolioKept(cat);
+    const rothContrib = roundToCents(roth[cat]);
     slots.push({
       category: cat,
       irsLimit,
-      effectiveLimit,
       employerMatch: match,
       employeeContrib: roundToCents(emp),
       rothContrib,
       traditionalContrib: roundToCents(emp - rothContrib),
       remainingSpace: remainingRoom(
-        { category: cat, irsLimit, effectiveLimit, employerMatch: match },
+        { category: cat, irsLimit, employerMatch: match },
         emp,
       ),
-      cappedByAccount: accountCap !== null && accountCap < irsLimit,
       cappedByTaxType: false,
-      portfolioContrib: roundToCents(kept.roth + kept.traditional),
-      portfolioRothContribution: kept.roth,
+      portfolioContrib: roundToCents(portfolio[cat]),
     });
   }
-
-  return {
-    slots,
-    warnings,
-    overflow: overflowByParent((parent) =>
-      isRetirementParent(parent) ? retirementOverflow : portfolioOverflow,
-    ),
-    capUntaxed,
-  };
+  return slots;
 }

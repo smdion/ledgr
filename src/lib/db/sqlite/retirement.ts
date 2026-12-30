@@ -34,12 +34,13 @@ export const retirementSettings = sqliteTable(
     spendingRaise: decimalText("post_retirement_inflation"),
     salaryCap: decimalText("salary_cap"),
     taxMultiplier: decimalText("tax_multiplier").notNull().default("1.0"),
+    /** Read by nothing; the bridge drops it. */
     grossUpForTaxes: integer("gross_up_for_taxes", { mode: "boolean" })
       .notNull()
       .default(true),
     /** Target marginal rate for Roth optimization (e.g. 0.12 = stay in 12% bracket); writers keep it set. */
     rothBracketTarget: decimalText("roth_bracket_target").default("0.12"),
-    /** Waterfall's Roth bracket overlay on/off. No DB default: null only before tag 0022 sets it. */
+    /** Read by nothing (`REMOVED_SETTINGS`); the bridge drops it. */
     rothBracketOverlay: integer("roth_bracket_overlay", { mode: "boolean" }),
     /** Enable automatic Roth conversions during decumulation (fills target bracket). */
     enableRothConversions: integer("enable_roth_conversions", {
@@ -51,24 +52,22 @@ export const retirementSettings = sqliteTable(
     rothConversionTarget: decimalText("roth_conversion_target"),
     /** Withdrawal/spending strategy (see withdrawal-strategies.ts registry). */
     withdrawalStrategy: text("withdrawal_strategy").notNull().default("fixed"),
-    /** Within the cost-ranked tier, whether Roth basis or brokerage 0%-LTCG room drains first.
-     *  "brokerage_first" is a household opt-in: those gains still count toward MAGI for IRMAA,
-     *  trading that cost for using the annual 0%-LTCG room sooner. */
+    /** Read by nothing; the bridge drops it. */
     discretionaryWithdrawalOrder: text("discretionary_withdrawal_order")
       .notNull()
       .default("roth_first"),
-    /** Household default `withdrawalRoutingMode` (WHICH accounts fund a year; `withdrawalStrategy`
-     *  is HOW MUCH): `buildDecumulationDefaults`'s fallback when the client sends none. An enum in
-     *  zod (`retirementSettingsInput`), not a CHECK (that forces SQLite's table recreate). */
+    /** The household's `withdrawalRoutingMode` (WHICH accounts fund a year; `withdrawalStrategy`
+     *  is HOW MUCH), read by `buildDecumulationDefaults`. An enum in zod
+     *  (`retirementSettingsInput`), not a CHECK (that forces SQLite's table recreate). */
     withdrawalRoutingMode: text("withdrawal_routing_mode")
       .notNull()
       .default("bracket_filling"),
-    /** Household default withdrawal ORDER (Waterfall's; bracket_filling's Traditional order), same
-     *  fallback role. NULL = `getDefaultDecumulationOrder()`; zod refuses repeats, the engine completes it. */
+    /** The household's withdrawal ORDER (Waterfall's; bracket_filling's Traditional order).
+     *  NULL = `getDefaultDecumulationOrder()`; zod refuses repeats, the engine completes it. */
     withdrawalOrder: text("withdrawal_order", { mode: "json" }).$type<
       string[]
     >(),
-    /** Household default percentage-mode splits (per-account fractions); same fallback role, NULL =
+    /** The household's percentage-mode splits (per-account fractions). NULL =
      *  `DEFAULT_WITHDRAWAL_SPLITS`. A missing account is 0; the router scales a year's sum to 100%. */
     withdrawalSplits: text("withdrawal_splits", { mode: "json" }).$type<
       Record<string, number>
@@ -114,7 +113,7 @@ export const retirementSettings = sqliteTable(
     /**
      * Per portfolio-sized strategy: true = Social Security pays part of the strategy's amount
      * (spending); false = the amount is what leaves the portfolio (the published definition).
-     * Null = the strategy's config default (false).
+     * Null = the strategy's config default (false). One choice: a save writes all five alike.
      */
     cpSsInAmount: integer("cp_ss_in_amount", { mode: "boolean" }),
     enSsInAmount: integer("en_ss_in_amount", { mode: "boolean" }),
@@ -136,13 +135,11 @@ export const retirementSettings = sqliteTable(
     qcdMaximize: integer("qcd_maximize", { mode: "boolean" })
       .notNull()
       .default(false),
-    /** Size Roth conversions to shrink a future RMD toward spending need, not just fill this
-     *  year's bracket (pay tax sooner). Default false; per person, needs individual accounts. */
+    /** Read by nothing; the bridge drops it. */
     rmdSmoothingEnabled: integer("rmd_smoothing_enabled", { mode: "boolean" })
       .notNull()
       .default(false),
-    /** The rate RMD smoothing converts up to; with conversions on, their own room stays the floor.
-     *  Null = follows the year's `rothBracketTarget`. */
+    /** Read by nothing; the bridge drops it. */
     rmdSmoothingMaxBracketTarget: decimalText(
       "rmd_smoothing_max_bracket_target",
     ),

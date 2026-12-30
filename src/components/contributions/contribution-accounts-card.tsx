@@ -305,12 +305,16 @@ export function AccountCard({
                       personOptions={personOptions}
                       onUpdate={onPerfUpdate}
                     />
-                    <InlineSelect
-                      label="Category"
-                      value={pa.parentCategory}
-                      options={categoryOptions}
-                      onChange={(val) => onPerfUpdate({ parentCategory: val })}
-                    />
+                    {cfg?.parentCategory === null && (
+                      <InlineSelect
+                        label="Category"
+                        value={pa.parentCategory}
+                        options={categoryOptions}
+                        onChange={(val) =>
+                          onPerfUpdate({ parentCategory: val })
+                        }
+                      />
+                    )}
                     <InlineSelect
                       label="After retirement"
                       value={

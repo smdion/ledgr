@@ -120,7 +120,6 @@ import {
 } from "@/lib/config/filing-status";
 import { PERMISSIONS } from "@/lib/config/permissions";
 import { routePercentage } from "@/lib/pure/engine/contribution-routing";
-import { resolveAccumulationConfig } from "@/lib/pure/engine/override-resolution";
 import { routeWithdrawalsPercentage } from "@/lib/pure/engine/withdrawal-routing/percentage";
 import { computeWithdrawalEligibility } from "@/lib/pure/accounts/eligibility";
 import { computeEarlyWithdrawalPenalty } from "@/lib/pure/accounts/early-withdrawal-penalty";
@@ -128,7 +127,6 @@ import { validateContributionOrder } from "@/lib/pure/contributions/contribution
 import {
   makeAccountBalances,
   makeAccumulationConfig,
-  makeAccumulationDefaults,
   makeDecumulationConfig,
   makeEmployerMatch,
   makeYearLimits,
@@ -1989,19 +1987,6 @@ describe("one config entry adds an account type", () => {
     });
   });
 
-  it("an override's account caps reach it", () => {
-    withSyntheticCategory(() => {
-      const accountCaps = {};
-      Reflect.set(accountCaps, SYNTHETIC_CATEGORY, 500);
-      const config = resolveAccumulationConfig(
-        2030,
-        makeAccumulationDefaults(),
-        [{ year: 2030, accountCaps }],
-      );
-      expect(Reflect.get(config.accountCaps, SYNTHETIC_CATEGORY)).toBe(500);
-    });
-  });
-
   it("early access and its penalty follow the entry's fields, not its name", () => {
     withSyntheticCategory(() => {
       // An HSA-like entry: locked for non-medical use before 65, at 20%.
@@ -2087,7 +2072,7 @@ describe("one config entry adds an account type", () => {
     });
   });
 
-  it("the default withdrawal order and the Retirement page's order editor include it", () => {
+  it("the default withdrawal order and its editor include it", () => {
     withSyntheticCategory(() => {
       expect(getDefaultDecumulationOrder()).toContain(SYNTHETIC_CATEGORY);
       expect(getAllCategories()).toContain(SYNTHETIC_CATEGORY);
@@ -2329,7 +2314,6 @@ const BUILT_AT_LOAD = [
   "src/components/retirement-projection/table/bucket-slots.ts _singleBucketCategories",
   "src/lib/config/account-types.ts DEFAULT_WITHDRAWAL_SPLITS",
   "src/lib/pure/engine/types/overrides.schema.ts lumpSumSchema",
-  "src/lib/pure/engine/types/overrides.schema.ts decumulationDefaultsInputSchema",
   "src/lib/pure/engine/types/overrides.schema.ts decumulationOverrideArraySchema",
   "src/lib/pure/engine/types/overrides.schema.ts storedWithdrawalOrderSchema",
   "src/lib/pure/engine/types/overrides.schema.ts storedWithdrawalSplitsSchema",
@@ -2348,7 +2332,6 @@ const CATEGORY_LIST_CALLS = new Set([
   "getAllCategories",
   "getEngineCategories",
   "categoriesWithTaxPreference",
-  "categoriesWithoutTaxPreference",
   "categoriesWithIrsLimit",
   "getDefaultDecumulationOrder",
   "getDefaultAccumulationOrder",

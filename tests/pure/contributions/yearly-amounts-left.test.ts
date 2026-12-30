@@ -20,13 +20,32 @@ const once = (contribId: number, amount: number, match = 0): YearPlan => ({
 });
 
 describe("yearlyAmountsLeft", () => {
+  const leftOn = (
+    day: string,
+    plans: YearPlan[],
+    soFar: ReturnType<typeof money>,
+    isRecorded = true,
+  ) => [...yearlyAmountsLeft(plans, soFar, { day, isRecorded })];
+  const DAY = "2026-03-20";
+
   it("is what isn't in yet, never below $0", () => {
     const ira = [once(1, 1_500)];
-    expect(yearlyAmountsLeft(ira, money(271.23)).get(1)!.contributions).toBe(
-      1_500 - 271.23,
-    );
-    expect(yearlyAmountsLeft(ira, money(2_000)).get(1)).toEqual(money(0));
-    expect(yearlyAmountsLeft(ira, money(-100)).get(1)).toEqual(money(1_500));
+    expect(leftOn(DAY, ira, money(271.23))).toEqual([
+      [1, money(1_500 - 271.23)],
+    ]);
+    expect(leftOn(DAY, ira, money(2_000))).toEqual([[1, money(0)]]);
+    expect(leftOn(DAY, ira, money(-100))).toEqual([[1, money(1_500)]]);
+  });
+
+  it("is nothing on the year's last day, unless no money is recorded", () => {
+    const ira = [once(1, 6_000)];
+    expect(leftOn("2026-12-31", ira, money(0), false)).toEqual([
+      [1, money(6_000)],
+    ]);
+    expect(leftOn("2026-12-30", ira, money(5_000))).toEqual([
+      [1, money(1_000)],
+    ]);
+    expect(leftOn("2026-12-31", ira, money(5_000))).toEqual([[1, money(0)]]);
   });
 
   it("reads a lump beside $500 a month the same before and after it is paid in", () => {
@@ -39,17 +58,13 @@ describe("yearlyAmountsLeft", () => {
       scheduled: money(4_500),
     };
     const plans = [once(1, 5_000), monthly];
-    expect([...yearlyAmountsLeft(plans, money(1_500))]).toEqual([
-      [1, money(5_000)],
-    ]);
-    expect([...yearlyAmountsLeft(plans, money(6_500))]).toEqual([
-      [1, money(0)],
-    ]);
+    expect(leftOn(DAY, plans, money(1_500))).toEqual([[1, money(5_000)]]);
+    expect(leftOn(DAY, plans, money(6_500))).toEqual([[1, money(0)]]);
   });
 
   it("keeps the employer's part apart, and shares what's left by size", () => {
     const plans = [once(1, 4_000, 1_000), once(2, 1_000)];
-    expect([...yearlyAmountsLeft(plans, money(2_500))]).toEqual([
+    expect(leftOn(DAY, plans, money(2_500))).toEqual([
       [1, money(2_000, 1_000)],
       [2, money(500)],
     ]);

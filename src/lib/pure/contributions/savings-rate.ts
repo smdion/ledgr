@@ -4,7 +4,7 @@ import type { ViewMode } from "./view-mode";
 import type { ViewAwareTotals } from "./view-metrics";
 import type { TaxSideMoney } from "./tax-side-money";
 
-/** The part of a card (AccountTypeSnapshot) the savings rate reads (`endedJob`: withCardsIn). */
+/** The part of a card (AccountTypeSnapshot) the savings rate reads (`endedJob`: currentCards). */
 export type SavingsAccount = {
   endedJob?: true | undefined;
   parentCategory: string;

@@ -161,7 +161,6 @@ describe("a Contribution Profile switch counts each job's part of the year", () 
       ...payload.baseEngineInput,
       decumulationDefaults: buildDecumulationDefaults(
         { ...settings, fiRate },
-        { withdrawalTaxPreference: {} },
         distributionTaxRates,
       ),
       accumulationOverrides: [],

@@ -157,8 +157,7 @@ export function describeBracketTargetChoice(
 }
 
 /** This year's capacity in the two zero-cost discretionary tiers
- *  (`rothBasisCapacity`/`brokerageZeroLtcgCapacity`), computed before the
- *  `discretionaryWithdrawalOrder` picks which drains first. */
+ *  (`rothBasisCapacity`/`brokerageZeroLtcgCapacity`), computed before either drains. */
 type DiscretionaryCapacityInput = {
   rothBasisCapacity: number;
   /** Withdrawal dollars, not LTCG gains room: adjusted for the brokerage basis ratio
@@ -168,7 +167,7 @@ type DiscretionaryCapacityInput = {
 
 /**
  * This year's room, use and unused room in both zero-cost discretionary tiers, plus the order
- * setting. Numbers only, never a cause. undefined with no discretionary draw, or in a year the
+ * they drain in (`FREE_ORDER`). Numbers only, never a cause. undefined with no discretionary draw, or in a year the
  * RMD drew past the target (the RMD covered the need, so no room was passed over by choice).
  */
 export function describeDiscretionaryCapacityMath(
@@ -180,7 +179,6 @@ export function describeDiscretionaryCapacityMath(
         amount: number;
       }[]
     | undefined,
-  discretionaryWithdrawalOrder: "roth_first" | "brokerage_first" | undefined,
   rmdOverrodeRouting: boolean | undefined,
 ): string | undefined {
   if (!capacities) return undefined;
@@ -225,13 +223,7 @@ export function describeDiscretionaryCapacityMath(
     parts.push(`${leftovers.join(" and ")} went unused this year.`);
   }
 
-  const orderLabel =
-    discretionaryWithdrawalOrder === "brokerage_first"
-      ? "Brokerage 0% room first"
-      : "Roth basis first";
-  parts.push(
-    `Which drains first is controlled by your Discretionary Withdrawal Order setting (currently "${orderLabel}") on ${RETIREMENT_PROFILE_PLACE}.`,
-  );
+  parts.push("When both are free of tax, the Roth money is drawn first.");
 
   return parts.join(" ");
 }

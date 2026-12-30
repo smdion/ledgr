@@ -9,8 +9,6 @@ export type ProjectionReason =
   | { kind: "owner-unknown"; account: string }
   /** Percentage withdrawals chosen with no splits saved. */
   | { kind: "withdrawal-splits-missing" }
-  /** Saved settings from before the Roth bracket overlay had a switch. */
-  | { kind: "bracket-overlay-unset" }
   | { kind: "retired-from-the-start"; retirementYear: number }
   | {
       kind: "retirement-past-the-end";
@@ -36,19 +34,11 @@ export type ProjectionReason =
       shifted: number;
       category: AccountCategory;
     }
-  /** An account's own cap, under its IRS limit. */
-  | {
-      kind: "contribution-capped";
-      category: AccountCategory;
-      cap: number;
-      irsLimit: number;
-    }
-  /** A percentage split over the account's limit, whichever binds. */
+  /** A percentage split over the account's IRS limit. */
   | {
       kind: "contribution-split-over";
       category: AccountCategory;
       over: number;
-      by: "account-cap" | "irs-limit";
       limit: number;
     }
   /** Contributions `over` an IRS limit, by owner (null: a joint one): not saved. */
@@ -56,14 +46,6 @@ export type ProjectionReason =
       kind: "contributions-over-irs-limit";
       category: AccountCategory;
       owners: (string | null)[];
-      over: number;
-    }
-  /** Contributions `over` the household's own cap on the account, before any income tax on them;
-   *  what the tax leaves goes to brokerage. */
-  | {
-      kind: "contributions-over-account-cap";
-      category: AccountCategory;
-      cap: number;
       over: number;
     }
   /** Pay in a working year with no paycheck to figure its take-home from (no name: the household's). */
@@ -111,6 +93,8 @@ export type ProjectionReason =
       penalty: number;
     }
   | { kind: "rmd-owner-missing" }
+  /** A Roth conversion below what `fits` the year: Retirement brokerage couldn't pay its tax. */
+  | { kind: "roth-conversion-tax-unpaid"; converted: number; fits: number }
   /** A Roth conversion that moved its year's MAGI over a cliff, and the surcharge it added. */
   | {
       kind: "irmaa-conversion-over-cliff";
@@ -121,7 +105,7 @@ export type ProjectionReason =
     }
   /** A surcharge tier with no Part B part, so `people` off Part D are charged all of it. */
   | { kind: "irmaa-part-split-missing"; magiYear: number; people: number }
-  /** A surcharge read from a working year's wages. */
+  /** A surcharge read two years on from a retirement year with work in it. */
   | {
       kind: "irmaa-from-working-year";
       year: number;

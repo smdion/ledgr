@@ -73,7 +73,6 @@ async function projectFromPayload(appDb: Db, contributionProfileId: number) {
     ...payload.baseEngineInput,
     decumulationDefaults: buildDecumulationDefaults(
       { ...payload.settings, fiRate: payload.fiRate },
-      { withdrawalTaxPreference: {} },
       payload.distributionTaxRates,
     ),
     accumulationOverrides: [],
@@ -603,7 +602,6 @@ async function midYearRetirementPay(
     ...input,
     decumulationDefaults: buildDecumulationDefaults(
       { ...payload.settings, fiRate: payload.fiRate },
-      { withdrawalTaxPreference: {} },
       payload.distributionTaxRates,
     ),
     accumulationOverrides: [],
@@ -1039,7 +1037,6 @@ describe("answer key: LM3Y, year 0 by the job's checks, through the payload", ()
         ...payload.baseEngineInput,
         decumulationDefaults: buildDecumulationDefaults(
           { ...payload.settings, fiRate: payload.fiRate },
-          { withdrawalTaxPreference: {} },
           payload.distributionTaxRates,
         ),
         accumulationOverrides: [],
@@ -1131,7 +1128,6 @@ describe("answer key: LM3Y, a job ending in year 0 puts in its checks left", () 
         ...payload.baseEngineInput,
         decumulationDefaults: buildDecumulationDefaults(
           { ...payload.settings, fiRate: payload.fiRate },
-          { withdrawalTaxPreference: {} },
           payload.distributionTaxRates,
         ),
         accumulationOverrides: [],

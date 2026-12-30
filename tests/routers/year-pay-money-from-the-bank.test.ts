@@ -14,6 +14,7 @@ import {
   SK_TAX_FILING_STATUS,
 } from "@/lib/constants/settings-keys";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
+import { contributionRouter } from "@/server/routers/contribution";
 import { paycheckRouter } from "@/server/routers/paycheck";
 import {
   createTestCallerFor,
@@ -24,7 +25,10 @@ import {
   seedPerson,
 } from "./setup";
 
-const createTestCaller = createTestCallerFor({ paycheck: paycheckRouter });
+const createTestCaller = createTestCallerFor({
+  contribution: contributionRouter,
+  paycheck: paycheckRouter,
+});
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -43,16 +47,17 @@ const PAYROLL = {
   ira: { accountType: "ira", isPayrollDeducted: true },
 } as const;
 
-/** Her year on Paycheck, with `recorded` of her own money in the account by November 1.
+/** Her year on Paycheck, with `recorded` of her own money in the account by `day`.
  *  `firstJob`: she did the same at another job until June 30, and that contribution is still on,
- *  or switched off since. */
+ *  or switched off since. `yearly`: she saves it as one amount a year, not `perCheck`. */
 async function yearWith(
   type: keyof typeof PAYROLL,
   recorded: number,
   firstJob?: "on" | "off",
   perCheck = "100",
+  { day = "2026-11-01", yearly }: { day?: string; yearly?: string } = {},
 ) {
-  vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 10, 1, 12) });
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${day}T12:00:00`) });
   const t = await createTestCaller();
   cleanups.push(t.cleanup);
   const personId = await seedPerson(t.db, "Cara", "1989-05-05");
@@ -81,7 +86,7 @@ async function yearWith(
       beginningBalance: "0",
       totalContributions: recorded.toFixed(2),
       employerContributions: "0",
-      figuresThrough: "2026-11-01",
+      figuresThrough: day,
       yearlyGainLoss: "0",
       endingBalance: recorded.toFixed(2),
       parentCategory: "Retirement",
@@ -111,8 +116,8 @@ async function yearWith(
         contributions.map((id) => [
           String(id),
           {
-            contributionValue: perCheck,
-            contributionMethod: "fixed_per_period",
+            contributionValue: yearly ?? perCheck,
+            contributionMethod: yearly ? "fixed_annual" : "fixed_per_period",
           },
         ]),
       ),
@@ -132,7 +137,13 @@ async function yearWith(
       .run();
   const { householdIncome, householdTax } =
     await t.caller.paycheck.computeSummary();
-  return { ...householdIncome!, iraDeduction: householdTax!.iraDeduction };
+  const { people } = await t.caller.contribution.computeSummary();
+  return {
+    ...householdIncome!,
+    iraDeduction: householdTax!.iraDeduction,
+    /** Contributions' Year-end for the account. */
+    yearEnd: people[0]!.accountTypes[0]!.views.blended.employeeContrib,
+  };
 }
 
 describe("a year's pay with money paid into an account from the bank", () => {
@@ -185,6 +196,19 @@ describe("a year's pay with money paid into an account from the bank", () => {
       ficaWages: 120_000,
       hsaOutsidePayroll: 0,
       iraDeduction: 1_500,
+    });
+  });
+
+  it("a yearly amount: the last $1,000 is still to come in November, and not once the year has ended", async () => {
+    const yearOn = (day: string) =>
+      yearWith("401k", 5_000, undefined, "0", { day, yearly: "6000" });
+    expect(await yearOn("2026-11-01")).toMatchObject({
+      federalWages: 114_000,
+      yearEnd: 6_000,
+    });
+    expect(await yearOn("2026-12-31")).toMatchObject({
+      federalWages: 115_000,
+      yearEnd: 5_000,
     });
   });
 

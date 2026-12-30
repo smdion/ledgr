@@ -16,12 +16,10 @@ import {
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 
 const settings = {
-  rothBracketOverlay: true,
   distributionTaxRateTraditional: "0.2",
   distributionTaxRateBrokerage: "0.15",
   distributionTaxRateRoth: "0",
   taxMultiplier: "1",
-  grossUpForTaxes: true,
   rothBracketTarget: "0.12",
   enableRothConversions: false,
   rothConversionTarget: null,

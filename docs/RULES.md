@@ -203,7 +203,7 @@ list in the change that makes it true.
 - **Store what was typed.** Performance keeps about 36 saved copies and totals. Home value is stored on a loan.
 - **Every profile is its own world.** Lump sums, routing and salary changes by year are still household-wide.
 - **The Projection.** One-person and two-person households use different input fields.
-- **Levers.** The removed and combined levers listed in DECISIONS.md are still on screen.
+- **Levers.** The working-year routing change is still on screen.
 - **Security.** There are nine permissions, not two roles. A non-admin can still export and restore; such a
   restore keeps today's logins, access settings, chat settings and credentials, and keeps links only where they
   name the same row. An admin's restore still replaces who can sign in. The one-time setup code isn't built, so

@@ -219,7 +219,7 @@ describe("resolveSnapshotParentCategory", () => {
     parentCategory?: ParentCategory,
   ) => ({
     ...row,
-    accountType: "401k" as const,
+    accountType: "brokerage" as const,
     parentCategory,
     performanceAccountId,
   });
@@ -238,7 +238,16 @@ describe("resolveSnapshotParentCategory", () => {
     expect(resolve(account(99, "Portfolio"))).toBe("Portfolio");
   });
 
-  it("with none sent, takes the type's own, else the one the row had, never a fixed one", () => {
+  it("a 401(k), 403(b), IRA or HSA is Retirement money, whatever is sent or linked", () => {
+    for (const accountType of ["401k", "403b", "ira", "hsa"] as const) {
+      expect(resolve({ ...account(2, "Portfolio"), accountType })).toBe(
+        "Retirement",
+      );
+      expect(resolve({ ...account(null), accountType })).toBe("Retirement");
+    }
+  });
+
+  it("with none sent, a brokerage takes the one the row had, never a fixed one", () => {
     const brokerage = { ...row, accountType: "brokerage" as const };
     const held = (institution: string) => [
       {
@@ -257,7 +266,6 @@ describe("resolveSnapshotParentCategory", () => {
     expect(
       resolveSnapshotParentCategory(brokerage, perfCatMap, held("Elsewhere")),
     ).toBeNull();
-    expect(resolve(account(null))).toBe("Retirement");
   });
 });
 

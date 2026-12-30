@@ -21,7 +21,6 @@ import {
   conversionOff,
   conversionRoomFor,
   convertiblePreTax,
-  type RmdSmoothingTerms,
 } from "./conversion-room";
 import {
   conversionSaleGains,
@@ -64,9 +63,6 @@ export interface RothConversionInput {
   nonRetirement: NonRetirementExclusion;
   /** The account parts the conversion and its tax move, their balances and basis. */
   parts: ConversionParts;
-  /** RMD smoothing, when on. A positive target runs even with `enableRothConversions` off; a
-   *  conversion rate of 0 still wins. */
-  rmdSmoothing?: RmdSmoothingTerms;
   /** The whole tax and its sale's gains (`conversionTaxOnTop`); absent, the ordinary tax alone. */
   taxTerms?: ConversionTaxTerms;
 }
@@ -77,12 +73,12 @@ interface RothConversionResult {
   rothConversionTaxCost: number;
   /** The year's taxable benefits with the conversion and its tax sale's gains. */
   taxableSSWithConversion: number;
-  /** Part of a positive smoothing target not converted this year (ceiling, IRMAA cap or
-   *  balance ran out). Set only when a target was supplied. */
-  rmdSmoothingShortfall?: number;
   /** True when the IRMAA cap (`irmaa`) reduced this year's conversion; absent
    *  otherwise. Reporting only, no numeric effect. */
   rothConversionIrmaaCapped?: boolean;
+  /** The conversion that fits the year, when Retirement brokerage couldn't pay its whole tax and
+   *  less converted; absent otherwise. For the year's note. */
+  fitsBeforeTax?: number;
 }
 
 /** Perform Roth conversions: move Traditional → Roth to fill remaining bracket
@@ -105,12 +101,6 @@ export function performRothConversion(
   } = input;
   // The isOverflowTarget category (brokerage today): the tax's capacity gate and payer.
   const overflowCat = overflowTargetCategory();
-  // Smoothing is its own reason to proceed (no enableRothConversions needed);
-  // `zero()` carries rmdSmoothingShortfall on every early return.
-  const smoothing =
-    input.rmdSmoothing && input.rmdSmoothing.target > 0
-      ? input.rmdSmoothing
-      : undefined;
   // Set at the IRMAA-cliff clamp below; `zero()` carries it on every later early
   // return (a conversion clamped to exactly $0 of headroom exits through it).
   let irmaaCapped = false;
@@ -120,12 +110,11 @@ export function performRothConversion(
     rothConversionAmount: 0,
     rothConversionTaxCost: 0,
     taxableSSWithConversion: taxableSS,
-    ...(smoothing ? { rmdSmoothingShortfall: smoothing.target } : {}),
     ...(irmaaCapped ? { rothConversionIrmaaCapped: true } : {}),
   });
 
   if (
-    (!enableRothConversions && !smoothing) ||
+    !enableRothConversions ||
     !taxBrackets ||
     taxBrackets.length === 0 ||
     balances.preTax <= 0
@@ -133,19 +122,18 @@ export function performRothConversion(
     return zero();
   }
 
-  // A conversion rate of 0 is off (conversionOff); smoothing never overrides it.
+  // A conversion rate of 0 is off (conversionOff).
   const configTarget = input.rothConversionTarget;
   if (conversionOff(configTarget)) return zero();
 
   // This year's taxable income (wages, Traditional withdrawals, taxable SS,
-  // non-qualified Roth growth): the room and any smoothing target size from it.
+  // non-qualified Roth growth): the room sizes from it.
   const yearTaxableIncome =
     input.wages + totalTraditionalWithdrawal + taxableSS + rothTaxableGrowth;
   // The year's tables and tax terms; the brackets as checked above.
   const pricing = { ...input, taxBrackets };
   const saleGainsAt = conversionSaleGains(yearTaxableIncome, pricing, income);
   const conversionRoom = conversionRoomFor({
-    enableRothConversions,
     configTarget,
     rothBracketTarget: input.rothBracketTarget,
     yearTaxableIncome,
@@ -153,7 +141,6 @@ export function performRothConversion(
     saleGainsAt,
     taxBrackets,
     standardDeduction,
-    rmdSmoothing: smoothing,
   });
   if (conversionRoom == null || conversionRoom <= 0) return zero();
 
@@ -185,12 +172,14 @@ export function performRothConversion(
     pricing,
     income,
   );
-  if (paid.conversion <= 0) return zero();
+  const taxUnpaid =
+    paid.conversion < conversion ? { fitsBeforeTax: conversion } : {};
+  if (paid.conversion <= 0) return { ...zero(), ...taxUnpaid };
   conversion = paid.conversion;
   const taxCostOfConversion = paid.tax;
 
   // Traditional → Roth on each category's parts, by Retirement-only balance;
-  // the tax from the overflow category's parts, its payers' own first.
+  // the tax from the overflow category's parts, by balance.
   debitConvertedParts(
     parts,
     conversionCategoryShares(accountBalance, conversion, nonRetirement),
@@ -201,13 +190,7 @@ export function performRothConversion(
     rothConversionAmount: conversion,
     rothConversionTaxCost: taxCostOfConversion,
     taxableSSWithConversion: income.taxableSS(conversion + paid.saleGains),
-    ...(smoothing
-      ? {
-          rmdSmoothingShortfall: roundToCents(
-            Math.max(0, smoothing.target - conversion),
-          ),
-        }
-      : {}),
     ...(irmaaCapped ? { rothConversionIrmaaCapped: true } : {}),
+    ...taxUnpaid,
   };
 }

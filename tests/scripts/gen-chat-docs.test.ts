@@ -224,7 +224,6 @@ describe("the extract", () => {
   it("keeps the Methodology sentences that hold a setting's or a product's name", () => {
     const lines = chatDocs(root).methodology.flatMap((e) => e.text);
     const text = lines.join("\n");
-    expect(text).toContain("When gross up for taxes is enabled");
     expect(text).toContain("(1 + limit growth rate)^year");
     expect(text).toContain("salary × contribution rate");
     expect(text).toContain("changing contribution rate in 2030");

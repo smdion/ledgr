@@ -11,6 +11,18 @@ export function hasMoney({ contributions, employerMatch }: AccountMoney) {
   return roundToCents(contributions) !== 0 || roundToCents(employerMatch) !== 0;
 }
 
+/** Whether any of an account's money so far is recorded, not only the plan's estimate. */
+export const hasRecordedMoney = (account: {
+  money: AccountMoney;
+  estimated: AccountMoney;
+}): boolean =>
+  hasMoney({
+    contributions:
+      account.money.contributions - account.estimated.contributions,
+    employerMatch:
+      account.money.employerMatch - account.estimated.employerMatch,
+  });
+
 /** The person's and the employer's money together. */
 export const accountTotal = (m: AccountMoney): number =>
   m.contributions + m.employerMatch;

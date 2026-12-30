@@ -116,7 +116,6 @@ it("the plan drops by what the question said, and the mortgage payment stays fla
         ...payload.baseEngineInput,
         decumulationDefaults: buildDecumulationDefaults(
           { ...payload.settings, fiRate: payload.fiRate },
-          { withdrawalTaxPreference: {} },
           payload.distributionTaxRates,
         ),
         accumulationOverrides: [],

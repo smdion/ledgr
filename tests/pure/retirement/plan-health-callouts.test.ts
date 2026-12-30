@@ -4,17 +4,13 @@ import {
   type PlanHealthInput,
 } from "@/lib/pure/retirement/plan-health-callouts";
 
-/** A plan that raises nothing: no order, no stock share, 30 years, running Guyton-Klinger. */
+/** A plan that raises nothing: no order and no stock share. */
 const quiet: PlanHealthInput = {
   accumulationOrder: [],
   currentAge: 40,
   currentStockAllocationPercent: null,
   growingPay: [],
   inflationRate: 0.03,
-  retirementHorizonYears: 30,
-  hasBudgetLink: false,
-  hasSocialSecurity: false,
-  runningStrategy: "guyton_klinger",
 };
 
 describe("planHealthCallouts", () => {
@@ -45,30 +41,15 @@ describe("planHealthCallouts", () => {
     ]);
   });
 
-  // A 30-year horizon gets Guyton-Klinger as its starting point.
-  it.each([
-    ["fixed", true],
-    ["guyton_klinger", false],
-  ] as const)("running %s, a starting point: %s", (running, shown) => {
-    const callouts = planHealthCallouts({ ...quiet, runningStrategy: running });
-    expect(callouts.some((c) => c.kind === "startingPoint")).toBe(shown);
-  });
-
   it("orders the card's kinds, each key once", () => {
     const callouts = planHealthCallouts({
       ...quiet,
       accumulationOrder: ["401k", "brokerage", "hsa"],
       currentStockAllocationPercent: 10,
       inflationRate: 0.02,
-      runningStrategy: "fixed",
     });
     const kinds = [...new Set(callouts.map((c) => c.kind))];
-    expect(kinds).toEqual([
-      "contributionOrder",
-      "glidePath",
-      "assumptions",
-      "startingPoint",
-    ]);
+    expect(kinds).toEqual(["contributionOrder", "glidePath", "assumptions"]);
     const keys = callouts.map((c) => c.key);
     expect(new Set(keys).size).toBe(keys.length);
   });

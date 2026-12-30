@@ -1,6 +1,6 @@
 import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   createTRPCRouter,
   protectedProcedure,
@@ -11,7 +11,9 @@ import { countRows } from "@/lib/db/compat";
 import { canDeletePerformanceAccount } from "@/lib/pure/household/profiles";
 import { buildAccountLabel } from "@/lib/utils/format";
 import {
+  categoriesThatAskParent,
   isRetirementParent,
+  parentCategoryFor,
   tracksCostBasis,
 } from "@/lib/config/account-types";
 import { contributionScalingFor } from "@/lib/config/contribution-scaling";
@@ -127,6 +129,11 @@ export const accountProcedures = {
                 ),
               }),
               accountLabel,
+              // A brokerage that becomes an IRA takes the IRA's category.
+              parentCategory: parentCategoryFor(
+                data.accountType,
+                data.parentCategory,
+              ),
               ownerPersonId: data.ownerPersonId ?? null,
               subType: data.subType ?? null,
               label: data.label ?? null,
@@ -150,25 +157,42 @@ export const accountProcedures = {
             .where(eq(schema.accountPerformance.performanceAccountId, id));
 
           // 3. Cascade parentCategory to linked contributionAccounts,
-          // refused if that adds a matched split to a Contribution Profile
+          // refused if that adds a matched split to a Contribution Profile.
+          // Here and in step 4, a row whose own type settles it keeps its own
+          // (parentCategoryFor).
+          const linkedContributions = and(
+            eq(schema.contributionAccounts.performanceAccountId, id),
+            inArray(
+              schema.contributionAccounts.accountType,
+              categoriesThatAskParent(),
+            ),
+          );
           const linked = await tx
             .select({ id: schema.contributionAccounts.id })
             .from(schema.contributionAccounts)
-            .where(eq(schema.contributionAccounts.performanceAccountId, id));
+            .where(linkedContributions);
           const moved = { parentCategory: updated.parentCategory };
           await refuseNewMatchedSiblings(tx, {
             rowsAfter: new Map(linked.map((c) => [c.id, moved])),
           });
           await tx
             .update(schema.contributionAccounts)
-            .set({ parentCategory: updated.parentCategory })
-            .where(eq(schema.contributionAccounts.performanceAccountId, id));
+            .set(moved)
+            .where(linkedContributions);
 
           // 4. Cascade parentCategory to linked portfolioAccounts
           await tx
             .update(schema.portfolioAccounts)
-            .set({ parentCategory: updated.parentCategory })
-            .where(eq(schema.portfolioAccounts.performanceAccountId, id));
+            .set(moved)
+            .where(
+              and(
+                eq(schema.portfolioAccounts.performanceAccountId, id),
+                inArray(
+                  schema.portfolioAccounts.accountType,
+                  categoriesThatAskParent(),
+                ),
+              ),
+            );
 
           // 5. An account that stops being an active Retirement brokerage
           // stops being the unspent-RMD account in every Retirement Profile

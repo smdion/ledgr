@@ -40,7 +40,7 @@ describe("creditWhole", () => {
       indKey: accountIdKeyOf,
       indBalance: new Map([[accountIdKeyOf(portfolio401k), 100000]]),
       indParentCat: new Map([[accountIdKeyOf(portfolio401k), "Portfolio"]]),
-      overflowToBrokerage: 0,
+      overflow: 0,
     };
     const slot = makeAccumulationSlot("401k", {
       employeeContrib: 100,

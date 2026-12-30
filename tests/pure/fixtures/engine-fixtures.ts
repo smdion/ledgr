@@ -20,7 +20,6 @@ import type {
 import type { AccountCategory } from "@/lib/config/account-types";
 import { accountBalancesFromTaxBuckets } from "./tax-bucket-split";
 import { buildCategoryRecord } from "@/lib/config/account-types";
-export { retirementOverflow } from "@/lib/pure/engine/overflow-by-parent";
 import { roundToCents } from "@/lib/utils/math";
 import { projectSpecAmount } from "@/lib/pure/engine/contribution-projection";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
@@ -75,7 +74,6 @@ export function makeAccumulationConfig(
       brokerage: 0.3,
     },
     taxSplits: { "401k": 0.5, ira: 1.0 },
-    accountCaps: buildCategoryRecord(() => null),
     taxTypeCaps: { traditional: null, roth: null },
     ...overrides,
   };
@@ -108,13 +106,8 @@ export function makeDecumulationConfig(
     } as Record<AccountCategory, "traditional" | "roth" | null>,
     withdrawalAccountCaps: buildCategoryRecord(() => null),
     withdrawalTaxTypeCaps: { traditional: null, roth: null },
-    // Resolved defaults (resolveDecumulationConfig): the overlay on, as on
-    // every install saved before its switch existed.
-    rothBracketOverlay: true,
+    // Resolved defaults (resolveDecumulationConfig).
     rmdExcessHandling: "reinvest",
-    rmdSmoothingEnabled: false,
-    rmdSmoothingMaxBracketTarget: 0.24,
-    discretionaryWithdrawalOrder: "roth_first",
     ...overrides,
   };
 }
@@ -130,13 +123,11 @@ export function makeAccumulationSlot(
   return {
     category,
     irsLimit: 23500,
-    effectiveLimit: 23500,
     employerMatch: 0,
     employeeContrib: 0,
     rothContrib: 0,
     traditionalContrib: 0,
     remainingSpace: 23500,
-    cappedByAccount: false,
     cappedByTaxType: false,
     ...overrides,
   };
@@ -265,8 +256,7 @@ export function makeDecumulationDefaults(
       hsa: null,
       brokerage: null,
     } as Record<AccountCategory, "traditional" | "roth" | null>,
-    // Only the switch: what config resolution reads from the rates.
-    distributionTaxRates: { rothBracketOverlay: true },
+    distributionTaxRates: {},
     ...overrides,
   } as DecumulationDefaults;
 }

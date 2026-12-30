@@ -9,7 +9,6 @@ import type {
 } from "./types";
 import { accumulationYearConfig, updatePerPersonTradBalance } from "./helpers";
 import { sizeYearContributions } from "./year-contributions";
-import { overflowTotal } from "../overflow-by-parent";
 import { runWorkingYearFlows } from "./working-year-flows";
 import { closeYearAccounts } from "./year-end-accounts";
 import { salaryByPersonOf } from "./salary-by-person";
@@ -106,7 +105,7 @@ export function runAccumulationYear(
     totalRoth,
     totalTraditional,
     rateCeilingScale,
-    overflowToBrokerage: overflowTotal(overflow),
+    overflowToBrokerage: overflow,
     brokerageRampContribution: rampAmount,
     totalTaxAdvSpace,
     brokerageGoalWithdrawals: goalWithdrawals,

@@ -75,7 +75,6 @@ function potInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
         withdrawalSplits: { ...zeroes, brokerage: 1 },
         withdrawalTaxPreference: {},
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0,
           roth: 0,

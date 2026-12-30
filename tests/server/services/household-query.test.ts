@@ -415,23 +415,6 @@ describe("what a query can read", () => {
     const page = await caller.projection.readings.getYear({ year });
     expect(balance).toBeCloseTo(page.views!.today.fixedReturnPlan, 0);
   });
-
-  it("a retired year's spending as the plan sets it, however its tax is paid", async () => {
-    const caller = await open();
-    const spending = async () =>
-      rowsOf(
-        await caller.chat.getDataRows({
-          sql: "select spending from plan_years where phase = 'retired' order by year limit 1",
-        }),
-      );
-    const taxOnTop = await spending();
-    // Tax out of the withdrawal: the engine's own `spending` is then short by the tax.
-    const { changes } = harness.sqlite
-      .prepare("update retirement_settings set gross_up_for_taxes = 0")
-      .run();
-    expect(changes).toBeGreaterThan(0);
-    expect(await spending()).toEqual(taxOnTop);
-  });
 });
 
 describe.each(["ynab", "actual"] as const)("spending from %s", (service) => {

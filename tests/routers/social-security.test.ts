@@ -38,7 +38,6 @@ import { fetchRetirementData } from "@/server/services/projection/engine-payload
 import { sweepClaimingAges } from "@/lib/pure/retirement/social-security";
 import { buildSocialSecurityEntries } from "@/lib/pure/retirement/social-security-entries";
 import { buildDecumulationDefaults } from "@/server/services/projection/projection-run";
-import { decumulationDefaultsInputSchema } from "@/lib/pure/engine/types";
 import type {
   AccumulationOverride,
   DecumulationOverride,
@@ -199,7 +198,6 @@ describe("projection router — computeSocialSecurityClaimingSweep, MFJ two-pers
         ...baseEngineInput,
         decumulationDefaults: buildDecumulationDefaults(
           { ...settings, fiRate: payload.fiRate },
-          decumulationDefaultsInputSchema.parse(undefined),
           distributionTaxRates,
         ),
         accumulationOverrides: [] as AccumulationOverride[],
@@ -360,7 +358,6 @@ describe("projection router — computeSocialSecurityClaimingSweep", () => {
         ...baseEngineInput,
         decumulationDefaults: buildDecumulationDefaults(
           { ...settings, fiRate: payload.fiRate },
-          decumulationDefaultsInputSchema.parse(undefined),
           distributionTaxRates,
         ),
         accumulationOverrides: [] as AccumulationOverride[],

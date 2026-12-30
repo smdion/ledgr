@@ -1,11 +1,16 @@
 /**
- * The Roth Conversions switch of the Taxes in Retirement panel, and its target bracket while on.
- * Props in, one mutation out.
+ * The Roth Conversions switch of the Taxes in Retirement panel; while on, its target bracket and
+ * whether conversions stop below the next Medicare surcharge cliff. Props in, one mutation out.
  */
 "use client";
 
 import { HelpTip } from "@/components/ui/help-tip";
-import { ROTH_CONVERSIONS_TIP } from "@/lib/config/display-labels/retirement-help";
+import { Toggle } from "@/components/ui/toggle";
+import { MEDICARE_SURCHARGE } from "@/lib/config/display-labels/plain-names";
+import {
+  MEDICARE_CONVERSION_LIMIT_TIP,
+  ROTH_CONVERSIONS_TIP,
+} from "@/lib/config/display-labels/retirement-help";
 import type { Settings, UpsertSettingsMutation, IsEditable } from "./types";
 import { buildSettingsPatch } from "./settings-patch";
 import { rothTargetOf } from "./helpers";
@@ -53,7 +58,7 @@ export function RothConversionsControl({
             onChange={(e) => {
               upsertSettings.mutate(
                 buildSettingsPatch(settings, {
-                  rothConversionTarget: e.target.value,
+                  rothConversionTarget: e.target.value || null,
                 }),
               );
             }}
@@ -67,6 +72,22 @@ export function RothConversionsControl({
           </select>
         )}
       </div>
+      {settings.enableRothConversions && (
+        <div className="mt-1 flex items-center gap-1.5">
+          <Toggle
+            isChecked={settings.enableIrmaaAwareness}
+            onChange={(checked) => {
+              upsertSettings.mutate(
+                buildSettingsPatch(settings, { enableIrmaaAwareness: checked }),
+              );
+            }}
+            label={`${MEDICARE_SURCHARGE} conversion limit, 65+`}
+            size="xs"
+            disabled={!isEditable}
+          />
+          <HelpTip text={MEDICARE_CONVERSION_LIMIT_TIP} />
+        </div>
+      )}
     </div>
   );
 }

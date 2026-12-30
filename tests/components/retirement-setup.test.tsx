@@ -27,7 +27,7 @@ vi.mock("next/navigation", () => ({
 // The page's plan input, ready: its queries are the engine's, not this test's.
 vi.mock("@/lib/hooks/use-plan-engine-input", () => ({
   usePlanEngineInput: () => ({
-    input: { selection: {}, decumulationDefaults: {} },
+    input: { selection: {} },
     ready: true,
     gate: [],
     ids: {

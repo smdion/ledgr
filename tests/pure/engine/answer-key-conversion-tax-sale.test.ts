@@ -1,11 +1,7 @@
 /**
- * Answer key: whose Retirement brokerage part pays a Roth conversion's tax
- * (docs/CALCULATIONS.md RET-11). A conversion is its owner's money, so its
- * tax is sold first from the converting owner's own Retirement brokerage
- * parts. What they can't pay comes from a joint part (no owner), then from
- * the other parts by balance. Two owners who both convert pay by their
- * share of the conversion. An ownerless IRA's conversion is the primary
- * person's (person 1 here).
+ * Answer key: which Retirement brokerage parts pay a Roth conversion's tax
+ * (docs/CALCULATIONS.md RET-11). The brokerage is the household's money, so
+ * its parts pay by balance, whoever converts, as they do for spending.
  *
  * The year is ret/RET10-1's: MFJ 2026, the 12% target, 50,000 of
  * Traditional draws before it. The 12% band's gross top is 100,800 +
@@ -18,10 +14,7 @@ import { describe, expect, it } from "vitest";
 import { cents } from "../../fixtures/answer-key";
 import { readTaxData } from "../../helpers/tax-data";
 import { performRothConversion } from "@/lib/pure/engine/roth-conversion";
-import {
-  taxSaleGains,
-  traditionalByOwner,
-} from "@/lib/pure/engine/individual-accounts/conversion";
+import { taxSaleGains } from "@/lib/pure/engine/individual-accounts/conversion";
 import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
 import { openingTotals } from "@/lib/pure/accounts/opening-totals";
 import { initRothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
@@ -88,15 +81,7 @@ function convert(accounts: IndividualAccountInput[]) {
       .filter((a) => a.taxType === "taxFree")
       .map((a) => [keyOf(a), initRothBasisState(null, 2026)]),
   );
-  const parts = {
-    accounts,
-    balances,
-    keyOf,
-    basis,
-    rothBasis,
-    year: 2026,
-    payers: traditionalByOwner({ accounts, balances, keyOf }, 1),
-  };
+  const parts = { accounts, balances, keyOf, basis, rothBasis, year: 2026 };
   const totals = openingTotals(accounts);
   const input = {
     enableRothConversions: true,
@@ -128,11 +113,10 @@ function convert(accounts: IndividualAccountInput[]) {
   };
 }
 
-describe("answer key: a Roth conversion's tax comes from the converting owner's brokerage part", () => {
-  // Bo converts 83,000 from his IRA; the tax 9,820 comes from his own part
-  // (20,000 → 10,180). Ann's larger part doesn't move: by balance it would
-  // have paid 9,820 × 50/70 = 7,014.29.
-  it("convert/W1 [RET-11] one spouse converts, and the tax comes from that spouse's own part", () => {
+describe("answer key: a Roth conversion's tax comes from the brokerage parts by balance", () => {
+  // Bo converts 83,000 from his IRA. The tax 9,820 comes from both parts by
+  // balance, 50,000 and 20,000: Ann's 9,820 × 5/7 = 7,014.29, Bo's 2,805.71.
+  it("convert/W1 [RET-11] one spouse converts, and both spouses' parts pay by balance", () => {
     const t = convert([
       ...ira("Bo IRA", 500_000, 2),
       brokerage("Ann brokerage", 50_000, 1),
@@ -145,13 +129,13 @@ describe("answer key: a Roth conversion's tax comes from the converting owner's 
         ann: t.balance("Ann brokerage"),
         bo: t.balance("Bo brokerage"),
       },
-      { conversion: 83_000, tax: 9_820, ann: 50_000, bo: 10_180 },
+      { conversion: 83_000, tax: 9_820, ann: 42_985.71, bo: 17_194.29 },
     );
   });
 
-  // Bo has no brokerage part: the joint part (30,000 → 20,180) pays it
-  // before Ann's own part.
-  it("convert/W2 [RET-11] with no own part, a joint part pays", () => {
+  // A joint part pays like any other: 50,000 and 30,000 pay 9,820 × 5/8 =
+  // 6,137.50 and 3,682.50.
+  it("convert/W2 [RET-11] a joint part pays its share by balance", () => {
     const t = convert([
       ...ira("Bo IRA", 500_000, 2),
       brokerage("Ann brokerage", 50_000, 1),
@@ -159,52 +143,14 @@ describe("answer key: a Roth conversion's tax comes from the converting owner's 
     ]);
     cents(
       { ann: t.balance("Ann brokerage"), joint: t.balance("Joint brokerage") },
-      { ann: 50_000, joint: 20_180 },
-    );
-  });
-
-  // Bo's own part holds 4,000 and the joint part 5,000: both empty, and the
-  // last 9,820 − 4,000 − 5,000 = 820 comes from Ann's part (50,000 →
-  // 49,180).
-  it("convert/W3 [RET-11] an own part too small to pay: the joint part, then the others", () => {
-    const t = convert([
-      ...ira("Bo IRA", 500_000, 2),
-      brokerage("Ann brokerage", 50_000, 1),
-      brokerage("Bo brokerage", 4_000, 2),
-      brokerage("Joint brokerage", 5_000, undefined),
-    ]);
-    cents(
-      {
-        ann: t.balance("Ann brokerage"),
-        bo: t.balance("Bo brokerage"),
-        joint: t.balance("Joint brokerage"),
-      },
-      { ann: 49_180, bo: 0, joint: 0 },
-    );
-  });
-
-  // No part of Bo's and no joint part: Ann's two parts pay by balance,
-  // 9,820 × 3/4 = 7,365 and × 1/4 = 2,455.
-  it("convert/W4 [RET-11] with no own or joint part, the other parts pay by balance", () => {
-    const t = convert([
-      ...ira("Bo IRA", 500_000, 2),
-      brokerage("Ann brokerage", 30_000, 1),
-      brokerage("Ann second brokerage", 10_000, 1),
-    ]);
-    cents(
-      {
-        first: t.balance("Ann brokerage"),
-        second: t.balance("Ann second brokerage"),
-      },
-      { first: 22_635, second: 7_545 },
+      { ann: 43_862.5, joint: 26_317.5 },
     );
   });
 
   // Ann's IRA 300,000 and Bo's 100,000: the 83,000 comes 3/4 from Ann's
-  // (62,250) and 1/4 from Bo's (20,750), so Ann pays 9,820 × 3/4 = 7,365
-  // and Bo 2,455, each from their own 50,000 part. By balance each would
-  // have paid 4,910.
-  it("convert/W5 [RET-11] both spouses convert: each pays their share of the tax", () => {
+  // (62,250) and 1/4 from Bo's (20,750). Their equal brokerage parts each
+  // pay half the 9,820, whatever each converts.
+  it("convert/W5 [RET-11] both spouses convert: the tax still comes by brokerage balance", () => {
     const t = convert([
       ...ira("Ann IRA", 300_000, 1),
       ...ira("Bo IRA", 100_000, 2),
@@ -218,63 +164,42 @@ describe("answer key: a Roth conversion's tax comes from the converting owner's 
         ann: t.balance("Ann brokerage"),
         bo: t.balance("Bo brokerage"),
       },
-      { annRoth: 62_250, boRoth: 20_750, ann: 42_635, bo: 47_545 },
-    );
-  });
-
-  // An IRA with no owner is the primary person's (Ann's): her own part
-  // pays (20,000 → 10,180), before the joint part and Bo's.
-  it("convert/W6 [RET-11] an ownerless IRA's conversion is the primary person's", () => {
-    const t = convert([
-      ...ira("IRA", 500_000, undefined),
-      brokerage("Ann brokerage", 20_000, 1),
-      brokerage("Joint brokerage", 30_000, undefined),
-      brokerage("Bo brokerage", 50_000, 2),
-    ]);
-    cents(
-      {
-        ann: t.balance("Ann brokerage"),
-        joint: t.balance("Joint brokerage"),
-        bo: t.balance("Bo brokerage"),
-      },
-      { ann: 10_180, joint: 30_000, bo: 50_000 },
+      { annRoth: 62_250, boRoth: 20_750, ann: 45_090, bo: 45_090 },
     );
   });
 
   // Bo's part is 20,000 at a 5,000 basis (ratio 0.25); Ann's 50,000 at
-  // full basis. Bo's 9,820 sale takes 9,820 × 0.25 = 2,455 of basis
-  // (average cost, IRC 1012): his basis 5,000 → 2,545, and the sale's gain
-  // is 9,820 − 2,455 = 7,365. At both parts' ratio (55,000 / 70,000) it
-  // would read 2,104.29.
-  it("convert/W7 [ENG-20] the sale's gain is the paying part's own: 7,365", () => {
+  // full basis. Bo's 2,805.71 takes 701.43 of basis (average cost, IRC
+  // 1012): 5,000 → 4,298.57. Ann's 7,014.29 is all basis: 42,985.71. The
+  // gain is Bo's 2,805.71 − 701.43 = 2,104.28.
+  it("convert/W7 [ENG-20] each part gives up basis at its own ratio: a gain of 2,104.28", () => {
     const accounts = [
       ...ira("Bo IRA", 500_000, 2),
       brokerage("Ann brokerage", 50_000, 1),
       brokerage("Bo brokerage", 20_000, 2, 5_000),
     ];
-    expect(saleGainOf(accounts)(9_820)).toBeCloseTo(7_365, 2);
+    expect(saleGainOf(accounts)(9_820)).toBeCloseTo(2_104.28, 1);
     const t = convert(accounts);
     cents(
       { bo: t.basis("Bo brokerage"), ann: t.basis("Ann brokerage") },
-      { bo: 2_545, ann: 50_000 },
+      { bo: 4_298.57, ann: 42_985.71 },
     );
   });
 
-  // Bo's part is 5,000 at a 1,000 basis (ratio 0.2); the joint part 50,000
-  // at a 60,000 basis (a loss, ratio 1.2). A 4,000 sale is all Bo's: gain
-  // 4,000 − 800 = 3,200. A 9,820 sale empties Bo's part (basis out 1,000)
-  // and takes 4,820 from the joint part (basis out 5,784): one sale, so the
-  // loss nets, and the gain is 9,820 − 6,784 = 3,036. Past the owner's part
-  // the gain can fall as the sale grows.
-  it("convert/W8 [ENG-20] a joint part at a loss nets against the owner's gain", () => {
+  // Bo's part is 5,000 at a 1,000 basis (a gain of 4,000); the joint part
+  // 50,000 at a 52,000 basis (a loss of 2,000). One sale of both by
+  // balance, so the loss nets: the gain is the sale × 2,000 / 55,000.
+  // 5,500 sells for 200, and 9,820 for 357.09.
+  it("convert/W8 [ENG-20] a joint part at a loss nets against another part's gain", () => {
     const gainOf = saleGainOf([
       ...ira("Bo IRA", 500_000, 2),
       brokerage("Bo brokerage", 5_000, 2, 1_000),
-      brokerage("Joint brokerage", 50_000, undefined, 60_000),
+      brokerage("Joint brokerage", 50_000, undefined, 52_000),
     ]);
     cents(
-      { small: gainOf(4_000), large: gainOf(9_820) },
-      { small: 3_200, large: 3_036 },
+      { small: gainOf(5_500), large: gainOf(9_820) },
+      { small: 200, large: 357.09 },
+      0.02,
     );
   });
 });
@@ -288,7 +213,5 @@ function saleGainOf(accounts: IndividualAccountInput[]) {
       .filter((a) => a.category === "brokerage")
       .map((a) => [keyOf(a), a.startingBasis!]),
   );
-  const payers = traditionalByOwner({ accounts, balances, keyOf }, 1);
-  const parts = { accounts, balances, keyOf, basis };
-  return taxSaleGains(parts, "brokerage", payers);
+  return taxSaleGains({ accounts, balances, keyOf, basis }, "brokerage");
 }

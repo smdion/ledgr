@@ -68,7 +68,6 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -332,8 +331,8 @@ describe("monte carlo integration", () => {
     expect(extractSummary(result)).toMatchSnapshot();
   });
 
-  it("fixture 4 (R47): rmdSmoothingEnabled — a run repeats exactly at one seed, and another seed moves it", () => {
-    // Each trial grows at its own returns and sizes its conversions with the run's forecast.
+  it("fixture 4: with Roth conversions, a run repeats exactly at one seed, and another seed moves it", () => {
+    // Each trial grows at its own returns and converts by its own balances.
     // No state is kept between runs, so one seed gives identical results.
     const engineInput = makeInput({
       currentAge: 65,
@@ -415,7 +414,6 @@ describe("monte carlo integration", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.24,
           roth: 0,
@@ -428,9 +426,9 @@ describe("monte carlo integration", () => {
             { threshold: 383900, baseWithholding: 78221, rate: 0.32 },
             { threshold: 693750, baseWithholding: 175136, rate: 0.37 },
           ],
+          enableRothConversions: true,
+          rothBracketTarget: 0.24,
         },
-        rmdSmoothingEnabled: true,
-        rmdSmoothingMaxBracketTarget: 0.32,
       },
     });
 
@@ -459,7 +457,7 @@ describe("monte carlo integration", () => {
     expect(seed42Run2.successRate).toBe(seed42Run1.successRate);
 
     // Different seed -> genuinely different trial schedules actually
-    // drive the result (smoothing isn't silently ignoring returnRateMap).
+    // drive the result.
     expect(seed7Run.medianEndBalance).not.toBe(seed42Run1.medianEndBalance);
   });
 
@@ -585,7 +583,6 @@ describe("monte carlo integration", () => {
         withdrawalTaxPreference: { "401k": "traditional" },
         withdrawalStrategy: "guyton_klinger",
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,

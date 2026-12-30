@@ -55,7 +55,6 @@ describe("routeWaterfall", () => {
     );
     const s401k = slotFor(slots, "401k")!;
     expect(s401k.employeeContrib).toBe(23500); // IRS limit
-    expect(s401k.cappedByAccount).toBe(false);
 
     const sHsa = slotFor(slots, "hsa")!;
     expect(sHsa.employeeContrib).toBe(4300); // IRS limit
@@ -80,28 +79,6 @@ describe("routeWaterfall", () => {
     expect(
       noteTexts(warnings).some((w) => w.includes("No account order")),
     ).toBe(true);
-  });
-
-  it("respects artificial account caps", () => {
-    const config = makeAccumulationConfig({
-      accountOrder: ["401k", "brokerage"],
-      accountCaps: {
-        "401k": 10000,
-        "403b": null,
-        hsa: null,
-        ira: null,
-        brokerage: null,
-      },
-    });
-    const { slots } = routeWaterfall(
-      30000,
-      config,
-      makeYearLimits(),
-      makeEmployerMatch(),
-    );
-    const s401k = slotFor(slots, "401k")!;
-    expect(s401k.employeeContrib).toBe(10000);
-    expect(s401k.cappedByAccount).toBe(true);
   });
 
   it("applies tax splits (Roth/Traditional)", () => {
@@ -295,7 +272,6 @@ const ROOMY_LIMITS = {
  *  limits grown 3%. */
 function route(
   specs: ContributionSpec[],
-  config: ReturnType<typeof makeAccumulationConfig>,
   limits: Record<string, number> = ROOMY_LIMITS,
   filingStatus = "Single",
 ) {
@@ -323,7 +299,7 @@ function route(
       specs.map((sp, i) => [sp.category, capped.capped[i]!.cappedAnnual]),
     ),
   );
-  return routeFromSpecs(specs, capped, yearLimits, employerMatch, config);
+  return routeFromSpecs(specs, capped, yearLimits, employerMatch);
 }
 
 /** A routing-only spec: no account parts here, so it pays the synthetic pot. */
@@ -333,8 +309,6 @@ const unaccounted = (contributionAccountId: number) => ({
 });
 
 describe("routeFromSpecs", () => {
-  const config = makeAccumulationConfig();
-
   it("percent_of_salary: projectedSalary × salaryFraction × value", () => {
     const spec = makeContributionSpec({
       ...unaccounted(1),
@@ -344,7 +318,7 @@ describe("routeFromSpecs", () => {
       salaryFraction: 0.5,
       taxTreatment: "pre_tax",
     });
-    const { slots } = route([spec], config);
+    const slots = route([spec]);
     const ira = slotFor(slots, "ira")!;
     // 130000 * 0.5 * 0.1 = 6500
     expect(ira.employeeContrib).toBe(6500);
@@ -361,7 +335,7 @@ describe("routeFromSpecs", () => {
       baseAnnual: 4000,
       taxTreatment: "hsa",
     });
-    const { slots } = route([spec], config);
+    const slots = route([spec]);
     const hsa = slotFor(slots, "hsa")!;
     // 4000 * 1.03 = 4120, unaffected by projectedSalary/baseSalary
     expect(hsa.employeeContrib).toBe(4120);
@@ -376,7 +350,7 @@ describe("routeFromSpecs", () => {
       baseAnnual: 4000,
       taxTreatment: "hsa",
     });
-    const { slots } = route([spec], config);
+    const slots = route([spec]);
     // Limits grown 3% and pay 130,000 on 120,000: the row stays 4,000.
     expect(slotFor(slots, "hsa")!.employeeContrib).toBe(4000);
   });
@@ -390,7 +364,7 @@ describe("routeFromSpecs", () => {
       baseAnnual: 10000,
       taxTreatment: "after_tax",
     });
-    const { slots } = route([spec], config);
+    const slots = route([spec]);
     expect(slotFor(slots, "brokerage")!.employeeContrib).toBe(10000);
   });
 
@@ -402,7 +376,7 @@ describe("routeFromSpecs", () => {
       baseAnnual: 10000,
       taxTreatment: "after_tax",
     });
-    const { slots } = route([spec], config);
+    const slots = route([spec]);
     const brok = slotFor(slots, "brokerage")!;
     // 10000 * (130000 / 120000) = 10833.33
     expect(brok.employeeContrib).toBe(10833.33);
@@ -416,7 +390,7 @@ describe("routeFromSpecs", () => {
       baseAnnual: 5000,
       taxTreatment: "pre_tax",
     });
-    const { slots } = route([spec], config);
+    const slots = route([spec]);
     const s403b = slotFor(slots, "403b")!;
     // 5000 * 1.03 = 5150, unaffected by projectedSalary/baseSalary
     expect(s403b.employeeContrib).toBe(5150);
@@ -464,7 +438,7 @@ describe("routeFromSpecs — IRS caps per person", () => {
   const limits = { ...ROOMY_LIMITS, "401k_employee_limit": 20000 };
 
   it("caps each person at their own limit, and sends none of the rest to brokerage", () => {
-    const { slots, overflow } = route(
+    const slots = route(
       [
         makeContributionSpec({
           ...unaccounted(1),
@@ -485,7 +459,6 @@ describe("routeFromSpecs — IRS caps per person", () => {
           ownerName: "Blake",
         }),
       ],
-      makeAccumulationConfig(),
       limits,
     );
     const k = slotFor(slots, "401k")!;
@@ -494,63 +467,7 @@ describe("routeFromSpecs — IRS caps per person", () => {
     expect(k.rothContrib).toBe(20000);
     expect(k.traditionalContrib).toBe(10000);
     expect(k.irsLimit).toBe(40000); // each person's limit, once
-    expect(overflow).toEqual({ Retirement: 0, Portfolio: 0 });
     expect(slotFor(slots, "brokerage")).toBeUndefined();
-  });
-
-  it("applies the household's account cap after the IRS caps", () => {
-    const config = makeAccumulationConfig();
-    config.accountCaps["401k"] = 12000;
-    const { slots, overflow, warnings } = route(
-      [
-        makeContributionSpec({
-          ...unaccounted(1),
-          category: "401k",
-          method: "fixed_monthly",
-          baseAnnual: 15000 / 1.03,
-          taxTreatment: "pre_tax",
-          personId: 1,
-        }),
-      ],
-      config,
-      limits,
-    );
-    expect(slotFor(slots, "401k")!.employeeContrib).toBe(12000);
-    expect(overflow).toEqual({ Retirement: 3000, Portfolio: 0 });
-    expect(noteTexts(warnings).join(" ")).toContain("account limit");
-  });
-
-  it("keeps Portfolio money first under the account cap: only what it holds over the cap overflows as Portfolio", () => {
-    const config = makeAccumulationConfig();
-    config.accountCaps["401k"] = 12000;
-    const capOf = (portfolioAmount: number, retirementAmount: number) =>
-      route(
-        [
-          makeContributionSpec({
-            ...unaccounted(1),
-            category: "401k",
-            method: "fixed_monthly",
-            baseAnnual: portfolioAmount / 1.03,
-            taxTreatment: "pre_tax",
-            personId: 1,
-            parentCategory: "Portfolio",
-          }),
-          makeContributionSpec({
-            ...unaccounted(2),
-            category: "401k",
-            method: "fixed_monthly",
-            baseAnnual: retirementAmount / 1.03,
-            taxTreatment: "pre_tax",
-            personId: 2,
-          }),
-        ],
-        config,
-        limits,
-      ).overflow;
-    // 15,000 over a 12,000 cap: Portfolio's 8,000 is kept, so Retirement overflows 3,000.
-    expect(capOf(8000, 7000)).toEqual({ Retirement: 3000, Portfolio: 0 });
-    // Portfolio holds 2,000 over the cap; Retirement's 1,000 is the rest of the 3,000.
-    expect(capOf(14000, 1000)).toEqual({ Retirement: 1000, Portfolio: 2000 });
   });
 });
 
@@ -576,7 +493,7 @@ describe("routeFromSpecs — HSA with no coverage type", () => {
       hsa_individual_limit: 4000,
       hsa_family_limit: 8000,
     };
-    const { slots, overflow } = route(
+    const slots = route(
       [
         makeContributionSpec({
           ...unaccounted(1),
@@ -588,13 +505,12 @@ describe("routeFromSpecs — HSA with no coverage type", () => {
           hsaCoverageType: null,
         }),
       ],
-      makeAccumulationConfig(),
       limits,
     );
     const hsa = slotFor(slots, "hsa")!;
     expect(hsa.employeeContrib).toBe(4000);
     expect(hsa.irsLimit).toBe(4000);
-    expect(overflow).toEqual({ Retirement: 0, Portfolio: 0 });
+    expect(slotFor(slots, "brokerage")).toBeUndefined();
   });
 });
 

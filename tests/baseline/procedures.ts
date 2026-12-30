@@ -6,7 +6,6 @@
  * seeder writes through them, and part d pins the rows sync writes.
  */
 import type { Caller, Household, SeededIds } from "./seed";
-import { defaultDecumulationConfig } from "@/lib/config/account-types";
 
 /** What a procedure's input is built from. */
 export interface ProcedureContext {
@@ -110,14 +109,8 @@ const activeSelection = ({ ids }: ProcedureContext) => ({
   },
 });
 
-/** usePlanEngineInput's input with no edits: the active profiles and the default tax preference. */
-const pageInput = (ctx: ProcedureContext) => ({
-  ...activeSelection(ctx),
-  decumulationDefaults: {
-    withdrawalTaxPreference:
-      defaultDecumulationConfig().withdrawalTaxPreference,
-  },
-});
+/** usePlanEngineInput's input with no edits: the active profiles. */
+const pageInput = activeSelection;
 
 export const PROCEDURES: BaselineProcedure[] = [
   { path: "people.list" },

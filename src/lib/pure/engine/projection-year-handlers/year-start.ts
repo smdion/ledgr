@@ -1,7 +1,7 @@
 /** A decumulation year's start: a split year's work months' saving, credited before any step
  *  reads the year's balances, and what its need reads of the start (`YearStart`). */
 import type { DecumulationSlot } from "../types/routing";
-import { yearWorkPay, type WorkMonthsSaving, type WorkPay } from "./work-pay";
+import type { WorkMonthsSaving } from "./work-pay";
 import { computeNonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import { scopedBalances } from "../balance-utils";
 import { resolveAccumulationConfig } from "../override-resolution";
@@ -14,8 +14,6 @@ import {
   yearContributionTotals,
 } from "./contribution-credits";
 import { settle } from "./settle";
-import type { rmdIncomeByOwner } from "./decumulation-income";
-import { withPortfolioRmd, type BesideDrawPricing } from "./portfolio-rmd";
 import type {
   DecumulationSetup,
   ProjectionContext,
@@ -65,28 +63,6 @@ function rescoped(
   return { ...setup, nonRetirement, totalBalance, retirementBalance };
 }
 
-/** The year's income beside its draw, at its start: the work months' pay (`yearWorkPay`), then
- *  each owner's Portfolio-parented RMD share (`withPortfolioRmd`); the setup is re-scoped to
- *  the balances after it. */
-export function yearIncomeBesideDraw(
-  ctx: ProjectionContext,
-  state: ProjectionLoopState,
-  start: BesideDrawPricing & {
-    setup: DecumulationSetup;
-    saving: WorkMonthsSaving;
-  },
-  rmd: {
-    owed: ReturnType<typeof rmdIncomeByOwner>;
-    rmdFloor: DecumulationSlot[];
-  },
-): { setup: DecumulationSetup; pay: WorkPay } {
-  const workPay = yearWorkPay(ctx, state, start, start.saving);
-  const priced = { ...start, pay: workPay };
-  const pay = withPortfolioRmd(ctx, state, priced, rmd);
-  if (pay.portfolioRmd <= 0) return { setup: start.setup, pay };
-  return { setup: rescoped(ctx, state, start.setup), pay };
-}
-
 /** A retirement year's work months (UD-02, `workShare`) save as a working year does, at their
  *  share: target, match, IRS limits, slots and credits, nothing else (no lump sums, ramp, gap draw,
  *  growth or IRMAA record); what they held of the year's caps goes to the retired months. */
@@ -107,13 +83,12 @@ function workMonthsContributions(
   const specs = setup.yearSpecs ?? state.contributionSpecs;
   const terms = { yearIndex, config, lgf, specs };
   const sized = routeYearContributions(ctx, state, setup, terms);
-  const { slots, specOverflow, cappedAmounts, specCuts, proRate } = sized;
+  const { slots, cappedAmounts, specCuts, proRate } = sized;
   const { held, capRun } = sized.capsHeld;
   const workPart = { specs: specs ?? [], held, capRun };
   const totals = yearContributionTotals(
     slots,
     false,
-    specOverflow,
     state,
     setup.effectiveSalary,
     setup.jobsPay.total,

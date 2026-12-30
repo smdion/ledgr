@@ -15,8 +15,8 @@ export function unmetOnRow(
   return { unmetNeed, unmetNeedBasis: drawShort ? "before_tax" : "after_tax" };
 }
 
-/** The year fails past `floor`, the recurring need's. `byDesign` is the tax and penalty a
- *  no-gross-up household leaves spending short of by choice: it nets out of spending's gap
+/** The year fails past `floor`, the recurring need's. `byDesign` is the tax and penalty
+ *  Simple tax mode leaves spending short of (`grossUpForTaxes`): it nets out of spending's gap
  *  only, never out of an unmet expense. */
 export function judgeShortfall(
   /** Spending's gap, the IRMAA the year couldn't pay, and the expense's unmet money. */

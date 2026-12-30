@@ -1,19 +1,11 @@
-/** Step 4 of a working year's contributions: each parent's overflow goes to
- *  its own brokerages, by spec priority, then to the joint ones. */
+/** Step 4 of a working year's contributions: the overflow goes to the
+ *  Retirement brokerages, by spec priority, then to the joint ones. */
 import type { ContributionSpec } from "../types/contribution-spec";
 import type { IndividualAccountInput } from "../../accounts/account-balances.types";
 import { roundToCents } from "../../../utils/math";
-import {
-  isOverflowTarget,
-  PARENT_CATEGORY_VALUES,
-  type ParentCategory,
-} from "../../../config/account-types";
+import { isOverflowTarget } from "../../../config/account-types";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
-import {
-  isPortfolioBrokerage,
-  isRetirementBrokerage,
-} from "@/lib/pure/accounts/brokerage-ramp";
-import type { OverflowByParent } from "../overflow-by-parent";
+import { isRetirementBrokerage } from "@/lib/pure/accounts/brokerage-ramp";
 import { specKeyOf } from "./ledger";
 import { creditWhole } from "./part-weights";
 import { placeWhole } from "@/lib/pure/accounts/place-whole";
@@ -23,39 +15,22 @@ type Ledger = Record<"indAccounts", readonly IndividualAccountInput[]> &
   Record<"indKey", IndKeyFn> &
   Record<"indBalance", Map<string, number>> &
   Record<"indParentCat", Map<string, string>> &
-  Record<"overflow", OverflowByParent> &
+  Record<"overflow", number> &
   Record<"contributionSpecs", readonly ContributionSpec[]> &
   Record<"specToAccount", Map<string, SpecParts>>;
 
-/** Credits the year's overflow into `contributions`, the balances and
- *  `overflow`: each parent's part to that parent's brokerages. */
+/** Credits the year's overflow, which is Retirement money, into
+ *  `contributions`, the balances and `overflow`. */
 export function creditOverflow(
   ledger: Ledger,
   contributions: Map<string, number>,
   overflow: Map<string, number>,
 ): void {
-  for (const parent of PARENT_CATEGORY_VALUES)
-    creditParentOverflow(ledger, parent, contributions, overflow);
-}
-
-/** Each parent's brokerages. */
-const IS_BROKERAGE_OF: Record<
-  ParentCategory,
-  (category: string, parentCategory: string | undefined) => boolean
-> = { Retirement: isRetirementBrokerage, Portfolio: isPortfolioBrokerage };
-
-/** One parent's overflow, credited as `creditOverflow` says. */
-function creditParentOverflow(
-  ledger: Ledger,
-  parent: ParentCategory,
-  contributions: Map<string, number>,
-  overflow: Map<string, number>,
-): void {
-  if (ledger.overflow[parent] > 0) {
-    // Overflow is its parent's money: that parent's brokerages only (specs
-    // order and cap within them), a projected one included.
+  if (ledger.overflow > 0) {
+    // Retirement's brokerages only (specs order and cap within them), a
+    // projected one included.
     const brokerageAccounts = ledger.indAccounts.filter((ia) =>
-      IS_BROKERAGE_OF[parent](
+      isRetirementBrokerage(
         ia.category,
         ledger.indParentCat.get(ledger.indKey(ia)) ?? ia.parentCategory,
       ),
@@ -73,7 +48,7 @@ function creditParentOverflow(
       )
       .sort((a, b) => a.allocationPriority - b.allocationPriority);
 
-    let remaining = ledger.overflow[parent];
+    let remaining = ledger.overflow;
     for (const spec of overflowSpecs) {
       if (remaining <= 0) break;
       if (spec.targetAnnual == null || spec.targetAnnual <= 0) continue;

@@ -1,26 +1,30 @@
-/** Which views show an ended job's line on a person's cards. */
+/** What the plan and the pages read of an ended job's line on a person's cards. */
+import type { AccountTypeSnapshot } from "./summary.types";
 import type { ViewMode } from "./view-mode";
 
 /** A card; `endedJob` only on the line of an ended job or a contribution switched off
  *  (addPastMoneyLines). */
 type Card = { endedJob?: true | undefined };
 
-/** The cards a view shows. Projected is the current jobs' year, so no ended job's line;
- *  its money still counts toward the limit there (limitSums). */
-export function cardsIn<C extends Card>(
-  cards: readonly C[],
-  viewMode: ViewMode,
-): C[] {
-  return cards.filter((c) => viewMode !== "projected" || !c.endedJob);
-}
+/** The cards the plan's year counts: the current jobs'. An ended job's line plans $0; its money
+ *  still counts toward the limit (limitSums). */
+export const currentCards = <C extends Card>(cards: readonly C[]): C[] =>
+  cards.filter((c) => !c.endedJob);
 
-/** The people, each with the cards a view shows (cardsIn). */
-export function withCardsIn<C extends Card, P extends { accountTypes: C[] }>(
-  people: readonly P[],
-  viewMode: ViewMode,
-): P[] {
-  return people.map((p) => ({
-    ...p,
-    accountTypes: cardsIn(p.accountTypes, viewMode),
-  }));
+/** A card as a page shows it in a view. An ended job's line plans $0, so Projected shows the money
+ *  it did bring: its Year-end's. The limit it fills is the view's own. */
+export function shownCard<
+  C extends Card & Pick<AccountTypeSnapshot, "views" | "taxSides">,
+>(card: C, viewMode: ViewMode): C {
+  if (viewMode !== "projected" || !card.endedJob) return card;
+  const { projected, blended } = card.views;
+  const { employeeContrib, employerMatch, totalContrib } = blended;
+  return {
+    ...card,
+    views: {
+      ...card.views,
+      projected: { ...projected, employeeContrib, employerMatch, totalContrib },
+    },
+    taxSides: { ...card.taxSides, projected: card.taxSides.blended },
+  };
 }

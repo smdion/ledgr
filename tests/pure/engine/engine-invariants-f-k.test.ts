@@ -347,7 +347,6 @@ describe("engine invariants", () => {
             ira: "traditional",
           },
           distributionTaxRates: {
-            rothBracketOverlay: true,
             ...shippedTaxTables(),
             traditionalFallbackRate: 0.22,
             roth: 0,
@@ -482,7 +481,7 @@ describe("engine invariants", () => {
               expect(slot, `${y.year}: an HSA slot`).toBeDefined();
               return {
                 total: slot!.employeeContrib + slot!.employerMatch,
-                limit: slot!.effectiveLimit,
+                limit: slot!.irsLimit,
               };
             };
             expect(years.length).toBeGreaterThan(0);

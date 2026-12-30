@@ -66,7 +66,6 @@ export function conversionParts(
     keyOf,
     basis: new Map([[keyOf(brokerage), balances.afterTaxBasis]]),
     rothBasis: new Map([[keyOf(roth), initRothBasisState(null, 2026)]]),
-    payers: new Map(),
   };
 }
 

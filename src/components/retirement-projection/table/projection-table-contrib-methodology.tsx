@@ -19,8 +19,10 @@ import {
 import {
   type AccountCategory,
   getAccountTypeConfig,
+  getDefaultDecumulationOrder,
   ACCOUNT_TYPE_CONFIG,
 } from "@/lib/config/account-types";
+import { runningRoutingMode } from "@/lib/config/withdrawal-routing";
 import { portfolioTaxTypeOf } from "@/lib/config/tax-treatment-buckets";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 import type { ProjectionState } from "../projection-table-types";
@@ -33,19 +35,22 @@ type ContributionMethodologyProps = {
 export function ContributionMethodologySection({
   state,
 }: ContributionMethodologyProps) {
+  // Check `state.result` before destructuring: TS narrows engineSettings only through the object.
+  if (!state.result) return null;
+
   const {
     showModels,
     setShowModels,
     setShowValidation,
     setShowAccumMethodology,
     setShowDecumMethodology,
-    withdrawalRoutingMode,
-    withdrawalOrder,
+    engineSettings,
     budgetProfileSummaries: _budgetProfileSummaries,
     result,
   } = state;
-
-  if (!result) return null;
+  const routingMode = runningRoutingMode(engineSettings.withdrawalRoutingMode);
+  const waterfallOrder =
+    engineSettings.withdrawalOrder ?? getDefaultDecumulationOrder();
 
   return (
     <>
@@ -105,10 +110,10 @@ export function ContributionMethodologySection({
                   Computes annual need (budget × inflation &minus; Social
                   Security from each person&apos;s start age), grosses up for
                   taxes, and routes withdrawals via{" "}
-                  {withdrawalRoutingMode === "bracket_filling"
+                  {routingMode === "bracket_filling"
                     ? "bracket filling (Traditional to bracket cap, then whichever of Roth or Brokerage is cheaper that year, HSA last)"
-                    : withdrawalRoutingMode === "waterfall"
-                      ? `waterfall (${withdrawalOrder.map((c) => getAccountTypeConfig(c).displayLabel).join(" →")})`
+                    : routingMode === "waterfall"
+                      ? `waterfall (${waterfallOrder.map((c) => getAccountTypeConfig(c).displayLabel).join(" →")})`
                       : "percentage split"}
                   . Enforces required withdrawals, optional Roth conversions, 8
                   dynamic spending strategies (Morningstar), and Medicare

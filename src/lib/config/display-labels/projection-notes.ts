@@ -6,7 +6,6 @@ import type {
   ProjectionReason,
 } from "@/lib/config/projection-notes";
 import {
-  getAccountTypeConfig,
   getDisplayConfig,
   isRothType,
   type AccountCategory,
@@ -23,12 +22,6 @@ const splitPercent = (share: number) =>
 const plain = (amount: number) => `$${amount.toFixed(0)}`;
 const accountLabel = (category: AccountCategory) =>
   getDisplayConfig(category).displayLabel.toUpperCase();
-
-/** An account paid from pay: its pre-tax money over a cap is taxed before it is invested. */
-const lessPayTax = (category: AccountCategory) =>
-  getAccountTypeConfig(category).isPayrollDeductible
-    ? ", less any income tax on pre-tax pay in it"
-    : "";
 
 /** What an RMD shortfall costs and where `rest`, the money that would meet it, is held. */
 const rmdShortfallRest = (
@@ -47,8 +40,6 @@ function projectionReasonText(reason: ProjectionReason): string {
       return `Account "${reason.account}" names an owner who isn't among the household's people. No person's age rules apply to it: early-withdrawal age and required withdrawals (RMD). Its money still counts in the household's figures. Set its owner so its age rules apply.`;
     case "withdrawal-splits-missing":
       return `Percentage withdrawal mode selected but no withdrawal splits configured — each year is drawn from every account in proportion to what each can give. An admin can set the splits on ${RETIREMENT_PROFILE_PLACE}, under Taxes in Retirement.`;
-    case "bracket-overlay-unset":
-      return "Your saved retirement settings have no Roth bracket overlay setting, so it was read as on, as earlier versions ran it.";
     case "retired-from-the-start":
       return `Retirement year (${reason.retirementYear}) is this year or earlier — entire projection will be in decumulation.`;
     case "retirement-past-the-end":
@@ -71,14 +62,10 @@ function projectionReasonText(reason: ProjectionReason): string {
         : ["Traditional", "Roth"];
       return `${capped} cap (${dollars(reason.cap)}) hit — ${dollars(reason.shifted)} shifted to ${other} in ${reason.category}`;
     }
-    case "contribution-capped":
-      return `${reason.category} capped at ${dollars(reason.cap)} (IRS limit: ${dollars(reason.irsLimit)})`;
     case "contribution-split-over":
-      return `${reason.category}: ${dollars(reason.over)} overflow (${reason.by === "account-cap" ? "account cap" : "IRS limit"} ${dollars(reason.limit)} exceeded)`;
+      return `${reason.category}: ${dollars(reason.over)} overflow (IRS limit ${dollars(reason.limit)} exceeded)`;
     case "contributions-over-irs-limit":
       return `${accountLabel(reason.category)} contributions over the IRS limit (${reason.owners.map((owner) => owner ?? "joint").join(", ")}) — they stop at the limit, so ${dollars(reason.over)} isn't saved`;
-    case "contributions-over-account-cap":
-      return `${accountLabel(reason.category)} contributions exceed account limit ${dollars(reason.cap)} — ${dollars(reason.over)} overflow → brokerage${lessPayTax(reason.category)}`;
     case "paycheck-missing":
       return `${reason.year}: ${reason.person ? `${reason.person}'s pay` : "Pay"} has no paycheck to figure its take-home from, so it counts as $0 brought home. Its W-4 status has no withholding table, or there is no pay today. An admin can add the table in Settings → Reference Data. Or add the pay in Profiles → Salary.`;
     case "saving-skipped":
@@ -107,8 +94,10 @@ function projectionReasonText(reason: ProjectionReason): string {
       return `${REQUIRED_WITHDRAWAL} shortfall: ${reason.person}'s accounts can pay ${plain(reason.met)} of the ${plain(reason.required)} Traditional distribution required this year. ${rmdShortfallRest(reason, `The rest of ${reason.person}'s balance`)}`;
     case "rmd-owner-missing":
       return "A Traditional account has no owner — its required withdrawal (RMD) is counted with the primary person's. Give it an owner so the required withdrawal falls on the right person.";
+    case "roth-conversion-tax-unpaid":
+      return `Roth conversion: ${wholeDollars(reason.converted)} converted, of the ${wholeDollars(reason.fits)} that fits this year. Its tax is paid only from Retirement brokerage money, and there isn't enough.`;
     case "irmaa-conversion-over-cliff":
-      return `${MEDICARE_SURCHARGE}: the ${reason.magiYear} Roth conversion of ${plain(reason.conversion)} pushed ${reason.magiYear} income for this limit (MAGI) over the ${dollars(reason.cliff)} cliff — adding ${dollars(reason.surcharge)}/yr to each person's surcharge`;
+      return `${MEDICARE_SURCHARGE}: the ${reason.magiYear} Roth conversion of ${wholeDollars(reason.conversion)} pushed ${reason.magiYear} income for this limit (MAGI) over the ${dollars(reason.cliff)} cliff — adding about ${wholeDollars(reason.surcharge)}/yr to each person's surcharge`;
     case "irmaa-part-split-missing":
       return `${MEDICARE_SURCHARGE}: the tier for ${reason.magiYear} income has no Part B/Part D split, so the full surcharge is charged for ${reason.people === 1 ? "the person" : `the ${reason.people} people`} not on Part D`;
     case "irmaa-from-working-year":

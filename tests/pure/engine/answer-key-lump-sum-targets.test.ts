@@ -11,7 +11,10 @@
  */
 import { describe, expect, it } from "vitest";
 import { cents } from "../../fixtures/answer-key";
-import { applyLumpSums } from "@/lib/pure/engine/projection-year-handlers/lump-sum";
+import {
+  applyLumpSums,
+  lumpSumsPastNeed,
+} from "@/lib/pure/engine/projection-year-handlers/lump-sum";
 import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
 import { makeIndividualAccount } from "../fixtures/engine-fixtures";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
@@ -72,7 +75,7 @@ function land(
     indBalance,
     // eslint-disable-next-line no-restricted-syntax -- test-only stub for complex engine types
   } as unknown as ProjectionLoopState;
-  applyLumpSums([ls], ctx, state);
+  applyLumpSums(lumpSumsPastNeed([ls], 0).landing, ctx, state);
   return Object.fromEntries(
     parts.map((p) => [
       `${p.name}${p.ownerName ? ` (${p.ownerName})` : ""} ${p.taxType}`,

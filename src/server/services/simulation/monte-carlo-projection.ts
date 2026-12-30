@@ -2,10 +2,7 @@ import type { z } from "zod/v4";
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import type { ProfileSelection } from "@/lib/pure/household/profile-selection.schema";
-import type {
-  decumulationDefaultsInputSchema,
-  decumulationOverrideArraySchema,
-} from "@/lib/pure/engine/types";
+import type { decumulationOverrideArraySchema } from "@/lib/pure/engine/types";
 import type { accumulationOverrideArraySchema } from "@/server/services/projection/projection-run";
 import {
   applyAssetClassOverrides,
@@ -40,7 +37,6 @@ export async function computeMonteCarloProjection(
     taxMode?: SimulationTaxMode;
     selection?: ProfileSelection;
     assetClassOverrides?: AssetClassOverride[];
-    decumulationDefaults: z.output<typeof decumulationDefaultsInputSchema>;
     accumulationOverrides?: z.output<typeof accumulationOverrideArraySchema>;
     decumulationOverrides?: z.output<typeof decumulationOverrideArraySchema>;
     inflationRisk?: { stdDev: number };

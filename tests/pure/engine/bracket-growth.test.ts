@@ -265,7 +265,6 @@ function makeInput(
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -440,7 +439,6 @@ function makeLtcgHeavyInput(
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.1,
           roth: 0,
@@ -842,7 +840,6 @@ function makeIrmaaHouseholdInput(): ProjectionInput {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
-          rothBracketOverlay: true,
           ...shippedTaxTables(),
           // A fixed table, not the shipped year's: this household's MAGI is
           // placed between its first tier and that tier grown two years, and
@@ -1019,7 +1016,6 @@ describe("yearTaxRates — a year reads its own stored tax year", () => {
     traditionalFallbackRate: 0.1,
     roth: 0,
     brokerage: 0.15,
-    rothBracketOverlay: false,
     taxMultiplier: 1,
     ...year(2027, 16_600),
     earlierTaxYears: [year(2025, 15_750), year(2026, 16_100)],

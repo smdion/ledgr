@@ -26,7 +26,6 @@ function run2028(year2026: YearIncome, year2028: YearIncome) {
     input: {
       filingStatus: "MFJ",
       irmaaOnTopOfBudget: true,
-      asOfDate: new Date(2026, 0, 1),
       // The spouse turns 65 after 2028.
       people: [...onePerson(1960), ...onePerson(1970, 2)],
     },
@@ -36,6 +35,7 @@ function run2028(year2026: YearIncome, year2028: YearIncome) {
       [2026, year2026],
       [2028, year2028],
     ]),
+    retirementSpendingSeedYear: 2026,
   } as never;
   const thisYear = {
     year: 2028,
@@ -71,7 +71,7 @@ describe("yearStartIrmaaCharge: the conversion warning", () => {
     );
     expect(cost).toBeCloseTo(1148.4, 2);
     const [warning] = warnings.filter((w) => w.includes("Roth conversion"));
-    expect(warning).toContain("the 2026 Roth conversion of $20000");
+    expect(warning).toContain("the 2026 Roth conversion of $20,000");
     expect(warning).toContain("to each person's surcharge");
   });
 });

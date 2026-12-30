@@ -6,6 +6,7 @@
  */
 import "./setup-mocks";
 import { describe, it, expect, vi } from "vitest";
+import * as schema from "@/lib/db/schema-sqlite";
 import * as engine from "@/lib/pure/engine";
 import { createTestCallerFor, adminSession } from "./setup";
 import { noGrowthChoice } from "../helpers/growth-seed";
@@ -18,7 +19,6 @@ import { buildEnginePayload } from "@/server/services/projection/engine-payload/
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { optimizeRothBracketTarget } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
 import { buildDecumulationDefaults } from "@/server/services/projection/projection-run";
-import { decumulationDefaultsInputSchema } from "@/lib/pure/engine/types";
 import type {
   AccumulationOverride,
   DecumulationOverride,
@@ -43,7 +43,13 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
       noGrowthChoice(db);
       expect(
         await caller.projection.computeWithdrawalBracketOptimizer({}),
-      ).toEqual({ result: null, notConfigured: "no_growth_choice", notes: [] });
+      ).toEqual({
+        result: null,
+        ownRateYears: [],
+        incomeTops: null,
+        notConfigured: "no_growth_choice",
+        notes: [],
+      });
     });
   });
 
@@ -51,7 +57,12 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
     await withCaller(createTestCaller, async ({ caller }) => {
       const response =
         await caller.projection.computeWithdrawalBracketOptimizer({});
-      expect(response).toEqual({ result: null, notes: [] });
+      expect(response).toEqual({
+        result: null,
+        ownRateYears: [],
+        incomeTops: null,
+        notes: [],
+      });
     });
   });
 
@@ -72,6 +83,27 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
         expect(c).toHaveProperty("depleted");
       }
     });
+  });
+
+  it("gives each bracket's income top for the plan's own filing status", async () => {
+    const top12 = async (household: ProjectionHousehold) => {
+      const { caller, db, cleanup } = await createTestCaller(adminSession);
+      try {
+        seedFullProjectionData(db, household);
+        const { incomeTops } =
+          await caller.projection.computeWithdrawalBracketOptimizer({});
+        return incomeTops!.tops.find((t) => t.rate === 0.12)!.income;
+      } finally {
+        cleanup();
+      }
+    };
+    const single = await top12({
+      ...MARRIED_NO_RAISE_STORED,
+      filingStatus: "Single",
+    });
+    // The 12% bracket and the standard deduction are each twice as wide on a joint return.
+    const joint = await top12(MARRIED_NO_RAISE_STORED);
+    expect(Math.abs(joint - 2 * single)).toBeLessThanOrEqual(100);
   });
 
   it("returns exactly what a direct call to optimizeRothBracketTarget produces for the same resolved engine input", async () => {
@@ -96,7 +128,6 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
         ...baseEngineInput,
         decumulationDefaults: buildDecumulationDefaults(
           { ...settings, fiRate: payload.fiRate },
-          decumulationDefaultsInputSchema.parse(undefined),
           distributionTaxRates,
         ),
         accumulationOverrides: [] as AccumulationOverride[],
@@ -108,15 +139,18 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
     });
   });
 
-  it("accepts a client decumulation routing override", async () => {
+  it("names the years that keep their own rate beside a recommendation", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db, MARRIED_NO_RAISE_STORED);
-
-      const response =
+      db.update(schema.retirementSettings)
+        .set({ enableRothConversions: true, rothBracketTarget: "0.37" })
+        .run();
+      const { result, ownRateYears } =
         await caller.projection.computeWithdrawalBracketOptimizer({
-          decumulationDefaults: { withdrawalRoutingMode: "waterfall" },
+          decumulationOverrides: [{ year: 2060, rothConversionTarget: 0.35 }],
         });
-      expect(response.result).not.toBeNull();
+      expect(result!.recommendedTarget).toBeLessThan(0.35);
+      expect(ownRateYears.map((run) => run.from)).toEqual([2060]);
     });
   });
 

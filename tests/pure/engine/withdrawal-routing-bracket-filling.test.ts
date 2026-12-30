@@ -658,7 +658,6 @@ describe("a Roth 401(k) under 59½, reached through Rule of 55", () => {
         {
           withdrawalRoutingMode: "bracket_filling",
           distributionTaxRates: {
-            rothBracketOverlay: true,
             ...shippedTaxTables(),
             traditionalFallbackRate: 0.22,
             roth: 0,

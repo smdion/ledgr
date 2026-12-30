@@ -4,7 +4,6 @@ import {
   type AccountCategory,
   buildCategoryRecord,
   getAllCategories,
-  isOverflowTarget,
   getRothFraction as configGetRothFraction,
 } from "../../../config/account-types";
 import type { resolveAccumulationConfig } from "../override-resolution";
@@ -21,11 +20,9 @@ import {
   yearCapContext,
   type YearCapRun,
 } from "../spec-routing";
-import { noOverflow, scaleOverflow } from "../overflow-by-parent";
-import { proRatedPortfolioParts } from "../slot-portfolio-part";
 import { accountGroupLimits } from "@/lib/pure/contributions/contribution-caps";
 import type { ContributionState } from "@/lib/pure/contributions/contribution-state";
-import { applyRateCeiling } from "./rate-ceiling";
+import { applyRateCeiling, portfolioPart } from "./rate-ceiling";
 import type {
   yearContributionTarget,
   partYearBasis,
@@ -113,8 +110,6 @@ export function routeYearSlots(
 ) {
   let slots: AccumulationSlot[];
   let routeWarnings: ReturnType<typeof routeWaterfall>["warnings"] = [];
-  let specOverflow = noOverflow(); // per-account routing's overflow over the account caps, by parent
-  let capUntaxed = noOverflow(); // the part of it no income tax has been taken from
   let rateCeilingScale: number | null = null; // set when rate ceiling scales down contributions
 
   if (useRealContributions) {
@@ -138,7 +133,6 @@ export function routeYearSlots(
         const limits = {
           category: cat,
           irsLimit,
-          effectiveLimit: isOverflowTarget(cat) ? 0 : irsLimit,
           employerMatch: yearEmployerMatch[cat],
         };
         return {
@@ -147,26 +141,18 @@ export function routeYearSlots(
           rothContrib,
           traditionalContrib: roundToCents(employeeContrib - rothContrib),
           remainingSpace: remainingRoom(limits, employeeContrib),
-          cappedByAccount: false,
           cappedByTaxType: false,
         };
       });
   } else if (contributionSpecs && capped) {
     // Per-account routing from DB specs, capped per person above.
-    const routed = routeFromSpecs(
+    slots = routeFromSpecs(
       contributionSpecs,
       capped,
       yearLimits,
       yearEmployerMatch,
-      config,
     );
-    slots = routed.slots;
-    routeWarnings = [
-      ...overLimitNotes(contributionSpecs, overLimit),
-      ...routed.warnings,
-    ];
-    specOverflow = routed.overflow;
-    capUntaxed = scaleOverflow(routed.capUntaxed, proRate);
+    routeWarnings = overLimitNotes(contributionSpecs, overLimit);
 
     // Pro-rate a part year's spec-based employee money (routeFromSpecs computes full-year amounts).
     // Year 0 opened by January 15 has all its months, and a row can still hold less: checks
@@ -183,22 +169,18 @@ export function routeYearSlots(
       slot.traditionalContrib = roundToCents(
         slot.traditionalContrib * partRatio,
       );
-      Object.assign(slot, proRatedPortfolioParts(slot, partRatio));
+      slot.portfolioContrib = roundToCents(portfolioPart(slot) * partRatio);
       slot.remainingSpace = remainingRoom(slot, slot.employeeContrib);
     }
-    specOverflow = scaleOverflow(specOverflow, proRate);
 
     // The retirement-rate ceiling on the spec slots.
-    const ceiling = applyRateCeiling(
+    rateCeilingScale = applyRateCeiling(
       slots,
       contribution,
       projectedSalary,
       config,
       proRate,
-      specOverflow,
     );
-    rateCeilingScale = ceiling.scale;
-    specOverflow = ceiling.specOverflow;
   } else {
     const routed =
       config.routingMode === "waterfall"
@@ -218,5 +200,5 @@ export function routeYearSlots(
     routeWarnings = routed.warnings;
   }
 
-  return { slots, routeWarnings, specOverflow, capUntaxed, rateCeilingScale };
+  return { slots, routeWarnings, rateCeilingScale };
 }

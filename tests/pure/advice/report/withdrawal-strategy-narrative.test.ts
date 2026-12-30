@@ -322,7 +322,6 @@ describe("buildWithdrawalStrategyNarrative", () => {
     const years = [
       decumYear({
         year: 2041,
-        config: { discretionaryWithdrawalOrder: "brokerage_first" },
         rothBasisCapacity: 30000,
         brokerageZeroLtcgCapacity: 0,
         rmdOverrodeRouting: false,
@@ -346,7 +345,6 @@ describe("buildWithdrawalStrategyNarrative", () => {
     const years = [
       decumYear({
         year: 2041,
-        config: { discretionaryWithdrawalOrder: "roth_first" },
         discretionaryTierBreakdown: [
           { source: "brokerage", costRate: 0.15, amount: 5000 },
         ],
@@ -354,7 +352,7 @@ describe("buildWithdrawalStrategyNarrative", () => {
     ];
     const section = buildWithdrawalStrategyNarrative(years, noopDeflate);
     const highlight = section.highlights.find((h) => h.year === 2041)!;
-    expect(highlight.detail).not.toMatch(/Discretionary Withdrawal Order/);
+    expect(highlight.detail).not.toMatch(/tax-free Roth money/);
     expect(highlight.detail).not.toMatch(/room in the 0% capital-gains/);
   });
 
@@ -362,7 +360,6 @@ describe("buildWithdrawalStrategyNarrative", () => {
     const years = [
       decumYear({
         year: 2041,
-        config: { discretionaryWithdrawalOrder: "roth_first" },
         rothBasisCapacity: 30000,
         brokerageZeroLtcgCapacity: 31000,
         rmdOverrodeRouting: true,
@@ -373,6 +370,6 @@ describe("buildWithdrawalStrategyNarrative", () => {
     ];
     const section = buildWithdrawalStrategyNarrative(years, noopDeflate);
     const highlight = section.highlights.find((h) => h.year === 2041)!;
-    expect(highlight.detail).not.toMatch(/Discretionary Withdrawal Order/);
+    expect(highlight.detail).not.toMatch(/tax-free Roth money/);
   });
 });

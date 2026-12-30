@@ -5,20 +5,12 @@
  */
 import { describe, it, expect } from "vitest";
 import { savedPlanInputOf } from "@/lib/pure/retirement/saved-plan-input";
-import { defaultDecumulationConfig } from "@/lib/config/account-types";
 
 describe("the saved plan input", () => {
-  it("is the active profiles, the saved snapshot pick and the page's tax preference", () => {
-    const decumulationDefaults = {
-      withdrawalTaxPreference:
-        defaultDecumulationConfig().withdrawalTaxPreference,
-    };
-    expect(savedPlanInputOf(12)).toEqual({
-      snapshotId: 12,
-      decumulationDefaults,
-    });
-    expect(savedPlanInputOf(undefined)).toEqual({ decumulationDefaults });
+  it("is the active profiles and the saved snapshot pick", () => {
+    expect(savedPlanInputOf(12)).toEqual({ snapshotId: 12 });
+    expect(savedPlanInputOf(undefined)).toEqual({});
     // An unreadable pick reads the latest snapshot, as on the page.
-    expect(savedPlanInputOf("not an id")).toEqual({ decumulationDefaults });
+    expect(savedPlanInputOf("not an id")).toEqual({});
   });
 });

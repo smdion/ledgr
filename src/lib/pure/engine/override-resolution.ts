@@ -19,9 +19,6 @@ import {
   buildCategoryRecord,
   getDefaultDecumulationOrder,
 } from "../../config/account-types";
-import { DEFAULT_ROTH_BRACKET_TARGET } from "../../constants";
-import { storedRothOverlay } from "../../config/roth-bracket-overlay";
-import { rmdSmoothingCeiling } from "../../config/rmd-smoothing-ceiling";
 
 /**
  * Appends any engine category missing from `withdrawalOrder` (the schema allows partial arrays,
@@ -48,7 +45,6 @@ function accumulationDefaultsFor(
     accountOrder: [...defaults.accountOrder],
     accountSplits: { ...defaults.accountSplits },
     taxSplits: { ...defaults.taxSplits },
-    accountCaps: buildCategoryRecord(() => null),
     taxTypeCaps: { traditional: null, roth: null },
   };
 }
@@ -92,14 +88,6 @@ export function resolveAccumulationConfig(
         ...o.taxSplits,
       };
     }
-    if (o.accountCaps !== undefined) {
-      // Merge partial caps — explicitly set null to remove a cap
-      for (const cat of getAllCategories()) {
-        if (cat in o.accountCaps) {
-          config.accountCaps[cat] = o.accountCaps[cat] ?? null;
-        }
-      }
-    }
     if (o.taxTypeCaps !== undefined) {
       if ("traditional" in o.taxTypeCaps) {
         config.taxTypeCaps.traditional = o.taxTypeCaps.traditional ?? null;
@@ -113,18 +101,11 @@ export function resolveAccumulationConfig(
   return config;
 }
 
-/** The config while a year's overrides are applied: a smoothing ceiling still unset is the
- *  year's Bracket Ceiling, so it is filled in last. */
-type PendingDecumulationConfig = Omit<
-  ResolvedDecumulationConfig,
-  "rmdSmoothingMaxBracketTarget"
-> & { rmdSmoothingMaxBracketTarget: number | undefined };
-
 /** A fresh decumulation config holding only the plan defaults: the first
  *  year starts from it and a `reset: true` override reverts to it. */
 function decumulationDefaultsFor(
   defaults: DecumulationDefaults,
-): PendingDecumulationConfig {
+): ResolvedDecumulationConfig {
   return {
     withdrawalRate: defaults.withdrawalRate,
     withdrawalRoutingMode: defaults.withdrawalRoutingMode ?? "bracket_filling",
@@ -142,15 +123,7 @@ function decumulationDefaultsFor(
     ) as Record<AccountCategory, "traditional" | "roth" | null>,
     withdrawalAccountCaps: buildCategoryRecord(() => null),
     withdrawalTaxTypeCaps: { traditional: null, roth: null },
-    // calculateProjection warns when the switch is empty.
-    rothBracketOverlay: storedRothOverlay(
-      defaults.distributionTaxRates.rothBracketOverlay,
-    ),
     rmdExcessHandling: defaults.rmdExcessHandling ?? "reinvest",
-    rmdSmoothingEnabled: defaults.rmdSmoothingEnabled ?? false,
-    rmdSmoothingMaxBracketTarget: defaults.rmdSmoothingMaxBracketTarget,
-    discretionaryWithdrawalOrder:
-      defaults.discretionaryWithdrawalOrder ?? "roth_first",
   };
 }
 
@@ -217,18 +190,10 @@ export function resolveDecumulationConfig(
     // undefined means the plan default.
     if (o.rothBracketTarget !== undefined)
       config.rothBracketTarget = o.rothBracketTarget;
-    if (o.rmdSmoothingMaxBracketTarget !== undefined)
-      config.rmdSmoothingMaxBracketTarget = o.rmdSmoothingMaxBracketTarget;
   }
 
   return {
     ...config,
     withdrawalOrder: ensureCompleteWithdrawalOrder(config.withdrawalOrder),
-    rmdSmoothingMaxBracketTarget: rmdSmoothingCeiling(
-      config.rmdSmoothingMaxBracketTarget,
-      config.rothBracketTarget ??
-        defaults.distributionTaxRates.rothBracketTarget ??
-        DEFAULT_ROTH_BRACKET_TARGET,
-    ),
   };
 }

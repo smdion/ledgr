@@ -77,6 +77,7 @@ import { switchedOffRows } from "@/lib/pure/contributions/switched-off-rows";
 import {
   addMoney,
   hasMoney,
+  hasRecordedMoney,
   NOTHING,
 } from "@/lib/pure/contributions/account-money-shares";
 
@@ -228,15 +229,18 @@ export async function computeContributionSummary(
     ),
   ].flatMap(([accountId, yearPlans]) => {
     const account = accountMoney.get(accountId);
-    return account && hasMoney(account.money)
-      ? [{ yearPlans, money: account.money }]
-      : [];
+    return account && hasMoney(account.money) ? [{ yearPlans, account }] : [];
   });
   const remainingByRow = new Map(
     plans.flatMap((p) => p.yearPlans.map((y) => [y.contribId, y.remaining])),
   );
   const yearlyLeft = new Map(
-    plans.flatMap((p) => [...yearlyAmountsLeft(p.yearPlans, p.money)]),
+    plans.flatMap(({ yearPlans, account }) => [
+      ...yearlyAmountsLeft(yearPlans, account.money, {
+        day: asOfDate,
+        isRecorded: hasRecordedMoney(account),
+      }),
+    ]),
   );
   const results: PersonSnapshot[] = await Promise.all(
     people.map(async (person) => {

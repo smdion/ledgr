@@ -35,7 +35,6 @@ export const PLAN_HEALTH_HEADINGS = {
   contributionOrder: "Contribution order",
   glidePath: "Glide path",
   assumptions: "Assumptions",
-  startingPoint: "A common starting point",
 } as const;
 
 /** The stress test table's row for the plan as it is. */
@@ -308,11 +307,6 @@ export const BRIDGE_SOURCE_LABELS: Record<
 /** A year's budget line when it spends a figure typed for an earlier year of its phase. */
 export const carriedSpendingSourceLabel = (year: number) =>
   `Carried from ${year}`;
-
-/** The Taxes in Retirement switch for Waterfall's Traditional cap at the Bracket Ceiling. */
-export const ROTH_BRACKET_OVERLAY_LABEL = "Roth Bracket Overlay";
-export const ROTH_BRACKET_OVERLAY_HELP =
-  "ON: Waterfall stops drawing Traditional money at the Bracket Ceiling's bracket, and draws accounts in the default order, not your Withdrawal Order. OFF: Waterfall draws in your Withdrawal Order alone. It has no effect in Bracket Filling or Percentage routing.";
 
 /** A saved snapshot pick that isn't an id: the run reads the latest. The Retirement page's
  *  note, and the Coast FIRE reading's. */

@@ -7,6 +7,7 @@ import { buildAccountLabel } from "@/lib/utils/format";
 import {
   accountCategoryEnum,
   parentCategoryEnum,
+  parentCategoryFor,
 } from "@/lib/config/account-types";
 import {
   ACCOUNT_OWNERSHIP_VALUES,
@@ -33,6 +34,7 @@ export const performanceAccountInput = z.object({
     .enum(CONTRIBUTION_SCALING_VALUES)
     .default("scales_with_salary"),
   costBasis: zNonNegativeDecimal.default("0"),
+  /** What a type that asks is saved with; any other takes its own (parentCategoryFor). */
   parentCategory: z.enum(parentCategoryEnum()),
   isActive: z.boolean().default(true),
   displayOrder: zInt4.default(0),
@@ -70,6 +72,10 @@ export async function createPerformanceAccount(
         input.contributionScaling,
       ),
       accountLabel,
+      parentCategory: parentCategoryFor(
+        input.accountType,
+        input.parentCategory,
+      ),
       ownerPersonId: input.ownerPersonId ?? null,
       subType: input.subType ?? null,
       label: input.label ?? null,

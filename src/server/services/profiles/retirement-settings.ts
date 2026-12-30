@@ -15,6 +15,7 @@ import {
 import { WITHDRAWAL_STRATEGY_VALUES } from "@/lib/config/withdrawal-strategies";
 import { WITHDRAWAL_ROUTING_MODES } from "@/lib/config/withdrawal-routing";
 import { strategyParamInputShape } from "@/lib/config/withdrawal-strategy-inputs";
+import { socialSecurityInAmountToSave } from "@/lib/pure/retirement/social-security-in-amount";
 import { zDecimal, zId, zNonNegativeDecimal } from "@/lib/utils/zod-fields";
 import { zDecimalFor } from "@/lib/db/column-bounds";
 import {
@@ -44,7 +45,7 @@ import { isRecord } from "@/lib/utils/is-record";
 import { withStoredUnknownEntries } from "@/server/services/projection/saved-override-rows";
 import {
   DEFAULT_IRMAA_ON_TOP_OF_BUDGET,
-  DEFAULT_ROTH_BRACKET_OVERLAY,
+  REMOVED_SETTINGS,
   type RetirementSettingsInsert,
 } from "@/server/services/profiles/retirement-settings-row";
 
@@ -90,19 +91,10 @@ export const retirementSettingsInput = z.object({
       message: `Must be from 0 to ${MAX_TAX_MULTIPLIER}`,
     })
     .optional(),
-  grossUpForTaxes: z.boolean().optional(),
-  /** `null` turns the Roth bracket overlay off and keeps the stored target
-   *  (the column's old "Null = disabled"); omit the key to leave it. */
-  rothBracketTarget: zDecimal.nullable().optional(),
-  /** Whether waterfall routing caps Traditional draws at the target's
-   *  bracket. Omit the key to leave it; a new row starts off. */
-  rothBracketOverlay: z.boolean().optional(),
+  rothBracketTarget: zDecimal.optional(),
   enableRothConversions: z.boolean().optional(),
   rothConversionTarget: zDecimal.nullable().optional(),
   withdrawalStrategy: z.enum(WITHDRAWAL_STRATEGY_VALUES).optional(),
-  discretionaryWithdrawalOrder: z
-    .enum(["roth_first", "brokerage_first"])
-    .optional(),
   withdrawalRoutingMode: z.enum(WITHDRAWAL_ROUTING_MODES).optional(),
   /** Persisted household default for the withdrawal ORDER. `null` clears it
    *  back to `getDefaultDecumulationOrder()`; omit the key to leave it. */
@@ -115,8 +107,6 @@ export const retirementSettingsInput = z.object({
   /** Where reinvested RMD money goes — a Retirement brokerage's performance
    *  account; null = spread across the Retirement brokerages. */
   rmdExcessTargetPerformanceAccountId: zId.nullable().optional(),
-  rmdSmoothingEnabled: z.boolean().optional(),
-  rmdSmoothingMaxBracketTarget: zDecimal.nullable().optional(),
   enableIrmaaAwareness: z.boolean().optional(),
   /** IRMAA surcharges on top of the budget rather than inside it. */
   irmaaOnTopOfBudget: z.boolean().optional(),
@@ -131,15 +121,10 @@ type SavedRouting = Partial<
 /** The sent order and splits, each with the stored row's (read under its
  *  lock) entries for types this version doesn't know merged back. An omitted
  *  one is kept as stored; `null` (Reset to default) clears them with it. */
-async function withStoredRouting(
-  tx: DbOrTx,
+function withStoredRouting(
   sent: SavedRouting,
-  storedRow: { id: number } | undefined,
-): Promise<SavedRouting> {
-  const stored: SavedRouting =
-    (storedRow &&
-      (await lockedRow(tx, schema.retirementSettings, storedRow.id))) ??
-    {};
+  stored: SavedRouting,
+): SavedRouting {
   const fields = (["withdrawalOrder", "withdrawalSplits"] as const).filter(
     (field) => sent[field] != null,
   );
@@ -271,18 +256,18 @@ export async function upsertRetirementSettings(
     // what's stored. Never defaulted here.
     const {
       profileId: _profileIdKey,
-      rothBracketTarget,
       retirementAge,
       endAge,
       socialSecurityPia,
       ...inputFields
     } = input;
+    const stored =
+      existing[0] &&
+      (await lockedRow(tx, schema.retirementSettings, existing[0].id));
     const resolvedInput = {
       ...inputFields,
-      ...(await withStoredRouting(tx, inputFields, existing[0])),
-      ...(rothBracketTarget === null
-        ? { rothBracketOverlay: false }
-        : { rothBracketTarget }),
+      ...withStoredRouting(inputFields, stored ?? {}),
+      ...socialSecurityInAmountToSave(inputFields, stored),
       profileId: resolvedProfileId,
       filingStatus:
         input.filingStatus === undefined
@@ -307,9 +292,7 @@ export async function upsertRetirementSettings(
             .values({
               ...resolvedInput,
               ...newRowFields(input),
-              rothBracketOverlay:
-                resolvedInput.rothBracketOverlay ??
-                DEFAULT_ROTH_BRACKET_OVERLAY,
+              ...REMOVED_SETTINGS,
               irmaaOnTopOfBudget:
                 resolvedInput.irmaaOnTopOfBudget ??
                 DEFAULT_IRMAA_ON_TOP_OF_BUDGET,

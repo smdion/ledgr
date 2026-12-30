@@ -101,9 +101,10 @@ describe("ProjectionCard smoke", () => {
     expect(
       screen.getByRole("button", { name: /run simulation/i }),
     ).toBeInTheDocument();
-    // Withdrawal routing (decumulation defaults) and the per-year changes
-    // panel are mounted.
-    expect(screen.getByRole("button", { name: /^configure$/i })).toBeTruthy();
+    // Withdrawal routing and the per-year changes panel are mounted.
+    expect(
+      screen.getByRole("link", { name: /change in profiles/i }),
+    ).toBeTruthy();
     expect(screen.getByRole("button", { name: /add a change/i })).toBeTruthy();
   });
 

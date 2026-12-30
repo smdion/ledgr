@@ -134,6 +134,7 @@ $40,000.00
 $1,400,416.67
 $2,290,416.67
 $2,472,216.59
+~$0.00 tax (0.0% eff.)
 2030
 DRAW
 ---
@@ -148,6 +149,7 @@ $40,000.00
 $949,155.77
 $1,839,155.77
 $2,086,604.88
+~$0.00 tax (0.0% eff.)
 2035
 DRAW
 ---
@@ -162,6 +164,7 @@ $40,000.00
 $411,405.77
 $1,301,405.77
 $2,133,494.79
+~$0.00 tax (0.0% eff.)
 2040
 DRAW
 ---
@@ -191,6 +194,7 @@ $40,000.00
 $185,905.77
 $225,905.77
 $680,601.98
+~$0.00 tax (0.0% eff.)
 2048
 DRAW
 ---
@@ -328,7 +332,7 @@ Retirement year (2024) is this year or earlier — entire projection will be in 
 No contribution accounts found — projections may be inaccurate. Add contribution accounts on the Paycheck page.
 Withdrawal Routing
 ?Bracket Filling · 401k → 403b → IRA → Roth/Brokerage/HSA (cost-ranked)
-Configure
+Change in Profiles → Retirement
 Endowment sizes spending from your balance; your Retirement budget is what "vs budget" and Coast FIRE measure against. This section picks the accounts that pay.
 Changes by year
 ?

@@ -5,7 +5,7 @@ import { returnRateAtAge } from "@/lib/pure/simulation/return-rate-breakpoints";
 
 /**
  * Return rate for an age from a sparse breakpoint map: the breakpoint at or below `age`, throws
- * if none, floored at `MIN_RETURN_RATE`. Shared by growth and lookaheads (RMD smoothing).
+ * if none, floored at `MIN_RETURN_RATE`.
  */
 export function resolveReturnRateForAge(
   returnRateMap: ReadonlyMap<number, number>,

@@ -343,6 +343,17 @@ describe("lump sums", () => {
     expect(only("preTax")).toBeUndefined();
   });
 
+  it("what they paid of the year's spending is a line of its own, before what landed", () => {
+    const paid = yearOf(parts, { lumpSumToSpending: 2000 });
+    const total = totalWithdrawalItems(paid, "all", [gift], deflate, noNote);
+    expect(lines(total)).toEqual([300, 100, 200, 500]);
+    expect(total[2]).toEqual({
+      label: "Lump sum → this year's spending",
+      amount: 200,
+      color: "emerald",
+    });
+  });
+
   it("net against the draw in every cell, in the row's year", () => {
     expect(categoryCellText([gift], "brokerage", 2000, deflate, year)).toBe(
       "+$300.00",

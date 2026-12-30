@@ -35,13 +35,6 @@ export function useProjectionQueries(
   props: UseProjectionStateProps,
 ) {
   const {
-    withdrawalRoutingMode,
-    withdrawalRoutingModeTouched,
-    withdrawalOrder,
-    withdrawalOrderTouched,
-    withdrawalSplits,
-    withdrawalSplitsTouched,
-    withdrawalTaxPref,
     accumOverrides,
     decumOverrides,
     accumOverridesTouched,
@@ -68,15 +61,6 @@ export function useProjectionQueries(
   // used by the Coast FIRE query itself and as the base of sharedInput.
   const baseSharedInput = useMemo(
     () => ({
-      decumulationDefaults: {
-        // Omitted until the user touches the matching Configure editor, so the
-        // server resolves the persisted setting and the input matches the
-        // dashboard tile's peek query (see the *Touched flags).
-        ...(withdrawalRoutingModeTouched ? { withdrawalRoutingMode } : {}),
-        ...(withdrawalOrderTouched ? { withdrawalOrder } : {}),
-        ...(withdrawalSplitsTouched ? { withdrawalSplits } : {}),
-        withdrawalTaxPreference: withdrawalTaxPref,
-      },
       // Untouched "Changes by year" are omitted: the server applies the
       // saved rows, so this input is byte-identical to the dashboard's
       // (usePlanEngineInput) and doesn't wait for the rows to load here.
@@ -99,13 +83,6 @@ export function useProjectionQueries(
       ...(snapshotId != null ? { snapshotId } : {}),
     }),
     [
-      withdrawalRoutingMode,
-      withdrawalRoutingModeTouched,
-      withdrawalOrder,
-      withdrawalOrderTouched,
-      withdrawalSplits,
-      withdrawalSplitsTouched,
-      withdrawalTaxPref,
       accumOverrides,
       decumOverrides,
       accumOverridesTouched,
@@ -138,7 +115,7 @@ export function useProjectionQueries(
 
   // Multi-year bracket-target optimizer (same query as Taxes in Retirement's
   // panel), feeding the tooltips and advisor report. Baseline input, and not
-  // gated on routing mode: the target also drives conversions and RMD smoothing.
+  // gated on routing mode: the target also drives conversions.
   const bracketOptimizerQuery =
     trpc.projection.computeWithdrawalBracketOptimizer.useQuery(
       debouncedBaseInput,

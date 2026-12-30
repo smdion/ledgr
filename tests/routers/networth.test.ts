@@ -729,6 +729,7 @@ describe("portfolioSnapshots.create", () => {
   it("creates a snapshot with accounts and syncs parentCategory from the linked performance account", async () => {
     await withCaller(createTestCaller, async (ctx) => {
       const perfAcctId = seedPerformanceAccount(ctx.db, {
+        accountType: "brokerage",
         parentCategory: "Portfolio",
       });
       const result = await ctx.caller.netWorth.portfolioSnapshots.create({
@@ -736,8 +737,8 @@ describe("portfolioSnapshots.create", () => {
         accounts: [
           {
             institution: "Fidelity",
-            taxType: "preTax",
-            accountType: "401k",
+            taxType: "afterTax",
+            accountType: "brokerage",
             amount: "10000",
             ownerPersonId: null,
             performanceAccountId: perfAcctId,

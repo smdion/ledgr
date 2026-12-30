@@ -4,7 +4,7 @@
  */
 import { toNumber } from "@/lib/utils/numbers";
 import {
-  getParentCategory,
+  parentCategoryFor,
   type AccountCategory,
   type ParentCategory,
 } from "@/lib/config/account-types";
@@ -104,8 +104,8 @@ type HeldRow<Stored> = SubAccountIdentity & {
   parentCategory: Stored;
 };
 
-/** A snapshot account's parent category: its linked master record's, else the one
- *  sent, else its account type's own, else the one this row had in `previousRows`
+/** A snapshot account's parent category: its account type's own, else its linked
+ *  master record's, else the one sent, else the one this row had in `previousRows`
  *  (never a fixed default). Null: a new row that needs one. */
 export function resolveSnapshotParentCategory<Stored extends string>(
   account: {
@@ -123,8 +123,10 @@ export function resolveSnapshotParentCategory<Stored extends string>(
   const linked = account.performanceAccountId
     ? perfCatMap.get(account.performanceAccountId)
     : undefined;
-  const own =
-    linked ?? account.parentCategory ?? getParentCategory(account.accountType);
+  const own = parentCategoryFor(
+    account.accountType,
+    linked ?? account.parentCategory,
+  );
   if (own) return own;
   // The institution and type tell apart the rows no tracked account holds.
   const key = snapshotAccountKey({

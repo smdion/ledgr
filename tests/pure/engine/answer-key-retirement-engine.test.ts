@@ -77,6 +77,8 @@ import {
   retiredYear,
   type KeyHousehold,
 } from "../../fixtures/answer-key-household";
+import { acct } from "../fixtures/two-person-household";
+import { bands, retiredRow, years } from "./answer-key-behaviors-helpers";
 
 /** Gross-up convergence on a withdrawal-sized figure (see the header). */
 const GROSS_UP = 1;
@@ -457,7 +459,9 @@ describe("answer key through the engine: the two-year lookback", () => {
     // W: tax 1,240 + 12% × (W − 18,150 − 2,895.28 − 12,400), W − tax =
     // 55,226 → W = 52,452.57 / 0.88 = 59,605.19. 109,000 < M ≤ 137,000.
     // 2027: no conversion, MAGI ≤ 109,000. 2028 reads 2026: 1,148.40;
-    // 2029 reads 2027: 0. RT33: 2028 reads 2027, 0.
+    // 2029 reads 2027: 0. RT33: 2028 reads 2027, 0. 2026 and 2027 have no
+    // year two back in the plan: each reads its own income before a
+    // conversion, W ≤ 109,000, so 0. The conversion is charged once.
     const at = retiredYears(
       convertIn2026(
         {
@@ -482,8 +486,13 @@ describe("answer key through the engine: the two-year lookback", () => {
     );
     expect(at(2027).totalWithdrawal).toBeLessThan(109_000);
     cents(
-      { irmaa2028: at(2028).irmaaCost, irmaa2029: at(2029).irmaaCost },
-      { irmaa2028: 1_148.4, irmaa2029: 0 },
+      {
+        irmaa2026: at(2026).irmaaCost,
+        irmaa2027: at(2027).irmaaCost,
+        irmaa2028: at(2028).irmaaCost,
+        irmaa2029: at(2029).irmaaCost,
+      },
+      { irmaa2026: 0, irmaa2027: 0, irmaa2028: 1_148.4, irmaa2029: 0 },
     );
   });
 
@@ -498,6 +507,8 @@ describe("answer key through the engine: the two-year lookback", () => {
     // MAGI over 350,000; the law's 0 at this year's 260,000): W 260,000,
     // tier 1. 2028 reads 2026: 2 × 6,355.20 = 12,710.40; 2029 reads
     // 2027: 2 × 1,148.40 = 2,296.80. RT33: 2028 reads 2027, 2,296.80.
+    // 2026 reads its own income before the conversion, W = 260,000, tier 1:
+    // 2,296.80, not 12,710.40.
     const at = retiredYears(
       convertIn2026(
         {
@@ -527,8 +538,68 @@ describe("answer key through the engine: the two-year lookback", () => {
       GROSS_UP,
     );
     cents(
-      { irmaa2028: at(2028).irmaaCost, irmaa2029: at(2029).irmaaCost },
-      { irmaa2028: 12_710.4, irmaa2029: 2_296.8 },
+      {
+        irmaa2026: at(2026).irmaaCost,
+        irmaa2027: at(2027).irmaaCost,
+        irmaa2028: at(2028).irmaaCost,
+        irmaa2029: at(2029).irmaaCost,
+      },
+      {
+        irmaa2026: 2_296.8,
+        irmaa2027: 2_296.8,
+        irmaa2028: 12_710.4,
+        irmaa2029: 2_296.8,
+      },
+    );
+  });
+
+  it("ret/C5:sale [RET-16] the first year's own income leaves out the conversion's tax sale too, and keeps a planned withdrawal's gain", () => {
+    // Invented: MFJ, both on Medicare, a 2,000,000 IRA (no RMD: born 1961),
+    // no spending, no deduction. One bracket: 10% to 300,000, which the
+    // conversion C fills. The Retirement brokerage is all gain, so selling
+    // the tax X realizes X more, taxed at 15% and 3.8%: X = 30,000 + 0.188X
+    // = 36,945.81. A planned withdrawal of P from an all-gain Portfolio
+    // brokerage is 2026 income. By 418.1135 nothing in 2026 sets 2026's
+    // premium; its stand-in is the year before the conversion: P alone.
+    // P = 200,000 ≤ 218,000: 0 (with the sale's gains in it, 236,945.81
+    // would charge). P = 220,000: the first joint tier, 2 × 1,148.40.
+    const charged2026 = (planned: number) => {
+      const brokerage = (name: string, parentCategory: string) => ({
+        ...acct(name, "brokerage", 500_000, 2, "afterTax"),
+        startingBasis: 0,
+        parentCategory,
+      });
+      const row = retiredRow(
+        years(
+          {
+            decumulationAnnualExpenses: 0,
+            asOfDate: new Date(2026, 0, 1),
+            brokerageWithdrawals: [{ id: "w", year: 2026, amount: planned }],
+          },
+          [
+            acct("Bo IRA", "ira", 2_000_000, 2),
+            brokerage("Bo Retirement", "Retirement"),
+            brokerage("Bo Portfolio", "Portfolio"),
+          ],
+          bands(300_000, {
+            enableRothConversions: true,
+            rothConversionTarget: 0.1,
+          }),
+        ),
+        2026,
+      );
+      cents(
+        {
+          converted: row.rothConversionAmount,
+          tax: row.rothConversionTaxCost,
+        },
+        { converted: 300_000, tax: 36_945.81 },
+      );
+      return row.irmaaCost;
+    };
+    cents(
+      { under: charged2026(200_000), over: charged2026(220_000) },
+      { under: 0, over: 2_296.8 },
     );
   });
 });

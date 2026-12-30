@@ -118,18 +118,15 @@ const PART_SOURCE: Record<DrawPart, WithdrawalSourceKind> = {
   brokerage: "brokerage",
   hsa: "hsa",
 };
-/** Equal costs: the free sources by the household's order, else Roth growth,
- *  the pro_rata Roth, brokerage, then HSA. */
-const FREE_ORDER = {
-  roth_first: ["rothBasis", "rothProRata", "brokerage", "rothGrowth", "hsa"],
-  brokerage_first: [
-    "brokerage",
-    "rothBasis",
-    "rothProRata",
-    "rothGrowth",
-    "hsa",
-  ],
-} satisfies Record<string, DrawPart[]>;
+/** Equal costs: the free sources in `FREE_ORDER`, else in `PRICED`'s. Roth basis goes before 0%
+ *  gains, which still count toward MAGI. */
+const FREE_ORDER: DrawPart[] = [
+  "rothBasis",
+  "rothProRata",
+  "brokerage",
+  "rothGrowth",
+  "hsa",
+];
 const PRICED: DrawPart[] = [
   "rothBasis",
   "rothGrowth",
@@ -201,8 +198,6 @@ export function walkDiscretionaryDraw(
 ): DrawSegment[] {
   const left = { ...sources };
   const at = { ...state };
-  const freeOrder =
-    FREE_ORDER[state.discretionaryWithdrawalOrder ?? "roth_first"];
   const segments: DrawSegment[] = [];
   let rest = need;
   for (let step = 0; cents(rest) > 0 && step <= 10_000; step++) {
@@ -218,7 +213,7 @@ export function walkDiscretionaryDraw(
     const part = open.reduce((best, p) => {
       const d = rank(p) - rank(best);
       if (Math.abs(d) > 1e-12) return d < 0 ? p : best;
-      const order = priceOf(p).cost <= 1e-12 ? freeOrder : PRICED;
+      const order = priceOf(p).cost <= 1e-12 ? FREE_ORDER : PRICED;
       return order.indexOf(p) < order.indexOf(best) ? p : best;
     });
     const { cost: marginalCost, includesNiit, untaxed, reach } = priceOf(part);

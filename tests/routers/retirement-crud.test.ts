@@ -211,6 +211,75 @@ describe("retirement.retirementSettings", () => {
     });
   });
 
+  describe("Social Security comes out of this amount: one choice", () => {
+    const save = async (
+      edit: Partial<
+        Parameters<typeof caller.retirement.retirementSettings.upsert>[0]
+      >,
+    ) => {
+      const row = await caller.retirement.retirementSettings.upsert({
+        ...baseSettings(),
+        ...edit,
+      });
+      return [
+        row!.cpSsInAmount,
+        row!.enSsInAmount,
+        row!.vdSsInAmount,
+        row!.rmdSsInAmount,
+        row!.vpwSsInAmount,
+      ];
+    };
+    const every = (value: boolean | null) => Array(5).fill(value);
+    /** A row from a version that kept a choice per strategy. */
+    const storeSeparate = (withdrawalStrategy: string) =>
+      db
+        .update(sqliteSchema.retirementSettings)
+        .set({
+          withdrawalStrategy,
+          cpSsInAmount: true,
+          enSsInAmount: false,
+          vdSsInAmount: null,
+          rmdSsInAmount: null,
+          vpwSsInAmount: null,
+        })
+        .where(eq(sqliteSchema.retirementSettings.personId, personId))
+        .run();
+
+    it("a choice sent for one strategy is every strategy's", async () => {
+      expect(await save({ vpwSsInAmount: true })).toEqual(every(true));
+      expect(await save({ cpSsInAmount: null })).toEqual(every(null));
+    });
+
+    it("a change of strategy takes the running strategy's choice along", async () => {
+      storeSeparate("constant_percentage");
+      expect(await save({ withdrawalStrategy: "endowment" })).toEqual(
+        every(true),
+      );
+      storeSeparate("vpw");
+      expect(await save({ withdrawalStrategy: "constant_percentage" })).toEqual(
+        every(null),
+      );
+    });
+
+    it("the choice outlives a strategy that has no switch", async () => {
+      await save({ withdrawalStrategy: "vpw", vpwSsInAmount: true });
+      await save({ withdrawalStrategy: "fixed" });
+      expect(await save({ withdrawalStrategy: "vanguard_dynamic" })).toEqual(
+        every(true),
+      );
+    });
+
+    it("any other save leaves separate stored choices as they are", async () => {
+      const separate = [true, false, null, null, null];
+      storeSeparate("constant_percentage");
+      expect(await save({ salaryCap: "150000" })).toEqual(separate);
+      expect(await save({ withdrawalStrategy: "constant_percentage" })).toEqual(
+        separate,
+      );
+      await save({ withdrawalStrategy: "fixed", cpSsInAmount: null });
+    });
+  });
+
   describe("where unspent RMD money goes", () => {
     it("takes an active Retirement brokerage and refuses anything else", async () => {
       const brokerage = (parentCategory: string) =>
@@ -295,7 +364,6 @@ describe("retirement.retirementSettings", () => {
         spendingRaise: "0.025",
         salaryCap: "200000",
         taxMultiplier: "1.25",
-        grossUpForTaxes: true,
         filingStatus: "MFJ",
       });
       expect(result!.spendingRaise).toBe("0.025");

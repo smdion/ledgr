@@ -1,7 +1,6 @@
 /**
- * The year's IRS overflow onto the overflow target's accounts
- * (overflow-credits.ts `creditOverflow`), each parent's to its own
- * brokerages: spec targets in priority order, then the specs with no
+ * The year's overflow onto the Retirement brokerages (overflow-credits.ts
+ * `creditOverflow`): spec targets in priority order, then the specs with no
  * target, else the joint ones.
  */
 import { describe, expect, it } from "vitest";
@@ -12,7 +11,6 @@ import {
   specKeyOf,
 } from "@/lib/pure/engine/individual-accounts/ledger";
 import type { ContributionSpec } from "@/lib/pure/engine/types";
-import type { OverflowByParent } from "@/lib/pure/engine/overflow-by-parent";
 import {
   makeContributionSpec,
   makeIndividualAccount,
@@ -40,10 +38,10 @@ const owned = brokerage("Owned brokerage", "Retirement", 1);
 const portfolio = brokerage("Portfolio brokerage", "Portfolio");
 const everyBrokerage = [portfolio, owned, joint];
 
+/** $1,000 of overflow over `accounts`: what each takes. */
 function run(
   specs: { spec: ContributionSpec; part: IndividualAccountInput }[],
   accounts: IndividualAccountInput[] = everyBrokerage,
-  yearOverflow: OverflowByParent = { Retirement: 1000, Portfolio: 0 },
 ) {
   const contributions = new Map<string, number>();
   const overflow = new Map<string, number>();
@@ -55,7 +53,7 @@ function run(
       indParentCat: new Map(
         accounts.map((a) => [indKey(a), a.parentCategory!]),
       ),
-      overflow: yearOverflow,
+      overflow: 1000,
       contributionSpecs: specs.map((s) => s.spec),
       specToAccount: new Map(
         specs.map((s) => [specKeyOf(s.spec), [indKey(s.part)]]),
@@ -97,29 +95,14 @@ describe("creditOverflow", () => {
     expect(run([specOn(portfolio, 1)])).toEqual([0, 0, 1000]);
   });
 
+  it("with every Retirement brokerage owned, it splits across them", () => {
+    const bo = brokerage("Bo brokerage", "Retirement", 2);
+    expect(run([], [portfolio, owned, bo])).toEqual([0, 500, 500]);
+  });
+
   it("with no Retirement brokerage, throws rather than land in the Portfolio one", () => {
     expect(() => run([], [portfolio])).toThrow(
       "has no account part to land in",
     );
-  });
-
-  it("Portfolio's overflow goes to the Portfolio brokerage, Retirement's to the Retirement ones", () => {
-    expect(
-      run([], everyBrokerage, { Retirement: 300, Portfolio: 700 }),
-    ).toEqual([700, 0, 300]);
-  });
-
-  it("with every Portfolio brokerage owned, Portfolio's overflow splits across them and none goes to a Retirement one", () => {
-    const ann = brokerage("Ann Portfolio", "Portfolio", 1);
-    const bo = brokerage("Bo Portfolio", "Portfolio", 2);
-    expect(
-      run([], [ann, bo, joint], { Retirement: 0, Portfolio: 1000 }),
-    ).toEqual([500, 500, 0]);
-  });
-
-  it("with no Portfolio brokerage, Portfolio's overflow throws rather than land in a Retirement one", () => {
-    expect(() =>
-      run([], [owned, joint], { Retirement: 0, Portfolio: 1000 }),
-    ).toThrow("has no account part to land in");
   });
 });

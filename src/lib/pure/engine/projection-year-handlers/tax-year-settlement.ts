@@ -1,21 +1,15 @@
 /** The decumulation year's tax, priced from its draws (`priceYearTax`), then settled. */
 import { roundToCents } from "../../../utils/math";
-import { ageInYear } from "../../../utils/date";
-import { soleBeneficiarySpouseAges } from "../../../config/rmd-tables";
 import { followInflows } from "../brokerage-basis";
 import { reinvestRmdExcess, trackDepletions } from "../balance-deduction";
 import { floorParts } from "../category-slices";
 import { performRothConversion } from "../roth-conversion";
-import { conversionRate, type RmdSmoothingTerms } from "../conversion-room";
-import { computeRmdSmoothingTargets } from "../rmd-smoothing";
+import { conversionRate } from "../conversion-room";
 import { surplusCreditFor } from "../draw-cost";
 import { applyLumpSums } from "./lump-sum";
-import { perOwnerRmds } from "./helpers";
 import { irmaaOutsideNeed } from "./irmaa-charge";
-import { laterYearsOf } from "./later-need";
 import { irmaaCapTerms } from "./whole-tax-year";
 import type { ConversionTaxTerms } from "../conversion-tax";
-import type { OwnerWeights } from "../individual-accounts/owner-parts";
 import { refreshViews } from "./settle";
 import { computeNonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import type { yearDrawNeed } from "./expense-need";
@@ -98,9 +92,9 @@ export function settleYearDraws(
   for (const [k, v] of flow.drawn.ledger.indBalance) state.indBalance.set(k, v);
   for (const [k, v] of flow.drawn.ledger.brokBasis) state.brokBasis.set(k, v);
   for (const [k, v] of flow.drawn.ledger.indBasis) state.indBasis.set(k, v);
-  // Lump sums (one-time, outside limits): new basis where they land.
+  // Lump sums past what they paid of the need (one-time, outside limits): new basis where they land.
   followInflows(indAccounts, indKey, indBalance, brokBasis, () =>
-    applyLumpSums(config.lumpSums, ctx, state),
+    applyLumpSums(flow.need.recurring.lumpSums.landing, ctx, state),
   );
 
   // What is left past the need, the year-start charge and the draw's whole
@@ -127,19 +121,19 @@ export function settleYearDraws(
   return excess;
 }
 
-/** RMD smoothing's target, then the Roth conversion of Retirement money as it
- *  stands after the year's lump sums, its tax paid from Retirement brokerage. */
+/** The Roth conversion of Retirement money as it stands after the year's lump
+ *  sums, its tax paid from Retirement brokerage. */
 export function yearRothConversion(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   thisYear: DecumulationYear,
   flow: Pick<DecumulationFlow, "need" | "route" | "rmd" | "priced" | "parts">,
-  onTop: ConversionTaxTerms & { payers: OwnerWeights },
+  onTop: ConversionTaxTerms,
 ) {
-  const { rmdStartAgeByPerson, indAccounts, indKey, input } = ctx;
+  const { indAccounts, indKey, input } = ctx;
   const { filingStatus } = input;
   const { indBalance, balances, brokBasis, accountBalance } = state;
-  const { config, year, taxRates } = thisYear;
+  const { config, taxRates } = thisYear;
   const nonRetirement = computeNonRetirementExclusion(
     indAccounts,
     indBalance,
@@ -151,42 +145,11 @@ export function yearRothConversion(
     keyOf: indKey,
     basis: brokBasis,
     rothBasis: state.indBasis,
-    payers: onTop.payers,
   };
   const { totalTraditionalWithdrawal } = flow.rmd;
-  const { recurring } = flow.need;
-  const { pay } = recurring;
+  const { pay } = flow.need.recurring;
   const { resolvedConversionTarget } = flow.route;
   const { taxableSS, taxFromSlots, standardDeduction } = flow.priced;
-  const share = thisYear.setup.spendingShare; // none past mid-December in year 0
-  // RMD-aware conversion smoothing (rmd-smoothing.ts): per owner, so tracked accounts only.
-  let rmdSmoothing: RmdSmoothingTerms | undefined;
-  if (config.rmdSmoothingEnabled && perOwnerRmds(ctx) && share > 0) {
-    const smoothingPeople = Array.from(rmdStartAgeByPerson.entries()).map(
-      ([personId, { startAge, birthYear }]) => ({
-        personId,
-        currentAge: ageInYear(birthYear, year),
-        rmdStartAge: startAge,
-        // The conversion's payers: each owner's Traditional money (`traditionalByOwner`).
-        personTraditionalBalance: onTop.payers.get(personId) ?? 0,
-      }),
-    );
-    const target = computeRmdSmoothingTargets({
-      enabled: true,
-      people: smoothingPeople,
-      spouses: soleBeneficiarySpouseAges(
-        filingStatus,
-        rmdStartAgeByPerson,
-        ctx.primaryPersonId,
-        year,
-      ),
-      householdTraditionalBalance: balances.preTax,
-      traditionalShare: thisYear.estTraditionalPortion,
-      laterYears: laterYearsOf(ctx, state, thisYear, recurring, nonRetirement),
-    }).householdSmoothingTarget;
-    rmdSmoothing = { target, ceiling: config.rmdSmoothingMaxBracketTarget };
-  }
-
   const converted = performRothConversion({
     enableRothConversions: taxRates.enableRothConversions,
     taxBrackets: thisYear.tables.grownTaxBrackets,
@@ -196,7 +159,7 @@ export function yearRothConversion(
     // The fallback with no conversion rate: conversionRoutingInputs' resolved target
     // (engine-snapshot fixtures 31/41/54/55/61 pin its order).
     rothBracketTarget: resolvedConversionTarget,
-    totalTraditionalWithdrawal: totalTraditionalWithdrawal + pay.portfolioRmd,
+    totalTraditionalWithdrawal,
     socialSecurity: { gross: thisYear.ssIncome, taxable: taxableSS },
     wages: pay.wages,
     rothTaxableGrowth: taxFromSlots.rothTaxableGrowth,
@@ -208,8 +171,13 @@ export function yearRothConversion(
     // Portfolio-parented money stays out of the conversion and its tax.
     nonRetirement,
     parts,
-    rmdSmoothing,
     taxTerms: onTop,
   });
+  if (converted.fitsBeforeTax !== undefined)
+    flow.route.routeWarnings.push({
+      kind: "roth-conversion-tax-unpaid",
+      converted: converted.rothConversionAmount,
+      fits: converted.fitsBeforeTax,
+    });
   return { ...converted, saleGainsOf: onTop.saleGainsOf };
 }

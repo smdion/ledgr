@@ -203,7 +203,10 @@ export function ReportAssumptionsSummary({
           )}
         />
         {salaryCap != null && (
-          <Row label="Salary growth cap" value={formatCurrency(salaryCap)} />
+          <Row
+            label="Salary Cap"
+            value={`${formatCurrency(salaryCap)} in today's dollars`}
+          />
         )}
         {brokerageContributionIncrease != null &&
           brokerageContributionIncrease > 0 && (

@@ -13,7 +13,7 @@ import { shippedTaxTables } from "../../helpers/tax-data";
 import { engineInput, type FixtureInput } from "../fixtures/engine-input";
 import { AS_OF, makeFixture } from "../fixtures/engine-arbitraries";
 import { noteTexts } from "../../helpers/note-texts";
-import { overflowInput } from "./engine-invariants-helpers";
+import { savingInput } from "./engine-invariants-helpers";
 
 describe("engine invariants", () => {
   describe("retirement money stays retirement money", () => {
@@ -235,7 +235,7 @@ describe("engine invariants", () => {
       });
 
       it("without contribution specs, brokerage contributions keep their basis", () => {
-        const base = overflowInput();
+        const base = savingInput();
         noBasisDrift({
           ...base,
           contributionSpecs: undefined,
@@ -258,7 +258,7 @@ describe("engine invariants", () => {
       });
 
       it("a goal's draw never touches Retirement basis", () => {
-        const base = overflowInput();
+        const base = savingInput();
         const year = base.asOfDate.getFullYear() + 2;
         const withBasis = (input: ProjectionInput): ProjectionInput => ({
           ...input,

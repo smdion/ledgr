@@ -326,18 +326,15 @@ describe("describeDiscretionaryCapacityMath", () => {
 
   it("returns undefined when capacities is missing", () => {
     expect(
-      describeDiscretionaryCapacityMath(undefined, [], "roth_first", false),
+      describeDiscretionaryCapacityMath(undefined, [], false),
     ).toBeUndefined();
-    expect(
-      describeDiscretionaryCapacityMath(null, [], "roth_first", false),
-    ).toBeUndefined();
+    expect(describeDiscretionaryCapacityMath(null, [], false)).toBeUndefined();
   });
 
   it("returns undefined when rmdOverrodeRouting is true — capacities would overstate the real room", () => {
     const text = describeDiscretionaryCapacityMath(
       { rothBasisCapacity: 10000, brokerageZeroLtcgCapacity: 10000 },
       tierBreakdown([{ source: "roth", costRate: 0, amount: 5000 }]),
-      "roth_first",
       true,
     );
     expect(text).toBeUndefined();
@@ -348,7 +345,6 @@ describe("describeDiscretionaryCapacityMath", () => {
       describeDiscretionaryCapacityMath(
         { rothBasisCapacity: 10000, brokerageZeroLtcgCapacity: 10000 },
         [],
-        "roth_first",
         false,
       ),
     ).toBeUndefined();
@@ -356,7 +352,6 @@ describe("describeDiscretionaryCapacityMath", () => {
       describeDiscretionaryCapacityMath(
         { rothBasisCapacity: 10000, brokerageZeroLtcgCapacity: 10000 },
         undefined,
-        "roth_first",
         false,
       ),
     ).toBeUndefined();
@@ -366,7 +361,6 @@ describe("describeDiscretionaryCapacityMath", () => {
     const text = describeDiscretionaryCapacityMath(
       { rothBasisCapacity: 0, brokerageZeroLtcgCapacity: 0 },
       tierBreakdown([{ source: "roth", costRate: 0.12, amount: 5000 }]),
-      "roth_first",
       false,
     );
     expect(text).toBeUndefined();
@@ -379,7 +373,6 @@ describe("describeDiscretionaryCapacityMath", () => {
         { source: "roth", costRate: 0, amount: 10000 },
         { source: "roth", costRate: 0.12, amount: 18000 },
       ]),
-      "brokerage_first",
       false,
     )!;
     expect(text).toMatch(/\$0\.00 you could have drawn from brokerage/);
@@ -388,7 +381,7 @@ describe("describeDiscretionaryCapacityMath", () => {
     );
     expect(text).toMatch(/\$20,000\.00 of tax-free Roth went unused this year/);
     expect(text).toMatch(
-      /Discretionary Withdrawal Order setting \(currently "Brokerage 0% room first"\)/,
+      /When both are free of tax, the Roth money is drawn first\.$/,
     );
   });
 
@@ -396,7 +389,6 @@ describe("describeDiscretionaryCapacityMath", () => {
     const text = describeDiscretionaryCapacityMath(
       { rothBasisCapacity: 0, brokerageZeroLtcgCapacity: 15000 },
       tierBreakdown([{ source: "brokerage", costRate: 0, amount: 12000 }]),
-      "roth_first",
       false,
     )!;
     expect(text).toMatch(/\$0\.00 of tax-free Roth money/);
@@ -408,11 +400,10 @@ describe("describeDiscretionaryCapacityMath", () => {
     );
   });
 
-  it("states the current order setting neutrally regardless of which tier was used, with no causal claim and no one-directional nudge", () => {
+  it("states the order neutrally regardless of which tier was used, with no causal claim and no one-directional nudge", () => {
     const rothFirst = describeDiscretionaryCapacityMath(
       { rothBasisCapacity: 30000, brokerageZeroLtcgCapacity: 31000 },
       tierBreakdown([{ source: "roth", costRate: 0, amount: 20000 }]),
-      "roth_first",
       false,
     )!;
     expect(rothFirst).toMatch(
@@ -421,9 +412,7 @@ describe("describeDiscretionaryCapacityMath", () => {
     expect(rothFirst).toMatch(
       /\$10,000\.00 of tax-free Roth and \$31,000\.00 of brokerage's 0% room went unused this year/,
     );
-    expect(rothFirst).toMatch(
-      /Discretionary Withdrawal Order setting \(currently "Roth basis first"\) on Profiles → Retirement/,
-    );
+    expect(rothFirst).toMatch(/the Roth money is drawn first\.$/);
     expect(rothFirst).not.toMatch(/ran out/);
     expect(rothFirst).not.toMatch(
       /covered the full discretionary need on its own/,
@@ -433,14 +422,10 @@ describe("describeDiscretionaryCapacityMath", () => {
     const brokerageFirst = describeDiscretionaryCapacityMath(
       { rothBasisCapacity: 30000, brokerageZeroLtcgCapacity: 31000 },
       tierBreakdown([{ source: "brokerage", costRate: 0, amount: 20000 }]),
-      "brokerage_first",
       false,
     )!;
     expect(brokerageFirst).toMatch(
       /\$0\.00 came from tax-free Roth and \$20,000\.00 from brokerage/,
-    );
-    expect(brokerageFirst).toMatch(
-      /Discretionary Withdrawal Order setting \(currently "Brokerage 0% room first"\)/,
     );
   });
 
@@ -455,7 +440,6 @@ describe("describeDiscretionaryCapacityMath", () => {
         { source: "roth", costRate: 0, amount: 10000 }, // capped well below its own 30000 capacity
         { source: "brokerage", costRate: 0, amount: 8000 },
       ]),
-      "roth_first",
       false,
     )!;
     expect(text).toMatch(
@@ -475,7 +459,6 @@ describe("describeDiscretionaryCapacityMath", () => {
         { source: "roth", costRate: 0, amount: 10000 },
         { source: "brokerage", costRate: 0, amount: 8000 },
       ]),
-      "roth_first",
       false,
     )!;
     expect(text).toMatch(
@@ -495,7 +478,6 @@ describe("describeDiscretionaryCapacityMath", () => {
         { source: "roth", costRate: 0, amount: 5000 }, // basis
         { source: "roth", costRate: 0, amount: 3000 }, // growth, also 0% this year
       ]),
-      "roth_first",
       false,
     )!;
     expect(text).toMatch(/\$5,000\.00 came from tax-free Roth/);

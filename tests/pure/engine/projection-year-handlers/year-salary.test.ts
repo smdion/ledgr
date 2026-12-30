@@ -42,11 +42,21 @@ const ctx = (
 });
 
 describe("projectPay", () => {
-  it("year 0 keeps the starting pay; a later year takes its raise, capped", () => {
+  it("year 0 keeps the starting pay; a later year takes its raise, capped in today's dollars", () => {
     const c = ctx(false, { salaryCap: 105_000 });
     const start = startingPay(c);
     expect(projectPay(c, start, 2026, 0).byJob).toEqual([100_000]);
-    expect(projectPay(c, start, 2027, 1).byJob).toEqual([105_000]);
+    // The raise's 110,000 is held to 105,000 × 1.03.
+    expect(projectPay(c, start, 2027, 1).byJob[0]).toBeCloseTo(108_150, 6);
+  });
+
+  it("in a trial, the cap rises with that trial's own inflation", () => {
+    // 3% shocked by 5 points: 101,000 × 1.08, below the raise's 110,000.
+    const c = ctx(false, { salaryCap: 101_000, shocks: [0, 0.05] });
+    expect(projectPay(c, startingPay(c), 2027, 1).byJob[0]).toBeCloseTo(
+      109_080,
+      6,
+    );
   });
 
   it("a year's change is kept beside the job's own pay, floored at $0", () => {
@@ -113,7 +123,7 @@ describe("projectPay", () => {
     expect(next.byJob[1]).toBeCloseTo(41_200, 6);
   });
 
-  it("with no raise typed, a year's change holds its year, then follows inflation, capped", () => {
+  it("with no raise typed, a year's change holds its year, then follows inflation, as the cap does", () => {
     const c = ctx(false, {
       rate: null,
       salaryCap: 82_000,
@@ -121,7 +131,7 @@ describe("projectPay", () => {
     });
     const y1 = projectPay(c, startingPay(c), 2027, 1);
     expect(y1.typed.get(null)).toBe(80_000);
-    // 80,000 × 1.03 = 82,400, held to the cap.
-    expect(projectPay(c, y1, 2028, 2).typed.get(null)).toBe(82_000);
+    // 80,000 × 1.03; the cap is 82,000 × 1.03² by then.
+    expect(projectPay(c, y1, 2028, 2).typed.get(null)).toBeCloseTo(82_400, 6);
   });
 });

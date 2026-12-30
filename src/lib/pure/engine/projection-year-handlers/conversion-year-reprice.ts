@@ -8,13 +8,9 @@ import {
 import { estimateEffectiveTaxRate } from "../tax-estimation";
 import { unroundedTaxAbove } from "../draw-cost";
 import type { ConversionTaxOnTop, ConversionTaxTerms } from "../conversion-tax";
-import type { OwnerWeights } from "../individual-accounts/owner-parts";
 import { yearMagi } from "@/lib/pure/tax/year-income";
 import { overflowTargetCategory } from "../../../config/account-types";
-import {
-  taxSaleGains,
-  traditionalByOwner,
-} from "../individual-accounts/conversion";
+import { taxSaleGains } from "../individual-accounts/conversion";
 import type {
   DecumulationYear,
   ProjectionContext,
@@ -145,7 +141,7 @@ const noConversion = (flow: PricedTerms): Converted => ({
   saleGains: 0,
 });
 
-/** A conversion's whole tax, its tax sale's gains (its `payers`' parts first, average cost) and
+/** A conversion's whole tax, its tax sale's gains (by balance, average cost) and
  *  what it adds to the gains tax and NIIT included. That sale pays tax too: passes start at the
  *  ordinary tax or a smaller conversion's settled sale (`yearSaleSettler`). */
 export function conversionTaxOnTop(
@@ -153,7 +149,7 @@ export function conversionTaxOnTop(
   state: Pick<ProjectionLoopState, "indBalance" | "brokBasis">,
   thisYear: DecumulationYear,
   flow: PricedTerms,
-): ConversionTaxTerms & { payers: OwnerWeights } {
+): ConversionTaxTerms {
   // Priced once a conversion asks: most years have none.
   let drawOnly: number | undefined;
   const drawOnlyTax = () =>
@@ -169,13 +165,12 @@ export function conversionTaxOnTop(
     keyOf: ctx.indKey,
     basis: state.brokBasis,
   };
-  const payers = traditionalByOwner(parts, ctx.primaryPersonId);
   // The sale from the parts that pay the tax, read at the first sale priced: a conversion
   // prices its tax's sale before it moves anything.
   let gainsOf: ReturnType<typeof taxSaleGains> | undefined;
   const saleGainsOf = (sold: number) => {
     if (sold <= 0) return 0;
-    gainsOf ??= taxSaleGains(parts, overflowTargetCategory(), payers);
+    gainsOf ??= taxSaleGains(parts, overflowTargetCategory());
     return gainsOf(sold);
   };
   // Exact (unrounded), and rising with the conversion: its ordinary tax, gains tax, NIIT and sale
@@ -198,7 +193,7 @@ export function conversionTaxOnTop(
     // The sale is whole cents, so passes compare cents; the tax is the settled sale's.
     return settle(conversion, withSale(0).exactOrdinaryTax, exactAt);
   };
-  return { tax, saleGainsOf, payers };
+  return { tax, saleGainsOf };
 }
 
 /** The year's tax with `conversion`: the gains (the draw's and its tax sale's) re-priced on the

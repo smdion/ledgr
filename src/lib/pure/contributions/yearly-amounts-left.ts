@@ -10,7 +10,7 @@ import { jobCheckShare } from "@/lib/pure/paycheck/job-last-check";
 import type { PayCalendarDay } from "@/lib/utils/date";
 import { safeDivide, sumBy } from "@/lib/utils/math";
 import type { AccountMoney } from "./account-money-shares";
-import { partYearJob, yearLeft } from "./job-in-year";
+import { dayOf, partYearJob, yearLeft } from "./job-in-year";
 import type { CapJob } from "./job-year-pay";
 import { employerSpread, rowCoveredChecks, sharesBySide } from "./row-checks";
 import { rowPaySchedule } from "./row-pay";
@@ -115,13 +115,19 @@ export function yearPlansByAccount(
 }
 
 /** Of one account's once-a-year amounts, what isn't in yet given its money so far (`soFar`), by
- *  contribution: from $0 to the whole amount. Two share it by their size. */
+ *  contribution: from $0 to the whole amount. Two share it by their size. `day`: the day its money
+ *  runs to. On Dec 31 nothing is still to come, so an ended year is its money so far. With nothing
+ *  recorded (`isRecorded`, hasRecordedMoney) that money is the plan's own estimate, which holds no
+ *  once-a-year amount: the year is still the plan. */
 export function yearlyAmountsLeft(
   plans: readonly YearPlan[],
   soFar: AccountMoney,
+  { day, isRecorded }: { day: string | PayCalendarDay; isRecorded: boolean },
 ): Map<number, AccountMoney> {
   const yearly = plans.filter((p) => p.onceAYear);
+  const isYearOver = dayOf(day).endsWith("-12-31") && isRecorded;
   const shareLeft = (side: keyof AccountMoney) => {
+    if (isYearOver) return 0;
     const amount = sumBy(yearly, (p) => p.planned[side]);
     const missing =
       sumBy(plans, (p) => p.planned[side] - p.scheduled[side]) - soFar[side];

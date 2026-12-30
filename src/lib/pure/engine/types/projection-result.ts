@@ -99,6 +99,7 @@ export type ProjectionInput = {
    *  (`salaryByPerson`), null as above; a person missing here grows at `salaryGrowthRate`.
    *  A scenario that sets one household rate leaves this undefined. */
   salaryGrowthRateByPerson?: Record<number, number | null>;
+  /** The most each earner's raises take their pay to, in today's dollars; null: no cap. */
   salaryCap: number | null;
   salaryOverrides: RetirementYearOverride[];
   /** Per-person starting salaries (personId → annual), summing to currentSalary; lets per-person
@@ -189,8 +190,6 @@ export type ProjectionInput = {
   postRetirementRaise?: number;
   /** A Simulation trial's yearly inflation shocks (inflation-path.ts); absent = the plan's rates. */
   inflationShocks?: readonly number[];
-  /** The returns a trial expects, by age (forecast-returns.ts); absent = `returnRates`. */
-  forecastReturns?: ReadonlyMap<number, number>;
   /** The profile's growth choice as yearly rates by age, inflation included. */
   returnRates: { label: string; rate: number }[];
   /** Social Security annual income from ssStartAge; ignored with socialSecurityEntries. */
@@ -344,8 +343,11 @@ export type EngineDecumulationYear = YearRowBase & {
   targetWithdrawal: number;
   /** The need grossed up for its tax, not capped at the balance (`targetWithdrawal` when met). */
   grossedUpNeed: number;
-  /** The year's resolved settings and its lump sums (helpers.ts builds it). */
+  /** The year's resolved settings (helpers.ts builds them), and each lump sum at what of it landed
+   *  in its account. */
   config: ResolvedDecumulationConfig & { lumpSums: LumpSum[] };
+  /** What the year's lump sums paid of its spending before anything was drawn; absent when none. */
+  lumpSumToSpending?: number;
   /** Per-account withdrawal breakdown. */
   slots: DecumulationSlot[];
   /** Total amount withdrawn across all accounts. */
@@ -374,7 +376,7 @@ export type EngineDecumulationYear = YearRowBase & {
   payLeftOut?: true;
   /** What a split year's work months put in at its start: its parts' credits summed; absent with none. */
   workContributions?: { employee: number; employer: number };
-  /** After-tax expense need (projectedExpenses - ssIncome; with `withdrawalSized`, what the fixed withdrawal delivers after tax). */
+  /** After-tax expense need (projectedExpenses - ssIncome - lumpSumToSpending; with `withdrawalSized`, what the fixed withdrawal delivers after tax). */
   afterTaxNeed: number;
   /** Gross-up multiplier: 1 / (1 - effectiveTaxRate). */
   grossUpFactor: number;
@@ -451,9 +453,6 @@ export type EngineDecumulationYear = YearRowBase & {
   rmdExcessAmount: number;
   /** What the year reinvested in Retirement brokerages: the RMD's excess (0 on "spend") and Social Security past need + tax. */
   reinvested: { rmd: number; socialSecurity: number };
-  /** Part of the household RMD-smoothing target not converted (`rmd-smoothing.ts`); undefined
-   *  when smoothing is off or had nothing to convert. */
-  rmdSmoothingShortfall?: number;
   // --- SS Tax fields ---
   /** Taxable Social Security (IRS provisional income formula), the year's conversion counted. */
   taxableSS: number;

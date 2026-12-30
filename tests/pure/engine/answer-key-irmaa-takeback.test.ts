@@ -4,12 +4,11 @@
  * excess: first from this year's reinvested RMD money, then from Social
  * Security's part. The RMD money lands by its owner's rule: the owner's own
  * Retirement brokerage parts, else a joint part (no owner), else the other
- * parts by balance. A Roth conversion's tax is then sold the same way, by
- * whose conversion it is. Each part is counted on its own: what is left of
- * its RMD money is what it took less what the tax sale took from it, never
- * below $0. Money in a joint part is joint, so either spouse's tax uses it.
- * The take-back is the smaller of the total left and the charge, from each
- * part by what is left in it.
+ * parts by balance. A Roth conversion's tax is then sold from every
+ * Retirement brokerage part by balance. Each part is counted on its own:
+ * what is left of its RMD money is what it took less what the tax sale took
+ * from it, never below $0. The take-back is the smaller of the total left
+ * and the charge, from each part by what is left in it.
  *
  * Every figure is worked by hand. Ann is person 1 and Bo person 2. Each case
  * starts from the parts' opening balances, all at full basis. The RMD money,
@@ -58,8 +57,8 @@ const brokerage = (
 type Year = {
   /** This year's RMD money past the need, and whose it is (by RMD drawn). */
   rmd: { amount: number; owners: [number, number][] };
-  /** The conversion's tax and whose the conversion is (by Traditional money). */
-  tax: { amount: number; payers: [number, number][] };
+  /** The conversion's tax. */
+  tax: number;
   /** Social Security past the need, and each person's benefit. */
   socialSecurity: { amount: number; byPerson: [number, number][] };
   /** The IRMAA charge paid from the year's excess. */
@@ -106,9 +105,8 @@ function runYear(brokerages: IndividualAccountInput[], y: Year) {
     basis,
     rothBasis: new Map(),
     year: 2026,
-    payers: new Map(y.tax.payers),
   };
-  payConversionTaxFromParts(parts, overflowTargetCategory(), y.tax.amount);
+  payConversionTaxFromParts(parts, overflowTargetCategory(), y.tax);
   const result = reinvestYearSurplus(
     ctx as never,
     { indBalance: balances, brokBasis: basis } as never,
@@ -130,17 +128,17 @@ function runYear(brokerages: IndividualAccountInput[], y: Year) {
   };
 }
 
-const NO_TAX = { amount: 0, payers: [] };
 const NO_SOCIAL_SECURITY = { amount: 0, byPerson: [] };
 
 describe("answer key: an IRMAA charge is taken back from this year's RMD money, part by part", () => {
-  // Ann's RMD reinvests 8,000 in her own part: 50,000 → 58,000. Bo
-  // converts, and his 9,820 tax sells from his own part: 20,000 → 10,180.
-  // That sale took nothing from Ann's part, so all 8,000 is left there.
-  // The 5,000 charge comes back from Ann's part: 58,000 → 53,000, basis
-  // the same. Social Security's 12,000 (Bo's benefit) is reinvested whole
-  // in Bo's part: 10,180 → 22,180. 3,000 of the RMD money stays.
-  it("irmaa/T1 [RET-06] spouse 2's conversion tax never uses spouse 1's RMD money in spouse 1's part", () => {
+  // Ann's RMD reinvests 8,000 in her own part: 50,000 → 58,000. A
+  // conversion's 7,800 tax sells a tenth of each part, 58,000 and 20,000:
+  // 5,800 (52,200) and 2,000 (18,000). Ann's part has 8,000 − 5,800 =
+  // 2,200 of the RMD money left. The 5,000 charge takes it back: 52,200 →
+  // 50,000, basis the same. The other 2,800 comes from Social Security's
+  // 12,000 (Bo's benefit), so 9,200 is reinvested in Bo's part: 18,000 →
+  // 27,200. 8,000 − 2,200 = 5,800 of the RMD money stays.
+  it("irmaa/T1 [RET-06] the tax sale uses the RMD money in the part it sells from", () => {
     const { result, balance, basis } = runYear(
       [
         brokerage("Ann brokerage", 50_000, 1),
@@ -148,27 +146,26 @@ describe("answer key: an IRMAA charge is taken back from this year's RMD money, 
       ],
       {
         rmd: { amount: 8_000, owners: [[1, 100_000]] },
-        tax: { amount: 9_820, payers: [[2, 2_000_000]] },
+        tax: 7_800,
         socialSecurity: { amount: 12_000, byPerson: [[2, 30_000]] },
         charge: 5_000,
       },
     );
-    cents(result.reinvested.rmd, 3_000);
-    cents(result.rmdExcessAmount, 3_000);
-    cents(result.reinvested.socialSecurity, 12_000);
-    cents(balance("Ann brokerage"), 53_000);
-    cents(basis("Ann brokerage"), 53_000);
-    cents(balance("Bo brokerage"), 22_180);
+    cents(result.reinvested.rmd, 5_800);
+    cents(result.rmdExcessAmount, 5_800);
+    cents(result.reinvested.socialSecurity, 9_200);
+    cents(balance("Ann brokerage"), 50_000);
+    cents(basis("Ann brokerage"), 50_000);
+    cents(balance("Bo brokerage"), 27_200);
   });
 
   // Both drew an RMD: 10,000 reinvested, Ann's 8,000 and Bo's 2,000 (by
   // RMD drawn, 80,000 and 20,000): Ann 50,000 → 58,000, Bo 20,000 →
-  // 22,000. Both converted equal Traditional money, so each part sells
-  // half the 6,000 tax: Ann 55,000, Bo 19,000. Left: Ann's part 8,000 −
-  // 3,000 = 5,000; Bo's 2,000 − 3,000, so 0. The 4,500 charge is under
-  // 5,000, so all of it comes from Ann's part: 55,000 → 50,500. Bo's
-  // 10,000 of Social Security is reinvested whole: 19,000 → 29,000.
-  it("irmaa/T2 [RET-06] both spouses convert: each part's sale uses only that part's RMD money", () => {
+  // 22,000. The 8,000 tax sells a tenth of each: Ann 52,200, Bo 19,800.
+  // Left: Ann's part 8,000 − 5,800 = 2,200; Bo's 2,000 − 2,200, so 0. The
+  // 4,500 charge takes Ann's 2,200 (52,200 → 50,000) and 2,300 of Bo's
+  // 10,000 of Social Security, so 7,700 is reinvested: 19,800 → 27,500.
+  it("irmaa/T2 [RET-06] each part's sale uses only that part's RMD money", () => {
     const { result, balance } = runYear(
       [
         brokerage("Ann brokerage", 50_000, 1),
@@ -182,21 +179,15 @@ describe("answer key: an IRMAA charge is taken back from this year's RMD money, 
             [2, 20_000],
           ],
         },
-        tax: {
-          amount: 6_000,
-          payers: [
-            [1, 500_000],
-            [2, 500_000],
-          ],
-        },
+        tax: 8_000,
         socialSecurity: { amount: 10_000, byPerson: [[2, 30_000]] },
         charge: 4_500,
       },
     );
-    cents(result.reinvested.rmd, 5_500);
-    cents(result.reinvested.socialSecurity, 10_000);
-    cents(balance("Ann brokerage"), 50_500);
-    cents(balance("Bo brokerage"), 29_000);
+    cents(result.reinvested.rmd, 7_800);
+    cents(result.reinvested.socialSecurity, 7_700);
+    cents(balance("Ann brokerage"), 50_000);
+    cents(balance("Bo brokerage"), 27_500);
   });
 
   // Ann has no part of her own and there is no joint part, so her 6,000
@@ -212,7 +203,7 @@ describe("answer key: an IRMAA charge is taken back from this year's RMD money, 
       ],
       {
         rmd: { amount: 6_000, owners: [[1, 100_000]] },
-        tax: NO_TAX,
+        tax: 0,
         socialSecurity: NO_SOCIAL_SECURITY,
         charge: 3_000,
       },
@@ -224,14 +215,14 @@ describe("answer key: an IRMAA charge is taken back from this year's RMD money, 
     cents(basis("Bo second brokerage"), 6_000);
   });
 
-  // Joint is joint. Ann has no part of her own, so her 8,000 lands in the
-  // joint part: 30,000 → 38,000. Bo's 9,820 tax sells his own 5,000 first,
-  // then 4,820 from the joint part: 38,000 → 33,180. That sale used 4,820
-  // of the joint part's 8,000, so 3,180 is left. The 5,000 charge takes
-  // the 3,180 (joint part 30,000); the other 1,820 comes from Social
-  // Security's 12,000, so 10,180 is reinvested in Bo's own part (0 →
-  // 10,180). 8,000 − 3,180 = 4,820 of the RMD money stays.
-  it("irmaa/T4 [RET-06] the other spouse's tax sold from a joint part uses the RMD money in it", () => {
+  // Ann has no part of her own, so her 8,000 lands in the joint part:
+  // 30,000 → 38,000. The 8,600 tax sells a fifth of each part: the joint
+  // one 7,600 (30,400), Bo's 1,000 (4,000). That leaves 400 of the RMD
+  // money in the joint part. The 5,000 charge takes it (30,000); the other
+  // 4,600 comes from Social Security's 12,000, so 7,400 is reinvested in
+  // Bo's own part: 4,000 → 11,400. 8,000 − 400 = 7,600 of the RMD money
+  // stays.
+  it("irmaa/T4 [RET-06] a tax sale from a joint part uses the RMD money in it", () => {
     const { result, balance } = runYear(
       [
         brokerage("Joint brokerage", 30_000, undefined),
@@ -239,15 +230,15 @@ describe("answer key: an IRMAA charge is taken back from this year's RMD money, 
       ],
       {
         rmd: { amount: 8_000, owners: [[1, 100_000]] },
-        tax: { amount: 9_820, payers: [[2, 2_000_000]] },
+        tax: 8_600,
         socialSecurity: { amount: 12_000, byPerson: [[2, 30_000]] },
         charge: 5_000,
       },
     );
-    cents(result.reinvested.rmd, 4_820);
-    cents(result.reinvested.socialSecurity, 10_180);
+    cents(result.reinvested.rmd, 7_600);
+    cents(result.reinvested.socialSecurity, 7_400);
     cents(balance("Joint brokerage"), 30_000);
-    cents(balance("Bo brokerage"), 10_180);
+    cents(balance("Bo brokerage"), 11_400);
   });
 
   // Two sub-accounts of Ann's, the second chosen as the RMD account, so
@@ -266,7 +257,7 @@ describe("answer key: an IRMAA charge is taken back from this year's RMD money, 
       ],
       {
         rmd: { amount: 8_000, owners: [[1, 100_000]] },
-        tax: { amount: 4_000, payers: [[1, 1_000_000]] },
+        tax: 4_000,
         socialSecurity: NO_SOCIAL_SECURITY,
         charge: 7_000,
       },

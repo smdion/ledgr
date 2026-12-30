@@ -20,7 +20,6 @@ import { describe, it } from "vitest";
 import { cents } from "../../fixtures/answer-key";
 import { distributeContributions } from "@/lib/pure/engine/individual-accounts/contributions";
 import { buildSpecToAccountMapping } from "@/lib/pure/engine/individual-accounts/spec-accounts";
-import { noOverflow } from "@/lib/pure/engine/overflow-by-parent";
 import { accountIdKeyOf } from "@/lib/pure/accounts/account-part";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
 import type { ContributionSpec } from "@/lib/pure/engine/types";
@@ -129,7 +128,7 @@ function spread(
     specCuts: specs.map(() => 0),
     proRate: 1,
     useRealContributions: false,
-    overflow: noOverflow(),
+    overflow: 0,
     rampAmount: 0,
   });
   return parts.map((p) => indContributions.get(accountIdKeyOf(p)) ?? 0);

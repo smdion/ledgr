@@ -70,8 +70,8 @@ export function AccumulationMethodologyContent() {
           <li>
             <strong>Waterfall</strong> — fills accounts in a configured priority
             order (e.g. 401k → HSA → IRA → brokerage). Each account fills to its
-            IRS or artificial cap before overflow moves to the next. Brokerage
-            is always the unlimited catch-all at the end.
+            IRS limit before overflow moves to the next. Brokerage is always the
+            unlimited catch-all at the end.
           </li>
           <li>
             <strong>Percentage</strong> — splits contributions by fixed
@@ -168,7 +168,8 @@ export function AccumulationMethodologyContent() {
             household each person&apos;s salary grows at their own rate.
           </li>
           <li>
-            <strong>salaryCap</strong> — maximum salary ceiling (null = no cap)
+            <strong>salaryCap</strong> — the most pay grows to, in today&apos;s
+            dollars: it rises each year with inflation (null = no cap)
           </li>
           <li>
             <strong>limitGrowthRate</strong> — annual IRS limit inflation rate
@@ -238,15 +239,6 @@ export function AccumulationMethodologyContent() {
               <tr>
                 <td className="text-label py-1.5 pr-3 font-mono">taxSplits</td>
                 <td>New Roth fractions (merged with existing)</td>
-              </tr>
-              <tr>
-                <td className="text-label py-1.5 pr-3 font-mono">
-                  accountCaps
-                </td>
-                <td>
-                  Artificial dollar caps below IRS limits per account. Set null
-                  to remove a cap.
-                </td>
               </tr>
               <tr>
                 <td className="text-label py-1.5 pr-3 font-mono">
@@ -332,14 +324,12 @@ export function AccumulationMethodologyContent() {
 
         <h4 className="text-secondary mt-4 font-semibold">Overflow handling</h4>
         <p>
-          A contribution you entered stops at its IRS limit, and only an
-          artificial cap sends the rest to brokerage. When a target contribution
-          is split instead, what an account can&apos;t take (the lesser of its
-          IRS limit and any artificial cap) goes to the next account in
+          A contribution you entered stops at its IRS limit, and the rest stays
+          pay. When a target contribution is split instead, what an account
+          can&apos;t take under its IRS limit goes to the next account in
           waterfall mode, or is shared in proportion in percentage mode.
-          Brokerage takes what is left. Overflow stays in its parent category:
-          Retirement overflow goes to a Retirement brokerage (a projected $0 one
-          if there is none). Portfolio savings — the Brokerage page&apos;s
+          Brokerage takes what is left: a Retirement brokerage (a projected $0
+          one if there is none). Portfolio savings — the Brokerage page&apos;s
           contributions, yearly increase and lump sums — stay in Portfolio
           accounts.
         </p>

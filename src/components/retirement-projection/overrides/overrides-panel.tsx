@@ -181,7 +181,6 @@ export function OverridesPanel({
             <LumpSumFields
               isPostRetirement={isPostRetirement}
               resetWizard={resetWizard}
-              selectedYear={selectedYear}
               state={state}
               year={year}
             />
@@ -192,16 +191,19 @@ export function OverridesPanel({
         return (
           <SalaryOverrideForm
             year={year}
+            personId={state.salaryOverridePersonId}
             contributionProfiles={state.contributionProfileSummaries ?? []}
+            salaryProfiles={state.salaryProfileSummaries ?? []}
             initialValue={editingOverride?.initialValue}
-            onSubmit={(salary, profileId, notes) => {
+            onSubmit={(change) => {
               if (!state.salaryOverridePersonId) return;
               state.createSalaryOverride.mutate({
                 personId: state.salaryOverridePersonId,
                 projectionYear: year,
-                overrideSalary: String(salary),
-                contributionProfileId: profileId,
-                notes: notes || null,
+                overrideSalary: String(change.salary),
+                contributionProfileId: change.contributionProfileId,
+                salaryProfileId: change.salaryProfileId,
+                notes: change.notes || null,
               });
               resetWizard();
             }}

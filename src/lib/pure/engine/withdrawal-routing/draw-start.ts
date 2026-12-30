@@ -100,7 +100,6 @@ export function drawStart(
             otherIncome + SS_TAX_TIER1_INCLUSION_RATE * benefits.gross,
         },
       }),
-    discretionaryWithdrawalOrder: bracketInfo.discretionaryWithdrawalOrder,
     taxMultiplier: bracketInfo.taxMultiplier,
     hsaTaxed: bracketInfo.hsaTaxed,
   };

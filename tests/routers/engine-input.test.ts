@@ -38,15 +38,13 @@ const SETTINGS = {
   withdrawalStrategy: "fixed",
   withdrawalRoutingMode: "waterfall",
 } as Parameters<typeof buildDecumulationDefaults>[0];
-const RATES: Parameters<typeof buildDecumulationDefaults>[2] = {
-  rothBracketOverlay: true,
+const RATES: Parameters<typeof buildDecumulationDefaults>[1] = {
   traditionalFallbackRate: 0.22,
   roth: 0,
   brokerage: 0.15,
   taxDataYear: 2026,
   ...shippedTaxTables(2026),
 };
-const NO_CLIENT = { withdrawalTaxPreference: {} };
 const SAVED = [{ year: 2031, contributionRate: 0 }];
 
 describe("prepareEngineInput", () => {
@@ -68,9 +66,7 @@ describe("prepareEngineInput", () => {
   afterAll(() => ctx.cleanup());
 
   it("spreads the base, then the resolved defaults, then both override lists", async () => {
-    const out = await prepareEngineInput(requestCtx(ctx.rawDb), payload, {
-      decumulationDefaults: NO_CLIENT,
-    });
+    const out = await prepareEngineInput(requestCtx(ctx.rawDb), payload, {});
     expect(Object.keys(out)).toEqual([
       "currentAge",
       "profileSwitches",
@@ -79,30 +75,22 @@ describe("prepareEngineInput", () => {
       "decumulationOverrides",
     ]);
     expect(out.decumulationDefaults).toEqual(
-      buildDecumulationDefaults(SETTINGS, NO_CLIENT, RATES),
+      buildDecumulationDefaults(SETTINGS, RATES),
     );
   });
 
   it("reads the saved rows when the caller sends none", async () => {
-    const out = await prepareEngineInput(requestCtx(ctx.rawDb), payload, {
-      decumulationDefaults: NO_CLIENT,
-    });
+    const out = await prepareEngineInput(requestCtx(ctx.rawDb), payload, {});
     expect(out.accumulationOverrides).toEqual(SAVED);
     expect(out.decumulationOverrides).toEqual([]);
   });
 
-  it("uses the caller's lists and its client defaults over the saved ones", async () => {
+  it("uses the caller's lists over the saved ones", async () => {
     const sent = [{ year: 2035, contributionRate: 0.1 }];
-    const client = {
-      withdrawalRoutingMode: "percentage" as const,
-      withdrawalTaxPreference: {},
-    };
     const out = await prepareEngineInput(requestCtx(ctx.rawDb), payload, {
-      decumulationDefaults: client,
       accumulationOverrides: sent,
     });
     expect(out.accumulationOverrides).toEqual(sent);
-    expect(out.decumulationDefaults.withdrawalRoutingMode).toBe("percentage");
   });
 
   it("passes the Brokerage page's planned withdrawals to the engine", async () => {
@@ -110,7 +98,6 @@ describe("prepareEngineInput", () => {
       { id: "w", year: 2030, amount: 20_000, label: "Invented" },
     ];
     const out = await prepareEngineInput(requestCtx(ctx.rawDb), payload, {
-      decumulationDefaults: NO_CLIENT,
       brokerageWithdrawals,
     });
     expect(out.brokerageWithdrawals).toEqual(brokerageWithdrawals);
@@ -123,23 +110,11 @@ describe("buildDecumulationDefaults, a saved routing mode this version doesn't k
     const notes: string[] = [];
     const out = buildDecumulationDefaults(
       { ...SETTINGS, withdrawalRoutingMode: "glide_path" },
-      NO_CLIENT,
       RATES,
       notes,
     );
     expect(out.withdrawalRoutingMode).toBe("bracket_filling");
     expect(notes).toEqual([expect.stringMatching(/"glide_path"/)]);
-
-    // A mode the page sends (its Configure toggle) runs, with no note.
-    const sent: string[] = [];
-    const withClient = buildDecumulationDefaults(
-      { ...SETTINGS, withdrawalRoutingMode: "glide_path" },
-      { ...NO_CLIENT, withdrawalRoutingMode: "waterfall" },
-      RATES,
-      sent,
-    );
-    expect(withClient.withdrawalRoutingMode).toBe("waterfall");
-    expect(sent).toEqual([]);
     vi.restoreAllMocks();
   });
 
@@ -153,7 +128,6 @@ describe("buildDecumulationDefaults, a saved routing mode this version doesn't k
           withdrawalOrder: ["ira", "401k"],
           withdrawalSplits: { ira: 0.25, "401k": 0.75 },
         },
-        NO_CLIENT,
         RATES,
       );
       expect(out.withdrawalOrder).toEqual(["ira", "401k"]);
@@ -168,9 +142,7 @@ describe('the saved "Changes by year" with per-category fields', () => {
   it("applies a saved set that sets only some categories (a tax split, a withdrawal tax preference)", async () => {
     const ctx = await createTestCaller();
     try {
-      const accumulation = [
-        { year: 2031, taxSplits: { "401k": 0.5 }, accountCaps: { ira: 3000 } },
-      ];
+      const accumulation = [{ year: 2031, taxSplits: { "401k": 0.5 } }];
       const decumulation = [
         {
           year: 2045,
@@ -195,7 +167,7 @@ describe('the saved "Changes by year" with per-category fields', () => {
           distributionTaxRates: RATES,
           baseEngineInput: {},
         },
-        { decumulationDefaults: NO_CLIENT },
+        {},
       );
       expect(out.accumulationOverrides).toEqual(accumulation);
       expect(out.decumulationOverrides).toEqual(decumulation);

@@ -40,8 +40,6 @@ export interface RouteBracketInfo {
   /** Household's annual standard deduction: gross ordinary income to taxable
    *  income for LTCG lookups (`ltcgStackBase`); omitted subtracts nothing. */
   standardDeduction?: number;
-  /** Which free source goes first. Undefined ⇒ "roth_first". */
-  discretionaryWithdrawalOrder?: "roth_first" | "brokerage_first";
   /** The tax multiplier the walk prices with (`DrawState.taxMultiplier`). */
   taxMultiplier?: number;
   /** This pass draws HSA money still locked at its owner's age, which is taxed as income.

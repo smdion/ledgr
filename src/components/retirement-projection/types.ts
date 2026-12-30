@@ -140,7 +140,6 @@ export type AccumOverride = {
   accountOrder?: AccountCategory[];
   accountSplits?: Partial<Record<AccountCategory, number>>;
   taxSplits?: Record<string, number>;
-  accountCaps?: Partial<Record<AccountCategory, number>>;
   taxTypeCaps?: Partial<Record<"traditional" | "roth", number>>;
   lumpSums?: Array<{
     id: string;

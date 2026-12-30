@@ -14,7 +14,6 @@ import {
   accumulationOverrideSchema,
   decumulationOverrideSchema,
 } from "./_shared";
-import { decumulationDefaultsInputSchema } from "@/lib/pure/engine/types";
 import { clearProjectionCache } from "@/server/services/projection/projection-cache";
 import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.schema";
 import { computeMonteCarloProjection } from "@/server/services/simulation/monte-carlo-projection";
@@ -31,9 +30,6 @@ export const simulationInputSchema = z.strictObject({
   /** Optional per-asset-class return/volatility overrides from the UI. */
   assetClassOverrides: z.array(assetClassOverrideSchema).optional(),
   /** Optional salary overrides from UI (same as getProjection). */
-
-  // --- Decumulation defaults (mirrors getProjection) ---
-  decumulationDefaults: decumulationDefaultsInputSchema,
 
   // --- Accumulation overrides (mirrors getProjection) ---
   accumulationOverrides: accumulationOverrideSchema,

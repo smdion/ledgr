@@ -13,20 +13,11 @@ import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-pro
 import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
 import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
-import { defaultDecumulationConfig } from "@/lib/config/account-types";
 import { profileSelectionFrom } from "@/lib/pure/household/profile-selection";
 import type { ProjectionRequest } from "@/lib/pure/household/profile-selection.schema";
 
-type PlanEngineInput = ProjectionRequest & {
-  decumulationDefaults: {
-    withdrawalTaxPreference: ReturnType<
-      typeof defaultDecumulationConfig
-    >["withdrawalTaxPreference"];
-  };
-};
-
 export function usePlanEngineInput(): {
-  input: PlanEngineInput;
+  input: ProjectionRequest;
   ready: boolean;
   /** The queries `ready` waits on, so a failed one shows (QueryBoundary). */
   gate: readonly BoundaryQuery[];
@@ -81,17 +72,13 @@ export function usePlanEngineInput(): {
     retirementProfiles.data !== undefined;
 
   const input = useMemo(
-    (): PlanEngineInput => ({
+    (): ProjectionRequest => ({
       selection: profileSelectionFrom({
         contributionProfileId,
         salaryProfileId,
         retirementProfileId,
       }),
       ...(snapshotId != null ? { snapshotId } : {}),
-      decumulationDefaults: {
-        withdrawalTaxPreference:
-          defaultDecumulationConfig().withdrawalTaxPreference,
-      },
     }),
     [contributionProfileId, salaryProfileId, retirementProfileId, snapshotId],
   );
