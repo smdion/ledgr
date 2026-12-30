@@ -293,6 +293,22 @@ describe("buildAccountLabel", () => {
     ).toBe("Long Term Brokerage (Vanguard)");
   });
 
+  it("names the owner once when the label opens with the owner's name", () => {
+    const named = (label: string, ownerName = "Alice") =>
+      buildAccountLabel({
+        ownerName,
+        accountType: "ira",
+        label,
+        institution: "Vanguard",
+      });
+    expect(named("Alice")).toBe("Alice IRA (Vanguard)");
+    expect(named("alice rollover")).toBe("alice rollover IRA (Vanguard)");
+    expect(named("Alice's Roth")).toBe("Alice's Roth IRA (Vanguard)");
+    // Only a whole name counts, and only at the start.
+    expect(named("Alternative", "Al")).toBe("Al Alternative IRA (Vanguard)");
+    expect(named("From Alice")).toBe("Alice From Alice IRA (Vanguard)");
+  });
+
   it("omits the owner when not provided (joint accounts)", () => {
     expect(
       buildAccountLabel({

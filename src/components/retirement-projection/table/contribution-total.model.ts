@@ -43,7 +43,7 @@ export function ownTotalLabel(
 
 /** A row's savings rate: the shown own saving, with the match when the rate
  *  counts it, against the shown salary (salaryShown) over the months left. A
- *  salary the year doesn't attribute, or no months left, rates nothing (---). */
+ *  salary the year doesn't attribute, or no months left, rates nothing (—). */
 export function savingsRateShown(
   yearRow: EngineAccumulationYear,
   personFilter: ProjectionState["personFilter"],

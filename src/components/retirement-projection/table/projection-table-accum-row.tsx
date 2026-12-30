@@ -246,7 +246,7 @@ export function AccumulationRow({
         side="top"
       >
         <td className="text-faint px-2 py-1.5 text-right">
-          {rate.salary > 0 ? formatPercent(rate.rate, 1) : "---"}
+          {rate.salary > 0 ? formatPercent(rate.rate, 1) : "—"}
         </td>
       </Tooltip>
       {contributionView === "account" ? (
@@ -335,7 +335,7 @@ export function AccumulationRow({
                   >
                     {ofEmp + ofMatch > 0
                       ? formatCurrency(deflate(ofEmp + ofMatch, yr.year))
-                      : "---"}
+                      : "—"}
                     {ofMatch > 0 && (
                       <span className="text-micro ml-px align-super text-green-700">
                         +m
@@ -374,7 +374,7 @@ export function AccumulationRow({
                 <td
                   className={`px-2 py-1.5 text-right ${taxTypeTextColor(bucket)}`}
                 >
-                  {total > 0 ? formatCurrency(deflate(total, yr.year)) : "---"}
+                  {total > 0 ? formatCurrency(deflate(total, yr.year)) : "—"}
                   {shown.match > 0 && (
                     <span className="text-micro ml-px align-super text-green-700">
                       +m

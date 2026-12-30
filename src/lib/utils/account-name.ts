@@ -1,25 +1,37 @@
 import { getDisplayConfig } from "@/lib/config/account-types";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
+/** Whether an account's label or name already opens with its owner's name ("Alice",
+ *  "Alice's Roth"), as a whole word: "Alternative" doesn't open with "Al". */
+export function opensWithOwner(label: string, ownerName: string): boolean {
+  return (
+    label.toLowerCase().startsWith(ownerName.toLowerCase()) &&
+    !/[\p{L}\p{N}]/u.test(label.charAt(ownerName.length))
+  );
+}
+
 /**
- * Programmatic account label: {Owner?} {Label?} {SubType || Type} ({Institution}),
- * cased by the config displayLabel (e.g. "Alice 401k (Fidelity)").
+ * Programmatic account label: {Owner?} {Label?} {SubType || Type} ({Institution}?),
+ * cased by the config displayLabel (e.g. "Alice 401k (Fidelity)"). A label that
+ * opens with the owner's name names the owner, so the name isn't said twice.
  */
 export function buildAccountLabel(params: {
   ownerName?: string | null;
   accountType: string;
   subType?: string | null;
   label?: string | null;
-  institution: string;
+  institution?: string;
 }): string {
+  const { ownerName, label, institution } = params;
   const parts: string[] = [];
-  if (params.ownerName) parts.push(params.ownerName);
-  if (params.label) parts.push(params.label);
+  if (ownerName && !(label && opensWithOwner(label, ownerName)))
+    parts.push(ownerName);
+  if (label) parts.push(label);
   // Use config displayLabel for proper casing (e.g. 'hsa' → 'HSA', 'brokerage' → 'Brokerage')
   const { displayLabel } = getDisplayConfig(params.accountType, params.subType);
   parts.push(displayLabel);
-  const name = parts.join(" ");
-  return `${name} (${params.institution})`;
+  if (institution) parts.push(`(${institution})`);
+  return parts.join(" ");
 }
 
 /** What a server row carries so that a page can name the account again. */
@@ -72,22 +84,14 @@ export function accountDisplayName(
       institution: account.institution,
     });
   if (account.accountLabel) return account.accountLabel;
-  // Priority 3: built with no owner (no owner known, no stored label)
-  if (account.accountType && account.institution) {
+  // Priority 3: built from what is known (no owner or no institution, no stored label)
+  if (account.accountType)
     return buildAccountLabel({
+      ownerName: effectiveOwner,
       accountType: account.accountType,
       subType: account.subType,
       label,
       institution: account.institution,
     });
-  }
-  // Last resort — never return raw DB keys like "401k"; use config display labels
-  if (account.accountType) {
-    const { displayLabel } = getDisplayConfig(
-      account.accountType,
-      account.subType,
-    );
-    return [effectiveOwner, label, displayLabel].filter(Boolean).join(" ");
-  }
   return "Unknown";
 }

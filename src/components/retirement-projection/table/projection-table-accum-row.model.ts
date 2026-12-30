@@ -229,7 +229,7 @@ export function salaryShown(
   return byPerson ? (byPerson[personFilter] ?? 0) : undefined;
 }
 
-/** The salary cell: the salary the row shows, "---" when not known. */
+/** The salary cell: the salary the row shows, "—" when not known. */
 export function displaySalary(
   yearRow: EngineAccumulationYear,
   personFilter: ProjectionState["personFilter"],
@@ -237,7 +237,7 @@ export function displaySalary(
 ) {
   const salary = salaryShown(yearRow, personFilter);
   return salary === undefined
-    ? "---"
+    ? "—"
     : formatCurrency(deflate(salary, yearRow.year));
 }
 

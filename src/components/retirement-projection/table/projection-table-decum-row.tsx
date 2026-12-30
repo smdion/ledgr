@@ -238,7 +238,7 @@ export function DecumulationRow({
       </td>
       <RetirementSalaryCell yearRow={yearRow} state={state} />
       <Tooltip content="No contribution rate during retirement" side="top">
-        <td className="text-faint px-2 py-1.5 text-right">---</td>
+        <td className="text-faint px-2 py-1.5 text-right">—</td>
       </Tooltip>
       {contributionView === "account"
         ? getAllCategories()

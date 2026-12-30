@@ -41,7 +41,7 @@ const twoEarners = { total: 50_000, byPerson: { 1: 30_000, 2: 20_000 } };
 describe("RetirementSalaryCell", () => {
   it("a retired year with no work months shows no salary", () => {
     expect(cellOf(undefined)).toEqual({
-      text: "---",
+      text: "—",
       tooltip: RETIREMENT_SALARY_TOOLTIP.none,
     });
   });
@@ -59,14 +59,14 @@ describe("RetirementSalaryCell", () => {
 
   it("someone with no work months that year has no salary under their filter", () => {
     expect(cellOf(twoEarners, 3)).toEqual({
-      text: "---",
+      text: "—",
       tooltip: RETIREMENT_SALARY_TOOLTIP.none,
     });
   });
 
   it("pay not kept per person is never shown as one person's", () => {
     expect(cellOf({ total: 50_000 }, 1)).toEqual({
-      text: "---",
+      text: "—",
       tooltip: RETIREMENT_SALARY_TOOLTIP.notByPerson,
     });
   });

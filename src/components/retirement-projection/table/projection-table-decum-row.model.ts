@@ -249,7 +249,7 @@ export function categoryCellText(
     return `+${formatCurrency(deflate(catLumpTotal, yearRow.year))}`;
   if (withdrawal > 0)
     return `-${formatCurrency(deflate(withdrawal, yearRow.year))}`;
-  return "---";
+  return "—";
 }
 
 /** A tax-type cell's color: green when lump sums outweigh the draw. */
@@ -285,7 +285,7 @@ export function taxTypeCellText(
     return `+${formatCurrency(deflate(bucketLumpTotal, yearRow.year))}`;
   if (bucketWithdrawal > 0)
     return `-${formatCurrency(deflate(bucketWithdrawal, yearRow.year))}`;
-  return "---";
+  return "—";
 }
 
 /** The year's reinvested-money lines for the brokerage the excess lands in:

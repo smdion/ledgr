@@ -1,4 +1,5 @@
 /** The per-account notes and labels the projection table's tooltips show. */
+import { opensWithOwner } from "@/lib/utils/account-name";
 import { formatCurrency } from "@/lib/utils/format";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
 import type { IndividualAccountYearBalance } from "@/lib/pure/accounts/account-balances.types";
@@ -190,10 +191,7 @@ export function ownerAccountLabel(ia: {
   name: string;
   ownerName?: string;
 }): string {
-  if (!ia.ownerName) return ia.name;
-  if (ia.name.toLowerCase().startsWith(ia.ownerName.toLowerCase())) {
-    return ia.name;
-  }
+  if (!ia.ownerName || opensWithOwner(ia.name, ia.ownerName)) return ia.name;
   return `${ia.ownerName} — ${ia.name}`;
 }
 

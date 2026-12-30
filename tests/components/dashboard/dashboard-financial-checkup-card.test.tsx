@@ -228,7 +228,9 @@ describe("FinancialCheckupCard smoke", () => {
     contribsAre(baseContribs);
     renderWithApp(<FinancialCheckupCard />, { role: "viewer" });
     expect(screen.getByText("FI Progress")).toBeInTheDocument();
-    expect(screen.getAllByText(/On pace for \d{4}/)[0]).toBeInTheDocument();
+    // getByText fails on a second match: the year shows once.
+    expect(screen.getByText(/On pace for \d{4}/)).toBeInTheDocument();
+    expect(screen.getByText("20% there")).toBeInTheDocument();
   });
 
   it("links to Recommendations with the count and counts what's on track", () => {
