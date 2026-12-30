@@ -194,6 +194,7 @@ export const PAGES: ManifestPage[] = [
       call("simplefin.listBalanceHistory", () => ({ days: 30 })),
       call("simplefin.listAccounts"),
       call("simplefin.listMatchableAccounts"),
+      call("simplefin.listReaddedAccounts"),
       call("investments.computeSnapshotFlows", ({ year }) => ({
         since: `${year}-01-01`,
       })),

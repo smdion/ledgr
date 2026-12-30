@@ -1,12 +1,35 @@
 "use client";
 
-/** On a new unlinked SimpleFIN account that looks like a re-added
- *  institution's copy of an older one: offer to merge it into that one. */
+/** A new unlinked SimpleFIN account that looks like a re-added
+ *  institution's copy of an older one: the offer to merge it on its row, and
+ *  the notice that it may be counted twice until then. */
 import { trpc } from "@/lib/trpc";
+import { mayCountTwice } from "@/lib/pure/sync/simplefin-reidentify";
+import {
+  READDED_NOTICE_NEXT,
+  readdedNotice,
+} from "@/lib/config/display-labels/integrations";
+import { Callout } from "@/components/ui/callout";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 import { confirmWithDiff } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
 import { TextAction } from "@/components/ui/text-action";
+
+/** Shown to everyone who sees the totals, not only who can merge. */
+export function ReaddedAccountsNotice({
+  where,
+}: {
+  where: keyof typeof READDED_NOTICE_NEXT;
+}) {
+  const { data } = trpc.simplefin.listReaddedAccounts.useQuery();
+  const count = mayCountTwice(data ?? []);
+  if (count === 0) return null;
+  return (
+    <Callout tone="warn">
+      {readdedNotice(count)} {READDED_NOTICE_NEXT[where]}
+    </Callout>
+  );
+}
 
 export function ReaddedMergePrompt({
   account,

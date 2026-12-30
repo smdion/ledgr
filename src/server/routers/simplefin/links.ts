@@ -45,7 +45,7 @@ export const linksProcedures = {
   ),
 
   /** Merge a new copy into the account it duplicates, as the owner
-   *  confirmed: no 24-hour wait. */
+   *  confirmed. Ledgr never merges by itself. */
   mergeReaddedAccount: adminProcedure
     .input(z.object({ copyId: zId, keepId: zId }))
     .mutation(async ({ ctx, input }) => {
@@ -64,7 +64,7 @@ export const linksProcedures = {
             code: "BAD_REQUEST",
             message: MERGE_REFUSED[refusal],
           });
-        await mergeCopyInto(tx, keep.id, copy.id, "owner");
+        await mergeCopyInto(tx, keep.id, copy.id);
         await applyLoanFeedBalances(tx, new Set([copy.externalAccountId]));
       });
       await redactStoredCardSpending(ctx.db, input.keepId);

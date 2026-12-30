@@ -18,6 +18,7 @@ import {
   UnreadableNote,
 } from "./integrations/connection-card";
 import { AccountRow } from "./simplefin-account-row";
+import { ReaddedAccountsNotice } from "./simplefin-readded-prompt";
 import { groupAccountsByOrg } from "./simplefin-account-groups";
 
 export function SimplefinCard() {
@@ -39,6 +40,7 @@ export function SimplefinCard() {
     utils.simplefin.getStatus.invalidate();
     utils.simplefin.listBalanceHistory.invalidate();
     utils.simplefin.listAccounts.invalidate();
+    utils.simplefin.listReaddedAccounts.invalidate();
   };
 
   const setAccountIncludedMut = trpc.simplefin.setAccountIncluded.useMutation({
@@ -193,6 +195,7 @@ export function SimplefinCard() {
               same tracked account (e.g. a historical split) — the comparison
               uses their combined balance.
             </p>
+            <ReaddedAccountsNotice where="settings" />
             {suggestionCount > 0 && (
               <Callout tone="info">
                 {suggestionCount} account{suggestionCount === 1 ? "" : "s"} can

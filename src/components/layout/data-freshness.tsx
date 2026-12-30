@@ -42,6 +42,7 @@ export function DataFreshness({ compact }: { compact?: boolean }) {
       utils.simplefin.getStatus.invalidate();
       utils.simplefin.listAccounts.invalidate();
       utils.simplefin.listBalanceHistory.invalidate();
+      utils.simplefin.listReaddedAccounts.invalidate();
     },
   });
 

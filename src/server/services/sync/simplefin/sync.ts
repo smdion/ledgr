@@ -23,7 +23,6 @@ import {
   stopAtSimplefinQuota,
 } from "@/lib/simplefin/request-log";
 import { ingestInvestmentData, type IngestSummary } from "./ingest";
-import { reidentifySimplefinAccounts } from "./reidentify";
 import { upsertSimplefinAccounts } from "./accounts";
 import {
   DEFAULT_MAX_WINDOW_DAYS,
@@ -311,11 +310,9 @@ export async function runSimplefinSync(
     // Every balance write together: a failure partway leaves the accounts,
     // loans and today's snapshot as they were, never half updated.
     const synced = await db.transaction(async (tx) => {
-      // An account reported under a new SimpleFIN id keeps its row first.
-      const renewed = await reidentifySimplefinAccounts(tx, response, asOfDate);
       const { written } = await upsertSimplefinAccounts(tx, response, asOfDate);
       const missingAccounts = expectedIncluded.filter(
-        (a) => !fetchedIds.has(a.externalAccountId) && !renewed.has(a.id),
+        (a) => !fetchedIds.has(a.externalAccountId),
       );
       await applyLoanFeedBalances(
         tx,

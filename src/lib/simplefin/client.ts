@@ -21,7 +21,6 @@ import {
   type SimplefinAccountsBody,
   type SimplefinRawAccount,
 } from "./schemas";
-import { errorScope } from "@/lib/pure/sync/simplefin-reidentify";
 import { newestCopyPerAccount } from "@/lib/pure/sync/balance-report-order";
 
 /** Full responses (holdings + 90 days of transactions) are much larger. */
@@ -167,8 +166,6 @@ type GetAccountsResult = {
   accountIdsWithErrors: string[];
   /** The `errlist`-named ones: their balance this run isn't written. */
   accountIdsWithUntrustedBalance: string[];
-  /** Institutions an error may have left accounts out of (see errorScope). */
-  errorScope: ReturnType<typeof errorScope>;
 };
 
 type GetAccountsOptions = {
@@ -266,7 +263,6 @@ function checkAccounts(raw: readonly unknown[]) {
   const accounts: ReturnType<typeof withItems>[] = [];
   const problems: string[] = [];
   const erroredIds: string[] = [];
-  let unreadable = 0;
   raw.forEach((item, i) => {
     try {
       const checked = withItems(
@@ -279,13 +275,12 @@ function checkAccounts(raw: readonly unknown[]) {
       if (!(e instanceof BudgetApiError)) throw e;
       const { id, name } = (item ?? {}) as { id?: unknown; name?: unknown };
       if (typeof id === "string") erroredIds.push(id);
-      else unreadable++;
       const label =
         typeof name === "string" ? `"${name}"` : `#${i + 1} of ${raw.length}`;
       problems.push(`${e.message} (account ${label}, not updated this sync)`);
     }
   });
-  return { accounts, problems, erroredIds, unreadable };
+  return { accounts, problems, erroredIds };
 }
 
 function mapResponse(
@@ -380,7 +375,6 @@ function mapResponse(
     providerErrors,
     notices,
     windowLimitDays,
-    errorScope: errorScope(json, checked, connectionNames, CAPPED_NOTICE),
     accountIdsWithErrors: [...new Set([...checked.erroredIds, ...named])],
     accountIdsWithUntrustedBalance: [...new Set(named)],
   };

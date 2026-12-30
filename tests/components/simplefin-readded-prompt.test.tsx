@@ -16,7 +16,10 @@ vi.mock("@/components/ui/confirm-dialog", () => ({
     confirmWithDiff(message, lines, label),
 }));
 
-import { ReaddedMergePrompt } from "@/components/settings/simplefin-readded-prompt";
+import {
+  ReaddedAccountsNotice,
+  ReaddedMergePrompt,
+} from "@/components/settings/simplefin-readded-prompt";
 
 const copy = { id: 5040, accountName: "Example 401(k) Plan (1111)" };
 
@@ -34,11 +37,31 @@ describe("ReaddedMergePrompt", () => {
             accountName: "Example 401(k) Plan (1111)",
             exactName: true,
             linked: true,
+            bothCounted: true,
           },
         ],
       },
     ]);
     trpcMock.holdMutation("simplefin.mergeReaddedAccount");
+  });
+
+  it("tells anyone the account may be counted twice, and where to go", () => {
+    user = { role: "viewer" };
+    renderWithApp(<ReaddedAccountsNotice where="dashboard" />, user);
+    expect(
+      screen.getByText(
+        /may be one Ledgr already has\. .*counted twice\. See Settings/,
+      ),
+    ).toBeTruthy();
+  });
+
+  it("shows no notice when nothing is offered", () => {
+    trpcMock.setQuery("simplefin.listReaddedAccounts", []);
+    const { container } = renderWithApp(
+      <ReaddedAccountsNotice where="settings" />,
+      user,
+    );
+    expect(container.textContent).toBe("");
   });
 
   it("offers the merge and sends it only after the confirm, which says it can't be undone", async () => {
