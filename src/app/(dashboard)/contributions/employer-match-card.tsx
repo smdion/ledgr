@@ -49,7 +49,9 @@ export function EmployerMatchCard({
             ),
           )}
           <span className="text-muted ml-1 text-sm font-normal">
-            {getPeriodSuffix(view.period)}
+            {view.viewMode === "ytd" && view.period === "annual"
+              ? "so far"
+              : getPeriodSuffix(view.period)}
           </span>
         </div>
         <span className="text-muted text-sm">

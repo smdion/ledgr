@@ -228,15 +228,15 @@ describe("WhatIfTab smoke", () => {
   it.each([
     [
       "projected",
-      "Priya net: $80,000.00/yrTomas net: $55,000.00/yrHousehold net: $135,000.00/yr",
+      "Priya net: $80,000.00 on 24 checksTomas net: $55,000.00 on 24 checksHousehold net: $135,000.00",
     ],
     [
       "blended",
-      "Priya net: $84,000.00/yrTomas net: $55,000.00/yrHousehold net: $139,000.00/yr",
+      "Priya net: $84,000.00 on 23 checksTomas net: $55,000.00 on 23 checksHousehold net: $139,000.00",
     ],
     [
       "ytd",
-      "Priya net: $70,000.00Tomas net: $46,000.00Household net: $116,000.00",
+      "So far this year:Priya net: $70,000.00 on 1 checkTomas net: $46,000.00 on 1 checkHousehold net: $116,000.00A What-If can't change what is already paid.",
     ],
   ] as const)(
     "step 1's take-home follows the %s view, and year to date is the real pay",

@@ -2,7 +2,7 @@ Taxes this year
 This year's tax on salary and bonus, and whether you can contribute to a Roth IRA directly
 Confirm your filing status: this year's taxes use Head of household, taken from the Retirement Profile. You can change it on the Taxes page.
 Confirm
-Projected tax
+Expected tax
 Tax year 2026
 Salary + bonus?$72,000.00
 Pre-tax money?−$10,453.00

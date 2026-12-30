@@ -291,7 +291,7 @@ describe("the chat's tools", () => {
     });
     expect(payFigure("federalAndFicaTax")?.shownOn).toEqual({
       page: "Taxes this year",
-      card: "Projected tax",
+      card: "Expected tax",
     });
     expect(payFigure("netPay")?.shownOn).toEqual({
       page: "Paycheck",

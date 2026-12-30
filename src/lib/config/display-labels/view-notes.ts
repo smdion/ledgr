@@ -1,6 +1,7 @@
 /** What a page or card that doesn't follow the header's View buttons says when one is pressed. */
 export const VIEW_NOTES = {
   advice: "The view buttons don't change these.",
+  alreadyPaid: "A What-If can't change what is already paid.",
   fullYear: "A full year's figures. The view buttons don't change them.",
   fullYearRate: "A full year at today's rate.",
   milestones:
