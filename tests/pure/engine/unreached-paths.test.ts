@@ -28,7 +28,6 @@ import {
 import { withAccountId } from "../fixtures/engine-input";
 import { planJobs } from "../fixtures/plan-jobs";
 import { matchWithoutPool } from "../fixtures/match-without-pool";
-import { noteTexts } from "../../helpers/note-texts";
 
 const FILE = path.join(__dirname, "__pins__", "unreached-paths.json");
 const WRITE = process.env.LEDGR_BASELINE_WRITE === "1";
@@ -169,37 +168,6 @@ describe("RMD money past the need, Social Security covering part of the tax (A2 
   });
 
   it("pins the year", () => pin("rmd-excess-ss-surplus", [y]));
-});
-
-describe("two owners' RMDs, one paid from Portfolio money (A2 L3.2)", () => {
-  // Ann's IRA is Portfolio money: it pays her RMD itself, outside the
-  // routed draw; Bo (76) meets his from his 401k. Neither owner is short.
-  const years = decum(
-    household(
-      [
-        { ...acct("Ann IRA", "ira", 500000, 1), parentCategory: "Portfolio" },
-        acct("Bo 401k", "401k", 500000, 2),
-      ],
-      {
-        socialSecurityEntries: [ss(1, 1948), ss(2, 1950)],
-        perPersonBirthYears: [1948, 1950],
-      },
-    ),
-  );
-  const y = years[0]!;
-
-  it("takes the path: both rows owe an RMD and neither has a shortfall", () => {
-    const [ann, bo] = [1, 2].map((id) =>
-      y.rmdByPerson!.find((p) => p.personId === id)!,
-    );
-    expect(ann!.amount).toBeGreaterThan(0);
-    expect(bo!.amount).toBeGreaterThan(0);
-    expect("shortfall" in ann!).toBe(false);
-    expect("shortfall" in bo!).toBe(false);
-    expect(y.rmdShortfallAmount).toBe(0);
-  });
-
-  it("pins the year", () => pin("rmd-two-owners-portfolio-and-met", [y]));
 });
 
 // The order puts the wrong owner first. The RMD is routed first from its
@@ -532,59 +500,6 @@ describe("a gap year in year 0, drawn from a 401k with no owner", () => {
   });
 
   it("pins the year", () => pin("gap-year-0-unowned", [y]));
-});
-
-describe("an RMD paid whole from Portfolio money adds nothing to the draw (RX1)", () => {
-  // Ann's only Traditional money is a Portfolio IRA: it pays her whole RMD
-  // beside the draw, so the RMD adds $0 to it. The draw is brokerage money
-  // with gains (basis 1,000,000 of 5,000,000) large enough to owe NIIT, so a
-  // post-RMD gross-up recomputed without the NIIT would differ.
-  const base = household(
-    [
-      { ...acct("Ann IRA", "ira", 500000, 1), parentCategory: "Portfolio" },
-      retirementBrokerage("Ann brokerage", 5000000, 1),
-    ],
-    {
-      annualExpenses: 400000,
-      decumulationAnnualExpenses: 400000,
-      socialSecurityEntries: undefined,
-      perPersonBirthYears: [1948],
-    },
-    {
-      rmdExcessHandling: "reinvest",
-      withdrawalOrder: ["brokerage", "401k", "403b", "ira", "hsa"],
-    },
-  );
-  const input: ProjectionInput = {
-    ...base,
-    individualAccounts: base.individualAccounts.map((p) =>
-      p.category === "brokerage" ? { ...p, startingBasis: 1000000 } : p,
-    ),
-  };
-  const y = decum(input)[0]!;
-
-  it("takes the path: an RMD is due, the draw holds none of it, no shortfall", () => {
-    expect(y.rmdAmount).toBeGreaterThan(0);
-    expect(y.rmdByPerson?.[0]).not.toHaveProperty("shortfall");
-    expect(y.rmdShortfallAmount).toBe(0);
-    expect(y.totalTraditionalWithdrawal).toBe(0);
-    expect(y.niitAmount).toBeGreaterThan(0);
-    expect(
-      noteTexts(y.warnings).some((w) => w.includes("(RMD) shortfall")),
-    ).toBe(false);
-  });
-
-  it("D1: nothing was added, so routing wasn't overridden and nothing is RMD excess", () => {
-    expect(y.rmdOverrodeRouting).toBe(false);
-    expect(y.rmdExcessAmount).toBe(0);
-    // The estimate's gross-up (need and the draw's whole cost, NIIT
-    // included), not a post-RMD recompute.
-    const cost = y.taxCost + (y.penaltyCost ?? 0);
-    expect(y.grossUpFactor).toBeCloseTo(
-      1 / (1 - cost / (y.afterTaxNeed + cost)),
-      6,
-    );
-  });
 });
 
 describe("a run whose parts are all synthetic takes the household path", () => {

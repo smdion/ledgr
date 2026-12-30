@@ -76,25 +76,26 @@ describe("answer key: depletion (ENG-27)", () => {
     );
   });
 
-  // The same household with a 50,000 Traditional IRA held as Portfolio
-  // money. It is never spent, and its first RMD is in 2035, past the plan's
-  // end, so it keeps its 50,000. The depletion is the same: 2029, at 69,
-  // and the one part emptied is still the Roth part.
+  // The same household with a 50,000 brokerage held as Portfolio money. It
+  // is never spent, so it keeps its 50,000. The depletion is the same:
+  // 2029, at 69, and the one part emptied is still the Roth part.
   it("engine/ENG27-portfolio [ENG-27] Portfolio money beside it changes no depletion and is never emptied", () => {
     const { result, figures } = depletion({
       ...household,
-      portfolioTraditionalIra: 50_000,
+      portfolioBrokerage: 50_000,
     });
     cents(figures, { year: 2029, age: 69, unmet2029: 20_000, emptied: 1 });
-    const portfolioIra = result.projectionByYear
+    const portfolio = result.projectionByYear
       .find((y) => y.year === 2031)
-      ?.individualAccountBalances.find((a) => a.name === "A Portfolio IRA");
+      ?.individualAccountBalances.find(
+        (a) => a.name === "A Portfolio brokerage",
+      );
     cents(
       {
         roth: result.accountDepletions[0]?.subType === "roth" ? 1 : 0,
-        portfolioIra: portfolioIra?.balance ?? NaN,
+        portfolio: portfolio?.balance ?? NaN,
       },
-      { roth: 1, portfolioIra: 50_000 },
+      { roth: 1, portfolio: 50_000 },
     );
   });
 });

@@ -16,12 +16,11 @@ import type {
 } from "./types";
 
 /** The plan's part of the year (year 0's months left; else 1), and the money in its income that is
- *  whole: the Traditional money an RMD drew beyond the routed draw, the Portfolio parts' RMD beside
- *  the draw, the gains a conversion's tax sale realizes, and a one-time expense's part of the draw. */
+ *  whole: the Traditional money an RMD drew beyond the routed draw, the gains a conversion's tax
+ *  sale realizes, and a one-time expense's part of the draw. */
 export type YearPart = {
   share: number;
   rmdAdded: number;
-  portfolioRmd: number;
   saleGains: number;
   /** What the year's one-time expenses add to its draw's income; absent with none. */
   oneTime?: DrawIncome;
@@ -37,7 +36,7 @@ const NO_ONE_TIME: DrawIncome = {
 type PricedFlow = {
   rmd: { totalTraditionalWithdrawal: number; rmdAdded: number };
   priced: {
-    cost: { pay: { wages: number; portfolioRmd: number } };
+    cost: { pay: { wages: number } };
     taxFromSlots: { rothTaxableGrowth: number };
     taxableSS: number;
   };
@@ -60,8 +59,7 @@ export function pricedYearIncome(
 ): YearIncome {
   return {
     wages: flow.priced.cost.pay.wages,
-    traditionalDraws:
-      flow.rmd.totalTraditionalWithdrawal + flow.priced.cost.pay.portfolioRmd,
+    traditionalDraws: flow.rmd.totalTraditionalWithdrawal,
     rothTaxableGrowth: flow.priced.taxFromSlots.rothTaxableGrowth,
     rothConversions: conversion.rothConversionAmount,
     realizedGains: flow.parts.brokerageGainsPortion,
@@ -74,16 +72,15 @@ export function pricedYearIncome(
 
 /** A retirement year's part: its `planShare`, 1 (its income as it is) after year 0 and in a split
  *  year 0, whose wages are the tax year's (`yearWorkPay`); and the RMD money a whole year keeps as
- *  it is: the routed draw's top-up and the Portfolio-parented parts' RMD. */
+ *  it is, the routed draw's top-up. */
 const retiredPart = (
   { setup }: Pick<DecumulationYear, "setup">,
-  flow: Pick<PricedFlow, "rmd" | "priced" | "need">,
+  flow: Pick<PricedFlow, "rmd" | "need">,
   saleGains: number,
 ): YearPart => ({
   oneTime: flow.need.oneTime?.income,
   share: setup.workShare > 0 ? 1 : setup.planShare,
   rmdAdded: flow.rmd.rmdAdded,
-  portfolioRmd: flow.priced.cost.pay.portfolioRmd,
   saleGains,
 });
 
@@ -92,7 +89,7 @@ const retiredPart = (
 export function retiredWholeYear(
   ctx: Pick<ProjectionContext, "input">,
   thisYear: Pick<DecumulationYear, "setup">,
-  flow: Pick<PricedFlow, "rmd" | "priced" | "need"> & {
+  flow: Pick<PricedFlow, "rmd" | "need"> & {
     repriced: { income: YearIncome; saleGains: number };
   },
 ): { income: YearIncome; whole: boolean } {
@@ -183,7 +180,7 @@ function irmaaCapYear(
  *  taxable Social Security re-derived (Pub 915). With no months: a worked or expense year's own. */
 export function wholeTaxYear(
   income: YearIncome,
-  { share, rmdAdded, portfolioRmd, saleGains, oneTime }: YearPart,
+  { share, rmdAdded, saleGains, oneTime }: YearPart,
   filingStatus: ReturnFilingStatus | null | undefined,
 ): YearIncome | undefined {
   if (share >= 1) return income;
@@ -191,15 +188,14 @@ export function wholeTaxYear(
   const rate = (amount: number) => roundToCents(yearlyRate(amount, share));
   // What happens once in the year stays whole; the rest is a rate.
   const once = oneTime ?? NO_ONE_TIME;
-  const wholeDraws = portfolioRmd + once.traditionalDraws;
   const wholeGains = saleGains + once.realizedGains;
-  const drawn = income.traditionalDraws - wholeDraws;
+  const drawn = income.traditionalDraws - once.traditionalDraws;
   const traditionalDraws = roundToCents(
     yearlyDraw({
       totalWithdrawal: drawn,
       targetWithdrawal: drawn - rmdAdded,
       proRateFraction: share,
-    }) + wholeDraws,
+    }) + once.traditionalDraws,
   );
   const rothTaxableGrowth = roundToCents(
     rate(income.rothTaxableGrowth - once.rothTaxableGrowth) +

@@ -36,7 +36,6 @@ import {
   priceYearTax,
   takeYearDraw,
 } from "./projection-year-handlers/draw-flow";
-import { withPortfolioRmd } from "./projection-year-handlers/portfolio-rmd";
 import { yearRmdFloor } from "./projection-year-handlers/year-rmds";
 
 /** Each account's part of the draw, for the year's account rows. Not on
@@ -94,7 +93,7 @@ export function runGapYearDraw(
       rmd: null,
       accounts: null,
       income: besideWages(sized),
-      wholeMoney: { rmdAdded: 0, portfolioRmd: 0 },
+      wholeMoney: { rmdAdded: 0 },
       warnings: [],
     };
 
@@ -105,16 +104,7 @@ export function runGapYearDraw(
   );
   const rmds = owesRmd ? workingYearRmds(ctx, state, sized) : null;
   // The pay's tax is its own; the draw pays the tax it adds.
-  const payAlone = { wages, portfolioRmd: 0, taxAlone: taxOnIncome() };
-  const pricing = {
-    taxRates: sized.taxRates,
-    tables: sized.tables(),
-    ssIncome: figures.ssIncome,
-  };
-  const pay = rmds
-    ? withPortfolioRmd(ctx, state, { ...pricing, pay: payAlone }, rmds)
-    : payAlone;
-  // The year's facts as the draw reads them, after the Portfolio parts' RMD.
+  const pay = { wages, taxAlone: taxOnIncome() };
   const drawYear = gapDrawYear(ctx, state, sized, config);
   const asks = { need, expense, pay, rmds };
   const sizing = sizeGapDraw(ctx, state, drawYear, asks);
@@ -185,11 +175,7 @@ export function runGapYearDraw(
     rmd,
     accounts,
     income: besideWages(sized, settled),
-    wholeMoney: {
-      rmdAdded: taken.rmd.rmdAdded,
-      portfolioRmd: pay.portfolioRmd,
-      ...oneTime,
-    },
+    wholeMoney: { rmdAdded: taken.rmd.rmdAdded, ...oneTime },
     warnings: routeWarnings,
     ...(expense > 0 ? { oneTime: { oneTimeExpense: expensePart } } : {}),
   };
@@ -292,14 +278,13 @@ function gapDrawYear(
   };
 }
 
-/** The year's income beside wages: the draw's Traditional draws and the Portfolio parts' RMD,
- *  taxable Roth growth and gains, as its tax is priced, and its Social Security. */
+/** The year's income beside wages: the draw's Traditional draws, taxable Roth growth and gains,
+ *  as its tax is priced, and its Social Security. */
 function besideWages(
   sized: GapYearNeed,
   drawn?: {
     priced: ReturnType<typeof computeTaxFromSlots>;
     taxableSS: number;
-    pay: { portfolioRmd: number };
   },
 ): IncomeBesideWages {
   const gross = sized.figures.ssIncome;
@@ -310,11 +295,9 @@ function besideWages(
       realizedGains: 0,
       socialSecurity: { gross, taxable: sized.taxableSsOn(sized.wages) },
     };
-  const { priced, taxableSS, pay } = drawn;
+  const { priced, taxableSS } = drawn;
   return {
-    traditionalDraws: roundToCents(
-      priced.totalTraditionalWithdrawal + pay.portfolioRmd,
-    ),
+    traditionalDraws: roundToCents(priced.totalTraditionalWithdrawal),
     rothTaxableGrowth: priced.rothTaxableGrowth,
     realizedGains: priced.brokerageGainsPortion,
     socialSecurity: { gross, taxable: taxableSS },

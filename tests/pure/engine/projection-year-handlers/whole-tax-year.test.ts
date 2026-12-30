@@ -17,7 +17,7 @@ const income = (changes: Partial<YearIncome> = {}): YearIncome => ({
   ...changes,
 });
 
-const NO_RMD = { rmdAdded: 0, portfolioRmd: 0, saleGains: 0 };
+const NO_RMD = { rmdAdded: 0, saleGains: 0 };
 const QUARTER = { share: 0.25, ...NO_RMD };
 
 describe("wholeTaxYear", () => {
@@ -62,14 +62,6 @@ describe("wholeTaxYear", () => {
     const read = (rmdAdded: number) =>
       wholeTaxYear(drawn, { ...QUARTER, rmdAdded }, "MFJ")?.traditionalDraws;
     expect([read(30_000), read(45_000)]).toEqual([80_000, 50_000]);
-  });
-
-  it("a Portfolio part's RMD beside the draw is whole, on top of the draw's rate", () => {
-    // Routed 20,000 and a Portfolio RMD of 5,000: 20,000 ÷ 0.25 + 5,000 = 85,000,
-    // never max(80,000, 25,000), which drops the Portfolio RMD.
-    const year = income({ traditionalDraws: 25_000 });
-    const part = { ...QUARTER, portfolioRmd: 5_000 };
-    expect(wholeTaxYear(year, part, "MFJ")?.traditionalDraws).toBe(85_000);
   });
 
   it("a working year's RMD is whole, not a rate: all of it was added past a draw of 0", () => {

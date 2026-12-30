@@ -3,7 +3,6 @@ import { cloneAccountBalances } from "../balance-utils";
 import { routeRmdFirst } from "../withdrawal-routing/rmd-first";
 import { deriveBasisRankingInputs } from "../withdrawal-cost-ranking";
 import { conversionRoutingInputs } from "../conversion-room";
-import { ordinaryOf } from "../draw-cost";
 import { drawFromParts, rothOwnersOf } from "../individual-accounts/draw-parts";
 import type { enforceYearRmd } from "./rmd-step";
 import type { DecumulationSlot } from "../types/routing";
@@ -64,8 +63,8 @@ export function routeYearDraw(
       // The year's override, else the plan's default: a rate, so not grown.
       rothBracketTarget: config.rothBracketTarget ?? taxRates.rothBracketTarget,
       ...conversion,
-      taxableSS: ordinaryOf(pay) + taxEstimate.taxableSS,
-      ssIncome: { gross: thisYear.ssIncome, otherIncome: ordinaryOf(pay) },
+      taxableSS: pay.wages + taxEstimate.taxableSS,
+      ssIncome: { gross: thisYear.ssIncome, otherIncome: pay.wages },
       filingStatus,
       ltcgBrackets: grownLtcgBrackets,
       ranking: rankingInputs,

@@ -5,24 +5,14 @@ import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import { taxableSSFor, type ComputeTaxFromSlotsResult } from "./tax-estimation";
 
 /** The year's ordinary income beside its draw: its wages (pay less the payroll money income tax
- *  skips) and its Portfolio-parented parts' RMD. Each pays its own part of `taxAlone` (unrounded). */
+ *  skips), and the tax they owe alone (unrounded). */
 export type IncomeBeside = {
   wages: number;
-  portfolioRmd: number;
   taxAlone: number;
 };
 
 /** A year with no income beside its draw. */
-export const NO_INCOME_BESIDE: IncomeBeside = {
-  wages: 0,
-  portfolioRmd: 0,
-  taxAlone: 0,
-};
-
-/** The ordinary income beside the draw, as the year's tax reads it. */
-export function ordinaryOf(pay: IncomeBeside): number {
-  return pay.wages + pay.portfolioRmd;
-}
+export const NO_INCOME_BESIDE: IncomeBeside = { wages: 0, taxAlone: 0 };
 
 /** The year's tax above what its income beside the draw pays: the part its draw adds, taken
  *  before either is rounded. Its readers round it once. */
@@ -52,7 +42,7 @@ export function stackedDrawCost(args: {
   ssSurplus: number;
 }) {
   const { price, pay, ssIncome, filingStatus } = args;
-  const beside = ordinaryOf(pay);
+  const beside = pay.wages;
   let taxableSS = args.firstTaxableSS;
   let priced = price(beside + taxableSS);
   // No filing status: the first share stands.
@@ -63,13 +53,12 @@ export function stackedDrawCost(args: {
   }
   // The NIIT's MAGI counts the income beside the draw (IRC § 1411(d)).
   const niit = drawNiit(priced, beside + taxableSS, filingStatus);
-  const taxAbove = unroundedTaxAbove(priced, pay.taxAlone);
-  const incomeTax = roundToCents(taxAbove);
+  const incomeTax = roundToCents(unroundedTaxAbove(priced, pay.taxAlone));
   const taxCost = roundToCents(incomeTax + niit);
   const totalCost = roundToCents(taxCost + priced.penaltyCost);
   return {
     pay,
-    /** The ordinary income beside the draw (`ordinaryOf`). */
+    /** The ordinary income beside the draw: the year's wages. */
     beside,
     priced,
     taxableSS,
@@ -78,8 +67,6 @@ export function stackedDrawCost(args: {
     /** Social Security's part of it: its taxable share at the year's rate, rounded once. */
     ssTaxCost: roundToCents(taxableSS * priced.actualTraditionalRate),
     taxCost,
-    /** `taxCost` before rounding: a Portfolio RMD's tax share is taken from it (`portfolioRmdTax`). */
-    unroundedTaxCost: taxAbove + niit,
     penaltyCost: priced.penaltyCost,
     totalCost,
     netCost: roundToCents(

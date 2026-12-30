@@ -90,34 +90,31 @@ export function owesRmdIn(
   return separation === null || year >= separation;
 }
 
-/** An owner's Traditional parts that owe their RMD in `year`, over the parts `counts` keeps (all
- *  of them unless given): the RMD's base, its parent split, its debits and its pins read them. */
+/** An owner's Traditional parts that owe their RMD in `year`: the RMD's base and its pins read
+ *  them. */
 export function ownerRmdParts(
   ctx: ProjectionContext,
   personId: number,
   year: number,
-  counts: (ia: IndividualAccountInput) => boolean = () => true,
 ): IndividualAccountInput[] {
   return ctx.indAccounts.filter(
     (ia) =>
       rmdOwnerOf(ia, ctx.primaryPersonId) === personId &&
       isPreTaxType(ia.taxType) &&
-      owesRmdIn(ia, year) &&
-      counts(ia),
+      owesRmdIn(ia, year),
   );
 }
 
 /** An owner's prior year-end Traditional balance, over their parts that owe an RMD in `year`
- *  and `counts` keeps (`ownerRmdParts`). */
+ *  (`ownerRmdParts`). */
 export function ownerPriorYearEndTrad(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   personId: number,
   year: number,
-  counts?: (ia: IndividualAccountInput) => boolean,
 ): number {
   let total = 0;
-  for (const ia of ownerRmdParts(ctx, personId, year, counts)) {
+  for (const ia of ownerRmdParts(ctx, personId, year)) {
     const balance = state.priorYearEndTradByPart.get(ctx.indKey(ia));
     if (balance !== undefined) total += balance;
   }

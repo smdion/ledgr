@@ -1,13 +1,16 @@
 /** The retirement-rate ceiling on a working year's contribution slots. */
 import { roundToCents, sumBy } from "../../../utils/math";
 import { remainingRoom } from "../contribution-routing";
-import { slotPortfolioParts } from "../slot-portfolio-part";
 import type { AccumulationSlot } from "../types/routing";
 import type { resolveAccumulationConfig } from "../override-resolution";
 import {
   retirementRateCeiling,
   type ContributionState,
 } from "@/lib/pure/contributions/contribution-state";
+
+/** A slot's Portfolio money; none unless a spec put it there. */
+export const portfolioPart = (slot: AccumulationSlot) =>
+  slot.portfolioContrib ?? 0;
 
 /** Scales the spec slots' retirement money down to the rate an override set for the year, in
  *  place. Returns the scale (null under the ceiling). */
@@ -22,7 +25,6 @@ export function applyRateCeiling(
   // Portfolio-parented specs keep their amounts, so adding Portfolio savings never shrinks a 401(k).
   if (!config.contributionRateSet && contribution.kind !== "paused")
     return null;
-  const portfolioPart = (s: AccumulationSlot) => s.portfolioContrib ?? 0;
   const retirementTotal = roundToCents(
     sumBy(slots, (s) => s.employeeContrib - portfolioPart(s)),
   );
@@ -34,16 +36,15 @@ export function applyRateCeiling(
   );
   if (rateCeiling.kind === "at" && retirementTotal > rateCeiling.amount) {
     const scale = rateCeiling.amount / retirementTotal;
-    // Each part's Portfolio money kept, the rest (Retirement's) scaled.
+    // Portfolio money kept, the rest (Retirement's) scaled. Only a brokerage holds any, and all
+    // of a brokerage's money is in `traditionalContrib`, so a slot's Roth part is Retirement's.
     const scaled = (part: number, kept: number) => kept + (part - kept) * scale;
     for (const slot of slots) {
-      const kept = slotPortfolioParts(slot);
-      const newEmployee = roundToCents(
-        scaled(slot.employeeContrib, portfolioPart(slot)),
-      );
-      slot.rothContrib = roundToCents(scaled(slot.rothContrib, kept.roth));
+      const kept = portfolioPart(slot);
+      const newEmployee = roundToCents(scaled(slot.employeeContrib, kept));
+      slot.rothContrib = roundToCents(slot.rothContrib * scale);
       slot.traditionalContrib = roundToCents(
-        scaled(slot.traditionalContrib, kept.traditional),
+        scaled(slot.traditionalContrib, kept),
       );
       slot.employeeContrib = newEmployee;
       slot.remainingSpace = remainingRoom(slot, newEmployee);
