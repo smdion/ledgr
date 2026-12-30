@@ -112,9 +112,6 @@ export const SK_TAX_DATA_SYNC_ENABLED = "tax_data_sync_enabled";
 /** The last community tax-data check: `{ at, result, detail? }`. */
 export const SK_TAX_DATA_LAST_CHECK = "tax_data_last_check";
 
-/** Onboarding finished (true), or the first-admin gate is open (false): first-run.ts. */
-export const SK_ONBOARDING_COMPLETED = "onboarding_completed";
-
 /** Custom Simulation return clamps: { returnClampMin, returnClampMax }. */
 export const SK_SIMULATION_CUSTOM_CLAMP_BOUNDS = "mc_custom_clamp_bounds";
 /** The Simulation centres its trials on the growth rate table (true), or draws from the glide
@@ -125,9 +122,8 @@ export const SK_SIMULATION_CENTRE_ON_RATE_TABLE =
 export const SK_SIMULATION_RUN_SETTINGS = "simulation_run_settings";
 
 // ── Chat (shapes and defaults: server/data/chat-settings.ts) ────────
-/** Every chat key's start. Only an admin writes them, but for the usage count, so a
- *  non-admin's restore keeps today's (installation-rows.ts). A key anyone can set
- *  takes another prefix. */
+/** Every chat key's start: a backup file that left them out keeps today's by it
+ *  (installation-rows.ts). */
 export const CHAT_SETTINGS_PREFIX = "chat_";
 export const SK_CHAT_ENABLED = "chat_enabled";
 /** The model in use, the models allowed and the effort: written only by

@@ -9,7 +9,6 @@ import {
   createTestCallerFor,
   createViewerSessionWithPermissions,
   seedPerson,
-  seedAppSetting,
 } from "./setup";
 import { PERMISSIONS } from "@/lib/config/permissions";
 import { settingsRouter } from "@/server/routers/settings";
@@ -41,14 +40,6 @@ describe("settings.getOnboardingStatus", () => {
   it("returns { complete: true } when people exist", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       await seedPerson(db, "Test User", "1990-01-01");
-      const result = await caller.settings.getOnboardingStatus();
-      expect(result).toEqual({ complete: true });
-    });
-  });
-
-  it("returns { complete: true } when onboarding_completed setting exists", async () => {
-    await withCaller(createTestCaller, async ({ caller, db }) => {
-      seedAppSetting(db, "onboarding_completed", true);
       const result = await caller.settings.getOnboardingStatus();
       expect(result).toEqual({ complete: true });
     });
@@ -129,18 +120,17 @@ describe("settings.saveSetup", () => {
   });
 
   it("is refused once setup is complete", async () => {
-    await withCaller(createTestCaller, async ({ caller, db }) => {
-      seedAppSetting(db, "onboarding_completed", true);
+    await withCaller(createTestCaller, async ({ caller }) => {
+      await caller.settings.saveSetup(oneSaver);
       await expect(caller.settings.saveSetup(oneSaver)).rejects.toThrow(
         /already saved/,
       );
     });
   });
 
-  it("leaves the first-admin gate open while nobody could sign in", async () => {
+  it("leaves the first admin offered while nobody could sign in", async () => {
     vi.stubEnv("AUTH_AUTHENTIK_ISSUER", "");
-    await withCaller(createTestCaller, async ({ caller, db }) => {
-      seedAppSetting(db, "onboarding_completed", false);
+    await withCaller(createTestCaller, async ({ caller }) => {
       await caller.settings.saveSetup(oneSaver);
       expect(await caller.settings.getFirstRunState()).toEqual({
         adminNeeded: true,
@@ -177,6 +167,12 @@ const firstAdmin = {
   password: "SecurePass123!",
 };
 
+const ISSUER = "https://auth.example.test/o/ledgr/";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 describe("settings.getFirstRunState", () => {
   it("says an admin is needed on a fresh database, signed out", async () => {
     const { caller, cleanup } = await createTestCaller(null);
@@ -202,6 +198,7 @@ describe("settings.getFirstRunState", () => {
   });
 
   it("says no once onboarding is complete under OIDC, with no local admin", async () => {
+    vi.stubEnv("AUTH_AUTHENTIK_ISSUER", ISSUER);
     await withCaller(createTestCaller, async ({ caller }) => {
       await caller.settings.saveSetup(oneSaver);
       expect(await caller.settings.getFirstRunState()).toEqual({
@@ -222,18 +219,6 @@ describe("settings.getFirstRunState", () => {
       ).rejects.toThrow();
     } finally {
       vi.unstubAllEnvs();
-      cleanup();
-    }
-  });
-
-  it("says no once a person exists", async () => {
-    const { caller, db, cleanup } = await createTestCaller(null);
-    try {
-      await seedPerson(db, "Test User", "1990-01-01");
-      expect(await caller.settings.getFirstRunState()).toEqual({
-        adminNeeded: false,
-      });
-    } finally {
       cleanup();
     }
   });
@@ -281,9 +266,10 @@ describe("settings.createLocalAdmin", () => {
   });
 
   it("is refused signed out once onboarding is complete under OIDC", async () => {
+    vi.stubEnv("AUTH_AUTHENTIK_ISSUER", ISSUER);
     const { caller, db, cleanup } = await createTestCaller(null);
     try {
-      seedAppSetting(db, "onboarding_completed", true);
+      await seedPerson(db, "Test User", "1990-01-01");
       await expect(
         caller.settings.createLocalAdmin(firstAdmin),
       ).rejects.toThrow(/onboarding is complete/i);

@@ -64,7 +64,8 @@ Settled product and architecture choices. A changed decision replaces its entry;
 
 - **Controls show only to people who can save them.** (12-25)
 - **A viewer's visit still records a milestone reached.** (12-27)
-- **First-admin setup can't reopen while someone can sign in.** A throttled local admin stays for emergencies. (11-02, 12-11)
+- **The one-time setup code guards the first admin,** in place of a gate that remembers it closed. A throttled local admin stays for emergencies. (12-11, 12-27)
+- **Only an admin exports or restores a backup.** A restore never changes who can sign in. (12-27)
 - **Development sign-in never reaches production.** Sessions last 4 hours. (11-01, 11-10)
 - **Outside addresses are checked.** Only the admin's Actual server and the operator's sign-in server can be private. Tax data comes only from GitHub. (11-05 to 11-11)
 
@@ -156,7 +157,7 @@ All 12-27 unless dated.
 - **The bridge is the last v0.12 release, with conversions only.** v0.13.0 refuses anything older, before changing it.
 - No migration ships between them. What the bridge read stays one more release.
 - After the bridge, bad stored data stops with a clear error.
-- Two roles: admin and viewer. Only an admin exports or restores. A restore never changes who can sign in.
+- Two roles: admin and viewer.
 - Only an admin applies a Plan.
 - A one-time setup code protects a new install.
 - The demo runs only as its own server.

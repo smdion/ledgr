@@ -66,7 +66,7 @@ export type BackupData = {
   tables: Record<string, unknown[]>;
   // The dialect the export ran against; absent reads as this install's (withSourceDialect).
   sourceDialect?: "postgres" | "sqlite";
-  householdOnly?: true; // exported by someone who isn't an admin (householdOnlyTables)
+  householdOnly?: true; // an older backup a non-admin exported (withInstallationRows)
 };
 export type RawDb = Parameters<typeof withInstallationRows>[0];
 

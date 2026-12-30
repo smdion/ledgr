@@ -235,5 +235,4 @@ function seed(db: Db): void {
 
   upsertSetting(db, "current_cash", 12000);
   upsertSetting(db, "active_retirement_profile_id", profile.id);
-  upsertSetting(db, "onboarding_completed", true);
 }

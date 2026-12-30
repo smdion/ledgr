@@ -397,9 +397,9 @@ The bundled docs are `src/server/tools/generated/chat-docs.json`. `scripts/gen-c
 
 **How it works.** `src/server/trpc.ts` defines the kinds of procedure: `publicProcedure`, `protectedProcedure` (any signed-in person), `adminProcedure`, and one procedure per permission built by `withPermission`. The permissions are listed in `src/lib/config/permissions.ts`. They come from the provider's groups. An admin holds all of them.
 
-The first admin is made by `settings.createLocalAdmin`, a public procedure. It runs only while `firstRunState` (`src/server/data/first-run.ts`) says no admin exists and setup is not complete, and only with the setup code. That code (`src/server/data/setup-code.ts`) is made and logged whenever `firstRunState` finds an admin is needed, from the server's start on. It lives in memory: a restart makes a new one, and it works once. Nothing but the log shows it. Finishing setup or adding a person closes that gate. A reset, restore or import settles it again (`settleFirstRunGate`): it stays closed while someone can sign in, and reopens when nobody can.
+The first admin is made by `settings.createLocalAdmin`, a public procedure. It runs only while `firstRunState` (`src/server/data/first-run.ts`) says an admin is needed, and only with the setup code. One is needed while no local admin exists, unless Authentik signs people in to a household that has a person in it. That code (`src/server/data/setup-code.ts`) is made and logged whenever `firstRunState` finds an admin is needed, from the server's start on. It lives in memory: a restart makes a new one, and it works once. Nothing but the log shows it. The answer is worked out from what is stored now, so Reset all data on an Authentik install offers a first admin again, behind the code.
 
-A backup export, import or restore needs the `version` permission or admin. A non-admin's export leaves out logins, access settings and credentials, and their restore keeps today's (`src/lib/db/backup/installation-rows.ts`).
+Only an admin exports, imports or restores a backup, and none of them changes who can sign in (`src/lib/db/backup/installation-rows.ts`). A backup holds no local admin, and a restore keeps today's Authentik group names. A backup restored onto a new server brings no sign-ins with it: that server's own first admin, or its Authentik Admin group, runs it.
 
 **Odd today.**
 
@@ -709,8 +709,7 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 **Outside the calculations**
 
-- Two roles, admin and viewer, replace the permissions. Only an admin exports or restores, and a restore never changes who can sign in. A viewer's visit still records a milestone reached. Only an admin applies a Plan.
-- The first-admin gate's latches go: the one-time setup code replaces them.
+- Two roles, admin and viewer, replace the permissions. A viewer's visit still records a milestone reached. Only an admin applies a Plan.
 - One household write lock replaces the named locks.
 - Budget columns and the active profile get real ids. Budget-app links that never sent anything are removed. The bridge asks once about investment links that pull.
 - A pull gives each owner's part of an account its own linked balance.

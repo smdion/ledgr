@@ -11,7 +11,6 @@ import {
   lockPeopleRows,
 } from "@/server/data/people";
 import { speculativeJobValues } from "@/server/data/jobs";
-import { latchOnboardingFlag } from "@/server/data/first-run";
 import { lockFirstRetirementProfile } from "@/server/services/profiles/first-retirement-profile";
 import { addPersonToRetirementProfile } from "@/server/services/profiles/duplicate-retirement-profile";
 
@@ -30,7 +29,7 @@ export const personInput = z.object({
 /**
  * Inside the caller's transaction: the person, their speculative-job peg and their rows in every
  * Retirement profile (cloned from the primary person's). Marked primary, they replace the primary
- * person. Sets onboarding complete unless a stored false must stay (`latchOnboardingFlag`).
+ * person.
  */
 export async function createPerson(
   { db: tx, scope }: { db: DbOrTx; scope: { asOf: Date } },
@@ -48,7 +47,6 @@ export async function createPerson(
     .returning()
     .then((rows) => firstRow(rows)!);
   if (person.isPrimaryUser) await clearOtherPrimaryPeople(tx, person.id);
-  await latchOnboardingFlag(tx);
   // Provision the speculative-job peg with the person, inserted directly (not
   // via jobs.create) to skip the extra-paycheck rebuild.
   await tx

@@ -24,7 +24,6 @@ import type { Session } from "next-auth";
 import { eq } from "drizzle-orm";
 import type { AppRouter } from "@/server/routers";
 import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
-import { notAdmin } from "../fixtures/restore-callers";
 import { runMigrator } from "./fresh-install-cases";
 
 const adminSession: Session = {
@@ -336,33 +335,32 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
     ["restore", true],
     ["import", false],
   ])(
-    "a non-admin's %s waiting on a connection edit keeps the edit",
+    "a %s waiting on an Admin group's save keeps the save",
     async (_, restoring) => {
       const { createVersion, exportBackup, importBackup, restoreVersion } =
         await import("@/lib/db/backup/version-logic");
       const { db } = app;
-      const config = (url: string) => JSON.stringify({ serverUrl: url });
-      await admin.query("DELETE FROM api_connections");
       await admin.query(
-        "INSERT INTO api_connections (service, config) VALUES ('actual', $1::jsonb)",
-        [config("before")],
+        "DELETE FROM app_settings WHERE key = 'rbac_admin_group'",
+      );
+      await admin.query(
+        "INSERT INTO app_settings (key, value) VALUES ('rbac_admin_group', '\"before\"'::jsonb)",
       );
       const version = await createVersion(db, {
         name: "before",
         type: "manual",
         createdBy: "test",
       });
-      const backup = await exportBackup(db, { asAdmin: false });
+      const backup = await exportBackup(db);
 
       await admin.query("BEGIN");
       await admin.query(
-        "UPDATE api_connections SET config = $1::jsonb WHERE service = 'actual'",
-        [config("edited")],
+        "UPDATE app_settings SET value = '\"edited\"'::jsonb WHERE key = 'rbac_admin_group'",
       );
       const writer = Number((await one("SELECT pg_backend_pid() AS pid")).pid);
       const replacing = restoring
-        ? restoreVersion(db, version.id, notAdmin)
-        : importBackup(db, backup, notAdmin);
+        ? restoreVersion(db, version.id, "Admin")
+        : importBackup(db, backup, "Admin");
       replacing.catch(() => {}); // awaited below; a failed wait mustn't leave it unhandled
       const watcher = new pg.Client({
         connectionString: process.env.DATABASE_URL,
@@ -387,9 +385,9 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
       }
       await replacing;
       const after = await one(
-        "SELECT config FROM api_connections WHERE service = 'actual'",
+        "SELECT value FROM app_settings WHERE key = 'rbac_admin_group'",
       );
-      expect(after["config"]).toEqual({ serverUrl: "edited" });
+      expect(after["value"]).toBe("edited");
     },
   );
 

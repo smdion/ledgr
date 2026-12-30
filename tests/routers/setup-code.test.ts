@@ -8,9 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
 import * as limiter from "@/lib/rate-limit";
 import { log } from "@/lib/logger";
-import { settleFirstRunGate } from "@/server/data/first-run";
 import { settingsRouter } from "@/server/routers/settings";
-import { versionRouter } from "@/server/routers/version";
 import { createTestCallerFor, seedPerson, viewerSession } from "./setup";
 
 vi.mock("@/lib/logger", () => ({ log: vi.fn(), logWarnOnce: vi.fn() }));
@@ -20,7 +18,6 @@ vi.mock("@/lib/auth/password", () => ({
 
 const createTestCaller = createTestCallerFor({
   settings: settingsRouter,
-  version: versionRouter,
 });
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 
@@ -177,8 +174,8 @@ describe("which installs make one", () => {
           "https://auth.example.test/o/ledgr/",
         );
         ctx.db
-          .insert(schema.appSettings)
-          .values({ key: "onboarding_completed", value: true })
+          .insert(schema.people)
+          .values({ name: "Robin", dateOfBirth: "1990-01-01" })
           .run();
       },
     ],
@@ -189,15 +186,9 @@ describe("which installs make one", () => {
     expect(loggedCodes()).toEqual([]);
   });
 
-  it("not one whose restored backup leaves its admin signing in", async () => {
-    seedAdmin();
-    await settleFirstRunGate(ctx.rawDb, "restore");
-    expect(loggedCodes()).toEqual([]);
-  });
-
-  it("one whose restored backup leaves nobody able to sign in, and its code works", async () => {
+  it("one set up with nobody able to sign in, and its code works", async () => {
     await seedPerson(ctx.db, "Robin");
-    await settleFirstRunGate(ctx.rawDb, "restore");
+    await ctx.caller.settings.getFirstRunState();
     const [code] = loggedCodes();
     await expect(create(ctx, WRONG)).rejects.toMatchObject(wrongCode);
     await create(ctx, code!);

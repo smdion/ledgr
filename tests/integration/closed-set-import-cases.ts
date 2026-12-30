@@ -76,7 +76,7 @@ export function closedSetImportCases(fresh: () => Promise<FenceDb>) {
       const { exportBackup, importBackup } = await app();
       await household(db);
       const backup = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: true })),
+        JSON.stringify(await exportBackup(db)),
       ) as Backup;
       setAll(
         backup,
@@ -121,7 +121,7 @@ export function closedSetImportCases(fresh: () => Promise<FenceDb>) {
       await household(db);
       const before = await stored(db);
       const backup = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: true })),
+        JSON.stringify(await exportBackup(db)),
       ) as Backup;
       setAll(backup, "performance_accounts", "account_type", "solo401k");
       setAll(
@@ -153,7 +153,7 @@ export function closedSetImportCases(fresh: () => Promise<FenceDb>) {
       await household(db);
       const before = await stored(db);
       const backup = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: true })),
+        JSON.stringify(await exportBackup(db)),
       ) as Backup;
       // target_amount is numeric(14,2): twelve digits before the point.
       setAll(backup, "savings_goals", "target_amount", "1000000000000");
@@ -314,7 +314,7 @@ export function unknownAccountTypeCases(fresh: () => Promise<FenceDb>) {
         await import("@/lib/pure/accounts/tax-buckets/tax-buckets");
       await snapshot(db);
       const backup = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: true })),
+        JSON.stringify(await exportBackup(db)),
       ) as Backup;
       setAll(backup, "portfolio_accounts", "account_type", "solo401k");
 
@@ -352,7 +352,7 @@ export function danglingReferenceCases(fresh: () => Promise<FenceDb>) {
       await household(db);
       const before = await stored(db);
       const backup = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: true })),
+        JSON.stringify(await exportBackup(db)),
       ) as Backup;
       setAll(backup, "retirement_settings", "person_id", 999999);
       await expect(importBackup(db, backup as never, admin)).rejects.toThrow();
@@ -368,7 +368,7 @@ export function danglingReferenceCases(fresh: () => Promise<FenceDb>) {
       const { schema, exportBackup, importBackup } = await app();
       await household(db);
       const backup = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: true })),
+        JSON.stringify(await exportBackup(db)),
       ) as Backup;
       setAll(backup, "people", "spouse_person_id", 999999);
       const result = await importBackup(db, backup as never, admin);

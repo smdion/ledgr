@@ -1,9 +1,7 @@
 /**
- * version.restore through the router: a viewer with the version permission
- * restores the household's data and keeps today's connection credentials;
- * an admin's restore brings the version's connections back.
- * A viewer with only the sync permission can't restore. The pre-import
- * data-loss warning names the connections only for an admin.
+ * version.restore through the router: the version's connections come back with its household,
+ * and a value Ledgr doesn't have is refused with today's data kept. What stays from today is
+ * tests/integration/backup-fence-cases.ts.
  */
 import "./setup-mocks";
 import { describe, it, expect } from "vitest";
@@ -11,11 +9,9 @@ import { sql } from "drizzle-orm";
 import {
   createTestCallerFor,
   adminSession,
-  createViewerSessionWithPermissions,
   seedPerson,
   seedPerformanceAccount,
 } from "./setup";
-import type { Session } from "next-auth";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { versionRouter } from "@/server/routers/version";
 import { encryptJson } from "@/lib/crypto";
@@ -73,8 +69,8 @@ const people = (db: Ctx["db"]) =>
     .map((p) => p.name);
 
 /** A version taken with `saved` as Actual's URL, then the URL and a name changed. */
-async function versionThenEdit(session: Session) {
-  const ctx = await createTestCaller(session);
+async function versionThenEdit() {
+  const ctx = await createTestCaller(adminSession);
   await seedPerson(ctx.db, "Kept Person", "1990-01-01");
   connect(ctx.db, saved);
   const version = await ctx.caller.version.create({ name: "before edit" });
@@ -83,63 +79,14 @@ async function versionThenEdit(session: Session) {
   return { ...ctx, versionId: version.id };
 }
 
-describe("version.restore and the connections fence", () => {
-  it("a viewer with the version permission restores the household and keeps today's connection", async () => {
-    const { caller, db, cleanup, versionId } = await versionThenEdit(
-      createViewerSessionWithPermissions(["version"]),
-    );
-    try {
-      await caller.version.restore({ id: versionId });
-      expect(serverUrls(db)).toEqual([changed]);
-      expect(people(db)).toEqual(["Kept Person"]);
-    } finally {
-      cleanup();
-    }
-  });
-
-  it("an admin's restore brings the version's connection back", async () => {
-    const editedByAdmin = () => versionThenEdit(adminSession);
-    await withCaller(editedByAdmin, async ({ caller, db, versionId }) => {
+describe("version.restore and the connections", () => {
+  it("brings the version's connection back with its household", async () => {
+    await withCaller(versionThenEdit, async ({ caller, db, versionId }) => {
       await caller.version.restore({ id: versionId });
       expect(serverUrls(db)).toEqual([saved]);
       expect(people(db)).toEqual(["Kept Person"]);
     });
   });
-
-  it("a viewer with only the sync permission can't restore", async () => {
-    const { caller, cleanup } = await createTestCaller(
-      createViewerSessionWithPermissions(["sync"]),
-    );
-    try {
-      await expect(caller.version.restore({ id: 1 })).rejects.toMatchObject({
-        code: "FORBIDDEN",
-      });
-    } finally {
-      cleanup();
-    }
-  });
-
-  it.each([
-    ["a version viewer", createViewerSessionWithPermissions(["version"]), []],
-    ["an admin", adminSession, ["api_connections"]],
-  ] as const)(
-    "listImportDataLoss names the connections a backup lacks only for an admin (%s)",
-    async (_who, session, named) => {
-      const { caller, db, cleanup } = await createTestCaller(session);
-      try {
-        connect(db, saved);
-        const lost = await caller.version.listImportDataLoss({
-          tableNames: [],
-        });
-        const connections = lost.filter(
-          (t) => t.tableName === "api_connections",
-        );
-        expect(connections.map((t) => t.tableName)).toEqual(named);
-      } finally {
-        cleanup();
-      }
-    },
-  );
 });
 
 describe("version.restore over a value Ledgr doesn't have", () => {

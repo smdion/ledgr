@@ -155,8 +155,7 @@ Clean, documented, shared code is the point of the project. These standards are 
 2. **The pages that hold keys and connections open only for an admin.**
 3. **A demo-only server blocks every write path,** including the API routes that bypass the tRPC middleware. A
    household install never opens a demo.
-4. **The first admin is created once,** with the one-time setup code that only the server's log shows. The gate that
-   allows it can't reopen while someone can sign in.
+4. **The first admin is created once,** with the one-time setup code that only the server's log shows.
 5. **Nobody can lock every admin out.** The admin sign-in group has one save, and a person can change it only to
    a group they are in.
 6. **Only an admin exports or restores a backup,** and a restore never changes who can sign in.
@@ -190,8 +189,7 @@ Plain words, short sentences, active voice. Say what the user sees. Use the prod
 
 These rules state where Ledgr is going. The code doesn't follow them yet. Don't build on the old behaviour, and
 don't add to it. **Don't remove an old protection early either: it stays until its replacement lands.** That covers
-the lenient readers and converters, the backup rules for non-admins, and the first-admin gate. Each item leaves this
-list in the change that makes it true.
+the lenient readers and converters. Each item leaves this list in the change that makes it true.
 
 - **One calculation per figure** is broken in three places: income tax is reached three ways that agree;
   Performance totals are stored and also rebuilt; the plan and the Simulation grow at different rates.
@@ -207,10 +205,7 @@ list in the change that makes it true.
 - **Levers.** The removed and combined levers listed in DECISIONS.md are still on screen.
 - **Money Guy.** The growth rate still falls each year, and Net Worth still shows Ledgr's own Wealth
   Score beside Money Guy's.
-- **Security.** There are nine permissions, not two roles. A non-admin can still export and restore; such a
-  restore keeps today's logins, access settings, chat settings and credentials, and keeps links only where they
-  name the same row. An admin's restore still replaces who can sign in. The first-admin gate and
-  its latches stay beside the setup code until the two roles land. Applying a Plan checks the permission for
+- **Security.** There are nine permissions, not two roles. Applying a Plan checks the permission for
   every profile it changes; it becomes an admin's action. On Portfolio settings, only an admin changes a
   contribution's match, auto-maximize and Roth route. Demo copies that an older version made inside a household's
   PostgreSQL database stay there, unread, until a migration or the bridge removes them. A demo-only server on SQLite

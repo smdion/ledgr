@@ -488,7 +488,6 @@ export const performanceProcedure = withPermission("performance");
 export const budgetProcedure = withPermission("budget");
 export const savingsProcedure = withPermission("savings");
 export const brokerageProcedure = withPermission("brokerage");
-export const versionProcedure = withPermission("version");
 export const contributionProfileProcedure = withPermission(
   "contributionProfile",
 );

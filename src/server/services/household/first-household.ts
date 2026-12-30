@@ -22,7 +22,7 @@ import { performanceAccountInput } from "@/server/services/performance/create-ac
 import { lockOpenYears } from "@/server/services/performance/year-records";
 import { lockedRow } from "@/server/data/lock-row";
 import { lockPeopleRows } from "@/server/data/people";
-import { onboardingWizardDone } from "@/server/data/first-run";
+import { setupFinished } from "@/server/data/first-run";
 import { listAppSettings, writeAppSetting } from "@/server/data/settings";
 import {
   createPerson,
@@ -209,7 +209,7 @@ export async function saveFirstHousehold(
     const hasSavings = input.savings.length > 0;
     if (hasSavings) await lockOpenYears(tx, calendarYear(scope.today), []);
     await lockPeopleRows(tx);
-    if (await onboardingWizardDone(tx))
+    if (await setupFinished(tx))
       throw new TRPCError({
         code: "CONFLICT",
         message: "Setup is already saved. Reload the page to see it.",

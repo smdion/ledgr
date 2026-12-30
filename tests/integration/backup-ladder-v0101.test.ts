@@ -34,7 +34,7 @@ async function exported(household: Household): Promise<Tables> {
   try {
     await seedHousehold(caller, household);
     const tables = JSON.parse(
-      JSON.stringify((await exportBackup(rawDb, { asAdmin: true })).tables),
+      JSON.stringify((await exportBackup(rawDb)).tables),
     ) as Tables;
     tables["app_settings"] = tables["app_settings"]!.filter(
       (s) => s["key"] !== FILING_STATUS_UPGRADE_KEY,

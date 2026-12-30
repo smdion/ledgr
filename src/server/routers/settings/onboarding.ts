@@ -7,7 +7,7 @@ import {
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { hashPassword } from "@/lib/auth/password";
-import { onboardingWizardDone, firstRunState } from "@/server/data/first-run";
+import { setupFinished, firstRunState } from "@/server/data/first-run";
 import { forgetSetupCode, isSetupCode } from "@/server/data/setup-code";
 import { lockForTransaction } from "@/server/data/lock-row";
 import {
@@ -27,17 +27,15 @@ async function requireAdminNeeded(db: DbOrTx): Promise<void> {
 }
 
 export const onboardingProcedures = {
-  /**
-   * Whether onboarding is complete: the wizard finished, or a person exists.
-   */
+  /** Whether onboarding is complete: a person exists. */
   getOnboardingStatus: protectedProcedure.query(async ({ ctx }) => {
-    return { complete: await onboardingWizardDone(ctx.db) };
+    return { complete: await setupFinished(ctx.db) };
   }),
 
   /**
    * First-time setup's one save: the people, filing status, jobs with their pay, savings
    * accounts with today's balances, first Retirement profile and tax-data choice, all or nothing.
-   * Refused once a person exists or setup is complete.
+   * Refused once a person exists.
    */
   saveSetup: adminProcedure
     .input(firstHouseholdInput)

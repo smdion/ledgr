@@ -2,6 +2,7 @@
 
 import { createContext, useContext } from "react";
 import type { Permission } from "@/lib/config/permissions";
+import { isAdmin } from "@/lib/config/roles";
 import type { CanTake } from "@/lib/config/display-labels";
 
 type UserContextValue = {
@@ -28,10 +29,7 @@ export function useUser(): UserContextValue {
   return ctx;
 }
 
-/** Admin has full access to all settings */
-export function isAdmin(user: UserContextValue): boolean {
-  return user.role === "admin";
-}
+export { isAdmin };
 
 /** Check if user has a specific permission (admin always passes) */
 export function hasPermission(user: UserContextValue, p: Permission): boolean {

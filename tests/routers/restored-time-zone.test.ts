@@ -136,7 +136,7 @@ describe("the household's time zone after its setting is replaced", () => {
 
   it("an import applies the backup's zone", async () => {
     setZone(ctx, THEN);
-    const backup = await exportBackup(ctx.rawDb, { asAdmin: true });
+    const backup = await exportBackup(ctx.rawDb);
     setZone(ctx, NOW);
     expect(await importFile(backup)).toMatchObject({ ok: true });
     expect(savedZone(ctx)).toBe(THEN);
@@ -145,7 +145,7 @@ describe("the household's time zone after its setting is replaced", () => {
 
   it("an import that is rolled back keeps today's zone", async () => {
     setZone(ctx, THEN);
-    const backup = await exportBackup(ctx.rawDb, { asAdmin: true });
+    const backup = await exportBackup(ctx.rawDb);
     setZone(ctx, NOW);
     const person = backup.tables["people"]![0];
     const answer = await importFile({
