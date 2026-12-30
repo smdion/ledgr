@@ -15,6 +15,7 @@ const ended = {
   startDate: "2010-01-01",
   endDate: "2026-02-28",
   isSpeculative: false,
+  firstCheckEarlyYear: null,
   payPeriod: "monthly" as const,
   anchorPayDate: null,
 };

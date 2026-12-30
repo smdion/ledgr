@@ -12,6 +12,7 @@ import {
   getExtraPaycheckMonthKeys,
   isExtraPaycheckBudgetMode,
 } from "@/lib/pure/paycheck/extra-paycheck-months";
+import { payCalendarFrom } from "@/lib/pure/paycheck/pay-periods-in-year";
 import { currentMonthKey } from "@/lib/utils/date-keys";
 import { useToday } from "@/lib/hooks/use-today";
 import { Callout } from "@/components/ui/callout";
@@ -34,9 +35,8 @@ export function ExtraPaycheckBudgetNote() {
     .filter((j) => j.payPeriod === "biweekly" && j.anchorPayDate)
     .filter((j) => isExtraPaycheckBudgetMode(j.extraPaycheckRouting))
     .map((j) => {
-      const anchor = new Date(j.anchorPayDate! + "T00:00:00Z");
       const months = getExtraPaycheckMonthKeys(
-        anchor,
+        payCalendarFrom(j.anchorPayDate!, j),
         j.payPeriod!,
         thisMonthKey,
         HORIZON_MONTHS,

@@ -15,6 +15,7 @@ import type {
 } from "@/lib/pure/paycheck/paycheck.types";
 import type { PaycheckInput } from "@/lib/pure/paycheck/paycheck.types";
 import type { FilingStatusKey } from "@/lib/config/filing-status";
+import { calendarFrom } from "../../helpers/pay-calendar";
 
 export type Year = 2025 | 2026 | 2027;
 
@@ -114,7 +115,7 @@ export function job(c: {
     annualSalary: c.salary,
     payPeriod: c.period,
     payWeek: "na",
-    anchorPayDate: new Date(FIRST_PAYDAY[year]),
+    payCalendar: calendarFrom(FIRST_PAYDAY[year]),
     supplementalTaxRate: limit(year, "supplemental_tax_rate"),
     supplementalMandatory: {
       rate: limit(year, "supplemental_mandatory_rate"),

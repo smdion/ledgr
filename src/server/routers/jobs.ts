@@ -4,7 +4,12 @@ import { eq, asc } from "drizzle-orm";
 import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { renewAndRebuild } from "@/server/services/paycheck/net-pay-renewal";
-import { updateInputOf, zCalendarDate, zId } from "@/lib/utils/zod-fields";
+import {
+  updateInputOf,
+  zCalendarDate,
+  zId,
+  zYear,
+} from "@/lib/utils/zod-fields";
 import { zNonNegativeDecimalFor } from "@/lib/db/column-bounds";
 import { firstRow } from "@/lib/utils/first-row";
 import { writtenRow } from "@/server/data/written-row";
@@ -98,6 +103,28 @@ export const jobsProcedures = {
           .returning()
           .then(writtenRow("Job")),
       ),
+    /**
+     * Save whether a job's January 1 check of `year` (this year or the next) was paid the December
+     * before, then rewrite the extra-paycheck rows in Savings and the budget; returns the job.
+     */
+    setFirstCheckEarly: adminProcedure
+      .input(z.object({ id: zId, year: zYear, early: z.boolean() }))
+      .mutation(async ({ ctx, input: { id, year, early } }) => {
+        const thisYear = ctx.scope.asOf.getFullYear();
+        if (year !== thisYear && year !== thisYear + 1)
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: `Only ${thisYear}'s or ${thisYear + 1}'s first check can be set.`,
+          });
+        const result = await ctx.db
+          .update(schema.jobs)
+          .set({ firstCheckEarlyYear: early ? year : null })
+          .where(eq(schema.jobs.id, id))
+          .returning()
+          .then(writtenRow("Job"));
+        await renewAndRebuild(ctx);
+        return result;
+      }),
     /**
      * Refused for the speculative job; deletes it with its Salary Profile entries, then rewrites
      * the extra-paycheck rows in Savings and the budget.

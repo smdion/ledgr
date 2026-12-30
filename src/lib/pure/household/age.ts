@@ -50,8 +50,8 @@ export function ageInYearOf(dateOfBirth: string, year: number): number {
   return ageInYear(calendarYear(dateOfBirth), year);
 }
 
-/** The household's average age in `year`: each person's year minus birth
- *  year, averaged; 0 with no people. The wealth formula reads it. */
+/** The household's average age in `year`, over the people its plan is for (`planPeople`), so a
+ *  listed child isn't in it: each one's year minus birth year, averaged; 0 with no people. */
 export function householdAverageAge(
   people: { dateOfBirth: string }[],
   year: number,

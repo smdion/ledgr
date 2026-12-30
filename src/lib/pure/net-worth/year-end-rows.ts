@@ -127,7 +127,7 @@ export type YearEndRow = {
   /** Home value at cost basis (purchase price + cumulative improvements). */
   houseValueCostBasis: number;
   // Inputs used for computed metrics (for display / debugging)
-  /** Average age across all household members for this year. */
+  /** The household's average age this year (`householdAverageAge`). */
   averageAge: number;
   /** The income the Wealth Score measures against, a three-year average; null: unknown. */
   effectiveIncome: number | null;

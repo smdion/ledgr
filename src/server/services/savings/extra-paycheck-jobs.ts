@@ -26,6 +26,7 @@ export async function listExtraPaycheckJobs(
       employerName: schema.jobs.employerName,
       startDate: schema.jobs.startDate,
       endDate: schema.jobs.endDate,
+      firstCheckEarlyYear: schema.jobs.firstCheckEarlyYear,
     })
     .from(schema.jobs)
     .where(eq(schema.jobs.isSpeculative, false))

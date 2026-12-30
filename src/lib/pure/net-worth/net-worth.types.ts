@@ -10,7 +10,7 @@ export type NetWorthInput = {
   otherAssets: number;
   mortgageBalance: number; // current amortized balance
   otherLiabilities: number;
-  averageAge: number; // average of all people's ages (was: primary person only)
+  averageAge: number; // householdAverageAge
   effectiveIncome: number | null; // the Wealth Score's income (wealthScoreIncome); null: not known
   annualExpenses: number;
   fiRate: number; // e.g. 0.04 for the 4% rule: the active Retirement Profile's FI rate

@@ -10,6 +10,7 @@ import {
   isExtraPaycheckBudgetMode,
 } from "@/lib/pure/paycheck/extra-paycheck-months";
 import { extraPaycheckSchedule } from "@/lib/pure/paycheck/extra-paycheck-pay";
+import { payCalendarFrom } from "@/lib/pure/paycheck/pay-periods-in-year";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import { currentMonthKey } from "@/lib/utils/date-keys";
 import type { Db } from "@/lib/db";
@@ -43,6 +44,7 @@ export async function loadExtraPaycheckJobs(
       personId: schema.jobs.personId,
       startDate: schema.jobs.startDate,
       endDate: schema.jobs.endDate,
+      firstCheckEarlyYear: schema.jobs.firstCheckEarlyYear,
       isSpeculative: schema.jobs.isSpeculative,
     })
     .from(schema.jobs);
@@ -62,7 +64,7 @@ export async function loadExtraPaycheckJobs(
       personId: job.personId,
       routing,
       monthDates: getExtraPaycheckMonthKeys(
-        new Date(anchorPayDate + "T00:00:00Z"),
+        payCalendarFrom(anchorPayDate, job),
         payPeriod,
         currentMonthKey(now),
         HORIZON_MONTHS,

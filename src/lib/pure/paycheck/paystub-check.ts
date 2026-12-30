@@ -9,7 +9,10 @@ import {
   PAYSTUB_TOLERANCE,
   PAYSTUB_WITHHOLDING_TOLERANCE as WITHHOLDING_TOLERANCE,
 } from "@/lib/constants";
-import { countPeriodsElapsed } from "@/lib/pure/paycheck/pay-periods-in-year";
+import {
+  countPeriodsElapsed,
+  type PayCalendar,
+} from "@/lib/pure/paycheck/pay-periods-in-year";
 import { isPreTax } from "@/lib/pure/paycheck/taxable-wages";
 import { bonusCheckNet } from "@/lib/pure/paycheck/year-totals";
 import type { PaycheckResult } from "@/lib/pure/paycheck/paycheck.types";
@@ -326,15 +329,15 @@ export function checkPaystub(
   };
 }
 
-/** Which check of `year` a pay date is (1-based), counted from the anchor the year schedule
- *  uses (`anchorPayday`). Today's date gives the latest check so far. */
+/** Which check of its year a pay date is (1-based), on the calendar the year schedule uses.
+ *  Today's date gives the latest check so far. */
 export function paystubCheckNumber(
   payDate: Parameters<typeof countPeriodsElapsed>[0],
   payPeriod: string,
-  anchor: Date,
+  calendar: PayCalendar,
   periodsPerYear: number,
 ): number {
-  const n = countPeriodsElapsed(payDate, payPeriod, anchor);
+  const n = countPeriodsElapsed(payDate, payPeriod, calendar);
   return Math.min(Math.max(n, 1), periodsPerYear);
 }
 

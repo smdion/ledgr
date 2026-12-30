@@ -66,7 +66,7 @@ export type SquashDatabase = {
 /** On SQLite the migrations table is among the household's. */
 const MIGRATIONS = "__drizzle_migrations";
 
-const GROWTH_TAG = "0017_v0125_growth_choice";
+const GROWTH_TAG = "0018_v0125_growth_choice";
 
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
 

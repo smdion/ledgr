@@ -16,6 +16,7 @@ import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { computeHomeImpCumulative } from "@/lib/pure/net-worth/historical";
 import { applySalaryProfileRow } from "@/lib/pure/household/compensation";
 import { fetchSalaryProfile } from "@/server/data/salaries";
+import { loadPlanHousehold } from "@/server/services/profiles/plan-household";
 import { salaryProfileNotes } from "@/server/services/profiles/salary-profile-notes";
 import { loadYearGross } from "@/server/services/net-worth/year-gross-income";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
@@ -115,6 +116,7 @@ async function computeYearEndHistory(
     propTaxRows,
     people,
     homeImprovementItems,
+    planHousehold,
   ] = await Promise.all([
     db
       .select()
@@ -142,6 +144,7 @@ async function computeYearEndHistory(
       .orderBy(asc(schema.propertyTaxes.id)),
     reads.load(getAllPeople),
     getHomeImprovements(db),
+    loadPlanHousehold(reads, asOfDate),
   ]);
   const fiBasis = await loadFiBasis(db, asOfDate, settings, targeting);
 
@@ -406,7 +409,7 @@ async function computeYearEndHistory(
     });
   }
 
-  yearEndWealthMetrics(history, people, mortgageLoans, fiBasis);
+  yearEndWealthMetrics(history, planHousehold.people, mortgageLoans, fiBasis);
   const fiCovers = applyRecordedFiTargets(history, nwRows, currentYear);
   return {
     rows: history,
@@ -421,6 +424,7 @@ async function computeYearEndHistory(
       annualRows: annualPerfRows,
       settings,
       people,
+      planPeople: planHousehold.people,
       gross, // the live row's; null with no live row
       mortgageLoans,
       extraPayments,

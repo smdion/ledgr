@@ -10,14 +10,16 @@ import {
 } from "@/lib/pure/paycheck/year-paydays";
 import { jobChecksThisYear } from "@/lib/pure/paycheck/job-last-check";
 import type { PaycheckInput } from "@/lib/pure/paycheck/paycheck.types";
+import { calendarFrom } from "../../helpers/pay-calendar";
 
 const at = (
   payPeriod: PaycheckInput["payPeriod"],
   anchor: string,
   asOf = "2026-08-14T12:00:00Z",
+  early: number | null = null,
 ) => ({
   payPeriod,
-  anchorPayDate: new Date(anchor),
+  payCalendar: calendarFrom(anchor, early),
   asOfDate: payCalendarDayOf(asOf),
 });
 
@@ -83,18 +85,22 @@ describe("salaryDivisor", () => {
 
 describe("checksPerYearLabel", () => {
   it("names the year's checks and the divisor only when they differ", () => {
-    expect(checksPerYearLabel(26, { payPeriod: "biweekly" })).toBe(
-      "26 checks/yr",
-    );
-    expect(checksPerYearLabel(27, { payPeriod: "biweekly" })).toBe(
+    const biweekly = { payPeriod: "biweekly" };
+    const byPaydays = { ...biweekly, salaryDivisor: "paydays" as const };
+    expect(checksPerYearLabel(26, biweekly, false)).toBe("26 checks/yr");
+    expect(checksPerYearLabel(27, biweekly, false)).toBe(
       "27 checks this year (salary ÷ 26 each)",
     );
-    expect(
-      checksPerYearLabel(27, {
-        payPeriod: "biweekly",
-        salaryDivisor: "paydays",
-      }),
-    ).toBe("27 checks this year (salary ÷ 27 each)");
+    expect(checksPerYearLabel(27, byPaydays, false)).toBe(
+      "27 checks this year (salary ÷ 27 each)",
+    );
+  });
+
+  it("leaves the count to the note beside it", () => {
+    const biweekly = { payPeriod: "biweekly" };
+    const byPaydays = { ...biweekly, salaryDivisor: "paydays" as const };
+    expect(checksPerYearLabel(27, biweekly, true)).toBe("salary ÷ 26 each");
+    expect(checksPerYearLabel(27, byPaydays, true)).toBe("salary ÷ 27 each");
   });
 });
 
@@ -115,14 +121,19 @@ describe("the pay calendar's UTC days in every zone (UTC−12 to UTC+14)", () =>
       process.env.TZ = tz;
       const asOfDate = payCalendarDayOf("2026-08-14");
       // Biweekly from Thursday January 1, 2026: the 27th payday is December 31.
-      const anchor = new Date("2026-01-01");
+      const payCalendar = calendarFrom("2026-01-01");
       expect(
-        yearPaydays({ payPeriod: "biweekly", anchorPayDate: anchor, asOfDate }),
+        yearPaydays({ payPeriod: "biweekly", payCalendar, asOfDate }),
       ).toBe(27);
       // A start on payday March 12: the 5 paydays before it, not 6 or 4.
       expect(
-        periodsBeforeStart(asOfDate, "biweekly", anchor, "2026-03-12"),
+        periodsBeforeStart(asOfDate, "biweekly", payCalendar, "2026-03-12"),
       ).toBe(5);
+      // That January 1 check paid early: December 31 still counts, one payday fewer.
+      const early = calendarFrom("2026-01-01", 2026);
+      expect(
+        yearPaydays({ payPeriod: "biweekly", payCalendar: early, asOfDate }),
+      ).toBe(26);
     },
   );
 });

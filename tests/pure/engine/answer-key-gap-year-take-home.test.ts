@@ -39,6 +39,7 @@ import { acct, household } from "../fixtures/two-person-household";
 import { paysInto } from "../fixtures/engine-fixtures";
 import { withAccountId } from "../fixtures/engine-input";
 import { noteTexts } from "../../helpers/note-texts";
+import { calendarFrom } from "../../helpers/pay-calendar";
 
 const START = payCalendarDayOf("2026-01-01");
 
@@ -47,7 +48,7 @@ const BO_PAYCHECK: PaycheckInput = {
   annualSalary: 60_000,
   payPeriod: "monthly",
   payWeek: "na",
-  anchorPayDate: new Date("2026-01-30"),
+  payCalendar: calendarFrom("2026-01-30"),
   supplementalTaxRate: 0.22,
   supplementalMandatory: { rate: 0.37, threshold: 1_000_000 },
   w4CreditsPerYear: 0,
@@ -562,7 +563,7 @@ describe("answer key: a cut gap year 0's paychecks save what the cut slots hold"
             2: {
               ...BO_PAYCHECK,
               deductions: [],
-              anchorPayDate: new Date("2026-01-05"),
+              payCalendar: calendarFrom("2026-01-05"),
             },
           },
         },

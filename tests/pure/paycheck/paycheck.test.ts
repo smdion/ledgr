@@ -3,7 +3,7 @@ import { payCalendarDayOf } from "@/lib/utils/date";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
 import { withheldThroughPeriod } from "@/lib/pure/paycheck/year-schedule";
 import {
-  anchorPayday,
+  payCalendarOf,
   countPeriodsElapsed,
   contribRemainingFraction,
   contribStepFraction,
@@ -20,6 +20,7 @@ import {
 } from "@/lib/pure/paycheck/job-last-check";
 import { yearEarnings } from "@/lib/pure/paycheck/person-paycheck";
 import { getExtraPaycheckMonthKeys } from "@/lib/pure/paycheck/extra-paycheck-months";
+import { calendarFrom } from "../../helpers/pay-calendar";
 import type { ContributionAccountInput } from "@/lib/pure/paycheck/paycheck.types";
 import type {
   PaycheckInput,
@@ -136,7 +137,7 @@ describe("calculatePaycheck", () => {
         ...PERSON_A_PAYCHECK_INPUT,
         payPeriod: "monthly",
         payWeek: "na",
-        anchorPayDate: new Date("2025-01-01"),
+        payCalendar: calendarFrom("2025-01-01"),
       });
       expect(result.payFrequencyLabel).toBe("Monthly (1st)");
     });
@@ -146,7 +147,7 @@ describe("calculatePaycheck", () => {
         ...PERSON_A_PAYCHECK_INPUT,
         payPeriod: "semimonthly",
         payWeek: "na",
-        anchorPayDate: new Date("2025-01-15"),
+        payCalendar: calendarFrom("2025-01-15"),
       });
       expect(result.payFrequencyLabel).toBe("Semimonthly (1st & 15th)");
     });
@@ -450,7 +451,7 @@ describe("anchor-payday date-walk (pinned)", () => {
     const result = calculatePaycheck({
       ...PERSON_A_PAYCHECK_INPUT,
       payPeriod: "weekly",
-      anchorPayDate: new Date("2025-01-03"),
+      payCalendar: calendarFrom("2025-01-03"),
     });
     expect(result.nextPayDate).toBe("2025-03-14");
   });
@@ -459,7 +460,7 @@ describe("anchor-payday date-walk (pinned)", () => {
     const result = calculatePaycheck({
       ...PERSON_A_PAYCHECK_INPUT,
       payPeriod: "semimonthly",
-      anchorPayDate: new Date("2025-01-15"),
+      payCalendar: calendarFrom("2025-01-15"),
     });
     expect(result.nextPayDate).toBe("2025-03-15");
   });
@@ -469,14 +470,14 @@ describe("anchor-payday date-walk (pinned)", () => {
       countPeriodsElapsed(
         payCalendarDayOf("2025-03-07"),
         "biweekly",
-        new Date("2025-01-03"),
+        calendarFrom("2025-01-03"),
       ),
     ).toBe(5);
     expect(
       countPeriodsElapsed(
         payCalendarDayOf("2025-12-31"),
         "biweekly",
-        new Date("2025-01-03"),
+        calendarFrom("2025-01-03"),
       ),
     ).toBe(26);
   });
@@ -486,14 +487,14 @@ describe("anchor-payday date-walk (pinned)", () => {
       countPeriodsElapsed(
         payCalendarDayOf("2025-03-07"),
         "weekly",
-        new Date("2025-01-03"),
+        calendarFrom("2025-01-03"),
       ),
     ).toBe(10);
     expect(
       countPeriodsElapsed(
         payCalendarDayOf("2025-12-31"),
         "weekly",
-        new Date("2025-01-03"),
+        calendarFrom("2025-01-03"),
       ),
     ).toBe(52);
   });
@@ -503,7 +504,7 @@ describe("anchor-payday date-walk (pinned)", () => {
       countPeriodsElapsed(
         payCalendarDayOf("2025-03-07"),
         "semimonthly",
-        new Date("2025-01-15"),
+        calendarFrom("2025-01-15"),
       ),
     ).toBe(5);
   });
@@ -511,7 +512,7 @@ describe("anchor-payday date-walk (pinned)", () => {
   it("getExtraPaycheckMonthKeys — 18 month horizon spans a year boundary", () => {
     expect(
       getExtraPaycheckMonthKeys(
-        new Date("2025-01-03"),
+        calendarFrom("2025-01-03"),
         "biweekly",
         "2025-03-01",
         18,
@@ -523,7 +524,7 @@ describe("anchor-payday date-walk (pinned)", () => {
   // Paid Jan 3, 2025 and every 14 days: three checks in January and August 2025,
   // January and July 2026.
   it("getExtraPaycheckMonthKeys — counts only the paydays inside the job's days", () => {
-    const anchor = new Date("2025-01-03");
+    const anchor = calendarFrom("2025-01-03");
     const months = (startDate: string | null, endDate: string | null) =>
       getExtraPaycheckMonthKeys(anchor, "biweekly", "2025-01-01", 24, {
         startDate,
@@ -577,7 +578,7 @@ describe("anchor-payday date-walk (pinned)", () => {
     const base = {
       ...PERSON_A_PAYCHECK_INPUT,
       payPeriod: "semimonthly" as const,
-      anchorPayDate: new Date("2025-01-15"),
+      payCalendar: calendarFrom("2025-01-15"),
       bonusMonth: 6,
     };
     expect(
@@ -592,7 +593,7 @@ describe("anchor-payday date-walk (pinned)", () => {
     const result = calculatePaycheck({
       ...PERSON_A_PAYCHECK_INPUT,
       payPeriod: "monthly",
-      anchorPayDate: new Date("2025-01-01"),
+      payCalendar: calendarFrom("2025-01-01"),
       bonusMonth: 6,
       bonusDayOfMonth: null,
     });
@@ -630,6 +631,7 @@ describe("contribution schedule helpers", () => {
     // Biweekly from Jan 9, ends Jun 30, as of Apr 8: 13 checks, 7 paid, 6 left.
     const job = {
       anchorPayDate: "2026-01-09",
+      firstCheckEarlyYear: null,
       startDate: "2015-01-01",
       endDate: "2026-06-30",
     };
@@ -654,6 +656,7 @@ describe("contribution schedule helpers", () => {
     // Biweekly from Jan 1 2026 pays 27 times, the last on Dec 31; 7 are paid by Apr 8.
     const job = {
       anchorPayDate: "2026-01-01",
+      firstCheckEarlyYear: null,
       startDate: "2015-01-01",
       endDate: null,
       payPeriod: "biweekly" as const,
@@ -695,7 +698,7 @@ describe("a job started this year", () => {
       periodsBeforeStart(
         input.asOfDate,
         "biweekly",
-        input.anchorPayDate,
+        input.payCalendar,
         input.startDate,
       ),
     ).toBe(11);
@@ -704,18 +707,18 @@ describe("a job started this year", () => {
       periodsBeforeStart(
         input.asOfDate,
         "biweekly",
-        input.anchorPayDate,
+        input.payCalendar,
         "2024-03-01",
       ),
     ).toBe(0);
     expect(
-      periodsBeforeStart(input.asOfDate, "biweekly", input.anchorPayDate, null),
+      periodsBeforeStart(input.asOfDate, "biweekly", input.payCalendar, null),
     ).toBe(0);
     expect(
       checksPaidYtd(
         input.asOfDate,
         "biweekly",
-        input.anchorPayDate,
+        input.payCalendar,
         input.startDate,
       ),
     ).toBe(5);
@@ -759,8 +762,12 @@ describe("a job started this year", () => {
   it("no anchor payday: the start date is one, as the paycheck uses", () => {
     // Every other Friday from Jun 6: five checks through Aug 1.
     const startDate = "2025-06-06";
-    const anchor = anchorPayday({ payPeriod: "biweekly", startDate });
-    expect(checksPaidYtd(input.asOfDate, "biweekly", anchor, startDate)).toBe(
+    const calendar = payCalendarOf({
+      payPeriod: "biweekly",
+      startDate,
+      firstCheckEarlyYear: null,
+    });
+    expect(checksPaidYtd(input.asOfDate, "biweekly", calendar, startDate)).toBe(
       5,
     );
   });

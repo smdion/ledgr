@@ -1,7 +1,7 @@
 /**
  * The household's default high-income line (config HIGH_INCOME_LINE) by filing status: MFJ gets
  * the household figure, Single and Head of household the single one. Without a status, by the
- * number of people (two or more read as a couple), and the basis says so.
+ * number of people the plan is for (two or more read as a couple), and the basis says so.
  */
 import { HIGH_INCOME_LINE } from "@/lib/config/milestones";
 import {

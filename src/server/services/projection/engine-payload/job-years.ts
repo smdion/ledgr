@@ -65,8 +65,9 @@ export function payloadJobYears<
       return { wages: year.federalWages, bonusUndated, grossOnly: false };
     }
     unpricedWhy.set(job.id, priced.unpriced);
-    const { startDate, endDate } = job;
-    const terms = { ...comp.calendar, startDate, endDate };
+    const { startDate, endDate, firstCheckEarlyYear } = job;
+    const dates = { startDate, endDate, firstCheckEarlyYear };
+    const terms = { ...comp.calendar, ...dates };
     const { wages, bonusUndated } = endedJobPay(terms, comp);
     return { wages, bonusUndated, grossOnly: true };
   };

@@ -17,7 +17,12 @@ const lastMonth = (
   anchorPayDate: string | null = null,
 ) =>
   jobChecksLeft(
-    { anchorPayDate, startDate: "2020-01-02", endDate },
+    {
+      anchorPayDate,
+      firstCheckEarlyYear: null,
+      startDate: "2020-01-02",
+      endDate,
+    },
     payPeriod,
     AS_OF,
   ).lastMonth;
@@ -25,6 +30,7 @@ const lastMonth = (
 describe("a row's year from the first day it is paid, 27 biweekly paydays from January 1", () => {
   const job = {
     anchorPayDate: "2026-01-01",
+    firstCheckEarlyYear: null,
     startDate: "2020-01-02",
     endDate: null,
     payPeriod: "biweekly" as const,

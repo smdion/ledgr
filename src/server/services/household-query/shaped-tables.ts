@@ -142,10 +142,11 @@ const budgetLines = shaped({
     "line",
     "monthly_amount",
     "is_essential",
+    "counts_as",
     "app_category",
   ],
-  missing: ["column_months", "monthly_amount", "app_category"],
-  note: "The budget: one row per line and budget column. Today's budget is is_active_profile = 1 and is_active_column = 1; other columns are alternatives, never summed. column_months is how many months a year a column runs, where set. app_category is the transactions category it's linked to; with none, match names yourself and say so.",
+  missing: ["column_months", "monthly_amount", "counts_as", "app_category"],
+  note: "The budget: one row per line and budget column. Today's budget is is_active_profile = 1 and is_active_column = 1; other columns are alternatives, never summed. column_months is how many months a year a column runs, where set. counts_as is which of Dave Ramsey's spending categories the line counts as (not_compared: left out of that comparison); NULL: nobody has said yet. app_category is the transactions category it's linked to; with none, match names yourself and say so.",
   rows: async ({ db }) => {
     const [profiles, items, active, column, service] = [
       await db.select().from(schema.budgetProfiles),
@@ -180,6 +181,7 @@ const budgetLines = shaped({
               profile.columnLabels.length,
             ),
             is_essential: item.isEssential,
+            counts_as: item.countsAs,
             app_category: linked.get(item.id) ?? null,
           })),
         ),
@@ -224,7 +226,7 @@ const planYears = shaped({
       PLAN_COLUMNS.indexOf("balance_end"),
     ),
   ],
-  note: "The saved retirement plan at fixed returns, one row a year, all in today's dollars, Retirement money only (as the Retirement page counts). It's a forecast. In the first year, contributions are what is left to save this year; pay and spending are a whole year's. pay is NULL in a retired year with no work. Retired-only columns are NULL in working years: a working year's tax isn't in the plan, so use the paycheck page. shortfall is spending the money couldn't cover. No rows: the plan isn't set up. The Simulation's odds are in the retirement_verdict page.",
+  note: "The saved retirement plan at fixed returns, one row a year, all in today's dollars, Retirement money only (as the Retirement page counts). It's a forecast. In the first year, contributions are what is left to save this year; pay and spending are a whole year's. pay is NULL in a retired year with no work. Retired-only columns are NULL in working years: a working year's tax isn't in the plan, so use the paycheck page. shortfall is spending the money couldn't cover. No rows: the plan isn't set up, or its growth choice isn't picked yet. The Simulation's odds are in the retirement_verdict page.",
   rows: async (ctx) => {
     const { baseline } = await planRuns(ctx);
     if (!baseline.result) return [];
