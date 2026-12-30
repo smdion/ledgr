@@ -40,7 +40,6 @@ const tradRow = (
   baseAnnual: dollars,
   taxTreatment: "pre_tax",
   personId: 1,
-  allocationPriority: 0,
   contributionScaling: "fixed_dollars",
   parentCategory: "Retirement",
   contributionAccountId: 9,

@@ -42,9 +42,8 @@ export const SAVINGS_RATE_DECIMALS = 0;
 // Contribution Defaults
 // ---------------------------------------------------------------------------
 
-/** Fallback contribution rate when a contribution profile has a spec without a
- *  matching account or when income data is missing. Prevents the engine from
- *  silently contributing 0% for users who haven't fully configured their profile. */
+/** The rate of a contribution profile with contributions and no pay to divide them by, so a
+ *  change to 0% can still pause them. It sizes no saving: the contributions do. */
 export const FALLBACK_CONTRIBUTION_RATE = 0.25;
 
 /** Fallback pay periods per year (biweekly) when a job's schedule can't be resolved. */

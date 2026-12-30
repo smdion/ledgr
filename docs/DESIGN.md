@@ -573,7 +573,7 @@ Each of these settles one figure that could reasonably have gone another way.
 - A job's extra paychecks fall only inside its own days, first to last (`findExtraPaycheckMonths`).
 - A budget line linked to a loan holds the loan's principal and interest flat in dollars, and drops it the year after payoff. The rest of the line, such as taxes and insurance, grows with the budget and stays. A budget typed as an amount has no lines, so all of it grows (`expense-endings.ts`).
 - Guardrails' capital-preservation cut stops in the Projection's final 15 years. It counts back from the Projection's last year, not from anyone's age (`guyton-klinger.ts`).
-- With pay and no contributions entered, a household saves nothing. The 25% default is used only when there are contributions and no pay is known (`profileSwitchFrom`).
+- With no contributions entered, a household saves nothing. A profile with contributions and no pay known reads a 25% rate (`profileSwitchFrom`), so a change to 0% can still pause it. That rate sizes no saving.
 - When the first year's money or an employer match has no contribution to follow, it goes to Retirement accounts of that kind, by balance. With $0 in them, it follows each person's other part of the same account, then goes in equal shares (`partShares`).
 - A contribution that runs into a retirement year stops at its limit, as in a working year. It is reported and never added to a balance (`decumulation-spec-contributions.ts`).
 - Spending stability compares what a year delivered with its Retirement budget, never with the balance left (`stability-reading.ts`).

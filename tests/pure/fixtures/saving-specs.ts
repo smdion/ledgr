@@ -146,7 +146,6 @@ export function savingSpecs(
             : { kind: "unlinked" },
         parentCategory:
           account?.parentCategory ?? syntheticParents?.[row.category],
-        allocationPriority: 0,
         // A type's employer money is its first row's, by each earner's pay.
         ...(matched(row.category) && firstOf(row.category) === i
           ? { employerShare: salaryFraction }

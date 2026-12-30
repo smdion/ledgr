@@ -11,7 +11,8 @@ import {
 export const scenariosRouter = createTRPCRouter({
   /**
    * Unified accumulation + decumulation projection from the same DB sources as the other
-   * endpoints, with control over routing mode, tax splits, caps and sticky-forward overrides.
+   * endpoints, with control over withdrawal routing, a contribution cap and sticky-forward
+   * overrides.
    */
   computeProjection: protectedProcedure
     .input(computeProjectionInputSchema)

@@ -97,7 +97,6 @@ export const boSavingSpecs = [
     personId: 2,
     employerShare: 1,
     personPayShare: 1,
-    allocationPriority: 0,
     // Bo's own 401(k), which holds no balance yet.
     contributionAccountId: 1,
     account: paysInto(withAccountId(acct("Bo 401k", "401k", 0, 2))),
@@ -119,7 +118,6 @@ export function stoppedZeroRateCouple(): ProjectionInput {
       personId: 2,
       employerShare: 1,
       personPayShare: 1,
-      allocationPriority: 0,
       // Bo's own accounts, which hold no balance yet.
       contributionAccountId: 1,
       account: paysInto(withAccountId(acct("Bo 401k", "401k", 0, 2))),
@@ -134,7 +132,6 @@ export function stoppedZeroRateCouple(): ProjectionInput {
       baseAnnual: 6000,
       personId: 2,
       personPayShare: 1,
-      allocationPriority: 0,
       contributionAccountId: 2,
       account: paysInto(withAccountId(acct("Bo IRA", "ira", 0, 2))),
     },
@@ -171,7 +168,6 @@ export const portfolioSavingSpecs = [
     taxTreatment: "tax_free",
     personId: 2,
     ownerName: "Bo",
-    allocationPriority: 0,
     parentCategory: "Portfolio",
     contributionScaling: "fixed_amount",
     contributionAccountId: 1,

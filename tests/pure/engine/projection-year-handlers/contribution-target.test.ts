@@ -23,7 +23,6 @@ const brokerageRow: ContributionSpec = {
   baseAnnual: 6_000,
   taxTreatment: "after_tax",
   personId: 1,
-  allocationPriority: 0,
   parentCategory: "Portfolio",
   contributionAccountId: 9,
   account: paysInto(brokerage),

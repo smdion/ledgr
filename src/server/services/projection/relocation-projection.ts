@@ -147,19 +147,6 @@ export async function computeRelocationFiProjection(
   // and year-0 contributions keep counting from today.
   const currentBase = currentPayload.baseEngineInput;
   const movingCash = purchaseCash(typed.largePurchases, currentBase);
-  // A ProfileSwitch doesn't carry the Roth shares, so when the resolved relocation
-  // Contribution Profile differs, it also gets a sticky-forward accumulation override
-  // at the move year (the household's own overrides for that year still win).
-  const relocProfileDiffers =
-    relocData.contributionProfileRow?.id !==
-    currentData.contributionProfileRow?.id;
-  const withRelocationTaxSplits = (moveYear: number) => {
-    if (!relocProfileDiffers) return dbAccumulationOverrides;
-    const { taxSplits } = relocBase.accumulationDefaults;
-    return [{ year: moveYear, taxSplits }, ...dbAccumulationOverrides].sort(
-      (a, b) => a.year - b.year,
-    );
-  };
   const runMovingIn = (moveYear: number) =>
     calculateProjection({
       ...currentBase,
@@ -179,7 +166,7 @@ export async function computeRelocationFiProjection(
       // before the move too. Only its linked contribution lines can differ by side.
       decumulationAnnualExpenses: relocBase.decumulationAnnualExpenses,
       decumulationDefaults: relocDecumulationDefaults,
-      ...movingCash.from(moveYear, withRelocationTaxSplits(moveYear)),
+      ...movingCash.from(moveYear, dbAccumulationOverrides),
       decumulationOverrides: dbDecumulationOverrides,
     });
 
@@ -250,7 +237,6 @@ export async function computeRelocationFiProjection(
       relocationInflation: relocPayload.settings.annualInflation,
       adjustments: resolved.adjustments,
       largePurchases: typed.largePurchases,
-      relocProfileDiffers,
       prices,
       isViableNow,
       currentAge,

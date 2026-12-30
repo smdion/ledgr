@@ -254,7 +254,7 @@ export type EngineAccumulationYear = YearRowBase & {
   hasSalaryOverride: boolean;
   /** Pro-rate fraction for year 0 (e.g. 0.833 = 10 of 12 months remaining). null for full years. */
   proRateFraction: number | null;
-  /** Total target contribution (salary × effective contribution rate). */
+  /** The year's contributions as entered, before the IRS limits and the retirement cap. */
   targetContribution: number;
   /** The year's resolved settings and its lump sums (helpers.ts builds it). */
   config: ResolvedAccumulationConfig & { lumpSums: LumpSum[] };

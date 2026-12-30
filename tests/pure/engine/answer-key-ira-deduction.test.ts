@@ -30,7 +30,6 @@ const iraSpec = (personId: 1 | 2): Spec => ({
   baseAnnual: 6_000,
   personId,
   personPayShare: 1,
-  allocationPriority: 0,
   contributionAccountId: 1,
   account: paysInto(withAccountId(acct("New IRA", "ira", 0, personId))),
 });
@@ -46,7 +45,6 @@ const planSpec: Spec = {
   baseAnnual: 6_000,
   personId: 1,
   personPayShare: 1,
-  allocationPriority: 0,
   contributionAccountId: 2,
   account: paysInto(withAccountId(acct("Ann 401k", "401k", 0, 1))),
 };

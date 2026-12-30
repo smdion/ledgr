@@ -268,7 +268,6 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
     baseAnnual: 20_000,
     taxTreatment: "pre_tax",
     personId: 2,
-    allocationPriority: 0,
     contributionScaling: "fixed_amount",
     contributionAccountId: 7,
     account: paysInto(bo401k),

@@ -68,7 +68,6 @@ function run(
         }),
         taxTreatment: treatment,
         personId: 1,
-        allocationPriority: i,
         contributionScaling: "fixed_amount",
         contributionAccountId: i + 1,
         account: paysInto(account),

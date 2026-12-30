@@ -15,7 +15,6 @@ import { jobCheckShare } from "@/lib/pure/paycheck/job-last-check";
 import { calendarYear, payCalendarDayOf } from "@/lib/utils/date";
 
 type Row = CapPassRow & {
-  targetAnnual?: string | number | null;
   yearShare?: number;
   /** Its money in the split year: its part there, capped with the year's other parts. */
   splitPart?: number;
@@ -68,8 +67,8 @@ export function lastJobStepYear(
   return Math.max(retirementYear, planYear, ...dates.map(calendarYear)) + 1;
 }
 
-/** A row held for `part` of the year: its amount, match and own target at that part. A percent
- *  match is a rate on the contribution, so only its cap (a share of the year's pay) takes it. */
+/** A row held for `part` of the year: its amount and match at that part. A percent match is a rate
+ *  on the contribution, so only its cap (a share of the year's pay) takes it. */
 function atPart<R extends Row>(row: R, part: number): R {
   const of = (amount: string | number | null | undefined) =>
     amount == null ? null : Number(amount) * part;
@@ -81,7 +80,6 @@ function atPart<R extends Row>(row: R, part: number): R {
       ? row.employerMatchValue
       : of(row.employerMatchValue),
     employerMaxMatchPct: of(row.employerMaxMatchPct),
-    targetAnnual: of(row.targetAnnual),
     yearShare: part,
   };
 }

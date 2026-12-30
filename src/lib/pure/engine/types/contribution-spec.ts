@@ -34,10 +34,6 @@ export type ContributionSpec = {
   contributionAccountId: number;
   /** The account its money goes to. */
   account: ContributionSpecAccount;
-  /** User's self-imposed annual contribution target (null = no cap). */
-  targetAnnual?: number | null;
-  /** Its place in the contribution-order check (lower first, 0 = default). It routes no money. */
-  allocationPriority: number;
   /** Parent category from contribution account config (e.g. "Retirement", "Portfolio"). */
   parentCategory?: string;
   /** The household pays it itself, from the bank; absent = taken from a paycheck. */

@@ -243,8 +243,8 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
       startingBasis: brokerage.basis,
       ...owned,
     } as IndividualAccountInput);
-  // Production adds a projected-only brokerage for overflow and reinvested
-  // RMDs when the plan holds none.
+  // Production adds a projected-only brokerage for reinvested RMDs when the
+  // plan holds none.
   else
     accounts.push({
       name: "projection-brokerage",

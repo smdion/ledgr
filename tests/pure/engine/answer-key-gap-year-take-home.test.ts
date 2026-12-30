@@ -374,7 +374,6 @@ describe("answer key: one spouse already retired, the other's pay below the budg
               taxTreatment: "pre_tax",
               personId: 2,
               ownerName: "Bo",
-              allocationPriority: 0,
               contributionAccountId: 1,
               account: paysInto(bo401k),
             },
@@ -421,7 +420,6 @@ describe("answer key: saving paid from the bank stops before savings are drawn",
       salaryFraction: 0,
       personId: 2,
       ownerName: "Bo",
-      allocationPriority: 0,
       contributionScaling: "fixed_amount" as const,
     };
     const rates = household([]).decumulationDefaults.distributionTaxRates;
@@ -578,7 +576,6 @@ describe("answer key: a cut gap year 0's paychecks save what the cut slots hold"
             taxTreatment: "pre_tax",
             personId: 2,
             ownerName: "Bo",
-            allocationPriority: 0,
             parentCategory: "Portfolio",
             contributionScaling: "fixed_amount",
             // The checks left, as the payload gives them: 12,000 less 7 checks paid.

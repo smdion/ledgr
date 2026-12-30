@@ -139,7 +139,6 @@ const spec = (
   periodsPerYear: 12,
   baseAnnual: 12000,
   taxTreatment: "pre_tax",
-  allocationPriority: 0,
   personId,
   // No account parts here: each person's spec pays the synthetic pot.
   contributionAccountId: 100 + personId,

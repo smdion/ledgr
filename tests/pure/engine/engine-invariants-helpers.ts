@@ -94,7 +94,6 @@ export const savingFixture = (): FixtureInput => ({
     salaryFraction: 1,
     baseAnnual: annual,
     taxTreatment,
-    allocationPriority: 0,
     parentCategory,
     contributionAccountId: i + 1,
     account: savingAccountNamed(name),

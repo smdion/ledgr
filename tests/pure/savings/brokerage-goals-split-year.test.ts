@@ -34,7 +34,6 @@ function brokerageYear(
     baseAnnual: 12_000,
     taxTreatment: "after_tax",
     personId: 2,
-    allocationPriority: 0,
     contributionScaling: "fixed_amount",
     parentCategory: "Portfolio",
     contributionAccountId: 8,

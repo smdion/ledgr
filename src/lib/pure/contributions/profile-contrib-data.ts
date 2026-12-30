@@ -73,8 +73,6 @@ type ContributionInputRow = {
   /** Also taken from bonus checks (Contribution Profile election). */
   fromBonus: boolean | undefined;
   performanceAccountId: number | null;
-  targetAnnual?: string | number | null;
-  allocationPriority: number;
   ownership: AccountOwnership;
   hsaCoverageType?: string | null;
   /** Set by the IRS-limit cap pass; calculations read computeValue(c). */
@@ -257,8 +255,6 @@ export function buildProfileContribData(
         ownerName: contribOwner,
         contributionAccountId: c.id,
         account: specAccountOf(c.performanceAccountId),
-        targetAnnual: c.targetAnnual ? Number(c.targetAnnual) : null,
-        allocationPriority: c.allocationPriority,
         parentCategory: contribParentCat,
         // A workplace plan takes money only from a paycheck, whatever its row's job says.
         ...(!isPaidThroughPayroll(c) &&

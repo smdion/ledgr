@@ -310,8 +310,6 @@ export function ledgerInput(
       contributionAccountId: i + 1,
       // The ledger names each contribution's account: it pays that one.
       account: heldIn(a),
-      targetAnnual: null,
-      allocationPriority: 0,
       parentCategory: a.parent,
       ownership: "individual",
       retirementBehavior: "stops_at_owner_retirement",
@@ -355,8 +353,8 @@ export function ledgerInput(
         : {}),
     } as IndividualAccountInput;
   });
-  // Production adds a projected-only Retirement brokerage for overflow and
-  // reinvested RMDs when the plan holds none.
+  // Production adds a projected-only Retirement brokerage for reinvested RMDs
+  // when the plan holds none.
   if (!accounts.some((a) => a.tax === "brokerage" && a.parent === "Retirement"))
     individualAccounts.push({
       name: "projection-brokerage",

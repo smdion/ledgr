@@ -19,7 +19,6 @@ const row = (id: number): ContributionSpec => ({
   baseAnnual: 0,
   taxTreatment: "pre_tax",
   personId: 1,
-  allocationPriority: 0,
   contributionAccountId: id,
   account: paysInto(ira),
 });

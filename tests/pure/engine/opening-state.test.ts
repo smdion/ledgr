@@ -634,7 +634,6 @@ describe("a slot's money with no spec of its tax type", () => {
         salaryFraction: 1,
         baseAnnual: 10000,
         taxTreatment: "pre_tax",
-        allocationPriority: 0,
         personId: 1,
         ownerName: "Ann",
         contributionAccountId: 1,

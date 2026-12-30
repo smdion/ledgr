@@ -35,7 +35,6 @@ const iraRow = (over: Partial<ContributionSpec> = {}): ContributionSpec => ({
   baseAnnual: 7_000,
   taxTreatment: "pre_tax",
   personId: 1,
-  allocationPriority: 0,
   contributionScaling: "fixed_amount",
   parentCategory: "Retirement",
   contributionAccountId: 9,
