@@ -325,7 +325,7 @@ describe("paycheck.computeSummary — deduction active fields", () => {
 });
 
 describe("computeJobNetPayPerCheck / extraPaycheckRouting — Salary Profile resolution", () => {
-  it("baseNetPayPerCheck reflects the globally-active Salary Profile's tax-input for that job", async () => {
+  it("a routed job's net pay reflects the globally-active Salary Profile's tax-input for that job", async () => {
     // additionalFedWithholding is Salary-Profile-owned now — the
     // Contribution Profile `jobs` bucket that used to carry it is deleted
     // wholesale. seedJob's overrides write straight into the shared
@@ -363,48 +363,13 @@ describe("computeJobNetPayPerCheck / extraPaycheckRouting — Salary Profile res
         rules,
       });
 
-      const routingA = getRouting(db, jobIdA) as {
-        baseNetPayPerCheck: number;
-      };
-      const routingB = getRouting(db, jobIdB) as {
-        baseNetPayPerCheck: number;
-      };
-
-      const baseNetA = routingA.baseNetPayPerCheck;
-      const baseNetB = routingB.baseNetPayPerCheck;
+      const jobs = await caller.savings.extraPaycheckRouting.list();
+      const [netA, netB] = [jobIdA, jobIdB].map(
+        (id) => jobs.find((j) => j.id === id)!.netPay!.perCheck!,
+      );
       // $500 extra per-check withholding under Job B's profile reduces its
       // net pay by (approximately) $500 relative to the unaffected Job A.
-      expect(baseNetA - baseNetB).toBeCloseTo(500, 0);
-    });
-  });
-
-  it("snapshots the job's Salary Profile payPeriod/anchorPayDate at save time", async () => {
-    // There is only one source for payPeriod/anchorPayDate now (the
-    // Salary Profile entry) — the old "Contribution Profile sets a
-    // mismatched schedule vs. the job's live column" scenario is no
-    // longer representable, since both used to be independently settable
-    // and now aren't.
-    await withCaller(createTestCaller, async ({ caller, db }) => {
-      const personId = await seedPerson(db, "SnapshotPerson");
-      const jobId = seedJob(db, personId, {
-        payPeriod: "weekly",
-        payWeek: "na",
-        anchorPayDate: "2026-01-09",
-      });
-      const goalId = seedSavingsGoal(db);
-
-      const saved = await caller.savings.extraPaycheckRouting.save({
-        jobId,
-        rules: [{ from: "2026-01", to: null, splits: [{ goalId, pct: 100 }] }],
-      });
-      expect(saved).toEqual({ ok: true });
-
-      const routing = getRouting(db, jobId) as {
-        payPeriod?: string;
-        anchorPayDate?: string | null;
-      };
-      expect(routing?.payPeriod).toBe("weekly");
-      expect(routing?.anchorPayDate).toBe("2026-01-09");
+      expect(netA! - netB!).toBeCloseTo(500, 0);
     });
   });
 
@@ -423,10 +388,7 @@ describe("computeJobNetPayPerCheck / extraPaycheckRouting — Salary Profile res
       });
       expect(saved).toEqual({ ok: true });
 
-      // Empty rules → routing is cleared to null, not written with a
-      // baseNetPayPerCheck — confirms the guard didn't block a legitimate
-      // matching-schedule save (an empty-rules save short-circuits to
-      // null before persisting a snapshot).
+      // Empty rules clear the routing to null.
       expect(getRouting(db, jobId)).toBeNull();
     });
   });

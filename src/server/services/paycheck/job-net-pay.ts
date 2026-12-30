@@ -32,7 +32,6 @@ import { buildContribAccounts } from "@/lib/pure/contributions/paycheck-accounts
 import { toNumber } from "@/lib/utils/numbers";
 import { buildBracketInput } from "@/lib/pure/paycheck/withholding";
 import type { DeductionLine } from "@/lib/pure/paycheck/paycheck.types";
-import type { PayPeriod } from "@/lib/config/enum-values";
 import { NET_PAY_REFUSALS } from "@/lib/config/pay-refusals";
 import {
   readWithholdingTables,
@@ -44,20 +43,40 @@ import {
   jobEarningLines,
 } from "@/lib/pure/paycheck/paycheck-lines";
 import type { DbOrTx } from "@/lib/db";
-import { readsOf } from "@/server/data/request-scope";
+import {
+  readsOf,
+  type Reads,
+  type RequestScope,
+} from "@/server/data/request-scope";
 
 export type JobNetPay = {
   netPayPerCheck: number;
-  payPeriod: PayPeriod;
-  anchorPayDate: string | null;
-  unstorableNotes: string[];
+  /** What the figure leaves out: an unknown-type account's deduction, or an entry this version
+   *  can't read. */
+  leftOut: string[];
 };
 
-/** The job's net pay, or the refusal (as PRECONDITION_FAILED) saying why there is none. */
-export function requireJobNetPay(pay: JobNetPay | { refusal: string }) {
-  if ("refusal" in pay)
-    throw new TRPCError({ code: "PRECONDITION_FAILED", message: pay.refusal });
-  return pay;
+export type ShownNetPay =
+  { perCheck: number; missing: null } | { perCheck: null; missing: string };
+
+/** A job's net pay per check today, worked out once a request, or why it is missing: no figure, or
+ *  one that leaves out an unknown-type account's deduction or an entry this version can't read. */
+export function shownNetPay(
+  scope: RequestScope,
+  jobId: number,
+): Promise<ShownNetPay> {
+  return scope.share(`shown-net-pay:${jobId}:${scope.today}`, async () => {
+    const pay = await computeJobNetPayPerCheck(
+      scope.db,
+      jobId,
+      scope.asOf,
+      scope,
+    );
+    if ("refusal" in pay) return { perCheck: null, missing: pay.refusal };
+    if (pay.leftOut.length > 0)
+      return { perCheck: null, missing: pay.leftOut.join(" ") };
+    return { perCheck: pay.netPayPerCheck, missing: null };
+  });
 }
 
 /** A job's net pay per check from live data (no What-If): salary, schedule and W-4 from the active
@@ -66,6 +85,7 @@ export async function computeJobNetPayPerCheck(
   db: DbOrTx,
   jobId: number,
   asOfDate: Date,
+  reads: Reads = readsOf(db),
 ): Promise<JobNetPay | { refusal: string }> {
   const [job] = await db
     .select()
@@ -77,7 +97,6 @@ export async function computeJobNetPayPerCheck(
       message: "Job not found",
     });
 
-  const reads = readsOf(db);
   const [taxRows, rawJobDeductions, { counting }, [jobPerson], allJobs] =
     await Promise.all([
       loadPaycheckTaxRows(db),
@@ -210,9 +229,6 @@ export async function computeJobNetPayPerCheck(
   const paycheck = calculatePaycheck(paycheckInput);
   return {
     netPayPerCheck: Math.round(paycheck.netPay * 100) / 100,
-    payPeriod: salaryEntry.payPeriod,
-    anchorPayDate: salaryEntry.anchorPayDate,
-    // Set when an unknown-type deduction or an unreadable entry is left out: never store.
-    unstorableNotes: [...byType.notes, ...read],
+    leftOut: [...byType.notes, ...read],
   };
 }

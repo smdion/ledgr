@@ -16,10 +16,8 @@ import {
   seedPerson,
   seedSavingsGoal,
 } from "./setup";
-import {
-  computeJobNetPayPerCheck,
-  requireJobNetPay,
-} from "@/server/services/paycheck/job-net-pay";
+import { requireJobNetPay } from "../helpers/require-job-net-pay";
+import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { contributionProfileNotes } from "@/server/services/contributions/active-field-notes";
@@ -206,7 +204,7 @@ describe("two matched splits already stored", () => {
     });
   });
 
-  it("keep a job's net pay from being stored while active, named", async () => {
+  it("leave a job's extra paychecks with no amount while active, named", async () => {
     await withCaller(twoSplits, async (t) => {
       vi.spyOn(console, "log").mockImplementation(() => {});
       const profileId = t.profile({
@@ -221,11 +219,16 @@ describe("two matched splits already stored", () => {
           splits: [{ goalId: seedSavingsGoal(t.db), pct: 100 }],
         },
       ];
-      // One matched split: the figure is stored.
       await t.caller.savings.extraPaycheckRouting.save({
         jobId: t.jobId,
         rules,
       });
+      const shown = async () =>
+        (await t.caller.savings.extraPaycheckRouting.list()).find(
+          (j) => j.id === t.jobId,
+        )?.netPay;
+      // One matched split: the figure is shown.
+      expect((await shown())?.perCheck).toBeGreaterThan(0);
       t.sqlite
         .prepare(
           "UPDATE contribution_profiles SET contribution_active_fields = ? WHERE id = ?",
@@ -243,10 +246,13 @@ describe("two matched splits already stored", () => {
       const pay = requireJobNetPay(
         await computeJobNetPayPerCheck(t.rawDb, t.jobId, new Date()),
       );
-      expect(pay.unstorableNotes).toEqual([expect.stringMatching(NOTE)]);
-      await expect(
-        t.caller.savings.extraPaycheckRouting.save({ jobId: t.jobId, rules }),
-      ).rejects.toThrow(/^These splits of one account at the employer/);
+      expect(pay.leftOut).toEqual([expect.stringMatching(NOTE)]);
+      expect(await shown()).toEqual({
+        perCheck: null,
+        missing: expect.stringMatching(
+          /^These splits of one account at the employer/,
+        ),
+      });
     });
   });
 });

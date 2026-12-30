@@ -62,7 +62,6 @@ describe("savings.extraPaycheckRouting.saveGrowth", () => {
     const after = await routingOf(jobId);
     expect(after?.yearlyGrowth).toEqual(yearlyGrowth);
     expect(after?.rules).toEqual(before?.rules);
-    expect(after?.baseNetPayPerCheck).toBe(before?.baseNetPayPerCheck);
   });
 
   it("replaces the stored growth rather than merging it", async () => {

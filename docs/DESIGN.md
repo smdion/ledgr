@@ -50,7 +50,7 @@ The save is `contributionProfile.setAccountActiveFields` (`src/server/routers/co
 Two things to know:
 
 - A job with no entry in the active Salary Profile has no pay recorded. That is missing, not $0. The same holds for a contribution with no value in the active Contribution Profile.
-- A save to the active Salary Profile has a side effect. `renewAndRebuild` (`src/server/services/paycheck/net-pay-renewal.ts`) recomputes saved take-home for extra paychecks and rewrites the rows built from it. A save to the active Contribution Profile does the same through `netPayInputChanged`, and rewrites the rows only when take-home changed.
+- An extra paycheck's take-home is worked out when it is read, from today's net pay per check (`shownNetPay` in `src/server/services/paycheck/job-net-pay.ts`). `loadPlannedTransactions` (`src/server/services/savings/planned-transactions.ts`) lists the ones sent to a savings fund beside the stored planned transactions. One is stored only when someone settles it, at that day's amount.
 
 ### 2. How one paycheck is worked out
 
@@ -311,7 +311,6 @@ SimpleFIN, the bank feed, is separate (`src/server/services/sync/simplefin/`). I
 **Odd today.**
 
 - Columns and the synced profile are stored as positions and loose ids.
-- Extra-paycheck take-home is saved and then rebuilt into rows for months ahead. A second place works the same figure out live.
 - Some link directions exist that never sent anything.
 
 ## Profiles and Plans
@@ -538,7 +537,7 @@ Figures are worked out when read, with these exceptions:
 - **`net_worth_annual`.** A closed year's facts that cannot be rebuilt: cash, the home's value, other assets and debts, income, taxes and the FI target. It also holds copies of totals. **Changes.**
 - **`year_close_records`.** What the plan and pay said on the day of a close. It is never rebuilt.
 - **Returns and lifetime totals on `annual_performance`.** Stored at a close and carried forward. **Changes.**
-- **Saved extra-paycheck take-home.** A Salary Profile entry keeps the net pay per check. Rows built from it sit in `savings_planned_transactions` and `budget_income_adjustments`. **Changes.**
+- **An earlier version's extra-paycheck take-home.** Nothing reads it: a Salary Profile entry's saved net pay and schedule, `budget_income_adjustments`, and the unsettled `rule` rows of `savings_planned_transactions`. The bridge release drops it. **Changes.**
 - **A utility's monthly cost filled from the budget app** (`utility_reading`). The budget app's transactions do not reach back far enough to rebuild it.
 - **An account's label.** The server builds it from the owner, type and institution, and stores it.
 
@@ -719,7 +718,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 - A pull gives each owner's part of an account its own linked balance.
 - Turning a budget item into a savings goal keeps its amount: each Budget profile's goal gets that profile's own amount.
 - A bank account that returns to the feed is never paired without asking.
-- Extra-paycheck take-home is worked out when read.
 - Demo runs only as its own server.
 
 **Old data: one bridge, one stop**

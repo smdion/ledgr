@@ -196,6 +196,38 @@ describe("WhatIfTab smoke", () => {
       );
     });
 
+    it("names an extra paycheck the budget keeps this month, outside Net and left over", () => {
+      // Paid every 14 days from Jan 2, 2026: July holds a third check.
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 6, 10, 12) });
+      try {
+        twoColumns(1);
+        setQuery("savings.extraPaycheckRouting.list", [
+          {
+            id: 10,
+            startDate: "2020-01-01",
+            endDate: null,
+            firstCheckEarlyYear: null,
+            payPeriod: "biweekly",
+            anchorPayDate: "2026-01-02",
+            extraPaycheckRouting: {
+              rules: [{ from: "2026-01", to: null, splits: [] }],
+              enabled: false,
+            },
+            netPay: { perCheck: 3100, missing: null },
+          },
+        ]);
+        renderTab();
+        expect(document.body).toHaveTextContent(
+          `+${formatCurrency(3100)} extra paycheck already included in this month’s income`,
+        );
+        expect(document.body).toHaveTextContent(
+          `${formatCurrency(2200)}/mo left over`,
+        );
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it("opens on the last column when the saved one is past it", () => {
       twoColumns(5);
       renderTab();

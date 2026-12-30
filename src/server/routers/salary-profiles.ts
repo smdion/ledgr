@@ -5,7 +5,6 @@
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
-import { renewAndRebuild } from "@/server/services/paycheck/net-pay-renewal";
 import { createTRPCRouter } from "../trpc";
 import { protectedProcedure, contributionProfileProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
@@ -14,7 +13,6 @@ import { salaryEntryWriteSchema } from "@/lib/db/shapes/salary-entry-write";
 import type { SalaryEntryMap } from "@/lib/pure/household/compensation";
 import { plannedJobs, todaysJobs } from "@/lib/pure/household/profiles";
 import { sumBy } from "@/lib/utils/math";
-import { activeProfileId } from "@/server/data/active-profile";
 import { listJobs } from "@/server/data/people";
 import { checkSalaryEntries } from "@/lib/db/stored-salary-entries";
 import { parseKeepingNewKeys } from "@/lib/db/stored-shape";
@@ -44,16 +42,6 @@ function summarizeEntries(
     pinnedCount: Object.keys(salaries).length,
     pinnedSalaryTotal: sumBy(paid, (entry) => entry.salary),
   };
-}
-
-/** After an edit to `profileId`, when it is the active profile (a non-active edit must not rewrite
- *  a plan): renews its saved extra-paycheck net pay and rewrites the rows. Returns a renewed row. */
-async function renewIfActive(
-  ctx: Parameters<typeof renewAndRebuild>[0],
-  profileId: number,
-) {
-  if ((await activeProfileId(ctx.db, "salary")) !== profileId) return;
-  return renewAndRebuild(ctx);
 }
 
 export const salaryProfileRouter = createTRPCRouter({
@@ -108,8 +96,8 @@ export const salaryProfileRouter = createTRPCRouter({
 
   /**
    * Duplicate a profile's job entries into a new, inactive profile. Each entry's
-   * `extraPaycheckRouting` is reset to `null`: it is a snapshot of the source's net pay,
-   * and activating the duplicate would materialize transactions off it.
+   * `extraPaycheckRouting` is reset to `null`: where extra paychecks go is chosen for the
+   * active profile, on Savings.
    */
   duplicate: contributionProfileProcedure
     .input(
@@ -120,7 +108,7 @@ export const salaryProfileRouter = createTRPCRouter({
     )
     .mutation(({ ctx, input }) => duplicateProfile(ctx.db, "salary", input)),
 
-  /** Rename a Salary profile or replace its entries (W-4 brackets checked); the active profile's extra-paycheck routing refreshes. */
+  /** Rename a Salary profile or replace its entries (W-4 brackets checked). */
   update: contributionProfileProcedure
     .input(
       z.object({
@@ -139,14 +127,7 @@ export const salaryProfileRouter = createTRPCRouter({
         updates.description = input.description ?? null;
       if (salaries !== undefined) updates.salaries = salaries;
 
-      const updated = await updateSalaryProfile(ctx.db, input.id, updates);
-
-      if (input.salaries !== undefined) {
-        const refreshed = await renewIfActive(ctx, input.id);
-        if (refreshed) return refreshed;
-      }
-
-      return updated;
+      return updateSalaryProfile(ctx.db, input.id, updates);
     }),
 
   /**
@@ -163,8 +144,8 @@ export const salaryProfileRouter = createTRPCRouter({
         unset: z.array(z.string()).optional(),
       }),
     )
-    .mutation(async ({ ctx, input }) => {
-      const updated = await ctx.db.transaction(async (tx) => {
+    .mutation(({ ctx, input }) =>
+      ctx.db.transaction(async (tx) => {
         const key = String(input.jobId);
         await refuseEntriesWithoutJobs(tx, [key]);
         return mergeSalaryEntries(tx, input.id, async (salaries) => {
@@ -189,10 +170,8 @@ export const salaryProfileRouter = createTRPCRouter({
           );
           return { ...salaries, [key]: parsed.data };
         });
-      });
-
-      return (await renewIfActive(ctx, input.id)) ?? updated;
-    }),
+      }),
+    ),
 
   /**
    * Remove one job's entry from a profile: the job then contributes $0, like a job never
@@ -200,15 +179,13 @@ export const salaryProfileRouter = createTRPCRouter({
    */
   removeEntry: contributionProfileProcedure
     .input(z.object({ id: zId, jobId: zId }))
-    .mutation(async ({ ctx, input }) => {
-      const updated = await mergeSalaryEntries(
+    .mutation(({ ctx, input }) =>
+      mergeSalaryEntries(
         ctx.db,
         input.id,
         ({ [String(input.jobId)]: _removed, ...rest }) => rest,
-      );
-
-      return (await renewIfActive(ctx, input.id)) ?? updated;
-    }),
+      ),
+    ),
 
   /**
    * Delete a profile. Blocked when it's the last one, the globally-active one, or any
@@ -224,9 +201,5 @@ export const salaryProfileRouter = createTRPCRouter({
    */
   setActive: contributionProfileProcedure
     .input(z.object({ id: zId.nullable() }))
-    .mutation(async ({ ctx, input }) => {
-      const ack = await setActiveProfile(ctx.db, "salary", input.id);
-      await renewAndRebuild(ctx);
-      return ack;
-    }),
+    .mutation(({ ctx, input }) => setActiveProfile(ctx.db, "salary", input.id)),
 });

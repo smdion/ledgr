@@ -11,18 +11,14 @@ import { activeProfileId } from "@/server/data/active-profile";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import { mergeSalaryEntries } from "@/server/services/profiles/salary-entry-writes";
 import type { ExtraPaycheckRoutingData } from "@/lib/db/schema-pg";
-import { rebuildExtraPaycheckRows } from "@/server/services/paycheck/net-pay-renewal";
 import type { DbOrTx } from "@/lib/db";
-import { requireJobNetPay } from "@/server/services/paycheck/job-net-pay";
-import { netPaySnapshot } from "@/lib/pure/paycheck/extra-paycheck-pay";
-import { storableNetPay } from "@/server/services/paycheck/storable-net-pay";
 import { listExtraPaycheckJobs } from "@/server/services/savings/extra-paycheck-jobs";
 import { NET_PAY_REFUSALS } from "@/lib/config/pay-refusals";
 
 /**
- * Write a job's extraPaycheckRouting into the globally-ACTIVE Salary Profile only, so
- * comparing profiles never rewrites materialized transactions. PRECONDITION_FAILED with
- * no active profile or no entry for the job; NOT_FOUND when the active profile is gone.
+ * Write a job's extraPaycheckRouting into the globally-ACTIVE Salary Profile only: the one the
+ * plan reads. PRECONDITION_FAILED with no active profile or no entry for the job; NOT_FOUND when
+ * the active profile is gone.
  */
 async function writeJobExtraPaycheckRouting(
   db: DbOrTx,
@@ -53,18 +49,14 @@ async function writeJobExtraPaycheckRouting(
 export const extraPaycheckRoutingProcedures = {
   // ══ EXTRA PAYCHECK ROUTING ══
   extraPaycheckRouting: createTRPCRouter({
-    /** Load routing rules for all jobs, and with `withNetPay` each job's net pay per check. */
+    /** Load routing rules for all jobs, each routed job's net pay per check, and with `withNetPay` every job's. */
     list: protectedProcedure
       .input(z.object({ withNetPay: z.boolean().optional() }).optional())
       .query(({ ctx, input }) =>
-        listExtraPaycheckJobs(
-          ctx.db,
-          ctx.scope.asOf,
-          input?.withNetPay ?? false,
-        ),
+        listExtraPaycheckJobs(ctx.scope, input?.withNetPay ?? false),
       ),
 
-    /** Save routing rules for a single job and re-materialize. Preserves existing overrides and growth settings. */
+    /** Save routing rules for a single job. Preserves existing overrides and growth settings. */
     save: savingsProcedure
       .input(
         z.object({
@@ -127,13 +119,6 @@ export const extraPaycheckRoutingProcedures = {
         )?.extraPaycheckRouting;
         const existingOverrides = existing?.overrides ?? [];
 
-        // Always recompute net pay from the paycheck calculator — never trust a client-supplied value.
-        const snapshot = netPaySnapshot(
-          requireJobNetPay(
-            await storableNetPay(ctx.db, input.jobId, ctx.scope.asOf),
-          ),
-          ctx.scope.asOf,
-        );
         await writeJobExtraPaycheckRouting(
           ctx.db,
           input.jobId,
@@ -145,7 +130,6 @@ export const extraPaycheckRoutingProcedures = {
                 enabled: undefined,
                 rules: input.rules,
                 overrides: existingOverrides,
-                ...snapshot,
                 yearlyGrowth:
                   input.yearlyGrowth !== undefined
                     ? input.yearlyGrowth
@@ -153,12 +137,10 @@ export const extraPaycheckRoutingProcedures = {
               }
             : null,
         );
-
-        await rebuildExtraPaycheckRows(ctx.db, ctx.scope.asOf);
         return { ok: true };
       }),
 
-    /** Persist growth rates for a job, then re-materialize. Net pay is always recomputed server-side. */
+    /** Persist growth rates for a job. */
     saveGrowth: savingsProcedure
       .input(
         z.object({
@@ -176,16 +158,10 @@ export const extraPaycheckRoutingProcedures = {
         )?.extraPaycheckRouting;
         if (!existing) return { ok: true };
 
-        const pay = requireJobNetPay(
-          await storableNetPay(ctx.db, input.jobId, ctx.scope.asOf),
-        );
         await writeJobExtraPaycheckRouting(ctx.db, input.jobId, {
           ...existing,
-          ...netPaySnapshot(pay, ctx.scope.asOf),
           yearlyGrowth: input.yearlyGrowth,
         });
-
-        await rebuildExtraPaycheckRows(ctx.db, ctx.scope.asOf);
         return { ok: true };
       }),
 
@@ -209,8 +185,6 @@ export const extraPaycheckRoutingProcedures = {
           ...existing,
           enabled: input.enabled,
         });
-
-        await rebuildExtraPaycheckRows(ctx.db, ctx.scope.asOf);
         return { ok: true };
       }),
 
@@ -277,8 +251,6 @@ export const extraPaycheckRoutingProcedures = {
           ...routing,
           overrides,
         });
-
-        await rebuildExtraPaycheckRows(ctx.db, ctx.scope.asOf);
         return { ok: true };
       }),
   }),

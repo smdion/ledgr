@@ -18,10 +18,8 @@ import {
   seedJob,
   seedPerson,
 } from "./setup";
-import {
-  computeJobNetPayPerCheck,
-  requireJobNetPay,
-} from "@/server/services/paycheck/job-net-pay";
+import { requireJobNetPay } from "../helpers/require-job-net-pay";
+import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
 import { paycheckRouter } from "@/server/routers/paycheck";
 
 const createTestCaller = createTestCallerFor({
@@ -82,8 +80,8 @@ describe("a negative stored withholding rate", () => {
 
     expect(negative.netPay.netPayPerCheck).toBe(zero.netPay.netPayPerCheck);
     // job net pay has no page to name it on; its stored-figure gate
-    // (unstorableNotes) stays for unknown types and unreadable entries only.
-    expect(negative.netPay.unstorableNotes).toEqual([]);
+    // (leftOut) stays for unknown types and unreadable entries only.
+    expect(negative.netPay.leftOut).toEqual([]);
 
     expect(negative.storedRates.every((r) => r === -0.1)).toBe(true);
   });

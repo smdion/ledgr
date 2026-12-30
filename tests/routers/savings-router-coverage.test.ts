@@ -8,7 +8,6 @@
  *   - allocationOverrides.upsertMonth / upsertMonthRange / batchUpsert
  */
 import "./setup-mocks";
-import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
 import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
 import { and, eq } from "drizzle-orm";
 import * as sqliteSchemaTables from "@/lib/db/schema-sqlite";
@@ -1703,7 +1702,7 @@ describe("savings.extraPaycheckRouting", () => {
     expect(jobs.find((j) => j.id === next)?.startDate).toBe("2999-07-01");
   });
 
-  it("list withNetPay gives each job its own net pay per check: the figure a save stores", async () => {
+  it("list withNetPay gives each job its own net pay per check", async () => {
     const personId = await seedPerson(db, "TwoJobsPerson");
     const firstJobId = seedJob(db, personId, {
       payPeriod: "biweekly",
@@ -1724,13 +1723,6 @@ describe("savings.extraPaycheckRouting", () => {
     expect(netPayOf(secondJobId).perCheck).toBeGreaterThan(
       netPayOf(firstJobId).perCheck!,
     );
-    for (const id of [firstJobId, secondJobId]) {
-      await caller.savings.extraPaycheckRouting.save({
-        jobId: id,
-        rules: [{ from: "2025-01", to: null, splits: [{ goalId, pct: 100 }] }],
-      });
-      expect(getRouting(id)?.baseNetPayPerCheck).toBe(netPayOf(id).perCheck);
-    }
   });
 
   it("save stores routing rules and returns ok", async () => {
@@ -1823,44 +1815,6 @@ describe("savings.extraPaycheckRouting", () => {
     expect(getRouting(jobId)).toMatchObject({ sweep: "weekly" });
   });
 
-  it("a raise on the active Salary Profile re-materializes the rule transactions", async () => {
-    await caller.savings.extraPaycheckRouting.save({
-      jobId,
-      rules: [{ from: "2025-01", to: null, splits: [{ goalId, pct: 100 }] }],
-    });
-    const ruleTotal = () =>
-      db
-        .select()
-        .from(sqliteSchemaTables.savingsPlannedTransactions)
-        .all()
-        .filter((t) => t.source === "rule" && t.goalId === goalId)
-        .reduce((sum, t) => sum + Number(t.amount), 0);
-    const before = ruleTotal();
-    expect(before).toBeGreaterThan(0);
-    const activeId = Number(
-      db
-        .select()
-        .from(sqliteSchemaTables.appSettings)
-        .where(
-          eq(sqliteSchemaTables.appSettings.key, SK_ACTIVE_SALARY_PROFILE_ID),
-        )
-        .get()!.value,
-    );
-    await caller.salaryProfile.patchEntry({
-      id: activeId,
-      jobId,
-      fields: { salary: 180_000 },
-    });
-    expect(ruleTotal()).toBeGreaterThan(before);
-    // Back to seedJob's salary for the tests below.
-    await caller.salaryProfile.patchEntry({
-      id: activeId,
-      jobId,
-      fields: { salary: 120_000 },
-    });
-    expect(ruleTotal()).toBeCloseTo(before, 2);
-  });
-
   it("save rejects rules that don't sum to 100%", async () => {
     await expect(
       caller.savings.extraPaycheckRouting.save({
@@ -1897,30 +1851,22 @@ describe("savings.extraPaycheckRouting", () => {
     expect(result).toEqual({ ok: true });
   });
 
-  it("save always recomputes baseNetPayPerCheck server-side, ignoring the client-supplied value (pinned)", async () => {
-    // Pinned ahead of consolidating computeJobNetPayPerCheck's per-job
-    // paycheck-input construction with computePaycheckSummary's equivalent.
-    // seedJob's defaults: $120,000 salary, biweekly, MFJ, no
-    // deductions/contributions, bonusPercent 0.
-    // A client sending its own figure (not in the input type any more) —
-    // deliberately wrong, to prove the server ignores it and recomputes.
+  it("a save stores the rules and no net pay; the list works it out (pinned)", async () => {
+    // A client sending its own figure, which isn't in the input type.
     const withClientFigure = {
       jobId,
       rules: [{ from: "2025-01", to: null, splits: [{ goalId, pct: 100 }] }],
       baseNetPayPerCheck: 999999,
     };
     await caller.savings.extraPaycheckRouting.save(withClientFigure);
-    const routing = getRouting(jobId) as { baseNetPayPerCheck?: number } | null;
-    const baseNetPayPerCheck = routing?.baseNetPayPerCheck;
-    expect(baseNetPayPerCheck).not.toBe(999999);
-    // $120,000 / 26 biweekly periods = $4,615.38 gross, minus federal
-    // withholding and FICA (no deductions/contributions seeded).
-    // calculatePaycheck now applies the Pub 15-T Worksheet 1A adjustment
-    // before the withholding bracket lookup (previously missing, which
-    // over-withheld and understated net pay) — net pay rose accordingly.
-    expect(baseNetPayPerCheck).toBeGreaterThan(3700);
-    expect(baseNetPayPerCheck).toBeLessThan(4000);
-    expect(baseNetPayPerCheck).toBe(3876.16);
+    expect(getRouting(jobId)).not.toHaveProperty("baseNetPayPerCheck");
+    const jobs = await caller.savings.extraPaycheckRouting.list({
+      withNetPay: true,
+    });
+    // seedJob's defaults: $120,000 / 26 biweekly periods = $4,615.38 gross,
+    // less federal withholding (Pub 15-T Worksheet 1A, MFJ) and FICA, with no
+    // deductions or contributions.
+    expect(jobs.find((j) => j.id === jobId)!.netPay!.perCheck).toBe(3876.16);
   });
 
   describe("a month's override, and pausing", () => {
@@ -1928,22 +1874,10 @@ describe("savings.extraPaycheckRouting", () => {
     // Its own funds: other jobs' checks go to the suite's.
     let goalId: number;
     let otherGoalId: number;
-    const amounts = (goal: number) =>
-      db
-        .select()
-        .from(sqliteSchemaTables.savingsPlannedTransactions)
-        .all()
+    const amounts = async (goal: number) =>
+      (await caller.savings.computeSummary()).plannedTransactions
         .filter((t) => t.source === "rule" && t.goalId === goal)
-        .map((t) => [t.transactionDate.slice(0, 7), Number(t.amount)] as const)
-        .sort(([a], [b]) => a.localeCompare(b));
-    const incomeMonths = () =>
-      db
-        .select()
-        .from(sqliteSchemaTables.budgetIncomeAdjustments)
-        .all()
-        .filter((r) => r.jobId === jobId)
-        .map((r) => [r.monthDate.slice(0, 7), Number(r.amount)] as const)
-        .sort(([a], [b]) => a.localeCompare(b));
+        .map((t) => [t.transactionDate.slice(0, 7), t.amount] as const);
 
     beforeAll(async () => {
       goalId = seedSavingsGoal(db, { name: "Rule fund" });
@@ -1955,7 +1889,7 @@ describe("savings.extraPaycheckRouting", () => {
     });
 
     it("saveOverride re-splits one month only; null puts the rule back", async () => {
-      const before = amounts(goalId);
+      const before = await amounts(goalId);
       expect(before.length).toBeGreaterThan(1);
       const month = before[0]![0];
       await caller.savings.extraPaycheckRouting.saveOverride({
@@ -1967,8 +1901,11 @@ describe("savings.extraPaycheckRouting", () => {
         ],
       });
       // 25% is 969.04 and 75% is 2,907.12, each to the cent.
-      expect(amounts(goalId)).toEqual([[month, 969.04], ...before.slice(1)]);
-      expect(amounts(otherGoalId)).toEqual([[month, 2907.12]]);
+      expect(await amounts(goalId)).toEqual([
+        [month, 969.04],
+        ...before.slice(1),
+      ]);
+      expect(await amounts(otherGoalId)).toEqual([[month, 2907.12]]);
 
       // Saving the same month again replaces its override.
       await caller.savings.extraPaycheckRouting.saveOverride({
@@ -1979,7 +1916,7 @@ describe("savings.extraPaycheckRouting", () => {
       expect(getRouting(jobId)?.overrides).toEqual([
         { month, splits: [{ goalId: otherGoalId, pct: 100 }] },
       ]);
-      expect(amounts(otherGoalId)).toEqual([[month, 3876.16]]);
+      expect(await amounts(otherGoalId)).toEqual([[month, 3876.16]]);
 
       await expect(
         caller.savings.extraPaycheckRouting.saveOverride({
@@ -1994,256 +1931,59 @@ describe("savings.extraPaycheckRouting", () => {
         month,
         splits: null,
       });
-      expect(amounts(goalId)).toEqual(before);
-      expect(amounts(otherGoalId)).toEqual([]);
+      expect(await amounts(goalId)).toEqual(before);
+      expect(await amounts(otherGoalId)).toEqual([]);
     });
 
-    it("setEnabled false moves the money to budget income, keeping the rules; true moves it back", async () => {
-      const before = amounts(goalId);
+    it("setEnabled false stops the fund's deposits, keeping the rules; true brings them back", async () => {
+      const before = await amounts(goalId);
       expect(before[0]![1]).toBe(3876.16);
-      expect(incomeMonths()).toEqual([]);
       const { rules } = getRouting(jobId)!;
 
       await caller.savings.extraPaycheckRouting.setEnabled({
         jobId,
         enabled: false,
       });
-      expect(amounts(goalId)).toEqual([]);
-      expect(incomeMonths()).toEqual(before);
+      expect(await amounts(goalId)).toEqual([]);
       expect(getRouting(jobId)).toMatchObject({ rules, enabled: false });
 
       await caller.savings.extraPaycheckRouting.setEnabled({
         jobId,
         enabled: true,
       });
-      expect(amounts(goalId)).toEqual(before);
-      expect(incomeMonths()).toEqual([]);
+      expect(await amounts(goalId)).toEqual(before);
     });
   });
 
-  it("list resolves live from the job's own column when no routing rule has ever been saved for it", async () => {
-    const personId = await seedPerson(db, "FreshRoutingPerson");
-    const freshJobId = seedJob(db, personId, {
+  it("list gives the pay schedule the active Salary Profile holds, with rules or without", async () => {
+    const personId = await seedPerson(db, "SchedulePerson");
+    const scheduleJobId = seedJob(db, personId, {
       payPeriod: "monthly",
       anchorPayDate: "2025-02-01",
     });
-    const jobs = await caller.savings.extraPaycheckRouting.list();
-    const row = jobs.find((j) => j.id === freshJobId);
-    expect(row).toBeDefined();
-    expect(row!.extraPaycheckRouting).toBeNull();
-    // No snapshot exists yet — falls through to the live job column.
-    expect(row!.payPeriod).toBe("monthly");
-    expect(row!.anchorPayDate).toBe("2025-02-01");
-  });
-
-  it("snapshot freezes payPeriod/anchorPayDate at save time — a later correction to the job's live schedule doesn't retroactively change what list()/the materializer use", async () => {
-    const personId = await seedPerson(db, "ScheduleFreezePerson");
-    const scheduleJobId = seedJob(db, personId, {
-      payPeriod: "biweekly",
-      anchorPayDate: "2025-01-03",
+    const row = async () =>
+      (await caller.savings.extraPaycheckRouting.list()).find(
+        (j) => j.id === scheduleJobId,
+      )!;
+    expect(await row()).toMatchObject({
+      extraPaycheckRouting: null,
+      payPeriod: "monthly",
+      anchorPayDate: "2025-02-01",
     });
-
     await caller.savings.extraPaycheckRouting.save({
       jobId: scheduleJobId,
       rules: [{ from: "2025-01", to: null, splits: [{ goalId, pct: 100 }] }],
     });
-
-    const beforeCorrection = (
-      await caller.savings.extraPaycheckRouting.list()
-    ).find((j) => j.id === scheduleJobId);
-    expect(beforeCorrection!.payPeriod).toBe("biweekly");
-
-    // Correct the job's REAL live schedule — mirrors "user fixes a data
-    // entry mistake on the Paycheck page" after routing was already saved.
-    // payPeriod/anchorPayDate live on the Salary Profile entry now, not a
-    // `jobs` column — patch the active profile's entry for this job.
-    const activeSettingRow = db
-      .select()
-      .from(sqliteSchemaTables.appSettings)
-      .where(
-        eq(sqliteSchemaTables.appSettings.key, SK_ACTIVE_SALARY_PROFILE_ID),
-      )
-      .get();
-    const activeSalaryProfileId = Number(activeSettingRow!.value);
-    const activeSalaryProfile = db
-      .select()
-      .from(sqliteSchemaTables.salaryProfiles)
-      .where(eq(sqliteSchemaTables.salaryProfiles.id, activeSalaryProfileId))
-      .get()!;
-    const salaries = activeSalaryProfile.salaries as Record<
-      string,
-      SalaryEntry
-    >;
-    await db
-      .update(sqliteSchemaTables.salaryProfiles)
-      .set({
-        salaries: {
-          ...salaries,
-          [String(scheduleJobId)]: {
-            ...salaries[String(scheduleJobId)]!,
-            payPeriod: "weekly",
-            anchorPayDate: "2025-01-10",
-          },
-        },
-      })
-      .where(eq(sqliteSchemaTables.salaryProfiles.id, activeSalaryProfileId));
-
-    const afterCorrection = (
-      await caller.savings.extraPaycheckRouting.list()
-    ).find((j) => j.id === scheduleJobId);
-    // Still the snapshot's frozen value, not the corrected live column —
-    // the correction only takes effect once routing is explicitly re-saved.
-    expect(afterCorrection!.payPeriod).toBe("biweekly");
-    expect(afterCorrection!.anchorPayDate).toBe("2025-01-03");
-
-    const routing = getRouting(scheduleJobId) as {
-      payPeriod?: string;
-      anchorPayDate?: string | null;
-    } | null;
-    expect(routing?.payPeriod).toBe("biweekly");
-    expect(routing?.anchorPayDate).toBe("2025-01-03");
-  });
-
-  it("editing the ACTIVE Salary Profile's own values re-snapshots baseNetPayPerCheck for a job with routing already configured — this is a correction to the real profile, not a hypothetical comparison, so it must propagate", async () => {
-    const personId = await seedPerson(db, "ActiveEditRefreshPerson");
-    const refreshJobId = seedJob(db, personId, {
+    // A schedule put right on the Paycheck page reaches the rules at once.
+    await caller.salaryProfile.patchEntry({
+      id: activeSalaries().id,
+      jobId: scheduleJobId,
+      fields: { payPeriod: "biweekly", anchorPayDate: "2025-01-10" },
+    });
+    expect(await row()).toMatchObject({
       payPeriod: "biweekly",
-      anchorPayDate: "2025-01-03",
-      additionalFedWithholding: 0,
+      anchorPayDate: "2025-01-10",
     });
-    await caller.savings.extraPaycheckRouting.save({
-      jobId: refreshJobId,
-      rules: [{ from: "2025-01", to: null, splits: [{ goalId, pct: 100 }] }],
-    });
-    const before = getRouting(refreshJobId) as {
-      baseNetPayPerCheck?: number;
-    } | null;
-    const baseNetPayPerCheckBefore = before?.baseNetPayPerCheck;
-    expect(baseNetPayPerCheckBefore).toBeGreaterThan(0);
-
-    const activeSettingRow = db
-      .select()
-      .from(sqliteSchemaTables.appSettings)
-      .where(
-        eq(sqliteSchemaTables.appSettings.key, SK_ACTIVE_SALARY_PROFILE_ID),
-      )
-      .get();
-    const activeSalaryProfileId = Number(activeSettingRow!.value);
-    const activeSalaryProfile = db
-      .select()
-      .from(sqliteSchemaTables.salaryProfiles)
-      .where(eq(sqliteSchemaTables.salaryProfiles.id, activeSalaryProfileId))
-      .get()!;
-    const salaries = activeSalaryProfile.salaries as Record<
-      string,
-      SalaryEntry
-    >;
-
-    // A real correction (not a what-if) — increasing withholding on the
-    // job that already has routing configured, via the proper router
-    // mutation (not a raw db write, which deliberately does NOT cascade —
-    // see the freeze test above).
-    await caller.salaryProfile.update({
-      id: activeSalaryProfileId,
-      salaries: {
-        ...salaries,
-        [String(refreshJobId)]: {
-          ...salaries[String(refreshJobId)],
-          additionalFedWithholding: 500,
-        },
-      } as never,
-    });
-
-    const after = getRouting(refreshJobId) as {
-      baseNetPayPerCheck?: number;
-    } | null;
-    // More withheld each check => strictly lower net pay per check.
-    expect(after?.baseNetPayPerCheck).toBeLessThan(baseNetPayPerCheckBefore!);
-  });
-
-  it("editing a NON-active Salary Profile never refreshes routing, even for a job whose entry there already carries a (stale) snapshot", async () => {
-    const personId = await seedPerson(db, "NonActiveEditPerson");
-    const otherJobId = seedJob(db, personId, {
-      payPeriod: "biweekly",
-      anchorPayDate: "2025-01-03",
-    });
-    // A second, non-active profile with a manually-seeded stale snapshot —
-    // routing.save always targets the active profile, so this simulates
-    // the entry via direct insert rather than the normal save flow.
-    const otherProfileId = db
-      .insert(sqliteSchemaTables.salaryProfiles)
-      .values({
-        name: "Comparison Profile",
-        salaries: {
-          [String(otherJobId)]: {
-            salary: 120000,
-            bonusPercent: 0,
-            bonusMultiplier: 1,
-            monthsInBonusYear: 12,
-            bonusOverride: null,
-            payPeriod: "biweekly",
-            payWeek: "na",
-            anchorPayDate: "2025-01-03",
-            budgetPeriodsPerMonth: null,
-            w4FilingStatus: "MFJ",
-            w4Box2cChecked: false,
-            additionalFedWithholding: 0,
-            bonusMonth: null,
-            bonusDayOfMonth: null,
-            extraPaycheckRouting: {
-              rules: [
-                { from: "2025-01", to: null, splits: [{ goalId, pct: 100 }] },
-              ],
-              baseNetPayPerCheck: 999999,
-            },
-          },
-        },
-      })
-      .returning({ id: sqliteSchemaTables.salaryProfiles.id })
-      .get().id;
-
-    await caller.salaryProfile.update({
-      id: otherProfileId,
-      salaries: {
-        [String(otherJobId)]: {
-          salary: 120000,
-          bonusPercent: 0,
-          bonusMultiplier: 1,
-          monthsInBonusYear: 12,
-          bonusOverride: null,
-          payPeriod: "biweekly",
-          payWeek: "na",
-          anchorPayDate: "2025-01-03",
-          budgetPeriodsPerMonth: null,
-          w4FilingStatus: "MFJ",
-          w4Box2cChecked: false,
-          additionalFedWithholding: 750,
-          bonusMonth: null,
-          bonusDayOfMonth: null,
-          extraPaycheckRouting: {
-            rules: [
-              { from: "2025-01", to: null, splits: [{ goalId, pct: 100 }] },
-            ],
-            baseNetPayPerCheck: 999999,
-          },
-        },
-      } as never,
-    });
-
-    const row = db
-      .select()
-      .from(sqliteSchemaTables.salaryProfiles)
-      .where(eq(sqliteSchemaTables.salaryProfiles.id, otherProfileId))
-      .get()!;
-    const otherSalaries = row.salaries as Record<
-      string,
-      { extraPaycheckRouting?: { baseNetPayPerCheck?: number } }
-    >;
-    // Untouched — browsing/editing a non-active profile must never cascade.
-    expect(
-      otherSalaries[String(otherJobId)]!.extraPaycheckRouting
-        ?.baseNetPayPerCheck,
-    ).toBe(999999);
   });
 });
 
@@ -2289,21 +2029,15 @@ describe("savings.extraPaycheckRouting refusals say why in words, naming no id",
     });
   });
 
-  it("a job whose W-4 filing status has no tax brackets", async () => {
+  it("a job whose W-4 filing status has no tax brackets keeps its rules, with no net pay", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       const { personId } = seedStandardDataset(db);
       const goalId = seedSavingsGoal(db, { name: "Vacation" });
       const jobId = seedJob(db, personId, { employerName: "BracketCo" });
       db.delete(sqliteSchemaTables.taxBrackets).run();
-      await expect(
-        caller.savings.extraPaycheckRouting.save({
-          jobId,
-          rules: rules(goalId),
-        }),
-      ).rejects.toMatchObject({
-        code: "PRECONDITION_FAILED",
-        message:
-          "No tax brackets are stored for the W-4 filing status the active Salary Profile sets for the job at BracketCo.",
+      await caller.savings.extraPaycheckRouting.save({
+        jobId,
+        rules: rules(goalId),
       });
       expect(await netPayOf(caller, jobId)).toEqual({
         perCheck: null,

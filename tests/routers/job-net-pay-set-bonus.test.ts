@@ -14,10 +14,8 @@ import {
   seedJob,
   seedPerson,
 } from "./setup";
-import {
-  computeJobNetPayPerCheck,
-  requireJobNetPay,
-} from "@/server/services/paycheck/job-net-pay";
+import { requireJobNetPay } from "../helpers/require-job-net-pay";
+import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
 
 const createTestCaller = createTestCallerFor({});
 

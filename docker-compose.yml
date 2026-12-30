@@ -22,8 +22,8 @@ services:
       - CRON_SECRET=${CRON_SECRET:?set CRON_SECRET in .env (openssl rand -base64 32)}
       - ENCRYPTION_KEY=${ENCRYPTION_KEY:?set ENCRYPTION_KEY in .env (openssl rand -base64 32)}
       # Set to your household's local timezone (e.g. America/Chicago) so
-      # server-side date math (year-end snapshots, paycheck/budget
-      # materializers) agrees with the browser UI near local midnight —
+      # server-side date math (year-end snapshots, extra-paycheck
+      # months) agrees with the browser UI near local midnight —
       # see .env.example. Defaults to UTC (pre-existing behavior).
       - TZ=${TZ:-UTC}
     volumes:

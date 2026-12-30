@@ -45,10 +45,6 @@ import {
   duplicateProfile,
   setActiveProfile,
 } from "@/server/services/profiles/profile-lifecycle";
-import {
-  netPayInputChanged,
-  renewedAfter,
-} from "@/server/services/paycheck/net-pay-renewal";
 import { loadContributionProfileDetailNoted } from "@/server/services/contributions/profile-detail-notes";
 import {
   assertContributionSave,
@@ -281,7 +277,6 @@ export const contributionProfileRouter = createTRPCRouter({
         },
         columns,
       );
-      await netPayInputChanged(ctx, input.id);
       // Set inside the change callback, which TypeScript doesn't follow.
       return { ...row, limitWarning: limitWarning as string | null };
     }),
@@ -331,7 +326,6 @@ export const contributionProfileRouter = createTRPCRouter({
         },
         match.prepare,
       );
-      await netPayInputChanged(ctx, input.profileId);
       // Set inside the check callback, which TypeScript doesn't follow.
       return { ...row, limitWarning: limitWarning as string | null };
     }),
@@ -350,18 +344,14 @@ export const contributionProfileRouter = createTRPCRouter({
       }),
     )
     .mutation(({ ctx, input }) =>
-      renewedAfter(
-        ctx,
-        patchActiveFieldEntry(ctx.db, input.profileId, {
-          bucket: "deductions",
-          entryId: input.deductionId,
-          fields: input.fields,
-          unset: input.unset,
-          entrySchema: deductionActiveFieldsSchema,
-          errorLabel: "deduction fields",
-        }),
-        input.profileId,
-      ),
+      patchActiveFieldEntry(ctx.db, input.profileId, {
+        bucket: "deductions",
+        entryId: input.deductionId,
+        fields: input.fields,
+        unset: input.unset,
+        entrySchema: deductionActiveFieldsSchema,
+        errorLabel: "deduction fields",
+      }),
     ),
 
   /**
@@ -379,6 +369,6 @@ export const contributionProfileRouter = createTRPCRouter({
   setActive: contributionProfileProcedure
     .input(z.object({ id: zId.nullable() }))
     .mutation(({ ctx, input }) =>
-      renewedAfter(ctx, setActiveProfile(ctx.db, "contribution", input.id)),
+      setActiveProfile(ctx.db, "contribution", input.id),
     ),
 });

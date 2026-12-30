@@ -13,6 +13,7 @@ import { FUND_COLORS } from "@/lib/utils/colors";
 import {
   buildSettledOccurrencesSet,
   type PlannedTransaction,
+  type PlannedTxId,
 } from "@/lib/pure/savings/savings-projection";
 import type { GoalProjection } from "../types";
 import { SettlementSuggestions, TransactionsToolbar } from "./filters";
@@ -58,7 +59,7 @@ export function AllTransactionsTab({
   const [addMode, setAddMode] = useState<"transaction" | "transfer">(
     "transaction",
   );
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingId, setEditingId] = useState<PlannedTxId | null>(null);
   const [historyWindow, setHistoryWindow] = useHistoryWindow("transactions");
   const [tableLocked, setTableLocked] = useLocalBoolean(
     "ledgr:savings:txLocked",
@@ -78,7 +79,7 @@ export function AllTransactionsTab({
   });
   const [editForm, setEditForm] = useState<EditForm | null>(null);
   const [activeCell, setActiveCell] = useState<{
-    id: number;
+    id: PlannedTxId;
     field: ActiveCellField;
   } | null>(null);
 
@@ -257,7 +258,9 @@ export function AllTransactionsTab({
   };
 
   const commitEdit = (tx: PlannedTransaction) => {
-    if (!editForm) return;
+    const { id } = tx;
+    // An extra-paycheck deposit's cells don't open.
+    if (!editForm || typeof id !== "number") return;
     const amount = parseFloat(editForm.amount);
     if (isNaN(amount)) {
       // Revert invalid amount and close without saving
@@ -266,7 +269,7 @@ export function AllTransactionsTab({
       return;
     }
     updateTx.mutate({
-      id: tx.id,
+      id,
       goalId: editForm.goalId,
       transactionDate: editForm.transactionDate,
       description: editForm.description,
@@ -343,7 +346,7 @@ export function AllTransactionsTab({
     (gp) => gp.goalId !== fromGoalId,
   );
 
-  const isCellActive = (txId: number, field: ActiveCellField) =>
+  const isCellActive = (txId: PlannedTxId, field: ActiveCellField) =>
     activeCell?.id === txId && activeCell.field === field;
 
   // Shared blur/keydown handlers for inline inputs

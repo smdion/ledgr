@@ -257,11 +257,7 @@ describe("emergency_fund meets the reading contract", () => {
           extraPaycheckRouting: {
             rules: [],
             overrides: [],
-            baseNetPayPerCheck: 1,
-            baseYear: 2026,
             yearlyGrowth: { "2027": { type: "pct" as const, value: 100 } },
-            payPeriod: "biweekly" as const,
-            anchorPayDate: "2026-01-02",
           },
         },
       ]),

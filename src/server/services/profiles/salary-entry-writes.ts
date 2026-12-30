@@ -149,7 +149,6 @@ export function mergeSalaryEntries(
   profileId: number,
   change: (
     salaries: SalaryEntryMap,
-    tx: DbOrTx,
   ) => SalaryEntryMap | null | Promise<SalaryEntryMap | null>,
 ): Promise<SalaryProfileRow> {
   return db.transaction(async (tx) => {
@@ -157,7 +156,7 @@ export function mergeSalaryEntries(
     if (!row)
       throw new TRPCError({ code: "NOT_FOUND", message: "Profile not found" });
     const { salaries, unreadable } = checkSalaryEntries(row);
-    const next = await change(salaries, tx);
+    const next = await change(salaries);
     if (next === null) return row;
     const [updated] = await tx
       .update(schema.salaryProfiles)

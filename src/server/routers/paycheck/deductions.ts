@@ -10,7 +10,6 @@ import {
 import * as schema from "@/lib/db/schema";
 import { dropContributionActiveFields } from "@/server/data/delete-references";
 import { writtenRow } from "@/server/data/written-row";
-import { renewedAfter } from "@/server/services/paycheck/net-pay-renewal";
 
 // No amountPerPeriod: a deduction is structural; its dollar amount is always a
 // Contribution Profile's active-field entry. See applyDeductionActiveFields.
@@ -53,14 +52,11 @@ export const deductionsProcedures = {
         ),
       )
       .mutation(({ ctx, input }) =>
-        renewedAfter(
-          ctx,
-          ctx.db
-            .insert(schema.paycheckDeductions)
-            .values(input)
-            .returning()
-            .then(writtenRow("Deduction")),
-        ),
+        ctx.db
+          .insert(schema.paycheckDeductions)
+          .values(input)
+          .returning()
+          .then(writtenRow("Deduction")),
       ),
     /**
      * Edit a deduction's structure (its amount is the Contribution Profile's), at the
@@ -74,29 +70,23 @@ export const deductionsProcedures = {
           .refine(ficaExemptRequiresPretax, ficaExemptRequiresPretaxIssue),
       )
       .mutation(({ ctx, input: { id, ...data } }) =>
-        renewedAfter(
-          ctx,
-          ctx.db
-            .update(schema.paycheckDeductions)
-            .set(data)
-            .where(eq(schema.paycheckDeductions.id, id))
-            .returning()
-            .then(writtenRow("Deduction")),
-        ),
+        ctx.db
+          .update(schema.paycheckDeductions)
+          .set(data)
+          .where(eq(schema.paycheckDeductions.id, id))
+          .returning()
+          .then(writtenRow("Deduction")),
       ),
     /** Delete a deduction and its entry in every Contribution Profile. */
     delete: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
-        renewedAfter(
-          ctx,
-          ctx.db.transaction(async (tx) => {
-            await tx
-              .delete(schema.paycheckDeductions)
-              .where(eq(schema.paycheckDeductions.id, input.id));
-            await dropContributionActiveFields(tx, "deductions", input.id);
-          }),
-        ),
+        ctx.db.transaction(async (tx) => {
+          await tx
+            .delete(schema.paycheckDeductions)
+            .where(eq(schema.paycheckDeductions.id, input.id));
+          await dropContributionActiveFields(tx, "deductions", input.id);
+        }),
       ),
   }),
 };

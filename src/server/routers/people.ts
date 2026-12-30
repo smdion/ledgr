@@ -19,7 +19,6 @@ import {
 } from "@/server/services/household/create-person";
 import { updateInputOf, zId } from "@/lib/utils/zod-fields";
 import { writtenRow } from "@/server/data/written-row";
-import { netPayInputChanged } from "@/server/services/paycheck/net-pay-renewal";
 
 export const peopleProcedures = {
   people: createTRPCRouter({
@@ -43,8 +42,8 @@ export const peopleProcedures = {
     /** Saves a person; marked primary, they replace the primary person. */
     update: adminProcedure
       .input(updateInputOf(personInput))
-      .mutation(async ({ ctx, input: { id, ...data } }) => {
-        const saved = await ctx.db.transaction(async (tx) => {
+      .mutation(({ ctx, input: { id, ...data } }) =>
+        ctx.db.transaction(async (tx) => {
           const person = await tx
             .update(schema.people)
             .set(data)
@@ -53,11 +52,8 @@ export const peopleProcedures = {
             .then(writtenRow("Person"));
           if (data.isPrimaryUser) await clearOtherPrimaryPeople(tx, person.id);
           return person;
-        });
-        // A birth date sets catch-up limits and a Medicare month an HSA's: both cap a contribution.
-        await netPayInputChanged(ctx);
-        return saved;
-      }),
+        }),
+      ),
     /** This year's return status, the active Retirement Profile's, and who files a one-person
      *  return (null: the primary person). */
     getReturnSetup: protectedProcedure.query(({ ctx }) =>

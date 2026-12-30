@@ -315,6 +315,7 @@ describe("LivingCostsCard math", () => {
             { from: "2024-01", to: null, splits: [{ goalId: 1, pct: 100 }] },
           ],
         },
+        netPay: { perCheck: null, missing: "No tax brackets are stored." },
       },
     ] as MockOutput<"savings.extraPaycheckRouting.list">);
     render(<LivingCostsCard />);

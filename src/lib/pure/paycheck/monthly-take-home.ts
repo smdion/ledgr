@@ -24,15 +24,16 @@ const earnersOf = <Job>(people: readonly Earner<Job>[]) =>
     ];
   });
 
-/** Each person with a job and a paycheck, with their monthly take-home: their net pay × the
- *  paychecks a month the budget counts. */
+/** Each person with a job and a paycheck, with the paychecks a month the budget counts and their
+ *  monthly take-home: their net pay × those. */
 export function monthlyTakeHomes<Person extends Earner>(
   people: readonly Person[],
-): { person: Person; monthly: number }[] {
+): { person: Person; perMonth: number; monthly: number }[] {
   return people.flatMap((person) =>
-    earnersOf([person]).map((e) => ({
+    earnersOf([person]).map(({ netPay, perMonth }) => ({
       person,
-      monthly: e.netPay * e.perMonth,
+      perMonth,
+      monthly: netPay * perMonth,
     })),
   );
 }

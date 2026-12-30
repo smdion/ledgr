@@ -342,10 +342,9 @@ function LivingCostsCardImpl() {
   const annualSavings =
     sumBy(savingsData?.savings.goals ?? [], (g) => g.monthlyAllocation) * 12;
   // Extra-paycheck money routed to savings isn't in any goal's monthlyAllocation, so add it.
-  // Counted from this year's 3rd-paycheck months a rule or a month's own splits cover, not from
-  // the materialized transactions, which miss months that passed before a rule was typed. A month
-  // nothing covers stays in Unallocated.
-  const { total: extraPaycheckAllocatedThisYear, noBasePay } =
+  // Counted from all this year's 3rd-paycheck months a rule or a month's own splits cover, not
+  // from the planned deposits, which start this month. A month nothing covers stays in Unallocated.
+  const { total: extraPaycheckAllocatedThisYear, noNetPay } =
     extraPaycheckSavingsForYear(extraPaycheckJobs ?? [], thisYear);
   // Take-home of bonuses set to "extra spending" (their taxes and contributions
   // are in the other bars); same in both modes. Each job's Salary Profile entry
@@ -576,9 +575,9 @@ function LivingCostsCardImpl() {
           Total: {formatPercent(totalPercent, 0)} of {incomeLabel}
         </p>
       )}
-      {noBasePay.length > 0 && (
+      {noNetPay.length > 0 && (
         <p className="text-micro mt-1 text-amber-600">
-          Extra Paycheck leaves out {noBasePay.join(", ")}: no base pay is saved
+          Extra Paycheck leaves out {noNetPay.join(", ")}: no base pay is saved
           for its routing. Saving one of its rules on Savings saves one.
         </p>
       )}

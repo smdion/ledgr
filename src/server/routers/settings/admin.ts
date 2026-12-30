@@ -48,8 +48,7 @@ import {
   readGroupMapping,
 } from "@/lib/config/permissions";
 import { saveGroupMapping } from "@/server/services/access/rbac-groups";
-import { renewAndRebuild } from "@/server/services/paycheck/net-pay-renewal";
-import { settingValue, adminSettingProcedure } from "./_shared";
+import { settingValueSchema } from "@/lib/db/shapes/json-schemas";
 import {
   applyPlan,
   createPlan,
@@ -73,7 +72,7 @@ import { CHAT_SETTING_SHAPES } from "@/server/data/chat-settings";
 
 const appSettingInput = z.object({
   key: writableSettingKey,
-  value: settingValue,
+  value: settingValueSchema,
 });
 
 /** Settings whose value has a shape: each write is checked, so a bad save is refused, never read back as empty. */
@@ -190,7 +189,7 @@ export const adminProcedures = {
       );
     }),
     /** Save one setting (time zone, structured shape and glide-path asset classes checked); null deletes it for the default. */
-    upsert: adminSettingProcedure
+    upsert: adminProcedure
       .input(appSettingInput)
       .mutation(async ({ ctx, input }) => {
         const isTimeZone = input.key === SK_HOUSEHOLD_TIMEZONE;
@@ -224,7 +223,7 @@ export const adminProcedures = {
           nextDismissals(parseDismissals(stored), ctx.scope.today, input),
         ),
       ),
-    delete: adminSettingProcedure
+    delete: adminProcedure
       .input(z.object({ key: writableSettingKey }))
       .mutation(({ ctx, input }) => writeAppSetting(ctx.db, input.key, null)),
   }),
@@ -284,7 +283,6 @@ export const adminProcedures = {
       .mutation(async ({ ctx, input }) => {
         const changedBy = getSessionUserLabel(ctx.session);
         await applyPlan(ctx.db, ctx.session.user, input.id, changedBy);
-        await renewAndRebuild(ctx);
         return { ok: true };
       }),
     delete: scenarioProcedure

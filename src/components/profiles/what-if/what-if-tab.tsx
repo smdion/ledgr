@@ -17,6 +17,9 @@ import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
 import { PROJECTION_DEBOUNCE_MS } from "@/lib/constants";
 import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
+import { keptExtraPaychecks } from "@/lib/pure/paycheck/extra-paycheck-pay";
+import { currentMonthKey } from "@/lib/utils/date-keys";
+import { useToday } from "@/lib/hooks/use-today";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { usePaycheckPersonViews } from "@/lib/hooks/use-paycheck-person-views";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
@@ -207,12 +210,14 @@ export function WhatIfTab({
     netMonthlyIncome != null && budgetTotal != null
       ? netMonthlyIncome - budgetTotal
       : null;
-  // Extra-paycheck adjustment for the real current month, independent of the
-  // selected column. A separate annotation; never folded into income or leftover.
-  const budgetIncomeAdjustmentThisMonth =
-    budgetData && "budgetIncomeAdjustmentThisMonth" in budgetData
-      ? budgetData.budgetIncomeAdjustmentThisMonth
-      : null;
+  // The extra paychecks this real month holds, whatever is picked here. A
+  // separate annotation; never folded into income or leftover.
+  const { data: extraPaycheckJobs } =
+    trpc.savings.extraPaycheckRouting.list.useQuery();
+  const thisMonth = currentMonthKey(useToday());
+  const budgetIncomeAdjustmentThisMonth = extraPaycheckJobs
+    ? keptExtraPaychecks(extraPaycheckJobs, thisMonth)
+    : null;
 
   // ── Sandbox-local Budget table wiring (amounts-only, no live mutation) ──
   const sentinelRef = useRef<HTMLTableRowElement>(null);

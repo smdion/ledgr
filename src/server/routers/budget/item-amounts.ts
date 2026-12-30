@@ -20,7 +20,6 @@ import { firstRow } from "@/lib/utils/first-row";
 import { lockedRow } from "@/server/data/lock-row";
 import { storedAmountList } from "@/lib/pure/budget/item-amount";
 import { roundToCents } from "@/lib/utils/math";
-import { netPayInputChanged } from "@/server/services/paycheck/net-pay-renewal";
 
 /**
  * The Contribution Profile a budget-linked item edit writes into (the one the page shows).
@@ -103,7 +102,7 @@ export const itemAmountProcedures = {
         const accountId = item.contributionAccountId;
         // Read-resolve-write in one transaction (the profile's fields are
         // written through mergeActiveFields).
-        const profileId = await ctx.db.transaction(async (tx) => {
+        await ctx.db.transaction(async (tx) => {
           const contributionProfileId =
             await resolveEffectiveContributionProfileIdForItem(
               tx,
@@ -117,9 +116,7 @@ export const itemAmountProcedures = {
             (db, check) => assertContributionSave(db, check, ctx.scope.asOf),
             ctx.scope.asOf,
           );
-          return contributionProfileId;
         });
-        await netPayInputChanged(ctx, profileId);
         return item;
       }
 
@@ -304,13 +301,9 @@ export const itemAmountProcedures = {
           return !reason;
         });
 
-        // One paste resolves one Contribution Profile (input.selection) for every linked item.
-        const linkedProfileId = contributionEdits[0]?.contributionProfileId;
-        return { skipped, saved, linkedProfileId };
+        return { skipped, saved };
       });
-      const { skipped, saved, linkedProfileId } = applied;
-      if (linkedProfileId !== undefined)
-        await netPayInputChanged(ctx, linkedProfileId);
+      const { skipped, saved } = applied;
       const savedCells = saved.reduce((n, t) => n + t.changes.length, 0);
       return {
         ok: true,

@@ -4,6 +4,7 @@
  * what a name can't.
  */
 import {
+  eq,
   getTableColumns,
   getTableName,
   is,
@@ -141,8 +142,12 @@ export const STORED_TABLES: readonly HouseholdTable[] = [
   stored(
     schema.savingsPlannedTransactions,
     "savings_planned_transactions",
-    "Planned money in (+) and out (-) of a fund.",
-    { keep: ["description"] },
+    "Planned money in (+) and out (-) of a fund. Extra paychecks sent to a fund aren't here.",
+    {
+      keep: ["description"],
+      // The rest are extra paychecks: only the settled ones are current.
+      where: eq(schema.savingsPlannedTransactions.source, "manual"),
+    },
   ),
   stored(
     schema.contributionAccounts,

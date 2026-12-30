@@ -13,7 +13,7 @@ import {
 } from "@/lib/pure/household/what-if.schema";
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
-import { eq, asc, and, gte, lt } from "drizzle-orm";
+import { eq, asc } from "drizzle-orm";
 import { log } from "@/lib/logger";
 import { itemAmountOverlay } from "@/server/services/budget/what-if-amounts";
 import * as schema from "@/lib/db/schema";
@@ -26,7 +26,6 @@ import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
 import { clampBudgetColumn, monthWeights } from "@/lib/pure/budget/item-amount";
 import { getActiveBudgetApi } from "@/lib/budget-api";
 import { netMonthlyTakeHome } from "@/lib/pure/paycheck/monthly-take-home";
-import { currentMonthKey } from "@/lib/utils/date-keys";
 import {
   resolveProfileSelection,
   summaryProfileIdsInput,
@@ -68,34 +67,11 @@ export async function computeBudgetActiveSummary(
     input?.profileId,
   );
 
-  // Budget-mode extra-paycheck adjustments landing in the REAL current month. Deliberately
-  // independent of selectedColumn/profileId so it can't skew a What-If comparison: the same
-  // value for every column (tests/routers/budget-coverage.test.ts).
-  const { asOf } = ctx.scope;
-  const nowMonthStart = currentMonthKey(asOf);
-  const nextMonthStart = currentMonthKey(
-    new Date(asOf.getFullYear(), asOf.getMonth() + 1, 1),
-  );
-  const budgetIncomeAdjustmentRows = await ctx.db
-    .select({ amount: schema.budgetIncomeAdjustments.amount })
-    .from(schema.budgetIncomeAdjustments)
-    .where(
-      and(
-        gte(schema.budgetIncomeAdjustments.monthDate, nowMonthStart),
-        lt(schema.budgetIncomeAdjustments.monthDate, nextMonthStart),
-      ),
-    );
-  const budgetIncomeAdjustmentThisMonth = budgetIncomeAdjustmentRows.reduce(
-    (sum, r) => sum + Number(r.amount),
-    0,
-  );
-
   if (!activeProfile) {
     return {
       profile: null,
       result: null,
       columnLabels: [] as string[],
-      budgetIncomeAdjustmentThisMonth,
     };
   }
 
@@ -268,8 +244,5 @@ export async function computeBudgetActiveSummary(
      *  computation above for why this must be read
      *  instead of re-deriving income client-side. */
     netMonthlyIncome,
-    /** Budget-mode extra-paycheck adjustments in the REAL current month, independent of
-     *  selectedColumn; never folded into netMonthlyIncome or any What-If total. */
-    budgetIncomeAdjustmentThisMonth,
   };
 }

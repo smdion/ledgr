@@ -572,7 +572,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Deleting a job stops the refresh. In a month with an extra paycheck the budget keeps, Expenses counts it at today's net pay. The Budget page only notes it beside its totals. Its note gives the amount saved for later months, which can differ, or no amount when none is saved. The note counts a whole check even when the budget counts over two a month"
+        "gaps": "Every extra paycheck is worked out from today's net pay. In a month with one the budget keeps, Expenses counts it; the Budget page only notes it beside its totals, with no amount when Ledgr can't work out the job's net pay. The note counts a whole check even when the budget counts over two a month"
       },
       {
         "id": "PAY-31",

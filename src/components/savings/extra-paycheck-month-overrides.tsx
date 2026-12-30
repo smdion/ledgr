@@ -194,7 +194,7 @@ export function MonthOverrideFields({
 export function NotAssignedMonths({
   months,
 }: {
-  months: { month: string; netPay: number | undefined }[];
+  months: { month: string; netPay: number | null }[];
 }) {
   return months.map(({ month, netPay }) => (
     <div key={month} className="flex items-center gap-2 text-xs">
@@ -203,7 +203,7 @@ export function NotAssignedMonths({
       </span>
       <span className="text-muted flex-1">Not assigned</span>
       <span className="text-muted tabular-nums">
-        {netPay === undefined ? "Missing" : formatCurrency(netPay)}
+        {netPay === null ? "Missing" : formatCurrency(netPay)}
       </span>
     </div>
   ));

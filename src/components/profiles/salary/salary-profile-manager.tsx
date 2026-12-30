@@ -43,6 +43,7 @@ export function SalaryProfileManager({
     utils.budget.invalidate();
     utils.contribution.invalidate();
     utils.paycheck.invalidate();
+    utils.savings.invalidate(); // extra paychecks follow the pay
     utils.projection.invalidate();
   };
 

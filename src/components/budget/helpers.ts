@@ -7,7 +7,6 @@ import { computeAnnualContribution } from "@/lib/pure/contributions/contribution
 import { computeValue } from "@/lib/pure/contributions/contribution-caps";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import {
-  checksPerMonth,
   monthlyTakeHomes,
   netMonthlyTakeHome,
 } from "@/lib/pure/paycheck/monthly-take-home";
@@ -55,9 +54,8 @@ export function buildPayrollBreakdown(
   // Collect budget notes from all people for dynamic help text
   const budgetNotes: string[] = [];
 
-  for (const { person: d, monthly: takeHome } of activePeople) {
+  for (const { person: d, perMonth, monthly: takeHome } of activePeople) {
     const pc = d.paycheck!;
-    const perMonth = checksPerMonth(pc.periodsPerYear, d.budgetPerMonth);
     const toMonthly = (perPeriod: number) => perPeriod * perMonth;
     if (d.budgetNote) budgetNotes.push(d.budgetNote);
 
