@@ -73,6 +73,25 @@ describe("ContributionGrid", () => {
     ).toHaveLength(2);
   });
 
+  it.each([
+    [200, false, true],
+    [300, false, false],
+    [350, true, true],
+  ])(
+    "with $%i in Vacation of a $500 pool, Allocated is red: %s, noted as different: %s",
+    (vacation, red, noted) => {
+      mount(null, vacation);
+      const months = screen.getAllByRole("row").slice(-2);
+      for (const month of months) {
+        const allocated = within(month).getAllByRole("button").at(-1)!;
+        expect(allocated.className.includes("text-red-600")).toBe(red);
+        expect(allocated.title.startsWith("Allocations don't match pool")).toBe(
+          noted,
+        );
+      }
+    },
+  );
+
   it("opens a month from its label", () => {
     const props = mount();
     fireEvent.click(screen.getByText("May 1 '26"));

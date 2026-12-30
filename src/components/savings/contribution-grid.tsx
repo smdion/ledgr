@@ -354,7 +354,8 @@ export function ContributionGrid({
                 (s, gp) => s + (gp.monthlyAllocations[rowIndex] ?? 0),
                 0,
               );
-              const isOverAllocated = Math.abs(monthTotal - monthPool) >= 1;
+              const isMismatched = Math.abs(monthTotal - monthPool) >= 1;
+              const isOverAllocated = isMismatched && monthTotal > monthPool;
               const isYearStart = date.getMonth() === 0;
 
               return (
@@ -448,7 +449,7 @@ export function ContributionGrid({
                           : ""
                       } ${isOverAllocated ? "font-semibold text-red-600" : "text-faint"}`}
                       title={
-                        isOverAllocated
+                        isMismatched
                           ? `Allocations don't match pool (${formatCurrency(monthTotal)} vs ${formatCurrency(monthPool)}) — Click to edit month`
                           : canEdit !== false
                             ? "Click to edit month"
