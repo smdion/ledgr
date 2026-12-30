@@ -248,6 +248,8 @@ Pay follows the same three questions (`household/income-by-view.ts`), on the Das
 
 So with an $80,000 job left on June 30 and a $100,000 job from July 1, Projected reads $50,000 and Year-end $90,000.
 
+**A picked tax year** (Paycheck, What-If and Taxes) counts that year's own jobs, checks, contributions and limits. It is read on one day (`yearReadOn`): a later year on its January 1, before any check, so Year to date is $0 on 0 checks; an earlier one on its December 31, with every check paid and the money Performance recorded. Projected counts the jobs held that day. In the same example, 2027 reads $100,000 in Projected and Year-end.
+
 Take-home and tax read the view's own contributions. Each job's checks are priced once per view (`jobPayYear`): on today's plan, on what the year puts in, and on what the paid checks took. Projected's income tax (`projectedTax`) is the same return, on the jobs held today and their plan. Year-end's (`householdTax`) is the tax really owed. Year to date shows what was withheld. The Taxes page, a year's close, the Roth IRA lines and the Projection's first year always read the real year. A What-If can't change what is already paid, so its Year to date is the real pay and contributions.
 
 The room under a yearly limit counts the money in, in every view (`limitMoney`). So a card can show $24,000 a year at today's rate beside a bar that has counted $8,250. What-If's yearly contributions are Contributions' own total in the view, Portfolio money always counted, and a Paycheck row's employer match follows the view. Paycheck's "used" and Auto Maximize lines are about the room, so they don't. Living Costs' Gross view uses the same money, because the tax beside it does.

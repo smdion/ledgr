@@ -172,9 +172,10 @@ export function usePaycheckPersonViews({
   );
   const { data: rawData, isLoading, error } = summary;
 
-  // Contribution annual/limit figures, resolved with the SAME profile ids as
-  // the paycheck query above — one query for the whole page.
+  // Contribution annual/limit figures, resolved with the SAME profile ids and
+  // tax year as the paycheck query above — one query for the whole page.
   const { data: contributionData } = trpc.contribution.computeSummary.useQuery({
+    ...(taxYearOverride ? { taxYearOverride } : {}),
     ...(contributionProfileId != null ? { contributionProfileId } : {}),
     ...(sandboxSalaryEntries && Object.keys(sandboxSalaryEntries).length > 0
       ? { sandboxSalaryEntries }

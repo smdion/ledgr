@@ -35,6 +35,7 @@ import {
   personYear,
   yearEarnings,
 } from "@/lib/pure/paycheck/person-paycheck";
+import { findNextPayDate } from "@/lib/pure/paycheck/pay-periods-in-year";
 import type { zPaycheckSummaryInput } from "@/server/services/paycheck/paycheck-setup";
 
 export async function computePaycheckSummary(
@@ -183,7 +184,15 @@ export async function computePaycheckSummary(
           bonusOverride: comp.bonusOverride,
         },
         /** The next check, with the year's checks (`yearSchedule`) on what the year puts in. */
-        paycheck: { ...paycheck, yearSchedule: shown.yearSchedule },
+        paycheck: {
+          ...paycheck,
+          yearSchedule: shown.yearSchedule,
+          nextPayDate: findNextPayDate(
+            data.readOn.nextCheckAfter,
+            paycheckInput.payPeriod,
+            paycheckInput.payCalendar,
+          ),
+        },
         /** The paycheck on the configured contributions, its own checks included, for the
          *  pay-stub check. */
         paystubPaycheck,
@@ -261,7 +270,7 @@ export async function computePaycheckSummary(
     { year: iraDeductionRows(data), projected: projectedDeductionRows(data) },
     data.rateTableOf,
     limitsRecord,
-    { pricedYear: data.pricedYear, asOfYear: asOfDate.getFullYear() },
+    { pricedYear: data.pricedYear, asOfYear: data.asOfYear },
   );
 
   const incomes = results.flatMap((r) => r.income ?? []);

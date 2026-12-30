@@ -31,16 +31,16 @@ export function endedPayByCard(
 }
 
 /** Projected: the current job's year (its `totalComp`; none: $0). Year-end: that and ended jobs'
- *  pay. Year to date: its pay so far (paySoFarOnYearChecks) and ended jobs'. */
+ *  pay. Year to date: its pay so far (paySoFarOnYearChecks) and ended jobs'; `day` null, in a year
+ *  that hasn't begun: no pay so far. */
 export function payByView(
   current: { job: ScheduledJob; pay: JobYearPay } | null,
-  day: PayCalendarDay,
+  day: PayCalendarDay | null,
   endedPay: number,
 ): Record<ViewMode, number> {
   const yearPay = roundToCents(current ? current.pay.totalComp : 0);
-  const paidSoFar = current
-    ? paySoFarOnYearChecks(current.job, current.pay, day)
-    : 0;
+  const paidSoFar =
+    current && day ? paySoFarOnYearChecks(current.job, current.pay, day) : 0;
   return {
     projected: yearPay,
     blended: yearPay + endedPay,

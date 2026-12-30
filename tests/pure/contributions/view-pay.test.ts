@@ -37,6 +37,8 @@ describe("payByView", () => {
   it("with no check paid yet, reads the ended job's pay alone, or with none $0", () => {
     const jan1 = payCalendarDayOf("2026-01-01");
     expect(payByView(current, jan1, 6000).ytd).toBe(6000);
+    // A year that hasn't begun: a January 1 check isn't paid either.
+    expect(payByView(current, null, 0).ytd).toBe(0);
     expect(payByView(current, jan1, 0)).toEqual({
       projected: 52000,
       blended: 52000,

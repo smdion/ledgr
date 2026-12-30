@@ -595,7 +595,7 @@
       {
         "id": "PAY-33",
         "section": "Paycheck",
-        "computes": "Pay, take-home, tax and withholding in each view, on its own contributions: Projected, the jobs held today; Year-end, every job's year; Year to date, what they have all paid (Dashboard, the Paycheck page's year panel, What-If's take-home)",
+        "computes": "Pay, take-home, tax and withholding in each view, on its own contributions: Projected, the jobs held today; Year-end, every job's year; Year to date, what they have all paid (Dashboard, the Paycheck page's year panel, What-If's take-home); a picked year's are its own",
         "authority": "Ledgr's own rule; Arithmetic on PAY-19 and PAY-25",
         "status": "Ledgr's own rule",
         "tests": "2 test cases worked out by hand pass.",

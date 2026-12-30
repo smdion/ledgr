@@ -2,6 +2,7 @@
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { addMoney } from "@/lib/pure/contributions/account-money-shares";
 import type { KnownYear } from "@/lib/pure/contributions/year-so-far";
+import type { YearReadOn } from "@/lib/pure/paycheck/year-read-on";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
 import type { Reads } from "@/server/data/request-scope";
 import { loadLiveContributions } from "@/server/services/investments/live-contributions";
@@ -21,6 +22,13 @@ export const moneyByAccount = ({ accounts }: Pick<LiveMoney, "accounts">) =>
         ] as const,
     ),
   );
+
+/** The money in on the day a year is read; none is in for a year that hasn't begun. */
+export const loadKnownYearOn = (
+  db: DbOrTx,
+  { day, isAhead }: YearReadOn,
+  reads: Reads,
+) => (isAhead ? undefined : loadKnownYear(db, day, reads));
 
 /** The year's money through `asOf`, feeds included. */
 export function loadKnownYear(

@@ -99,10 +99,11 @@ export function WhatIfTab() {
 
   // ── Paycheck panel ──
   const { viewMode } = useScenario();
-  // Year to date is what was really paid: the active profiles, with no edits.
+  // Year to date is what was really paid in the picked year: the active profiles, with no edits.
   const real = usePaycheckPersonViews({
     contributionProfileId: defaultContributionId,
     salaryProfileId: defaultSalaryId,
+    taxYearOverride: taxYear,
   });
   const whatIf = usePaycheckPersonViews({
     contributionProfileId: contribId,

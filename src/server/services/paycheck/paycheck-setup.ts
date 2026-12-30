@@ -1,7 +1,7 @@
 /** The Paycheck page's paycheck inputs: the household's data under a profile pair, tax year and
  *  What-If, loaded and capped, and each job's input built from it. */
 import { z } from "zod/v4";
-import { summaryProfileIdFields } from "@/lib/pure/household/profile-selection.schema";
+import { summarySelectionFields } from "@/server/services/profile-selection";
 import {
   zSandboxSalaryEntries,
   zSandboxDeductionEdits,
@@ -12,7 +12,7 @@ import {
 import type { Db } from "@/lib/db";
 import type { Reads, RequestScope } from "@/server/data/request-scope";
 import { loadCapHousehold } from "@/server/services/contributions/cap-household";
-import { loadKnownYear } from "@/server/services/contributions/known-year";
+import { loadKnownYearOn } from "@/server/services/contributions/known-year";
 import { atYearValue } from "@/lib/pure/contributions/contribution-caps";
 import { capForRequestWithYearMoney } from "@/lib/pure/contributions/cap-request";
 import {
@@ -47,6 +47,7 @@ import {
   withMoneyIn,
 } from "@/lib/pure/contributions/paycheck-accounts";
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
+import { yearReadOn } from "@/lib/pure/paycheck/year-read-on";
 import { jobChecksThrough } from "@/lib/pure/paycheck/ended-job-pay";
 import { toNumber } from "@/lib/utils/numbers";
 import { type PayCalendarDay, payCalendarDay } from "@/lib/utils/date";
@@ -69,8 +70,7 @@ import {
 
 export const zPaycheckSummaryInput = z
   .object({
-    taxYearOverride: z.number().int().min(2000).max(2100).optional(),
-    ...summaryProfileIdFields,
+    ...summarySelectionFields,
     /** The What-If tab's hand-edited salary/bonus entries — highest
      *  precedence tier, above the Salary Profile. See applySandboxSalaryEntries. */
     sandboxSalaryEntries: zSandboxSalaryEntries,
@@ -120,9 +120,9 @@ export async function loadPaycheckData(
     incomeTaxRateTables(ctx.db),
   ]);
 
-  // The request's local day on the pay calendar: its year and every check count below.
-  const asOfDate = payCalendarDay(ctx.scope.asOf);
-  const asOfYear = asOfDate.getFullYear();
+  // The request's local day on the pay calendar.
+  const today = payCalendarDay(ctx.scope.asOf);
+  const asOfYear = today.getFullYear();
   const pickedYear = input?.taxYearOverride;
   // The tables' year: a picked year (empty with none stored), else as of or a stand-in. The
   // year being priced, which ages and the law's dates read, is never a stand-in.
@@ -136,6 +136,9 @@ export async function loadPaycheckData(
   const defaultTaxYear = defaultTax.resolvedYear;
   const taxYear = pickedYear ?? defaultTaxYear;
   const pricedYear = pickedYear ?? asOfYear;
+  // The day the priced year is read on: its jobs and every check count below.
+  const readOn = yearReadOn(today, pricedYear);
+  const asOfDate = readOn.day;
   const withholdingYear = resolvedTax?.sectionYears.withholding;
   const { tables: allBrackets, rateNotesOf } = readWithholdingTables(
     taxRows.withholdingBrackets.filter((b) => b.taxYear === withholdingYear),
@@ -217,10 +220,7 @@ export async function loadPaycheckData(
     effectiveJobs,
     salaryProfileActiveMap,
     effectiveSalaryMap,
-    // A picked tax year is a whole one: none of its money is in.
-    pickedYear == null
-      ? await loadKnownYear(ctx.db, ctx.scope.asOf, ctx.scope)
-      : undefined,
+    await loadKnownYearOn(ctx.db, readOn, ctx.scope),
   );
   return {
     input,
@@ -245,7 +245,9 @@ export async function loadPaycheckData(
     profileResult,
     accountActiveFields,
     effectiveJobs,
+    asOfYear,
     asOfDate,
+    readOn,
     capHousehold,
     effectiveContributions: contributionsThisYear.rows,
     /** Each row's money this tax year, by row id, when asked (rowYearMoney). */

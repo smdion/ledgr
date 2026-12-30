@@ -469,7 +469,6 @@
     "src/lib/pure/household/plans.ts:planSaveBlockedReason",
     "src/lib/pure/household/profile-selection.schema.ts:payProfileSelectionSchema",
     "src/lib/pure/household/profile-selection.schema.ts:profileSelectionSchema",
-    "src/lib/pure/household/profile-selection.schema.ts:summaryProfileIdFields",
     "src/lib/pure/household/profile-selection.ts:engineProfileOptions",
     "src/lib/pure/household/profile-selection.ts:profileSelectionFrom",
     "src/lib/pure/household/profiles.ts:canDeleteBudgetProfile",

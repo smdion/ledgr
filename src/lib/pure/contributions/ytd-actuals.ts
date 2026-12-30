@@ -48,6 +48,7 @@ export type KnownMoney = {
  * among the contributions that pay into it by each one's expected year to date: its year on its
  * job's pay (`jobPay`, the cap pass's) by the checks paid (rowChecksLeft). The rate as entered, never
  * the capped one: that is for the checks to come, and at the limit it is 0 for every contribution.
+ * `known` null: the year hasn't begun, so none is in.
  */
 export function splitYtdActuals(
   effectiveContributions: readonly Row[],
@@ -55,7 +56,7 @@ export function splitYtdActuals(
   effectiveJobs: readonly CapJob[],
   jobPay: readonly Pick<JobYearPay, "job" | "salary">[],
   asOfDate: PayCalendarDay,
-  { accounts, unlinked }: KnownMoney,
+  known: KnownMoney | null,
 ) {
   const salaryByJob = new Map(jobPay.map((js) => [js.job.id, js.salary]));
 
@@ -84,8 +85,9 @@ export function splitYtdActuals(
 
   for (const c of effectiveContributions) {
     if (!c.isActive) continue;
-    // A job not held this year (ended before it, starts after it, a what-if) paid in nothing.
-    if (c.jobId !== null && !salaryByJob.has(c.jobId)) {
+    // A job not held this year (ended before it, starts after it, a what-if) paid in nothing, and
+    // no contribution has in a year that hasn't begun.
+    if (!known || (c.jobId !== null && !salaryByJob.has(c.jobId))) {
       soFar.set(c.id, markedSoFar(NOTHING, NOTHING));
       continue;
     }
@@ -103,7 +105,7 @@ export function splitYtdActuals(
       continue;
     }
     // One no loader knows (added on the What-If tab) is recorded nowhere.
-    const money = unlinked.get(c.id) ?? NOT_RECORDED;
+    const money = known.unlinked.get(c.id) ?? NOT_RECORDED;
     soFar.set(c.id, money);
     // An ended job's money is on a line of its own on that person's cards.
     const card: ShownCard | null =
@@ -123,7 +125,7 @@ export function splitYtdActuals(
     [...effectiveContributions, ...switchedOff].map((c) => [c.id, c.jobId]),
   );
   for (const [accountId, rows] of byAccount) {
-    const account = accounts.get(accountId);
+    const account = known?.accounts.get(accountId);
     if (!account) continue;
     const { shares, onCards } = accountMoneyShares(account.money, rows);
     for (const [contribId, share] of shares)

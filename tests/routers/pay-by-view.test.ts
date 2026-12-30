@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as s from "@/lib/db/schema-sqlite";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { householdWithheldSoFar } from "@/lib/pure/paycheck/year-schedule";
+import { sumBy } from "@/lib/utils/math";
+import { contributionRouter } from "@/server/routers/contribution";
 import { paycheckRouter } from "@/server/routers/paycheck";
 import {
   createTestCallerFor,
@@ -17,7 +19,10 @@ import {
   seedPerson,
 } from "./setup";
 
-const createTestCaller = createTestCallerFor({ paycheck: paycheckRouter });
+const createTestCaller = createTestCallerFor({
+  contribution: contributionRouter,
+  paycheck: paycheckRouter,
+});
 type T = Awaited<ReturnType<typeof createTestCaller>>;
 const cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -57,13 +62,31 @@ async function openSingle() {
   return t;
 }
 
-const summaryOf = async (t: T) => {
-  const summary = await t.caller.paycheck.computeSummary();
+const summaryOf = async (t: T, picked?: number) => {
+  const summary = await t.caller.paycheck.computeSummary(
+    picked === undefined ? undefined : { taxYearOverride: picked },
+  );
   return { summary, years: summary.people[0]!.years! };
 };
 
+/** The first person's own contributions in each view, to the dollar, and the limit on them. */
+async function contributionsOf(t: T, picked?: number) {
+  const { people } = await t.caller.contribution.computeSummary(
+    picked === undefined ? undefined : { taxYearOverride: picked },
+  );
+  const cards = people[0]!.accountTypes;
+  const total = (read: (card: (typeof cards)[number]) => number) =>
+    Math.round(sumBy(cards, read));
+  return {
+    projected: total((c) => c.employeeContrib),
+    yearEnd: total((c) => c.views.blended.employeeContrib),
+    soFar: total((c) => c.views.ytd.employeeContrib),
+    limit: Math.max(...cards.map((c) => c.limit)),
+  };
+}
+
 describe("Cara: $120,000, her 401(k) raised from 5% to 20% on November 1", () => {
-  async function cara() {
+  async function cara(picked?: number) {
     const t = await openSingle();
     const personId = await seedPerson(t.db, "Cara", "1989-05-05");
     const jobId = seedJob(t.db, personId, {
@@ -102,8 +125,22 @@ describe("Cara: $120,000, her 401(k) raised from 5% to 20% on November 1", () =>
       accountType: "401k",
     });
     activate(t, [[id, "20"]]);
-    return summaryOf(t);
+    return summaryOf(t, picked);
   }
+
+  it("2027 picked: Projected and Year-end are 20% on all 24 checks", async () => {
+    const { summary, years } = await cara(2027);
+    // Taxable $79,400 (a $16,600 deduction): $5,987 + 22% of $27,375 = $12,009.50, $500.40 a
+    // check. $5,000 - $1,000 - $500.40 - $382.50 = $3,117.10.
+    for (const year of [years.projected, years.blended])
+      expect(year).toMatchObject({
+        gross: 120_000,
+        preTax: 24_000,
+        net: 74_810.4,
+        checks: [{ salary: 120_000, count: 24 }],
+      });
+    expect(summary.householdTax!.federalTax).toBeCloseTo(12_009.5, 2);
+  });
 
   it("Projected: 20% on all 24 checks", async () => {
     const { summary, years } = await cara();
@@ -148,13 +185,17 @@ describe("Cara: $120,000, her 401(k) raised from 5% to 20% on November 1", () =>
 });
 
 describe("Sam: an $80,000 job to June 30, a $100,000 one from July 1, 10% into each 401(k)", () => {
-  async function sam() {
+  const sam = async (picked?: number) => summaryOf(await openSam(), picked);
+
+  /** `recorded2025`: what First Co's 401(k) took in 2025, closed in Performance. */
+  async function openSam({ recorded2025 }: { recorded2025?: string } = {}) {
     const t = await openSingle();
     const personId = await seedPerson(t.db, "Sam", "1989-05-05");
     const at = (
       employerName: string,
       annualSalary: string,
       dates: { startDate: string; endDate?: string },
+      performanceAccountId?: number,
     ) => {
       const jobId = seedJob(t.db, personId, {
         employerName,
@@ -167,19 +208,105 @@ describe("Sam: an $80,000 job to June 30, a $100,000 one from July 1, 10% into e
         personId,
         jobId,
         accountType: "401k",
+        ...(performanceAccountId !== undefined && { performanceAccountId }),
       });
     };
-    const first = at("First Co", "80000", {
-      startDate: "2020-01-01",
-      endDate: "2026-06-30",
-    });
+    const account = {
+      institution: "Example Bank",
+      accountLabel: "First Co 401k",
+      ownerPersonId: personId,
+    };
+    const firstAccount =
+      recorded2025 === undefined
+        ? undefined
+        : seedPerformanceAccount(t.db, { ...account, accountType: "401k" });
+    if (recorded2025 !== undefined && firstAccount !== undefined)
+      t.db
+        .insert(s.accountPerformance)
+        .values({
+          ...account,
+          year: 2025,
+          beginningBalance: "0",
+          totalContributions: recorded2025,
+          figuresThrough: "2025-12-31",
+          isFinalized: true,
+          yearlyGainLoss: "0",
+          endingBalance: recorded2025,
+          parentCategory: "Retirement",
+          performanceAccountId: firstAccount,
+        })
+        .run();
+    const first = at(
+      "First Co",
+      "80000",
+      { startDate: "2020-01-01", endDate: "2026-06-30" },
+      firstAccount,
+    );
     const second = at("Second Co", "100000", { startDate: "2026-07-01" });
     activate(t, [
       [first, "10"],
       [second, "10"],
     ]);
-    return summaryOf(t);
+    return t;
   }
+
+  it("2027 picked: the current job's 24 checks, none paid, and nothing of the first job", async () => {
+    const { summary, years } = await sam(2027);
+    // Taxable $73,400 (a $16,600 deduction): $5,987 + 22% of $21,375 = $10,689.50, $445.40 a
+    // check. $4,166.67 - $416.67 - $445.40 - $318.75 = $2,985.85.
+    for (const year of [years.projected, years.blended])
+      expect(year).toMatchObject({
+        gross: 100_000.08,
+        preTax: 10_000.08,
+        net: 71_660.4,
+        checks: [{ salary: 100_000, count: 24 }],
+      });
+    expect(summary.householdTax!.federalTax).toBeCloseTo(10_689.5, 0);
+    expect(summary.people[0]!.job!.employerName).toBe("Second Co");
+    // The first 2027 check: paid on January 1, and still to come.
+    expect(summary.people[0]!.paycheck!.nextPayDate).toBe("2027-01-01");
+    expect(years.ytd).toMatchObject({ gross: 0, net: 0 });
+  });
+
+  it("2025 picked: the job held then, all 24 of its checks paid", async () => {
+    const { summary, years } = await sam(2025);
+    expect(summary.people[0]!.job!.employerName).toBe("First Co");
+    for (const year of [years.projected, years.blended, years.ytd])
+      expect(year).toMatchObject({
+        gross: 79_999.92,
+        checks: [{ salary: 80_000, count: 24 }],
+      });
+  });
+
+  it("the contributions beside the pay are the picked year's", async () => {
+    const t = await openSam();
+    // 10% of 12 checks of $100,000 a year, and of the first job's 12 of $80,000.
+    expect(await contributionsOf(t)).toEqual({
+      projected: 5_000,
+      yearEnd: 9_000,
+      soFar: 7_750,
+      limit: 24_500,
+    });
+    expect(await contributionsOf(t, 2027)).toEqual({
+      projected: 10_000,
+      yearEnd: 10_000,
+      soFar: 0,
+      limit: 25_500,
+    });
+  });
+
+  it("2025 picked: the money recorded in Performance, not the plan's $8,000", async () => {
+    const t = await openSam({ recorded2025: "6400.00" });
+    expect(await contributionsOf(t, 2025)).toMatchObject({
+      projected: 8_000,
+      yearEnd: 6_400,
+      soFar: 6_400,
+      limit: 23_500,
+    });
+    const { years } = await summaryOf(t, 2025);
+    // $266.67 on each of 24 checks.
+    expect(years.ytd.preTax).toBe(6_400.08);
+  });
 
   it("Projected: the current job's pay, and the tax on that pay", async () => {
     const { summary, years } = await sam();
@@ -221,6 +348,31 @@ describe("Sam: an $80,000 job to June 30, a $100,000 one from July 1, 10% into e
     const withheld = householdWithheldSoFar(summary.people);
     expect(withheld.federal + withheld.fica).toBeCloseTo(13_547.43, 2);
   });
+});
+
+it("a first job started July 1: 12 checks this year, all 24 with 2027 picked", async () => {
+  const t = await openSingle();
+  const personId = await seedPerson(t.db, "Noa", "1999-05-05");
+  seedJob(t.db, personId, {
+    annualSalary: "72000",
+    payPeriod: "semimonthly",
+    w4FilingStatus: "Single",
+    startDate: "2026-07-01",
+  });
+  const thisYear = await summaryOf(t);
+  expect(thisYear.years.blended).toMatchObject({
+    gross: 36_000,
+    checks: [{ salary: 72_000, count: 12 }],
+  });
+  const { summary, years } = await summaryOf(t, 2027);
+  // Taxable $55,400: $5,987 + 22% of $3,375 = $6,729.50, $280.40 a check.
+  // $3,000 - $280.40 - $229.50 = $2,490.10.
+  expect(years.blended).toMatchObject({
+    gross: 72_000,
+    net: 59_762.4,
+    checks: [{ salary: 72_000, count: 24 }],
+  });
+  expect(summary.householdTax!.federalTax).toBeCloseTo(6_729.5, 2);
 });
 
 it("someone between jobs has no Projected tax, and the real year's stays", async () => {

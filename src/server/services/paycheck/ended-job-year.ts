@@ -99,10 +99,12 @@ export function jobPayYear(
   // Paid so far: its checks to today, or to its last day when that has passed.
   const through =
     ended && endDate && endDate < data.asOfDate ? endDate : data.asOfDate;
-  const paidChecks = Math.min(
-    countPeriodsElapsed(through, job.payPeriod!, payCalendar),
-    soFar.paycheck.periodsPerYear,
-  );
+  const paidChecks = data.readOn.isAhead
+    ? 0
+    : Math.min(
+        countPeriodsElapsed(through, job.payPeriod!, payCalendar),
+        soFar.paycheck.periodsPerYear,
+      );
   const pay: JobPayYear = {
     projected: projected && yearOf(projected),
     yearEnd: yearOf(yearEnd),
@@ -119,36 +121,26 @@ export function jobPayYear(
   };
 }
 
-/** The year whose other jobs Paycheck counts: the as-of year (the Projection's year 0), or a
- *  picked year for a person with no current job (a current job's checks are the as-of year's).
- *  Never a stand-in year whose tables price it. */
-const otherJobsYear = (data: PaycheckData, shownJobId?: number) =>
-  (shownJobId === undefined ? data.input?.taxYearOverride : undefined) ??
-  data.asOfDate.getFullYear();
-
-/** A person's jobs in `otherJobsYear` but the shown one, each priced once (`jobPayYear`): ended in
- *  that year, or held in the as-of year. `unpricedNotes`: one per job Paycheck can't price, its
- *  pay not counted. */
+/** A person's jobs in the priced year (never a stand-in year whose tables price it) but the shown
+ *  one, each priced once (`jobPayYear`): ended in that year, or held past it. `unpricedNotes`: one
+ *  per job Paycheck can't price, its pay not counted. */
 export function otherJobYears(
   data: PaycheckData,
   person: Person,
   shownJobId?: number,
 ) {
-  const year = otherJobsYear(data, shownJobId);
+  const year = data.pricedYear;
   const theirs = data.effectiveJobs.filter(
     (j) => j.personId === person.id && j.id !== shownJobId && !j.isSpeculative,
   );
   const endsIn = (j: Job) =>
     j.endDate == null ? null : calendarYear(String(j.endDate));
   const endedJobs = theirs.filter((j) => endsIn(j) === year);
-  const heldJobs =
-    year === data.asOfDate.getFullYear()
-      ? theirs.filter(
-          (j) =>
-            calendarYear(String(j.startDate)) <= year &&
-            (endsIn(j) ?? Infinity) > year,
-        )
-      : [];
+  const heldJobs = theirs.filter(
+    (j) =>
+      calendarYear(String(j.startDate)) <= year &&
+      (endsIn(j) ?? Infinity) > year,
+  );
   const priced = [...endedJobs, ...heldJobs].map((job) => ({
     job,
     year: jobPayYear(data, job, person, {
