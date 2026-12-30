@@ -56,6 +56,10 @@ describe.each(KEYS)("one memo for a whole batch: %s", (key) => {
       const input = p.input?.({ household, ids });
       return input === null ? [] : [{ p, input }];
     });
+    // A first pass fills the result cache: a reading names the plan's Simulation once one has
+    // run, so without it the answer depends on the order of the calls.
+    for (const { p, input } of calls)
+      await outcome(() => callProcedure(harness.caller, p, input));
     const alone: Record<string, string> = {};
     for (const { p, input } of calls)
       alone[procedureName(p)] = await outcome(() =>
