@@ -6,69 +6,48 @@ import {
   noSyncedMonthRefusal,
   orphanedLinkFact,
   orphanedLinkRefusal,
-  type CanTake,
 } from "@/lib/config/display-labels";
-import { canTakeStep } from "@/lib/context/user-context";
 
-const admin: CanTake = canTakeStep({
-  name: "Alex",
-  role: "admin",
-  permissions: [],
-});
-const budgetHolder: CanTake = canTakeStep({
-  name: "Sam",
-  role: "viewer",
-  permissions: ["budget", "savings", "sync"],
-});
-
-const viewer: CanTake = canTakeStep({
-  name: "Sam",
-  role: "viewer",
-  permissions: [],
-});
+const ADMIN = true;
+const VIEWER = false;
 const groceries = { name: "Groceries", kind: "budget item" } as const;
 const roofFund = { name: "Roof Fund", kind: "savings goal" } as const;
 
 describe("an orphaned link's refusal points at the page that links it again", () => {
-  it("a budget item's at the Budget page, behind the Budget permission", () => {
-    const refusal = (canTake: CanTake) =>
-      orphanedLinkRefusal("Actual", canTake, groceries);
-    expect(refusal(budgetHolder)).toBe(
+  it("a budget item's at the Budget page", () => {
+    expect(orphanedLinkRefusal("Actual", ADMIN, groceries)).toBe(
       '"Groceries" is linked to a category that no longer exists in Actual. Link it again on the Budget page.',
     );
-    expect(refusal(admin)).toBe(refusal(budgetHolder));
-    expect(refusal(viewer)).toBe(
-      '"Groceries" is linked to a category that no longer exists in Actual. Someone with the Budget permission can link it again on the Budget page.',
+    expect(orphanedLinkRefusal("Actual", VIEWER, groceries)).toBe(
+      '"Groceries" is linked to a category that no longer exists in Actual. An admin can link it again on the Budget page.',
     );
   });
 
-  it("a savings goal's at the Savings page, behind the Savings permission", () => {
-    const refusal = (canTake: CanTake) =>
-      orphanedLinkRefusal("YNAB", canTake, roofFund);
-    expect(refusal(budgetHolder)).toBe(
+  it("a savings goal's at the Savings page", () => {
+    expect(orphanedLinkRefusal("YNAB", ADMIN, roofFund)).toBe(
       '"Roof Fund" is linked to a category that no longer exists in YNAB. Relink it on the Savings page.',
     );
-    expect(refusal(viewer)).toBe(
-      '"Roof Fund" is linked to a category that no longer exists in YNAB. Someone with the Savings permission can relink it on the Savings page.',
+    expect(orphanedLinkRefusal("YNAB", VIEWER, roofFund)).toBe(
+      '"Roof Fund" is linked to a category that no longer exists in YNAB. An admin can relink it on the Savings page.',
     );
   });
 });
 
 describe("budget app refusals", () => {
   it("give an admin the step in Settings → Integrations", () => {
-    expect(noBudgetAppRefusal(admin)).toBe(
+    expect(noBudgetAppRefusal(ADMIN)).toBe(
       "No budget app is chosen for sync. Choose one in Settings → Integrations.",
     );
-    expect(noConnectionRefusal("ynab", admin)).toBe(
+    expect(noConnectionRefusal("ynab", ADMIN)).toBe(
       "No YNAB connection is set up. Save its credentials in Settings → Integrations first.",
     );
   });
 
-  it("tell a reader past every gate but admin that an admin can take it", () => {
-    expect(noBudgetAppRefusal(budgetHolder)).toBe(
+  it("tell a viewer an admin can take it", () => {
+    expect(noBudgetAppRefusal(VIEWER)).toBe(
       "No budget app is chosen for sync. An admin can choose one in Settings → Integrations.",
     );
-    expect(noConnectionRefusal("actual", budgetHolder)).toBe(
+    expect(noConnectionRefusal("actual", VIEWER)).toBe(
       "No Actual Budget connection is set up. An admin can save its credentials in Settings → Integrations.",
     );
   });
@@ -81,12 +60,12 @@ describe("budget app refusals", () => {
 });
 
 describe("the remaining step refusals", () => {
-  it("a pull with no cached month asks a Sync holder to run Sync, and tells anyone else who can", () => {
-    expect(noSyncedMonthRefusal("ynab", budgetHolder)).toBe(
+  it("a pull with no cached month asks an admin to run Sync, and tells a viewer who can", () => {
+    expect(noSyncedMonthRefusal("ynab", ADMIN)).toBe(
       "Ledgr has no copy of this month from YNAB yet. Run Sync first.",
     );
-    expect(noSyncedMonthRefusal("actual", viewer)).toBe(
-      "Ledgr has no copy of this month from Actual Budget yet. Someone with the Sync permission can run Sync.",
+    expect(noSyncedMonthRefusal("actual", VIEWER)).toBe(
+      "Ledgr has no copy of this month from Actual Budget yet. An admin can run Sync.",
     );
   });
 

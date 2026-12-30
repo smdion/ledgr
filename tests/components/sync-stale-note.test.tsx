@@ -12,24 +12,16 @@ import {
   noSyncProfileNote,
   staleSyncLinkNote,
 } from "@/lib/config/display-labels";
-import { canTakeStep } from "@/lib/context/user-context";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
-const adminUser = { name: "Alex", role: "admin" as const, permissions: [] };
-/** Can pull and push the budget, but choosing the sync profile is admin-only. */
-const budgetUser = {
-  name: "Sam",
-  role: "viewer" as const,
-  permissions: ["budget" as const, "sync" as const],
-};
-let currentUser: AppUser = adminUser;
+const adminUser: AppUser = { role: "admin" };
+const viewerUser: AppUser = { role: "viewer" };
+let currentUser = adminUser;
 
-const asAdmin = canTakeStep(adminUser);
-const budgetHolder = canTakeStep(budgetUser);
-const STALE_SYNC_LINK_NOTE = staleSyncLinkNote(asAdmin);
-const NO_SYNC_PROFILE_NOTE = noSyncProfileNote(asAdmin);
+const STALE_SYNC_LINK_NOTE = staleSyncLinkNote(true);
+const NO_SYNC_PROFILE_NOTE = noSyncProfileNote(true);
 
 import { DriftBanner } from "@/components/settings/integrations/drift-banner";
 import { BudgetProfileSidebar } from "@/components/budget/budget-profile-sidebar";
@@ -166,7 +158,7 @@ describe("BudgetSummaryBar", () => {
   });
 
   it("tells a reader who can't choose the sync profile that an admin can", () => {
-    currentUser = budgetUser;
+    currentUser = viewerUser;
     const stale = renderBar({ id: 1, stale: true });
     expect(
       screen.getByTitle(
@@ -232,12 +224,12 @@ describe("BudgetProfileSidebar", () => {
   });
 
   it("tells a reader who can't choose the sync profile that an admin can", () => {
-    currentUser = budgetUser;
+    currentUser = viewerUser;
     renderSidebar({ id: 1, stale: true });
     expect(
-      screen.getAllByTitle(staleSyncLinkNote(budgetHolder))[0]!.textContent,
+      screen.getAllByTitle(staleSyncLinkNote(false))[0]!.textContent,
     ).toContain("Full");
-    expect(staleSyncLinkNote(budgetHolder)).toContain(
+    expect(staleSyncLinkNote(false)).toContain(
       "An admin can choose a profile in Settings → Integrations.",
     );
   });

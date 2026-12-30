@@ -16,7 +16,7 @@ import {
 } from "vitest";
 import {
   createTestCallerFor,
-  createViewerSessionWithPermissions,
+  viewerSession,
   seedBudgetProfile,
   seedBudgetItem,
   seedPerformanceAccount,
@@ -237,10 +237,8 @@ describe("brokerage.setContributionIncrease", () => {
       { annualInflation: "0.03" },
     ).brokerageContributionRamp;
 
-  it("saves the annual increase for a viewer with Brokerage access only, and the projection reads it", async () => {
-    const ctx = await createTestCaller(
-      createViewerSessionWithPermissions(["brokerage"]),
-    );
+  it("saves the annual increase, and the projection reads it", async () => {
+    const ctx = await createTestCaller();
     try {
       await ctx.caller.brokerage.setContributionIncrease({ amount: 250 });
       expect(storedRamp(ctx.db)).toBe(250);
@@ -251,13 +249,9 @@ describe("brokerage.setContributionIncrease", () => {
     }
   });
 
-  it("refuses a viewer without Brokerage access, and a negative increase", async () => {
-    const other = await createTestCaller(
-      createViewerSessionWithPermissions(["budget"]),
-    );
-    const own = await createTestCaller(
-      createViewerSessionWithPermissions(["brokerage"]),
-    );
+  it("refuses a viewer, and a negative increase", async () => {
+    const other = await createTestCaller(viewerSession);
+    const own = await createTestCaller();
     try {
       await expect(
         other.caller.brokerage.setContributionIncrease({ amount: 250 }),

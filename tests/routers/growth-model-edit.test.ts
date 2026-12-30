@@ -5,12 +5,7 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { eq } from "drizzle-orm";
-import {
-  adminSession,
-  createTestCallerFor,
-  createViewerSessionWithPermissions,
-  viewerSession,
-} from "./setup";
+import { adminSession, createTestCallerFor, viewerSession } from "./setup";
 import { clearSimulationPresets } from "../helpers/db-harness";
 import * as sqlite from "@/lib/db/schema-sqlite";
 import { growthModelRouter } from "@/server/routers/growth-model";
@@ -187,11 +182,8 @@ describe("a profile's growth model, on two classes of the household's own", () =
     ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
   });
 
-  it("a profile write needs the scenario permission", async () => {
+  it("a profile write needs an admin", async () => {
     const viewer = await createTestCaller(viewerSession);
-    const planner = await createTestCaller(
-      createViewerSessionWithPermissions(["scenario"]),
-    );
     try {
       await expect(
         viewer.caller.growthModel.setGlidePath({
@@ -199,35 +191,33 @@ describe("a profile's growth model, on two classes of the household's own", () =
           glidePath: "conservative",
         }),
       ).rejects.toMatchObject({ code: "FORBIDDEN" });
-      // Each caller opens its own database.
-      const own = planner.db
-        .insert(sqlite.retirementProfiles)
-        .values({ name: "Edit C" })
-        .returning()
-        .get().id;
-      await expect(
-        planner.caller.growthModel.setGlidePath({
-          retirementProfileId: own,
-          glidePath: "conservative",
-        }),
-      ).resolves.toMatchObject({ glidePath: "conservative" });
       await expect(
         viewer.caller.growthModel.setReturnSource({
           retirementProfileId: otherId,
           returnSource: "forecast",
         }),
       ).rejects.toMatchObject({ code: "FORBIDDEN" });
-      await expect(
-        planner.caller.growthModel.setReturnSource({
-          retirementProfileId: own,
-          returnSource: "forecast",
-        }),
-      ).resolves.toMatchObject({
-        returns: { source: "forecast", unusedBecause: null },
-      });
     } finally {
       viewer.cleanup();
-      planner.cleanup();
     }
+    const own = ctx.db
+      .insert(sqlite.retirementProfiles)
+      .values({ name: "Edit C" })
+      .returning()
+      .get().id;
+    await expect(
+      ctx.caller.growthModel.setGlidePath({
+        retirementProfileId: own,
+        glidePath: "conservative",
+      }),
+    ).resolves.toMatchObject({ glidePath: "conservative" });
+    await expect(
+      ctx.caller.growthModel.setReturnSource({
+        retirementProfileId: own,
+        returnSource: "forecast",
+      }),
+    ).resolves.toMatchObject({
+      returns: { source: "forecast", unusedBecause: null },
+    });
   });
 });

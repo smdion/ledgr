@@ -6,6 +6,7 @@ import {
   CHAT_STREAM_TYPE,
   type ChatStreamEvent,
 } from "@/lib/config/chat-stream";
+import { isAdmin } from "@/lib/config/roles";
 import { MAX_JSON_BODY_BYTES, withBodyLimit } from "@/lib/http/body-limit";
 import { log } from "@/lib/logger";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
@@ -134,10 +135,10 @@ export function createChatRoute<Block extends ReplyBlock>(
         // Stopped because the person left: nothing failed.
         if (signal.aborted) return;
         log("warn", "chat_model_failed", failureForLog(settled.reason));
-        const isAdmin = ctx.session?.user.role === "admin";
+        const forAdmin = ctx.session !== null && isAdmin(ctx.session.user);
         send({
           type: "error",
-          error: failureMessage(settled.reason, isAdmin),
+          error: failureMessage(settled.reason, forAdmin),
         });
       } else if ("answer" in settled.value)
         send({ type: "answer", ...settled.value });

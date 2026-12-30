@@ -32,7 +32,7 @@ export async function readSyncMonth(
   if (!month && direction === "pull")
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
-      message: noSyncedMonthRefusal(service, scope.can),
+      message: noSyncedMonthRefusal(service, scope.isAdmin),
     });
   return new Map(
     (month?.data.categories ?? []).map((c) => [c.id, c.goalTarget ?? null]),

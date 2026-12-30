@@ -26,11 +26,6 @@ import {
 
 const ADMIN: AppUser = { role: "admin" };
 const VIEWER: AppUser = { role: "viewer" };
-// A viewer holding only the contributionProfile permission.
-const PICKER: AppUser = {
-  role: "viewer",
-  permissions: ["contributionProfile"],
-};
 let user = ADMIN;
 
 vi.mock("@/components/retirement/strategy-guide-panel", () => ({
@@ -355,6 +350,8 @@ describe("RetirementProfileTab smoke", () => {
     // Withdrawal Strategy select (retirementSettings.upsert-backed).
     const strategySelect = screen.getByDisplayValue("Fixed");
     expect(strategySelect).toBeDisabled();
+    for (const name of ["Salary Profile", "Contribution Profile"])
+      expect(screen.getByRole("combobox", { name })).toBeDisabled();
     // Filing-status select inside TaxesSection is also upsert-backed.
     for (const btn of screen.getAllByRole("button", { name: "Off" })) {
       expect(btn).toBeDisabled();
@@ -362,26 +359,6 @@ describe("RetirementProfileTab smoke", () => {
     // Values remain visible — read-only, not hidden.
     expect(screen.getByText("Taxes in Retirement")).toBeInTheDocument();
   });
-
-  it.each([
-    [false, true],
-    [true, false],
-  ])(
-    "the Salary and Contribution Profile picks follow their own permission (locked %s: enabled %s)",
-    async (locked, enabled) => {
-      user = PICKER;
-      const { RetirementProfileTab } =
-        await import("@/components/profiles/retirement/retirement-profile-tab");
-      renderWithApp(<RetirementProfileTab locked={locked} />, user);
-      for (const name of ["Salary Profile", "Contribution Profile"]) {
-        const pick = screen.getByRole("combobox", { name });
-        if (enabled) expect(pick).toBeEnabled();
-        else expect(pick).toBeDisabled();
-      }
-      // The admin-only settings stay read-only for this viewer.
-      expect(screen.getByDisplayValue("Fixed")).toBeDisabled();
-    },
-  );
 
   // Form controls only: a button that opens an edit isn't counted here.
   it("the profile tabs' padlock locks every control on the tab", async () => {
@@ -404,7 +381,7 @@ describe("RetirementProfileTab smoke", () => {
     expect(open).toEqual([]);
   });
 
-  it("holds the profile's growth card: its glide path pick, editable by permission", async () => {
+  it("holds the profile's growth card: its glide path pick, editable by an admin", async () => {
     setQuery("growthModel.get", {
       retirementProfileId: 1,
       glidePath: "custom",

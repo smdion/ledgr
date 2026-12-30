@@ -5,12 +5,7 @@
  */
 import "./setup-mocks";
 import { vi, describe, it, expect, afterEach } from "vitest";
-import {
-  createTestCallerFor,
-  createViewerSessionWithPermissions,
-  seedPerson,
-} from "./setup";
-import { PERMISSIONS } from "@/lib/config/permissions";
+import { createTestCallerFor, seedPerson, viewerSession } from "./setup";
 import { settingsRouter } from "@/server/routers/settings";
 import { setupCodeFromLog } from "../helpers/setup-code";
 import { withCaller } from "../helpers/with-caller";
@@ -80,10 +75,7 @@ describe("settings.saveSetup", () => {
 
   it.each([
     ["signed out", null],
-    [
-      "from a viewer who holds every permission",
-      createViewerSessionWithPermissions([...PERMISSIONS]),
-    ],
+    ["from a viewer", viewerSession],
   ])("is refused %s, and stores nothing", async (_who, session) => {
     const { caller, db, cleanup } = await createTestCaller(session);
     try {

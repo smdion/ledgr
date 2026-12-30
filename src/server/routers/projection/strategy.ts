@@ -8,7 +8,7 @@ import { strategyScopeInput } from "./strategy-scope-input";
 import {
   createTRPCRouter,
   protectedProcedure,
-  scenarioProcedure,
+  adminProcedure,
   expensiveRateLimitMiddleware,
 } from "../../trpc";
 import { assetClassOverrideSchema } from "@/lib/db/shapes/asset-class-override";
@@ -45,7 +45,7 @@ export const strategyRouter = createTRPCRouter({
 
   /** Save changes to asset classes' return or volatility; a class not sent keeps what it has saved.
    *  Null clears every class's change. */
-  updateAssetClassOverrides: scenarioProcedure
+  updateAssetClassOverrides: adminProcedure
     .input(z.array(assetClassOverrideSchema).nullable())
     .mutation(async ({ ctx, input }) => {
       const saved = await saveAssetClassChanges(ctx.db, input);

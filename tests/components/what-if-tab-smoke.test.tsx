@@ -135,12 +135,10 @@ beforeEach(() => {
   });
 });
 
-const renderTab = (
-  user: AppUser = { role: "viewer", permissions: ["budget"] },
-) =>
+const renderTab = (user: AppUser = { role: "admin" }) =>
   renderWithApp(
     <TooltipProvider>
-      <WhatIfTab canDuplicateProfile canCreatePlan />
+      <WhatIfTab />
     </TooltipProvider>,
     user,
   );
@@ -403,18 +401,12 @@ describe("WhatIfTab smoke", () => {
       expect(addAccount().queryByText("Make real")).toBeNull();
     });
 
-    it.each<[string, AppUser]>([
-      [
-        "Contribution Profile access",
-        { role: "viewer", permissions: ["contributionProfile"] },
-      ],
-      ["an admin", { role: "admin" }],
-    ])("%s: a deduction and its amount are saved", async (_who, user) => {
+    it("an admin: a deduction and its amount are saved", async () => {
       setMutationResult("paycheck.deductions.create", {
         id: 31,
         deductionName: "New deduction",
       });
-      renderTab(user);
+      renderTab({ role: "admin" });
       const row = addDeduction();
       fireEvent.change(row.getByRole("spinbutton"), {
         target: { value: "25" },
@@ -437,13 +429,7 @@ describe("WhatIfTab smoke", () => {
       ]);
     });
 
-    it("a contribution account: an admin only", () => {
-      const { unmount } = renderTab({
-        role: "viewer",
-        permissions: ["contributionProfile"],
-      });
-      expect(addAccount().queryByText("Make real")).toBeNull();
-      unmount();
+    it("an admin: a contribution account too", () => {
       renderTab({ role: "admin" });
       expect(addAccount().getByText("Make real")).toBeInTheDocument();
     });

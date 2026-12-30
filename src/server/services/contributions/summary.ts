@@ -120,12 +120,7 @@ export async function computeContributionSummary(
       ? loadYearIrsLimits(ctx.scope, priorYear)
       : Promise.resolve({}),
     listTrackedAccounts(ctx.scope),
-    loadLiveContributions(
-      ctx.db,
-      ctx.scope.asOf,
-      ctx.scope,
-      ctx.scope.can("portfolio"),
-    ),
+    loadLiveContributions(ctx.db, ctx.scope.asOf, ctx.scope),
   ]);
   const allContributions = contributionAccounts.known;
   // Each tracked account with money in this year.

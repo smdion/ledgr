@@ -4,10 +4,8 @@ import "./setup-mocks";
 import { describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
-import type { Permission } from "@/lib/config/permissions";
 import {
   createTestCallerFor,
-  createViewerSessionWithPermissions,
   seedPerformanceAccount,
   seedSnapshot,
 } from "./setup";
@@ -31,33 +29,13 @@ describe("portfolioSnapshots.create with a new account", () => {
     accounts: [{ ...row, ownerPersonId: null, newAccount: true }],
   };
 
-  it("needs the permission that adding an account needs", async () => {
-    const as = (permissions: Permission[]) => () =>
-      createTestCaller(createViewerSessionWithPermissions(permissions));
-    await withCaller(as(["portfolio"]), async ({ caller, db }) => {
-      const { create } = caller.netWorth.portfolioSnapshots;
-      await expect(create(withNew)).rejects.toThrow(
-        /performance permission required/,
-      );
-      // So does saying where an account's year starts.
-      const [added] = withNew.accounts;
-      const answered = { ...added!, newAccount: false, openedThatYear: false };
-      await expect(
-        create({ ...withNew, accounts: [answered] }),
-      ).rejects.toThrow(/performance permission required/);
-      expect(db.select().from(schema.performanceAccounts).all()).toEqual([]);
+  it("adds the account", async () => {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
+      await caller.netWorth.portfolioSnapshots.create(withNew);
+      expect(db.select().from(schema.performanceAccounts).all()).toMatchObject([
+        { accountLabel: "Joint 401k (Fidelity)", ownershipType: "joint" },
+      ]);
     });
-    await withCaller(
-      as(["portfolio", "performance"]),
-      async ({ caller, db }) => {
-        await caller.netWorth.portfolioSnapshots.create(withNew);
-        expect(
-          db.select().from(schema.performanceAccounts).all(),
-        ).toMatchObject([
-          { accountLabel: "Joint 401k (Fidelity)", ownershipType: "joint" },
-        ]);
-      },
-    );
   });
 
   it("refuses one that names a closed account, and stores nothing", async () => {

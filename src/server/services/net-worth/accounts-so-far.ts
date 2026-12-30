@@ -23,14 +23,14 @@ export async function loadAccountsSoFar(
   rows: readonly ({ isCurrent: boolean } | null)[],
 ): Promise<readonly AccountSoFar[]> {
   if (!rows.some((row) => row?.isCurrent)) return [];
-  // Feeds count only for a viewer with the portfolio permission, so each kind has its own build.
-  const key = `${ctx.scope.today}:${ctx.scope.can("portfolio")}`;
-  return soFarBuilds.share(ctx.db, key, () => buildAccountsSoFar(ctx));
+  return soFarBuilds.share(ctx.db, ctx.scope.today, () =>
+    buildAccountsSoFar(ctx),
+  );
 }
 
 async function buildAccountsSoFar({ db, scope }: Ctx): Promise<AccountSoFar[]> {
   const [{ accounts }, tracked] = await Promise.all([
-    loadLiveContributions(db, scope.asOf, scope, scope.can("portfolio")),
+    loadLiveContributions(db, scope.asOf, scope),
     scope.load(listPerformanceAccounts),
   ]);
   const typeOf = new Map(tracked.map((a) => [a.id, a.accountType]));

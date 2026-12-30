@@ -7,6 +7,7 @@
  */
 import { useState } from "react";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { errorText } from "@/lib/utils/mutation-error";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatNumber } from "@/lib/utils/format";
@@ -58,6 +59,7 @@ const emptyDraft = (): Draft => ({
 
 export function HoldingHistorySection() {
   const { data } = trpc.investments.listHoldingPeriods.useQuery();
+  const canEdit = isAdmin(useUser());
   const [holderId, setHolderId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   if (!data) return null;
@@ -73,7 +75,8 @@ export function HoldingHistorySection() {
     (p) => p.orphaned && p.performanceAccountId === account?.id,
   );
   // A split account's whole-account entry (conflict only) is view-only.
-  const canEnter = holder !== null && !(account?.split && !holder.subKey);
+  const canEnter =
+    canEdit && holder !== null && !(account?.split && !holder.subKey);
 
   return (
     <>
@@ -137,6 +140,7 @@ export function HoldingHistorySection() {
             key={`${p.basis}:${p.id ?? p.start}`}
             p={p}
             funds={data.funds}
+            canEdit={canEdit}
             onEdit={() => setDraft(draftOf(p))}
           />
         ))}
@@ -171,15 +175,22 @@ export function HoldingHistorySection() {
           </p>
           {orphans.map((p) => (
             <div key={`orphan:${p.id}`}>
-              <PeriodRow p={p} funds={data.funds} onEdit={null} />
-              <MovePeriod
+              <PeriodRow
                 p={p}
-                targets={data.holders.filter(
-                  (h) =>
-                    h.performanceAccountId === p.performanceAccountId &&
-                    !(account?.split && !h.subKey),
-                )}
+                funds={data.funds}
+                canEdit={canEdit}
+                onEdit={null}
               />
+              {canEdit && (
+                <MovePeriod
+                  p={p}
+                  targets={data.holders.filter(
+                    (h) =>
+                      h.performanceAccountId === p.performanceAccountId &&
+                      !(account?.split && !h.subKey),
+                  )}
+                />
+              )}
             </div>
           ))}
         </div>
@@ -236,10 +247,13 @@ function MovePeriod({ p, targets }: { p: Period; targets: Holder[] }) {
 function PeriodRow({
   p,
   funds,
+  canEdit,
   onEdit,
 }: {
   p: Period;
   funds: Data["funds"];
+  /** An admin; a viewer sees the period and none of its controls. */
+  canEdit: boolean;
   /** null: not editable here (an orphaned period is moved instead). */
   onEdit: (() => void) | null;
 }) {
@@ -257,7 +271,7 @@ function PeriodRow({
           {p.end ? formatDate(p.end, "medium") : "now"}
         </span>
         <span className="text-faint">{BASIS_LABEL[p.basis]}</span>
-        {p.basis === "user" && p.id !== null && (
+        {canEdit && p.basis === "user" && p.id !== null && (
           <span className="flex gap-1">
             {onEdit && (
               <Button size="xs" variant="ghost" onClick={onEdit}>
@@ -286,7 +300,10 @@ function PeriodRow({
                 <div className="flex justify-between gap-2">
                   <span className="truncate">
                     {f?.label ?? "Unknown fund"}
-                    {noMix && (
+                    {noMix && !canEdit && (
+                      <span className="ml-2">mix unknown</span>
+                    )}
+                    {noMix && canEdit && (
                       <button
                         type="button"
                         className={`ml-2 underline ${STATUS_COLORS.amber.text}`}

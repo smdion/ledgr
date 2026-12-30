@@ -204,7 +204,7 @@ async function signedInAs(role: "admin" | "viewer") {
   process.env.ALLOW_DEV_MODE = "true";
   const { auth } = await import("@/server/auth");
   vi.mocked(auth).mockResolvedValueOnce({
-    // An older version's cookie still carries its permissions: they count for nothing.
+    // A cookie signed before the upgrade still carries permissions: they count for nothing.
     user: { id: "u", name: "U", role, permissions: ["version"] },
     expires: "2099-12-31T23:59:59.999Z",
   } as never);

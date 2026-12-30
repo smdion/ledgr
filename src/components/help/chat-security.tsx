@@ -124,12 +124,12 @@ const HELD_BACK_AND_ACCESS = (
     <h4 className={HEADING}>Who can see and change what</h4>
     <List>
       <li>
-        Anyone signed in can use the chat while it is on. Each lookup runs as
-        that person, with their permissions.
+        Anyone signed in can use the chat while it is on. An admin and a viewer
+        get the same answers from it.
       </li>
       <li>
-        So anyone signed in can see single transactions through the chat, even
-        though no page lists them.
+        So a viewer can see single transactions through the chat, even though no
+        page lists them.
       </li>
       <li>
         No lookup changes your household&rsquo;s data. Ledgr can cache a result
@@ -145,9 +145,9 @@ const HELD_BACK_AND_ACCESS = (
       </li>
       <li>
         In Settings, only an admin can save or remove the key, turn the chat on
-        or off, choose the model and effort, or set the limits. A restore by
-        anyone else keeps today&rsquo;s chat settings. An admin&rsquo;s restore
-        brings back the saved ones.
+        or off, choose the model and effort, or set the limits. Only an admin
+        can restore a backup, and a restore brings back the chat settings saved
+        in it.
       </li>
     </List>
   </>

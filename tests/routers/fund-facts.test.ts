@@ -36,11 +36,7 @@ vi.mock("@/server/services/investments/sec-facts", () => ({
   ),
 }));
 
-import {
-  createTestCallerFor,
-  createViewerSessionWithPermissions,
-  seedProfilePlan,
-} from "./setup";
+import { createTestCallerFor, viewerSession, seedProfilePlan } from "./setup";
 import { clearSimulationPresets } from "../helpers/db-harness";
 import { investmentsRouter } from "@/server/routers/investments";
 import { settingsRouter } from "@/server/routers/settings";
@@ -590,20 +586,18 @@ describe("fund facts", () => {
     );
   });
 
-  it("needs the portfolio permission", async () => {
-    const other = await createTestCaller(
-      createViewerSessionWithPermissions(["sync"]),
-    );
+  it("lets a viewer read them, and only an admin change one", async () => {
+    const other = await createTestCaller(viewerSession);
     try {
       await expect(
         other.caller.investments.getHoldingsOverview(),
-      ).rejects.toThrow();
+      ).resolves.toBeDefined();
       await expect(
         other.caller.investments.setUserFacts({
           securityId: 1,
           expenseRatio: 0.001,
         }),
-      ).rejects.toThrow();
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
     } finally {
       other.cleanup();
     }

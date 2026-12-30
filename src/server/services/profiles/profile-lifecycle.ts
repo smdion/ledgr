@@ -1,6 +1,5 @@
 // Create, duplicate, delete and make active for Contribution, Salary and
-// Retirement Profiles, each kind keeping its router's own rules. Permission
-// checks stay in each router's procedure type.
+// Retirement Profiles, each kind keeping its router's own rules.
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";

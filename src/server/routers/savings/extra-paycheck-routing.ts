@@ -5,7 +5,7 @@ import { TRPCError } from "@trpc/server";
 import {
   createTRPCRouter,
   protectedProcedure,
-  savingsProcedure,
+  adminProcedure,
 } from "../../trpc";
 import { activeProfileId } from "@/server/data/active-profile";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
@@ -65,7 +65,7 @@ export const extraPaycheckRoutingProcedures = {
       ),
 
     /** Save routing rules for a single job and re-materialize. Preserves existing overrides and growth settings. */
-    save: savingsProcedure
+    save: adminProcedure
       .input(
         z.object({
           jobId: zId,
@@ -159,7 +159,7 @@ export const extraPaycheckRoutingProcedures = {
       }),
 
     /** Persist growth rates for a job, then re-materialize. Net pay is always recomputed server-side. */
-    saveGrowth: savingsProcedure
+    saveGrowth: adminProcedure
       .input(
         z.object({
           jobId: zId,
@@ -193,7 +193,7 @@ export const extraPaycheckRoutingProcedures = {
      * Pause ("Budget", extra paycheck stays regular income) or resume ("Savings") routing
      * without touching its rules. A no-op if the job has no routing configured.
      */
-    setEnabled: savingsProcedure
+    setEnabled: adminProcedure
       .input(z.object({ jobId: zId, enabled: z.boolean() }))
       .mutation(async ({ ctx, input }) => {
         const salaryProfileActiveMap = await loadEffectiveSalaryProfile(
@@ -215,7 +215,7 @@ export const extraPaycheckRoutingProcedures = {
       }),
 
     /** Upsert or delete a one-time override for a specific extra-paycheck month. */
-    saveOverride: savingsProcedure
+    saveOverride: adminProcedure
       .input(
         z.object({
           jobId: zId,

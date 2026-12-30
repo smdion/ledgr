@@ -1,7 +1,6 @@
 /**
  * The Simulation Assumptions panel offers its three edits (asset classes, the
- * inflation spread, the return clamp) only to someone whose save the server
- * accepts: each is behind the `scenario` permission.
+ * inflation spread, the return clamp) only to an admin.
  */
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
@@ -105,25 +104,16 @@ function renderPanel(user: AppUser) {
 /** The panel's edit buttons: asset classes and clamp ("Edit"), inflation ("edit"). */
 const editButtons = () => screen.queryAllByRole("button", { name: /^edit$/i });
 
-describe("Simulation Assumptions' edits follow the scenario permission", () => {
-  it.each<[string, AppUser]>([
-    ["a viewer", { role: "viewer" }],
-    [
-      "a viewer with other permissions",
-      { role: "viewer", permissions: ["brokerage", "budget"] },
-    ],
-  ])("%s reads the assumptions with no edit control", (_who, user) => {
-    renderPanel(user);
+describe("Simulation Assumptions' edits are an admin's", () => {
+  it("a viewer reads the assumptions with no edit control", () => {
+    renderPanel({ role: "viewer" });
     expect(screen.getByText("Return Clamp Bounds")).toBeInTheDocument();
     expect(editButtons()).toHaveLength(0);
     expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
   });
 
-  it.each<[string, AppUser]>([
-    ["a Scenario holder", { role: "viewer", permissions: ["scenario"] }],
-    ["an admin", { role: "admin" }],
-  ])("%s edits all three, and each saves", (_who, user) => {
-    const saves = renderPanel(user);
+  it("an admin edits all three, and each saves", () => {
+    const saves = renderPanel({ role: "admin" });
     expect(editButtons()).toHaveLength(3);
 
     fireEvent.click(screen.getByRole("button", { name: "edit" }));

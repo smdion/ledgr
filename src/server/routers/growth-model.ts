@@ -1,7 +1,6 @@
 /**
  * The growth model's procedures (config/growth-model.schema.ts): a profile's glide path pick
- * and Custom rows; the three system glide paths; the fixed-rate table. Profile
- * writes need the scenario permission; the household-wide ones are admin's.
+ * and Custom rows; the three system glide paths; the fixed-rate table.
  */
 import {
   profileGrowthModelInputSchema,
@@ -29,12 +28,7 @@ import {
   saveSystemGlidePath,
   setSimulationCentre,
 } from "@/server/services/simulation/system-growth-edit";
-import {
-  adminProcedure,
-  createTRPCRouter,
-  protectedProcedure,
-  scenarioProcedure,
-} from "../trpc";
+import { adminProcedure, createTRPCRouter, protectedProcedure } from "../trpc";
 
 export const growthModelRouter = createTRPCRouter({
   /** A profile's glide path pick, mix in effect, Custom rows, stock share and rates. */
@@ -44,16 +38,16 @@ export const growthModelRouter = createTRPCRouter({
       getProfileGrowthModel(ctx, input.retirementProfileId),
     ),
   /** Picks a system glide path or Custom; refused when the pick can't run today. */
-  setGlidePath: scenarioProcedure
+  setGlidePath: adminProcedure
     .input(setGlidePathInputSchema)
     .mutation(({ ctx, input }) => setProfileGlidePath(ctx, input)),
   /** Picks where the profile's Simulation takes its returns: market history or Vanguard's
    *  forecast. */
-  setReturnSource: scenarioProcedure
+  setReturnSource: adminProcedure
     .input(setReturnSourceInputSchema)
     .mutation(({ ctx, input }) => setProfileReturnSource(ctx, input)),
   /** Replaces the profile's Custom rows and picks Custom; a stale revision is a CONFLICT. */
-  saveCustomGlidePath: scenarioProcedure
+  saveCustomGlidePath: adminProcedure
     .input(saveCustomGlidePathInputSchema)
     .mutation(({ ctx, input }) => saveCustomGlidePath(ctx, input)),
 });

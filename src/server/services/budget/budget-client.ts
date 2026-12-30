@@ -9,15 +9,14 @@ import type { Db, DbOrTx } from "@/lib/db";
 import {
   credentialsRefusal,
   noBudgetAppRefusal,
-  type CanTake,
 } from "@/lib/config/display-labels";
 import { readStoredCredentials } from "@/lib/db/stored-credentials";
 import type { RequestScope } from "@/server/data/request-scope";
 import { resolveTargetBudgetProfile } from "@/server/data/budget-profiles";
 import { lockedTargetBudgetProfile } from "@/server/data/budget-profile-lock";
 
-/** A request's db and its reader (`scope.can`), whom a refusal is worded for. */
-type ReaderCtx = { db: Db; scope: Pick<RequestScope, "can"> };
+/** A request's db and its reader (`scope.isAdmin`), whom a refusal is worded for. */
+type ReaderCtx = { db: Db; scope: Pick<RequestScope, "isAdmin"> };
 
 /** The active budget API's service; PRECONDITION_FAILED when none is. */
 export async function requireActiveBudgetApi({
@@ -28,7 +27,7 @@ export async function requireActiveBudgetApi({
   if (active === "none") {
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
-      message: noBudgetAppRefusal(scope.can),
+      message: noBudgetAppRefusal(scope.isAdmin),
     });
   }
   return active;
@@ -44,7 +43,7 @@ export async function requireBudgetClient(
   if (!client) {
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
-      message: await noClientRefusal(ctx.db, service, ctx.scope.can),
+      message: await noClientRefusal(ctx.db, service, ctx.scope.isAdmin),
     });
   }
   return { service, client };
@@ -56,7 +55,7 @@ export async function requireBudgetClient(
 export async function noClientRefusal(
   db: DbOrTx,
   service: BudgetApiService,
-  canTake: CanTake,
+  canTake: boolean,
 ): Promise<string> {
   const saved = await readStoredCredentials(db, service);
   const status = saved.status === "unreadable" ? "unreadable" : "none";

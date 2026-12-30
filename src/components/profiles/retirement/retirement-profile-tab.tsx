@@ -12,7 +12,7 @@ import { useToday } from "@/lib/hooks/use-today";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
-import { useUser, isAdmin, hasPermission } from "@/lib/context/user-context";
+import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { RunBadge } from "@/components/retirement/run-badge";
 import { InflationField } from "./inflation-field";
@@ -63,7 +63,6 @@ export function RetirementProfileTab({
   const currentYear = useToday().getFullYear();
   const user = useUser();
   const editable = isAdmin(user) && !locked;
-  const canPick = hasPermission(user, "contributionProfile") && !locked;
   const { data: appSettings } = trpc.settings.appSettings.list.useQuery();
   const refreshPlan = useRefreshRetirementPlan();
   const [contributionProfileId, setContributionProfileId] =
@@ -266,7 +265,6 @@ export function RetirementProfileTab({
                 salaryProfiles={salaryProfiles}
                 salaryProfileId={salaryProfileId}
                 setSalaryProfileId={setSalaryProfileId}
-                canPickProfiles={canPick}
                 isEditable={editable}
               />
             </div>

@@ -60,8 +60,9 @@ Settled product and architecture choices. A changed decision replaces its entry;
 - **YNAB and Actual are equals.** Every budget feature is built and tested for both. (11-01, 12-27)
 - **A push sends only clearly linked parts.** (12-26)
 
-## Sign-in and permissions
+## Sign-in and roles
 
+- **Two roles: an admin edits, a viewer looks.** Only an admin applies a Plan. (12-27)
 - **Controls show only to people who can save them.** (12-25)
 - **A viewer's visit still records a milestone reached.** (12-27)
 - **The one-time setup code guards the first admin,** in place of a gate that remembers it closed. A throttled local admin stays for emergencies. (12-11, 12-27)
@@ -157,8 +158,6 @@ All 12-27 unless dated.
 - **The bridge is the last v0.12 release, with conversions only.** v0.13.0 refuses anything older, before changing it.
 - No migration ships between them. What the bridge read stays one more release.
 - After the bridge, bad stored data stops with a clear error.
-- Two roles: admin and viewer.
-- Only an admin applies a Plan.
 - A one-time setup code protects a new install.
 - The demo runs only as its own server.
 - Budget links that never sent anything go. A push never becomes a pull. A save names what wasn't sent. The bridge asks once about investment links that pull.

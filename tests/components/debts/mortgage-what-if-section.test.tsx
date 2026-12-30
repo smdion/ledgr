@@ -19,7 +19,7 @@ vi.mock("@/lib/trpc", async () => ({
 import { mutationCalls, resetTrpcMock } from "../trpc-mock";
 
 const user = vi.hoisted(() => ({
-  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+  current: { name: "Alex", role: "admin" },
 }));
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
@@ -72,12 +72,12 @@ const results: WhatIfResultRow[] = [
 
 describe("WhatIfSection smoke", () => {
   beforeEach(() => {
-    user.current = { name: "Alex", role: "admin", permissions: [] };
+    user.current = { name: "Alex", role: "admin" };
     resetTrpcMock();
   });
 
   it("shows a viewer the scenarios with no add, edit, delete or reorder", () => {
-    user.current = { name: "Alex", role: "viewer", permissions: [] };
+    user.current = { name: "Alex", role: "viewer" };
     render(
       <WhatIfSection whatIfResults={results} whatIfScenarios={scenarios} />,
     );

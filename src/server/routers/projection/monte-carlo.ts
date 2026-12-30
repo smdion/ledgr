@@ -8,7 +8,6 @@ import { zId } from "@/lib/utils/zod-fields";
 import {
   createTRPCRouter,
   protectedProcedure,
-  scenarioProcedure,
   adminProcedure,
   expensiveRateLimitMiddleware,
 } from "../../trpc";
@@ -83,7 +82,7 @@ export const monteCarloRouter = createTRPCRouter({
   // --- Mutations for editing projection assumptions ---
 
   /** Save the Custom Simulation preset's bounds on a year's return, as a setting (Custom has no preset row). */
-  updateClampBounds: scenarioProcedure
+  updateClampBounds: adminProcedure
     .input(
       z.object({
         preset: z.enum(["custom"]),

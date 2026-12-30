@@ -1,7 +1,7 @@
 import { eq, inArray } from "drizzle-orm";
 import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
-import { createTRPCRouter, savingsProcedure } from "../../trpc";
+import { createTRPCRouter, adminProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { zCalendarDate, zId, zMoneyNumber } from "@/lib/utils/zod-fields";
 import type { DbOrTx } from "@/lib/db";
@@ -42,7 +42,7 @@ export const allocationOverrideProcedures = {
   // ══ ALLOCATION OVERRIDES ══
   allocationOverrides: createTRPCRouter({
     /** Set one fund's allocation for one month; returns the row. */
-    upsert: savingsProcedure
+    upsert: adminProcedure
       .input(
         z.object({
           goalId: zId,
@@ -67,7 +67,7 @@ export const allocationOverrideProcedures = {
     /**
      * Remove one fund's allocation override for one month (no-op when there is none).
      */
-    delete: savingsProcedure
+    delete: adminProcedure
       .input(z.object({ goalId: zId, monthDate: z.string() }))
       .mutation(async ({ ctx, input }) => {
         const rows = await ctx.db
@@ -83,7 +83,7 @@ export const allocationOverrideProcedures = {
         return { ok: true };
       }),
     /** Delete all overrides for ALL goals in one or more months. */
-    deleteMonth: savingsProcedure
+    deleteMonth: adminProcedure
       .input(
         z.object({
           monthDates: z.array(zCalendarDate),
@@ -103,7 +103,7 @@ export const allocationOverrideProcedures = {
       }),
 
     /** Atomically upsert overrides for ALL goals in a single month (pool-constrained). */
-    upsertMonth: savingsProcedure
+    upsertMonth: adminProcedure
       .input(
         z.object({
           monthDate: zCalendarDate,
@@ -123,7 +123,7 @@ export const allocationOverrideProcedures = {
       }),
 
     /** Atomically upsert overrides for ALL goals across a month range (fill-forward). */
-    upsertMonthRange: savingsProcedure
+    upsertMonthRange: adminProcedure
       .input(
         z.object({
           startMonth: zCalendarDate,

@@ -27,7 +27,6 @@ import {
   withUnwritableItems,
 } from "@/components/ui/sync-result-toast";
 import { staleSyncLinkNote } from "@/lib/config/display-labels";
-import { canTakeStep } from "@/lib/context/user-context";
 import { setPrivacyMode, isPrivacyMode } from "@/lib/utils/privacy-mode";
 
 /**
@@ -429,12 +428,8 @@ describe("accountDisplayName", () => {
 });
 
 describe("withStaleLink", () => {
-  const asAdmin = canTakeStep({ name: "Alex", role: "admin", permissions: [] });
-  const budgetHolder = canTakeStep({
-    name: "Sam",
-    role: "viewer",
-    permissions: ["budget"],
-  });
+  const asAdmin = true;
+  const asViewer = false;
 
   it("says a sync wrote the active profile when its link names a deleted one", () => {
     expect(withStaleLink("Pulled 2 items from YNAB", true, asAdmin)).toBe(
@@ -445,8 +440,8 @@ describe("withStaleLink", () => {
     );
   });
 
-  it("tells a budget holder who can't choose the sync profile that an admin can", () => {
-    expect(withStaleLink("Pulled 2 items from YNAB", true, budgetHolder)).toBe(
+  it("tells a viewer that an admin can choose the sync profile", () => {
+    expect(withStaleLink("Pulled 2 items from YNAB", true, asViewer)).toBe(
       "Pulled 2 items from YNAB — The budget profile linked for sync no longer exists, so sync uses the active profile. An admin can choose a profile in Settings → Integrations.",
     );
   });

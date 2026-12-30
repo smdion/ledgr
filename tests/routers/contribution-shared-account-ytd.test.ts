@@ -9,7 +9,6 @@ import { savingsPace } from "@/lib/pure/savings/savings-pace";
 import {
   adminSession,
   createTestCallerFor,
-  createViewerSessionWithPermissions,
   seedAppSetting,
   seedContributionAccount,
   seedContributionProfile,
@@ -280,7 +279,6 @@ async function household(
     t.rawDb,
     new Date(),
     readsOf(t.rawDb),
-    session !== viewerSession,
   );
   const liveAccount = live.accounts.find(
     (c) => c.performanceAccountId === performanceAccountId,
@@ -786,13 +784,13 @@ describe("a once-a-year amount at year-end", () => {
   });
 });
 
-it("a viewer's stored figures: the checks since the last update count once beside a yearly amount", async () => {
+it("the checks since the last update count once beside a yearly amount, for a viewer too", async () => {
   const rows = [
     payroll("Ana", "5"),
     own("Cal", { method: "fixed_annual", value: "6000" }),
   ];
   const h = await household(rows, false, viewerSession);
-  // The two plans, as for a viewer who reads the live figures.
+  // The two plans.
   expect(h.cards("blended")).toEqual([12000, 600]);
 });
 
@@ -831,62 +829,28 @@ describe("a person with no current job who pays in on their own", () => {
   );
 });
 
-/** The last Performance update stored $3,000. A feed saw $1,000 more on Mar 5, which a viewer
- *  with the permission reads, and which marks March's monthly contribution as made. */
-describe("a viewer's joint cards, stored figures or live ones", () => {
+/** The last Performance update stored $3,000. A feed saw $1,000 more on Mar 5, which marks
+ *  March's monthly contribution as made. */
+describe("a viewer's joint cards count what a feed saw since the update", () => {
   it.each([
     {
       who: "beside Ana's payroll row",
       rows: [payroll("Ana", "5"), joint("500")],
-      stored: {
-        joint: { ytd: [0, 0], yearEnd: [5000, 0] },
-        // Ana's $230.77 on Mar 4 came after the update, and is estimated: $3,230.77 over
-        // $23,076.92. Her 21 checks to come are $4,846.15.
-        household: { ytd: [3230.77, 14], yearEnd: [13076.92, 10.9] },
-      },
       live: { ytd: [0, 0], yearEnd: [4500, 0] },
     },
     {
       who: "beside Ben's old job's row, whose share it takes",
       rows: [payroll("Ana", "5"), oldPayroll("Ben", "5"), joint("500")],
-      stored: {
-        // 3 of 13 parts of $2,630.77, Ana's estimated $230.77 included, and of $600.
-        joint: { ytd: [607.1, 138.46], yearEnd: [5607.1, 138.46] },
-        // Over Ana's $23,076.92 and Ben's $4,615.38 of new pay and $6,923.08 of old.
-        household: { ytd: [3230.77, 9.33], yearEnd: [13076.92, 7.26] },
-      },
       live: { ytd: [784.62, 138.46], yearEnd: [5284.62, 138.46] },
     },
     {
       who: "alone under the two parent categories",
       rows: [joint("500"), joint("100", "Retirement")],
-      stored: {
-        joint: { ytd: [2400, 600], yearEnd: [8400, 600] },
-        household: { ytd: [3000, 0], yearEnd: [9000, 0] },
-      },
       live: { ytd: [3400, 600], yearEnd: [8800, 600] },
     },
-  ])("$who", async ({ rows, stored, live }) => {
-    const limited = await household(rows, true, viewerSession);
-    const permitted = await household(
-      rows,
-      true,
-      createViewerSessionWithPermissions(["portfolio"]),
-    );
-    const jointOf = (h: typeof limited) => ({
-      ytd: h.joint("ytd"),
-      yearEnd: h.joint("blended"),
-    });
-    expect({
-      stored: {
-        joint: jointOf(limited),
-        household: {
-          ytd: [limited.total("ytd"), limited.rate("ytd")],
-          yearEnd: [limited.total("blended"), limited.rate("blended")],
-        },
-      },
-      live: jointOf(permitted),
-    }).toEqual({ stored, live });
+  ])("$who", async ({ rows, live }) => {
+    const h = await household(rows, true, viewerSession);
+    expect({ ytd: h.joint("ytd"), yearEnd: h.joint("blended") }).toEqual(live);
   });
 });
 
@@ -1108,11 +1072,10 @@ describe("an account with an inactive Performance row", () => {
         live: { ...live, contributions: live.contributions + estimated },
         paceRecorded: live.contributions + live.employerMatch,
       };
-      const portfolio = createViewerSessionWithPermissions(["portfolio"]);
       expect({
-        withPortfolio: await read(portfolio),
-        without: await read(viewerSession),
-      }).toEqual({ withPortfolio: expected, without: expected });
+        admin: await read(adminSession),
+        viewer: await read(viewerSession),
+      }).toEqual({ admin: expected, viewer: expected });
     },
   );
 });

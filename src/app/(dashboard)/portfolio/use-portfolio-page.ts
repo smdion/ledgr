@@ -1,6 +1,6 @@
 import { useState, useCallback, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
-import { useUser, hasPermission } from "@/lib/context/user-context";
+import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useFocusReveal } from "@/lib/hooks/use-focus";
 import { EDIT_LOCK_KEYS, useEditLock } from "@/components/ui/edit-lock-toggle";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
@@ -8,8 +8,7 @@ import { usePortfolioSnapshotMutations } from "@/components/portfolio/use-portfo
 import { usePortfolioSync } from "./use-portfolio-sync";
 
 export function usePortfolioPage() {
-  const user = useUser();
-  const canEdit = hasPermission(user, "portfolio");
+  const canEdit = isAdmin(useUser());
   const targeting = useYearEndTargetingInput();
   const summary = trpc.netWorth.computeSummary.useQuery(targeting);
   const { data } = summary;
@@ -36,13 +35,9 @@ export function usePortfolioPage() {
   >(null);
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const snapshotPageSize = showAll ? 1000 : 52;
-  // Dashed live line after the latest snapshot. Asked only with the portfolio
-  // permission its procedure checks.
+  // Dashed live line after the latest snapshot.
   const { data: liveSinceSnapshot } =
-    trpc.investments.getLiveSinceSnapshot.useQuery(undefined, {
-      enabled: hasPermission(user, "portfolio"),
-      retry: false,
-    });
+    trpc.investments.getLiveSinceSnapshot.useQuery(undefined, { retry: false });
   const { data: snapshotTotals } = trpc.netWorth.listSnapshotTotals.useQuery(
     undefined,
     {
@@ -98,7 +93,6 @@ export function usePortfolioPage() {
     sortCol !== col ? "none" : sortDir === "asc" ? "ascending" : "descending";
 
   return {
-    user,
     canEdit,
     summary,
     data,

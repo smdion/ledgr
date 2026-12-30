@@ -22,7 +22,7 @@ import {
   staleSyncLinkNote,
   syncTip,
 } from "@/lib/config/display-labels";
-import { canTakeStep, useUser } from "@/lib/context/user-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import type { ColumnResult, PayrollBreakdown, SinkingFundLine } from "./types";
 
 type Props = {
@@ -70,7 +70,7 @@ function SyncBadge({
   column: string | undefined;
   stale: boolean;
 }) {
-  const canTake = canTakeStep(useUser());
+  const canTake = isAdmin(useUser());
   return (
     <Badge
       color={stale ? "amber" : "blue"}
@@ -85,7 +85,7 @@ function SyncBadge({
 /** Why this profile shows no sync buttons: the link names another profile, or none is chosen,
  *  so the sync uses the active profile. */
 function SyncLinkNote({ linked }: { linked: boolean }) {
-  const canTake = canTakeStep(useUser());
+  const canTake = isAdmin(useUser());
   return linked ? (
     <span
       className="text-caption text-amber-600"

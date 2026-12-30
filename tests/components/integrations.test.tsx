@@ -107,7 +107,7 @@ describe("IntegrationsSettings", () => {
     renderWithApp(<IntegrationsSettings />, { role: "admin" });
     for (const app of ["ynab", "actual"] as const)
       expect(
-        screen.getByText(unreadableCredentialsNote(app, () => true)),
+        screen.getByText(unreadableCredentialsNote(app, true)),
       ).toBeInTheDocument();
   });
 

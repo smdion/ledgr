@@ -8,7 +8,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
-import { hasPermission, isAdmin, useUser } from "@/lib/context/user-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { toast } from "@/lib/hooks/use-toast";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
@@ -36,18 +36,8 @@ import { WhatIfSavingsStep } from "./what-if-savings-step";
 import { WhatIfSaveActions } from "./what-if-save-actions";
 import { WhatIfMakeRealPanel } from "./what-if-make-real-panel";
 
-export function WhatIfTab({
-  canDuplicateProfile,
-  canCreatePlan,
-}: {
-  /** `hasPermission(user, "budget")` — same gate as budget.createProfile. */
-  canDuplicateProfile: boolean;
-  /** `hasPermission(user, "scenario")` — a DIFFERENT permission from the
-   *  Budget page's own gate; settings.scenarios.create is scenarioProcedure,
-   *  so a budget-only user must not see a button that would 403. */
-  canCreatePlan: boolean;
-}) {
-  const user = useUser();
+export function WhatIfTab() {
+  const canSave = isAdmin(useUser());
   const utils = trpc.useUtils();
 
   // ── Profile lists + defaults (the active profiles) ──
@@ -360,12 +350,8 @@ export function WhatIfTab({
         contributionProfileName={contributionProfileName}
         contribTotals={contributionTotals}
         makeRealPendingId={makeReal.pendingId}
-        onMakeAccountReal={isAdmin(user) ? makeReal.startAccount : undefined}
-        onMakeDeductionReal={
-          hasPermission(user, "contributionProfile")
-            ? makeReal.makeDeductionReal
-            : undefined
-        }
+        onMakeAccountReal={canSave ? makeReal.startAccount : undefined}
+        onMakeDeductionReal={canSave ? makeReal.makeDeductionReal : undefined}
         paycheckLoading={isLoading}
         sandbox={sandbox}
         views={views}
@@ -409,8 +395,7 @@ export function WhatIfTab({
       <WhatIfSaveActions
         budgetId={budgetId}
         budgetProfileName={budgetProfileName}
-        canCreatePlan={canCreatePlan}
-        canDuplicateProfile={canDuplicateProfile}
+        canSave={canSave}
         createPlan={createPlan}
         duplicateLabel={duplicateLabel}
         duplicateName={duplicateName}

@@ -11,7 +11,7 @@ import { useScrollToFocus } from "@/components/ui/focus-target";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
-import { useUser, hasPermission } from "@/lib/context/user-context";
+import { useUser, isAdmin } from "@/lib/context/user-context";
 import { PageHeader } from "@/components/ui/page-header";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -73,7 +73,7 @@ const SavingsTrajectoryChart = dynamic(
 export function SavingsContent() {
   const now = useToday();
   const user = useUser();
-  const canEdit = hasPermission(user, "savings");
+  const canEdit = isAdmin(user);
   // The Budget page's four profile tabs share this lock, so locking this data
   // on one page locks it on the other.
   const [savingsAllocationsLocked, toggleSavingsAllocationsLocked] =

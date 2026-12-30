@@ -14,7 +14,7 @@ import { mutationCalls } from "./trpc-mock";
 import { EDIT_LOCK_KEYS } from "@/components/ui/edit-lock-toggle";
 
 const user = vi.hoisted(() => ({
-  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+  current: { name: "Alex", role: "admin" },
 }));
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
@@ -37,7 +37,7 @@ const page = seededPage(
 // Each card's padlock is remembered in storage; every test starts locked.
 beforeEach(() => {
   localStorage.clear();
-  user.current = { name: "Alex", role: "admin", permissions: [] };
+  user.current = { name: "Alex", role: "admin" };
 });
 
 describe("Utilities page", () => {
@@ -118,7 +118,7 @@ describe("Utilities page", () => {
       EDIT_LOCK_KEYS.utilityEditLocked(service!.id),
       "false",
     );
-    user.current = { name: "Alex", role: "viewer", permissions: [] };
+    user.current = { name: "Alex", role: "viewer" };
     page.fresh();
     await page.mount();
     expect(screen.getByText("Gas — Example Gas Co")).toBeTruthy();

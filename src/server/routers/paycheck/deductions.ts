@@ -5,7 +5,6 @@ import {
   createTRPCRouter,
   protectedProcedure,
   adminProcedure,
-  contributionProfileProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { dropContributionActiveFields } from "@/server/data/delete-references";
@@ -43,9 +42,8 @@ export const deductionsProcedures = {
         .from(schema.paycheckDeductions)
         .orderBy(asc(schema.paycheckDeductions.jobId)),
     ),
-    // create/update at contributionProfileProcedure's level: identity shouldn't be gated
-    // higher than the amount that depends on it. delete stays admin (more destructive).
-    create: contributionProfileProcedure
+    /** Add a deduction's structure to a job; its amount is the Contribution Profile's. */
+    create: adminProcedure
       .input(
         deductionInput.refine(
           ficaExemptRequiresPretax,
@@ -63,11 +61,10 @@ export const deductionsProcedures = {
         ),
       ),
     /**
-     * Edit a deduction's structure (its amount is the Contribution Profile's), at the
-     * contributionProfile permission, like create; a FICA-exempt deduction must be pre-tax, so
-     * ficaExempt is sent with isPretax.
+     * Edit a deduction's structure (its amount is the Contribution Profile's); a
+     * FICA-exempt deduction must be pre-tax, so ficaExempt is sent with isPretax.
      */
-    update: contributionProfileProcedure
+    update: adminProcedure
       .input(
         updateInputOf(deductionInput)
           .extend({ ficaExempt: z.boolean() })

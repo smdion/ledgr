@@ -1,4 +1,3 @@
-import { useUser, hasPermission } from "@/lib/context/user-context";
 import { HoldingHistorySection } from "@/components/investments/holding-history-section";
 import { FocusTarget } from "@/components/ui/focus-target";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
@@ -8,13 +7,11 @@ import { CardBoundary } from "@/components/dashboard/utils";
 export type PortfolioSettingsSectionsProps = {
   setShowHoldings: (open: boolean) => void;
   showHoldings: boolean;
-  user: ReturnType<typeof useUser>;
 };
 
 export function PortfolioSettingsSections({
   setShowHoldings,
   showHoldings,
-  user,
 }: PortfolioSettingsSectionsProps) {
   return (
     <>
@@ -26,19 +23,17 @@ export function PortfolioSettingsSections({
       </CardBoundary>
       {/* What each account held over time — entered here, read by
           Benchmarks' "Your mix, in index funds". */}
-      {hasPermission(user, "portfolio") && (
-        <CardBoundary title="Holding History">
-          <FocusTarget topic="holdingHistory" className="mt-8">
-            <CollapsibleSection
-              title="Holding History"
-              open={showHoldings}
-              onToggle={() => setShowHoldings(!showHoldings)}
-            >
-              <HoldingHistorySection />
-            </CollapsibleSection>
-          </FocusTarget>
-        </CardBoundary>
-      )}
+      <CardBoundary title="Holding History">
+        <FocusTarget topic="holdingHistory" className="mt-8">
+          <CollapsibleSection
+            title="Holding History"
+            open={showHoldings}
+            onToggle={() => setShowHoldings(!showHoldings)}
+          >
+            <HoldingHistorySection />
+          </CollapsibleSection>
+        </FocusTarget>
+      </CardBoundary>
     </>
   );
 }

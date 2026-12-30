@@ -379,7 +379,7 @@ There are four tools (`src/server/tools/`), and each runs as the signed-in perso
 
 **How a query is kept safe** (`src/server/services/household-query/`).
 
-- `stored-tables.ts` and `shaped-tables.ts` list what can be read. A new table, a key, a sign-in, a note or a memo is unseen until someone adds it. Holdings need the Portfolio permission.
+- `stored-tables.ts` and `shaped-tables.ts` list what can be read. A new table, a key, a sign-in, a note or a memo is unseen until someone adds it. A viewer's chat reads the same tables as an admin's.
 - Only the tables a query names are read, through the app's own database code, so SQLite and PostgreSQL installs answer alike.
 - The query runs over those copies in a separate Node process, started with `--permission` and no environment. It can't open a file, a program or a connection, and SQLite is told to allow only reads. It is stopped at 5 seconds or 256 MB, and one query runs at a time.
 - Older years are fetched from the budget app before the query takes its turn (`older-years.ts`), so a slow app holds up no other query. One question's queries wait at most 60 seconds for them in all, then get the synced years, and the model is told the rest didn't come in time. People asking for the same years at once share one fetch.
@@ -391,11 +391,13 @@ Nothing checks the answer's figures. The panel lists what was looked at, with ea
 
 The bundled docs are `src/server/tools/generated/chat-docs.json`. `scripts/gen-chat-docs.ts` builds it from GLOSSARY.md, CALCULATIONS.md and the in-app Methodology and Help text. `pnpm docs:verify` fails when it is stale.
 
-## Sign-in and permissions
+## Sign-in and roles
 
 **Data.** `local_admins` holds a local admin's email and password hash. Other people sign in through an OIDC provider (Authentik) when one is configured. Sessions are signed tokens that end four hours after sign-in.
 
-**How it works.** `src/server/trpc.ts` defines the kinds of procedure: `publicProcedure`, `protectedProcedure` (any signed-in person), `adminProcedure`, and one procedure per permission built by `withPermission`. The permissions are listed in `src/lib/config/permissions.ts`. They come from the provider's groups. An admin holds all of them.
+**How it works.** There are two roles (`src/lib/config/roles.ts`): an admin edits, a viewer looks. `src/server/trpc.ts` defines three kinds of procedure: `publicProcedure`, `protectedProcedure` (any signed-in person) and `adminProcedure`. Every mutation is an admin's, but for the few that `tests/routers/permission-sweep.test.ts` lists with their reason. The pages ask `isAdmin` from the same file.
+
+A local admin is always an admin. Someone who signs in with Authentik is an admin if they are in the Admin group, and a viewer if they aren't. The role is read once, at sign-in, and Ledgr stores nobody who signs in that way. So Settings → Access Control names the group, not the people.
 
 The first admin is made by `settings.createLocalAdmin`, a public procedure. It runs only while `firstRunState` (`src/server/data/first-run.ts`) says an admin is needed, and only with the setup code. One is needed while no local admin exists, unless Authentik signs people in to a household that has a person in it. That code (`src/server/data/setup-code.ts`) is made and logged whenever `firstRunState` finds an admin is needed, from the server's start on. It lives in memory: a restart makes a new one, and it works once. Nothing but the log shows it. The answer is worked out from what is stored now, so Reset all data on an Authentik install offers a first admin again, behind the code.
 
@@ -403,7 +405,6 @@ Only an admin exports, imports or restores a backup, and none of them changes wh
 
 **Odd today.**
 
-- A viewer does not read everything: some investment queries need a permission.
 - The first-admin step is the only code that creates a local login.
 
 ## The two databases, migrations and backups
@@ -568,7 +569,7 @@ Each of these settles one figure that could reasonably have gone another way.
 
 - Each profile is its own world. No profile is a default or a baseline, and an edit saves to the profile it belongs to.
 - A Plan holds four profile ids and no values. Which Plan is in use is worked out, not stored (`planMatchesActive`).
-- Applying a Plan first checks the permission for each kind it would change. A refusal applies nothing.
+- Only an admin applies a Plan.
 - A profile that a Plan uses cannot be deleted (`assertNoPlanUses`). Nor can one that a Changes by year row switches to (`assertNoYearUses`).
 - A page shows its own selection, else the active profile (`useEffectiveProfileId`, and `resolveProfileSelection` on the server). Budget columns have no profiles of their own.
 - A stored active Salary or Contribution id that names no row reads as "none chosen", with a note. A stored Retirement id that names no row falls back to the oldest Retirement profile. Reading rewrites nothing. **Changes.**
@@ -643,7 +644,7 @@ Three places where the code departs from its own rules, on purpose:
 
 - Choosing a profile needs the database, so it lives in `src/server/services/`, not in the engine.
 - The schemas for a profile's stored fields are written by hand, not derived from the account-type config.
-- Plans keep the name `scenarios` in the table, the router and the permission.
+- Plans keep the name `scenarios` in the table and the router.
 
 ## Not true yet
 
@@ -709,7 +710,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 **Outside the calculations**
 
-- Two roles, admin and viewer, replace the permissions. A viewer's visit still records a milestone reached. Only an admin applies a Plan.
 - One household write lock replaces the named locks.
 - Budget columns and the active profile get real ids. Budget-app links that never sent anything are removed. The bridge asks once about investment links that pull.
 - A pull gives each owner's part of an account its own linked balance.

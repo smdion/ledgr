@@ -2,7 +2,7 @@ import { eq, asc } from "drizzle-orm";
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
-import { budgetProcedure } from "../../trpc";
+import { adminProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import {
   requireBudgetProfile,
@@ -56,7 +56,7 @@ async function renumberItems(
 
 export const itemProcedures = {
   /** Create a new budget item. */
-  createItem: budgetProcedure
+  createItem: adminProcedure
     .input(
       z.object({
         category: z.string().trim().min(1),
@@ -100,7 +100,7 @@ export const itemProcedures = {
     }),
 
   /** Delete a budget item. */
-  deleteItem: budgetProcedure
+  deleteItem: adminProcedure
     .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db
@@ -110,7 +110,7 @@ export const itemProcedures = {
     }),
 
   /** Move a budget item to a different category. */
-  moveItem: budgetProcedure
+  moveItem: adminProcedure
     .input(
       z.object({
         id: zId,
@@ -128,7 +128,7 @@ export const itemProcedures = {
 
   /** Swap a category's whole block of items with an adjacent category's
    *  block. No-ops at the first/last category boundary. */
-  reorderCategory: budgetProcedure
+  reorderCategory: adminProcedure
     .input(
       z.object({
         profileId: zId.optional(),
@@ -159,7 +159,7 @@ export const itemProcedures = {
 
   /** Swap an item with its neighbour in the same category; no-op at the category's
    *  edge (moving across categories is moveItem's job). */
-  reorderItem: budgetProcedure
+  reorderItem: adminProcedure
     .input(
       z.object({
         id: zId,
@@ -199,7 +199,7 @@ export const itemProcedures = {
     }),
 
   /** Update a budget item's essential flag. */
-  updateItemEssential: budgetProcedure
+  updateItemEssential: adminProcedure
     .input(
       z.object({
         id: zId,
@@ -216,7 +216,7 @@ export const itemProcedures = {
     }),
 
   /** Toggle isEssential for all items in a category. */
-  updateCategoryEssential: budgetProcedure
+  updateCategoryEssential: adminProcedure
     .input(
       z.object({
         category: z.string().trim().min(1),

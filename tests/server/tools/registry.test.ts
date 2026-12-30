@@ -1,7 +1,7 @@
 /**
  * The chat tool layer (src/server/tools/registry.ts): one registry of tools,
  * each one read procedure through the signed-in person's own caller, so the
- * session check, the demo guards, the permission gates and the per-person
+ * session check, the demo guards, the admin gate and the per-person
  * rate limit apply to a tool exactly as they do to the page.
  */
 import "../../routers/setup-mocks";
@@ -37,20 +37,7 @@ const backupDetail = defineTool({
   shape: (backup) => backup,
 });
 
-const holdingsHealth = defineTool({
-  name: "holdings_health",
-  description: "Holdings checks (portfolio permission).",
-  input: z.strictObject({}),
-  procedure: "investments.computeHealth",
-  args: () => undefined,
-  shape: (health) => health,
-});
-
-const registry = createToolRegistry([
-  countSettings,
-  backupDetail,
-  holdingsHealth,
-]);
+const registry = createToolRegistry([countSettings, backupDetail]);
 
 let cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -97,7 +84,6 @@ describe("tool definitions", () => {
     expect(registry.definitions.map((d) => d.name)).toEqual([
       "count_settings",
       "backup_detail",
-      "holdings_health",
     ]);
   });
 
@@ -169,12 +155,11 @@ describe("running a tool as the signed-in person", () => {
     });
   });
 
-  it("is refused where the person lacks the procedure's permission", async () => {
+  it("refuses a viewer an admin's procedure", async () => {
     const ctx = await contextFor(viewerSession);
-    expect(await runOne(registry, ctx, "holdings_health", {})).toMatchObject({
-      ok: false,
-      code: "FORBIDDEN",
-    });
+    expect(
+      await runOne(registry, ctx, "backup_detail", { backup_id: 999 }),
+    ).toMatchObject({ ok: false, code: "FORBIDDEN" });
   });
 
   it("spends the person's rate limit even from an internal context", async () => {
@@ -199,7 +184,7 @@ describe("running a tool as the signed-in person", () => {
   it("answers each of a turn's calls in order, a failure among them", async () => {
     const ctx = await contextFor(viewerSession);
     const outcomes = await registry.run(ctx, [
-      { name: "holdings_health", input: {} },
+      { name: "backup_detail", input: { backup_id: 999 } },
       { name: "count_settings", input: {} },
     ]);
     expect(outcomes).toEqual([

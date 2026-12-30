@@ -22,7 +22,8 @@ const LOOKS = {
   /** A dense row or card (the Dashboard's emergency-fund budget column). */
   "tray-sm": {
     group: "bg-surface-elevated flex rounded p-0.5",
-    option: "text-caption rounded px-2 py-0.5 transition-colors",
+    option:
+      "text-caption rounded px-2 py-0.5 transition-colors disabled:cursor-not-allowed disabled:opacity-60",
     on: TRAY_ON,
     off: TRAY_OFF,
   },

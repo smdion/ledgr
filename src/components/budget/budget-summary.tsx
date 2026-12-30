@@ -12,7 +12,7 @@ import { BudgetSummaryTable } from "./budget-summary-table";
 type BudgetSummaryProps = {
   cols: string[];
   activeColumn: number;
-  /** Absent for a viewer without Budget access: the column can't be picked. */
+  /** Absent for a viewer: the column can't be picked. */
   onSetActiveColumn?: (col: number) => void;
   allColumnResults: ColumnResult[];
   /** Every column's pay: a column is a spending level, not another pay. */

@@ -5,7 +5,7 @@
 import { z } from "zod/v4";
 import { isCalendarDate } from "@/lib/utils/date";
 import { eq, and } from "drizzle-orm";
-import { createTRPCRouter, performanceProcedure } from "../trpc";
+import { createTRPCRouter, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { writtenRow } from "@/server/data/written-row";
 import { toNumber } from "@/lib/utils/numbers";
@@ -35,7 +35,7 @@ export const taxBucketsRouter = createTRPCRouter({
   /** Save Roth basis for one (account, owner). Without `year`, targets the pair's current
    *  row (as the Tax Buckets reading selects it); an explicit `year` may correct a finalized year
    *  (no unfinalize exists). */
-  updateRothBasis: performanceProcedure
+  updateRothBasis: adminProcedure
     .input(
       z.object({
         performanceAccountId: zId,
@@ -81,7 +81,7 @@ export const taxBucketsRouter = createTRPCRouter({
 
   /** Update every (account, owner) Roth basis entry in one save; each entry targets its
    *  known current year (the reading's `rothBasisMeta`). */
-  batchUpdateRothBasis: performanceProcedure
+  batchUpdateRothBasis: adminProcedure
     .input(
       z.object({
         entries: z.array(
@@ -109,7 +109,7 @@ export const taxBucketsRouter = createTRPCRouter({
     }),
 
   /** Set the durable Rule of 55 source-of-truth date for a 401k/403b account. */
-  updateSeparationDate: performanceProcedure
+  updateSeparationDate: adminProcedure
     .input(
       z.object({
         performanceAccountId: zId,

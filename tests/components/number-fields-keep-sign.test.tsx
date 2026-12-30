@@ -38,7 +38,7 @@ vi.mock("@/lib/trpc", async () => ({
 }));
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
-  useUser: () => ({ name: "Alex", role: "admin", permissions: [] }),
+  useUser: () => ({ name: "Alex", role: "admin" }),
 }));
 
 const saveSpy = () => vi.fn<(...sent: unknown[]) => void>();
@@ -60,7 +60,6 @@ const income = (
     combinedSalary={100_000}
     upsertSettings={{ mutate: vi.fn() }}
     isEditable
-    canPickProfiles
     handlePerPersonRaiseRate={save}
     contributionProfiles={[]}
     contributionProfileId={null}

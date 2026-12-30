@@ -5,7 +5,7 @@ import { queryRaw } from "../compat";
 import type { BackupDialect } from "./backup-dialect";
 import { rowsInSourceForm } from "./restored-values";
 import { CHAT_SETTINGS_PREFIX } from "@/lib/constants/settings-keys";
-import { isAccessSettingKey } from "@/lib/config/permissions";
+import { isAccessSettingKey } from "@/lib/config/roles";
 
 type Row = Record<string, unknown>;
 type Tables = Record<string, unknown[]>;

@@ -20,28 +20,16 @@ import {
   planProfileIds,
 } from "@/lib/pure/household/plans";
 import { resolveRetirementProfileIdFrom } from "@/lib/pure/household/retirement-profile";
-import type { Permission } from "@/lib/config/permissions";
 import type { Db, DbOrTx } from "@/lib/db";
 import { listAppSettings, upsertSetting } from "@/server/data/settings";
 import { lockProfileChoices } from "@/server/data/lock-row";
 import { writtenRow } from "@/server/data/written-row";
 import { writeStamp } from "@/lib/utils/clock";
 import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
-import { userHasPermission } from "@/server/data/request-scope";
 import {
   ACTIVE_SETTING_KEY,
   activeProfileIdFrom,
 } from "@/server/data/active-profile";
-
-/** Who may make a profile of each kind active — the rule that kind's own
- *  "make active" enforces (budget.setActiveProfile, contributionProfile /
- *  salaryProfile.setActive, the admin-only app setting for retirement). */
-const SET_ACTIVE_PERMISSION: Record<PlanProfileKind, Permission | "admin"> = {
-  budget: "budget",
-  contribution: "contributionProfile",
-  salary: "contributionProfile",
-  retirement: "admin",
-};
 
 export const PROFILE_TABLE = {
   budget: schema.budgetProfiles,
@@ -159,16 +147,10 @@ async function readActiveProfileIds(db: Db): Promise<PlanProfileIds> {
 }
 
 /**
- * Make a Plan's profiles active in one transaction. Only kinds that would change are written and
- * permission-checked (an empty slot is left alone), all before any write, so a refusal never
- * half-applies a Plan. The change log records `changedBy`, in the same transaction.
+ * Make a Plan's profiles active in one transaction. Only kinds that would change are written
+ * (an empty slot is left alone).
  */
-export async function applyPlan(
-  db: Db,
-  user: { role: string; permissions: readonly string[] },
-  planId: number,
-  changedBy: string,
-): Promise<void> {
+export async function applyPlan(db: Db, planId: number): Promise<void> {
   const [plan] = await db
     .select()
     .from(schema.scenarios)
@@ -180,20 +162,6 @@ export async function applyPlan(
     planProfileIds(plan),
     await readActiveProfileIds(db),
   );
-
-  const missing = targets
-    .filter(({ kind }) => {
-      const needed = SET_ACTIVE_PERMISSION[kind];
-      return needed === "admin"
-        ? user.role !== "admin"
-        : !userHasPermission(user, needed);
-    })
-    .map(({ kind }) => PLAN_PROFILE_KIND_LABELS[kind]);
-  if (missing.length > 0)
-    throw new TRPCError({
-      code: "FORBIDDEN",
-      message: `Applying this Plan changes your active ${missing.join(", ")} profile, which you don't have permission to change.`,
-    });
 
   await db.transaction(async (tx) => {
     await lockProfileChoices(tx);
@@ -219,14 +187,5 @@ export async function applyPlan(
       }
     }
     await upsertSetting(tx, SK_LAST_APPLIED_PLAN_ID, plan.id);
-    // A protectedProcedure gets no change-log entry from tRPC: written here.
-    await tx.insert(schema.changeLog).values({
-      tableName: "settings.scenarios.activate",
-      recordId: plan.id,
-      fieldName: "*",
-      oldValue: null,
-      newValue: { id: plan.id, name: plan.name },
-      changedBy,
-    });
   });
 }

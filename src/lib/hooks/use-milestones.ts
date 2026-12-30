@@ -10,9 +10,7 @@ import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
 import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
-import { useUser, hasPermission } from "@/lib/context/user-context";
 import { SK_EFUND_BUDGET_COLUMN } from "@/lib/constants/settings-keys";
-import { MILESTONE_INPUT_PERMISSION } from "@/lib/config/milestone-input-permissions";
 import { buildMilestoneInput } from "@/lib/pure/advice/milestones/input";
 import {
   evaluateMilestones,
@@ -20,10 +18,7 @@ import {
   type MilestoneResult,
 } from "@/lib/pure/advice/milestones/milestones";
 
-/**
- * The household's milestones. Rows needing data a viewer may lack (portfolio,
- * brokerage) are gated here once, so every caller judges the same set.
- */
+/** The household's milestones: every caller judges the same set. */
 export function useMilestones(): {
   isLoading: boolean;
   /** Expected dates are still coming (the projection is computing). */
@@ -35,12 +30,6 @@ export function useMilestones(): {
   input: MilestoneInput | null;
   results: MilestoneResult[];
 } {
-  const user = useUser();
-  const may = (read: keyof typeof MILESTONE_INPUT_PERMISSION) =>
-    hasPermission(user, MILESTONE_INPUT_PERMISSION[read]);
-  const withHoldings = may("holdings");
-  const withBuyingMonths = may("buyingMonths");
-  const withBrokerageGoals = may("brokerageGoals");
   const contributionInput = useContributionSummaryInput();
   const [efundBudgetColumn] = useIntegerSetting(SK_EFUND_BUDGET_COLUMN, -1);
   const highIncome = useHighIncomeLine();
@@ -56,18 +45,9 @@ export function useMilestones(): {
   );
   const mortgage = trpc.mortgage.computeActiveSummary.useQuery();
   const projection = useDashboardProjection();
-  const holdings = trpc.investments.getHoldingsOverview.useQuery(undefined, {
-    enabled: withHoldings,
-  });
-  const buyingMonths = trpc.investments.computeBuyingMonths.useQuery(
-    undefined,
-    {
-      enabled: withBuyingMonths,
-    },
-  );
-  const brokerageGoals = trpc.brokerage.listGoals.useQuery(undefined, {
-    enabled: withBrokerageGoals,
-  });
+  const holdings = trpc.investments.getHoldingsOverview.useQuery();
+  const buyingMonths = trpc.investments.computeBuyingMonths.useQuery();
+  const brokerageGoals = trpc.brokerage.listGoals.useQuery();
 
   // Read again on each visit: many pages' saves move pay or the budget.
   const budgetLeft = trpc.savings.computeMonthlyLeft.useQuery(undefined, {
@@ -120,15 +100,14 @@ export function useMilestones(): {
           annualInflation: Number(projectionData.settings.annualInflation),
         }
       : null,
-    holdings: withHoldings ? (holdings.data ?? null) : null,
+    holdings: holdings.data ?? null,
     budgetLeft: budgetLeft.error ? null : budgetLeft.data,
-    buyingMonths: withBuyingMonths ? (buyingMonths.data ?? null) : null,
-    brokerageGoals: !withBrokerageGoals
-      ? null
-      : (brokerageGoals.data?.map((g) => ({
-          name: g.name,
-          targetYear: g.targetYear,
-        })) ?? null),
+    buyingMonths: buyingMonths.data ?? null,
+    brokerageGoals:
+      brokerageGoals.data?.map((g) => ({
+        name: g.name,
+        targetYear: g.targetYear,
+      })) ?? null,
   });
   return {
     isLoading,

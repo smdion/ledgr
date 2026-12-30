@@ -12,7 +12,7 @@ vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
 const user = vi.hoisted(() => ({
-  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+  current: { name: "Alex", role: "admin" },
 }));
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
@@ -29,11 +29,11 @@ beforeEach(() => {
     { key: "living_cost_mapping", value: { Housing: ["Rent"] } },
     { key: SK_HOUSEHOLD_TIMEZONE, value: "America/Denver" },
   ]);
-  user.current = { name: "Alex", role: "admin", permissions: [] };
+  user.current = { name: "Alex", role: "admin" };
 });
 
 const viewer = () => {
-  user.current = { name: "Sam", role: "viewer", permissions: ["budget"] };
+  user.current = { name: "Sam", role: "viewer" };
 };
 
 describe("Settings → General, Living Costs Mapping", () => {

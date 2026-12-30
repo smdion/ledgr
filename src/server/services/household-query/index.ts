@@ -1,5 +1,5 @@
 /**
- * The chat's read-only query over the household's data: what tables there are for this person,
+ * The chat's read-only query over the household's data: what tables there are,
  * and one SELECT over fresh copies of the ones it names.
  */
 import { firstSpendingDay } from "@/lib/pure/budget/category-spend";
@@ -13,9 +13,6 @@ import {
 import { inTurn, runInSandbox, type QueryResult } from "./sandbox";
 
 const TABLES: readonly HouseholdTable[] = [...SHAPED_TABLES, ...STORED_TABLES];
-
-const allowed = (ctx: QueryCtx, table: HouseholdTable) =>
-  table.needs === undefined || ctx.scope.can(table.needs);
 
 /** The days spending is known for, in words. A year before them has none on record, whatever
  *  else the app holds from it. */
@@ -38,12 +35,10 @@ async function coverage(ctx: QueryCtx, older: OlderYears) {
   }`;
 }
 
-/** The tables this person may query, a line each, and what the transactions cover today. */
+/** The tables a query may read, a line each, and what the transactions cover today. */
 export async function describeHouseholdTables(ctx: QueryCtx) {
   return {
-    tables: TABLES.filter((t) => allowed(ctx, t)).map(
-      ({ name, columns, note }) => ({ name, columns, note }),
-    ),
+    tables: TABLES.map(({ name, columns, note }) => ({ name, columns, note })),
     coverage: await coverage(ctx, null),
   };
 }
@@ -55,17 +50,12 @@ let holdingOlder = 0;
 const names = (sql: string, table: string) =>
   new RegExp(`\\b${table}\\b`, "i").test(sql);
 
-/** `sql` over the tables it names, as this person may see them. */
+/** `sql` over the tables it names. */
 export async function queryHousehold(
   ctx: QueryCtx,
   input: { sql: string; olderFromYear?: number },
 ): Promise<QueryResult & { coverage?: string }> {
   const named = TABLES.filter((t) => names(input.sql, t.name));
-  const refused = named.find((t) => !allowed(ctx, t));
-  if (refused)
-    return {
-      error: `${refused.name} needs the ${refused.needs} permission, which this person doesn't have.`,
-    };
   if (!names(input.sql, "transactions") || input.olderFromYear === undefined)
     return answer(ctx, named, input.sql, null);
   if (holdingOlder >= MAX_OLDER)

@@ -2165,7 +2165,7 @@ describe("budget router — duplicateProfile", () => {
     });
   });
 
-  it("is gated on the budget permission", async () => {
+  it("is refused to a viewer", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     const viewer = await createTestCaller(viewerSession);
     try {

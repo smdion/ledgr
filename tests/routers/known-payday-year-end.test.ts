@@ -141,7 +141,6 @@ async function yearEnd(anchorPayDate: string | null) {
       t.rawDb,
       new Date(),
       readsOf(t.rawDb),
-      true,
     );
     const pace = savingsPace(live.accounts.map(toPaceInput), 0);
     const expected = (id: number) =>

@@ -20,7 +20,6 @@ import {
   adminSession,
   seedPerson,
   seedJob,
-  createViewerSessionWithPermissions,
 } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { eq, and } from "drizzle-orm";
@@ -518,10 +517,6 @@ describe("salaryProfile router", () => {
   });
 
   // ── SET ACTIVE ──
-  // Regression coverage: same bug/fix as contributionProfile.setActive —
-  // activating used to write through the adminProcedure-gated
-  // settings.appSettings.upsert, silently no-op-ing for a household member
-  // holding only the (shared) contributionProfile permission.
 
   describe("setActive", () => {
     it("writes the target profile id to app_settings", async () => {
@@ -547,21 +542,6 @@ describe("salaryProfile router", () => {
           caller.salaryProfile.setActive({ id: 999_999 }),
         ).rejects.toThrow("Profile not found");
       });
-    });
-
-    it("succeeds for a non-admin session holding only the contributionProfile permission", async () => {
-      const { caller, db, cleanup } = await createTestCaller(
-        createViewerSessionWithPermissions(["contributionProfile"]),
-      );
-      try {
-        const profileId = seedSalaryProfile(db, { name: "Non-Admin Target" });
-        const result = await caller.salaryProfile.setActive({
-          id: profileId,
-        });
-        expect(result).toEqual({ ok: true });
-      } finally {
-        cleanup();
-      }
     });
 
     it("id: null clears the active-profile app_settings row instead of silently no-op'ing (advisor-caught 2026-09-01)", async () => {

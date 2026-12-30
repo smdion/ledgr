@@ -11,7 +11,7 @@ import type { ProjectionState } from "../projection-table-types";
 
 type TrialsSelectProps = {
   state: Pick<ProjectionState, "runSettings" | "updateSimulationRunSettings">;
-  /** Why the box can't change, for someone without the permission. */
+  /** Why the box can't change, for a viewer. */
   readOnly: string | undefined;
 };
 

@@ -3,7 +3,7 @@ import { SlidePanel } from "@/components/ui/slide-panel";
 import { ValidationContent } from "@/components/methodology/validation-content";
 import { SimulationAssumptions } from "@/components/retirement-projection/simulation/mc-simulation-assumptions";
 import type { DollarBasis } from "@/lib/config/enum-values";
-import { hasPermission, useUser } from "@/lib/context/user-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
 import type { ProjectionState } from "../projection-table-types";
 
@@ -44,8 +44,8 @@ export function ProjectionSlidePanels({
     setShowAssumptions,
     mcQuery,
   } = state;
-  // The assumption saves' own permission; with no callback the panel shows no edit control.
-  const canEdit = hasPermission(useUser(), "scenario");
+  // With no callback the panel shows no edit control.
+  const canEdit = isAdmin(useUser());
   const ifCanEdit = <Save,>(save: Save) => (canEdit ? save : undefined);
   return (
     <>

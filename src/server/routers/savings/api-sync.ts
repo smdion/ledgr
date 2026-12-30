@@ -1,6 +1,6 @@
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
-import { savingsProcedure } from "../../trpc";
+import { adminProcedure } from "../../trpc";
 import { pushContributionsToApi } from "@/server/services/sync/savings-goal-push";
 
 export const apiSyncProcedures = {
@@ -9,7 +9,7 @@ export const apiSyncProcedures = {
    * "monthly" goal, the emergency fund as a "target-balance" amount. Every target is read
    * before the first write; one of another kind is left alone and named in `keptTargets`.
    */
-  pushContributionsToApi: savingsProcedure
+  pushContributionsToApi: adminProcedure
     .input(z.object({ goalId: zId.optional() }).optional())
     .mutation(({ ctx, input }) => pushContributionsToApi(ctx, input)),
 };

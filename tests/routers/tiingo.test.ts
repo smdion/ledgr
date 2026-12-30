@@ -5,10 +5,7 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import {
-  createTestCallerFor,
-  createViewerSessionWithPermissions,
-} from "./setup";
+import { createTestCallerFor, viewerSession } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { serviceError, userMessageFor } from "@/lib/budget-api/errors";
 import { tiingoRouter } from "@/server/routers/tiingo";
@@ -189,7 +186,7 @@ describe("tiingo router", () => {
 
     expect(result).toEqual({
       ok: false,
-      error: unreadableCredentialsNote("tiingo", () => true),
+      error: unreadableCredentialsNote("tiingo", true),
     });
     expect(testApiKey.mock.calls.length).toBe(calls);
   });
@@ -207,7 +204,7 @@ describe("tiingo router", () => {
       expect(await getTiingoApiKey(rawDb)).toBeNull();
       expect(await caller.tiingo.testConnection()).toEqual({
         ok: false,
-        error: unreadableCredentialsNote("tiingo", () => true),
+        error: unreadableCredentialsNote("tiingo", true),
       });
       const status = await caller.tiingo.getStatus();
       expect(status.credentials).toBe("unreadable");
@@ -222,20 +219,13 @@ describe("tiingo router", () => {
   });
 
   describe("admin-only", () => {
-    it("rejects saveKey from a viewer with sync permission", async () => {
-      const session = createViewerSessionWithPermissions(["sync"]);
-      const { caller: viewer, cleanup: done } = await createTestCaller(session);
+    it("rejects saveKey and testConnection from a viewer", async () => {
+      const { caller: viewer, cleanup: done } =
+        await createTestCaller(viewerSession);
       try {
-        await expect(viewer.tiingo.saveKey({ apiKey: "x" })).rejects.toThrow();
-      } finally {
-        done();
-      }
-    });
-
-    it("rejects testConnection from a viewer with sync permission", async () => {
-      const session = createViewerSessionWithPermissions(["sync"]);
-      const { caller: viewer, cleanup: done } = await createTestCaller(session);
-      try {
+        await expect(
+          viewer.tiingo.saveKey({ apiKey: "x" }),
+        ).rejects.toMatchObject({ code: "FORBIDDEN" });
         await expect(viewer.tiingo.testConnection()).rejects.toMatchObject({
           code: "FORBIDDEN",
         });

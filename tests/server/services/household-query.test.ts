@@ -27,12 +27,7 @@ import {
   slowBudgetApp,
   type Entry,
 } from "../../fixtures/budget-app";
-import {
-  adminSession,
-  createViewerSessionWithPermissions,
-  TEST_NOW,
-  viewerSession,
-} from "../../routers/setup";
+import { adminSession, TEST_NOW, viewerSession } from "../../routers/setup";
 import { createTestCaller } from "../../routers/setup-app";
 
 const TABLES = [
@@ -229,11 +224,8 @@ describe("who may query", () => {
 });
 
 describe("what a query can read", () => {
-  /** A person with every permission a table asks for. */
-  const everything = createViewerSessionWithPermissions(["portfolio"]);
-
   it("never a key, a sign-in, a setting, a log or a cache", async () => {
-    const caller = await open(everything);
+    const caller = await open(viewerSession);
     const { tables } = await caller.chat.listDataTables();
     const listed = tables.map((t) => t.name);
     expect(listed).toContain("transactions");
@@ -256,7 +248,7 @@ describe("what a query can read", () => {
   });
 
   it("every table listed, with the columns it names, and no note, memo or key in any", async () => {
-    const caller = await open(everything);
+    const caller = await open(viewerSession);
     const { sqlite } = harness;
     const NOTE = "a note only the household reads";
     const stored = sqlite
@@ -305,30 +297,18 @@ describe("what a query can read", () => {
     ]);
   });
 
-  it("holdings only with the Portfolio permission", async () => {
-    const caller = await open();
-    const { tables } = await caller.chat.listDataTables();
-    for (const holdings of [
-      "securities",
-      "holding_observations",
-      "investment_transactions",
-      "simplefin_accounts",
-    ]) {
-      expect(tables.map((t) => t.name)).not.toContain(holdings);
-      // However it is written: named in capitals, quoted, or beside a table it may read.
-      for (const sql of [
-        `select * from ${holdings}`,
-        `select * from "${holdings.toUpperCase()}"`,
-        `select p.name from people p left join [${holdings}] h on 1 = 1`,
-      ])
-        expect(await caller.chat.getDataRows({ sql }), sql).toEqual({
-          error: expect.stringMatching(/portfolio permission/),
-        });
-    }
+  it("the same tables for a viewer as for an admin, holdings included", async () => {
+    const seen = await (await open(viewerSession)).chat.listDataTables();
+    harness.cleanup();
+    const admins = await (await open(adminSession)).chat.listDataTables();
+    expect(seen).toEqual(admins);
+    expect(seen.tables.map((t) => t.name)).toEqual(
+      expect.arrayContaining(["securities", "investment_transactions"]),
+    );
   });
 
   it("no investment transaction the bank took back", async () => {
-    const caller = await open(everything);
+    const caller = await open(viewerSession);
     const { simplefinAccounts, investmentTransactions } = schema;
     const { id } = harness.db
       .insert(simplefinAccounts)

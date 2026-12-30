@@ -71,8 +71,8 @@ describe("ReaddedMergePrompt", () => {
     expect(container.textContent).toBe("");
   });
 
-  it("shows nothing to a viewer, even one with sync (the merge is admin-only)", () => {
-    user = { role: "viewer", permissions: ["sync"] };
+  it("shows nothing to a viewer (the merge is admin-only)", () => {
+    user = { role: "viewer" };
     const { container } = renderWithApp(
       <ReaddedMergePrompt account={copy} />,
       user,

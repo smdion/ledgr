@@ -27,7 +27,7 @@ function renderWith(runSettings: Partial<ProjectionState["runSettings"]> = {}) {
 describe("SimulationSettings: Trials and Tax Mode, saved for the household", () => {
   beforeEach(() => {
     mutate.mockReset();
-    user = { role: "viewer", permissions: ["scenario"] };
+    user = { role: "admin" };
   });
 
   it("shows the saved pair and saves a pick, one field at a time", () => {
@@ -40,14 +40,14 @@ describe("SimulationSettings: Trials and Tax Mode, saved for the household", () 
     expect(mutate).toHaveBeenLastCalledWith({ taxMode: "advanced" });
   });
 
-  it("a viewer without the Plan permission sees the values read-only", () => {
+  it("a viewer sees the values read-only", () => {
     user = { role: "viewer" };
     renderWith();
     const trials = screen.getByLabelText("Trials");
     expect(trials).toBeDisabled();
     expect(trials).toHaveAttribute(
       "title",
-      "Saved for the household. Changing it needs the Plan permission.",
+      "Saved for the household. Only an admin can change it.",
     );
     expect(screen.getByText("Simple").closest("button")).toBeDisabled();
     fireEvent.click(screen.getByText("Simple"));

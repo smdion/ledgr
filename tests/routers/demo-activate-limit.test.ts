@@ -23,7 +23,6 @@ function visitor(id = "visitor-1"): Context {
         name: "Visitor",
         email: "v@v.com",
         role: "viewer",
-        permissions: [],
       },
       expires: "2099-12-31T23:59:59.999Z",
     },

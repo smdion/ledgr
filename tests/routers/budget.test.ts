@@ -23,7 +23,6 @@ import {
   seedJob,
   seedContributionProfile,
   viewerSession,
-  createViewerSessionWithPermissions,
 } from "./setup";
 
 const createTestCaller = createTestCallerFor({ budget: budgetRouter });
@@ -2228,19 +2227,6 @@ describe("budget router — auth", () => {
     }
   });
 
-  it("viewer with budget permission can call createProfile", async () => {
-    const session = createViewerSessionWithPermissions(["budget"]);
-    const { caller, cleanup } = await createTestCaller(session);
-    try {
-      const profile = await caller.budget.createProfile({
-        name: "Authorized Budget",
-      });
-      expect(profile!.name).toBe("Authorized Budget");
-    } finally {
-      cleanup();
-    }
-  });
-
   it("viewer (any role) can call computeProfileTotals (read-only procedure)", async () => {
     const { caller, cleanup } = await createTestCaller(viewerSession);
     try {
@@ -2286,10 +2272,8 @@ describe("budget.setActiveColumn", () => {
       .where(eq(sqliteSchema.appSettings.key, "budget_active_column"))
       .get()?.value;
 
-  it("saves the column for a viewer with only Budget access, and the server reads it", async () => {
-    const ctx = await createTestCaller(
-      createViewerSessionWithPermissions(["budget"]),
-    );
+  it("saves the column, and the server reads it", async () => {
+    const ctx = await createTestCaller();
     try {
       await seedThreeColumns(ctx.db);
       expect(await ctx.caller.budget.setActiveColumn({ column: 2 })).toEqual({
@@ -2304,13 +2288,9 @@ describe("budget.setActiveColumn", () => {
     }
   });
 
-  it("refuses a viewer without Budget access, and a negative column", async () => {
-    const other = await createTestCaller(
-      createViewerSessionWithPermissions(["brokerage"]),
-    );
-    const own = await createTestCaller(
-      createViewerSessionWithPermissions(["budget"]),
-    );
+  it("refuses a viewer, and a negative column", async () => {
+    const other = await createTestCaller(viewerSession);
+    const own = await createTestCaller();
     try {
       await seedThreeColumns(other.db);
       await seedThreeColumns(own.db);

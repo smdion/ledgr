@@ -1,7 +1,7 @@
 "use client";
 
 import { trpc, type RouterOutputs } from "@/lib/trpc";
-import { useUser, hasPermission } from "@/lib/context/user-context";
+import { useUser, isAdmin } from "@/lib/context/user-context";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
 
 type CostBasis = NonNullable<
@@ -17,7 +17,7 @@ export function CostBasisSuggestion({
   c: CostBasis;
 }) {
   const utils = trpc.useUtils();
-  const canSave = hasPermission(useUser(), "performance");
+  const canSave = isAdmin(useUser());
   const save = trpc.performance.updateCostBasis.useMutation({
     onSuccess: () =>
       Promise.all([

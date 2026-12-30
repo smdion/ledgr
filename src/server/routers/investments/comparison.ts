@@ -1,11 +1,10 @@
 /**
- * Your investments next to market indexes, at yearly resolution
- * (portfolioProcedure — balances and returns).
+ * Your investments next to market indexes, at yearly resolution.
  */
 import { z } from "zod/v4";
 import { zYear } from "@/lib/utils/zod-fields";
 import { asc, inArray } from "drizzle-orm";
-import { createTRPCRouter, portfolioProcedure } from "../../trpc";
+import { createTRPCRouter, protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import {
   BENCHMARKS,
@@ -143,7 +142,7 @@ export const investmentComparisonRouter = createTRPCRouter({
   /** The range of one year's return the Simulation expects for each year,
    *  at the primary person's age that year on the active Retirement Profile's
    *  glide path — today's assumptions, not what was known then. */
-  computeYearReturnRanges: portfolioProcedure
+  computeYearReturnRanges: protectedProcedure
     .input(z.object({ years: z.array(zYear).max(100) }))
     .query(async ({ ctx, input }) => {
       const [model, person] = await Promise.all([
@@ -184,7 +183,7 @@ export const investmentComparisonRouter = createTRPCRouter({
       };
     }),
   /** Yearly results and the same money in each benchmark, from `fromYear` (default: first year with real gains). */
-  computeComparison: portfolioProcedure
+  computeComparison: protectedProcedure
     .input(z.object({ fromYear: zYear.optional() }))
     .query(async ({ ctx, input }) => {
       const records = await ctx.db

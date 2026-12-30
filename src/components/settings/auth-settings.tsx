@@ -32,9 +32,9 @@ export function AuthSettings() {
       <Card title="Authentik (OIDC)" titleAs="h2">
         <p className="text-muted mb-4 text-sm">
           Single sign-on via Authentik allows household members to log in with
-          their Authentik credentials. Permissions are mapped from Authentik
-          groups &mdash; once this connection is set up, head to{" "}
-          <strong>RBAC Groups</strong> to map group names to permissions.
+          their Authentik credentials. An Authentik group decides who is an
+          admin: once this connection is set up, name it under{" "}
+          <strong>Roles</strong>.
         </p>
 
         {/* The one place the Authentik OIDC provider setup walkthrough

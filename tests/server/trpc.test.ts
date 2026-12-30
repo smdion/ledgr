@@ -32,7 +32,6 @@ describe("getSessionUserLabel", () => {
         name: null,
         email: "test@test.com",
         role: "admin",
-        permissions: [],
       },
       expires: "2099-12-31",
     } as unknown as Session;
@@ -46,7 +45,6 @@ describe("getSessionUserLabel", () => {
         name: null,
         email: null,
         role: "admin",
-        permissions: [],
       },
       expires: "2099-12-31",
     } as unknown as Session;

@@ -10,7 +10,7 @@ import Link from "next/link";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
-import { useUser, hasPermission } from "@/lib/context/user-context";
+import { useUser, isAdmin } from "@/lib/context/user-context";
 import { PageHeader } from "@/components/ui/page-header";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { BudgetRetirementNote } from "@/components/budget/budget-retirement-note";
@@ -51,7 +51,7 @@ import { BudgetDetailPanel } from "./budget-detail-panel";
 
 export function BudgetContent() {
   const user = useUser();
-  const canEdit = hasPermission(user, "budget");
+  const canEdit = isAdmin(user);
   const [activeColumn, setActiveColumn] = useActiveBudgetColumn();
   const [nameColWidth, setNameColWidth] = useIntegerViewChoice(
     SK_BUDGET_NAME_COL_WIDTH,
@@ -254,7 +254,7 @@ export function BudgetContent() {
         ...(displayProfileId != null ? { profileId: displayProfileId } : {}),
       }),
     onDeleteItem: (id: number) => deleteItem.mutate({ id }),
-    onConvertToGoal: hasPermission(user, "savings") ? convertToFund : undefined,
+    onConvertToGoal: canEdit ? convertToFund : undefined,
     onAddItem: (category: string, subcategory: string, isEssential: boolean) =>
       createItem.mutate({
         category,

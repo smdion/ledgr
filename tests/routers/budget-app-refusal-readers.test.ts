@@ -1,19 +1,17 @@
 /**
  * The budget-app refusals each sync path raises, worded for its reader. An
- * admin reads the step; a viewer holding one permission (the path's own, or
- * Budget for the sync plan any reader can ask for) reads that an admin can
- * take a step in Settings → Integrations, which is admin only. An orphaned
- * link's step is on the push's own page, so both read it. Both budget apps.
+ * admin reads the step. A viewer reaches one of them, on the sync plan
+ * anyone may ask for, and reads that an admin can take the step.
  */
 import "./setup-mocks";
 import { vi, describe, it, expect, beforeEach } from "vitest";
 import {
   adminSession,
   createTestCallerFor,
-  createViewerSessionWithPermissions,
   seedSavingsGoal,
   seedSavingsGoalAllocation,
   seedStandardDataset,
+  viewerSession,
 } from "./setup";
 import {
   getActiveBudgetApi,
@@ -21,7 +19,6 @@ import {
   type BudgetAPIClient,
 } from "@/lib/budget-api";
 import { serviceError, userMessageFor } from "@/lib/budget-api/errors";
-import type { Permission } from "@/lib/config/permissions";
 import { goalClient } from "../helpers/goal-client";
 import { budgetRouter } from "@/server/routers/budget";
 import { savingsRouter } from "@/server/routers/savings";
@@ -45,37 +42,19 @@ const createTestCaller = createTestCallerFor({
 });
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 
-type Reader = "admin" | "holder";
-const READERS: Reader[] = ["admin", "holder"];
+const NO_APP =
+  "No budget app is chosen for sync. Choose one in Settings → Integrations.";
+const noConnection = (label: string) =>
+  `No ${label} connection is set up. Save its credentials in Settings → Integrations first.`;
+const gone = (name: string, step: string) =>
+  `"${name}" is linked to a category that no longer exists in Actual. ${step} Nothing was changed.`;
 
-/** Each refusal's text for an admin and for a permission holder. */
-const noApp = {
-  admin:
-    "No budget app is chosen for sync. Choose one in Settings → Integrations.",
-  holder:
-    "No budget app is chosen for sync. An admin can choose one in Settings → Integrations.",
-};
-const noConnection = (label: string) => ({
-  admin: `No ${label} connection is set up. Save its credentials in Settings → Integrations first.`,
-  holder: `No ${label} connection is set up. An admin can save its credentials in Settings → Integrations.`,
-});
-/** The page whose gate the holder passes links it again, so both read the step. */
-const gone = (name: string, step: string) => {
-  const text = `"${name}" is linked to a category that no longer exists in Actual. ${step} Nothing was changed.`;
-  return { admin: text, holder: text };
-};
-
-/** The refusal `call` raises, read by an admin or by a viewer holding only `permission`. */
+/** The refusal `call` raises, read by an admin unless `session` says otherwise. */
 async function refusal(
-  reader: Reader,
-  permission: Permission,
   call: (ctx: Ctx) => Promise<unknown>,
+  session = adminSession,
 ): Promise<{ message: string; userMessage: string | null }> {
-  const ctx = await createTestCaller(
-    reader === "admin"
-      ? adminSession
-      : createViewerSessionWithPermissions([permission]),
-  );
+  const ctx = await createTestCaller(session);
   try {
     const err = await call(ctx).then(
       () => new Error("not refused"),
@@ -108,36 +87,46 @@ beforeEach(() => {
   vi.mocked(getClientForService).mockReset().mockResolvedValue(null);
 });
 
-describe.each(READERS)("budget-app refusals for %s", (reader) => {
-  it("budget.computeSyncPlan with no budget app", async () => {
-    const r = await refusal(reader, "budget", async ({ caller, db }) => {
-      seedStandardDataset(db);
-      return caller.budget.computeSyncPlan({ direction: "pull" });
-    });
-    expect(r.message).toBe(noApp[reader]);
-  });
+describe("budget-app refusals", () => {
+  it.each([
+    ["an admin", adminSession, NO_APP],
+    [
+      "a viewer",
+      viewerSession,
+      "No budget app is chosen for sync. An admin can choose one in Settings → Integrations.",
+    ],
+  ])(
+    "budget.computeSyncPlan with no budget app, for %s",
+    async (_who, session, text) => {
+      const r = await refusal(async ({ caller, db }) => {
+        seedStandardDataset(db);
+        return caller.budget.computeSyncPlan({ direction: "pull" });
+      }, session);
+      expect(r.message).toBe(text);
+    },
+  );
 
   it("budget.syncBudgetFromApi with no budget app", async () => {
-    const r = await refusal(reader, "budget", async ({ caller, db }) => {
+    const r = await refusal(async ({ caller, db }) => {
       seedStandardDataset(db);
       return caller.budget.syncBudgetFromApi();
     });
-    expect(r.message).toBe(noApp[reader]);
+    expect(r.message).toBe(NO_APP);
   });
 
   it("budget.syncBudgetToApi with no YNAB connection", async () => {
     vi.mocked(getActiveBudgetApi).mockResolvedValue("ynab");
-    const r = await refusal(reader, "budget", async ({ caller, db }) => {
+    const r = await refusal(async ({ caller, db }) => {
       seedStandardDataset(db);
       return caller.budget.syncBudgetToApi();
     });
-    expect(r.message).toBe(noConnection("YNAB")[reader]);
+    expect(r.message).toBe(noConnection("YNAB"));
   });
 
   it("budget.syncBudgetToApi with an item linked to a category Actual no longer has", async () => {
     vi.mocked(getActiveBudgetApi).mockResolvedValue("actual");
     vi.mocked(getClientForService).mockResolvedValue(orphanedClient());
-    const r = await refusal(reader, "budget", async ({ caller, db }) => {
+    const r = await refusal(async ({ caller, db }) => {
       const seed = seedStandardDataset(db);
       await caller.budget.linkToApi({
         budgetItemId: seed.itemIds[1]!,
@@ -149,23 +138,23 @@ describe.each(READERS)("budget-app refusals for %s", (reader) => {
       return caller.budget.syncBudgetToApi();
     });
     expect(r.userMessage).toBe(
-      gone("Groceries", "Link it again on the Budget page.")[reader],
+      gone("Groceries", "Link it again on the Budget page."),
     );
   });
 
   it("savings.pushContributionsToApi with no Actual connection", async () => {
     vi.mocked(getActiveBudgetApi).mockResolvedValue("actual");
-    const r = await refusal(reader, "savings", async ({ caller, db }) => {
+    const r = await refusal(async ({ caller, db }) => {
       seedStandardDataset(db);
       return caller.savings.pushContributionsToApi();
     });
-    expect(r.message).toBe(noConnection("Actual Budget")[reader]);
+    expect(r.message).toBe(noConnection("Actual Budget"));
   });
 
   it("savings.pushContributionsToApi with a goal linked to a category Actual no longer has", async () => {
     vi.mocked(getActiveBudgetApi).mockResolvedValue("actual");
     vi.mocked(getClientForService).mockResolvedValue(orphanedClient());
-    const r = await refusal(reader, "savings", async ({ caller, db }) => {
+    const r = await refusal(async ({ caller, db }) => {
       const { profileId } = seedStandardDataset(db);
       const goalId = seedSavingsGoal(db, { name: "Roof Fund" });
       seedSavingsGoalAllocation(db, goalId, profileId, {
@@ -180,7 +169,7 @@ describe.each(READERS)("budget-app refusals for %s", (reader) => {
       return caller.savings.pushContributionsToApi();
     });
     expect(r.userMessage).toBe(
-      gone("Roof Fund", "Relink it on the Savings page.")[reader],
+      gone("Roof Fund", "Relink it on the Savings page."),
     );
   });
 
@@ -188,31 +177,25 @@ describe.each(READERS)("budget-app refusals for %s", (reader) => {
     ["ynab", "YNAB"],
     ["actual", "Actual Budget"],
   ] as const)("sync.syncAll with no %s connection", async (service, label) => {
-    const r = await refusal(reader, "sync", ({ caller }) =>
-      caller.sync.syncAll({ service }),
-    );
-    expect(r.message).toBe(noConnection(label)[reader]);
+    const r = await refusal(({ caller }) => caller.sync.syncAll({ service }));
+    expect(r.message).toBe(noConnection(label));
   });
 
   it("budget.syncBudgetFromApi before any sync has cached the month", async () => {
     vi.mocked(getActiveBudgetApi).mockResolvedValue("ynab");
-    const r = await refusal(reader, "budget", async ({ caller, db }) => {
+    const r = await refusal(async ({ caller, db }) => {
       seedStandardDataset(db);
       return caller.budget.syncBudgetFromApi();
     });
     expect(r.message).toBe(
-      `Ledgr has no copy of this month from YNAB yet. ${
-        reader === "admin"
-          ? "Run Sync first."
-          : "Someone with the Sync permission can run Sync."
-      }`,
+      "Ledgr has no copy of this month from YNAB yet. Run Sync first.",
     );
   });
 
   it("sync.resyncPortfolioPush with no budget app", async () => {
-    const r = await refusal(reader, "sync", ({ caller }) =>
+    const r = await refusal(({ caller }) =>
       caller.sync.resyncPortfolioPush({ snapshotId: 1 }),
     );
-    expect(r.message).toBe(noApp[reader]);
+    expect(r.message).toBe(NO_APP);
   });
 });

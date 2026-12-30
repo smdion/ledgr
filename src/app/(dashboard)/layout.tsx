@@ -1,5 +1,5 @@
 import { auth } from "@/server/auth";
-import type { Permission } from "@/lib/config/permissions";
+import type { Role } from "@/lib/config/roles";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { HydrationBoundary } from "@tanstack/react-query";
@@ -25,8 +25,7 @@ type LayoutUser = {
   id: string;
   name: string;
   email: string;
-  role: "admin" | "viewer";
-  permissions: Permission[];
+  role: Role;
 };
 
 export default async function DashboardLayout({
@@ -49,7 +48,6 @@ export default async function DashboardLayout({
       name: "Demo User",
       email: "demo@demo.local",
       role: "viewer",
-      permissions: [],
     };
   } else if (bypass) {
     user = {
@@ -57,7 +55,6 @@ export default async function DashboardLayout({
       name: bypass === "admin" ? "Admin" : "Viewer",
       email: "admin@dev.local",
       role: bypass,
-      permissions: [],
     };
   } else {
     const session = await auth();
@@ -105,14 +102,8 @@ export default async function DashboardLayout({
       </a>
       {demoProfile && <DemoBanner profileName={demoProfile.name} />}
       <PrivacyProvider initialPrivacy={privacy}>
-        {/* Wraps the sidebar too, so its Data indicator can check permissions. */}
-        <UserProvider
-          user={{
-            name: user.name,
-            role: user.role,
-            permissions: user.permissions,
-          }}
-        >
+        {/* Wraps the sidebar too, so its Data indicator can check the role. */}
+        <UserProvider user={{ name: user.name, role: user.role }}>
           <HouseholdZoneProvider timeZone={serverTimeZone()}>
             <HydrationBoundary state={shellState}>
               {/* Not the whole session user: it carries an admin's Authentik groups. */}

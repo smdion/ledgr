@@ -16,7 +16,6 @@ import { useBrokeragePage } from "./use-brokerage-page";
 export function BrokerageContent() {
   const {
     canEdit,
-    canEditCostBasis,
     portfolioBrokerageAccounts,
     updateCostBasis,
     activeProfileId,
@@ -104,7 +103,6 @@ export function BrokerageContent() {
         brokerageRamp={brokerageRamp}
         budgetLinks={budgetLinks}
         canEdit={canEdit}
-        canEditCostBasis={canEditCostBasis}
         hasContextOverrides={hasContextOverrides}
         portfolioAccounts={portfolioAccounts}
         portfolioBrokerageAccounts={portfolioBrokerageAccounts}

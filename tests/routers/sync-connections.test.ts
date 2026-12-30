@@ -5,7 +5,7 @@
  * saveConnection (ynab + actual), fetchYnabBudgets (mocked fetch),
  * deleteConnection (with active API reset), getSyncStatus, getConnection
  * and testConnection (a client that succeeds / throws), and who may manage a
- * connection (admins; a sync-only viewer is refused). Real API calls are
+ * connection (admins; a viewer is refused). Real API calls are
  * never made: @/lib/budget-api is mocked.
  */
 import "./setup-mocks";
@@ -19,11 +19,7 @@ import {
   beforeEach,
 } from "vitest";
 import { serviceError } from "@/lib/budget-api/errors";
-import {
-  createTestCallerFor,
-  adminSession,
-  createViewerSessionWithPermissions,
-} from "./setup";
+import { createTestCallerFor, adminSession, viewerSession } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
@@ -658,8 +654,7 @@ describe("sync.fetchYnabBudgets", () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe("connection management is admin-only", () => {
-  const syncOnly = createViewerSessionWithPermissions(["sync"]);
-  const asSyncOnly = () => createTestCaller(syncOnly);
+  const asViewer = () => createTestCaller(viewerSession);
   const originalFetch = globalThis.fetch;
 
   beforeEach(() => {
@@ -686,9 +681,9 @@ describe("connection management is admin-only", () => {
   };
 
   it.each([ynabSave, actualSave])(
-    "a sync-only viewer can't save a $service connection, and nothing is written",
+    "a viewer can't save a $service connection, and nothing is written",
     async (input) => {
-      await withCaller(asSyncOnly, async ({ caller, db }) => {
+      await withCaller(asViewer, async ({ caller, db }) => {
         await expect(caller.sync.saveConnection(input)).rejects.toMatchObject({
           code: "FORBIDDEN",
         });
@@ -698,9 +693,9 @@ describe("connection management is admin-only", () => {
   );
 
   it.each(["ynab", "actual"] as const)(
-    "a sync-only viewer can't test or delete the %s connection",
+    "a viewer can't test or delete the %s connection",
     async (service) => {
-      await withCaller(asSyncOnly, async ({ caller }) => {
+      await withCaller(asViewer, async ({ caller }) => {
         await expect(
           caller.sync.testConnection({ service }),
         ).rejects.toMatchObject({ code: "FORBIDDEN" });
@@ -713,8 +708,8 @@ describe("connection management is admin-only", () => {
     },
   );
 
-  it("a sync-only viewer can't change Actual's External URL", async () => {
-    await withCaller(asSyncOnly, async ({ caller }) => {
+  it("a viewer can't change Actual's External URL", async () => {
+    await withCaller(asViewer, async ({ caller }) => {
       await expect(
         caller.sync.updateActualExternalUrl({
           externalUrl: "https://actual.example.com",
@@ -723,10 +718,10 @@ describe("connection management is admin-only", () => {
     });
   });
 
-  it("a sync-only viewer can't list a YNAB token's budgets, and YNAB isn't asked", async () => {
+  it("a viewer can't list a YNAB token's budgets, and YNAB isn't asked", async () => {
     const fetchMock = vi.fn();
     globalThis.fetch = fetchMock as unknown as typeof fetch;
-    await withCaller(asSyncOnly, async ({ caller }) => {
+    await withCaller(asViewer, async ({ caller }) => {
       await expect(
         caller.sync.fetchYnabBudgets({ accessToken: "t" }),
       ).rejects.toMatchObject({ code: "FORBIDDEN" });
@@ -734,8 +729,8 @@ describe("connection management is admin-only", () => {
     });
   });
 
-  it("a sync-only viewer still reads the connection and sync status", async () => {
-    await withCaller(asSyncOnly, async ({ caller }) => {
+  it("a viewer still reads the connection and sync status", async () => {
+    await withCaller(asViewer, async ({ caller }) => {
       expect((await caller.sync.getConnection()).activeApi).toBe("none");
       expect((await caller.sync.getSyncStatus()).credentials).toBe("none");
     });

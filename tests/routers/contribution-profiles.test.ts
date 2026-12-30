@@ -8,7 +8,6 @@ import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
   createTestCallerFor,
-  createViewerSessionWithPermissions,
   adminSession,
   seedPerson,
   seedJob,
@@ -228,12 +227,6 @@ describe("contributionProfiles router", () => {
   });
 
   // ── SET ACTIVE ──
-  // Regression coverage: activating a profile used to write through
-  // settings.appSettings.upsert, which is adminProcedure-gated (it also
-  // guards RBAC config) — a household member holding only the
-  // contributionProfile permission could click Activate and see it
-  // silently no-op. setActive is contributionProfileProcedure-gated
-  // instead, matching whatever permission actually controls this tab.
 
   describe("setActive", () => {
     it("writes the target profile id to app_settings", async () => {
@@ -259,27 +252,6 @@ describe("contributionProfiles router", () => {
       await expect(
         caller.contributionProfile.setActive({ id: 999_999 }),
       ).rejects.toThrow("Profile not found");
-    });
-
-    it("succeeds for a non-admin session holding only the contributionProfile permission", async () => {
-      const { caller: viewerCaller, cleanup: viewerCleanup } =
-        await createTestCaller(
-          createViewerSessionWithPermissions(["contributionProfile"]),
-        );
-      try {
-        const target = await viewerCaller.contributionProfile.create({
-          name: "Non-Admin Activate Target",
-          description: "",
-          contributionActiveFields: { contributionAccounts: {} },
-        });
-
-        const result = await viewerCaller.contributionProfile.setActive({
-          id: target.id,
-        });
-        expect(result).toEqual({ ok: true });
-      } finally {
-        viewerCleanup();
-      }
     });
 
     it("id: null clears the active-profile app_settings row instead of silently no-op'ing (advisor-caught 2026-09-01)", async () => {

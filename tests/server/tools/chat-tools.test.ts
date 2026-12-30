@@ -26,7 +26,7 @@ import {
   seedContributionAccount,
   seedFirstProfileWithRaise,
   seedStandardDataset,
-  createViewerSessionWithPermissions,
+  viewerSession as session,
 } from "../../routers/setup";
 import { createTestCaller } from "../../routers/setup-app";
 import { served } from "../../readings/contract";
@@ -70,9 +70,6 @@ afterEach(() => {
   for (const c of cleanups) c();
   cleanups = [];
 });
-
-/** A viewer who holds the portfolio permission, so asset_mix runs. */
-const session = createViewerSessionWithPermissions(["portfolio"]);
 
 /** The viewer's request context on a fresh database, and its seed handle. */
 async function household() {

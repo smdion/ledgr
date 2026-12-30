@@ -1,6 +1,6 @@
-/** Monitors for stored SimpleFIN investment data (portfolioProcedure — names accounts and compares values). */
+/** Monitors for stored SimpleFIN investment data. */
 import { isNotNull } from "drizzle-orm";
-import { createTRPCRouter, portfolioProcedure } from "../../trpc";
+import { createTRPCRouter, protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import {
   holdingsGapSince,
@@ -11,7 +11,7 @@ import { loadAccounts } from "@/server/data/investments";
 
 export const investmentHealthRouter = createTRPCRouter({
   /** Accounts whose holdings stopped arriving or don't add up to the balance. */
-  computeHealth: portfolioProcedure.query(async ({ ctx }) => {
+  computeHealth: protectedProcedure.query(async ({ ctx }) => {
     const h = schema.holdingObservations;
     const [observations, balances, accounts] = await Promise.all([
       ctx.db

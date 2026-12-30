@@ -189,7 +189,7 @@ const projectedAnswer = () =>
 
 const renderPage = () =>
   render(
-    <UserProvider user={{ name: "Ann", role: "admin", permissions: [] }}>
+    <UserProvider user={{ name: "Ann", role: "admin" }}>
       <TooltipProvider>
         <TaxBucketsContent />
       </TooltipProvider>

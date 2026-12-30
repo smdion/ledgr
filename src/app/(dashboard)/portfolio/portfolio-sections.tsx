@@ -10,7 +10,7 @@ export type PortfolioSyncBannerProps = {
   clearSyncPending: () => void;
   resyncPush: ReturnType<typeof usePortfolioSnapshotMutations>["resyncPush"];
   syncPending: ReturnType<typeof useSnapshotSyncPending>["pending"];
-  syncPendingSnapshot?: (snapshotId: number) => Promise<void>;
+  syncPendingSnapshot: (snapshotId: number) => Promise<void>;
   syncServiceLabel: string;
 };
 
@@ -29,10 +29,7 @@ export function PortfolioSyncBanner({
         <SyncPendingCallout
           isPending={resyncPush.isPending}
           onDismiss={clearSyncPending}
-          onSync={
-            syncPendingSnapshot &&
-            (() => void syncPendingSnapshot(syncPending.snapshotId))
-          }
+          onSync={() => void syncPendingSnapshot(syncPending.snapshotId)}
           service={syncServiceLabel}
         >
           {syncPending.count} balance change

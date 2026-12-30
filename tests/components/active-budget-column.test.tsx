@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, fireEvent, screen } from "@testing-library/react";
-import { renderWithApp, type AppUser } from "../helpers/render-with-app";
+import { renderWithApp } from "../helpers/render-with-app";
 import {
   holdMutation,
   mutationCalls,
@@ -75,14 +75,14 @@ beforeEach(() => {
 });
 
 describe("picking a budget column", () => {
-  const pick = async (user: AppUser = { role: "admin" }) => {
+  const pick = async () => {
     holdMutation(SAVE);
     seedBudget([4000, 5500], 0);
     renderWithApp(
       <TooltipProvider>
         <BudgetContent />
       </TooltipProvider>,
-      user,
+      { role: "admin" },
     );
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Usual" }));
@@ -91,10 +91,6 @@ describe("picking a budget column", () => {
     expect(mutationCalls("settings.appSettings.upsert")).toEqual([]);
   };
   const refreshes = () => utilsCalls("projection.invalidate").length;
-
-  it("a viewer with Budget access saves it through the Budget save", async () => {
-    await pick({ role: "viewer", permissions: ["budget"] });
-  });
 
   it("refreshes every read of the column once it is saved, not before", async () => {
     await pick();

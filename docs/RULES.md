@@ -148,10 +148,10 @@ Clean, documented, shared code is the point of the project. These standards are 
 
 ## Security
 
-1. **Every write goes through a permission gate.** The gate on a button and the gate on its mutation are the same.
+1. **An admin edits, a viewer looks.** Every write asks for an admin, and so does the button that sends it.
    A read-only procedure never writes household data; it may fill the result cache. There are few exceptions. Any
-   signed-in visit can record a milestone the household has reached. Creating the first admin and applying a Plan do
-   their own check, and choosing a profile on a demo-only server needs none.
+   signed-in visit can record a milestone the household has reached. Creating the first admin does its own check,
+   and choosing a profile on a demo-only server needs none.
 2. **The pages that hold keys and connections open only for an admin.**
 3. **A demo-only server blocks every write path,** including the API routes that bypass the tRPC middleware. A
    household install never opens a demo.
@@ -205,11 +205,9 @@ the lenient readers and converters. Each item leaves this list in the change tha
 - **Levers.** The removed and combined levers listed in DECISIONS.md are still on screen.
 - **Money Guy.** The growth rate still falls each year, and Net Worth still shows Ledgr's own Wealth
   Score beside Money Guy's.
-- **Security.** There are nine permissions, not two roles. Applying a Plan checks the permission for
-  every profile it changes; it becomes an admin's action. On Portfolio settings, only an admin changes a
-  contribution's match, auto-maximize and Roth route. Demo copies that an older version made inside a household's
-  PostgreSQL database stay there, unread, until a migration or the bridge removes them. A demo-only server on SQLite
-  serves the one database it is given.
+- **Security.** Demo copies that an older version made inside a household's PostgreSQL database stay there, unread,
+  until a migration or the bridge removes them. So do the group names older versions saved for each permission. A
+  demo-only server on SQLite serves the one database it is given.
 - **Code standards.** "One config entry" for an account type isn't true: about twenty lists are built when the app
   starts. Budget columns are known by position, and the active profile by a loose id. Some work that needs the
   database still lives in router procedures.

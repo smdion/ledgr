@@ -2,7 +2,7 @@
 // card says of the spending its target covers.
 import type { FiSpendingMode } from "@/lib/config/fi-spending";
 import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
-import { remedyText, type CanTake, type Remedy } from "./remedy";
+import { remedyText, type Remedy } from "./remedy";
 import type { RetirementBudgetIssue } from "./retirement-projection";
 
 export const FI_SPENDING_LABELS: Record<FiSpendingMode, string> = {
@@ -38,13 +38,12 @@ export const fiRateHelp = (mode: FiSpendingMode) =>
 
 /** Setting up a projection: the people and the Retirement Profile's settings (admin only). */
 const SET_UP_PROJECTION: Remedy = {
-  gate: "admin",
   how: "Add a primary person, Retirement settings and a Retirement budget to use it.",
   what: "add a primary person, Retirement settings and a Retirement budget to use it",
 };
 
 /** The FI card's note when the Retirement budget is chosen but no projection runs. */
-export const fiSpendingNoProjectionNote = (canTake: CanTake) =>
+export const fiSpendingNoProjectionNote = (canTake: boolean) =>
   `FI target spending is the Retirement budget, but no projection can run yet, so this target covers Today's Budget. ${remedyText(SET_UP_PROJECTION, canTake)}`;
 
 /** Each Retirement budget issue on the FI card: what the target reads, and the step that mends
@@ -76,11 +75,10 @@ const FI_SPENDING_ISSUES: Record<
 /** The FI card's note for a Retirement budget issue. */
 export const fiSpendingIssueNote = (
   issue: RetirementBudgetIssue,
-  canTake: CanTake,
+  canTake: boolean,
 ) => {
   const { reads, how, what } = FI_SPENDING_ISSUES[issue];
   const remedy: Remedy = {
-    gate: "admin",
     how: `${how} on ${RETIREMENT_PROFILE_PLACE}.`,
     what: `${what} on ${RETIREMENT_PROFILE_PLACE}`,
   };

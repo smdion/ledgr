@@ -28,7 +28,7 @@ vi.mock("@/lib/trpc", async () => ({
 }));
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
-  useUser: () => ({ name: "Dana", role: "admin", permissions: [] }),
+  useUser: () => ({ name: "Dana", role: "admin" }),
 }));
 vi.mock("@/components/ui/confirm-dialog", () => ({
   confirm: vi.fn(async () => true),

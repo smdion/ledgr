@@ -4,7 +4,7 @@ import { TRPCError } from "@trpc/server";
 import {
   createTRPCRouter,
   protectedProcedure,
-  savingsProcedure,
+  adminProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { fitsColumnsOf } from "@/lib/db/column-bounds";
@@ -90,7 +90,7 @@ const plannedBounds = fitsColumnsOf(schema.savingsPlannedTransactions);
 export const plannedTransactionProcedures = {
   // ══ PLANNED TRANSACTIONS ══
   plannedTransactions: createTRPCRouter({
-    create: savingsProcedure
+    create: adminProcedure
       .input(plannedTransactionInput.superRefine(plannedBounds))
       .mutation(({ ctx, input }) =>
         ctx.db
@@ -103,7 +103,7 @@ export const plannedTransactionProcedures = {
      * Refused for an extra-paycheck (rule) row; a transfer's other leg takes the same date,
      * description and recurrence and the mirrored amount. Returns the row.
      */
-    update: savingsProcedure
+    update: adminProcedure
       .input(updateInputOf(plannedTransactionInput).superRefine(plannedBounds))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [row] = await ctx.db
@@ -174,7 +174,7 @@ export const plannedTransactionProcedures = {
     /**
      * Refused for an extra-paycheck (rule) row; deleting either leg of a transfer deletes both.
      */
-    delete: savingsProcedure
+    delete: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         const [row] = await ctx.db
@@ -212,7 +212,7 @@ export const plannedTransactionProcedures = {
       }),
     // Settlement is per occurrence (plannedTxId + occurrenceMonth), so settling one
     // never hides a recurring row's other occurrences. Always an explicit user action.
-    settle: savingsProcedure
+    settle: adminProcedure
       .input(
         z.object({
           plannedTxId: zId,
@@ -223,7 +223,7 @@ export const plannedTransactionProcedures = {
     /**
      * Settle several occurrences in one transaction; a transfer's legs settle together.
      */
-    settleMany: savingsProcedure
+    settleMany: adminProcedure
       .input(
         z.object({
           occurrences: z.array(

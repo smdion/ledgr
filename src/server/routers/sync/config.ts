@@ -50,7 +50,7 @@ export const syncConfigRouter = createTRPCRouter({
             message: credentialsRefusal(
               input.value,
               saved.status,
-              ctx.scope.can,
+              ctx.scope.isAdmin,
             ),
           });
         }
@@ -78,7 +78,7 @@ export const syncConfigRouter = createTRPCRouter({
           .set({ linkedProfileId: profileId })
           .where(eq(schema.apiConnections.service, service))
           .returning({ id: schema.apiConnections.id });
-        savedConnection(written, service, ctx.scope.can);
+        savedConnection(written, service, ctx.scope.isAdmin);
         return { ok: true };
       }),
     ),
@@ -92,7 +92,7 @@ export const syncConfigRouter = createTRPCRouter({
         .set({ linkedColumnIndex: input.columnIndex })
         .where(eq(schema.apiConnections.service, input.service))
         .returning({ id: schema.apiConnections.id });
-      savedConnection(written, input.service, ctx.scope.can);
+      savedConnection(written, input.service, ctx.scope.isAdmin);
       return { ok: true };
     }),
 
@@ -103,7 +103,7 @@ export const syncConfigRouter = createTRPCRouter({
       const conn = savedConnection(
         await getApiConnection(ctx.db, input.service),
         input.service,
-        ctx.scope.can,
+        ctx.scope.isAdmin,
       );
       const current = conn.skippedCategoryIds ?? [];
       if (current.includes(input.categoryId)) return { ok: true };
@@ -121,7 +121,7 @@ export const syncConfigRouter = createTRPCRouter({
       const conn = savedConnection(
         await getApiConnection(ctx.db, input.service),
         input.service,
-        ctx.scope.can,
+        ctx.scope.isAdmin,
       );
       const current = conn.skippedCategoryIds ?? [];
       await ctx.db

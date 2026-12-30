@@ -1,15 +1,9 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { Permission } from "@/lib/config/permissions";
-import { isAdmin } from "@/lib/config/roles";
-import type { CanTake } from "@/lib/config/display-labels";
+import { isAdmin, type Role } from "@/lib/config/roles";
 
-type UserContextValue = {
-  name: string;
-  role: "admin" | "viewer";
-  permissions: Permission[];
-};
+type UserContextValue = { name: string; role: Role };
 
 const UserContext = createContext<UserContextValue | null>(null);
 
@@ -30,14 +24,3 @@ export function useUser(): UserContextValue {
 }
 
 export { isAdmin };
-
-/** Check if user has a specific permission (admin always passes) */
-export function hasPermission(user: UserContextValue, p: Permission): boolean {
-  return user.role === "admin" || user.permissions.includes(p);
-}
-
-/** Whether the user passes a step's gate, for a note's remedy (`remedyText`). */
-export function canTakeStep(user: UserContextValue): CanTake {
-  return (gate) =>
-    gate === "admin" ? isAdmin(user) : hasPermission(user, gate);
-}

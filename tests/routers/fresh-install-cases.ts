@@ -15,7 +15,6 @@ import { setupCodeFromLog } from "../helpers/setup-code";
 import type { Session } from "next-auth";
 import type { AppRouter } from "@/server/routers";
 import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
-import { PERMISSIONS } from "@/lib/config/permissions";
 import {
   SK_ACTIVE_CONTRIB_PROFILE_ID,
   SK_ACTIVE_RETIREMENT_PROFILE_ID,
@@ -39,7 +38,6 @@ export const firstAdminSession: Session = {
     name: "First Admin",
     email: "admin@fresh.local",
     role: "admin",
-    permissions: [],
   },
   expires: "2099-12-31T23:59:59.999Z",
 };
@@ -152,11 +150,7 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
         install.caller(null),
         install.caller({
           ...firstAdminSession,
-          user: {
-            ...firstAdminSession.user,
-            role: "viewer",
-            permissions: [...PERMISSIONS],
-          },
+          user: { ...firstAdminSession.user, role: "viewer" },
         }),
       ];
       const refuseVisitors = async () => {

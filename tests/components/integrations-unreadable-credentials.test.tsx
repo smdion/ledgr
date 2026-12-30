@@ -34,7 +34,7 @@ describe.each(CARDS)("the %s card", (service, Card, path, what) => {
       lastSyncedAt: null,
     } as never);
     renderAs("admin", Card);
-    const note = unreadableCredentialsNote(service, () => true);
+    const note = unreadableCredentialsNote(service, true);
     expect(note).toContain(`saved ${what}:`);
     expect(screen.getByText(note)).toBeInTheDocument();
   });
@@ -46,7 +46,7 @@ describe.each(CARDS)("the %s card", (service, Card, path, what) => {
     } as never);
     renderAs("viewer", Card);
     expect(
-      screen.getByText(unreadableCredentialsNote(service, () => false)),
+      screen.getByText(unreadableCredentialsNote(service, false)),
     ).toBeInTheDocument();
   });
 

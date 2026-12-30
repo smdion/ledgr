@@ -4,7 +4,7 @@
  */
 import { eq } from "drizzle-orm";
 import { z } from "zod/v4";
-import { createTRPCRouter, scenarioProcedure } from "../../trpc";
+import { createTRPCRouter, adminProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { upsertSetting } from "@/server/data/settings";
 import { SIMULATION_TRIAL_CHOICES } from "@/lib/pure/simulation/run-settings";
@@ -13,7 +13,7 @@ import { saveSimulationRunSettings } from "@/server/services/simulation/simulati
 
 export const presetsRouter = createTRPCRouter({
   /** Save the Trials or Tax Mode every Simulation runs on, merged with the other; the saved pair. */
-  updateSimulationRunSettings: scenarioProcedure
+  updateSimulationRunSettings: adminProcedure
     .input(
       z.union([
         z.strictObject({ numTrials: z.literal(SIMULATION_TRIAL_CHOICES) }),
@@ -23,7 +23,7 @@ export const presetsRouter = createTRPCRouter({
     .mutation(({ ctx, input }) => saveSimulationRunSettings(ctx.db, input)),
 
   /** Persist MC stochastic inflation overrides to appSettings. */
-  updateInflationOverrides: scenarioProcedure
+  updateInflationOverrides: adminProcedure
     .input(
       // The spread of each year's inflation around the plan's own rates
       // (the rates themselves are the plan's, not the Simulation's).

@@ -464,7 +464,7 @@ export function FundManagementSection({
             efund={efund}
             budgetTierLabels={budgetTierLabels}
             efundTierIndex={efundTierIndex}
-            onTierChange={onEfundTierChange}
+            onTierChange={canEdit ? onEfundTierChange : undefined}
             reimbursements={reimbursementsData}
             onTargetMonthsChange={
               canEdit && efundGoal

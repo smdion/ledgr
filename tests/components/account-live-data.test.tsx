@@ -4,7 +4,6 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import {
   holdMutation,
   mutationCalls,
-  queryOptions,
   resetTrpcMock,
   setQueryState,
 } from "./trpc-mock";
@@ -13,7 +12,7 @@ vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
 const user = vi.hoisted(() => ({
-  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+  current: { name: "Alex", role: "admin" },
 }));
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
@@ -96,7 +95,7 @@ const holding: Holding = {
 };
 
 beforeEach(() => {
-  user.current = { name: "Alex", role: "admin", permissions: [] };
+  user.current = { name: "Alex", role: "admin" };
   resetTrpcMock();
   // The writes don't settle: the test reads what was sent.
   holdMutation("investments.confirmStandIn");
@@ -104,27 +103,11 @@ beforeEach(() => {
 });
 
 describe("SinceSnapshotBanner", () => {
-  it.each([
-    [[], false],
-    [["portfolio"], true],
-  ])(
-    "asks for its figures only with Portfolio access (%j)",
-    (permissions, asks) => {
-      user.current = { name: "Sam", role: "viewer", permissions };
-      // A query that is switched off stays "pending": nothing may wait on it.
-      if (!asks)
-        setQueryState("investments.computeAccountInsights", {
-          isPending: true,
-        });
-      const { container } = render(<SinceSnapshotBanner />);
-      const sent = queryOptions("investments.computeAccountInsights").map(
-        (o) => (o as { enabled?: boolean }).enabled !== false,
-      );
-      expect(sent.length).toBeGreaterThan(0);
-      expect(sent.every((s) => s === asks)).toBe(true);
-      expect(container).toBeEmptyDOMElement();
-    },
-  );
+  it("shows nothing until its figures arrive", () => {
+    setQueryState("investments.computeAccountInsights", { isPending: true });
+    const { container } = render(<SinceSnapshotBanner />);
+    expect(container).toBeEmptyDOMElement();
+  });
 });
 
 describe("AccountLiveSection", () => {
@@ -155,12 +138,12 @@ describe("AccountLiveSection", () => {
   });
 
   it.each([
-    [["portfolio"], false],
-    [["portfolio", "performance"], true],
+    ["viewer", false],
+    ["admin", true],
   ])(
-    "offers the institution's cost basis only with Performance (%j)",
-    (permissions, offered) => {
-      user.current = { name: "Sam", role: "viewer", permissions };
+    "offers the institution's cost basis only to an admin (%s)",
+    (role, offered) => {
+      user.current = { name: "Sam", role };
       render(<AccountLiveSection insight={insight} holdings={[]} />);
       expect(screen.getByText(/Cost basis recorded/)).toBeInTheDocument();
       const offers = screen.queryAllByRole("button", { name: "Use it" });

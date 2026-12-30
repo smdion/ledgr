@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
-import { portfolioProcedure } from "../../trpc";
+import { adminProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import {
@@ -43,7 +43,7 @@ export const snapshotAccountProcedures = {
    * edit only to the latest, re-deriving that year's ending balances + rollups. Older
    * balances are fixed by delete-and-recreate.
    */
-  updateAccount: portfolioProcedure
+  updateAccount: adminProcedure
     .input(
       z
         .object({
@@ -147,7 +147,7 @@ export const snapshotAccountProcedures = {
     }),
 
   /** Create a new sub-account row in the latest snapshot. */
-  createAccount: portfolioProcedure
+  createAccount: adminProcedure
     .input(snapshotAccountInput.superRefine(accountBounds))
     .mutation(async ({ ctx, input }) => {
       // Defensive: AddSubAccountForm never sends a performanceAccountId, but a
