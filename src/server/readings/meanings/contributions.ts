@@ -71,7 +71,7 @@ export const CONTRIBUTION_MEANINGS = {
   roomToday: {
     label: "Room left today",
     means:
-      "The IRS limit less the money in so far, before the money still planned this year: the plan can use part of it or all of it. Not sent while an account's money on this limit is not recorded: the room today is not known then. Where an amount is marked part not recorded, the real room can be less.",
+      "The IRS limit less the money in so far, before the money still planned this year: the plan can use part of it or all of it. Not sent while the person's own money on this limit is not recorded: the room today is not known then. Where an amount is marked part not recorded, the real room can be less. Two spouses under one family HSA limit share this room: never add theirs together, and if either's HSA money is not recorded, the real room can be less.",
     calculation: "LIM-06",
   },
   overLimitBy: {
