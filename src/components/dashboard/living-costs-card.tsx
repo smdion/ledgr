@@ -577,8 +577,8 @@ function LivingCostsCardImpl() {
       )}
       {noNetPay.length > 0 && (
         <p className="text-micro mt-1 text-amber-600">
-          Extra Paycheck leaves out {noNetPay.join(", ")}: no base pay is saved
-          for its routing. Saving one of its rules on Savings saves one.
+          Extra Paycheck leaves out {noNetPay.join(", ")}: Ledgr can&apos;t work
+          out its net pay.
         </p>
       )}
       <div className="text-caption text-faint mt-2 flex gap-3">

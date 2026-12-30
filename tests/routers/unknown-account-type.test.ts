@@ -400,7 +400,7 @@ describe("a contribution account of an account type this version doesn't know", 
 
 describe("a job's net pay with an account of a type this version doesn't know", () => {
   const REFUSAL =
-    "Future Plan is saved as account type \"future_type\", which this version doesn't know, so its paycheck deduction can't be counted and the net pay per check isn't saved. Update Ledgr to a version that knows this type.";
+    "Future Plan is saved as account type \"future_type\", which this version doesn't know, so its paycheck deduction can't be counted and the net pay per check isn't shown. Update Ledgr to a version that knows this type.";
 
   it("names it, and the job's extra paychecks have no amount, never $0", async () => {
     const ctx = await createTestCaller(adminSession);

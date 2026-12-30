@@ -320,7 +320,9 @@ describe("LivingCostsCard math", () => {
     ] as MockOutput<"savings.extraPaycheckRouting.list">);
     render(<LivingCostsCard />);
     expect(
-      screen.getByText(/Extra Paycheck leaves out Example Works: no base pay/),
+      screen.getByText(
+        "Extra Paycheck leaves out Example Works: Ledgr can't work out its net pay.",
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText("Extra Paycheck")).not.toBeInTheDocument();
   });

@@ -225,7 +225,7 @@ describe("ExtraPaycheckRulesEditor smoke", () => {
         "Priya",
         "Extra paycheck goes to:SavingsBudget",
         `Annual raise% / yrset by yearBase ${m(3100)}/check`,
-        "Apply growth ratesRe-apply after salary changes",
+        "Apply growth rates",
         `FromToRoutingNet / checkJan 2026∞Emergency Fund 60%Japan Trip 40%${m(3100)}Edit×`,
         "Specific months+ Add a monthNone set.",
         "+ Add rule",

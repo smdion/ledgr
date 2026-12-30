@@ -55,9 +55,6 @@ export function GrowthSettings({
                 ? "Applying…"
                 : "Apply growth rates"}
             </Button>
-            <span className="text-caption text-faint/60">
-              Re-apply after salary changes
-            </span>
           </div>
         </div>
       )}
