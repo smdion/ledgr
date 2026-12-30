@@ -5,7 +5,7 @@
 
 import React, { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
-import { hasPermission, useUser } from "@/lib/context/user-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { useToday } from "@/lib/hooks/use-today";
 import { sumBy } from "@/lib/utils/math";
 import Link from "next/link";
@@ -27,7 +27,7 @@ import {
   MonthOverrideList,
   NotAssignedMonths,
 } from "./extra-paycheck-month-overrides";
-import { savedExtraPaycheck } from "@/lib/pure/paycheck/extra-paycheck-pay";
+import { extraPaycheckIn } from "@/lib/pure/paycheck/extra-paycheck-pay";
 import { extraPaycheckSplits } from "@/lib/pure/paycheck/extra-paycheck-savings";
 import {
   getExtraPaycheckMonthKeys,
@@ -62,7 +62,7 @@ type JobEntry = JobDays &
     personId: number;
     personName: string;
     employerName: string;
-    /** `null`: no routing snapshot and no entry for this job in the active Salary Profile. */
+    /** `null`: no entry for this job in the active Salary Profile. */
     payPeriod: string | null;
     anchorPayDate: string | null;
     extraPaycheckRouting: ExtraPaycheckRoutingData | null;
@@ -88,11 +88,11 @@ function ExtraPaycheckJobPanel({
   onSaved,
   canEdit,
 }: {
-  /** `savings`, every routing write's permission; without it the panel is shown, not changed. */
+  /** An admin; a viewer sees the panel and can't change it. */
   canEdit: boolean;
   job: JobEntry;
   goals: Goal[];
-  /** The job's net pay per check as a save stores it; null when there is none. */
+  /** The job's net pay per check today; null when there is none. */
   netPayPerCheck: number | null;
   projectionMonthKeys: Set<string>;
   monthDates: Date[];
@@ -133,11 +133,8 @@ function ExtraPaycheckJobPanel({
     () => (routing?.yearlyGrowth as YearlyGrowth | undefined) ?? {},
   );
 
-  // Base net pay: the stored base, else today's net pay; null when neither exists.
-  const baseNetPayDisplay = routing?.baseNetPayPerCheck ?? netPayPerCheck;
   const hasLivePay = netPayPerCheck !== null && netPayPerCheck > 0;
   const thisYear = useToday().getFullYear();
-  const baseYearDisplay = routing?.baseYear ?? thisYear;
 
   // Number of future years visible in the projection (for growth editor rows).
   const projectionYears = useMemo(() => {
@@ -353,19 +350,18 @@ function ExtraPaycheckJobPanel({
         <>
           <GrowthSettings
             projectionYears={projectionYears}
-            baseNetPay={hasLivePay ? baseNetPayDisplay : null}
-            baseYearDisplay={baseYearDisplay}
+            baseNetPay={hasLivePay ? netPayPerCheck : null}
+            thisYear={thisYear}
             yearlyGrowth={yearlyGrowth}
             setYearlyGrowth={setYearlyGrowth}
-            routing={routing}
             saveGrowthMutation={saveGrowthMutation}
             job={job}
           />
 
           <RuleTable
             rules={rules}
-            baseNetPayDisplay={baseNetPayDisplay}
-            baseYearDisplay={baseYearDisplay}
+            netPay={netPayPerCheck}
+            thisYear={thisYear}
             yearlyGrowth={yearlyGrowth}
             goals={goals}
             openEdit={openEdit}
@@ -394,7 +390,14 @@ function ExtraPaycheckJobPanel({
                   .filter((mk) => extraPaycheckSplits(routing, mk) === null)
                   .map((month) => ({
                     month,
-                    netPay: savedExtraPaycheck(routing, month, thisYear),
+                    netPay:
+                      netPayPerCheck === null
+                        ? null
+                        : extraPaycheckIn(
+                            month,
+                            { netPay: netPayPerCheck, thisYear },
+                            routing.yearlyGrowth,
+                          ),
                   }))}
               />
             )}
@@ -475,7 +478,7 @@ export function ExtraPaycheckRulesEditor({
   monthDates: Date[];
   layout?: "stacked" | "columns";
 }) {
-  const canEdit = hasPermission(useUser(), "savings");
+  const canEdit = isAdmin(useUser());
   // Fresh on each mount: a pay edit on another page refreshes paycheck.* only.
   const query = trpc.savings.extraPaycheckRouting.list.useQuery(
     { withNetPay: true },
@@ -571,7 +574,7 @@ export function ExtraPaycheckDestinationToggle({
   /** The page is locked: the choice is shown, not changed. */
   disabled?: boolean;
 }) {
-  const canEdit = hasPermission(useUser(), "savings");
+  const canEdit = isAdmin(useUser());
   const utils = trpc.useUtils();
   const setEnabledMutation =
     trpc.savings.extraPaycheckRouting.setEnabled.useMutation({

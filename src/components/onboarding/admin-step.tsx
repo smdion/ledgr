@@ -1,6 +1,8 @@
 /** The first-run wizard's Admin step: the local admin account. */
 import { useState } from "react";
+import { FormInput } from "@/components/forms/form-input";
 import { FormError } from "@/components/ui/form-error";
+import { SetupCodeHelp } from "./setup-code-help";
 import type { AdminDraft } from "./wizard-state";
 
 export function AdminStep({
@@ -14,7 +16,9 @@ export function AdminStep({
 
   const validate = (field: string, value: string) => {
     const newErrors = { ...errors };
-    if (field === "name" && !value.trim()) {
+    if (field === "setupCode" && !value.trim()) {
+      newErrors.setupCode = "Setup code is required";
+    } else if (field === "name" && !value.trim()) {
       newErrors.name = "Name is required";
     } else if (field === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
       newErrors.email = "Enter a valid email address";
@@ -46,6 +50,23 @@ export function AdminStep({
       </div>
 
       <div className="mx-auto flex w-full max-w-sm flex-col gap-4">
+        <div>
+          <label className="text-secondary mb-1 block text-sm font-medium">
+            Setup code
+          </label>
+          <FormInput
+            aria-label="Setup code"
+            type="text"
+            autoComplete="off"
+            value={admin.setupCode}
+            onChange={(e) => update("setupCode", e.target.value)}
+            onBlur={(e) => validate("setupCode", e.target.value)}
+          />
+          <FormError message={errors.setupCode ?? null} />
+          <div className="mt-1">
+            <SetupCodeHelp />
+          </div>
+        </div>
         <div>
           <label className="text-secondary mb-1 block text-sm font-medium">
             Display Name

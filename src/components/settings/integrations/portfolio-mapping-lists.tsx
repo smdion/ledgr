@@ -3,7 +3,8 @@
 import { formatCurrency } from "@/lib/utils/format";
 import { Badge } from "@/components/ui/badge";
 import {
-  allowedDirectionsForLocalId,
+  isPushedMapping,
+  linkDirection,
   mappingsWithTypedIds,
 } from "@/lib/pure/sync/account-mapping";
 import {
@@ -106,11 +107,11 @@ export function mappedLocalLabel(
   return mappedName(m, localOptions(portfolio));
 }
 
-/** Which Ledgr accounts roll up into each tracking account. */
+/** What is sent to each tracking account that several Ledgr accounts are sent to. */
 export function renderRollupSummary(portfolio: Portfolio) {
   const all = localOptions(portfolio);
   const multiRollups = [
-    ...linkedByRemote(portfolio.existingMappings, all),
+    ...linkedByRemote(portfolio.existingMappings.filter(isPushedMapping), all),
   ].filter(([, { mappings }]) => mappings.length > 1);
   if (multiRollups.length === 0) return null;
   return (
@@ -124,8 +125,6 @@ export function renderRollupSummary(portfolio: Portfolio) {
           <div key={remoteId}>
             {mappings.map((m) => mappedName(m, all)).join(" + ")} ={" "}
             {formatCurrency(localTotal)} &rarr; {tracking?.name ?? "Unknown"}
-            {accounts.some((a) => a.fedBySimplefin) &&
-              " (paused: SimpleFIN reports this loan)"}
           </div>
         );
       })}
@@ -179,7 +178,6 @@ export function renderUnmappedTracking(
                     assetName: t.name,
                     balance: t.balance,
                     remoteAccountId: t.id,
-                    syncDirection: "pull",
                   })
                 }
                 disabled={createAssetAndMapMut.isPending}
@@ -201,11 +199,7 @@ export function renderUnmappedTracking(
                       {
                         ...picked,
                         remoteAccountId: t.id,
-                        syncDirection: allowedDirectionsForLocalId(
-                          picked.localId,
-                        ).includes("pull")
-                          ? ("pull" as const)
-                          : ("push" as const),
+                        syncDirection: linkDirection(picked),
                       },
                     ];
                     updateMappingsMut.mutate({

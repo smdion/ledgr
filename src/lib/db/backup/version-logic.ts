@@ -27,8 +27,7 @@ import {
   VERSION_TABLES,
   tablesTakenCount,
 } from "./version-tables";
-import { householdOnlyTables, withInstallationRows } from "./installation-rows";
-import type { RestoreCaller } from "./installation-rows";
+import { withInstallationRows } from "./installation-rows";
 import { checkImportedValues, checkRestoredValues } from "./closed-set-columns";
 import { log } from "@/lib/logger";
 import { transformFromSource, withSourceDialect } from "./restore-source";
@@ -154,11 +153,11 @@ async function cleanupAutoVersions(database: NodePgDatabase<typeof schema>) {
   }
 }
 
-/** Writes a stored version's tables over today's; `by` decides what of today's access stays. */
+/** Writes a stored version's tables over today's. Who can sign in stays (installation-rows.ts). */
 export async function restoreVersion(
   database: NodePgDatabase<typeof schema>,
   versionId: number,
-  by: RestoreCaller,
+  user: string,
 ) {
   const [version] = await database
     .select()
@@ -178,11 +177,11 @@ export async function restoreVersion(
   for (const t of tableDatas)
     rawTableMap[t.tableName] = Array.isArray(t.data) ? t.data : [];
 
-  const scope = { ...by, sourceDialect: installBackupDialect() };
+  const source = { sourceDialect: installBackupDialect() };
   const { tables: transformedMap } = transformFromSource(
     rawTableMap,
     { from: version.schemaVersion, to: CURRENT_SCHEMA_VERSION },
-    scope.sourceDialect,
+    source.sourceDialect,
     version.createdAt,
   );
 
@@ -197,10 +196,10 @@ export async function restoreVersion(
 
   const notes = await database.transaction(async (tx) => {
     await lockTablesForTruncate(tx, VERSION_TABLE_NAMES);
-    const { tables: fencedTables, ...checked } = checkRestoredValues(
-      await withInstallationRows(tx, transformedMap, scope),
+    const { tables: checkedTables, ...checked } = checkRestoredValues(
+      await withInstallationRows(tx, transformedMap, source),
     );
-    for (const [tableName, data] of Object.entries(fencedTables))
+    for (const [tableName, data] of Object.entries(checkedTables))
       tableDataMap.set(tableName, { data });
     await truncateTables(tx, VERSION_TABLE_NAMES);
 
@@ -217,7 +216,7 @@ export async function restoreVersion(
       }
 
       const rows = tableData.data as Record<string, unknown>[];
-      restoredRows += await insertRows(tx, tableEntry.name, rows, scope);
+      restoredRows += await insertRows(tx, tableEntry.name, rows, source);
     }
 
     await resetSequences(tx, VERSION_TABLE_NAMES);
@@ -230,7 +229,7 @@ export async function restoreVersion(
         oldValue: null,
         // eslint-disable-next-line no-restricted-syntax -- Drizzle ORM jsonb column requires unknown type
         newValue: { action: "restore", versionName: version.name } as unknown,
-        changedBy: by.user,
+        changedBy: user,
       });
     } catch {
       // Non-critical
@@ -243,13 +242,12 @@ export async function restoreVersion(
   await reconcileReferenceData(database);
 
   const versioned = Object.fromEntries(tableDatas.map((t) => [t.tableName, 1]));
-  const restoredTables = tablesTakenCount(versioned, by);
+  const restoredTables = tablesTakenCount(versioned);
   return { restoredTables, restoredRows, ...notes };
 }
 
 export async function exportBackup(
   database: NodePgDatabase<typeof schema>,
-  by: { asAdmin: boolean },
 ): Promise<BackupData> {
   const tables = await database.transaction(readVersionTables, {
     ...ONE_SNAPSHOT,
@@ -259,16 +257,15 @@ export async function exportBackup(
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     exportedAt: writeStamp().toISOString(),
-    tables: by.asAdmin ? tables : householdOnlyTables(tables),
+    tables,
     sourceDialect: installBackupDialect(),
-    ...(by.asAdmin ? {} : { householdOnly: true as const }),
   };
 }
 
 export async function importBackup(
   database: NodePgDatabase<typeof schema>,
   sent: BackupData,
-  by: RestoreCaller,
+  user: string,
 ) {
   const backup = withSourceDialect(sent);
   const { tables: transformedTables, transformed } = transformFromSource(
@@ -288,11 +285,7 @@ export async function importBackup(
   /** The backup as written, against today's rows read through the writing `tx` only. */
   const prepare = async (tx: RawDb) => {
     const { tables, ...checked } = checkImportedValues(
-      await withInstallationRows(tx, transformedTables, {
-        ...by,
-        householdOnly: backup.householdOnly === true,
-        sourceDialect: backup.sourceDialect,
-      }),
+      await withInstallationRows(tx, transformedTables, backup),
     );
     // Validate structure — tables present in backup must be arrays
     for (const tableName of VERSION_TABLE_NAMES) {
@@ -304,11 +297,10 @@ export async function importBackup(
   };
 
   const { notes, ...result } = isPostgres()
-    ? await importBackupPg(database, prepare, by.user)
-    : await importBackupSqlite(database, prepare, by.user);
+    ? await importBackupPg(database, prepare, user)
+    : await importBackupSqlite(database, prepare, user);
   // The backup's reference rows replaced today's (see restoreVersion).
   await reconcileReferenceData(database);
-  const taken = { asAdmin: by.asAdmin && backup.householdOnly !== true };
-  const restoredTables = tablesTakenCount(transformedTables, taken);
+  const restoredTables = tablesTakenCount(transformedTables);
   return { ...result, restoredTables, ...notes };
 }

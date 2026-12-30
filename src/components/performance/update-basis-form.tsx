@@ -50,7 +50,7 @@ export function UpdateBasisForm({
   const batchMutation = trpc.taxBuckets.batchUpdateRothBasis.useMutation({
     onSuccess: onSaved,
   });
-  // Hidden (no error shown) without the portfolio permission it needs.
+  // The form works without them, so a failed load shows no error.
   const { data: suggestions } = trpc.investments.listBasisSuggestions.useQuery(
     { year: currentYear },
     { retry: false },

@@ -63,7 +63,7 @@ export function totalWithdrawalText(
   if (drawn > 0) {
     return `-${formatCurrency(deflate(drawn, yearRow.year))}`;
   }
-  return depletedWithNeed(yearRow) ? "depleted" : "---";
+  return depletedWithNeed(yearRow) ? "depleted" : "—";
 }
 
 /** The withdrawal total cell's colour: green when lump sums outweigh the

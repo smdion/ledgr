@@ -8,7 +8,7 @@
 import "../routers/setup-mocks";
 import "../baseline/mocks";
 import { beforeEach, describe, it, expect, vi } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { seededPage } from "../baseline/screen-mount";
 import { mutationCalls } from "./trpc-mock";
 
@@ -25,7 +25,7 @@ const page = seededPage(
 );
 
 const user = vi.hoisted(() => ({
-  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+  current: { name: "Alex", role: "admin" },
 }));
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
@@ -34,7 +34,7 @@ vi.mock("@/lib/context/user-context", async (importOriginal) => ({
 
 beforeEach(() => {
   localStorage.clear();
-  user.current = { name: "Alex", role: "admin", permissions: [] };
+  user.current = { name: "Alex", role: "admin" };
 });
 
 const unlock = () =>
@@ -82,17 +82,18 @@ describe("Budget page", () => {
     ]);
   });
 
-  it.each([
-    [["budget"], false],
-    [["budget", "savings"], true],
-  ])(
-    "offers the sinking-fund conversion only with Savings (%j)",
-    async (permissions, shown) => {
-      user.current = { name: "Sam", role: "viewer", permissions };
-      await page.mount();
-      unlock();
-      const offers = screen.queryAllByTitle("Convert to sinking fund");
-      expect(offers.length > 0).toBe(shown);
-    },
-  );
+  it("offers a viewer no padlock and no sinking-fund conversion", async () => {
+    const offers = () =>
+      screen.queryAllByTitle("Convert to sinking fund").length;
+    const padlocks = () =>
+      screen.queryAllByRole("button", { name: /unlock/i }).length;
+    await page.mount();
+    unlock();
+    expect(offers()).toBeGreaterThan(0);
+    cleanup();
+    localStorage.clear();
+    user.current = { name: "Sam", role: "viewer" };
+    await page.mount();
+    expect([offers(), padlocks()]).toEqual([0, 0]);
+  });
 });

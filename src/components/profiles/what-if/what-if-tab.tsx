@@ -8,7 +8,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
-import { hasPermission, isAdmin, useUser } from "@/lib/context/user-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { toast } from "@/lib/hooks/use-toast";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
@@ -17,6 +17,9 @@ import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
 import { PROJECTION_DEBOUNCE_MS } from "@/lib/constants";
 import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
+import { keptExtraPaychecks } from "@/lib/pure/paycheck/extra-paycheck-pay";
+import { currentMonthKey } from "@/lib/utils/date-keys";
+import { useToday } from "@/lib/hooks/use-today";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { usePaycheckPersonViews } from "@/lib/hooks/use-paycheck-person-views";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
@@ -36,18 +39,8 @@ import { WhatIfSavingsStep } from "./what-if-savings-step";
 import { WhatIfSaveActions } from "./what-if-save-actions";
 import { WhatIfMakeRealPanel } from "./what-if-make-real-panel";
 
-export function WhatIfTab({
-  canDuplicateProfile,
-  canCreatePlan,
-}: {
-  /** `hasPermission(user, "budget")` — same gate as budget.createProfile. */
-  canDuplicateProfile: boolean;
-  /** `hasPermission(user, "scenario")` — a DIFFERENT permission from the
-   *  Budget page's own gate; settings.scenarios.create is scenarioProcedure,
-   *  so a budget-only user must not see a button that would 403. */
-  canCreatePlan: boolean;
-}) {
-  const user = useUser();
+export function WhatIfTab() {
+  const canSave = isAdmin(useUser());
   const utils = trpc.useUtils();
 
   // ── Profile lists + defaults (the active profiles) ──
@@ -207,12 +200,14 @@ export function WhatIfTab({
     netMonthlyIncome != null && budgetTotal != null
       ? netMonthlyIncome - budgetTotal
       : null;
-  // Extra-paycheck adjustment for the real current month, independent of the
-  // selected column. A separate annotation; never folded into income or leftover.
-  const budgetIncomeAdjustmentThisMonth =
-    budgetData && "budgetIncomeAdjustmentThisMonth" in budgetData
-      ? budgetData.budgetIncomeAdjustmentThisMonth
-      : null;
+  // The extra paychecks this real month holds, whatever is picked here. A
+  // separate annotation; never folded into income or leftover.
+  const { data: extraPaycheckJobs } =
+    trpc.savings.extraPaycheckRouting.list.useQuery();
+  const thisMonth = currentMonthKey(useToday());
+  const budgetIncomeAdjustmentThisMonth = extraPaycheckJobs
+    ? keptExtraPaychecks(extraPaycheckJobs, thisMonth)
+    : null;
 
   // ── Sandbox-local Budget table wiring (amounts-only, no live mutation) ──
   const sentinelRef = useRef<HTMLTableRowElement>(null);
@@ -360,12 +355,8 @@ export function WhatIfTab({
         contributionProfileName={contributionProfileName}
         contribTotals={contributionTotals}
         makeRealPendingId={makeReal.pendingId}
-        onMakeAccountReal={isAdmin(user) ? makeReal.startAccount : undefined}
-        onMakeDeductionReal={
-          hasPermission(user, "contributionProfile")
-            ? makeReal.makeDeductionReal
-            : undefined
-        }
+        onMakeAccountReal={canSave ? makeReal.startAccount : undefined}
+        onMakeDeductionReal={canSave ? makeReal.makeDeductionReal : undefined}
         paycheckLoading={isLoading}
         sandbox={sandbox}
         views={views}
@@ -409,8 +400,7 @@ export function WhatIfTab({
       <WhatIfSaveActions
         budgetId={budgetId}
         budgetProfileName={budgetProfileName}
-        canCreatePlan={canCreatePlan}
-        canDuplicateProfile={canDuplicateProfile}
+        canSave={canSave}
         createPlan={createPlan}
         duplicateLabel={duplicateLabel}
         duplicateName={duplicateName}

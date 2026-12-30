@@ -26,6 +26,7 @@ import { HsaCashBuffer } from "./hsa-cash-buffer";
 import { WhatItCostsCard } from "./what-it-costs-card";
 import { NotCountedHoldings } from "./not-counted-holdings";
 import { trpc } from "@/lib/trpc";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { Card } from "@/components/ui/card";
 import {
   formatCurrency,
@@ -284,6 +285,7 @@ function MixBarRow({
  */
 function AllocationCard({ data }: { data: Overview }) {
   const utils = trpc.useUtils();
+  const canEdit = isAdmin(useUser());
   const link = trpc.investments.linkCompositionBucket.useMutation({
     onSuccess: () => utils.investments.invalidate(),
   });
@@ -347,7 +349,7 @@ function AllocationCard({ data }: { data: Overview }) {
                   ))}
                 </ul>
               )}
-              {c.assetClassId === null && rows.length > 0 && (
+              {canEdit && c.assetClassId === null && rows.length > 0 && (
                 <div className="text-caption text-faint mt-0.5 flex flex-wrap items-center gap-1">
                   Give it a target by counting it in one of your asset classes:
                   <select
@@ -382,22 +384,24 @@ function AllocationCard({ data }: { data: Overview }) {
               line={c}
               color={CHART_COLORS.mixOther}
             >
-              <p className="text-caption text-faint mt-0.5">
-                {c.buckets.slice(1).map((b) => (
-                  <button
-                    key={b}
-                    className="hover:text-primary mr-2 underline"
-                    disabled={link.isPending}
-                    title={`The Simulation grows everything counted in it at ${c.className}'s rate and swings.`}
-                    onClick={() =>
-                      link.mutate({ bucket: b, assetClassId: null })
-                    }
-                  >
-                    Stop counting {COMPOSITION_BUCKET_LABELS[b]} in{" "}
-                    {c.className}
-                  </button>
-                ))}
-              </p>
+              {canEdit && (
+                <p className="text-caption text-faint mt-0.5">
+                  {c.buckets.slice(1).map((b) => (
+                    <button
+                      key={b}
+                      className="hover:text-primary mr-2 underline"
+                      disabled={link.isPending}
+                      title={`The Simulation grows everything counted in it at ${c.className}'s rate and swings.`}
+                      onClick={() =>
+                        link.mutate({ bucket: b, assetClassId: null })
+                      }
+                    >
+                      Stop counting {COMPOSITION_BUCKET_LABELS[b]} in{" "}
+                      {c.className}
+                    </button>
+                  ))}
+                </p>
+              )}
             </MixBarRow>
           ),
         )}

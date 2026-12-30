@@ -31,12 +31,11 @@ import {
   noBudgetAppRefusal,
   noConnectionRefusal,
   unreadableCredentialsNote,
-  type CanTake,
 } from "@/lib/config/display-labels";
 
 const db = {} as Db;
-const admin: CanTake = () => true;
-const asAdmin = { db, scope: { can: admin } };
+const admin = true;
+const asAdmin = { db, scope: { isAdmin: admin } };
 
 beforeEach(() => {
   m.active = "none";

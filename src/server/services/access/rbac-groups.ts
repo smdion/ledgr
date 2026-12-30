@@ -1,6 +1,6 @@
 /**
- * Saves which Authentik group grants what. A mistyped admin group would lock
- * every Authentik admin out, so one can save only an admin group they are in.
+ * Saves which Authentik group's members are admins. A mistyped one would lock every Authentik
+ * admin out, so one can save only a group they are in.
  */
 import { TRPCError } from "@trpc/server";
 import { eq } from "drizzle-orm";
@@ -10,13 +10,10 @@ import type { Db } from "@/lib/db";
 import {
   adminGroupRisk,
   DEFAULT_ADMIN_GROUP,
-  DEFAULT_PERMISSION_GROUPS,
-  permissionGroupKey,
   RBAC_ADMIN_GROUP_KEY,
-  readGroupMapping,
-  type Permission,
-} from "@/lib/config/permissions";
-import { lockForTransaction } from "@/server/data/lock-row";
+  readAdminGroup,
+} from "@/lib/config/roles";
+import { oidcConfigured } from "@/server/auth-mode";
 import { listAppSettings, upsertSetting } from "@/server/data/settings";
 
 const refused = (message: string) =>
@@ -36,44 +33,53 @@ function requireSaverInGroup(user: Session["user"], group: string): void {
     );
 }
 
-/** Save the group names, all or none; a blank name is the default, and a
- *  default isn't stored. Sign-in matches names exactly, so the check does too. */
-export function saveGroupMapping(
+/** Save the Admin group; a blank name is the default, and the default isn't stored. Sign-in
+ *  matches the name exactly, so the check does too. */
+export function saveAdminGroup(
   db: Db,
   user: Session["user"],
-  input: { adminGroup: string; groups: Partial<Record<Permission, string>> },
+  name: string,
 ): Promise<void> {
   return db.transaction(async (tx) => {
-    await lockForTransaction(tx, "rbac-groups");
-    const current = readGroupMapping(await listAppSettings(tx));
-    const adminGroup = input.adminGroup || DEFAULT_ADMIN_GROUP;
-    if (adminGroup !== current.adminGroup)
-      requireSaverInGroup(user, adminGroup);
-
-    const names = current.permissions.map(({ permission, group }) => {
-      const defaultGroup = DEFAULT_PERMISSION_GROUPS[permission];
-      const sent = input.groups[permission];
-      return {
-        key: permissionGroupKey(permission),
-        group: sent === undefined ? group : sent || defaultGroup,
-        defaultGroup,
-      };
-    });
-    if (names.some(({ group }) => group === adminGroup))
-      throw refused(
-        `"${adminGroup}" is the Admin group, so a permission can't use it too: everyone in it would be an admin.`,
-      );
-
-    names.push({
-      key: RBAC_ADMIN_GROUP_KEY,
-      group: adminGroup,
-      defaultGroup: DEFAULT_ADMIN_GROUP,
-    });
-    for (const { key, group, defaultGroup } of names)
-      if (group !== defaultGroup) await upsertSetting(tx, key, group);
-      else
-        await tx
-          .delete(schema.appSettings)
-          .where(eq(schema.appSettings.key, key));
+    const group = name || DEFAULT_ADMIN_GROUP;
+    if (group !== readAdminGroup(await listAppSettings(tx)))
+      requireSaverInGroup(user, group);
+    if (group !== DEFAULT_ADMIN_GROUP)
+      await upsertSetting(tx, RBAC_ADMIN_GROUP_KEY, group);
+    else
+      await tx
+        .delete(schema.appSettings)
+        .where(eq(schema.appSettings.key, RBAC_ADMIN_GROUP_KEY));
   });
+}
+
+/** Names the change log holds that are nobody: the import script, and `next dev`. */
+const NOBODY = ["import-backup script", "dev"];
+
+/**
+ * Who has saved a change through Authentik, by name, for an admin to check against the Admin
+ * group: an older version let some viewers edit. Never the admin asking or a local admin; empty
+ * without Authentik, where everyone who signs in is an admin. Delete it with the bridge.
+ */
+export async function listPastEditors(
+  db: Db,
+  user: Session["user"],
+): Promise<string[]> {
+  if (!oidcConfigured()) return [];
+  const [editors, localAdmins] = await Promise.all([
+    db
+      .selectDistinct({ name: schema.changeLog.changedBy })
+      .from(schema.changeLog),
+    db.select({ name: schema.localAdmins.name }).from(schema.localAdmins),
+  ]);
+  const known = new Set([
+    ...NOBODY,
+    user.name,
+    user.email,
+    ...localAdmins.map((a) => a.name),
+  ]);
+  return editors
+    .map((e) => e.name)
+    .filter((name) => !known.has(name))
+    .sort((a, b) => a.localeCompare(b));
 }

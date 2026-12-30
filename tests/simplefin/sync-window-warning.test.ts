@@ -90,7 +90,6 @@ describe("the warning for days SimpleFIN can't send", () => {
     providerErrors: [],
     accountIdsWithErrors,
     accountIdsWithUntrustedBalance: [],
-    errorScope: [],
   });
   const ALL = ACCOUNTS.map(([id]) => id);
 

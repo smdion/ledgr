@@ -1,33 +1,9 @@
-/** "+ Add Account" with its tip, which names only the next steps this person can take. */
+/** "+ Add Account" with its tip, which names the next steps. */
 
 import { Button } from "@/components/ui/button";
 import { HelpTip } from "@/components/ui/help-tip";
 
-export function AddAccountButton({
-  canAddSubAccounts,
-  canAddContributions,
-  onClick,
-}: {
-  canAddSubAccounts: boolean;
-  canAddContributions: boolean;
-  onClick: () => void;
-}) {
-  const nextSteps = [
-    canAddSubAccounts && (
-      <>
-        <strong>Add Sub-Accounts</strong> — Use &quot;+ Add Sub-Account&quot;
-        inside the Sub-Accounts section (tax-type breakdowns like Roth,
-        Traditional).
-      </>
-    ),
-    canAddContributions && (
-      <>
-        <strong>Add Contributions</strong> — Use &quot;+ Add Contribution&quot;
-        inside the Contributions section (paycheck rules for how much you
-        contribute).
-      </>
-    ),
-  ].filter((step) => step !== false);
+export function AddAccountButton({ onClick }: { onClick: () => void }) {
   return (
     <div className="mb-3 flex items-center justify-end gap-1">
       <HelpTip
@@ -37,9 +13,18 @@ export function AddAccountButton({
             <strong>+ Add Account</strong> creates a new investment account
             (e.g. a 401k at Fidelity).
           </>,
-          ...(nextSteps.length > 0
-            ? ["", "Once created, expand the account to:", ...nextSteps]
-            : []),
+          "",
+          "Once created, expand the account to:",
+          <>
+            <strong>Add Sub-Accounts</strong> — Use &quot;+ Add
+            Sub-Account&quot; inside the Sub-Accounts section (tax-type
+            breakdowns like Roth, Traditional).
+          </>,
+          <>
+            <strong>Add Contributions</strong> — Use &quot;+ Add
+            Contribution&quot; inside the Contributions section (paycheck rules
+            for how much you contribute).
+          </>,
         ]}
       />
       <Button size="sm" onClick={onClick}>

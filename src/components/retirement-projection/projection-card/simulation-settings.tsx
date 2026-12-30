@@ -1,7 +1,7 @@
 /** The toolbar's simulation settings: trials and tax mode, saved for the household. The Profile
  *  settings band shows the growth and glide path. */
 import { HelpTip } from "@/components/ui/help-tip";
-import { useUser, hasPermission } from "@/lib/context/user-context";
+import { useUser, isAdmin } from "@/lib/context/user-context";
 import { SIMULATION_RUN_SETTINGS_LABELS as LABELS } from "@/lib/config/display-labels/simulation-run-settings";
 import { PillBtn, LabeledPillGroup } from "@/components/ui/pill-btn";
 import type { ProjectionState } from "../projection-table-types";
@@ -11,8 +11,7 @@ import { TrialsSelect } from "./trials-select";
 export function SimulationSettings({ state }: { state: ProjectionState }) {
   const { runSettings, updateSimulationRunSettings, setShowMethodology } =
     state;
-  // The save is projection.updateSimulationRunSettings, behind the same permission.
-  const canEdit = hasPermission(useUser(), "scenario");
+  const canEdit = isAdmin(useUser());
   const readOnly = canEdit ? undefined : LABELS.readOnly;
   const pill = (taxMode: SimulationTaxMode, label: string) => (
     <PillBtn

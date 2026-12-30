@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useFocusedState } from "@/lib/hooks/use-focus";
 import { trpc } from "@/lib/trpc";
-import { useUser, hasPermission } from "@/lib/context/user-context";
+import { useUser, isAdmin } from "@/lib/context/user-context";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
@@ -21,7 +21,7 @@ import { useTaxBucketsProjection } from "./use-tax-buckets-projection";
 
 export function TaxBucketsContent() {
   const user = useUser();
-  const canEdit = hasPermission(user, "performance");
+  const canEdit = isAdmin(user);
 
   const [showBulkBasis, setShowBulkBasis] = useState(false);
   // A link to early access opens "At Retirement" (lib/config/focus-topics).

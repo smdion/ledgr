@@ -25,7 +25,6 @@ import {
   type SnapshotAccountDraft,
 } from "@/components/portfolio/add-snapshot-account";
 import { YearStartField } from "@/components/portfolio/year-start-field";
-import { hasPermission, useUser } from "@/lib/context/user-context";
 import { SimplefinFillNote } from "@/components/portfolio/simplefin-fill-note";
 import { SnapshotDateAndNotes } from "@/components/portfolio/snapshot-date-and-notes";
 import { SnapshotStartNote } from "@/components/portfolio/snapshot-start-note";
@@ -149,7 +148,7 @@ export function NewSnapshotForm({
   });
 
   const { data: snapshotTotals } = trpc.netWorth.listSnapshotTotals.useQuery();
-  // Hidden (no error shown) without the portfolio permission it needs.
+  // The form works without them, so a failed load shows no error.
   const { data: suggestions } =
     trpc.investments.listSnapshotSuggestions.useQuery(undefined, {
       retry: false,
@@ -248,8 +247,6 @@ export function NewSnapshotForm({
   };
 
   const [adding, setAdding] = useState<SnapshotAccountDraft | null>(null);
-  // Closing a year lists that year's accounts only. Saving a new one adds a performance account.
-  const canAdd = hasPermission(useUser(), "performance") && !closing;
 
   const savedRows = rows.filter(isSavedRow);
   const handleSave = () => {
@@ -559,7 +556,8 @@ export function NewSnapshotForm({
             );
           },
         )}
-        {canAdd && isReady && question !== undefined && (
+        {/* Closing a year lists that year's accounts only. */}
+        {!closing && isReady && question !== undefined && (
           <AddSnapshotAccount
             owners={people ?? []}
             accounts={perfAccounts ?? []}

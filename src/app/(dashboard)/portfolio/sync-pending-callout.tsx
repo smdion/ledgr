@@ -4,8 +4,7 @@ import { Callout } from "@/components/ui/callout";
 import { TextAction } from "@/components/ui/text-action";
 
 /** The warn box for balance edits not pushed to the budget app yet: its
- *  sentence and, where given, the Sync button and Dismiss. With no
- *  `onSync` (no permission to push), the box only says what is pending. */
+ *  sentence, the Sync button and, where given, Dismiss. */
 export function SyncPendingCallout({
   isPending,
   onDismiss,
@@ -15,7 +14,7 @@ export function SyncPendingCallout({
 }: {
   isPending: boolean;
   onDismiss?: () => void;
-  onSync?: () => void;
+  onSync: () => void;
   service: string;
   children: ReactNode;
 }) {
@@ -24,19 +23,17 @@ export function SyncPendingCallout({
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <span>{children}</span>
         <span className="flex shrink-0 items-center gap-2">
-          {onSync && (
-            <Button
-              type="button"
-              size="sm"
-              disabled={isPending}
-              onClick={(e) => {
-                e.stopPropagation();
-                onSync();
-              }}
-            >
-              {isPending ? "Syncing…" : `Sync to ${service}`}
-            </Button>
-          )}
+          <Button
+            type="button"
+            size="sm"
+            disabled={isPending}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSync();
+            }}
+          >
+            {isPending ? "Syncing…" : `Sync to ${service}`}
+          </Button>
           {onDismiss && (
             <TextAction tone="muted" onClick={onDismiss}>
               Dismiss

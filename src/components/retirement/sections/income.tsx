@@ -46,8 +46,6 @@ type Props = {
   salaryProfiles: { id: number; name: string }[];
   salaryProfileId: number | null;
   setSalaryProfileId: (id: number | null) => void;
-  /** The two profile picks: their own permission (`contributionProfile`), behind the padlock. */
-  canPickProfiles: boolean;
   isEditable: IsEditable;
 };
 
@@ -65,7 +63,6 @@ export function IncomeSection({
   salaryProfiles,
   salaryProfileId,
   setSalaryProfileId,
-  canPickProfiles,
   isEditable,
 }: Props) {
   const id = useId();
@@ -147,7 +144,7 @@ export function IncomeSection({
           profiles={salaryProfiles}
           value={salaryProfileId}
           onPick={setSalaryProfileId}
-          enabled={canPickProfiles}
+          enabled={isEditable}
         />
         <ProfilePick
           id={`${id}-contrib`}
@@ -156,7 +153,7 @@ export function IncomeSection({
           profiles={contributionProfiles}
           value={contributionProfileId}
           onPick={setContributionProfileId}
-          enabled={canPickProfiles}
+          enabled={isEditable}
         />
       </div>
     </div>

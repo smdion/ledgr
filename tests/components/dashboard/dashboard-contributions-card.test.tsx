@@ -2,10 +2,8 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { screen } from "@testing-library/react";
 import { vi } from "vitest";
 import { renderWithApp } from "../../helpers/render-with-app";
-import type { Permission } from "@/lib/config/permissions";
 import {
   holdMutation,
-  queryOptions,
   resetTrpcMock,
   setQuery,
   setQueryState,
@@ -230,10 +228,7 @@ describe("ContributionsCard smoke", () => {
         total: { saved: 9500, estimated: 500, status: "on_pace" },
       },
     });
-    renderWithApp(<ContributionsCard />, {
-      role: "viewer",
-      permissions: ["portfolio"],
-    });
+    renderWithApp(<ContributionsCard />, { role: "viewer" });
     expect(screen.getAllByText("On pace").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText(/Saved so far this year/)).toHaveTextContent(
       "Saved so far this year $9,500.00 ($500.00 estimated)",
@@ -241,26 +236,13 @@ describe("ContributionsCard smoke", () => {
     paceQueryIs({ data: undefined });
   });
 
-  const paceCases: [Permission[], boolean][] = [
-    [[], false],
-    [["portfolio"], true],
-  ];
-  it.each(paceCases)(
-    "asks for what's saved so far only with the Portfolio permission (%j)",
-    (permissions, asks) => {
-      contribQueryIs({ data: mockData, isLoading: false, error: null });
-      // A query that is switched off stays "pending": the card doesn't wait.
-      if (!asks) setQueryState(PACE, { isPending: true });
-      renderWithApp(<ContributionsCard />, { role: "viewer", permissions });
-      const sent = queryOptions(PACE).map(
-        (o) => (o as { enabled?: boolean }).enabled !== false,
-      );
-      expect(sent.length).toBeGreaterThan(0);
-      expect(sent.every((s) => s === asks)).toBe(true);
-      expect(screen.getByText("401(k)")).toBeInTheDocument();
-      expect(screen.queryByText(/Saved so far this year/)).toBeNull();
-    },
-  );
+  it("shows the accounts without waiting on what's saved so far", () => {
+    contribQueryIs({ data: mockData, isLoading: false, error: null });
+    setQueryState(PACE, { isPending: true });
+    renderWithApp(<ContributionsCard />, { role: "viewer" });
+    expect(screen.getByText("401(k)")).toBeInTheDocument();
+    expect(screen.queryByText(/Saved so far this year/)).toBeNull();
+  });
 
   it("renders joint accounts in their own section when present", () => {
     contribQueryIs({

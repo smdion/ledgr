@@ -84,6 +84,5 @@ export const PAYCHECK_TIPS = {
     "W-4 Step 4(c) — a flat extra amount added to federal withholding each paycheck, on top of the bracket calculation.",
   otherPay:
     "Lines on your stub's earnings side besides salary. A taxable benefit that isn't paid (e.g. group life insurance over $50k) adds to your taxes but not your take-home.",
-  stubCheck:
-    "Ledgr compares each figure with its own for the same check, and says what most likely explains a difference — a deduction taxed differently, a taxable benefit, or the W-4.",
+  stubCheck: "Ledgr compares each figure with its own for the same check.",
 };

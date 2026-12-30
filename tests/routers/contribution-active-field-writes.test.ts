@@ -15,10 +15,8 @@ import {
   seedSavingsGoal,
 } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
-import {
-  computeJobNetPayPerCheck,
-  requireJobNetPay,
-} from "@/server/services/paycheck/job-net-pay";
+import { requireJobNetPay } from "../helpers/require-job-net-pay";
+import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
 import { applyContributionAccountEditsBatch } from "@/server/services/contributions/account-edits";
 import { refreshEntryRates } from "@/server/services/contributions/match-writes";
 import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
@@ -231,7 +229,7 @@ describe("contribution active-field writers on data this version can't read", ()
       },
     ));
 
-  it("a job's net pay isn't stored while an entry for its accounts or deductions can't be read", async () => {
+  it("a job's extra paychecks have no amount while an entry for its accounts or deductions can't be read", async () => {
     const ctx = await createTestCaller(adminSession);
     vi.spyOn(console, "log").mockImplementation(() => {});
     try {
@@ -273,18 +271,15 @@ describe("contribution active-field writers on data this version can't read", ()
         },
       ];
       await ctx.caller.savings.extraPaycheckRouting.save({ jobId, rules });
-      const storedPay = () => {
-        const [row] = ctx.db.select().from(schema.salaryProfiles).all();
-        const salaries = row!.salaries as Record<
-          string,
-          { extraPaycheckRouting: { baseNetPayPerCheck: number } }
-        >;
-        return {
-          row: row!,
-          pay: salaries[jobId]!.extraPaycheckRouting.baseNetPayPerCheck,
-        };
-      };
-      const before = storedPay().pay;
+      const shown = async () =>
+        (await ctx.caller.savings.extraPaycheckRouting.list()).find(
+          (j) => j.id === jobId,
+        )?.netPay;
+      const planned = async () =>
+        (await ctx.caller.savings.computeSummary()).plannedTransactions.length;
+      const before = (await shown())?.perCheck;
+      expect(before).toBeGreaterThan(0);
+      expect(await planned()).toBeGreaterThan(0);
 
       setStored({
         contributionAccounts: {
@@ -297,7 +292,7 @@ describe("contribution active-field writers on data this version can't read", ()
       const elsewhere = requireJobNetPay(
         await computeJobNetPayPerCheck(ctx.rawDb, jobId, new Date()),
       );
-      expect(elsewhere.unstorableNotes).toEqual([
+      expect(elsewhere.leftOut).toEqual([
         expect.stringMatching(
           /^The saved contribution for .+ in Contribution Profile "Active" can't be read/,
         ),
@@ -311,7 +306,7 @@ describe("contribution active-field writers on data this version can't read", ()
         await computeJobNetPayPerCheck(ctx.rawDb, jobId, new Date()),
       );
       expect(pay.netPayPerCheck).not.toBe(before);
-      expect(pay.unstorableNotes).toEqual([
+      expect(pay.leftOut).toEqual([
         expect.stringMatching(
           /^The saved contribution for .+ in Contribution Profile "Active" can't be read/,
         ),
@@ -319,30 +314,11 @@ describe("contribution active-field writers on data this version can't read", ()
           /^The saved deduction for Dental in Contribution Profile "Active" can't be read/,
         ),
       ]);
-      const refusal = pay.unstorableNotes.join(" ");
-      await expect(
-        ctx.caller.savings.extraPaycheckRouting.save({ jobId, rules }),
-      ).rejects.toThrow(refusal);
-      await expect(
-        ctx.caller.savings.extraPaycheckRouting.saveGrowth({
-          jobId,
-          yearlyGrowth: {},
-        }),
-      ).rejects.toThrow(refusal);
-      // The Savings panel shows no figure it wouldn't store, and says why.
-      const jobs = await ctx.caller.savings.extraPaycheckRouting.list({
-        withNetPay: true,
-      });
-      expect(jobs.find((j) => j.id === jobId)?.netPay).toEqual({
+      expect(await shown()).toEqual({
         perCheck: null,
-        missing: refusal,
+        missing: pay.leftOut.join(" "),
       });
-      const { row } = storedPay();
-      await ctx.caller.salaryProfile.update({
-        id: row.id,
-        salaries: row.salaries as never,
-      });
-      expect(storedPay().pay).toBe(before);
+      expect(await planned()).toBe(0);
     } finally {
       vi.restoreAllMocks();
       ctx.cleanup();

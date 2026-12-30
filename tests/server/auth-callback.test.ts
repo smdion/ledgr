@@ -1,41 +1,44 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 /**
- * auth.ts JWT callback contract (v0.5.x test backfill).
+ * auth.ts JWT callback contract.
  *
  * The full src/server/auth.ts module pulls in NextAuth + the live db
  * connection at import time, which is why it sits on the coverage exclude
  * list with the comment "requires real Next.js/NextAuth runtime."
  *
- * The role-assignment + permission-mapping logic underneath, however, is
- * pure — given a token, user, account, and a group-loader function, it
- * returns the updated token. That logic is now exported as
- * assignRoleAndPermissions() so this test file can drive every branch:
+ * Given a token, a user and an account, assignRole() reads the Admin group's
+ * name and returns the updated token, or null to refuse the sign-in. This file
+ * drives every branch:
  *
  *   1. No user (refresh) → token kept only if it carries an authMethod
- *   2. local-admin provider → admin role, no permissions, authMethod=local
- *   3. authentik provider + admin group → admin role, no permissions
- *   4. authentik provider + viewer groups → viewer role, mapped permissions
- *   5. authentik provider + unknown groups → viewer role, empty permissions
- *   6. authentik provider + no groups → viewer role, empty permissions
- *   7. credentials provider in dev → admin role
- *   8. credentials provider in production → rejected (null)
- *   9. unknown provider → rejected (null)
- *
- * The callback wrapper in fullAuthConfig is a thin pass-through; testing
- * the underlying helper covers the contract a regression would break.
+ *   2. local-admin provider → admin, authMethod=local
+ *   3. authentik provider, in the Admin group → admin
+ *   4. authentik provider, in any other group or none → viewer
+ *   5. credentials provider in dev → admin
+ *   6. credentials provider in production → rejected (null)
+ *   7. unknown provider → rejected (null)
  *
  * The schema/db imports get mocked because importing auth.ts top-level
  * pulls in db, schema, drizzle-orm, password verification, etc. We only
  * need the exported helper, not the side effects.
  */
 
-/** The stored settings rows sign-in reads its group names from. */
+/** The stored settings rows sign-in reads its Admin group from. */
 const stored = vi.hoisted(() => ({
   rows: [] as { key: string; value: unknown }[],
+  /** The database is down. */
+  down: false,
 }));
 vi.mock("@/lib/db", () => ({
-  db: { select: () => ({ from: async () => stored.rows }) },
+  db: {
+    select: () => ({
+      from: async () => {
+        if (stored.down) throw new Error("no database");
+        return stored.rows;
+      },
+    }),
+  },
 }));
 vi.mock("@/lib/db/schema", () => ({
   appSettings: {},
@@ -81,75 +84,71 @@ vi.mock("@/server/auth.config", () => ({
   },
 }));
 
-import { assignRoleAndPermissions, loadPermissionGroups } from "@/server/auth";
+import { assignRole } from "@/server/auth";
 
-/** The real mapping over `stored.rows`: the default names where none is stored. */
-const mockGroups = loadPermissionGroups;
+const authentik = { provider: "authentik" };
 
-describe("assignRoleAndPermissions (M18 / auth.ts contract)", () => {
+describe("assignRole", () => {
   let token: Record<string, unknown>;
 
   beforeEach(() => {
     token = {};
     stored.rows = [];
+    stored.down = false;
   });
 
   describe("no-user case (token refresh)", () => {
     it("keeps a token a known provider signed in", async () => {
       token.role = "viewer";
-      token.permissions = ["budget"];
       token.authMethod = "oidc";
-      const result = await assignRoleAndPermissions(
-        token,
-        undefined,
-        { provider: "authentik" },
-        mockGroups,
-      );
+      const result = await assignRole(token, undefined, authentik);
       expect(result!.role).toBe("viewer");
-      expect(result!.permissions).toEqual(["budget"]);
+    });
+
+    it("rejects one with no authMethod (signed by no provider here)", async () => {
+      // The NextAuth secret is shared with the demo: a token minted there
+      // (Dev Login's viewer fallback) carries no authMethod.
+      token.role = "viewer";
+      expect(await assignRole(token, undefined, null)).toBeNull();
     });
   });
 
-  it("rejects a refreshed token with no authMethod (signed by no provider here)", async () => {
-    // The NextAuth secret is shared with the demo: a token minted there
-    // (Dev Login's viewer fallback) carries no authMethod.
-    token.role = "viewer";
-    token.permissions = [];
-    expect(
-      await assignRoleAndPermissions(token, undefined, null, mockGroups),
-    ).toBeNull();
-  });
-
-  describe("local-admin provider", () => {
-    it("assigns admin role with empty permissions and authMethod=local", async () => {
-      const result = await assignRoleAndPermissions(
-        token,
-        { id: "local:1", name: "Admin", email: "a@b.c" },
-        { provider: "local-admin" },
-        mockGroups,
-      );
-      expect(result!.role).toBe("admin");
-      expect(result!.permissions).toEqual([]);
-      expect(result!.authMethod).toBe("local");
-    });
+  it("makes a local admin an admin", async () => {
+    const result = await assignRole(
+      token,
+      { id: "local:1", name: "Admin", email: "a@b.c" },
+      { provider: "local-admin" },
+    );
+    expect(result).toEqual({ role: "admin", authMethod: "local" });
   });
 
   describe("authentik (OIDC) provider", () => {
-    it("assigns admin role when the user is in the configured admin group", async () => {
-      const result = await assignRoleAndPermissions(
+    it("makes a member of the Admin group an admin", async () => {
+      const result = await assignRole(
         token,
-        {
-          id: "auth:1",
-          name: "Admin",
-          email: "a@b.c",
-          groups: ["ledgr-admin", "ledgr-scenario"],
-        },
-        { provider: "authentik" },
-        mockGroups,
+        { id: "auth:1", groups: ["ledgr-admin", "family"] },
+        authentik,
       );
-      expect(result!.role).toBe("admin");
-      expect(result!.permissions).toEqual([]);
-      expect(result!.authMethod).toBe("oidc");
+      expect(result).toMatchObject({ role: "admin", authMethod: "oidc" });
+    });
+
+    it("goes by the stored Admin group, not the default, once one is set", async () => {
+      stored.rows = [{ key: "rbac_admin_group", value: "owners" }];
+      const roleOf = async (group: string) =>
+        (await assignRole({}, { id: "auth:1", groups: [group] }, authentik))!
+          .role;
+      expect(await roleOf("owners")).toBe("admin");
+      expect(await roleOf("ledgr-admin")).toBe("viewer");
+    });
+
+    it("makes everyone a viewer while the Admin group can't be read", async () => {
+      stored.down = true;
+      const result = await assignRole(
+        token,
+        { id: "auth:1", groups: ["ledgr-admin"] },
+        authentik,
+      );
+      expect(result).toEqual({ role: "viewer", authMethod: "oidc" });
     });
 
     it.each([
@@ -164,144 +163,28 @@ describe("assignRoleAndPermissions (M18 / auth.ts contract)", () => {
       ],
       ["keeps none for a viewer", ["owners"], false],
     ])("%s", async (_, groups, kept) => {
-      const result = await assignRoleAndPermissions(
+      const result = await assignRole(
         token,
         { id: "auth:1", groups },
-        { provider: "authentik" },
-        mockGroups,
+        authentik,
       );
       expect(result!.adminGroups).toEqual(kept ? groups : undefined);
     });
 
-    it("assigns viewer role with mapped permissions for non-admin users", async () => {
-      const result = await assignRoleAndPermissions(
+    it.each<[string, unknown]>([
+      ["a group that once granted a permission", ["family", "ledgr-budget"]],
+      ["a group whose name only starts like it", ["ledgr-admin-helper"]],
+      ["a groups claim that isn't a list", "ledgr-admin"],
+      ["no groups", []],
+      ["no groups claim", undefined],
+    ])("makes someone a viewer who has %s", async (_, groups) => {
+      stored.rows = [{ key: "rbac_group_budget", value: "family" }];
+      const result = await assignRole(
         token,
-        {
-          id: "auth:2",
-          name: "Viewer",
-          email: "v@b.c",
-          groups: ["ledgr-budget", "ledgr-sync"],
-        },
-        { provider: "authentik" },
-        mockGroups,
+        { id: "auth:2", groups },
+        authentik,
       );
-      expect(result!.role).toBe("viewer");
-      expect(result!.permissions).toEqual(["budget", "sync"]);
-      expect(result!.authMethod).toBe("oidc");
-    });
-
-    it("filters out unknown groups silently — only mapped groups become permissions", async () => {
-      const result = await assignRoleAndPermissions(
-        token,
-        {
-          id: "auth:3",
-          name: "Mixed",
-          email: "m@b.c",
-          groups: ["ledgr-budget", "random-group", "ledgr-portfolio"],
-        },
-        { provider: "authentik" },
-        mockGroups,
-      );
-      expect(result!.role).toBe("viewer");
-      // random-group is dropped; budget + portfolio survive
-      expect([...(result!.permissions as string[])].sort()).toEqual([
-        "budget",
-        "portfolio",
-      ]);
-    });
-
-    it.each([
-      {
-        name: "a group several permissions name grants all of them",
-        groups: ["family"],
-        granted: ["budget", "savings", "version"],
-      },
-      {
-        name: "a group sent twice grants each permission once",
-        groups: ["family", "family"],
-        granted: ["budget", "savings", "version"],
-      },
-      {
-        name: "a renamed permission's default group grants nothing",
-        groups: ["ledgr-budget"],
-        granted: [],
-      },
-      {
-        name: "a group named like an object's own method grants nothing",
-        groups: ["constructor"],
-        granted: [],
-      },
-      {
-        name: "a groups claim that isn't a list grants nothing",
-        groups: "family",
-        granted: [],
-      },
-    ])("$name", async ({ groups, granted }) => {
-      stored.rows = [
-        { key: "rbac_group_budget", value: "family" },
-        { key: "rbac_group_savings", value: "family" },
-        { key: "rbac_group_version", value: "family" },
-      ];
-      const result = await assignRoleAndPermissions(
-        token,
-        { id: "auth:7", groups },
-        { provider: "authentik" },
-        mockGroups,
-      );
-      expect(result!.role).toBe("viewer");
-      expect([...(result!.permissions as string[])].sort()).toEqual(granted);
-    });
-
-    it("the admin group grants admin, not the permission that names it too", async () => {
-      stored.rows = [{ key: "rbac_group_budget", value: "ledgr-admin" }];
-      const result = await assignRoleAndPermissions(
-        token,
-        { id: "auth:8", groups: ["ledgr-admin"] },
-        { provider: "authentik" },
-        mockGroups,
-      );
-      expect(result!.role).toBe("admin");
-      expect(result!.permissions).toEqual([]);
-    });
-
-    it("returns viewer with empty permissions when groups is missing entirely", async () => {
-      const result = await assignRoleAndPermissions(
-        token,
-        { id: "auth:4", name: "NoGroups", email: "n@b.c" },
-        { provider: "authentik" },
-        mockGroups,
-      );
-      expect(result!.role).toBe("viewer");
-      expect(result!.permissions).toEqual([]);
-    });
-
-    it("returns viewer with empty permissions when groups is an empty array", async () => {
-      const result = await assignRoleAndPermissions(
-        token,
-        { id: "auth:5", name: "Empty", email: "e@b.c", groups: [] },
-        { provider: "authentik" },
-        mockGroups,
-      );
-      expect(result!.role).toBe("viewer");
-      expect(result!.permissions).toEqual([]);
-    });
-
-    it("does NOT grant admin from a group that only matches by substring", async () => {
-      // Regression guard: the check is exact-match via Array.includes(),
-      // not substring search. A group named "ledgr-admin-helper" must not
-      // grant admin.
-      const result = await assignRoleAndPermissions(
-        token,
-        {
-          id: "auth:6",
-          name: "Pretender",
-          email: "p@b.c",
-          groups: ["ledgr-admin-helper"],
-        },
-        { provider: "authentik" },
-        mockGroups,
-      );
-      expect(result!.role).toBe("viewer");
+      expect(result).toEqual({ role: "viewer", authMethod: "oidc" });
     });
   });
 
@@ -311,11 +194,10 @@ describe("assignRoleAndPermissions (M18 / auth.ts contract)", () => {
 
     it("grants admin in development", async () => {
       vi.stubEnv("NODE_ENV", "development");
-      const result = await assignRoleAndPermissions(
+      const result = await assignRole(
         token,
         { id: "dev:1", name: "Dev" },
         { provider: "credentials" },
-        mockGroups,
       );
       expect(result!.role).toBe("admin");
       expect(result!.authMethod).toBe("local");
@@ -323,44 +205,25 @@ describe("assignRoleAndPermissions (M18 / auth.ts contract)", () => {
 
     it("rejects Dev Login in a production build", async () => {
       vi.stubEnv("NODE_ENV", "production");
-      const result = await assignRoleAndPermissions(
+      const result = await assignRole(
         token,
         { id: "dev:2", name: "Dev" },
         { provider: "credentials" },
-        mockGroups,
       );
       expect(result).toBeNull();
     });
   });
 
-  describe("unknown provider", () => {
-    it("is rejected", async () => {
-      const result = await assignRoleAndPermissions(
-        token,
-        { id: "?:1", name: "?" },
-        { provider: "some-future-provider" },
-        mockGroups,
-      );
-      expect(result).toBeNull();
-    });
-
-    it("is rejected even when the token already claims a role", async () => {
-      token.role = "admin";
-      token.permissions = ["budget"];
-      const result = await assignRoleAndPermissions(
-        token,
-        { id: "x" },
-        { provider: "some-other" },
-        mockGroups,
-      );
-      expect(result).toBeNull();
-    });
+  it("rejects an unknown provider, even when the token already claims a role", async () => {
+    token.role = "admin";
+    const result = await assignRole(
+      token,
+      { id: "x" },
+      { provider: "some-other" },
+    );
+    expect(result).toBeNull();
   });
 });
-
-// vitest's afterEach is import-able from the global setup file; declare it
-// here to keep the tests self-contained.
-import { afterEach } from "vitest";
 
 describe("the session callback", () => {
   it.each([
@@ -383,15 +246,16 @@ describe("the session callback", () => {
     expect(session.user).toMatchObject({ signedInBy });
   });
 
-  it("gives the session the token's subject as the user id", () => {
+  it("gives the session the token's subject and role, and no permission an older token holds", () => {
     const session = nextAuthConfig.current!.callbacks.session({
       session: { user: { name: "A", email: "a@a.com" } },
       token: { sub: "7", role: "viewer", permissions: ["budget"] },
     });
-    expect(session.user).toMatchObject({
+    expect(session.user).toEqual({
       id: "7",
+      name: "A",
+      email: "a@a.com",
       role: "viewer",
-      permissions: ["budget"],
     });
   });
 });

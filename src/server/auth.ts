@@ -7,11 +7,7 @@ import { authConfig, capSessionAge } from "./auth.config";
 import { isDevelopmentBuild } from "./auth-mode";
 import { log } from "@/lib/logger";
 import { authorizeLocalAdmin } from "./local-admin-login";
-import {
-  readGroupMapping,
-  type Permission,
-  type SignedInBy,
-} from "@/lib/config/permissions";
+import { readAdminGroup, type Role, type SignedInBy } from "@/lib/config/roles";
 
 /*
  * NextAuth v5 is a beta (pinned exact in package.json; its API is not stable).
@@ -19,22 +15,17 @@ import {
  * and the middleware; keep it pinned exact until a stable v5 ships.
  */
 
-type GroupMapping = ReturnType<typeof readGroupMapping>;
-
-/**
- * The admin group and each permission's group, from app_settings overrides (rbac_admin_group,
- * rbac_group_*) + defaults. Exported so tests can call it with a mocked db.
- */
-export async function loadPermissionGroups(): Promise<GroupMapping> {
+/** The Authentik group whose members are admins; undefined when the database can't say.
+ *  The default group is no answer then: the household may have named another. */
+async function loadAdminGroup(): Promise<string | undefined> {
   try {
-    return readGroupMapping(await db.select().from(appSettings));
+    return readAdminGroup(await db.select().from(appSettings));
   } catch (err) {
-    // DB unavailable (e.g. during build) — use defaults
-    log("warn", "rbac_db_unavailable", {
+    log("warn", "admin_group_unreadable", {
       error: err instanceof Error ? err.message : String(err),
-      message: "Falling back to default RBAC groups",
+      message: "Signing in as a viewer: the Admin group can't be read",
     });
-    return readGroupMapping([]);
+    return undefined;
   }
 }
 
@@ -52,8 +43,7 @@ declare module "next-auth" {
       id: string;
       name: string;
       email: string;
-      role: "admin" | "viewer";
-      permissions: Permission[];
+      role: Role;
       /** How they signed in. Absent: not known, so nothing is allowed by it. */
       signedInBy?: SignedInBy;
     };
@@ -62,8 +52,7 @@ declare module "next-auth" {
 
 declare module "next-auth" {
   interface JWT {
-    role: "admin" | "viewer";
-    permissions: Permission[];
+    role: Role;
     authMethod?: "local" | "oidc";
     adminGroups?: string[];
   }
@@ -91,15 +80,14 @@ const localAdminProvider = Credentials({
 });
 
 /**
- * JWT callback's role + permission assignment; mutates and returns the token, or null
- * to reject it. Only tokens a known provider stamped with `authMethod` are accepted:
- * the secret is shared with the demo. loadGroups is injected so tests can mock it.
+ * JWT callback's role assignment; mutates and returns the token, or null to reject it.
+ * Only tokens a known provider stamped with `authMethod` are accepted: the secret is
+ * shared with the demo.
  */
-export async function assignRoleAndPermissions(
+export async function assignRole(
   token: Record<string, unknown>,
   user: unknown,
   account: { provider?: string } | null | undefined,
-  loadGroups: () => Promise<GroupMapping> = loadPermissionGroups,
 ): Promise<Record<string, unknown> | null> {
   // No user object means this is a refresh, not a sign-in: keep the token
   // only if a known provider signed it in.
@@ -109,32 +97,23 @@ export async function assignRoleAndPermissions(
     return null;
   }
 
-  // Local admin: always admin role, no RBAC lookup needed.
+  // Local admin: always an admin.
   if (account?.provider === "local-admin") {
     token.role = "admin";
-    token.permissions = [];
     token.authMethod = "local";
     return token;
   }
 
-  // OIDC (Authentik): map groups to permissions.
+  // OIDC (Authentik): an admin while in the Admin group, else a viewer.
   if (account?.provider === "authentik") {
     token.authMethod = "oidc";
     const claim = (user as Record<string, unknown>).groups;
     // Only a list is matched: a string's `includes` would match part of a name.
     const groups: string[] = Array.isArray(claim) ? claim : [];
-    const { adminGroup, permissions } = await loadGroups();
-    if (groups.includes(adminGroup)) {
-      token.role = "admin";
-      token.permissions = [];
-      token.adminGroups = keptGroups(groups);
-    } else {
-      token.role = "viewer";
-      // A group that several permissions name grants all of them.
-      token.permissions = permissions
-        .filter(({ group }) => groups.includes(group))
-        .map(({ permission }) => permission);
-    }
+    const adminGroup = await loadAdminGroup();
+    const isMember = adminGroup !== undefined && groups.includes(adminGroup);
+    token.role = isMember ? "admin" : "viewer";
+    if (isMember) token.adminGroups = keptGroups(groups);
     return token;
   }
 
@@ -142,7 +121,6 @@ export async function assignRoleAndPermissions(
   // in production builds or DEMO_ONLY).
   if (account?.provider === "credentials" && isDevelopmentBuild()) {
     token.role = "admin";
-    token.permissions = [];
     token.authMethod = "local";
     return token;
   }
@@ -170,20 +148,13 @@ const fullAuthConfig: NextAuthConfig = {
       const signingIn = trigger === "signIn" || trigger === "signUp";
       const capped = capSessionAge(token, signingIn);
       if (!capped) return null;
-      return (await assignRoleAndPermissions(
-        capped,
-        user,
-        account,
-      )) as typeof token;
+      return (await assignRole(capped, user, account)) as typeof token;
     },
     session({ session, token }) {
       if (session.user) {
         // The per-user rate limit keys by it (trpc.ts); Auth.js leaves it unset.
         if (typeof token.sub === "string") session.user.id = token.sub;
-        session.user.role = token.role as "admin" | "viewer";
-        // A token from an older version may carry no permissions.
-        session.user.permissions =
-          (token.permissions as Permission[] | undefined) ?? [];
+        session.user.role = token.role as Role;
         if (token.authMethod === "local") session.user.signedInBy = "local";
         if (token.authMethod === "oidc")
           session.user.signedInBy = {

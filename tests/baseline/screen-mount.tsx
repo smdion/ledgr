@@ -249,7 +249,6 @@ export async function screenProviders(): Promise<
               user={{
                 name: user.name ?? "Admin",
                 role: user.role,
-                permissions: user.permissions ?? [],
               }}
             >
               <ScenarioProvider>{children}</ScenarioProvider>

@@ -1,6 +1,6 @@
 import { z } from "zod/v4";
 import { and, eq, gte, isNotNull, isNull, or, sql } from "drizzle-orm";
-import { adminProcedure, protectedProcedure, syncProcedure } from "../../trpc";
+import { adminProcedure, protectedProcedure } from "../../trpc";
 import {
   BudgetApiError,
   nothingChanged,
@@ -76,7 +76,7 @@ export const connectionsProcedures = {
         >["providerErrors"];
       }>
     > => {
-      const saved = await readAccessUrl(ctx.db, ctx.scope.can);
+      const saved = await readAccessUrl(ctx.db, ctx.scope.isAdmin);
       if (!saved.ok) return { ok: false as const, error: saved.error };
       try {
         const { accessUrl } = saved;
@@ -106,7 +106,7 @@ export const connectionsProcedures = {
   ),
 
   /** Manual sync trigger — calls the same runSimplefinSync the daily cron calls. At most once per 10 minutes (quota). */
-  syncNow: syncProcedure.mutation(async ({ ctx }) => {
+  syncNow: adminProcedure.mutation(async ({ ctx }) => {
     if (!isSimplefinReplayMode()) {
       const last = await lastSimplefinRequestAt(ctx.db);
       if (
@@ -127,7 +127,7 @@ export const connectionsProcedures = {
       }
     }
     // Worded for this reader, and whole: the sync's own is for no reader.
-    const saved = await readAccessUrl(ctx.db, ctx.scope.can);
+    const saved = await readAccessUrl(ctx.db, ctx.scope.isAdmin);
     if (!saved.ok)
       throw new TRPCError({
         code: "PRECONDITION_FAILED",

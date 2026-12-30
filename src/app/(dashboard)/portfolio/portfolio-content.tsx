@@ -15,7 +15,6 @@ import { usePortfolioPage } from "./use-portfolio-page";
 
 export function PortfolioContent() {
   const {
-    user,
     canEdit,
     summary,
     data,
@@ -148,7 +147,6 @@ export function PortfolioContent() {
       <PortfolioSettingsSections
         setShowHoldings={setShowHoldings}
         showHoldings={showHoldings}
-        user={user}
       />
     </div>
   );

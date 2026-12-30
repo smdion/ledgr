@@ -4,19 +4,18 @@
  * uses is refused.
  */
 import "./setup-mocks";
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { eq } from "drizzle-orm";
 import {
   createTestCallerFor,
-  createViewerSessionWithPermissions,
   seedBudgetProfile,
   seedContributionProfile,
   seedRetirementProfile,
   seedSalaryProfile,
   adminSession,
+  viewerSession,
 } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
-import { applyPlan } from "@/server/services/profiles/plans";
 import {
   SK_ACTIVE_CONTRIB_PROFILE_ID,
   SK_ACTIVE_RETIREMENT_PROFILE_ID,
@@ -150,19 +149,22 @@ describe("Plans", () => {
       ...ids,
     });
     await ctx.caller.settings.scenarios.activate({ id: plan!.id });
-    expect(
-      ctx.db
-        .select()
-        .from(schema.changeLog)
-        .where(eq(schema.changeLog.tableName, "settings.scenarios.activate"))
-        .all(),
-    ).toEqual([
-      expect.objectContaining({
-        recordId: plan!.id,
-        newValue: { id: plan!.id, name: "Move" },
-        changedBy: adminSession.user.name,
-      }),
-    ]);
+    // The save doesn't wait for its change-log row.
+    await vi.waitFor(() =>
+      expect(
+        ctx.db
+          .select()
+          .from(schema.changeLog)
+          .where(eq(schema.changeLog.tableName, "settings.scenarios.activate"))
+          .all(),
+      ).toEqual([
+        expect.objectContaining({
+          recordId: plan!.id,
+          newValue: { id: plan!.id },
+          changedBy: adminSession.user.name,
+        }),
+      ]),
+    );
   });
 
   it("an older Plan with an empty kind leaves that kind's active profile alone", async () => {
@@ -185,60 +187,31 @@ describe("Plans", () => {
     expect(activeBudget?.id).toBe(current.budgetProfileId);
   });
 
-  it("refuses to apply without permission for every kind it changes, writing nothing", async () => {
-    const current = await seedProfiles(ctx.db, "Current", true);
-    const ids = await seedProfiles(ctx.db, "Plan");
-    const plan = await ctx.caller.settings.scenarios.create({
-      name: "Move",
-      ...ids,
-    });
-    // Budget and contribution/salary permission, but retirement needs admin.
-    const viewer = createViewerSessionWithPermissions([
-      "scenario",
-      "budget",
-      "contributionProfile",
-    ]).user;
-    await expect(
-      applyPlan(ctx.rawDb, viewer, plan!.id, "Viewer"),
-    ).rejects.toThrow(/retirement/);
-    expect(setting(ctx.db, SK_ACTIVE_SALARY_PROFILE_ID)).not.toBe(
-      ids.salaryProfileId,
-    );
-    const activeBudget = ctx.db
-      .select()
-      .from(schema.budgetProfiles)
-      .where(eq(schema.budgetProfiles.isActive, true))
-      .get();
-    expect(activeBudget?.id).toBe(current.budgetProfileId);
-  });
-
-  it("only kinds that change need permission — a non-admin can apply a Plan that keeps the active Retirement profile", async () => {
-    const current = await seedProfiles(ctx.db, "Current", true);
-    const ids = await seedProfiles(ctx.db, "Plan");
-    // Make the current retirement profile the active one, and the Plan use it.
-    ctx.db
-      .insert(schema.appSettings)
-      .values({
-        key: SK_ACTIVE_RETIREMENT_PROFILE_ID,
-        value: current.retirementProfileId,
-      })
-      .run();
-    const plan = await ctx.caller.settings.scenarios.create({
-      name: "Same retirement",
-      ...ids,
-      retirementProfileId: current.retirementProfileId,
-    });
-    const viewer = createViewerSessionWithPermissions([
-      "budget",
-      "contributionProfile",
-    ]).user;
-    await applyPlan(ctx.rawDb, viewer, plan!.id, "Viewer");
-    expect(setting(ctx.db, SK_ACTIVE_SALARY_PROFILE_ID)).toBe(
-      ids.salaryProfileId,
-    );
-    expect(setting(ctx.db, SK_ACTIVE_RETIREMENT_PROFILE_ID)).toBe(
-      current.retirementProfileId,
-    );
+  it("refuses a viewer, writing nothing", async () => {
+    const viewer = await createTestCaller(viewerSession);
+    try {
+      const current = await seedProfiles(viewer.db, "Current", true);
+      const ids = await seedProfiles(viewer.db, "Plan");
+      const [plan] = viewer.db
+        .insert(schema.scenarios)
+        .values({ name: "Move", ...ids })
+        .returning()
+        .all();
+      await expect(
+        viewer.caller.settings.scenarios.activate({ id: plan!.id }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      expect(setting(viewer.db, SK_ACTIVE_SALARY_PROFILE_ID)).not.toBe(
+        ids.salaryProfileId,
+      );
+      const activeBudget = viewer.db
+        .select()
+        .from(schema.budgetProfiles)
+        .where(eq(schema.budgetProfiles.isActive, true))
+        .get();
+      expect(activeBudget?.id).toBe(current.budgetProfileId);
+    } finally {
+      viewer.cleanup();
+    }
   });
 
   it("refuses to delete a budget profile a Plan uses", async () => {

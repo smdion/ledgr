@@ -1,5 +1,5 @@
 /**
- * The six `X-Cron-Secret` routes run `cronRoute`, after their own
+ * The five `X-Cron-Secret` routes run `cronRoute`, after their own
  * DEMO_ONLY check. Each answers, in this order:
  *   - DEMO_ONLY set → 403, whatever the secret
  *   - CRON_SECRET missing or under 32 characters → 500 "Server
@@ -21,7 +21,6 @@ const m = vi.hoisted(() => ({
   createVersion: vi.fn(),
   syncSecurityFacts: vi.fn(),
   refreshMarketCloses: vi.fn(),
-  netPayInputChanged: vi.fn(),
 }));
 
 // versions/daily reads app settings, then the newest auto version.
@@ -64,9 +63,6 @@ vi.mock("@/server/services/investments/sec-facts", () => ({
 vi.mock("@/server/services/investments/market-close-refresh", () => ({
   refreshMarketCloses: m.refreshMarketCloses,
 }));
-vi.mock("@/server/services/paycheck/net-pay-renewal", () => ({
-  netPayInputChanged: m.netPayInputChanged,
-}));
 
 type Route = {
   name: string;
@@ -105,12 +101,6 @@ const ROUTES: Route[] = [
     path: "/api/market-closes/refresh",
     load: () => import("@/app/api/market-closes/refresh/route"),
     work: m.refreshMarketCloses,
-  },
-  {
-    name: "paycheck/net-pay-renewal",
-    path: "/api/paycheck/net-pay-renewal",
-    load: () => import("@/app/api/paycheck/net-pay-renewal/route"),
-    work: m.netPayInputChanged,
   },
 ];
 

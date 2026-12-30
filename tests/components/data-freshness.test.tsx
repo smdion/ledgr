@@ -1,6 +1,6 @@
 /**
  * The sidebar's data indicator: syncing, by click or when the data is stale,
- * is offered only to a viewer with Sync access.
+ * is offered only to an admin.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -12,7 +12,7 @@ vi.mock("@/lib/trpc", async () => ({
 }));
 
 const user = vi.hoisted(() => ({
-  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+  current: { name: "Alex", role: "admin" },
 }));
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
@@ -40,8 +40,8 @@ async function renderIndicator() {
 }
 
 describe("DataFreshness", () => {
-  it("never syncs for a viewer without Sync access, and still shows the data", async () => {
-    user.current = { name: "Sam", role: "viewer", permissions: ["budget"] };
+  it("never syncs for a viewer, and still shows the data", async () => {
+    user.current = { name: "Sam", role: "viewer" };
     await renderIndicator();
     expect(mutationCalls("sync.syncAll")).toEqual([]);
     const indicator = screen.getByTitle("Data freshness");
@@ -51,8 +51,8 @@ describe("DataFreshness", () => {
     expect(indicator.textContent).toContain("Data");
   });
 
-  it("syncs stale data for a viewer with Sync access, and on a click", async () => {
-    user.current = { name: "Sam", role: "viewer", permissions: ["sync"] };
+  it("syncs stale data for an admin, and on a click", async () => {
+    user.current = { name: "Alex", role: "admin" };
     await renderIndicator();
     expect(mutationCalls("sync.syncAll")).toEqual([{ service: "actual" }]);
     fireEvent.click(screen.getByTitle("Sync data"));

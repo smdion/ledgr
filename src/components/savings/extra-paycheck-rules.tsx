@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/utils/format";
 import type { ExtraPaycheckRule } from "@/lib/db/schema-pg";
-import { projectedNetPay } from "@/lib/pure/paycheck/net-pay-growth";
+import { extraPaycheckIn } from "@/lib/pure/paycheck/extra-paycheck-pay";
 import { fmt, type YearlyGrowth } from "./extra-paycheck-growth";
 
 export function RuleFormActions({
@@ -168,16 +168,17 @@ export function RuleFormFields({
 
 export function RuleTable({
   rules,
-  baseNetPayDisplay,
-  baseYearDisplay,
+  netPay,
+  thisYear,
   yearlyGrowth,
   goals,
   openEdit,
   deleteRule,
 }: {
   rules: ExtraPaycheckRule[];
-  baseNetPayDisplay: number | null;
-  baseYearDisplay: number;
+  /** Net pay per check today; null when there is none. */
+  netPay: number | null;
+  thisYear: number;
   yearlyGrowth: YearlyGrowth;
   goals: { id: number; name: string }[];
   openEdit: (index: number) => void;
@@ -199,14 +200,12 @@ export function RuleTable({
           </thead>
           <tbody>
             {rules.map((rule, index) => {
-              const ruleYear = parseInt(rule.from.slice(0, 4));
               const netPerCheck =
-                baseNetPayDisplay === null
+                netPay === null
                   ? null
-                  : projectedNetPay(
-                      baseNetPayDisplay,
-                      ruleYear,
-                      baseYearDisplay,
+                  : extraPaycheckIn(
+                      rule.from,
+                      { netPay, thisYear },
                       yearlyGrowth,
                     );
               return (

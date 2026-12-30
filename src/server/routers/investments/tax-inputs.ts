@@ -1,11 +1,11 @@
 /**
- * Investment side of the Roth IRA MAGI estimate (portfolioProcedure): the year's taxable
+ * Investment side of the Roth IRA MAGI estimate: the year's taxable
  * investment income, each person's pre-tax IRA balance (pro-rata), and what it can't see.
  * Fetch and map only; rules are in lib/pure (investment-income.ts, roth-ira-pro-rata.ts).
  */
 import { z } from "zod/v4";
 import { min } from "drizzle-orm";
-import { createTRPCRouter, portfolioProcedure } from "../../trpc";
+import { createTRPCRouter, protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import {
   getTransactionCoverageStart,
@@ -35,7 +35,7 @@ export const investmentTaxInputsRouter = createTRPCRouter({
    * The investment side of a tax year's Roth IRA MAGI estimate: taxable investment income,
    * each person's pre-tax IRA balance (pro-rata), and what the feeds can't see.
    */
-  getRothIraInputs: portfolioProcedure
+  getRothIraInputs: protectedProcedure
     .input(z.object({ taxYear: z.number().int().min(2000).max(2100) }))
     .query(async ({ ctx, input }) => {
       const since = `${input.taxYear - 1}-01-01`;

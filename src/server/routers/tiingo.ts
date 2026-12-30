@@ -74,7 +74,7 @@ export const tiingoRouter = createTRPCRouter({
           error:
             saved.status === "none"
               ? "No Tiingo connection configured"
-              : unreadableCredentialsNote("tiingo", ctx.scope.can),
+              : unreadableCredentialsNote("tiingo", ctx.scope.isAdmin),
         };
       const { apiKey } = saved.config;
       try {

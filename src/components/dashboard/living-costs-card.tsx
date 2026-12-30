@@ -14,7 +14,7 @@ import {
   shareScaleMax,
   shareScaleTicks,
 } from "@/lib/utils/math";
-import { hasPermission, useUser } from "@/lib/context/user-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
 import { bonusSpendingNet } from "@/lib/pure/household/household-income";
 import {
@@ -73,7 +73,7 @@ function BudgetSummary({
   const spentShare = safeDivide(spent, budgeted, null);
   return (
     <div className="border-subtle mb-3 border-b pb-3">
-      <div className="flex items-baseline justify-between">
+      <div className="flex items-baseline justify-between gap-3">
         <span className="text-primary text-lg font-semibold">
           {formatCurrency(monthly)}
           <span className="text-faint ml-1 text-xs font-normal">
@@ -104,7 +104,7 @@ function BudgetSummary({
 function LivingCostsCardImpl() {
   const thisYear = useToday().getFullYear();
   const fullYearNote = useFullYearNote();
-  const canEditBudget = hasPermission(useUser(), "budget");
+  const canEditBudget = isAdmin(useUser());
   const [budgetColumn] = useIntegerSetting(SK_BUDGET_ACTIVE_COLUMN, 0);
   const { queryInput: salaryProfileInput } = useEffectiveSalaryProfileId();
   const [storedActiveSalaryProfileId] = useActiveSalaryProfile();
@@ -281,10 +281,9 @@ function LivingCostsCardImpl() {
   const annualSavings =
     sumBy(savingsData?.savings.goals ?? [], (g) => g.monthlyAllocation) * 12;
   // Extra-paycheck money routed to savings isn't in any goal's monthlyAllocation, so add it.
-  // Counted from this year's 3rd-paycheck months a rule or a month's own splits cover, not from
-  // the materialized transactions, which miss months that passed before a rule was typed. A month
-  // nothing covers stays in Unallocated.
-  const { total: extraPaycheckAllocatedThisYear, noBasePay } =
+  // Counted from all this year's 3rd-paycheck months a rule or a month's own splits cover, not
+  // from the planned deposits, which start this month. A month nothing covers stays in Unallocated.
+  const { total: extraPaycheckAllocatedThisYear, noNetPay } =
     extraPaycheckSavingsForYear(extraPaycheckJobs ?? [], thisYear);
   // Take-home of bonuses set to "extra spending" (their taxes and contributions
   // are in the other bars); same in both modes. Each job's Salary Profile entry
@@ -481,10 +480,10 @@ function LivingCostsCardImpl() {
           Total: {formatPercent(totalPercent, 0)} of {incomeLabel}
         </p>
       )}
-      {noBasePay.length > 0 && (
+      {noNetPay.length > 0 && (
         <p className="text-micro mt-1 text-amber-600">
-          Extra Paycheck leaves out {noBasePay.join(", ")}: no base pay is saved
-          for its routing. Saving one of its rules on Savings saves one.
+          Extra Paycheck leaves out {noNetPay.join(", ")}: Ledgr can&apos;t work
+          out its net pay.
         </p>
       )}
       <div className="text-caption text-faint mt-2 flex gap-3">

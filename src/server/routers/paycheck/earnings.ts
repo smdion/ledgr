@@ -5,16 +5,11 @@ import {
   createTRPCRouter,
   protectedProcedure,
   adminProcedure,
-  contributionProfileProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { firstRow } from "@/lib/utils/first-row";
 import { writtenRow } from "@/server/data/written-row";
 import { mergeSalaryEntries } from "@/server/services/profiles/salary-entry-writes";
-import {
-  netPayInputChanged,
-  renewedAfter,
-} from "@/server/services/paycheck/net-pay-renewal";
 
 // Other pay on a job's checks — structural only (the per-check amount is
 // the Salary Profile entry's `otherEarnings`, like salary and bonus).
@@ -42,36 +37,28 @@ export const earningsProcedures = {
         .from(schema.paycheckEarnings)
         .orderBy(asc(schema.paycheckEarnings.jobId)),
     ),
-    // Same permission level as deductions: structure only, the amount is
-    // the Salary Profile's.
-    create: contributionProfileProcedure
+    // Structure only, as a deduction's: the amount is the Salary Profile's.
+    create: adminProcedure
       .input(earningInput)
       .mutation(({ ctx, input }) =>
-        renewedAfter(
-          ctx,
-          ctx.db
-            .insert(schema.paycheckEarnings)
-            .values(input)
-            .returning()
-            .then(firstRow),
-        ),
+        ctx.db
+          .insert(schema.paycheckEarnings)
+          .values(input)
+          .returning()
+          .then(firstRow),
       ),
     /**
-     * Edit an other-pay line's structure (its amount is the Salary Profile's), at the
-     * contributionProfile permission, like create.
+     * Edit an other-pay line's structure (its amount is the Salary Profile's).
      */
-    update: contributionProfileProcedure
+    update: adminProcedure
       .input(z.object({ id: zId }).and(earningInput))
       .mutation(({ ctx, input: { id, ...data } }) =>
-        renewedAfter(
-          ctx,
-          ctx.db
-            .update(schema.paycheckEarnings)
-            .set(data)
-            .where(eq(schema.paycheckEarnings.id, id))
-            .returning()
-            .then(writtenRow("Other pay")),
-        ),
+        ctx.db
+          .update(schema.paycheckEarnings)
+          .set(data)
+          .where(eq(schema.paycheckEarnings.id, id))
+          .returning()
+          .then(writtenRow("Other pay")),
       ),
     // Also drops its amount from every Salary Profile, so no profile keeps
     // an amount for a deleted line.
@@ -102,7 +89,6 @@ export const earningsProcedures = {
             .delete(schema.paycheckEarnings)
             .where(eq(schema.paycheckEarnings.id, input.id));
         });
-        await netPayInputChanged(ctx);
       }),
   }),
 };

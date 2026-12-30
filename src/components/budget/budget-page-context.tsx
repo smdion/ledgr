@@ -18,7 +18,7 @@ export type BudgetPageContextValue = {
   apiSyncedProfile: { id: number; stale: boolean } | null;
   apiLinkedColumnIndex: number | null;
   showApiColumn: boolean;
-  // Permission, stable per session
+  // An admin, stable per session
   canEdit: boolean;
   // UI mode, stable per user toggle
   editMode: boolean;

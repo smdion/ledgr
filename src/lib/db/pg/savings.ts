@@ -114,7 +114,9 @@ export const savingsPlannedTransactions = pgTable(
     isRecurring: boolean("is_recurring").notNull().default(false),
     recurrenceMonths: integer("recurrence_months"), // if recurring, repeat every N months
     transferPairId: text("transfer_pair_id"), // non-null + shared between two rows = a transfer pair
-    source: text("source").notNull().default("manual"), // 'manual' | 'rule'
+    // 'manual' | 'rule': a settled extra paycheck. An unsettled 'rule' row is an earlier version's
+    // saved copy, which nothing reads.
+    source: text("source").notNull().default("manual"),
   },
   (table) => [
     index("savings_planned_tx_goal_id_idx").on(table.goalId),
@@ -167,8 +169,8 @@ export const savingsAllocationOverrides = pgTable(
   ],
 );
 
-// Extra-paycheck amounts for jobs routed in Budget mode, one row per (job, month); Savings
-// mode writes savings_planned_transactions instead (extra-paycheck-materializer.ts).
+// An earlier version's saved extra-paycheck amounts for jobs in Budget mode. Nothing reads or
+// writes them: active-summary.ts works them out. The table stays until the bridge release.
 export const budgetIncomeAdjustments = pgTable(
   "budget_income_adjustments",
   {

@@ -90,7 +90,7 @@ export function AccountCard({
   /** SimpleFIN detail for this account (absent when not linked). */
   insight?: AccountInsight;
   holdings?: Holding[];
-  /** False without the portfolio permission — the section is left out. */
+  /** False until the SimpleFIN detail loads: the section is left out. */
   showLive?: boolean;
   portfolioSubs: PortfolioSub[];
   people: { id: number; name: string }[];

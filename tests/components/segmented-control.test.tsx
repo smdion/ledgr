@@ -24,7 +24,7 @@ const BEFORE: Record<SegmentedLook, [string, string, string, string]> = {
   ],
   "tray-sm": [
     "bg-surface-elevated flex rounded p-0.5",
-    "text-caption rounded px-2 py-0.5 transition-colors",
+    "text-caption rounded px-2 py-0.5 transition-colors disabled:cursor-not-allowed disabled:opacity-60",
     STANDARD_ON,
     "text-muted hover:text-secondary",
   ],

@@ -322,7 +322,7 @@ describe.each(["ynab", "actual"] as const)(
         localId: "asset:4",
         localName: "Car",
         remoteAccountId: "remote-4",
-        syncDirection: "pull" as const,
+        syncDirection: "both" as const,
         assetId: 4,
       };
       const existingMappings = [old, unreadable, car];
@@ -353,8 +353,84 @@ describe.each(["ynab", "actual"] as const)(
       expect(sentMappings()).toEqual([
         old,
         unreadable,
-        { ...car, syncDirection: expect.not.stringMatching("pull") },
+        { ...car, syncDirection: "pull" },
       ]);
+    });
+  },
+);
+
+describe.each(["ynab", "actual"] as const)(
+  "PortfolioSection — which way a link goes (%s)",
+  (service) => {
+    const car = { id: 4, label: "Car", balance: 9000 };
+    const carLink = (syncDirection: "pull" | "push" | "both") => ({
+      localId: "asset:4",
+      localName: "Car",
+      remoteAccountId: "remote-1",
+      syncDirection,
+      assetId: 4,
+    });
+    const iraLink = (ownerPersonId: number) => ({
+      localId: "performance:5",
+      localName: "Traditional IRA",
+      remoteAccountId: "remote-1",
+      syncDirection: "push" as const,
+      performanceAccountId: 5,
+      ownerPersonId,
+    });
+    const show = (overrides: Parameters<typeof makePortfolio>[0]) =>
+      render(
+        <PortfolioSection
+          service={service}
+          portfolio={makePortfolio(overrides)}
+        />,
+      );
+
+    it.each([
+      ["asset:4|Car", "Pull", "pull"],
+      ["performance:5|Traditional IRA — Alice|1", "Push", "push"],
+    ])("a new link to %s goes %s, with no choice", (value, shown, saved) => {
+      show({ assetAccounts: [car] });
+      fireEvent.change(screen.getByLabelText("Ledgr Account"), {
+        target: { value },
+      });
+      fireEvent.change(screen.getByLabelText("Tracking Account"), {
+        target: { value: "remote-1" },
+      });
+      expect(screen.queryByLabelText("Dir")).toBeNull();
+      expect(screen.getByText(shown)).toBeInTheDocument();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Add", hidden: true }),
+      );
+      expect(mutationCalls("sync.updateAccountMappings")).toMatchObject([
+        { service, mappings: [{ syncDirection: saved }] },
+      ]);
+    });
+
+    it("a link saved with its own direction has nothing to click", () => {
+      show({ assetAccounts: [car], existingMappings: [carLink("pull")] });
+      expect(screen.getByText("→ pull")).toBeInTheDocument();
+      expect(screen.queryByTitle(/click to change/)).toBeNull();
+    });
+
+    it("an asset an older version saved as push shows it, and a click sets pull", () => {
+      show({ assetAccounts: [car], existingMappings: [carLink("push")] });
+      fireEvent.click(screen.getByText("← push"));
+      expect(mutationCalls("sync.updateAccountMappings")).toEqual([
+        { service, mappings: [carLink("pull")] },
+      ]);
+    });
+
+    it("the total counts what is sent, never an asset", () => {
+      show({
+        assetAccounts: [car],
+        existingMappings: [iraLink(1), iraLink(2), carLink("push")],
+      });
+      expect(
+        screen.getByText(/Alice \+ Traditional IRA — Bob =/),
+      ).toHaveTextContent(
+        "Traditional IRA — Alice + Traditional IRA — Bob = $80,000.00 → Remote IRA",
+      );
     });
   },
 );

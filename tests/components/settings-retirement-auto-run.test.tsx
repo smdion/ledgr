@@ -109,10 +109,8 @@ describe("the Retirement page follows the switches", () => {
     ],
   ] as const;
 
-  it.each<[string, AppUser]>([
-    ["a viewer", { role: "viewer" }],
-    ["a permission holder", { role: "viewer", permissions: ["scenario"] }],
-  ])("%s's switch stays in their browser, with no save", (_who, user) => {
+  it("a viewer's switch stays in their browser, with no save", () => {
+    const user: AppUser = { role: "viewer" };
     for (const [name, key, flipped, runs] of SWITCHES) {
       const first = renderBoth(user);
       expect(pageRuns()).toBe("The projection, The Simulation");

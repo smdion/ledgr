@@ -52,7 +52,7 @@ export function UpdatePerformanceForm({
     onSuccess: onSaved,
   });
 
-  // Hidden (no error shown) without the portfolio permission it needs.
+  // The form works without them, so a failed load shows no error.
   const { data: found } = trpc.investments.listPerformanceSuggestions.useQuery(
     { year: currentYear },
     { retry: false },

@@ -92,7 +92,7 @@ export const CHAT_LOOKUPS_SEND = [
     lookup: "Holdings and linked investment accounts",
     tools: ["query"],
     sends:
-      "for a person with the Portfolio permission only: the funds and stocks held, their shares and values, the buys, sells and dividends as the bank describes them, and bank-linked accounts with their balances.",
+      "the funds and stocks held, their shares and values, the buys, sells and dividends as the bank describes them, and bank-linked accounts with their balances.",
   },
   {
     lookup: "Spending by category",

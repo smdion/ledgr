@@ -37,7 +37,7 @@ export const historyProcedures = {
         : null;
 
       // Pass through YearEndRow data, its metrics computed by buildYearEndHistory, with each year's
-      // contribution rates: the year in progress reads this viewer's money in so far.
+      // contribution rates: the year in progress reads the money in so far.
       const history = yearEndHistory.map((row) => ({
         year: row.year,
         netWorth: row.netWorth,

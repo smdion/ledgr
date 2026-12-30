@@ -244,6 +244,7 @@ export function RetirementContent() {
           <select
             aria-label="Portfolio Snapshot"
             className="bg-surface-elevated text-primary rounded border px-2 py-1 text-xs"
+            disabled={!admin}
             value={snapshotId ?? ""}
             onChange={(e) =>
               setSnapshotId(e.target.value ? Number(e.target.value) : null)
@@ -256,7 +257,7 @@ export function RetirementContent() {
               </option>
             ))}
           </select>
-          {snapshotId != null && (
+          {admin && snapshotId != null && (
             <button
               onClick={() => setSnapshotId(null)}
               className="text-caption text-blue-400 hover:text-blue-300"

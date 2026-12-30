@@ -37,10 +37,9 @@ import type { Db } from "@/lib/db";
 import { readStoredCredentials } from "@/lib/db/stored-credentials";
 import { log } from "@/lib/logger";
 import { loadChatSettings } from "@/server/data/chat-settings";
-import { lockForTransaction } from "@/server/data/lock-row";
 import { upsertSetting } from "@/server/data/settings";
 
-/** A demo profile or a demo server: the chat is off there. */
+/** A demo-only server: the chat is off there. */
 const isDemo = (ctx: Pick<Context, "source">) =>
   ctx.source.kind !== "household";
 
@@ -74,14 +73,13 @@ function changeChoice(
   ) => [key: string, value: unknown],
 ): Promise<void> {
   return db.transaction(async (tx) => {
-    await lockForTransaction(tx, "chat-model-choice");
     const [key, value] = change(await loadChatSettings(tx));
     await upsertSetting(tx, key, value);
   });
 }
 
-/** The saved key's status, and whether the chat can be used here: a readable key, chat on, no
- *  demo profile or demo server. */
+/** The saved key's status, and whether the chat can be used here: a readable key, chat on, not a
+ *  demo server. */
 async function chatStatus(ctx: Pick<Context, "db" | "source">) {
   const saved = await readStoredCredentials(ctx.db, "anthropic");
   const { enabled } = await loadChatSettings(ctx.db);

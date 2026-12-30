@@ -1,7 +1,6 @@
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
-import { isPostgres, type Db, type DbOrTx } from "@/lib/db";
-import { execRaw } from "@/lib/db/compat";
+import type { Db, DbOrTx } from "@/lib/db";
 import { firstRow } from "@/lib/utils/first-row";
 import { lockPickedProfile } from "@/server/data/lock-row";
 import { storedRowId } from "@/lib/utils/stored-integer";
@@ -57,22 +56,16 @@ export function writeAppSetting(db: DbOrTx, key: string, value: unknown) {
 }
 
 /**
- * Read, change and write one app setting as a single step (one transaction, plus a
- * Postgres key lock), so concurrent writers of one map both stick. `change` returns
- * the new value, or null to leave it; returns what `change` returned.
+ * Read, change and write one app setting in one transaction, so concurrent writers of one
+ * map both stick. `change` returns the new value, or null to leave it; returns what
+ * `change` returned.
  */
 export function mergeSettingAtomically<T>(
   db: Db,
   key: string,
   change: (stored: unknown) => T,
 ): Promise<T> {
-  // SQLite: the transaction queue is the lock (inside a running one, a savepoint).
   return db.transaction(async (tx) => {
-    if (isPostgres())
-      await execRaw(
-        tx as never,
-        sql`SELECT pg_advisory_xact_lock(hashtext(${key}))`,
-      );
     const [row] = await tx
       .select({ value: schema.appSettings.value })
       .from(schema.appSettings)

@@ -12,17 +12,10 @@ export async function GET() {
   }
 
   try {
-    const caller = await versionRouteCaller("export", auth);
+    const caller = await versionRouteCaller(auth);
     if (caller instanceof Response) return caller;
 
-    // Anyone but an admin gets the household's data only (no logins,
-    // access or chat settings, or credentials).
-    const backup = await exportBackup(
-      db as Parameters<typeof exportBackup>[0],
-      {
-        asAdmin: caller.asAdmin,
-      },
-    );
+    const backup = await exportBackup(db as Parameters<typeof exportBackup>[0]);
     const json = JSON.stringify(backup, null, 2);
     const dateStr = calendarDateOf(new Date());
 

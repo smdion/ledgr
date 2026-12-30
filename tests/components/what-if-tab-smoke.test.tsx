@@ -135,12 +135,10 @@ beforeEach(() => {
   });
 });
 
-const renderTab = (
-  user: AppUser = { role: "viewer", permissions: ["budget"] },
-) =>
+const renderTab = (user: AppUser = { role: "admin" }) =>
   renderWithApp(
     <TooltipProvider>
-      <WhatIfTab canDuplicateProfile canCreatePlan />
+      <WhatIfTab />
     </TooltipProvider>,
     user,
   );
@@ -194,6 +192,38 @@ describe("WhatIfTab smoke", () => {
       expect(document.body).toHaveTextContent(
         `${formatCurrency(2200)}/mo left over`,
       );
+    });
+
+    it("names an extra paycheck the budget keeps this month, outside Net and left over", () => {
+      // Paid every 14 days from Jan 2, 2026: July holds a third check.
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 6, 10, 12) });
+      try {
+        twoColumns(1);
+        setQuery("savings.extraPaycheckRouting.list", [
+          {
+            id: 10,
+            startDate: "2020-01-01",
+            endDate: null,
+            firstCheckEarlyYear: null,
+            payPeriod: "biweekly",
+            anchorPayDate: "2026-01-02",
+            extraPaycheckRouting: {
+              rules: [{ from: "2026-01", to: null, splits: [] }],
+              enabled: false,
+            },
+            netPay: { perCheck: 3100, missing: null },
+          },
+        ]);
+        renderTab();
+        expect(document.body).toHaveTextContent(
+          `+${formatCurrency(3100)} extra paycheck already included in this month’s income`,
+        );
+        expect(document.body).toHaveTextContent(
+          `${formatCurrency(2200)}/mo left over`,
+        );
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it("opens on the last column when the saved one is past it", () => {
@@ -403,18 +433,12 @@ describe("WhatIfTab smoke", () => {
       expect(addAccount().queryByText("Make real")).toBeNull();
     });
 
-    it.each<[string, AppUser]>([
-      [
-        "Contribution Profile access",
-        { role: "viewer", permissions: ["contributionProfile"] },
-      ],
-      ["an admin", { role: "admin" }],
-    ])("%s: a deduction and its amount are saved", async (_who, user) => {
+    it("an admin: a deduction and its amount are saved", async () => {
       setMutationResult("paycheck.deductions.create", {
         id: 31,
         deductionName: "New deduction",
       });
-      renderTab(user);
+      renderTab({ role: "admin" });
       const row = addDeduction();
       fireEvent.change(row.getByRole("spinbutton"), {
         target: { value: "25" },
@@ -437,13 +461,7 @@ describe("WhatIfTab smoke", () => {
       ]);
     });
 
-    it("a contribution account: an admin only", () => {
-      const { unmount } = renderTab({
-        role: "viewer",
-        permissions: ["contributionProfile"],
-      });
-      expect(addAccount().queryByText("Make real")).toBeNull();
-      unmount();
+    it("an admin: a contribution account too", () => {
       renderTab({ role: "admin" });
       expect(addAccount().getByText("Make real")).toBeInTheDocument();
     });

@@ -172,7 +172,6 @@ describe("simplefin/sync", () => {
         providerErrors: [],
         accountIdsWithErrors: [],
         accountIdsWithUntrustedBalance: [],
-        errorScope: [],
       });
 
       const asOfDate = new Date(2026, 0, 15); // local Jan 15, 2026
@@ -211,7 +210,6 @@ describe("simplefin/sync", () => {
         providerErrors: [],
         accountIdsWithErrors: [],
         accountIdsWithUntrustedBalance: [],
-        errorScope: [],
       });
       await runSimplefinSync(ctx.rawDb, asOfDate);
 
@@ -227,7 +225,6 @@ describe("simplefin/sync", () => {
         providerErrors: [],
         accountIdsWithErrors: [],
         accountIdsWithUntrustedBalance: [],
-        errorScope: [],
       });
       const second = await runSimplefinSync(ctx.rawDb, asOfDate);
 
@@ -263,7 +260,6 @@ describe("simplefin/sync", () => {
           providerErrors: erroredIds.length > 0 ? ["Sign in again"] : [],
           accountIdsWithErrors: erroredIds,
           accountIdsWithUntrustedBalance: erroredIds,
-          errorScope: [],
         });
       fetchOnce(800, 5, []);
       await runSimplefinSync(ctx.rawDb, new Date(2026, 1, 5));
@@ -325,7 +321,6 @@ describe("simplefin/sync", () => {
           providerErrors: [],
           accountIdsWithErrors: errors,
           accountIdsWithUntrustedBalance: untrusted,
-          errorScope: [],
         });
       const loanBalance = () =>
         Number(
@@ -365,7 +360,6 @@ describe("simplefin/sync", () => {
           providerErrors: [],
           accountIdsWithErrors: [],
           accountIdsWithUntrustedBalance: [],
-          errorScope: [],
         });
       fetchOnce(100);
       await runSimplefinSync(ctx.rawDb, new Date(2026, 1, 10));
@@ -407,7 +401,6 @@ describe("simplefin/sync", () => {
         providerErrors: [],
         accountIdsWithErrors: [],
         accountIdsWithUntrustedBalance: [],
-        errorScope: [],
       });
 
       await runSimplefinSync(ctx.rawDb, new Date(2026, 2, 1));
@@ -454,7 +447,6 @@ describe("simplefin/sync", () => {
         providerErrors: [],
         accountIdsWithErrors: [],
         accountIdsWithUntrustedBalance: [],
-        errorScope: [],
       });
       await runSimplefinSync(ctx.rawDb, new Date(2026, 3, 3));
       expect(await getSimplefinLastError(ctx.rawDb)).toBeNull();
@@ -478,7 +470,6 @@ describe("simplefin/sync", () => {
         providerErrors: ["Institution X needs re-authentication"],
         accountIdsWithErrors: [],
         accountIdsWithUntrustedBalance: [],
-        errorScope: [],
       });
 
       const result = await runSimplefinSync(ctx.rawDb, new Date(2026, 3, 4));
@@ -547,7 +538,6 @@ describe("simplefin/sync", () => {
         providerErrors: [],
         accountIdsWithErrors: [],
         accountIdsWithUntrustedBalance: [],
-        errorScope: [],
       });
 
       const result = await runSimplefinSync(ctx.rawDb, asOfDate);
@@ -583,7 +573,6 @@ describe("simplefin/sync", () => {
         providerErrors: [],
         accountIdsWithErrors: [],
         accountIdsWithUntrustedBalance: [],
-        errorScope: [],
       });
       const firstDate = new Date(2026, 6, 1);
       await runSimplefinSync(ctx.rawDb, firstDate);
@@ -603,7 +592,6 @@ describe("simplefin/sync", () => {
         providerErrors: [],
         accountIdsWithErrors: [],
         accountIdsWithUntrustedBalance: [],
-        errorScope: [],
       });
       const secondDate = new Date(2026, 6, 2);
       const result = await runSimplefinSync(ctx.rawDb, secondDate);
@@ -650,7 +638,6 @@ describe("simplefin/sync", () => {
         providerErrors: [],
         accountIdsWithErrors: [],
         accountIdsWithUntrustedBalance: [],
-        errorScope: [],
       });
       const day0 = new Date(2026, 6, 10);
       await runSimplefinSync(ctx.rawDb, day0);
@@ -671,7 +658,6 @@ describe("simplefin/sync", () => {
           providerErrors: [],
           accountIdsWithErrors: [],
           accountIdsWithUntrustedBalance: [],
-          errorScope: [],
         });
         await runSimplefinSync(ctx.rawDb, day1);
         const stillPending = await getSimplefinConnection(ctx.rawDb);
@@ -691,7 +677,6 @@ describe("simplefin/sync", () => {
         providerErrors: [],
         accountIdsWithErrors: [],
         accountIdsWithUntrustedBalance: [],
-        errorScope: [],
       });
       await runSimplefinSync(ctx.rawDb, day1);
       const after = await getSimplefinConnection(ctx.rawDb);
@@ -732,7 +717,6 @@ describe("simplefin/sync", () => {
         providerErrors: [],
         accountIdsWithErrors: [],
         accountIdsWithUntrustedBalance: [],
-        errorScope: [],
       });
       const asOfDate = new Date(2026, 5, 10);
       await runSimplefinSync(ctx.rawDb, asOfDate);

@@ -10,7 +10,7 @@ import { DEFAULT_AUTO_VERSION_SCHEDULE } from "@/lib/config/app-setting-defaults
 const NO_CRON_SECRET =
   "No automatic version is made: the server has no CRON_SECRET (32 characters or more).";
 
-/** `canEdit`: setSchedule's `version` permission; without it the schedule is shown, not changed. */
+/** `canEdit`: an admin; a viewer sees the schedule and can't change it. */
 export function ScheduleCard({ canEdit }: { canEdit: boolean }) {
   const utils = trpc.useUtils();
   const { data: scheduleData } = trpc.version.getSchedule.useQuery();

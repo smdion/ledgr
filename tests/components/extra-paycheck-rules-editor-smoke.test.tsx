@@ -44,8 +44,6 @@ const priyaRouting: ExtraPaycheckRoutingData = {
       ],
     },
   ],
-  baseNetPayPerCheck: 3100,
-  baseYear: 2026,
 };
 
 const jobs = [
@@ -126,7 +124,7 @@ describe("ExtraPaycheckRulesEditor smoke", () => {
     expect(queryOptions("savings.extraPaycheckRouting.list")[0]).toEqual({
       staleTime: 0,
     });
-    // Nothing is written on mount (the base net pay is already stored).
+    // Nothing is written on mount.
     expect(mutationCalls("savings.extraPaycheckRouting.saveGrowth")).toEqual(
       [],
     );
@@ -146,10 +144,9 @@ describe("ExtraPaycheckRulesEditor smoke", () => {
     expect(screen.queryByText("No jobs found.")).toBeNull();
   });
 
-  it("with no stored base and no paycheck, net per check reads Missing, never $0", () => {
-    const { baseNetPayPerCheck: _base, ...noBase } = priyaRouting;
+  it("with no net pay worked out, net per check reads Missing, never $0", () => {
     setQuery("savings.extraPaycheckRouting.list", [
-      { ...jobs[0]!, extraPaycheckRouting: noBase, netPay: noNetPay },
+      { ...jobs[0]!, netPay: noNetPay },
     ]);
     renderEditor();
     const row = ruleRow();
@@ -158,14 +155,12 @@ describe("ExtraPaycheckRulesEditor smoke", () => {
   });
 
   it("a second biweekly job reads its own net pay, never its person's other job's", () => {
-    const { baseNetPayPerCheck: _base, ...noBase } = priyaRouting;
     setQuery("savings.extraPaycheckRouting.list", [
       jobs[0]!,
       {
         ...jobs[0]!,
         id: 11,
         employerName: "Lakeside Clinic",
-        extraPaycheckRouting: noBase,
         netPay: noNetPay,
       },
     ]);
@@ -229,8 +224,8 @@ describe("ExtraPaycheckRulesEditor smoke", () => {
       [
         "Priya",
         "Extra paycheck goes to:SavingsBudget",
-        `Annual raise% / yrset by yearBase ${m(3100)}/check · saved 2026`,
-        "Apply growth ratesRe-apply after salary changes",
+        `Annual raise% / yrset by yearBase ${m(3100)}/check`,
+        "Apply growth rates",
         `FromToRoutingNet / checkJan 2026∞Emergency Fund 60%Japan Trip 40%${m(3100)}Edit×`,
         "Specific months+ Add a monthNone set.",
         "+ Add rule",
@@ -323,9 +318,13 @@ describe("ExtraPaycheckRulesEditor smoke", () => {
       overrides: [{ month: "2027-04", splits: [{ goalId: 32, pct: 100 }] }],
       yearlyGrowth: { "2027": { type: "pct" as const, value: 10 } },
     };
-    const show = (extraPaycheckRouting: ExtraPaycheckRoutingData) => {
+    const show = (
+      extraPaycheckRouting: ExtraPaycheckRoutingData,
+      netPay: (typeof jobs)[number]["netPay"] | typeof noNetPay = jobs[0]!
+        .netPay,
+    ) => {
       setQuery("savings.extraPaycheckRouting.list", [
-        { ...jobs[0]!, extraPaycheckRouting },
+        { ...jobs[0]!, extraPaycheckRouting, netPay },
       ]);
       return renderEditor();
     };
@@ -336,8 +335,7 @@ describe("ExtraPaycheckRulesEditor smoke", () => {
     expect(screen.getAllByText("Not assigned")).toHaveLength(2);
     view.unmount();
 
-    const { baseNetPayPerCheck: _base, ...noBase } = routing;
-    const missing = show(noBase);
+    const missing = show(routing, noNetPay);
     expect(text(priya())).toContain("Oct 2026Not assignedMissing");
     missing.unmount();
 

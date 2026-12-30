@@ -1,158 +1,67 @@
 /**
- * Auth enforcement integration tests.
- *
- * Validates that permission-gated procedures properly reject
- * unauthorized users across all major routers.
+ * Who may do what across the real app router: a viewer reads what the pages
+ * show and changes nothing; the connection's own checks are an admin's.
+ * permission-sweep.test.ts walks every mutation.
  */
 import "./setup-mocks";
 import { describe, it, expect } from "vitest";
-import { viewerSession, createViewerSessionWithPermissions } from "./setup";
+import { viewerSession } from "./setup";
 import { createTestCaller } from "./setup-app";
 import { withCaller } from "../helpers/with-caller";
 
 const asViewer = () => createTestCaller(viewerSession);
 
 describe("auth enforcement", () => {
-  describe("unauthenticated access", () => {
-    it("rejects unauthenticated users from protected procedures", async () => {
-      const { caller, cleanup } = await createTestCaller({
-        user: null as never,
-        expires: "",
-      } as never);
-      // Passing null session — should fail on any protected route
-      try {
-        // The tRPC middleware checks ctx.session — null session should throw UNAUTHORIZED
-        await expect(caller.budget.computeProfileTotals()).rejects.toThrow();
-      } finally {
-        cleanup();
-      }
-    });
-  });
-
-  describe("viewer cannot mutate without permissions", () => {
-    it("viewer cannot create budget profiles", async () => {
-      await withCaller(asViewer, async ({ caller }) => {
+  it("refuses someone who isn't signed in", async () => {
+    await withCaller(
+      () => createTestCaller(null),
+      async ({ caller }) => {
         await expect(
-          caller.budget.createProfile({ name: "Unauthorized" }),
-        ).rejects.toThrow();
-      });
-    });
+          caller.budget.computeProfileTotals(),
+        ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+      },
+    );
+  });
 
-    it("viewer cannot rename budget profiles", async () => {
-      await withCaller(asViewer, async ({ caller }) => {
-        await expect(
-          caller.budget.renameProfile({ id: 1, name: "Renamed" }),
-        ).rejects.toThrow();
-      });
+  it("refuses a viewer who creates or renames a budget profile", async () => {
+    await withCaller(asViewer, async ({ caller }) => {
+      await expect(
+        caller.budget.createProfile({ name: "Unauthorized" }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await expect(
+        caller.budget.renameProfile({ id: 1, name: "Renamed" }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
     });
   });
 
-  describe("viewer with specific permissions can mutate", () => {
-    it("budget permission grants budget mutations", async () => {
-      const session = createViewerSessionWithPermissions(["budget"]);
-      const { caller, cleanup } = await createTestCaller(session);
-      try {
-        const profile = await caller.budget.createProfile({
-          name: "Permitted Budget",
-        });
-        expect(profile.name).toBe("Permitted Budget");
-      } finally {
-        cleanup();
-      }
-    });
-
-    it("wrong permission does not grant budget mutations", async () => {
-      const session = createViewerSessionWithPermissions(["scenario"]);
-      const { caller, cleanup } = await createTestCaller(session);
-      try {
-        await expect(
-          caller.budget.createProfile({ name: "Wrong Permission" }),
-        ).rejects.toThrow();
-      } finally {
-        cleanup();
-      }
+  it.each([
+    ["budget profiles", (c: Caller) => c.budget.computeProfileTotals()],
+    ["the mortgage", (c: Caller) => c.mortgage.computeActiveSummary()],
+    ["versions", (c: Caller) => c.version.list()],
+    ["contributions", (c: Caller) => c.contribution.computeSummary()],
+    ["holding history", (c: Caller) => c.investments.listHoldingPeriods()],
+    ["holdings", (c: Caller) => c.investments.getHoldingsOverview()],
+    ["holdings checks", (c: Caller) => c.investments.computeHealth()],
+    ["account activity", (c: Caller) => c.investments.computeAccountInsights()],
+    ["buying months", (c: Caller) => c.investments.computeBuyingMonths()],
+  ])("lets a viewer read %s", async (_what, read) => {
+    await withCaller(asViewer, async ({ caller }) => {
+      await expect(read(caller)).resolves.toBeDefined();
     });
   });
 
-  describe("viewer can read all protected data", () => {
-    it("can list budget profiles", async () => {
-      await withCaller(asViewer, async ({ caller }) => {
-        const result = await caller.budget.computeProfileTotals();
-        expect(Array.isArray(result)).toBe(true);
+  it("keeps the SimpleFIN connection test for an admin", async () => {
+    await withCaller(asViewer, async ({ caller }) => {
+      await expect(caller.simplefin.testConnection()).rejects.toMatchObject({
+        code: "FORBIDDEN",
       });
     });
-
-    it("can read mortgage summary", async () => {
-      await withCaller(asViewer, async ({ caller }) => {
-        const result = await caller.mortgage.computeActiveSummary();
-        expect(result).toBeDefined();
-      });
-    });
-
-    it("can list versions", async () => {
-      await withCaller(asViewer, async ({ caller }) => {
-        const result = await caller.version.list();
-        expect(Array.isArray(result)).toBe(true);
-      });
-    });
-
-    it("can read contribution data", async () => {
-      await withCaller(asViewer, async ({ caller }) => {
-        const result = await caller.contribution.computeSummary();
-        expect(result).toBeDefined();
-      });
-    });
-  });
-
-  // T4/T5 — scenarioProcedure, portfolioProcedure, performanceProcedure,
-  // savingsProcedure, syncProcedure had no dedicated auth-enforcement
-  // coverage. One real mutation/query per procedure type below, matching
-  // the "wrong permission rejected / correct permission allowed" pattern
-  // already used for budget above.
-
-  describe("portfolioProcedure enforcement", () => {
-    it("viewer without portfolio permission cannot list holding history", async () => {
-      const session = createViewerSessionWithPermissions(["budget"]);
-      const { caller, cleanup } = await createTestCaller(session);
-      try {
-        await expect(caller.investments.listHoldingPeriods()).rejects.toThrow();
-      } finally {
-        cleanup();
-      }
-    });
-
-    it("viewer with portfolio permission can list holding history", async () => {
-      const session = createViewerSessionWithPermissions(["portfolio"]);
-      const { caller, cleanup } = await createTestCaller(session);
-      try {
-        const result = await caller.investments.listHoldingPeriods();
-        expect(Array.isArray(result.periods)).toBe(true);
-      } finally {
-        cleanup();
-      }
-    });
-  });
-
-  describe("SimpleFIN connection test is admin-only", () => {
-    it("a viewer with sync permission cannot test the SimpleFIN connection", async () => {
-      const session = createViewerSessionWithPermissions(["sync"]);
-      const { caller, cleanup } = await createTestCaller(session);
-      try {
-        await expect(caller.simplefin.testConnection()).rejects.toMatchObject({
-          code: "FORBIDDEN",
-        });
-      } finally {
-        cleanup();
-      }
-    });
-
-    it("an admin can call the SimpleFIN connection test", async () => {
-      await withCaller(createTestCaller, async ({ caller }) => {
-        // No connection configured in the test DB: resolves with a
-        // "not configured" payload rather than a permission error.
-        const result = await caller.simplefin.testConnection();
-        expect(result.ok).toBe(false);
-      });
+    await withCaller(createTestCaller, async ({ caller }) => {
+      // No connection in the test database: a "not configured" answer, not a refusal.
+      const result = await caller.simplefin.testConnection();
+      expect(result.ok).toBe(false);
     });
   });
 });
+
+type Caller = Awaited<ReturnType<typeof createTestCaller>>["caller"];

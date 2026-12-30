@@ -1,5 +1,5 @@
 /**
- * Holding history per tracked account (portfolioProcedure): observed periods from daily
+ * Holding history per tracked account: observed periods from daily
  * holdings plus entered ones, kept per part when an account's feeds are linked per part.
  * Rules live in lib/pure/investments/holding-periods.ts.
  */
@@ -7,7 +7,11 @@ import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { createTRPCRouter, portfolioProcedure } from "../../trpc";
+import {
+  adminProcedure,
+  createTRPCRouter,
+  protectedProcedure,
+} from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import {
   historyHolders,
@@ -97,7 +101,7 @@ export const investmentHoldingPeriodsRouter = createTRPCRouter({
    * Periods (observed + entered) per holder (the account, or each part) and their funds.
    * A stored period with no current holder is marked orphaned: shown, never counted.
    */
-  listHoldingPeriods: portfolioProcedure.query(async ({ ctx }) => {
+  listHoldingPeriods: protectedProcedure.query(async ({ ctx }) => {
     const [observed, entered] = await Promise.all([
       loadObservedPeriods(ctx.db, ctx.scope),
       loadEnteredPeriods(ctx.db),
@@ -168,7 +172,7 @@ export const investmentHoldingPeriodsRouter = createTRPCRouter({
   }),
 
   /** Create or update an entered period with its funds, in one transaction. */
-  saveHoldingPeriod: portfolioProcedure
+  saveHoldingPeriod: adminProcedure
     .input(periodInput)
     .mutation(async ({ ctx, input }) => {
       const { splits, holders } = await loadHolders(
@@ -256,7 +260,7 @@ export const investmentHoldingPeriodsRouter = createTRPCRouter({
     }),
 
   /** Delete a holding period the household entered; an inferred one stays. */
-  deleteHoldingPeriod: portfolioProcedure
+  deleteHoldingPeriod: adminProcedure
     .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       // Only entered periods are the household's to delete.
@@ -276,7 +280,7 @@ export const investmentHoldingPeriodsRouter = createTRPCRouter({
    * (no guessing — an unknown ticker is refused), reusing a row that
    * already has it, then its facts fetched.
    */
-  addFundByTicker: portfolioProcedure
+  addFundByTicker: adminProcedure
     .input(
       z.object({
         ticker: z
@@ -308,7 +312,7 @@ export const investmentHoldingPeriodsRouter = createTRPCRouter({
           message:
             saved.status === "none"
               ? "Set up SEC fund facts in Settings → Integrations to add funds by ticker, or add it by name"
-              : unreadableCredentialsNote("sec", ctx.scope.can),
+              : unreadableCredentialsNote("sec", ctx.scope.isAdmin),
         });
       const contact = saved.config.contactEmail;
       const tickers = await fetchFundTickers(contact).catch((e: unknown) => {
@@ -352,7 +356,7 @@ export const investmentHoldingPeriodsRouter = createTRPCRouter({
    * A fund with no public ticker (a workplace plan's own fund), by name.
    * Its fee and mix are entered by hand (setUserFacts).
    */
-  addFundByName: portfolioProcedure
+  addFundByName: adminProcedure
     .input(z.object({ name: z.string().trim().min(2).max(200) }))
     .mutation(async ({ ctx, input }) => {
       const s = schema.securities;

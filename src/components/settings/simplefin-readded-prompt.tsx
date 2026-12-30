@@ -1,12 +1,53 @@
 "use client";
 
-/** On a new unlinked SimpleFIN account that looks like a re-added
- *  institution's copy of an older one: offer to merge it into that one. */
+/** A new unlinked SimpleFIN account that looks like a re-added
+ *  institution's copy of an older one: the offer to merge it on its row, and
+ *  the notice that it may be counted twice until then. */
 import { trpc } from "@/lib/trpc";
+import { mayCountTwice } from "@/lib/pure/sync/simplefin-reidentify";
+import {
+  READDED_NOTICE_SETTINGS_NEXT,
+  readdedNotice,
+} from "@/lib/config/display-labels/integrations";
+import { settingsLocationLabel } from "@/lib/config/settings-sections";
+import { Callout } from "@/components/ui/callout";
+import { SettingsLink } from "@/components/ui/settings-link";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 import { confirmWithDiff } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
 import { TextAction } from "@/components/ui/text-action";
+
+/** Shown to everyone who sees the totals, not only who can merge. */
+export function ReaddedAccountsNotice({
+  where,
+}: {
+  where: "settings" | "dashboard";
+}) {
+  const { data } = trpc.simplefin.listReaddedAccounts.useQuery();
+  const count = mayCountTwice(data ?? []);
+  if (count === 0) return null;
+  return (
+    // On the card the box sits between plain lines; Settings spaces its own.
+    <Callout tone="warn" className={where === "dashboard" ? "my-2" : ""}>
+      {readdedNotice(count)}{" "}
+      {where === "settings" ? (
+        READDED_NOTICE_SETTINGS_NEXT
+      ) : (
+        <>
+          See{" "}
+          <SettingsLink
+            tab="integrations"
+            section="simplefin"
+            className="underline"
+          >
+            {settingsLocationLabel("integrations")}
+          </SettingsLink>
+          .
+        </>
+      )}
+    </Callout>
+  );
+}
 
 export function ReaddedMergePrompt({
   account,

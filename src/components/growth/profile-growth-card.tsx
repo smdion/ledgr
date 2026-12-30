@@ -28,8 +28,6 @@ export type ProfileGrowthCardProps = ChoiceRowsWrites & {
   /** Where Settings edits the system paths, for the Edit links. */
   settingsHref: string;
   editable: boolean;
-  /** The typed rates are the whole household's, so they need an admin. */
-  ratesEditable: boolean;
   pending: boolean;
   onPick: (growthChoice: GlidePathKey) => void;
   onPickReturns: (source: ProfileGrowthModel["returns"]["source"]) => void;
@@ -47,7 +45,6 @@ export function ProfileGrowthCard({
   model,
   settingsHref,
   editable,
-  ratesEditable,
   pending,
   onPick,
   onPickReturns,
@@ -61,7 +58,6 @@ export function ProfileGrowthCard({
   const rowsEditor = {
     model,
     editable,
-    ratesEditable,
     pending,
     onSaveCustom,
     onSaveRates,

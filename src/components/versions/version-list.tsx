@@ -22,7 +22,7 @@ function formatBytes(bytes: number | null): string {
 }
 
 type VersionListProps = {
-  /** The `version` permission: Preview, Restore and Delete are versionProcedures. */
+  /** An admin, who can also preview, restore and delete. */
   canManage: boolean;
   /** The version whose preview is open. */
   previewVersionId: number | null;

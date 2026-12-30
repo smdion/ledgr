@@ -6,7 +6,7 @@
  */
 import { FULL_SHARE, NEGLIGIBLE_SHARE } from "@/lib/constants";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
-import { hasPermission, useUser } from "@/lib/context/user-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 import { gainLossTextColor } from "@/lib/utils/colors";
@@ -166,6 +166,7 @@ export function AccountLiveSection({
   insight: AccountInsight | undefined;
   holdings: Holding[];
 }) {
+  const canEdit = isAdmin(useUser());
   if (!insight)
     return (
       <p className="text-caption text-faint">
@@ -250,7 +251,7 @@ export function AccountLiveSection({
           <AccountMixBar buckets={mix.buckets} total={mix.total} />
           <div className="mt-2">
             {holdings.map((h) => (
-              <HoldingRow key={h.securityId} h={h} editable />
+              <HoldingRow key={h.securityId} h={h} editable={canEdit} />
             ))}
           </div>
         </div>
@@ -274,11 +275,9 @@ export function AccountLiveSection({
   );
 }
 
-/** The household line, fetched on its own (hidden without the portfolio permission). */
+/** The household line, fetched on its own. */
 export function SinceSnapshotBanner() {
-  const user = useUser();
   const { data } = trpc.investments.computeAccountInsights.useQuery(undefined, {
-    enabled: hasPermission(user, "portfolio"),
     retry: false,
   });
   if (!data) return null;

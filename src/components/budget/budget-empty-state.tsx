@@ -8,7 +8,7 @@
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { noActiveBudgetProfileNote } from "@/lib/config/display-labels";
-import { canTakeStep, useUser } from "@/lib/context/user-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
 import { BudgetProfileList } from "./budget-profile-list";
 
@@ -17,7 +17,7 @@ export function BudgetEmptyState({
 }: {
   onSelectProfile: (profileId: number) => void;
 }) {
-  const canTake = canTakeStep(useUser());
+  const canTake = isAdmin(useUser());
   const list = useBudgetProfilesList();
 
   if (queryPending(list)) {

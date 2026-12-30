@@ -20,7 +20,7 @@ vi.mock("@/lib/trpc", async () => ({
 }));
 
 const user = vi.hoisted(() => ({
-  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+  current: { name: "Alex", role: "admin" },
 }));
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
@@ -28,7 +28,7 @@ vi.mock("@/lib/context/user-context", async (importOriginal) => ({
 }));
 beforeEach(() => {
   resetTrpcMock();
-  user.current = { name: "Alex", role: "admin", permissions: [] };
+  user.current = { name: "Alex", role: "admin" };
 });
 
 vi.mock("@/components/ui/help-tip", () => ({
@@ -468,20 +468,8 @@ describe("OverridesPanel", () => {
     expect(rateInput.value).toBe("15");
   });
 
-  it.each([
-    ["pre-retirement", RET_YEAR - 5],
-    ["post-retirement", RET_YEAR + 5],
-  ])("offers a viewer no salary or budget change for a %s year", (_, year) => {
-    user.current = { name: "Alex", role: "viewer", permissions: ["brokerage"] };
-    render(<OverridesPanel state={baseMockState()} />);
-    openWizardToTypeStep(String(year));
-    expect(screen.getByText(/Lump Sum/)).toBeInTheDocument();
-    expect(screen.queryByText(/Contribution \/ Salary/)).toBeNull();
-    expect(screen.queryByText(/Budget Change/)).toBeNull();
-  });
-
   it("gives a viewer no Delete on a saved salary or budget change", () => {
-    user.current = { name: "Alex", role: "viewer", permissions: [] };
+    user.current = { name: "Alex", role: "viewer" };
     render(
       <OverridesPanel
         state={baseMockState({
@@ -500,12 +488,12 @@ describe("OverridesPanel", () => {
   });
 
   it.each([
-    [[], false],
-    [["brokerage"], true],
+    ["viewer", false],
+    ["admin", true],
   ])(
-    "lets a viewer add, edit and delete contribution changes only with Brokerage (%j)",
-    (permissions, editable) => {
-      user.current = { name: "Alex", role: "viewer", permissions };
+    "lets only an admin add, edit and delete contribution changes (%s)",
+    (role, editable) => {
+      user.current = { name: "Alex", role };
       const state = baseMockState({
         accumOverrides: [{ year: 2030, contributionRate: 0.2 }],
         decumOverrides: [{ year: 2060, rothConversionTarget: 0.22 }],

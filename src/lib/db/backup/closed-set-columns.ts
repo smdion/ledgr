@@ -9,7 +9,6 @@ import { TAX_DATA_ORIGIN_VALUES } from "../migrate/reference-reconcile-core";
 import { log } from "@/lib/logger";
 import { isPostgres } from "../dialect";
 import { BackupRefusal, type BackupSource } from "./backup-refusal";
-import type { RestoredTables } from "./installation-rows";
 import { refuseOversizeNumbers } from "./numeric-columns";
 import { nullDanglingLinks } from "./restore-dangling-links";
 import {
@@ -314,20 +313,20 @@ function checkClosedSetValues(
 
 /** A backup's rows with its dangling SET NULL links set to null
  *  (restore-dangling-links), then its closed-set values checked; the notes
- *  of both, after the group names'. On PostgreSQL a number too large for its column is refused. */
+ *  of both. On PostgreSQL a number too large for its column is refused. */
 function checkBackupRows(
-  { tables, ...access }: RestoredTables,
+  tables: Record<string, unknown[]>,
   from: BackupSource,
 ) {
   if (isPostgres()) refuseOversizeNumbers(tables, from);
   const { tables: linked, linkNotes } = nullDanglingLinks(tables, from);
-  return { ...access, ...checkClosedSetValues(linked, from), linkNotes };
+  return { ...checkClosedSetValues(linked, from), linkNotes };
 }
 
 /** The check on a stored version's rows (a refusal says to restore another). */
-export const checkRestoredValues = (restored: RestoredTables) =>
-  checkBackupRows(restored, "restore");
+export const checkRestoredValues = (tables: Record<string, unknown[]>) =>
+  checkBackupRows(tables, "restore");
 
 /** The check on an uploaded backup file's rows. */
-export const checkImportedValues = (restored: RestoredTables) =>
-  checkBackupRows(restored, "import");
+export const checkImportedValues = (tables: Record<string, unknown[]>) =>
+  checkBackupRows(tables, "import");

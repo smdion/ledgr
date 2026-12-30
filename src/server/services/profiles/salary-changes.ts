@@ -23,7 +23,7 @@ type SalaryChange = Pick<
   | "notes"
 >;
 
-/** Holds the profile-choices lock, so a delete of a picked profile sees this save. */
+/** Refuses a save that picks a profile that is gone. */
 async function lockPicks(tx: DbOrTx, change: SalaryChange) {
   if (change.salaryProfileId != null)
     await lockPickedProfile(tx, schema.salaryProfiles, change.salaryProfileId);

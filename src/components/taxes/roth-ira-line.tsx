@@ -13,10 +13,10 @@ import { ROTH_IRA_SHORT_VERDICTS as SHORT_VERDICT } from "@/lib/config/display-l
 /**
  * One line for the Household Income card: Roth IRA MAGI and, in a few words,
  * the step the advice asks for (emphasised), else the verdict (plain); the
- * detail is on the Taxes page. Without the portfolio permission, the wage AGI.
+ * detail is on the Taxes page. Until the view is ready, the wage AGI.
  */
 export function RothIraLine({ wageAgi }: { wageAgi: number }) {
-  const { available, view } = useRothIra(useHouseholdIncomeSummary());
+  const { view } = useRothIra(useHouseholdIncomeSummary());
   const j = view?.judgement ?? null;
   const action = view
     ? rothIraAdvice(view, UNTIL_FILING_DEADLINE)?.action
@@ -25,7 +25,7 @@ export function RothIraLine({ wageAgi }: { wageAgi: number }) {
     <div className="flex justify-between">
       {/* The detail is on Taxes this year → Roth IRA. */}
       <FocusLink focus={{ topic: "rothIra" }} className="hover:underline">
-        {available && view
+        {view
           ? "Income for the Roth IRA limit (MAGI, est.)"
           : "AGI from wages (est.)"}
       </FocusLink>
@@ -37,7 +37,7 @@ export function RothIraLine({ wageAgi }: { wageAgi: number }) {
               : SHORT_VERDICT[j.verdict]}
           </span>
         )}
-        {formatCurrency(available && view ? view.magi : wageAgi)}
+        {formatCurrency(view ? view.magi : wageAgi)}
       </span>
     </div>
   );

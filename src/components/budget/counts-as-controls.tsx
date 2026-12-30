@@ -41,7 +41,7 @@ export function CountsAsSelect({
   );
 }
 
-/** What a line counts as: a chip that opens its choice, or plain text without Budget access. */
+/** What a line counts as: a chip that opens its choice, or plain text for a viewer. */
 export function CountsAsCell({
   item,
   canEdit,

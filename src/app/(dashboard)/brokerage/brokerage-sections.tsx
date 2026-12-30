@@ -138,7 +138,6 @@ export type BrokerageFundingPanelProps = {
   brokerageRamp: number;
   budgetLinks: RouterOutputs["brokerage"]["computeSummary"]["budgetLinks"];
   canEdit: boolean;
-  canEditCostBasis: boolean;
   hasContextOverrides: boolean;
   portfolioAccounts: RouterOutputs["contribution"]["computeSummary"]["jointAccountTypes"];
   portfolioBrokerageAccounts: RouterOutputs["performance"]["performanceAccounts"]["list"];
@@ -159,7 +158,6 @@ export function BrokerageFundingPanel({
   brokerageRamp,
   budgetLinks,
   canEdit,
-  canEditCostBasis,
   hasContextOverrides,
   portfolioAccounts,
   portfolioBrokerageAccounts,
@@ -187,7 +185,7 @@ export function BrokerageFundingPanel({
         <Card title="Cost Basis" className="mt-4">
           <CostBasisEditor
             accounts={portfolioBrokerageAccounts}
-            canEdit={canEditCostBasis}
+            canEdit={canEdit}
             onSave={(performanceAccountId, costBasis) =>
               updateCostBasis.mutate({ performanceAccountId, costBasis })
             }

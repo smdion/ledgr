@@ -50,7 +50,7 @@ The save is `contributionProfile.setAccountActiveFields` (`src/server/routers/co
 Two things to know:
 
 - A job with no entry in the active Salary Profile has no pay recorded. That is missing, not $0. The same holds for a contribution with no value in the active Contribution Profile.
-- A save to the active Salary Profile has a side effect. `renewAndRebuild` (`src/server/services/paycheck/net-pay-renewal.ts`) recomputes saved take-home for extra paychecks and rewrites the rows built from it. A save to the active Contribution Profile does the same through `netPayInputChanged`, and rewrites the rows only when take-home changed.
+- An extra paycheck's take-home is worked out when it is read, from today's net pay per check (`shownNetPay` in `src/server/services/paycheck/job-net-pay.ts`). `loadPlannedTransactions` (`src/server/services/savings/planned-transactions.ts`) lists the ones sent to a savings fund beside the stored planned transactions. One is stored only when someone settles it, at that day's amount.
 
 ### 2. How one paycheck is worked out
 
@@ -267,7 +267,7 @@ Around them sit stored totals. `annual_performance` holds a row per category and
 
 **Odd today.**
 
-- One typed ending balance is stored in many places, and "is this year closed" in several. An edit to a closed year is carried into every later year's lifetime totals under locks.
+- One typed ending balance is stored in many places, and "is this year closed" in several. An edit to a closed year is carried into every later year's lifetime totals in the same transaction.
 - The Performance page already rebuilds an open year's category rows from the account rows on every read. A closed year's category row is trusted as stored and can differ from its accounts.
 - A closed year keeps the split by tax type that was recorded at its close.
 
@@ -305,7 +305,7 @@ Savings goals are in `savings_goals`, with monthly balances, planned transaction
 
 - A budget line to a category (`budget_item_category_links`), each with a direction.
 - A savings goal to a category (`savings_goal_category_links`).
-- Cash, assets, debts, the mortgage and investment accounts to budget-app accounts, as JSON on `api_connections`.
+- Cash, assets, debts, the mortgage and investment accounts to budget-app accounts, as JSON on `api_connections`. An investment account sends its balance; everything else reads the budget app's (`linkDirection`). A link to one owner's part of a shared account holds that owner's id.
 
 `syncAll` (`src/server/services/sync/sync-all.ts`) pulls. Pushes send budget amounts (`budget-amounts-sync.ts`), savings targets (`savings-goal-push.ts`) and investment balances (`budget-api-push.ts`). A sync runs from a button, or from the browser when the cache is stale. One conformance test runs every client method against both apps.
 
@@ -314,8 +314,7 @@ SimpleFIN, the bank feed, is separate (`src/server/services/sync/simplefin/`). I
 **Odd today.**
 
 - Columns and the synced profile are stored as positions and loose ids.
-- Extra-paycheck take-home is saved and then rebuilt into rows for months ahead. A second place works the same figure out live.
-- Some link directions exist that never sent anything.
+- A link saved by an older version can hold another direction: "push" on an asset or a home, which never sent anything, or "both". It stays until the bridge release or a click in Settings.
 
 ## Profiles and Plans
 
@@ -381,7 +380,7 @@ There are four tools (`src/server/tools/`), and each runs as the signed-in perso
 
 **How a query is kept safe** (`src/server/services/household-query/`).
 
-- `stored-tables.ts` and `shaped-tables.ts` list what can be read. A new table, a key, a sign-in, a note or a memo is unseen until someone adds it. Holdings need the Portfolio permission.
+- `stored-tables.ts` and `shaped-tables.ts` list what can be read. A new table, a key, a sign-in, a note or a memo is unseen until someone adds it. A viewer's chat reads the same tables as an admin's.
 - Only the tables a query names are read, through the app's own database code, so SQLite and PostgreSQL installs answer alike.
 - The query runs over those copies in a separate Node process, started with `--permission` and no environment. It can't open a file, a program or a connection, and SQLite is told to allow only reads. It is stopped at 5 seconds or 256 MB, and one query runs at a time.
 - Older years are fetched from the budget app before the query takes its turn (`older-years.ts`), so a slow app holds up no other query. One question's queries wait at most 60 seconds for them in all, then get the synced years, and the model is told the rest didn't come in time. People asking for the same years at once share one fetch.
@@ -393,20 +392,20 @@ Nothing checks the answer's figures. The panel lists what was looked at, with ea
 
 The bundled docs are `src/server/tools/generated/chat-docs.json`. `scripts/gen-chat-docs.ts` builds it from GLOSSARY.md, CALCULATIONS.md and the in-app Methodology and Help text. `pnpm docs:verify` fails when it is stale.
 
-## Sign-in and permissions
+## Sign-in and roles
 
 **Data.** `local_admins` holds a local admin's email and password hash. Other people sign in through an OIDC provider (Authentik) when one is configured. Sessions are signed tokens that end four hours after sign-in.
 
-**How it works.** `src/server/trpc.ts` defines the kinds of procedure: `publicProcedure`, `protectedProcedure` (any signed-in person), `adminProcedure`, and one procedure per permission built by `withPermission`. The permissions are listed in `src/lib/config/permissions.ts`. They come from the provider's groups. An admin holds all of them.
+**How it works.** There are two roles (`src/lib/config/roles.ts`): an admin edits, a viewer looks. `src/server/trpc.ts` defines three kinds of procedure: `publicProcedure`, `protectedProcedure` (any signed-in person) and `adminProcedure`. Every mutation is an admin's, but for the few that `tests/routers/permission-sweep.test.ts` lists with their reason. The pages ask `isAdmin` from the same file.
 
-The first admin is made by `settings.createLocalAdmin`, a public procedure. It runs only while `firstRunState` (`src/server/data/first-run.ts`) says no admin exists and setup is not complete. Finishing setup or adding a person closes that gate. A reset, restore or import settles it again (`settleFirstRunGate`): it stays closed while someone can sign in, and reopens when nobody can.
+A local admin is always an admin. Someone who signs in with Authentik is an admin if they are in the Admin group, and a viewer if they aren't. The role is read once, at sign-in, and Ledgr stores nobody who signs in that way. So Settings → Access Control names the group, not the people.
 
-A backup export, import or restore needs the `version` permission or admin. A non-admin's export leaves out logins, access settings and credentials, and their restore keeps today's (`src/lib/db/backup/installation-rows.ts`).
+The first admin is made by `settings.createLocalAdmin`, a public procedure. It runs only while `firstRunState` (`src/server/data/first-run.ts`) says an admin is needed, and only with the setup code. One is needed while no local admin exists, unless Authentik signs people in to a household that has a person in it. That code (`src/server/data/setup-code.ts`) is made and logged whenever `firstRunState` finds an admin is needed, from the server's start on. It lives in memory: a restart makes a new one, and it works once. Nothing but the log shows it. The answer is worked out from what is stored now, so Reset all data on an Authentik install offers a first admin again, behind the code.
+
+Only an admin exports, imports or restores a backup, and none of them changes who can sign in (`src/lib/db/backup/installation-rows.ts`). A backup holds no local admin, and a restore keeps today's Authentik group names. A backup restored onto a new server brings no sign-ins with it: that server's own first admin, or its Authentik Admin group, runs it.
 
 **Odd today.**
 
-- Whoever reaches a fresh install first can create the admin. Nothing proves they own the server.
-- A viewer does not read everything: some investment queries need a permission.
 - The first-admin step is the only code that creates a local login.
 
 ## The two databases, migrations and backups
@@ -431,12 +430,11 @@ A migration that rewrites data runs a **converter**: a function in `src/lib/db/m
 - **What a converter can decide by.** A converter runs again on every restore, so it must write nothing when run on its own output (`tests/db/converter-replay.ts`). It decides by structure, such as a missing column, key or row, or by a value from a fixed list. It never infers a unit, or "already converted", from the size of a number. It reads only its own tables and its own constants (Social Security's shares by claiming age are law, so the v0.12.2 converter reads the engine's in `lib/config/social-security.ts`), and deletes by an explicit list. Rows it cannot convert make it refuse (`converter-refusal.ts`): the upgrade changes nothing and names the rows.
 - **A backup's closed-set values.** A restore or import checks every text column that holds a value from a fixed set, before it writes anything (`src/lib/db/backup/closed-set-columns.ts`). A value outside its set takes the column's default where one is named, with a note. In any other column it refuses the whole restore, and today's data stays. A link whose parent row the backup lacks is cleared where a delete would have cleared it (`restore-dangling-links.ts`).
 
-**Locks.** A read-merge-write of stored JSON happens in one transaction, under a row lock or a named lock (`src/server/data/lock-row.ts`). PostgreSQL uses advisory locks. SQLite runs one transaction at a time.
+**Locks.** Write transactions run one at a time, on both databases. On PostgreSQL each takes the household's one lock as its first statement (`src/lib/db/household-lock.ts`); SQLite queues them (`sqlite-transactions.ts`). So two people saving at the same moment wait for each other for a few milliseconds, and for the length of a restore or an import, which first waits for a running backup to end. A page view never waits for the lock. A backup or a saved version reads one snapshot and doesn't take it. A read-merge-write of stored JSON happens in one transaction and reads its row under the row's own lock (`src/server/data/lock-row.ts`), so a single-statement save of that row waits too. Nothing fetches inside a transaction.
 
 **Odd today.**
 
 - Most converters can no longer run on a live upgrade. They exist to restore old backups.
-- There are about a dozen named locks, each with its own place in a lock order.
 - A few tables and columns have no reader or writer.
 
 ## Tax data by year
@@ -467,17 +465,13 @@ An install can also fetch a signed tax-data file between releases (`src/server/s
 
 **Data.** Five made-up households in `src/lib/demo/profiles/`.
 
-**How it works.** `requestDataSource` (`src/server/data-source.ts`) decides, per request, whose data is read: the household's, a demo profile's or none. There are two ways in:
+**How it works.** `requestDataSource` (`src/server/data-source.ts`) decides, per request, whose data is read: the household's, a demo profile's or none. The demo runs only as its own server: `DEMO_ONLY=true` makes the whole server a demo, with no sign-in. A household install never opens one: `/demo` answers 404, the demo's procedures refuse, and a leftover demo cookie is ignored.
 
-- `DEMO_ONLY=true` makes the whole server a demo, with no sign-in. `demoOnlyGuard` in `src/server/trpc.ts` refuses every mutation except the demo's own. API routes outside tRPC check the variable themselves.
-- Inside a household install, choosing a demo profile sets a cookie for a day.
+On the demo server, choosing a profile sets a cookie for a day. `demoOnlyGuard` in `src/server/trpc.ts` refuses every mutation except the demo's own. API routes outside tRPC check the variable themselves.
 
 On PostgreSQL each demo profile gets its own schema, built from the seed (`src/server/services/demo/demo-schema.ts`). A middleware points the request at it. Everyone viewing a profile shares that schema.
 
-**Odd today.**
-
-- Inside a household install, a demo is not read-only. Edits go to the demo schema.
-- Choosing a profile needs PostgreSQL.
+**Odd today.** Choosing a profile needs PostgreSQL.
 
 ## Ledgr's own rules, by area
 
@@ -541,7 +535,7 @@ Figures are worked out when read, with these exceptions:
 - **`net_worth_annual`.** A closed year's facts that cannot be rebuilt: cash, the home's value, other assets and debts, income, taxes and the FI target. It also holds copies of totals. **Changes.**
 - **`year_close_records`.** What the plan and pay said on the day of a close. It is never rebuilt.
 - **Returns and lifetime totals on `annual_performance`.** Stored at a close and carried forward. **Changes.**
-- **Saved extra-paycheck take-home.** A Salary Profile entry keeps the net pay per check. Rows built from it sit in `savings_planned_transactions` and `budget_income_adjustments`. **Changes.**
+- **An earlier version's extra-paycheck take-home.** Nothing reads it: a Salary Profile entry's saved net pay and schedule, `budget_income_adjustments`, and the unsettled `rule` rows of `savings_planned_transactions`. The bridge release drops it. **Changes.**
 - **A utility's monthly cost filled from the budget app** (`utility_reading`). The budget app's transactions do not reach back far enough to rebuild it.
 - **An account's label.** The server builds it from the owner, type and institution, and stores it.
 
@@ -575,7 +569,7 @@ Each of these settles one figure that could reasonably have gone another way.
 
 - Each profile is its own world. No profile is a default or a baseline, and an edit saves to the profile it belongs to.
 - A Plan holds four profile ids and no values. Which Plan is in use is worked out, not stored (`planMatchesActive`).
-- Applying a Plan first checks the permission for each kind it would change. A refusal applies nothing.
+- Only an admin applies a Plan.
 - A profile that a Plan uses cannot be deleted (`assertNoPlanUses`). Nor can one that a Changes by year row switches to (`assertNoYearUses`).
 - A page shows its own selection, else the active profile (`useEffectiveProfileId`, and `resolveProfileSelection` on the server). Budget columns have no profiles of their own.
 - A stored active Salary or Contribution id that names no row reads as "none chosen", with a note. A stored Retirement id that names no row falls back to the oldest Retirement profile. Reading rewrites nothing. **Changes.**
@@ -652,7 +646,7 @@ Three places where the code departs from its own rules, on purpose:
 
 - Choosing a profile needs the database, so it lives in `src/server/services/`, not in the engine.
 - The schemas for a profile's stored fields are written by hand, not derived from the account-type config.
-- Plans keep the name `scenarios` in the table, the router and the permission.
+- Plans keep the name `scenarios` in the table and the router.
 
 ## Not true yet
 
@@ -706,15 +700,10 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 **Outside the calculations**
 
-- Two roles, admin and viewer, replace the permissions. Only an admin exports or restores, and a restore never changes who can sign in. A viewer's visit still records a milestone reached. Only an admin applies a Plan.
-- A one-time setup code replaces the first-admin gate.
-- One household write lock replaces the named locks.
 - Budget columns and the active profile get real ids. Budget-app links that never sent anything are removed. The bridge asks once about investment links that pull.
 - A pull gives each owner's part of an account its own linked balance.
 - Turning a budget item into a savings goal keeps its amount: each Budget profile's goal gets that profile's own amount.
 - A bank account that returns to the feed is never paired without asking.
-- Extra-paycheck take-home is worked out when read.
-- Demo runs only as its own server.
 
 **Old data: one bridge, one stop**
 

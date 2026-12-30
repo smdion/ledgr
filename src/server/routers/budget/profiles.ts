@@ -3,13 +3,12 @@ import { eq, asc } from "drizzle-orm";
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
-import { budgetProcedure } from "../../trpc";
+import { adminProcedure } from "../../trpc";
 import { zItemAmountWriteFields } from "@/lib/db/shapes/item-amount-write";
 import { itemAmountOverlay } from "@/server/services/budget/what-if-amounts";
 import * as schema from "@/lib/db/schema";
 import { columnLabelsSchema } from "@/lib/db/shapes/json-schemas";
 import { firstRow } from "@/lib/utils/first-row";
-import { lockForTransaction, lockProfileChoices } from "@/server/data/lock-row";
 import { listActiveFundIds } from "@/server/data/savings-funds";
 import { writtenRow } from "@/server/data/written-row";
 
@@ -17,7 +16,7 @@ export const profileProcedures = {
   /** Create a new budget profile, pre-populated with standard template
    *  categories, and active when it is the only one. Its take-home math uses
    *  the active Contribution and Salary profiles, like every budget profile. */
-  createProfile: budgetProcedure
+  createProfile: adminProcedure
     .input(
       z.object({
         name: z.string().trim().min(1),
@@ -29,7 +28,6 @@ export const profileProcedures = {
       // leave an empty profile behind.
       return ctx.db.transaction(async (tx) => {
         // Two first creates at once: the second waits, then sees the first.
-        await lockForTransaction(tx, "first-budget-profile");
         const existing = await tx
           .select({ id: schema.budgetProfiles.id })
           .from(schema.budgetProfiles)
@@ -83,9 +81,9 @@ export const profileProcedures = {
   /**
    * Duplicate a profile's columns, items and savings allocations under a new name, inactive.
    * No API-link fields or `contributionAccountId` are copied: two profiles pushing to one
-   * YNAB category or contribution account is an external-write hazard. `budget` permission.
+   * YNAB category or contribution account is an external-write hazard.
    */
-  duplicateProfile: budgetProcedure
+  duplicateProfile: adminProcedure
     .input(
       z.object({
         sourceProfileId: zId,
@@ -173,7 +171,7 @@ export const profileProcedures = {
     }),
 
   /** Rename a budget profile. */
-  renameProfile: budgetProcedure
+  renameProfile: adminProcedure
     .input(z.object({ id: zId, name: z.string().trim().min(1) }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db
@@ -186,7 +184,7 @@ export const profileProcedures = {
     }),
 
   /** Delete a budget profile (cannot delete the active one). */
-  deleteProfile: budgetProcedure
+  deleteProfile: adminProcedure
     .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       await deleteBudgetProfile(ctx.db, input.id);
@@ -195,11 +193,10 @@ export const profileProcedures = {
 
   /** Make a profile the only active one, in one transaction: zero active profiles
    *  would read as "no profile" to every getActiveBudgetProfile caller. */
-  setActiveProfile: budgetProcedure
+  setActiveProfile: adminProcedure
     .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db.transaction(async (tx) => {
-        await lockProfileChoices(tx);
         await tx.update(schema.budgetProfiles).set({ isActive: false });
         const activated = await tx
           .update(schema.budgetProfiles)

@@ -1,17 +1,11 @@
 /**
- * SEC router: the fair-access contact and the weekly fund-facts refresh. The
- * contact's setup is admin-only, like the Integrations page; refreshNow stays
- * on `sync`. getStatus never returns the contact.
+ * SEC router: the fair-access contact and the weekly fund-facts refresh.
+ * getStatus never returns the contact.
  */
 import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
 import { isNotNull } from "drizzle-orm";
-import {
-  adminProcedure,
-  createTRPCRouter,
-  protectedProcedure,
-  syncProcedure,
-} from "../trpc";
+import { adminProcedure, createTRPCRouter, protectedProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { removeSecConnection, saveSecConnection } from "@/lib/sec/connection";
 import { readStoredCredentials } from "@/lib/db/stored-credentials";
@@ -71,7 +65,7 @@ export const secRouter = createTRPCRouter({
             error:
               saved.status === "none"
                 ? "SEC isn't set up"
-                : unreadableCredentialsNote("sec", ctx.scope.can),
+                : unreadableCredentialsNote("sec", ctx.scope.isAdmin),
           };
         const funds = await testSecContact(saved.config.contactEmail);
         return { ok: true as const, funds };
@@ -82,7 +76,7 @@ export const secRouter = createTRPCRouter({
   ),
 
   /** Check every held fund for new filings now (at most every 10 minutes). */
-  refreshNow: syncProcedure.mutation(async ({ ctx }) => {
+  refreshNow: adminProcedure.mutation(async ({ ctx }) => {
     if (Date.now() - lastManualRefresh < MANUAL_REFRESH_GAP_MS)
       throw new TRPCError({
         code: "TOO_MANY_REQUESTS",

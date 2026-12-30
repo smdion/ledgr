@@ -24,6 +24,7 @@ import pg from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { is } from "drizzle-orm";
 import { getTableConfig, PgTable } from "drizzle-orm/pg-core";
+import { withHouseholdLock } from "@/lib/db/household-lock";
 import * as pgSchema from "@/lib/db/schema-pg";
 import { TEST_DATABASE_LOCK } from "./test-database-lock";
 
@@ -534,7 +535,10 @@ export async function openPostgresTestDatabase(): Promise<PostgresTestDatabase> 
     dropsUnderWay.add(done);
   };
   openDrops.add(drop);
-  return { db: drizzle(pool, { schema: pgSchema }), pool, sqlite, drop };
+  // The app's lock too: a transaction opened inside another on the outer
+  // handle would wait for itself, and fail its test here.
+  const db = withHouseholdLock(drizzle(pool, { schema: pgSchema }));
+  return { db, pool, sqlite, drop };
 }
 
 /** Drops every database the file opened, waits for the drops, then closes

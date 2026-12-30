@@ -2,11 +2,7 @@
 import { TRPCError } from "@trpc/server";
 import { eq, asc } from "drizzle-orm";
 import { z } from "zod/v4";
-import {
-  createTRPCRouter,
-  protectedProcedure,
-  brokerageProcedure,
-} from "../trpc";
+import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { calendarYear } from "@/lib/utils/date";
@@ -40,7 +36,7 @@ export const brokerageRouter = createTRPCRouter({
   /** The active brokerage goals, by target year then priority. */
   listGoals: protectedProcedure.query(({ ctx }) => listBrokerageGoals(ctx)),
 
-  createGoal: brokerageProcedure
+  createGoal: adminProcedure
     .input(
       z
         .object({
@@ -72,7 +68,7 @@ export const brokerageRouter = createTRPCRouter({
       return row;
     }),
 
-  updateGoal: brokerageProcedure
+  updateGoal: adminProcedure
     .input(
       z
         .object({
@@ -97,7 +93,7 @@ export const brokerageRouter = createTRPCRouter({
       return { ok: true };
     }),
 
-  deleteGoal: brokerageProcedure
+  deleteGoal: adminProcedure
     .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db
@@ -230,7 +226,7 @@ export const brokerageRouter = createTRPCRouter({
   // ══ SETTINGS ══
 
   /** Save the fixed dollars Portfolio brokerage saving rises by each year; 0 for none. */
-  setContributionIncrease: brokerageProcedure
+  setContributionIncrease: adminProcedure
     .input(z.object({ amount: zCentsNumber.min(0) }))
     .mutation(async ({ ctx, input }) => {
       await writeAppSetting(

@@ -3,7 +3,7 @@
  * before the write, `syncYearRollups` after, same transaction. An open year is rebuilt from the
  * account rows; a finalized year (authoritative) moves only by the edit's change, lifetime onward.
  */
-import { and, eq, gt, max } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { HALF_CENT } from "@/lib/constants";
 import {
@@ -28,7 +28,6 @@ import {
 } from "@/lib/pure/investments/year-row-values";
 import type { DbOrTx } from "@/lib/db";
 import { listPerformanceAccounts } from "@/server/data/account-names";
-import { lockForTransaction } from "@/server/data/lock-row";
 import {
   getAccountRowsOfYear,
   getAnnualRowsBefore,
@@ -46,57 +45,15 @@ import {
 
 type AnnualRow = typeof schema.annualPerformance.$inferSelect;
 
-/** One performance year's lock: callers take several years in ascending order. */
-export function lockPerformanceYear(tx: DbOrTx, year: number): Promise<void> {
-  return lockForTransaction(tx, `performance-year:${year}`);
-}
-
 /** A year's per-category sums, taken before an edit. */
 type YearRollups = { year: number; byCategory: Map<string, Rollup> };
 
-/** Takes every lock the year's sync can write under first (held to the transaction's end): the
- *  year's, so two edits to it can't both carry their change, and a finalized year's later years. */
+/** A year's sums now, in the transaction that edits it: before the edit, then again in
+ *  `syncYearRollups`. */
 export async function captureYearRollups(
   tx: DbOrTx,
   year: number,
 ): Promise<YearRollups> {
-  await lockPerformanceYear(tx, year);
-  const [finalized] = await tx
-    .select({ id: schema.annualPerformance.id })
-    .from(schema.annualPerformance)
-    .where(
-      and(
-        eq(schema.annualPerformance.year, year),
-        eq(schema.annualPerformance.isFinalized, true),
-      ),
-    )
-    .limit(1);
-  if (finalized) await lockLaterYears(tx, year);
-  return readYearRollups(tx, year);
-}
-
-/** A finalized year's change moves every later year's lifetimes: their locks, ascending, through
- *  one past the last stored year (a finalize's next year), re-read until no later year appears. */
-async function lockLaterYears(tx: DbOrTx, year: number): Promise<void> {
-  let next = year + 1;
-  let last = await lastStoredYear(tx);
-  while (next <= last + 1) {
-    for (; next <= last + 1; next++) await lockPerformanceYear(tx, next);
-    last = await lastStoredYear(tx);
-  }
-}
-
-async function lastStoredYear(tx: DbOrTx): Promise<number> {
-  const [annual] = await tx
-    .select({ year: max(schema.annualPerformance.year) })
-    .from(schema.annualPerformance);
-  const [account] = await tx
-    .select({ year: max(schema.accountPerformance.year) })
-    .from(schema.accountPerformance);
-  return Math.max(annual?.year ?? -Infinity, account?.year ?? -Infinity);
-}
-
-async function readYearRollups(tx: DbOrTx, year: number): Promise<YearRollups> {
   // One query at a time: `tx` is usually a transaction's single connection.
   const rows = await getAccountRowsOfYear(tx, year);
   const perfAccounts = await listPerformanceAccounts(tx);
@@ -107,13 +64,12 @@ async function readYearRollups(tx: DbOrTx, year: number): Promise<YearRollups> {
   };
 }
 
-/** Bring `before.year`'s rollups in step with its account rows after an edit, under the locks
- *  `before`'s capture took. */
+/** Bring `before.year`'s rollups in step with its account rows after an edit. */
 export async function syncYearRollups(
   tx: DbOrTx,
   before: YearRollups,
 ): Promise<void> {
-  const after = await readYearRollups(tx, before.year);
+  const after = await captureYearRollups(tx, before.year);
   await applyYearRollups(tx, before, after);
 }
 
@@ -258,8 +214,7 @@ async function carryEditIntoLockedYear(
   else await carryLifetimeForward(tx, year, PERF_CATEGORY_ALL, net);
 }
 
-/** Later years' lifetime totals in `category` move by what the edit moved, under their locks
- *  (lockLaterYears). */
+/** Later years' lifetime totals in `category` move by what the edit moved. */
 async function carryLifetimeForward(
   tx: DbOrTx,
   year: number,
@@ -314,7 +269,6 @@ export async function editAnnualRow(
   const now = new Map([[category, rowRollup({ ...before, ...edit })]]);
   const d = rollupDeltas(was, now).get(category);
   if (d && before.isFinalized) {
-    await lockLaterYears(tx, year);
     await applyYearRollups(
       tx,
       { year, byCategory: was },

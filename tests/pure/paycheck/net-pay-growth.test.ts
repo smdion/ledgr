@@ -1,7 +1,7 @@
 /**
  * `projectedNetPay` (lib/pure/paycheck/net-pay-growth.ts): the one growth
- * walk both extra-paycheck materializers (Budget and Savings mode) use for
- * a later year's net pay (CALCULATIONS PAY-30). Guards the cross-path rule:
+ * walk extra paychecks (Budget and Savings mode) use for a later year's net
+ * pay (CALCULATIONS PAY-30). Guards the cross-path rule:
  * a percentage applies to the running pay, a dollar bump carries forward,
  * and a year with no entry (or a zero one) leaves the pay alone.
  */

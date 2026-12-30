@@ -7,7 +7,7 @@ import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
 import { useToday } from "@/lib/hooks/use-today";
-import { useUser, hasPermission } from "@/lib/context/user-context";
+import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useViewChoice } from "@/lib/hooks/use-view-choice";
 import { useInlineNumberEdit } from "@/lib/hooks/use-inline-number-edit";
 import { useInvalidateYearEnd } from "@/lib/hooks/use-invalidate-year-end";
@@ -51,7 +51,7 @@ import { PerformanceWarnings } from "./performance-warnings";
 export function PerformanceContent() {
   const nowYear = useToday().getFullYear();
   const user = useUser();
-  const canEdit = hasPermission(user, "performance");
+  const canEdit = isAdmin(user);
   const performance = trpc.performance.computeSummary.useQuery();
   const { data } = performance;
   const { data: freshness } = trpc.settings.getDataFreshness.useQuery();

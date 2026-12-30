@@ -6,7 +6,7 @@
  */
 import { useState, useMemo } from "react";
 import { useToday } from "@/lib/hooks/use-today";
-import { hasPermission, isAdmin, useUser } from "@/lib/context/user-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { formatCurrency } from "@/lib/utils/format";
 import { rateNumberToStore } from "@/lib/utils/match-rate";
 import type { ProjectionState } from "../projection-table-types";
@@ -18,7 +18,6 @@ import {
   BudgetOverrideForm,
 } from "./override-forms";
 import { type OverrideType, OVERRIDE_OPTIONS } from "./override-options";
-import { ADMIN_ONLY_OVERRIDES } from "./admin-only-overrides";
 import {
   pushAccumOverrideItems,
   pushDecumOverrideItems,
@@ -43,8 +42,7 @@ export function OverridesPanel({
   state,
   accumulationExpenseOverride: _accumulationExpenseOverride,
 }: OverridesPanelProps) {
-  const admin = isAdmin(useUser()); // salary and budget saves are admin-only
-  const canSaveSets = hasPermission(useUser(), "brokerage"); // the other saves
+  const canEdit = isAdmin(useUser());
   const [showWizard, setShowWizard] = useState(false);
   const [wizardStep, setWizardStep] = useState<"year" | "type" | "fields">(
     "year",
@@ -91,7 +89,7 @@ export function OverridesPanel({
       setWizardStep,
       setShowWizard,
     );
-    if (!canSaveSets)
+    if (!canEdit)
       for (const item of items)
         Object.assign(item, { onDelete: undefined, onEdit: undefined });
 
@@ -106,7 +104,7 @@ export function OverridesPanel({
             : "Salary",
         summary: `${formatCurrency(o.overrideSalary)}/yr${o.notes ? ` (${o.notes})` : ""}`,
         color: "blue",
-        onDelete: admin
+        onDelete: canEdit
           ? () => state.deleteSalaryOverride.mutate({ id: o.id })
           : undefined,
       });
@@ -120,14 +118,14 @@ export function OverridesPanel({
         type: "Budget",
         summary: `${formatCurrency(o.overrideMonthlyBudget * 12)}/yr (today's $)${o.notes ? ` (${o.notes})` : ""}`,
         color: "indigo",
-        onDelete: admin
+        onDelete: canEdit
           ? () => state.deleteBudgetOverride.mutate({ id: o.id })
           : undefined,
       });
     }
 
     return items.sort((a, b) => a.year - b.year);
-  }, [state, admin, canSaveSets]);
+  }, [state, canEdit]);
 
   const totalCount = allOverrides.length;
 
@@ -313,19 +311,18 @@ export function OverridesPanel({
     }
   };
 
-  // The options for the year's phase that this viewer can save.
+  // The options for the year's phase.
   const availableOptions = OVERRIDE_OPTIONS.filter(
     (opt) =>
-      (ADMIN_ONLY_OVERRIDES.has(opt.key) ? admin : canSaveSets) &&
-      (opt.phase === "any" ||
-        (isPostRetirement && opt.phase === "post") ||
-        (!isPostRetirement && opt.phase === "pre")),
+      opt.phase === "any" ||
+      (isPostRetirement && opt.phase === "post") ||
+      (!isPostRetirement && opt.phase === "pre"),
   );
 
   return (
     <div className={`${PANEL_BOX} space-y-3`}>
       <OverridesHeader
-        onToggle={admin || canSaveSets ? toggleWizard : undefined}
+        onToggle={canEdit ? toggleWizard : undefined}
         showWizard={showWizard}
         totalCount={totalCount}
       />

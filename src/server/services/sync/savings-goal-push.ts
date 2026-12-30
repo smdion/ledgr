@@ -121,7 +121,7 @@ export async function pushContributionsToApi(
           keptTargets.push({ name: goal.name, shape });
       } else {
         const item = { name: goal.name, kind: "savings goal" } as const;
-        throw nothingChanged(namingLinkedItem(err, item, ctx.scope.can));
+        throw nothingChanged(namingLinkedItem(err, item, ctx.scope.isAdmin));
       }
     }
   }

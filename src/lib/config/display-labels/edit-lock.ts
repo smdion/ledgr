@@ -3,8 +3,7 @@
 
 export type EditLockWords = { unlock: string; lock: string };
 
-/** What every padlock says: its state, and why a viewer without the page's permission can't
- *  edit (the permission is the page's own, not always admin). */
+/** What every padlock says: its state, and that a viewer can't edit. */
 export const EDIT_LOCK_STATE_WORDS = {
   viewOnly: "View only — unlock to edit",
   editing: "Editing",

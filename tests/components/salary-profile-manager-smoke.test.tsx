@@ -17,7 +17,12 @@ import { renderWithApp } from "../helpers/render-with-app";
 import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
 import { SK_ACTIVE_SALARY_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { formatCurrency } from "@/lib/utils/format";
-import { mutationCalls, resetTrpcMock, setQuery } from "./trpc-mock";
+import {
+  mutationCalls,
+  resetTrpcMock,
+  setQuery,
+  utilsCalledPaths,
+} from "./trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -189,6 +194,8 @@ describe("SalaryProfileManager smoke", () => {
     expect(mutationCalls("salaryProfile.patchEntry")).toMatchObject([
       { id: 7, jobId: 10, fields: { salary: 125000 } },
     ]);
+    // Extra paychecks follow the pay.
+    expect(utilsCalledPaths()).toContain("savings.invalidate");
   });
 
   it('removing a job asks in a dialog named "Remove job", then removes its entry', async () => {

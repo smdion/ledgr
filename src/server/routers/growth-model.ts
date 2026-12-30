@@ -1,7 +1,6 @@
 /**
  * The growth model's procedures (config/growth-model.schema.ts): a profile's growth choice and
- * Custom rows, the household's typed rates, and the three system glide paths. Profile writes need the scenario permission; the
- * household-wide ones are admin's.
+ * Custom rows, the household's typed rates, and the three system glide paths.
  */
 import {
   profileGrowthModelInputSchema,
@@ -25,12 +24,7 @@ import {
   resetSystemGlidePath,
   saveSystemGlidePath,
 } from "@/server/services/simulation/system-growth-edit";
-import {
-  adminProcedure,
-  createTRPCRouter,
-  protectedProcedure,
-  scenarioProcedure,
-} from "../trpc";
+import { adminProcedure, createTRPCRouter, protectedProcedure } from "../trpc";
 
 export const growthModelRouter = createTRPCRouter({
   /** A profile's growth choice, mix in effect, Custom rows, stock share and rates. */
@@ -44,19 +38,19 @@ export const growthModelRouter = createTRPCRouter({
     listUnansweredGrowth(ctx),
   ),
   /** Makes a profile's growth choice; refused when it can't run today. */
-  setGrowthChoice: scenarioProcedure
+  setGrowthChoice: adminProcedure
     .input(setGrowthChoiceInputSchema)
     .mutation(({ ctx, input }) => setProfileGrowthChoice(ctx, input)),
   /** Picks where the profile's mix takes its returns: market history or Vanguard's forecast. */
-  setReturnSource: scenarioProcedure
+  setReturnSource: adminProcedure
     .input(setReturnSourceInputSchema)
     .mutation(({ ctx, input }) => setProfileReturnSource(ctx, input)),
   /** Replaces the profile's Custom rows and chooses Custom; a stale revision is a CONFLICT. */
-  saveCustomGlidePath: scenarioProcedure
+  saveCustomGlidePath: adminProcedure
     .input(saveCustomGlidePathInputSchema)
     .mutation(({ ctx, input }) => saveCustomGlidePath(ctx, input)),
   /** Replaces the household's typed growth rates and chooses them for the profile; every profile on
-   *  them changes, so it is an admin's. A stale revision is a CONFLICT. */
+   *  them changes. A stale revision is a CONFLICT. */
   saveTypedRates: adminProcedure
     .input(saveTypedRatesInputSchema)
     .mutation(({ ctx, input }) => saveTypedRates(ctx, input)),

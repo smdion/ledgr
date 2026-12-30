@@ -128,13 +128,8 @@ describe("BrokerageContent smoke", () => {
     ).toHaveValue(1500);
   });
 
-  it("a viewer with Brokerage access saves the annual increase through the Brokerage save", () => {
-    renderWithApp(
-      <TooltipProvider>
-        <BrokerageContent />
-      </TooltipProvider>,
-      { name: "Ann", role: "viewer", permissions: ["brokerage"] },
-    );
+  it("the annual increase saves through the Brokerage save", () => {
+    renderPage();
     const input = screen.getByRole("spinbutton", { name: "Annual increase" });
     fireEvent.change(input, { target: { value: "300" } });
     fireEvent.blur(input);

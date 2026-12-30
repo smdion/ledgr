@@ -1,6 +1,6 @@
 /**
  * SimpleFIN router integration tests — listAccounts, setAccountIncluded,
- * and auth enforcement for the sync-permission-gated mutation.
+ * and the refusal a viewer's change gets.
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
@@ -9,7 +9,6 @@ import { eq } from "drizzle-orm";
 import {
   createTestCallerFor,
   viewerSession,
-  createViewerSessionWithPermissions,
   seedPerformanceAccount,
   seedSnapshot,
 } from "./setup";
@@ -117,41 +116,36 @@ describe("simplefin router", () => {
       expect(accountsAfter.find((a) => a.id === row.id)?.isIncluded).toBe(true);
     });
 
-    it("rejects a viewer, even one with sync permission, and changes nothing", async () => {
-      for (const session of [
-        viewerSession,
-        createViewerSessionWithPermissions(["sync"]),
-      ]) {
-        const {
-          caller: viewerCaller,
-          db: viewerDb,
-          cleanup: viewerCleanup,
-        } = await createTestCaller(session);
-        try {
-          const row = viewerDb
-            .insert(sqliteSchema.simplefinAccounts)
-            .values({
-              externalAccountId: "perm-check-1",
-              orgName: "Bank",
-              accountName: "Perm Check",
-              lastBalance: "10.00",
-            })
-            .returning({ id: sqliteSchema.simplefinAccounts.id })
-            .get();
-          await expect(
-            viewerCaller.simplefin.setAccountIncluded({
-              id: row.id,
-              isIncluded: false,
-            }),
-          ).rejects.toMatchObject({ code: "FORBIDDEN" });
-          const after = viewerDb
-            .select({ isIncluded: sqliteSchema.simplefinAccounts.isIncluded })
-            .from(sqliteSchema.simplefinAccounts)
-            .all();
-          expect(after).toEqual([{ isIncluded: true }]);
-        } finally {
-          viewerCleanup();
-        }
+    it("rejects a viewer, and changes nothing", async () => {
+      const {
+        caller: viewerCaller,
+        db: viewerDb,
+        cleanup: viewerCleanup,
+      } = await createTestCaller(viewerSession);
+      try {
+        const row = viewerDb
+          .insert(sqliteSchema.simplefinAccounts)
+          .values({
+            externalAccountId: "perm-check-1",
+            orgName: "Bank",
+            accountName: "Perm Check",
+            lastBalance: "10.00",
+          })
+          .returning({ id: sqliteSchema.simplefinAccounts.id })
+          .get();
+        await expect(
+          viewerCaller.simplefin.setAccountIncluded({
+            id: row.id,
+            isIncluded: false,
+          }),
+        ).rejects.toMatchObject({ code: "FORBIDDEN" });
+        const after = viewerDb
+          .select({ isIncluded: sqliteSchema.simplefinAccounts.isIncluded })
+          .from(sqliteSchema.simplefinAccounts)
+          .all();
+        expect(after).toEqual([{ isIncluded: true }]);
+      } finally {
+        viewerCleanup();
       }
     });
   });

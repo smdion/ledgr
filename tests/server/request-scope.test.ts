@@ -32,12 +32,7 @@ import {
 } from "@/server/data/request-scope";
 import { getAllPeople } from "@/server/data/people";
 import { appRouter } from "@/server/routers";
-import {
-  adminSession,
-  createViewerSessionWithPermissions,
-  seedPerson,
-  viewerSession,
-} from "../routers/setup";
+import { adminSession, seedPerson, viewerSession } from "../routers/setup";
 import { createTestCaller } from "../routers/setup-app";
 import { withCaller } from "../helpers/with-caller";
 
@@ -56,11 +51,7 @@ const probeRouter = createTRPCRouter({
     sameDb: ctx.scope.db === ctx.db,
   })),
   signal: publicProcedure.query(({ ctx }) => ctx.signal?.aborted ?? "none"),
-  can: publicProcedure.query(({ ctx }) => ({
-    portfolio: ctx.scope.can("portfolio"),
-    brokerage: ctx.scope.can("brokerage"),
-    admin: ctx.scope.can("admin"),
-  })),
+  isAdmin: publicProcedure.query(({ ctx }) => ctx.scope.isAdmin),
   /** Reads, writes a person, reads again: through nested query calls. */
   readWriteRead: publicProcedure.mutation(async ({ ctx }) => {
     const nested = createCallerFactory(namesRouter)(internalCtx(ctx));
@@ -129,31 +120,16 @@ describe("RequestScope", () => {
     expect(scope.today).toBe("2025-12-31");
   });
 
-  it("asks the viewer: admins pass every gate, a viewer only their permissions, no session none", async () => {
-    const can = (session: typeof adminSession | null) =>
+  it("says whether an admin is asking: not for a viewer, nor with no session", async () => {
+    const isAdmin = (session: typeof adminSession | null) =>
       createCallerFactory(probeRouter)({
         db: harness.rawDb,
         session,
         source: { kind: "household" },
-      }).can();
-    expect(await can(adminSession)).toEqual({
-      portfolio: true,
-      brokerage: true,
-      admin: true,
-    });
-    expect(
-      await can(createViewerSessionWithPermissions(["portfolio"])),
-    ).toEqual({ portfolio: true, brokerage: false, admin: false });
-    expect(await can(viewerSession)).toEqual({
-      portfolio: false,
-      brokerage: false,
-      admin: false,
-    });
-    expect(await can(null)).toEqual({
-      portfolio: false,
-      brokerage: false,
-      admin: false,
-    });
+      }).isAdmin();
+    expect(await isAdmin(adminSession)).toBe(true);
+    expect(await isAdmin(viewerSession)).toBe(false);
+    expect(await isAdmin(null)).toBe(false);
   });
 
   describe("load", () => {

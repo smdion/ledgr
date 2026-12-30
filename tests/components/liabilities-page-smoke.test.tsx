@@ -28,14 +28,14 @@ const page = seededPage(
 );
 
 const user = vi.hoisted(() => ({
-  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+  current: { name: "Alex", role: "admin" },
 }));
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
   useUser: () => user.current,
 }));
 beforeEach(() => {
-  user.current = { name: "Alex", role: "admin", permissions: [] };
+  user.current = { name: "Alex", role: "admin" };
 });
 
 describe("Liabilities page", () => {
@@ -48,12 +48,12 @@ describe("Liabilities page", () => {
   });
 
   it.each([
-    [[], true],
-    [["budget"], false],
+    ["viewer", true],
+    ["admin", false],
   ])(
-    "shows the payment's budget line, picked only with Budget (%j)",
-    async (permissions, disabled) => {
-      user.current = { name: "Sam", role: "viewer", permissions };
+    "shows the payment's budget line, picked only by an admin (%s)",
+    async (role, disabled) => {
+      user.current = { name: "Sam", role };
       await page.mount();
       const select = screen.getByRole<HTMLSelectElement>("combobox", {
         name: /This payment in Household budget/,

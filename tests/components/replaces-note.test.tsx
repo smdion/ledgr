@@ -1,30 +1,13 @@
-/**
- * The restore and import confirmations say what they replace: all current
- * data, and for someone who isn't an admin, what the restore keeps: sign-ins,
- * access and chat settings, credentials, and the account links that still match.
- */
-import { describe, it, expect } from "vitest";
+/** The restore and import confirmations say what they replace, and that sign-ins stay. */
+import { it, expect } from "vitest";
+import { render } from "@testing-library/react";
 import { ReplacesNote } from "@/components/versions/replaces-note";
-import { renderWithApp } from "../helpers/render-with-app";
 
-function renderAs(role: "admin" | "viewer") {
-  const { container } = renderWithApp(
+it("says a restore replaces all current data but who can sign in", () => {
+  const { container } = render(
     <ReplacesNote className="mb-1">with the contents of:</ReplacesNote>,
-    { role, permissions: ["version"] },
   );
-  return container.textContent;
-}
-
-describe("ReplacesNote", () => {
-  it("tells an admin the restore replaces all current data", () => {
-    expect(renderAs("admin")).toBe(
-      "This will replace all current data with the contents of:",
-    );
-  });
-
-  it("tells anyone else what stays: sign-ins, access and chat settings, credentials, and links that still match", () => {
-    expect(renderAs("viewer")).toBe(
-      "This will replace all current data (sign-ins, access and chat settings and each integration's credentials stay as they are, and so do its account links where they still name the same accounts) with the contents of:",
-    );
-  });
+  expect(container.textContent).toBe(
+    "This will replace all current data (who can sign in stays as it is) with the contents of:",
+  );
 });

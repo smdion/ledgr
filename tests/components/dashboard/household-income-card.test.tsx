@@ -144,7 +144,6 @@ beforeEach(() => {
   setQuery("salaryProfile.list", []);
   setQuery("contributionProfile.list", []);
   setQuery("paycheck.computeSummary", summary);
-  // Answers only when the component enables it (portfolio access).
   setQuery("investments.getRothIraInputs", rothInputs);
   // The old stand-ins never settled these writes.
   holdMutation("settings.appSettings.upsert");
@@ -244,15 +243,7 @@ describe("HouseholdIncomeCard", () => {
     expect(screen.getByText(THIRD_ADULT_LEFT_OUT)).toBeInTheDocument();
   });
 
-  it("without portfolio access: the wage AGI, no Roth verdict", () => {
-    renderWithApp(<HouseholdIncomeCard />, user);
-    expect(screen.getByText("AGI from wages (est.)")).toBeInTheDocument();
-    expect(screen.getByText("$63,000.00")).toBeInTheDocument();
-    expect(screen.queryByText(/Roth IRA MAGI/)).not.toBeInTheDocument();
-  });
-
-  it("with portfolio access: one Roth IRA line — MAGI and the advice's step", () => {
-    user = { role: "admin" };
+  it("one Roth IRA line, a viewer's too: MAGI and the advice's step", () => {
     renderWithApp(<HouseholdIncomeCard />, user);
     // 63,000 wage AGI + 4,500 investment income, inside 60k–75k: too close
     // to call, and Pat's pre-tax IRA money rules out the backdoor.
@@ -418,8 +409,7 @@ describe("Taxes page", () => {
     expect(select).toHaveDisplayValue("Single (the Retirement Profile's)");
   });
 
-  it("with portfolio access: the full Roth IRA check", () => {
-    user = { role: "admin" };
+  it("shows a viewer the full Roth IRA check", () => {
     renderWithApp(<TaxesContent />, user);
     expect(screen.getByText("$67,500.00")).toBeInTheDocument();
     // 7000 × (1 − 7,500/15,000) = 3,500

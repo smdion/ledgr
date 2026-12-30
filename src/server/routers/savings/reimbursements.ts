@@ -1,6 +1,6 @@
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
-import { protectedProcedure, savingsProcedure } from "../../trpc";
+import { protectedProcedure, adminProcedure } from "../../trpc";
 import { loadSavingsFunds } from "@/server/data/savings-funds";
 import {
   loadSavingsGoalLinks,
@@ -14,7 +14,7 @@ export const reimbursementProcedures = {
   // ══ REIMBURSEMENT CATEGORY ══
 
   /** Link a reimbursement tracking category to the e-fund goal. */
-  linkReimbursementCategory: savingsProcedure
+  linkReimbursementCategory: adminProcedure
     .input(
       z.object({
         goalId: zId,

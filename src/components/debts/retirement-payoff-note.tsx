@@ -6,7 +6,7 @@
  * amount has no separate payment part, so all of it grows and none of it ends.
  */
 import { trpc } from "@/lib/trpc";
-import { useUser, hasPermission } from "@/lib/context/user-context";
+import { useUser, isAdmin } from "@/lib/context/user-context";
 
 export function RetirementPayoffNote({
   loanId,
@@ -16,7 +16,7 @@ export function RetirementPayoffNote({
   payoffDate: string;
 }) {
   const utils = trpc.useUtils();
-  const canPick = hasPermission(useUser(), "budget");
+  const canPick = isAdmin(useUser());
   const { data } = trpc.budget.listMortgageItemChoices.useQuery({ loanId });
   const setItem = trpc.budget.setMortgageItem.useMutation({
     onSuccess: () => {

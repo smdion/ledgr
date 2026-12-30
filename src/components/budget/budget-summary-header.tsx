@@ -10,7 +10,7 @@ type BudgetSummaryHeaderProps = {
   cols: string[];
   isWeighted: boolean;
   activeColumn: number;
-  /** Absent for a viewer without Budget access: the headers aren't clickable. */
+  /** Absent for a viewer: the headers aren't clickable. */
   onSetActiveColumn?: (col: number) => void;
   columnMonths: number[] | null;
   apiService: string | null | undefined;

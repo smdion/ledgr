@@ -379,7 +379,7 @@
   },
   "src/app/demo/page.tsx": {
     "ratchet/no-raw-button": {
-      "count": 2
+      "count": 1
     }
   },
   "src/app/global-error.tsx": {
@@ -1917,9 +1917,6 @@
     }
   },
   "src/components/settings/integrations/portfolio-section.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 2
     }
@@ -3231,11 +3228,6 @@
       "count": 1
     }
   },
-  "src/lib/pure/paycheck/paystub-check.ts": {
-    "ratchet/no-string-closed-set-field": {
-      "count": 1
-    }
-  },
   "src/lib/pure/paycheck/person-paycheck.ts": {
     "ratchet/no-unregistered-fallback": {
       "count": 1
@@ -3464,7 +3456,7 @@
   },
   "src/server/auth.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 4
+      "count": 3
     },
     "ratchet/no-unregistered-fallback": {
       "count": 1
@@ -3496,11 +3488,6 @@
   "src/server/data/retirement-settings.ts": {
     "ratchet/no-abbreviation": {
       "count": 2
-    }
-  },
-  "src/server/data/settings.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
     }
   },
   "src/server/data/sub-accounts.ts": {
@@ -3737,11 +3724,6 @@
       "count": 2
     }
   },
-  "src/server/services/budget/extra-paycheck-materializer.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    }
-  },
   "src/server/services/budget/linked-items.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
@@ -3860,11 +3842,6 @@
   "src/server/services/paycheck/job-net-pay.ts": {
     "ratchet/no-abbreviation": {
       "count": 7
-    }
-  },
-  "src/server/services/paycheck/net-pay-renewal.ts": {
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
     }
   },
   "src/server/services/paycheck/paycheck-setup.ts": {
@@ -4136,7 +4113,7 @@
       "count": 5
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 4
+      "count": 3
     }
   },
   "tests/pure/investments/deposit-check.test.ts": {

@@ -14,7 +14,7 @@ vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
 const user = vi.hoisted(() => ({
-  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+  current: { name: "Alex", role: "admin" },
 }));
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
@@ -75,7 +75,7 @@ beforeEach(() => {
   cleanup();
   window.localStorage.clear();
   resetTrpcMock();
-  user.current = { name: "Alex", role: "admin", permissions: [] };
+  user.current = { name: "Alex", role: "admin" };
   setQuery("netWorth.listSnapshotTotals", []);
   setQuery(LATEST, null);
   setQuery(QUESTION, null);
@@ -266,16 +266,8 @@ describe("New Snapshot's + Add account", () => {
     });
   });
 
-  it("isn't offered while closing a year, nor without the Performance permission", () => {
+  it("isn't offered while closing a year", () => {
     renderForm({ year: 2024, date: "2024-12-31" });
-    expect(screen.queryByRole("button", { name: "+ Add account" })).toBeNull();
-    cleanup();
-    user.current = {
-      name: "Alex",
-      role: "viewer",
-      permissions: ["portfolio"],
-    };
-    renderForm();
     expect(screen.queryByRole("button", { name: "+ Add account" })).toBeNull();
   });
 });

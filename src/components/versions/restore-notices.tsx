@@ -38,16 +38,12 @@ export function DataLossWarning({
 }
 
 /** What a restore or import changed in the backup's rows: values set to their column's
- *  default, links to rows the backup lacks cleared, and group names kept as they were. */
+ *  default, and links to rows the backup lacks cleared. */
 export type RestoreNotes = Pick<
   RouterOutputs["version"]["restore"],
-  "valueNotes" | "linkNotes" | "refusedAdminGroup"
+  "valueNotes" | "linkNotes"
 >;
-const NO_RESTORE_NOTES: RestoreNotes = {
-  valueNotes: [],
-  linkNotes: [],
-  refusedAdminGroup: null,
-};
+const NO_RESTORE_NOTES: RestoreNotes = { valueNotes: [], linkNotes: [] };
 
 /** The notes the Versions page shows: `take` keeps a restore's or an
  *  import's, `dismiss` clears them. `take` also redraws the layout: it sends
@@ -57,8 +53,8 @@ export function useRestoreNotes() {
   const [shown, setShown] = useState<RestoreNotes>(NO_RESTORE_NOTES);
   return {
     shown,
-    take: ({ valueNotes, linkNotes, refusedAdminGroup }: RestoreNotes) => {
-      setShown({ valueNotes, linkNotes, refusedAdminGroup });
+    take: ({ valueNotes, linkNotes }: RestoreNotes) => {
+      setShown({ valueNotes, linkNotes });
       router.refresh();
     },
     dismiss: () => setShown(NO_RESTORE_NOTES),
@@ -69,14 +65,13 @@ const rowCount = (rows: number) => `${rows} ${rows === 1 ? "row" : "rows"}`;
 
 /** Lists what the last restore or import changed in the backup's rows. */
 export function ValueNotes({
-  notes: { valueNotes, linkNotes, refusedAdminGroup },
+  notes: { valueNotes, linkNotes },
   onDismiss,
 }: {
   notes: RestoreNotes;
   onDismiss: () => void;
 }) {
-  if (valueNotes.length + linkNotes.length === 0 && refusedAdminGroup === null)
-    return null;
+  if (valueNotes.length + linkNotes.length === 0) return null;
   return (
     <div className="mb-4 rounded border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
       <div className="flex justify-end">
@@ -84,14 +79,6 @@ export function ValueNotes({
           Dismiss
         </Button>
       </div>
-      {refusedAdminGroup !== null && (
-        <p className="mb-2">
-          Your Authentik group names in Settings &rarr; Access Control were
-          kept. The backup&rsquo;s Admin group is &ldquo;{refusedAdminGroup}
-          &rdquo;, and Ledgr couldn&rsquo;t confirm that you are in it, so using
-          it could lock you out.
-        </p>
-      )}
       {valueNotes.length > 0 && (
         <>
           <p className="mb-1 font-medium">

@@ -11,7 +11,6 @@ import { TextAction } from "@/components/ui/text-action";
 import { queryPending } from "@/components/ui/query-boundary";
 import { promptNewBudgetProfile } from "@/components/budget/prompt-new-budget-profile";
 import { useBudgetProfileMutations } from "@/components/budget/use-budget-profile-mutations";
-import { hasPermission, useUser } from "@/lib/context/user-context";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
 import { useDraftCommit } from "@/lib/hooks/use-draft-commit";
 import { ProfileListRow, ProfileSidebarHeader } from "../profile-sidebar";
@@ -43,8 +42,7 @@ export function SavingsAllocationPanel({
   locked: boolean;
   viewingProfileId: number | null;
   onSelectProfile: (id: number) => void;
-  /** Sets the given budget profile as globally active, for a person with the
-   *  `budget` permission. */
+  /** Sets the given budget profile as globally active; offered with `canEdit`. */
   onActivateProfile?: (id: number) => void;
   /** Take-home minus budgeted expenses for the active mode right now: the
    *  live pool goals draw from (vs. the stored per-goal snapshot). Null until
@@ -71,9 +69,8 @@ export function SavingsAllocationPanel({
   const { data: summaries } =
     trpc.savings.goalProfileAllocations.listSummaries.useQuery();
   const { createProfile } = useBudgetProfileMutations();
-  // Creating and activating write Budget Profiles, so they need the `budget`
-  // permission, which a person who can edit savings can lack.
-  const canEditProfiles = hasPermission(useUser(), "budget") && !sandbox;
+  // The sandbox writes nothing, so it can't create or activate a profile.
+  const canEditProfiles = canEdit && !sandbox;
 
   if (queryPending(profilesQuery))
     return <ProfileTabPending query={profilesQuery} what="Budget Profiles" />;

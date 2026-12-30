@@ -17,7 +17,7 @@ import { EDIT_LOCK_KEYS } from "@/components/ui/edit-lock-toggle";
 import { eq } from "drizzle-orm";
 
 const user = vi.hoisted(() => ({
-  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+  current: { name: "Alex", role: "admin" },
 }));
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
@@ -27,7 +27,7 @@ vi.mock("@/lib/context/user-context", async (importOriginal) => ({
 // The Property Taxes padlock is remembered: each test starts locked.
 beforeEach(() => {
   localStorage.clear();
-  user.current = { name: "Alex", role: "admin", permissions: [] };
+  user.current = { name: "Alex", role: "admin" };
 });
 
 vi.mock("@/lib/trpc", async () => ({
@@ -211,7 +211,7 @@ describe("House page", () => {
       .get()!;
     // A padlock this browser left open doesn't unlock the card for a viewer.
     localStorage.setItem(EDIT_LOCK_KEYS.propertyTaxesEditLocked, "false");
-    user.current = { name: "Alex", role: "viewer", permissions: [] };
+    user.current = { name: "Alex", role: "viewer" };
     page.fresh();
     await page.mount();
     expect(screen.getByText("Shed")).toBeTruthy();

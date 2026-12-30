@@ -6,11 +6,7 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import {
-  createTestCallerFor,
-  createViewerSessionWithPermissions,
-  viewerSession,
-} from "./setup";
+import { createTestCallerFor, viewerSession } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { REDACTED_MEDICAL_DESCRIPTION } from "@/server/services/sync/simplefin/ingest";
 import {
@@ -445,43 +441,19 @@ describe("investments router", () => {
     });
   });
 
-  it("requires the portfolio permission for transaction-level detail", async () => {
-    for (const session of [
-      viewerSession,
-      createViewerSessionWithPermissions(["sync"]),
-    ]) {
-      const other = await createTestCaller(session);
-      try {
-        await expect(
-          other.caller.investments.computeHealth(),
-        ).rejects.toThrow();
-        await expect(
-          other.caller.investments.computeSnapshotFlows({
-            since: "2026-01-01",
-          }),
-        ).rejects.toThrow();
-        await expect(
-          other.caller.investments.computeAccountInsights(),
-        ).rejects.toThrow();
-        await expect(
-          other.caller.investments.getHoldingsOverview(),
-        ).rejects.toThrow();
-        await expect(
-          other.caller.investments.listPerformanceSuggestions({ year: 2026 }),
-        ).rejects.toThrow();
-      } finally {
-        other.cleanup();
-      }
-    }
-    const allowed = await createTestCaller(
-      createViewerSessionWithPermissions(["portfolio"]),
-    );
+  it("shows a viewer the page's detail, and keeps the year's suggestions for an admin", async () => {
+    const viewer = await createTestCaller(viewerSession);
     try {
+      const { investments } = viewer.caller;
+      await expect(investments.computeAccountInsights()).resolves.toEqual([]);
       await expect(
-        allowed.caller.investments.computeAccountInsights(),
-      ).resolves.toEqual([]);
+        investments.computeSnapshotFlows({ since: "2026-01-01" }),
+      ).resolves.toBeDefined();
+      await expect(
+        investments.listPerformanceSuggestions({ year: 2026 }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
     } finally {
-      allowed.cleanup();
+      viewer.cleanup();
     }
   });
 });

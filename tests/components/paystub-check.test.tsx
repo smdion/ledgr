@@ -38,15 +38,12 @@ const highPaycheck = calculatePaycheck({
 });
 
 describe("ledgrCheckFor", () => {
-  it("takes the check's wages and lines from the paycheck", () => {
+  it("takes the check's wages from the paycheck", () => {
     const c = ledgrCheckFor(paycheck, rates, 5);
     expect(c.federalTaxableGross).toBe(paycheck.federalTaxableGross);
     expect(c.ficaWages).toBe(paycheck.ficaWages);
     expect(c.ssStopped).toBe(false);
     expect(c.additionalMedicare).toBe(false);
-    expect(c.lines).toHaveLength(
-      paycheck.preTaxDeductions.length + paycheck.postTaxDeductions.length,
-    );
   });
 
   it("past the wage base and the Additional Medicare threshold late in a high-pay year", () => {
@@ -123,11 +120,37 @@ describe("PaystubCheck", () => {
     expect(screen.getByText("Matches your stub.")).toBeTruthy();
   });
 
-  it("names the deduction line a federal-taxable gap points to", () => {
+  it("says nothing was compared when the only figure typed is skipped", () => {
+    render(
+      <PaystubCheck
+        paycheck={highPaycheck}
+        rates={rates}
+        payPeriod="biweekly"
+        payCalendar={calendarFrom(`${Y}-01-02`)}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /pay stub/i }));
+    // Late in the year, past the Social Security wage base.
+    fireEvent.change(screen.getByLabelText("Stub pay date"), {
+      target: { value: `${Y}-12-20` },
+    });
+    type("Social Security tax", 0);
+    expect(screen.getByText("Nothing to compare.")).toBeTruthy();
+    expect(screen.getByText(/passes the wage base/)).toBeTruthy();
+    expect(screen.queryByText("Matches your stub.")).toBeNull();
+
+    type("Gross pay", Math.round(highPaycheck.gross * 100) / 100);
+    expect(screen.getByText("Matches your stub.")).toBeTruthy();
+    expect(screen.queryByText("Nothing to compare.")).toBeNull();
+  });
+
+  it("a difference shows both figures and guesses no cause", () => {
     open();
     const std = paycheck.preTaxDeductions.find((d) => d.name === "STD")!;
     type("Federal taxable wages", paycheck.federalTaxableGross + std.amount);
-    expect(screen.getByText(/STD looks after-tax/)).toBeTruthy();
+    expect(screen.getByText("Off")).toBeTruthy();
+    expect(screen.getByText(/^Stub \$.* Ledgr \$/)).toBeTruthy();
+    expect(screen.queryByText(/looks after-tax/)).toBeNull();
     expect(screen.queryByText("Matches your stub.")).toBeNull();
   });
 

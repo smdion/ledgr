@@ -15,14 +15,10 @@ import { w4BoxSetting } from "@/lib/pure/tax/filing-status";
 import { PORTFOLIO_TAX_TYPE_VALUES } from "@/lib/config/enum-values";
 import { taxTypesHeldBy } from "@/lib/config/tax-treatment-buckets";
 import type { CalendarDate } from "@/lib/utils/calendar-date";
-import { calendarYear } from "@/lib/utils/date";
 import { zInt4, zNonNegativeDecimal } from "@/lib/utils/zod-fields";
 import { insertPortfolioSnapshot } from "@/server/services/net-worth/snapshot-write";
 import { performanceAccountInput } from "@/server/services/performance/create-account";
-import { lockOpenYears } from "@/server/services/performance/year-records";
-import { lockedRow } from "@/server/data/lock-row";
-import { lockPeopleRows } from "@/server/data/people";
-import { onboardingWizardDone } from "@/server/data/first-run";
+import { setupFinished } from "@/server/data/first-run";
 import { listAppSettings, writeAppSetting } from "@/server/data/settings";
 import {
   createPerson,
@@ -173,8 +169,8 @@ async function addSavings(
   );
 }
 
-/** A new install's one Salary Profile, locked: the lock order puts it before the people. */
-async function lockFirstSalaryProfile(tx: DbOrTx): Promise<number> {
+/** A new install's one Salary Profile. */
+async function firstSalaryProfileId(tx: DbOrTx): Promise<number> {
   const [first] = await tx
     .select({ id: schema.salaryProfiles.id })
     .from(schema.salaryProfiles)
@@ -183,19 +179,18 @@ async function lockFirstSalaryProfile(tx: DbOrTx): Promise<number> {
       asc(schema.salaryProfiles.id),
     )
     .limit(1);
-  const row = first && (await lockedRow(tx, schema.salaryProfiles, first.id));
-  if (!row)
+  if (!first)
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
       message: "There is no Salary Profile to save the jobs in",
     });
-  return row.id;
+  return first.id;
 }
 
 /**
  * Stores a new install's household. Refused (CONFLICT) once a person exists or setup is complete,
- * checked under the people lock, so the same save sent twice adds nobody twice. Adding the first
- * person completes setup (`createPerson`).
+ * checked in the save's transaction, so the same save sent twice adds nobody twice. Adding the
+ * first person completes setup (`createPerson`).
  */
 export async function saveFirstHousehold(
   { db, scope }: Write,
@@ -204,12 +199,8 @@ export async function saveFirstHousehold(
   await db.transaction(async (tx) => {
     const write = { db: tx, scope };
     const salaryProfileId =
-      input.jobs.length > 0 ? await lockFirstSalaryProfile(tx) : null;
-    // The snapshot takes these too, but the lock order puts them before the people.
-    const hasSavings = input.savings.length > 0;
-    if (hasSavings) await lockOpenYears(tx, calendarYear(scope.today), []);
-    await lockPeopleRows(tx);
-    if (await onboardingWizardDone(tx))
+      input.jobs.length > 0 ? await firstSalaryProfileId(tx) : null;
+    if (await setupFinished(tx))
       throw new TRPCError({
         code: "CONFLICT",
         message: "Setup is already saved. Reload the page to see it.",
@@ -221,7 +212,8 @@ export async function saveFirstHousehold(
       people.push(await createPerson(write, person));
     if (salaryProfileId !== null)
       await addJobs(write, salaryProfileId, people, input.jobs);
-    if (hasSavings) await addSavings(write, people, input.savings);
+    if (input.savings.length > 0)
+      await addSavings(write, people, input.savings);
 
     if (input.retirement) {
       const { settings, retirementBudgetAmount } = input.retirement;

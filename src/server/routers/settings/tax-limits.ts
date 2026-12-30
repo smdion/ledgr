@@ -25,7 +25,6 @@ import {
   type CarriedFigure,
 } from "@/lib/pure/tax/data-status";
 import { pendingUpdate } from "./tax-data-sync";
-import { adminTaxTableProcedure } from "./_shared";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { writtenRow } from "@/server/data/written-row";
 import { writeStamp } from "@/lib/utils/clock";
@@ -149,7 +148,7 @@ export const taxLimitsProcedures = {
     }),
     /** Start a year, or complete one: each figure it lacks is copied from the nearest stored
      *  year (rowsToCopy), carried forward until the real figure ships. */
-    addYear: adminTaxTableProcedure
+    addYear: adminProcedure
       .input(yearInput)
       .mutation(({ ctx, input: { year } }) =>
         ctx.db.transaction(async (tx) => {
@@ -181,7 +180,7 @@ export const taxLimitsProcedures = {
         }),
       ),
     /** Delete a year whole, all four tables; refused for a year Ledgr ships (it would come back). */
-    deleteYear: adminTaxTableProcedure
+    deleteYear: adminProcedure
       .input(yearInput)
       .mutation(async ({ ctx, input: { year } }) => {
         if ((await shippedData(ctx.db)).years.has(year))
@@ -233,7 +232,7 @@ export const taxLimitsProcedures = {
       }));
     }),
     /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
-    update: adminTaxTableProcedure
+    update: adminProcedure
       .input(
         z.object({
           id: zId,
@@ -262,7 +261,7 @@ export const taxLimitsProcedures = {
       }),
     /** For a stored limit Ledgr doesn't know: refused for a figure Ledgr ships (Reset to default
      *  instead), and for one its year needs (requireWholeYear). */
-    delete: adminTaxTableProcedure
+    delete: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         const byId = eq(schema.contributionLimits.id, input.id);
@@ -279,7 +278,7 @@ export const taxLimitsProcedures = {
         });
       }),
     /** Hand a shipped figure back: the reconcile restores the shipped value now and keeps it current. */
-    resetToShipped: adminTaxTableProcedure
+    resetToShipped: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         const [row] = await ctx.db
@@ -320,7 +319,7 @@ export const taxLimitsProcedures = {
       }));
     }),
     /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
-    update: adminTaxTableProcedure
+    update: adminProcedure
       .input(z.object({ id: zId, brackets: taxBracketsWriteSchema }))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [before] = await ctx.db
@@ -339,7 +338,7 @@ export const taxLimitsProcedures = {
           .then(withContinuityWarning);
       }),
     /** Hand a shipped figure back: the reconcile restores the shipped value now and keeps it current. */
-    resetToShipped: adminTaxTableProcedure
+    resetToShipped: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         const [row] = await ctx.db

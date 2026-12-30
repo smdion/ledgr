@@ -367,7 +367,7 @@ describe("decumulation row view model", () => {
     expect(
       categoryCellText([], slot.category, slot.withdrawal, deflate, yr),
     ).toBe(`-${formatCurrency(slot.withdrawal / 2)}`);
-    expect(categoryCellText([], slot.category, 0, deflate, yr)).toBe("---");
+    expect(categoryCellText([], slot.category, 0, deflate, yr)).toBe("—");
   });
 
   it("categoryCellColor is the category's color when no lump sum lands", () => {
@@ -477,7 +477,7 @@ describe("the salary and savings rate a row shows", () => {
     expect(salaryShown(annAlone, 1)).toBe(200000);
     // A year that doesn't say whose salary it is shows none for a person.
     expect(salaryShown(year(null, false), 1)).toBeUndefined();
-    expect(displaySalary(year(null, false), 1, deflate)).toBe("---");
+    expect(displaySalary(year(null, false), 1, deflate)).toBe("—");
   });
 
   it("rates a non-earner against no salary, not the earner's", () => {

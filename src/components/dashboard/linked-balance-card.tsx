@@ -6,7 +6,6 @@ import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { Card, Metric } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Tooltip } from "@/components/ui/tooltip";
-import { useUser, hasPermission } from "@/lib/context/user-context";
 import { formatCurrency } from "@/lib/utils/format";
 import {
   groupCurrentBalances,
@@ -25,6 +24,7 @@ import {
 } from "@/lib/pure/net-worth/close-notes";
 import { shortDay } from "@/lib/pure/net-worth/short-day";
 import { StaleFeedNotes } from "@/components/settings/simplefin-stale-feeds";
+import { ReaddedAccountsNotice } from "@/components/settings/simplefin-readded-prompt";
 import { CardQueryBoundary, queryPending } from "./utils";
 import {
   FEED_CLOSE_BASIS_TEXT as BASIS_TEXT,
@@ -265,12 +265,11 @@ function LinkedBalanceCardImpl() {
     trpc.simplefin.listMatchableAccounts.useQuery(undefined, {
       enabled: isConnected,
     });
-  // What was paid in since the snapshot needs the portfolio permission.
-  const canSeeActivity = hasPermission(useUser(), "portfolio");
+  // What was paid in since the snapshot.
   const flowsSince = accounts?.find((a) => a.snapshotDate)?.snapshotDate;
   const { data: flows } = trpc.investments.computeSnapshotFlows.useQuery(
     { since: flowsSince ?? "" },
-    { enabled: isConnected && canSeeActivity && !!flowsSince },
+    { enabled: isConnected && !!flowsSince },
   );
   const { data: current } = trpc.investments.getCurrentBalances.useQuery(
     undefined,
@@ -342,6 +341,7 @@ function LinkedBalanceCardImpl() {
             : undefined
         }
       />
+      <ReaddedAccountsNotice where="dashboard" />
 
       {/* Where the total comes from, and the change since the snapshot
           (ties this to Net Worth). */}

@@ -114,17 +114,15 @@ const noRecord = (
 /**
  * Each of the year's rows with its suggestion and `planned`: the plan since the day its money is
  * known through. An account's inactive rows take no feed money, and count the plan only when none
- * of its rows is active. `seesFeeds` false, for a viewer without the portfolio permission: only the
- * transactions a saved fill counted say what day a feed's money is known through.
+ * of its rows is active.
  */
 export async function loadRecordMoney(
   db: DbOrTx,
   year: number,
   asOf: Date,
   reads: Reads,
-  seesFeeds = true,
 ) {
-  const [stored, coverage, context, ledger, yearFlows] = await Promise.all([
+  const [stored, coverage, context, ledger, flows] = await Promise.all([
     db
       .select()
       .from(schema.accountPerformance)
@@ -137,9 +135,6 @@ export async function loadRecordMoney(
   const today = calendarDateOf(asOf);
   const yearEnd = `${year}-12-31`;
   const through = today < yearEnd ? today : yearEnd;
-  const flows = seesFeeds
-    ? yearFlows
-    : yearFlows.filter((f) => ledger.counted[f.id] !== undefined);
   const active = new Set(
     stored.filter((r) => r.isActive).map((r) => r.performanceAccountId),
   );

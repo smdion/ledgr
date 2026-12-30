@@ -10,8 +10,7 @@ import {
 
 const ctx = (over: Partial<PaycheckEditContext> = {}): PaycheckEditContext => ({
   locked: false,
-  canEditProfiles: true,
-  canEditSetup: true,
+  canEdit: true,
   salaryProfileName: "Sal",
   contributionProfileName: "Con",
   ...over,
@@ -31,27 +30,17 @@ describe("resolvePaycheckEditTarget", () => {
     );
   });
 
-  it("setup saves to the household setup, for those who may edit it", () => {
-    expect(resolvePaycheckEditTarget("setup", ctx()).target).toBe("setup");
-    expect(
-      resolvePaycheckEditTarget("setup", ctx({ canEditSetup: false })).target,
-    ).toBe("readOnly");
+  it("setup and lines (deduction / other-pay name, tax treatment, adding) save to the household setup", () => {
+    for (const kind of ["setup", "line"] as const)
+      expect(resolvePaycheckEditTarget(kind, ctx()).target).toBe("setup");
   });
 
-  it("lines (deduction / other-pay name, tax treatment, adding) follow the profile permission, not admin", () => {
-    expect(
-      resolvePaycheckEditTarget("line", ctx({ canEditSetup: false })).target,
-    ).toBe("setup");
-    expect(
-      resolvePaycheckEditTarget("line", ctx({ canEditProfiles: false })).target,
-    ).toBe("readOnly");
-  });
-
-  it("without profile permission, profile fields are read-only (never a DB write)", () => {
-    for (const kind of ["salary", "contribution"] as const)
-      expect(
-        resolvePaycheckEditTarget(kind, ctx({ canEditProfiles: false })),
-      ).toEqual({ target: "readOnly", label: "Needs profile edit permission" });
+  it("everything is read-only for a viewer (never a DB write)", () => {
+    for (const kind of ["salary", "contribution", "line", "setup"] as const)
+      expect(resolvePaycheckEditTarget(kind, ctx({ canEdit: false }))).toEqual({
+        target: "readOnly",
+        label: "View only",
+      });
   });
 
   it("everything is read-only while locked", () => {

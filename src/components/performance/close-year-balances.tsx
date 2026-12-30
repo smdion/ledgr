@@ -8,7 +8,6 @@ import { ModalCancel } from "@/components/ui/modal";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { WarningBox } from "@/components/ui/warning-lines";
 import { NewSnapshotForm } from "@/components/portfolio/new-snapshot-form";
-import { hasPermission, useUser } from "@/lib/context/user-context";
 import {
   BALANCES_NOTES,
   balancesIntro,
@@ -40,7 +39,6 @@ export function CloseYearBalances({
   onSaved: () => void;
   onContinue: () => void;
 }) {
-  const canSave = hasPermission(useUser(), "portfolio");
   const last = useYearEndSnapshot(year);
   const masters = trpc.performance.performanceAccounts.list.useQuery();
 
@@ -64,7 +62,6 @@ export function CloseYearBalances({
   const passedNote = () => {
     const total = sumBy(accounts, (a) => toNumber(a.amount));
     if (lastDate >= date) return BALANCES_NOTES.saved(lastDate, total);
-    if (!canSave) return BALANCES_NOTES.noPermission;
     return accounts.length === 0 ? BALANCES_NOTES.noSnapshot : null;
   };
   const note = started ? passedNote() : null;

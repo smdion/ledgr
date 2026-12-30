@@ -193,7 +193,6 @@ export async function prepareSync(
     assetName: "Family Car",
     balance: 21000,
     remoteAccountId: "acct-car",
-    syncDirection: "pull",
   });
 }
 

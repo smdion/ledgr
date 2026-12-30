@@ -9,7 +9,7 @@ import type { AccountMapping } from "@/lib/db/schema";
 import { mappingWithTypedIds } from "@/lib/pure/sync/account-mapping";
 import type { DbOrTx } from "@/lib/db";
 import { storedActiveFieldsBucket } from "@/lib/db/stored-active-fields";
-import { lockAccountMappings, lockedRow } from "./lock-row";
+import { lockedRow } from "./lock-row";
 
 /** The kind of Ledgr row a mapping can point at. */
 export type MappedRow =
@@ -27,13 +27,11 @@ function pointsAt(m: AccountMapping, row: MappedRow): boolean {
   return t.loanId === row.loanId;
 }
 
-/** Removes every budget-API mapping (any service) that points at `row`,
- *  read and written under the mappings' lock. */
+/** Removes every budget-API mapping (any service) that points at `row`. */
 export async function dropMappingsTo(
   db: DbOrTx,
   row: MappedRow,
 ): Promise<void> {
-  await lockAccountMappings(db);
   const conns = await db
     .select({
       id: schema.apiConnections.id,

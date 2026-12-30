@@ -16,8 +16,6 @@ import {
   manyPrimaryPeopleNote,
   unusedPrimaryMarkHint,
 } from "@/lib/config/display-labels";
-import { PERMISSIONS } from "@/lib/config/permissions";
-import { canTakeStep } from "@/lib/context/user-context";
 import { peopleWithResolvedPrimary } from "@/lib/pure/household/primary-person";
 import {
   mutationCalls,
@@ -26,8 +24,8 @@ import {
   utilsCalls,
 } from "./trpc-mock";
 
-const asAdmin = canTakeStep({ name: "Alex", role: "admin", permissions: [] });
-const asViewer = canTakeStep({ name: "Sam", role: "viewer", permissions: [] });
+const asAdmin = true;
+const asViewer = false;
 
 const person = (id: number, name: string, isPrimaryUser: boolean) => ({
   id,
@@ -133,14 +131,6 @@ describe("manyPrimaryPeopleNote", () => {
   });
 
   it("for someone who can't edit people, says an admin can pick another", () => {
-    const withEveryPermission = canTakeStep({
-      name: "Sam",
-      role: "viewer",
-      permissions: [...PERMISSIONS],
-    });
-    expect(manyPrimaryPeopleNote("Ann", ["Ben"], withEveryPermission)).toBe(
-      "Ann and Ben are both marked Primary User. Ledgr uses Ann, the one listed first, as the primary person. An admin can pick another.",
-    );
     expect(manyPrimaryPeopleNote("Ann", ["Ben"], asViewer)).toBe(
       "Ann and Ben are both marked Primary User. Ledgr uses Ann, the one listed first, as the primary person. An admin can pick another.",
     );

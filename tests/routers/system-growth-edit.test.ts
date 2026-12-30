@@ -5,11 +5,7 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { eq } from "drizzle-orm";
-import {
-  adminSession,
-  createTestCallerFor,
-  createViewerSessionWithPermissions,
-} from "./setup";
+import { adminSession, createTestCallerFor, viewerSession } from "./setup";
 import { clearSimulationPresets } from "../helpers/db-harness";
 import * as sqlite from "@/lib/db/schema-sqlite";
 import {
@@ -140,15 +136,13 @@ describe("system glide paths, on two classes of the household's own", () => {
   });
 
   it("household-wide writes need admin", async () => {
-    const planner = await createTestCaller(
-      createViewerSessionWithPermissions(["scenario"]),
-    );
+    const viewer = await createTestCaller(viewerSession);
     try {
       await expect(
-        planner.caller.systemGlidePaths.reset({ key: "default" }),
+        viewer.caller.systemGlidePaths.reset({ key: "default" }),
       ).rejects.toMatchObject({ code: "FORBIDDEN" });
     } finally {
-      planner.cleanup();
+      viewer.cleanup();
     }
   });
 });
