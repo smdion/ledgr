@@ -163,8 +163,12 @@ describe("OnboardingWizard Admin step", () => {
     expect(mutationCalls(SAVE)).toEqual([]);
     expect(screen.getByLabelText("Email")).toHaveValue(ADMIN.email);
     expect(screen.getByLabelText("Password")).toHaveValue(ADMIN.password);
+    // The reason stays behind: it is about the code, not the question Back opens.
     click("Back");
     expect(screen.getByLabelText(/Retirement age/)).toHaveValue(65);
+    expect(
+      screen.queryByText("That isn't the setup code."),
+    ).not.toBeInTheDocument();
   });
 
   it("saves the household when the server refuses the admin because one now exists", async () => {

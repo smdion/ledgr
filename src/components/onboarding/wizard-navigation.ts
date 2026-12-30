@@ -170,6 +170,7 @@ export function wizardNavigation({
   };
 
   const goBack = () => {
+    setError(null);
     setStepError(null);
     setCurrentStep(steps[step - 1] ?? "Welcome");
   };
