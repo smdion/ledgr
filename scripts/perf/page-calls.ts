@@ -14,8 +14,9 @@
  * The database is the app's own (DATABASE_URL, else SQLITE_PATH), and only a `ledgr_realdata_*`
  * or `ledgr_test*` one (database-guard.ts): some reads write. `--seed <household>` first builds
  * that database from empty with the migrator and seeds a tests/baseline household through the
- * write procedures. Network calls fail at once unless `--network`. Output holds timings, counts,
- * procedure paths and error codes only: never a figure, a name or an error message.
+ * write procedures, or one with bank feeds (feed-households.ts). Network calls fail at once unless
+ * `--network`. Output holds timings, counts, procedure paths and error codes only: never a figure,
+ * a name or an error message.
  */
 import { spawnSync } from "node:child_process";
 import Module, { createRequire } from "node:module";
@@ -284,11 +285,18 @@ async function child(route: string) {
 }
 
 async function seedChild(key: string) {
+  const open = await openCaller();
+  const { FEED_HOUSEHOLDS, seedFeedHousehold } =
+    await import("./feed-households");
+  const withFeeds = FEED_HOUSEHOLDS.find((h) => h.key === key);
+  if (withFeeds) {
+    const { db } = await import("@/lib/db");
+    return seedFeedHousehold(open(), db, withFeeds, new Date());
+  }
   const { HOUSEHOLDS } = await import("../../tests/baseline/households");
   const { seedHousehold } = await import("../../tests/baseline/seed");
   const household = HOUSEHOLDS.find((h) => h.key === key);
   if (!household) throw new Error(`page-calls: no household ${key}`);
-  const open = await openCaller();
   await seedHousehold(open(), household);
 }
 

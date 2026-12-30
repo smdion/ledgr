@@ -191,7 +191,10 @@ export async function computeCurrentBalances(
   ) =>
     feedDataDay({
       reportedAt: at,
-      proven: provenDataDay(positions, tickerCloses, valuationDateFor(at)),
+      proven:
+        positions.length > 0
+          ? provenDataDay(positions, tickerCloses, valuationDateFor(at))
+          : null,
       learned: lagOf.get(institutionOf(id)) ?? null,
     });
 
@@ -359,13 +362,18 @@ export async function computeCurrentBalances(
     ]),
   );
   const balanceAtClose = balanceAtFrom(
-    (feedId) =>
-      (reports.get(feedId) ?? []).map((r) => ({
-        balance: r.balance,
-        day:
-          dayOfReport.get(`${feedId}:${r.reportedAt.getTime()}`) ??
-          reportDay(feedId, r.reportedAt, []).day,
-      })),
+    // Dated here, once: every account asks for several closes.
+    new Map(
+      allFeeds.map((x) => [
+        x.id,
+        (reports.get(x.id) ?? []).map((r) => ({
+          balance: r.balance,
+          day:
+            dayOfReport.get(`${x.id}:${r.reportedAt.getTime()}`) ??
+            reportDay(x.id, r.reportedAt, []).day,
+        })),
+      ]),
+    ),
     new Map(allFeeds.map((x) => [x.id, reportDay(x.id, x.lastSeenAt, []).day])),
   );
   /** Money in or out of an entry into a close, from its one feed's balance. */

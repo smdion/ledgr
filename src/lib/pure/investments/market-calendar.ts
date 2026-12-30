@@ -4,10 +4,8 @@
  * except New Year's on a Saturday. One-off closures are not modelled.
  */
 
-import { calendarDayIn } from "@/lib/utils/calendar-date";
 import { addDays, daysInMonth } from "@/lib/utils/date";
 
-const MARKET_TIME_ZONE = "America/New_York";
 /** 4:00 pm Eastern — a timestamp before this reflects the previous close. */
 const MARKET_CLOSE_MINUTES = 16 * 60;
 
@@ -111,28 +109,38 @@ export function valuationDateFor(reportedAt: Date): string {
   return tradingDayOnOrBefore(reportCalendarDay(reportedAt));
 }
 
+/** Shared: building a formatter takes about twenty times as long as using one,
+ *  and a page dates every stored feed report. */
+const EASTERN_CLOCK = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** A moment's Eastern calendar day and the minutes since its midnight. */
+function easternClock(at: Date): { day: string; minutes: number } {
+  const p = Object.fromEntries(
+    EASTERN_CLOCK.formatToParts(at).map((x) => [x.type, x.value]),
+  );
+  return {
+    day: ymd(Number(p.year), Number(p.month), Number(p.day)),
+    minutes: Number(p.hour) * 60 + Number(p.minute),
+  };
+}
+
 /** A moment's Eastern calendar day. */
 export function easternDay(at: Date): string {
-  return calendarDayIn(at, MARKET_TIME_ZONE);
+  return easternClock(at).day;
 }
 
 /** The calendar day a report covers through: its Eastern day, minus one
  *  when before the 4 pm close. Not rolled back to a trading day. */
 export function reportCalendarDay(reportedAt: Date): string {
-  const f = new Intl.DateTimeFormat("en-US", {
-    timeZone: MARKET_TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  });
-  const p = Object.fromEntries(
-    f.formatToParts(reportedAt).map((x) => [x.type, x.value]),
-  );
-  const day = ymd(Number(p.year), Number(p.month), Number(p.day));
-  const minutes = Number(p.hour) * 60 + Number(p.minute);
+  const { day, minutes } = easternClock(reportedAt);
   return minutes < MARKET_CLOSE_MINUTES ? addDays(day, -1) : day;
 }
 

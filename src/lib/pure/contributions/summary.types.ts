@@ -3,6 +3,7 @@ import type {
   AccountViewMetrics,
   ViewAwareTotals,
 } from "@/lib/pure/contributions/view-metrics";
+import type { AccountMoney } from "./account-money-shares";
 import type { ViewMode } from "./view-mode";
 import type { SoFarMarks } from "./money-so-far";
 import type { TaxSideMoney } from "./tax-side-money";
@@ -24,7 +25,9 @@ export type AccountTypeSnapshot = {
   employerMatch: number;
   /** The full match at the plan's cap: employerMatch when nothing is left on the table (FOO step 2). */
   employerMatchAvailable: number;
-  totalContrib: number; // employee + employer (toward limit where applicable)
+  totalContrib: number; // employee + employer: the plan all year, as the Projected view shows it
+  /** What the year's limit counts of this card: money in, and the plan on the checks left. */
+  limitMoney: AccountMoney;
   views: Record<ViewMode, AccountViewMetrics>;
   soFar: SoFarMarks; // what is known of the `ytd` view's money
   isMaxedOut: boolean; // the money so far on its limit (limitSums) fills it, none of it estimated
