@@ -32,7 +32,6 @@ import type {
   DecumulationOverride,
 } from "@/lib/pure/engine/types";
 import {
-  decumulationDefaultsInputSchema,
   decumulationOverrideArraySchema,
   lumpSumSchema,
   storedWithdrawalOrderSchema,
@@ -253,13 +252,12 @@ type DecumulationSettings = Parameters<typeof buildStrategyParams>[0] & {
   rmdExcessHandling?: string | null;
 };
 /**
- * Decumulation defaults from DB settings + client routing overrides, for every run.
- * `notes` names each category a saved order or splits the run reads drops (the
- * client sent none), and a saved strategy this version doesn't know (runs as Fixed).
+ * Decumulation defaults from the saved settings, for every run: the one place the routing is
+ * resolved. A NULL order or splits is the config's. `notes` names each category a saved order
+ * or splits drops, and a saved routing mode or strategy this version doesn't know.
  */
 export function buildDecumulationDefaults(
   settings: DecumulationSettings & { fiRate: number }, // the profile's FI rate
-  clientDefaults: z.output<typeof decumulationDefaultsInputSchema>,
   distributionTaxRates: DecumulationDefaults["distributionTaxRates"],
   notes: string[] = [],
 ): DecumulationDefaults {
@@ -273,35 +271,23 @@ export function buildDecumulationDefaults(
     },
     storedRouting,
   );
-  if (clientDefaults.withdrawalOrder === undefined) {
-    for (const category of known.unknownInOrder)
-      notes.push(unknownCategoryNote(category, "withdrawalOrder"));
-    if (known.orderNotAList) notes.push(ORDER_NOT_A_LIST_NOTE);
-  }
-  if (clientDefaults.withdrawalSplits === undefined) {
-    for (const category of known.unknownInSplits)
-      notes.push(unknownCategoryNote(category, "withdrawalSplits"));
-    if (known.splitsNotARecord) notes.push(SPLITS_NOT_A_RECORD_NOTE);
-    if (known.splitsNotShares) notes.push(SPLITS_NOT_SHARES_NOTE);
-  }
+  for (const category of known.unknownInOrder)
+    notes.push(unknownCategoryNote(category, "withdrawalOrder"));
+  if (known.orderNotAList) notes.push(ORDER_NOT_A_LIST_NOTE);
+  for (const category of known.unknownInSplits)
+    notes.push(unknownCategoryNote(category, "withdrawalSplits"));
+  if (known.splitsNotARecord) notes.push(SPLITS_NOT_A_RECORD_NOTE);
+  if (known.splitsNotShares) notes.push(SPLITS_NOT_SHARES_NOTE);
   notes.push(...unknownStrategyNotes(settings.withdrawalStrategy));
   const routingMode = readStoredRoutingMode(settings.withdrawalRoutingMode);
-  if (clientDefaults.withdrawalRoutingMode === undefined)
-    notes.push(...routingMode.notes);
+  notes.push(...routingMode.notes);
   return {
     withdrawalRate: settings.fiRate,
-    // The ONE place the routing is resolved, for every caller: a client
-    // override (the Retirement page's touched Configure toggle) wins, else
-    // the household's saved value; a NULL order or splits is the config's.
-    withdrawalRoutingMode:
-      clientDefaults.withdrawalRoutingMode ?? routingMode.value,
-    withdrawalOrder:
-      clientDefaults.withdrawalOrder ??
-      saved.withdrawalOrder ??
-      getDefaultDecumulationOrder(),
-    withdrawalSplits: clientDefaults.withdrawalSplits ??
-      saved.withdrawalSplits ?? { ...CONFIG_WITHDRAWAL_SPLITS },
-    withdrawalTaxPreference: clientDefaults.withdrawalTaxPreference,
+    withdrawalRoutingMode: routingMode.value,
+    withdrawalOrder: saved.withdrawalOrder ?? getDefaultDecumulationOrder(),
+    withdrawalSplits: saved.withdrawalSplits ?? { ...CONFIG_WITHDRAWAL_SPLITS },
+    // No household setting: Traditional before Roth in every account. A year's change can set it.
+    withdrawalTaxPreference: {},
     distributionTaxRates,
     withdrawalStrategy: readStoredStrategy(settings.withdrawalStrategy),
     strategyParams: buildStrategyParams(settings),
@@ -342,18 +328,16 @@ export async function prepareEngineInput<Base extends object>(
   payload: {
     settings: DecumulationSettings;
     fiRate: number;
-    distributionTaxRates: Parameters<typeof buildDecumulationDefaults>[2];
+    distributionTaxRates: DecumulationDefaults["distributionTaxRates"];
     baseEngineInput: Base;
   },
   input: Parameters<typeof resolveProjectionOverrides>[1] & {
-    decumulationDefaults: Parameters<typeof buildDecumulationDefaults>[1];
     brokerageWithdrawals?: z.infer<typeof brokerageWithdrawalsSchema>;
   },
 ) {
   const notes: string[] = [];
   const decumulationDefaults = buildDecumulationDefaults(
     { ...payload.settings, fiRate: payload.fiRate },
-    input.decumulationDefaults,
     payload.distributionTaxRates,
     notes,
   );

@@ -15,7 +15,6 @@ import {
   accumulationOverrideSchema,
   decumulationOverrideSchema,
 } from "./_shared";
-import { decumulationDefaultsInputSchema } from "@/lib/pure/engine/types";
 import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.schema";
 
 export const withdrawalBracketOptimizerRouter = createTRPCRouter({
@@ -28,7 +27,6 @@ export const withdrawalBracketOptimizerRouter = createTRPCRouter({
     .input(
       z.strictObject({
         // Mirrors computeCoastFire's input subset that affects the engine.
-        decumulationDefaults: decumulationDefaultsInputSchema,
         accumulationOverrides: accumulationOverrideSchema,
         decumulationOverrides: decumulationOverrideSchema,
         selection: profileSelectionSchema.optional(),

@@ -10,7 +10,6 @@ vi.mock("@/lib/hooks/use-plan-engine-input", () => ({
   usePlanEngineInput: () => ({
     input: {
       selection: { contribution: 20, salary: 10 },
-      decumulationDefaults: {},
     },
     ready: true,
     gate: [],
@@ -106,7 +105,6 @@ describe("ComparePlans", () => {
     // The dashboard's input, with this Plan's profiles where they differ.
     expect(queryCalls(PROJECTION)).toContainEqual(
       expect.objectContaining({
-        decumulationDefaults: {},
         selection: {
           contribution: 2,
           salary: 1,
@@ -236,7 +234,6 @@ describe("ComparePlans", () => {
     render(<ComparePlans />);
     expect(queryCalls(PROJECTION)).toContainEqual({
       selection: { contribution: 20, salary: 10 },
-      decumulationDefaults: {},
     });
   });
 });

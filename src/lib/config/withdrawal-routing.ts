@@ -12,8 +12,7 @@ export const WITHDRAWAL_ROUTING_MODES = [
 export type WithdrawalRoutingMode = (typeof WITHDRAWAL_ROUTING_MODES)[number];
 
 /** The household-wide default when nothing else specifies one: the DB
- *  default of `retirement_settings.withdrawal_routing_mode`, and the
- *  projection form's starting value. */
+ *  default of `retirement_settings.withdrawal_routing_mode`. */
 export const DEFAULT_WITHDRAWAL_ROUTING_MODE: WithdrawalRoutingMode =
   "bracket_filling";
 
@@ -55,5 +54,5 @@ export const WITHDRAWAL_ROUTING_MODE_DESCRIPTIONS: Record<
  *  runs as the default (`runningRoutingMode`), so the tip describes that one. */
 export function savedRoutingTip(stored: string): string {
   const mode = runningRoutingMode(stored);
-  return `Which accounts fund a year's withdrawal. Your spending strategy above decides how much. ${WITHDRAWAL_ROUTING_MODE_LABELS[mode]}: ${WITHDRAWAL_ROUTING_MODE_DESCRIPTIONS[mode]} This is your saved setting. The Retirement page's Configure toggle can change it for one session without changing what's saved here.`;
+  return `Which accounts fund a year's withdrawal. Your spending strategy above decides how much. ${WITHDRAWAL_ROUTING_MODE_LABELS[mode]}: ${WITHDRAWAL_ROUTING_MODE_DESCRIPTIONS[mode]}`;
 }

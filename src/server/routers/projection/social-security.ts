@@ -22,13 +22,12 @@ import {
   accumulationOverrideSchema,
   decumulationOverrideSchema,
 } from "./_shared";
-import { decumulationDefaultsInputSchema } from "@/lib/pure/engine/types";
 import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.schema";
 
 export const socialSecurityRouter = createTRPCRouter({
   /**
    * Claiming-age sweep for one person on the household's real projection (`sweepClaimingAges`).
-   * Omitted `decumulationDefaults` = persisted settings; `selection` = the page's picks.
+   * The withdrawal settings are the saved ones; `selection` = the page's picks.
    */
   computeSocialSecurityClaimingSweep: protectedProcedure
     .input(
@@ -36,7 +35,6 @@ export const socialSecurityRouter = createTRPCRouter({
         personId: z.number().int(),
         pia: zMoneyNumber.positive(),
         ages: z.array(z.number().int().min(62).max(70)).min(1).optional(),
-        decumulationDefaults: decumulationDefaultsInputSchema,
         accumulationOverrides: accumulationOverrideSchema,
         decumulationOverrides: decumulationOverrideSchema,
         selection: profileSelectionSchema.optional(),

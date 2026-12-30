@@ -100,9 +100,9 @@ function buildRoutingReasonClause(
             },
           )}`
         : `Filled to your configured bracket target — up to ${formatCurrency(deflate(room.traditionalCap, yearRow.year))} of ordinary income`;
-    // "Why this account over another": the configured Traditional Account Order,
-    // restricted to the Traditional-preference categories Phase 1 consults (as
-    // the order editor does).
+    // "Why this account over another": the saved withdrawal order, restricted to
+    // the Traditional-preference categories Phase 1 consults (as the Withdrawal
+    // Routing panel does).
     const tradOrder = yearRow.config.withdrawalOrder.filter((c) =>
       tradPreferenceEngineCategories().includes(c),
     );

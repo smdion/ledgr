@@ -84,20 +84,6 @@ describe("projection router — computeCoastFire", () => {
       }
     });
   });
-
-  it("accepts a client decumulation routing override", async () => {
-    await withCaller(createTestCaller, async ({ caller, db }) => {
-      seedFullProjectionData(db);
-      seedAssetClasses(db);
-      seedCorrelations(db);
-      seedGlidePath(db);
-
-      const response = await caller.projection.computeCoastFire({
-        decumulationDefaults: { withdrawalRoutingMode: "waterfall" },
-      });
-      expect(response.result).not.toBeNull();
-    });
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -203,21 +189,6 @@ describe("projection router — computeCoastFireSimulation", () => {
       });
       expect(retired.result?.retired).toBe(true);
       expect(retired.result?.probesRun).toBe(1);
-    });
-  });
-
-  it("accepts decumulationDefaults override input without a schema-validation error", async () => {
-    await withCaller(createTestCaller, async ({ caller, db }) => {
-      seedFullProjectionData(db);
-      seedAssetClasses(db);
-      seedCorrelations(db);
-      seedGlidePath(db);
-
-      const response = await caller.projection.computeCoastFireSimulation({
-        decumulationDefaults: { withdrawalRoutingMode: "waterfall" },
-      });
-      expect(response.result).not.toBeNull();
-      expect(typeof response.result?.successRate).toBe("number");
     });
   });
 });

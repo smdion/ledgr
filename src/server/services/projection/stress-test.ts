@@ -43,9 +43,7 @@ export async function stressTestRun(
 
   // The engine input the nest egg reading runs: the household's saved withdrawal settings
   // and Changes by year. Every row runs it, with only the growth rates moved.
-  const resolved = await prepareEngineInput(ctx, payload, {
-    decumulationDefaults: { withdrawalTaxPreference: {} },
-  });
+  const resolved = await prepareEngineInput(ctx, payload, {});
   const { plan, scenarios } = runStressTestScenarios(resolved);
 
   return {

@@ -5,10 +5,6 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import {
-  getAllCategories,
-  ACCOUNT_TYPE_CONFIG,
-} from "@/lib/config/account-types";
 import { resetTrpcMock, setQuery, type MockOutput } from "../trpc-mock";
 
 type Overrides = MockOutput<"retirement.projectionOverrides.get">;
@@ -72,25 +68,6 @@ describe("useProjectionFormState", () => {
     expect(result.current.accumOverrides.map((o) => o.year)).toEqual([
       2030, 2040, 2045,
     ]);
-  });
-
-  it("initializes withdrawalOrder to the config-driven default decumulation order", async () => {
-    const useProjectionFormState = await importHook();
-    const { result } = renderHook(() => useProjectionFormState());
-    expect(result.current.withdrawalOrder.length).toBeGreaterThan(0);
-    for (const cat of result.current.withdrawalOrder) {
-      expect(getAllCategories()).toContain(cat);
-    }
-  });
-
-  it("initializes withdrawalSplits from each category's configured default split", async () => {
-    const useProjectionFormState = await importHook();
-    const { result } = renderHook(() => useProjectionFormState());
-    for (const cat of getAllCategories()) {
-      expect(result.current.withdrawalSplits[cat]).toBe(
-        ACCOUNT_TYPE_CONFIG[cat].defaultWithdrawalSplit,
-      );
-    }
   });
 
   it("defaults projectionMode to 'monteCarlo'", async () => {

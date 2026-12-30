@@ -159,7 +159,6 @@ export function DecumulationRow({
     getPersonYearTotals,
     renderTooltip,
     engineSettings,
-    withdrawalRoutingMode: _withdrawalRoutingMode,
     engineData,
     result,
     bracketOptimizerResult,

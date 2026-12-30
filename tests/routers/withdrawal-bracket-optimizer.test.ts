@@ -18,7 +18,6 @@ import { buildEnginePayload } from "@/server/services/projection/engine-payload/
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { optimizeRothBracketTarget } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
 import { buildDecumulationDefaults } from "@/server/services/projection/projection-run";
-import { decumulationDefaultsInputSchema } from "@/lib/pure/engine/types";
 import type {
   AccumulationOverride,
   DecumulationOverride,
@@ -96,7 +95,6 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
         ...baseEngineInput,
         decumulationDefaults: buildDecumulationDefaults(
           { ...settings, fiRate: payload.fiRate },
-          decumulationDefaultsInputSchema.parse(undefined),
           distributionTaxRates,
         ),
         accumulationOverrides: [] as AccumulationOverride[],
@@ -105,18 +103,6 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
       const direct = optimizeRothBracketTarget(engineInput);
 
       expect(response.result).toEqual(direct);
-    });
-  });
-
-  it("accepts a client decumulation routing override", async () => {
-    await withCaller(createTestCaller, async ({ caller, db }) => {
-      seedFullProjectionData(db, MARRIED_NO_RAISE_STORED);
-
-      const response =
-        await caller.projection.computeWithdrawalBracketOptimizer({
-          decumulationDefaults: { withdrawalRoutingMode: "waterfall" },
-        });
-      expect(response.result).not.toBeNull();
     });
   });
 

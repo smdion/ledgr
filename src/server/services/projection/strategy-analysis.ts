@@ -251,7 +251,6 @@ export async function analyzeStrategy(
     // params, so no override is needed (unlike computeStrategyComparison).
     decumulationDefaults: buildDecumulationDefaults(
       { ...settings, fiRate: payload.fiRate },
-      { withdrawalTaxPreference: {} },
       distributionTaxRates,
     ),
   };

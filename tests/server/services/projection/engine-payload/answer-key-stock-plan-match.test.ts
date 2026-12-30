@@ -166,7 +166,6 @@ const moneyIn = (plainPaidFrom: "bank" | "paycheck", jobEnds?: string) =>
       ...payload.baseEngineInput,
       decumulationDefaults: buildDecumulationDefaults(
         { ...payload.settings, fiRate: payload.fiRate },
-        { withdrawalTaxPreference: {} },
         payload.distributionTaxRates,
       ),
       accumulationOverrides: [],

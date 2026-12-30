@@ -2,10 +2,7 @@ import type { z } from "zod/v4";
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import type { ProfileSelection } from "@/lib/pure/household/profile-selection.schema";
-import type {
-  decumulationDefaultsInputSchema,
-  decumulationOverrideArraySchema,
-} from "@/lib/pure/engine/types";
+import type { decumulationOverrideArraySchema } from "@/lib/pure/engine/types";
 import type { accumulationOverrideArraySchema } from "@/server/services/projection/projection-run";
 import { planWithdrawalsStartAge as withdrawalsStartAgeOf } from "@/lib/pure/household/household-timeline";
 import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
@@ -34,7 +31,6 @@ type CoastFireProbeResult = {
 export async function computeCoastFireProbe(
   ctx: { db: Db; scope: RequestScope; signal?: AbortSignal },
   input: {
-    decumulationDefaults: z.output<typeof decumulationDefaultsInputSchema>;
     accumulationOverrides?: z.output<typeof accumulationOverrideArraySchema>;
     decumulationOverrides?: z.output<typeof decumulationOverrideArraySchema>;
     selection?: ProfileSelection;

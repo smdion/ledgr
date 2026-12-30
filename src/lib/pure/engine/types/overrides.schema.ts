@@ -1,5 +1,5 @@
 /**
- * The decumulation override and defaults schemas: one source for the
+ * The decumulation override and saved routing schemas: one source for the
  * projection procedures' input and the engine's `DecumulationOverride`.
  */
 import { z } from "zod/v4";
@@ -58,30 +58,6 @@ function fillSplits(
   }
   return filled;
 }
-
-/** Top-level `decumulationDefaults` query input: the live withdrawal
- *  settings a client may send over the household's saved ones. No
- *  `withdrawalRate`: the rate is always the profile's FI rate. */
-export const decumulationDefaultsInputSchema = z
-  .object({
-    // `.optional()`, never `.default(...)`: a default would hide the saved
-    // value; `buildDecumulationDefaults` owns the fallback (client > DB
-    // setting, then the config default for order and splits).
-    withdrawalRoutingMode: z.enum(WITHDRAWAL_ROUTING_MODES).optional(),
-    withdrawalOrder: z.array(z.enum(accountCategoryEnum())).optional(),
-    // Partial like a year's override: a category left out takes 0%.
-    withdrawalSplits: z
-      .partialRecord(z.enum(accountCategoryEnum()), z.number())
-      .transform(fillSplits)
-      .optional(),
-    withdrawalTaxPreference: withdrawalTaxPreferenceSchema.default({}),
-  })
-  // No routing mode, order or splits in the object default either: a caller
-  // that omits `decumulationDefaults` (Tax Optimization's comparisons) must
-  // still reach the DB fallback in `buildDecumulationDefaults`.
-  .default({
-    withdrawalTaxPreference: {},
-  });
 
 /** "Changes by year" for the decumulation phase (DecumulationOverride). No
  *  per-year `withdrawalRate`: no spending strategy reads one. */

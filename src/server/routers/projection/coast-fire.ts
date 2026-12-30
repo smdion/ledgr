@@ -10,7 +10,6 @@ import {
   accumulationOverrideSchema,
   decumulationOverrideSchema,
 } from "./_shared";
-import { decumulationDefaultsInputSchema } from "@/lib/pure/engine/types";
 import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.schema";
 import { zId } from "@/lib/utils/zod-fields";
 import { computeCoastFireSimulation } from "@/server/services/projection/coast-fire";
@@ -18,7 +17,6 @@ import { baselineCoastFire } from "@/server/services/readings/coast-fire";
 
 /** The computeProjection input subset that affects the engine. */
 export const coastFireInputSchema = z.strictObject({
-  decumulationDefaults: decumulationDefaultsInputSchema,
   accumulationOverrides: accumulationOverrideSchema,
   decumulationOverrides: decumulationOverrideSchema,
   selection: profileSelectionSchema.optional(),

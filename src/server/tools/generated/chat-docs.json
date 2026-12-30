@@ -2981,7 +2981,7 @@
       "heading": "Withdrawal routing modes",
       "text": [
         "- Bracket filling (default) — the tax-optimal approach. Draws from Traditional accounts up to a target tax bracket threshold (your “Bracket Ceiling” setting), then covers any remaining need from whichever of Roth or your brokerage account is actually cheaper this year, instead of a fixed order. Roth isn't automatically free once its original contributions are drawn down — the growth portion is taxed as ordinary income, so in a year the brokerage account happens to sit in the 0% long-term capital gains zone, the engine draws from brokerage first and leaves the Roth balance compounding tax-free for longer. In a year brokerage gains would cost more than Roth growth, it flips back. This is a single-year decision, not a lifetime plan — it doesn't look ahead to how today's choice affects a future required withdrawal. Requires tax brackets to be configured; falls back to waterfall if not available.",
-        "- Waterfall — drains accounts in a fixed priority order (e.g. brokerage first, then 401k, then IRA, then HSA last). Each account is fully drawn down before moving to the next. Within each account, you can set a tax preference for whether to draw Traditional or Roth first.",
+        "- Waterfall — drains accounts in a fixed priority order (e.g. brokerage first, then 401k, then IRA, then HSA last). Each account is fully drawn down before moving to the next. Within each account, Traditional money is drawn before Roth.",
         "- Percentage — splits withdrawals by fixed percentages across account types (e.g. 50% from brokerage, 30% from 401k, 20% from IRA). If an account has insufficient balance, the shortfall redistributes proportionally to the others."
       ]
     },

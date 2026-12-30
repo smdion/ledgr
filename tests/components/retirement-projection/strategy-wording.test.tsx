@@ -7,11 +7,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { SimulationBar } from "@/components/retirement-projection/simulation/mc-simulation-bar";
 import { SimulationRunTiles } from "@/components/retirement-projection/simulation/mc-summary-tiles";
-import { DecumulationConfig } from "@/components/retirement-projection/decumulation-config";
-import {
-  buildCategoryRecord,
-  getDefaultDecumulationOrder,
-} from "@/lib/config/account-types";
+import { DecumulationPanel } from "@/components/retirement-projection/projection-card/decumulation-panel";
 
 vi.mock("@/components/ui/help-tip", () => ({
   HelpTip: ({ text }: { text?: string }) => (
@@ -108,23 +104,18 @@ describe("a stored strategy key is worded as the strategy it runs as", () => {
     ["future_strategy", false],
   ])("the routing panel's strategy line for %s shows: %s", (key, shown) => {
     render(
-      <DecumulationConfig
-        isPersonFiltered={false}
-        personFilterName=""
-        showDecumConfig={false}
-        setShowDecumConfig={vi.fn()}
-        withdrawalRoutingMode="bracket_filling"
-        setWithdrawalRoutingMode={vi.fn()}
-        withdrawalRoutingModeTouched
-        withdrawalOrder={getDefaultDecumulationOrder()}
-        setWithdrawalOrder={vi.fn()}
-        withdrawalOrderTouched
-        withdrawalSplitsTouched
-        withdrawalSplits={buildCategoryRecord(() => 0.25)}
-        setWithdrawalSplits={vi.fn()}
-        withdrawalTaxPref={{}}
-        setWithdrawalTaxPref={vi.fn()}
-        activeSpendingStrategy={key}
+      <DecumulationPanel
+        state={{
+          isPersonFiltered: false,
+          personFilterName: "",
+          engineSettings: {
+            withdrawalStrategy: key,
+            withdrawalRoutingMode: "bracket_filling",
+            withdrawalOrder: null,
+            withdrawalSplits: null,
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the fields the panel reads
+          } as any,
+        }}
       />,
     );
     // Fixed spends the Retirement budget as set: no strategy line.

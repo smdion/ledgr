@@ -131,8 +131,7 @@ export function DecumulationMethodologyContent() {
             <strong>Waterfall</strong> — drains accounts in a fixed priority
             order (e.g. brokerage first, then 401k, then IRA, then HSA last).
             Each account is fully drawn down before moving to the next. Within
-            each account, you can set a tax preference for whether to draw
-            Traditional or Roth first.
+            each account, Traditional money is drawn before Roth.
           </li>
           <li>
             <strong>Percentage</strong> — splits withdrawals by fixed
@@ -371,15 +370,6 @@ export function DecumulationMethodologyContent() {
                 <td className="pr-3">Record</td>
                 <td>
                   Per-account shares for percentage mode, scaled to sum to 1.0
-                </td>
-              </tr>
-              <tr>
-                <td className="text-label py-1.5 pr-3 font-mono">
-                  withdrawalTaxPreference
-                </td>
-                <td className="pr-3">Record</td>
-                <td>
-                  Per-account preference for drawing Traditional or Roth first
                 </td>
               </tr>
               <tr>

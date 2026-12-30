@@ -245,11 +245,8 @@ describe("projection router — withdrawal routing DB fallback", () => {
   it("'Your current settings' resolves the household's persisted withdrawal_routing_mode, not a hardcoded default", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedTaxOptHousehold(db);
-      // No client override is ever sent here (computeWithdrawalStrategyComparison's
-      // input carries no decumulationDefaults) — this only proves the DB
-      // value if the household's own persisted setting differs from
-      // "bracket_filling" and the resolved mode reflects THAT, not the
-      // schema's request-level fallback.
+      // This only proves the DB value if the household's own persisted setting
+      // differs from "bracket_filling" and the resolved mode reflects THAT.
       db.update(schema.retirementSettings)
         .set({ withdrawalRoutingMode: "waterfall" })
         .run();

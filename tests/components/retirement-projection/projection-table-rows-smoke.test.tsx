@@ -82,7 +82,6 @@ function stateFor(
     balanceView: "taxType",
     contributionView: "account",
     diagMode: false,
-    withdrawalRoutingMode: "waterfall",
     bracketOptimizerResult: null,
   } as unknown as ProjectionState;
 }

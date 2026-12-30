@@ -259,13 +259,12 @@ export function TaxesSection({
         </div>
       </div>
 
-      {/* Saved withdrawal order / splits: the household default the Retirement page's Configure overrides per session. */}
       <div className="mt-3 border-t pt-3">
         <div className="mb-2 flex items-center gap-2">
           <span className="text-muted text-xs font-medium tracking-wide uppercase">
             Withdrawal Order
           </span>
-          <HelpTip text="Your saved default account draw order. Waterfall mode drains accounts in exactly this sequence; Bracket Filling uses the 401k/403b/IRA part of it to decide which Traditional account fills the bracket first. Required withdrawals are enforced regardless of order. The Retirement page's Configure toggle can change this for one session without changing what's saved here." />
+          <HelpTip text="The order your accounts are drawn in. Waterfall mode drains accounts in exactly this sequence; Bracket Filling uses the 401k/403b/IRA part of it to decide which Traditional account fills the bracket first. Required withdrawals are enforced regardless of order." />
         </div>
         <WithdrawalOrderEditor
           order={persistedOrder}

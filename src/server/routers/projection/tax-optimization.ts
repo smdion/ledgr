@@ -29,7 +29,6 @@ import {
   accumulationOverrideSchema,
   decumulationOverrideSchema,
 } from "./_shared";
-import { decumulationDefaultsInputSchema } from "@/lib/pure/engine/types";
 import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.schema";
 
 const zRoutingMode = z.enum(WITHDRAWAL_ROUTING_MODES);
@@ -39,7 +38,6 @@ const zRoutingMode = z.enum(WITHDRAWAL_ROUTING_MODES);
  * input; carries no assumption values.
  */
 const taxOptimizationBaseInput = z.strictObject({
-  decumulationDefaults: decumulationDefaultsInputSchema,
   accumulationOverrides: accumulationOverrideSchema,
   decumulationOverrides: decumulationOverrideSchema,
   selection: profileSelectionSchema.optional(),

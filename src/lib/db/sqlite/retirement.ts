@@ -56,18 +56,18 @@ export const retirementSettings = sqliteTable(
     discretionaryWithdrawalOrder: text("discretionary_withdrawal_order")
       .notNull()
       .default("roth_first"),
-    /** Household default `withdrawalRoutingMode` (WHICH accounts fund a year; `withdrawalStrategy`
-     *  is HOW MUCH): `buildDecumulationDefaults`'s fallback when the client sends none. An enum in
-     *  zod (`retirementSettingsInput`), not a CHECK (that forces SQLite's table recreate). */
+    /** The household's `withdrawalRoutingMode` (WHICH accounts fund a year; `withdrawalStrategy`
+     *  is HOW MUCH), read by `buildDecumulationDefaults`. An enum in zod
+     *  (`retirementSettingsInput`), not a CHECK (that forces SQLite's table recreate). */
     withdrawalRoutingMode: text("withdrawal_routing_mode")
       .notNull()
       .default("bracket_filling"),
-    /** Household default withdrawal ORDER (Waterfall's; bracket_filling's Traditional order), same
-     *  fallback role. NULL = `getDefaultDecumulationOrder()`; zod refuses repeats, the engine completes it. */
+    /** The household's withdrawal ORDER (Waterfall's; bracket_filling's Traditional order).
+     *  NULL = `getDefaultDecumulationOrder()`; zod refuses repeats, the engine completes it. */
     withdrawalOrder: text("withdrawal_order", { mode: "json" }).$type<
       string[]
     >(),
-    /** Household default percentage-mode splits (per-account fractions); same fallback role, NULL =
+    /** The household's percentage-mode splits (per-account fractions). NULL =
      *  `DEFAULT_WITHDRAWAL_SPLITS`. A missing account is 0; the router scales a year's sum to 100%. */
     withdrawalSplits: text("withdrawal_splits", { mode: "json" }).$type<
       Record<string, number>

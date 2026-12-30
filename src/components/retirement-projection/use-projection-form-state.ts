@@ -1,22 +1,6 @@
-/** Form and UI state for the projection card — withdrawal config, override forms, view toggles, and MC settings. Overrides are loaded from DB on mount. */
-import {
-  useCallback,
-  useRef,
-  useState,
-  type Dispatch,
-  type SetStateAction,
-} from "react";
-import type { AccountCategory } from "@/lib/config/account-types";
+/** Form and UI state for the projection card — override forms, view toggles, and MC settings. Overrides are loaded from DB on mount. */
+import { useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
-import {
-  defaultDecumulationConfig,
-  getDefaultDecumulationOrder,
-  DEFAULT_WITHDRAWAL_SPLITS,
-} from "@/lib/config/account-types";
-import {
-  DEFAULT_WITHDRAWAL_ROUTING_MODE,
-  type WithdrawalRoutingMode,
-} from "@/lib/config/withdrawal-routing";
 import type { AccumOverride, DecumOverride } from "./types";
 import type { ProjectionView } from "./simulation-line-view";
 import { usePersistedToggle } from "@/lib/hooks/use-persisted-setting";
@@ -24,42 +8,6 @@ import { SK_DIAG_MODE } from "@/lib/constants/settings-keys";
 import { RETIREMENT_PAGE_BAND } from "@/lib/config/retirement-page-view";
 
 export function useProjectionFormState() {
-  // --- Withdrawal config --- (seeded from defaultDecumulationConfig())
-  // Routing mode is sent only once touched; until then the server resolves
-  // the persisted `withdrawal_routing_mode`, so the initial value is unused.
-  const [withdrawalRoutingMode, setWithdrawalRoutingModeRaw] =
-    useState<WithdrawalRoutingMode>(DEFAULT_WITHDRAWAL_ROUTING_MODE);
-  const [withdrawalRoutingModeTouched, setWithdrawalRoutingModeTouched] =
-    useState(false);
-  const setWithdrawalRoutingMode = useCallback((v: WithdrawalRoutingMode) => {
-    setWithdrawalRoutingModeRaw(v);
-    setWithdrawalRoutingModeTouched(true);
-  }, []);
-  // Touched-gated like `withdrawalRoutingMode`: order/splits are sent only once
-  // edited this session; until then the server resolves the persisted
-  // `withdrawal_order` / `withdrawal_splits`.
-  const [withdrawalOrder, setWithdrawalOrderRaw] = useState<AccountCategory[]>(
-    () => getDefaultDecumulationOrder(),
-  );
-  const [withdrawalOrderTouched, setWithdrawalOrderTouched] = useState(false);
-  const setWithdrawalOrder = useCallback((v: AccountCategory[]) => {
-    setWithdrawalOrderRaw(v);
-    setWithdrawalOrderTouched(true);
-  }, []);
-  const [withdrawalSplits, setWithdrawalSplitsRaw] = useState<
-    Record<AccountCategory, number>
-  >(() => ({ ...DEFAULT_WITHDRAWAL_SPLITS }));
-  const [withdrawalSplitsTouched, setWithdrawalSplitsTouched] = useState(false);
-  const setWithdrawalSplits = useCallback<
-    Dispatch<SetStateAction<Record<AccountCategory, number>>>
-  >((v) => {
-    setWithdrawalSplitsRaw(v);
-    setWithdrawalSplitsTouched(true);
-  }, []);
-  const [withdrawalTaxPref, setWithdrawalTaxPref] = useState<
-    Partial<Record<AccountCategory, "traditional" | "roth">>
-  >(() => defaultDecumulationConfig().withdrawalTaxPreference);
-
   // --- Overrides (persisted to DB, loaded on mount) ---
   const accumQuery = trpc.retirement.projectionOverrides.get.useQuery({
     overrideType: "accumulation",
@@ -162,7 +110,6 @@ export function useProjectionFormState() {
   const [showValidation, setShowValidation] = useState(false);
   const [showAssumptions, setShowAssumptions] = useState(false);
   const [showModels, setShowModels] = useState(true);
-  const [showDecumConfig, setShowDecumConfig] = useState(false);
   const [showLifeOverrides, setShowLifeOverrides] = useState(false);
   const [personFilter, setPersonFilter] = useState<"all" | number>("all");
   const isPersonFiltered = personFilter !== "all";
@@ -195,17 +142,6 @@ export function useProjectionFormState() {
   });
 
   return {
-    withdrawalRoutingMode,
-    setWithdrawalRoutingMode,
-    withdrawalRoutingModeTouched,
-    withdrawalOrder,
-    setWithdrawalOrder,
-    withdrawalOrderTouched,
-    withdrawalSplits,
-    setWithdrawalSplits,
-    withdrawalSplitsTouched,
-    withdrawalTaxPref,
-    setWithdrawalTaxPref,
     accumOverrides,
     accumOverridesTouched: accumTouched,
     decumOverridesTouched: decumTouched,
@@ -251,8 +187,6 @@ export function useProjectionFormState() {
     setShowAssumptions,
     showModels,
     setShowModels,
-    showDecumConfig,
-    setShowDecumConfig,
     showLifeOverrides,
     setShowLifeOverrides,
     personFilter,

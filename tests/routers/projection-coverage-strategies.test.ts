@@ -325,9 +325,8 @@ describe("projection router — computeStrategyComparison cache", () => {
     });
   });
 
-  // Persisted `withdrawal_order` — now read via buildDecumulationDefaults
-  // (no client override sent by this procedure) and folded into the hashed
-  // `decumulationDefaults`, so a change to the household's saved order must
+  // Persisted `withdrawal_order` is read via buildDecumulationDefaults and
+  // folded into the hashed `decumulationDefaults`, so a change to the household's saved order must
   // invalidate the comparison cache the same way.
   it("changing the persisted withdrawalOrder invalidates the cache", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {

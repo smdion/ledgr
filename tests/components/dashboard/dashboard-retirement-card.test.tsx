@@ -26,7 +26,6 @@ vi.mock("@/lib/hooks/use-plan-engine-input", () => ({
   usePlanEngineInput: () => ({
     input: {
       selection: {},
-      decumulationDefaults: { withdrawalTaxPreference: {} },
     },
     ready: true,
     gate: [],

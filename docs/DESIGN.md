@@ -347,7 +347,6 @@ They are stored in three tables: `projection_overrides`, `retirement_salary_over
 - `retirement_settings` has one row per person per profile, but most of its columns are household-wide. The copies can disagree, so the code picks the primary person's row.
 - Two of the three Changes by year tables are household-wide. A lump sum added while looking at one Plan is in every Plan. A Retirement budget change is not.
 - The engine's resolver accepts more by-year fields than any screen can set.
-- The Retirement page keeps an unsaved copy of the withdrawal routing beside the saved one. The unsaved copy wins.
 - The active profile ids and the JSON maps have no foreign keys. Deletes clean them up in code.
 - With no Retirement budget chosen, the plan uses the active Budget profile. If there is none, or it adds up to $0, there is no Projection and no verdict: the page asks for a Retirement budget. The amount can be typed with no Budget profile. A typed $0 counts as an answer.
 
@@ -686,7 +685,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 **Levers**
 
 - Removed from the Projection: the working-year routing change.
-- The unsaved withdrawal routing folds into the saved one.
 - The Simulation's headline and the strategy comparison share one run.
 - Changes by year belong to the profile.
 - A Milestones card shows Money Guy's five levels of wealth. The tests Money Guy does not publish are named on the card as Ledgr's own.

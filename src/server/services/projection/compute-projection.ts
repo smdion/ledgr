@@ -2,10 +2,7 @@
  *  the projection cache when it holds that input, with the plan's metadata. */
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
-import {
-  decumulationDefaultsInputSchema,
-  decumulationOverrideArraySchema,
-} from "@/lib/pure/engine/types";
+import { decumulationOverrideArraySchema } from "@/lib/pure/engine/types";
 import { buildCoastFireProfileSwitches } from "@/lib/pure/retirement/coast-fire";
 import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.schema";
 import { projectionResultFor } from "@/server/services/projection/projection-result";
@@ -18,11 +15,8 @@ import {
 import { projectionMetadata } from "@/server/services/projection/projection-metadata";
 
 export const computeProjectionInputSchema = z.strictObject({
-  // Accumulation defaults are derived from paycheck/contribution accounts on the server.
-  // No client-side accumulation defaults input.
-
-  // --- Decumulation defaults ---
-  decumulationDefaults: decumulationDefaultsInputSchema,
+  // No defaults input: saving comes from the paycheck and contribution accounts, the
+  // withdrawal settings from the saved profile, both read on the server.
 
   // --- Accumulation overrides ---
   accumulationOverrides: accumulationOverrideArraySchema.optional(),
