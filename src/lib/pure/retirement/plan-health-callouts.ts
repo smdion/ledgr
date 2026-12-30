@@ -1,14 +1,11 @@
 /**
- * Projection Health's callouts, in the card's order: the contribution order, the glide path,
- * each rosy assumption, and a common starting point for the withdrawal strategy unless it
- * already runs. A callout is built only when its inputs are present.
+ * Projection Health's callouts, in the card's order: the contribution order, the glide path
+ * and each rosy assumption. A callout is built only when its inputs are present.
  */
 import type { PLAN_HEALTH_HEADINGS } from "@/lib/config/display-labels/retirement-projection";
-import type { WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
 import { validateContributionOrder } from "@/lib/pure/contributions/contribution-order";
 import { checkGlidePath } from "@/lib/pure/simulation/glide-path";
 import { detectRosyAssumptions } from "@/lib/pure/simulation/stress-test";
-import { recommendWithdrawalStrategy } from "./withdrawal-strategy-recommendation";
 import type { GrowingPay } from "./growing-pay";
 
 export type PlanHealthCallout = {
@@ -26,12 +23,6 @@ export type PlanHealthInput = {
   currentStockAllocationPercent: number | null;
   growingPay: readonly GrowingPay[];
   inflationRate: number | null;
-  /** Years from retirement to the plan's end. */
-  retirementHorizonYears: number;
-  hasBudgetLink: boolean;
-  hasSocialSecurity: boolean;
-  /** The strategy the profile runs; a starting point naming it is left out. */
-  runningStrategy: WithdrawalStrategyType;
 };
 
 export function planHealthCallouts(
@@ -57,12 +48,6 @@ export function planHealthCallouts(
       message: f.message,
     }),
   );
-  const start = recommendWithdrawalStrategy({
-    retirementHorizonYears: input.retirementHorizonYears,
-    hasBudgetLink: input.hasBudgetLink,
-    hasSocialSecurity: input.hasSocialSecurity,
-    mostlyTaxAdvantaged: false,
-  });
   return [
     ...order,
     ...(glide
@@ -76,15 +61,5 @@ export function planHealthCallouts(
         ]
       : []),
     ...rosy,
-    ...(start.strategy === input.runningStrategy
-      ? []
-      : [
-          {
-            key: "startingPoint",
-            kind: "startingPoint",
-            severity: "info",
-            message: `${start.label}. ${start.rationale}`,
-          } as const,
-        ]),
   ];
 }

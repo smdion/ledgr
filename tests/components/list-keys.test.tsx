@@ -39,10 +39,6 @@ describe("list keys", () => {
           currentStockAllocationPercent: null,
           growingPay: [],
           inflationRate: 0.03,
-          retirementHorizonYears: 30,
-          hasBudgetLink: false,
-          hasSocialSecurity: false,
-          runningStrategy: "guyton_klinger",
         })}
       />,
     );

@@ -35,7 +35,6 @@ export const PLAN_HEALTH_HEADINGS = {
   contributionOrder: "Contribution order",
   glidePath: "Glide path",
   assumptions: "Assumptions",
-  startingPoint: "A common starting point",
 } as const;
 
 /** The stress test table's row for the plan as it is. */

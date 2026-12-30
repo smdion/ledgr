@@ -1718,15 +1718,6 @@
         "gaps": "Strategies compared on unequal terms"
       },
       {
-        "id": "WDR-20",
-        "section": "Strategies",
-        "computes": "Strategy recommendation",
-        "authority": "Ledgr's own rule (rules of thumb)",
-        "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
-      },
-      {
         "id": "WDR-21",
         "section": "Strategies",
         "computes": "Routing comparison: the withdrawal strategy leaving the most after-tax value in today's dollars, among those whose plan holds (else among all)",
@@ -2683,11 +2674,11 @@
       {
         "id": "HH-78",
         "section": "Household math",
-        "computes": "Projection Health's callouts: the contribution order, glide path, assumption flags and a common starting point, in the card's order",
-        "authority": "Ledgr's own rule: LIM-23, HH-44, SIM-20 and WDR-20, each as its row states",
+        "computes": "Projection Health's callouts: the contribution order, glide path and assumption flags, in the card's order",
+        "authority": "Ledgr's own rule: LIM-23, HH-44 and SIM-20, each as its row states",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "The starting point is left out when the profile already runs that strategy. The glide path needs today's stock share, and the contribution order needs an order"
+        "gaps": "The glide path needs today's stock share, and the contribution order needs an order"
       },
       {
         "id": "HH-79",
@@ -3346,7 +3337,7 @@
         "- Tax buckets now: the latest snapshot's total, accessible and locked Retirement money, for the household and for each tax bucket, with any part no single person owns. Also the Tax Buckets page's notes, which can name an account.",
         "- Tax buckets at retirement: the retirement transition year with each person's name and age in it, and the total, accessible and locked amounts there, for the household and for each tax bucket, with any part no single person owns. Each is in today's dollars, and also in that year's own when that year is a later one. Also the Tax Buckets page's notes, which can name an account.",
         "- Stress test: for the plan as it runs and for its Weak markets and Strong markets rows: each row's lowest and highest growth rate, its first-year rate, and its nest egg at retirement in today's dollars. Also the notes on the plan's setup, which can name an account type.",
-        "- Projection Health notes: each note the Projection Health card shows, under its heading: the contribution order, the glide path, the growth, inflation and salary growth assumptions, and a common starting point for the withdrawal strategy. A salary growth note names its person.",
+        "- Projection Health notes: each note the Projection Health card shows, under its heading: the contribution order, the glide path, and the growth, inflation and salary growth assumptions. A salary growth note names its person.",
         "- Strategy comparison: each withdrawal strategy's row of the comparison the Retirement page last ran: whether and when it falls short, its Success and Stability, its spending, withdrawals and legacy in today's dollars, and the table's setup notes. It never runs the comparison.",
         "- How Ledgr works: Ledgr's own documentation only.",
         "- The retirement lookups also send each person’s name and age in the years they name, and can say when the Simulation last ran.",
@@ -3408,7 +3399,7 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 300 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 299 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
@@ -3422,7 +3413,7 @@
     {
       "heading": "Ledgr’s own rules",
       "text": [
-        "- 148 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
+        "- 147 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 44 more are plain arithmetic on the other figures, such as a total.",
         "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 635 pass and 6 are known to fail today."
       ]
@@ -3430,7 +3421,7 @@
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 85 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 84 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },

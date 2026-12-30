@@ -1,7 +1,3 @@
-/**
- * Tests for stress-test and withdrawal-strategy-recommendation.
- * Two small modules tested together since they're all UI-feeding helpers.
- */
 import { describe, it, expect } from "vitest";
 import {
   getStressTestScenarios,
@@ -10,10 +6,6 @@ import {
   returnTableRange,
   shiftedRange,
 } from "@/lib/pure/simulation/stress-test";
-import {
-  recommendWithdrawalStrategy,
-  type PlanCharacteristics,
-} from "@/lib/pure/retirement/withdrawal-strategy-recommendation";
 
 // ── Stress test parameter sets ──────────────────────────────────────
 
@@ -147,64 +139,5 @@ describe("detectRosyAssumptions", () => {
   it("flags multiple fields when multiple are rosy", () => {
     const flags = detectRosyAssumptions(0.02, [raise(0.06)]);
     expect(flags.length).toBe(2);
-  });
-});
-
-// ── Withdrawal strategy recommendation ──────────────────────────────
-
-describe("recommendWithdrawalStrategy", () => {
-  const base: PlanCharacteristics = {
-    retirementHorizonYears: 30,
-    hasBudgetLink: false,
-    hasSocialSecurity: true,
-    mostlyTaxAdvantaged: true,
-  };
-
-  it("recommends Guyton-Klinger for ≥30 year horizons", () => {
-    const r = recommendWithdrawalStrategy({
-      ...base,
-      retirementHorizonYears: 35,
-    });
-    expect(r.strategy).toBe("guyton_klinger");
-    expect(r.rationale).toMatch(/sequence/i);
-  });
-
-  it("recommends Vanguard Dynamic for 20-29 years + budget link", () => {
-    const r = recommendWithdrawalStrategy({
-      ...base,
-      retirementHorizonYears: 25,
-      hasBudgetLink: true,
-    });
-    expect(r.strategy).toBe("vanguard_dynamic");
-  });
-
-  it("recommends Guyton-Klinger for 20-29 years without budget link", () => {
-    const r = recommendWithdrawalStrategy({
-      ...base,
-      retirementHorizonYears: 25,
-      hasBudgetLink: false,
-    });
-    expect(r.strategy).toBe("guyton_klinger");
-    expect(r.rationale).toMatch(/budget/i);
-  });
-
-  it("recommends Fixed for short horizons (<20 years)", () => {
-    const r = recommendWithdrawalStrategy({
-      ...base,
-      retirementHorizonYears: 15,
-    });
-    expect(r.strategy).toBe("fixed");
-    expect(r.rationale).toMatch(/Retirement budget/);
-  });
-
-  it("returns a label and rationale for every recommendation", () => {
-    for (const horizon of [10, 20, 25, 30, 40]) {
-      const r = recommendWithdrawalStrategy({
-        ...base,
-        retirementHorizonYears: horizon,
-      });
-      expect(r.label).toBeTruthy();
-      expect(r.rationale.length).toBeGreaterThan(20);
-    }
   });
 });

@@ -2,8 +2,8 @@
 
 /**
  * PlanHealthCard: the server's Projection Health callouts (contribution order, glide path,
- * assumptions, a common starting point), then the stress test, which always shows and runs on
- * the page's profiles and snapshot.
+ * assumptions), then the stress test, which always shows and runs on the page's profiles and
+ * snapshot.
  */
 
 import { Card } from "@/components/ui/card";

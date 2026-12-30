@@ -284,7 +284,6 @@ export function RetirementProfileTab({
               <StrategyPickerSection
                 settings={settings}
                 upsertSettings={upsertSettingsMutation}
-                hasBudgetLink={!!data.accumulationBudgetProfileId}
                 isEditable={editable}
               />
 
