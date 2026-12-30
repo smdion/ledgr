@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0016_v0124_limited_account_scaling`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0017_v0124_first_check_early`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                              | PostgreSQL | SQLite |
 | ---- | --------------------------------- | ---------- | ------ |
@@ -27,6 +27,7 @@
 | 0014 | v0124_figures_through             | yes        | yes    |
 | 0015 | v0124_medicare_start              | yes        | yes    |
 | 0016 | v0124_limited_account_scaling     | yes        | yes    |
+| 0017 | v0124_first_check_early           | yes        | yes    |
 
 ## Relations
 
@@ -365,6 +366,7 @@ erDiagram
     boolean is_speculative
     numeric_14_2 after_tax_contribution_amount
     integer after_tax_contribution_year
+    integer first_check_early_year
   }
   local_admins {
     serial id PK
@@ -1503,6 +1505,7 @@ erDiagram
 | is_speculative                | boolean        | yes      | `false` |                                     |
 | after_tax_contribution_amount | numeric(14, 2) |          |         |                                     |
 | after_tax_contribution_year   | integer        |          |         |                                     |
+| first_check_early_year        | integer        |          |         |                                     |
 
 - Unique: (person_id) where is_speculative = true
 

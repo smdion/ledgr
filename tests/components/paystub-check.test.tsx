@@ -12,6 +12,7 @@ import {
   type FicaRates,
 } from "@/lib/pure/paycheck/paystub-check";
 import { PERSON_A_PAYCHECK_INPUT } from "../pure/fixtures";
+import { calendarFrom } from "../helpers/pay-calendar";
 
 // HelpTip's Radix Tooltip needs a TooltipProvider ancestor the page supplies.
 vi.mock("@/components/ui/help-tip", () => ({
@@ -91,7 +92,7 @@ describe("PaystubCheck", () => {
         paycheck={paycheck}
         rates={rates}
         payPeriod="biweekly"
-        anchor={new Date(`${Y}-01-02`)}
+        payCalendar={calendarFrom(`${Y}-01-02`)}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /pay stub/i }));
@@ -107,7 +108,7 @@ describe("PaystubCheck", () => {
         paycheck={paycheck}
         rates={rates}
         payPeriod="biweekly"
-        anchor={new Date(`${Y}-01-02`)}
+        payCalendar={calendarFrom(`${Y}-01-02`)}
       />,
     );
     expect(screen.queryByLabelText("Stub Gross pay")).toBeNull();

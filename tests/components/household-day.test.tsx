@@ -27,6 +27,7 @@ import { HouseholdZoneProvider } from "@/lib/context/household-day";
 import { useToday } from "@/lib/hooks/use-today";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { queryCalls, setQuery } from "./trpc-mock";
+import { calendarFrom } from "../helpers/pay-calendar";
 
 const savedTz = process.env.TZ;
 afterEach(() => {
@@ -164,7 +165,7 @@ describe.each(CASES)("$name", ({ instant, browser, household, today }) => {
           additionalMedicare: 0.009,
         }}
         payPeriod="biweekly"
-        anchor={new Date(`${year}-01-02`)}
+        payCalendar={calendarFrom(`${year}-01-02`)}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /pay stub/i }));

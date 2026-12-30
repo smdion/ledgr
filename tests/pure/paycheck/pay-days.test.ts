@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import type { PayPeriod } from "@/lib/config/enum-values";
 import {
-  anchorPayday,
+  payCalendarOf,
   buildPayFrequencyLabel,
   checksPaidYtd,
   countPeriodsElapsed,
@@ -19,15 +19,21 @@ import {
 import { bonusPayday } from "@/lib/pure/paycheck/bonus-check";
 import { payCalendarDayOf, utcDayOf } from "@/lib/utils/date";
 
-const anchorOf = (
+const calendarOf = (
   payPeriod: PayPeriod,
   known: string | null,
   startDate = "2020-03-09",
-) => anchorPayday({ payPeriod, anchorPayDate: known, startDate });
+) =>
+  payCalendarOf({
+    payPeriod,
+    anchorPayDate: known,
+    startDate,
+    firstCheckEarlyYear: null,
+  });
 
 /** The paydays of January, February and April 2026. */
 const days = (payPeriod: PayPeriod, known: string | null) =>
-  paydaysInYear(payPeriod, anchorOf(payPeriod, known), 2026)
+  paydaysInYear(payPeriod, calendarOf(payPeriod, known), 2026)
     .map(utcDayOf)
     .filter((d) => ["01", "02", "04"].includes(d.slice(5, 7)))
     .map((d) => d.slice(5));
@@ -45,7 +51,7 @@ describe("twice-a-month pay", () => {
     expect(days("semimonthly", known)).toEqual(expected);
   });
 
-  const lastDay = anchorOf("semimonthly", "2026-01-31");
+  const lastDay = calendarOf("semimonthly", "2026-01-31");
 
   it("counts the checks paid on the 15th and the last day", () => {
     const paid = (day: string) =>
@@ -66,7 +72,7 @@ describe("twice-a-month pay", () => {
     expect(buildPayFrequencyLabel("semimonthly", "na", lastDay)).toBe(
       "Semimonthly (15th & last day)",
     );
-    const third = anchorOf("semimonthly", "2026-01-03");
+    const third = calendarOf("semimonthly", "2026-01-03");
     expect(buildPayFrequencyLabel("semimonthly", "na", third)).toBe(
       "Semimonthly (3rd & 18th)",
     );
@@ -94,7 +100,7 @@ describe("twice-a-month pay", () => {
     const paid = bonusPayday({
       asOfDate: payCalendarDayOf("2026-01-02"),
       payPeriod: "semimonthly",
-      anchorPayDate: lastDay,
+      payCalendar: lastDay,
       bonusMonth: 6,
       bonusDayOfMonth: 20,
     });
@@ -111,7 +117,7 @@ describe("monthly pay", () => {
   });
 
   it("paid $6,000 on the last day: 5 checks by June 20, the next on June 30", () => {
-    const anchor = anchorOf("monthly", "2026-01-31");
+    const anchor = calendarOf("monthly", "2026-01-31");
     const june20 = payCalendarDayOf("2026-06-20");
     expect(countPeriodsElapsed(june20, "monthly", anchor)).toBe(5);
     expect(findNextPayDate(june20, "monthly", anchor)).toBe("2026-06-30");
@@ -127,7 +133,7 @@ describe("weekly and biweekly pay", () => {
       utcDayOf(
         paydaysInYear(
           "biweekly",
-          anchorOf("biweekly", known, "2026-01-09"),
+          calendarOf("biweekly", known, "2026-01-09"),
           2026,
         )[0]!,
       );

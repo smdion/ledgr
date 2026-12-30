@@ -6,6 +6,7 @@ import {
   type JobDays,
 } from "./extra-paycheck-months";
 import { projectedNetPay } from "./net-pay-growth";
+import { type FirstCheckEarly, payCalendarFrom } from "./pay-periods-in-year";
 
 /** Paychecks in a month that has an extra one. */
 const CHECKS_IN_EXTRA_MONTH = 3;
@@ -23,6 +24,7 @@ type SavedPay = {
 
 /** A job's days and pay schedule with its extra-paycheck routing. */
 export type ExtraPaycheckJob = JobDays &
+  FirstCheckEarly &
   PaySchedule & {
     extraPaycheckRouting?:
       (PaySchedule & { rules?: unknown[]; enabled?: boolean }) | null;
@@ -79,8 +81,8 @@ export function keptExtraPaycheck(
   if (!isExtraPaycheckBudgetMode(routing)) return 0;
   const { payPeriod, anchorPayDate } = extraPaycheckSchedule(routing, job);
   if (!payPeriod || !anchorPayDate) return 0;
-  const anchor = new Date(`${anchorPayDate}T00:00:00Z`);
-  const lands = getExtraPaycheckMonthKeys(anchor, payPeriod, month, 1, job);
+  const calendar = payCalendarFrom(anchorPayDate, job);
+  const lands = getExtraPaycheckMonthKeys(calendar, payPeriod, month, 1, job);
   if (lands.length === 0) return 0;
   return netPay * Math.min(1, Math.max(0, CHECKS_IN_EXTRA_MONTH - perMonth));
 }

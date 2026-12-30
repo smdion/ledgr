@@ -140,6 +140,7 @@ All 12-27 unless dated.
 - Take-home from an extra paycheck is worked out when read.
 - The pay-stub check compares a stub with Ledgr's paycheck and guesses no cause.
 - A 27th payday is an ordinary paycheck. "A known payday" sets twice-a-month pay.
+- A year with 27 or 53 paychecks says so, and the person can say that its January 1 check was paid the December before.
 - After-tax 401(k) money stays a typed amount, and its 415(c) check goes.
 - An optional Medicare month ends HSA room. Blank means the 65th birthday's month.
 

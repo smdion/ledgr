@@ -74,6 +74,7 @@ export async function loadSalaryProfileDetail(
       employerName: job.employerName,
       startDate: job.startDate,
       endDate: job.endDate,
+      firstCheckEarlyYear: job.firstCheckEarlyYear,
       /** Whether this profile has a complete entry for this job (none: no pay recorded). */
       hasEntry: entry !== null,
       /** The entry's fields, or BLANK_SALARY_ENTRY's as an editor starting point only. */

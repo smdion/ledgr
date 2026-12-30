@@ -17,6 +17,7 @@ import {
   type PaystubFigures,
   type PaystubFinding,
 } from "@/lib/pure/paycheck/paystub-check";
+import type { PayCalendar } from "@/lib/pure/paycheck/pay-periods-in-year";
 import { FormInput } from "@/components/forms";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
@@ -59,13 +60,13 @@ export function PaystubCheck({
   paycheck,
   rates,
   payPeriod,
-  anchor,
+  payCalendar,
 }: {
   paycheck: PaycheckResult;
   rates: FicaRates;
   payPeriod: string;
-  /** The payday the year schedule is counted from (`anchorPayday`). */
-  anchor: Date;
+  /** The calendar the year schedule is counted on. */
+  payCalendar: PayCalendar;
 }) {
   const [open, setOpen] = useState(false);
   const [payDate, setPayDate] = useState("");
@@ -82,7 +83,7 @@ export function PaystubCheck({
   const n = paystubCheckNumber(
     date ?? payCalendarDay(today),
     payPeriod,
-    anchor,
+    payCalendar,
     paycheck.periodsPerYear,
   );
   const isBonusCheck = paycheck.bonusPeriod === n;

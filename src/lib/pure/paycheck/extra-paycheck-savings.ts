@@ -4,6 +4,7 @@ import {
   isExtraPaycheckBudgetMode,
   type JobDays,
 } from "./extra-paycheck-months";
+import { type FirstCheckEarly, payCalendarFrom } from "./pay-periods-in-year";
 
 type Splits = readonly { goalId: number; pct: number }[];
 
@@ -14,18 +15,19 @@ export type ExtraPaycheckSplitRules<S extends Splits = Splits> = {
   overrides?: { month: string; splits: S }[];
 };
 
-type RoutedJob = JobDays & {
-  employerName: string;
-  payPeriod: string | null;
-  anchorPayDate: string | null;
-  extraPaycheckRouting:
-    | (ExtraPaycheckSplitRules & {
-        enabled?: boolean;
-        baseNetPayPerCheck?: number;
-      })
-    | null
-    | undefined;
-};
+type RoutedJob = JobDays &
+  FirstCheckEarly & {
+    employerName: string;
+    payPeriod: string | null;
+    anchorPayDate: string | null;
+    extraPaycheckRouting:
+      | (ExtraPaycheckSplitRules & {
+          enabled?: boolean;
+          baseNetPayPerCheck?: number;
+        })
+      | null
+      | undefined;
+  };
 
 /** The fund splits of `month`'s (`YYYY-MM…`) extra paycheck: the month's own, else those of the
  *  first rule that covers it. Null: nothing covers the month, so its check is not assigned. */
@@ -57,7 +59,7 @@ export function extraPaycheckSavingsForYear(
     if (!routing || !job.payPeriod || !job.anchorPayDate) continue;
     if (isExtraPaycheckBudgetMode(routing)) continue;
     const months = getExtraPaycheckMonthKeys(
-      new Date(`${job.anchorPayDate}T00:00:00Z`),
+      payCalendarFrom(job.anchorPayDate, job),
       job.payPeriod,
       `${year}-01-01`,
       12,

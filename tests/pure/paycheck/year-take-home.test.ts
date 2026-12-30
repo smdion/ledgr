@@ -1,6 +1,7 @@
 /** A year of one paycheck at a year's pay: the gap year's take-home (worked by hand). */
 import { describe, expect, it } from "vitest";
 import { payCalendarDayOf } from "@/lib/utils/date";
+import { calendarFrom } from "../../helpers/pay-calendar";
 import {
   paycheckAtPay,
   yearTakeHome,
@@ -38,7 +39,7 @@ const paycheck = (
   annualSalary: 60_000,
   payPeriod: "monthly",
   payWeek: "na",
-  anchorPayDate: new Date("2026-01-30"),
+  payCalendar: calendarFrom("2026-01-30"),
   supplementalTaxRate: 0.22,
   supplementalMandatory: { rate: 0.37, threshold: 1_000_000 },
   w4CreditsPerYear: 0,

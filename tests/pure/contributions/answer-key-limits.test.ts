@@ -957,6 +957,7 @@ function hsaOfJobsEnding(
     endDate: `${year}-${lastDay}`,
     isSpeculative: false,
     anchorPayDate: null,
+    firstCheckEarlyYear: null,
     bonusMonth: null,
     bonusDayOfMonth: null,
   }));

@@ -75,7 +75,7 @@ The year's tax return is a second calculation on the same income. `computeAnnual
 
 Federal tax only: no state tax is in either figure. The child tax credit comes off the return once the children's birth years are typed on Taxes (`src/lib/pure/tax/child-tax-credit.ts`), and off each check when the job's W-4 claims it in Step 3. The Projection's working years count that Step 3 only for the children still under 17 in the year. Retired years count no credit. The return takes off a Traditional IRA contribution, less as income rises for someone who has a plan at work, or whose spouse has one (`src/lib/pure/tax/ira-deduction.ts`). Withholding never reads it.
 
-"A known payday" sets the days a job pays on (`pay-periods-in-year.ts`): the 15th and the last day when it is a month's last day. With none, weekly and biweekly pay counts from the start date, twice-a-month pay is on the 1st and the 15th, and monthly pay is on the 1st.
+"A known payday" sets the days a job pays on (`pay-periods-in-year.ts`): the 15th and the last day when it is a month's last day. With none, weekly and biweekly pay counts from the start date, twice-a-month pay is on the 1st and the 15th, and monthly pay is on the 1st. An employer may pay a January 1 check the December before. The job stores the one year whose first check was paid early (`first_check_early_year`): that year has one check fewer and the year before one more. Everything that counts paydays reads it through `PayCalendar`. Nothing stored means the calendar.
 
 ### 3. How a job and its contributions become the Projection's input
 

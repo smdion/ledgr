@@ -27,6 +27,7 @@ const person = (over: Pay) => ({
     startDate: "2020-01-01",
     endDate: over.endDate ?? null,
     payPeriod: over.payPeriod ?? "biweekly",
+    firstCheckEarlyYear: null,
     anchorPayDate:
       over.anchorPayDate === undefined ? "2026-01-02" : over.anchorPayDate,
     extraPaycheckRouting: over.extraPaycheckRouting ?? null,

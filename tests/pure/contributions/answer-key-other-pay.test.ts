@@ -36,6 +36,7 @@ function payOn(
     startDate: "2020-01-01",
     endDate: null,
     isSpeculative: false,
+    firstCheckEarlyYear: null,
     bonusMonth: 12,
     bonusDayOfMonth: 18,
     ...divisor,

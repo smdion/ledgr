@@ -72,6 +72,7 @@ const job = {
   startDate: "2020-01-01",
   endDate: null,
   isSpeculative: false,
+  firstCheckEarlyYear: null,
 };
 
 type Input = Parameters<typeof contributionAccountsFor>[0];

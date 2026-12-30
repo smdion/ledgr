@@ -528,6 +528,7 @@ describe("answer key: a continuing Portfolio row over its limit in a part year",
       endDate: "2026-06-30",
       isSpeculative: false,
       anchorPayDate: null,
+      firstCheckEarlyYear: null,
       bonusMonth: null,
       bonusDayOfMonth: null,
     };

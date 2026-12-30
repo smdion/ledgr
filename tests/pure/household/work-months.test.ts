@@ -25,6 +25,7 @@ const job = (over: Partial<Job> & Pick<Job, "id" | "personId">) => ({
   payPeriod: "monthly" as const,
   anchorPayDate: null,
   isSpeculative: false,
+  firstCheckEarlyYear: null,
   bonusMonth: null,
   bonusDayOfMonth: null,
   ...over,
@@ -36,7 +37,12 @@ const AS_OF = new Date(2026, 2, 1);
 const paidFrom =
   (comp: EndedJobComp) =>
   ({ startDate, endDate }: { startDate: string; endDate: string }) => {
-    const terms = { ...comp.calendar, startDate, endDate };
+    const terms = {
+      ...comp.calendar,
+      firstCheckEarlyYear: null,
+      startDate,
+      endDate,
+    };
     const { wages, bonusUndated } = endedJobPay(terms, comp);
     return { wages, bonusUndated, grossOnly: false };
   };

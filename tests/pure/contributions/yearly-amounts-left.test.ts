@@ -85,6 +85,7 @@ describe("yearPlansByAccount", () => {
       startDate: "2020-01-03",
       endDate: null,
       isSpeculative: false,
+      firstCheckEarlyYear: null,
       bonusMonth: 12,
       bonusDayOfMonth: 15,
     };
@@ -123,6 +124,7 @@ describe("yearPlansByAccount", () => {
       startDate: "2020-01-02",
       endDate: null,
       isSpeculative: false,
+      firstCheckEarlyYear: null,
       bonusMonth: null,
       bonusDayOfMonth: null,
     };

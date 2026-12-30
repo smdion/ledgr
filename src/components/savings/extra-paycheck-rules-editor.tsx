@@ -34,6 +34,10 @@ import {
   isExtraPaycheckBudgetMode,
   type JobDays,
 } from "@/lib/pure/paycheck/extra-paycheck-months";
+import {
+  type FirstCheckEarly,
+  payCalendarFrom,
+} from "@/lib/pure/paycheck/pay-periods-in-year";
 import { monthKey } from "@/lib/utils/date-keys";
 import type {
   ExtraPaycheckRule,
@@ -52,17 +56,18 @@ function invalidateExtraPaycheckConsumers(
 
 type Goal = { id: number; name: string };
 
-type JobEntry = JobDays & {
-  id: number;
-  personId: number;
-  personName: string;
-  employerName: string;
-  /** `null`: no routing snapshot and no entry for this job in the active Salary Profile. */
-  payPeriod: string | null;
-  anchorPayDate: string | null;
-  extraPaycheckRouting: ExtraPaycheckRoutingData | null;
-  netPay?: { perCheck: number | null };
-};
+type JobEntry = JobDays &
+  FirstCheckEarly & {
+    id: number;
+    personId: number;
+    personName: string;
+    employerName: string;
+    /** `null`: no routing snapshot and no entry for this job in the active Salary Profile. */
+    payPeriod: string | null;
+    anchorPayDate: string | null;
+    extraPaycheckRouting: ExtraPaycheckRoutingData | null;
+    netPay?: { perCheck: number | null };
+  };
 
 type RuleForm = {
   from: string;
@@ -145,9 +150,8 @@ function ExtraPaycheckJobPanel({
   // Valid extra-paycheck months for the override selector
   const extraPaycheckMonthOptions = useMemo(() => {
     if (!job.payPeriod || !job.anchorPayDate || !monthDates.length) return [];
-    const anchor = new Date(job.anchorPayDate + "T00:00:00Z");
     const keys = getExtraPaycheckMonthKeys(
-      anchor,
+      payCalendarFrom(job.anchorPayDate, job),
       job.payPeriod,
       monthKey(monthDates[0]!),
       monthDates.length,
