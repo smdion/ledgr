@@ -1,17 +1,11 @@
-// An account keeps its row when only its SimpleFIN id changed, so a
-// re-added institution never arrives as a second copy counting the same
-// money. Runs in the sync's balance transaction, before the upsert.
+// An account keeps its row when the owner confirms that a new SimpleFIN
+// account is the same one under a new id (a re-added institution).
 import "server-only";
 import { eq, inArray, min } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { log } from "@/lib/logger";
-import {
-  pairCopiedTransactions,
-  planReidentify,
-  type ErrorScope,
-} from "@/lib/pure/sync/simplefin-reidentify";
+import { pairCopiedTransactions } from "@/lib/pure/sync/simplefin-reidentify";
 import { replacesStoredBalance } from "@/lib/pure/sync/balance-report-order";
-import type { SimplefinAccount } from "@/lib/simplefin/client";
 import { REDACTED_MEDICAL_DESCRIPTION } from "./ingest";
 import type { DbOrTx } from "@/lib/db";
 
@@ -147,13 +141,11 @@ async function firstHistoryByAccount(tx: DbOrTx): Promise<Map<number, Date>> {
 }
 
 /** Merge the copy into the kept row: its history moves, and the row takes
- *  its SimpleFIN id and names, and its balance unless that is older. `by`:
- *  the sync's rule, or the owner confirming a pair in settings. */
+ *  its SimpleFIN id and names, and its balance unless that is older. */
 export async function mergeCopyInto(
   tx: DbOrTx,
   keepId: number,
   dropId: number,
-  by: "sync" | "owner",
 ): Promise<void> {
   const f = schema.simplefinAccounts;
   const [copy] = await tx.select().from(f).where(eq(f.id, dropId));
@@ -178,7 +170,7 @@ export async function mergeCopyInto(
         : {}),
       lastSeenAt: copy.lastSeenAt,
       // The owner merged a counted account: it stays counted.
-      ...(by === "owner" ? { isIncluded: copy.isIncluded } : {}),
+      isIncluded: copy.isIncluded,
     })
     .where(eq(f.id, keepId));
   log("info", "simplefin_account_reidentified", {
@@ -186,7 +178,6 @@ export async function mergeCopyInto(
     mergedId: dropId,
     rowsMoved: moved,
     rowsDropped: dropped,
-    by,
   });
 }
 
@@ -213,44 +204,4 @@ export async function loadFeedIdentities(tx: DbOrTx) {
     lastBalance: Number(r.lastBalance),
     firstHistoryAt: firstHistory.get(r.id) ?? null,
   }));
-}
-
-/** Apply planReidentify. Returns the rows whose SimpleFIN id changed:
- *  they answered this sync, under their new id. */
-export async function reidentifySimplefinAccounts(
-  tx: DbOrTx,
-  response: {
-    accounts: readonly SimplefinAccount[];
-    accountIdsWithErrors: readonly string[];
-    errorScope: ErrorScope;
-  },
-  now: Date,
-): Promise<Set<number>> {
-  const f = schema.simplefinAccounts;
-  const plan = planReidentify({
-    stored: await loadFeedIdentities(tx),
-    reported: response.accounts,
-    erroredIds: new Set(response.accountIdsWithErrors),
-    errorScope: response.errorScope,
-    now,
-  });
-  const changed = new Set<number>();
-  for (const a of plan.adopt) {
-    await tx
-      .update(f)
-      .set({ externalAccountId: a.externalAccountId })
-      .where(eq(f.id, a.rowId));
-    changed.add(a.rowId);
-    log("info", "simplefin_account_reidentified", { id: a.rowId, by: "sync" });
-  }
-  for (const m of plan.merge) {
-    await mergeCopyInto(tx, m.keepId, m.dropId, "sync");
-    changed.add(m.keepId);
-  }
-  for (const a of plan.ambiguous)
-    log("warn", "simplefin_account_reidentify_ambiguous", {
-      ids: a.ids,
-      reason: a.reason,
-    });
-  return changed;
 }

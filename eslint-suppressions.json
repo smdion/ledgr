@@ -3266,11 +3266,6 @@
       "count": 1
     }
   },
-  "src/lib/pure/paycheck/paystub-check.ts": {
-    "ratchet/no-string-closed-set-field": {
-      "count": 1
-    }
-  },
   "src/lib/pure/paycheck/person-paycheck.ts": {
     "ratchet/no-unregistered-fallback": {
       "count": 1

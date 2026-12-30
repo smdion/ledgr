@@ -3,6 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 const NON_DEMO_SPECS = [
   /auth-flow\.spec\.ts$/,
   /chat-query\.spec\.ts$/,
+  /edit-and-restore\.spec\.ts$/,
   /sync-integration-flow\.spec\.ts$/,
 ];
 

@@ -13,11 +13,6 @@ vi.mock("@/components/ui/help-tip", () => ({
   ),
 }));
 
-vi.mock("@/lib/utils/format", () => ({
-  formatCurrency: (v: number) => `$${Math.round(v).toLocaleString()}`,
-  formatPercent: (v: number, d = 0) => `${(v * 100).toFixed(d)}%`,
-}));
-
 import { TaxSummaryCard } from "@/components/retirement-projection/table/tax-summary-card";
 import type { ProjectionState } from "@/components/retirement-projection/projection-table-types";
 
@@ -76,7 +71,7 @@ describe("TaxSummaryCard", () => {
     render(<TaxSummaryCard state={makeState(years)} />);
 
     // Collapsed header: total = $20,000, rate = 20,000/100,000 = 20%
-    expect(screen.getByText("$20,000")).toBeInTheDocument();
+    expect(screen.getByText("$20,000.00")).toBeInTheDocument();
     expect(screen.getByText("(20.0% effective)")).toBeInTheDocument();
     expect(screen.queryByText("Lifetime Tax Paid")).not.toBeInTheDocument();
   });
@@ -96,7 +91,7 @@ describe("TaxSummaryCard", () => {
     expect(screen.getByText("Avg Tax / Year")).toBeInTheDocument();
     expect(screen.getByText("Over 2 retirement years")).toBeInTheDocument();
     // Avg tax/year = 40000 / 2 = $20,000
-    expect(screen.getAllByText("$20,000").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("$20,000.00").length).toBeGreaterThan(0);
 
     // Decade breakdown: 50s and 60s
     expect(screen.getByText("Tax Paid by Decade")).toBeInTheDocument();

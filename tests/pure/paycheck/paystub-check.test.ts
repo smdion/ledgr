@@ -6,17 +6,13 @@ import { describe, it, expect } from "vitest";
 import {
   checkPaystub,
   ledgrCheckFor,
-  linesSummingTo,
   type FicaRates,
   type PaystubLedgrCheck,
 } from "@/lib/pure/paycheck/paystub-check";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
 import { PERSON_A_PAYCHECK_INPUT } from "../fixtures";
-import { PAYSTUB_MAX_LINES as MAX_LINES } from "@/lib/constants";
 
-// $4,000 gross; a $400 traditional 401(k) (pre-tax, FICA wages), $150
-// medical (Section 125: pre-tax and FICA-exempt), $25 life insurance
-// (after-tax).
+// $4,000 gross, $3,450 federal taxable and $3,850 FICA wages.
 const ledgr: PaystubLedgrCheck = {
   gross: 4_000,
   federalTaxableGross: 3_450,
@@ -26,17 +22,6 @@ const ledgr: PaystubLedgrCheck = {
   ssStopped: false,
   additionalMedicare: false,
   rates: { socialSecurity: 0.062, medicare: 0.0145 },
-  lines: [
-    {
-      name: "401k (Traditional)",
-      amount: 400,
-      pretax: true,
-      ficaExempt: false,
-    },
-    { name: "Medical", amount: 150, pretax: true, ficaExempt: true },
-    { name: "Life insurance", amount: 25, pretax: false, ficaExempt: false },
-  ],
-  hasNonCashEarnings: false,
 };
 
 const finding = (r: ReturnType<typeof checkPaystub>, key: string) =>
@@ -51,54 +36,28 @@ describe("checkPaystub", () => {
       federalWithholding: 412,
       netPay: 2_870,
     });
-    expect(r.allMatch).toBe(true);
+    expect(r.verdict).toBe("matches");
     expect(r.findings.every((f) => f.status === "match")).toBe(true);
   });
 
   it("only the figures entered are compared", () => {
     const r = checkPaystub(ledgr, { gross: 4_000 });
     expect(r.findings.map((f) => f.key)).toEqual(["gross"]);
-    expect(checkPaystub(ledgr, {}).allMatch).toBe(false);
+    expect(checkPaystub(ledgr, {}).findings).toEqual([]);
   });
 
-  it("federal taxable higher by a pre-tax line: that line looks after-tax", () => {
-    const r = checkPaystub(ledgr, { federalTaxableWages: 3_600 });
-    const f = finding(r, "federalTaxableWages");
-    expect(f.status).toBe("off");
-    expect(f.note).toMatch(/^Medical looks after-tax/);
-  });
-
-  it("federal taxable lower by an after-tax line: it looks before-tax", () => {
-    const f = finding(
-      checkPaystub(ledgr, { federalTaxableWages: 3_425 }),
-      "federalTaxableWages",
-    );
-    expect(f.note).toMatch(/^Life insurance looks before-tax/);
-  });
-
-  it("federal taxable higher with no line to explain it: a taxable benefit", () => {
-    const f = finding(
-      checkPaystub(ledgr, { federalTaxableWages: 3_462.5 }),
-      "federalTaxableWages",
-    );
-    expect(f.note).toMatch(/taxable benefit of \$12\.50 a check/);
-    // Already entered one: don't suggest another.
-    const g = finding(
-      checkPaystub(
-        { ...ledgr, hasNonCashEarnings: true },
-        { federalTaxableWages: 3_462.5 },
-      ),
-      "federalTaxableWages",
-    );
-    expect(g.note).toMatch(/Not explained/);
-  });
-
-  it("Social Security wages lower by a FICA-taxed line: it looks Section 125", () => {
-    const f = finding(
-      checkPaystub(ledgr, { socialSecurityWages: 3_825 }),
-      "socialSecurityWages",
-    );
-    expect(f.note).toMatch(/^Life insurance looks exempt from Social Security/);
+  it("a difference is shown as the two figures, with no cause guessed", () => {
+    const r = checkPaystub(ledgr, {
+      gross: 4_100,
+      federalTaxableWages: 3_600,
+      socialSecurityWages: 3_825,
+      medicareWages: 3_825,
+      federalWithholding: 450,
+      netPay: 2_850,
+    });
+    expect(r.verdict).toBe("off");
+    expect(r.findings.map((f) => f.status)).toEqual(Array(6).fill("off"));
+    expect(r.findings.filter((f) => f.note !== undefined)).toEqual([]);
   });
 
   it("works the wages back from the tax when the stub has no wage box", () => {
@@ -110,12 +69,12 @@ describe("checkPaystub", () => {
       ).status,
     ).toBe("match");
     // 150 more in FICA wages = $9.30 more Social Security.
-    const f = finding(
-      checkPaystub(ledgr, { socialSecurity: 248 }),
-      "socialSecurityWages",
-    );
-    expect(f.status).toBe("off");
-    expect(f.note).toMatch(/^Medical looks subject to Social Security/);
+    expect(
+      finding(
+        checkPaystub(ledgr, { socialSecurity: 248 }),
+        "socialSecurityWages",
+      ).status,
+    ).toBe("off");
   });
 
   it("skips Social Security once the year's pay is past the wage base", () => {
@@ -140,81 +99,31 @@ describe("checkPaystub", () => {
     ).toBe("match");
   });
 
-  it("withholding: a few dollars' band, and only once taxable wages match", () => {
+  it("with every typed figure skipped, nothing matched: nothing was compared", () => {
+    const r = checkPaystub(
+      { ...ledgr, ssStopped: true },
+      { socialSecurity: 0 },
+    );
+    expect(r.verdict).toBe("nothing_compared");
+    expect(r.findings[0]!.note).toMatch(/wage base/);
+  });
+
+  it("a skipped figure beside compared ones leaves them to decide", () => {
+    const stopped = { ...ledgr, ssStopped: true };
     expect(
-      finding(
-        checkPaystub(ledgr, {
-          federalTaxableWages: 3_450,
-          federalWithholding: 413,
-        }),
-        "federalWithholding",
-      ).status,
-    ).toBe("match");
-    const w4 = finding(
-      checkPaystub(ledgr, {
-        federalTaxableWages: 3_450,
-        federalWithholding: 450,
-      }),
-      "federalWithholding",
-    );
-    expect(w4.status).toBe("off");
-    expect(w4.note).toMatch(/W-4/);
+      checkPaystub(stopped, { socialSecurity: 0, gross: 4_000 }).verdict,
+    ).toBe("matches");
     expect(
-      finding(
-        checkPaystub(ledgr, {
-          federalTaxableWages: 3_600,
-          federalWithholding: 450,
-        }),
-        "federalWithholding",
-      ).status,
-    ).toBe("skipped");
-    // Without the taxable wages there's nothing to say the wages match.
-    const alone = finding(
-      checkPaystub(ledgr, { federalWithholding: 450 }),
-      "federalWithholding",
-    );
-    expect(alone.status).toBe("skipped");
-    expect(alone.note).toMatch(/federal taxable wages too/);
+      checkPaystub(stopped, { socialSecurity: 0, gross: 4_100 }).verdict,
+    ).toBe("off");
   });
 
-  it("net pay off with everything else matching: something isn't in Ledgr", () => {
-    const f = finding(
-      checkPaystub(ledgr, { gross: 4_000, netPay: 2_850 }),
-      "netPay",
-    );
-    expect(f.note).toMatch(/isn't in Ledgr/);
-  });
-
-  it("more than one combination of lines fits: says so", () => {
-    const f = finding(
-      checkPaystub(
-        {
-          ...ledgr,
-          lines: [
-            { name: "Dental", amount: 20, pretax: true, ficaExempt: true },
-            { name: "Vision", amount: 20, pretax: true, ficaExempt: true },
-          ],
-        },
-        { federalTaxableWages: 3_470 },
-      ),
-      "federalTaxableWages",
-    );
-    expect(f.note).toMatch(/^One of these looks after-tax.*Dental; or Vision/);
-  });
-});
-
-describe("linesSummingTo", () => {
-  it("finds every combination, and looks at most MAX_LINES lines", () => {
-    const lines = [10, 20, 30].map((amount, i) => ({ name: `L${i}`, amount }));
-    expect(linesSummingTo(lines, 30).map((c) => c.map((l) => l.name))).toEqual([
-      ["L0", "L1"],
-      ["L2"],
-    ]);
-    const many = Array.from({ length: MAX_LINES + 2 }, (_, i) => ({
-      name: `M${i}`,
-      amount: i === MAX_LINES + 1 ? 999 : 1,
-    }));
-    expect(linesSummingTo(many, 999)).toEqual([]);
+  it("withholding: a few dollars' band, whatever the taxable wages say", () => {
+    const withholding = (federalWithholding: number) =>
+      finding(checkPaystub(ledgr, { federalWithholding }), "federalWithholding")
+        .status;
+    expect(withholding(413)).toBe("match");
+    expect(withholding(450)).toBe("off");
   });
 });
 
@@ -287,7 +196,7 @@ describe("ledgrCheckFor: Ledgr's figures for one check", () => {
       ],
     };
     const pay = calculatePaycheck(input);
-    const check = ledgrCheckFor(pay, rates(input), 5, (n) => n, "bonus");
+    const check = ledgrCheckFor(pay, rates(input), 5, "bonus");
     expect(check.gross).toBe(10_000);
     // 5% pre-tax 401(k) from the bonus: taxable 9,500; 22% of that.
     expect(check.federalTaxableGross).toBeCloseTo(9_500, 2);
@@ -295,14 +204,13 @@ describe("ledgrCheckFor: Ledgr's figures for one check", () => {
       9_500 * input.supplementalTaxRate,
       2,
     );
-    expect(check.lines.map((l) => l.name)).toContain("Traditional 401k");
     const f = checkPaystub(check, {
       gross: 10_000,
       federalTaxableWages: 9_500,
       federalWithholding: check.federalWithholding,
       netPay: check.netPay,
     });
-    expect(f.allMatch).toBe(true);
+    expect(f.verdict).toBe("matches");
   });
 
   it("a mid-year bonus check uses its own place in the year (Social Security room, Additional Medicare)", () => {
@@ -316,7 +224,7 @@ describe("ledgrCheckFor: Ledgr's figures for one check", () => {
       bonusDayOfMonth: 15,
     };
     const pay = calculatePaycheck(input);
-    const check = ledgrCheckFor(pay, rates(input), 1, (n) => n, "bonus");
+    const check = ledgrCheckFor(pay, rates(input), 1, "bonus");
     expect(pay.bonusPeriod).not.toBeNull();
     expect(check.ssStopped).toBe(false);
     const period = pay.yearSchedule[pay.bonusPeriod! - 1]!;

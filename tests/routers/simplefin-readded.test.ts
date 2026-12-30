@@ -95,6 +95,7 @@ describe("simplefin.mergeReaddedAccount", () => {
             accountName: "Example 401(k) Plan (1111)",
             exactName: false,
             linked: true,
+            bothCounted: true,
           },
         ],
       },

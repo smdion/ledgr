@@ -33,8 +33,7 @@
  *   24. Local const re-declaring an ALL_CAPS name already exported from constants.ts / config/ (R43 audit F1 class)
  *   25. Review-history citation in a comment — finding-ID tag (H10)/(M42)/(C2), review-findings.md, expert-review, CodeRabbit. Scans src/, tests/, and scripts/.
  *   26. Broader review-history citation in a comment — attribution phrases ("advisor-caught", "live-user finding", "code-review ... finding") and bare roadmap R## tags scan src/, tests/, and scripts/; bare ISO date-stamps scan src/ only (ambiguous elsewhere — see the pattern's own comment)
- *   27. Timezone footguns: `.toISOString().slice(0, 10)` (reads a Date's calendar day in UTC — tomorrow for a US user any evening) and `new Date("YYYY-MM-DD")` (bare date-only string parses as UTC midnight — prior day/year in US zones). Use `calendarDateOf(d)` (`src/lib/utils/calendar-date.ts`) / `parseLocalDateOnly()` (`src/lib/utils/date.ts`). Also an ESLint rule (`local/no-tz-unsafe-date-string`).
- *   28. A strategy compared with a withdrawal-strategy key (`strategy === "fixed"`). Read a property of the strategy's config.
+ *   27. A strategy compared with a withdrawal-strategy key (`strategy === "fixed"`). Read a property of the strategy's config.
  *
  * Intentionally NOT checked (needs semantic analysis, not string matching):
  *   - "Router computing budget expenses with different column index" (#1)
@@ -540,7 +539,7 @@ function findTaxTypeStringEqualityViolations(): Violation[] {
   );
 }
 
-// Rule 28: a strategy compared with a withdrawal-strategy key. What a
+// Rule 27: a strategy compared with a withdrawal-strategy key. What a
 // strategy does is a property of its entry in WITHDRAWAL_STRATEGY_CONFIG.
 // The keys are read at scan time, so a new strategy is covered with no edit.
 function findStrategyKeyEqualityViolations(): Violation[] {
@@ -1048,28 +1047,6 @@ function findBroadCitationViolations(): Violation[] {
   ];
 }
 
-// Rule 27: two timezone footguns (also enforced by the ESLint rule
-// `local/no-tz-unsafe-date-string` — this is the belt-and-braces copy).
-//   a) `d.toISOString()` renders in UTC, so `.slice(0, 10)` /
-//      `.substring(0, 10)` / `.split("T")[0]` on it returns TOMORROW's date
-//      for any user behind UTC once local time passes midnight there (all
-//      of the US, every evening). Fix: `calendarDateOf(d)`.
-//   b) `new Date("YYYY-MM-DD")` — a bare date-only string literal parses as
-//      UTC midnight, which reads back as the prior day (or prior YEAR at a
-//      Jan-1 boundary) in any US zone. Fix: `parseLocalDateOnly(...)` or an
-//      explicit `Date.UTC(...)`.
-// Both fixes live in `src/lib/utils/date.ts`, which documents the anti-patterns.
-const TZ_UNSAFE_DATE_EXEMPT = new Set<string>(["src/lib/utils/date.ts"]);
-const TZ_UNSAFE_DATE_PATTERN =
-  /\.toISOString\(\)\s*\.\s*(?:slice|substring)\(\s*0\s*,\s*(?:10|7)\s*\)|\.toISOString\(\)\s*\.\s*split\(\s*["']T["']\s*\)\s*\[\s*0\s*\]|new Date\(\s*["']\d{4}-\d{2}-\d{2}["']\s*\)/;
-function findTzUnsafeDateViolations(): Violation[] {
-  return scanLines(
-    "no-tz-unsafe-date-extraction",
-    (line) => TZ_UNSAFE_DATE_PATTERN.test(line),
-    { skip: (rel) => TZ_UNSAFE_DATE_EXEMPT.has(rel) },
-  );
-}
-
 // ── Tests ───────────────────────────────────────────────────────────
 
 function formatViolations(label: string, violations: Violation[]): string {
@@ -1441,24 +1418,6 @@ describe("RULES.md violations sweep", () => {
       );
     }
   });
-
-  it("no timezone-unsafe date handling (.toISOString().slice / new Date('YYYY-MM-DD'))", () => {
-    const violations = findTzUnsafeDateViolations();
-    if (violations.length > 0) {
-      expect.fail(
-        `Found ${violations.length} timezone-unsafe date sites. Either ` +
-          `\`d.toISOString().slice(0, 10)\` (reads the calendar day in UTC — ` +
-          `tomorrow for any user behind UTC every evening) or ` +
-          `\`new Date("YYYY-MM-DD")\` (a bare date-only string parses as UTC ` +
-          `midnight — the prior day, or prior year at a Jan-1 boundary, in ` +
-          `any US zone). Use \`calendarDateOf(d)\` / \`parseLocalDateOnly(s)\` ` +
-          `from \`src/lib/utils/date.ts\`. If UTC is genuinely intended (an ` +
-          `internally UTC-consistent key never compared to a local day), add ` +
-          `\`lint-violation-ok\` to that line.\n` +
-          formatViolations("Violations", violations),
-      );
-    }
-  });
 });
 
 // ── Positive controls ───────────────────────────────────────────────
@@ -1677,11 +1636,6 @@ const POSITIVE_CONTROLS: [string, () => Violation[], Record<string, string>][] =
       findBroadCitationViolations,
       { "src/a.ts": "// advisor-caught: guards the empty case\nexport {};\n" },
     ],
-    [
-      "timezone-unsafe date",
-      findTzUnsafeDateViolations,
-      { "src/a.ts": "const d = new Date().toISOString().slice(0, 10);\n" },
-    ],
   ];
 
 /** An exempt list, the finders it silences, and a way to run with one of
@@ -1754,15 +1708,6 @@ const SET_EXEMPT_LISTS: {
     set: FILING_STATUS_LITERAL_EXEMPT,
     rel: "src/a.ts",
     hit: "const T = { MFJ: 1, Single: 2, HOH: 3 };\n",
-    clean: "export const a = 1;\n",
-  },
-  {
-    list: setExemptList("TZ_UNSAFE_DATE_EXEMPT", TZ_UNSAFE_DATE_EXEMPT, [
-      findTzUnsafeDateViolations,
-    ]),
-    set: TZ_UNSAFE_DATE_EXEMPT,
-    rel: "src/a.ts",
-    hit: "const d = new Date().toISOString().slice(0, 10);\n",
     clean: "export const a = 1;\n",
   },
   {
@@ -1908,10 +1853,10 @@ describe("RULES.md violations sweep — positive controls", () => {
       scanPlanted(findCategoryEqualityViolations, under(3, category)),
     ).toEqual(["src/a.ts"]);
     expect(
-      scanPlanted(
-        findTzUnsafeDateViolations,
-        under(0, "const d = new Date().toISOString().slice(0, 10);"),
-      ),
+      scanPlanted(findRedeclaredConfigExportViolations, {
+        "src/lib/config/limits.ts": "export const FIXTURE_LIMIT = 1;\n",
+        ...under(0, "const FIXTURE_LIMIT = 2;"),
+      }),
     ).toEqual(["src/a.ts"]);
   });
 

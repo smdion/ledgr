@@ -25,6 +25,7 @@ import {
 } from "@/lib/pure/net-worth/close-notes";
 import { shortDay } from "@/lib/pure/net-worth/short-day";
 import { StaleFeedNotes } from "@/components/settings/simplefin-stale-feeds";
+import { ReaddedAccountsNotice } from "@/components/settings/simplefin-readded-prompt";
 import { CardQueryBoundary, queryPending } from "./utils";
 import {
   FEED_CLOSE_BASIS_TEXT as BASIS_TEXT,
@@ -342,6 +343,7 @@ function LinkedBalanceCardImpl() {
             : undefined
         }
       />
+      <ReaddedAccountsNotice where="dashboard" />
 
       {/* Where the total comes from, and the change since the snapshot
           (ties this to Net Worth). */}
