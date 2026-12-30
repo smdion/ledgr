@@ -15,6 +15,7 @@ import { setupCodeFromLog } from "../helpers/setup-code";
 import type { Session } from "next-auth";
 import type { AppRouter } from "@/server/routers";
 import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
+import { PERMISSIONS } from "@/lib/config/permissions";
 import {
   SK_ACTIVE_CONTRIB_PROFILE_ID,
   SK_ACTIVE_RETIREMENT_PROFILE_ID,
@@ -140,6 +141,52 @@ const createFirstAdmin = (
 /** Register every case. `fresh` returns a newly migrated empty database. */
 export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
   const timeout = 180_000;
+
+  it(
+    "once an admin exists, only an admin saves the household, and nobody overwrites it",
+    async () => {
+      const install = await fresh();
+      await createFirstAdmin(install);
+      const admin = install.caller(firstAdminSession);
+      const visitors = [
+        install.caller(null),
+        install.caller({
+          ...firstAdminSession,
+          user: {
+            ...firstAdminSession.user,
+            role: "viewer",
+            permissions: [...PERMISSIONS],
+          },
+        }),
+      ];
+      const refuseVisitors = async () => {
+        const [signedOut, viewer] = visitors;
+        await expect(
+          signedOut!.settings.saveSetup(answers),
+        ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+        await expect(viewer!.settings.saveSetup(answers)).rejects.toMatchObject(
+          { code: "FORBIDDEN" },
+        );
+      };
+
+      await refuseVisitors();
+      expect(await install.count("people")).toBe(0);
+
+      await admin.settings.saveSetup(answers);
+      const saved = await admin.people.list();
+      const jobsSaved = await install.count("jobs");
+      await refuseVisitors();
+      await expect(
+        admin.settings.saveSetup({
+          ...answers,
+          people: [{ ...answers.people[0]!, name: "Someone Else" }],
+        }),
+      ).rejects.toMatchObject({ code: "CONFLICT" });
+      expect(await admin.people.list()).toEqual(saved);
+      expect(await install.count("jobs")).toBe(jobsSaved);
+    },
+    timeout,
+  );
 
   it(
     "setup's last two calls: a wrong code stores nothing, and a save that fails after the admin exists needs only the save again",
