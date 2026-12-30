@@ -249,6 +249,7 @@ export const PAGES: ManifestPage[] = [
       "projection.computeStressTest": ON_DEMAND,
       "projection.computeCoastFireSimulation": ON_DEMAND,
       "projection.computeCoastFireProbe": ON_DEMAND,
+      "jobs.list": ON_DEMAND,
       "projection.getSimulationProgress": "polls a run in flight by its run id",
     },
   },

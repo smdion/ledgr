@@ -12,6 +12,12 @@
  */
 import { beforeEach, describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { resetTrpcMock, setQuery } from "../trpc-mock";
+import { salaryEntry } from "../../helpers/salary-entry";
+
+vi.mock("@/lib/trpc", async () => ({
+  trpc: (await import("../trpc-mock")).trpc,
+}));
 
 const user = vi.hoisted(() => ({
   current: { name: "Alex", role: "admin", permissions: [] as string[] },
@@ -21,6 +27,7 @@ vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   useUser: () => user.current,
 }));
 beforeEach(() => {
+  resetTrpcMock();
   user.current = { name: "Alex", role: "admin", permissions: [] };
 });
 
@@ -380,6 +387,53 @@ describe("OverridesPanel", () => {
         contributionProfileId: null,
       }),
     );
+  });
+
+  it("adds a switch to a Salary Profile, with the person's own salary in it", () => {
+    const jobs = [
+      { id: 10, personId: 1, startDate: "2020-01-01", endDate: null },
+      { id: 12, personId: 2, startDate: "2020-01-01", endDate: null },
+    ];
+    setQuery("jobs.list", jobs);
+    const createSalaryOverride = { mutate: vi.fn() };
+    const s = baseMockState({
+      createSalaryOverride,
+      salaryProfileSummaries: [
+        {
+          id: 5,
+          name: "New job",
+          salaries: {
+            "10": salaryEntry({ salary: 95000 }),
+            "12": salaryEntry({ salary: 60000 }),
+          },
+        },
+        // No pay for this person: a switch to it would change nothing.
+        {
+          id: 6,
+          name: "Partner only",
+          salaries: { "12": salaryEntry({ salary: 70000 }) },
+        },
+      ],
+    });
+    render(<OverridesPanel state={s} />);
+    openWizardToTypeStep(String(RET_YEAR - 5));
+    fireEvent.click(screen.getByText(/Contribution \/ Salary/));
+    fireEvent.change(screen.getByLabelText("Source"), {
+      target: { value: "salaryProfile" },
+    });
+    const picker = screen.getByLabelText("Salary Profile");
+    expect(picker).toHaveTextContent("New job ($95,000.00/yr)");
+    expect(picker).not.toHaveTextContent("Partner only");
+    fireEvent.click(screen.getByText("Save"));
+
+    expect(createSalaryOverride.mutate).toHaveBeenCalledWith({
+      personId: 1,
+      projectionYear: RET_YEAR - 5,
+      overrideSalary: "95000",
+      contributionProfileId: null,
+      salaryProfileId: 5,
+      notes: "Profile: New job",
+    });
   });
 
   it("completes the budget_change flow with a custom amount and calls createBudgetOverride", () => {
