@@ -230,7 +230,6 @@ export function SpreadsheetView({
             mortgageBalance={mortgageBalance}
             otherLiabilities={otherLiabilities}
             byTaxType={byTaxType}
-            yearLabel={effectiveYearA}
             className="grid grid-cols-1 gap-4"
           />
         </div>

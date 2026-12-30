@@ -7,10 +7,9 @@ import { LocationPie } from "@/components/charts/location-pie";
 import { netWorthLocation } from "@/lib/pure/net-worth/net-worth";
 import { CHART_COLORS } from "@/lib/utils/colors";
 
-export function NetWorthLocationPie({
-  yearLabel,
-  ...balances
-}: Parameters<typeof netWorthLocation>[0] & { yearLabel?: number }) {
+export function NetWorthLocationPie(
+  balances: Parameters<typeof netWorthLocation>[0],
+) {
   const at = netWorthLocation(balances);
   const data = [
     {
@@ -39,7 +38,6 @@ export function NetWorthLocationPie({
           Net Worth Location <HelpTip text={NET_WORTH_TIPS.locationPie} />
         </>
       }
-      subtitle={yearLabel != null ? `${yearLabel} data` : undefined}
     >
       <LocationPie
         label="Net worth location"

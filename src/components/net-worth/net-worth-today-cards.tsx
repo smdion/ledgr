@@ -36,7 +36,6 @@ export function NetWorthPies({
   mortgageBalance,
   otherLiabilities,
   byTaxType,
-  yearLabel,
   className,
 }: {
   portfolioTotal: number;
@@ -46,7 +45,6 @@ export function NetWorthPies({
   mortgageBalance: number;
   otherLiabilities: number;
   byTaxType: Map<string, number>;
-  yearLabel?: number;
   className: string;
 }) {
   if (houseValue === null) return <NoSnapshotNote />;
@@ -59,13 +57,8 @@ export function NetWorthPies({
         otherAssets={otherAssets}
         mortgageBalance={mortgageBalance}
         otherLiabilities={otherLiabilities}
-        yearLabel={yearLabel}
       />
-      <TaxLocationPie
-        byTaxType={byTaxType}
-        portfolioTotal={portfolioTotal}
-        yearLabel={yearLabel}
-      />
+      <TaxLocationPie byTaxType={byTaxType} portfolioTotal={portfolioTotal} />
     </div>
   );
 }

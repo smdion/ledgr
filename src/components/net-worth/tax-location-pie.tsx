@@ -11,11 +11,9 @@ import { taxTypeLabel } from "@/lib/config/display-labels";
 export function TaxLocationPie({
   byTaxType,
   portfolioTotal,
-  yearLabel,
 }: {
   byTaxType: Map<string, number>;
   portfolioTotal: number;
-  yearLabel?: number;
 }) {
   const data = useMemo(() => {
     return Array.from(byTaxType.entries())
@@ -37,7 +35,6 @@ export function TaxLocationPie({
           Tax Location <HelpTip text={NET_WORTH_TIPS.taxLocationPie} />
         </>
       }
-      subtitle={yearLabel != null ? `${yearLabel} data` : undefined}
     >
       <LocationPie label="Tax location" data={data} total={portfolioTotal} />
     </Card>
