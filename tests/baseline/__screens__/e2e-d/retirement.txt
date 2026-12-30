@@ -93,6 +93,7 @@ Off
 $Balance Projection
 ⚠ 26 years in this deterministic projection couldn't fund the actual spending need — see the marked ages below.
 Traditional Roth HSA After-tax Sim. median Middle 50% of runsSS StartUnmet Need
+Retirement budget in 2026: $90,000 a year. At this balance, the strategy would spend $119,500.?
 Contributions
 Account
 Tax Type
@@ -102,6 +103,7 @@ Account
 All years
 Timeline
 Contributions
+Spending in retirement
 Balances (by Tax Type)
 Simulation
 Notes
@@ -113,6 +115,8 @@ IRA?
 HSA?
 Brokerage?
 In / Out?
+Spending?
+Gap to Retirement budget?
 Traditional?
 Roth?
 HSA?
@@ -128,6 +132,8 @@ DRAW
 —
 -$99,583.33
 -$99,583.33
+$99,583.33
++$24,583.33
 $650,000.00
 $200,000.00
 $40,000.00
@@ -143,6 +149,8 @@ DRAW
 —
 -$108,607.62
 -$108,607.62
+$108,607.62
++$18,607.62
 $650,000.00
 $200,000.00
 $40,000.00
@@ -158,6 +166,8 @@ DRAW
 —
 -$107,550.00
 -$107,550.00
+$107,550.00
++$17,550.00
 $650,000.00
 $200,000.00
 $40,000.00
@@ -173,6 +183,8 @@ DRAW
 —
 —
 -$107,550.00
+$99,140.00
++$9,140.00
 $112,250.00
 $200,000.00
 $40,000.00
@@ -188,6 +200,8 @@ DRAW
 —
 -$107,550.00
 -$107,550.00
+$149,650.00
++$59,650.00
 $0.00
 $0.00
 $40,000.00
@@ -203,6 +217,8 @@ DRAW
 -$10,805.77
 —
 -$10,805.77
+$62,405.77
+−$27,594.23
 $0.00
 $0.00
 $0.00
@@ -218,6 +234,8 @@ DRAW
 —
 —
 depleted
+$51,600.00
+−$38,400.00
 $0.00
 $0.00
 $0.00
@@ -233,6 +251,8 @@ DRAW
 —
 —
 depleted
+$51,600.00
+−$38,400.00
 $0.00
 $0.00
 $0.00
@@ -248,6 +268,8 @@ DRAW
 —
 —
 depleted
+$51,600.00
+−$38,400.00
 $0.00
 $0.00
 $0.00
@@ -263,6 +285,8 @@ DRAW
 —
 —
 depleted
+$51,600.00
+−$38,400.00
 $0.00
 $0.00
 $0.00
@@ -278,6 +302,8 @@ DRAW
 —
 —
 depleted
+$51,600.00
+−$38,400.00
 $0.00
 $0.00
 $0.00
@@ -293,6 +319,8 @@ DRAW
 —
 —
 depleted
+$51,600.00
+−$38,400.00
 $0.00
 $0.00
 $0.00

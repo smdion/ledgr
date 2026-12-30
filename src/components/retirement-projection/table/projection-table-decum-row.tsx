@@ -44,6 +44,7 @@ import {
 import { buildFullAccountNote } from "./account-notes";
 import { yearNotices } from "./year-notices.model";
 import { YearNoticesBadge } from "./year-notices-badge";
+import { SpendingCells } from "./spending-cells";
 import { RetirementSalaryCell } from "./retirement-salary-cell";
 import { yearAgesTooltip } from "./projection-table-accum-row.model";
 import {
@@ -374,6 +375,7 @@ export function DecumulationRow({
           {totalWithdrawalText(deflate, totalLumpSum, drawnShown, yearRow)}
         </td>
       </Tooltip>
+      <SpendingCells yearRow={yearRow} deflate={deflate} />
       {balanceView === "taxType" ? (
         (["preTax", "taxFree", "hsa", "afterTax"] as const)
           .filter((t) => visibleColumns.balanceTaxTypes.has(t))

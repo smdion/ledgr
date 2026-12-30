@@ -4,7 +4,7 @@
 import { spendingYears } from "../engine";
 import { yearlyRate } from "../retirement/yearly-rate";
 import type { EngineYearProjection, ProjectionInput } from "../engine/types";
-import { deliveredSpending } from "../retirement/strategy-spending";
+import { spendingAgainstBudget } from "../retirement/strategy-spending";
 import { safeDivide } from "../../utils/math";
 
 /** What the Simulation reads of a run's phases (the engine's, the same in every trial): its
@@ -31,14 +31,17 @@ export function yearRatio(spending: number, budget: number) {
 }
 
 export function stabilityReading(years: readonly EngineYearProjection[]) {
-  return spendingYears(years).map((y) => ({
-    row: y,
-    /** The plan judge fails the year's spending: the deepest cut reads it as 0; "vs budget" reads
-     *  what it delivered. A year short of only its one-time expense is funded. */
-    unfunded:
-      y.unmetNeedMaterial === true && y.oneTimeExpense?.aloneUnmet !== true,
-    /** What the year delivered to spend, and the year's budget. */
-    spending: yearlyRate(deliveredSpending(y), y.proRateFraction),
-    budget: yearlyRate(y.budgetOnlyExpenses, y.proRateFraction),
-  }));
+  return spendingYears(years).map((y) => {
+    const { spending, budget } = spendingAgainstBudget(y);
+    return {
+      row: y,
+      /** The plan judge fails the year's spending: the deepest cut reads it as 0; "vs budget"
+       *  reads what it delivered. A year short of only its one-time expense is funded. */
+      unfunded:
+        y.unmetNeedMaterial === true && y.oneTimeExpense?.aloneUnmet !== true,
+      /** What the year delivered to spend, and the year's budget. */
+      spending: yearlyRate(spending, y.proRateFraction),
+      budget: yearlyRate(budget, y.proRateFraction),
+    };
+  });
 }

@@ -44,7 +44,7 @@ const inputs = (
 function renderTiles(si: ReturnType<typeof inputs>, anchors: boolean) {
   render(
     <SimulationRunTiles
-      firstDecumYear={null}
+      firstYear={null}
       deflate={(v: number) => v}
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the fields the tiles read
       si={si as any}

@@ -1,5 +1,5 @@
 {
-  "calculations": 298,
+  "calculations": 299,
   "verified": 100,
   "unverified": 8,
   "lawHandWorked": 91,
@@ -8,8 +8,8 @@
   "lawExpectedFailures": 4,
   "rulePassingCases": 586,
   "ruleExpectedFailures": 1,
-  "ownRules": 147,
+  "ownRules": 148,
   "arithmetic": 43,
-  "ownOutputOnly": 84,
+  "ownOutputOnly": 85,
   "notModelled": 25
 }

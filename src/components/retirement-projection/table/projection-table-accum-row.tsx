@@ -33,6 +33,7 @@ import {
 } from "./column-year.model";
 import { yearNotices } from "./year-notices.model";
 import { YearNoticesBadge } from "./year-notices-badge";
+import { SpendingCells } from "./spending-cells";
 import type { ProjectionState } from "../projection-table-types";
 import {
   renderSimulationCell,
@@ -411,6 +412,7 @@ export function AccumulationRow({
           )}
         </td>
       </Tooltip>
+      <SpendingCells yearRow={yr} deflate={deflate} />
       {balanceView === "taxType" ? (
         (["preTax", "taxFree", "hsa", "afterTax"] as const)
           .filter((t) => visibleColumns.balanceTaxTypes.has(t))

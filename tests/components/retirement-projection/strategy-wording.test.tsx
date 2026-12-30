@@ -48,14 +48,6 @@ const inputs = (withdrawalStrategy: string) => ({
   computedAt: null,
 });
 
-const firstSpendingYear = {
-  year: 2055,
-  withdrawalSized: true,
-  spending: 60_000,
-  projectedExpenses: 60_000,
-  proRateFraction: 1,
-};
-
 describe("a stored strategy key is worded as the strategy it runs as", () => {
   it.each([
     ["guyton_klinger", "Guardrails (Guyton-Klinger)"],
@@ -86,8 +78,12 @@ describe("a stored strategy key is worded as the strategy it runs as", () => {
   it("the first-year spending tile names an unknown key as Fixed", () => {
     render(
       <SimulationRunTiles
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the year's fields the tile reads
-        firstDecumYear={firstSpendingYear as any}
+        firstYear={{
+          year: 2055,
+          spending: 60_000,
+          budget: 60_000,
+          fromBalance: false,
+        }}
         deflate={(v: number) => v}
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the fields the tile reads
         si={inputs("future_strategy") as any}

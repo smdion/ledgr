@@ -2,6 +2,7 @@ import type {
   BudgetUse,
   SpendingRule,
 } from "@/lib/config/withdrawal-strategies";
+import { roundToCents } from "@/lib/utils/math";
 
 /** Year 1 spends the Retirement budget (Fixed, Forgo, Spending Decline, Guardrails). */
 export function seedsFromBudget({ yearOne }: SpendingRule): boolean {
@@ -50,4 +51,14 @@ export function deliveredSpending(y: {
   if (y.withdrawalSized || y.netUnmetNeed === undefined)
     return strategySpending(y);
   return Math.max(0, y.projectedExpenses - y.netUnmetNeed);
+}
+
+/** What a retirement year delivered to spend beside its Retirement budget: the year table's two
+ *  columns and the stability reading. `gap` is above (+) or below (−) the budget, to the cent. */
+export function spendingAgainstBudget(
+  y: Parameters<typeof deliveredSpending>[0] & { budgetOnlyExpenses: number },
+) {
+  const spending = deliveredSpending(y);
+  const budget = y.budgetOnlyExpenses;
+  return { spending, budget, gap: roundToCents(spending - budget) };
 }

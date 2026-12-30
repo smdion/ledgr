@@ -4,9 +4,7 @@ import { FigureTile } from "@/components/ui/figure-tile";
 import { Button } from "@/components/ui/button";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
-import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
-import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
-import { yearlyRate } from "@/lib/pure/retirement/yearly-rate";
+import type { FirstYearSpending } from "@/lib/pure/retirement/first-year-spending";
 import type { ProjectionState } from "../projection-table-types";
 import { inflationRangeText } from "@/lib/config/display-labels/retirement-projection";
 import {
@@ -102,7 +100,8 @@ export function SimulationRateTiles({
 }
 
 export type SimulationRunTilesProps = {
-  firstDecumYear: EngineDecumulationYear | null;
+  /** The first retirement year's spending; null when no year of the plan spends. */
+  firstYear: FirstYearSpending | null;
   deflate: ProjectionState["deflate"];
   si: SimulationInputs;
   dollarMode: ProjectionState["dollarMode"];
@@ -113,7 +112,7 @@ export type SimulationRunTilesProps = {
 
 /** The inflation, first-year spending and withdrawal-rate figures. */
 export function SimulationRunTiles({
-  firstDecumYear,
+  firstYear,
   deflate,
   si,
   dollarMode,
@@ -147,7 +146,7 @@ export function SimulationRunTiles({
       >
         {formatPercent(si.inflationRate, 2)}
       </FigureTile>
-      {firstDecumYear && (
+      {firstYear && (
         <FigureTile
           name={FIRST_YEAR_SPENDING_LABEL}
           // A unit label, not an amount.
@@ -159,16 +158,10 @@ export function SimulationRunTiles({
           tip={
             <HelpTip
               maxWidth={260}
-              text={`What you spend in ${firstDecumYear.year}, your first retirement year, shown as a full year's amount. Your withdrawal strategy (${runningStrategyConfig(si.withdrawalStrategy).label}) and any changes you set for that year decide it. It isn't a flat rate on today's balance. Shown in ${dollarMode === "nominal" ? "future" : "today's"} dollars, matching the Dollars toggle above the chart.`}
+              text={`What you spend in ${firstYear.year}, your first retirement year, shown as a full year's amount. Your withdrawal strategy (${runningStrategyConfig(si.withdrawalStrategy).label}) and any changes you set for that year decide it. It isn't a flat rate on today's balance. Shown in ${dollarMode === "nominal" ? "future" : "today's"} dollars, matching the Dollars toggle above the chart.`}
             />
           }
-          money={deflate(
-            yearlyRate(
-              strategySpending(firstDecumYear),
-              firstDecumYear.proRateFraction,
-            ),
-            firstDecumYear.year,
-          )}
+          money={deflate(firstYear.spending, firstYear.year)}
         />
       )}
       {rate != null && (

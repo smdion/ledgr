@@ -21,7 +21,10 @@ import {
   TAX_BUCKET_DESCRIPTIONS,
   taxTypeLabel,
 } from "@/lib/config/display-labels";
-import { PROJECTION_COLUMN_TIPS } from "@/lib/config/display-labels/projection-table-help";
+import {
+  PROJECTION_COLUMN_TIPS,
+  SPENDING_COLUMNS,
+} from "@/lib/config/display-labels/projection-table-help";
 import { catDisplayLabel } from "../projection-display";
 import { isAccumYear } from "@/lib/pure/retirement/parent-category-filter";
 import { NO_ACCOUNTS_NOTE } from "../no-rows-note";
@@ -32,6 +35,7 @@ import { AccumulationRow } from "./projection-table-accum-row";
 import { DecumulationRow } from "./projection-table-decum-row";
 import { ContributionMethodologySection } from "./projection-table-contrib-methodology";
 import { TaxSummaryCard } from "./tax-summary-card";
+import { FirstYearBudgetLine, SpendingHeaders } from "./spending-cells";
 
 /**
  * Unified projection table — accumulation + decumulation year-by-year data.
@@ -69,6 +73,7 @@ export function ProjectionTable({
     balanceHeaderTooltip,
     result,
     deflate,
+    dollarMode,
     renderTooltip,
     hasIndividualAccountData,
   } = state;
@@ -103,6 +108,11 @@ export function ProjectionTable({
       )}
       {result && (
         <>
+          <FirstYearBudgetLine
+            years={result.projectionByYear}
+            deflate={deflate}
+            dollarMode={dollarMode}
+          />
           <div className="mb-2 flex flex-wrap items-center gap-2 print:hidden">
             <LabeledPillGroup label="Contributions">
               <PillBtn
@@ -147,8 +157,8 @@ export function ProjectionTable({
               style={{
                 minWidth:
                   (balanceView === "account" || contributionView === "account"
-                    ? 1400
-                    : 1100) + (simulationBandsByYear ? 120 : 0),
+                    ? 1580
+                    : 1280) + (simulationBandsByYear ? 120 : 0),
               }}
             >
               <caption className="sr-only">
@@ -180,6 +190,12 @@ export function ProjectionTable({
                   >
                     Contributions{" "}
                     {contributionView === "taxType" ? "(by Tax Type)" : ""}
+                  </th>
+                  <th
+                    colSpan={2}
+                    className="text-caption text-faint border-subtle border-l py-1 text-center font-semibold tracking-wider uppercase"
+                  >
+                    {SPENDING_COLUMNS.group}
                   </th>
                   <th
                     colSpan={
@@ -268,6 +284,7 @@ export function ProjectionTable({
                     In / Out
                     <HelpTip text="Saving years: contributions and employer match going in. Withdrawal years: the total withdrawn. A working year whose pay doesn't cover its spending shows both: what went in, and below it what came out. Hover for the money in and out." />
                   </th>
+                  <SpendingHeaders />
                   {balanceView === "taxType" ? (
                     <>
                       {(["preTax", "taxFree", "hsa", "afterTax"] as const)
