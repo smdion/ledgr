@@ -94,9 +94,6 @@ export const retirementSettingsInput = z.object({
   enableRothConversions: z.boolean().optional(),
   rothConversionTarget: zDecimal.nullable().optional(),
   withdrawalStrategy: z.enum(WITHDRAWAL_STRATEGY_VALUES).optional(),
-  discretionaryWithdrawalOrder: z
-    .enum(["roth_first", "brokerage_first"])
-    .optional(),
   withdrawalRoutingMode: z.enum(WITHDRAWAL_ROUTING_MODES).optional(),
   /** Persisted household default for the withdrawal ORDER. `null` clears it
    *  back to `getDefaultDecumulationOrder()`; omit the key to leave it. */

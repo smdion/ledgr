@@ -459,7 +459,6 @@ const CAPTURED: Omit<FixtureInput, "asOfDate"> = {
     },
     rmdExcessHandling: "reinvest",
     rmdSmoothingEnabled: false,
-    discretionaryWithdrawalOrder: "roth_first",
   },
   accumulationOverrides: [],
   decumulationOverrides: [],

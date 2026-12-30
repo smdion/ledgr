@@ -301,7 +301,6 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
       withdrawalStrategy: "fixed",
       rmdExcessHandling: "reinvest",
       rmdSmoothingEnabled: false,
-      discretionaryWithdrawalOrder: "roth_first",
     },
     accumulationOverrides: [],
     decumulationOverrides: [],

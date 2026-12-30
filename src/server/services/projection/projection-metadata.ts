@@ -85,7 +85,6 @@ export function projectionSettings(payload: Payload) {
     enableRothConversions: settings.enableRothConversions,
     rothConversionTarget: settings.rothConversionTarget,
     withdrawalStrategy: settings.withdrawalStrategy,
-    discretionaryWithdrawalOrder: settings.discretionaryWithdrawalOrder,
     withdrawalRoutingMode: settings.withdrawalRoutingMode,
     // As the projection reads them: an account type this version doesn't
     // know left out (the page labels each category it shows).

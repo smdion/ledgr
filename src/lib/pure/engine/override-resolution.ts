@@ -144,8 +144,6 @@ function decumulationDefaultsFor(
     rmdExcessHandling: defaults.rmdExcessHandling ?? "reinvest",
     rmdSmoothingEnabled: defaults.rmdSmoothingEnabled ?? false,
     rmdSmoothingMaxBracketTarget: defaults.rmdSmoothingMaxBracketTarget,
-    discretionaryWithdrawalOrder:
-      defaults.discretionaryWithdrawalOrder ?? "roth_first",
   };
 }
 

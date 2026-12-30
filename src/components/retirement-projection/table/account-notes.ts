@@ -151,7 +151,6 @@ function buildRoutingReasonClause(
             ...t,
             amount: deflate(t.amount, yearRow.year),
           })),
-          yearRow.config.discretionaryWithdrawalOrder,
           yearRow.rmdOverrodeRouting,
         )
       : undefined;

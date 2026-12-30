@@ -32,7 +32,6 @@ export function makeSettings(overrides: Partial<Settings> = {}): Settings {
     enableRothConversions: false,
     rothConversionTarget: null,
     withdrawalStrategy: "fixed",
-    discretionaryWithdrawalOrder: "roth_first",
     withdrawalRoutingMode: "bracket_filling",
     withdrawalOrder: null,
     withdrawalSplits: null,

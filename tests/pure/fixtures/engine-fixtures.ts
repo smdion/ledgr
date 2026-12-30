@@ -112,7 +112,6 @@ export function makeDecumulationConfig(
     rmdExcessHandling: "reinvest",
     rmdSmoothingEnabled: false,
     rmdSmoothingMaxBracketTarget: 0.24,
-    discretionaryWithdrawalOrder: "roth_first",
     ...overrides,
   };
 }

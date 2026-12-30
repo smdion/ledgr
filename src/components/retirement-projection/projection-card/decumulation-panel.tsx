@@ -41,9 +41,6 @@ export function DecumulationPanel({ state }: { state: ProjectionState }) {
         withdrawalTaxPref={withdrawalTaxPref}
         setWithdrawalTaxPref={setWithdrawalTaxPref}
         activeSpendingStrategy={engineSettings?.withdrawalStrategy}
-        discretionaryWithdrawalOrder={
-          engineSettings?.discretionaryWithdrawalOrder
-        }
         persistedWithdrawalRoutingMode={engineSettings?.withdrawalRoutingMode}
       />
     </div>

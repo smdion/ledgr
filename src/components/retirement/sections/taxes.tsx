@@ -13,10 +13,6 @@ import {
   BROKERAGE_GAINS_RATE_TIP,
   filingStatusLabel,
 } from "@/lib/config/display-labels";
-import {
-  BROKERAGE_FIRST_INCOME,
-  BROKERAGE_FIRST_MAGI_NOTE,
-} from "@/lib/config/withdrawal-order-labels";
 import { useId } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { MAX_TAX_MULTIPLIER } from "@/lib/constants";
@@ -251,37 +247,6 @@ export function TaxesSection({
           upsertSettings={upsertSettings}
           isEditable={isEditable}
         />
-        <div>
-          <label htmlFor={`${id}-order`} className="text-muted">
-            Discretionary Withdrawal Order
-            <HelpTip
-              text={`Beyond your Traditional bracket target, which free source drains first: Roth basis (default) or brokerage's 0%-capital-gains room. ${BROKERAGE_FIRST_INCOME} So brokerage-first can raise the Medicare surcharge the projection charges from 65, whether the surcharge's conversion limit is on or off. With the limit on, it leaves less room for Roth conversions below the next cliff. Before 65 it can cost you an ACA subsidy, which Ledgr doesn't price.`}
-            />
-          </label>
-          <div className="font-medium">
-            <select
-              id={`${id}-order`}
-              value={settings.discretionaryWithdrawalOrder}
-              onChange={(e) => {
-                upsertSettings.mutate(
-                  buildSettingsPatch(settings, {
-                    discretionaryWithdrawalOrder: e.target.value,
-                  }),
-                );
-              }}
-              disabled={!isEditable}
-              className="rounded border px-1.5 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <option value="roth_first">Roth basis first (default)</option>
-              <option value="brokerage_first">Brokerage 0% room first</option>
-            </select>
-            {settings.discretionaryWithdrawalOrder === "brokerage_first" && (
-              <div className="text-caption mt-1.5 text-amber-800">
-                {BROKERAGE_FIRST_MAGI_NOTE}
-              </div>
-            )}
-          </div>
-        </div>
         <div>
           <label htmlFor={`${id}-routing`} className="text-muted">
             Withdrawal Routing

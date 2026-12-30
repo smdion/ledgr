@@ -685,7 +685,7 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 **Levers**
 
-- Removed from the Projection: the Discretionary Withdrawal Order and the working-year routing change.
+- Removed from the Projection: the working-year routing change.
 - Required Withdrawal Smoothing, Roth Conversions and the Medicare surcharge conversion limit become one control.
 - The five "Social Security comes out of this amount" switches become one. The unsaved withdrawal routing folds into the saved one.
 - The Simulation's headline and the strategy comparison share one run.

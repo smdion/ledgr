@@ -272,9 +272,9 @@ describe("projection router — computeStrategyComparison cache", () => {
     });
   });
 
-  // buildDecumulationDefaults reads the saved RMD and discretionary
-  // order settings, and the key hashes them.
-  it("changing discretionaryWithdrawalOrder invalidates the cache", async () => {
+  // buildDecumulationDefaults reads the saved RMD settings, and the key
+  // hashes them.
+  it("changing rmdExcessHandling invalidates the cache", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
@@ -283,7 +283,7 @@ describe("projection router — computeStrategyComparison cache", () => {
 
       await caller.projection.computeStrategyComparison();
       db.update(schema.retirementSettings)
-        .set({ discretionaryWithdrawalOrder: "brokerage_first" })
+        .set({ rmdExcessHandling: "spend" })
         .run();
       await caller.projection.computeStrategyComparison();
 

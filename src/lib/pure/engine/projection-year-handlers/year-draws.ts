@@ -70,7 +70,6 @@ export function routeYearDraw(
       ltcgBrackets: grownLtcgBrackets,
       ranking: rankingInputs,
       standardDeduction: grownStandardDeduction,
-      discretionaryWithdrawalOrder: config.discretionaryWithdrawalOrder,
       taxMultiplier: taxRates.taxMultiplier,
     },
     eligibility,

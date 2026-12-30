@@ -52,9 +52,7 @@ export const retirementSettings = sqliteTable(
     rothConversionTarget: decimalText("roth_conversion_target"),
     /** Withdrawal/spending strategy (see withdrawal-strategies.ts registry). */
     withdrawalStrategy: text("withdrawal_strategy").notNull().default("fixed"),
-    /** Within the cost-ranked tier, whether Roth basis or brokerage 0%-LTCG room drains first.
-     *  "brokerage_first" is a household opt-in: those gains still count toward MAGI for IRMAA,
-     *  trading that cost for using the annual 0%-LTCG room sooner. */
+    /** Read by nothing; the bridge drops it. */
     discretionaryWithdrawalOrder: text("discretionary_withdrawal_order")
       .notNull()
       .default("roth_first"),

@@ -254,7 +254,6 @@ type DecumulationSettings = Parameters<typeof buildStrategyParams>[0] & {
   rmdExcessHandling?: string | null;
   rmdSmoothingEnabled?: boolean | null;
   rmdSmoothingMaxBracketTarget?: string | null;
-  discretionaryWithdrawalOrder?: string | null;
 };
 /**
  * Decumulation defaults from DB settings + client routing overrides, for every run.
@@ -315,10 +314,6 @@ export function buildDecumulationDefaults(
     rmdSmoothingMaxBracketTarget: settings.rmdSmoothingMaxBracketTarget
       ? toNumber(settings.rmdSmoothingMaxBracketTarget)
       : undefined,
-    discretionaryWithdrawalOrder:
-      settings.discretionaryWithdrawalOrder === "brokerage_first"
-        ? "brokerage_first"
-        : "roth_first",
   };
 }
 

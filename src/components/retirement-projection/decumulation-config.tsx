@@ -10,10 +10,6 @@ import type { AccountCategory } from "@/lib/config/account-types";
 import { accountTextColor } from "@/lib/utils/colors";
 import { strategyBudgetUse, taxTypeLabel } from "@/lib/config/display-labels";
 import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
-import {
-  BROKERAGE_FIRST_INCOME,
-  BROKERAGE_FIRST_MAGI_NOTE,
-} from "@/lib/config/withdrawal-order-labels";
 import { formatPercent } from "@/lib/utils/format";
 import {
   getAccountTypeConfig,
@@ -95,9 +91,6 @@ type DecumulationConfigProps = {
   >;
   /** Active spending strategy key (from retirement settings). */
   activeSpendingStrategy?: string;
-  /** Household default from retirement settings, shown read-only here (edited
-   *  on Profiles → Retirement) beside bracket_filling's other routing controls. */
-  discretionaryWithdrawalOrder?: string | null;
   /** The persisted `retirement_settings.withdrawal_routing_mode`; `displayedMode` uses it until
    *  `withdrawalRoutingModeTouched`, so an untouched session shows the real plan default.
    *  Display only: what's sent is gated in use-projection-queries.ts. */
@@ -126,7 +119,6 @@ export function DecumulationConfig({
   withdrawalTaxPref,
   setWithdrawalTaxPref,
   activeSpendingStrategy,
-  discretionaryWithdrawalOrder,
   persistedWithdrawalRoutingMode,
 }: DecumulationConfigProps) {
   const strategyCfg = runningStrategyConfig(activeSpendingStrategy ?? "");
@@ -296,28 +288,6 @@ export function DecumulationConfig({
                   save it on Profiles → Retirement to make it your default.
                 </p>
               )}
-              <div className="mt-3 border-t pt-3">
-                <SectionHeader
-                  title="Discretionary Withdrawal Order"
-                  help={`Beyond the Traditional bracket target, which free source drains first: Roth basis, or brokerage's 0%-capital-gains room. ${BROKERAGE_FIRST_INCOME}`}
-                />
-                <div className="text-caption">
-                  <span className="text-foreground font-medium">
-                    {discretionaryWithdrawalOrder === "brokerage_first"
-                      ? "Brokerage 0% room first"
-                      : "Roth basis first (default)"}
-                  </span>
-                  <span className="text-faint">
-                    {" "}
-                    — edit on Profiles → Retirement, under Taxes in Retirement.
-                  </span>
-                </div>
-                {discretionaryWithdrawalOrder === "brokerage_first" && (
-                  <p className="text-caption mt-1 text-amber-800">
-                    {BROKERAGE_FIRST_MAGI_NOTE}
-                  </p>
-                )}
-              </div>
             </div>
           )}
 

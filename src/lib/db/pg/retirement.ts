@@ -69,9 +69,7 @@ export const retirementSettings = pgTable(
     withdrawalStrategy: varchar("withdrawal_strategy", { length: 30 })
       .notNull()
       .default("fixed"),
-    /** Within the cost-ranked tier, whether Roth basis or brokerage 0%-LTCG room drains first.
-     *  "brokerage_first" is a household opt-in: those gains still count toward MAGI for IRMAA,
-     *  trading that cost for using the annual 0%-LTCG room sooner. */
+    /** Read by nothing; the bridge drops it. */
     discretionaryWithdrawalOrder: varchar("discretionary_withdrawal_order", {
       length: 20,
     })

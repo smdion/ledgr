@@ -117,11 +117,6 @@ export type DecumulationDefaults = {
   /** Withdrawal/spending strategy. Defaults to 'fixed'. */
   withdrawalStrategy?: WithdrawalStrategyType;
 
-  /** In `bracket_filling`'s cost-ranked tier, whether Roth basis or brokerage 0%-LTCG room drains
-   *  first (withdrawal-cost-ranking.ts). Default `"roth_first"`; brokerage gains still count toward
-   *  MAGI for IRMAA. */
-  discretionaryWithdrawalOrder?: "roth_first" | "brokerage_first";
-
   /**
    * Per-strategy params (name → number | boolean, per the registry's `paramFields`); only the
    * active strategy's are read.
@@ -183,7 +178,4 @@ export type ResolvedDecumulationConfig = {
   /** See DecumulationDefaults.rmdSmoothingMaxBracketTarget. Always resolved
    *  (never undefined) — defaults to the year's `rothBracketTarget`. */
   rmdSmoothingMaxBracketTarget: number;
-  /** See DecumulationDefaults.discretionaryWithdrawalOrder. Always
-   *  resolved (never undefined) — defaults to `"roth_first"`. */
-  discretionaryWithdrawalOrder: "roth_first" | "brokerage_first";
 };

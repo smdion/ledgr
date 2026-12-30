@@ -181,7 +181,6 @@ export function buildWithdrawalStrategyNarrative(
           }
         : undefined,
       deflatedBreakdown,
-      fdy.config.discretionaryWithdrawalOrder,
       fdy.rmdOverrodeRouting,
     );
     highlights.push({
