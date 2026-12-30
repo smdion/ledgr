@@ -73,6 +73,29 @@ const gap: KeyHousehold = {
   endYear: 2032,
 };
 
+// Single, born 1951 (75 in 2026), retired, a $369,000 Traditional IRA. A
+// one-person household's RMD is its owner's own, as a two-person
+// household's is (IRC 401(a)(9) applies per employee and IRA owner):
+// 369,000 / 24.6 = 15,000.00 on a divisor of 24.6.
+const retiree: KeyHousehold = {
+  status: "Single",
+  people: [{ birthYear: 1951 }],
+  traditionalIra: 369_000,
+  spending: 10_000,
+  endYear: 2032,
+};
+
+describe("answer key: one owner's RMD in retirement", () => {
+  it("ret/RR10-S1 [RET-03] a one-person household's RMD is its owner's own", () => {
+    const r = runOneYear(engineHousehold(retiree), 2026);
+    const owner = "rmdByPerson" in r ? r.rmdByPerson?.[0] : undefined;
+    cents(
+      { amount: owner?.amount ?? 0, divisor: owner?.divisor ?? 0 },
+      { amount: 15_000, divisor: 24.6 },
+    );
+  });
+});
+
 describe("answer key: RMDs before withdrawals start", () => {
   it("ret/RR10-W1 [RET-03] a working year takes the IRA's RMD every year", () => {
     cents(

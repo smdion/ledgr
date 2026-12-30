@@ -107,27 +107,6 @@ describe("per-owner RMDs through the engine", () => {
     const warned = noteTexts(ira(100000).flatMap((y) => y.warnings));
     expect(warned.filter((w) => w.includes("has no owner"))).toEqual([]);
   });
-
-  it("money held outside the plan: Ann's Portfolio IRA pays her RMD itself, into a Portfolio brokerage", () => {
-    const portfolio = {
-      ...acct("Ann IRA", "ira", 500000, 1),
-      parentCategory: "Portfolio" as const,
-    };
-    const year = decumYears(
-      household([portfolio, acct("Bo 401k", "401k", 500000, 2)]),
-    )[0]!;
-    expect(person(year, 1)!.amount).toBeGreaterThan(0);
-    expect(person(year, 1)!.shortfall).toBeUndefined();
-    expect(year.rmdShortfallAmount).toBe(0);
-    const warned = noteTexts(year.warnings);
-    expect(warned.filter((w) => w.includes("(RMD) shortfall"))).toEqual([]);
-    const portfolioBrokerage = year.individualAccountBalances.filter(
-      (a) => a.category === "brokerage" && a.parentCategory === "Portfolio",
-    );
-    expect(
-      portfolioBrokerage.reduce((s, a) => s + a.balance, 0),
-    ).toBeGreaterThan(0);
-  });
 });
 
 describe("per-owner RMDs with an HSA draw and real returns", () => {

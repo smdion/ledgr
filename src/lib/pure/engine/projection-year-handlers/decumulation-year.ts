@@ -2,7 +2,6 @@
 import { socialSecurityForYear } from "../social-security-income";
 import { retirementBrokerageBasisRatio } from "../brokerage-basis";
 import { yearTaxRates } from "../bracket-growth";
-import { sumBy } from "../../../utils/math";
 import { decumulationYearConfig } from "./helpers";
 import { computeWithdrawalEligibility } from "@/lib/pure/accounts/eligibility";
 import type {
@@ -20,7 +19,8 @@ import { growYearTaxTables } from "./year-tax-tables";
 import { decumulationPortfolioContributions } from "./portfolio-contributions";
 import { retiredGoalDraws } from "./retired-goal-draws";
 import { settleIrmaaCharge, yearStartIrmaaCharge } from "./irmaa-charge";
-import { creditWorkMonths, yearIncomeBesideDraw } from "./year-start";
+import { creditWorkMonths } from "./year-start";
+import { yearWorkPay } from "./work-pay";
 import { ownIrmaaTaxYear } from "./whole-tax-year";
 import { closeDecumulationYear } from "./year-end";
 import { decumulationYearRow } from "./decumulation-row";
@@ -70,9 +70,8 @@ export function runDecumulationYear(
     year,
   );
   const tables = growYearTaxTables(ctx, state, year, age);
-  // The Portfolio parts' RMD is taken next: every later step reads the balances after it.
-  const start = { ...worked, taxRates, tables, ssIncome };
-  const { setup, pay } = yearIncomeBesideDraw(ctx, state, start, rmds);
+  const { setup, saving } = worked;
+  const pay = yearWorkPay(ctx, state, { setup, taxRates, tables }, saving);
 
   // The retirement draws' basis ratio: the Retirement brokerages' own (start of year).
   const retirementBasisRatio = retirementBrokerageBasisRatio(
@@ -82,13 +81,10 @@ export function runDecumulationYear(
     brokBasis,
   );
 
-  // Retirement money only (PreYearSetup.retirementBalance): Portfolio-parented Traditional money
-  // is never withdrawn for spending, so it can't be part of the estimate.
-  const retirementPreTax =
-    balances.preTax - sumBy(Object.values(setup.nonRetirement.trad), (v) => v);
+  // Of retirement money only (PreYearSetup.retirementBalance): all Traditional money is.
   const estTraditionalPortion =
     setup.retirementBalance > 0
-      ? Math.max(0, retirementPreTax) / setup.retirementBalance
+      ? Math.max(0, balances.preTax) / setup.retirementBalance
       : 0;
 
   const thisYear: DecumulationYear = {

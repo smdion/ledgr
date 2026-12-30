@@ -53,9 +53,9 @@ export interface KeyHousehold {
   traditionalIra?: number;
   /** Person 2's own Traditional IRA (per-owner RMDs). */
   spouseTraditionalIra?: number;
-  /** Person 1's Traditional IRA held as Portfolio money (parent
-   *  "Portfolio"): never drawn for spending, still in their RMD. */
-  portfolioTraditionalIra?: number;
+  /** Person 1's brokerage held as Portfolio money (parent "Portfolio"),
+   *  all of it basis: never drawn for spending. */
+  portfolioBrokerage?: number;
   /** Person 1's Traditional 401(k) at their current employer: its linked
    *  job is still active (the still-working exception's plan). */
   employer401k?: number;
@@ -164,8 +164,8 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
   };
   const ownIra = h.traditionalIra ?? 0;
   const spouseIra = h.spouseTraditionalIra ?? 0;
-  const portfolioIra = h.portfolioTraditionalIra ?? 0;
-  const ira = ownIra + spouseIra + portfolioIra;
+  const portfolioBrokerage = h.portfolioBrokerage ?? 0;
+  const ira = ownIra + spouseIra;
   const roth = h.rothIra?.balance ?? 0;
   const brokerage = h.brokerage ?? { balance: 0, basis: 0 };
   const accounts: IndividualAccountInput[] = [];
@@ -192,13 +192,14 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
       parentCategory: "Retirement",
     } as IndividualAccountInput);
   }
-  if (portfolioIra > 0)
+  if (portfolioBrokerage > 0)
     accounts.push({
-      name: "A Portfolio IRA",
-      category: "ira",
-      taxType: "preTax",
-      accountType: "ira",
-      startingBalance: portfolioIra,
+      name: "A Portfolio brokerage",
+      category: "brokerage",
+      taxType: "afterTax",
+      accountType: "brokerage",
+      startingBalance: portfolioBrokerage,
+      startingBasis: portfolioBrokerage,
       ...owned,
       parentCategory: "Portfolio",
     } as IndividualAccountInput);
@@ -271,8 +272,8 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
         : c === "brokerage"
           ? {
               structure: "basis_tracking",
-              balance: brokerage.balance,
-              basis: brokerage.basis,
+              balance: brokerage.balance + portfolioBrokerage,
+              basis: brokerage.basis + portfolioBrokerage,
             }
           : {
               structure: "roth_traditional",

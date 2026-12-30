@@ -348,7 +348,7 @@ export type PortfolioMoney = {
 
 /** The input plus Portfolio-parented parts: owner 1's brokerage, owner 2's
  *  Roth IRA, and a fixed owner-1 spec into the brokerage when `saving` is
- *  above 0. No Portfolio Traditional money: its RMDs join the Retirement ones. */
+ *  above 0. No Portfolio Traditional money: Traditional money is always Retirement money. */
 export function withPortfolioParts(
   input: ProjectionInput,
   money: PortfolioMoney,

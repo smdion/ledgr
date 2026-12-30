@@ -20,10 +20,9 @@ import {
   yearCapContext,
   type YearCapRun,
 } from "../spec-routing";
-import { proRatedPortfolioParts } from "../slot-portfolio-part";
 import { accountGroupLimits } from "@/lib/pure/contributions/contribution-caps";
 import type { ContributionState } from "@/lib/pure/contributions/contribution-state";
-import { applyRateCeiling } from "./rate-ceiling";
+import { applyRateCeiling, portfolioPart } from "./rate-ceiling";
 import type {
   yearContributionTarget,
   partYearBasis,
@@ -170,7 +169,7 @@ export function routeYearSlots(
       slot.traditionalContrib = roundToCents(
         slot.traditionalContrib * partRatio,
       );
-      Object.assign(slot, proRatedPortfolioParts(slot, partRatio));
+      slot.portfolioContrib = roundToCents(portfolioPart(slot) * partRatio);
       slot.remainingSpace = remainingRoom(slot, slot.employeeContrib);
     }
 

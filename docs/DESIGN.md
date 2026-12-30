@@ -133,7 +133,7 @@ The first year of a plan is a part year: it counts the months left from the star
 1. The year's settings (`override-resolution.ts`), and which account parts can be drawn.
 2. Each owner's required withdrawal (RMD).
 3. The tax tables, grown to the year.
-4. The after-tax need: the spending strategy's figure (`spending-strategy.ts`), with Social Security taken off and any Medicare surcharge (IRMAA) added. A lump sum for a Retirement brokerage pays that need first, unless the strategy sizes the withdrawal from the balance (`lumpSumsPastNeed`).
+4. The after-tax need: the spending strategy's figure (`spending-strategy.ts`), with Social Security taken off and any Medicare surcharge (IRMAA) added. A lump sum for a Retirement brokerage pays that need first (`lumpSumsPastNeed`). The exception is a strategy that sizes the withdrawal from the balance: there it lands whole, unless "Social Security comes out of this amount" is on.
 5. The withdrawal that meets the need after its own tax (`withdrawal-solver.ts`).
 6. The routing: which accounts the withdrawal comes from (`withdrawal-routing/`). Bracket Filling is the default. The required withdrawals are taken first.
 7. The year's tax, priced on what was drawn.
@@ -484,7 +484,7 @@ Some rules come from no law. Ledgr chose them. This part states each one as the 
 - `allAccountsBalance` is for net-worth views only: the FI milestones and Money Guy's checkpoints by age. A lint rule holds the list of readers, and `tests/pure/retirement/retirement-scope-invariance.test.ts` proves it.
 - Money never crosses categories. What a saving rate sends past the IRS limits and reinvested required withdrawals go to Retirement brokerage parts. The brokerage ramp and Portfolio lump sums go to Portfolio parts.
 - Brokerage goals and planned withdrawals draw only from Portfolio brokerage accounts.
-- One coupling is still in the engine, though no saved account reaches it: a required withdrawal counts its owner's Portfolio-parented Traditional money. It is paid from that owner's Retirement accounts and never spills to a spouse (`enforceOwnerRmds`).
+- Traditional money is always Retirement money, so a required withdrawal never touches Portfolio money. It is paid from its owner's own accounts and never spills to a spouse (`enforceOwnerRmds`).
 - A working year's draw covers spending only. Saving paid from the bank (an IRA, a brokerage account) and all Portfolio saving come from the pay left after spending. When that doesn't cover them, each is cut by the same share, and what is skipped gets a warning (`gap-year-saving.ts`). Retirement saving taken from the paycheck goes on.
 - One judge decides whether a plan works: `assessPlan`. Unmet spending under $50, or under 1% of the year's need, counts as met.
 - Social Security is one amount per person, at full retirement age, typed in today's dollars. It is adjusted for the claiming age and feeds the spousal benefit. It grows with inflation and is paid from the claim month (`social-security-income.ts`).

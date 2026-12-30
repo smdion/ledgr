@@ -6,31 +6,42 @@ import { z } from "zod/v4";
 import {
   accountCategoryEnum,
   buildCategoryRecord,
+  parentCategoryFor,
   PARENT_CATEGORY_VALUES,
   type AccountCategory,
 } from "@/lib/config/account-types";
 import { WITHDRAWAL_ROUTING_MODES } from "@/lib/config/withdrawal-routing";
 
+/** A household's lump sums: a projection reads every one it is sent, and every saved one, here. */
 export const lumpSumSchema = z
   .array(
-    z.object({
-      amount: z.number().positive(),
-      targetAccount: z.enum(accountCategoryEnum()),
-      taxType: z.enum(["traditional", "roth"]).optional(),
-      targetAccountName: z.string().max(200).optional(),
-      // Disambiguates two household members' identically-named accounts
-      // (LumpSum.targetOwnerName). Optional so older saved lump sums parse.
-      targetOwnerName: z.string().max(200).optional(),
-      // The named account's id (null: no single account matched) and owner
-      // (null: joint) (LumpSum.targetPerformanceAccountId). A named one's
-      // save needs the id key (projectionOverrides.save); a read never does.
-      targetPerformanceAccountId: z.number().int().nullable().optional(),
-      targetOwnerPersonId: z.number().int().nullable().optional(),
-      // Whose money a lump sum with no named account is (the Brokerage
-      // page's are Portfolio savings): LumpSum.targetParentCategory.
-      targetParentCategory: z.enum(PARENT_CATEGORY_VALUES).optional(),
-      label: z.string().max(100).optional(),
-    }),
+    z
+      .object({
+        amount: z.number().positive(),
+        targetAccount: z.enum(accountCategoryEnum()),
+        taxType: z.enum(["traditional", "roth"]).optional(),
+        targetAccountName: z.string().max(200).optional(),
+        // Disambiguates two household members' identically-named accounts
+        // (LumpSum.targetOwnerName). Optional so older saved lump sums parse.
+        targetOwnerName: z.string().max(200).optional(),
+        // The named account's id (null: no single account matched) and owner
+        // (null: joint) (LumpSum.targetPerformanceAccountId). A named one's
+        // save needs the id key (projectionOverrides.save); a read never does.
+        targetPerformanceAccountId: z.number().int().nullable().optional(),
+        targetOwnerPersonId: z.number().int().nullable().optional(),
+        // Whose money a lump sum with no named account is (the Brokerage
+        // page's are Portfolio savings): LumpSum.targetParentCategory.
+        targetParentCategory: z.enum(PARENT_CATEGORY_VALUES).optional(),
+        label: z.string().max(100).optional(),
+      })
+      // Only a brokerage's can be Portfolio money, as for the account itself. One that
+      // names no parent is left so: it is Retirement money already (`moneyParent`).
+      .transform((lumpSum) => {
+        const { targetAccount, targetParentCategory: given } = lumpSum;
+        if (!given) return lumpSum;
+        const targetParentCategory = parentCategoryFor(targetAccount, given);
+        return { ...lumpSum, targetParentCategory };
+      }),
   )
   .optional();
 

@@ -904,8 +904,8 @@
         "computes": "RMD for each owner from the prior year-end balance",
         "authority": "IRC § 401(a)(9); Treas. Reg. § 1.408-8; Pub 590-B (2025)",
         "status": "Verified",
-        "tests": "13 test cases worked out by hand pass.",
-        "gaps": "Taken every year from each owner's RMD age, working years included. Each parent's parts pay their share of the owner's RMD, by the prior year-end balance. A Portfolio-parented part's share is taken at the year's start, as income beside the draw. It pays its dollar share of the tax the year's whole taxable RMD adds; the rest goes to a Portfolio brokerage. The row's tax leaves out the Portfolio share's tax. Every run with a real account takes each owner's RMD from an RMD age set by their birth year; the spouse is the joint return's other one. A one-person household whose accounts have no owner names its row \"Account owner\": the engine's people carry no name"
+        "tests": "12 test cases worked out by hand pass.",
+        "gaps": "Taken every year from each owner's RMD age, working years included. Every run with a real account takes each owner's RMD from an RMD age set by their birth year; the spouse is the joint return's other one. A one-person household whose accounts have no owner names its row \"Account owner\": the engine's people carry no name"
       },
       {
         "id": "RET-04",
@@ -1004,7 +1004,7 @@
         "authority": "20 CFR § 418.1135; 42 USC § 1395r(i)(4); the months charged: 42 USC §§ 426(a), 1395q(a), 1395r(i)(1)",
         "status": "Verified",
         "tests": "37 test cases worked out by hand pass.",
-        "gaps": "Medicare is taken to start in the month entered in Settings → People, or, with none, the month someone turns 65, enrolled on time. A birthday on the 1st starts it a month sooner (Medicare.gov); no birth day is read, so that year's charge is a month short. Someone who enrolls later and enters no month is charged too early. Each person pays for their retired months on Medicare: the smaller of the year's retired share and their Medicare share. Only retirement years are read. Stopping work is a life-changing event (20 CFR § 418.1205(d)): on Form SSA-44, Social Security reads the retired year's own income in place of the year two back, and Ledgr takes the form as filed. A working year's modified adjusted gross income, which the next year's senior deduction reads, is its full-year wages less pre-tax and HSA payroll money, plus a gap year's draw and Social Security; pre-tax deductions such as health premiums aren't subtracted (a slightly higher modified adjusted gross income). A retirement year left partway through is a retirement year: the premium two years on reads its wages too, and that year warns that Form SSA-44 can replace it. The Traditional IRA deduction is subtracted (TAX-33). Year 0, retired or a gap year, is recorded as a whole tax year: the months before the plan are taken to run at its months' rate. Its draws, gains, non-qualified Roth growth and Social Security are ÷ its share, its RMD and any conversion count as they are, and its wages are the calendar year's, each job's for the months it is held in it, with the wages before the plan no pay in it carries. So a retired year 0 records the pay of a job that ended before today, and the next year's senior deduction and IRMAA two years on read it. The RMD money a whole year keeps is the RMD's top-up past the routed draw and the Portfolio parts' RMD beside the draw, in a working year too. Taxable Social Security is re-derived on that year's income. Later years read that record, and so do year 0's own IRMAA charge (for each person's retired months on Medicare) and its conversion's IRMAA cap. The cap counts the benefits the conversion makes taxable on that whole year too, once. A year 0 with no months left (as of December 16 on) has no rate to read. A working one records its wages, a whole year's already. A retired or gap year 0 has no whole tax year and records only its wages before the plan. A working year 0 that pays a one-time expense records its income as it is (ENG-44). With none it records nothing, so year 1's senior deduction and year 2's IRMAA each read that year's own modified adjusted gross income (TAX-22). Its own IRMAA charge and its conversion's cap read its months left. The first two retirement years have no retirement year two back, so each reads its own income, before the year's Roth conversion: without that conversion, the gains of its tax sale and the benefits it makes taxable. The conversion is charged once, two years on. Someone under the first line in their last working years and over it once retired is charged up to two years sooner than the law does. Those two years' surcharge lowers spending, unless money past the need (RMD money reinvested, or Social Security) pays it"
+        "gaps": "Medicare is taken to start in the month entered in Settings → People, or, with none, the month someone turns 65, enrolled on time. A birthday on the 1st starts it a month sooner (Medicare.gov); no birth day is read, so that year's charge is a month short. Someone who enrolls later and enters no month is charged too early. Each person pays for their retired months on Medicare: the smaller of the year's retired share and their Medicare share. Only retirement years are read. Stopping work is a life-changing event (20 CFR § 418.1205(d)): on Form SSA-44, Social Security reads the retired year's own income in place of the year two back, and Ledgr takes the form as filed. A working year's modified adjusted gross income, which the next year's senior deduction reads, is its full-year wages less pre-tax and HSA payroll money, plus a gap year's draw and Social Security; pre-tax deductions such as health premiums aren't subtracted (a slightly higher modified adjusted gross income). A retirement year left partway through is a retirement year: the premium two years on reads its wages too, and that year warns that Form SSA-44 can replace it. The Traditional IRA deduction is subtracted (TAX-33). Year 0, retired or a gap year, is recorded as a whole tax year: the months before the plan are taken to run at its months' rate. Its draws, gains, non-qualified Roth growth and Social Security are ÷ its share, its RMD and any conversion count as they are, and its wages are the calendar year's, each job's for the months it is held in it, with the wages before the plan no pay in it carries. So a retired year 0 records the pay of a job that ended before today, and the next year's senior deduction and IRMAA two years on read it. The RMD money a whole year keeps is the RMD's top-up past the routed draw, in a working year too. Taxable Social Security is re-derived on that year's income. Later years read that record, and so do year 0's own IRMAA charge (for each person's retired months on Medicare) and its conversion's IRMAA cap. The cap counts the benefits the conversion makes taxable on that whole year too, once. A year 0 with no months left (as of December 16 on) has no rate to read. A working one records its wages, a whole year's already. A retired or gap year 0 has no whole tax year and records only its wages before the plan. A working year 0 that pays a one-time expense records its income as it is (ENG-44). With none it records nothing, so year 1's senior deduction and year 2's IRMAA each read that year's own modified adjusted gross income (TAX-22). Its own IRMAA charge and its conversion's cap read its months left. The first two retirement years have no retirement year two back, so each reads its own income, before the year's Roth conversion: without that conversion, the gains of its tax sale and the benefits it makes taxable. The conversion is charged once, two years on. Someone under the first line in their last working years and over it once retired is charged up to two years sooner than the law does. Those two years' surcharge lowers spending, unless money past the need (RMD money reinvested, or Social Security) pays it"
       },
       {
         "id": "RET-18",
@@ -1264,7 +1264,7 @@
         "computes": "Contribution routing: waterfall, percentage, specs",
         "authority": "Ledgr's own rule; limits from LIM rows",
         "status": "Ledgr's own rule",
-        "tests": "3 test cases worked out by hand pass.",
+        "tests": "2 test cases worked out by hand pass.",
         "gaps": "Each row is capped as configured at the year's limits and ages, and stops there: money over an IRS limit stays pay"
       },
       {
@@ -1292,7 +1292,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "19 test cases worked out by hand pass.",
-        "gaps": "Under a strategy that sizes the withdrawal from the balance, a lump sum lands whole, as it does when it is for a Traditional, Roth or HSA account. It doesn't pay the year's tax or a one-time purchase. A lump sum is cash in: a brokerage lump sum's basis is its amount, and a Roth lump sum adds no Roth basis. A rollover's own basis can't be entered"
+        "gaps": "Under a strategy that sizes the withdrawal from the balance, a lump sum lands whole, unless \"Social Security comes out of this amount\" is on: then it pays the need first too. One for a Traditional, Roth, HSA or Portfolio account always lands whole. Whose money it is follows its account type: only a brokerage's can be Portfolio money. It doesn't pay the year's tax or a one-time purchase. A lump sum is cash in: a brokerage lump sum's basis is its amount, and a Roth lump sum adds no Roth basis. A rollover's own basis can't be entered"
       },
       {
         "id": "ENG-14",
@@ -3397,7 +3397,7 @@
       "heading": "Tested against outside sources",
       "text": [
         "- 100 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 91 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 691 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
+        "- 91 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 690 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },
@@ -3406,7 +3406,7 @@
       "text": [
         "- 146 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 44 more are plain arithmetic on the other figures, such as a total.",
-        "- 107 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 587 pass and 1 are known to fail today."
+        "- 107 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 586 pass and 1 are known to fail today."
       ]
     },
     {

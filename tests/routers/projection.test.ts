@@ -325,6 +325,53 @@ describe("projection router — computeProjection", () => {
     expect(none.result!.unresolvedLumpSums).toEqual([]);
   });
 
+  it("a lump sum into an IRA is Retirement money whatever it says, sent or saved; a brokerage one is as it says", async () => {
+    const year = new Date().getFullYear() + 40;
+    const lumpSum = (
+      targetAccount: "ira" | "brokerage",
+      targetParentCategory: "Retirement" | "Portfolio",
+    ) => ({ amount: 50_000, targetAccount, targetParentCategory });
+    const yearWith = async (sent: Record<string, unknown>) => {
+      const { result } = await caller.projection.computeProjection(sent);
+      const row = result!.projectionByYear.find((r) => r.year === year)!;
+      const { config, retirementBalance } = row;
+      return { lumpSums: config.lumpSums, retirementBalance };
+    };
+    const decumulationOverrides = [
+      {
+        year,
+        lumpSums: [
+          lumpSum("ira", "Portfolio"),
+          lumpSum("brokerage", "Portfolio"),
+        ],
+      },
+    ];
+    const asRetirement = await yearWith({
+      accumulationOverrides: [],
+      decumulationOverrides: [
+        {
+          year,
+          lumpSums: [
+            lumpSum("ira", "Retirement"),
+            lumpSum("brokerage", "Portfolio"),
+          ],
+        },
+      ],
+    });
+    expect(
+      await yearWith({ accumulationOverrides: [], decumulationOverrides }),
+    ).toEqual(asRetirement);
+
+    const { projectionOverrides } = caller.retirement;
+    const overrideType = "decumulation";
+    await projectionOverrides.save({
+      overrideType,
+      overrides: decumulationOverrides,
+    });
+    expect(await yearWith({})).toEqual(asRetirement);
+    await projectionOverrides.clear({ overrideType });
+  });
+
   it("a lump sum saved by name alone keeps its account when that account gets a label", async () => {
     const personId = db.select().from(schema.people).get()!.id;
     const rows = () => db.update(schema.portfolioAccounts);

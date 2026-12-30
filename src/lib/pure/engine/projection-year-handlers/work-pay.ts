@@ -88,14 +88,14 @@ export function yearWorkPay(
       : share;
     if (wages <= 0) return { ...NO_INCOME_BESIDE, gross: 0, onRow };
     const taxAlone = taxAloneOn(ctx, state.balances, thisYear, wages);
-    return { gross: 0, wages, portfolioRmd: 0, taxAlone, onRow };
+    return { gross: 0, wages, taxAlone, onRow };
   }
   const taxAlone = taxAloneOn(ctx, state.balances, thisYear, wages);
   const onRow = {
     ...share,
     workPay: { total: gross, ...(pay.byPerson && { byPerson: pay.byPerson }) },
   };
-  return { gross, wages, portfolioRmd: 0, taxAlone, onRow };
+  return { gross, wages, taxAlone, onRow };
 }
 
 /** The work months' pay by person: each earner's own, else the household's as `salaryPersonId`'s

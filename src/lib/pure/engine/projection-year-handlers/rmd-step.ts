@@ -72,7 +72,7 @@ export function enforceYearRmd(
       routeWarnings.push({ kind: "rmd-owner-missing" });
     }
   }
-  // The row's rmdAmount is the full requirement, Portfolio parts' share included.
+  // The row's rmdAmount is the full requirement, any shortfall included.
   const rmdAmount = ownerRmd
     ? (perPersonRmdTotal ?? 0)
     : "rmdAmount" in rmdResult

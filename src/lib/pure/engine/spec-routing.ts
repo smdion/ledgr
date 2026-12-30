@@ -171,17 +171,13 @@ export function routeFromSpecs(
   const employee = buildCategoryRecord(() => 0);
   const roth = buildCategoryRecord(() => 0);
   const portfolio = buildCategoryRecord(() => 0);
-  const portfolioRoth = buildCategoryRecord(() => 0);
 
   specs.forEach((spec, i) => {
     const c = capped.capped[i]!;
     employee[spec.category] += c.cappedAnnual;
     if (isTaxFree(spec.taxTreatment)) roth[spec.category] += c.cappedAnnual;
-    if (!isRetirementMoney(spec.parentCategory)) {
+    if (!isRetirementMoney(spec.parentCategory))
       portfolio[spec.category] += c.cappedAnnual;
-      if (isTaxFree(spec.taxTreatment))
-        portfolioRoth[spec.category] += c.cappedAnnual;
-    }
   });
 
   const slots: AccumulationSlot[] = [];
@@ -191,14 +187,6 @@ export function routeFromSpecs(
     if (emp <= 0 && match <= 0) continue;
     const irsLimit = yearLimits[cat];
     const rothContrib = roundToCents(roth[cat]);
-    // Portfolio's part of each tax part, no more than the part holds in whole cents.
-    const keptRoth = roundToCents(portfolioRoth[cat]);
-    const keptTraditional = roundToCents(
-      Math.min(
-        portfolio[cat] - portfolioRoth[cat],
-        roundToCents(emp) - rothContrib,
-      ),
-    );
     slots.push({
       category: cat,
       irsLimit,
@@ -211,8 +199,7 @@ export function routeFromSpecs(
         emp,
       ),
       cappedByTaxType: false,
-      portfolioContrib: roundToCents(keptRoth + keptTraditional),
-      portfolioRothContribution: keptRoth,
+      portfolioContrib: roundToCents(portfolio[cat]),
     });
   }
   return slots;

@@ -27,7 +27,7 @@ function run(planShare: number) {
   const flow = {
     route: { routeWarnings: [] },
     rmd: { rmdAdded: 0, totalTraditionalWithdrawal: 60_000 },
-    priced: { cost: { pay: { wages: 0, portfolioRmd: 0 } } },
+    priced: { cost: { pay: { wages: 0 } } },
     need: { oneTime: null },
     repriced: { income, saleGains: 0 },
   } as never;
