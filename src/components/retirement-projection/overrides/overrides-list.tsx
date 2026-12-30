@@ -17,7 +17,7 @@ export function OverridesHeader({
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-2">
         <SectionHeading>Changes by year</SectionHeading>
-        <HelpTip text="Change contributions, withdrawals, salary, budget, or add lump sums at specific future years. A lump sum happens once, in its year. Every other change carries forward until the next change." />
+        <HelpTip text="Change contributions, withdrawals, salary, budget, or add lump sums at specific future years. A lump sum happens once, in its year. In retirement, one for a Retirement brokerage pays that year's spending first, and the rest goes into the account. Every other change carries forward until the next change." />
         {totalCount > 0 && (
           <span className="text-caption text-faint">{totalCount} active</span>
         )}

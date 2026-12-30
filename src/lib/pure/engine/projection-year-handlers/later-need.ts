@@ -30,7 +30,7 @@ export function laterYearsOf(
   thisYear: DecumulationYear,
   recurring: Pick<
     ReturnType<typeof yearNeed>,
-    "targetWithdrawal" | "ssSurplus"
+    "targetWithdrawal" | "ssSurplus" | "lumpSums"
   >,
   nonRetirement: NonRetirementExclusion,
 ): LaterYears {
@@ -51,9 +51,13 @@ export function laterYearsOf(
       ? shareOfYearReturn(rateIn(0), setup.planShare)
       : rateIn(yearsOn);
 
-  // This year's draw and the Social Security that paid beside it, at a whole year's rate.
+  // This year's draw and what paid beside it (Social Security, and a lump sum no later year has),
+  // at a whole year's rate.
   const funded = yearlyRate(
-    recurring.targetWithdrawal + thisYear.ssIncome - recurring.ssSurplus,
+    recurring.targetWithdrawal +
+      recurring.lumpSums.toNeed +
+      thisYear.ssIncome -
+      recurring.ssSurplus,
     setup.spendingShare,
   );
   /** The draw when spending is `growth` times this year's: what Social Security leaves of it. */

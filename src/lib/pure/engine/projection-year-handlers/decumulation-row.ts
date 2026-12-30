@@ -40,7 +40,10 @@ export function decumulationYearRow(
   const { year, age, config } = thisYear;
   const { ssIncome, ssIncomeByPerson, estTraditionalPortion } = thisYear;
   const { returnRate, strategyAction, spendingShare } = thisYear.setup;
-  const { afterTaxNeed, targetWithdrawal, pay } = flow.need.recurring;
+  const { afterTaxNeed, targetWithdrawal, pay, lumpSums } = flow.need.recurring;
+  const landed = lumpSums.landing.flatMap(({ lumpSum, amount }) =>
+    amount > 0 ? [{ ...lumpSum, amount }] : [],
+  );
   const { preWithdrawalAcctBal, routeResult, slots, routeWarnings } =
     flow.route;
   const { totalWithdrawal, totalRothWithdrawal, totalTraditionalWithdrawal } =
@@ -67,7 +70,9 @@ export function decumulationYearRow(
     phase: "decumulation",
     proRateFraction: spendingShare < 1 ? spendingShare : null,
     projectedExpenses: roundToCents(state.projectedExpenses * spendingShare),
-    spending: roundToCents(leftAfterRmd - reinvested.socialSecurity + ssIncome),
+    spending: roundToCents(
+      leftAfterRmd - reinvested.socialSecurity + ssIncome + lumpSums.toNeed,
+    ),
     withdrawalSized: state.portfolioWithdrawal !== null,
     amountFromBalance: thisYear.setup.amountFromBalance,
     budgetOnlyExpenses: roundToCents(state.budgetOnlyExpenses * spendingShare),
@@ -76,7 +81,8 @@ export function decumulationYearRow(
     brokerageRampContribution: flow.contributions.decumRampAmount,
     targetWithdrawal,
     grossedUpNeed: flow.need.recurring.taxEstimate.grossedUpNeed,
-    config,
+    config: { ...config, lumpSums: landed },
+    ...(lumpSums.toNeed > 0 ? { lumpSumToSpending: lumpSums.toNeed } : {}),
     slots,
     totalWithdrawal,
     totalRothWithdrawal,

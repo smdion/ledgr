@@ -124,7 +124,8 @@ export function totalWithdrawalTooltip(
         hasRmd ||
         dyr.unmetNeedMaterial === true ||
         (budgetProfileName != null && !dyr.withdrawalSized) ||
-        yearLumpSums.length > 0,
+        yearLumpSums.length > 0 ||
+        dyr.lumpSumToSpending !== undefined,
     ),
     // A withdrawal-sized year isn't driven by the budget.
     budget:

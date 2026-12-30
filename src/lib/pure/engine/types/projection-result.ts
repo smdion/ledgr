@@ -345,8 +345,11 @@ export type EngineDecumulationYear = YearRowBase & {
   targetWithdrawal: number;
   /** The need grossed up for its tax, not capped at the balance (`targetWithdrawal` when met). */
   grossedUpNeed: number;
-  /** The year's resolved settings and its lump sums (helpers.ts builds it). */
+  /** The year's resolved settings (helpers.ts builds them), and each lump sum at what of it landed
+   *  in its account. */
   config: ResolvedDecumulationConfig & { lumpSums: LumpSum[] };
+  /** What the year's lump sums paid of its spending before anything was drawn; absent when none. */
+  lumpSumToSpending?: number;
   /** Per-account withdrawal breakdown. */
   slots: DecumulationSlot[];
   /** Total amount withdrawn across all accounts. */
@@ -375,7 +378,7 @@ export type EngineDecumulationYear = YearRowBase & {
   payLeftOut?: true;
   /** What a split year's work months put in at its start: its parts' credits summed; absent with none. */
   workContributions?: { employee: number; employer: number };
-  /** After-tax expense need (projectedExpenses - ssIncome; with `withdrawalSized`, what the fixed withdrawal delivers after tax). */
+  /** After-tax expense need (projectedExpenses - ssIncome - lumpSumToSpending; with `withdrawalSized`, what the fixed withdrawal delivers after tax). */
   afterTaxNeed: number;
   /** Gross-up multiplier: 1 / (1 - effectiveTaxRate). */
   grossUpFactor: number;

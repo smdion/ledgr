@@ -12,7 +12,10 @@ import {
   type RunLumpSum,
 } from "@/lib/pure/engine/lump-sum-targets";
 import { toSimpleTaxMode } from "@/lib/pure/tax/simple-tax-mode";
-import { applyLumpSums } from "@/lib/pure/engine/projection-year-handlers/lump-sum";
+import {
+  applyLumpSums,
+  lumpSumsPastNeed,
+} from "@/lib/pure/engine/projection-year-handlers/lump-sum";
 import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
 import type {
   ProjectionContext,
@@ -237,7 +240,7 @@ describe("an unresolved Portfolio lump sum", () => {
       } as unknown as ProjectionContext;
       // eslint-disable-next-line no-restricted-syntax -- test-only stub for complex engine types
       const state = { indBalance } as unknown as ProjectionLoopState;
-      applyLumpSums([ls], ctx, state);
+      applyLumpSums(lumpSumsPastNeed([ls], 0).landing, ctx, state);
       return Object.fromEntries(
         parts
           .filter((p) => p.parentCategory === "Portfolio")

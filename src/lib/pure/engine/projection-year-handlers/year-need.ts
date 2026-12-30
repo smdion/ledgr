@@ -4,15 +4,17 @@ import { estimateYearDraw } from "./draw-estimate";
 import type { WorkPay } from "./work-pay";
 import type { YearStart } from "./year-start";
 import { irmaaInNeed } from "./irmaa-charge";
+import { lumpSumsPastNeed } from "./lump-sum";
 import type {
   DecumulationYear,
   ProjectionContext,
   ProjectionLoopState,
 } from "./types";
 
-/** Spending less Social Security (plus IRMAA paid on top of the budget),
- *  then the gross withdrawal the solver sizes to cover it and its tax; a
- *  withdrawal-sized year's need is what that withdrawal delivers. */
+/** Spending less Social Security (plus IRMAA paid on top of the budget) and
+ *  less what the year's lump sums pay of it, then the gross withdrawal the
+ *  solver sizes to cover it and its tax; a withdrawal-sized year's need is
+ *  what that withdrawal delivers. */
 export function yearNeed(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
@@ -29,7 +31,14 @@ export function yearNeed(
   const sized = state.portfolioWithdrawal;
   // The after-tax need: spending (and that IRMAA) less Social Security, or what a withdrawal
   // the strategy sized (Social Security on top) delivers after tax (from the estimate below).
-  let afterTaxNeed = roundToCents(Math.max(0, expenses + inNeed - ssIncome));
+  const beyondSs = roundToCents(Math.max(0, expenses + inNeed - ssIncome));
+  // A lump sum of cash pays the need before anything is drawn. A withdrawal-sized year draws its
+  // amount whatever else arrives, so there the lump sum lands whole.
+  const lumpSums = lumpSumsPastNeed(
+    thisYear.config.lumpSums,
+    sized === null ? beyondSs : 0,
+  );
+  let afterTaxNeed = roundToCents(beyondSs - lumpSums.toNeed);
   // Social Security beyond spending pays the year's tax first, as the solver credits it; a
   // withdrawal-sized year has Social Security on top by definition.
   const ssSurplus =
@@ -46,5 +55,13 @@ export function yearNeed(
   if (taxEstimate.derivedAfterTaxNeed !== undefined)
     afterTaxNeed = taxEstimate.derivedAfterTaxNeed;
 
-  return { afterTaxNeed, ssSurplus, taxEstimate, targetWithdrawal, irmaa, pay };
+  return {
+    afterTaxNeed,
+    ssSurplus,
+    lumpSums,
+    taxEstimate,
+    targetWithdrawal,
+    irmaa,
+    pay,
+  };
 }

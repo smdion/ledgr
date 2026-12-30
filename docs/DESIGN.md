@@ -133,7 +133,7 @@ The first year of a plan is a part year: it counts the months left from the star
 1. The year's settings (`override-resolution.ts`), and which account parts can be drawn.
 2. Each owner's required withdrawal (RMD).
 3. The tax tables, grown to the year.
-4. The after-tax need: the spending strategy's figure (`spending-strategy.ts`), with Social Security taken off and any Medicare surcharge (IRMAA) added.
+4. The after-tax need: the spending strategy's figure (`spending-strategy.ts`), with Social Security taken off and any Medicare surcharge (IRMAA) added. A lump sum for a Retirement brokerage pays that need first, unless the strategy sizes the withdrawal from the balance (`lumpSumsPastNeed`).
 5. The withdrawal that meets the need after its own tax (`withdrawal-solver.ts`).
 6. The routing: which accounts the withdrawal comes from (`withdrawal-routing/`). Bracket Filling is the default. The required withdrawals are taken first.
 7. The year's tax, priced on what was drawn.
@@ -663,7 +663,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 - Take-home pay in a year one spouse has retired comes from the year's tax, not from withholding.
 - Household brokerage money is taken from the parts by balance, not owner first.
-- A lump sum in a retirement year covers that year's need first.
 - The pay-stub check compares a stub with Ledgr's paycheck and suggests no cause.
 
 **What Ledgr covers**

@@ -12,7 +12,7 @@ import type { OverflowByParent } from "../overflow-by-parent";
 import { specsSizeSaving } from "../contribution-projection";
 import { distributeContributions } from "../individual-accounts/contributions";
 import { accrueIndividualBasis } from "../individual-accounts/ledger";
-import { applyLumpSums } from "./lump-sum";
+import { applyLumpSums, lumpSumsPastNeed } from "./lump-sum";
 import type { partYearBasis } from "./contribution-target";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 
@@ -77,8 +77,8 @@ export function yearContributionTotals(
 }
 
 /** The year's lump sums (one-time injections, not subject to IRS limits)
- *  credited to their account parts: cash in, so new basis in a brokerage
- *  account. The contributions' parts follow in distributeYearContributions. */
+ *  credited whole to their account parts: cash in, so new basis in a
+ *  brokerage account. The contributions' parts follow in distributeYearContributions. */
 export function creditYearLumpSums(
   config: EngineAccumulationYear["config"],
   ctx: ProjectionContext,
@@ -86,7 +86,7 @@ export function creditYearLumpSums(
 ) {
   const { indAccounts, indKey } = ctx;
   followInflows(indAccounts, indKey, state.indBalance, state.brokBasis, () =>
-    applyLumpSums(config.lumpSums, ctx, state),
+    applyLumpSums(lumpSumsPastNeed(config.lumpSums, 0).landing, ctx, state),
   );
 }
 

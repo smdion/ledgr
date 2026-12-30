@@ -35,6 +35,7 @@
 import { describe, expect, it } from "vitest";
 import { cents, xfail } from "../../fixtures/answer-key";
 import { calculateProjection } from "@/lib/pure/engine";
+import type { LumpSum } from "@/lib/pure/engine/types";
 import { acct, household } from "../fixtures/two-person-household";
 import { paysInto } from "../fixtures/engine-fixtures";
 import { withAccountId } from "../fixtures/engine-input";
@@ -51,7 +52,6 @@ import {
 const D12_2 = `v0.11.1 EN2 D12.2 "Contribution limits grow by IRS indexing, rounded down by each limit's rule" (decision D12.2, UD-12)`;
 const D12_9 = `v0.11.1 EN2 D12.9 "Indexed tax figures grow year by year with IRS rounding" (decision D12.9, UD-22)`;
 const D12_16 = `v0.11.1 EN2 D12.16 "The tax multiplier scales income tax, above 1 too" (decision D12.16, UD-29)`;
-const D12_18 = `v0.11.1 EN2 D12.18 "A lump sum in retirement covers the year's need first" (decision D12.18, UD-31)`;
 
 describe("answer key: a retirement year with no work months reports its ramp apart", () => {
   // Retired from 2026 with no work months. Bo's Portfolio brokerage row of
@@ -521,37 +521,82 @@ describe("answer key: a tax multiplier above 1 (decision D12.16)", () => {
 });
 
 describe("answer key: a lump sum in a retirement year (decision D12.18)", () => {
-  // Roth IRA 1,000,000 only (no RMD, no tax), need 40,000; a 30,000 lump
-  // sum (no tax type: not taxable, D12.18's default) arrives in 2027 for
-  // the brokerage. D12.18: an inflow covers the year's need first, so the
-  // Roth draws only 40,000 − 30,000 = 10,000, and nothing is left to
-  // reinvest. Today the lump sum is deposited (the brokerage ends 2027 at
-  // 30,000) and the Roth still draws the whole 40,000. (D12.18's outflow
-  // half has no input yet: a lump sum's amount is positive.)
-  xfail({
-    id: "engine/D12.18 [ENG-13]",
-    todo: D12_18,
-    run: () => {
-      const y1 = retiredRow(
-        years(
-          {
-            decumulationOverrides: [
-              {
-                year: 2027,
-                lumpSums: [{ amount: 30_000, targetAccount: "brokerage" }],
-              },
-            ],
-          },
-          [acct("Roth IRA", "ira", 1_000_000, 1, "taxFree")],
-        ),
-        2027,
-      );
-      return {
-        draw: y1.totalWithdrawal,
-        brokerage: y1.balanceByTaxType.afterTax,
-      };
-    },
-    expected: { draw: 10_000, brokerage: 0 },
-    today: { draw: 40_000, brokerage: 30_000 },
+  // Roth IRA 1,000,000 only (no RMD, no tax), need 40,000; a lump sum (no
+  // tax type: not taxable, D12.18's default) arrives in 2027. D12.18: an
+  // inflow covers the year's need first. (Its outflow half has no input: a
+  // lump sum's amount is positive.) Spending is 40,000 in every case.
+  const lumpSumYear = (
+    lumpSum: LumpSum,
+    strategy: Parameters<typeof years>[2] = {},
+  ) => {
+    const y1 = retiredRow(
+      years(
+        { decumulationOverrides: [{ year: 2027, lumpSums: [lumpSum] }] },
+        [acct("Roth IRA", "ira", 1_000_000, 1, "taxFree")],
+        strategy,
+      ),
+      2027,
+    );
+    return {
+      draw: y1.totalWithdrawal,
+      brokerage: y1.balanceByTaxType.afterTax,
+      basis: y1.balanceByTaxType.afterTaxBasis,
+      toSpending: y1.lumpSumToSpending ?? 0,
+      spending: y1.spending,
+    };
+  };
+
+  // 30,000 for the brokerage: the Roth draws only 40,000 − 30,000 = 10,000,
+  // and nothing is left to land.
+  it("engine/D12.18 [ENG-13] 30,000 pays the need first, and the Roth draws 10,000", () => {
+    cents(lumpSumYear({ amount: 30_000, targetAccount: "brokerage" }), {
+      draw: 10_000,
+      brokerage: 0,
+      toSpending: 30_000,
+      spending: 40_000,
+    });
+  });
+
+  // 100,000: the need's 40,000 is paid and 60,000 lands as new basis.
+  it("engine/D12.18-past [ENG-13] past the need, the rest lands in the account", () => {
+    cents(lumpSumYear({ amount: 100_000, targetAccount: "brokerage" }), {
+      draw: 0,
+      brokerage: 60_000,
+      basis: 60_000,
+      toSpending: 40_000,
+      spending: 40_000,
+    });
+  });
+
+  // Constant Percentage draws its share of the balance whatever arrives, so
+  // there is no need to pay: the lump sum lands whole.
+  it("engine/D12.18-sized [ENG-13] a year the strategy sizes keeps its draw, and it lands whole", () => {
+    const year = lumpSumYear(
+      { amount: 30_000, targetAccount: "brokerage" },
+      { withdrawalStrategy: "constant_percentage" },
+    );
+    cents(year, { brokerage: 30_000, toSpending: 0, spending: year.draw });
+  });
+
+  // Portfolio money is never retirement's to spend.
+  it("engine/D12.18-portfolio [ENG-13] a Portfolio lump sum lands whole", () => {
+    cents(
+      lumpSumYear({
+        amount: 30_000,
+        targetAccount: "brokerage",
+        targetParentCategory: "Portfolio",
+      }),
+      { draw: 40_000, brokerage: 30_000, toSpending: 0, spending: 40_000 },
+    );
+  });
+
+  // Money for an IRA is that account's: paying spending with it would skip a
+  // Traditional one's tax. The Roth draws 40,000.
+  it("engine/D12.18-ira [ENG-13] a lump sum for an IRA lands whole", () => {
+    cents(lumpSumYear({ amount: 30_000, targetAccount: "ira" }), {
+      draw: 40_000,
+      toSpending: 0,
+      spending: 40_000,
+    });
   });
 });

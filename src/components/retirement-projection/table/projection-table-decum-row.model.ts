@@ -124,7 +124,8 @@ export function slotDebugLine(
 }
 
 /** The withdrawal total's lines: each account drawn from (or, on a run with
- *  no account rows, the draws by part), then the year's lump sums. */
+ *  no account rows, the draws by part), then what the year's lump sums paid
+ *  of its spending, and what of them landed. */
 export function totalWithdrawalItems(
   yearRow: EngineDecumulationYear,
   personFilter: ProjectionState["personFilter"],
@@ -202,6 +203,13 @@ export function totalWithdrawalItems(
       }
     }
   }
+  // What the year's lump sums paid of its spending never reached an account.
+  if (yearRow.lumpSumToSpending)
+    items.push({
+      label: "Lump sum → this year's spending",
+      amount: deflate(yearRow.lumpSumToSpending, yearRow.year),
+      color: "emerald",
+    });
   // Add lump sum items
   for (const ls of yearLumpSums) {
     items.push({

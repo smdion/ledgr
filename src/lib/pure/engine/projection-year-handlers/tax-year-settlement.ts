@@ -98,9 +98,9 @@ export function settleYearDraws(
   for (const [k, v] of flow.drawn.ledger.indBalance) state.indBalance.set(k, v);
   for (const [k, v] of flow.drawn.ledger.brokBasis) state.brokBasis.set(k, v);
   for (const [k, v] of flow.drawn.ledger.indBasis) state.indBasis.set(k, v);
-  // Lump sums (one-time, outside limits): new basis where they land.
+  // Lump sums past what they paid of the need (one-time, outside limits): new basis where they land.
   followInflows(indAccounts, indKey, indBalance, brokBasis, () =>
-    applyLumpSums(config.lumpSums, ctx, state),
+    applyLumpSums(flow.need.recurring.lumpSums.landing, ctx, state),
   );
 
   // What is left past the need, the year-start charge and the draw's whole
