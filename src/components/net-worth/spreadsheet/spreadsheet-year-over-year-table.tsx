@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 import { gainLossTextColor } from "@/lib/utils/colors";
-import { enteredCash } from "@/lib/pure/net-worth/net-worth";
+import { enteredCash, netWorthLocation } from "@/lib/pure/net-worth/net-worth";
 import { netWorthChangeBetween } from "@/lib/pure/net-worth/year-end-change";
 import {
   CASH_BASIS_HELP,
@@ -57,7 +57,12 @@ function buildRowConfigs(
   categoryKeys: string[],
   parentCategoryKeys: string[],
   useMarketValue: boolean,
+  hasOtherDebts: boolean,
 ): RowConfig[] {
+  const house = (r: DetailedHistoryRow) =>
+    useMarketValue ? r.houseValue : r.houseValueCostBasis;
+  const locationOf = (r: DetailedHistoryRow) =>
+    netWorthLocation({ ...r, houseValue: house(r) });
   const rows: RowConfig[] = [
     {
       label: "Gross",
@@ -73,10 +78,28 @@ function buildRowConfigs(
     },
     {
       label: "House",
-      accessor: (r) => (useMarketValue ? r.houseValue : r.houseValueCostBasis),
+      accessor: house,
+      flowType: "balance",
+    },
+    // Debts as minus amounts, so paying one down reads as a gain.
+    {
+      label: "Mortgage",
+      accessor: (r) => 0 - r.mortgageBalance,
+      flowType: "balance",
+    },
+    {
+      label: "Home equity",
+      accessor: (r) => locationOf(r).homeEquity,
       flowType: "balance",
     },
   ];
+  if (hasOtherDebts) {
+    rows.push({
+      label: "Other debts",
+      accessor: (r) => locationOf(r).otherDebts,
+      flowType: "balance",
+    });
+  }
 
   // Add performance category rows — derived from data keys, not hardcoded
   for (const category of categoryKeys) {
@@ -203,9 +226,18 @@ export function SpreadsheetYearOverYearTable({
     return Array.from(keys).sort();
   }, [yearA, yearB]);
 
+  const hasOtherDebts =
+    yearA.otherLiabilities !== 0 || yearB.otherLiabilities !== 0;
+
   const rowConfigs = useMemo(
-    () => buildRowConfigs(categoryKeys, parentCategoryKeys, useMarketValue),
-    [categoryKeys, parentCategoryKeys, useMarketValue],
+    () =>
+      buildRowConfigs(
+        categoryKeys,
+        parentCategoryKeys,
+        useMarketValue,
+        hasOtherDebts,
+      ),
+    [categoryKeys, parentCategoryKeys, useMarketValue, hasOtherDebts],
   );
 
   const yearAOutdated = isPerformanceOutdated(yearA);

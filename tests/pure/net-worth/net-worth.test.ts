@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   calculateNetWorth,
+  netWorthLocation,
   netWorthOf,
   wealthFormulaIncome,
 } from "@/lib/pure/net-worth/net-worth";
@@ -19,6 +20,67 @@ describe("netWorthOf", () => {
         otherLiabilities: 3500,
       }),
     ).toBe(462500);
+  });
+});
+
+describe("netWorthLocation", () => {
+  const household = {
+    portfolioTotal: 618000,
+    cash: 40000,
+    houseValue: 680000,
+    otherAssets: 0,
+    mortgageBalance: 456396.14,
+    otherLiabilities: 0,
+  };
+  const sum = (at: ReturnType<typeof netWorthLocation>) =>
+    at.investments + at.homeEquity + at.cash + at.otherAssets + at.otherDebts;
+
+  it.each([
+    ["a mortgage, market value", household, 223603.86, 881603.86],
+    [
+      "a mortgage, cost basis",
+      { ...household, houseValue: 600000 },
+      143603.86,
+      801603.86,
+    ],
+    [
+      "other debts",
+      { ...household, otherAssets: 5000, otherLiabilities: 8000 },
+      223603.86,
+      878603.86,
+    ],
+    [
+      "a home worth less than its mortgage",
+      { ...household, houseValue: 400000 },
+      -56396.14,
+      601603.86,
+    ],
+    ["cash below zero", { ...household, cash: -500 }, 223603.86, 841103.86],
+    [
+      "no house",
+      { ...household, houseValue: 0, mortgageBalance: 0 },
+      0,
+      658000,
+    ],
+    [
+      "more owed than owned",
+      {
+        ...household,
+        portfolioTotal: 1000,
+        cash: 0,
+        houseValue: 0,
+        mortgageBalance: 0,
+        otherLiabilities: 5000,
+      },
+      0,
+      -4000,
+    ],
+  ])("%s: the parts add up to net worth", (_name, row, equity, netWorth) => {
+    const at = netWorthLocation(row);
+    expect(at.homeEquity).toBeCloseTo(equity, 2);
+    expect(at.netWorth).toBeCloseTo(netWorth, 2);
+    expect(sum(at)).toBeCloseTo(netWorth, 2);
+    expect(at.otherDebts).toBe(0 - row.otherLiabilities);
   });
 });
 
