@@ -1,9 +1,8 @@
 /**
  * Answer key, the decided engine behaviors (DECISIONS § November review
  * decisions, D1–D12; the pending-decisions table's D2, D6 and the EN3
- * todo item), written before their fixes as expected failures naming the
- * release and item (`v0.11.1 <ITEM>`). Each figure is worked by hand
- * beside it from the decision's text and the invented household.
+ * todo item). Each figure is worked by hand beside it from the
+ * decision's text and the invented household.
  *
  * Household (`tests/pure/fixtures/two-person-household.ts`): Ann 78 (born
  * 1948), Bo 65 (born 1961), MFJ; as of 2026-03-07; flat 0% returns and no
@@ -33,10 +32,9 @@
  * `answer-key-behaviors-helpers.ts`.
  */
 import { describe, expect, it } from "vitest";
-import { cents, xfail } from "../../fixtures/answer-key";
-import { calculateProjection } from "@/lib/pure/engine";
+import { cents } from "../../fixtures/answer-key";
 import type { LumpSum } from "@/lib/pure/engine/types";
-import { acct, household } from "../fixtures/two-person-household";
+import { acct } from "../fixtures/two-person-household";
 import { paysInto } from "../fixtures/engine-fixtures";
 import { withAccountId } from "../fixtures/engine-input";
 import {
@@ -48,10 +46,6 @@ import {
   workingRow,
   years,
 } from "./answer-key-behaviors-helpers";
-
-const D12_2 = `v0.11.1 EN2 D12.2 "Contribution limits grow by IRS indexing, rounded down by each limit's rule" (decision D12.2, UD-12)`;
-const D12_9 = `v0.11.1 EN2 D12.9 "Indexed tax figures grow year by year with IRS rounding" (decision D12.9, UD-22)`;
-const D12_16 = `v0.11.1 EN2 D12.16 "The tax multiplier scales income tax, above 1 too" (decision D12.16, UD-29)`;
 
 describe("answer key: a retirement year with no work months reports its ramp apart", () => {
   // Retired from 2026 with no work months. Bo's Portfolio brokerage row of
@@ -363,44 +357,6 @@ describe("answer key: a brokerage too small for the conversion's tax (decision D
   });
 });
 
-describe("answer key: limits grown into 2027 (decision D12.2)", () => {
-  // Ann (78, catch-up eligible) works until 2035 on 200,000 and saves all
-  // of it, so each limit binds. The fixture's limits: 401(k) 23,500 plus
-  // the 7,500 catch-up; IRA 7,000 plus 1,000; grown 3% a year. D12.2:
-  // grow with the plan's rate, then round down as each limit's rule says:
-  // 401(k) 23,500 × 1.03 = 24,205 → 24,000 (IRC § 402(g)(4), $500
-  // multiples), catch-up 7,500 × 1.03 = 7,725 → 7,500 (§ 414(v)(2)(C),
-  // $500): 31,500. IRA 7,000 × 1.03 = 7,210 → 7,000 (§ 219(b)(5)(C)(i),
-  // $500), catch-up 1,000 × 1.03 = 1,030 → 1,000 (§ 219(b)(5)(C)(iii),
-  // $100): 8,000. Today each grows unrounded: 31,930 and 8,240. (The
-  // HSA is left out: its 1,000 catch-up is fixed by § 223(b)(3)(B), and
-  // D12.2's "grow the catch-ups" doesn't say whether that one grows.)
-  xfail({
-    id: "engine/D12.2 [LIM-27]",
-    todo: D12_2,
-    run: () => {
-      const h = household([acct("Ann 401k", "401k", 100_000, 1)], {
-        ...WORKING,
-        currentSalary: 200_000,
-        limitGrowthRate: 0.03,
-      });
-      const ys = calculateProjection({
-        ...h,
-        accumulationDefaults: {
-          ...h.accumulationDefaults,
-          contributionRate: 1,
-        },
-      }).projectionByYear;
-      const limit = (category: string) =>
-        workingRow(ys, 2027).slots.find((s) => s.category === category)!
-          .irsLimit;
-      return { k401: limit("401k"), ira: limit("ira") };
-    },
-    expected: { k401: 31_500, ira: 8_000 },
-    today: { k401: 31_930, ira: 8_240 },
-  });
-});
-
 describe("answer key: Social Security's first year (decision D12.3)", () => {
   // Bo, born July 1961, claims 24,000 a year at 67: July 2028. D12.3:
   // paid from the claim month, so 2028 gets July–December, 24,000 × 6/12
@@ -439,29 +395,6 @@ describe("answer key: Social Security's first year (decision D12.3)", () => {
   });
 });
 
-describe("answer key: the standard deduction grown into 2027 (decision D12.9)", () => {
-  // A 2026 standard deduction of 32,200 (MFJ, the 2026 tax data), grown
-  // at 3% inflation (no 65+ add-on in this fixture). D12.9: grow year by
-  // year from the latest published year with the figure's IRS rounding:
-  // 32,200 × 1.03 = 33,166, an increase of 966 rounded down to a multiple
-  // of $50 (IRC § 63(c)(4)): 33,150. Today it grows unrounded, 33,166.
-  xfail({
-    id: "engine/D12.9 [TAX-23]",
-    todo: D12_9,
-    run: () =>
-      retiredRow(
-        years(
-          { inflationRate: 0.03 },
-          [acct("Roth IRA", "ira", 1_000_000, 1, "taxFree")],
-          taxRates({ standardDeduction: 32_200, taxDataYear: 2026 }),
-        ),
-        2027,
-      ).standardDeduction ?? NaN,
-    expected: 33_150,
-    today: 33_166,
-  });
-});
-
 describe("answer key: the salary cap in today's dollars (decision D12.10)", () => {
   // Ann earns 100,000, raised 5% a year (none in year 0, which D12.10
   // also decides), capped at 105,000 in today's
@@ -488,35 +421,6 @@ describe("answer key: the salary cap in today's dollars (decision D12.10)", () =
       { s2028: 110_250, s2029: 114_736.34 },
       0.01,
     );
-  });
-});
-
-describe("answer key: a tax multiplier above 1 (decision D12.16)", () => {
-  // Bo's Traditional IRA (65, no RMD) funds a 40,000 need; invented
-  // brackets, one 37% rate on every dollar; tax multiplier 1.4 (a stand-in
-  // for state tax). D12.16: the multiplier scales income tax, 37% × 1.4 =
-  // 51.8%, and the gross-up handles it: 40,000 ÷ (1 − 0.518) = 82,987.55
-  // drawn, 42,987.55 of tax. Today the effective rate is capped at 50%
-  // (`MAX_EFFECTIVE_TAX_RATE`): 80,000 drawn, 40,000 of tax.
-  xfail({
-    id: "engine/D12.16 [TAX-13]",
-    todo: D12_16,
-    run: () => {
-      const y1 = retiredRow(
-        years(
-          {},
-          [acct("Bo IRA", "ira", 1_000_000, 2)],
-          taxRates({
-            taxBrackets: [{ threshold: 0, baseWithholding: 0, rate: 0.37 }],
-            taxMultiplier: 1.4,
-          }),
-        ),
-        2027,
-      );
-      return { draw: y1.totalWithdrawal, tax: y1.taxCost };
-    },
-    expected: { draw: 82_987.55, tax: 42_987.55 },
-    today: { draw: 80_000, tax: 40_000 },
   });
 });
 

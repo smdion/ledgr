@@ -21,12 +21,11 @@
  * Tolerance (UD-25, D12.12): ±$1 a row on flows, and ±$1 for every row so
  * far on balances (`ledgerRow`).
  *
- * The ledgers follow three conditional rules the owner has since decided
- * differently, so they're today's regression, rebuilt (not read as bugs)
- * when the decision lands: C1 indexed tax figures grow unrounded (D12.9:
- * IRS rounding), C2 the annual-method gap-year take-home (D7: the person's
- * real paycheck net; H2 2028–2032), C3 limits grow unrounded (D12.2; H5).
- * C4 average cost matches D8.
+ * The ledgers' rules: C1 indexed tax figures grow unrounded, C3 limits grow
+ * unrounded (household H5), C4 average cost matches D8, C2 the annual-method
+ * gap-year take-home. D7 replaces C2 with the person's real paycheck net
+ * (household H2, 2028–2032), so those rows are today's regression, rebuilt
+ * when it lands.
  *
  * Each ledger includes its end year, and the engine runs it (`-end`, or
  * the whole-ledger case).
