@@ -32,7 +32,7 @@ const VIEW_MODES = [
     mode: "projected",
     label: "Projected",
     title:
-      "Projected — your current rate all year. Where there's a yearly limit: money in so far, plus that rate on the paychecks left",
+      "Projected — your current rate all year. The room left under a yearly limit still counts the money already in",
   },
   {
     mode: "blended",
