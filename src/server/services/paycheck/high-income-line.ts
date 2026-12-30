@@ -8,13 +8,10 @@ import {
   defaultHighIncomeLine,
   effectiveHighIncomeLine,
 } from "@/lib/pure/paycheck/high-income-line";
-import { getAllPeople } from "@/server/data/people";
-import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
-import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
-import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import type { Db } from "@/lib/db";
 import { readsOf, type RequestScope } from "@/server/data/request-scope";
 import { listAppSettings } from "@/server/data/settings";
+import { loadPlanHousehold } from "@/server/services/profiles/plan-household";
 
 type Ctx = { db: Db; scope: RequestScope };
 
@@ -27,18 +24,9 @@ export function householdHighIncomeLine(ctx: Ctx) {
   const { db, scope } = ctx;
   const shared = db === scope.db;
   const build = async () => {
-    const [appSettings, people] = await Promise.all([
-      requestAppSettings(ctx),
-      shared ? scope.load(getAllPeople) : getAllPeople(db),
-    ]);
-    const settings = await loadActiveRetirementSettings(
+    const { people, status } = await loadPlanHousehold(
       shared ? scope : readsOf(db),
-      appSettings,
-      getPrimaryPerson([...people])?.id ?? null,
-    );
-    const { status } = thisYearFilingStatus(
-      appSettings,
-      settings?.filingStatus,
+      scope.asOf,
     );
     return defaultHighIncomeLine(status, people.length);
   };

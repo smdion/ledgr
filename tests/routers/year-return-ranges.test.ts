@@ -33,7 +33,7 @@ describe("computeYearReturnRanges", () => {
   async function profileWithPlan(inflation: string) {
     const profileId = ctx.db
       .insert(sqliteSchema.retirementProfiles)
-      .values({ name: "Example Plan" })
+      .values({ name: "Example Plan", growthChoice: "default" })
       .returning()
       .get().id;
     await seedProfilePlan(ctx.db, profileId, personId, inflation);
@@ -72,7 +72,7 @@ describe("computeYearReturnRanges", () => {
     removeProfiles();
   });
 
-  it("reads the active Retirement Profile's glide path, and its plan's inflation goes on top", async () => {
+  it("reads the active Retirement Profile's growth choice, and its plan's inflation goes on top", async () => {
     await profileWithPlan("0.03");
     const read = () =>
       ctx.caller.investments.computeYearReturnRanges({ years: [2030] });
@@ -84,7 +84,7 @@ describe("computeYearReturnRanges", () => {
     const dearer = await read();
     ctx.db
       .update(sqliteSchema.retirementProfiles)
-      .set({ glidePath: "conservative" })
+      .set({ growthChoice: "conservative" })
       .run();
     const fewerStocks = await read();
     expect(dearer.ranges[0]!.high).toBeGreaterThan(ownPick.ranges[0]!.high);

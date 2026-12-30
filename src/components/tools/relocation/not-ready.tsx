@@ -1,4 +1,3 @@
-import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
 import {
   QueryBoundary,
   queryPending,
@@ -7,8 +6,8 @@ import {
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import type { RouterOutputs } from "@/lib/trpc";
 
-/** Why the relocation analysis has nothing to show: still loading or failed (with Retry), the
- *  projection's own notice when it can't run, else what it needs. */
+/** Why the relocation analysis has nothing to show: still loading or failed (with Retry), else what
+ *  it needs. */
 export function RelocationNotReady({
   query,
 }: {
@@ -32,9 +31,6 @@ export function RelocationNotReady({
         }
       />
     );
-  const analysis = query.data;
-  if (analysis && "notConfigured" in analysis)
-    return <NotConfiguredNotice reason={analysis.notConfigured} />;
   return (
     <p className="text-muted text-sm">
       This needs a budget profile and retirement settings (Profiles page).

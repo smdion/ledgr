@@ -114,7 +114,7 @@ describe("retirement profile-switch salary injection", () => {
     // One profile; each person's raise rate lives on their own row in it.
     const { id: profileId } = db
       .insert(schema.retirementProfiles)
-      .values({ name: "Current Plan" })
+      .values({ name: "Current Plan", growthChoice: "default" })
       .returning({ id: schema.retirementProfiles.id })
       .get();
     const retSettings = (personId: number, raise: string | null) => {

@@ -1,45 +1,39 @@
 /**
- * The shipped growth rule (reference-data/return-rates.json): a yearly rate up to a start age,
- * sliding evenly to an end rate at the plan's retirement age, and flat after. A household grows
- * at it while its return rate table is empty; each profile's line follows its own plan.
+ * Money Guy's growth rate as Know Your Number publishes it (reference-data/return-rates.json): a
+ * rate by the age a plan starts at, compounded monthly. A profile that chose Money Guy grows at the
+ * rate for today's age until the primary person reaches the rule's end age, then at its end rate.
+ * That second step is Ledgr's own: Money Guy publishes no rate for each year past the end age.
  */
 import type { ReturnBand } from "./return-rate-breakpoints";
 
 export type GrowthRule = {
   startAge: number;
   startRate: number;
+  endAge: number;
   endRate: number;
 };
 
-/** A rate at the return table's precision (decimal(8,6)), so a line typed into the table from
- *  the rule grows the same. */
-const atTablePrecision = (rate: number) => Number(rate.toFixed(6));
-
-/** The rule's rate at `age` for a plan retiring at `retirementAge`. From the retirement age on
- *  it is the end rate, even below the start age. */
-export function ruleRateAtAge(
-  rule: GrowthRule,
-  retirementAge: number,
-  age: number,
-): number {
-  if (age >= retirementAge) return rule.endRate;
+/** The published yearly rate for a plan started at `age`: the start rate up to the start age, the
+ *  end rate from the end age, and the same step lower for each year of age between. */
+export function publishedRateAtAge(rule: GrowthRule, age: number): number {
   if (age <= rule.startAge) return rule.startRate;
-  const share = (age - rule.startAge) / (retirementAge - rule.startAge);
-  return atTablePrecision(
-    rule.startRate - (rule.startRate - rule.endRate) * share,
-  );
+  if (age >= rule.endAge) return rule.endRate;
+  const share = (age - rule.startAge) / (rule.endAge - rule.startAge);
+  const rate = rule.startRate - (rule.startRate - rule.endRate) * share;
+  // The published rates have one decimal of a percent; this only drops the division's noise.
+  return Number(rate.toFixed(6));
 }
 
-/** The rule as return-table breakpoints from age 0 for a plan retiring at `retirementAge`:
- *  one row each time the rate changes, the last at the retirement age. */
-export function ruleLine(
+/** What a yearly rate earns in a year when it compounds monthly. */
+export const compoundedMonthly = (yearlyRate: number) =>
+  (1 + yearlyRate / 12) ** 12 - 1;
+
+/** What a plan grows at under the rule, by the primary person's age: the rate for `currentAge`, then
+ *  the end rate from the end age, whenever the plan retires. */
+export const growthRuleLine = (
   rule: GrowthRule,
-  retirementAge: number,
-): ReturnBand[] {
-  const bands: ReturnBand[] = [];
-  for (let age = 0; age <= Math.max(0, retirementAge); age++) {
-    const rate = ruleRateAtAge(rule, retirementAge, age);
-    if (bands.at(-1)?.rate !== rate) bands.push({ age, rate });
-  }
-  return bands;
-}
+  currentAge: number,
+): ReturnBand[] => [
+  { age: 0, rate: compoundedMonthly(publishedRateAtAge(rule, currentAge)) },
+  { age: rule.endAge, rate: compoundedMonthly(rule.endRate) },
+];

@@ -13,6 +13,7 @@ import {
 } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import { projectionRouter } from "@/server/routers/projection";
+import { seedGrowthRates } from "../helpers/growth-seed";
 import { withCaller } from "../helpers/with-caller";
 
 vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
@@ -41,9 +42,7 @@ describe("computeProjection's plan year", () => {
         })
         .run();
       seedFirstProfileWithRaise(db, null, { retirementAge: 65, endAge: 90 });
-      db.insert(schema.returnRateTable)
-        .values({ age: 30, rateOfReturn: "0.07" })
-        .run();
+      seedGrowthRates(db, [{ age: 30, rate: 0.07 }]);
       db.insert(schema.contributionAccounts)
         .values({
           accountType: "401k",
@@ -82,7 +81,7 @@ describe("computeProjection's plan year", () => {
         seen.map(({ day }) => ({
           day,
           year: 2026,
-          rate: 0.07,
+          rate: expect.closeTo(0.07, 9),
           saving: { yearly: 24_000, until: 1 },
         })),
       );

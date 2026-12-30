@@ -91,7 +91,6 @@
   "market_closes_ticker_date_idx",
   "mcResult",
   "mc_asset_class_overrides",
-  "mc_custom_clamp_bounds",
   "mc_preset_glide_paths",
   "mc_preset_gp_asset_class_idx",
   "mc_preset_gp_idx",

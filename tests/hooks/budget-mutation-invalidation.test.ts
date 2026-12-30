@@ -79,6 +79,7 @@ const ITEM: Row[] = [
   ["moveItem", "budget.moveItem", SUMMARY],
   ["reorderItem", "budget.reorderItem", SUMMARY],
   ["reorderCategory", "budget.reorderCategory", SUMMARY],
+  ["updateItemsCountsAs", "budget.updateItemsCountsAs", SUMMARY],
   ["createItem", "budget.createItem", SUMMARY],
   ["convertToGoal", "savings.convertBudgetItemToGoal", SUMMARY],
 ];

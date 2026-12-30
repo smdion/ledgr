@@ -25,10 +25,6 @@ import {
 } from "@/server/services/projection/projection-run";
 import { projectionContributions } from "@/server/services/projection/projection-contributions";
 import { planHealthOf } from "@/server/services/projection/plan-health";
-import {
-  growthRateSource,
-  simulationGrowth,
-} from "@/server/services/simulation/growth-model";
 
 type Run = Awaited<ReturnType<typeof prepareProjectionRun>>;
 /** A built payload (not null), notConfigured or ready. */
@@ -175,7 +171,6 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
     irsGroupLimits,
     rothConversionPresets,
     baseEngineInput,
-    growthModel,
   } = payload;
   // portfolioAccountLabel wants id → name, for the contributionSpecs
   // perf-account-label fallback below.
@@ -224,9 +219,6 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
       age,
       planWithdrawalsStartAge,
     ),
-    /** The Simulation grows at the Fixed-return plan's own rates. */
-    simulationCentred:
-      simulationGrowth(growthModel) === growthRateSource(growthModel),
     /** DB-stored overrides for salary/budget CRUD in the UI */
     dbSalaryOverrides: salaryOverrideRows.map((o) => ({
       id: o.id,

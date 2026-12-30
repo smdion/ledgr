@@ -9,6 +9,7 @@ import {
   COMPOSITION_BUCKET_VALUES,
   CONTRIBUTION_METHOD_VALUES,
   CONTRIBUTION_SCALING_VALUES,
+  COUNTS_AS_VALUES,
   DEBT_KIND_VALUES,
   EMPLOYER_MATCH_TYPE_VALUES,
   FACTS_BASIS_VALUES,
@@ -32,6 +33,7 @@ import {
 } from "@/lib/config/enum-values";
 
 export const payPeriodSchema = z.enum(PAY_PERIOD_VALUES);
+export const countsAsSchema = z.enum(COUNTS_AS_VALUES);
 export const investmentTransactionKindSchema = z.enum(
   INVESTMENT_TRANSACTION_KIND_VALUES,
 );

@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0017_v0124_first_check_early`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0019_v0125_budget_line_counts_as`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                              | PostgreSQL | SQLite |
 | ---- | --------------------------------- | ---------- | ------ |
@@ -28,6 +28,8 @@
 | 0015 | v0124_medicare_start              | yes        | yes    |
 | 0016 | v0124_limited_account_scaling     | yes        | yes    |
 | 0017 | v0124_first_check_early           | yes        | yes    |
+| 0018 | v0125_growth_choice               | yes        | yes    |
+| 0019 | v0125_budget_line_counts_as       | yes        | yes    |
 
 ## Relations
 
@@ -186,6 +188,7 @@ erDiagram
     integer contribution_account_id FK
     integer mortgage_loan_id FK
     boolean is_essential
+    text counts_as
     integer sort_order
   }
   budget_profiles {
@@ -619,6 +622,7 @@ erDiagram
     integer retirement_budget_profile_id FK
     integer retirement_budget_column
     numeric_14_2 retirement_budget_amount
+    varchar_20 growth_choice
     varchar_20 glide_path
     varchar_10 return_source
     varchar_10 growth
@@ -1239,6 +1243,7 @@ erDiagram
 | contribution_account_id | integer                  |          |          | FK → contribution_accounts.id (on delete set null) |
 | mortgage_loan_id        | integer                  |          |          | FK → mortgage_loans.id (on delete set null)        |
 | is_essential            | boolean                  | yes      | `true`   |                                                    |
+| counts_as               | text                     |          |          |                                                    |
 | sort_order              | integer                  | yes      | `0`      |                                                    |
 
 - Unique: (profile_id, category, subcategory)
@@ -1861,6 +1866,7 @@ erDiagram
 | retirement_budget_profile_id | integer                  |          |                   | FK → budget_profiles.id (on delete set null) |
 | retirement_budget_column     | integer                  |          |                   |                                              |
 | retirement_budget_amount     | numeric(14, 2)           |          |                   |                                              |
+| growth_choice                | varchar(20)              |          |                   |                                              |
 | glide_path                   | varchar(20)              | yes      | `'default'`       |                                              |
 | return_source                | varchar(10)              | yes      | `'history'`       |                                              |
 | growth                       | varchar(10)              | yes      | `'table'`         |                                              |

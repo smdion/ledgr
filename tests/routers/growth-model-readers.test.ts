@@ -1,9 +1,17 @@
 /**
- * A profile's glide path reaches every reader of its mix: VPW and Projection Health read the
- * profile's own, and no reader keeps a hidden Moderate mix.
+ * A profile's growth choice reaches every reader: the plan and the Simulation grow at it, and VPW
+ * and Projection Health read its mix.
  */
 import "./setup-mocks";
-import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
+import {
+  vi,
+  describe,
+  it,
+  expect,
+  beforeAll,
+  afterAll,
+  afterEach,
+} from "vitest";
 import { and, eq } from "drizzle-orm";
 import { createTestCallerFor, seedStandardDataset } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
@@ -71,14 +79,9 @@ describe("a profile's glide path reaches the readers of its mix", () => {
         filingStatus: "MFJ",
       })
       .run();
-    // The one table row these cases read: PostgreSQL's test database holds the shipped rows.
-    db.delete(schema.returnRateTable).run();
-    db.insert(schema.returnRateTable)
-      .values({ age: 35, rateOfReturn: "0.07" })
-      .run();
     moderateProfile = db
       .insert(schema.retirementProfiles)
-      .values({ name: "Readers Moderate" })
+      .values({ name: "Readers Moderate", growthChoice: "default" })
       .returning({ id: schema.retirementProfiles.id })
       .get().id;
     db.update(schema.retirementSettings)
@@ -117,7 +120,7 @@ describe("a profile's glide path reaches the readers of its mix", () => {
       )
       .run();
     db.update(schema.retirementProfiles)
-      .set({ glidePath: "custom" })
+      .set({ growthChoice: "custom" })
       .where(eq(schema.retirementProfiles.id, customProfile))
       .run();
   });
@@ -189,66 +192,51 @@ describe("a profile's glide path reaches the readers of its mix", () => {
     expect(await health(customProfile)).not.toBe(await health(moderateProfile));
   });
 
-  it("a profile with no usable mix still has its Fixed-return plan; only the Simulation can't run", async () => {
+  const project = (retirement: number) =>
+    caller.projection.computeProjection({
+      selection: { retirement },
+      accumulationOverrides: [],
+      decumulationOverrides: [],
+    });
+
+  it("a mix that can't be used, or no choice, stops the plan and the Simulation alike", async () => {
     const copy = await caller.retirement.retirementProfiles.duplicate({
       sourceProfileId: moderateProfile,
       name: "Readers Empty",
     });
-    db.update(schema.retirementProfiles)
-      .set({ glidePath: "custom", growth: "mix" })
-      .where(eq(schema.retirementProfiles.id, copy!.id))
-      .run();
-    const payload = await payloadOf(copy!.id);
-    expect(payload.growthModel.mixIssue).toBe("no_rows");
-    expect(payload.notConfigured).toBeNull();
-    expect(payload.baseEngineInput.returnRates).toEqual([
-      { label: "Age 35", rate: 0.07 },
-    ]);
-    const run = await simulate(copy!.id);
-    expect(run.result).toBeNull();
-    expect(run.notConfigured).toBeTruthy();
+    for (const [growthChoice, reason] of [
+      ["custom", "no_glide_path"],
+      [null, "no_growth_choice"],
+    ] as const) {
+      db.update(schema.retirementProfiles)
+        .set({ growthChoice })
+        .where(eq(schema.retirementProfiles.id, copy!.id))
+        .run();
+      expect(await project(copy!.id)).toEqual({
+        result: null,
+        notConfigured: reason,
+      });
+      expect((await simulate(copy!.id)).result).toBeNull();
+    }
+    // The other profiles keep their plans.
+    expect((await project(moderateProfile)).result).not.toBeNull();
   });
 
-  it("the Fixed-return plan always runs at the return table, whatever the mix or the stored growth column", async () => {
-    const table = [{ label: "Age 35", rate: 0.07 }];
-    db.update(schema.retirementProfiles)
-      .set({ growth: "mix" })
-      .where(eq(schema.retirementProfiles.id, customProfile))
-      .run();
-    for (const id of [customProfile, moderateProfile])
-      expect((await payloadOf(id)).baseEngineInput.returnRates).toEqual(table);
+  it("on a mix, a typical Simulation run grows at the plan's own rate today", async () => {
+    for (const id of [customProfile, moderateProfile]) {
+      const { returnRates } = (await payloadOf(id)).baseEngineInput;
+      const run = await simulate(id);
+      expect(run.simulationInputs!.blendedMedianRate).toBeCloseTo(
+        returnRates[0]!.rate,
+        9,
+      );
+    }
+    const first = async (id: number) =>
+      (await payloadOf(id)).baseEngineInput.returnRates[0]!.rate;
+    expect(await first(customProfile)).not.toBe(await first(moderateProfile));
   });
 
-  it("the Simulation draws from the mix uncentred by default; Settings' switch centres it on the table", async () => {
-    const key = "simulation_centre_on_rate_table";
-    const median = (run: Awaited<ReturnType<typeof simulate>>) =>
-      run.simulationInputs!.blendedMedianRate;
-    // All in the first class: its own median is not the table's 7%.
-    const own = await simulate(customProfile);
-    expect(own.simulationInputs!.centred).toBe(false);
-    expect(Math.abs(median(own) - 0.07)).toBeGreaterThan(0.005);
-    // The page says why the two results differ, at the rate its growth tile shows.
-    expect(own.simulationInputs!.whyResultsDiffer).toBe(
-      `The Fixed-return plan grows at your growth rates, about 7.0% a year. A typical Simulation run grows at about ${(median(own) * 100).toFixed(1)}%, from market history. Both include inflation.`,
-    );
-    db.insert(schema.appSettings).values({ key, value: true }).run();
-    const centred = await simulate(customProfile);
-    expect(centred.simulationInputs!.centred).toBe(true);
-    expect(median(centred)).toBeCloseTo(0.07, 2);
-    expect(centred.simulationInputs!.whyResultsDiffer).toBeNull();
-    expect(centred.result!.percentileBands).not.toEqual(
-      own.result!.percentileBands,
-    );
-    // The run's fixed-return line stays on the table either way, so it doesn't move.
-    expect(centred.result!.deterministicProjection.projectionByYear).toEqual(
-      own.result!.deterministicProjection.projectionByYear,
-    );
-    db.delete(schema.appSettings).where(eq(schema.appSettings.key, key)).run();
-  });
-
-  it("with the switch on, a run centres on its own plan's rates, a later retirement's included", async () => {
-    const key = "simulation_centre_on_rate_table";
-    const typed = db.select().from(schema.returnRateTable).all();
+  it("on Money Guy, a run centres on its plan's rate, which a later retirement keeps", async () => {
     const payloadFor = async (retirementAgeDelta: number) =>
       (await buildEnginePayload(rawDb, await fetchRetirementData(rawDb, {}), {
         asOf: new Date(),
@@ -261,171 +249,175 @@ describe("a profile's glide path reaches the readers of its mix", () => {
       expect(rates).toEqual(baseEngineInput.returnRates);
       return rates![0]!.rate;
     };
-    db.insert(schema.appSettings).values({ key, value: true }).run();
-    try {
-      // The typed table doesn't follow the retirement age; the rule's line does.
-      expect(await firstRate(2)).toBe(await firstRate(0));
-      db.delete(schema.returnRateTable).run();
-      expect(await firstRate(2)).toBeGreaterThan(await firstRate(0));
-    } finally {
-      db.delete(schema.returnRateTable).run();
-      db.insert(schema.returnRateTable).values(typed).run();
-      db.delete(schema.appSettings)
-        .where(eq(schema.appSettings.key, key))
-        .run();
-    }
+    choose("moneyGuy");
+    expect(await firstRate(2)).toBe(await firstRate(0));
+    choose("default");
   });
 
-  describe("on the Money Guy mix", () => {
-    const key = "simulation_centre_on_rate_table";
-    const selection = { retirement: 0 };
-    const pick = (glidePath: "default" | "moneyGuy") =>
-      db
-        .update(schema.retirementProfiles)
-        .set({ glidePath })
-        .where(eq(schema.retirementProfiles.id, moderateProfile))
-        .run();
-    /** `run` on the typed table, then on an empty one; the pick and the table are put back. */
-    const onEachTable = async (
-      run: (table: "typed" | "empty") => Promise<void>,
-    ) => {
-      const typed = db.select().from(schema.returnRateTable).all();
-      selection.retirement = moderateProfile;
-      try {
-        await run("typed");
-        db.delete(schema.returnRateTable).run();
-        await run("empty");
-      } finally {
-        pick("default");
-        db.delete(schema.returnRateTable).run();
-        db.insert(schema.returnRateTable).values(typed).run();
-        db.delete(schema.appSettings)
-          .where(eq(schema.appSettings.key, key))
-          .run();
-      }
-    };
+  const choose = (growthChoice: "default" | "moneyGuy" | "typedRates") =>
+    db
+      .update(schema.retirementProfiles)
+      .set({ growthChoice })
+      .where(eq(schema.retirementProfiles.id, moderateProfile))
+      .run();
 
-    it("the Simulation grows at Money Guy's rate on Balanced's mix; the Fixed-return line stays put", async () => {
-      await onEachTable(async (table) => {
-        pick("default");
-        const balanced = await simulate(moderateProfile);
-        pick("moneyGuy");
-        const run = await simulate(moderateProfile);
-        const inputs = run.simulationInputs!;
-        // 10% at 20, sliding evenly to 5.5% at this profile's 65.
-        const rate = 0.1 - (0.045 * (inputs.currentAge - 20)) / (65 - 20);
-        expect(inputs.centred, table).toBe(true);
-        expect(inputs.blendedMedianRate, table).toBeCloseTo(rate, 5);
-        expect(inputs.glidePath).toEqual(balanced.simulationInputs!.glidePath);
-        expect(balanced.simulationInputs!.centred).toBe(false);
-        expect(run.result!.deterministicProjection.projectionByYear).toEqual(
-          balanced.result!.deterministicProjection.projectionByYear,
+  /** The published rate at 20 to 65, 10% less 0.1 point a year of age, compounded monthly. */
+  const moneyGuyRate = (age: number) =>
+    (1 + (0.1 - 0.001 * (age - 20)) / 12) ** 12 - 1;
+
+  describe("on the Money Guy choice", () => {
+    afterEach(() => choose("default"));
+
+    it("the plan and the Simulation grow at Money Guy's rate, on Balanced's mix", async () => {
+      choose("default");
+      const balanced = await simulate(moderateProfile);
+      choose("moneyGuy");
+      const inputs = (await simulate(moderateProfile)).simulationInputs!;
+      const rate = moneyGuyRate(inputs.currentAge);
+      expect(inputs.blendedMedianRate).toBeCloseTo(rate, 5);
+      // Each of the plan's years: the rate at today's age, and 5.5% from the year of 65.
+      const { currentAge } = inputs;
+      const years = (await project(moderateProfile)).result!.projectionByYear;
+      expect(years.at(-1)!.age).toBeGreaterThan(65);
+      for (const y of years)
+        expect(y.returnRate, `at ${y.age}`).toBeCloseTo(
+          y.age < 65 ? moneyGuyRate(currentAge) : moneyGuyRate(65),
+          6,
         );
-      });
+      expect(inputs.glidePath).toEqual(balanced.simulationInputs!.glidePath);
     });
 
-    it("says the Simulation shares the Fixed-return plan's rates only while no table is typed", async () => {
-      await onEachTable(async (table) => {
-        pick("moneyGuy");
-        const response = await caller.projection.computeProjection({
-          selection,
-          accumulationOverrides: [],
-          decumulationOverrides: [],
+    it("the strategy comparison names the choice", async () => {
+      const named = async (growthChoice: "default" | "moneyGuy") => {
+        choose(growthChoice);
+        const compared = await caller.projection.computeStrategyComparison({
+          selection: { retirement: moderateProfile },
         });
-        if (!("simulationCentred" in response)) throw new Error("no metadata");
-        expect(response.simulationCentred, table).toBe(table === "empty");
+        if (!("presetLabel" in compared)) throw new Error("not compared");
+        return { key: compared.presetKey, label: compared.presetLabel };
+      };
+      expect(await named("default")).toEqual({
+        key: "default",
+        label: "Balanced",
       });
-    });
-
-    it("the strategy comparison names the pick, even where Balanced shares its cached runs", async () => {
-      await onEachTable(async (table) => {
-        if (table === "typed") return;
-        db.insert(schema.appSettings).values({ key, value: true }).run();
-        const named = async (glidePath: "default" | "moneyGuy") => {
-          pick(glidePath);
-          const compared = await caller.projection.computeStrategyComparison({
-            selection,
-          });
-          if (!("presetLabel" in compared)) throw new Error("not compared");
-          return compared;
-        };
-        const balanced = await named("default");
-        const moneyGuy = await named("moneyGuy");
-        expect(balanced.presetLabel).toBe("Balanced");
-        expect(moneyGuy.presetLabel).toBe("Money Guy");
-        expect(balanced.presetKey).toBe("default");
-        expect(moneyGuy.presetKey).toBe("moneyGuy");
-        expect(moneyGuy.strategies).toEqual(balanced.strategies);
+      expect(await named("moneyGuy")).toEqual({
+        key: "moneyGuy",
+        label: "Money Guy",
       });
     });
 
     it("the profile's screen gets the rates, and what Balanced alone would grow at", async () => {
-      await onEachTable(async (table) => {
-        const screenOf = async (glidePath: "default" | "moneyGuy") => {
-          pick(glidePath);
-          return caller.growthModel.get({
-            retirementProfileId: moderateProfile,
-          });
-        };
-        pick("default");
-        const balanced = await simulate(moderateProfile);
-        expect((await screenOf("default")).ownRates).toBeUndefined();
-        const { ownRates } = await screenOf("moneyGuy");
-        const today = ownRates!.today!;
-        expect(today.retirementAge, table).toBe(65);
-        // 10% at 20, sliding evenly to 5.5% at 65.
-        expect(today.rate).toBeCloseTo(
-          0.1 - (0.045 * (today.age - 20)) / (65 - 20),
-          6,
-        );
-        expect(today.mixRates!.now).toBeCloseTo(
-          balanced.simulationInputs!.blendedMedianRate,
-          9,
-        );
-      });
+      const screenOf = async (growthChoice: "default" | "moneyGuy") => {
+        choose(growthChoice);
+        return caller.growthModel.get({ retirementProfileId: moderateProfile });
+      };
+      const onBalanced = await screenOf("default");
+      const balanced = await simulate(moderateProfile);
+      expect(onBalanced.ownRates).toBeUndefined();
+      const { ownRates } = await screenOf("moneyGuy");
+      const today = ownRates!.today!;
+      expect(today.retirementAge).toBe(65);
+      expect(today.rate).toBeCloseTo(0.1 - 0.001 * (today.age - 20), 9);
+      expect(today.growsInAYear).toBeCloseTo(moneyGuyRate(today.age), 9);
+      expect(today.mixRates!.now).toBeCloseTo(
+        balanced.simulationInputs!.blendedMedianRate,
+        9,
+      );
     });
 
-    it("past years' ranges centre on Money Guy's line from age 0; Balanced's never do", async () => {
-      await onEachTable(async () => {
-        db.delete(schema.appSettings)
-          .where(eq(schema.appSettings.key, key))
-          .run();
-        db.insert(schema.appSettings).values({ key, value: true }).run();
-        const ratesOn = async (
-          glidePath: "default" | "moneyGuy",
-          retirementAge: number,
-        ) => {
-          pick(glidePath);
-          return pastYearRates(
-            await loadGrowthModel(rawDb, moderateProfile, retirementAge),
-            retirementAge,
-          );
-        };
-        expect(await ratesOn("default", 60)).toBeUndefined();
-        const line = await ratesOn("moneyGuy", 60);
-        expect(line![0]).toEqual({ label: "Age 0", rate: 0.1 });
-        expect(line!.at(-1)).toEqual({ label: "Age 60", rate: 0.055 });
-      });
+    it("past years' ranges centre on Money Guy's rate for today's age; Balanced's don't", async () => {
+      const ratesOn = async (growthChoice: "default" | "moneyGuy") => {
+        choose(growthChoice);
+        return pastYearRates(
+          await loadGrowthModel(rawDb, moderateProfile, 60),
+          40,
+        );
+      };
+      expect(await ratesOn("default")).toBeUndefined();
+      // A past year is before today, so before 65 it takes the first rate.
+      expect(await ratesOn("moneyGuy")).toEqual([
+        { label: "Age 0", rate: expect.closeTo(moneyGuyRate(40), 9) },
+        { label: "Age 65", rate: expect.closeTo(moneyGuyRate(65), 9) },
+      ]);
     });
   });
 
-  it("a stored pick this version doesn't know reads as Moderate, with a note naming it", async () => {
-    db.update(schema.retirementProfiles)
-      .set({ glidePath: "balanced" as never })
-      .where(eq(schema.retirementProfiles.id, moderateProfile))
-      .run();
-    const payload = await payloadOf(moderateProfile);
-    expect(payload.growthModel.glidePath).toBe("default");
-    expect(
-      payload.baseEngineInput.inputWarnings?.some((w) =>
-        w.includes("balanced"),
-      ),
-    ).toBe(true);
+  /** Invented rates: 7% until 65, 5% until 80, then 4% for good. */
+  const TYPED: [age: number, rate: string][] = [
+    [0, "0.07"],
+    [65, "0.05"],
+    [80, "0.04"],
+  ];
+  const typeRates = (rows: [age: number, rate: string][]) => {
+    db.delete(schema.returnRateTable).run();
+    if (rows.length > 0)
+      db.insert(schema.returnRateTable)
+        .values(rows.map(([age, rateOfReturn]) => ({ age, rateOfReturn })))
+        .run();
+  };
+
+  describe("on the rates typed by age", () => {
+    afterEach(() => {
+      typeRates([]);
+      choose("default");
+    });
+
+    it("the plan and the Simulation grow at the rate for each age, on Balanced's mix", async () => {
+      const balanced = await simulate(moderateProfile);
+      typeRates(TYPED);
+      choose("typedRates");
+      const inputs = (await simulate(moderateProfile)).simulationInputs!;
+      expect(inputs.blendedMedianRate).toBeCloseTo(0.07, 5);
+      expect(inputs.glidePath).toEqual(balanced.simulationInputs!.glidePath);
+      const { growthModel, baseEngineInput } = await payloadOf(moderateProfile);
+      expect(baseEngineInput.returnRates).toEqual([
+        { label: "Age 0", rate: 0.07 },
+        { label: "Age 65", rate: 0.05 },
+        { label: "Age 80", rate: 0.04 },
+      ]);
+      expect(centreRatesFor(growthModel)(baseEngineInput)).toEqual(
+        baseEngineInput.returnRates,
+      );
+    });
+
+    it("each year grows at the rate typed for its age, the last one at every age after it", async () => {
+      typeRates(TYPED);
+      choose("typedRates");
+      const plan = (await project(moderateProfile)).result!.projectionByYear;
+      const rateFor = (age: number) =>
+        age < 65 ? 0.07 : age < 80 ? 0.05 : 0.04;
+      for (const year of plan)
+        expect(year.annualizedReturnRate, `age ${year.age}`).toBeCloseTo(
+          rateFor(year.age),
+          9,
+        );
+      expect(plan.at(-1)!.age).toBeGreaterThan(80);
+    });
+
+    it("with none typed, or none for today's age, neither runs and both ask for one", async () => {
+      choose("typedRates");
+      for (const rows of [[], [[70, "0.05"]]] as [number, string][][]) {
+        typeRates(rows);
+        expect(await project(moderateProfile)).toEqual({
+          result: null,
+          notConfigured: "no_typed_rates",
+        });
+        expect((await simulate(moderateProfile)).result).toBeNull();
+      }
+    });
+
+    it("past years' ranges centre on the rate typed for each age", async () => {
+      typeRates([[30, "0.07"]]);
+      choose("typedRates");
+      expect(
+        pastYearRates(await loadGrowthModel(rawDb, moderateProfile, 60), 40),
+      ).toEqual([{ label: "Age 30", rate: 0.07 }]);
+    });
   });
 
   it("each profile's returns: Vanguard's forecast above inflation on its own profile only; Money Guy keeps history", async () => {
     const setProfile = (values: {
-      glidePath?: "default" | "moneyGuy";
+      growthChoice?: "default" | "moneyGuy";
       returnSource?: string;
     }) =>
       db
@@ -438,7 +430,7 @@ describe("a profile's glide path reaches the readers of its mix", () => {
       const us = model.dbAssetClasses.find((c) => c.name === "US Equities");
       return { model, us };
     };
-    setProfile({ glidePath: "default", returnSource: "forecast" });
+    setProfile({ growthChoice: "default", returnSource: "forecast" });
     const forecast = await usEquities(moderateProfile);
     expect(forecast.model.returnSource).toBe("forecast");
     expect(forecast.model.classesFrom).toBe("forecast");
@@ -448,17 +440,42 @@ describe("a profile's glide path reaches the readers of its mix", () => {
     expect(other.model.classesFrom).toBe("history");
     expect(other.us?.storedReturn).toBeCloseTo(0.066, 9);
     // Money Guy grows at its own rates: its classes stay on market history.
-    setProfile({ glidePath: "moneyGuy" });
+    setProfile({ growthChoice: "moneyGuy" });
     const moneyGuy = await usEquities(moderateProfile);
     expect(moneyGuy.model.returnSource).toBe("forecast");
     expect(moneyGuy.model.classesFrom).toBe("history");
     // A stored value this version doesn't know reads as history, with a note naming it.
-    setProfile({ glidePath: "default", returnSource: "oracle" });
+    setProfile({ growthChoice: "default", returnSource: "oracle" });
     const unknown = await usEquities(moderateProfile);
     expect(unknown.model.classesFrom).toBe("history");
     expect(unknown.model.unreadable.some((n) => n.includes("oracle"))).toBe(
       true,
     );
     setProfile({ returnSource: "history" });
+  });
+
+  // "Swings at zero" is every asset class at 0% volatility and inflation at 0% spread, saved as the
+  // household saves them, so the plan's rates and the draws both come from classes that don't swing.
+  it("with the swings at zero, every Simulation run is the plan to the cent, on a mix, on Money Guy and on rates typed by age", async () => {
+    db.update(schema.assetClassParams).set({ stdDev: "0" }).run();
+    db.insert(schema.appSettings)
+      .values({ key: "mc_inflation_overrides", value: { stdDev: 0 } })
+      .run();
+    const cents = (amount: number) => Math.round(amount * 100);
+    typeRates(TYPED);
+    for (const growthChoice of ["default", "moneyGuy", "typedRates"] as const) {
+      choose(growthChoice);
+      const plan = (await project(moderateProfile)).result!.projectionByYear;
+      const bands = (await simulate(moderateProfile)).result!.percentileBands;
+      expect(bands.length).toBeGreaterThan(50);
+      for (const key of ["p5", "p50", "p95"] as const)
+        bands.forEach((band, i) =>
+          expect(
+            cents(band[key]),
+            `${growthChoice} ${key} ${plan[i]!.year}`,
+          ).toBe(cents(plan[i]!.retirementBalance)),
+        );
+      expect(bands).toHaveLength(plan.length);
+    }
   });
 });

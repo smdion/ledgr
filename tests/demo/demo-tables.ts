@@ -52,7 +52,6 @@ export const DEMO_DATA_TABLES: readonly string[] = [
   "retirement_salary_overrides",
   "retirement_budget_changes",
   "projection_overrides",
-  "return_rate_table",
   "retirement_profile_glide_paths",
   "mc_user_presets",
   "scenarios",
@@ -97,6 +96,8 @@ export const DEMO_EMPTY_TABLES: Readonly<Record<string, string>> = {
   local_admins: "sign-in accounts, not household data",
   mc_preset_glide_paths:
     "a household's own version of a built-in mix; a demo runs the published ones",
+  return_rate_table:
+    "retired: a profile grows at its growth choice; rates typed in an older version stay stored, and nothing writes one",
   glide_path_allocations:
     "retired: the upgrade moves its rows to the profiles' glide paths, and nothing reads or writes it",
 };

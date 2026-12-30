@@ -19,7 +19,6 @@ export const GENERAL_SECTIONS = [
   { key: "people", label: "People" },
   { key: "household", label: "Household" },
   { key: "retirement", label: "Retirement" },
-  { key: "livingCosts", label: "Living Costs Mapping" },
   { key: "dataSources", label: "Data Sources" },
 ] as const;
 
@@ -35,7 +34,7 @@ export const TAX_YEAR_SECTIONS = [
 
 export const TAX_DATA_SECTIONS = [
   ...TAX_YEAR_SECTIONS,
-  { key: "returns", label: "Growth and glide paths" },
+  { key: "returns", label: "Glide paths" },
   { key: "law", label: "Fixed by Law" },
 ] as const;
 

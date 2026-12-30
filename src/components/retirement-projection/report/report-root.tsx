@@ -1,6 +1,7 @@
 /** Orchestrator for the print-only retirement advisor report: builds the
  *  narrative once (lib/pure/advice/report) and renders each section. Mounted
  *  only after `checkReportGate` passes, so `mcResult` is always real. */
+import { skipToken } from "@tanstack/react-query";
 import { trpc } from "@/lib/trpc";
 import { socialSecurityMark } from "@/lib/config/display-labels/retirement-projection";
 import type { Worded } from "@/lib/config/display-labels/projection-notes";
@@ -24,6 +25,12 @@ import {
 } from "./report-assumptions-summary";
 import { ReportFooter } from "./report-header";
 
+/** What the plan grew at in one of its years, as a rate a year. */
+const growthIn = (row: { year: number; annualizedReturnRate: number }) => ({
+  year: row.year,
+  rate: row.annualizedReturnRate,
+});
+
 export function ReportRoot({
   projectionResult,
   mcResult,
@@ -32,6 +39,7 @@ export function ReportRoot({
   planPeople,
   generatedAt,
   engineSettings,
+  retirementBudget,
   perPersonSettings,
   bracketOptimizerResult,
 }: {
@@ -42,12 +50,20 @@ export function ReportRoot({
   planPeople: readonly PlanPerson[];
   generatedAt: Date;
   engineSettings: ReportEngineSettings;
+  retirementBudget: number | null;
   perPersonSettings?: NonNullable<PerPersonSettings>;
   bracketOptimizerResult?: BracketOptimizerResult | null;
 }) {
   // The page's own list, already loaded: the printed profile's FI target spending.
   const { data: profiles } = trpc.retirement.retirementProfiles.list.useQuery();
   const profile = profiles?.find((p) => p.id === engineSettings.profileId);
+  // The settings band's own read, already loaded: what the printed profile grows at.
+  const { data: growthModel } = trpc.growthModel.get.useQuery(
+    engineSettings.profileId == null
+      ? skipToken
+      : { retirementProfileId: engineSettings.profileId },
+  );
+  const [firstYear, ...laterYears] = projectionResult.projectionByYear;
   const narrative = buildReportNarrative(projectionResult, mcResult, {
     deflate,
     coastFire,
@@ -76,6 +92,16 @@ export function ReportRoot({
       </div>
       <ReportAssumptionsSummary
         settings={engineSettings}
+        retirementBudget={retirementBudget}
+        growth={
+          growthModel?.growthChoice && firstYear
+            ? {
+                choice: growthModel.growthChoice,
+                first: growthIn(firstYear),
+                later: laterYears.map(growthIn),
+              }
+            : undefined
+        }
         fiSpending={profile?.fiSpending}
         perPersonSettings={perPersonSettings}
         {...narrative.noteYears}

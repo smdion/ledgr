@@ -69,15 +69,6 @@ vi.mock("@/lib/trpc", async () => ({
   ),
 }));
 
-// A Simulation the page runs without a seed gets a random one: fixed here,
-// as procedures.ts fixes its own (seed 31), so the pins don't move by run.
-vi.mock("@/server/services/projection/projection-cache", async (orig) => ({
-  ...(await orig<
-    typeof import("@/server/services/projection/projection-cache")
-  >()),
-  generateSeed: () => 31,
-}));
-
 const SCREENS_DIR = path.join(__dirname, "__screens__");
 const WRITE = REGENERATE;
 /** Set to print each page's unanswered queries (`@@gaps` lines). */

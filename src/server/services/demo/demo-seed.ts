@@ -113,6 +113,7 @@ export async function seedProfile(
       category: bi.category,
       subcategory: bi.subcategory,
       isEssential: bi.isEssential,
+      countsAs: bi.countsAs,
       amounts: bi.amounts,
     });
   }
@@ -293,15 +294,7 @@ export async function seedProfile(
   // first Retirement profile, as a real install gets it.
   await seedRetirementSettings(db, profile, personRows);
 
-  await db.delete(schema.returnRateTable); // 13. Return rate table, in place of the shipped rates
-  for (const rr of profile.returnRates) {
-    await db.insert(schema.returnRateTable).values({
-      age: rr.age,
-      rateOfReturn: rr.rateOfReturn,
-    });
-  }
-
-  // Debts besides the mortgage
+  // 13. Debts besides the mortgage
   for (const d of profile.debts) {
     await db.insert(schema.debts).values({
       name: d.name,

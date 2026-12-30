@@ -6,6 +6,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { wealthScoreTier, withHsaCoverage } from "@/lib/config/display-labels";
+import { formatWealthScore } from "@/lib/utils/format";
 import {
   BLENDED_RETURN_TILE,
   blendedReturnRow,
@@ -13,7 +14,7 @@ import {
   glidePathDescription,
   growthRateToday,
   SIMULATION_BAR_LABELS,
-  yourRateNote,
+  YOUR_RATE_NOTE,
 } from "@/lib/config/display-labels/simulation";
 import {
   glidePathMixName,
@@ -61,29 +62,27 @@ describe("wealthScoreTier", () => {
     expect(result.tier).toBe("paw");
   });
 
-  it("returns AAW between the UAW and PAW bands", () => {
-    const result = wealthScoreTier(1.5);
+  it("returns close from 1.5 to under 2", () => {
+    expect(wealthScoreTier(1.5).tier).toBe("close");
+    expect(wealthScoreTier(1.99).tier).toBe("close");
+  });
+
+  it("returns AAW from 1 to under 1.5", () => {
+    const result = wealthScoreTier(1);
     expect(result.tier).toBe("aaw");
     expect(result.label).toContain("AAW");
     expect(result.shortLabel).toContain("AAW");
+    expect(wealthScoreTier(1.49).tier).toBe("aaw");
   });
 
-  it("returns AAW just above one half", () => {
-    expect(wealthScoreTier(0.51).tier).toBe("aaw");
-    expect(wealthScoreTier(0.9).tier).toBe("aaw");
+  it("returns below under 1, zero and negative net worth included", () => {
+    for (const score of [0.99, 0.5, 0, -0.4])
+      expect(wealthScoreTier(score).tier).toBe("below");
   });
+});
 
-  it("returns UAW at one half or less", () => {
-    const result = wealthScoreTier(0.5);
-    expect(result.tier).toBe("uaw");
-    expect(result.label).toContain("UAW");
-    expect(result.shortLabel).toContain("UAW");
-  });
-
-  it("returns UAW at zero", () => {
-    const result = wealthScoreTier(0);
-    expect(result.tier).toBe("uaw");
-  });
+it("formatWealthScore keeps two decimals, so 1.96 doesn't read as 2", () => {
+  expect(formatWealthScore(1.96)).toBe("1.96×");
 });
 
 describe("unresolvedLumpSumNote", () => {
@@ -176,7 +175,6 @@ describe("the Simulation's blended return says it is today's", () => {
     const row = blendedReturnRow({
       preset: "default",
       blendedMedianRate: 0.07,
-      centred: true,
     });
     expect(row.label).toBe(GROWTH_RATE_TODAY.label);
     expect(row.label).toMatch(/today/i);
@@ -229,6 +227,7 @@ describe("glide path names", () => {
       conservative: "Fewer stocks",
       moneyGuy: "Money Guy",
       custom: "Custom",
+      typedRates: "Your rates by age",
     });
   });
 
@@ -268,22 +267,18 @@ describe("glidePathDescription", () => {
     );
   });
 
-  it("Money Guy is named alone, and its description says whose swings it has", () => {
+  it("Money Guy is named alone, and its description says what sets its rate and whose swings it has", () => {
     expect(glidePathName("moneyGuy")).toBe("Money Guy");
     expect(glidePathDescription("moneyGuy")).toBe(
-      "Money Guy grows at yearly rates based on Money Guy's, with Balanced's swings.",
+      "On Money Guy, the plan grows at the rate Money Guy publishes for the primary person's age today, and at 5.5% from the year they turn 65, with Balanced's swings. The change at 65 is Ledgr's own step: Money Guy publishes one rate by the age you start, not a rate for each later year.",
     );
-    const tip = (preset: "default" | "moneyGuy") =>
-      blendedReturnRow({ preset, blendedMedianRate: 0.07, centred: true }).tip;
-    expect(tip("moneyGuy")).toContain(
-      "Centred on yearly rates based on Money Guy's",
-    );
-    expect(tip("default")).toContain("Centred on your growth rate table");
-    expect(yourRateNote("moneyGuy")).toContain(
-      "yearly rates based on Money Guy's",
-    );
-    expect(yourRateNote("default")).toContain("from your investment mix");
-    for (const preset of ["moneyGuy", "default"] as const)
-      expect(yourRateNote(preset)).toContain("the growth rate table by age");
+    expect(glidePathName("typedRates")).toBe("Your rates by age");
+    expect(glidePathStocksText("typedRates", 83.2)).toBe("Your rates by age");
+    const tip = (preset: "default" | "moneyGuy" | "typedRates") =>
+      blendedReturnRow({ preset, blendedMedianRate: 0.07 }).tip;
+    expect(tip("moneyGuy")).toContain("Centred on Money Guy's rates");
+    expect(tip("typedRates")).toContain("Centred on your rates by age");
+    expect(tip("default")).not.toContain("Centred on");
+    expect(YOUR_RATE_NOTE).toContain("swing around the same rate");
   });
 });

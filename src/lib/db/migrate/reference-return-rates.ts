@@ -1,7 +1,7 @@
 /**
- * The shipped growth rule (reference-data/return-rates.json, Money Guy's Wealth Multiplier): a
- * yearly rate at a start age, sliding evenly to an end rate at the plan's retirement age. It is
- * what a household grows at while its return rate table is empty.
+ * The shipped growth rule (reference-data/return-rates.json, Money Guy's Know Your Number): a
+ * yearly rate by the age a plan starts at. A profile that chose Money Guy grows by it
+ * (lib/pure/simulation/growth-rule.ts).
  */
 import * as fs from "fs";
 import * as path from "path";
@@ -11,7 +11,7 @@ import { isRow, parsedJson } from "./converter-rows";
 export const RETURN_RATES_FILE = "reference-data/return-rates.json";
 
 /** The rule file format this code reads. */
-const RETURN_RATES_FORMAT_VERSION = 2;
+const RETURN_RATES_FORMAT_VERSION = 3;
 
 /** The rule (`GrowthRule`, lib/pure/simulation/growth-rule.ts) with who publishes it, where, and
  *  the day it was read off a page that shows no date: the screen says them. */
@@ -22,13 +22,17 @@ export type ReturnRatesFile = {
   sourceUrl: string;
   startAge: number;
   startRate: number;
+  endAge: number;
   endRate: number;
 };
 
 const isRate = (v: unknown): v is number =>
   typeof v === "number" && v >= 0 && v <= 1;
+const isAge = (v: unknown): v is number =>
+  typeof v === "number" && Number.isInteger(v) && v >= 0;
 
-/** Parse the rule file; throws on another format, a missing source or a rate outside 0 to 1. */
+/** Parse the rule file; throws on another format, a missing source, ages out of order or a rate
+ *  outside 0 to 1. */
 export function parseReturnRates(text: string): ReturnRatesFile {
   const file = parsedJson(text);
   const fail = (why: string): never => {
@@ -39,7 +43,7 @@ export function parseReturnRates(text: string): ReturnRatesFile {
   if (version !== RETURN_RATES_FORMAT_VERSION)
     return fail(`format ${String(version)} is not one this app reads`);
   const { readOn, source, sourceName, sourceUrl } = file;
-  const { startAge, startRate, endRate } = file;
+  const { startAge, startRate, endAge, endRate } = file;
   if (
     typeof readOn !== "string" ||
     typeof source !== "string" ||
@@ -47,12 +51,8 @@ export function parseReturnRates(text: string): ReturnRatesFile {
     typeof sourceUrl !== "string"
   )
     return fail("holds no readOn, source, sourceName or sourceUrl");
-  if (
-    typeof startAge !== "number" ||
-    !Number.isInteger(startAge) ||
-    startAge < 0
-  )
-    return fail("holds a start age that is not a whole number from 0");
+  if (!isAge(startAge) || !isAge(endAge) || endAge <= startAge)
+    return fail("holds ages that are not whole numbers in order from 0");
   if (!isRate(startRate) || !isRate(endRate))
     return fail("holds a rate outside 0 to 1");
   return {
@@ -62,6 +62,7 @@ export function parseReturnRates(text: string): ReturnRatesFile {
     sourceUrl,
     startAge,
     startRate,
+    endAge,
     endRate,
   };
 }

@@ -192,8 +192,8 @@ don't add to it. **Don't remove an old protection early either: it stays until i
 the lenient readers and converters, the backup rules for non-admins, and the first-admin gate. Each item leaves this
 list in the change that makes it true.
 
-- **One calculation per figure** is broken in three places: income tax is reached three ways that agree;
-  Performance totals are stored and also rebuilt; the plan and the Simulation grow at different rates.
+- **One calculation per figure** is broken in two places: income tax is reached three ways that agree;
+  Performance totals are stored and also rebuilt.
 - **Coverage.** A home with no mortgage is not built. Code still exists for
   several "not covered" items, and some have no "not covered" line yet.
 - **Missing is missing.** Some totals and calculations still count a missing figure as $0. FALLBACKS.md lists them.
@@ -204,8 +204,6 @@ list in the change that makes it true.
 - **Every profile is its own world.** Lump sums, routing and salary changes by year are still household-wide.
 - **The Projection.** One-person and two-person households use different input fields.
 - **Levers.** The removed and combined levers listed in DECISIONS.md are still on screen.
-- **Money Guy.** The growth rate still falls each year, and Net Worth still shows Ledgr's own Wealth
-  Score beside Money Guy's.
 - **Security.** There are nine permissions, not two roles. A non-admin can still export and restore; such a
   restore keeps today's logins, access settings, chat settings and credentials, and keeps links only where they
   name the same row. An admin's restore still replaces who can sign in. The one-time setup code isn't built, so

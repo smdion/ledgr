@@ -24,10 +24,6 @@ export function useSimulationAssumptionDrafts(
   const [editingInflation, setEditingInflation] = useState(false);
   const [draftInflationStdDev, setDraftInflationStdDev] = useState("");
 
-  const [editingClamps, setEditingClamps] = useState(false);
-  const [draftClampMin, setDraftClampMin] = useState("");
-  const [draftClampMax, setDraftClampMax] = useState("");
-
   // The drafts hold only what is typed; a box with no draft shows the figure in effect.
   const startEditing = () => {
     setDraftReturns({});
@@ -72,6 +68,7 @@ export function useSimulationAssumptionDrafts(
     conservative: "text-green-700 bg-green-50 border-green-200",
     moneyGuy: "text-amber-800 bg-amber-50 border-amber-200",
     custom: "text-purple-600 bg-purple-50 border-purple-200",
+    typedRates: "text-secondary bg-surface-elevated border-default",
   };
 
   return {
@@ -86,12 +83,6 @@ export function useSimulationAssumptionDrafts(
     setEditingInflation,
     draftInflationStdDev,
     setDraftInflationStdDev,
-    editingClamps,
-    setEditingClamps,
-    draftClampMin,
-    setDraftClampMin,
-    draftClampMax,
-    setDraftClampMax,
     startEditing,
     cancelEditing,
     applyEdits,

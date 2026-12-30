@@ -289,7 +289,7 @@ function AllocationCard({ data }: { data: Overview }) {
   });
   const { unknown, rows, unmapped, categories } = data.allocation;
   const { mix } = data;
-  const hasTarget = mix.leads !== "none";
+  const targetKey = data.targetGlidePath.key;
   const minor = unmapped.filter(
     (u) => !categories.some((c) => c.bucket === u.bucket),
   );
@@ -300,12 +300,12 @@ function AllocationCard({ data }: { data: Overview }) {
     <Card title="Your Mix vs Your Target">
       <p data-reading="assetMix" className="text-caption text-faint mb-3">
         What your funds hold, added up across accounts
-        {hasTarget && data.age !== null
-          ? `, next to your target (${glidePathName(data.targetGlidePath.key)}) at the primary person's age, ${data.age}`
+        {mix.leads !== "none" && targetKey !== null && data.age !== null
+          ? `, next to your target (${glidePathName(targetKey)}) at the primary person's age, ${data.age}`
           : ""}
         . Percentages are of the {formatPercent(mix.totals.knownShare, 0)} of
         your money whose mix is known.{" "}
-        <GlidePathEditLink glidePath={data.targetGlidePath.key} />
+        <GlidePathEditLink glidePath={targetKey} />
       </p>
       <div className="space-y-2">
         {mix.lines.map((c) =>
@@ -455,17 +455,18 @@ function glidePathClasses(data: Overview): GlidePathClass[] {
 }
 
 function GlidePathCard({ data }: { data: Overview }) {
-  if (data.glidePath.length === 0) return null;
+  const { key, source } = data.targetGlidePath;
+  if (key === null || data.glidePath.length === 0) return null;
   return (
-    <Card title={glidePathName(data.targetGlidePath.key)}>
+    <Card title={glidePathName(key)}>
       <p className="text-caption text-faint mb-2">
         Your active retirement profile&apos;s mix by the primary person&apos;s
         age, which your mix is compared with. Stocks are the bottom two bands.{" "}
         {data.vanguardStocks &&
           "The dashed line is the share of stocks Vanguard's standard target-date funds hold, for your retirement age. Where the stocks rise above it, the mix holds more stocks than those funds; below it, fewer. "}
-        <GlidePathEditLink glidePath={data.targetGlidePath.key} />
+        <GlidePathEditLink glidePath={key} />
       </p>
-      <PublishedSource source={data.targetGlidePath.source} />
+      <PublishedSource source={source} />
       <GlidePathChart
         path={data.glidePath}
         classes={glidePathClasses(data)}

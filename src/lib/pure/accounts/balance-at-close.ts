@@ -15,11 +15,14 @@ export type BalanceAt = (
  *  the close each feed's last sighting shows. A report is dated when the
  *  balance became what it is: a quiet balance sends no new one. */
 export function balanceAtFrom(
-  reportsOf: (feedId: number) => readonly { day: string; balance: number }[],
+  reportsByFeed: ReadonlyMap<
+    number,
+    readonly { day: string; balance: number }[]
+  >,
   seenThrough: ReadonlyMap<number, string>,
 ): BalanceAt {
   return (feedId, day, into) => {
-    const reports = reportsOf(feedId);
+    const reports = reportsByFeed.get(feedId) ?? [];
     const told =
       (seenThrough.get(feedId) ?? "") >= day ||
       reports.some((r) => r.day >= day);

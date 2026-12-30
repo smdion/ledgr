@@ -70,11 +70,13 @@ export async function strategyComparisonPlan(
     planStart: planStartOf(baseEngineInput.asOfDate),
   };
 
-  // The hash holds each setting a run reads, its input in the saved Tax Mode included.
+  // The hash holds each setting a run reads, the saved Trials and its input in the saved Tax Mode
+  // included.
   const inputHash = hashEngineInput("strategyComparison", {
     baseEngineInput,
     simulationBaseInput,
     simulationInput: compared.engineInput,
+    numTrials: compared.run.numTrials,
     savedOverrides: saved,
     decumulationDefaults: baseDecumulationDefaults,
     hasSimulation,
@@ -82,8 +84,6 @@ export async function strategyComparisonPlan(
     simulationCorrelations: simulation.mcCorrelations,
     glidePath,
     inflationRisk: simulation.effectiveInflationRisk,
-    returnClampMin: preset.returnClampMin,
-    returnClampMax: preset.returnClampMax,
     centreRates: simulation.centreRatesFor(simulationBaseInput),
   });
 

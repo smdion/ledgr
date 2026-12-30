@@ -16,6 +16,7 @@ import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { computeHomeImpCumulative } from "@/lib/pure/net-worth/historical";
 import { applySalaryProfileRow } from "@/lib/pure/household/compensation";
 import { fetchSalaryProfile } from "@/server/data/salaries";
+import { loadPlanHousehold } from "@/server/services/profiles/plan-household";
 import { salaryProfileNotes } from "@/server/services/profiles/salary-profile-notes";
 import { loadYearGross } from "@/server/services/net-worth/year-gross-income";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
@@ -115,6 +116,7 @@ async function computeYearEndHistory(
     propTaxRows,
     people,
     homeImprovementItems,
+    planHousehold,
   ] = await Promise.all([
     db
       .select()
@@ -142,6 +144,7 @@ async function computeYearEndHistory(
       .orderBy(asc(schema.propertyTaxes.id)),
     reads.load(getAllPeople),
     getHomeImprovements(db),
+    loadPlanHousehold(reads, asOfDate),
   ]);
   const fiBasis = await loadFiBasis(db, asOfDate, settings, targeting);
 
@@ -391,8 +394,7 @@ async function computeYearEndHistory(
       // Placeholders — computed in final pass
       wealthScoreMarket: 0,
       wealthScoreCostBasis: 0,
-      aawScoreMarket: 0,
-      aawScoreCostBasis: 0,
+      vsIncomeEarned: { market: null, costBasis: null, years: 0, needed: [] },
       fiProgress: null,
       fiTarget: null,
       fiTargetNotRecorded: false,
@@ -401,14 +403,13 @@ async function computeYearEndHistory(
       houseValueCostBasis: 0, // overwritten in final pass
       averageAge: 0,
       effectiveIncome: 0,
-      lifetimeEarnings: 0,
       annualExpenses: 0,
       fiRate: 0,
       fiRateIsDefault: false,
     });
   }
 
-  yearEndWealthMetrics(history, settings, people, mortgageLoans, fiBasis);
+  yearEndWealthMetrics(history, planHousehold.people, mortgageLoans, fiBasis);
   const fiCovers = applyRecordedFiTargets(history, nwRows, currentYear);
   return {
     rows: history,
@@ -423,6 +424,7 @@ async function computeYearEndHistory(
       annualRows: annualPerfRows,
       settings,
       people,
+      planPeople: planHousehold.people,
       gross, // the live row's; null with no live row
       mortgageLoans,
       extraPayments,

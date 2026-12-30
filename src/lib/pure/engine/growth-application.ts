@@ -1,6 +1,6 @@
 /** The return rate a year's growth applies, from the plan's rate breakpoints. */
 import { MIN_RETURN_RATE } from "../../constants";
-import { settingsLocationLabel } from "@/lib/config/settings-sections";
+import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import { returnRateAtAge } from "@/lib/pure/simulation/return-rate-breakpoints";
 
 /**
@@ -15,7 +15,7 @@ export function resolveReturnRateForAge(
   const rate = returnRateMap.get(age) ?? returnRateAtAge(returnRateMap, age);
   if (rate === null) {
     throw new Error(
-      `No return rate configured for age ${age}. Add growth rates in ${settingsLocationLabel("taxdata", "returns")}.`,
+      `No growth rate for age ${age}. Choose what the profile grows at in ${RETIREMENT_PROFILE_PLACE}.`,
     );
   }
   return Math.max(MIN_RETURN_RATE, rate);

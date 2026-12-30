@@ -5,7 +5,6 @@
  *  expensive query before rendering this. */
 
 import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
-import { isProjectionNotConfigured } from "@/lib/pure/simulation/not-configured";
 import { useFocusedState } from "@/lib/hooks/use-focus";
 import type { FocusStateValue } from "@/lib/config/focus-topics";
 import { useState, useMemo, type ComponentProps } from "react";
@@ -176,15 +175,19 @@ export function RetirementContent() {
     SK_RETIREMENT_COMPARISON_EXPANDED,
     false,
   );
-  const { data: comparisonData, isLoading: comparisonLoading } =
-    trpc.projection.computeStrategyComparison.useQuery(baseInput, {
+  const comparisonQuery = trpc.projection.computeStrategyComparison.useQuery(
+    baseInput,
+    {
       enabled:
         plan.ready &&
         (comparisonExpanded || pageTab === "comparison") &&
         !isLoading &&
         !isFetching,
       placeholderData: (prev) => prev,
-    });
+    },
+  );
+  const comparisonReady = !queryPending(comparisonQuery);
+  const { data: comparison } = comparisonQuery;
 
   // Waiting on the input or the band shows the skeleton; a failed input shows.
   const bandPending = bandGrowth.isLoading;
@@ -283,30 +286,35 @@ export function RetirementContent() {
         />
       ) : pageTab === "comparison" ? (
         /* Strategy Comparison tab — rendered directly, no collapsible */
-        comparisonLoading ? (
-          <div className="space-y-2 p-4">
-            <Skeleton className="h-4 w-2/3" />
-            <Skeleton className="h-4 w-1/2" />
-            <Skeleton className="h-4 w-3/4" />
-          </div>
-        ) : comparisonData &&
-          "notConfigured" in comparisonData &&
-          isProjectionNotConfigured(comparisonData.notConfigured) ? (
-          <div className="p-4">
-            <NotConfiguredNotice reason={comparisonData.notConfigured} />
-          </div>
-        ) : comparisonData && "retirementAge" in comparisonData ? (
+        comparisonReady && comparison && "retirementAge" in comparison ? (
           <WithdrawalComparisonCard
-            comparison={comparisonData}
+            comparison={comparison}
             dollarMode={dollarMode}
             people={perPersonSettings}
             onDollarModeChange={setDollarMode}
             annualInflation={parseFloat(settings.annualInflation)}
             analyzerInput={baseInput}
           />
+        ) : comparisonReady &&
+          comparison &&
+          "notConfigured" in comparison &&
+          comparison.notConfigured ? (
+          <div className="p-4">
+            <NotConfiguredNotice reason={comparison.notConfigured} />
+          </div>
         ) : (
-          <div className="text-muted p-4 text-center text-xs">
-            Loading strategy comparison...
+          <div className="p-4">
+            <QueryBoundary
+              query={comparisonQuery}
+              what="the strategy comparison"
+              fallback={
+                <div className="space-y-2">
+                  <Skeleton className="h-4 w-2/3" />
+                  <Skeleton className="h-4 w-1/2" />
+                  <Skeleton className="h-4 w-3/4" />
+                </div>
+              }
+            />
           </div>
         )
       ) : (

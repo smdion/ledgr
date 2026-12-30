@@ -61,12 +61,6 @@ describe("forecastReturnsOf", () => {
     }
   });
 
-  it("stays inside the run's clamp", () => {
-    const line = [{ label: "Age 60", rate: -1 }];
-    const setup = trialSetup({ ...base, centreRates: line }, []);
-    expect(forecastReturnsOf(setup).get(60)).toBe(setup.clampMin);
-  });
-
   it("is the same in every trial, and the plan's own run has none", () => {
     inputs.length = 0;
     const setup = trialSetup(base, []);

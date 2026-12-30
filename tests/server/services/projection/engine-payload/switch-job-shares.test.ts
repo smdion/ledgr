@@ -15,6 +15,7 @@ import {
   seedSnapshot,
 } from "../../../../routers/setup";
 import { salaryEntry } from "../../../../helpers/salary-entry";
+import { seedGrowthRates } from "../../../../helpers/growth-seed";
 import * as schema from "@/lib/db/schema-sqlite";
 import { calculateProjection } from "@/lib/pure/engine";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
@@ -72,9 +73,6 @@ describe("a Contribution Profile switch counts each job's part of the year", () 
     const ctx = await createTestCaller();
     contexts.push(ctx);
     const { db } = ctx;
-    db.insert(schema.returnRateTable)
-      .values({ age: 0, rateOfReturn: "0.05" })
-      .run();
     const personId = await seedPerson(db, "Alex", born);
     db.insert(schema.retirementSettings)
       .values({
@@ -90,6 +88,7 @@ describe("a Contribution Profile switch counts each job's part of the year", () 
       socialSecurityPia: "2000",
       ssStartAge: 67,
     });
+    seedGrowthRates(db, [{ age: 0, rate: 0.05 }]);
     const jobIds = jobs.map((job) =>
       seedJob(db, personId, { payPeriod: "monthly", ...job }),
     );

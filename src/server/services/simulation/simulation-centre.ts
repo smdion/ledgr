@@ -1,32 +1,25 @@
 /** The rates a profile's Simulation runs centre on (return-centre.ts), and the line past years'
  *  return ranges centre on. */
 import type { PlanYears } from "@/lib/pure/household/household-timeline";
-import { GLIDE_PATH_PICKS } from "@/lib/config/glide-path-picks";
-import { ruleLine } from "@/lib/pure/simulation/growth-rule";
 import {
-  planGrowthRates,
+  growsAtOwnRates,
+  ownRateLine,
   ratesOnLine,
-  shippedRateLine,
-  simulationGrowth,
   type GrowthModel,
 } from "./growth-model";
 
-/** The rates a run's draws centre on for its plan, from today's age; undefined when the mix's
- *  own returns stand. A what-if that moves the plan's ages passes its own plan. */
-export const centreRatesFor = (model: GrowthModel) => (plan: PlanYears) => {
-  const growth = simulationGrowth(model);
-  if (growth === "mix") return undefined;
-  return growth === "rule"
-    ? ratesOnLine(shippedRateLine(model, plan), plan)
-    : planGrowthRates(model, plan);
-};
+/** The rates a run's draws centre on for its plan, from today's age, under a choice with rates of its
+ *  own; undefined under a mix, whose draws already swing around the plan's rates. */
+export const centreRatesFor = (model: GrowthModel) => (plan: PlanYears) =>
+  growsAtOwnRates(model.growthChoice)
+    ? ratesOnLine(ownRateLine(model, plan.currentAge), plan)
+    : undefined;
 
-/** The line past years' return ranges centre on, from age 0: a pick's own line only. Every other
- *  pick's range stays on its mix's own returns, whatever the switch says. The line slides to the
- *  plan's retirement age. */
-export function pastYearRates(model: GrowthModel, retirementAge: number) {
-  if (GLIDE_PATH_PICKS[model.glidePath].growsAt !== "rule") return undefined;
-  return ruleLine(model.rule, retirementAge).map((r) => ({
+/** The line past years' return ranges centre on, as every range is today's assumptions: Money Guy's
+ *  rates for a plan that starts today, or the typed ones, each from its age; undefined under a mix. */
+export function pastYearRates(model: GrowthModel, currentAge: number) {
+  if (!growsAtOwnRates(model.growthChoice)) return undefined;
+  return ownRateLine(model, currentAge).map((r) => ({
     label: `Age ${r.age}`,
     rate: r.rate,
   }));

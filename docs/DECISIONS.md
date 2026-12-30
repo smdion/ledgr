@@ -25,6 +25,7 @@ Settled product and architecture choices. A changed decision replaces its entry;
 - **Every cost is in the budget unless Ledgr names it separately.** The Medicare surcharge (IRMAA) is on top by default. (11-02, 11-15)
 - **One bar judges a plan:** 90% of Simulation runs fund every year. "Watch" is a note. "On track" waits for a finished run. (11-03, 12-12)
 - **A page's Simulation takes at most 30 seconds.** (12-08)
+- **The Simulation runs 1,000 trials unless the user picks another count,** all on one seed. It has no return limits. The inflation spread stays. (12-29)
 - **Setup asks what the first answer needs, then shows it:** the household, its pay, its savings accounts, the Retirement budget and Social Security. A typed $0 stays $0. (12-27, 12-29)
 - **Money never crosses between Retirement and Portfolio accounts.** (11-29)
 - **A goal's draw covers its own tax.** A planned withdrawal draws only its amount. (11-27)
@@ -78,6 +79,8 @@ Settled product and architecture choices. A changed decision replaces its entry;
 ## Money Guy
 
 - **AAW and PAW keep their names.** (12-21)
+- **The Wealth Score is Money Guy's accumulator score,** with their bands and a three-year average income. No score shows without income. (12-27)
+- **Net Worth keeps the share of income earned beside it,** under its own name and with the years on record. (12-29)
 - **Money Guy's and Fidelity's checkpoint tables both stay.** (11-02)
 
 ## Code and releases
@@ -111,7 +114,7 @@ All 12-27 unless dated.
 **Projection and Simulation**
 
 - Each profile has one growth choice, for the plan and the Simulation. New profiles start on Balanced. The upgrade asks which choice each existing profile gets.
-- 1,000 trials, with one seed per plan, if they fit in the 30 seconds. If not, the largest round count that does.
+- Growth rates typed by age are one of those choices. They are one set for the household.
 - A mix's return source, history or Vanguard's forecast, stays as it is today.
 - Every year draws the spending that pay doesn't cover, and shows what it can't draw.
 - A job pays in the months between its own dates, read against today. A part year counts in months. (12-21)
@@ -125,7 +128,7 @@ All 12-27 unless dated.
 - A year with one spouse retired takes the year's tax, not the withholding.
 - A year's contributions have one path. The working-year routing lever goes.
 - A conversion's Medicare surcharge is charged once. A note says when no brokerage can pay its tax.
-- Remove Required Withdrawal Smoothing, return limits, inflation spread and six small levers.
+- Remove Required Withdrawal Smoothing and six small levers.
 - Social Security is one amount, at full retirement age.
 - "Changes by year" belongs to the profile.
 - Everyone sees the tax behind a year. The Retirement page leads with the answer.
@@ -171,8 +174,7 @@ All 12-27 unless dated.
 **Money Guy**
 
 - Where Ledgr mirrors Money Guy, it matches what they publish.
-- Growth follows Know Your Number: one rate, set by the primary person's age today. Balanced supplies the swings.
-- The Wealth Score becomes Money Guy's accumulator score, with their bands and a three-year average income. No score shows without income.
+- Growth follows Know Your Number: the primary person's age today sets the rate, until the year they turn 65. From then on it is 5.5%, whenever the plan retires. Money Guy publishes no rate for each year past 65, so that change is Ledgr's own step, and the page says so. Balanced supplies the swings.
 - The savings target and a couple's accumulator score use the household's average age.
 - A card shows Money Guy's five levels of wealth above the Order of Operations. Money Guy's names are credited. The tests Money Guy doesn't publish are stated on the card as Ledgr's own.
 

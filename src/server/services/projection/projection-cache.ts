@@ -1,6 +1,6 @@
 /**
  * Server-side cache of projection results, keyed by a hash of the exact calculator input (day-
- * granular dates) plus the engine-code hash; a miss stores a fresh seed with its result.
+ * granular dates) plus the engine-code hash.
  * Eviction runs on each write (expired rows, then the least recently read over the cap).
  */
 
@@ -104,9 +104,8 @@ export async function readProjectionCache<TResult = unknown>(
   };
 }
 
-/** Generates a fresh seed, writes the row, and opportunistically evicts.
- *  Returns the seed used (callers that need a seed, e.g. Monte Carlo,
- *  should generate + pass one; deterministic results pass null). */
+/** Writes the row, with the seed a Simulation drew on (null for a result with no draws), and
+ *  opportunistically evicts. */
 export async function writeProjectionCache(
   db: Db,
   inputHash: string,
@@ -139,13 +138,6 @@ export async function writeProjectionCache(
   evictProjectionCache(db).catch((err) =>
     log("warn", "projection_cache_evict_failed", { error: String(err) }),
   );
-}
-
-/** A fresh, non-cryptographic seed — Monte Carlo doesn't need
- *  cryptographic randomness, just a value that's a real int32 fit for the
- *  engine's PRNG and stable once stored. */
-export function generateSeed(): number {
-  return Math.floor(Math.random() * 2 ** 31);
 }
 
 /** Wipes every cached row (no per-user scoping: single-tenant), so every

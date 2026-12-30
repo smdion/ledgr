@@ -48,6 +48,7 @@ export const earlyRetirementProfile: DemoProfile = {
     {
       profileName: "FIRE Budget",
       category: "Housing",
+      countsAs: "housing",
       subcategory: "Mortgage",
       isEssential: true,
       amounts: [1800, 1800, 1800],
@@ -55,6 +56,7 @@ export const earlyRetirementProfile: DemoProfile = {
     {
       profileName: "FIRE Budget",
       category: "Housing",
+      countsAs: "housing",
       subcategory: "Property Tax",
       isEssential: true,
       amounts: [350, 350, 350],
@@ -62,6 +64,7 @@ export const earlyRetirementProfile: DemoProfile = {
     {
       profileName: "FIRE Budget",
       category: "Housing",
+      countsAs: "utilities",
       subcategory: "Utilities",
       isEssential: true,
       amounts: [150, 200, 250],
@@ -69,6 +72,7 @@ export const earlyRetirementProfile: DemoProfile = {
     {
       profileName: "FIRE Budget",
       category: "Housing",
+      countsAs: "insurance",
       subcategory: "Insurance",
       isEssential: true,
       amounts: [120, 120, 120],
@@ -76,6 +80,7 @@ export const earlyRetirementProfile: DemoProfile = {
     {
       profileName: "FIRE Budget",
       category: "Food",
+      countsAs: "food",
       subcategory: "Groceries",
       isEssential: true,
       amounts: [300, 400, 600],
@@ -83,6 +88,7 @@ export const earlyRetirementProfile: DemoProfile = {
     {
       profileName: "FIRE Budget",
       category: "Food",
+      countsAs: "food",
       subcategory: "Dining Out",
       isEssential: false,
       amounts: [50, 150, 350],
@@ -90,6 +96,7 @@ export const earlyRetirementProfile: DemoProfile = {
     {
       profileName: "FIRE Budget",
       category: "Transportation",
+      countsAs: "transportation",
       subcategory: "Car",
       isEssential: true,
       amounts: [200, 250, 350],
@@ -97,6 +104,7 @@ export const earlyRetirementProfile: DemoProfile = {
     {
       profileName: "FIRE Budget",
       category: "Health",
+      countsAs: "insurance",
       subcategory: "Insurance & ACA",
       isEssential: true,
       amounts: [200, 350, 500],
@@ -104,6 +112,7 @@ export const earlyRetirementProfile: DemoProfile = {
     {
       profileName: "FIRE Budget",
       category: "Personal",
+      countsAs: "recreation",
       subcategory: "Travel",
       isEssential: false,
       amounts: [200, 500, 1200],
@@ -111,6 +120,7 @@ export const earlyRetirementProfile: DemoProfile = {
     {
       profileName: "FIRE Budget",
       category: "Personal",
+      countsAs: "recreation",
       subcategory: "Hobbies",
       isEssential: false,
       amounts: [50, 150, 300],
@@ -118,6 +128,7 @@ export const earlyRetirementProfile: DemoProfile = {
     {
       profileName: "FIRE Budget",
       category: "Giving",
+      countsAs: "giving",
       subcategory: "Charitable",
       isEssential: false,
       amounts: [100, 300, 600],
@@ -362,13 +373,6 @@ export const earlyRetirementProfile: DemoProfile = {
     socialSecurityPia: "2800",
     ssStartAge: 67,
   },
-
-  returnRates: [
-    { age: 25, rateOfReturn: "0.09" },
-    { age: 45, rateOfReturn: "0.07" },
-    { age: 60, rateOfReturn: "0.06" },
-    { age: 75, rateOfReturn: "0.05" },
-  ],
 
   debts: [],
 

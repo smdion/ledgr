@@ -189,21 +189,39 @@ describe("RetirementContent smoke", () => {
       holdMutation(path);
   });
 
-  it("the comparison tab says to set a return rate when none is set, not Loading", async () => {
+  it("the comparison tab asks for the growth choice when none is made, not Loading", async () => {
     setQuery(COMPARISON, {
       strategies: [],
       activeStrategy: null,
-      notConfigured: "no_return_rate",
+      notConfigured: "no_growth_choice",
     });
     const { RetirementContent } =
       await import("@/app/(dashboard)/retirement/retirement-content");
     renderWithApp(<RetirementContent />, { role: "admin" });
     fireEvent.click(screen.getByRole("tab", { name: "Strategy Comparison" }));
-    expect(screen.getByText(/Set a growth rate first/)).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Set growth rates" }),
-    ).toHaveAttribute("href", expect.stringContaining("section=returns"));
-    expect(screen.queryByText(/Loading strategy comparison/)).toBeNull();
+      screen.getByText(/^Choose what this Retirement profile grows at\./),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Choose what it grows at" }),
+    ).toHaveAttribute("href", expect.stringContaining("tab=retirement"));
+    expect(screen.queryByTestId("skeleton")).toBeNull();
+  });
+
+  it("the comparison tab says a run that was cut off failed, and offers Retry", async () => {
+    setQuery(COMPARISON, undefined);
+    setQueryState(COMPARISON, {
+      isError: true,
+      error: new Error("network error"),
+    });
+    const { RetirementContent } =
+      await import("@/app/(dashboard)/retirement/retirement-content");
+    renderWithApp(<RetirementContent />, { role: "admin" });
+    fireEvent.click(screen.getByRole("tab", { name: "Strategy Comparison" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Couldn't load the strategy comparison. Try again.",
+    );
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });
 
   it("names a saved snapshot pick its run can't read", async () => {

@@ -10,13 +10,10 @@ import {
   type MockOutput,
 } from "../trpc-mock";
 
-// Direct math-verification test for
-// src/components/dashboard/living-costs-card.tsx — until now this card
-// had zero direct coverage (only tests/config/living-costs.test.ts, which
-// just checks the Ramsey range/mapping config, not the card's percentage
-// arithmetic). Every dollar figure below is hand-picked so the expected
-// percentages can be computed by hand and cross-checked against what
-// actually renders, in both the Net and Gross toggle states.
+// The arithmetic of src/components/dashboard/living-costs-card.tsx. Every
+// dollar figure below is hand-picked so the expected percentages can be
+// computed by hand and cross-checked against what actually renders, in both
+// the Net and Gross toggle states.
 //
 // Mocked at the trpc + primitive-hook layer (usePersistedSetting,
 // useScenario) rather than mocking the card's own
@@ -27,6 +24,13 @@ import {
 
 vi.mock("@/lib/context/scenario-context", () => ({
   useScenario: () => ({ activeScenario: null }),
+}));
+const user = vi.hoisted(() => ({
+  current: { name: "Alex", role: "viewer", permissions: [] as string[] },
+}));
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => user.current,
 }));
 vi.mock("@/lib/hooks/use-persisted-setting", () => ({
   usePersistedSetting: (_key: string, defaultValue: unknown) => [
@@ -39,19 +43,27 @@ vi.mock("@/lib/hooks/use-persisted-setting", () => ({
 // coast-fire-card.test.tsx.
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 
+/** A one-column budget: [category, line, monthly, what it counts as]. */
+const budgetOf = (lines: [string, string, number, CountsAs | null][]) => ({
+  result: {},
+  profile: { columnLabels: ["Standard"], columnMonths: null },
+  columnMonths: null,
+  allColumnResults: null,
+  rawItems: lines.map(([category, subcategory, monthly, countsAs], i) => ({
+    id: i + 1,
+    category,
+    subcategory,
+    amounts: [monthly],
+    countsAs,
+    contributionAccountId: null,
+  })),
+});
 const budgetQuery = {
   isLoading: false,
-  data: {
-    result: {
-      categories: [
-        { name: "Housing", total: 1000 },
-        { name: "Food", total: 400 },
-      ],
-    },
-    columnMonths: null,
-    allColumnResults: null,
-    rawItems: [],
-  },
+  data: budgetOf([
+    ["Housing", "Rent", 1000, "housing"],
+    ["Food", "Groceries", 400, "food"],
+  ]),
 };
 
 // One person, monthly pay (periodsPerYear: 12) for simple arithmetic.
@@ -145,6 +157,8 @@ beforeEach(() => {
 });
 
 import { LivingCostsCard } from "@/components/dashboard/living-costs-card";
+import { RANGES_NEED_NET } from "@/lib/config/counts-as";
+import type { CountsAs } from "@/lib/config/enum-values";
 import {
   RETURN_NOT_COVERED,
   THIRD_ADULT_LEFT_OUT,
@@ -172,11 +186,11 @@ describe("LivingCostsCard math", () => {
     // so "on-target" (25%/25%-35%).
     expect(screen.getByText("25%")).toBeInTheDocument();
     expect(screen.getByText("/ 25%-35%")).toBeInTheDocument();
-    // Food: $4,800/yr / $48,000 = 10.00% — exactly Ramsey's low edge.
+    // Food: $4,800/yr / $48,000 = 10.00%, inside Ramsey's 5%-15%.
     expect(screen.getByText("10%")).toBeInTheDocument();
-    expect(screen.getByText("/ 10%-15%")).toBeInTheDocument();
-    // Both land in-range (not below), so 2/2.
-    expect(screen.getByText(/2 of 2 at or under range/)).toBeInTheDocument();
+    expect(screen.getByText("/ 5%-15%")).toBeInTheDocument();
+    expect(screen.getByText(/^2 of 2 meet Ramsey's range/)).toBeInTheDocument();
+    expect(screen.queryByText(RANGES_NEED_NET)).toBeNull();
 
     // Retirement (Net): only the $2,000 non-payroll IRA counts, not the
     // $5,000 payroll-deducted 401k -> 2000/48000 = 4.17% -> rounds to 4%.
@@ -208,19 +222,21 @@ describe("LivingCostsCard math", () => {
     render(<LivingCostsCard />);
     fireEvent.click(screen.getByText(/Gross \(/));
 
-    // Housing: 12000/60000 = 20% — below Ramsey's 25% floor. Taxes (below)
-    // is also exactly 20%, so two "20%" row labels are expected here — plus
-    // the shared bar scale's 20% tick.
+    // Housing: 12000/60000 = 20%. Taxes (below) is also exactly 20%, so two
+    // "20%" row labels are expected here — plus the shared bar scale's tick.
     expect(screen.getAllByText("20%")).toHaveLength(3);
-    // Food: 4800/60000 = 8% — below Ramsey's 10% floor.
+    // Food: 4800/60000 = 8%.
     expect(screen.getByText("8%")).toBeInTheDocument();
-    // Both below range still count as "at or under range" (this card only flags
-    // "above" a Ramsey ceiling as a problem), so 2/2.
-    expect(screen.getByText(/2 of 2 at or under range/)).toBeInTheDocument();
+    // Ramsey's ranges are shares of take-home pay, so a share of gross has no
+    // range and no count, and the card says why.
+    expect(screen.getByText(RANGES_NEED_NET)).toBeInTheDocument();
+    expect(screen.queryByText(/%-\d+%/)).toBeNull();
+    expect(screen.queryByText(/meet Ramsey's range/)).toBeNull();
+    expect(screen.queryByText("On target")).toBeNull();
 
-    // Taxes: 12000/60000 = 20%.
+    // Taxes: 12000/60000 = 20%, the same money as Housing.
     expect(screen.getByText("Taxes")).toBeInTheDocument();
-    expect(screen.getByText("($12,000.00)")).toBeInTheDocument();
+    expect(screen.getAllByText("($12,000.00)")).toHaveLength(2);
 
     // Other Paycheck Deductions: 1200/60000 = 2% — the row this session's
     // fix added; would have been silently missing before.
@@ -241,6 +257,98 @@ describe("LivingCostsCard math", () => {
     // Gross and Net waterfalls reconcile to the same total once Taxes and
     // Other Paycheck Deductions are both accounted for.
     expect(screen.getByText("Total: 100% of gross")).toBeInTheDocument();
+  });
+
+  describe("a $6,000 a month household with a renamed category", () => {
+    const show = (fuel: CountsAs | null, clothes: CountsAs) => {
+      setQuery("paycheck.computeSummary", {
+        ...paycheckQuery.data,
+        householdIncome: { gross: 96000, netRegular: 72000, netBonus: 0 },
+      } as Record<string, unknown> as MockOutput<"paycheck.computeSummary">);
+      setQuery(
+        "budget.computeActiveSummary",
+        budgetOf([
+          ["Housing", "Mortgage", 2100, "housing"],
+          ["House Upkeep", "Lawn and repairs", 150, "housing"],
+          ["Utilities", "Electric and water", 240, "utilities"],
+          ["Food", "Groceries", 600, "food"],
+          ["Getting around", "Fuel and repairs", 480, fuel],
+          ["Insurance", "Car, home and life", 300, "insurance"],
+          ["Personal", "Clothes", 120, clothes],
+          ["Personal", "Haircuts", 60, "personal"],
+          ["Fun Money", "Trips", 240, "recreation"],
+          ["Giving", "Church", 300, "giving"],
+        ]),
+      );
+      render(<LivingCostsCard />);
+    };
+    const row = (label: string) =>
+      screen
+        .getByRole("button", { name: new RegExp(`^${label} `) })
+        .textContent?.replace(/\s+/g, " ")
+        .trim();
+
+    it("shows a line nobody sorted as its own row, and Giving under 10% as not met", () => {
+      show(null, "personal");
+      expect(row("Housing")).toContain("38% ($27,000.00) / 25%-35%");
+      expect(row("Utilities")).toContain("4% ($2,880.00) / 5%-10%");
+      expect(row("Food")).toContain("10% ($7,200.00) / 5%-15%");
+      expect(row("Insurance")).toContain("5% ($3,600.00) / 10%-25%");
+      expect(row("Personal")).toContain("3% ($2,160.00) / 5%-10%");
+      expect(row("Recreation")).toContain("4% ($2,880.00) / 5%-10%");
+      expect(row("Giving")).toContain("5% ($3,600.00) / 10%-15%");
+      expect(row("Not sorted yet")).toMatch(/8% \(\$5,760\.00\)$/);
+      expect(screen.queryByText("Transportation")).toBeNull();
+      // Not Housing (above) and not Giving (short of its goal).
+      expect(
+        screen.getByText(/^5 of 7 meet Ramsey's range/),
+      ).toBeInTheDocument();
+    });
+
+    it("moves the money once the lines are sorted", () => {
+      show("transportation", "clothing");
+      expect(row("Transportation")).toContain("8% ($5,760.00) / 10%-15%");
+      expect(row("Clothing")).toContain("2% ($1,440.00) / 2%-7%");
+      expect(row("Personal")).toContain("1% ($720.00) / 5%-10%");
+      expect(screen.queryByText("Not sorted yet")).toBeNull();
+      expect(
+        screen.getByText(/^7 of 9 meet Ramsey's range/),
+      ).toBeInTheDocument();
+    });
+
+    it("opens a row to its lines, with their categories and monthly money", () => {
+      show(null, "personal");
+      fireEvent.click(screen.getByRole("button", { name: /^Housing / }));
+      expect(
+        screen
+          .getAllByRole("listitem")
+          .map((l) => l.textContent?.replace(/\s+/g, " ")),
+      ).toEqual([
+        "Mortgage · Housing$2,100.00/mo",
+        "Lawn and repairs · House Upkeep$150.00/mo",
+      ]);
+      expect(
+        screen.queryByRole("link", { name: "Sort these lines" }),
+      ).toBeNull();
+    });
+
+    it.each([
+      [["budget"], true],
+      [["savings"], false],
+    ])(
+      "links the unsorted lines to the Budget page's sorting for %j: %s",
+      (permissions, shown) => {
+        user.current = { name: "Sam", role: "viewer", permissions };
+        show(null, "personal");
+        fireEvent.click(
+          screen.getByRole("button", { name: /^Not sorted yet / }),
+        );
+        const link = screen.queryByRole("link", { name: "Sort these lines" });
+        expect(link?.getAttribute("href") ?? null).toBe(
+          shown ? "/budget?focus=unsortedBudgetLines" : null,
+        );
+      },
+    );
   });
 
   it("a household that doesn't fit on one return: Gross says why Taxes and Unallocated aren't shown; Net is unchanged", () => {

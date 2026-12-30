@@ -46,6 +46,7 @@ function renderRow(
           onDeleteItem={noop}
           onReorderItem={noop}
           onReorderCategory={noop}
+          onSetCountsAs={noop}
           isFirstCategory
           isLastCategory
           onAddItem={noop}
@@ -149,6 +150,7 @@ describe("BudgetCategoryRow — linked items use their own amount, not the fuzzy
             onDeleteItem={noop}
             onReorderItem={noop}
             onReorderCategory={noop}
+            onSetCountsAs={noop}
             isFirstCategory
             isLastCategory
             onAddItem={noop}
@@ -193,6 +195,7 @@ describe("BudgetCategoryRow — contribStatus badge for linked items", () => {
             onDeleteItem={noop}
             onReorderItem={noop}
             onReorderCategory={noop}
+            onSetCountsAs={noop}
             isFirstCategory
             isLastCategory
             onAddItem={noop}
@@ -282,6 +285,7 @@ describe("BudgetCategoryRow — contribStatus badge for linked items", () => {
             onDeleteItem={noop}
             onReorderItem={noop}
             onReorderCategory={noop}
+            onSetCountsAs={noop}
             isFirstCategory
             isLastCategory
             onAddItem={noop}

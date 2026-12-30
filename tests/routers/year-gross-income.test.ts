@@ -213,14 +213,11 @@ describe("this year's gross income, by the jobs held in it", () => {
 });
 
 describe("the job-change household", () => {
-  it("Net Worth's scores and lifetime earnings read what was earned", () =>
+  it("Net Worth's Wealth Score reads what was earned", () =>
     household([OLD_JOB, NEW_JOB], async (ctx) => {
       const row = await rowOf(ctx);
-      // 110,000 in 2025 + 130,000.
-      expect(row.lifetimeEarnings).toBeCloseTo(240_000, 2);
-      expect(row.wealthScoreMarket).toBeCloseTo(300_000 / 240_000, 6);
-      // Money Guy: 40 × 130,000 ÷ 10 = 520,000 expected.
-      expect(row.aawScoreMarket).toBeCloseTo(300_000 / 520_000, 6);
+      // 110,000 in 2025 and 130,000 average 120,000: 40 × 120,000 ÷ 10 = 480,000 expected.
+      expect(row.wealthScoreMarket).toBeCloseTo(300_000 / 480_000, 6);
     }));
 
   it("on December 28 every check is paid, so pay so far is the year's and 13,000 in is 10.0%", () =>

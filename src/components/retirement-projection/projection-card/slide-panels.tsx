@@ -98,13 +98,6 @@ export function ProjectionSlidePanels({
             onInflationRiskChange={ifCanEdit((stdDev) =>
               state.updateInflationOverrides.mutate({ stdDev }),
             )}
-            onClampBoundsChange={ifCanEdit((min, max) =>
-              state.updateClampBounds.mutate({
-                preset: "custom",
-                returnClampMin: min,
-                returnClampMax: max,
-              }),
-            )}
             outcomeDistribution={{
               dollarMode,
               ...simulationDollars(mcQuery.data.result, dollarMode),

@@ -88,7 +88,7 @@ export const YEAR_MEANINGS = {
   returnRate: {
     label: plan(L.rates.return),
     means:
-      "The Projection's yearly return this year, nominal, from the growth rate table by age.",
+      "The Projection's yearly return this year, nominal: what the profile's growth choice grows at, at that age.",
     calculation: "ENG-45",
   },
   returnDrawn: {

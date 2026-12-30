@@ -264,11 +264,39 @@ describe("CoastFireCard", () => {
         <CoastFireCard
           input={baseInput}
           onRunSimulation={() => {}}
-          coastFireSimulationLoading
+          run={{
+            error: null,
+            isLoading: true,
+            isFetching: true,
+            refetch: vi.fn(),
+          }}
         />,
       );
       expect(screen.getByText("Running simulations...")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Run" })).toBeNull();
+    });
+
+    it("says a run that failed did, and Retry runs it again", () => {
+      readingIs();
+      const refetch = vi.fn();
+      render(
+        <CoastFireCard
+          input={baseInput}
+          onRunSimulation={() => {}}
+          run={{
+            error: new Error("network error"),
+            isLoading: false,
+            isFetching: false,
+            refetch,
+          }}
+        />,
+      );
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Couldn't load the Coast FIRE Simulation. Try again.",
+      );
+      expect(screen.queryByText(/not run yet/)).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+      expect(refetch).toHaveBeenCalledTimes(1);
     });
 
     it("says why there's no simulated answer when the Simulation can't run", () => {

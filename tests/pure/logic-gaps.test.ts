@@ -470,7 +470,7 @@ describe("mortgage refinance chain", () => {
 // 7. NET WORTH AGE-40 FORMULA TRANSITION
 // ════════════════════════════════════════
 
-describe("net worth AAW formula age transition", () => {
+describe("Wealth Score age transition", () => {
   const netWorth = 500000 + 50000 + 400000 - 200000; // 750000
   const baseInput: NetWorthInput = {
     portfolioTotal: 500000,
@@ -482,47 +482,40 @@ describe("net worth AAW formula age transition", () => {
     otherLiabilities: 0,
     averageAge: 38,
     effectiveIncome: 200000,
-    lifetimeEarnings: 2000000,
     annualExpenses: 60000,
     fiRate: 0.04,
     asOfDate: AS_OF_DATE,
     fiSpending: { mode: "todays_budget" },
   };
 
-  it("ages under 40 use adjusted denominator for AAW", () => {
+  it("ages under 40 use the adjusted denominator", () => {
     const result = calculateNetWorth({ ...baseInput, averageAge: 35 });
     // Expected NW = (35 × 200000) / (10 + max(0, 40-35))
     // = 7,000,000 / 15 = 466,666.67
     const expected = (35 * 200000) / (10 + 5);
-    // AAW = 750000 / 466666.67 ≈ 1.607
-    expect(result.aawScoreMarket).toBeCloseTo(netWorth / expected, 2);
+    // 750000 / 466666.67 ≈ 1.607
+    expect(result.wealthScoreMarket).toBeCloseTo(netWorth / expected, 2);
   });
 
-  it("age 40+ uses base denominator of 10 for AAW", () => {
+  it("age 40+ uses the base denominator of 10", () => {
     const result = calculateNetWorth({ ...baseInput, averageAge: 45 });
     // Expected NW = (45 × 200000) / 10 = 900,000
     const expected = (45 * 200000) / 10;
-    expect(result.aawScoreMarket).toBeCloseTo(netWorth / expected, 2);
+    expect(result.wealthScoreMarket).toBeCloseTo(netWorth / expected, 2);
   });
 
   it("age exactly 40 transitions to base denominator", () => {
     const result = calculateNetWorth({ ...baseInput, averageAge: 40 });
     // At 40: max(0, 40-40) = 0, so denominator = 10
     const expected = (40 * 200000) / 10;
-    expect(result.aawScoreMarket).toBeCloseTo(netWorth / expected, 2);
+    expect(result.wealthScoreMarket).toBeCloseTo(netWorth / expected, 2);
   });
 
-  it("wealth score is net worth / lifetime earnings", () => {
-    const result = calculateNetWorth(baseInput);
-    // 750000 / 2000000 = 0.375
-    expect(result.wealthScoreMarket).toBeCloseTo(0.375, 3);
-  });
-
-  it("AAW score decreases as age increases with same NW", () => {
+  it("falls as age rises with the same net worth", () => {
     const young = calculateNetWorth({ ...baseInput, averageAge: 30 });
     const old = calculateNetWorth({ ...baseInput, averageAge: 50 });
-    // Expected NW increases with age, so AAW score decreases
-    expect(old.aawScoreMarket).toBeLessThan(young.aawScoreMarket!);
+    // Expected net worth rises with age
+    expect(old.wealthScoreMarket).toBeLessThan(young.wealthScoreMarket!);
   });
 });
 

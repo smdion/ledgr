@@ -50,7 +50,6 @@ import { simulationInputSchema } from "./monte-carlo";
 /** The Simulation query's input, less what a peek decides for itself. */
 const planInputSchema = simulationInputSchema.omit({
   peekOnly: true,
-  forceRefresh: true,
   runId: true,
 });
 

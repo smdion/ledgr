@@ -48,17 +48,11 @@ import { Popover } from "@/components/ui/popover";
 import { PageHeader } from "@/components/ui/page-header";
 import { Toggle } from "@/components/ui/toggle";
 
-// The pages' tRPC and Simulation seed, as the screens baseline has them.
+// The pages' tRPC, as the screens baseline has it.
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../baseline/screen-mount")).screenTrpc(
     (await import("../components/trpc-mock")).trpc,
   ),
-}));
-vi.mock("@/server/services/projection/projection-cache", async (orig) => ({
-  ...(await orig<
-    typeof import("@/server/services/projection/projection-cache")
-  >()),
-  generateSeed: () => 31,
 }));
 
 // ---------------------------------------------------------------------------

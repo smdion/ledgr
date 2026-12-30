@@ -85,7 +85,7 @@ function seedHousehold(db: BetterSQLite3Database<typeof schema>) {
   // The first profile, active, with the person's own row holding their raise rate.
   const { id: profileId } = db
     .insert(schema.retirementProfiles)
-    .values({ name: "Invented Plan" })
+    .values({ name: "Invented Plan", growthChoice: "default" })
     .returning({ id: schema.retirementProfiles.id })
     .get();
   db.insert(schema.appSettings)
@@ -110,9 +110,6 @@ function seedHousehold(db: BetterSQLite3Database<typeof schema>) {
       annualInflation: "0.03",
       filingStatus: "MFJ",
     })
-    .run();
-  db.insert(schema.returnRateTable)
-    .values({ age: 35, rateOfReturn: "0.07" })
     .run();
   return ids;
 }

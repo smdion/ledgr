@@ -477,7 +477,6 @@ describe("net worth edge cases", () => {
     otherLiabilities: 0,
     averageAge: 25,
     effectiveIncome: 0,
-    lifetimeEarnings: 0,
     annualExpenses: 0,
     fiRate: 0.04,
     asOfDate: JAN_1,
@@ -496,7 +495,6 @@ describe("net worth edge cases", () => {
       ...baseNW,
       mortgageBalance: 50000,
       effectiveIncome: 50000,
-      lifetimeEarnings: 100000,
       averageAge: 25,
     });
     expect(result.netWorth).toBe(-50000);
@@ -508,12 +506,11 @@ describe("net worth edge cases", () => {
       ...baseNW,
       averageAge: 22,
       effectiveIncome: 40000,
-      lifetimeEarnings: 80000,
       portfolioTotal: 5000,
     });
-    // AAW: (22 × 40000) / (10 + 18) = 31428.57
-    // aawScore = 5000 / 31428.57 ≈ 0.159
-    expect(result.aawScoreMarket).toBeCloseTo(0.159, 2);
+    // Expected: (22 × 40000) / (10 + 18) = 31428.57
+    // 5000 / 31428.57 ≈ 0.159
+    expect(result.wealthScoreMarket).toBeCloseTo(0.159, 2);
     expect(result.netWorth).toBe(5000);
   });
 
@@ -535,7 +532,6 @@ describe("net worth edge cases", () => {
       homeValueConservative: 300000,
       mortgageBalance: 200000,
       effectiveIncome: 100000,
-      lifetimeEarnings: 500000,
       averageAge: 35,
     });
     expect(result.netWorth).toBe(100000);
@@ -901,7 +897,7 @@ describe("retirement projection edge cases", () => {
           returnRates: [],
         }),
       ),
-    ).toThrow("No return rate configured");
+    ).toThrow("No growth rate for age");
   });
 
   it("refuses an age or birth year that isn't a number", () => {

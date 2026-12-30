@@ -1,5 +1,5 @@
 /** calculateNetWorth's input and result: net worth at market and at
- *  cost, wealth scores and FI progress. */
+ *  cost, the Wealth Score and FI progress. */
 import type { FiSpending } from "./fi-target";
 
 export type NetWorthInput = {
@@ -10,9 +10,8 @@ export type NetWorthInput = {
   otherAssets: number;
   mortgageBalance: number; // current amortized balance
   otherLiabilities: number;
-  averageAge: number; // average of all people's ages (was: primary person only)
-  effectiveIncome: number | null; // wealthFormulaIncome, optionally 3yr averaged; null: not known
-  lifetimeEarnings: number | null; // the same income, added up through this year; null: some year's isn't known
+  averageAge: number; // householdAverageAge
+  effectiveIncome: number | null; // the Wealth Score's income (wealthScoreIncome); null: not known
   annualExpenses: number;
   fiRate: number; // e.g. 0.04 for the 4% rule: the active Retirement Profile's FI rate
   asOfDate: Date;
@@ -26,11 +25,9 @@ export type NetWorthResult = {
   netWorth: number; // alias for netWorthMarket (primary display)
   totalAssets: number;
   totalLiabilities: number;
-  /** Each score is null with no income, or none known. */
-  wealthScoreMarket: number | null; // netWorthMarket / lifetimeEarnings
-  wealthScoreCostBasis: number | null; // netWorthCostBasis / lifetimeEarnings
-  aawScoreMarket: number | null; // Money Guy formula using market NW
-  aawScoreCostBasis: number | null; // Money Guy formula using cost basis NW
+  /** Net worth ÷ Money Guy's expected net worth; null with no income, or none known. */
+  wealthScoreMarket: number | null;
+  wealthScoreCostBasis: number | null;
   /** Null with fiTarget: Social Security covers the Retirement budget. */
   fiProgress: number | null;
   fiTarget: number | null;

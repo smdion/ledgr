@@ -3,8 +3,9 @@
  * restore runs it through the whole transform ladder. A current-shape
  * export of each baseline household, labelled 0013, comes back unchanged
  * apart from the displayNameActive rename, migration 0016's match rate
- * (a percent match's whole percent as a fraction), the overlay switch, and a
- * $0 of Social Security, which becomes "not entered". Settings rows without a
+ * (a percent match's whole percent as a fraction), the overlay switch, a $0 of
+ * Social Security, which becomes "not entered", and what each budget line
+ * counts as, which comes from its category's name. Settings rows without a
  * retirement profile are the one state the ladder adds to: it creates one.
  */
 // First: the SQLite harness's mocks, then the baseline's.
@@ -123,9 +124,28 @@ function withSocialSecurityNotEntered(tables: Tables): Tables {
   return tables;
 }
 
+/** The v0.12.5 step: each budget line counts as what its category name says, whatever a line in it
+ *  counts as today. "Not in Emergency Fund" mixes giving with saving, so it isn't sorted. */
+const COUNTS_AS_OF: Record<string, string | null> = {
+  Housing: "housing",
+  Utilities: "utilities",
+  Food: "food",
+  Transportation: "transportation",
+  Insurance: "insurance",
+  "House Upkeep": "housing",
+  Personal: "personal",
+  "Fun Money": "recreation",
+  "Not in Emergency Fund": null,
+};
+function withCountsAs(tables: Tables): Tables {
+  for (const row of tables["budget_items"] ?? [])
+    row["counts_as"] = COUNTS_AS_OF[String(row["category"])] ?? null;
+  return tables;
+}
+
 describe("a v0.10.1 backup (schema 0013) through the restore ladder", () => {
   it.each(HOUSEHOLDS.map((h) => [h.key, h] as const))(
-    "%s comes back unchanged except for the rename, the match rate, the overlay switch and a $0 of Social Security",
+    "%s comes back unchanged except for the rename, the match rate, the overlay switch, a $0 of Social Security and what budget lines count as",
     async (_key, household) => {
       const { input, expected } = withOldKey(await exported(household));
       const before = structuredClone(input);
@@ -137,7 +157,9 @@ describe("a v0.10.1 backup (schema 0013) through the restore ladder", () => {
       expect(transformed).toBe(true);
       expect(tables).toEqual(
         withSettledMarker(
-          withSocialSecurityNotEntered(withOverlay(withMatchRates(expected))),
+          withCountsAs(
+            withSocialSecurityNotEntered(withOverlay(withMatchRates(expected))),
+          ),
         ),
       );
       expect(input).toEqual(before);
@@ -166,7 +188,7 @@ describe("a v0.10.1 backup (schema 0013) through the restore ladder", () => {
     const { retirement_profiles: added, ...others } = out;
     expect(others).toEqual(
       withSettledMarker(
-        withOverlay(withMatchRates(structuredClone(unchanged))),
+        withCountsAs(withOverlay(withMatchRates(structuredClone(unchanged)))),
       ),
     );
     // The settings rows already name profile 1, so they now point at it.

@@ -113,7 +113,7 @@ describe("buildEnginePayload — tax_params_year profile pin", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     profileId = (db as any)
       .insert(schema.retirementProfiles)
-      .values({ name: "Current Plan" })
+      .values({ name: "Current Plan", growthChoice: "default" })
       .returning({ id: schema.retirementProfiles.id })
       .get().id;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -70,10 +70,11 @@ async function loadBucketLinks(
  *  retirement age, to draw beside the glide path. Null with no plan, or when the mix is published
  *  Balanced (Money Guy's too), which is that line. */
 function vanguardStockLine(
-  shown: { glidePath: GlidePathKey; source: MixSource | null },
+  shown: { growthChoice: GlidePathKey | null; source: MixSource | null },
   retirementAge: number | null,
 ): number[] | null {
-  const { mixFrom } = GLIDE_PATH_PICKS[shown.glidePath];
+  if (shown.growthChoice === null) return null;
+  const { mixFrom } = GLIDE_PATH_PICKS[shown.growthChoice];
   const isThatLine = mixFrom === "default" && shown.source !== null;
   if (retirementAge === null || isThatLine) return null;
   return Array.from({ length: LAST_MIX_AGE + 1 }, (_, age) =>
@@ -98,7 +99,7 @@ async function targetByAssetClass(
   ]);
   const { retirementAge } = model;
   const pick = {
-    key: model.glidePath,
+    key: model.growthChoice,
     label: model.label,
     mixIssue: model.mixIssue,
     source: model.source,

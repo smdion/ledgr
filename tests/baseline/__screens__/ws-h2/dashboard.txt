@@ -32,7 +32,7 @@ Savings Rate
 5%
 incl. match
 Wealth Score?
-UAW — Under
+Below average
 FI Progress?
 Not reached in projection
 Not reached in the projection
@@ -40,17 +40,16 @@ Estimates from the figures and assumptions you entered. Not financial, tax or le
 Savings Goals
 Monthly pool$0.00/mo
 Budget & Spending?
-2 of 3 at or under range · Household budget · full-year view
+1 of 1 meet Ramsey's range · Household budget · full-year view
 $3,650.00/monthEssential $3,400.00 · Discretionary $250.00
 % of:
 Net ($52,125.60)
 Gross ($72,000.00)
-0%10%20%30%40%
-Housing39% / 25%-35%
-Food15% / 10%-15%
-Transportation14% / 10%-15%
+0%20%40%60%
+Food15% ($7,800.00) / 5%-15%
+Not sorted yet69% ($36,000.00)
 Unallocated16% ($8,325.60)
-Total: 84% of net
+Total: 100% of net
 On target Below Above Target?
 Contributions
 Per paycheck

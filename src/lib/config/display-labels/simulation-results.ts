@@ -1,9 +1,6 @@
 // The Simulation card's tile tips and the stability words, apart from simulation.ts, which the
 // Mix chip reads. Retirement and the Strategy Guide read these.
-import {
-  DEFAULT_SIMULATION,
-  SIMULATION_SPENDING_STABILITY_THRESHOLD,
-} from "@/lib/constants";
+import { SIMULATION_SPENDING_STABILITY_THRESHOLD } from "@/lib/constants";
 import { STABILITY_FLOOR } from "@/lib/config/strategy-guide-text";
 import { formatPercent } from "@/lib/utils/percent";
 import type { SimulationTaxMode } from "@/lib/constants/simulation-tax-modes";
@@ -33,10 +30,12 @@ export const LIFETIME_STABILITY_TIPS = [
   `Fixed spends your Retirement budget, so a year falls short only when the money you can draw runs out. Forgo, Guardrails and Spending Decline can spend less than it by design. Balance-based strategies (Required Withdrawal from the age those begin, Constant %, Endowment, Vanguard, VPW) follow the balance. For them, "vs budget" shows how often every year reaches ${STABILITY_FLOOR} of your Retirement budget.`,
 ] as const;
 
-/** The strategy comparison's and analysis's own run: its fixed trials, apart from the Trials
- *  setting, in the saved Tax Mode. */
-export const comparisonRunWords = (taxMode: SimulationTaxMode) =>
-  `${DEFAULT_SIMULATION.comparisonTrials} trials each, ${SIMULATION_RUN_SETTINGS_LABELS.taxModes[taxMode]} ${SIMULATION_RUN_FIELD_NAMES.taxMode}`;
+/** The strategy comparison's and analysis's runs: the saved Trials and Tax Mode. */
+export const comparisonRunWords = (run: {
+  numTrials: number;
+  taxMode: SimulationTaxMode;
+}) =>
+  `${run.numTrials.toLocaleString("en-US")} trials each, ${SIMULATION_RUN_SETTINGS_LABELS.taxModes[run.taxMode]} ${SIMULATION_RUN_FIELD_NAMES.taxMode}`;
 
 /** The strategy comparison's stability column's help. */
 export const STABILITY_TIP = `% of scenarios where the spending each year delivered never drops below ${STABILITY_FLOOR} of your Retirement budget, which grows by your ${RAISE_WORDS.spending}, else inflation. Measures whether your needs are met.`;

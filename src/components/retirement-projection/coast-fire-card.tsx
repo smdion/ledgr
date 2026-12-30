@@ -13,6 +13,10 @@ import {
 } from "@/lib/config/display-labels/coast-fire-run";
 import { useSimulationRunSettings } from "@/lib/hooks/use-simulation-run-settings";
 import { FigureTile, type FigureTone } from "@/components/ui/figure-tile";
+import {
+  QueryBoundary,
+  type BoundaryQuery,
+} from "@/components/ui/query-boundary";
 import { CoastFireRunLine } from "./coast-fire-run-line";
 import { SimulatedDetail } from "./coast-fire-detail";
 import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-configured";
@@ -21,14 +25,15 @@ type CoastFireReading = RouterOutputs["projection"]["readings"]["getCoastFire"];
 
 interface CoastFireCardProps {
   input: Parameters<typeof trpc.projection.readings.getCoastFire.useQuery>[0];
-  coastFireSimulationLoading?: boolean;
-  /** Starts the run the Coast FIRE scenarios share; absent where no simulated answer shows. */
+  /** The run the Coast FIRE scenarios share: in progress, or failed with a Retry. */
+  run?: BoundaryQuery;
+  /** Starts that run; absent where no simulated answer shows. */
   onRunSimulation?: () => void;
 }
 
 export function CoastFireCard({
   input,
-  coastFireSimulationLoading = false,
+  run,
   onRunSimulation,
 }: CoastFireCardProps) {
   const { data: reading } = trpc.projection.readings.getCoastFire.useQuery(
@@ -55,7 +60,7 @@ export function CoastFireCard({
       note={shown.note}
       footer={
         <>
-          {coastFireSimulationLoading && !ran && (
+          {run?.isFetching && !ran && (
             <div className="text-caption text-muted animate-pulse">
               Running simulations...
             </div>
@@ -68,8 +73,16 @@ export function CoastFireCard({
             </div>
           ) : (
             !ran &&
-            !coastFireSimulationLoading &&
-            onRunSimulation && <CoastFireRunLine onRun={onRunSimulation} />
+            !run?.isFetching &&
+            (run?.error ? (
+              <QueryBoundary
+                query={run}
+                what="the Coast FIRE Simulation"
+                fallback={null}
+              />
+            ) : (
+              onRunSimulation && <CoastFireRunLine onRun={onRunSimulation} />
+            ))
           )}
           {ran && reading && (
             <SimulatedDetail simulated={ran} answer={reading.simulatedAnswer} />

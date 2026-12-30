@@ -137,8 +137,8 @@ export function duplicateRetirementProfile(
           profileId: newProfile.id,
         })),
       );
-    // The copy keeps the source's glide path pick (its column), and its own copy of the Custom
-    // rows.
+    // The copy keeps the source's growth choice, or its open question (the column), and its own
+    // copy of the Custom rows.
     const g = schema.retirementProfileGlidePaths;
     const custom = await tx.select().from(g).where(eq(g.profileId, source.id));
     if (custom.length > 0)

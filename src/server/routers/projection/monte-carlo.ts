@@ -1,19 +1,15 @@
-/**
- * `computeSimulation` plus the mutation that edits its clamp (`updateClampBounds`).
- */
-import { SK_SIMULATION_CUSTOM_CLAMP_BOUNDS } from "@/lib/constants/settings-keys";
+/** `computeSimulation`, its progress and the button that clears its cache. */
 import { SIMULATION_TAX_MODES } from "@/lib/constants/simulation-tax-modes";
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
 import {
   createTRPCRouter,
   protectedProcedure,
-  scenarioProcedure,
   adminProcedure,
   expensiveRateLimitMiddleware,
 } from "../../trpc";
 import { assetClassOverrideSchema } from "@/lib/db/shapes/asset-class-override";
-import { getMonteCarloProgress } from "@/server/services/simulation/monte-carlo-worker-client";
+import { simulationProgress } from "@/server/services/simulation/shared-simulation-run";
 import {
   accumulationOverrideSchema,
   decumulationOverrideSchema,
@@ -21,13 +17,13 @@ import {
 import { decumulationDefaultsInputSchema } from "@/lib/pure/engine/types";
 import { clearProjectionCache } from "@/server/services/projection/projection-cache";
 import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.schema";
-import { upsertSetting } from "@/server/data/settings";
 import { computeMonteCarloProjection } from "@/server/services/simulation/monte-carlo-projection";
 
 /** computeSimulation's input; the readings' plan input is built from it (readings.ts). */
 export const simulationInputSchema = z.strictObject({
   /** Unsent, as the pages send it: the household's saved Trials. */
   numTrials: z.number().int().min(100).max(10000).optional(),
+  /** Unsent, as the pages send it: `SIMULATION_SEED`. Ledgr's own recorded baselines send theirs. */
   seed: z.number().int().optional(),
   /** Unsent: the saved Tax Mode. 'simple' is one tax-free pot (cFIREsim-comparable), 'advanced' every account. */
   taxMode: z.enum(SIMULATION_TAX_MODES).optional(),
@@ -50,12 +46,10 @@ export const simulationInputSchema = z.strictObject({
   inflationRisk: z.object({ stdDev: z.number().min(0).max(0.1) }).optional(),
   /** Optional snapshot ID — use a historical portfolio snapshot instead of the latest. */
   snapshotId: zId.optional(),
-  /** Bypass the projection cache and force a fresh run with a new seed — the explicit "Run Monte Carlo" action, not the default query path. */
-  forceRefresh: z.boolean().optional(),
   /** Read-only cache peek — never runs the (expensive) trials, just returns a cache hit or a null result. For cheap dashboard-tile display of "whatever the last real run found." */
   peekOnly: z.boolean().optional(),
   /** Optional client id (crypto.randomUUID()) to poll this run's progress under
-   *  via `getSimulationProgress` (see monte-carlo-worker-client.ts). */
+   *  via `getSimulationProgress` (see shared-simulation-run.ts). */
   runId: z.string().optional(),
 });
 
@@ -77,29 +71,7 @@ export const monteCarloRouter = createTRPCRouter({
   getSimulationProgress: protectedProcedure
     .input(z.object({ runId: z.string() }))
     .query(({ input }) => {
-      return getMonteCarloProgress(input.runId);
-    }),
-
-  // --- Mutations for editing projection assumptions ---
-
-  /** Save the Custom Simulation preset's bounds on a year's return, as a setting (Custom has no preset row). */
-  updateClampBounds: scenarioProcedure
-    .input(
-      z.object({
-        preset: z.enum(["custom"]),
-        returnClampMin: z.number().min(-1).max(0),
-        returnClampMax: z.number().min(0).max(10),
-      }),
-    )
-    .mutation(async ({ ctx, input }) => {
-      const { db } = ctx;
-      // Custom has no preset row, so its bounds are stored as a setting.
-      const value = {
-        returnClampMin: input.returnClampMin,
-        returnClampMax: input.returnClampMax,
-      };
-      await upsertSetting(db, SK_SIMULATION_CUSTOM_CLAMP_BOUNDS, value);
-      return { updated: true };
+      return simulationProgress(input.runId);
     }),
 
   /** Wipes every cached deterministic/MC/Coast-FIRE projection row —

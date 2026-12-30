@@ -14,7 +14,7 @@ vi.mock("@/lib/context/user-context", async (importOriginal) => ({
 
 const inputs = (returns: {
   source: "history" | "forecast";
-  unusedBecause: "ownRates" | "centred" | null;
+  unusedBecause: "moneyGuy" | "typedRates" | null;
 }) => ({
   withdrawalStrategy: "fixed_real",
   preset: "default",
@@ -103,16 +103,16 @@ describe("the Simulation bar's top line", () => {
   );
 
   it.each([
-    ["ownRates", "Centred on yearly rates based on Money Guy's"],
-    ["centred", "Centred on your growth rates"],
+    ["moneyGuy", "Centred on Money Guy's rates"],
+    ["typedRates", "Centred on your rates by age"],
   ] as const)(
     "names what the run grows at while it doesn't take the pick (%s)",
-    (unusedBecause, text) => {
+    (unusedBecause, centredOn) => {
       renderBar({ source: "history", unusedBecause });
       expect(
         screen.queryByText(new RegExp(`^${RETURNS_PICK_LABELS.returns}:`)),
       ).toBeNull();
-      expect(screen.getByText(text)).toBeInTheDocument();
+      expect(screen.getByText(centredOn)).toBeInTheDocument();
     },
   );
 });

@@ -48,6 +48,7 @@ export const singleIncomeProfile: DemoProfile = {
     {
       profileName: "Default",
       category: "Housing",
+      countsAs: "housing",
       subcategory: "Rent",
       isEssential: true,
       amounts: [1400, 1400, 1400],
@@ -55,6 +56,7 @@ export const singleIncomeProfile: DemoProfile = {
     {
       profileName: "Default",
       category: "Housing",
+      countsAs: "utilities",
       subcategory: "Utilities",
       isEssential: true,
       amounts: [120, 150, 150],
@@ -62,6 +64,7 @@ export const singleIncomeProfile: DemoProfile = {
     {
       profileName: "Default",
       category: "Housing",
+      countsAs: "insurance",
       subcategory: "Insurance",
       isEssential: true,
       amounts: [30, 30, 30],
@@ -69,6 +72,7 @@ export const singleIncomeProfile: DemoProfile = {
     {
       profileName: "Default",
       category: "Food",
+      countsAs: "food",
       subcategory: "Groceries",
       isEssential: true,
       amounts: [300, 400, 500],
@@ -76,6 +80,7 @@ export const singleIncomeProfile: DemoProfile = {
     {
       profileName: "Default",
       category: "Food",
+      countsAs: "food",
       subcategory: "Dining Out",
       isEssential: false,
       amounts: [50, 150, 250],
@@ -83,6 +88,7 @@ export const singleIncomeProfile: DemoProfile = {
     {
       profileName: "Default",
       category: "Transportation",
+      countsAs: "debts",
       subcategory: "Car Payment",
       isEssential: true,
       amounts: [350, 350, 350],
@@ -90,6 +96,7 @@ export const singleIncomeProfile: DemoProfile = {
     {
       profileName: "Default",
       category: "Transportation",
+      countsAs: "transportation",
       subcategory: "Gas & Insurance",
       isEssential: true,
       amounts: [150, 180, 200],
@@ -97,6 +104,7 @@ export const singleIncomeProfile: DemoProfile = {
     {
       profileName: "Default",
       category: "Health",
+      countsAs: "insurance",
       subcategory: "Insurance Premium",
       isEssential: true,
       amounts: [100, 100, 100],
@@ -104,6 +112,7 @@ export const singleIncomeProfile: DemoProfile = {
     {
       profileName: "Default",
       category: "Personal",
+      countsAs: "personal",
       subcategory: "Subscriptions",
       isEssential: false,
       amounts: [20, 50, 80],
@@ -111,6 +120,7 @@ export const singleIncomeProfile: DemoProfile = {
     {
       profileName: "Default",
       category: "Personal",
+      countsAs: "recreation",
       subcategory: "Entertainment",
       isEssential: false,
       amounts: [50, 100, 200],
@@ -118,6 +128,7 @@ export const singleIncomeProfile: DemoProfile = {
     {
       profileName: "Default",
       category: "Personal",
+      countsAs: "clothing",
       subcategory: "Clothing",
       isEssential: false,
       amounts: [25, 50, 100],
@@ -320,13 +331,6 @@ export const singleIncomeProfile: DemoProfile = {
     socialSecurityPia: "2200",
     ssStartAge: 67,
   },
-
-  returnRates: [
-    { age: 25, rateOfReturn: "0.08" },
-    { age: 50, rateOfReturn: "0.07" },
-    { age: 62, rateOfReturn: "0.06" },
-    { age: 75, rateOfReturn: "0.05" },
-  ],
 
   debts: [],
 

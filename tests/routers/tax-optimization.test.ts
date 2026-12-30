@@ -25,7 +25,7 @@ import {
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
-import { noGrowthRateToday } from "../helpers/db-harness";
+import { noGrowthChoice, seedGrowthRates } from "../helpers/growth-seed";
 import { projectionRouter } from "@/server/routers/projection";
 import { withCaller } from "../helpers/with-caller";
 
@@ -68,12 +68,10 @@ function seedTaxOptHousehold(db: BetterSQLite3Database<typeof sqliteSchema>) {
     ssStartAge: 67,
   });
 
-  db.insert(schema.returnRateTable)
-    .values({ age: 35, rateOfReturn: "0.07" })
-    .run();
-  db.insert(schema.returnRateTable)
-    .values({ age: 65, rateOfReturn: "0.05" })
-    .run();
+  seedGrowthRates(db, [
+    { age: 35, rate: 0.07 },
+    { age: 65, rate: 0.05 },
+  ]);
 
   db.insert(schema.contributionAccounts)
     .values({
@@ -90,13 +88,13 @@ function seedTaxOptHousehold(db: BetterSQLite3Database<typeof sqliteSchema>) {
 }
 
 describe("projection router — computeTaxProjection", () => {
-  it("no return rate: each tool says to set one, instead of the engine throwing", async () => {
+  it("no growth choice: each tool asks for one, instead of the engine throwing", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedTaxOptHousehold(db);
-      noGrowthRateToday(db);
+      noGrowthChoice(db);
       expect(await caller.projection.computeTaxProjection({})).toMatchObject({
         rows: [],
-        notConfigured: "no_return_rate",
+        notConfigured: "no_growth_choice",
       });
       expect(
         await caller.projection.computeWithdrawalStrategyComparison({
@@ -105,12 +103,12 @@ describe("projection router — computeTaxProjection", () => {
             { label: "B", mode: "bracket_filling" },
           ],
         }),
-      ).toMatchObject({ strategies: [], notConfigured: "no_return_rate" });
+      ).toMatchObject({ strategies: [], notConfigured: "no_growth_choice" });
       expect(
         await caller.projection.computeRothConversionWhatIf({
           mode: "optimize",
         }),
-      ).toMatchObject({ result: null, notConfigured: "no_return_rate" });
+      ).toMatchObject({ result: null, notConfigured: "no_growth_choice" });
     });
   });
 
@@ -217,26 +215,26 @@ describe("projection router — computeTaxProjection", () => {
         [2058, 68, 0, 339.8, 8256.85, 37600.19, 0, 0, 79570.06, 41395.76, 0, 52478.21, 4283927.96, ["Roth conversion"]],
         [2059, 69, 0, 339.8, 8065.43, 38658.13, 0, 0, 81957.16, 43146.82, 0, 95693.16, 4489655.66, ["Roth conversion"]],
         [2060, 70, 0, 339.8, 7857.28, 39758.8, 0, 0, 84415.87, 44950.41, 0, 142224.56, 4705888.3, ["Roth conversion"]],
-        [2061, 71, 0, 339.8, 7631.63, 40903.74, 0, 0, 86948.35, 46808.11, 0, 192284.71, 4933169.5, ["Roth conversion"]],
-        [2062, 72, 0, 339.8, 7387.68, 42094.56, 0, 0, 89556.8, 48721.54, 0, 246098.23, 5172070.91, ["Roth conversion"]],
-        [2063, 73, 0, 339.8, 7124.59, 43332.93, 0, 0, 92243.5, 50692.38, 0, 303902.72, 5423193.64, ["Roth conversion"]],
-        [2064, 74, 0, 339.8, 6841.48, 44620.58, 0, 0, 95010.81, 52722.35, 0, 365949.47, 5687169.77, ["Roth conversion"]],
-        [2065, 75, 21487.53, 37157.26, 216309.77, 127749.43, 15329.93, 0, 97861.13, 83181.96, 0.15, 518383.85, 5926005.59, ["Required withdrawal", "Roth conversion"]],
-        [2066, 76, 21857.12, 75149.38, 220507.14, 133873.84, 16135, 0, 100796.97, 85677.42, 0.15, 684870.57, 6175891.97, ["Required withdrawal", "Roth conversion"]],
-        [2067, 77, 22062.8, 114356.68000000001, 223372.06, 141640.34, 17144.5, 0, 103820.88, 88247.75, 0.15, 867836.46, 6437362.86, ["Required withdrawal", "Roth conversion"]],
-        [2068, 78, 22321.63, 154820.04, 226714.46, 149248.32, 18141.73, 0, 106935.5, 90895.18, 0.15, 1067939.02, 6710979.58, ["Required withdrawal", "Roth conversion"]],
-        [2069, 79, 22508.76, 196583.3, 229494.93, 157746.73, 19254.5, 0, 110143.57, 93622.03, 0.15, 1286970.04, 6997329.54, ["Required withdrawal", "Roth conversion"]],
-        [2070, 80, 22607.7, 239693.08, 231577.05, 167281.86, 20502.08, 0, 113447.88, 96430.7, 0.15, 1526964.5, 7297027.73, ["Required withdrawal", "Roth conversion"]],
-        [2071, 81, 22454.44, 284203.31, 231595.23, 179229.45, 22055.79, 0, 116851.31, 99323.61, 0.15, 1791503.65, 7610713.37, ["Required withdrawal", "Roth conversion"]],
-        [2072, 82, 22305.46, 330164.65, 231688.05, 191461.37, 23655.88, 0, 120356.85, 102303.32, 0.15, 2082113.27, 7939062.33, ["Required withdrawal", "Roth conversion"]],
-        [2073, 83, 21837.87, 377640.99, 229165.73, 206678.16, 25638.47, 0, 123967.56, 105372.43, 0.15, 2403231, 8282771.69, ["Required withdrawal", "Roth conversion"]],
-        [2074, 84, 21321.05, 426691.41, 226274.35, 222644.87, 27729.37, 0, 127686.58, 108533.59, 0.15, 2757169.66, 8642579.72, ["Required withdrawal", "Roth conversion"]],
-        [2075, 85, 20394.02, 477393.67, 220007.14, 242379.66, 30308.24, 0, 131517.18, 111789.6, 0.15, 3149526.79, 9019243.4, ["Required withdrawal", "Roth conversion"]],
-        [2076, 86, 19159.92, 529828.5599999999, 211224.6, 265033.79, 33274.97, 0, 135462.7, 115143.3, 0.15, 3585288.61, 9413555.76, ["Required withdrawal", "Roth conversion"]],
-        [2077, 87, 17552.96, 584087.32, 199380.09, 291166.06, 36705.8, 0, 139526.58, 118597.59, 0.15, 4070277.4, 9826340.02, ["Required withdrawal", "Roth conversion"]],
-        [2078, 88, 15330.07, 640284.1499999999, 182449.16, 322813.38, 40866.76, 0, 143712.37, 122155.51, 0.15, 4612745.32, 10258437.99, ["Required withdrawal", "Roth conversion"]],
-        [2079, 89, 12718.38, 698532.46, 162326.01, 358094.4, 45529.93, 0, 148023.75, 125820.19, 0.15, 5219381.71, 10710735.99, ["Required withdrawal", "Roth conversion"]],
-        [2080, 90, 9784.09, 758955.1399999999, 135431.5, 400601.52, 50638.59, 0, 152464.46, 129594.79, 0.15, 5900982.39, 11184156.35, ["Required withdrawal", "Roth conversion"]],
+        [2061, 71, 0, 339.8, 7631.63, 40903.74, 0, 0, 86948.35, 46808.11, 0, 192284.72, 4933169.51, ["Roth conversion"]],
+        [2062, 72, 0, 339.8, 7387.68, 42094.56, 0, 0, 89556.8, 48721.54, 0, 246098.24, 5172070.92, ["Roth conversion"]],
+        [2063, 73, 0, 339.8, 7124.59, 43332.93, 0, 0, 92243.5, 50692.38, 0, 303902.73, 5423193.65, ["Roth conversion"]],
+        [2064, 74, 0, 339.8, 6841.48, 44620.58, 0, 0, 95010.81, 52722.35, 0, 365949.48, 5687169.78, ["Roth conversion"]],
+        [2065, 75, 21487.53, 37157.26, 216309.77, 127749.43, 15329.93, 0, 97861.13, 83181.96, 0.15, 518383.86, 5926005.6, ["Required withdrawal", "Roth conversion"]],
+        [2066, 76, 21857.12, 75149.38, 220507.14, 133873.84, 16135, 0, 100796.97, 85677.42, 0.15, 684870.59, 6175891.99, ["Required withdrawal", "Roth conversion"]],
+        [2067, 77, 22062.8, 114356.68000000001, 223372.06, 141640.34, 17144.5, 0, 103820.88, 88247.75, 0.15, 867836.48, 6437362.88, ["Required withdrawal", "Roth conversion"]],
+        [2068, 78, 22321.63, 154820.04, 226714.46, 149248.32, 18141.73, 0, 106935.5, 90895.18, 0.15, 1067939.04, 6710979.6, ["Required withdrawal", "Roth conversion"]],
+        [2069, 79, 22508.76, 196583.3, 229494.93, 157746.73, 19254.5, 0, 110143.57, 93622.03, 0.15, 1286970.06, 6997329.56, ["Required withdrawal", "Roth conversion"]],
+        [2070, 80, 22607.7, 239693.08, 231577.05, 167281.86, 20502.08, 0, 113447.88, 96430.7, 0.15, 1526964.52, 7297027.75, ["Required withdrawal", "Roth conversion"]],
+        [2071, 81, 22454.44, 284203.31, 231595.23, 179229.45, 22055.79, 0, 116851.31, 99323.61, 0.15, 1791503.67, 7610713.39, ["Required withdrawal", "Roth conversion"]],
+        [2072, 82, 22305.46, 330164.65, 231688.05, 191461.37, 23655.88, 0, 120356.85, 102303.32, 0.15, 2082113.29, 7939062.35, ["Required withdrawal", "Roth conversion"]],
+        [2073, 83, 21837.87, 377640.99, 229165.73, 206678.16, 25638.47, 0, 123967.56, 105372.43, 0.15, 2403231.02, 8282771.71, ["Required withdrawal", "Roth conversion"]],
+        [2074, 84, 21321.05, 426691.41, 226274.35, 222644.87, 27729.37, 0, 127686.58, 108533.59, 0.15, 2757169.68, 8642579.74, ["Required withdrawal", "Roth conversion"]],
+        [2075, 85, 20394.02, 477393.67, 220007.14, 242379.66, 30308.24, 0, 131517.18, 111789.6, 0.15, 3149526.81, 9019243.42, ["Required withdrawal", "Roth conversion"]],
+        [2076, 86, 19159.92, 529828.5599999999, 211224.6, 265033.79, 33274.97, 0, 135462.7, 115143.3, 0.15, 3585288.63, 9413555.78, ["Required withdrawal", "Roth conversion"]],
+        [2077, 87, 17552.96, 584087.32, 199380.09, 291166.06, 36705.8, 0, 139526.58, 118597.59, 0.15, 4070277.42, 9826340.04, ["Required withdrawal", "Roth conversion"]],
+        [2078, 88, 15330.07, 640284.1499999999, 182449.16, 322813.38, 40866.76, 0, 143712.37, 122155.51, 0.15, 4612745.34, 10258438.01, ["Required withdrawal", "Roth conversion"]],
+        [2079, 89, 12718.38, 698532.46, 162326.01, 358094.4, 45529.93, 0, 148023.75, 125820.19, 0.15, 5219381.73, 10710736.01, ["Required withdrawal", "Roth conversion"]],
+        [2080, 90, 9784.09, 758955.1399999999, 135431.5, 400601.52, 50638.59, 0, 152464.46, 129594.79, 0.15, 5900982.41, 11184156.37, ["Required withdrawal", "Roth conversion"]],
         ],
       );
     });

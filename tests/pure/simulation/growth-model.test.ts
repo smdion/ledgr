@@ -1,8 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  growthRatesView,
-  mixIssueOf,
-} from "@/lib/pure/simulation/growth-model";
+import { mixIssueOf } from "@/lib/pure/simulation/growth-model";
 
 const active = new Set([1, 2]);
 
@@ -34,29 +31,5 @@ describe("mixIssueOf", () => {
         active,
       ),
     ).toBe("off_100");
-  });
-});
-
-describe("growthRatesView", () => {
-  const table = [
-    { age: 50, rate: 0.06 },
-    { age: 30, rate: 0.08 },
-  ];
-  it("the fixed rates' steps in age order", () => {
-    expect(growthRatesView({ rateSource: "table", table })).toEqual({
-      rateSource: "table",
-      points: [
-        { age: 30, rate: "0.080000" },
-        { age: 50, rate: "0.060000" },
-      ],
-    });
-  });
-  it("names where the rates come from, and has no points without a line", () => {
-    expect(growthRatesView({ rateSource: "rule", table }).rateSource).toBe(
-      "rule",
-    );
-    expect(growthRatesView({ rateSource: "table", table: [] }).points).toEqual(
-      [],
-    );
   });
 });

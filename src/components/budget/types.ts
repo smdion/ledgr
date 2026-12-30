@@ -1,5 +1,6 @@
 import type { RouterOutputs } from "@/lib/trpc";
 import type { ContributionResolutionStatus } from "@/lib/config/contribution-resolution-labels";
+import type { CountsAs } from "@/lib/config/enum-values";
 
 export type RawItem = {
   id: number;
@@ -14,6 +15,8 @@ export type RawItem = {
    *  from the active Contribution/Salary profiles. Null when unlinked. */
   contribAmounts?: number[] | null;
   isEssential: boolean;
+  /** What the line counts as on the Dashboard; null until somebody sorts it. */
+  countsAs: CountsAs | null;
   /** Linked budget API category ID (YNAB UUID, etc.) */
   apiCategoryId?: string | null;
   /** Linked budget API category display name */

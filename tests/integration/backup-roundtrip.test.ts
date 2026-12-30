@@ -77,7 +77,11 @@ async function seedHousehold(db: TestCtx["db"]) {
   // export and import agree on every column the schema names.
   const retirementProfile = db
     .insert(sqliteSchema.retirementProfiles)
-    .values({ name: "Fixture Retirement", fiRate: "0.04" })
+    .values({
+      name: "Fixture Retirement",
+      fiRate: "0.04",
+      growthChoice: "default",
+    })
     .returning()
     .get().id;
   db.insert(sqliteSchema.retirementSettings)
@@ -97,7 +101,7 @@ async function seedHousehold(db: TestCtx["db"]) {
       endAge: 95,
     })
     .run();
-  // A typed growth rate: an empty table is filled with the shipped rates on import.
+  // A stored growth rate, which no plan reads: it travels as stored.
   db.insert(sqliteSchema.returnRateTable)
     .values({ age: 30, rateOfReturn: "0.070000" })
     .run();

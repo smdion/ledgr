@@ -1,5 +1,7 @@
-import { eq, asc } from "drizzle-orm";
+import { eq, asc, inArray } from "drizzle-orm";
 import { z } from "zod/v4";
+import { COUNTS_AS_VALUES } from "@/lib/config/enum-values";
+import { countsAsSchema } from "@/lib/config/enum-values.schema";
 import { zId } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { budgetProcedure } from "../../trpc";
@@ -214,6 +216,35 @@ export const itemProcedures = {
         .returning()
         .then(writtenRow("Budget item"));
     }),
+
+  /** Set what budget lines count as: one line, a whole category, or several at once. All or none. */
+  updateItemsCountsAs: budgetProcedure
+    .input(
+      z.object({
+        items: z.array(z.object({ id: zId, countsAs: countsAsSchema })).min(1),
+      }),
+    )
+    .mutation(async ({ ctx, input }) =>
+      ctx.db.transaction(async (tx) => {
+        for (const countsAs of COUNTS_AS_VALUES) {
+          const ids = new Set(
+            input.items.filter((i) => i.countsAs === countsAs).map((i) => i.id),
+          );
+          if (ids.size === 0) continue;
+          const written = await tx
+            .update(schema.budgetItems)
+            .set({ countsAs })
+            .where(inArray(schema.budgetItems.id, [...ids]))
+            .returning({ id: schema.budgetItems.id });
+          if (written.length !== ids.size)
+            throw new TRPCError({
+              code: "NOT_FOUND",
+              message: "Budget item not found",
+            });
+        }
+        return { ok: true };
+      }),
+    ),
 
   /** Toggle isEssential for all items in a category. */
   updateCategoryEssential: budgetProcedure

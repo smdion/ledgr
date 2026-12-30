@@ -55,6 +55,7 @@ import {
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
 import type { Db } from "@/lib/db";
 import { withCaller } from "../../../../helpers/with-caller";
+import { seedGrowthRates } from "../../../../helpers/growth-seed";
 
 // The test reads the database handles only, so it needs no routers.
 const createTestCaller = createTestCallerFor({});
@@ -87,11 +88,6 @@ async function freshDb(): Promise<{
   cleanup: () => void;
 }> {
   const ctx = await createTestCaller();
-  // One return rate, 5% at every age (the Projection needs one).
-  ctx.db
-    .insert(sqliteSchema.returnRateTable)
-    .values({ age: 0, rateOfReturn: "0.05" })
-    .run();
   return { db: ctx.db, appDb: ctx.rawDb, cleanup: ctx.cleanup };
 }
 
@@ -117,7 +113,7 @@ function firstProfile(db: SqliteDb): number {
 }
 
 /** A person with a Retirement settings row and their own row (a 3% raise)
- *  in the profile; the first is primary. */
+ *  in the profile, which grows 5% a year at every age; the first is primary. */
 function person(
   db: SqliteDb,
   name: string,
@@ -150,6 +146,7 @@ function person(
       filingStatus: "Single",
     })
     .run();
+  seedGrowthRates(db, [{ age: 0, rate: 0.05 }]);
   return id;
 }
 
@@ -553,6 +550,7 @@ async function midYearRetirementPay(
     .set({ annualInflation: "0" })
     .where(eq(sqliteSchema.retirementSettings.personId, id))
     .run();
+  seedGrowthRates(db, [{ age: 0, rate: 0.05 }]);
   db.update(sqliteSchema.retirementProfilePeople)
     .set({ salaryAnnualIncrease: "0" })
     .where(eq(sqliteSchema.retirementProfilePeople.personId, id))

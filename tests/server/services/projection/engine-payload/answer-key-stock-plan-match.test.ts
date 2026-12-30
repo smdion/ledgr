@@ -25,6 +25,7 @@ import { fetchRetirementData } from "@/server/services/projection/engine-payload
 import { buildDecumulationDefaults } from "@/server/services/projection/projection-run";
 import { cents } from "../../../../fixtures/answer-key";
 import { withCaller } from "../../../../helpers/with-caller";
+import { seedGrowthRates } from "../../../../helpers/growth-seed";
 import {
   createTestCallerFor,
   seedContributionAccount,
@@ -51,9 +52,6 @@ afterAll(() => {
  *  of its own or on the stock plan's job, as "+ Add Contribution" first offers. */
 const moneyIn = (plainPaidFrom: "bank" | "paycheck", jobEnds?: string) =>
   withCaller(createTestCaller, async ({ db, rawDb }) => {
-    db.insert(schema.returnRateTable)
-      .values({ age: 0, rateOfReturn: "0.05" })
-      .run();
     const personId = await seedPerson(db, "Ann", "1985-06-15");
     db.insert(schema.retirementSettings)
       .values({
@@ -69,6 +67,7 @@ const moneyIn = (plainPaidFrom: "bank" | "paycheck", jobEnds?: string) =>
       socialSecurityPia: "2000",
       ssStartAge: 67,
     });
+    seedGrowthRates(db, [{ age: 0, rate: 0.05 }]);
     const jobId = seedJob(db, personId, {
       annualSalary: "100000",
       payWeek: "even",

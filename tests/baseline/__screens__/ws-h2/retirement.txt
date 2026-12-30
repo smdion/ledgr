@@ -5,18 +5,18 @@ Projection Health
 Portfolio Snapshot:
 [Latest]
 Investment Survival?
-100%
-through 2080
+70%
+runs out ~2056
 Lifetime Stability?
 0%
 vs budget
 Nest Egg at Retirement
-$594,490.04
-Range $488,991.78 – $1,089,140.27
+$390,932.57
+Range $193,462.88 – $835,953.50 · Custom glide path
 Fixed-return plan: $376,062.93
 End Balance
-$1,100,618.84
-Range $744,692.89 – $2,494,848.45 in 2080
+$492,395.99
+Range $57,698.22 – $3,275,446.63 in 2080
 Fixed-return plan: $403,000.55
 Coast FIRE?
 Fixed-return plan: 2030 (Taylor 42)
@@ -24,7 +24,6 @@ $45,792.15 first-year withdrawal
 vs $43,800.00 spending
 Simulated: not run yet
 Run
-The Fixed-return plan grows at your growth rates, about 7.0% a year. A typical Simulation run grows at about 8.9%, from market history. Both include inflation.
 Profile— your saved settings·Current Retirement
 View only — unlock to edit
 When
@@ -36,18 +35,17 @@ Inflation?3.00%
 Print Chart & Table
 Print Full Report
 Simulation— what was run
-Balanced mix?Returns: Market history (1961–2026)Tax-aware?10 trials?last run just now
-Re-run
+Custom mix?Returns: Market history (1961–2026)Tax-aware?Your figures?10 trials?last run just now
 Clear Cache
 View Assumptions →
 Growth today?
-8.86%
+7.00%
 inflation included
 Growth to 2080?
-7.54%
+7.00%
 inflation included
 Swings?
-15.50%
+17.20%
 typical 8–19%
 Inflation?
 3.00%
@@ -65,7 +63,7 @@ As early as possible (Coast FIRE)
 Today
 At an age I pick
 Trials
-[500]
+[1,000]
 Tax Mode?
 Simple
 Advanced
@@ -125,7 +123,7 @@ $2,850.00
 $90,683.97
 $0.00
 $90,683.97
-$97,396.12
+$97,611.33
 10/12 mo remaining
 2030
 SAVE
@@ -136,7 +134,7 @@ $3,600.00
 $121,544.55
 $0.00
 $121,544.55
-$130,423.38
+$136,432.86
 2035
 SAVE
 $72,000.00
@@ -146,7 +144,7 @@ $3,600.00
 $167,359.79
 $0.00
 $167,359.79
-$261,477.69
+$235,892.65
 2040
 SAVE
 $72,000.00
@@ -156,7 +154,7 @@ $3,600.00
 $222,789.51
 $0.00
 $222,789.51
-$381,489.47
+$279,000.19
 2045
 SAVE
 $72,000.00
@@ -166,7 +164,7 @@ $3,600.00
 $289,851.33
 $0.00
 $289,851.33
-$414,312.62
+$302,566.45
 2050
 SAVE
 $72,000.00
@@ -176,7 +174,7 @@ $3,600.00
 $370,986.32
 $0.00
 $370,986.32
-$538,458.64
+$341,120.81
 2053
 DRAW
 ---
@@ -186,7 +184,7 @@ DRAW
 $376,062.93
 $0.00
 $376,062.93
-$594,490.04
+$390,932.57
 ~$1,992.15 tax (4.4% eff.)
 2055
 DRAW
@@ -197,7 +195,7 @@ DRAW
 $328,487.45
 $0.00
 $328,487.45
-$551,887.85
+$309,592.14
 ~$998.96 tax (3.6% eff.) + $493.00 on Social Security
 2060
 DRAW
@@ -208,7 +206,7 @@ DRAW
 $306,644.88
 $0.00
 $306,644.88
-$539,888.11
+$252,978.09
 ~$61.66 tax (0.4% eff.) + $57.95 on Social Security
 2065
 DRAW
@@ -219,7 +217,7 @@ DRAW
 $298,965.31
 $5,091.51
 $304,056.81
-$596,561.34
+$242,699.88
 ~$22.01 tax (0.2% eff.) + $22.91 on Social Security
 2070
 DRAW
@@ -230,7 +228,7 @@ DRAW
 $280,476.22
 $37,941.65
 $318,417.87
-$749,781.30
+$275,085.63
 ~$274.70 tax (1.8% eff.) + $297.09 on Social Security
 2075
 DRAW
@@ -241,7 +239,7 @@ DRAW
 $245,402.04
 $105,059.86
 $350,461.90
-$823,893.78
+$336,223.62
 ~$507.57 tax (2.9% eff.) + $560.69 on Social Security
 2080
 DRAW
@@ -252,7 +250,7 @@ DRAW
 $193,109.35
 $209,891.19
 $403,000.55
-$1,100,618.84
+$492,395.99
 ~$626.56 tax (3.3% eff.) + $677.17 on Social Security
 Lifetime Tax Paid (Retirement)$19,850.58(3.9% effective)
 How contributions & distributions are projected
@@ -303,7 +301,7 @@ From 2026, high earners' 401(k) and 403(b) catch-up must go in as Roth. Ledgr ke
 Ledgr doesn't check the IRS limit on your money and your employer's together in one 401(k) or 403(b). Only a very large employer contribution reaches it.
 When an HSA job ends, its limit ends too, even if other coverage goes on. Each spouse's share of a family limit isn't worked out.
 Plans Ledgr can't see: money put in at an employer you haven't entered doesn't count against this year's limit, and a pension or such a plan doesn't shrink the IRA deduction.
-Ages: the Money Guy rule and the built-in mixes use the primary person's age, and count the household retired when the last earner retires.
+Ages: Money Guy's growth rate, growth rates typed by age and the built-in mixes use the primary person's age. The mixes count the household retired when the last earner retires.
 A second tax return: two people with pay who aren't married, or a third adult with pay, aren't covered.
 Brokerage cost basis by lot: a sale takes its share of the account's whole gain (average cost), and losses aren't realized.
 Fund fees: returns are before fees. A 0.05% yearly fee takes about 1.5% off the balance over 30 years, and 0.5% about 14%.

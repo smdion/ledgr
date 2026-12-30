@@ -305,6 +305,31 @@ describe("what a query can read", () => {
     ]);
   });
 
+  it("a plan's growth choice and what a budget line counts as are read, and no replaced growth setting is", async () => {
+    const { chat } = await open();
+    const { tables } = await chat.listDataTables();
+    const columnsOf = (name: string) =>
+      tables.find((t) => t.name === name)?.columns;
+    const plan = columnsOf("retirement_profiles");
+    expect(plan).toContain("growth_choice?");
+    expect(plan).not.toContain("growth");
+    expect(plan).not.toContain("glide_path");
+    expect(columnsOf("budget_lines")).toContain("counts_as?");
+
+    const { sqlite } = harness;
+    const line = sqlite
+      .prepare("select id, subcategory from budget_items limit 1")
+      .get() as { id: number; subcategory: string };
+    sqlite
+      .prepare("update budget_items set counts_as = 'food' where id = ?")
+      .run(line.id);
+    expect(
+      await chat.getDataRows({
+        sql: `select distinct line from budget_lines where counts_as = 'food' and line = '${line.subcategory}'`,
+      }),
+    ).toMatchObject({ rows: [[line.subcategory]] });
+  });
+
   it("holdings only with the Portfolio permission", async () => {
     const caller = await open();
     const { tables } = await caller.chat.listDataTables();

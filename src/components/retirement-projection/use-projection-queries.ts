@@ -195,8 +195,8 @@ export function useProjectionQueries(
     });
 
   // --- Explicit re-run actions ---
-  // Fetch with forceRefresh (new seed, bypassing the persistent cache), then
-  // write the result under the plain input key so every consumer sees it.
+  // Fetch with forceRefresh (bypassing the persistent cache), then write the
+  // result under the plain input key so every consumer sees it.
   const runSimulation = async () => {
     const result = await utils.projection.computeProjection.fetch({
       ...debouncedInput,
@@ -219,25 +219,19 @@ export function useProjectionQueries(
     () => `simulation:${JSON.stringify(runMonteCarloInput)}`,
     [runMonteCarloInput],
   );
-  // Re-runs `.fetch()` with `forceRefresh: true` for a new seed, bypassing the
-  // hooks, so *Query.isFetching stays false: consumers must OR in `isRerunning`.
-  // Counted, since the main and Coast FIRE re-runs can be in flight at once.
+  // Runs asked for by a button `.fetch()` past the hooks, so *Query.isFetching can
+  // stay false: consumers must OR in `isRerunning`. Counted, since the main and
+  // Coast FIRE runs can be in flight at once.
   const [activeSimulationReruns, setActiveSimulationReruns] = useState(0);
   const isRerunning = activeSimulationReruns > 0;
   const runMonteCarlo = async () => {
     setActiveSimulationReruns((n) => n + 1);
     try {
-      // Same ids mcQuery / coastFireSimulationQuery poll progress under (consts
-      // below, set before any click), so a manual re-run reports live progress.
-      const result = await utils.projection.computeSimulation.fetch({
+      // mcQuery's own key, run id included: its data and its progress poll both follow this run.
+      await utils.projection.computeSimulation.fetch({
         ...runMonteCarloInput,
         runId: simulationRunId,
-        forceRefresh: true,
       });
-      utils.projection.computeSimulation.setData(
-        { ...runMonteCarloInput, runId: simulationRunId },
-        result,
-      );
     } finally {
       setActiveSimulationReruns((n) => n - 1);
     }
@@ -272,9 +266,6 @@ export function useProjectionQueries(
     setCoastFireProbeResult(null);
     return invalidateEngine();
   };
-  const updateClampBounds = trpc.projection.updateClampBounds.useMutation({
-    onSuccess: refreshAssumptions,
-  });
   // Saved for the household: the Simulations on screen re-run once, and the boxes show the save.
   const updateSimulationRunSettings =
     trpc.projection.updateSimulationRunSettings.useMutation({
@@ -579,6 +570,7 @@ export function useProjectionQueries(
     bracketOptimizerResult,
     coastFireSimulationQuery,
     coastFireSimulationQueryEnabled,
+    todayRunQuery,
     simulationProgressQuery,
     simulationPrefetchProgressQuery,
     coastFireSimulationProgressQuery,
@@ -614,7 +606,6 @@ export function useProjectionQueries(
     deleteBudgetOverride,
     saveProjectionOverrides,
     clearProjectionOverrides,
-    updateClampBounds,
     runSettings,
     updateSimulationRunSettings,
     updateAssetClassOverrides,

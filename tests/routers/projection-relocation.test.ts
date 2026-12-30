@@ -25,7 +25,7 @@ import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
-import { noGrowthRateToday } from "../helpers/db-harness";
+import { noGrowthChoice, seedGrowthRates } from "../helpers/growth-seed";
 import { withCaller } from "../helpers/with-caller";
 import { mortgageRouter } from "@/server/routers/mortgage";
 import { projectionRouter } from "@/server/routers/projection";
@@ -70,19 +70,12 @@ function seedRetirementSettings(
   });
 }
 
-/** The household's whole table. Its first row is below the relocation card's age, which counts
- *  birthdays (34 before mid-June), as well as the projection's (35 by year). */
-function seedReturnRates(db: BetterSQLite3Database<typeof sqliteSchema>) {
-  db.insert(schema.returnRateTable)
-    .values({ age: 30, rateOfReturn: "0.07" })
-    .run();
-  db.insert(schema.returnRateTable)
-    .values({ age: 35, rateOfReturn: "0.07" })
-    .run();
-  db.insert(schema.returnRateTable)
-    .values({ age: 65, rateOfReturn: "0.05" })
-    .run();
-}
+/** What the household grows at: 7% a year, and 5% from 65. */
+const seedReturnRates = (db: BetterSQLite3Database<typeof sqliteSchema>) =>
+  seedGrowthRates(db, [
+    { age: 30, rate: 0.07 },
+    { age: 65, rate: 0.05 },
+  ]);
 
 function seedContributionAccount(
   db: BetterSQLite3Database<typeof sqliteSchema>,
@@ -137,11 +130,11 @@ const besideTarget = (r: { reasons: { kind: string }[] }) =>
 // ---------------------------------------------------------------------------
 
 describe("projection.relocation — computeRelocationFiProjection", () => {
-  it("no return rate at today's age: says to set one, instead of the engine throwing", async () => {
+  it("no growth choice: asks for one, instead of the engine throwing", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       const { currentProfileId, relocProfileId } =
         await seedRelocationDataset(db);
-      noGrowthRateToday(db);
+      noGrowthChoice(db);
       const result = await caller.projection.computeRelocationFiProjection({
         currentProfileId,
         currentBudgetColumn: 0,
@@ -155,7 +148,7 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         largePurchases: [],
         moveYear: null,
       });
-      expect(result).toEqual({ notConfigured: "no_return_rate" });
+      expect(result).toEqual({ notConfigured: "no_growth_choice" });
     });
   });
 

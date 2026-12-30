@@ -23,8 +23,13 @@ export function listBudgetItems(db: DbOrTx) {
   return db.select().from(schema.budgetItems);
 }
 
-/** One profile's budget items, in no set order: a list a person sees is sorted by its reader. */
+/** One profile's budget items, by id. A sync lists them, and names the first one it can't push, so
+ *  the order can't be left to the database: PostgreSQL's changes with the index it picks. */
 export function listProfileBudgetItems(db: DbOrTx, profileId: number) {
   const items = schema.budgetItems;
-  return db.select().from(items).where(eq(items.profileId, profileId));
+  return db
+    .select()
+    .from(items)
+    .where(eq(items.profileId, profileId))
+    .orderBy(asc(items.id));
 }

@@ -1,10 +1,11 @@
 {
-  "formatVersion": 2,
-  "sourceName": "Money Guy Wealth Multiplier",
-  "sourceUrl": "https://moneyguy.com/tool/wealth-multiplier/",
-  "readOn": "December 18, 2026",
-  "source": "Money Guy Wealth Multiplier (moneyguy.com/tool/wealth-multiplier): 10% a year at age 20, sliding evenly to 5.5% at the plan's retirement age and flat after. Ages below 20 use 10%.",
+  "formatVersion": 3,
+  "sourceName": "Money Guy Know Your Number",
+  "sourceUrl": "https://learn.moneyguy.com/know-your-number-course",
+  "readOn": "December 27, 2026",
+  "source": "Money Guy Know Your Number: 10% a year for a plan started at age 20 or younger, 0.1 point lower for each year of age, 5.5% at 65 or older, compounded monthly. Inflation is included. Ledgr's own step: a plan grows at its starting rate until age 65 and at the rate for 65 from then on. Money Guy publishes no rate for each year past 65.",
   "startAge": 20,
   "startRate": 0.1,
+  "endAge": 65,
   "endRate": 0.055
 }

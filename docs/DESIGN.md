@@ -153,9 +153,11 @@ The Simulation is the same loop, run many times with random returns. It adds no 
 - The trials run off the server's main thread, in `src/workers/monte-carlo-worker.ts`. The worker is a bundle of the same pure code.
 - The result holds each year's balance at several percentiles and the success rate: the share of trials `assessPlan` passes. One bar judges it, `SIMULATION_CONFIDENCE_THRESHOLD`.
 
-The run is cached in `projection_cache` with its seed. The default trial count is `SIMULATION_DEFAULT_TRIALS`. A new seed is drawn when an input changes. The strategy comparison and Coast FIRE run on a fixed seed, and the comparison has its own trial count.
+Every Simulation of every plan draws on one seed, `SIMULATION_SEED`. The same plan always gives the same rate, and two plans face the same simulated markets, so their rates differ by the change and not by luck. The trial count is the saved Trials, or `SIMULATION_DEFAULT_TRIALS`.
 
-**Odd today.** The Fixed-return plan and the Simulation can grow at different rates on one page. The plan reads the growth rate table, or a shipped rule by age while the table is empty. A typical Simulation run grows at its glide path's own returns: market history or Vanguard's forecast, as the profile picks. Two cases differ. The Money Guy pick runs at the shipped rule's rates. With the household's switch on, every other pick is "centred" on the plan's growth rates. Several settings pick between these (see [Not true yet](#not-true-yet)).
+The run is cached in `projection_cache` (`sharedSimulation`, in `shared-simulation-run.ts`). The page, the strategy comparison and the strategy analysis read one run of the household's plan. The comparison's other strategies run at the same trial count, behind the page's run.
+
+**One growth choice.** The Retirement Profile's growth choice sets both runs. The Fixed-return plan grows at the choice's rate for each age, and the Simulation's returns swing around the same rate. With the swings at zero the two match. A profile that has no choice yet has no plan and no Simulation: the Retirement page asks the question, and other pages show a dash.
 
 ### 6. How the headline reaches the page
 
@@ -294,13 +296,14 @@ The history is one reader, `buildYearEndHistory` (`src/server/services/net-worth
 
 - **A home with no mortgage counts as $0**, because the value has no place to live without a loan row.
 - `net_worth_annual` is not the single source for a closed year. The reader prefers the account rows for the investment total, the loan's schedule for the mortgage, and the property-tax table for that figure. Some of its columns have no reader.
-- The Wealth Score divides by lifetime earnings, so it is wrong until every working year is entered. A second score beside it uses a different formula.
 
 ## The budget and the two budget apps
 
 **Data.** A Budget profile is a row of `budget_profiles` with its column labels. A column is one spending level. Each `budget_items` row holds one amount per column, as a JSON array. A column is identified by its position, so removing one renumbers every stored reference (`shiftStoredColumnSettings`). The active Budget profile is a flag on the row. The active column is the app setting `budget_active_column`. Each stored column setting has one use: today's budget, the emergency fund or the Retirement budget. Don't add another.
 
 The Retirement budget is chosen on the Retirement Profile: a Budget profile and column, or a typed yearly amount (`resolveRetirementBudget`, `src/lib/pure/budget/retirement-budget.ts`).
+
+**What a line counts as.** `counts_as` on a budget line is one of the 12 categories of Dave Ramsey's budget forms, "not compared", or empty until somebody sorts it. The Dashboard's Budget & Spending card adds the lines up by it (`budgetByCountsAs`) and compares each share of take-home pay with his range (`src/lib/config/counts-as.ts`). It is set on the Budget page, per line or for a whole category, or in its sorting section, which suggests one from the line's name (`suggestCountsAs`) and saves only what is accepted. The category's name plays no part in the figures, so renaming one, here or in the budget app, changes nothing. A line linked to a contribution isn't counted: the contribution is.
 
 Savings goals are in `savings_goals`, with monthly balances, planned transactions and per-profile funding beside them. The emergency fund is the goal marked as one.
 
@@ -428,7 +431,7 @@ A backup export, import or restore needs the `version` permission or admin. A no
 3. Runs every pending migration in one transaction, and checks the schema before it commits.
 4. Reconciles the shipped tax data ([Tax data by year](#tax-data-by-year)).
 
-A migration that rewrites data runs a **converter**: a function in `src/lib/db/migrate/`, registered by migration tag in `MIGRATION_CONVERTERS`. The one exception is a reset that must happen once, because the same value typed later is meant: it is the tag's SQL, plus a restore step for backups from before the tag (`clearZeroSocialSecurity` in `backup-transforms.ts`, for tag 0013's stored $0 of Social Security).
+A migration that rewrites data runs a **converter**: a function in `src/lib/db/migrate/`, registered by migration tag in `MIGRATION_CONVERTERS`. The one exception is a change that must happen once, because the same value chosen later is meant: it is the tag's SQL, plus a restore step for backups from before the tag. There are two: `clearZeroSocialSecurity` in `backup-transforms.ts`, for tag 0013's stored $0 of Social Security, and `fillCountsAs` in `restore-counts-as.ts`, for tag 0019's "Counts as" on each budget line.
 
 **Backups.** An export is one JSON file: a schema version (the newest migration tag), the source database kind, and most tables (`exportBackup`, `src/lib/db/backup/version-logic.ts`). Caches, the change log, saved versions, the request log and fetched tax-data files are left out (`EXCLUDED_TABLES`). An import runs `transformBackupToCurrentSchema` (`backup-transforms.ts`), which walks an older backup up through every converter. A saved version inside the database (`state_versions`) is restored through the same walk.
 
@@ -593,7 +596,7 @@ Each of these settles one figure that could reasonably have gone another way.
 
 ### Where a setting lives and how pages link
 
-A setting is edited on the page that reads it. The Settings page holds only what no single page owns: people, the tax tables, growth and glide paths, and integrations. A link into a page carries a topic, never a route (`src/lib/config/focus-topics.ts`). The topic's home page opens the right tab and scrolls to the data. `tests/lint/focus-links.test.ts` holds this.
+A setting is edited on the page that reads it. The Settings page holds only what no single page owns: people, the tax tables, the glide paths, and integrations. A link into a page carries a topic, never a route (`src/lib/config/focus-topics.ts`). The topic's home page opens the right tab and scrolls to the data. `tests/lint/focus-links.test.ts` holds this.
 
 ### ESPP accounting
 
@@ -616,11 +619,12 @@ These nine choices say how a stock plan's statement becomes Performance figures.
 - Correlations come from the same history, on 12-month returns, with shorter histories joined to longer ones (`class-correlations.ts`). They apply through one Cholesky factor per run.
 - The year's mix is the glide path at the primary person's age. The built-in mixes are published ones and follow the plan's retirement age (`reference-data/simulation-presets.json`, `published-mix.ts`).
 - Every account earns the year's one blended return. A year's return is the draw above inflation, times that trial's inflation.
-- Trial `i` draws from the run's seed plus `i`. The page's run takes a random seed; the strategy comparison and Coast FIRE take a fixed one. **Changes.**
+- Trial `i` draws from the run's seed plus `i`. Every run takes the same seed, whatever the plan.
 - With inflation risk on, each year draws one independent shock. **Changes.**
 - A band is a percentile of one year's retirement balance across all trials. Failed trials stay in at the balance they have left, which is $0 once the money has run out. Today's dollars use each trial's own prices.
-- The Fixed-return plan grows at the growth rate table. While the table is empty it grows at the shipped rule in `reference-data/return-rates.json`. That rule is one rate at 20, sliding evenly to a lower rate at the plan's retirement age. **Changes.**
-- The Simulation is not centred on that rate unless a household switch says so. The "Money Guy" pick is always centred on the shipped rule, on Balanced's mix (`glide-path-picks.ts`). **Changes.**
+- The Fixed-return plan grows at the profile's growth choice (`growth-model.ts`, `growthLine`). A mix grows at the rate its classes compound at together, at each age, with the plan's inflation on top (`mix-rates.ts`). So higher inflation moves the plan and the Simulation the same way.
+- The "Money Guy" choice grows at the rate Money Guy publishes for the primary person's age today, compounded monthly. From the year they turn 65 it grows at 5.5%, retired or not. Money Guy publishes no rate for each year past 65, so that change is Ledgr's own step. The rule is in `reference-data/return-rates.json`; `growth-rule.ts` (`growthRuleLine`) turns it into the plan's rates. Its Simulation takes its swings from Balanced's mix, scaled to the rate at each age (`glide-path-picks.ts`, `return-centre.ts`).
+- The "Your rates by age" choice grows each year at the rate typed for the primary person's age (`return_rate_table`, one set for the household). A rate applies until the next age typed, and the last one to every age after. With no rate for today's age the plan asks for one. Its swings come from Balanced's mix too, scaled to the rate at each age.
 
 ### Milestones
 
@@ -629,8 +633,9 @@ These nine choices say how a stock plan's statement becomes Performance figures.
 - FI milestones count every account plus cash, Portfolio money included.
 - Where two published sources differ, a household setting picks one for every surface: the checkpoints by age, and the savings-rate target.
 - The savings-rate milestone counts the employer match below a high-income line and leaves it out above. It is judged to whole percents, so 14.5% meets 15% (`meetsRateTarget`).
-- The savings target uses the household's average age, on the Dashboard and on Milestones.
-- Net Worth shows two scores: the Wealth Score, net worth over lifetime earnings, and the AAW score, Money Guy's formula on the household's average age. Neither shows without income. The Milestones card named "Wealth Score" shows the AAW score. **Changes.**
+- The savings target uses the household's average age, on the Dashboard and on Milestones. That average is over the people the plan is for (`planPeople`), so a listed child, or a parent with no job, isn't in it. Every year on record averages the same people. With no filing status, the high-income line counts the same people.
+- The Wealth Score is Money Guy's accumulator score, on the household's average age and its income averaged over the last three years. Net Worth, the Dashboard and Milestones read one figure. It doesn't show without income.
+- Net Worth shows a second figure, Net worth vs. income earned: net worth as a share of all the income on record. It depends on how many years are entered, so it says how many, and no milestone reads it.
 
 ### Relocation's purchases
 
@@ -691,14 +696,11 @@ These changes are decided and not built. Until each lands, the sections above ar
 **Levers**
 
 - Removed from the Projection: the Roth Bracket Overlay switch, the Gross-Up switch, the Discretionary Withdrawal Order and the recommended-strategy star.
-- Also removed: the lump sum's second Year box, the working-year routing change, and the Simulation's return limits and inflation spread.
+- Also removed: the lump sum's second Year box and the working-year routing change.
 - Required Withdrawal Smoothing, Roth Conversions and the Medicare surcharge conversion limit become one control.
 - The five "Social Security comes out of this amount" switches become one. The unsaved withdrawal routing folds into the saved one.
-- **One growth choice per profile.** The Fixed-return plan and the Simulation both read it; the Simulation is the plan with swings. A new profile starts on the Balanced mix. The upgrade asks which choice each existing profile gets. A mix keeps its return source: history or Vanguard's forecast.
-- The "Money Guy" choice is one rate for the whole plan, set by the primary person's age today, as Money Guy publishes it. Balanced supplies its swings.
-- The Simulation runs 1,000 trials on one seed per plan, if they fit in the 30-second limit; if not, the largest round count that does. The headline and the strategy comparison share one run.
+- The Simulation's headline and the strategy comparison share one run.
 - Changes by year belong to the profile.
-- The Wealth Score goes, and Money Guy's accumulator score (today's AAW score) takes its place.
 - A Milestones card shows Money Guy's five levels of wealth. The tests Money Guy does not publish are named on the card as Ledgr's own.
 - The Projection's notes say what the plan did. Notes about unreadable stored values go at the stop.
 - The tax lines behind a year are shown to everyone, not only in an admin mode.
