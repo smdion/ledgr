@@ -377,8 +377,14 @@ export async function buildEnginePayload(
       limits: capped.limitsMap,
       contribByCategory,
       employerMatchByCategory: capped.employerMatchByCategory,
-      noContribData:
-        sumBy(Object.values(contribByCategory), (c) => c.annual) <= 0,
+      /** The household's own contributions add up to $0 and someone still works in the plan's
+       *  first year, its work months in a retirement year included. */
+      startsWithNoSaving:
+        sumBy(Object.values(contribByCategory), (c) => c.annual) <= 0 &&
+        (isWorkingYear(timeline, currentYear) ||
+          Object.values(payInput.retirementYearWorkMonths ?? {}).some(
+            (months) => months > 0,
+          )),
       // Retirement contribution rate on total compensation (bonus included),
       // retirement contributions only: the engine's rate ceiling leaves Portfolio
       // savings alone, so the rate it caps against must not count them either.

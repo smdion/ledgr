@@ -154,11 +154,6 @@
       "count": 2
     }
   },
-  "src/server/services/projection/compute-projection.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
   "src/server/services/projection/relocation-analysis.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1

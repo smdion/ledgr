@@ -3475,11 +3475,6 @@
       "count": 1
     }
   },
-  "src/server/services/projection/compute-projection.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 2
-    }
-  },
   "src/server/services/projection/engine-payload/accounts.ts": {
     "ratchet/no-abbreviation": {
       "count": 1
@@ -3492,7 +3487,7 @@
   },
   "src/server/services/projection/engine-payload/build-engine-payload.ts": {
     "ratchet/no-abbreviation": {
-      "count": 8
+      "count": 7
     }
   },
   "src/server/services/projection/engine-payload/display.ts": {

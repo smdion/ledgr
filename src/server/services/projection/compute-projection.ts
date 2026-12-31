@@ -41,37 +41,25 @@ type Payload = NonNullable<
 >;
 
 /** The warnings the Retirement page shows for a fixed-return run: what the payload's silent
- *  fallbacks did, then the engine's, then a missing contribution account. The query and the
+ *  fallback did, then the engine's, then a plan that starts with no saving. The query and the
  *  plan readings both read them here. */
 export function projectionWarnings(
   {
-    activeContribs,
-    noContribData,
+    startsWithNoSaving,
     portfolioTotal,
-  }: Pick<
-    Payload["accounts"],
-    "activeContribs" | "noContribData" | "portfolioTotal"
-  >,
+  }: Pick<Payload["accounts"], "startsWithNoSaving" | "portfolioTotal">,
   engineWarnings: readonly string[],
 ): string[] {
-  const unset = activeContribs.filter(
-    (c) => c.contributionValue === null || c.contributionValue === undefined, // from a cast stored entry: null is reachable
-  ).length;
   return [
-    ...(unset > 0
-      ? [
-          `${unset} contribution account(s) have no contribution value set — defaulting to $0`,
-        ]
-      : []),
     ...(portfolioTotal === 0
       ? [
           "No portfolio snapshot available — all starting balances default to $0",
         ]
       : []),
     ...engineWarnings,
-    ...(noContribData
+    ...(startsWithNoSaving
       ? [
-          "No contribution accounts found — projections may be inaccurate. Add contribution accounts on the Paycheck page.",
+          "Your own contributions add up to $0 a year today, so the projection starts with no saving of yours. Add a contribution account on the Paycheck page, or set the amounts on Profiles → Contributions.",
         ]
       : []),
   ];
