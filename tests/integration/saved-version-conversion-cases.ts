@@ -3,7 +3,7 @@
  * PostgreSQL files: a version of every frozen release restores the same household after as before, a
  * second start writes nothing, and one that can't be converted stays as it was, named in the log.
  *
- * Imports only types from the app (see ./backup-fence-cases).
+ * Imports only types and the converters' pure modules from the app (see ./backup-fence-cases).
  */
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { asc, eq, sql } from "drizzle-orm";
@@ -12,6 +12,13 @@ import os from "node:os";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
 import type { BackupData } from "@/lib/db/backup/backup-writer";
+import { jsonArray } from "@/lib/db/migrate/converter-rows";
+import * as changes from "../db/changes-by-profile-cases";
+import * as held from "../db/held-values-cases";
+import * as home from "../db/home-cases";
+import * as shapes from "../db/old-shapes-cases";
+import * as history from "../db/performance-history-cases";
+import * as unread from "../db/unread-values-cases";
 import { admin } from "../fixtures/restore-callers";
 import type { FenceDb } from "./backup-fence-cases";
 import { sortedRows } from "./same-version-restore-cases";
@@ -65,6 +72,190 @@ async function asSavedHere(tables: Tables): Promise<Tables> {
     ]),
   );
 }
+
+/** An invented household v0.12.7 could hold, and what this release's converters leave of it. */
+type Household = {
+  name: string;
+  before: Tables;
+  after: unknown;
+  shown: (tables: Tables) => unknown;
+};
+
+const link = (assetId: number, syncDirection: string) => ({
+  localId: `asset:${assetId}`,
+  localName: `Example ${assetId}`,
+  remoteAccountId: `r-${assetId}`,
+  syncDirection,
+  assetId,
+});
+/** The one-value tag's three converters. */
+const ONE_VALUE: Household = {
+  name: "one value, one owner and links that only read",
+  before: {
+    people: [
+      {
+        id: 701,
+        name: "Example Person",
+        date_of_birth: "1980-01-15",
+        is_primary_user: true,
+      },
+    ],
+    retirement_profiles: [{ id: 801, name: "Example" }],
+    retirement_settings: [
+      {
+        id: 801,
+        profile_id: 801,
+        person_id: 701,
+        return_after_retirement: "0.050000",
+        annual_inflation: "0.030000",
+        withdrawal_strategy: "constant_percentage",
+        cp_ss_in_amount: true,
+        vpw_ss_in_amount: false,
+      },
+    ],
+    contribution_accounts: [
+      {
+        id: 301,
+        account_type: "hsa",
+        parent_category: "Retirement",
+        tax_treatment: "hsa",
+        ownership: "joint",
+        employer_match_type: "none",
+      },
+    ],
+    api_connections: [
+      {
+        id: 811,
+        service: "ynab",
+        config: {},
+        account_mappings: [link(1, "push"), link(2, "both"), link(3, "pull")],
+      },
+    ],
+  },
+  after: {
+    socialSecurityInAmount: true,
+    owner: [701, "individual"],
+    links: [link(2, "pull"), link(3, "pull")],
+  },
+  shown: (tables) => {
+    const first = (table: string) =>
+      tables[table]![0] as Record<string, unknown>;
+    const hsa = first("contribution_accounts");
+    return {
+      socialSecurityInAmount: Boolean(
+        first("retirement_settings")["ss_in_amount"],
+      ),
+      owner: [hsa["person_id"], hsa["ownership"]],
+      links: jsonArray(first("api_connections")["account_mappings"]),
+    };
+  },
+};
+
+type Entries = Record<string, object>;
+/** A Salary Profile's entries with every field v0.12.7 saves: a restore refuses one that lacks any. */
+const wholeEntries = (entries: Entries): Entries =>
+  Object.fromEntries(
+    Object.entries(entries).map(([jobId, entry]) => [
+      jobId,
+      {
+        bonusPercent: 0,
+        bonusMultiplier: 1,
+        monthsInBonusYear: 12,
+        bonusOverride: null,
+        payPeriod: "biweekly",
+        payWeek: "even",
+        anchorPayDate: null,
+        budgetPeriodsPerMonth: null,
+        w4FilingStatus: "MFJ",
+        w4Box2cChecked: false,
+        additionalFedWithholding: 0,
+        bonusMonth: null,
+        bonusDayOfMonth: null,
+        extraPaycheckRouting: null,
+        ...entry,
+      },
+    ]),
+  );
+
+const HOUSEHOLDS: readonly Household[] = [
+  {
+    name: "Performance history",
+    before: history.BEFORE,
+    after: history.AFTER,
+    shown: history.historyShown,
+  },
+  {
+    name: "values nothing reads",
+    before: {
+      ...unread.asText(),
+      salary_profiles: unread.BEFORE["salary_profiles"]!.map((r) => ({
+        ...r,
+        salaries: wholeEntries(r["salaries"] as Entries),
+      })),
+    },
+    after: {
+      ...unread.AFTER,
+      // A restore adds the filing-status marker.
+      settings: [...unread.AFTER.settings, "tax_filing_status_upgrade"],
+      salaries: Object.fromEntries(
+        Object.entries(unread.AFTER.salaries).map(([id, entries]) => [
+          id,
+          wholeEntries(entries),
+        ]),
+      ),
+    },
+    shown: unread.shown,
+  },
+  ONE_VALUE,
+  {
+    name: "changes by year",
+    before: changes.BEFORE,
+    after: changes.AFTER_IN_ORDER,
+    shown: changes.shown,
+  },
+  {
+    name: "the home",
+    before: home.BEFORE,
+    after: home.AFTER,
+    shown: home.shown,
+  },
+  {
+    name: "old shapes",
+    before: { ...shapes.SPLIT_ROWS, ...shapes.BASIS_ROWS, ...shapes.BEFORE },
+    after: {
+      shapes: shapes.AFTER,
+      splits: shapes.SPLITS.map(([, , after]) => after),
+      basis: shapes.BASIS.map(([, , after]) => after),
+    },
+    shown: (tables) => ({
+      shapes: shapes.shown(tables),
+      splits: shapes.splitsShown(tables),
+      basis: shapes.basisShown(tables),
+    }),
+  },
+  {
+    name: "values no save takes",
+    before: held.BEFORE,
+    after: held.AFTER,
+    shown: held.shown,
+  },
+];
+
+/** Rows as SQLite holds them: each JSON value as text. */
+const jsonAsText = (tables: Tables): Tables =>
+  Object.fromEntries(
+    Object.entries(tables).map(([table, rows]) => [
+      table,
+      rows.map((row) =>
+        Object.fromEntries(
+          Object.entries(row as Record<string, unknown>).map(([k, v]) => [
+            k,
+            typeof v === "object" && v !== null ? JSON.stringify(v) : v,
+          ]),
+        ),
+      ),
+    ]),
+  );
 
 /** Saves `tables` as a version an older release wrote. */
 async function saveVersion(
@@ -126,6 +317,8 @@ async function rowsNow(db: Db) {
   const { tables } = await exportBackup(db);
   const started = Date.now() - 10 * 60_000;
   const text = JSON.stringify(tables, (key, value: unknown) => {
+    // A connection's keys, encrypted anew at each restore.
+    if (key === "config") return "encrypted";
     if (!key.endsWith("_at") || value === null) return value;
     const ms =
       typeof value === "number" ? value * 1000 : Date.parse(`${value}`);
@@ -222,6 +415,53 @@ export function savedVersionConversionCases(fresh: () => Promise<FenceDb>) {
     }
     // Two restores of every release: minutes on PostgreSQL when the machine is busy.
   }, 900_000);
+
+  it("one v0.12.7 saved passes through every converter of this release, and restores the same as before", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { schema, restoreVersion, convertSavedVersions } = await app();
+      const { schemaVersion } = frozen("v0.12.7.json.gz");
+      const saved: { id: number; household: Household }[] = [];
+      for (const household of HOUSEHOLDS) {
+        const tables = await asSavedHere(jsonAsText(household.before));
+        const id = await saveVersion(
+          db,
+          household.name,
+          schemaVersion,
+          tables as Tables,
+        );
+        saved.push({ id, household });
+      }
+      const restoredRows = async (id: number) => {
+        await forgetUsedIds(db);
+        await restoreVersion(db, id, admin);
+        return rowsNow(db);
+      };
+      const before = new Map<number, unknown>();
+      for (const { id } of saved) before.set(id, await restoredRows(id));
+
+      await convertSavedVersions(db);
+
+      expect(events("saved_version_not_converted")).toEqual([]);
+      for (const { id, household } of saved) {
+        const tables = await db
+          .select()
+          .from(schema.stateVersionTables)
+          .where(eq(schema.stateVersionTables.versionId, id));
+        expect(
+          household.shown(
+            Object.fromEntries(
+              tables.map((t) => [t.tableName, t.data as unknown[]]),
+            ),
+          ),
+          household.name,
+        ).toEqual(household.after);
+        expect(await restoredRows(id), household.name).toEqual(before.get(id));
+      }
+    } finally {
+      await done();
+    }
+  }, 300_000);
 
   it("keeps each original as a backup file that imports, readable by its owner only", async () => {
     const { db, done } = await fresh();
